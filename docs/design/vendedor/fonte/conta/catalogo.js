@@ -92,6 +92,12 @@ export const ITENS = {
   corvo: c('Corvo de bronze', 'curiosidade', 260, ['estatueta', { metal: '#8b7347' }], 'Frio demais para bronze.', 'Alguém paga bem por ele.', { defeito: 'uma das asas foi soldada' }),
   coroa: c('Coroa sem reino', 'joia', 520, ['coroa', { metal: '#d3a84f', gema: '#a5484b' }], 'Pequena. De criança, talvez.', 'Prova uma história antiga.', { defeito: 'uma das pontas foi refeita' }),
   vasoAzul: c('Vaso pintado', 'casa', 190, ['vaso', { barro: '#e3dcc9', tinta: '#54789b' }], 'Cada lado mostra uma estação.', 'Peça de coleção.', { defeito: 'há um remendo na base' }),
-  quadro: c('Retrato antigo', 'curiosidade', 310, ['quadro', { moldura: '#b08a4a', fundo: '#6f7c6a' }], 'Quem é? O verso diz, mas foi raspado.', 'Peça de coleção.'),
+  quadro: c('Paisagem antiga', 'curiosidade', 310, ['quadro', { moldura: '#b08a4a', fundo: '#6f7c6a' }], 'Onde fica? O verso diz, mas foi raspado.', 'Peça de coleção.'),
   espadaVelha: c('Espada do salão', 'arma', 420, ['espada', { lamina: '#ced6d8', cabo: '#7c3636', guarda: '#d3a84f', comp: 1.08 }], 'Nunca foi usada. Ou limparam muito bem.', 'Arma de cerimônia, com fio.', { grupo: 'arma', numeros: { Corte: 9, Alcance: 3, Peso: 3 }, defeito: 'o fio foi refeito há pouco' }),
+}
+
+/** Uma coisa do catálogo do jeito que a loja e a mochila guardam: com os próprios dados, e a imagem por nome. */
+export function coisaDe(id) {
+  const { desenho, preco, ...resto } = ITENS[id]
+  return { id, imagem: `desenho:${id}`, valor: preco, ...resto }
 }

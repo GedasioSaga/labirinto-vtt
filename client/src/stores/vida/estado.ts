@@ -93,7 +93,7 @@ export interface VidaState {
   acenderLanterna: (tokenId: string, acesa: boolean) => void
   /** Um tique do relógio. */
   darPasso: () => void
-  /** R2.3, "Já estar lá": cada ficha com dia aparece no lugar da hora da sessão de agora. Devolve quantas mudaram. */
+  /** R2.3, "Já estar lá": cada ficha com dia aparece no lugar da hora de agora na cena dela. Devolve quantas mudaram. */
   porNaHora: () => number
   /**
    * R1.2, O SUSTO DA ÁREA (o botão do painel da gente): a gente dela corre para longe do meio da sala e volta aos poucos,

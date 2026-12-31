@@ -15,9 +15,9 @@ const TABUA = [152, 124, 90]
 const VIGA = [110, 84, 58]
 const PEDRA = [172, 166, 153]
 /** Da menor para a maior: onde duas obras se cruzam, a de pedra passa por cima da de tábua. */
-const ORDEM = ['quebramar', 'pier', 'madeira', 'pedra', 'casas', 'cais']
+const ORDEM = ['quebramar', 'pier', 'madeira', 'pedra', 'casas', 'castelo', 'cais']
 /** Altura de cada obra acima da água, em quadrados de sombra. */
-const ALTURA = { quebramar: 0.6, pier: 0.75, madeira: 1.1, pedra: 1.3, casas: 1.5, cais: 0.9 }
+const ALTURA = { quebramar: 0.6, pier: 0.75, madeira: 1.1, pedra: 1.3, casas: 1.5, castelo: 1.7, cais: 0.9 }
 const CADA_PEGAO = 7
 /** A pedra das obras no estilo branco, e o que cada areia e cada rocha faz com a cor de sempre. */
 const PEDRA_CLARA = [226, 218, 201]
@@ -244,8 +244,8 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
         rumoY[q] = s.ux * (s.mar || 1)
       })
     }
-    const pintar = { pier: pierClaro ? pierDePedra : tabuas, madeira: tabuas, pedra: ponteDePedra, casas: ponteDePedra, cais: caisDePedra, quebramar: pedras }[tipo]
-    const chao = tipo === 'cais' ? pedaco('lajotas', T.nivel, T.i, T.j) : tipo === 'pedra' || tipo === 'casas' ? pedaco('paralelepipedo', T.nivel, T.i, T.j) : null
+    const pintar = { pier: pierClaro ? pierDePedra : tabuas, madeira: tabuas, pedra: ponteDePedra, casas: ponteDePedra, castelo: ponteDePedra, cais: caisDePedra, quebramar: pedras }[tipo]
+    const chao = tipo === 'cais' ? pedaco('lajotas', T.nivel, T.i, T.j) : tipo === 'pedra' || tipo === 'casas' || tipo === 'castelo' ? pedaco('paralelepipedo', T.nivel, T.i, T.j) : null
     const aa = Math.max(0.03, T.passo * 0.6)
     const fina = entre(1.5 - T.passo * 3.5, 0, 1)
     for (let py = 0, q = 0; py < S; py += 1) {

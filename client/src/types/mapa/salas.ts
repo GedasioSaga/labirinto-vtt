@@ -75,6 +75,8 @@ export interface RoomMeta {
    *  migração. Atravessa ao jogador junto do modelo e da cor: só com o teto
    *  fechado (`lib/fogFilter.ts`). O desenho é da MT10. */
   chamine?: true
+  /** FORMA E ENFEITES DO TELHADO (30/12/2026, `./telhados`). Só com `roof`; ausente = quatro águas, como sempre foi. Atravessa ao jogador junto da chaminé. */
+  telhado?: import('./telhados').TelhadoDaSala
   /**
    * SÓ NO RECORTE DO JOGADOR, nunca no arquivo (22/12/2026, item 20): a Sala tem telhado e ele está aberto para esta
    * pessoa. `salaDoFormato8` o tira de um arquivo mexido à mão.

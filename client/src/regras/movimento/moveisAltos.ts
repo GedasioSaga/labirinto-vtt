@@ -23,6 +23,8 @@ const BAIXOS: readonly TipoMobilia[] = [
   'planadorAVapor',
   // O braço da cancela, na altura da cintura: quem escala pula, quem voa passa.
   'cancelaListrada',
+  // A mureta e o poste com corrente da base (30/12/2026).
+  'muretaDaBase', 'posteComCorrente',
   // Canhões que se carregam do chão.
   'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco',
   // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
@@ -59,6 +61,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'caldeiraDeFornalha', 'prensaAVapor', 'guindasteDeCorrente', 'elevadorDeGrade', 'paraRaios',
   // Os dirigíveis pousados (30/12/2026); o planador está entre os baixos.
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'jardimSuspenso',
+  // O que se põe no pátio da base (30/12/2026).
+  'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -75,6 +79,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'colunaDeCaverna', 'torreDeResfriamento', 'torreDeAtracar',
   // As bases no céu (30/12/2026).
   'cupulaDeCobre', 'predioRedondo', 'campanario', 'balaoDeSustentacao',
+  // A base de transmissão por fora (30/12/2026).
+  'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'portaoDaBase',
   // O vulcão (30/12/2026).
   'colunaDeBasalto', 'estatuaDePedraNegra',
   // Construções: torres, casas e abrigos.

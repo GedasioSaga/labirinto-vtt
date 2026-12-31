@@ -1,13 +1,16 @@
-/** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: a casa, a muralha, a rua ou, no vão entre elas, o bairro. */
+/** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: a casa, a muralha, a peça da praça, a rua ou, no vão entre elas, a ilha inteira; no continente, o bairro. */
 import { camadaOcultaDoMestre } from '../../lib/camadas/trava'
 import { pisoDe } from '../../lib/pisos'
 import { casaAbertaNoPonto } from '../../regras/cidade/abertas'
 import { ehDaPraca } from '../../regras/cidade/becos'
 import { comprimento, dentroDoContorno, distanciaDaLinha } from '../../regras/cidade/contas'
+import { pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import { N, PORTAO, TORRE, cantosDoLugar, casaNoPonto, lugarDaPeca } from '../../regras/cidade/modelos'
+import { pecaNoPonto, quemFicaNaPraca, type PecaNoMapa } from '../../regras/cidade/pecasDaPraca'
 import { portoesDePe } from '../../regras/cidade/portoes'
 import { ruasDaTela } from '../../regras/cidade/ruas'
 import type { RuaDaCena } from '../../regras/cidade/terreno'
+import { chaoLimpoDaFesta } from '../../regras/populacao/enfeites/chaoLimpo'
 import type { EscolhidoNaCidade } from '../../stores/ferramentaDoBairro'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { CasaLeve, PecaDoMuro } from '../../types/mapa/cidade'
@@ -64,6 +67,12 @@ export function muralhaNoPonto(map: MapData, p: RegionPoint): { readonly id: num
   return null
 }
 
+/** A peça pintada na praça neste ponto: o chafariz, a barraca, o banco. A que a festa tirou do lugar não está lá para clicar. */
+export function pecaDaPracaNoPonto(map: MapData, p: RegionPoint): PecaNoMapa | null {
+  if (map.cidade === undefined || camadaOcultaDoMestre(map, 'telhados') !== null) return null
+  return pecaNoPonto(map, p.x / map.cidade.grade, p.y / map.cidade.grade, quemFicaNaPraca(chaoLimpoDaFesta(map)))
+}
+
 export function noPonto(map: MapData, p: RegionPoint): EscolhidoNaCidade | null {
   const grade = gradeDaCidade(map)
   const [x, y] = [p.x / grade, p.y / grade]
@@ -71,9 +80,13 @@ export function noPonto(map: MapData, p: RegionPoint): EscolhidoNaCidade | null 
   if (casa !== null) return { tipo: 'casa', n: casa[N] }
   const muralha = muralhaNoPonto(map, p)
   if (muralha !== null) return { tipo: 'muralha', id: muralha.id }
+  const peca = pecaDaPracaNoPonto(map, p)
+  if (peca !== null) return { tipo: 'peca', bairro: peca.bairro, qual: peca.qual }
   const rua = ruaNoPonto(map, x, y)
   if (rua !== null) return { tipo: 'rua', id: rua.id }
   // O bairro de cima é o último contornado.
   const bairro = [...(map.cidade?.bairros ?? [])].reverse().find((b) => dentroDoContorno(b.contorno, x, y))
+  const ilha = pontoDaIlha(map, [x, y])
+  if (ilha !== null) return { tipo: 'ilha', x: ilha[0], y: ilha[1], ...(bairro === undefined ? {} : { bairro: bairro.id }) }
   return bairro === undefined ? null : { tipo: 'bairro', id: bairro.id }
 }

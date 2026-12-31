@@ -1,4 +1,5 @@
-/** A CENA ABERTA para a aba População, na hora da sessão, e o que os eventos da cidade fazem nela agora (Cidade viva, parte 2, B8). */
+/** A CENA ABERTA para a aba População, na hora dela, e o que os eventos da cidade fazem nela agora (Cidade viva, parte 2, B8). */
+import { horaDaCena } from '../../lib/periodo'
 import { cidadeQueAindaConta, type EventosNasCasas, eventosDaCena } from '../../regras/populacao/eventosNaCena'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -9,7 +10,7 @@ import type { CenaDaqui } from './efeitoDosEventos'
 export function useCenaDaqui(): CenaDaqui {
   const map = useMapStore((s) => s.map)
   const populacao = useAdventureStore((s) => s.adventure?.populacao)
-  const periodo = useAdventureStore(periodoDaSessao)
+  const periodo = horaDaCena(map, useAdventureStore(periodoDaSessao))
   return { sceneId: cenaAbertaDaVida(), map, periodo, populacao }
 }
 

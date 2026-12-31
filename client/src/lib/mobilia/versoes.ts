@@ -84,6 +84,8 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   nichoFunerario: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },
   // O templo da selva (L08 de 24/11/2026): os degraus secos ou cada um virando tanque raso.
   piramideEmDegraus: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'alagada', nome: 'Alagada' }] },
+  // Os sacos de areia (30/12/2026): o trecho de mureta de sempre, o ninho em meia-lua e a pilha.
+  sacosDeAreia: { rotulo: 'Versão', opcoes: [{ id: 'mureta', nome: 'Mureta' }, { id: 'emCurva', nome: 'Em curva', tamanho: { largura: 3, altura: 1.8 } }, { id: 'pilhaAlta', nome: 'Pilha alta', tamanho: { largura: 2, altura: 1.2 } }] },
   // Lote L01 do plano de arte por tema (28/11/2026): baús, celas e armadilhas da masmorra e da prisão.
   bau: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'comTesouro', nome: 'Aberto com tesouro' }, { id: 'vazio', nome: 'Aberto vazio' }] },
   celaComGrade: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }, { id: 'arrombada', nome: 'Arrombada' }] },

@@ -7,6 +7,8 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { DoorState, Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { CavernaLembrada } from './cavernaEscondida'
+import type { MarLembrado } from './marLembrado'
+import type { RuasLembradas } from './ruasLembradas'
 import type { RelevoLembrado } from './relevoEscondido'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
@@ -316,6 +318,10 @@ export interface PlanMemory {
   caverna?: CavernaLembrada
   /** RELEVO (29/12/2026): idem, com a altura de cada célula que ela viu e as passagens em pedaços vistos. */
   relevo?: RelevoLembrado
+  /** MAR COM TERRA (P58): onde a ilha mudou sem ela ver, o mar que ela viu. */
+  mar?: MarLembrado
+  /** CIDADE: as ruas mexidas, casa por casa, como ela as viu (`ruasLembradas.ts`). */
+  ruas?: RuasLembradas
 }
 
 /**
@@ -428,6 +434,8 @@ export interface FloorMemoryView {
   map: MapData
   /** Zonas ocultas ativas do andar (só a geometria), para pintar preto por cima. */
   concealed: RegionPoint[][]
+  /** O que a planta lembrada guarda do mapa inteiro, e que não se tira do que saiu. */
+  doTerreno: Pick<PlanMemory, 'mar' | 'ruas'>
 }
 
 /**

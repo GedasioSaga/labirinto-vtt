@@ -44,6 +44,9 @@ export type PecaDoQuintal =
   /** O arco de uma parede a outra, por cima do beco, e a escada que toma a largura dele. O `x, y` é o meio. */
   | { readonly tipo: 'arco' | 'escada'; readonly x: number; readonly y: number; readonly giro: number; readonly comp: number; readonly larga: number }
 
+/** O que se pinta num ponto só: a barraca, o banco, a copa. */
+export type PecaPintada = Extract<PecaDoQuintal, { readonly tipo: 'objeto' }>
+
 const TIPO_PATIO = 200
 const TIPO_PUXADO = 201
 const TIPO_MURO = 202

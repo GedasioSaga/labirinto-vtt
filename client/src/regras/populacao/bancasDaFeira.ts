@@ -1,23 +1,23 @@
-import { aguaNoPonto } from '../../lib/agua/forma'
-import { aguaDasRegioes } from '../../lib/agua/regiaoDeAgua'
-import { papelDaParede } from '../../lib/caminhamento/malha'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { mapaDoPiso } from '../../lib/pisos'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
-import { dentroDaSala, salaDaVida, salaOnde, type SalaDaVida } from '../../lib/vida/sala'
+import { lugarDaZona } from '../../lib/vida/gente/pedaco'
+import { dentroDaSala, noPedaco, salaDaVida, type SalaDaVida, salaOnde } from '../../lib/vida/sala'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import type { BancasNaSala } from '../../types/mapa/bancasDaFeira'
+import type { ArrumacaoGuardada } from '../../types/mapa/festaNoMapa'
 import type { ManchaDeGente } from '../../types/mapa/manchaDeGente'
 import { BANCAS_DA_FEIRA } from '../../types/populacao'
-import { ehRenteAoPiso } from '../interior/rentesAoPiso'
 import { casinhaDe, comodoFechado, type EspacoDoPiso, espacoDoPiso } from '../moradia/espacoDeParedes'
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
+import { comGuardadas, guardadaDe, temOLugar } from './arrumacaoGuardada'
 import type { ZonasDaCampanha } from './efetivo'
 import { bancasPorSala, USO_DA_FEIRA } from './eventos'
 import { casasDaMancha, ehRua, pontoNaPintura } from './rua/mancha'
 import { areaDaRua, ruaViva } from './rua/ruaViva'
+import { type Caixa, caixaDoObjeto, frenteDasPortas, ocupado, seTocam, tapaUmaBoca, vaoNaRua } from './vaoLivre'
 
 /*
  * AS BANCAS DA FEIRA (Cidade viva, parte 2, B8, 27/12/2026): com a feira ligada, cada Sala do Comércio ganha umas barracas em fileira; ao
@@ -26,7 +26,8 @@ import { areaDaRua, ruaViva } from './rua/ruaViva'
  * usa não conta. Sem um vão livre, nenhuma. Puro: quem aplica nas cenas, fora do Ctrl+Z, é `stores/bancasDaFeira.ts`.
  *
  * O mestre arruma a feira (move uma banca, apaga outra), e tirar a rua ou a Sala dela não pode perder isso: a mudança roda também nos mapas do
- * Ctrl+Z, e cada um só perde as bancas que ELE não quer mais. Desfazer devolve as mesmas, nos mesmos lugares.
+ * Ctrl+Z, e cada um só perde as bancas que ELE não quer mais. Desfazer devolve as mesmas, nos mesmos lugares. A feira desligada também as
+ * guarda (`arrumacaoGuardada.ts`), e religada no mesmo lugar põe as mesmas; mudar "Bancas por sala" só soma ou tira as últimas.
  *
  * A rua pintada do Comércio (B5) também ganha as dela, nas casas da rua, uma fileira a cada tanto de casas: a pintura cresce traço a traço,
  * e as bancas que faltam vêm com ela, sem mexer nas que o mestre já arrumou.
@@ -49,8 +50,6 @@ const MENOR_FRENTE_CASAS = 2
 const VAOS_DA_RUA: readonly Vao[] = [VAO_DA_SALA, { atras: 0, frente: LIVRE_NA_FRENTE_CASAS }, { atras: 0, frente: MENOR_FRENTE_CASAS }]
 /** A parede da casa ao lado passa bem na beira da rua: o vão rente a ela, com este recuo em casas, ainda está livre. */
 const RECUO_DO_VAO_CASAS = 0.05
-/** Na rua, o chão que fica livre diante de cada porta, dos dois lados dela, em casas: quem sai de casa contorna a banca. */
-const LIVRE_NA_PORTA_CASAS = 2
 /** Na rua, uma fileira a cada tantas casas, até o máximo de fileiras (`BANCAS_DA_FEIRA.fileirasNaRua`). */
 export const CASAS_POR_FILEIRA = 120
 /** Os lugares que se tentam, dos mais perto do meio da sala para fora: a sala enorme não paga por todas as casas dela. */
@@ -58,13 +57,6 @@ const LUGARES_TENTADOS = 2500
 
 /** `BancasNaSala.casas` de quando a pintura mudou: nenhuma rua tem zero casas, então o vigia olha essa de novo. */
 const POR_CONFERIR = 0
-
-interface Caixa {
-  readonly x1: number
-  readonly y1: number
-  readonly x2: number
-  readonly y2: number
-}
 
 /** O ponto está na rua: fora de todo cômodo fechado por paredes. */
 type NaRua = (piso: number, x: number, y: number) => boolean
@@ -102,9 +94,6 @@ function salasComLoja(map: MapData): ReadonlySet<string> {
   return new Set(moradiaDaCena(map).lojas.flatMap(({ lugar }) => (lugar?.partes ?? []).flatMap((p) => (p.tipo === 'sala' ? p.salas.map((s) => s.id) : []))))
 }
 
-/** A Sala existe no mapa, ou é uma rua pintada. */
-const temOLugar = (map: MapData, id: string): boolean => map.regions.some((r) => r.id === id) || areaDaRua(map, id) !== null
-
 /** Quantas bancas a zona quer em cada lugar, sem olhar se ele virou casa ou loja: a conta barata, que roda em cada mapa do Ctrl+Z. */
 function pedidasPelaZona(map: MapData, zonas: ZonasDaCampanha): Map<string, number> {
   const pedidas = new Map<string, number>()
@@ -133,97 +122,6 @@ export function bancasPedidas(map: MapData, zonas: ZonasDaCampanha): ReadonlyMap
   return pedidas
 }
 
-/** O trecho de `a` a `b` toca a caixa (Liang-Barsky). */
-function trechoNaCaixa(a: { x: number; y: number }, b: { x: number; y: number }, c: Caixa): boolean {
-  let [entra, sai] = [0, 1]
-  const eixos = [[b.x - a.x, a.x - c.x1, c.x2 - a.x], [b.y - a.y, a.y - c.y1, c.y2 - a.y]] as const
-  for (const [d, doComeco, ateOFim] of eixos) {
-    if (Math.abs(d) < 1e-9) {
-      if (doComeco < 0 || ateOFim < 0) return false
-      continue
-    }
-    const [t1, t2] = [-doComeco / d, ateOFim / d]
-    entra = Math.max(entra, Math.min(t1, t2))
-    sai = Math.min(sai, Math.max(t1, t2))
-  }
-  return entra <= sai
-}
-
-const seTocam = (a: Caixa, b: Caixa): boolean => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2
-
-/** A caixa reta que o objeto ocupa, com o giro dele. */
-function caixaDoObjeto(p: Prop): Caixa {
-  const giro = ((p.rotation ?? 0) * Math.PI) / 180
-  const [cos, sen] = [Math.abs(Math.cos(giro)), Math.abs(Math.sin(giro))]
-  const [mx, my] = [(p.width * cos + p.height * sen) / 2, (p.width * sen + p.height * cos) / 2]
-  return { x1: p.x - mx, y1: p.y - my, x2: p.x + mx, y2: p.y + my }
-}
-
-/** O que não pode ficar debaixo da fileira, num piso: paredes e portas (abertas também), o que barra, objetos, fichas, pinos e escadas. */
-function ocupado(map: MapData, sala: SalaDaVida): (c: Caixa) => boolean {
-  const doPiso = mapaDoPiso(map, sala.piso)
-  const { points } = sala.sala
-  const trechos = [
-    ...[...doPiso.walls, ...sala.barreiras].map((w) => ({ a: { x: w.x1, y: w.y1 }, b: { x: w.x2, y: w.y2 } })),
-    // A beira da rua são as casas dela (`vaoNaRua`), e não a caixa.
-    ...(sala.rua !== undefined ? [] : points.flatMap((a, i) => {
-      const b = points[(i + 1) % points.length]
-      return b === undefined ? [] : [{ a, b }]
-    })),
-  ]
-  const caixas: Caixa[] = [
-    ...doPiso.props.filter((p) => p.mobilia === undefined || !ehRenteAoPiso(p.mobilia)).map(caixaDoObjeto),
-    ...doPiso.tokens.map((t) => ({ x1: t.x - (t.size * map.grid) / 2, y1: t.y - (t.size * map.grid) / 2, x2: t.x + (t.size * map.grid) / 2, y2: t.y + (t.size * map.grid) / 2 })),
-    ...doPiso.pins.map((p) => ({ x1: p.x - map.grid / 2, y1: p.y - map.grid / 2, x2: p.x + map.grid / 2, y2: p.y + map.grid / 2 })),
-    ...doPiso.stairs.flatMap((e) => e.segments.map((s) => ({ x1: Math.min(s.x1, s.x2) - e.stepWidth / 2, y1: Math.min(s.y1, s.y2) - e.stepWidth / 2, x2: Math.max(s.x1, s.x2) + e.stepWidth / 2, y2: Math.max(s.y1, s.y2) + e.stepWidth / 2 }))),
-  ]
-  const aguas = (map.aguas ?? []).filter((a) => pisoDe(a) === sala.piso)
-  const naRegiaoDeAgua = aguaDasRegioes(map.regions, sala.piso)
-  const naAgua = (x: number, y: number): boolean => aguaNoPonto(aguas, map.grid, x, y) !== null || naRegiaoDeAgua?.(x, y) === true
-  const temAgua = aguas.length > 0 || naRegiaoDeAgua !== null
-  return (c) =>
-    trechos.some(({ a, b }) => trechoNaCaixa(a, b, c)) ||
-    caixas.some((o) => seTocam(o, c)) ||
-    (temAgua && [c.x1, (c.x1 + c.x2) / 2, c.x2].some((x) => [c.y1, (c.y1 + c.y2) / 2, c.y2].some((y) => naAgua(x, y))))
-}
-
-/**
- * O chão diante de cada porta do piso, a trancada também: a banca ali fecharia a casa. A secreta é parede (`papelDaParede`): deixar um vão
- * diante dela contaria à jogadora que ela existe.
- */
-function frenteDasPortas(map: MapData, piso: number): Caixa[] {
-  const longe = LIVRE_NA_PORTA_CASAS * map.grid
-  return mapaDoPiso(map, piso).walls.flatMap((w) => {
-    const papel = papelDaParede(w)
-    const comprimento = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
-    if ((papel !== 'porta' && papel !== 'trancada') || comprimento === 0) return []
-    const [mx, my] = [(Math.abs(w.y2 - w.y1) / comprimento) * longe, (Math.abs(w.x2 - w.x1) / comprimento) * longe]
-    return [{ x1: Math.min(w.x1, w.x2) - mx, y1: Math.min(w.y1, w.y2) - my, x2: Math.max(w.x1, w.x2) + mx, y2: Math.max(w.y1, w.y2) + my }]
-  })
-}
-
-/**
- * A banca rente à beira tapa uma boca: o beco que desemboca atrás dela, coberto de ponta a ponta. A boca que passa da banca para um dos lados
- * não conta, porque ali sobra a casa livre em volta.
- */
-function tapaUmaBoca(chao: (c: Caixa) => boolean, { x1, y1, x2 }: Caixa, grid: number): boolean {
-  const meia = grid / 2
-  let [fechou, naBoca] = [false, false]
-  for (let x = x1 - meia; x < x2 + grid; x += grid) {
-    if (y1 >= meia && !chao({ x1: x, y1: y1 - meia, x2: x, y2: y1 + meia / 2 })) naBoca = fechou
-    else if (naBoca) return true
-    else fechou = true
-  }
-  return false
-}
-
-/** O vão está todo em casas da rua: um ponto por meia casa. */
-function vaoNaRua(sala: SalaDaVida, { x1, y1, x2, y2 }: Caixa): boolean {
-  const meia = sala.grid / 2
-  for (let y = y1 + meia / 2; y < y2; y += meia) for (let x = x1 + meia / 2; x < x2; x += meia) if (!dentroDaSala(sala, { x, y })) return false
-  return true
-}
-
 /** A fileira não cabe: `vao` é ela com o que fica livre em volta, e `bancas` são as peças postas nele. */
 type Tapado = (vao: Caixa, bancas: readonly Prop[]) => boolean
 
@@ -249,7 +147,10 @@ function procurarFileiras(map: MapData, sala: SalaDaVida, tapado: Tapado, naRua:
   const [y1, y2] = [Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.y))]
   const meio = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 }
   const lugares: { x: number; frente: number; longe: number }[] = []
-  const noLugar = (x: number, frente: number): boolean => sala.rua === undefined || dentroDaSala(sala, { x: x + largura / 2, y: frente - fundo / 2 })
+  const noLugar = (x: number, frente: number): boolean => {
+    const centro = { x: x + largura / 2, y: frente - fundo / 2 }
+    return noPedaco(sala, centro) && (sala.rua === undefined || dentroDaSala(sala, centro))
+  }
   // As bancas caem nas casas da grade, como as que o mestre põe.
   for (let x = Math.ceil(x1 / g) * g + volta; x + largura + volta <= x2; x += g) {
     for (let frente = Math.ceil(y1 / g) * g + atras * g + fundo; frente + naFrente * g <= y2; frente += g) {
@@ -271,6 +172,8 @@ function procurarFileiras(map: MapData, sala: SalaDaVida, tapado: Tapado, naRua:
     const vao = { x1: x - volta, y1: frente - fundo - atras * g, x2: x + largura + volta, y2: frente + naFrente * g }
     const recuo = RECUO_DO_VAO_CASAS * g
     if (sala.rua !== undefined) return vaoNaRua(sala, vao) && !tapado({ x1: vao.x1 + recuo, y1: vao.y1 + recuo, x2: vao.x2 - recuo, y2: vao.y2 - recuo }, postasEm({ x, frente }))
+    // A zona que só tem um pedaço da Sala põe as bancas inteiras nele.
+    if (sala.pedaco !== undefined && !vaoNaRua(sala, { x1: x, y1: frente - fundo, x2: x + largura, y2: frente })) return false
     // Nenhuma parede corta o vão, então o meio dele diz se todo ele está na rua.
     return dentroDaSala(sala, centro) && !tapado(vao, postasEm({ x, frente })) && salaOnde(map, centro, sala.piso) === sala.sala.id && (naRua === null || naRua(sala.piso, centro.x, centro.y))
   }
@@ -293,17 +196,21 @@ const ehBanca = (p: Prop): boolean => p.mobilia !== undefined && EH_BANCA.has(p.
 const barracasNaSala = (map: MapData, sala: SalaDaVida, menos: readonly string[] = []): number =>
   mapaDoPiso(map, sala.piso).props.filter((p) => ehBanca(p) && !menos.includes(p.id) && dentroDaSala(sala, p)).length
 
-/** As bancas novas da Sala: as que faltam para `pedidas`, contando as barracas que o mestre já tinha ali; menos, se não couberem todas. */
-function bancasDaSala(map: MapData, salaId: string, pedidas: number, naRua: NaRua | null, novoId: () => string): Prop[] {
-  const sala = salaDaVida(map, salaId)
-  if (sala === null) return []
-  if (sala.rua !== undefined) return bancasDaRua(map, sala, sala.rua.quantas, pedidas, [], novoId)
+/** Uma fileira de até `quantas` bancas novas na Sala; menos, se não couberem todas. */
+function filaNaSala(map: MapData, sala: SalaDaVida, quantas: number, naRua: NaRua | null, novoId: () => string): readonly Prop[] {
+  if (quantas <= 0) return []
   const tapado = ocupado(map, sala)
-  for (let n = pedidas - barracasNaSala(map, sala); n > 0; n -= 1) {
+  for (let n = quantas; n > 0; n -= 1) {
     const achada = procurarFileiras(map, sala, tapado, naRua, n, VAO_DA_SALA, novoId)()
-    if (achada !== null) return [...achada.bancas]
+    if (achada !== null) return achada.bancas
   }
   return []
+}
+
+/** As bancas novas do lugar: as que faltam para `pedidas`, contando as barracas que o mestre já tinha ali e as `postas` pela feira. */
+function bancasDoLugar(map: MapData, sala: SalaDaVida, pedidas: number, postas: readonly string[], naRua: NaRua | null, novoId: () => string): readonly Prop[] {
+  if (sala.rua !== undefined) return bancasDaRua(map, sala, sala.rua.quantas, pedidas, postas, novoId)
+  return filaNaSala(map, sala, pedidas - postas.length - barracasNaSala(map, sala, postas), naRua, novoId)
 }
 
 /** Quantas bancas a feira quer numa rua de `casas` casas: `porFileira` a cada tanto de casas. */
@@ -350,12 +257,48 @@ function ruaDaConta(map: MapData, id: string): RuaDaConta | null {
   return mancha === null ? null : { mancha, casas: ruaViva(map, id)?.quantas ?? 0 }
 }
 
+/** O lugar em que a feira queria mais bancas do que couberam. A que o mestre apagou conta como posta: ele a tirou porque quis. */
+export interface FaltaDeVao {
+  readonly sala: string
+  readonly pediu: number
+  readonly coube: number
+}
+
+/** Os lugares em que faltou vão para as bancas, com as barracas que o mestre já tinha ali descontadas do pedido. */
+export function faltasDeVao(map: MapData): FaltaDeVao[] {
+  return (map.bancasDaFeira ?? []).flatMap(({ sala: id, pedidas, ids, casas }) => {
+    const sala = salaDaVida(map, id)
+    if (sala === null) return []
+    // A anotação de antes do tamanho da rua é de uma fileira só.
+    const querem = sala.rua === undefined || casas === undefined ? pedidas : quantasNaRua(pedidas, casas === POR_CONFERIR ? sala.rua.quantas : casas)
+    const pediu = querem - barracasNaSala(map, sala, ids)
+    return pediu > ids.length ? [{ sala: id, pediu, coube: ids.length }] : []
+  })
+}
+
 /** As Salas em que a feira quis bancas e nenhuma coube. A que já tinha barracas do mestre não está aqui. */
 export function salasSemVao(map: MapData): string[] {
   return (map.bancasDaFeira ?? []).flatMap(({ sala: id, ids }) => {
     const sala = ids.length === 0 ? salaDaVida(map, id) : null
     return sala === null || barracasNaSala(map, sala) > 0 ? [] : [id]
   })
+}
+
+/** As bancas que a feira guardou deste lugar, prontas para voltar: a que ficou fora dele (a parede mudou) procura outro vão, ou não volta. */
+function bancasQueVoltam(map: MapData, sala: SalaDaVida, { feira, props }: Extract<ArrumacaoGuardada, { evento: 'feira' }>, naRua: NaRua | null, novoId: () => string): { readonly posta: BancasNaSala; readonly bancas: readonly Prop[] } {
+  const cabe = (p: Prop): boolean => pisoDe(p) === sala.piso && dentroDaSala(sala, p)
+  const [ficam, fora] = [props.filter(cabe), props.filter((p) => !cabe(p))]
+  if (fora.length === 0) return { posta: feira, bancas: props }
+  const deFora = new Set(fora.map((p) => p.id))
+  const semElas = feira.ids.filter((id) => !deFora.has(id))
+  const lugares = bancasDoLugar({ ...map, props: [...map.props, ...ficam] }, sala, feira.pedidas, semElas, naRua, novoId)
+  const mudaram = fora.flatMap((p, i): Prop[] => {
+    const lugar = lugares[i]
+    if (lugar === undefined) return []
+    const { piso: _antes, ...resto } = p
+    return [{ ...resto, x: lugar.x, y: lugar.y, ...(lugar.piso === undefined ? {} : { piso: lugar.piso }) }]
+  })
+  return { posta: { ...feira, ids: [...semElas, ...mudaram.map((p) => p.id)] }, bancas: [...ficam, ...mudaram] }
 }
 
 /** O que faz de um lugar uma casa ou uma loja. */
@@ -371,9 +314,10 @@ interface LugarSemFeira {
 /** O que muda nas bancas de uma cena. */
 export interface MudancaDasBancas {
   readonly tira: readonly LugarSemFeira[]
-  readonly poe: readonly { readonly sala: string; readonly pedidas: number; readonly bancas: readonly Prop[]; readonly rua: RuaDaConta | null }[]
-  /** A rua pintada que mudou de tamanho: as bancas que ela ganha, sem mexer nas que tem. */
-  readonly mais: readonly { readonly sala: string; readonly bancas: readonly Prop[]; readonly rua: RuaDaConta | null }[]
+  /** As bancas que o lugar ganha, e a anotação dele. `volta` = o que ele guardava da última feira, e que volta aqui; `null` = bancas novas. */
+  readonly poe: readonly { readonly posta: BancasNaSala; readonly bancas: readonly Prop[]; readonly rua: RuaDaConta | null; readonly volta: ArrumacaoGuardada | null }[]
+  /** O lugar que já tem as dele e quer outro número, ou a rua pintada que mudou de tamanho: as que ele ganha e as que saem, sem mexer nas outras. */
+  readonly mais: readonly { readonly sala: string; readonly pedidas: number; readonly bancas: readonly Prop[]; readonly saem: readonly string[]; readonly rua: RuaDaConta | null }[]
 }
 
 /**
@@ -388,25 +332,41 @@ function ruaPorConferir(map: MapData, { sala: id, pedidas, ids, casas }: BancasN
 
 /**
  * O que falta para a cena ter as bancas que a feira quer; `null` = nada. A Sala com o número certo fica como está: a banca que o mestre
- * moveu fica onde ele a pôs, e a que ele apagou não volta. A rua pintada que mudou de tamanho só ganha as que faltam.
+ * moveu fica onde ele a pôs, e a que ele apagou não volta. A rua pintada que mudou de tamanho só ganha as que faltam. O lugar que guardou a
+ * arrumação volta com o número de bancas que tinha: se agora o mestre quer outro, a conferida seguinte acerta.
  */
 export function bancasQueFaltam(map: MapData, zonas: ZonasDaCampanha, novoId: () => string): MudancaDasBancas | null {
   const [pedidas, pelaZona] = [bancasPedidas(map, zonas), pedidasPelaZona(map, zonas)]
   const postas = map.bancasDaFeira ?? []
-  const tira = postas.filter((b) => pedidas.get(b.sala) !== b.pedidas).map((b): LugarSemFeira => ({ sala: b.sala, virouCasa: pelaZona.get(b.sala) === b.pedidas ? map : null }))
-  const ficam = new Map(postas.filter((b) => pedidas.get(b.sala) === b.pedidas).map((b) => [b.sala, b] as const))
-  const faltam = [...pedidas].filter(([sala]) => !ficam.has(sala))
-  const mudaram = [...ficam.values()].map((posta) => ({ posta, rua: ruaDaConta(map, posta.sala) })).filter(({ posta, rua }) => ruaPorConferir(map, posta, rua))
+  const tira = postas.filter((b) => !pedidas.has(b.sala)).map((b): LugarSemFeira => ({ sala: b.sala, virouCasa: pelaZona.has(b.sala) ? map : null }))
+  const faltam = [...pedidas].filter(([sala]) => !postas.some((b) => b.sala === sala))
+  const mudaram = postas.flatMap((posta) => {
+    const [querem, rua] = [pedidas.get(posta.sala), ruaDaConta(map, posta.sala)]
+    return querem !== undefined && (querem !== posta.pedidas || ruaPorConferir(map, posta, rua)) ? [{ posta, rua, querem }] : []
+  })
   if (tira.length === 0 && faltam.length === 0 && mudaram.length === 0) return null
   const limpo = semAsBancasDe(map, new Set(tira.map(({ sala }) => sala)))
   const comLoja = salasComLoja(limpo)
   const naRua = ruaDaCena(limpo)
+  const soNaRua = (sala: string): NaRua | null => (comLoja.has(sala) ? naRua : null)
+  const lugarDaFeira = (sala: string): SalaDaVida | null => lugarDaZona(limpo, sala, (a) => a.zona !== undefined && zonas.get(a.zona)?.zona.uso === USO_DA_FEIRA)
   return {
     tira,
-    poe: faltam.map(([sala, quantas]) => ({ sala, pedidas: quantas, rua: ruaDaConta(limpo, sala), bancas: bancasDaSala(limpo, sala, quantas, comLoja.has(sala) ? naRua : null, novoId) })),
-    mais: mudaram.map(({ posta, rua }) => {
-      const lugar = rua === null ? null : salaDaVida(limpo, posta.sala)
-      return { sala: posta.sala, rua, bancas: lugar === null || rua === null ? [] : bancasDaRua(limpo, lugar, rua.casas, posta.pedidas, posta.ids, novoId) }
+    poe: faltam.map(([sala, quantas]) => {
+      const [lugar, rua, volta] = [lugarDaFeira(sala), ruaDaConta(limpo, sala), guardadaDe(limpo, 'feira', sala)]
+      if (lugar !== null && volta !== null) return { ...bancasQueVoltam(limpo, lugar, volta, soNaRua(sala), novoId), rua, volta }
+      const bancas = lugar === null ? [] : bancasDoLugar(limpo, lugar, quantas, [], soNaRua(sala), novoId)
+      return { posta: { sala, pedidas: quantas, ids: bancas.map((b) => b.id), ...(rua === null ? {} : { casas: rua.casas }) }, bancas, rua, volta: null }
+    }),
+    mais: mudaram.map(({ posta, rua, querem }) => {
+      const { sala, ids, pedidas: queria } = posta
+      const lugar = lugarDaFeira(sala)
+      if (lugar === null) return { sala, rua, pedidas: querem, bancas: [], saem: [] }
+      const cabem = rua === null ? querem : quantasNaRua(querem, rua.casas)
+      const saem = querem < queria ? ids.slice(Math.max(0, cabem - barracasNaSala(limpo, lugar, ids))) : []
+      // A Sala só procura quando o mestre pede mais; a rua, também quando a pintura muda.
+      const procura = rua === null ? querem > queria : saem.length === 0
+      return { sala, rua, pedidas: querem, saem, bancas: procura ? bancasDoLugar(limpo, lugar, querem, ids, soNaRua(sala), novoId) : [] }
     }),
   }
 }
@@ -418,6 +378,14 @@ function semAsBancasDe(map: MapData, salas: ReadonlySet<string>): MapData {
   const { bancasDaFeira = [], ...resto } = map
   const ficam: BancasNaSala[] = bancasDaFeira.filter((b) => !salas.has(b.sala))
   return { ...resto, props: ids.size === 0 ? map.props : map.props.filter((p) => !ids.has(p.id)), ...(ficam.length === 0 ? {} : { bancasDaFeira: ficam }) }
+}
+
+/** "Arrumar de novo": as bancas desta cena postas outra vez, como se a feira começasse agora. Sem bancas aqui, o MESMO mapa. */
+export function bancasArrumadasDeNovo(map: MapData, zonas: ZonasDaCampanha, novoId: () => string): MapData {
+  if (map.bancasDaFeira === undefined) return map
+  const limpo = semAsBancasDe(map, new Set(map.bancasDaFeira.map((b) => b.sala)))
+  const mudanca = bancasQueFaltam(limpo, zonas, novoId)
+  return mudanca === null ? limpo : comMudancaDasBancas(limpo, mudanca, zonas)
 }
 
 /** A anotação de uma Sala, que não tem o tamanho da rua. */
@@ -435,28 +403,41 @@ const mesmoChao = (a: ChaoDaCena, b: ChaoDaCena): boolean => a.moradia === b.mor
  */
 export function comMudancaDasBancas(map: MapData, { tira, poe, mais }: MudancaDasBancas, zonas: ZonasDaCampanha): MapData {
   const pedidas = pedidasPelaZona(map, zonas)
-  const antes = new Map((map.bancasDaFeira ?? []).map((b) => [b.sala, b.pedidas] as const))
-  const saem = tira.filter(({ sala, virouCasa }) => pedidas.get(sala) !== antes.get(sala) || (virouCasa !== null && mesmoChao(virouCasa, map)))
-  const limpo = semAsBancasDe(map, new Set(saem.map(({ sala }) => sala)))
+  const saem = tira.filter(({ sala, virouCasa }) => !pedidas.has(sala) || (virouCasa !== null && mesmoChao(virouCasa, map)))
+  // Cada mapa guarda as bancas como estavam NELE. A que não coube não tem o que guardar.
+  const guardadas = saem.flatMap(({ sala, virouCasa }): ArrumacaoGuardada[] => {
+    const feira = virouCasa === null ? map.bancasDaFeira?.find((b) => b.sala === sala) : undefined
+    return feira === undefined || feira.ids.length === 0 ? [] : [{ evento: 'feira', sala, feira, props: map.props.filter((p) => feira.ids.includes(p.id)) }]
+  })
+  const limpo = comGuardadas(semAsBancasDe(map, new Set(saem.map(({ sala }) => sala))), 'feira', guardadas, new Set())
   const bancasNovas: Prop[] = []
+  const tiradas = new Set<string>()
   const crescem = new Map(mais.map((m) => [m.sala, m] as const))
   const postas = (limpo.bancasDaFeira ?? []).map((b) => {
     const m = crescem.get(b.sala)
-    if (m === undefined) return b
-    if (m.rua === null) return semCasas(b)
-    if (areaDaRua(limpo, b.sala) !== m.rua.mancha) return b
+    if (m === undefined || (m.rua !== null && areaDaRua(limpo, b.sala) !== m.rua.mancha)) return b
     const chegam = m.bancas.filter((banca) => !b.ids.includes(banca.id))
     bancasNovas.push(...chegam)
-    return { ...b, ids: [...b.ids, ...chegam.map((banca) => banca.id)], casas: m.rua.casas }
+    for (const id of m.saem) tiradas.add(id)
+    return { ...(m.rua === null ? semCasas(b) : { ...b, casas: m.rua.casas }), pedidas: m.pedidas, ids: [...b.ids.filter((id) => !m.saem.includes(id)), ...chegam.map((banca) => banca.id)] }
   })
-  const novas = poe.filter((p) => pedidas.get(p.sala) === p.pedidas && !postas.some((b) => b.sala === p.sala)).map(({ sala, pedidas: quantas, bancas, rua }): BancasNaSala => {
-    const aqui = rua === null ? null : areaDaRua(limpo, sala)
+  const novas = poe.filter(({ posta: { sala } }) => pedidas.has(sala) && !postas.some((b) => b.sala === sala)).map(({ posta, bancas, rua, volta }): BancasNaSala => {
+    const daqui = guardadaDe(limpo, 'feira', posta.sala)
+    if (daqui !== null && daqui !== volta) {
+      bancasNovas.push(...daqui.props)
+      return daqui.feira
+    }
+    const aqui = rua === null ? null : areaDaRua(limpo, posta.sala)
     const cabem = rua === null || aqui === null || aqui === rua.mancha ? bancas : bancas.filter((banca) => pontoNaPintura(aqui, banca))
     bancasNovas.push(...cabem)
-    return { sala, pedidas: quantas, ids: cabem.map((banca) => banca.id), ...(rua === null || aqui === null ? {} : { casas: aqui === rua.mancha ? rua.casas : POR_CONFERIR }) }
+    if (cabem === bancas && (rua === null || aqui !== null)) return posta
+    const naoCabem = new Set(bancas.filter((banca) => !cabem.includes(banca)).map((banca) => banca.id))
+    return { ...semCasas(posta), ids: posta.ids.filter((id) => !naoCabem.has(id)), ...(aqui === null ? {} : { casas: POR_CONFERIR }) }
   })
   if (novas.length === 0 && crescem.size === 0) return limpo
-  return { ...limpo, props: bancasNovas.length === 0 ? limpo.props : [...limpo.props, ...bancasNovas], bancasDaFeira: [...postas, ...novas] }
+  const props = tiradas.size === 0 ? limpo.props : limpo.props.filter((p) => !tiradas.has(p.id))
+  const comElas = { ...limpo, props: bancasNovas.length === 0 ? props : [...props, ...bancasNovas], bancasDaFeira: [...postas, ...novas] }
+  return comGuardadas(comElas, 'feira', [], new Set(novas.map((b) => b.sala)))
 }
 
 /**

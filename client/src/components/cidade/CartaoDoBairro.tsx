@@ -3,7 +3,10 @@ import { casaPeloNumero, casasAbertas } from '../../regras/cidade/abertas'
 import type { Ponto } from '../../regras/cidade/contas'
 import { TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { muralhaEmVoltaDe } from '../../regras/cidade/gestosDaMuralha'
+import { marComTerra } from '../../regras/cidade/obstaculos'
+import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { BAIRRO } from '../../regras/cidade/modelos'
+import { pecaEscolhida } from '../../regras/cidade/pecasDaPraca'
 import { ruaDaCidade } from '../../regras/cidade/ruas'
 import { fazerNaCidade, outraSemente } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDoBairro, type ModoDoBairro } from '../../stores/ferramentaDoBairro'
@@ -12,8 +15,12 @@ import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
 import { ApagarNoFim, Cabeca, contarCasas } from './Cabeca'
 import { CartaoDaCasa } from './CartaoDaCasa'
 import { CartaoDaCidade } from './CartaoDaCidade'
+import { CartaoDaIlha } from './CartaoDaIlha'
 import { CartaoDaMuralha, CartaoDaMuralhaNova } from './CartaoDaMuralha'
+import { CartaoDaPeca } from './CartaoDaPeca'
 import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
+import { CartaoDaAgua } from './CartaoDaAgua'
+import { CartaoDoCaisNovo } from './CartaoDoCais'
 import { EscolhasDoBairro } from './EscolhasDoBairro'
 import { ModosDaCidade } from './ModosDaCidade'
 import { QuemMoraNoBairro } from './QuemMoraNoBairro'
@@ -30,6 +37,13 @@ const DICAS: Readonly<Record<ModoDoBairro, string>> = {
   rua: 'Puxe uma rua. As casas do caminho desbotam e abrem espaço; o resto fica no lugar.',
   muralha: 'Puxe a muralha. Cada quina ganha torre e cada rua que cruza ganha portão. Feche a volta para cercar um lugar.',
   apagar: 'Clique numa casa, numa rua ou na muralha. O lote da casa apagada fica vazio.',
+  cais: 'Puxe o cais ao longo da margem, ou o píer da terra para o mar. Os barcos encostam sozinhos.',
+  agua: 'Pinte mar ou terra por cima do mapa. A praia, as pontes e o cais se acertam sozinhos.',
+}
+/** O que muda na mão onde há mar. */
+const DICAS_DO_MAR: Partial<typeof DICAS> = {
+  bairro: 'Contorne um lugar e solte: as casas nascem de frente para as ruas. Contornando no mar, nasce uma ilha com casas e píer.',
+  rua: 'Puxe uma rua. Onde ela cruza a água vira ponte, ou balsa se a travessia é longa.',
 }
 const DICA_DO_TRACADO = 'Clique para pôr mais uma quina. Duplo clique ou Enter termina, Backspace tira a última, Esc desiste.'
 
@@ -82,7 +96,7 @@ function BairroNovo() {
 }
 
 
-/** O cartão da casa, da rua, da muralha ou do bairro escolhido; sem nenhum, o `senao`. */
+/** O cartão da casa, da rua, da muralha, da peça da praça ou do bairro escolhido; sem nenhum, o `senao`. */
 function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
   const map = useMapStore((s) => s.map)
   const escolhido = useFerramentaDoBairro((s) => s.escolhido)
@@ -100,6 +114,14 @@ function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
     const muralha = cidade?.muralhas?.find((m) => m.id === escolhido.id)
     if (muralha !== undefined) return <CartaoDaMuralha muralha={muralha} />
   }
+  if (escolhido?.tipo === 'peca') {
+    const peca = pecaEscolhida(map, escolhido.bairro, escolhido.qual)
+    if (peca !== null) return <CartaoDaPeca escolhida={peca} />
+  }
+  if (escolhido?.tipo === 'ilha') {
+    const ilha = ilhaDaTela(map, [escolhido.x, escolhido.y])
+    if (ilha !== null) return <CartaoDaIlha ilha={ilha} doClique={escolhido.bairro} />
+  }
   if (escolhido?.tipo === 'bairro') {
     const bairro = cidade?.bairros.find((b) => b.id === escolhido.id)
     const doBairro = (c: CasaLeve): boolean => c[BAIRRO] === escolhido.id
@@ -113,6 +135,8 @@ function CartaoDoModo() {
   if (modo === 'bairro') return <BairroNovo />
   if (modo === 'rua') return <CartaoDaRuaNova />
   if (modo === 'muralha') return <CartaoDaMuralhaNova />
+  if (modo === 'cais') return <CartaoDoCaisNovo />
+  if (modo === 'agua') return <CartaoDaAgua />
   return <CartaoDaCidade />
 }
 
@@ -132,10 +156,12 @@ export function CartaoDoBairro() {
   const recado = useFerramentaDoBairro((s) => s.recado)
   const fazendo = useFerramentaDoBairro((s) => s.fazendo)
   const riscando = useFerramentaDoBairro((s) => s.riscando)
+  const temMar = useMapStore((s) => marComTerra(s.map) !== undefined)
+  const dica = (temMar ? DICAS_DO_MAR[modo] : undefined) ?? DICAS[modo]
   return (
     <section className="lb-section" aria-label="Bairro" aria-busy={fazendo}>
       <ModosDaCidade />
-      <p className="lb-field__hint lb-cidade-recado" role="status">{fazendo ? 'Fazendo a cidade...' : riscando ? DICA_DO_TRACADO : recado === '' ? DICAS[modo] : recado}</p>
+      <p className="lb-field__hint lb-cidade-recado" role="status">{fazendo ? 'Fazendo a cidade...' : riscando ? DICA_DO_TRACADO : recado === '' ? dica : recado}</p>
       <CartaoDoEscolhido senao={<CartaoDoModo />} />
     </section>
   )

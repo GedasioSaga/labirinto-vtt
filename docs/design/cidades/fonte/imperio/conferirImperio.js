@@ -1,7 +1,7 @@
 /** As faltas do que só a capital tem, por uma conta à parte da que põe cada coisa no lugar. Tudo zero = pronta. */
 import { aguaEm, campoDoEstado } from '../agua.js'
 import { tamanhoDaCasa } from '../cidade.js'
-import { caixaDosPontos, cantosDoRetangulo, comprimento, distanciaDoRetangulo, retangulosSeTocam } from '../contas.js'
+import { caixaDosPontos, cantosDoRetangulo, comprimento, cruzamentoDosTrechos, distanciaDoRetangulo, retangulosSeTocam } from '../contas.js'
 import { partesDaMuralha, tracosDaMuralha } from '../muralha.js'
 import { linhaDaRua } from '../ruas.js'
 import { pilaresDoAqueduto } from './aqueduto.js'
@@ -46,8 +46,10 @@ export function faltasDoImperio(estado) {
   const avenida = estado.ruas.find((r) => r.avenida)
   if (avenida && estado.monumentos.some((m) => m.tipo === 'palacio')) {
     if (avenida.p.some((p) => foraDoEixo(estado, p) > 0.5)) faltas.foraDoEixo += 1
-    // Em cada muro que a avenida cruza há um portão bem no eixo.
-    for (const m of estado.muralhas) if (!partesDaMuralha(estado, m).portoes.some((p) => p.vao > avenida.largura && foraDoEixo(estado, [p.x, p.y]) < 0.5)) faltas.foraDoEixo += 1
+    // Em cada muro que a avenida cruza há um portão bem no eixo; o do círculo vizinho não é com ela.
+    const eixo = linhaDaRua(avenida)
+    const cruza = (m) => tracosDaMuralha(estado, m).some((l) => l.slice(1).some((b, i) => eixo.slice(1).some((d, k) => cruzamentoDosTrechos(l[i], b, eixo[k], d))))
+    for (const m of estado.muralhas) if (cruza(m) && !partesDaMuralha(estado, m).portoes.some((p) => p.vao > avenida.largura && foraDoEixo(estado, [p.x, p.y]) < 0.5)) faltas.foraDoEixo += 1
   }
   return faltas
 }

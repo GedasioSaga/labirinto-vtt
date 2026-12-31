@@ -71,7 +71,7 @@ export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent):
         }
       }
       // CIDADE (P45): o direito no telhado pega a casa, como o esquerdo. Quem mexe nela é o cartão.
-      if (comSelecionar && ctx.gestoDoBairro.telhadoNaSeta(ponto)) {
+      if (comSelecionar && (ctx.gestoDoBairro.telhadoNaSeta(ponto) || ctx.gestoDoBairro.pecaNaSeta(ponto))) {
         if (camadaTravada(estado.map, 'telhados') !== null) avisarCamadaTravada('telhados')
         else {
           // A casa é escolha exclusiva: solta o mesmo que o clique esquerdo solta (`soltar.ts`).

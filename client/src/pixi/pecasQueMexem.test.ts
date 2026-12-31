@@ -212,8 +212,8 @@ describe('o registro dos móveis que mexem', () => {
         const rotulo = `${tipo}/${versao ?? '1ª'}`
         if (naBoca === undefined || naTres === undefined) throw new Error(`${rotulo}: nada desenhado na boca`)
         const sobe = subidaDoPontoNaTresQuartos(cima, perfil, pv.x, pv.y)
-        // O painel de válvulas fica rente à parede: na 3/4 ele é o desenho de cima, e a boca não sobe.
-        if (tipo === 'painelDeValvulas') expect(sobe, rotulo).toBe(0)
+        // O painel de válvulas e os canos de parede ficam rentes a ela: na 3/4 são o desenho de cima, e a boca não sobe.
+        if (tipo === 'painelDeValvulas' || tipo === 'canosDeParede') expect(sobe, rotulo).toBe(0)
         else expect(sobe, rotulo).toBeGreaterThan(0)
         expect(sobe, rotulo).toBeCloseTo(naBoca.dy - naTres.dy, 6)
         conferidos += 1
@@ -222,9 +222,10 @@ describe('o registro dos móveis que mexem', () => {
     // Três de antes e quatro da leva de 14/12/2026: a chaminé de aço e a de tijolo, a caldeira colossal e o respiro com gás.
     // E o destilador da leva de 15/12/2026. O céu steampunk (29/12/2026) soma 24: 16 das máquinas, a junta do cano grosso e as 7 versões
     // novas das peças de antes. Os dirigíveis (30/12/2026) somam 24: as três versões dos cinco com máquina e do
-    // motor avulso, e os seis destruídos, que soltam fumaça (o balão de cesto só solta nela).
+    // motor avulso, e os seis destruídos, que soltam fumaça (o balão de cesto só solta nela). A base de transmissão (30/12/2026), 3: os dois
+    // geradores de fora e o cano que vaza.
     // E o gêiser (30/12/2026), nas duas versões com vapor.
-    expect(conferidos).toBe(59)
+    expect(conferidos).toBe(62)
   })
 })
 

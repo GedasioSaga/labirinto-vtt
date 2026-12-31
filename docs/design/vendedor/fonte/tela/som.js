@@ -44,8 +44,12 @@ export const SONS = {
   lance() { const s = quadro(0.22); sino(s, 0, 740, [[1, 0.6, 1], [2, 0.2, 0.6], [3, 0.1, 0.4]], 0.22, 0.07); return acabar(s) },
   /** A vela apaga: um sopro. */
   apaga() { const s = quadro(0.5); const r = sorteio(9); let b = 0; for (let i = 0; i < s.length; i++) { const t = i / TAXA; b += (r() * 2 - 1 - b) * (0.12 + 0.25 * Math.exp(-t * 9)); s[i] = b * 0.5 * Math.min(1, t * 24) * Math.exp(-t / 0.11) } return acabar(s) },
-  /** Ele bate a mão no balcão. */
-  bronca() { const s = quadro(0.36); batida(s, 0, { grave: 92, corpo: 1.2, chiado: 0.13, queda: 0.06, forca: 0.4, semente: 21 }); return acabar(s) },
+  /** A recusa: a tampa do caixa que fecha seco. */
+  recusa() { const s = quadro(0.36); batida(s, 0, { grave: 92, corpo: 1.2, chiado: 0.13, queda: 0.06, forca: 0.4, semente: 21 }); return acabar(s) },
+  /** A sineta do balcão: um toque claro e curto. */
+  sineta() { const s = quadro(0.95); sino(s, 0, 1568, [[1, 0.5, 1], [2.76, 0.22, 0.55], [5.4, 0.12, 0.3]], 0.2, 0.26); return acabar(s, 0.1) },
+  /** O carimbo no papel: uma pancada fofa e a mola voltando. */
+  carimbo() { const s = quadro(0.3); batida(s, 0, { grave: 118, corpo: 1.1, chiado: 0.3, queda: 0.035, forca: 0.46, semente: 31 }); batida(s, 0.11, { grave: 410, corpo: 0.3, chiado: 0.5, queda: 0.012, forca: 0.14, semente: 32 }); return acabar(s) },
 }
 
 /** Toca na página. As ondas e a saída de áudio ficam prontas na folga, depois de abrir: feitas no primeiro clique, travavam a mão dela. */

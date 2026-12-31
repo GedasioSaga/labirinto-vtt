@@ -146,8 +146,8 @@ function tintaDoCanvas(ctx, t) {
   for (const [onde, cor] of t.s) g.addColorStop(onde, cor)
   return g
 }
-/** Pinta os passos num canvas. `fixo`: guarda as curvas (cenário e mercadoria); o vendedor muda a cada quadro e não guarda. */
-export function noCanvas(ctx, passos, fixo = false) {
+/** Pinta os passos num canvas. As curvas ficam guardadas: quase tudo se pinta mais de uma vez. */
+export function noCanvas(ctx, passos) {
   const pilha = []
   let op = 1
   for (const p of passos) {
@@ -159,14 +159,14 @@ export function noCanvas(ctx, passos, fixo = false) {
       if (p.giro) ctx.rotate((p.giro * Math.PI) / 180)
       if (p.ex !== 1 || p.ey !== 1) ctx.scale(p.ex, p.ey)
       ctx.translate(-p.px, -p.py)
-      if (p.corta) ctx.clip(fixo ? caminho(p.corta) : new Path2D(p.corta))
+      if (p.corta) ctx.clip(caminho(p.corta))
       continue
     }
     if (p.t === 'f') { ctx.restore(); op = pilha.pop(); continue }
     ctx.globalAlpha = op * p.op
     if (p.modo) ctx.globalCompositeOperation = p.modo
     if (p.borrao) ctx.filter = `blur(${p.borrao}px)`
-    const c = fixo ? caminho(p.d) : new Path2D(p.d)
+    const c = caminho(p.d)
     if (p.t === 'c') { ctx.fillStyle = tintaDoCanvas(ctx, p.tinta); ctx.fill(c) }
     else {
       ctx.strokeStyle = tintaDoCanvas(ctx, p.tinta)

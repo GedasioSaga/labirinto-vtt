@@ -87,7 +87,7 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       ['Lanchonete e café', 7],
       // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
       ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Cassino', 23], ['Armazenagem', 30],
-      ['Escritório e delegacia', 18], ['Rádio e transmissão', 24], ['Hospital e necrotério', 16], ['Perícia e laboratório', 21], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 12],
+      ['Escritório e delegacia', 18], ['Rádio e transmissão', 24], ['Base de transmissão', 15], ['Hospital e necrotério', 17], ['Perícia e laboratório', 21], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 12],
       // A mina e a gruta (29/12/2026): 4 peças da ferraria e 14 novas numa, 13 na outra; a mochila é do Jardim e quintal.
       // O céu steampunk (29/12/2026): 20 máquinas num grupo novo; no dos canos, 2 da ferraria, 5 da fábrica e 2 novas.
       ['Ferraria e oficina', 24], ['Mina', 18], ['Caverna e gruta', 13],

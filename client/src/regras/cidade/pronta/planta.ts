@@ -86,6 +86,7 @@ function noMeioDoTerreno(planta: PlantaDaCidade, [largura, altura]: Terreno): Pl
   const [ox, oy] = [Math.max(0, Math.floor((largura - planta.largura) / 2)), Math.max(0, Math.floor((altura - planta.altura) / 2))]
   if (planta.mar === undefined || (largura === planta.largura && altura === planta.altura)) return planta
   const levar = ([x, y]: Ponto): Ponto => [x + ox, y + oy]
+  const levarLugar = <T extends { readonly x: number; readonly y: number }>(p: T): T => ({ ...p, x: p.x + ox, y: p.y + oy })
   // A rua que saía da cidade pela borda do desenho segue até a do mapa.
   const naBorda = (v: number, lado: number, novo: number, o: number): number => (v <= NA_BORDA ? 0 : v >= lado - NA_BORDA ? novo : v + o)
   const levarRua = ([x, y]: Ponto): Ponto => [naBorda(x, planta.largura, largura, ox), naBorda(y, planta.altura, altura, oy)]
@@ -97,7 +98,7 @@ function noMeioDoTerreno(planta: PlantaDaCidade, [largura, altura]: Terreno): Pl
     ruas: planta.ruas.map((r) => ({ ...r, traco: r.traco.map(levarRua) })),
     bairros: planta.bairros.map((b) => ({ ...b, contorno: b.contorno.map(levar) })),
     muralhas: planta.muralhas.map((m) => ({ ...m, traco: m.traco.map(levar) })),
-    mar: { ...mar, formas: mar.formas.map((f) => ({ ...f, p: f.p.map(esticar) })), marcos: mar.marcos.map((m) => ({ ...m, x: m.x + ox, y: m.y + oy })) },
+    mar: { ...mar, formas: mar.formas.map((f) => ({ ...f, p: f.p.map(esticar) })), marcos: mar.marcos.map(levarLugar), ...(mar.terras === undefined ? {} : { terras: mar.terras.map(levarLugar) }) },
   }
 }
 

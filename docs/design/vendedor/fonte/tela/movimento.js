@@ -19,8 +19,8 @@ export function criarMovimento(camada, nucleo, escala) {
     no.append(foto)
     camada.append(no)
     const [x0, y0, x1, y1] = [de.x + de.w / 2, de.y + de.h / 2, para.x + para.w / 2, para.y + para.h / 2]
-    const [e0, e1] = [de.w / foto.lado, para.w / foto.lado]
-    const passo = (x, y, e) => `translate(${x - foto.lado / 2}px, ${y - foto.lado / 2}px) scale(${e})`
+    const [e0, e1] = [de.h / foto.alt, para.h / foto.alt]
+    const passo = (x, y, e) => `translate(${x - foto.larg / 2}px, ${y - foto.alt / 2}px) scale(${e})`
     const meio = passo((x0 + x1) / 2, Math.min(y0, y1) + Math.abs(y1 - y0) * 0.25 - arco, (e0 + e1) / 2)
     const anima = no.animate([{ transform: passo(x0, y0, e0), easing: 'cubic-bezier(0.3, 0.6, 0.5, 1)' }, { transform: meio, offset: 0.46, easing: 'cubic-bezier(0.45, 0, 0.7, 0.6)' }, { transform: passo(x1, y1, e1) }], { duration: ms, fill: 'both' })
     anima.onfinish = () => { no.remove(); fim() }
@@ -41,9 +41,9 @@ export function criarMovimento(camada, nucleo, escala) {
       anima.onfinish = () => { no.remove(); if (i === 0) aoCair() }
     }
   }
-  /** Um tranco pequeno de quem recebeu: 3% e volta. */
+  /** Um tranco pequeno de quem recebeu: 5% e volta. */
   const receber = (no) => { if (!nucleo.calmo) no.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 190, easing: SAI }) }
-  /** A recusa: ele balança a coisa de um lado para o outro. */
+  /** A recusa: a coisa balança de um lado para o outro. */
   const recusar = (no) => { if (!nucleo.calmo) no.animate([0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 260, easing: PASSA }) }
   return { voar, jogarMoedas, receber, recusar, lugarDe }
 }

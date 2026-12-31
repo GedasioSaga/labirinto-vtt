@@ -67,6 +67,8 @@ export const MATERIAIS_DO_CHAO: readonly MaterialDoChao[] = [
   { textura: 'mosaico-do-ceu-escamas', nome: 'Escamas', pedras: false, amostra: '#595a5a', hoje: null, noCeu: true },
   { textura: 'pedra-do-ceu', nome: 'Pedra clara', pedras: false, amostra: '#9e9a91', hoje: null, noCeu: true },
   { textura: 'grade-sobre-a-nuvem', nome: 'Grade aberta', pedras: false, amostra: '#586372', hoje: null, noCeu: true },
+  // A base de transmissão (30/12/2026): a laje clara, que também calça o pátio de uma plataforma.
+  { textura: 'laje-de-base', nome: 'Laje de base', pedras: false, amostra: '#b0aca1', hoje: null, noCeu: true },
 ]
 
 /** Teto do id do material no arquivo (os ids da biblioteca e da importada cabem com folga). */

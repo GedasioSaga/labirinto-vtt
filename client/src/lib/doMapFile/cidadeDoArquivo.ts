@@ -1,14 +1,15 @@
 /** A leitura tolerante da CIDADE (`types/mapa/cidade.ts`) do `map.json`: a casa ou o bairro torto sai, e o resto fica. */
 import { lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { TETO_DE_CASAS } from '../../regras/cidade/encher'
-import { lerEstilo, lerMoinhos } from '../../regras/cidade/estilo'
+import { lerEstilo, lerLuzes, lerMoinhos } from '../../regras/cidade/estilo'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/modelos'
-import { lerMar } from '../../regras/cidade/mar/escolhas'
+import { ehPecaDoQuintal } from '../../regras/cidade/pecasDaPraca'
+import { lerMar, lerTerras } from '../../regras/cidade/mar/escolhas'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
 import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
 import type { MapData } from '../../types/map'
-import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, CidadeDoMapa, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, RuaDoBairro } from '../../types/mapa/cidade'
+import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, CidadeDoMapa, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import { TETO_DE_MORADORES_POR_CASA } from '../../types/populacao'
 import { isRecord } from '../fio/validar'
 
@@ -51,8 +52,23 @@ function lerEscolhas(v: unknown): EscolhasDoBairro {
 
 const medida = (v: unknown): v is number => numero(v) && v > 0 && v <= TETO_DA_MEDIDA
 
+/** Muito mais do que cabe numa praça. */
+const TETO_DE_PECAS_DA_PRACA = 80
+const [MENOR_PECA, MAIOR_PECA] = [0.1, 2.5]
+
+/** A peça torta sai sozinha; a lista ausente deixa a praça como ela nasce. */
+function lerPecasDaPraca(v: unknown, raio: number): Pick<PracaDoBairro, 'pecas'> {
+  if (!Array.isArray(v)) return {}
+  const perto = (n: unknown): n is number => numero(n) && Math.abs(n) <= raio
+  return {
+    pecas: v.slice(0, TETO_DE_PECAS_DA_PRACA).flatMap((p: unknown) =>
+      isRecord(p) && ehPecaDoQuintal(p.peca) && perto(p.x) && perto(p.y) && numero(p.giro) && numero(p.tam) && p.tam >= MENOR_PECA && p.tam <= MAIOR_PECA ? [{ peca: p.peca, x: p.x, y: p.y, giro: p.giro, tam: p.tam }] : [],
+    ),
+  }
+}
+
 function lerPraca(v: unknown): Pick<BairroDoMapa, 'praca'> {
-  return isRecord(v) && numero(v.x) && numero(v.y) && medida(v.raio) ? { praca: { x: v.x, y: v.y, raio: v.raio } } : {}
+  return isRecord(v) && numero(v.x) && numero(v.y) && medida(v.raio) ? { praca: { x: v.x, y: v.y, raio: v.raio, ...lerPecasDaPraca(v.pecas, v.raio) } } : {}
 }
 
 function lerQuemMora(v: unknown): Pick<BairroDoMapa, 'quemMora'> {
@@ -134,12 +150,12 @@ function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
 }
 
 /** O mar da cidade. Sem a água dele no mapa, ele não vale: quem usa confere o id. */
-const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true } } : {})
+const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true, ...lerTerras(v.terras) } } : {})
 
-/** O estilo das casas e os moinhos. O torto sai: as casas voltam às telhas. */
-function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' | 'moinhos'> {
+/** O estilo das casas, os moinhos e as luzes. O torto sai: as casas voltam às telhas, e as luzes se apagam. */
+function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes'> {
   const [estilo, moinhos] = [lerEstilo(v.estilo), lerMoinhos(v.moinhos)]
-  return { ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }) }
+  return { ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }), ...lerLuzes(v.luzes) }
 }
 
 /** Sem repetir a chave; o que não se leu já saiu. */

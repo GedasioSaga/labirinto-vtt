@@ -13,9 +13,13 @@ import { comArmazens, encher, type ZonaDoGesto } from './encher'
 import { apagarMuralha, fazerGestoDaMuralha, type GestoDaMuralha } from './gestosDaMuralha'
 import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
 import { mudarMoinhos, type GestoDosMoinhos } from './gestosDosMoinhos'
+import { ehIlhaNova, fazerGestoNaIlha, type GestoNaIlha, type PedidoNaIlha } from './mar/ilhas/gestosDasIlhas'
+import { ilhaNova } from './mar/ilhas/ilhaNova'
+import { fazerGestoNoMar, type GestoNoMar, type PedidoNoMar } from './mar/acomodar'
 import { comAsObras } from './mar/travessias'
 import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
+import { mexerNaPraca, type GestoNaPraca } from './pecasDaPraca'
 import { acertarAPraca, acertarAsPracas } from './praca'
 import { AVISO_DO_TETO, semMudar, type ResultadoDoGesto } from './resultado'
 import { MATERIAL_DA_RUA, MATERIAL_DO_BECO, assinaturaDaRua, idDaRuaDoBairro, pecaDaRua, ruaDoBairro } from './ruas'
@@ -40,6 +44,7 @@ export type GestoDoBairro =
   /** `muralhas` = as que a borracha pegou na mesma passada. */
   | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[]; readonly muralhas?: readonly number[] }
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
+  | GestoNaPraca
 
 /** As casas todas com outro estilo. `null` = de volta às telhas. Só a pintura e os enfeites mudam. */
 export interface GestoDoEstilo {
@@ -47,9 +52,9 @@ export interface GestoDoEstilo {
   readonly estilo: EstiloBranco | null
 }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos
+export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoNaIlha | GestoNoMar
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
-export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' }> | MudancaDaRua
+export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' | 'moverIlha' | 'refazerIlha' | 'apagarIlha' | GestoNoMar['tipo'] }> | MudancaDaRua | PedidoNaIlha | PedidoNoMar
 
 const comBairro = (cena: CenaDaCidade, novo: BairroDoMapa): readonly BairroDoMapa[] => cena.bairros.map((b) => (b.id === novo.id ? novo : b))
 
@@ -191,7 +196,15 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
   switch (gesto.tipo) {
     case 'mudarEstilo': return mudarEstilo(cena, gesto)
     case 'mudarMoinhos': return mudarMoinhos(cena, gesto)
-    case 'contornar': return contornar(gesto.estilo === undefined ? cena : { ...cena, estilo: gesto.estilo }, gesto)
+    case 'contornar': {
+      const comEstilo = gesto.estilo === undefined ? cena : { ...cena, estilo: gesto.estilo }
+      return ehIlhaNova(cena, gesto.contorno) ? ilhaNova(comEstilo, gesto.contorno, (comTerra) => contornar(comTerra, gesto)) : contornar(comEstilo, gesto)
+    }
+    case 'moverIlha':
+    case 'refazerIlha':
+    case 'apagarIlha': return fazerGestoNaIlha(cena, gesto)
+    case 'puxarABeira':
+    case 'porFarol': return fazerGestoNoMar(cena, gesto)
     case 'apagarCasas': return apagarCasasEMuralhas(cena, gesto.casas, gesto.muralhas ?? [])
     case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
     case 'puxarRua':
@@ -216,5 +229,7 @@ function noBairro(cena: CenaDaCidade, gesto: Exclude<GestoDoBairro, { tipo: 'con
     case 'sortear': return refazerComAPraca(cena, { ...bairro, semente: gesto.semente })
     case 'encher': return encherVazios(cena, bairro)
     case 'apagarBairro': return apagarBairro(cena, bairro)
+    case 'mexerNaPraca':
+    case 'limparAPraca': return mexerNaPraca(cena, bairro, gesto)
   }
 }

@@ -8,7 +8,7 @@ import { caixaDosPontos, curto, enxugar, medirLinha, type Ponto } from '../conta
 import type { MedidasDaMuralha } from '../muralha'
 import type { BairroDaPlanta, MarcoDaPlanta, MuroDaPlanta, PlantaDaCidade, RuaDaPlanta } from '../pronta/plano'
 import type { ChaoDaRua } from '../ruas'
-import { aguaEm, fazerCampo, type CampoDoMar, type FormaDoMar, type MarDoPlano } from './campo'
+import { aguaEm, fazerCampo, type CaisDoPlano, type CampoDoMar, type FormaDoMar, type MarDoPlano } from './campo'
 import { curva } from './curvas'
 import { passarDaMoldura } from './margem'
 import { murosEmTerra, type MuroNaAgua } from './muroNaAgua'
@@ -56,7 +56,8 @@ export interface DesenhoDoMar {
 
 const curtos = (p: readonly Ponto[]): Ponto[] => p.map(([x, y]): Ponto => [curto(x), curto(y)])
 
-export function comecarODesenho(base: MarDoPlano['base'], largura: number, altura: number, ruasGrandes: number): DesenhoDoMar {
+/** `margem` = a do mar que já está no mapa, quando o desenho é de uma ilha só: nenhuma forma o muda. */
+export function comecarODesenho(base: MarDoPlano['base'], largura: number, altura: number, ruasGrandes: number, margem?: (cais: readonly CaisDoPlano[]) => CampoDoMar): DesenhoDoMar {
   const formas: FormaDoMar[] = []
   const ruas: RuaDaPlanta[] = []
   const linhas: (readonly Ponto[])[] = []
@@ -66,11 +67,12 @@ export function comecarODesenho(base: MarDoPlano['base'], largura: number, altur
   let [semCais, comCais]: (CampoDoMar | null)[] = [null, null]
 
   const caisDoDesenho = (): { p: readonly Ponto[]; largura: number }[] => ruas.filter((r) => r.feitio === 'cais').map((r) => ({ p: r.traco, largura: r.largura }))
-  const campoDaCosta = (): CampoDoMar => (semCais ??= fazerCampo({ base, formas }, largura, altura))
+  const medir = (cais: readonly CaisDoPlano[]): CampoDoMar => (margem === undefined ? fazerCampo({ base, formas }, largura, altura, cais) : margem(cais))
+  const campoDaCosta = (): CampoDoMar => (semCais ??= medir([]))
   const campo = (): CampoDoMar => {
     const cais = caisDoDesenho()
     if (cais.length === 0) return campoDaCosta()
-    return (comCais ??= fazerCampo({ base, formas }, largura, altura, cais))
+    return (comCais ??= medir(cais))
   }
   const porForma = (forma: FormaDoMar): void => {
     formas.push({ ...forma, p: passarDaMoldura(curtos(enxugar(forma.p, TOLERANCIA_DA_AGUA)), largura, altura) })

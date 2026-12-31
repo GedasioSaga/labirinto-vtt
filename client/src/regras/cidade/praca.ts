@@ -6,7 +6,7 @@
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
-import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
+import { PECAS_DO_QUINTAL, type NomeDaPecaDoQuintal, type PecaDoQuintal, type PecaPintada } from './blocoDoQuintal'
 import { CHAVE_DA_VOLTA_DA_PRACA, CHAVE_DO_MIOLO_DA_PRACA, ehDaPraca } from './becos'
 import { caixaDosPontos, caixasSeTocam, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaDaLinha, entre, mistura, pontoMaisPerto, sorte, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho } from './copas'
@@ -199,6 +199,12 @@ export function acertarAPraca(r: ResultadoDoGesto, numero: number, dizer = false
   return dizer ? { ...r, avisos: [...r.avisos, AVISO_SEM_LUGAR] } : r
 }
 
+/** A água chegou na praça: ela sai dali e procura outra esquina do mesmo bairro. */
+export function mudarAPracaDeLugar(r: ResultadoDoGesto, numero: number): ResultadoDoGesto {
+  const bairro = r.cena.bairros.find((b) => b.id === numero)
+  return bairro?.praca === undefined ? r : acertarAPraca(descalcar(r, bairro), numero, true)
+}
+
 /** Todas as praças, depois de um gesto que mexeu em rua. */
 export const acertarAsPracas = (r: ResultadoDoGesto): ResultadoDoGesto =>
   r.cena.bairros.filter((b) => b.praca !== undefined || b.escolhas.praca === true).reduce((soma, b) => acertarAPraca(soma, b.id), r)
@@ -211,11 +217,33 @@ const ATE_A_FEIRA = 2.1
 const PRACA_COM_TORRE = 6.7
 const LONGE_DA_TORRE = 4.2
 
+const nasceram = new WeakMap<PracaDoBairro, { readonly torre: boolean; readonly pecas: readonly PecaPintada[] }>()
+
+/** O que há na praça: a lista do mestre ou, enquanto ele não mexe nela, o que nasce do lugar. */
+export function pecasDaPraca(praca: PracaDoBairro, estilo?: EstiloBranco): readonly PecaPintada[] {
+  const torre = estilo?.sino === true
+  const antes = nasceram.get(praca)
+  if (antes?.torre === torre) return antes.pecas
+  const { x, y } = praca
+  const pecas = praca.pecas === undefined ? sortearAPraca(praca, torre) : praca.pecas.flatMap((p): PecaPintada[] => {
+    const peca = PECAS_DO_QUINTAL.find((nome) => nome === p.peca)
+    return peca === undefined ? [] : [{ tipo: 'objeto', peca, x: curto(x + p.x), y: curto(y + p.y), giro: p.giro, tam: p.tam }]
+  })
+  nasceram.set(praca, { torre, pecas })
+  return pecas
+}
+
+/** Põe em `pecas` o que há na praça. `fica` = as que a festa deixa (`chaoLimpo.ts`). */
+export function vidaDaPraca(praca: PracaDoBairro, pecas: PecaDoQuintal[], estilo?: EstiloBranco, fica: (p: PecaPintada) => boolean = () => true): void {
+  pecas.push(...pecasDaPraca(praca, estilo).filter(fica))
+}
+
 /** O chafariz no meio, a feira em volta, bancos e canteiros perto da água e umas árvores na beira. Na cidade branca, a torre do sino num canto. */
-export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[], estilo?: EstiloBranco): void {
+function sortearAPraca({ x, y, raio }: PracaDoBairro, comTorre: boolean): PecaPintada[] {
+  const pecas: PecaPintada[] = []
   const q = (k: number): number => sorte(61, Math.round(x), Math.round(y), k)
   const daTorre = Math.min(raio * 0.66, raio - 2.6)
-  const torre: Ponto | null = estilo?.sino === true && raio >= PRACA_COM_TORRE ? [x + Math.cos(q(90) * VOLTA) * daTorre, y + Math.sin(q(90) * VOLTA) * daTorre] : null
+  const torre: Ponto | null = comTorre && raio >= PRACA_COM_TORRE ? [x + Math.cos(q(90) * VOLTA) * daTorre, y + Math.sin(q(90) * VOLTA) * daTorre] : null
   const naTorre = (px: number, py: number): boolean => torre !== null && comprimento(px - torre[0], py - torre[1]) < LONGE_DA_TORRE
   const por = (peca: NomeDaPecaDoQuintal, px: number, py: number, giro = 0): void => {
     if (!naTorre(px, py)) pecas.push({ tipo: 'objeto', peca, x: curto(px), y: curto(py), giro, tam: 1 })
@@ -240,4 +268,5 @@ export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[
     else if (s < 0.9 && !naTorre(px, py)) pecas.push(copaDoTamanho(px, py, 1.2, q(80 + k)))
     else por('barril', px, py)
   }
+  return pecas
 }

@@ -5,12 +5,14 @@ import { casaPeloNumero } from '../../regras/cidade/abertas'
 import { comprimento, enxugar, mistura, type Ponto } from '../../regras/cidade/contas'
 import { linhaPuxada } from '../../regras/cidade/gestosDaMuralha'
 import { casasNoCaminho, type TracoDaRua } from '../../regras/cidade/gestosDaRua'
+import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
 import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
 import { partesDaMuralha, type MedidasDaMuralha, type TracoDaMuralha } from '../../regras/cidade/muralha'
+import { contornoDaPeca, pecaEscolhida } from '../../regras/cidade/pecasDaPraca'
 import { pecaDaRua, ruaDaCidade, ruaDoMestre, ruasDaTela } from '../../regras/cidade/ruas'
 import { FOLGA_DO_MURO, linhaDaMuralha } from '../../regras/cidade/terreno'
-import type { EscolhidoNaCidade, RuaNova } from '../../stores/ferramentaDoBairro'
+import type { AguaNova, EscolhidoNaCidade, RuaNova } from '../../stores/ferramentaDoBairro'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { TipoDaObra } from '../../types/mapa/cidadeDoMar'
 import { tintaDoCaminho } from '../terrenoDoChao'
@@ -83,9 +85,15 @@ function beiraDoMuro({ p, fechada }: Pick<TracoDaMuralha, 'p' | 'fechada'>, d: n
 
 function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: number, grossura: number, alpha: number): void {
   const grade = gradeDaCidade(map)
-  if (coisa.tipo === 'casa') {
+  if (coisa.tipo === 'ilha') {
+    const ilha = ilhaDaTela(map, [coisa.x, coisa.y])
+    if (ilha !== null) riscar(pena, naTela(ilha.terra.p, grade), { fechada: true, cor, grossura, alpha })
+  } else if (coisa.tipo === 'casa') {
     const casa = casaPeloNumero(map, coisa.n)
     if (casa !== undefined) riscar(pena, naTela(cantosDaCasa(casa, 0.12), grade), { fechada: true, cor, grossura, alpha })
+  } else if (coisa.tipo === 'peca') {
+    const peca = pecaEscolhida(map, coisa.bairro, coisa.qual)
+    if (peca !== null) riscar(pena, naTela(contornoDaPeca(peca.pintada), grade), { fechada: true, cor, grossura, alpha })
   } else if (coisa.tipo === 'rua') {
     const rua = ruaDaCidade(map, coisa.id)
     if (rua !== undefined) for (const lado of [1, -1]) riscar(pena, naTela(paralela(rua.linha, (lado * rua.largura) / 2), grade), { fechada: false, cor, grossura, alpha })
@@ -133,12 +141,19 @@ export function desbotarNoCaminho(g: Graphics, map: MapData, traco: TracoDaRua):
 }
 
 export interface TracoNaTela {
-  readonly tipo: 'bairro' | 'rua' | 'muralha'
+  readonly tipo: 'bairro' | 'rua' | 'muralha' | 'cais' | 'agua'
   readonly pontos: readonly RegionPoint[]
   /** Feito num arrasto só; senão, quina por quina. */
   readonly livre: boolean
   /** O próximo clique fecha o contorno no começo. */
   readonly fecha: boolean
+}
+
+/** O que o traço da mão vai criar, com as escolhas do cartão. */
+export interface OQueVaiNascer {
+  readonly rua: RuaNova
+  readonly muralha: MedidasDaMuralha
+  readonly agua: AguaNova
 }
 
 /** O muro como vai ficar, com as torres e os vãos da mesma conta do gesto, e as casas no caminho dele. */
@@ -167,17 +182,66 @@ export function riscarQuinas({ g, z }: Pena, p: readonly Ponto[], grade: number,
   }
 }
 
-export function riscarTraco(pena: Pena, map: MapData, { tipo, pontos, livre, fecha }: TracoNaTela, rua: RuaNova, medidas: MedidasDaMuralha): void {
+/** A ilha na mão do mestre: a margem onde ela vai ficar e as ligações se esticando. Onde não cabe, tudo fica vermelho. */
+export function riscarAIlhaPuxada(pena: Pena, grade: number, { margem, ligacoes, cabe }: { readonly margem: readonly Ponto[]; readonly ligacoes: readonly (readonly [Ponto, Ponto])[]; readonly cabe: boolean }): void {
+  const cor = cabe ? LATAO : BRASA
+  const { g } = pena
+  porALinha(g, naTela(margem, grade), true)
+  g.fill({ color: cor, alpha: 0.18 })
+  riscar(pena, naTela(margem, grade), { fechada: true, cor })
+  for (const ligacao of ligacoes) riscar(pena, naTela(ligacao, grade), { fechada: false, cor, tracejado: true })
+}
+
+/** A alça redonda no meio da ilha, com as quatro pontas de quem anda para todo lado. */
+/** A peça da praça na mão, onde ela vai cair. */
+export const riscarAPeca = (pena: Pena, grade: number, contorno: readonly Ponto[]): void => riscar(pena, naTela(contorno, grade), { fechada: true, cor: LATAO, grossura: 2.5 })
+
+export function riscarAlcaDaIlha({ g, z }: Pena, { x, y }: RegionPoint, cor: number): void {
+  g.circle(x, y, 13 * z)
+  g.fill({ color: cor })
+  g.stroke({ width: 1.5 * z, color: TINTA, alpha: 0.8 })
+  g.moveTo(x - 7 * z, y).lineTo(x + 7 * z, y).moveTo(x, y - 7 * z).lineTo(x, y + 7 * z)
+  for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.moveTo(x + (u * 4 + v * 3) * z, y + (v * 4 + u * 3) * z).lineTo(x + u * 7 * z, y + v * 7 * z).lineTo(x + (u * 4 - v * 3) * z, y + (v * 4 - u * 3) * z)
+  g.stroke({ width: 1.6 * z, color: TINTA, cap: 'round', join: 'round' })
+}
+
+const [COR_DO_MAR, COR_DA_TERRA] = [0x2f7f96, 0x7f9a55]
+
+/** O mar ou a terra que o pincel já pintou. */
+function riscarOPincel({ g }: Pena, pontos: readonly RegionPoint[], { faz, tamanho }: AguaNova, grade: number): void {
+  const cor = faz === 'agua' ? COR_DO_MAR : COR_DA_TERRA
+  if (pontos.length === 1) {
+    g.circle(pontos[0].x, pontos[0].y, (tamanho * grade) / 2)
+    g.fill({ color: cor, alpha: 0.55 })
+    return
+  }
+  porALinha(g, pontos, false)
+  g.stroke({ width: tamanho * grade, color: cor, alpha: 0.55, join: 'round', cap: 'round' })
+}
+
+/** Em volta do ponteiro: o tamanho do pincel ou o chão que o farol abre. */
+export function riscarARoda({ g, z }: Pena, { x, y }: RegionPoint, raio: number): void {
+  g.circle(x, y, raio)
+  g.stroke({ width: 3.5 * z, color: TINTA, alpha: 0.6 })
+  g.circle(x, y, raio)
+  g.stroke({ width: 1.5 * z, color: CLARO, alpha: 0.95 })
+}
+
+export function riscarTraco(pena: Pena, map: MapData, { tipo, pontos, livre, fecha }: TracoNaTela, { rua, muralha: medidas, agua }: OQueVaiNascer): void {
   const { g, z } = pena
-  if (tipo === 'bairro') {
+  if (tipo === 'agua' && agua.jeito === 'pincel') {
+    riscarOPincel(pena, pontos, agua, gradeDaCidade(map))
+    return
+  }
+  if (tipo === 'bairro' || tipo === 'agua') {
     if (pontos.length > 2) {
       porALinha(g, pontos, true)
-      g.fill({ color: LATAO, alpha: 0.16 })
+      g.fill(tipo === 'bairro' ? { color: LATAO, alpha: 0.16 } : { color: agua.faz === 'agua' ? COR_DO_MAR : COR_DA_TERRA, alpha: 0.55 })
     }
     riscar(pena, pontos, { fechada: pontos.length > 2, cor: LATAO, tracejado: true })
   } else if (tipo === 'muralha') riscarAMuralhaPuxada(pena, map, pontos, medidas)
   else riscarARua(pena, map, pontos, rua)
-  if (livre && tipo !== 'bairro') return
+  if (livre && tipo !== 'bairro' && tipo !== 'agua') return
   for (const [i, p] of (livre ? pontos.slice(0, 1) : pontos).entries()) {
     g.circle(p.x, p.y, (i === 0 && fecha ? 8 : 4) * z)
     g.fill({ color: LATAO })

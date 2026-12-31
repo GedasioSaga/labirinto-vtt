@@ -8,7 +8,7 @@
  *
  * Só roda com zona ativa para este jogador: sem ela, o recorte segue com o mapa de sempre, sem custo.
  */
-import type { Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, RegionPoint, Token } from '../../types/map'
+import type { Agua, Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, RegionPoint, Token } from '../../types/map'
 import { bordaDoMapa } from '../../regras/bordaDoMapa'
 import { gasOndePassa } from '../../regras/gas'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
@@ -21,7 +21,7 @@ import { comQuemVaiJunto } from './quemVaiJunto'
 import { reguaDaZona } from './moraNaZona'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { drawingSamplePoints, interiorSamples, isStrokeDrawing, propSamplePoints, stairSamples } from './amostras'
-import { aguasSemAsIlhasDe, ladoDaCasa, pecaNaZona } from './marEscondido'
+import { aguasSemAsIlhasDe, ladoDaCasa, marSemAZona, pecaNaZona } from './marEscondido'
 import { drawingOutline, floorInCells, listaSemIds } from './pincelNoChao'
 import { paredesSemAZona, reguaDasParedes } from './paredesForaDaZona'
 import { clippedIslandId, drawingAreaRing, floorOutsideZones } from './recorteNaZona'
@@ -49,11 +49,24 @@ export interface MapaSemAZona {
   remembered: PlanMemory | undefined
   /** Põe de volta na memória nova o que a zona só escondeu: com a zona fora, a lembrança volta como era. */
   devolverALembranca: (plan: PlanMemory) => PlanMemory
+  /** O mar que ela lembra de antes (`marLembrado.ts`), sem a ilha que a zona de hoje esconde. */
+  cortarMar: (mar: Agua) => Agua
+  /** Idem para a rua que ela lembra (`ruasLembradas.ts`). A mesma peça volta nos mesmos objetos. */
+  cortarRua: (peca: FloorPiece) => readonly FloorPiece[]
 }
 
 const chaoCortado = cortesPorLista<FloorPiece>()
 const desenhosCortados = cortesPorLista<Drawing>()
 const texturasCortadas = cortesPorLista<PinceladaDeTextura>()
+
+const ruasCortadas = new WeakMap<FloorPiece, { readonly chave: string; readonly pecas: readonly FloorPiece[] }>()
+function ruaCortada(peca: FloorPiece, chave: string, cortar: (peca: FloorPiece) => readonly FloorPiece[]): readonly FloorPiece[] {
+  const antes = ruasCortadas.get(peca)
+  if (antes?.chave === chave) return antes.pecas
+  const pecas = cortar(peca)
+  ruasCortadas.set(peca, { chave, pecas })
+  return pecas
+}
 
 /** O gás sem as casas da zona: `{ gas }` com o que sobra, ou `{ gas: undefined }` (o campo sai do recorte). */
 function comGasForaDaZona(gas: GasDaCena, foraDaZona: (p: RegionPoint) => boolean): { gas: GasDaCena | undefined } {
@@ -326,6 +339,10 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(r.quintal === undefined ? {} : { quintal: cortarLembranca(r.quintal, semAZonaNoQuintal, (plan, novo) => ({ ...plan, quintal: novo }), (plan) => plan.quintal) }),
     ...(r.caverna === undefined ? {} : { caverna: cavernaCortada(r.caverna) }),
     ...(r.relevo === undefined ? {} : { relevo: relevoCortado(r.relevo) }),
+    // O mar lembrado vai inteiro: quem tira dele a ilha da zona é `cortarMar`, no recorte da água.
+    ...(r.mar === undefined ? {} : { mar: r.mar }),
+    // As ruas mexidas também: quem tira o pedaço da zona é `cortarRua`.
+    ...(r.ruas === undefined ? {} : { ruas: r.ruas }),
   })
 
   return {
@@ -333,5 +350,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     mapaInteiro: inteiroCortado,
     remembered: remembered === undefined ? undefined : lembrancaCortada(remembered),
     devolverALembranca: (plan) => voltas.reduce((atual, volta) => volta(atual), plan),
+    cortarMar: (mar) => marSemAZona(mar, chave, ladoDaCasa(map), escondido),
+    cortarRua: (peca) => ruaCortada(peca, chave, (rua) => semAZonaNoChao([rua])),
   }
 }

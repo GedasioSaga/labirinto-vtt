@@ -174,6 +174,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'heliceDeAeronave', 'motorDeAeronave',
   // As bases no céu (30/12/2026): o sino, a turbina, a água que cai, a nuvem e os pássaros.
   'campanario', 'turbinaDeSustentacao', 'cascataDoCeu', 'nuvemSolta', 'passarosLonge',
+  // A base de transmissão por fora (30/12/2026): a lente, a ventoinha, a cabeça do holofote, a hélice, e o cano que vaza.
+  'torreFarol', 'geradorDeFora', 'holofoteDeVigia', 'heliceDeVento', 'canosDeParede',
   // O vulcão (30/12/2026): o vapor do gêiser e a crosta que desce o canal.
   'geiserDeVapor', 'canalDeLava',
 ]
@@ -189,7 +191,8 @@ export function ehMovelQueMexe(tipo: string | undefined): boolean {
 export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
   'caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao', 'chamineIndustrial', 'caldeiraColossal', 'respiroBlindado', 'destiladorIndustrial',
   'caldeiraDeFornalha', 'motorAVapor', 'turbinaAVapor', 'compressorDeAr', 'prensaAVapor', 'pistoesEmFila', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
-  'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'motorDeAeronave', 'geiserDeVapor',
+  'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'motorDeAeronave',
+  'geradorDeFora', 'canosDeParede', 'geiserDeVapor',
 ]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {

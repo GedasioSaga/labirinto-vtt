@@ -92,6 +92,7 @@ export type MaterialDaParede =
   | 'vitral-de-engrenagem'
   | 'ferro-com-vitral-ambar'
   | 'parapeito-de-latao'
+  | 'pedra-branca-com-faixa'
   // O vulcão (30/12/2026).
   | 'basalto-em-colunas-com-brasa'
   | 'obsidiana-com-brasa'

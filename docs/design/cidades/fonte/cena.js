@@ -2,6 +2,8 @@
  * A CENA: o que o pintor recebe. Sai do estado (mestre) ou do pacote da jogadora, sempre na mesma forma, e não
  * leva nada que não se veja. Também diz quais azulejos mudaram de uma cena para outra, para repintar só eles.
  */
+import { pecasDoCastelo } from './formatos/castelo.js'
+import { trilhasDoParque } from './formatos/parque.js'
 import { cantosDoRetangulo, sorte } from './contas.js'
 import { aguaMudada, campoConhecido, campoDoEstado } from './agua.js'
 import { casasDoChao, ehEscavada, estaAberta, lerPintura, lugarDaCasa, partesDaMuralha, telhadoDaCasa, tracosDaMuralha } from './cidade.js'
@@ -13,6 +15,7 @@ import { estiloDe, tintasDoEstilo } from './branca/estiloBranco.js'
 import { caixasDeHoje, cenaDeHoje } from './hoje/cenaDeHoje.js'
 import { caixasDoAlto, relevoDaCena } from './altas/cenaDoAlto.js'
 import { relevoDoPacote } from './altas/vistaDoAlto.js'
+import { campoDaCena } from './terreno/campos.js'
 import { mesmoTerreno, soltosDoTerreno, terrenoDaCena } from './terreno/escolhasDoTerreno.js'
 import { DUNA_INTEIRA } from './terreno/relevoDaAreia.js'
 
@@ -44,6 +47,7 @@ export function quintaisDoEstado(estado) {
   return guardado
 }
 
+const LARGURA_DA_TRILHA = 1.5
 const vista = (linha) => linha.map(([x, y]) => [x, y])
 
 /** O telhado de uma casa que não mudou é o MESMO objeto: comparar duas cenas fica barato numa cidade cheia. */
@@ -63,33 +67,37 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
   if (estado.tema) return cenaDeHoje(estado)
   const paletas = new Map(estado.bairros.map((b) => [b.id, b.paleta]))
   const enfeites = semQuintal ? [] : quintaisDoEstado(estado)
+  const castelos = (estado.marcos || []).filter((m) => m.tipo === 'castelo').map(pecasDoCastelo)
   // A casa escavada fechada não tem telhado: dela só se vê a fachada, que vai no relevo.
   const comTelhado = estado.relevo ? casasDoChao(estado).filter((c) => !ehEscavada(c) || estaAberta(c)) : casasDoChao(estado)
   return {
     largura: estado.largura,
     altura: estado.altura,
-    pracas: estado.pracas.map((p) => p.p),
-    ruas: estado.ruas.flatMap((r) => partesDaRua(estado, r).chao.map((linha) => ({ linha: vista(linha), largura: r.largura, chao: r.chao }))),
-    muralhas: estado.muralhas.map((m) => {
+    pracas: estado.pracas.filter((p) => !p.parque).map((p) => p.p),
+    ruas: [
+      ...estado.ruas.flatMap((r) => partesDaRua(estado, r).chao.map((linha) => ({ linha: vista(linha), largura: r.largura, chao: r.chao }))),
+      ...estado.pracas.filter((p) => p.parque).flatMap((p) => trilhasDoParque(p).map((linha) => ({ linha, largura: LARGURA_DA_TRILHA, chao: 'terra-batida' }))),
+    ],
+    muralhas: [...estado.muralhas.map((m) => {
       const { torres, portoes } = partesDaMuralha(estado, m)
-      return { linhas: tracosDaMuralha(estado, m), largura: m.largura, torres, portoes }
-    }),
-    telhados: comTelhado.map((c) => telhadoDaCena(estado, c, paletas)),
+      return { linhas: tracosDaMuralha(estado, m), largura: m.largura, torres, portoes, ...(m.degrau ? { degrau: m.degrau } : null) }
+    }), ...castelos.map((c) => c.muralha)],
+    telhados: [...comTelhado.map((c) => telhadoDaCena(estado, c, paletas)), ...castelos.flatMap((c) => c.telhados)],
     enfeites,
     ...(estado.monumentos ? cenaDoImperio(estado) : null),
     ...(estado.agua ? { obras: estado.ruas.flatMap((r) => partesDaRua(estado, r).obras), agua: { ...aparencia(estado.agua), campo: campoDoEstado(estado) } } : null),
     ...(estado.estilo ? { estilo: tintasDoEstilo(estiloDe(estado)) } : null),
     ...(estado.hora ? { hora: estado.hora } : null),
     ...(estado.relevo ? { relevo: relevoDaCena(estado, enfeites) } : null),
-    ...(estado.terreno ? { terreno: terrenoDaCena(estado) } : null),
+    ...(estado.terreno ? { terreno: terrenoDaCena(estado), campo: campoDaCena(estado) } : null),
   }
 }
 
 const mesmosNumeros = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 /** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a cena anterior dela. */
 export function cenaDaJogadora(pacote, largura, altura, antes = null) {
-  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio, terreno } = pacote
-  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(terreno ? { terreno } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
+  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio, terreno, campo } = pacote
+  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(terreno ? { terreno } : null), ...(campo ? { campo } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
   if (!agua) return seca
   const { margem, fundo } = agua
   const daAgua = antes && antes.agua
@@ -148,8 +156,8 @@ function coisasDaCena(cena, iguais) {
   for (const r of cena.ruas) for (let i = 1; i < r.linha.length; i += 1) por([r.largura, r.chao, r.linha[i - 1], r.linha[i]], [r.linha[i - 1], r.linha[i]], r.largura / 2 + (r.chao === 'terra-batida' ? 8 : 1.5))
   for (const o of cena.obras || []) for (let i = 1; i < o.linha.length; i += 1) por([o.tipo, o.largura, o.linha[i - 1], o.linha[i]], [o.linha[i - 1], o.linha[i]], o.largura / 2 + 2.5)
   for (const m of cena.muralhas) {
-    for (const l of m.linhas) for (let i = 1; i < l.length; i += 1) por([m.largura, l[i - 1], l[i]], [l[i - 1], l[i]], m.largura / 2 + 3)
-    for (const t of m.torres) por(t, [[t.x, t.y]], t.raio + 3)
+    for (const l of m.linhas) for (let i = 1; i < l.length; i += 1) por([m.largura, l[i - 1], l[i]], [l[i - 1], l[i]], m.largura / 2 + (m.degrau ? m.degrau + 4 : 3))
+    for (const t of m.torres) por(t, [[t.x, t.y]], t.raio + (t.alto || 3))
     for (const p of m.portoes) por(p, [[p.x, p.y]], p.vao / 2 + 4)
   }
   for (const t of cena.telhados) if (!iguais.has(t)) por(t, t.cantos, cena.hora === 'tarde' ? 9 : 7.5)
@@ -164,7 +172,7 @@ const QUARTEIRAO_DA_AGUA = 12.8
 
 /** As caixas que mudaram entre duas cenas, em quadrados; `null` quando mudou tudo. */
 export function caixasMudadas(antes, depois) {
-  if (!mesmoTerreno(antes.terreno, depois.terreno)) return null
+  if (!mesmoTerreno(antes.terreno, depois.terreno) || JSON.stringify(antes.campo) !== JSON.stringify(depois.campo)) return null
   const caixas = caixasSemTerreno(antes, depois)
   // A duna se afasta da casa nova, e a areia da rua muda junto: o que mudou é maior que ela.
   return caixas && depois.terreno ? caixas.map(([x0, y0, x1, y1]) => [x0 - DUNA_INTEIRA, y0 - DUNA_INTEIRA, x1 + DUNA_INTEIRA, y1 + DUNA_INTEIRA]) : caixas

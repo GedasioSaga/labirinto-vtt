@@ -59,6 +59,8 @@ export interface LuzDoObjeto {
   soNasVersoes?: readonly string[]
 }
 
+/** O holofote de vigia varre 50 graus para cada lado do rumo; a cabeça desenhada anda o mesmo (`moveis/basePorFora/energia.ts`). */
+const MEIA_VARREDURA = rotationToRadians(50)
 const LANTERNAS_DO_CASCO: LuzDoObjeto = { alcanceEmCasas: 4, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true }
 const LANTERNAS_DO_PEQUENO: LuzDoObjeto = { ...LANTERNAS_DO_CASCO, alcanceEmCasas: 3 }
 
@@ -231,6 +233,15 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   forjaDeLava: { alcanceEmCasas: 3.5, cor: 0xffcc94, forca: 0.8, fumacaEBrasas: false },
   canalDeLava: { alcanceEmCasas: 2.5, cor: 0xffc890, forca: 0.7, fumacaEBrasas: false },
   estatuaDePedraNegra: { alcanceEmCasas: 1.2, cor: 0xffc890, forca: 0.45, fumacaEBrasas: false, soNasVersoes: ['olhosAcesos'] },
+  // A base de transmissão por fora (30/12/2026): a lanterna da torre dá a volta devagar, com um facho de cada lado; o holofote varre de um lado ao
+  // outro. Nos dois, o facho e a peça desenhada andam pela mesma conta (`fachoDoFarol.ts`).
+  torreFarol: { alcanceEmCasas: 10, cor: 0xfff0d0, forca: 0.7, fumacaEBrasas: false, semTremer: true, facho: { fachos: 2, abertura: 0.4, voltaEmSegundos: 12, forca: 0.75 } },
+  guaritaDePedra: { alcanceEmCasas: 2, cor: 0xffe4b0, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  antenaMastro: { alcanceEmCasas: 1.2, cor: 0xffd8cc, forca: 0.4, fumacaEBrasas: false, semTremer: true },
+  caixaDeForca: { alcanceEmCasas: 1.2, cor: 0xd8ecff, forca: 0.5, fumacaEBrasas: false, soNasVersoes: ['queimada'] },
+  holofoteDeVigia: { alcanceEmCasas: 8, cor: 0xfff0d0, forca: 0.35, fumacaEBrasas: false, semTremer: true, facho: { fachos: 1, abertura: 0.46, voltaEmSegundos: 9, forca: 0.8, varre: MEIA_VARREDURA } },
+  circuloDePouso: { alcanceEmCasas: 3.6, cor: 0xffecc4, forca: 0.55, fumacaEBrasas: false, semTremer: true },
+  radiografia: { alcanceEmCasas: 1.2, cor: 0xdceef6, forca: 0.45, fumacaEBrasas: false, semTremer: true },
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },

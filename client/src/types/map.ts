@@ -24,6 +24,7 @@ import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './m
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
 import type { BancasNaSala } from './mapa/bancasDaFeira'
+import type { ArrumacaoGuardada, FestaNoLugar } from './mapa/festaNoMapa'
 import type { Moradia } from './mapa/moradia'
 import type { CassinoDaCena } from './mapa/cassino'
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
@@ -273,6 +274,10 @@ export interface MapData {
   moradia?: Moradia
   /** AS BANCAS QUE A FEIRA PÔS (`types/mapa/bancasDaFeira.ts`): desligar a feira as tira. Só do mestre. Ausente = nenhuma. */
   bancasDaFeira?: BancasNaSala[]
+  /** OS ENFEITES QUE A FESTA PÔS (`types/mapa/festaNoMapa.ts`), por lugar. Só do mestre. Ausente = nenhum. Grava o formato 53. */
+  festaNoMapa?: FestaNoLugar[]
+  /** O que a feira e a festa desligadas guardam para voltar como estavam. Só do mestre. Ausente = nada. Grava o formato 53. */
+  arrumacoesGuardadas?: ArrumacaoGuardada[]
   /** O CASSINO DA CENA (`types/mapa/cassino.ts`): as fichas de cada um e o prêmio que cresce. Só do mestre. Ausente = ninguém jogou e tudo nos padrões. */
   cassino?: CassinoDaCena
   /**

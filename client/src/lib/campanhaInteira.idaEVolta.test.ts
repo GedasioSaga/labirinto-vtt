@@ -115,7 +115,7 @@ import { criarPastaNoAcervo } from './tokenLibrary'
 import { gasEm, gravarBits } from '../regras/gas'
 import { definirPredioDaSala } from './fabricaDoMapa/predios'
 import type { EfeitosDosPredios, PredioDaSala } from '../types/mapa/predios'
-import type { PopulacaoDaCampanha } from '../types/populacao'
+import type { EnfeitesDaFesta, PopulacaoDaCampanha } from '../types/populacao'
 import { manchaDasCasas } from '../regras/populacao/rua/mancha'
 import { lembrancas, pessoaDoCenso } from '../regras/populacao/censo'
 import type { HostDiceRoll } from './dice'
@@ -1062,10 +1062,12 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
     expect(cais.epoca, 'a época da cena').toBe('moderno')
     expect(cais.props, 'o pórtico, o quadro com o que está preso, o extintor e o gaveteiro com chave').toEqual(PECAS_DO_CAIS)
-    expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
+    expect(cais.gente, 'a área de gente com a zona, a rua pintada e o pedaço da sala').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS, PEDACO_DA_TORRE])
+    expect(cais.festaNoMapa, 'o que a festa pôs na rua').toEqual(FESTA_DO_CAIS)
+    expect(cais.arrumacoesGuardadas, 'a feira que saiu, com a banca girada e a que o mestre apagou').toEqual(guardadasDoCais())
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
-    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria o nome da rua e o quadro: ele abre só para leitura').toMatchObject({ versaoDoFormato: 36 })
+    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria a festa, a arrumação guardada e o pedaço: ele abre só para leitura').toMatchObject({ versaoDoFormato: 53 })
     expect(cais.tokens, 'o lojista que virou ficha, com quem ele é no censo e o dia dele').toEqual([LOJISTA_DO_CAIS])
     expect(hasUnsavedWork()).toBe(false)
   })
@@ -1076,7 +1078,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const pasta = `${MAPAS}/adv_torta`
     const sala = (id: string, predio: unknown) => ({ ...TORRE_DO_CAIS, id, room: { ...TORRE_DO_CAIS.room, predio } })
     const cidade = POPULACAO_DA_CIDADE.cidades[0]
-    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42, nome: 7 }], bancasDaFeira: [...BANCAS_DO_CAIS, { sala: 'r_alta', pedidas: 99, ids: ['x'] }, 7], moradia: { casas: [...(MORADIA_DO_CAIS.casas ?? []), { id: 'casa-3', lugar: { sala: 7 }, moradores: 1 }], lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, dono: { casa: 'casa-1', n: -1 }, banca: 7, fila: 99, equipe: { ajudantes: 0 }, boato: { texto: '  ' }, paga: 101, pergunta: 'sim', ficha: 7 }] } }
+    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42, nome: 7, pedaco: 7 }], bancasDaFeira: [...BANCAS_DO_CAIS, { sala: 'r_alta', pedidas: 99, ids: ['x'] }, 7], moradia: { casas: [...(MORADIA_DO_CAIS.casas ?? []), { id: 'casa-3', lugar: { sala: 7 }, moradores: 1 }], lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, dono: { casa: 'casa-1', n: -1 }, banca: 7, fila: 99, equipe: { ajudantes: 0 }, boato: { texto: '  ' }, paga: 101, pergunta: 'sim', ficha: 7 }] } }
     const aventura = { ...AVENTURA_DA_CIDADE, id: 'adv_torta', populacao: { ...POPULACAO_DA_CIDADE, cidades: [{ ...cidade, zonas: [...cidade.zonas, { ...cidade.zonas[0], id: 7 }] }] } }
     // Os arquivos como alguém os editou à mão: direto no disco, sem passar pelo gravador do app.
     disco.textos.set(`${pasta}/map.json`, JSON.stringify(mapa))
@@ -1086,7 +1088,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(aberto.regions.map((r) => [r.id, r.room?.roof, r.room?.predio]), 'as salas ficam, com o teto e sem o prédio torto').toEqual([['r_alta', true, undefined], ['r_inventada', true, undefined]])
     expect(aberto.moradia, 'a casa torta sai sozinha e a loja volta a escolher o dono').toEqual({ casas: MORADIA_DO_CAIS.casas, lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' } }] })
     expect(aberto.bancasDaFeira, 'as bancas tortas saem sozinhas').toEqual(BANCAS_DO_CAIS)
-    expect(aberto.gente, 'a área fica, sem a zona torta e sem o nome torto').toEqual([{ id: GENTE_DO_CAIS.id, sala: GENTE_DO_CAIS.sala, quantidade: GENTE_DO_CAIS.quantidade }])
+    expect(aberto.gente, 'a área fica na sala toda, sem a zona, o nome e o pedaço tortos').toEqual([{ id: GENTE_DO_CAIS.id, sala: GENTE_DO_CAIS.sala, quantidade: GENTE_DO_CAIS.quantidade }])
     expect(aberto.predios, 'o resto do mapa vale').toEqual(EFEITOS_DO_CAIS)
     expect(useAdventureStore.getState().adventure?.populacao, 'a zona de id torto sai, e o resto da cidade vale').toEqual(POPULACAO_DA_CIDADE)
     for (const campo of ['"predio"', '"gente.zona"', '"populacao.cidades[0].zonas"']) expect(aviso).toHaveBeenCalledWith(expect.stringContaining(campo))
@@ -1142,7 +1144,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_vila_pequena`
     const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
-    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, props: [], gente: [GENTE_DO_CAIS], bancasDaFeira: [], tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, props: [], gente: [GENTE_DO_CAIS], bancasDaFeira: [], festaNoMapa: undefined, arrumacoesGuardadas: undefined, tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
     // AS FALAS DO GUARDA (28/12/2026): as frases do mestre vão ao arquivo; o balão que ele dizia ao salvar, não volta.
     // Esta cena vai sem época, que gravaria o 26, e sem o pórtico, que gravaria o 28: aqui a prova é só das falas.
     expect(JSON.parse(disco.textos.get(`${pasta}/map.json`) ?? 'null'), 'o app de antes apagaria as falas: ele abre só para leitura').toMatchObject({ versaoDoFormato: 25 })
@@ -1583,7 +1585,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 48 a que tem a cidade com mar, o aviso de uso, o cofre com senha e o eco, no 59 a que tem o vulcão em erupção, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo e ponte, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 52 a que tem a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 59 a que tem o vulcão em erupção, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo e ponte, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1609,7 +1611,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 59], [FAROL, 48]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 59], [FAROL, 52]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1686,7 +1688,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"trilhos"', NOME_DA_LINHA, 'Linha do porto', 'trilho_da_vila', 'trilho_secreto',
       '"trens"', NOME_DO_TREM, 'trem_do_porto', 'vagao_do_ferro', '"noTunel"',
       '"estacoes"', NOME_DA_ESTACAO_OCULTA, 'estacao_da_vila', 'estacao_oculta', '"esperaS"', '"passaDireto"', 'metro_da_vila', 'carro_da_ponta',
-      '"cidade"', '"bairros"', NOME_DO_BAIRRO, 'rua_do_bairro', '"vazios"', '"proximo"', '"paleta"', '"marcas"',
+      '"cidade"', '"terras"', '"tem"', '"bairros"', NOME_DO_BAIRRO, 'rua_do_bairro', '"vazios"', '"proximo"', '"paleta"', '"marcas"',
       '"cavernas"', '"ligacoes"', '"pronta"', '"marca"', '"corda"',
       '"alturas"', '"formas"', '"patamares"', '"neveAcimaDe"', '"veLonge"', 't_guarda_da_ponte', '"vulcao"', '"quantoDano"', '"erupcaoNaTela"', 'agua_do_vulcao',
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
@@ -1888,6 +1890,8 @@ function cenaDoRalo(): MapData {
  * fora da campanha de cima.
  */
 const PASTA_DA_CIDADE = `${MAPAS}/adv_cidade`
+/** OS ENFEITES DA FESTA (30/12/2026): todos fora do padrão, com a música da biblioteca. */
+const ENFEITES_DO_CAIS: EnfeitesDaFesta = { ligado: true, horas: ['tarde', 'noite'], palco: true, musicos: 2, roda: 'mastro', bandeirinhas: 3, lanternas: 2, cor: '#7fb8ff', musica: { fonte: 'pronto:radio', volume: 0.8, alcance: 9, desligado: true } }
 const POPULACAO_DA_CIDADE: PopulacaoDaCampanha = {
   sessao: 2,
   cidades: [
@@ -1907,7 +1911,7 @@ const POPULACAO_DA_CIDADE: PopulacaoDaCampanha = {
         { zona: 'z_mercado', n: 44, oficio: 'Peixeira', desde: 1, vista: 1, memorias: [{ sessao: 1, texto: 'Vende fiado ao grupo.' }] },
       ],
       // B8: a feira com outro número de bancas, a festa com o lugar escolhido e o toque de recolher.
-      eventos: { feira: { ligado: true, valor: 60, bancas: 1 }, recolher: { ligado: true, valor: 5 }, festa: { ligado: false, valor: 70, onde: 'z_cais' } },
+      eventos: { feira: { ligado: true, valor: 60, bancas: 1 }, recolher: { ligado: true, valor: 5 }, festa: { ligado: false, valor: 70, onde: 'z_cais', enfeites: ENFEITES_DO_CAIS } },
       cenas: ['s_cais'],
     },
   ],
@@ -1924,6 +1928,10 @@ const TORRE_DO_CAIS: MapData['regions'][number] = {
 const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel', placa: true }
 const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
 const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
+/** SÓ ONDE O MESTRE PINTOU (30/12/2026, formato 53): outra zona num pedaço da mesma torre. */
+const PEDACO_DA_TORRE: NonNullable<MapData['gente']>[number] = {
+  id: 'g_mirante', sala: 'r_torre', quantidade: 4, zona: 'z_mirante', pedaco: manchaDasCasas([[1, 1], [2, 1], [1, 2]], { casa: 64, piso: 0 }) ?? undefined,
+}
 /** A RUA PINTADA (28/12/2026, formato 23): as casas dentro da área, no 1º piso e com um buraco no meio; o nome que o mestre deu a ela é do 30. */
 const RUA_DO_CAIS: NonNullable<MapData['gente']>[number] = {
   id: 'rua-1', sala: 'rua-1', quantidade: 30, zona: 'z_cais',
@@ -1939,6 +1947,13 @@ const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
 const BANCAS_DO_CAIS: NonNullable<MapData['bancasDaFeira']> = [
   { sala: 'r_torre', pedidas: 1, ids: ['banca-1'] },
   { sala: 'rua-1', pedidas: 3, ids: ['banca-2', 'banca-3', 'banca-4', 'banca-5', 'banca-6', 'banca-7'], casas: 9 },
+]
+/** A FESTA NA RUA e a feira de outro lugar, que saiu e guarda a arrumação do mestre (30/12/2026, formato 53). */
+const FESTA_DO_CAIS: NonNullable<MapData['festaNoMapa']> = [
+  { sala: 'rua-1', pecas: [{ papel: 'palco', id: 'palco-1' }, { papel: 'lanternas', id: 'luz-1' }], pedidas: { palco: true, roda: 'mastro', bandeirinhas: 3, lanternas: 2, musicos: 2 }, cor: '#7fb8ff', musica: { fonte: 'pronto:radio', volume: 0.8, alcance: 9, desligado: true }, vez: 1 },
+]
+const guardadasDoCais = (): NonNullable<MapData['arrumacoesGuardadas']> => [
+  { evento: 'feira', sala: 'r_antiga', props: [{ ...criarMovel('barraca', { x: 320, y: 200 }, 64, 'banca-guardada'), rotation: 90 }], feira: { sala: 'r_antiga', pedidas: 2, ids: ['banca-guardada', 'banca-apagada'] } },
 ]
 /** A ficha que nasceu do lojista (População, fatia 3): o endereço dela no censo é o que liga a ficha ao que ela lembra. */
 const LOJISTA_DO_CAIS: MapData['tokens'][number] = {
@@ -1999,5 +2014,5 @@ const GAVETEIRO_DO_CAIS: Prop = { ...criarMovel('gaveteiroDeArquivo', { x: 400, 
 const PECAS_DO_CAIS: Prop[] = [PORTICO_DO_CAIS, QUADRO_DO_CAIS, EXTINTOR_DO_CAIS, GAVETEIRO_DO_CAIS]
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: PECAS_DO_CAIS }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS, PEDACO_DA_TORRE], festaNoMapa: FESTA_DO_CAIS, arrumacoesGuardadas: guardadasDoCais(), predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: PECAS_DO_CAIS }
 }

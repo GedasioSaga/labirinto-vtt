@@ -26,6 +26,8 @@ export interface ObraDaRua {
   trechos: readonly TrechoDaObra[]
   /** No cais: de que lado da linha fica a água. */
   mar?: 1 | -1
+  /** Só no pedaço que vai para a jogadora: onde estão as lanternas dele, em px. Ausente = quem desenha acha o lugar pela linha inteira. */
+  lanternas?: readonly (readonly [x: number, y: number])[]
 }
 
 export type FormaDaCosta = 'baia' | 'reta' | 'cabo' | 'foz'
@@ -73,10 +75,29 @@ export interface EscolhasDoMar {
   rochas: number
 }
 
+/** O que há numa ilha, como o cartão dela oferece. */
+export type ConteudoDaIlha = 'murada' | 'vila' | 'farol' | 'ruina' | 'moinho' | 'mata' | 'nada'
+
+/**
+ * O que o cartão da ilha lembra dela, em casas da grade da cidade: o centro e o raio do desenho, a forma, o giro e o que se pediu para haver
+ * nela. A terra de verdade é o anel em `Agua.ilhas`; a ilha sem anotação é natural e do tamanho que se mede.
+ */
+export interface TerraDoMar {
+  readonly x: number
+  readonly y: number
+  readonly r: number
+  readonly forma: FormaDaIlha
+  readonly giro: number
+  /** Semeia a forma: a mesma ilha de outro tamanho é a mesma ilha. */
+  readonly k: number
+  readonly tem?: ConteudoDaIlha
+}
+
 /** O mar da cidade que está no mapa. Só do mestre. */
 export interface MarDaCidade extends EscolhasDoMar {
   /** O id da `Agua`. */
   readonly agua: string
   /** O maior navio fica sempre encostado. */
   readonly navio: boolean
+  readonly terras?: readonly TerraDoMar[]
 }

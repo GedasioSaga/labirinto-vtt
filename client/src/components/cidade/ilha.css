@@ -1,0 +1,11 @@
+/* As quatro setas do cartão da ilha. */
+.lb-ilha-setas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.lb-ilha-setas .lb-btn {
+  display: grid;
+  place-items: center;
+}

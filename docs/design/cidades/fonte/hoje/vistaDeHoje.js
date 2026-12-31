@@ -6,8 +6,10 @@
  * bairro, lote, semente, número, andar, contorno, total nem rota, e a construção que o mestre abriu sai igual à fechada.
  */
 import { comprimento, curto, varrerContorno, varrerLinha } from '../contas.js'
+import { terrenoDe } from '../terreno/escolhasDoTerreno.js'
 import { cenaDeHoje } from './cenaDeHoje.js'
 import { partesDaCasa } from './lotes.js'
+import { marQueElaViu } from './mar.js'
 import { noTransito, rotasNaJanela, transitoDoEstado } from './transito.js'
 import { ALTURA_DO_NIVEL } from './vias.js'
 
@@ -67,8 +69,10 @@ export function chaoDaRua(estado) {
   const noMeio = (campo, v, a, b, folga) => por(campo, v, [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]], folga)
   for (const r of cena.ruas) for (const [a, b] of pedacos(r.linha)) noMeio('ruas', { linha: emOrdem(a, b), largura: r.largura, classe: r.classe }, a, b, 0.6)
   for (const a of cena.aguas) {
+    // O mar vai à parte, só até onde ela viu: o contorno inteiro contaria a costa toda.
+    if (a.mar) continue
     if (a.lago) por('aguas', { p: a.p, lago: true }, a.p, 0.8, a.p.length / 2)
-    else for (const [p, q] of pedacos(a.linha)) noMeio('aguas', { linha: emOrdem(p, q), largura: a.largura }, p, q, a.largura / 2)
+    else for (const [p, q] of pedacos(a.linha)) noMeio('aguas', { linha: emOrdem(p, q), largura: a.largura, ...(a.noMar ? { noMar: true } : null) }, p, q, a.largura / 2)
   }
   for (const [a, b, c, d, r] of cena.trilhas) for (const [p, q] of pedacos([[a, b], [c, d]])) noMeio('trilhas', [...emOrdem(p, q).flat(), r], p, q, 0.8)
   for (const [a, b, c, d, classe, s] of cena.faixas) {
@@ -141,7 +145,10 @@ export function vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve }) {
     vao[e.campo].push(e)
   }
   // Em ordem de lugar e forma, a lista não conta quem o mestre fez primeiro.
-  for (const k of CAMPOS) if (k !== 'enfeites' || estado.terreno) pacote[k] = vao[k].sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0)).map((e) => e.v)
+  for (const k of CAMPOS) if (k !== 'enfeites' || terrenoDe(estado)) pacote[k] = vao[k].sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0)).map((e) => e.v)
+  const oMar = estado.aguas.find((a) => a.mar)
+  const dela = oMar && marQueElaViu(oMar, lembra.pisado, chao.chao.L, Math.ceil(estado.altura))
+  if (dela) pacote.aguas = [dela, ...pacote.aguas]
   return { pacote, memoria: lembra }
 }
 
@@ -190,8 +197,8 @@ export function cenaDelaHoje(pacote, largura, altura) {
   for (const p of pacote.pecas) monte(p.x, p.y).pecas.push(p)
   for (const a of pacote.copas) monte(a.x, a.y).arvores.push(a)
   for (const c of pacote.cercas) monte(...c.p[0]).cercas.push(c)
-  const { ruas, aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, muros, enfeites, terreno } = pacote
-  return { ...(terreno ? { terreno, enfeites } : null), tema: pacote.hoje, largura, altura, telhados: [], chao: { L, A, m, visto }, ruas, fios: fiosDasRuas(ruas), aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, lajes: [], muros, partes: [...montes.values()], lotes: [] }
+  const { ruas, aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, muros, enfeites, terreno, campo } = pacote
+  return { ...(terreno ? { terreno, enfeites } : null), ...(campo ? { campo } : null), tema: pacote.hoje, largura, altura, telhados: [], chao: { L, A, m, visto }, ruas, fios: fiosDasRuas(ruas), aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, lajes: [], muros, partes: [...montes.values()], lotes: [] }
 }
 
 /** Os pedaços que se emendam numa rua só: sem isso, cada emenda ganharia uma esquina redonda. */

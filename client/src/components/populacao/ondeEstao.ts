@@ -4,12 +4,15 @@
  */
 import { useEffect, useMemo, useReducer } from 'react'
 import { mapObjectKey, mapObjectOf } from '../../lib/mapObjects'
+import { horaDaCena } from '../../lib/periodo'
 import { type DestinoDoIr, ondeCadaUmEsta, type OndeCadaUm, type OndeEsta } from '../../regras/populacao/ondeEsta'
-import { useAdventureStore } from '../../stores/adventureStore'
+import { ondeCadaUmEstaria } from '../../regras/populacao/ondeEstaria'
+import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useFollowStore } from '../../stores/followStore'
 import { framePlace, goToMapObject } from '../../stores/mapObjectNavigation'
 import { useMapStore } from '../../stores/mapStore'
 import { cenaAbertaDaVida, cenasDaVida, useVidaStore } from '../../stores/vidaStore'
+import type { Periodo } from '../../types/map'
 import type { Cidade } from '../../types/populacao'
 
 /** De quanto em quanto tempo a lista se refaz. A gente anda a cada 0,4 s: mais depressa que isto, a linha pularia debaixo do ponteiro. */
@@ -17,8 +20,13 @@ const REFAZ_A_CADA_MS = 2000
 
 const VAZIA: OndeCadaUm = { pessoas: [], gente: [] }
 
-/** A lista de agora. O relógio só existe com a tela aberta; mudou a cidade, a zona pintada, uma casa ou a cena, ela se refaz na hora. */
-export function useOndeCadaUmEsta(cidade: Cidade): OndeCadaUm {
+/**
+ * A lista de agora ou, com `hora` diferente da da cena aberta (`horaDaCena`), a do que cada um faria nela. O relógio só existe com a tela aberta; mudou a cidade, a zona
+ * pintada, uma casa ou a cena, ela se refaz na hora.
+ */
+export function useOndeCadaUmEsta(cidade: Cidade, hora?: Periodo): OndeCadaUm {
+  const doGrupo = useAdventureStore(periodoDaSessao)
+  const daqui = horaDaCena({ periodoFixo: useMapStore((s) => s.map.periodoFixo) }, doGrupo)
   const populacao = useAdventureStore((s) => s.adventure?.populacao)
   const sceneId = useAdventureStore((s) => s.activeSceneId)
   const gente = useMapStore((s) => s.map.gente)
@@ -31,9 +39,10 @@ export function useOndeCadaUmEsta(cidade: Cidade): OndeCadaUm {
   // `vez`, `sceneId`, `gente` e `moradia` só dizem quando refazer: as cenas e quem anda nelas são lidos das stores.
   return useMemo(() => {
     if (populacao === undefined) return VAZIA
+    if (hora !== undefined && hora !== daqui) return ondeCadaUmEstaria(cidade, populacao, cenasDaVida(), hora)
     const vivos = useVidaStore.getState().gente
-    return ondeCadaUmEsta(cidade, populacao, cenasDaVida().map((c) => ({ ...c, gente: vivos.get(c.sceneId) ?? [] })))
-  }, [cidade, populacao, sceneId, gente, moradia, vez])
+    return ondeCadaUmEsta(cidade, populacao, cenasDaVida().map((c) => ({ ...c, gente: vivos.get(c.sceneId) ?? [] })), doGrupo)
+  }, [cidade, populacao, sceneId, gente, moradia, vez, hora, doGrupo, daqui])
 }
 
 /** Onde o morador está neste instante: a lista tem até 2 s, e ele anda. */

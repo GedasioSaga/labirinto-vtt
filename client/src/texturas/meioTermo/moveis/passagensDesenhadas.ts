@@ -6,6 +6,7 @@
  */
 import type { TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { MontarMovel } from './contexto'
+import { montarFolhaDoPortaoDaBase, montarPortaoDaBaseSemFolha } from './basePorFora/patio'
 import { montarBracoDaCancela, montarCancelaSemBraco } from './cancelaListrada'
 import { montarCelaModernaSemPorta, montarPortaDaCelaModerna } from './celaModerna'
 import { montarFolhaDaGradeDeCorredor, montarGradeSemFolha } from './gradeDeCorredor'
@@ -46,6 +47,7 @@ const PASSAGENS: Readonly<Partial<Record<TipoMobilia, PassagemDesenhada>>> = {
   celaModerna: { parada: montarCelaModernaSemPorta, folha: montarPortaDaCelaModerna },
   portaoDeJaula: { parada: montarPortaoDeJaulaSemFolha, folha: montarFolhaDoPortaoDeJaula },
   portaoDeRocha: { parada: montarPortaoDeRochaSemLaje, folha: montarLajeDoPortao },
+  portaoDaBase: { parada: montarPortaoDaBaseSemFolha, folha: montarFolhaDoPortaoDaBase },
   gradeDeCorredor: { parada: montarGradeSemFolha, folha: montarFolhaDaGradeDeCorredor },
   cancelaListrada: { parada: montarCancelaSemBraco(false), folha: montarBracoDaCancela },
   ponteLevadica: { parada: montarPonteSemTabuleiro, folha: montarTabuleiroDaPonte },

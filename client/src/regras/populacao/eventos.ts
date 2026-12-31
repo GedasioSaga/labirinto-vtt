@@ -6,7 +6,8 @@
  * - FEIRA: as zonas de Comércio enchem (+força%, com gente de fora da zona), fazem fila nas bancas, e as lojas da cena ganham fila.
  * - TOQUE DE RECOLHER: de Tarde e de Noite as salas das zonas ficam com no máximo a força, menos as Militares; cada morador vai para casa
  *   e as lojas fecham.
- * - FESTA: a zona escolhida enche com gente da cidade inteira, assiste, e de Tarde e de Noite tem pelo menos a força.
+ * - FESTA: a zona escolhida enche com gente da cidade inteira, assiste, e de Tarde e de Noite tem pelo menos a força. Tem hora
+ *   (`populacaoNaHora`): fora dela, não há festa nenhuma, nem a gente, nem o palco. Os enfeites moram em `enfeites/`.
  *
  * A ordem é a do protótipo (feira, recolher, festa): a festa vence o toque na zona dela. O INCÊNDIO do protótipo segue só no arquivo.
  * Decisão do Claude: no protótipo o toque valia só na rua; aqui toda área é uma Sala, então ele vale em todas as salas das zonas.
@@ -17,7 +18,10 @@
 import type { Periodo } from '../../types/map'
 import { type FazerDaGente, type GenteNaHora, PORCENTAGEM_MAXIMA_DA_HORA, QUANTIDADE_DO_NIVEL } from '../../types/mapa/genteDeFundo'
 import { QUANTIDADE_MAXIMA_DA_AREA } from '../../types/mapa/vida'
-import { BANCAS_DA_FEIRA, type Cidade, EVENTOS_DA_CIDADE_PADRAO, type EventoDaCidade, type EventosDaCidade, type UsoDaZona, type Zona } from '../../types/populacao'
+import {
+  BANCAS_DA_FEIRA, type Cidade, ENFEITES_DE_FABRICA, type EnfeitesDaFesta, EVENTOS_DA_CIDADE_PADRAO, type EventoDaCidade, type EventosDaCidade, LIMITES_DOS_ENFEITES, type PopulacaoDaCampanha,
+  type UsoDaZona, type Zona,
+} from '../../types/populacao'
 import { EVENTOS_NA_CIDADE } from './chaveDosEventos'
 import { FILA_MAX } from './loja/limites'
 import { eZonaDasCasas } from './zonaDasCasas'
@@ -36,6 +40,30 @@ export function eventoLigado(cidade: Pick<Cidade, 'eventos'> | null, nome: Event
   if (!EVENTOS_NA_CIDADE || cidade?.eventos === undefined) return null
   const evento = cidade.eventos[nome]
   return evento?.ligado === true ? evento : null
+}
+
+const naHora = new WeakMap<PopulacaoDaCampanha, Map<Periodo, PopulacaoDaCampanha>>()
+
+/** A festa desta cidade tem hora marcada, e não é agora. */
+const festaForaDeHora = (cidade: Cidade, periodo: Periodo): boolean => {
+  const festa = cidade.eventos?.festa
+  return festa?.ligado === true && festa.enfeites !== undefined && !festa.enfeites.horas.includes(periodo)
+}
+
+/** A campanha como ela é nesta hora: a festa fora da hora dela conta como desligada. Sem nenhuma assim, a MESMA campanha; se há, a mesma cópia. */
+export function populacaoNaHora(populacao: PopulacaoDaCampanha, periodo: Periodo): PopulacaoDaCampanha {
+  if (!populacao.cidades.some((c) => festaForaDeHora(c, periodo))) return populacao
+  const porHora = naHora.get(populacao) ?? new Map<Periodo, PopulacaoDaCampanha>()
+  naHora.set(populacao, porHora)
+  const antes = porHora.get(periodo)
+  if (antes !== undefined) return antes
+  const cidades = populacao.cidades.map((c): Cidade => {
+    const festa = c.eventos?.festa
+    return festa === undefined || !festaForaDeHora(c, periodo) ? c : { ...c, eventos: { ...c.eventos, festa: { ...festa, ligado: false } } }
+  })
+  const agora = { ...populacao, cidades }
+  porHora.set(periodo, agora)
+  return agora
 }
 
 /** O toque vale de Tarde e de Noite. */
@@ -127,6 +155,39 @@ export interface MudancaDoEvento {
   onde?: string
   /** Quantas bancas por sala na feira, preso em `BANCAS_DA_FEIRA`. */
   bancas?: number
+  /** O que muda nos enfeites da festa, preso em `LIMITES_DOS_ENFEITES`. */
+  enfeites?: Partial<EnfeitesDaFesta>
+}
+
+/** Os enfeites como a tela os mostra: os guardados ou, na festa de antes deles, os de fábrica com a chave desligada. */
+export function enfeitesDaTela(festa: Pick<EventoDaCidade, 'enfeites'>): EnfeitesDaFesta {
+  return festa.enfeites ?? { ...ENFEITES_DE_FABRICA, ligado: false }
+}
+
+/** Os enfeites que a festa põe no mapa; `null` = nenhum. */
+export function enfeitesLigados(festa: EventoDaCidade | null): EnfeitesDaFesta | null {
+  return festa?.enfeites?.ligado === true ? festa.enfeites : null
+}
+
+const inteiroAte = (valor: number, max: number, senao: number): number => (Number.isFinite(valor) ? Math.min(max, Math.max(0, Math.round(valor))) : senao)
+const mesmosEnfeites = (a: EnfeitesDaFesta | undefined, b: EnfeitesDaFesta | undefined): boolean =>
+  a === b || (a !== undefined && b !== undefined && JSON.stringify([a.ligado, a.horas, a.palco, a.musicos, a.roda, a.bandeirinhas, a.lanternas, a.cor, a.musica, a.limpa === true]) === JSON.stringify([b.ligado, b.horas, b.palco, b.musicos, b.roda, b.bandeirinhas, b.lanternas, b.cor, b.musica, b.limpa === true]))
+
+/** Os enfeites depois da mudança. A festa que nasce agora ganha os de fábrica; a que já estava ligada sem eles só muda se o mestre mexer. */
+function enfeitesMudados(antes: EventoDaCidade, ligou: boolean, mudanca: Partial<EnfeitesDaFesta> | undefined): EnfeitesDaFesta | undefined {
+  if (mudanca === undefined) return antes.enfeites ?? (ligou ? { ...ENFEITES_DE_FABRICA } : undefined)
+  const eram = enfeitesDaTela(antes)
+  const quer = { ...eram, ...mudanca }
+  const { varais, musicos } = LIMITES_DOS_ENFEITES
+  const horas = ENFEITES_DE_FABRICA.horas.filter((h) => quer.horas.includes(h))
+  return {
+    ...quer,
+    // Festa em hora nenhuma é a festa desligada: a última hora não sai.
+    horas: horas.length === 0 ? eram.horas : horas,
+    musicos: inteiroAte(quer.musicos, musicos, eram.musicos),
+    bandeirinhas: inteiroAte(quer.bandeirinhas, varais, eram.bandeirinhas),
+    lanternas: inteiroAte(quer.lanternas, varais, eram.lanternas),
+  }
 }
 
 /** O evento como a tela o mostra: o guardado, ou desligado com a força de fábrica. */
@@ -149,9 +210,11 @@ export function comEventoMudado(cidade: Cidade, nome: EventoDeUmBotao, mudanca: 
   const presas = Number.isFinite(pedidas) ? Math.min(BANCAS_DA_FEIRA.max, Math.max(0, Math.round(pedidas))) : BANCAS_DA_FEIRA.padrao
   // As bancas de fábrica não vão ao arquivo: ausente já diz a mesma coisa.
   const bancas = presas === BANCAS_DA_FEIRA.padrao ? undefined : presas
-  if (ligado === antes.ligado && valor === antes.valor && onde === antes.onde && bancas === antes.bancas) return cidade
+  const enfeites = nome === 'festa' ? enfeitesMudados(antes, ligado && !antes.ligado, mudanca.enfeites) : undefined
+  if (ligado === antes.ligado && valor === antes.valor && onde === antes.onde && bancas === antes.bancas && mesmosEnfeites(enfeites, antes.enfeites)) return cidade
   const { [nome]: _sai, ...outros }: EventosDaCidade = cidade.eventos ?? {}
-  const eventos: EventosDaCidade = !ligado && valor === padrao && onde === undefined && bancas === undefined ? outros : { ...outros, [nome]: { ligado, valor, ...(onde === undefined ? {} : { onde }), ...(bancas === undefined ? {} : { bancas }) } }
+  const comoNasceu = valor === padrao && onde === undefined && bancas === undefined && (enfeites === undefined || mesmosEnfeites(enfeites, ENFEITES_DE_FABRICA))
+  const eventos: EventosDaCidade = !ligado && comoNasceu ? outros : { ...outros, [nome]: { ligado, valor, ...(onde === undefined ? {} : { onde }), ...(bancas === undefined ? {} : { bancas }), ...(enfeites === undefined ? {} : { enfeites }) } }
   const { eventos: _antigos, ...resto } = cidade
   return Object.keys(eventos).length === 0 ? resto : { ...resto, eventos }
 }

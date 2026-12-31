@@ -602,6 +602,11 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
     'caracolTelefone', 'radioDeCampanha', 'mesaDeComunicacoes', 'painelComunicador', 'torreDeComunicacoes', 'mastroDeAntena', 'globoTerrestre', 'cadeiraGiratoria',
     'gaveteiroDeArquivo', 'feixeDeCanos', 'torreDeRadio', 'antenaParabolica',
   ],
+  // O que a base tem por fora e já existia na sala de rádio, no quartel, no castelo, na costa e na fábrica (30/12/2026).
+  baseDeTransmissao: [
+    'antenaGiratoria', 'torreDeHastes', 'antenaParabolica', 'torreDeRadio', 'torreDeComunicacoes', 'mastroDeAntena', 'altoFalanteNoPoste', 'bandeiraComprida', 'mastroComBandeira',
+    'sacosDeAreia', 'canhaoDeMuralha', 'cancelaListrada', 'barreiraDeConcreto', 'holofoteGiratorio', 'farol', 'guarita', 'feixeDeCanos', 'canoGrosso',
+  ],
   // O que a mina e a gruta também têm e já existia na oficina, na masmorra, no jardim e na ruína (29/12/2026).
   mina: ['vagoneteTombado', 'picaretaEPa', 'pedraDesabada', 'escadaDeMao', 'bigorna', 'carrinhoDeMao', 'pilhaDeLingotes', 'bocaDeCaverna', 'mochilaDeCouro'],
   caverna: [

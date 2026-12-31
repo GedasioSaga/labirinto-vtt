@@ -154,7 +154,7 @@ export function ruasDoMapa(map: Pick<MapData, 'floor'>, bairros: readonly Bairro
     if (rua === null) continue
     const dono = donos.get(peca.id)
     if (dono === undefined) {
-      ruas.push(rua)
+      ruas.push(peca.rua === true ? rua : { ...rua, doMestre: true })
       continue
     }
     const intacta = assinaturaDaRua(peca) === dono.assinatura
