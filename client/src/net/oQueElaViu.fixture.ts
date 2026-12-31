@@ -153,6 +153,9 @@ export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = fal
 /** As da linha 'vista em parte'. */
 export const SO_A_PARTE_VISTA: ReadonlySet<Tipo> = new Set(['chão', 'plataforma', 'ponte', 'lago', 'lago recolorido', 'rio', 'lava', 'gás'])
 
+/** O mapa sem peça nenhuma. O do monumento já tem a cidade em que ele fica. */
+export const semNada = (tipo: Tipo): MapData => (tipo === 'monumento' ? { ...vazio, cidade: cidadeDe(vazio) } : vazio)
+
 /** O mapa com tudo o que há nele num piso de cima. */
 export function noPiso(map: MapData, piso: number): MapData {
   const la = <T extends object>(lista: readonly T[]): (T & { piso: number })[] => lista.map((item) => ({ ...item, piso }))

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import type { MapData } from '../types/map'
-import { DE_UM_LUGAR, G, NOMES_DOS_TIPOS, PELA_REGUA_DO_PASSO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comPecas, muro, noPiso, por, recebe, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { DE_UM_LUGAR, G, NOMES_DOS_TIPOS, PELA_REGUA_DO_PASSO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comPecas, muro, noPiso, por, recebe, semNada, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 /** Dezenas de mesas por teste: com a máquina cheia, os 5 s de fábrica não bastam. */
 const SEM_PRESSA_MS = 120_000
@@ -34,7 +34,7 @@ type Par = readonly [Passo[], Passo[]]
 const passeio = (perto: MapData, ...depois: MapData[]): Passo[] => [{ map: perto, ana: PERTO }, ...depois.map((map) => ({ map, ana: LONGE }))]
 
 function situacoes(tipo: Tipo): Record<string, Par> {
-  const nada = vazio
+  const nada = semNada(tipo)
   const uma = por(tipo, nada, 'p', AQUI)
   const outra = por(tipo, nada, 'p', AQUI, true)
   const deBaixo = (map: MapData): MapData => por(tipo, map, 'q', [AQUI[0], AQUI[1] + 0.5])

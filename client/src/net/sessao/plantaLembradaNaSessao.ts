@@ -44,6 +44,7 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     ...(antiga.aguas === undefined && nova.aguas === undefined ? {} : { aguas: aguasSomadas(antiga.aguas, nova.aguas) }),
     ...(antiga.terreno === undefined && nova.terreno === undefined ? {} : { terreno: terrenosSomados(antiga.terreno, nova.terreno) }),
     ...(antiga.ruas === undefined && nova.ruas === undefined ? {} : { ruas: ruasSomadas(antiga.ruas, nova.ruas) }),
+    ...(antiga.areia === undefined && nova.areia === undefined ? {} : { areia: nova.areia ?? antiga.areia }),
   }
 }
 

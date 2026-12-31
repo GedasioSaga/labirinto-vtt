@@ -48,4 +48,19 @@ export function tetosQueElaNaoViu(tetos: readonly ClosedRoof[], vistas: Iterable
   return new Set(deMonumento.filter((t) => !vistos.has(t.predio)))
 }
 
+const lembradosProntos = new WeakMap<ReadonlyMap<string, CasaVista>, { readonly cidade: CidadeDoMapa | undefined; readonly grade: number; readonly tetos: readonly RegionPoint[][] }>()
+const SEM_TETOS: readonly RegionPoint[][] = []
+
+/** Os telhados das partes de monumento que ela lembra e que mudaram ou saíram longe dela: para ela, continuam no lugar. */
+export function tetosQueElaLembra(vistas: ReadonlyMap<string, CasaVista> | undefined, cidade: CidadeDoMapa | undefined, grade: number): readonly RegionPoint[][] {
+  if (vistas === undefined) return SEM_TETOS
+  const antes = lembradosProntos.get(vistas)
+  if (antes !== undefined && antes.cidade === cidade && antes.grade === grade) return antes.tetos
+  const agora = cidade === undefined ? undefined : cidadeInteira(cidade).casas
+  const casasVistas = [...vistas.values()].filter((c) => c.o !== undefined && agora?.get(c.id) !== c)
+  const tetos = casasVistas.length === 0 ? SEM_TETOS : prediosDoMapa({ grid: grade, gradeDasCasas: grade, casasVistas }).flatMap((predio) => predio.contornos.map((contorno) => [...contorno]))
+  lembradosProntos.set(vistas, { cidade, grade, tetos })
+  return tetos
+}
+
 export const olhosDentroDe = (predio: PredioDaObra, olhos: readonly RegionPoint[]): boolean => olhos.some((o) => dentroDoPredio(predio, o))

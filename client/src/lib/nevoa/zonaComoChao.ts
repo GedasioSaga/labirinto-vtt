@@ -35,7 +35,7 @@ import { relevosDoMapa, soORelevo } from '../../regras/relevo/dePe'
 import { alturasSemAZona, comORelevoDeVolta, lembradoSemAZona, type RelevoLembrado } from './relevoEscondido'
 import { linhasDaCaverna } from './trechosDoRelevo'
 import { lugarDaVista } from '../../regras/cidade/modelos'
-import { blocoSemOEscondido, casaMora, cidadeSemOQueMora } from './cidadeEscondida'
+import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, lotesQueSairam } from './cidadeEscondida'
 import { cidadeInteira, lembrancaDoMuroRefeito } from './cidadeParaJogador'
 import { ruaForaDo, ruasQueSaemEmTrechos } from './ruaEmTrechos'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
@@ -324,7 +324,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     return saida.length === lista.length && saida.every((c, i) => c === lista[i]) ? lista : saida
   }
   const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {
-    const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido, map.cidade?.bairros ?? []) ?? [])
+    const lotes = map.cidade === undefined ? [] : lotesQueSairam(map.cidade, cortado.cidade ?? {})
+    const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido, map.cidade?.bairros ?? [], lotes) ?? [])
     return saida.length === lista.length && saida.every((b, i) => b === lista[i]) ? lista : saida
   }
   /** CAVERNA: célula por célula, porque um bloco tem o tapado e o que ela está vendo. */
@@ -367,6 +368,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(r.terreno === undefined ? {} : { terreno: r.terreno }),
     // As ruas mexidas também: quem tira o pedaço da zona é `cortarRua`.
     ...(r.ruas === undefined ? {} : { ruas: r.ruas }),
+    ...(r.areia === undefined ? {} : { areia: r.areia }),
   })
 
   return {
