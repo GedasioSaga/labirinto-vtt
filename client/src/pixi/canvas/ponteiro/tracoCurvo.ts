@@ -5,7 +5,7 @@ import { buildWallFromDraft, isValidWallDraft } from '../../../lib/drawingFactor
 import type { PontaQueCresce } from '../../../lib/encostarParede'
 import { screenToWorldTolerance } from '../../../lib/handleHitArea'
 import { alcasDoTraco, barrigaSuave, curvaPorPontos, saidaDaCorda, type FormaDaCurva } from '../../../regras/paredeCurva/conta'
-import { saidaDaPonta } from '../../../regras/paredeCurva/noMapa'
+import { quantoDasAlcas, saidaDaPonta } from '../../../regras/paredeCurva/noMapa'
 import { useMapStore } from '../../../stores/mapStore'
 import { useTracadoDaParede } from '../../../stores/tracadoDaParede'
 import type { MapData } from '../../../types/map'
@@ -101,8 +101,7 @@ export function criarTracoCurvo(ctx: ContextoDoTracoCurvo) {
       naMao.alca = Math.abs(saidaDaCorda(a, b, alca)) <= mundo(ENCAIXE_NA_RETA_PX_DE_TELA) ? null : alca
       const forma: Pick<FormaDaCurva, 'pontos'> = naMao.alca === null ? { pontos: [a, b] } : curvaPorPontos(a, [naMao.alca], b, casa(), naMao.arco)
       drawWallCurveDraft(ctx.draftGraphics, forma.pontos, vizinhas)
-      const corda = Math.hypot(b.x - a.x, b.y - a.y)
-      ctx.mostrarRotulo(rotuloDaCurva(naMao.alca === null ? 0 : Math.round((saidaDaCorda(a, b, naMao.alca) / (corda / 2)) * 100)), ponto)
+      ctx.mostrarRotulo(rotuloDaCurva(quantoDasAlcas(a, b, naMao.alca === null ? [] : [naMao.alca])), ponto)
     },
 
     /** O clique que grava a barriga. `false`: não havia parede na mão, e o clique é o começo de outra. */

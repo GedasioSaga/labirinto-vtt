@@ -121,9 +121,14 @@ export function quantoCurva(pedacos: readonly Wall[]): number | null {
   if (pedacos.length === 0) return null
   const a = inicioDe(pedacos[0])
   const b = fimDe(pedacos[pedacos.length - 1])
+  return quantoDasAlcas(a, b, alcasDaParede(pedacos).pontos)
+}
+
+/** O mesmo número, de uma curva que ainda está na mão do mestre. */
+export function quantoDasAlcas(a: Ponto, b: Ponto, alcas: readonly Ponto[]): number | null {
   const corda = longe(a, b)
   if (corda < 1) return null
-  const maior = alcasDaParede(pedacos).pontos.map((p) => saidaDaCorda(a, b, p)).reduce((m, v) => (Math.abs(v) > Math.abs(m) ? v : m), 0)
+  const maior = alcas.map((p) => saidaDaCorda(a, b, p)).reduce((m, v) => (Math.abs(v) > Math.abs(m) ? v : m), 0)
   return Math.round((maior / (corda / 2)) * 100)
 }
 
