@@ -30,8 +30,8 @@ export interface AbrigoDoAmbiente {
    */
   cobertas?: RegionPoint[][]
   /**
-   * A CAVERNA (31/12/2026): a rocha e o chão dela, célula por célula. Nada que cai entra ali, e o céu da atmosfera não a alcança. A neblina e a
-   * fumaça passam: o mestre as pinta lá dentro. Ausente = nenhuma.
+   * A CAVERNA (31/12/2026): a rocha e o chão dela, célula por célula. Só o que vem da ATMOSFERA não entra ali: a chuva, a neve e o fogo que o
+   * mestre liga ou pinta caem na caverna como sempre caíram. Ausente = nenhuma.
    */
   caverna?: CelulasDoEscuro
 }

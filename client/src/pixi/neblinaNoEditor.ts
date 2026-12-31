@@ -220,14 +220,16 @@ function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
 export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0, n: NumerosDaAtmosfera | null = null): EntradaDoAmbiente | null {
   const corFumaca = corDaFumaca(map)
   // A cinza de um vulcão em erupção vai à parte: a chave "Folhas e cinzas" do mestre, a intensidade e o tipo dela ficam como ele deixou.
-  const cinzaDaErupcao = Math.max(cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO, n?.cinzas ?? 0)
-  const inteira: Record<EfeitoDoAmbiente, number> = {
-    chuva: Math.max(intensidadeNoMapaInteiro(map, 'chuva'), n?.chuva ?? 0),
-    brasas: Math.max(semFogo ? intensidadeNoMapaInteiro(map, 'brasas') : 0, n?.brasas ?? 0),
-    neve: Math.max(intensidadeNoMapaInteiro(map, 'neve'), n?.neve ?? 0),
+  const doVulcao = cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO
+  const cinzaDaErupcao = Math.max(doVulcao, n?.cinzas ?? 0)
+  const doMestre: Record<EfeitoDoAmbiente, number> = {
+    chuva: intensidadeNoMapaInteiro(map, 'chuva'),
+    brasas: semFogo ? intensidadeNoMapaInteiro(map, 'brasas') : 0,
+    neve: intensidadeNoMapaInteiro(map, 'neve'),
     folhas: intensidadeNoMapaInteiro(map, 'folhas'),
     fumaca: semFogo || corFumaca !== undefined ? intensidadeNoMapaInteiro(map, 'fumaca') : 0,
   }
+  const inteira = n === null ? doMestre : { ...doMestre, chuva: Math.max(doMestre.chuva, n.chuva), brasas: Math.max(doMestre.brasas, n.brasas), neve: Math.max(doMestre.neve, n.neve) }
   const chuvaDeFogo = intensidadeDaChuvaDeFogo(map)
   const areia = n?.areia ?? 0
   const temAlgo = areia > 0 || EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || cinzaDaErupcao > 0
@@ -242,6 +244,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     folhas: tipoDeFolhas(map),
     cinzaDaErupcao,
     ...(n === null || areia <= 0 ? {} : { areia, corDaAreia: n.brancura > 0 ? n.corDaBrancura : n.corDaNevoa }),
+    ...(n === null ? {} : { naCaverna: { chuva: doMestre.chuva, brasas: doMestre.brasas, neve: doMestre.neve, cinzas: doVulcao, areia: 0 } }),
     vento: vetorDoVento(ventoNaCena(map)),
     animar,
     // A atmosfera com raios traz os dela: dois relógios de relâmpago na mesma tela piscariam demais.

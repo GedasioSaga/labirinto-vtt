@@ -1,10 +1,9 @@
 import type { MapData, RegionPoint, Token } from '../types/map'
-import { abrigoDoMestre, cobertasDoPisoDeCima, comACaverna, salaSecaDoMestre, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
+import { abrigoDoMestre, cobertasDoPisoDeCima, salaSecaDoMestre, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
 import { intensidadeDaChuvaDeFogo } from '../lib/ambiente'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { editandoUmPiso, mapaDoPiso } from '../lib/pisos'
 import { pointInPolygonInclusive } from '../lib/roomNesting'
-import { noEscuroDaCaverna } from './caverna/escuro'
 
 /**
  * CHUVA DE FOGO: a REGRA (mecânica 7, 15/12/2026; veio de `lib/` na volta 2
@@ -128,7 +127,6 @@ export function caminhoDaQueda(vento: readonly [number, number], grid: number): 
  * não acontece. Cada polígono leva a caixa dele, para a conta só olhar perto.
  */
 export function criarTesteDoAbrigo(abrigo: AbrigoDoAmbiente): (p: RegionPoint) => boolean {
-  const { caverna } = abrigo
   const salas = [...abrigo.secas, ...(abrigo.cobertas ?? [])]
     .filter((s) => s.length >= 3)
     .map((pontos) => {
@@ -144,16 +142,15 @@ export function criarTesteDoAbrigo(abrigo: AbrigoDoAmbiente): (p: RegionPoint) =
       }
       return { pontos, x0, y0, x1, y1 }
     })
-  const naCaverna = (p: RegionPoint): boolean => caverna !== undefined && noEscuroDaCaverna(caverna, p.x, p.y)
-  if (salas.length === 0) return naCaverna
-  return (p) => naCaverna(p) || salas.some((s) => p.x >= s.x0 && p.x <= s.x1 && p.y >= s.y0 && p.y <= s.y1 && pointInPolygonInclusive(p, s.pontos, 0))
+  if (salas.length === 0) return () => false
+  return (p) => salas.some((s) => p.x >= s.x0 && p.x <= s.x1 && p.y >= s.y0 && p.y <= s.y1 && pointInPolygonInclusive(p, s.pontos, 0))
 }
 
 /** O abrigo do mestre no piso `piso`: as salas secas dele e o chão do piso de cima (o mesmo que o desenho usa). */
 export function abrigoDoMestreNoPiso(map: MapData, piso: number): AbrigoDoAmbiente {
   const doPiso = mapaDoPiso(map, piso)
   const deCima = editandoUmPiso(map, 0) ? mapaDoPiso(map, piso + 1) : null
-  return comACaverna(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso)), map, piso)
+  return abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso))
 }
 
 /** Quanto de vida a chuva tira por turno de quem está a céu aberto; 0 = não tira (chuva ou "Dano" desligados). */

@@ -178,15 +178,27 @@ function preencherSalas(g: CanvasRenderingContext2D, secas: AbrigoDoAmbiente['se
   }
 }
 
-/** A caverna no seco, em PRETO: quem lê só a opacidade vê abrigo igual, e o céu da atmosfera distingue a caverna da casa pela cor. */
+/**
+ * A caverna no seco, por baixo das casas já pintadas. Quem lê a máscara separa as duas pela cor: vermelho = casa ou coberta, seca para tudo (o
+ * mesmo de sempre, com ou sem caverna); opaco sem vermelho = só caverna, onde nada da atmosfera entra; opaco sem verde = caverna, coberta ou não.
+ */
 function pintarCaverna(g: CanvasRenderingContext2D, { L, A, grade, dentro }: CelulasDoEscuro): void {
   const tela = novaTela(L, A)
   const c = tela.getContext('2d')
   if (c === null) return
   const pixels = c.createImageData(L, A)
-  for (let q = 0; q < dentro.length; q += 1) if (dentro[q] === 1) pixels.data[q * 4 + 3] = 255
+  for (let q = 0; q < dentro.length; q += 1) if (dentro[q] === 1) pixels.data[q * 4] = pixels.data[q * 4 + 3] = 255
   c.putImageData(pixels, 0, 0)
-  g.drawImage(tela, 0, 0, (L * grade) / CELULAS, (A * grade) / CELULAS)
+  const por = (modo: 'source-atop' | 'destination-over'): void => {
+    g.globalCompositeOperation = modo
+    g.drawImage(tela, 0, 0, (L * grade) / CELULAS, (A * grade) / CELULAS)
+  }
+  por('source-atop')
+  c.globalCompositeOperation = 'source-in'
+  c.fillStyle = '#000'
+  c.fillRect(0, 0, L, A)
+  por('destination-over')
+  g.globalCompositeOperation = 'source-over'
 }
 
 /** Pinta o seco e o ar do mapa nas duas telas (só quando o abrigo muda). */
@@ -238,6 +250,8 @@ export interface EntradaDoAmbiente {
   /** A areia deitada da atmosfera, 0 a 1, e a cor do grão. Ausente = nenhuma. */
   areia?: number
   corDaAreia?: string
+  /** O que cai também dentro da CAVERNA, por tipo: só o que o mestre ligou, sem a parte da atmosfera. Tipo ausente = cai lá o mesmo que fora. */
+  naCaverna?: Readonly<Partial<Record<TipoDeParticula, number>>>
   /** O vento, em px de tela por unidade (comprimento 0 a 1, `vetorDoVento`). */
   vento: readonly [number, number]
   /** `false` = partículas paradas ("Efeitos do mapa" desligado no jogador). */
@@ -297,7 +311,7 @@ export interface AmbienteRenderer {
   setAbrigo: (abrigo: AbrigoDoAmbiente, largura: number, altura: number, grid: number) => void
   /** A máscara do ar, para a neblina entrar só pela porta; `null` = nenhuma sala seca. */
   ar: () => TextureSource | null
-  /** A máscara do seco (opaca onde nada cai; preta na caverna), para o céu da atmosfera; `null` = tudo a céu aberto. */
+  /** A máscara do seco (`pintarCaverna` diz as cores), para o céu da atmosfera; `null` = tudo a céu aberto. */
   seco: () => CanvasSource | null
   setPeriodo: (periodo: Periodo | null) => void
   destruir: () => void
@@ -481,6 +495,7 @@ export function createAmbienteRenderer(
             altura: e?.altura ?? antes?.altura ?? 1,
             grid: e?.grid ?? antes?.grid ?? 1,
             inteira: { chuva: chovendo ? inteira.chuva : antes.inteira.chuva, neve: nevando ? inteira.neve : antes.inteira.neve },
+            naCaverna: { chuva: chovendo ? (e?.naCaverna?.chuva ?? 1) : antes.naCaverna.chuva, neve: nevando ? (e?.naCaverna?.neve ?? 1) : antes.naCaverna.neve },
             chuva: chovendo ? pincelDoChao('chuva') : pincelQueFica('chuva', antes.chuva),
             neve: nevando ? pincelDoChao('neve') : pincelQueFica('neve', antes.neve),
             seco,
@@ -598,6 +613,7 @@ export function createAmbienteRenderer(
       uTipo: { value: NUMERO_DO_TIPO[tipo], type: 'f32' },
       uPorLadrilho: { value: 1, type: 'f32' },
       uInt: { value: new Float32Array(2), type: 'vec2<f32>' },
+      uNaCaverna: { value: 1, type: 'f32' },
       uCaixaDoPincel: { value: new Float32Array([0, 0, 1, 1]), type: 'vec4<f32>' },
       uGas: { value: new Float32Array(4), type: 'vec4<f32>' },
       uGasDoPincel: { value: 0, type: 'f32' },
@@ -809,6 +825,8 @@ export function createAmbienteRenderer(
       const gas = m.ajustes.uniforms.uGas as Float32Array
       const corDele = tipo === 'fumaca' ? e.corDaFumaca : tipo === 'areia' ? e.corDaAreia : undefined
       gas.set(corDele !== undefined ? [...fracoesDaCor(corDele), 1] : [0, 0, 0, 0])
+      const soDoMestre = e.naCaverna?.[tipo]
+      m.ajustes.uniforms.uNaCaverna = soDoMestre === undefined ? 1 : Math.max(soDoMestre, tipo === 'cinzas' && vale ? e.inteira.folhas : 0)
       m.alvoInteira = inteira
       m.alvoPincel = temPincel && m.caixa !== null ? 1 : 0
       if (m.alvoInteira > 0 || m.alvoPincel > 0) {

@@ -24,6 +24,8 @@ uniform float uPorLadrilho;
 uniform vec2 uVento;
 // mapa inteiro, pincel (0 a 1)
 uniform vec2 uInt;
+// quanto do mapa inteiro cai também dentro da caverna: só o que o mestre ligou, sem a atmosfera (1 = o mesmo)
+uniform float uNaCaverna;
 uniform float uNoite;
 uniform vec4 uCaixaDoPincel;
 uniform sampler2D uPincel;
@@ -39,6 +41,7 @@ out vec4 vParam;
 out vec3 vCor;
 out float vAlfa;
 out float vDoPincel;
+out float vNaCaverna;
 flat out int vForma;
 
 uint hsh(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
@@ -69,8 +72,11 @@ void main() {
   float I = max(uInt.x, pin);
   float existe = smoothstep(h3, h3 + 0.05, I) * noMapa;
   vDoPincel = step(uInt.x, h3);
-  // Chuva, neve, cinza e areia não pousam no seco (dentro de casa de teto fechado e de cômodo fechado).
-  if (tipo == 0 || tipo == 1 || tipo == 4 || tipo == 6) existe *= 1.0 - step(0.5, textureLod(uSeco, clamp(m, 0.0, 1.0), 0.0).a);
+  // Chuva, neve, cinza e areia não pousam no seco (dentro de casa de teto fechado e de cômodo fechado); a parte da atmosfera, nem na caverna.
+  vNaCaverna = step(h3, max(min(uInt.x, uNaCaverna), pin));
+  vec4 seco = textureLod(uSeco, clamp(m, 0.0, 1.0), 0.0);
+  if (tipo == 0 || tipo == 1 || tipo == 4 || tipo == 6) existe *= 1.0 - step(0.5, seco.r);
+  existe *= 1.0 - step(0.5, seco.a - seco.r) * (1.0 - vNaCaverna);
   float forca = length(uVento);
   vec2 desl = vec2(0.0);
   vec2 meio = vec2(1.0);
@@ -231,6 +237,7 @@ in vec4 vParam;
 in vec3 vCor;
 in float vAlfa;
 in float vDoPincel;
+in float vNaCaverna;
 flat in int vForma;
 uniform vec2 uMundo;
 uniform vec4 uGrade;
@@ -251,8 +258,9 @@ void main() {
   float fora = (m.x < 0.0 || m.y < 0.0 || m.x > 1.0 || m.y > 1.0) ? 1.0 : 0.0;
   vec2 mc = clamp(m, 0.0, 1.0);
   // Brasas e fumaça usam o abrigo do ar (entram pela porta aberta); o resto, o seco.
-  float abrigo = (vForma == 3 || vForma == 6) ? texture(uAr, mc).a : texture(uSeco, mc).a;
-  float a = vAlfa * (1.0 - abrigo) * (1.0 - fora);
+  vec4 seco = texture(uSeco, mc);
+  float abrigo = (vForma == 3 || vForma == 6) ? texture(uAr, mc).a : seco.r;
+  float a = vAlfa * (1.0 - abrigo) * (1.0 - clamp(seco.a - seco.r, 0.0, 1.0) * (1.0 - vNaCaverna)) * (1.0 - fora);
   if (vDoPincel > 0.5) a *= smoothstep(0.02, 0.3, texture(uPincel, (vMundo - uCaixaDoPincel.xy) * uCaixaDoPincel.zw).a);
   float aa = uGrade.w;
   vec3 prem;

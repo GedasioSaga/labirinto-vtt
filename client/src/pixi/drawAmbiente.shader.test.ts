@@ -32,8 +32,9 @@ describe('drawAmbiente: o shader das partículas de antes do corte', () => {
     expect(programa).toBeDefined()
     // 14/12/2026: os dois mudaram de propósito: a fumaça com cor virou gás (C1-ATMOSFERA).
     // 31/12/2026: os dois mudaram de propósito outra vez: a areia deitada pelo vento é um tipo a mais (`regras/atmosfera/`).
+    // 31/12/2026: e outra vez: a caverna só tapa o que é da atmosfera (`uNaCaverna`); a chuva e a neve do mestre continuam a cair nela.
     // O Pixi põe o nome ('ambiente') no texto do shader: o hash prende os dois.
-    expect(await hash(programa?.vertex)).toBe('65d6a861a2a56ee6e1a566683f4f04e44c4e0da1d9698944e9a27e58aad3ac7c')
-    expect(await hash(programa?.fragment)).toBe('054653414cf393370cce5b7f7f7dfc38a484ce03f540e42820c96da9af1bd173')
+    expect(await hash(programa?.vertex)).toBe('a29e04cf2b75ac75eff1247cf8ed1ab784ce793d93ec34ff2f75eef9df1bb981')
+    expect(await hash(programa?.fragment)).toBe('247085f390cbf1ef1fc20edfbb4ce6f1d3e256c151342e325ce9b8a56fbef275')
   })
 })

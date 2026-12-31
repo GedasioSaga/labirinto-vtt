@@ -71,7 +71,7 @@ float massa(vec2 casa, float tam) {
 // x = 1 no seco (casa, coberta e caverna); y = 1 só na caverna.
 vec2 abrigoEm(vec2 p) {
   vec4 s = texture(uSeco, clamp(p / uMapa, 0.0, 1.0));
-  return vec2(s.a, clamp(s.a - s.r, 0.0, 1.0));
+  return vec2(s.a, clamp(s.a - s.g, 0.0, 1.0));
 }
 vec2 daTela(vec2 p) { return (p - uVista.xy) / uVista.zw; }
 float remendo(vec2 tela) {
