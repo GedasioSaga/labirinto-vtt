@@ -5,7 +5,7 @@
 import { buildCorridorShape, buildFormaLivre } from '../../lib/floorTool'
 import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
-import type { FloorShape, MaterialDaParede, TipoMobilia } from '../../types/map'
+import type { FloorShape, TipoMobilia } from '../../types/map'
 import type { FazerDaGente } from '../../types/mapa/genteDeFundo'
 import type { PredioDaBase } from '../../types/mapa/marinha'
 import { cantosDoRetangulo, curto, dentroDoContorno, distanciaAoTrecho, retangulosSeTocam, type Cantos, type Ponto } from '../cidade/contas'

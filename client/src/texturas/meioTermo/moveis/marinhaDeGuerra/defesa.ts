@@ -5,7 +5,7 @@
 import { ACO, naRepeticao, type Obra } from '../apoioDaLoja'
 import { COBRE, dentro, LATAO, porLanterna, puxar } from '../apoioDaTransmissao'
 import { corDoVidro, porBalaustrada, porPonteira, VOLTA } from '../basesNoCeu/apoio'
-import { mais, rgbDe, type Cor } from '../dirigiveis/apoio'
+import { mais, rgbDe } from '../dirigiveis/apoio'
 import { anel, barra, caixa, capsula, dentroDe, elipse, menos, poligono, uniao, type Forma, type Ponto } from '../formas'
 import { FULIGEM, juntos, naMedida, porRachadura, porRebites, porSombraEmCima, rebitesEmRoda, rebitesNaReta, type VersaoDaMaquina, type VersoesDaMaquina } from '../vapor/apoio'
 import { comFolga, comTempo, CONCRETO, emLajes, faixaEmRoda, faixaNoLado, faixaReta, FERRO, LANTERNA_APAGADA, porClarao, porEntulho, porMato, porMedalhao, porTirante } from '../basePorFora/apoio'
