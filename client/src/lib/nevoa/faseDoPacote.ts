@@ -317,9 +317,9 @@ export function faseDoPacote(ctx: {
     // `...map`. O `map` já traz o gás que vale para ela (`gasQueVale`), sem o que o ralo suga e com o que ela lembra.
     gas: camadas.jogadorVe('chao') ? gasParaJogador(map.gas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => conheceNoMapa(p) || (inSecretRoom(p) && conhecidoSemASalaSecreta(p))) : undefined,
     // PLATAFORMAS (mecânica 3b, `plataformasParaJogador`): a do piso do grupo, ou o vão dela, com o meio conhecido e
-    // fora de lugar escondido e de zona oculta; sem paradas nem id do mestre. A lista do mestre fica (`CHAVES_DO_RECORTE`).
+    // fora de lugar escondido e de zona oculta; as paradas só a quem está encostado e pode usá-la, e nunca o id do mestre. A lista do mestre fica (`CHAVES_DO_RECORTE`).
     plataformasVistas: camadas.jogadorVe('chao')
-      ? plataformasParaJogador(map.plataformas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !moraEscondido(p) && conheceNoMapa(p), Date.now())
+      ? plataformasParaJogador(map.plataformas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !moraEscondido(p) && conheceNoMapa(p), Date.now(), { fichas: olhosNoChao, grid: map.grid })
       : undefined,
     // BORDAS VIVAS (22/12/2026, itens 8 e 9): entram depois, em `fogFilter.ts` (`bordasParaJogador`), que já sabe que
     // texturas são dele. Aqui, sempre ausente, para nunca virem pelo `...map`: a semente, a beira e o pé da parede são do mestre.

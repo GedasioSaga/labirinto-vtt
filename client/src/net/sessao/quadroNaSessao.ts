@@ -19,7 +19,7 @@ import type { Outbound } from './tiposDosPedidos'
 /** Dois bilhetes seguidos esperam isto. */
 const ENTRE_BILHETES_MS = 1000
 
-type PedidoDoQuadro = Exclude<PecaDeUsoPlayerMessage, { type: 'extintor.usar' }>
+type PedidoDoQuadro = Extract<PecaDeUsoPlayerMessage, { type: `quadro.${string}` }>
 
 /** O que uma conexão já viu. */
 export interface QuadrosDaConexao {

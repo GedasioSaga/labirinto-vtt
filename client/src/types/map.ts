@@ -26,6 +26,7 @@ import type { MapFrame, MapLine, MapMarker, MarcaNoLugar } from './mapa/linhasEM
 import type { EncaixeNaGrade, GridSettings, GridShape, MapScale, MeasurementMode, MovementRules } from './mapa/gradeEMedida'
 import type { Desafio } from './mapa/desafios'
 import type { AtmosferaNaTela, AtmosferaPorHora } from './mapa/atmosfera'
+import type { AreaDeRaios } from './mapa/raiosNaArea'
 import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './mapa/terreno'
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
@@ -76,7 +77,7 @@ export type { TokenHealth, TokenCondition, PrazoDeCondicao, CondicaoPropria, Ori
 export type { TipoDeArmadilha, ArmadilhaDoObjeto, ItemNoConteudo, ItemDaColheita, ColheitaFeita, ColheitaDoObjeto, AberturaDoObjeto, ConteudoDoObjeto, MarcaDaPlantaNoMovel, Prop, TipoMobilia, VistaMobilia, FormaDoTapete, FormaDosPratos, FogoDoMovel, FormaDaPilha, FormaGravadaDaPilha, FormaDoChafariz, AguaDoChafariz, FormaGravadaDoChafariz, VentoDoMovel, FormaDoMoinho, FormaGravadaDoVento, FormaDaPonte, FormaGravadaDaPonte, FormaDaCova, FormaGravadaDaCova, FormaGravadaDaMontanha, FormaGravadaDaPintura, ImagemDaPintura, BrilhoDoObjeto, SomDoObjeto, CorteDaAgua } from './mapa/objetos'
 export type { DrawingPoint, DrawingCap, FreehandTexture, DrawingDash, PontosChave, PassagemDaParede, ParedesDoDesenho, ComParedesAoRedor, ComTrava, Drawing } from './mapa/desenhos'
 export type { StairDirection, StairShape, StairSegment, Stair, MaterialDaEscada, TomDaMadeiraDaEscada, EstadoDoMetalDaEscada, FeitioDaPedraDaEscada } from './mapa/escadas'
-export type { CaraDaPlataforma, MetalDaPlataforma, EmbaixoDaPlataforma, PlataformaNoAr, FloorShape, FloorNoise, FloorModifiers, FloorPiece, TipoDeAgua, CorProntaDaAgua, RecorteDaAgua, TracoDeAreia, Agua, FloorStyle } from './mapa/chaoEAgua'
+export type { CaraDaPlataforma, MetalDaPlataforma, EmbaixoDaPlataforma, PlataformaNoAr, FloorShape, FloorNoise, FloorModifiers, FloorPiece, TipoDeAgua, CorProntaDaAgua, RecorteDaAgua, TracoDeAreia, Agua, DanoDaLava, FloorStyle } from './mapa/chaoEAgua'
 export type { MapLine, MapMarker, MarcaRumo, MarcaNoLugar, MapFrame } from './mapa/linhasEMarcas'
 export type { GridShape, EncaixeNaGrade, GridSettings, MapScale, MeasurementMode, MovementRules } from './mapa/gradeEMedida'
 export type { LugarDoDesafio, TipoDoLugarDoDesafio, OutroLugarDoDesafio, QuemChamaODesafio, Desafio } from './mapa/desafios'
@@ -407,6 +408,11 @@ export interface MapData {
    * a do grupo (`Adventure.atmosfera`). Nunca vai ao jogador: ele recebe os números em `atmosferaNaTela`. Grava o formato 68.
    */
   atmosfera?: AtmosferaPorHora
+  /**
+   * RAIOS NUMA ÁREA (31/12/2026, `types/mapa/raiosNaArea.ts`): os lugares em que o mestre faz cair raio, com as escolhas de cada um. Ausente =
+   * nenhum. Abrem parados. Nunca vão ao jogador, nem que existem. Grava o formato 79.
+   */
+  areasDeRaios?: AreaDeRaios[]
   /**
    * AMBIENTE PINTADO (`lib/ambiente.ts`): as pinceladas do pincel do Ambiente
    * de cada efeito (menos a neblina, que segue em `neblinaPintada`), na ordem

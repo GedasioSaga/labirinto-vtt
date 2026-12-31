@@ -20,14 +20,11 @@ export interface MegaFeita {
 export type RecusaDaMega = 'semEspaco' | 'presa' | 'sumiu'
 
 export interface AcoesDasMegas {
-  /** Põe a megaestrutura no terreno livre mais perto de `alvo` (px de mundo), no andar em edição. Com `emPedacos`, em levas (`proximaLevaDaMega`). */
+  /** Põe a megaestrutura no terreno livre mais perto de `alvo` (px de mundo), no andar em edição. Com `emPedacos`, em levas (`levasNaTela.ts`). */
   porMega: (escolhas: EscolhasDaMega, planta: PlantaDaMega, alvo: { readonly x: number; readonly y: number }, nome: string, emPedacos?: boolean) => MegaFeita | RecusaDaMega
   /** Põe a cidade que anda: só o veículo. O convés é a cena de dentro dele (`criarMapaDeDentro`). */
   porCidadeQueAnda: (escolhas: EscolhasDaMega, alvo: { readonly x: number; readonly y: number }, nome: string) => Omit<CidadeNoMapa, 'map'> | RecusaDaMega
   refazerMega: (id: string, escolhas: EscolhasDaMega, planta: PlantaDaMega, nome?: string, emPedacos?: boolean) => MegaFeita | RecusaDaMega
-  /** Põe mais uma leva, no mesmo passo do desfazer. `false` = ela está inteira. */
-  proximaLevaDaMega: () => boolean
-  acabarAMega: () => void
   /** O mestre mudou ou apagou algo do que ela pôs? Refazer apagaria essas mudanças. */
   megaMexida: (id: string) => boolean
   tirarMega: (id: string) => boolean
@@ -36,7 +33,7 @@ export interface AcoesDasMegas {
   mexerMega: (id: string, muda: MudancaNaMega, juntar?: string) => void
 }
 
-export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPelaCamada, proximaLeva, acabarAsLevas }: ContextoDaStore) {
+export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPelaCamada, acabarAsLevas }: ContextoDaStore) {
   /** Ela mexe em quatro camadas: o cadeado de qualquer uma segura o gesto inteiro. */
   const barrado = (): boolean => terrenoBarrado() || barradoPelaCamada(CAMADAS_DA_MEGA.filter((c) => isLayerLocked(get().map.lockedLayers, c)))
   const novoId = (): string => crypto.randomUUID()
@@ -72,8 +69,6 @@ export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPe
       withHistory(() => feito, undefined, 'cadaUmNoSeu', emPedacos)
       return { mega: posta.mega, avisos: posta.avisos }
     },
-    proximaLevaDaMega: proximaLeva,
-    acabarAMega: acabarAsLevas,
     megaMexida: (id) => {
       const mega = achar(id)
       return mega !== undefined && megaMexida(get().map, mega)

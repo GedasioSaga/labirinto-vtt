@@ -3,9 +3,11 @@ import { CARA_PADRAO, dizerAltura, TETO } from '../../regras/relevo/medidas'
 import { alturasDoAndar } from '../../regras/relevo/noMapa'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import { useMapStore } from '../../stores/mapStore'
+import { usePlantasDoRelevo } from '../../stores/plantasDoRelevo'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
 import { Regua } from '../cidade/Regua'
 import { Chave, Material } from './EscolhasDoRelevo'
+import { ReguasDasPlantas } from './PlantasDoRelevo'
 
 const NEVE_PADRAO = 6
 const COR_DA_PEDRA_PADRAO = '#8b8379'
@@ -13,7 +15,6 @@ const porCento = (v: number): string => `${Math.round(v * 100)}%`
 
 const REGUAS = [
   { campo: 'nevoa', rotulo: 'Névoa nos andares de baixo' },
-  { campo: 'mato', rotulo: 'Mato e pedras' },
   { campo: 'sombra', rotulo: 'Sombra da altura' },
   { campo: 'beiraClara', rotulo: 'Beira clara' },
 ] as const
@@ -26,7 +27,7 @@ function CenasProntas() {
       <p className="lb-label lb-cidade-titulo">Cena pronta</p>
       {CENAS_PRONTAS.map((cena) => (
         <div key={cena.id}>
-          <button type="button" className="lb-btn lb-btn--block" onClick={() => dizer(noRelevo((map, piso) => comACenaPronta(map, piso, cena))?.avisos.join(' ') ?? '')}>{cena.nome}</button>
+          <button type="button" className="lb-btn lb-btn--block" onClick={() => dizer(noRelevo((map, piso) => comACenaPronta(map, piso, cena, undefined, usePlantasDoRelevo.getState().escolhidas))?.avisos.join(' ') ?? '')}>{cena.nome}</button>
           <p className="lb-field__hint">{cena.dica} Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
         </div>
       ))}
@@ -58,6 +59,7 @@ export function AparenciaDoRelevo() {
       <Material rotulo="Chão do piso inteiro" semNenhum="O que já tem" valor={alturas?.base} aoEscolher={mudarBase}>
         <p className="lb-field__hint">Vai embaixo de tudo: sala, caminho e o que você pintou continuam por cima.</p>
       </Material>
+      <ReguasDasPlantas />
       {alturas !== undefined && (
         <>
           <Chave ligada={cara.neveAcimaDe !== undefined} aoMudar={(sim) => mudar({ neveAcimaDe: sim ? NEVE_PADRAO : undefined })} dica="O topo fica branco e o resto continua como está.">Neve só no alto</Chave>

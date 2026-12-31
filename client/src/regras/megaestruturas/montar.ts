@@ -74,7 +74,7 @@ export function comAMegaRefeita(map: MapData, mega: MegaNoMapa, escolhas: Escolh
   const queda = noLugar === null || livre?.cresceu === false ? livre : noLugar
   if (queda === null) return null
   const andou = Math.hypot(queda.em[0] + lados[0] / 2 - meio[0], queda.em[1] + lados[1] / 2 - meio[1]) > NO_MESMO_LUGAR
-  const { map: feito, mega: nova } = levantarAMega(sem, { piso, escolhas, planta, origem: queda.em, dados: { id: mega.id, nome: oNome(nome, escolhas) } }, novoId)
+  const { map: feito, mega: nova } = levantarAMega(sem, { piso, escolhas, planta, origem: queda.em, dados: { id: mega.id, nome: oNome(nome, escolhas) }, chaoDeAntes: map.floor }, novoId)
   const suas = coisasEmCima(feito, nova)
   return {
     map: feito, mega: nova,

@@ -6,7 +6,7 @@
  * A duna é um dente de serra ao longo do vento: sobe devagar pelas costas, quebra numa crista e desce de uma vez pela
  * face abrigada. Nas pontas, onde ela é baixa, a crista anda para a frente: é isso que a curva em meia-lua.
  */
-import type { TerrenoVisto } from '../../../types/mapa/terrenoDaCidade'
+import type { AreiaVista } from '../../../types/mapa/terrenoDaCidade'
 import { entre, mistura, suave, varrerContorno, varrerLinha, type Malha, type Ponto } from '../contas'
 import { ruido } from '../mar/curvas'
 
@@ -46,7 +46,7 @@ export interface Dunas {
 }
 
 /** `vento`: para onde ele sopra. */
-export function criarDunas(t: Pick<TerrenoVisto, 'qual' | 'dunas' | 'onde'>, vento: Ponto): Dunas {
+export function criarDunas(t: Pick<AreiaVista, 'qual' | 'dunas' | 'onde'>, vento: Ponto): Dunas {
   const F = FEITIO[t.qual]
   const volta = Math.atan2(vento[1], vento[0])
   const [co, si] = [Math.cos(volta), Math.sin(volta)]

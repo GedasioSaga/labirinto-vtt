@@ -16,6 +16,7 @@ import { CartaoDaAguaEscolhida, CartaoDaAguaNova } from './CartaoDaAguaNoRelevo'
 import { CartaoDoVulcao, CartaoDoVulcaoNovo } from './CartaoDoVulcao'
 import { Beira, Chave, Material, Opcoes } from './EscolhasDoRelevo'
 import { ModosDoRelevo } from './ModosDoRelevo'
+import { ChaveDasArvores } from './PlantasDoRelevo'
 import './relevo.css'
 
 /**
@@ -222,7 +223,7 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
       <>
         <Cabeca titulo={forma.que === 'pedra' ? 'Ponte de pedra' : 'Ponte de corda'}>{`${quadrados(Math.round(Math.hypot(forma.b[0] - forma.a[0], forma.b[1] - forma.a[1])))} de vão`}</Cabeca>
         {largura}
-        <p className="lb-field__hint">A ficha passa por cima ou por baixo conforme o andar de onde vem. Solte com Ctrl para ela ficar em cima, e com Ctrl e Shift para ficar embaixo. Os moradores e a gente da rua, que andam sozinhos, ainda não atravessam pontes: dão a volta.</p>
+        <p className="lb-field__hint">A ficha passa por cima ou por baixo conforme o andar de onde vem. Solte com Ctrl para ela ficar em cima, e com Ctrl e Shift para ficar embaixo. Os moradores e os personagens com rotina atravessam sozinhos. A gente da rua atravessa quando há rua pintada nas duas pontas.</p>
         {proxima}
         <ApagarAForma id={forma.id}>Apagar a ponte</ApagarAForma>
       </>
@@ -290,6 +291,7 @@ export function FichaDoRelevo() {
     <section className="lb-section" aria-label="Relevo">
       <ModosDoRelevo />
       <p className={`lb-field__hint lb-cidade-recado${puxando?.ruim === true ? ' lb-relevo-recusa' : ''}`} role="status">{puxando?.texto ?? (recado === '' ? DICAS[modo] : recado)}</p>
+      <ChaveDasArvores modo={modo} />
       {forma !== undefined ? <CartaoDaForma forma={forma} /> : aguaTocada !== null ? <CartaoDaAguaEscolhida aguaId={aguaTocada} /> : <CartaoDoModo modo={modo} />}
       <details className="lb-relevo-cara" open={modo === 'mover' && forma === undefined}>
         <summary>O relevo deste piso</summary>

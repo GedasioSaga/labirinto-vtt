@@ -48,6 +48,8 @@ const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {
   esteira: 'region',
   avisar: 'region',
   gas: null,
+  // O relevo copiado guarda o id das formas dele.
+  vulcao: null,
   estado: null,
   relogio: null,
   revelar: 'region',
@@ -201,7 +203,6 @@ function noLugarPronto(lugar: LugarNoMapa, id: Troca): LugarNoMapa {
   return { ...lugar, pecas, ...(lugar.placa === undefined ? {} : { placa: id('prop', lugar.placa) }) }
 }
 
-/** A base da Marinha, do mesmo jeito. */
 /** A megaestrutura, do mesmo jeito. */
 function naMega(mega: MegaNoMapa, id: Troca): MegaNoMapa {
   const pecas = mega.pecas.map((peca) => {
@@ -211,6 +212,7 @@ function naMega(mega: MegaNoMapa, id: Troca): MegaNoMapa {
   return { ...mega, pecas, ...(mega.placa === undefined ? {} : { placa: id('prop', mega.placa) }) }
 }
 
+/** A base da Marinha, do mesmo jeito. */
 function naBase(base: BaseNoMapa, id: Troca): BaseNoMapa {
   const pecas = base.pecas.map((peca) => {
     const tipo = TIPO_DA_PECA_DA_BASE[peca.tipo]

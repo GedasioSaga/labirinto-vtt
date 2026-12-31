@@ -121,6 +121,8 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     'muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao', 'bateriaEmArco', 'docaSeca', 'guindasteDeCais', 'torreDeComando', 'rampaDeBarcos', 'celaDoMar',
     // E as da 2ª parte deles (31/12/2026): de 4 a 20 casas de comprido.
     'torreDoRelogio', 'piscinaDeTermas', 'quadraDeAreia', 'esqueletoGigante', 'arquibancadaLonga', 'campoDoEstadio', 'corridaDeAnimais', 'torreDeLuz',
+    // O frostpunk (31/12/2026): as de 4 a 10 casas.
+    'geradorCentral', 'tuboGigante', 'portaoDeEngrenagem', 'serrariaAVapor', 'siloComFaixa', 'casaDeLata',
     // As das megaestruturas (31/12/2026): de 6 a 24 casas.
     'ponteDeTrelica', 'sombraDeColosso', 'barragemReta', 'barragemTorre', 'paramentoDaBarragem', 'canhaoDeBarragem', 'rostoDoColosso', 'maoDoColosso', 'cidadeQueAnda',
   ]

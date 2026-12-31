@@ -2,7 +2,8 @@
  * PLATAFORMAS no recorte do jogador (mecânica 3b, `lib/nevoa/plataformasParaJogador.ts`): o mestre pôs um elevador
  * perto da ficha, um poço (a plataforma parada noutro piso), uma numa sala secreta fechada, uma marcada "Oculta para
  * jogadores", uma só de outros pisos e uma longe, na névoa. Sai só o elevador e o poço que ela vê, e deles só o
- * desenho: nem a lista do mestre, nem as paradas, nem o piso em que ela está, nem o id do mestre.
+ * desenho: nem a lista do mestre, nem o piso em que ela está, nem o id do mestre. As paradas, só do que ela pode usar
+ * e em que está encostada.
  */
 import { describe, expect, it } from 'vitest'
 import type { MapData, Region, Token } from '../types/map'
@@ -58,7 +59,7 @@ describe('Plataformas no recorte do jogador', () => {
     const view = filterMapForPlayer(cena, 'p1', POSSE, RAIO)
     expect(view.map.plataformas, 'a lista do mestre nunca vai').toBeUndefined()
     expect(view.map.plataformasVistas).toEqual([
-      { id: 'plataforma-1', x: 150, y: 50, largura: 100, altura: 100, aparencia: 'madeira', estado: 'aqui', sobe: true },
+      { id: 'plataforma-1', x: 150, y: 50, largura: 100, altura: 100, aparencia: 'madeira', estado: 'aqui', sobe: true, chama: [0, 1, 2] },
       { id: 'plataforma-2', x: 150, y: 200, largura: 100, altura: 100, aparencia: 'metal', estado: 'vao' },
     ])
     const texto = JSON.stringify(view.map)

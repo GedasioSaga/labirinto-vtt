@@ -105,6 +105,12 @@ export type MaterialDaParede =
   // A Marinha (31/12/2026).
   | 'azul-marinho-com-rodape'
   | 'casco-rebitado'
+  // O frostpunk (31/12/2026), cada uma com a faixa na cor do mestre.
+  | 'ferro-com-gelo'
+  | 'madeira-com-neve'
+  | 'tijolo-congelado'
+  | 'vidro-embacado'
+  | 'muralha-de-gelo'
   | 'pedra-com-ameias-brancas'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */

@@ -6,17 +6,18 @@
 import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { campoDaCidade, temChaoForaDosBairros } from './campo'
-import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
+import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, dentroDoContorno, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho, moitaDaSorte } from './copas'
 import { campoDeAreia, plantasDaTerra } from './emVolta/naCidade'
 import { giroDoMoinho } from './estilo'
+import { meioDoLargo, vidaDoParque } from './formatos/parque'
 import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio'
 import { campoDaCena } from './mar/campoDaCena'
 import { portoDaCidade } from './mar/porto'
 import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
 import { quemFicaNaPraca } from './pecasDaPraca'
 import { vidaDaPraca } from './praca'
-import { barradoDoQuintal, caixaDaRua, riscar, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
+import { barradoDoQuintal, caixaDaRua, riscar, riscarARua, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
 import { arvoreDoSul, vidaBranca } from './vidaBranca'
 
 const VOLTA = Math.PI * 2
@@ -36,6 +37,21 @@ export interface QuintalDaCidade {
 
 type Deitavel = 'horta' | 'galinheiro' | 'troncos' | 'varal'
 
+/** O chafariz e a feira de cada praça que não é de bairro nenhum, e as copas do parque grande. */
+function vidaDosLargos(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void {
+  const trilhas = cena.ruas.filter((r) => r.largo === 'miolo').map((r) => r.linha)
+  for (const { linha, largura, largo } of cena.ruas) {
+    if (largo !== 'praca' && largo !== 'parque') continue
+    const volta = linha.slice(0, -1)
+    if (largo === 'parque') {
+      vidaDoParque(volta, trilhas.filter(([p]) => dentroDoContorno(volta, p[0], p[1]) || comprimento(p[0] - volta[0][0], p[1] - volta[0][1]) < largura), pecas, (x, y, raio, h) => arvoreDaTerra(cena, x, y, raio, h) ?? copaDoTamanho(x, y, raio, h))
+      continue
+    }
+    const [x, y] = meioDoLargo(volta)
+    vidaDaPraca({ x, y, raio: curto(Math.min(...volta.map(([px, py]) => comprimento(px - x, py - y)))) }, pecas, cena.estilo)
+  }
+}
+
 /** `onde` = a parte que tem de sair certa: o bairro longe dela não se refaz, e o quintal dele não vem. Ausente = a cidade toda. */
 export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCidade {
   const pecas: PecaDoQuintal[] = []
@@ -46,6 +62,7 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
     if (conta(bairro)) patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas))
   })
   for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas, cena.estilo, fica)
+  if (onde === undefined || cena.ruas.some((r) => r.largo !== undefined && caixasSeTocam(caixaDaRua(r), onde))) vidaDosLargos(cena, pecas)
   plantasDaTerra(cena, pecas, 0, false)
   const nosBairros = pecas.length
   if (onde === undefined || temChaoForaDosBairros(cena, onde)) {
@@ -53,8 +70,8 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
     campoDeAreia(cena, pecas, (x, y, raio, h) => arvoreDaTerra(cena, x, y, raio, h) ?? copaDoTamanho(x, y, raio, h))
   }
   const noCampo = pecas.length - nosBairros
-  if (cena.mar?.deCais !== true) portoDaCidade(cena, pecas)
-  if (cena.imperio !== undefined) {
+  if (cena.mar?.deCais !== true && cena.mar?.enfeites?.abismo !== true) portoDaCidade(cena, pecas)
+  if (cena.imperio !== undefined || (cena.monumentos ?? []).length > 0) {
     const daCapital = pecas.length
     vidaDoImperio(cena, pecas)
     plantasDaTerra(cena, pecas, daCapital, true)
@@ -71,7 +88,7 @@ export function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes:
   for (const outro of antes) if (caixasSeTocam(caixaDosPontos(outro.contorno), caixa)) varrerContorno(M, outro.contorno, (q) => { M.m[q] = FORA })
   riscarAAgua(M, campoDaCena(cena))
   riscarOBarrado(M, barradoDoQuintal(cena), bairro, false)
-  for (const r of cena.ruas) if (r.linha.length > 1 && caixasSeTocam(caixaDaRua(r), caixa)) varrerLinha(M, r.linha, r.largura / 2 + (r.beco ? 0.1 : 0.3), riscar(M, RUA))
+  for (const r of cena.ruas) if (r.linha.length > 1 && caixasSeTocam(caixaDaRua(r), caixa)) riscarARua(M, r, r.beco ? 0.1 : 0.3, RUA)
   for (const c of cena.casas) if (c[X] > caixa[0] - 8 && c[X] < caixa[2] + 8 && c[Y] > caixa[1] - 8 && c[Y] < caixa[3] + 8) varrerContorno(M, cantosDaCasa(c, 0.15), riscar(M, CASA))
 
   const por = (peca: NomeDaPecaDoQuintal, x: number, y: number, giro = 0, tam = 1): void => {

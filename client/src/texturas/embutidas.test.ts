@@ -99,7 +99,7 @@ describe('biblioteca inicial de texturas', () => {
       // cartão logo depois do parente de antes.
       'areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja',
       // As areias em volta das cidades (30/12/2026).
-      'areia-do-deserto', 'areia-de-ferro',
+      'areia-do-deserto', 'areia-de-ferro', 'neve-em-volta', 'mata-em-volta', 'pantano-em-volta', 'terra-seca-em-volta',
       'grama', 'grama-amarela', 'grama-morta', 'grama-escura', 'grama-calma', 'grama-seca',
       'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-de-laminas-mata', 'grama-de-laminas-noite',
       'grama-com-folhagem-miuda', 'grama-com-folhagem', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite',
@@ -150,6 +150,9 @@ describe('biblioteca inicial de texturas', () => {
       'ladrilho-de-fabrica', 'ladrilho-de-fabrica-gasto', 'asfalto-com-oleo', 'asfalto-com-oleo-remendado', 'patio-de-carvao', 'patio-de-carvao-com-trilha',
       // A Marinha (31/12/2026): quatro cartões de duas formas.
       'conves-de-navio', 'conves-de-navio-cinzento', 'chapa-antiderrapante', 'chapa-antiderrapante-azul', 'patio-rosa-dos-ventos', 'patio-rosa-dos-ventos-gasto', 'concreto-do-cais', 'concreto-do-cais-molhado',
+      // O frostpunk (31/12/2026): seis cartões de duas formas e a neve derretida, no fim.
+      'neve-de-rua', 'neve-de-rua-com-treno', 'gelo-rachado', 'gelo-rachado-com-neve', 'passarela-com-neve', 'passarela-com-neve-em-pe',
+      'chapa-aquecida', 'chapa-aquecida-fria', 'grelha-com-gelo', 'grelha-com-gelo-apagada', 'terra-congelada', 'terra-congelada-com-geada', 'neve-derretida',
     ])
     // As formas de um grupo dividem o nome do cartão; o nome da forma as separa.
     expect(new Set(TEXTURAS_EMBUTIDAS.map(rotulo)).size).toBe(ids.length)

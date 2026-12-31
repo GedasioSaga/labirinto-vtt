@@ -55,8 +55,8 @@ export const FICHAS_DO_DIESELPUNK: Readonly<Record<IdDoDieselpunk, MovelDaArteNo
     artigo: 'uma esteira de carga',
     tamanho: { largura: 4, altura: 1.2 },
     alturaDaSombra: 0.7,
-    palavras: ['esteira', 'esteira rolante', 'linha de montagem', 'transportador', 'correia', 'caixas', 'carvão', ...DO_TEMA],
-    versoes: [{ id: 'caixas', nome: 'Com caixas' }, { id: 'carvao', nome: 'Com carvão' }, { id: 'pecas', nome: 'Com peças' }, { id: 'parada', nome: 'Rasgada, parada' }],
+    palavras: ['esteira', 'esteira rolante', 'linha de montagem', 'transportador', 'correia', 'caixas', 'carvão', 'frostpunk', 'gelo', ...DO_TEMA],
+    versoes: [{ id: 'caixas', nome: 'Com caixas' }, { id: 'carvao', nome: 'Com carvão' }, { id: 'pecas', nome: 'Com peças' }, { id: 'parada', nome: 'Rasgada, parada' }, { id: 'congelada', nome: 'Congelada, parada' }],
     riscos: [moldura(0.97, 0.86), linha(-0.9, -0.6, 0.9, -0.6), linha(-0.9, 0.6, 0.9, 0.6), linha(-0.5, -0.4, -0.3, -0.4, -0.3, 0.4, -0.5, 0.4, -0.5, -0.4), linha(0.3, -0.4, 0.5, -0.4, 0.5, 0.4, 0.3, 0.4, 0.3, -0.4)],
   },
   prensaHidraulica: {

@@ -37,7 +37,7 @@ export interface ContextoDasPecasDeUsoNaConexao {
   readonly send: (message: PlayerMessage) => boolean
 }
 
-export type PedidosDasPecasDeUso = Pick<PlayerConnection, 'olharQuadro' | 'fecharQuadro' | 'prenderNoQuadro' | 'tirarDoQuadro' | 'usarExtintor'>
+export type PedidosDasPecasDeUso = Pick<PlayerConnection, 'olharQuadro' | 'fecharQuadro' | 'prenderNoQuadro' | 'tirarDoQuadro' | 'usarExtintor' | 'mandarPlataforma'>
 
 export function criarPecasDeUsoNaConexao(ctx: ContextoDasPecasDeUsoNaConexao): { despacharPecaDeUso: (data: Record<string, unknown>) => void; pedidosDasPecasDeUso: PedidosDasPecasDeUso } {
   let ultimoGesto = Number.NEGATIVE_INFINITY
@@ -107,6 +107,9 @@ export function criarPecasDeUsoNaConexao(ctx: ContextoDasPecasDeUsoNaConexao): {
       },
       usarExtintor(propId) {
         return gesto() && ctx.send({ type: 'extintor.usar', propId })
+      },
+      mandarPlataforma(x, y, piso) {
+        return gesto() && ctx.send({ type: 'plataforma.ir', x, y, piso })
       },
     },
   }

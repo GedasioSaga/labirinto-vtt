@@ -32,11 +32,11 @@ function naVersao(objeto: ObjetoDaPlanta, versao: string | undefined): ObjetoDaP
 
 const versaoDe = (tipo: TipoMobilia, estado: EstadoDaMega): string | undefined => (emPedacos(estado) ? QUEBRADA[tipo] : estado === 'parada' ? APAGADA[tipo] : undefined)
 
-export function noEstado(planta: PlantaDaMega, { estado, hora, semente }: PedidoDaMega): PlantaDaMega {
+export function noEstado(planta: PlantaDaMega, { estado, hora }: PedidoDaMega): PlantaDaMega {
   const doAndar = <T extends Pick<AndarDaPlanta, 'objetos'>>(andar: T): T => ({ ...andar, objetos: andar.objetos.filter((o) => estado === 'funcionando' || !SO_ACESA.has(o.tipo)).map((o) => naVersao(o, versaoDe(o.tipo, estado))) })
   const trocada = { ...doAndar(planta), ...(planta.andares === undefined ? {} : { andares: planta.andares.map(doAndar) }) }
   // Sem hora escolhida, a cena é que diz: as luzes nascem prontas para a noite.
-  const pronta = comOEstado(trocada, { tipo: 'usina', tamanho: 'medio', semente, estado: emPedacos(estado) ? 'emRuina' : estado === 'parada' ? 'parada' : 'funcionando', hora: hora === 'dia' ? 'dia' : 'noite' })
+  const pronta = comOEstado(trocada, { estado: emPedacos(estado) ? 'emRuina' : estado === 'parada' ? 'parada' : 'funcionando', hora: hora === 'dia' ? 'dia' : 'noite' })
   const pecas = planta.pecas.map((p): PecaDaPlanta => ({ ...p, ...(p.versao === undefined ? versaoDe(p.tipo, estado) === undefined ? {} : { versao: versaoDe(p.tipo, estado) } : {}) }))
   return { ...pronta, abismos: planta.abismos, rios: planta.rios, pecas, faltou: planta.faltou }
 }

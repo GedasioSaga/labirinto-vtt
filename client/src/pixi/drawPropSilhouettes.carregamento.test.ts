@@ -42,6 +42,42 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it.each([
+  ['um desenho por peça (o mestre)', 12, 1],
+  ['um desenho com todas (o jogador)', 1, 30],
+])('um mapa cheio de peças novas se pinta um tanto por quadro, e nenhuma fica para trás: %s', async (_quem, desenhos, pecas) => {
+  rasterComFila()
+  const modulo = await import('./rasterDosMoveis')
+  let agora = 0
+  let contas = 0
+  const contadas = new Set<string>()
+  vi.spyOn(performance, 'now').mockImplementation(() => agora)
+  const quadros: FrameRequestCallback[] = []
+  vi.stubGlobal('requestAnimationFrame', (passo: FrameRequestCallback) => quadros.push(passo))
+  // No relógio de mentira, a mancha nova custa 5 ms, e repintar a que já foi contada, 1 ms.
+  const manchaDoMovel: ModuloDoRaster['manchaDoMovel'] = (prop, cabe) => {
+    const nome = prop.id ?? ''
+    if (!contadas.has(nome) && cabe?.() === false) return 'depois'
+    agora += contadas.has(nome) ? 1 : 5
+    contas += contadas.has(nome) ? 0 : 1
+    contadas.add(nome)
+    return modulo.manchaDoMovel(prop)
+  }
+  trocarCarregadorDoRasterNoTeste(() => Promise.resolve({ ...modulo, manchaDoMovel }))
+  for (let i = 0; i < desenhos; i += 1) drawPropSilhouettes(new Graphics(), Array.from({ length: pecas }, (_, j) => vaso({ id: `v${i}-${j}` })), 1, 1)
+  await vi.waitFor(() => expect(contas).toBeGreaterThan(0))
+  const porQuadro = [contas]
+  while (quadros.length > 0 && porQuadro.length < 100) {
+    const antes = contas
+    agora += 16
+    for (const passo of quadros.splice(0)) passo(agora)
+    porQuadro.push(contas - antes)
+  }
+  vi.unstubAllGlobals()
+  expect(contas).toBe(desenhos * pecas)
+  expect(Math.max(...porQuadro)).toBeLessThanOrEqual(2)
+})
+
 describe('drawPropSilhouettes quando o chunk do raster falha', () => {
   it('falhou uma vez e ninguém mexeu no mapa: chega sozinho e a mancha vira imagem', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)

@@ -13,7 +13,7 @@ import { casaParaOInvocado, criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, po
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { alvoDoCanhao } from './canhaoNaLuta'
-import { ceuDaLuta } from './ceuDaLuta'
+import { ceuDaLuta, lavaDaLuta } from './ceuDaLuta'
 import { comecarCaidos } from './quedaNaLuta'
 import { quedaDoRobo } from './doRobo/queda'
 import { contraDoRobo, decisoesDasFormasDoMestre, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
@@ -602,6 +602,8 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   // Mecânica 7 e o raio do mestre: o que cai do céu da cena aberta.
   const ceu = ceuDaLuta(opcoes, pedido.semente, () => mesa.tokens().length)
   if (ceu !== undefined) mesa.danoDoCeu = ceu
+  const lava = lavaDaLuta(opcoes, pedido.semente, () => mesa.tokens().length)
+  if (lava !== undefined) mesa.danoDaLava = lava
   comAsPassivasDaOpcao(mesa, opcoes)
   if (aoDisparar !== undefined) mesa.passivaDisparou = aoDisparar
   // Confere os tetos antes de ligar (`fimDaLuta` recusa o torto).

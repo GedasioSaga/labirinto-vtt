@@ -12,8 +12,8 @@ export function criarRaioNaConexao(ctx: { readonly state: Pick<PlayerState, 'sta
       if (ctx.state.status !== 'playing') return
       const raio = parseRaio(data)
       if (raio === null) return
-      const { numero, forca, atraso, x, y } = raio
-      avisarRaio({ forca, atraso, ...(numero === undefined ? {} : { numero }), ...(x === undefined || y === undefined ? {} : { ponto: { x, y } }) })
+      const { numero, forca, atraso, x, y, mudo } = raio
+      avisarRaio({ forca, atraso, ...(mudo === undefined ? {} : { mudo }), ...(numero === undefined ? {} : { numero }), ...(x === undefined || y === undefined ? {} : { ponto: { x, y } }) })
     },
   }
 }

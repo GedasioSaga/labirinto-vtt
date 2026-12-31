@@ -198,7 +198,7 @@ describe('a base da Marinha no mapa do mestre', () => {
     let levas = 1
     for (let falta = true; falta; levas += 1) {
       const antes = mapa().props.length
-      falta = store().proximaLevaDaBase()
+      falta = store().proximaLeva()
       expect(mapa().props.length - antes, 'objetos de uma leva').toBeLessThanOrEqual(24)
       expect(mapa().props.length === 0 || mapa().walls.length > 0, 'objeto antes da parede').toBe(true)
       useMapStore.setState((s) => ({ map: { ...s.map, tokens: s.map.tokens.map((t) => ({ ...t, x: t.x + G })) } }))
@@ -214,6 +214,6 @@ describe('a base da Marinha no mapa do mestre', () => {
     const { base: outra } = feita(store().porBase(POSTO, plantaDaBase(POSTO), { x: 30 * G, y: 30 * G }, '', true))
     store().renomearBase(outra.id, 'Vigia')
     store().undo()
-    expect([store().baseMexida(outra.id), store().proximaLevaDaBase(), store().past.length]).toEqual([false, false, 1])
+    expect([store().baseMexida(outra.id), store().proximaLeva(), store().past.length]).toEqual([false, false, 1])
   })
 })

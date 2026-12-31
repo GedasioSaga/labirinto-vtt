@@ -60,9 +60,11 @@ interface Pedido {
   readonly planta: PlantaDaMega
   readonly origem: Ponto
   readonly dados: { readonly id: string; readonly nome: string }
+  /** O chão do mapa com a megaestrutura que esta refaz: o que passava por cima dela continua por cima. */
+  readonly chaoDeAntes?: readonly FloorPiece[]
 }
 
-export function levantarAMega(map: MapData, { piso, escolhas, planta, origem: [ox, oy], dados }: Pedido, novoId: () => string): { readonly map: MapData; readonly mega: MegaNoMapa } {
+export function levantarAMega(map: MapData, { piso, escolhas, planta, origem: [ox, oy], dados, chaoDeAntes }: Pedido, novoId: () => string): { readonly map: MapData; readonly mega: MegaNoMapa } {
   const { grid } = map
   const { entrada, cor, canhoesDeQuem } = escolhas
   const quartos = entrada * 90
@@ -205,7 +207,7 @@ export function levantarAMega(map: MapData, { piso, escolhas, planta, origem: [o
   const [largura, altura] = ladosVirados(planta, entrada)
   let feito: MapData = {
     ...map, width: Math.max(map.width, Math.ceil(ox + largura)), height: Math.max(map.height, Math.ceil(oy + altura)),
-    floor: chaoComOLugar(map.floor, floor, grid), regions: [...map.regions, ...regions], walls: [...map.walls, ...walls], props: [...map.props, ...vivos], stairs: [...map.stairs, ...stairs],
+    floor: chaoComOLugar(map.floor, floor, grid, chaoDeAntes), regions: [...map.regions, ...regions], walls: [...map.walls, ...walls], props: [...map.props, ...vivos], stairs: [...map.stairs, ...stairs],
     ...(carimbos.length === 0 ? {} : { carimbos: [...(map.carimbos ?? []), ...carimbos] }),
     ...(abismos.length === 0 ? {} : { abismos: [...(map.abismos ?? []), ...abismos] }),
     ...(aguas.length === 0 ? {} : { aguas: [...(map.aguas ?? []), ...aguas] }),

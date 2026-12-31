@@ -33,7 +33,7 @@ describe('as megaestruturas no mapa do mestre', () => {
     const antes = semVazias(mapa())
     const { mega } = por(TORRE, true)
     expect(mapa().props.length, 'a primeira leva').toBeLessThan(20)
-    while (store().proximaLevaDaMega()) expect(mapa().megaestruturas).toHaveLength(1)
+    while (store().proximaLeva()) expect(mapa().megaestruturas).toHaveLength(1)
     expect(mega.pecas.filter((p) => p.tipo === 'objeto').every((p) => mapa().props.some((q) => q.id === p.id))).toBe(true)
     expect(store().megaMexida(mega.id)).toBe(false)
     const inteiro = mapa()

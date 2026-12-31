@@ -86,13 +86,16 @@ describe('agruparPorForma', () => {
     // A Marinha (31/12/2026): quatro, no fim.
     const daMarinha = ['conves-de-navio', 'chapa-antiderrapante', 'patio-rosa-dos-ventos', 'concreto-do-cais']
     expect(grupos.filter((g) => daMarinha.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Convés de navio', 2], ['Chapa antiderrapante', 2], ['Pátio com rosa dos ventos', 2], ['Concreto do cais', 2]])
-    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length + doSubsolo.length + daCasaDeMaquinas.length + doCeu.length + daBase.length + doVulcao.length + doDieselpunk.length + daMarinha.length)
+    // O frostpunk (31/12/2026): seis, no fim. A Neve derretida é cartão de uma forma.
+    const doFrostpunk = ['neve-de-rua', 'gelo-rachado', 'passarela-com-neve', 'chapa-aquecida', 'grelha-com-gelo', 'terra-congelada']
+    expect(grupos.filter((g) => doFrostpunk.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Neve pisada de rua', 2], ['Gelo rachado', 2], ['Passarela com neve', 2], ['Chapa aquecida', 2], ['Grelha com gelo', 2], ['Terra congelada', 2]])
+    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length + doSubsolo.length + daCasaDeMaquinas.length + doCeu.length + daBase.length + doVulcao.length + doDieselpunk.length + daMarinha.length + doFrostpunk.length)
     // O Cascalho (CHÃO E CAMINHO, 12/11/2026) é cartão de uma forma, depois da Terra; os três de 14/11/2026 no fim;
     // depois deles, os do lote das referências: os Pisos de cerâmica, o Linóleo verde e a Rua de tijolos.
     // A primeira forma é a que o cartão escolhe na primeira vez: em Grama e folhas é a Miúda, a que o conselho da arte aprovou.
     expect(grupos.map((g) => g.formas[0].id)).toEqual(['areia', 'duna', 'areia-com-ondas',
       // As duas areias em volta da cidade (31/12/2026).
-      'areia-do-deserto', 'areia-de-ferro',
+      'areia-do-deserto', 'areia-de-ferro', 'neve-em-volta', 'mata-em-volta', 'pantano-em-volta', 'terra-seca-em-volta',
       'grama', 'grama-de-laminas', 'grama-com-folhagem-miuda', 'capim-de-outono', 'grama-gasta', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'folhico-da-mata', 'pantano', 'terra', 'terra-rachada', 'terra-batida', 'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'calcamento', 'chao-de-metal', 'assoalho-claro', 'assoalho-empenado', 'paralelepipedo', 'laje-gasta', 'laje-de-quina-clara', 'lajeado-miudo', 'blocos-misturados', 'caverna-lisa', 'caverna-de-lascas', 'caverna-com-cristais', 'caverna-umida', 'tunel-com-rodas', 'concreto', 'azulejo-verde', 'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal', 'tabuleiro-marmore', 'chao-de-mina', 'lajotas-do-esgoto', 'calcada-em-leque', 'terra-arada', 'neve-de-cacos', 'neve-com-cisco', 'neve-rala', 'cinzas', 'pedra-vulcanica', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'ferro-rebitado', 'grade-sobre-o-vao', 'piso-de-latao', 'madeira-com-friso', 'pedra-do-ceu', 'mosaico-do-ceu', 'grade-sobre-a-nuvem', 'laje-de-base', 'arenito-em-lajes', 'chapa-enferrujada', 'chao-manchado-de-composto', 'sombra-lisa', 'claro-de-sol',
       // A leva de 15/12/2026, cada uma num cartão próprio.
       'grade-sobre-composto', 'placa-creme', 'faixa-de-perigo', 'mar-de-fumaca', 'mar-de-fumaca-escura',
@@ -101,7 +104,9 @@ describe('agruparPorForma', () => {
       // O dieselpunk (31/12/2026).
       'concreto-com-trilho', 'chapa-xadrez', 'grelha-sobre-vapor', 'ladrilho-de-fabrica', 'asfalto-com-oleo', 'patio-de-carvao',
       // A Marinha (31/12/2026).
-      'conves-de-navio', 'chapa-antiderrapante', 'patio-rosa-dos-ventos', 'concreto-do-cais'])
+      'conves-de-navio', 'chapa-antiderrapante', 'patio-rosa-dos-ventos', 'concreto-do-cais',
+      // O frostpunk (31/12/2026).
+      'neve-de-rua', 'gelo-rachado', 'passarela-com-neve', 'chapa-aquecida', 'grelha-com-gelo', 'terra-congelada', 'neve-derretida'])
   })
 
   it('mantém a ordem da lista: o grupo fica onde a sua primeira forma aparece', () => {

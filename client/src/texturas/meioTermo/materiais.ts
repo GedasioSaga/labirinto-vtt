@@ -1346,7 +1346,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   prensaHidraulica: [lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'vinho'), lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Colunas', METAIS_DO_VAPOR, 'inox')],
   fornoDeFundicao: [lugar('tijolo', 'Tijolo', ['barro', ...PEDRAS], 'barro'), lugar('corpo', 'Cintas e calha', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'ferro')],
   ponteRolante: [lugar('pintura', 'Vigas', TINTAS_DE_LATARIA, 'ocre'), lugar('corpo', 'Trilhos', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Gancho', METAIS_DO_VAPOR, 'inox')],
-  letreiroDeco: [lugar('corpo', 'Fundo', [...PEDRAS, ...METAIS_DO_VAPOR], 'arenito'), lugar('friso', 'Moldura', METAIS_DO_VAPOR, 'latao')],
+  letreiroDeco: [lugar('corpo', 'Fundo', [...PEDRAS, ...METAIS_DO_VAPOR, 'vinho', 'azul', 'musgo', 'ocre', 'cinza'], 'arenito'), lugar('friso', 'Moldura', METAIS_DO_VAPOR, 'latao')],
   sirene: [lugar('pintura', 'Cornetas', TINTAS_DE_LATARIA, 'vinho'), lugar('corpo', 'Motor', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Rebites', METAIS_DO_VAPOR, 'inox')],
   relogioDePonto: [lugar('corpo', 'Caixa de aço', DA_MAQUINA_A_DIESEL, 'ferro'), lugar('madeira', 'Caixa de madeira', MADEIRAS, 'nogueira'), lugar('friso', 'Aro', METAIS_DO_VAPOR, 'latao')],
   bombaDePetroleo: [lugar('pintura', 'Viga', TINTAS_DE_LATARIA, 'ocre'), lugar('corpo', 'Cavalete', METAIS_DO_VAPOR, 'ferro'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Mancal', METAIS_DO_VAPOR, 'inox')],
@@ -1373,6 +1373,20 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   torreDeLuz: [lugar('pano', 'Faixa', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Armação', [...METAIS_DO_VAPOR, ...MADEIRAS], 'inox')],
   placarDoEstadio: [lugar('pano', 'Moldura', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Armação', [...METAIS_DO_VAPOR, ...MADEIRAS], 'nogueira')],
   corridaDeAnimais: [lugar('pano', 'Cerca e chegada', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Box de largada', [...MADEIRAS, ...METAIS], 'pinho')],
+  // O frostpunk (31/12/2026). O gelo pendurado só troca a beirada: o gelo é sempre azul.
+  geradorCentral: [lugar('corpo', 'Anéis', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Engrenagem e grades', METAIS_DO_VAPOR, 'ferro')],
+  torreDeCalor: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Aletas', METAIS_DO_VAPOR, 'ferro')],
+  siloComFaixa: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferro'), lugar('faixa', 'Faixa', TINTAS_DE_LATARIA, 'vinho')],
+  tuboGigante: [lugar('corpo', 'Tubo', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Cintas', METAIS_DO_VAPOR, 'ferroNegro')],
+  portaoDeEngrenagem: [lugar('corpo', 'Colunas', METAIS_DO_VAPOR, 'ferroNegro'), lugar('folha', 'Folha', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Engrenagens', METAIS_DO_VAPOR, 'cobre')],
+  postoDeCarvao: [lugar('madeira', 'Madeira', MADEIRAS, 'velha'), lugar('metal', 'Ferragens', METAIS_DO_VAPOR, 'ferro')],
+  serrariaAVapor: [lugar('madeira', 'Madeira', MADEIRAS, 'velha'), lugar('metal', 'Máquina', METAIS_DO_VAPOR, 'ferro')],
+  trenoAVapor: [lugar('pintura', 'Lataria', TINTAS_DE_LATARIA, 'vinho'), lugar('metal', 'Caldeira', METAIS_DO_VAPOR, 'ferro')],
+  casaDeLata: [lugar('corpo', 'Lata', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Cumeeira e remendos', METAIS_DO_VAPOR, 'ferroNegro'), lugar('madeira', 'Paredes', MADEIRAS, 'velha')],
+  panelaoDoRefeitorio: [lugar('metal', 'Panelão', METAIS_DO_VAPOR, 'ferro'), lugar('madeira', 'Beirada', MADEIRAS, 'velha')],
+  sinoDeTurno: [lugar('metal', 'Sino', METAIS_DO_VAPOR, 'latao'), lugar('madeira', 'Cavalete', MADEIRAS, 'velha')],
+  geloPendurado: [lugar('madeira', 'Beirada', MADEIRAS, 'velha')],
+  automatoDeQuatroPatas: [lugar('corpo', 'Couraça', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Pistões e engrenagens', METAIS_DO_VAPOR, 'cobre')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

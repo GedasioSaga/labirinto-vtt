@@ -47,7 +47,8 @@ export const TOOL_LABELS: Partial<Record<DrawingTool, string>> = {
   relevo: 'Relevo',
   abismo: 'Abismo',
   trilhos: 'Trilhos',
-  bairro: 'Bairro',
+  // 31/12/2026: o botão da barra. O id continua 'bairro' (arquivos abrem igual).
+  bairro: 'Cidade',
   caverna: 'Caverna',
   texturas: 'Texturas',
   // 16/11/2026 (decisão do mestre, Fase 6): "Ambiente vira Clima" — "Ambiente da cena" é a luz do
@@ -163,7 +164,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   trilhos:
     'Desenhar: arraste à mão, ou clique ponto a ponto; a curva sai suave. Comece na ponta de uma linha para continuá-la, ou no meio dela para fazer um desvio. Um clique numa linha a escolhe; ponto a ponto, o clique seguinte nela puxa um ramal. Ponte, Túnel e Apagar trecho: arraste ao longo da linha. Delete apaga a escolhida. Os trilhos não seguram a ficha.',
   bairro:
-    'Contorne um lugar e solte: as casas nascem de frente para as ruas. Clicar ponto a ponto também vale: duplo clique ou Enter termina, Backspace tira a última quina, Esc desiste. Com Mover, o clique escolhe a casa, a rua ou o bairro, e Delete apaga.',
+    'Escolha o tipo de cidade no painel e clique num dos botões: ela nasce pronta no mapa. Para fazer aos poucos, Bairro, Rua e Muralha ficam no alto do painel. Em A cidade, o clique escolhe a casa, a rua ou o bairro, e Delete apaga.',
   caverna:
     'Cavar: arraste na rocha e ela abre na hora; segure Alt para encher, e as teclas [ e ] mudam o pincel. Salão: contorne o tamanho e solte. Túnel: puxe de um lugar a outro. Níveis e Abismo: pinte o chão mais alto, mais fundo ou o buraco, e Alt volta. Ponte: arraste de uma ponta à outra. Clicar ponto a ponto também vale: duplo clique ou Enter termina, Backspace tira o último, Esc desiste. A rocha segura a ficha, a visão e a luz.',
   abismo:
@@ -223,7 +224,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   relevo: 'Erga montanhas e penhascos, e ligue os andares com escadas e pontes.',
   abismo: 'Contorne o buraco ou cave com o pincel.',
   trilhos: 'Arraste para traçar a linha; clique nela para escolher.',
-  bairro: 'Contorne um lugar e as casas nascem de frente para as ruas.',
+  bairro: 'Uma cidade pronta num clique, ou bairro a bairro.',
   caverna: 'Arraste na rocha e ela abre na hora, em qualquer curva.',
   texturas: 'Pinte a textura por cima do mapa.',
   neblina: 'Pinte o efeito do clima por cima do mapa.',
@@ -267,8 +268,8 @@ export interface ToolCluster {
 
 export type ToolClusterId = 'drawing' | 'sala' | 'objeto' | 'desnivel' | 'perigo'
 
-/** O Bairro só aparece com a chave dele ligada (`lib/features.ts`). */
-const FERRAMENTA_DO_BAIRRO: DrawingTool[] = FEATURES.bairro ? ['bairro'] : []
+/** A Cidade (`bairro`) só aparece com a chave dela ligada (`lib/features.ts`). */
+const BOTAO_DA_CIDADE: ToolbarSlot[] = FEATURES.bairro ? ['bairro'] : []
 const FERRAMENTA_DA_CAVERNA: DrawingTool[] = FEATURES.caverna ? ['caverna'] : []
 
 export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
@@ -279,7 +280,7 @@ export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
   // botão. Cada uma segue ferramenta própria, com a mesma letra (N/J/Q/G).
   // ZONA (Cidade viva, B4, 19/12/2026, decisão do Claude): o pincel de zona age sobre as salas e mora no botão Sala,
   // como o Gás entrou no botão da Poça: botão novo na barra pede refazer os degraus da largura (barraDeFerramentas.degraus.test.ts).
-  sala: { label: 'Sala', tools: ['room', 'roomCircle', 'roomPolygon', 'roomFree', 'region', 'zona', ...FERRAMENTA_DO_BAIRRO, ...FERRAMENTA_DA_CAVERNA] },
+  sala: { label: 'Sala', tools: ['room', 'roomCircle', 'roomPolygon', 'roomFree', 'region', 'zona', ...FERRAMENTA_DA_CAVERNA] },
   // O móvel desenhado e a imagem (Peça, B) são as duas maneiras de pôr um objeto. TRILHOS (28/12/2026) mora aqui: botão novo na
   // barra pede refazer os degraus da largura (barraDeFerramentas.degraus.test.ts).
   objeto: { label: 'Objeto', tools: ['mobilia', 'prop', 'trilhos'] },
@@ -312,7 +313,8 @@ export const TOOLBAR_GROUPS: ToolbarGroup[] = [
   // Chão traça o caminho (forma Caminho, com material, curva suave e borda). Caminho antigo
   // continua no mapa e ganha material pelo botão "Dar material" da ficha dele.
   // CONSTRUÇÕES (12/11/2026, decisão do mestre): a Construção tem botão próprio, colado no Objeto.
-  { nome: 'Construir', slots: ['wall', 'door', 'cluster:sala', 'floor', 'stair', 'cluster:objeto', 'construcao', 'light'] },
+  // CIDADE (31/12/2026, pedido do dono): botão próprio ao lado da Sala; escondida no menu dela, ninguém a achava.
+  { nome: 'Construir', slots: ['wall', 'door', 'cluster:sala', ...BOTAO_DA_CIDADE, 'floor', 'stair', 'cluster:objeto', 'construcao', 'light'] },
   // Decisão 6 do plano: o terreno aparece em todo mapa (Texturas serve em qualquer um).
   { nome: 'Terreno', slots: ['cluster:desnivel', 'texturas', 'agua', 'cluster:perigo', 'carimbos', 'neblina'] },
   // O Pincel de revelar mora colado na Zona oculta: só age dentro de uma, e é

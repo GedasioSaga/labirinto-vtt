@@ -79,14 +79,24 @@ export interface PlanoDaViagem {
 }
 
 /**
+ * A viagem direta até o piso `para`: quem vai junto e o relógio. Cada parada do caminho soma o tempo dela, até o teto. Piso fora das
+ * paradas, o piso em que ela já está, ou uma viagem ainda andando: `null`.
+ */
+export function planejarIda(p: Plataforma, para: number, fichas: readonly FichaNoChao[], agora: number): PlanoDaViagem | null {
+  if (emViagem(p, agora) || para === p.atual || !p.paradas.includes(para)) return null
+  const [embaixo, emCima] = [Math.min(p.atual, para), Math.max(p.atual, para)]
+  const trechos = p.paradas.filter((piso) => piso > embaixo && piso <= emCima).length
+  const segundos = Math.min(SEGUNDOS_DA_PLATAFORMA.max, segundosDaPlataforma(p.segundos) * trechos)
+  return { para, vaoJunto: quemVaiJunto(p, fichas), viagem: { de: p.atual, inicio: agora, ms: segundos * 1000 } }
+}
+
+/**
  * A viagem que o "Subir" ou o "Descer" começa: a parada seguinte, quem vai junto e o relógio. Sem parada no
  * sentido, ou com uma viagem ainda andando: `null` (o botão fica apagado).
  */
 export function planejarViagem(p: Plataforma, sentido: SentidoDaPlataforma, fichas: readonly FichaNoChao[], agora: number): PlanoDaViagem | null {
-  if (emViagem(p, agora)) return null
   const para = paradaNoSentido(p, sentido)
-  if (para === null) return null
-  return { para, vaoJunto: quemVaiJunto(p, fichas), viagem: { de: p.atual, inicio: agora, ms: segundosDaPlataforma(p.segundos) * 1000 } }
+  return para === null ? null : planejarIda(p, para, fichas, agora)
 }
 
 /**

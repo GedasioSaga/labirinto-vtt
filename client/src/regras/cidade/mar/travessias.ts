@@ -26,7 +26,7 @@ const RAMPA_DA_BALSA = 3.5
 const PIER_DO_BARCO = 7
 
 export const NOMES_DAS_TRAVESSIAS: readonly { readonly id: TravessiaDaRua | 'auto'; readonly nome: string }[] = [
-  { id: 'auto', nome: 'Automática' }, { id: 'madeira', nome: 'Madeira' }, { id: 'pedra', nome: 'Pedra' }, { id: 'casas', nome: 'Com casas' }, { id: 'balsa', nome: 'Balsa' }, { id: 'barco', nome: 'Barco' }, { id: 'nada', nome: 'Nada' },
+  { id: 'auto', nome: 'Automática' }, { id: 'madeira', nome: 'Madeira' }, { id: 'pedra', nome: 'Pedra' }, { id: 'casas', nome: 'Com casas' }, { id: 'torres', nome: 'Com torres' }, { id: 'balsa', nome: 'Balsa' }, { id: 'barco', nome: 'Barco' }, { id: 'nada', nome: 'Nada' },
 ]
 export const FEITIOS_DO_CAIS: Readonly<Record<FeitioDoMestre, { readonly nome: string; readonly largura: number; readonly chao: ChaoDaRua }>> = {
   cais: { nome: 'Cais de pedra', largura: 5, chao: 'lajotas' },
@@ -138,7 +138,7 @@ function bairroMaisPerto(bairros: CenaDaCidade['bairros'], x: number, y: number)
   return bairros.map((b) => ({ id: b.id, d: distanciaDaLinha([...b.contorno, b.contorno[0]], x, y) })).reduce((a, b) => (b.d < a.d ? b : a)).id
 }
 
-const ATRAVESSAM: ReadonlySet<TipoDaObra> = new Set(['madeira', 'pedra', 'casas', 'balsa', 'barco', 'nada'])
+const ATRAVESSAM: ReadonlySet<TipoDaObra> = new Set(['madeira', 'pedra', 'casas', 'torres', 'balsa', 'barco', 'nada'])
 export const travessiasDa = (obra: ObraDaRua | undefined): readonly TrechoDaObra[] => (obra === undefined || obra.feitio !== undefined ? [] : obra.trechos.filter(([tipo]) => ATRAVESSAM.has(tipo)))
 
 /** A frase que conta o que a rua virou na água, ou `null`. */

@@ -5,6 +5,7 @@
  */
 import { ruido } from '../../regras/caverna/ruido'
 import { lugarDoEnfeite, sorteDoEnfeite } from '../../regras/relevo/lugarDosEnfeites'
+import { plantasDaCara, type PlantaDoRelevo } from '../../regras/relevo/plantas'
 import type { RelevoParaPintar } from './cenaDaPintura'
 import type { NomeDaPeca } from './pecas'
 import { AREIA, CINZA, GELO, GRAMA, NEVE, PEDRA, TERRA, VULCANICA } from './rocha'
@@ -33,9 +34,14 @@ const NADA: readonly [number, number] = [0, 0]
 export const BLOCO_DE_ENFEITES = 16
 /** Até onde uma peça passa do lugar em que nasceu. */
 export const ALCANCE_DO_ENFEITE = 5
-/** A meia medida do controle é o mato do protótipo. */
+/** A meia medida de cada controle é o tanto do protótipo. */
 const MEIO = 0.5
 const PERTO_DA_PONTE = 2
+/** Dos lugares da mata, quantos a meia medida enche. */
+const NA_MATA = 0.34
+/** Até onde se pergunta, em quadrados, se em volta tudo foi visto (a maior copa cabe nisso), e com quanto não nasce nada. */
+const ALCANCE_DA_VISTA = 2
+const MENOR_VISTA = 0.75
 
 /** Quanto escurece a pedra solta em chão de vulcão: a do programa é clara e tem musgo. */
 const LUZ_DA_PEDRA_QUEIMADA = 0.5
@@ -47,17 +53,34 @@ function enfeite(nome: NomeDaPeca, x: number, y: number, z: number, tam: number,
   return { nome, x, y, z, tam, giro, luz: daQueima ? luz * LUZ_DA_PEDRA_QUEIMADA : luz, raio: raio * tam, alto: alto * tam, calma: daQueima ? 1 : VERDES.includes(familia) ? 0.4 : 0 }
 }
 
+/** A régua que manda em cada peça. */
+function plantaDa(nome: NomeDaPeca): PlantaDoRelevo {
+  if (/^(copa|pinheiro|nevado|nua)/.test(nome)) return 'arvores'
+  return /^(pedra|arenito)/.test(nome) ? 'pedras' : 'mato'
+}
+
 /** O que nasce no bloco `(bi, bj)`, dos mais baixos aos mais altos. */
 export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, cara }: RelevoParaPintar, bi: number, bj: number): Enfeite[] {
   const o: Enfeite[] = []
-  const vezes = cara.mato / MEIO
-  if (vezes <= 0) return o
+  const tem = plantasDaCara(cara)
+  if (tem.arvores <= 0 && tem.mato <= 0 && tem.pedras <= 0) return o
   const olha = (x: number, y: number): number => {
     const i = Math.floor(x * 2)
     const j = Math.floor(y * 2)
     return i < 0 || j < 0 || i >= L || j >= A ? -1 : j * L + i
   }
   const pontas = pontes.flatMap((p) => [p.a, p.b])
+  /** Até que distância daqui tudo já foi visto, na tela da jogadora. */
+  const vistaEmVolta = (x: number, y: number): number => {
+    if (conhecido === null) return Infinity
+    for (let d = 0.25; d <= ALCANCE_DA_VISTA; d += 0.25) {
+      for (let k = 0; k < 16; k += 1) {
+        const v = olha(x + Math.cos(k * 0.3927) * d, y + Math.sin(k * 0.3927) * d)
+        if (v >= 0 && conhecido[v] === 0) return d - 0.25
+      }
+    }
+    return Infinity
+  }
   for (let j = bj * BLOCO_DE_ENFEITES; j < Math.min(A / 2, (bj + 1) * BLOCO_DE_ENFEITES); j += 1) {
     for (let i = bi * BLOCO_DE_ENFEITES; i < Math.min(L / 2, (bi + 1) * BLOCO_DE_ENFEITES); i += 1) {
       const s = (k: number): number => sorteDoEnfeite(i, j, k)
@@ -67,15 +90,16 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
       const h = H[q]
       const m = mato[q]
       let [cai, sobe, muda, encosta] = [0, 0, false, false]
-      let [escuro, rente] = [false, false]
-      for (let k = 0; k < 8 && !escuro; k += 1) {
+      // Perto do que ela não viu só nasce o que cabe inteiro no que ela já viu. A mata acaba no tamanho de cada copa, e não numa linha reta, e a
+      // conta só lê o que ela sabe: não diz se há mais mata adiante.
+      const ateAVista = vistaEmVolta(x, y)
+      if (ateAVista < MENOR_VISTA) continue
+      let rente = false
+      for (let k = 0; k < 8; k += 1) {
         for (const d of [0.6, 1.3, 2.2, 3.1]) {
           const v = olha(x + Math.cos(k * 0.785) * d, y + Math.sin(k * 0.785) * d)
           if (v < 0) continue
-          if (conhecido !== null && conhecido[v] === 0) {
-            escuro = true
-            break
-          }
+          if (conhecido !== null && conhecido[v] === 0) break
           // Copa que chega até a beira tapa justo a pedra clara que diz qual é o lado alto.
           if (H[v] < h) rente = true
           if (d > 3) continue
@@ -85,38 +109,49 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
           if (d < 2 && pass[v] !== 0) encosta = true
         }
       }
-      if (escuro || pontas.some(([px, py]) => Math.hypot(px - x, py - y) < PERTO_DA_PONTE)) continue
+      if (pontas.some(([px, py]) => Math.hypot(px - x, py - y) < PERTO_DA_PONTE)) continue
       const bosque = ruido(x * 0.085 + 3, y * 0.085 + 8) + ruido(x * 0.24, y * 0.24) * 0.4
-      const t = s(3) / vezes
+      // Cada peça lê a régua dela no mesmo sorteio, e na faixa dela: tirar as pedras não põe mato no lugar, nem o contrário.
+      const nasce = (planta: PlantaDoRelevo, ate: number, de = 0): boolean => {
+        const t = s(3) / (tem[planta] / MEIO)
+        return t >= de && t < ate
+      }
       const giro = s(4) * Math.PI * 2
-      const por = (nome: NomeDaPeca, tam: number, luz = 1): void => void o.push(enfeite(nome, x, y, h, tam, giro, luz, m === VULCANICA || m === CINZA))
+      const por = (nome: NomeDaPeca, tam: number, luz = 1): void => {
+        const novo = enfeite(nome, x, y, h, tam, giro, luz, m === VULCANICA || m === CINZA)
+        if (novo.raio <= ateAVista) o.push(novo)
+        // Onde a copa não cabe, o mato baixo segue até a beira da vista.
+        else if (m === GRAMA && novo.raio > 1 && nasce('mato', NA_MATA)) o.push(enfeite(s(7) < 0.5 ? 'moita0' : 'tufo0', x, y, h, MENOR_VISTA + s(6) * 0.2, giro, 0.92, false))
+      }
       const escolhe = (lista: readonly NomeDaPeca[]): NomeDaPeca => lista[Math.floor(s(5) * lista.length)]
       const pedras: readonly NomeDaPeca[] = m === AREIA ? ['arenito0', 'arenito1'] : ['pedra1', 'pedra2', 'pedra2', 'pedra4', 'pedra4']
       // No pé da face cai pedra e cresce mato: é o que dá a escala da parede.
       if (sobe > 0.8) {
-        if (t < 0.24) por(escolhe(pedras), 0.4 + s(6) * 0.6, 0.86)
-        else if (t < 0.46 && m === GRAMA) por(escolhe(['moita0', 'moita1', 'tufo0', 'moita0']), 0.8 + s(6) * 0.6, 0.86)
+        if (nasce('pedras', 0.24)) por(escolhe(pedras), 0.4 + s(6) * 0.6, 0.86)
+        else if (m === GRAMA && nasce('mato', 0.46, 0.24)) por(escolhe(['moita0', 'moita1', 'tufo0', 'moita0']), 0.8 + s(6) * 0.6, 0.86)
         continue
       }
       if (cai > 0) {
-        if (m === GRAMA && t < 0.13) por(escolhe(['moita0', 'moita1', 'tufo0', 'raiz0', 'raiz1', 'moita2']), 0.7 + s(6) * 0.5)
-        else if (t < 0.17) por(escolhe(pedras), 0.4 + s(6) * 0.5)
+        if (m === GRAMA && nasce('mato', 0.13)) por(escolhe(['moita0', 'moita1', 'tufo0', 'raiz0', 'raiz1', 'moita2']), 0.7 + s(6) * 0.5)
+        else if (nasce('pedras', 0.17, m === GRAMA ? 0.13 : 0)) por(escolhe(pedras), 0.4 + s(6) * 0.5)
         continue
       }
       if (muda || encosta) {
-        if (t < 0.1) por(escolhe(m === GRAMA ? ['tufo0', 'moita0', 'pedra4', 'pedra2'] : ['pedra4', 'pedra4', 'pedra2']), 0.6 + s(6) * 0.4)
+        const nome = escolhe(m === GRAMA ? ['tufo0', 'moita0', 'pedra4', 'pedra2'] : ['pedra4', 'pedra4', 'pedra2'])
+        if (nasce(plantaDa(nome), 0.1)) por(nome, 0.6 + s(6) * 0.4)
         continue
       }
       if (m === GRAMA) {
-        if (bosque > 0.14 && t < 0.34 && !rente) por(escolhe(['copa0', 'copa1', 'copa2', 'copa0', 'copa3', 'pinheiro0', 'pinheiro1', 'copa4']), 0.68 + s(6) * 0.4)
-        else if (t < 0.085) por(escolhe(['tufo0', 'tufo1', 'tufo0', 'tufo1', 'pedra4', 'moita1', 'moita0', 'pedra2']), 0.8 + s(6) * 0.6)
+        const solto = escolhe(['tufo0', 'tufo1', 'tufo0', 'tufo1', 'pedra4', 'moita1', 'moita0', 'pedra2'])
+        if (bosque > 0.14 && !rente && nasce('arvores', NA_MATA)) por(escolhe(['copa0', 'copa1', 'copa2', 'copa0', 'copa3', 'pinheiro0', 'pinheiro1', 'copa4']), 0.68 + s(6) * 0.4)
+        else if (nasce(plantaDa(solto), 0.085)) por(solto, 0.8 + s(6) * 0.6)
       } else if (m === NEVE || m === GELO) {
-        if (m === NEVE && bosque > 0.12 && t < 0.16 && !rente) por('nevado0', 0.8 + s(6) * 0.5)
-        else if (t < 0.03) por('pedra2', 0.6 + s(6) * 0.5)
+        if (m === NEVE && bosque > 0.12 && !rente && nasce('arvores', 0.16)) por('nevado0', 0.8 + s(6) * 0.5)
+        else if (nasce('pedras', 0.03)) por('pedra2', 0.6 + s(6) * 0.5)
       } else if (m === PEDRA || m === VULCANICA || m === CINZA) {
-        if (t < 0.05) por(escolhe(['pedra2', 'pedra4', 'pedra1', 'pedra5', 'pedra3']), 0.5 + s(6) * 0.6)
-        else if (t < 0.058 && bosque > 0.1) por(escolhe(['nua0', 'nua1']), 0.5 + s(6) * 0.3)
-      } else if (t < 0.03) por(m === TERRA ? 'pedra4' : escolhe(pedras), 0.45 + s(6) * 0.5)
+        if (nasce('pedras', 0.05)) por(escolhe(['pedra2', 'pedra4', 'pedra1', 'pedra5', 'pedra3']), 0.5 + s(6) * 0.6)
+        else if (bosque > 0.1 && nasce('arvores', 0.058, 0.05)) por(escolhe(['nua0', 'nua1']), 0.5 + s(6) * 0.3)
+      } else if (nasce('pedras', 0.03)) por(m === TERRA ? 'pedra4' : escolhe(pedras), 0.45 + s(6) * 0.5)
     }
   }
   return o.sort((a, b) => a.alto - b.alto || a.y - b.y)

@@ -12,12 +12,14 @@ import { criarMovel } from '../../lib/mobilia'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import type { Agua, Carimbo, FloorPiece, FloorShape, MapData, Prop, Region, TipoMobilia, Wall } from '../../types/map'
 import type { AreaDeGente } from '../../types/mapa/vida'
-import { ehDoDieselpunk, PECAS_DO_LUGAR, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type PecaDoLugar, type TipoDePasseio, type TipoDePecaDoLugar } from '../../types/mapa/lugares'
+import { ehDoDieselpunk, ehDoFrostpunk, PECAS_DO_LUGAR, temEstado, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type PecaDoLugar, type TipoDePasseio, type TipoDePecaDoLugar } from '../../types/mapa/lugares'
 import { distanciaAoTrecho, type Ponto } from '../cidade/contas'
 import { manchaDasCasas } from '../populacao/rua/mancha'
 import { plantaDaIndustria } from '../dieselpunk/plantas'
 import { corDaTinta, tingirMaquina } from '../dieselpunk/cores'
 import { ligacoesDaPlanta } from '../dieselpunk/extras'
+import { tingirDoFrio } from '../frostpunk/cores'
+import { plantaDoFrio } from '../frostpunk/plantas'
 import { vestirTelhado } from '../../lib/telhado/telhadoDaSala'
 import { plantaDaArena } from './arena'
 import { plantaDoCirco } from './circo'
@@ -66,14 +68,17 @@ const DA_ESCOLHA: Readonly<Record<GenteDoLugar, number>> = { nenhuma: 0, pouca: 
 const DE_FRENTE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['rodaGigante', 'torreDoRelogio'])
 const COM_LETREIRO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['portalDoPasseio', 'letreiroDeco', 'placarDoEstadio'])
 
-export const plantaDoLugar = ({ tipo, tamanho, semente, chamines, estado, hora }: Pick<EscolhasDoLugar, 'tipo' | 'tamanho' | 'semente' | 'chamines' | 'estado' | 'hora'>): PlantaDoLugar =>
-  ehDoDieselpunk(tipo) ? plantaDaIndustria({ tipo, tamanho, semente, chamines, estado, hora }) : PLANTAS[tipo](tamanho, semente)
+export function plantaDoLugar({ tipo, tamanho, semente, chamines, estado, hora, neve, calor }: Omit<EscolhasDoLugar, 'cor' | 'entrada' | 'gente'>): PlantaDoLugar {
+  if (ehDoDieselpunk(tipo)) return plantaDaIndustria({ tipo, tamanho, semente, chamines, estado, hora })
+  return ehDoFrostpunk(tipo) ? plantaDoFrio({ tipo, tamanho, semente, estado, hora, neve, calor }) : PLANTAS[tipo](tamanho, semente)
+}
 
 /** Só o que o mestre escolheu, sem o que o lugar virou no mapa. */
-const soAsEscolhas = ({ tipo, tamanho, cor, entrada, gente, semente, chamines, estado, hora }: EscolhasDoLugar): EscolhasDoLugar => ({
+const soAsEscolhas = ({ tipo, tamanho, cor, entrada, gente, semente, chamines, estado, hora, neve, calor }: EscolhasDoLugar): EscolhasDoLugar => ({
   tipo, tamanho, cor, entrada, gente, semente,
-  // As três são só da indústria: o passeio não as guarda, mesmo que a tela as tenha escolhido antes.
-  ...(chamines === undefined || !ehDoDieselpunk(tipo) ? {} : { chamines }), ...(estado === undefined || !ehDoDieselpunk(tipo) ? {} : { estado }), ...(hora === undefined || !ehDoDieselpunk(tipo) ? {} : { hora }),
+  // Cada tema guarda só o que é dele, mesmo que a tela tenha escolhido o resto antes.
+  ...(chamines === undefined || !ehDoDieselpunk(tipo) ? {} : { chamines }), ...(estado === undefined || !temEstado(tipo) ? {} : { estado }), ...(hora === undefined || !temEstado(tipo) ? {} : { hora }),
+  ...(neve === undefined || !ehDoFrostpunk(tipo) ? {} : { neve }), ...(calor === undefined || !ehDoFrostpunk(tipo) ? {} : { calor }),
 })
 
 /** O lado do lugar, em casas, já com a entrada virada. */
@@ -99,6 +104,8 @@ interface Herdado {
   readonly noMar?: boolean
   /** Os ids das linhas de trem, na ordem da planta. */
   readonly linhas?: readonly string[]
+  /** O chão do mapa com o lugar que este refaz: o que passava por cima dele continua por cima. */
+  readonly chaoDeAntes?: readonly FloorPiece[]
 }
 
 /** As peças do lugar com o canto em `origem` (em casas), por cima do mapa dado. */
@@ -122,7 +129,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
   }
 
   // As salas, as paredes e as portas nascem num mapa à parte: a porta parte a parede em três com a regra de sempre. Cada andar tem o dele.
-  const daIndustria = ehDoDieselpunk(escolhas.tipo)
+  const pintar = ehDoDieselpunk(escolhas.tipo) ? tingirMaquina : ehDoFrostpunk(escolhas.tipo) ? tingirDoFrio : tingir
   let placa: string | undefined
   const floor: FloorPiece[] = []
   const regions: Region[] = []
@@ -174,7 +181,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
       const gravada = normalizarVersaoDoMovel(tipo, versao)
       if (ehPlaca === true) placa = base.id
       return {
-        ...base, width: width * vezes, height: height * vezes, ...(daIndustria ? tingirMaquina : tingir)(tipo, outraCor === true ? OUTRA_COR[cor] : cor), ...doPiso,
+        ...base, width: width * vezes, height: height * vezes, ...pintar(tipo, outraCor === true ? OUTRA_COR[cor] : cor), ...doPiso,
         ...(graus === 0 ? {} : { rotation: graus }), ...(gravada === undefined ? {} : { mobiliaVersao: gravada }),
         ...(ehPlaca === true ? { luminoso: { texto: dados.nome } } : {}), ...mais,
       }
@@ -201,7 +208,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
       ...map,
       width: Math.max(map.width, Math.ceil(ox + largura)),
       height: Math.max(map.height, Math.ceil(oy + altura)),
-      floor: chaoComOLugar(map.floor, floor, grid),
+      floor: chaoComOLugar(map.floor, floor, grid, dados.chaoDeAntes),
       regions: [...map.regions, ...regions],
       walls: [...map.walls, ...walls],
       stairs: [...map.stairs, ...stairs],
@@ -307,12 +314,15 @@ export function foiMexido(map: MapData, lugar: LugarNoMapa): boolean {
   const escolhas = soAsEscolhas(lugar)
   const igual = levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar), ...(noMar === true ? { noMar } : {}) }, () => `n${(n += 1)}`)
   if (igual.lugar.pecas.length !== pecas.length || igual.lugar.largura !== largura || igual.lugar.altura !== altura) return true
+  // O letreiro de um lugar posto antes de 31/12/2026 não tem a tinta do lugar: não foi o mestre que a tirou.
+  const semTinta = map.props.some((p) => p.id === lugar.placa && p.mobiliaCor === undefined)
   const traco = (m: MapData, lista: readonly PecaDoLugar[]): string => {
     const porTipo: Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> = { chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [], escada: m.stairs, plataforma: m.plataformas ?? [], trilho: m.trilhos ?? [], trem: m.trens ?? [] }
     const achadas = new Map(PECAS_DO_LUGAR.map((qual) => [qual, new Map(porTipo[qual].map((peca) => [peca.id, peca]))]))
     return JSON.stringify(lista.map((p) => {
       const peca = achadas.get(p.tipo)?.get(p.id)
-      return peca === undefined ? null : semOsIds(peca, p.tipo)
+      if (peca === undefined) return null
+      return semOsIds(semTinta && (p.id === lugar.placa || p.id === igual.lugar.placa) ? { ...peca, mobiliaCor: undefined } : peca, p.tipo)
     }), emOrdem)
   }
   if (traco(map, pecas) !== traco(igual.map, igual.lugar.pecas)) return true
@@ -331,7 +341,7 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
   const escolhas = soAsEscolhas({ ...antes, ...muda })
   const nome = nomeNaPlaca(map, antes)
   const linhas = antes.pecas.filter((p) => p.tipo === 'trilho').map((p) => p.id)
-  const dados: Herdado = { ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }), ...(linhas.length === 0 ? {} : { linhas }) }
+  const dados: Herdado = { chaoDeAntes: map.floor, ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }), ...(linhas.length === 0 ? {} : { linhas }) }
   const [largura, altura] = ladosDoLugar(plantaDoLugar(escolhas), escolhas.entrada).map((lado) => lado * map.grid)
   // A praia que está na beira do mar só fica no mesmo terreno do mesmo jeito: menor ou virada, a faixa dela sairia da água.
   const naBeira = antes.noMar === true && escolhas.tipo === antes.tipo

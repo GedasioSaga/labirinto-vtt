@@ -11,13 +11,15 @@ import type { CoisaNaVitrine, MesaDela, NegocioParaEla, VagaNaLoja, VitrineParaE
 import type { AcaoDaLoja } from '../../tipos/rede'
 import { Icone } from '../Icone'
 import '../loja.css'
+import '../casa.css'
 import type { Lugar } from '../palco/movimento'
 import { CAIXA, type NaBandeja, type Palco } from '../palco/palco'
 import { botao, el, moedas } from '../palco/pecas'
 import type { PecaDaVitrine } from '../palco/vitrine'
-import { usePalco } from '../usePalco'
+import { SEM_SOM, usePalco } from '../usePalco'
+import { CadernoDela } from './Caderno'
 import { DesfechoDela, FazeresDaConversa, ReguaDela, cabeNaRegua, ofertaDePartida } from './Conversa'
-import { CadernoDela, CartaDePerto, GenteNaLoja, ListaDela, avisoDaCoisa, quantasHa } from './DePerto'
+import { CartaDePerto, GenteNaLoja, ListaDela, avisoDaCoisa, quantasHa } from './DePerto'
 import { ContaDela, FazeresDela, MochilaDela, porQueNao } from './Faixa'
 import { criarPegar } from './pegar'
 import type { RespostaDaLoja } from './respostas'
@@ -30,7 +32,6 @@ const TEMPO_DA_BOLSA_MS = 340
 const PUNHADO = 30
 const MEIO_DO_PALCO = 1200
 const EM_LISTA = 'loja.lista'
-const SEM_SOM = 'loja.semSom'
 
 export interface PropsDaTelaDela {
   pinId: string
@@ -103,7 +104,9 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
   const { negocio } = mesa
   const conversando = negocio !== null
   const vende = vitrine.tem.includes('vender')
-  const oferta = negocio === null ? 0 : cabeNaRegua(negocio, ofertaDela ?? ofertaDePartida(negocio, mesa.bolsa), mesa.bolsa)
+  // Com o fiado ligado, a conversa pode passar da bolsa: ela combina o preço e pendura.
+  const alcance = vitrine.tem.includes('fiado') ? Number.MAX_SAFE_INTEGER : mesa.bolsa
+  const oferta = negocio === null ? 0 : cabeNaRegua(negocio, ofertaDela ?? ofertaDePartida(negocio, alcance), alcance)
   const naCarta = carta === null ? undefined : vitrine.itens.find((m) => m.id === carta.id)
 
   const avisar = (texto: string, ruim = false): void => setRecado({ texto, ruim })
@@ -180,13 +183,13 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
     if (conversando || palco === null) return
     const nao = porQueNao(x, mesa, vende)
     if (nao === null) return entregar(x.v, no.querySelector('canvas'), lugarDe(no), voa)
-    if (!vende) return
+    if (!vende && x.presente !== true) return
     if (x.usa === true) avisar('Tire do corpo antes de vender.', true)
-    else if (x.paga === 0) avisar('A loja não quer isto.', true)
+    else if (x.paga === 0 && x.presente !== true) avisar('A loja não quer isto.', true)
     palco.movimento.recusar(no)
   }
 
-  function pagar(): void {
+  function pagar(fiado?: true): void {
     if (palco === null) return
     // O que está na bandeja se guarda antes de mandar: quando a venda valer, a bandeja nova já chegou vazia.
     const coisas = [...mesa.leva.map((x) => ({ id: x.id, compra: true })), ...mesa.entrega.map((x) => ({ id: x.id, compra: false }))].flatMap(({ id, compra }) => {
@@ -195,7 +198,7 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
     })
     saida.current = { coisas, tinha: mesa.bolsa, bolsa: lugarDe(palco.frente.querySelector('.bolsa')), mochila: lugarDe(palco.frente.querySelector('.mochila__coisas')) }
     fecharCarta()
-    fazer({ t: 'pagar', saldo: mesa.conta.saldo }, { segura: true, aoNegar: () => void (saida.current = null) })
+    fazer({ t: 'pagar', saldo: mesa.conta.saldo, ...(fiado === undefined ? {} : { fiado }) }, { segura: true, aoNegar: () => void (saida.current = null) })
   }
   /** O número da bolsa anda até o valor novo, em um terço de segundo. */
   function contarBolsa(de: number, para: number): void {
@@ -208,13 +211,16 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
     }
     requestAnimationFrame(passo)
   }
-  function selar({ saldo, levou }: Extract<RespostaDaLoja, { t: 'selo' }>): void {
+  function selar({ saldo, levou, vendeu }: Extract<RespostaDaLoja, { t: 'selo' }>): void {
     if (palco === null) return
     const foi = saida.current
     saida.current = null
-    carimboAte.current = performance.now() + TEMPO_DO_CARIMBO_MS
-    palco.carimbar(levou > 0 ? 'Vendido' : 'Comprado')
-    window.setTimeout(() => palco.carimbar(null), TEMPO_DO_CARIMBO_MS)
+    // Pagar a conta ou o sinal não leva nem traz nada: as moedas dizem, sem carimbo.
+    if (levou + vendeu > 0) {
+      carimboAte.current = performance.now() + TEMPO_DO_CARIMBO_MS
+      palco.carimbar(levou > 0 ? 'Vendido' : saldo === 0 ? 'Recebido' : 'Comprado')
+      window.setTimeout(() => palco.carimbar(null), TEMPO_DO_CARIMBO_MS)
+    }
     if (foi === null) return palco.som.tocar('punhado')
     const { mochila, bolsa, tinha } = foi
     for (const x of foi.coisas) palco.movimento.voar(x.foto, x.de, x.compra && mochila !== null ? { x: mochila.x + mochila.w / 2 - 34, y: mochila.y + 20, w: 68, h: 68 } : CAIXA, () => undefined, { ms: 380 })
@@ -226,6 +232,7 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
     })
   }
 
+  const disputar = (m: string): void => fazer({ t: 'disputar', m }, { segura: true })
   const oferecer = (): void => fazer({ t: 'oferecer', valor: oferta }, { segura: true })
   const largar = (): void => fazer({ t: 'largar' }, { segura: true })
   /** Fecha o que está por cima; sem nada por cima, sai da loja. */
@@ -343,7 +350,7 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
         const g = gestos.current
         if (!g.conversando) g.devolver(x, foto, palco?.movimento.lugarDe(foto) ?? null, e.detail > 0)
       },
-    }, foto, x.n > 1 && el('span', { class: 'posta__n', texto: `×${x.n}` }), el('span', { class: 'posta__preco', attr: { 'data-lado': x.lado, 'data-combinada': x.combinada === true }, texto: x.lado === 'leva' ? String(x.valor) : `+${x.valor}` }))
+    }, foto, x.n > 1 && el('span', { class: 'posta__n', texto: `×${x.n}` }), el('span', { class: 'posta__preco', attr: { 'data-lado': x.lado, 'data-combinada': x.combinada === true }, texto: x.lado === 'leva' ? String(x.valor) : x.presente === true ? 'presente' : `+${x.valor}` }))
     if (voando.current.has(x.id)) b.dataset.espera = ''
     return b
   }, [palco])
@@ -403,11 +410,11 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
         <div className="faixa">
           <MochilaDela fotos={palco.fotos} nome={nome} mesa={mesa} vende={vende} bolsa={bolsaNaTela ?? mesa.bolsa} aoEntregar={daMochila} />
           <section className="meio" data-modo={conversando ? 'conversa' : 'conta'}>
-            {negocio === null ? <ContaDela vitrine={vitrine} mesa={mesa} /> : negocio.fim !== null ? <DesfechoDela negocio={negocio} /> : <ReguaDela negocio={negocio} oferta={oferta} bolsa={mesa.bolsa} aoMexer={setOfertaDela} aoOferecer={oferecer} />}
+            {negocio === null ? <ContaDela vitrine={vitrine} mesa={mesa} /> : negocio.fim !== null ? <DesfechoDela negocio={negocio} /> : <ReguaDela negocio={negocio} oferta={oferta} bolsa={alcance} aoMexer={setOfertaDela} aoOferecer={oferecer} />}
           </section>
           <section className="fazeres">
             {negocio === null
-              ? <FazeresDela vitrine={vitrine} mesa={mesa} esperando={segurando !== null} caderno={caderno} aoPagar={pagar} aoPechinchar={() => {
+              ? <FazeresDela vitrine={vitrine} mesa={mesa} esperando={segurando !== null} caderno={caderno} aoPagar={() => pagar()} aoPendurar={() => pagar(true)} aoPresentear={() => fazer({ t: 'presentear' }, { segura: true })} aoDisputar={disputar} aoPechinchar={() => {
                   fecharCarta()
                   setCaderno(false)
                   palco.tocarSineta()
@@ -419,7 +426,7 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
                   palco.som.tocar('porta')
                   aoSair()
                 }} />
-              : <FazeresDaConversa negocio={negocio} oferta={oferta} bolsa={mesa.bolsa} conversa={vitrine.tem.includes('conversa')} esperando={segurando !== null} aoOferecer={oferecer} aoAceitar={() => fazer({ t: 'aceitar' }, { segura: true })} aoDizer={(fala) => fazer({ t: 'dizer', fala }, { segura: true })} aoLargar={largar} />}
+              : <FazeresDaConversa negocio={negocio} oferta={oferta} bolsa={alcance} conversa={vitrine.tem.includes('conversa')} esperando={segurando !== null} aoOferecer={oferecer} aoAceitar={() => fazer({ t: 'aceitar' }, { segura: true })} aoDizer={(fala) => fazer({ t: 'dizer', fala }, { segura: true })} aoTestar={() => fazer({ t: 'testar' }, { segura: true })} aoLargar={largar} />}
           </section>
         </div>, palco.frente)}
       {palco !== null && createPortal(
@@ -427,12 +434,12 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
           {emLista && !conversando && <ListaDela fotos={palco.fotos} itens={vitrine.itens} mesa={mesa} aoVer={abrirCarta} aoPor={(id, foto, voa) => por(id, foto, lugarDe(foto), voa)} />}
           <GenteNaLoja mesa={mesa} />
           {carta !== null && naCarta !== undefined && !conversando && (
-            <CartaDePerto key={naCarta.id} fotos={palco.fotos} coisa={naCarta} mesa={mesa} lado={carta.lado} pechincha={vitrine.tem.includes('pechincha')} aoFechar={fecharCarta} aoPor={(foto, voa) => {
+            <CartaDePerto key={naCarta.id} fotos={palco.fotos} coisa={naCarta} mesa={mesa} lado={carta.lado} pechincha={vitrine.tem.includes('pechincha')} aoDisputar={() => disputar(naCarta.id)} aoFechar={fecharCarta} aoPor={(foto, voa) => {
               por(naCarta.id, foto, lugarDe(foto), voa)
               setCarta(null)
             }} />
           )}
-          {caderno && !conversando && <CadernoDela tem={vitrine.tem} mesa={mesa} aoDizer={(texto) => fazer({ t: 'senha', texto }, { segura: true })} aoFechar={() => setCaderno(false)} aoPegar={(r) => fazer({ t: 'pegarDeVolta', r }, { segura: true, aoValer: () => palco.som.tocar('pousa') })} />}
+          {caderno && !conversando && <CadernoDela tem={vitrine.tem} mesa={mesa} aoFazer={(acao) => fazer(acao, { segura: true })} aoFechar={() => setCaderno(false)} />}
         </>, palco.cena)}
     </div>
   )

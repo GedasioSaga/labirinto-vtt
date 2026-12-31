@@ -6,7 +6,7 @@
  * Pura.
  */
 import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
-import { ehChaoDeAreia } from '../../regras/cidade/emVolta/chaoEmVolta'
+import { ehChaoDoTerreno } from '../../regras/cidade/emVolta/chaoEmVolta'
 import { terrenoDoMapa } from '../../regras/cidade/emVolta/escolhasDoTerreno'
 import { soAsTintas } from '../../regras/cidade/estilo'
 import type { FloorPiece, MapData } from '../../types/map'
@@ -16,7 +16,7 @@ import type { TerrenoVisto } from '../../types/mapa/terrenoDaCidade'
 
 /** Que a água da cidade é de rio, só para quem já conhece alguma: sem ela o campo contaria que há um canal. */
 function semOCanal(terreno: TerrenoVisto | undefined, conheceAgua: boolean): TerrenoVisto | undefined {
-  if (terreno?.doce === undefined || conheceAgua) return terreno
+  if (terreno === undefined || !('doce' in terreno) || conheceAgua) return terreno
   const { doce: _doce, ...resto } = terreno
   return resto
 }
@@ -29,7 +29,7 @@ interface Visto<T> {
   readonly visto: T | undefined
 }
 /** O que qualquer casa, fundo ou rua da cidade mostra. */
-type CaraDaCidade = Pick<EstiloVisto, 'tintas' | 'luz' | 'imperio'>
+type CaraDaCidade = Pick<EstiloVisto, 'tintas' | 'luz' | 'ruas' | 'imperio'>
 
 /** O estilo da cidade como ela o viu da última vez, cada parte pelo que a mostra. A parte ausente ela ainda não viu. */
 export interface EstiloLembrado {
@@ -52,11 +52,12 @@ export interface VeDaCidade {
 
 function caraDaCidade({ cidade }: Pick<MapData, 'cidade'>): CaraDaCidade | undefined {
   if (cidade === undefined) return undefined
-  const { estilo, luzes, imperio } = cidade
+  const { estilo, luzes, ruasAcesas, imperio } = cidade
   // Apagadas, o campo não vai: a mesa recebe o de sempre.
   return {
     ...(estilo === undefined ? {} : { tintas: soAsTintas(estilo) }),
     ...(luzes === undefined || luzes === 0 ? {} : { luz: luzes }),
+    ...(ruasAcesas === undefined || ruasAcesas === 0 ? {} : { ruas: ruasAcesas }),
     ...(imperio === undefined ? {} : { imperio: { estilo: imperio.estilo, riqueza: imperio.riqueza } }),
   }
 }
@@ -77,8 +78,8 @@ export function estiloComoElaViu(map: Pick<MapData, 'cidade'>, ve: VeDaCidade, l
 /** As duas lembranças numa só: vale a de `nova`, e entra o que só a outra viu. */
 export const estilosSomados = (antiga: EstiloLembrado | undefined, nova: EstiloLembrado | undefined): EstiloLembrado => ({ ...antiga, ...nova })
 
-/** A peça que o terreno da cidade pinta de areia. */
-export const ehPecaDeAreia = ({ material }: Pick<FloorPiece, 'material'>): boolean => material !== undefined && ehChaoDeAreia(material)
+/** A peça que o terreno da cidade pinta: de areia, de neve, de mata. */
+export const ehPecaDeAreia = ({ material }: Pick<FloorPiece, 'material'>): boolean => material !== undefined && ehChaoDoTerreno(material)
 
 export const ehPecaDaCidade = ({ rua, obra }: Pick<FloorPiece, 'rua' | 'obra'>): boolean => rua === true || obra !== undefined
 
@@ -87,12 +88,14 @@ export function estiloParaJogador(map: Pick<MapData, 'cidade'>, dela: Pick<MapDa
   const { cidade } = map
   const { casasVistas, quintalVisto = [], floor, aguas = [] } = dela
   const conhece = casasVistas !== undefined || quintalVisto.length > 0 || floor.some(ehPecaDaCidade)
-  const { tintas, luz, imperio }: CaraDaCidade = (conhece ? (lembrado.cara ?? { visto: caraDaCidade(map) }).visto : undefined) ?? {}
+  const { tintas, luz, ruas: ruasAcesas, imperio }: CaraDaCidade = (conhece ? (lembrado.cara ?? { visto: caraDaCidade(map) }).visto : undefined) ?? {}
+  // Só com uma rua conhecida: sozinhas, as ruas acesas contariam que há rua.
+  const ruas = floor.some((p) => p.rua === true) ? ruasAcesas : undefined
   const vento = quintalVisto.some(temMoinho) ? (lembrado.vento ?? { visto: cidade?.moinhos?.vento }).visto : undefined
   // A cor da hora é a luz da cena, sempre a de agora.
   const corDaHora = !conhece || cidade?.corDaHora === 0 ? undefined : cidade?.corDaHora
   // A peça de areia que ela conhece já conta que há dunas: o desenho delas vai junto.
   const terreno = floor.some(ehPecaDeAreia) ? semOCanal((lembrado.areia ?? { visto: cidade === undefined ? undefined : terrenoDoMapa(cidade) }).visto, aguas.length > 0) : undefined
-  if (tintas === undefined && vento === undefined && luz === undefined && corDaHora === undefined && imperio === undefined && terreno === undefined) return { estiloDasCasas: undefined }
-  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }), ...(corDaHora === undefined ? {} : { corDaHora }), ...(imperio === undefined ? {} : { imperio }), ...(terreno === undefined ? {} : { terreno }) } }
+  if (tintas === undefined && vento === undefined && luz === undefined && ruas === undefined && corDaHora === undefined && imperio === undefined && terreno === undefined) return { estiloDasCasas: undefined }
+  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }), ...(ruas === undefined ? {} : { ruas }), ...(corDaHora === undefined ? {} : { corDaHora }), ...(imperio === undefined ? {} : { imperio }), ...(terreno === undefined ? {} : { terreno }) } }
 }

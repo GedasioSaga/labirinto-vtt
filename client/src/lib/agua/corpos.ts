@@ -4,6 +4,7 @@ import { beirasDaAgua, RASO_DO_FUNDO_EM_CASAS } from './bancos'
 import { chavesDasCelulas } from './celulasDoRecorte'
 import { ajustesDaAgua, corProntaDaAgua, larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
+import { forcasDaViva } from './viva'
 import { formaDaLisa, formasNaCaixa, lisasDaAgua, margemDaBeira, salasDeFundo, semAreiaDaBeira, type EntornoDaAgua, type FormaDoEntorno, type PecaLisa } from './entorno'
 import { CASA_U, VAGAS_DO_CAMPO, buracoDoCampo, caixaDoCorpo, campoDoCorpo, comporCampo, porOBuraco, texelParaCaber, unirCaixas, uPorPx, type CaixaEmTexels, type CampoComposto, type CorpoDoCampo, type FormaDoBuraco } from './campo'
 
@@ -27,6 +28,12 @@ const escalar = (xy: readonly number[], k: number): number[] => xy.map((v) => v 
 export function ehAguaDeEsgoto(agua: Pick<Agua, 'cor' | 'corPronta' | 'liquido'>): boolean {
   if (agua.liquido === 'lava') return false
   return agua.corPronta === 'esgoto' || agua.cor.toLowerCase() === corProntaDaAgua('esgoto').toLowerCase()
+}
+
+/** A ÁGUA VIVA no corpo: nada quando as três medidas do desenho estão no 0 (a névoa é só da cortina). */
+function vivaDoCorpo(agua: Agua): Pick<CorpoDoCampo, 'viva'> {
+  const { funda, veios, beiraQuebrada } = forcasDaViva(agua)
+  return funda + veios + beiraQuebrada === 0 ? {} : { viva: { funda, veios, beira: beiraQuebrada } }
 }
 
 /** Posição ao longo da polilinha, a partir de `s0`. */
@@ -99,6 +106,7 @@ export function corpoDaAgua(agua: Agua, grid: number, entorno?: EntornoDaAgua): 
     ...(agua.liquido !== 'lava' && agua.tipo === 'lago' && agua.parada === true ? { parada: 1 } : {}),
     ...(agua.liquido !== 'lava' && agua.tipo === 'rio' && agua.beira === 'pedra' ? { pedra: 1 } : {}),
     ...(ehAguaDeEsgoto(agua) ? { esgoto: 1 } : {}),
+    ...(agua.liquido === 'lava' ? {} : vivaDoCorpo(agua)),
   }
   const recorte = agua.recorte
   if (agua.tipo === 'rio') {
@@ -197,7 +205,7 @@ export function comVaga(corpo: CorpoDoCampo, posicao: number): CorpoDoCampo {
 
 /** O que a junção do campo precisa saber de cada corpo além da forma (os pesos de `f2` a `f5`). */
 export function chaveDoDesenho(corpo: CorpoDoCampo): string {
-  return JSON.stringify([corpo.cor, corpo.velocidade, corpo.ondas, corpo.espuma, corpo.lava ?? 0, corpo.parada ?? 0, corpo.pedra ?? 0, corpo.esgoto ?? 0, corpo.vaga ?? -1])
+  return JSON.stringify([corpo.cor, corpo.velocidade, corpo.ondas, corpo.espuma, corpo.lava ?? 0, corpo.parada ?? 0, corpo.pedra ?? 0, corpo.esgoto ?? 0, corpo.vaga ?? -1, corpo.viva ?? 0])
 }
 
 /** O texel (u) que cabe todas as águas desta lista no teto de memória. */

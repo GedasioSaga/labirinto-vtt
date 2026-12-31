@@ -9,6 +9,7 @@ import { lerCatalogoDeCondicoes } from '../condicoesProprias'
 import { canhoesDoFio } from './canhaoNaLuta'
 import { danoDaQuedaDoFio } from './quedaNaLuta'
 import { LIMITES_DO_JOGO } from '../../regras/atmosfera/limites'
+import { DANO_DA_LAVA } from '../agua/danoDaLava'
 import { DANO_DO_CEU } from '../ambiente'
 import type { CondicaoPropria } from '../../types/map'
 
@@ -86,10 +87,18 @@ export function opcoesDoFio(valor: unknown): OpcoesDoRobo | null {
   const danoDoCeu = typeof doCeu === 'number' && Number.isInteger(doCeu) && doCeu >= DANO_DO_CEU.minimo && doCeu <= DANO_DO_CEU.maximo ? doCeu : undefined
   const danoDaQueda = danoDaQuedaDoFio(valor.danoDaQueda)
   const danoDoRaio = danoDoRaioDoFio(valor.danoDoRaio)
-  return { ...ligadas, estrategia, ...(danoDaQueda === undefined ? {} : { danoDaQueda }), ...(danoDoRaio === undefined ? {} : { danoDoRaio }), ...(danoDoCeu === undefined ? {} : { danoDoCeu }), ...(valor.canhoes === undefined ? {} : { canhoes: canhoesDoFio(valor.canhoes) }) }
+  const danoDosRaiosNaArea = danoDoRaioDoFio(valor.danoDosRaiosNaArea)
+  const danoDaLava = danoDaLavaDoFio(valor.danoDaLava)
+  return { ...ligadas, estrategia, ...(danoDaQueda === undefined ? {} : { danoDaQueda }), ...(danoDoRaio === undefined ? {} : { danoDoRaio }), ...(danoDosRaiosNaArea === undefined ? {} : { danoDosRaiosNaArea }), ...(danoDaLava === undefined ? {} : { danoDaLava }), ...(danoDoCeu === undefined ? {} : { danoDoCeu }), ...(valor.canhoes === undefined ? {} : { canhoes: canhoesDoFio(valor.canhoes) }) }
 }
 
-/** O dano do raio da cena aberta (o valor da opção `raio`); torto ou fora da faixa do painel = sem raio. */
+/** O dano da lava da cena aberta (o valor da opção `lava`); torto ou fora da faixa do cartão = sem lava. */
+function danoDaLavaDoFio(valor: unknown): number | undefined {
+  const { min, max } = DANO_DA_LAVA.quanto
+  return typeof valor === 'number' && Number.isInteger(valor) && valor >= min && valor <= max ? valor : undefined
+}
+
+/** O dano do raio da cena aberta (o valor da opção `raio`, ou da `raiosNaArea`); torto ou fora da faixa do painel = sem raio. */
 function danoDoRaioDoFio(valor: unknown): number | undefined {
   const { minimo, maximo } = LIMITES_DO_JOGO.dano
   return typeof valor === 'number' && Number.isInteger(valor) && valor >= minimo && valor <= maximo ? valor : undefined

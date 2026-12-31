@@ -41,6 +41,8 @@ export interface DoEfeito {
   readonly forca?: number
   /** Só no vapor e na fumaça: a cor de fábrica, e a ficha deixa trocar. Ausente (o gás) = a cor é a dele e pronto. */
   readonly cor?: CorDaFumaca
+  /** Só na fornalha: o clarão sobe e desce devagar, inteiro, como um coração (o gerador central). */
+  readonly pulsa?: true
   /** Só no giro: o nome de cada sentido, quando a peça não roda (a nuvem que passa). */
   readonly sentidos?: readonly [direto: string, aoContrario: string]
 }
@@ -119,6 +121,21 @@ const LAVA_DE_ANTES: DoEfeito = { ...FORNALHA_DE_ANTES, nome: 'Lava acesa' }
 const FUMACA_DA_TERRA: EfeitosDaVersao = { vapor: { nome: 'Fumaça', cor: 'cinza' } }
 
 /** O dieselpunk (31/12/2026): a fumaça preta, a esteira, a prensa, o forno e o que acende. Os pontos são os do desenho de cada peça. */
+const calor = (casas: number): DoEfeito => ({ nome: 'Calor que derrete a neve', forca: casas })
+/** O frostpunk (31/12/2026): as oito bocas e o miolo do gerador pulsam juntos. `lado` = o da peça, em casas; `casas` = até onde ele derrete a neve. */
+function doGerador(lado: number, casas: number): EfeitosDaVersao {
+  const raio = (lado * PX_POR_CASA) / 2 - 8
+  const bocas = Array.from({ length: 8 }, (_nada, i) => ponto(Math.cos(((i + 0.5) / 8) * 2 * Math.PI) * raio * 0.87, Math.sin(((i + 0.5) / 8) * 2 * Math.PI) * raio * 0.87, raio * 0.17, 16))
+  return { giro: { nome: 'Engrenagem gira' }, fornalha: { ...fornalha(ponto(0, 0, raio * 0.42, 60), ...bocas), nome: 'Fornalhas acesas', pulsa: true }, vapor: VAPOR, calor: calor(casas) }
+}
+const DA_TORRE_DE_CALOR: EfeitosDaVersao = { fornalha: { ...fornalha(ponto(0, 0, 62, 44)), nome: 'Brasa acesa' }, vapor: VAPOR, calor: calor(5) }
+/** As lanternas são azuis: o clarão laranja das outras não serve, e a luz delas é só a do escuro. */
+const LANTERNAS_FRIAS: EfeitosDaVersao = { janela: { nome: 'Lanternas azuis', ilumina: true, pintado: true } }
+const DA_SERRARIA: EfeitosDaVersao = { giro: { nome: 'Serra', barra: 'Velocidade da serra', semSentido: true }, fornalha: fornalha(ponto(-120, -52, 20, 47)), vapor: VAPOR }
+const DO_TRENO: EfeitosDaVersao = { janela: vidroAceso('Farol aceso', ponto(87, 0, 28, 26)), vapor: VAPOR }
+const DA_CASA_DE_LATA: EfeitosDaVersao = { janela: vidroAceso('Janela acesa', ponto(24, 72, 26, 24), ponto(52, 72, 26, 24)), fumaca: FUMACA }
+const SINO_QUE_BATE: EfeitosDaVersao = { giro: { nome: 'Toca', barra: 'Rapidez do sino', semSentido: true } }
+const DO_AUTOMATO: EfeitosDaVersao = { fornalha: { ...fornalha(ponto(-29, 4, 20, 58), ponto(92, 0, 20, 50)), nome: 'Olho e fornalha acesos' }, vapor: VAPOR }
 const FUMACA_PRETA: DoEfeito = { ...FUMACA, cor: 'escura' }
 const CHAMINE_FUMEGANDO: EfeitosDaVersao = { fumaca: FUMACA_PRETA }
 const DO_DIESEL: EfeitosDaVersao = { giro: GIRA, fumaca: FUMACA_PRETA }
@@ -203,7 +220,11 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   dirigivelPequeno: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(188, 0, 20, 15)), bandeira: TREMULA }, ponto(-36, -20, 28, 16), ponto(10, -14, 34, 16), ponto(-72, -34, 20, 14)),
   dirigivelDeCarga: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(304, 0, 32, 30), ponto(-356, 0, 22, 16)), bandeira: TREMULA }, ponto(-100, 8, 60, 6), ponto(-52, 56, 46, 6), ponto(66, 124, 48, 16), ponto(-60, -116, 36, 18)),
   dirigivelDeGuerra: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(-354, 26, 18, 18), ponto(-354, -26, 18, 18), ponto(352, 0, 22, 20)), bandeira: TREMULA }, ponto(-112, 0, 56, 18), ponto(-44, 22, 64, 18), ponto(-66, -30, 46, 18), ponto(300, 34, 38, 12)),
-  balaoDeCesto: quemVoa({ janela: lanternas(ponto(-111, 0, 26, 20)), bandeira: TREMULA }, ponto(-52, 14, 34, 8), ponto(-22, -20, 24, 6), ponto(98, 74, 24, 4)),
+  balaoDeCesto: {
+    ...quemVoa({ janela: lanternas(ponto(-111, 0, 26, 20)), bandeira: TREMULA }, ponto(-52, 14, 34, 8), ponto(-22, -20, 24, 6), ponto(98, 74, 24, 4)),
+    // Amarrado na neve: só a lanterna.
+    deExploracao: { janela: lanternas(ponto(-111, 0, 26, 20)) },
+  },
   planadorAVapor: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(78, 0, 18, 22)) }, ponto(-28, 4, 34, 14), ponto(4, 8, 22, 12), ponto(-66, 62, 22, 4)),
   heliceDeAeronave: { girando: GIRO_SO },
   motorDeAeronave: { ligado: GIRA_E_SOLTA_VAPOR, gasto: GIRA_E_SOLTA_VAPOR, avariado: FUMACA_SO },
@@ -268,6 +289,17 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   piscinaDeTermas: { mosaico: DAS_TERMAS, redonda: DAS_TERMAS, dePedra: DAS_TERMAS },
   bichoDoZoologico: { leao: ANDA_NO_RECINTO, elefante: ANDA_NO_RECINTO, girafa: ANDA_NO_RECINTO, pinguins: ANDA_NO_RECINTO, tartaruga: ANDA_NO_RECINTO, aves: ANDA_NO_RECINTO },
   arcoDeLanternas: { redondas: NO_VENTO, compridas: NO_VENTO, estrelas: NO_VENTO },
+  // ---------- o frostpunk ----------
+  geradorCentral: { medio: doGerador(10, 11), baixo: doGerador(8, 8), alto: doGerador(12, 14) },
+  torreDeCalor: { nova: DA_TORRE_DE_CALOR, gasta: DA_TORRE_DE_CALOR },
+  tuboGigante: { vazando: VAPOR_SO },
+  portaoDeEngrenagem: { fechado: LANTERNAS_FRIAS, aberto: LANTERNAS_FRIAS, congelado: LANTERNAS_FRIAS, arrombado: LANTERNAS_FRIAS },
+  serrariaAVapor: { serrando: DA_SERRARIA, gasta: DA_SERRARIA },
+  trenoAVapor: { novo: DO_TRENO, gasto: DO_TRENO },
+  casaDeLata: { nova: DA_CASA_DE_LATA, gasta: DA_CASA_DE_LATA, soterrada: DA_CASA_DE_LATA },
+  panelaoDoRefeitorio: { cheio: { fornalha: fornalha(ponto(-59, 0, 22, 28)), vapor: VAPOR } },
+  sinoDeTurno: { tocando: SINO_QUE_BATE, gasto: SINO_QUE_BATE },
+  automatoDeQuatroPatas: { andando: { giro: { nome: 'Anda no lugar', barra: 'Rapidez do passo', semSentido: true }, ...DO_AUTOMATO }, parado: DO_AUTOMATO },
   // ---------- as megaestruturas ----------
   rostoDoColosso: { inteiro: DO_COLOSSO },
   cidadeQueAnda: { deEsteiras: DA_CIDADE, dePernas: DA_CIDADE, queimada: { fumaca: FUMACA_PRETA } },

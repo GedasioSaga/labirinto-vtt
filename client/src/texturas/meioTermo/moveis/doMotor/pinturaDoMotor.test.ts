@@ -84,17 +84,19 @@ describe('caracterização do motor dos móveis', () => {
     // 696373113 de cima e 1096404100 na 3/4: nenhum móvel de antes mudou.
     // 31/12/2026: 845 -> 862, com as 17 da 2ª parte dos pontos turísticos. Medida à parte, a digital dos 845 de antes continua 503785644 de cima e
     // 947554219 na 3/4: nenhum móvel de antes mudou.
-    // 31/12/2026: 862 -> 871, com as 9 das megaestruturas. Medida à parte, a digital dos 862 de antes continua 1141869069 de cima e
-    // 3212472169 na 3/4: nenhum móvel de antes mudou.
+    // 31/12/2026: 862 -> 875, com as 13 do frostpunk. Medida à parte, a digital dos 862 de antes continua 1141869069 de cima e 3212472169
+    // na 3/4: as que ganharam versão gelada são as mesmas na de partida.
+    // No mesmo dia: 875 -> 884, com as 9 das megaestruturas. Medida à parte, a digital dos 875 de antes continua 2900704294 de cima e 246324921
+    // na 3/4: nenhum móvel de antes mudou.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 4260803292,
-        "tipos": 871,
-        "tresQuartos": 3995614043,
+        "deCima": 2470487877,
+        "tipos": 884,
+        "tresQuartos": 2814144651,
       }
     `)
   }, 600_000)

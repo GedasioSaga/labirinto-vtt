@@ -36,6 +36,7 @@ import { subidaDeCima } from '../regras/interior/alturaDoTampo'
 import { WALL_COLOR } from './drawWalls'
 import { alignToPixel, pixelGrid, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
 import { baixarOMotor } from './moveis/baixarOMotor'
+import { cabeOutroDesenho, deixarParaDepois, repintarOsDeDepois, saiuDaFila, zerarOQuadroNoTeste } from './moveis/quadroDosMoveis'
 import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
 // Só o tipo: o raster dos móveis do Meio-Termo (o motor e as tabelas de ruído) carrega sob demanda.
 // Os MATERIAIS não: o painel da peça nova (`MaterialDaPeca`) e o resumo da ficha escrevem o nome do
@@ -430,9 +431,10 @@ const COR_DA_ESPERA = 0x8c7458
  * cheia na cor média da peça, sem contorno e sem o glifo de linhas, que parecia outro estilo de mapa. Antes de o motor dos
  * móveis chegar, a caixa ou a elipse na cor do objeto, ou na da madeira; a cerca, que não tem corpo, espera.
  */
-function drawSoftSilhouette(graphics: Graphics, prop: PropSilhouette, modulo: ModuloDoRaster | null, grid: PixelGrid): void {
-  const mancha = modulo?.manchaDoMovel(prop) ?? null
-  if (mancha !== null) {
+function drawSoftSilhouette(graphics: Graphics, prop: PropSilhouette, modulo: ModuloDoRaster | null, grid: PixelGrid, repintar: () => void): void {
+  const mancha = modulo?.manchaDoMovel(prop, cabeOutroDesenho) ?? null
+  if (mancha === 'depois') deixarParaDepois(graphics, repintar)
+  else if (mancha !== null) {
     for (const anel of mancha.contornos) graphics.poly(flatten(anel), true)
     graphics.fill({ color: mancha.cor, alpha: ALFA_DA_MANCHA })
     return
@@ -472,6 +474,7 @@ export function trocarCarregadorDoRasterNoTeste(outro: CarregadorDoRaster | null
   carregandoORaster = null
   desistiuDoRaster = false
   esperandoORaster.clear()
+  zerarOQuadroNoTeste()
 }
 
 /**
@@ -500,18 +503,11 @@ export function carregarMoveisDoMeioTermo(): Promise<ModuloDoRaster> {
   return carregandoORaster
 }
 
-/** O módulo chega com muitas peças à espera (uma base inteira passava de 1,8 s): repinta o que cabe na fatia, e o resto nas tarefas seguintes. */
-const FATIA_DA_REPINTURA_MS = 40
+/** Quem se pintou à espera do módulo, um tanto por quadro (`moveis/quadroDosMoveis.ts`). */
 function repintarQuemEsperava(): void {
-  const inicio = performance.now()
-  for (const [graphics, repintar] of [...esperandoORaster]) {
-    if (performance.now() - inicio > FATIA_DA_REPINTURA_MS) {
-      setTimeout(repintarQuemEsperava, 0)
-      return
-    }
-    esperandoORaster.delete(graphics)
-    if (!graphics.destroyed) repintar()
-  }
+  for (const [graphics, repintar] of esperandoORaster) deixarParaDepois(graphics, repintar)
+  esperandoORaster.clear()
+  repintarOsDeDepois()
 }
 
 /** O módulo dos móveis, se já chegou (`null` = ainda não: quem precisa dele pede com `carregarMoveisDoMeioTermo`). */
@@ -565,6 +561,7 @@ function drawTexturedFurniture(
   sombra: Graphics | undefined,
   alturas: ReadonlyMap<string, number> | undefined,
   artes: ArtesDoDono,
+  repintar: () => void,
 ): boolean {
   // O móvel que mexe (I0-e) cola só a parte parada: as peças vêm por cima, no nó da tela (`pecasQueMexem.ts`).
   const anterior = arteAnterior(artes, prop, vista)
@@ -608,7 +605,7 @@ function drawTexturedFurniture(
   }
   mostrar ??= anterior
   if (mostrar === null) {
-    drawSoftSilhouette(graphics, prop, modulo, grid)
+    drawSoftSilhouette(graphics, prop, modulo, grid, repintar)
     return true
   }
   raster.marcarColada(mostrar)
@@ -703,6 +700,7 @@ export function drawPropSilhouettes(
 ): number {
   graphics.clear()
   sombra?.clear()
+  saiuDaFila(graphics)
   const grid = pixelGrid(cameraScale, rendererResolution, PROP_SILHOUETTE_EDGE_SCREEN_PX)
   const edgeWidth = strokeWidthInWorld(grid)
   const repintar = (): void => {
@@ -726,8 +724,8 @@ export function drawPropSilhouettes(
     // O tapete fica no chão: pintado antes, por baixo de todo objeto. Os que estão em 3/4, pela base entre si.
     for (const prop of naOrdemDeDesenho(props, vistaDosMoveis)) {
       if (!hasDrawableGeometry(prop)) continue
-      if (esperaOMotor && prop.mobilia !== undefined && comTextura(prop)) drawSoftSilhouette(graphics, prop, null, grid)
-      else if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, vistaDe(prop), gradeDoMapa, sombra, alturas, artes)) {
+      if (esperaOMotor && prop.mobilia !== undefined && comTextura(prop)) drawSoftSilhouette(graphics, prop, null, grid, repintar)
+      else if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, vistaDe(prop), gradeDoMapa, sombra, alturas, artes, repintar)) {
         drawSilhouette(graphics, prop, grid, edgeWidth)
       }
       drawn += 1

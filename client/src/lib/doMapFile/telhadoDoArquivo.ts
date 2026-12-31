@@ -37,6 +37,7 @@ const LEITORES: { readonly [K in keyof Required<TelhadoDaSala>]: (valor: unknown
     const lista = COISAS_DO_TERRACO.filter((c) => v.includes(c))
     return lista.length === 0 ? undefined : lista
   },
+  neve: (v) => inteiroEntre(v, LIMITES_DO_TELHADO.neve),
 }
 
 function lerCampo<K extends keyof TelhadoDaSala>(telhado: TelhadoDaSala, campo: K, valor: unknown): void {

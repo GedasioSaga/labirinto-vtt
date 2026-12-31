@@ -7,13 +7,19 @@ import { moedasDe } from '../../lib/troca'
 import { PRIMEIRO_DIA } from '../../regras/colheita/registro'
 import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
-import { acertar, agir, agirDoMestre, type AcontecimentoDaLoja, type GestoDoMestre, type NegocioFechado, type Passo } from '../../regras/loja/agir'
+import { acertar, agir, agirComODado, agirDoMestre, negocioDoMartelo, type AcontecimentoDaLoja, type GestoDoMestre, type NegocioFechado, type Passo } from '../../regras/loja/agir'
 import { pessoaAoVivo, type LojaAoVivo } from '../../regras/loja/aoVivo'
 import { compararCom } from '../../regras/loja/comparar'
 import { diarioDe, LINHAS_DO_DIARIO, relatoDe, type LinhaDoDiario } from '../../regras/loja/diario'
-import { maosVazias, memoriaDe, memoriaNova, mundoDoPino, vagaNaLoja, type MemoriaDaLoja } from '../../regras/loja/doPino'
+import { escritaDoMestre, type EscritaDoMestre } from '../../regras/loja/doMestreNoLivro'
+import { comoEscrever, maosVazias, memoriaDe, memoriaNova, mundoDoPino, vagaNaLoja, type FichaNaLoja, type MemoriaDaLoja } from '../../regras/loja/doPino'
+import { chaveDaEncomenda } from '../../regras/loja/encomenda'
+import { avisosDoLivro } from '../../regras/loja/avisosDoLivro'
+import { contaDaFichaNaLoja } from '../../regras/loja/livro'
 import { mapaComMexida } from '../../regras/loja/mexida'
-import { naBandeja, type MundoDaLoja, type PessoaNaLoja } from '../../regras/loja/mundo'
+import { casaDe, disputada, mercadoria, naBandeja, rivais, valorDe, type MundoDaLoja } from '../../regras/loja/mundo'
+import { bonusDaPericia, porQueNaoTesta } from '../../regras/loja/pericia'
+import { fatorDaPessoa, totalDaCompra } from '../../regras/loja/precos'
 import { desfazerNaFicha, negocioNaFicha, textoDaVenda, type ComoGravar, type VendaFeita } from '../../regras/loja/naFicha'
 import { temVitrine } from '../../regras/loja/naTela'
 import { regrasDaLoja } from '../../regras/loja/regrasDoPino'
@@ -31,6 +37,8 @@ import { toWorld } from './mundoDaSessao'
 import type { HostMessage } from '../protocol'
 import type { AcaoDaLoja, LojaPlayerMessage, MotivoDeSair } from '../protocoloDaLoja'
 import type { PinoAoAlcance } from './balcaoNaSessao'
+import { criarLeilaoNaLoja, pinoNoMartelo, type GestoDoLeilao } from './leilaoNaLoja'
+import type { DiceRequest, HostDiceRoll } from '../../lib/dice'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound } from './tiposDosPedidos'
 
@@ -52,6 +60,7 @@ const GESTOS_JANELA_MS = 3_000
 const SINETA_MS = 8_000
 const PEDIDOS_LEMBRADOS = 12
 const VENDAS_LEMBRADAS = 12
+const FORA_DO_MAPA = 'Esta loja já não está no mapa.'
 const TETOS = { estoque: LOJA_ESTOQUE_MAX, itens: LOJA_ITENS_MAX }
 
 export interface ContextoDaLoja {
@@ -74,6 +83,9 @@ export interface ContextoDaLoja {
   /** O último recorte que saiu para cada jogadora. */
   telaDoJogador: ReadonlyMap<string, MapData>
   diaDoMapa: () => number | undefined
+  /** A rolagem da mesa, para o teste de perícia: todos a veem, como as outras. */
+  newDiceRoll: (request: DiceRequest, from: string) => HostDiceRoll
+  diceOutbound: (roll: HostDiceRoll) => Outbound[]
 }
 
 export interface SessaoDaLoja {
@@ -84,10 +96,16 @@ export interface SessaoDaLoja {
   mestreNaLoja(playerId: string, gesto: GestoDoMestre, source: HostMapSource): HostResult & { erro?: string }
   bilheteNaLoja(pinId: string, texto: string, source: HostMapSource): HostResult
   desfazerNaLoja(vendaId: string, source: HostMapSource): HostResult & { erro?: string }
-  /** Quando a próxima bandeja de quem caiu volta à vitrine; `null` = ninguém caiu. */
+  /** Abre, bate ou recolhe o leilão da loja do ponto. */
+  leilaoNaLoja(pinId: string, gesto: GestoDoLeilao, source: HostMapSource): HostResult & { erro?: string }
+  /** O que o mestre escreve no livro da loja do ponto: a amizade, o fiado, o caixa e as encomendas. */
+  livroNaLoja(pinId: string, gesto: EscritaDoMestre, source: HostMapSource): HostResult & { erro?: string }
+  /** Quando a loja pede atenção de novo: a bandeja de quem caiu volta à vitrine, ou o martelo anda. `null` = nada espera. */
   vencimentoDasLojas(): number | null
-  /** Solta as bandejas que já esperaram demais, e conta a quem ficou. */
+  /** Solta as bandejas que já esperaram demais e bate o martelo que venceu, uma gravação por vez. */
   soltarQuemCaiu(source: HostMapSource): HostResult
+  /** O que o calendário trouxe às lojas, uma vez cada: o fiado que vence (ao mestre) e a encomenda que chegou (a ele e à dona). */
+  novidadesDasLojas(source: HostMapSource): { aviso: string; para: string[]; recado: string }[]
 }
 
 /** Onde ela está, e o que a tela dela já recebeu. */
@@ -131,8 +149,35 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
   const chaveDe = (mapId: string, pinId: string): string => `${mapId}|${pinId}`
   const dia = (): number => ctx.diaDoMapa() ?? PRIMEIRO_DIA
   const cenaDoMapa = (mapId: string, world: HostWorld): HostScene | null => [world.open, ...world.background].find((s) => s.map.id === mapId) ?? null
+  const cenaDoPonto = (pinId: string, world: HostWorld): HostScene | undefined => [world.open, ...world.background].find((s) => s.map.pins.some((p) => p.id === pinId))
   const clienteDe = (playerId: string): string | null => ctx.players.get(playerId)?.clientId ?? null
-  const como = (): ComoGravar => ({ paraElas: ctx.itemParaElas, acervo: ctx.acervo(), novoId: ctx.randomId })
+  const como = (map: MapData, pin: Pin): ComoGravar => ({ paraElas: ctx.itemParaElas, acervo: ctx.acervo(), novoId: ctx.randomId, livro: comoEscrever(map, pin, dia()) })
+  /** O que já se avisou de cada livro, enquanto a sala está aberta. */
+  const avisados = new Set<string>()
+
+  const leiloes = criarLeilaoNaLoja({
+    now: ctx.now, randomId: ctx.randomId, players: ctx.players, ownership: ctx.ownership, jogando: ctx.jogando, sceneFor: ctx.sceneFor, inPausedScene: ctx.inPausedScene, telaDoJogador: ctx.telaDoJogador,
+    cenaDoMapa: (mapId, world) => cenaDoMapa(mapId, world), backgroundSceneId: ctx.backgroundSceneId, dia: () => dia(),
+    fichaNaLoja: (playerId, chave) => (naLoja.get(playerId)?.chave === chave ? (naLoja.get(playerId)?.tokenId ?? null) : null),
+    comoElaLe: (playerId, scene, pin, m) => {
+      const { nomeDaLoja, mercadorias } = comoElaLe(playerId, { pin, scene })
+      const coisa = mercadorias.get(m)
+      return coisa === undefined ? null : { nomeDaLoja, coisa }
+    },
+    vender: (playerId, token, scene, pin, { m, minimo, valor }, world, depois, recusada) => {
+      const naHora = { ...scene, map: { ...scene.map, pins: scene.map.pins.map((p) => (p.id === pin.id ? pinoNoMartelo(p, m, minimo) : p)) } }
+      const lida = montar(lojaDe(scene.map.id, pin.id), naHora, { playerId, token })
+      const negocio = lida === null ? 'A peça já não está na loja.' : negocioDoMartelo(lida.mundo, playerId, m, valor)
+      if (lida === null || typeof negocio === 'string') return { outbound: recusada() }
+      // Quem grava é o ponto de verdade: o preço da hora do martelo não vai para o arquivo.
+      const montada = { ...lida, scene, pin }
+      const feito = gravar(montada, { mundo: montada.mundo, eventos: [], erro: null }, negocio, world, undefined, token)
+      if (feito.applyItems === undefined) return { outbound: [...feito.outbound, ...recusada()] }
+      return { ...feito, depoisDeGravar: () => [...(feito.depoisDeGravar?.() ?? []), ...depois()], seNaoGravar: () => [...(feito.seNaoGravar?.() ?? []), ...recusada()] }
+    },
+    anotar: (mapId, pinId, quem, texto) => anotar(lojaDe(mapId, pinId), quem, texto),
+    mudou: () => void versao++,
+  })
 
   function lojaDe(mapId: string, pinId: string): LojaAberta {
     const chave = chaveDe(mapId, pinId)
@@ -141,18 +186,21 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     return aberta
   }
 
-  /** A loja de agora: o mapa, as fichas e a memória juntos, já sem o que o mestre tirou debaixo delas. */
-  function montar(loja: LojaAberta, scene: HostScene): Montada | null {
+  /** A loja de agora: o mapa, as fichas e a memória juntos, já sem o que o mestre tirou debaixo delas. `deFora`: quem levou no martelo sem entrar. */
+  function montar(loja: LojaAberta, scene: HostScene, deFora?: { playerId: string; token: Token }): Montada | null {
     const { map } = scene
     const pin = map.pins.find((p) => p.id === loja.pinId)
     if (pin === undefined) return null
-    const fichas: Record<string, Pick<PessoaNaLoja, 'nome' | 'bolsa' | 'mochila'>> = {}
+    const ficha = (playerId: string, token: Token): FichaNaLoja => ({
+      nome: token.name, bolsa: moedasDe(token), mochila: carriedItemsOf(token).map(vagaNaLoja), de: contaDaFichaNaLoja(pin.vitrine?.livro, token).de, preso: leiloes.presoDe(playerId),
+    })
+    const fichas: Record<string, FichaNaLoja> = deFora === undefined ? {} : { [deFora.playerId]: ficha(deFora.playerId, deFora.token) }
     for (const [playerId, la] of naLoja) {
       if (la.chave !== chaveDe(loja.mapId, loja.pinId)) continue
       const token = map.tokens.find((t) => t.id === la.tokenId)
-      if (token !== undefined) fichas[playerId] = { nome: token.name, bolsa: moedasDe(token), mochila: carriedItemsOf(token).map(vagaNaLoja) }
+      if (token !== undefined) fichas[playerId] = ficha(playerId, token)
     }
-    return { scene, pin, loja, mundo: acertar(mundoDoPino(map, pin, dia(), loja.memoria, fichas)) }
+    return { scene, pin, loja, mundo: acertar(mundoDoPino(map, pin, dia(), loja.memoria, fichas, leiloes.pecaNoMartelo(chaveDe(loja.mapId, loja.pinId)))) }
   }
 
   const lembrar = ({ loja }: Pick<Montada, 'loja'>, mundo: MundoDaLoja): void => {
@@ -161,7 +209,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
   }
 
   /** Uma linha no diário do mestre, na vez de agora. */
-  function anotar(loja: LojaAberta, quem: string, texto: string, venda?: string): void {
+  function anotar(loja: LojaAberta, quem: string | null, texto: string, venda?: string): void {
     loja.gestos = [...loja.gestos, { id: `gesto-${(linhas += 1)}`, quem, texto, vez: loja.memoria.vez, ...(venda === undefined ? {} : { venda }) }].slice(-LINHAS_DO_DIARIO)
     versao++
   }
@@ -173,7 +221,10 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     const dela = tela?.id === scene.map.id ? tela : undefined
     const la = naLoja.get(playerId)
     const token = scene.map.tokens.find((t) => t.id === la?.tokenId)
-    const mercadorias = new Map((pinoComoElaLe(pin, leitor).loja ?? []).map((item) => [item.id, { nome: item.nome, ...item.acervo }]))
+    // A coisa encomendada não está na vitrine, e ela a lê pela mesma regra das outras. O preço é o combinado: a coisa sem preço não sairia.
+    const encomendadas = (pin.vitrine?.livro?.encomendas ?? []).flatMap(({ id, item, preco = 0 }) => (item === undefined ? [] : [{ ...item, id: chaveDaEncomenda(id), preco: String(preco) }]))
+    const lidas = pinoComoElaLe(encomendadas.length === 0 ? pin : { ...pin, loja: [...(pin.loja ?? []), ...encomendadas] }, leitor)
+    const mercadorias = new Map((lidas.loja ?? []).map((item) => [item.id, { nome: item.nome, ...item.acervo }]))
     const vagas = new Map((token === undefined ? [] : carriedItemsOf(token)).map((vaga) => [vaga.id, vagaComoElaLe(vaga, leitor)]))
     const lida = ({ nome, imagem, descricao, efeitoResumo, categoria }: LidaPorEla): LidaPorEla => ({ nome, ...(imagem === undefined ? {} : { imagem }), ...(descricao === undefined ? {} : { descricao }), ...(efeitoResumo === undefined ? {} : { efeitoResumo }), ...(categoria === undefined ? {} : { categoria }) })
     const emUso = [...vagas.values()].filter((vaga) => vaga.equipado === true).map(({ nome, regra }) => ({ nome, ...(regra === undefined ? {} : { regra }) }))
@@ -189,7 +240,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
   /** O que mudou em cada tela desde a última vez. `pedido`: a mesa que responde a um gesto vai mesmo igual à de antes. */
   function mudancas(world: HostWorld, resposta?: { playerId: string; pedido: string }): Outbound[] {
     const montadas = new Map<string, Montada | null>()
-    return [...naLoja].flatMap(([playerId, la]): Outbound[] => {
+    const nasLojas = [...naLoja].flatMap(([playerId, la]): Outbound[] => {
       const clientId = clienteDe(playerId)
       const scene = cenaDoMapa(la.mapId, world)
       const loja = lojas.get(la.chave)
@@ -210,6 +261,13 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
       la.tela = { vitrine, mesa }
       return saida
     })
+    return [...nasLojas, ...leiloes.mudancas(world)]
+  }
+
+  /** O martelo sem venda não muda o mapa, e sem isto a peça continuaria "acabou" para quem está na loja. A venda gravada já difunde sozinha. */
+  function comAsTelas<R extends HostResult>(r: R, world: HostWorld): R {
+    const { applyItems, seNaoGravar } = r
+    return applyItems === undefined ? { ...r, outbound: [...r.outbound, ...mudancas(world)] } : { ...r, seNaoGravar: () => [...(seNaoGravar?.() ?? []), ...mudancas(world)] }
   }
 
   /** Sai da loja sem cobrar nada: a bandeja volta à vitrine. */
@@ -265,8 +323,9 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
 
   /** A conexão nova de quem estava na loja (a página recarregou, trocou de aba): a tela dela recebe tudo de novo. */
   function entrou(playerId: string, world: HostWorld): Outbound[] {
+    leiloes.esquecerATela(playerId)
     const la = naLoja.get(playerId)
-    if (la === undefined) return []
+    if (la === undefined) return leiloes.mudancas(world)
     if (la.caiuEm !== null && ctx.now() - la.caiuEm >= ESPERA_QUEM_CAIU_MS) {
       // Voltou tarde: a página nova nem abriu a loja, então não há o que fechar nela.
       tirar(playerId, 'saiu')
@@ -281,7 +340,9 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
 
   /** A cada difusão: quem já não pode estar ali sai, e cada tela que mudou recebe só o que mudou. */
   function syncLojas(world: HostWorld): Outbound[] {
-    return naLoja.size === 0 ? [] : [...conferir(world), ...mudancas(world)]
+    if (naLoja.size === 0 && leiloes.vazio()) return []
+    leiloes.acertarPausas(world)
+    return [...conferir(world), ...mudancas(world)]
   }
 
   function entrar(clientId: string, playerId: string, pinId: string, world: HostWorld): HostResult {
@@ -323,19 +384,19 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     return { ...world, open: troca(world.open), background: world.background.map(troca) }
   }
 
-  /** A conta fechou: a mudança que grava tudo junto. A memória só anda depois de valer. */
-  function gravar(montada: Montada, passo: Passo, negocio: NegocioFechado, world: HostWorld, pedido?: string): HostResult & { erro?: string } {
+  /** A conta fechou: a mudança que grava tudo junto. A memória só anda depois de valer. `daFicha`: a de quem levou no martelo. */
+  function gravar(montada: Montada, passo: Passo, negocio: NegocioFechado, world: HostWorld, pedido?: string, daFicha?: Token): HostResult & { erro?: string } {
     const { quem } = negocio
     const la = naLoja.get(quem)
     const clientId = clienteDe(quem)
-    const token = montada.scene.map.tokens.find((t) => t.id === la?.tokenId)
+    const token = daFicha ?? montada.scene.map.tokens.find((t) => t.id === la?.tokenId)
     const eco = pedido === undefined ? {} : { pedido }
     const { pinId } = montada.loja
     const recusar = (texto: string, fichaRecusada?: true): Outbound[] => {
       if (pedido !== undefined) guardarPedido(quem, pedido, texto)
       return clientId === null ? [] : [{ clientId, msg: { type: 'loja.nao', pinId, texto, ...eco, ...(fichaRecusada === undefined ? {} : { fichaRecusada }) } }, ...mudancas(world)]
     }
-    const feita = token === undefined ? 'A ficha já não está nesta cena.' : negocioNaFicha(token, montada.pin, negocio, ctx.randomId(), como())
+    const feita = token === undefined ? 'A ficha já não está nesta cena.' : negocioNaFicha(token, montada.pin, negocio, ctx.randomId(), como(montada.scene.map, montada.pin))
     if (typeof feita === 'string') return { outbound: recusar(feita), erro: feita }
     return {
       outbound: [],
@@ -346,7 +407,8 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
         anotar(montada.loja, quem, textoDaVenda(feita.venda), feita.venda.id)
         if (pedido !== undefined) guardarPedido(quem, pedido, null)
         const quantas = (lista: readonly { n: number }[]): number => lista.reduce((s, x) => s + x.n, 0)
-        return clientId === null ? [] : [{ clientId, msg: { type: 'loja.selo', pinId, saldo: negocio.saldo, poupou: negocio.poupou, levou: quantas(negocio.levou), vendeu: quantas(negocio.vendeu), ...eco } }]
+        const selo: Outbound[] = clientId === null ? [] : [{ clientId, msg: { type: 'loja.selo', pinId, saldo: negocio.saldo, poupou: negocio.poupou, levou: quantas(negocio.levou) + (negocio.trouxe === undefined ? 0 : 1), vendeu: quantas(negocio.vendeu), ...eco } }]
+        return selo
       },
       seNaoGravar: () => recusar('Não deu para gravar. Nada mudou.', true),
       avisoDaLoja: `${textoDaVenda(feita.venda)}. Loja: ${pinMasterLabel(montada.pin)}`,
@@ -368,6 +430,8 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
   function fazer(clientId: string, playerId: string, msg: Extract<LojaPlayerMessage, { type: 'loja.fazer' }>, world: HostWorld): HostResult {
     const { pinId, pedido, acao } = msg
     const nao = (texto: string): Outbound => ({ clientId, msg: { type: 'loja.nao', pinId, texto, pedido } })
+    // O lance vale de qualquer lugar da cena: quem o deu não precisa ter entrado na loja.
+    if (acao.t === 'lance') return darOLance(playerId, pinId, pedido, acao, nao, world)
     const la = naLoja.get(playerId)
     if (la === undefined || la.pinId !== pinId) return ctx.reply(clientId, { type: 'loja.fechou', pinId, motivo: 'indisponivel' })
     const repetido = atendidos.get(playerId)?.find((a) => a.pedido === pedido)
@@ -380,6 +444,12 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     const montada = scene === null || loja === undefined ? null : montar(loja, scene)
     if (montada === null || montada.mundo.pessoas[playerId] === undefined) return { outbound: tirar(playerId, 'indisponivel') }
     if (acao.t === 'sineta') return tocar(playerId, montada, pedido, world)
+    if (acao.t === 'testar') return testar(playerId, montada, pedido, nao, world)
+    if (acao.t === 'disputar') {
+      const erro = disputar(playerId, montada, acao.m, world)
+      guardarPedido(playerId, pedido, erro)
+      return { outbound: [...(erro === null ? [] : [nao(erro)]), ...mudancas(world, { playerId, pedido })] }
+    }
     // Antes de mexer em dinheiro, o alcance se confere no mapa de agora, e não na última tela.
     if (mexeEmDinheiro(acao) && !aoAlcance(playerId, montada.scene.map, pinId, world)) return { outbound: [...tirar(playerId, 'longe'), ...mudancas(world)] }
     const passo = agir(montada.mundo, playerId, acao)
@@ -394,7 +464,48 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
 
   const aoAlcance = (playerId: string, map: MapData, pinId: string, world: HostWorld): boolean => (ctx.pinoAoAlcance(playerId, map, pinId, world)?.token ?? null) !== null
 
-  const mexeEmDinheiro = ({ t }: AcaoDaLoja): boolean => t === 'pagar' || t === 'pegarDeVolta'
+  const mexeEmDinheiro = ({ t }: AcaoDaLoja): boolean => t === 'pagar' || t === 'pegarDeVolta' || t === 'pagarFiado' || t === 'presentear' || t === 'sinal' || t === 'retirar'
+
+  function darOLance(playerId: string, pinId: string, pedido: string, { valor, leilao }: Extract<AcaoDaLoja, { t: 'lance' }>, nao: (texto: string) => Outbound, world: HostWorld): HostResult {
+    const repetido = atendidos.get(playerId)?.find((a) => a.pedido === pedido)
+    if (repetido !== undefined) return { outbound: repetido.nao === null ? leiloes.mudancas(world) : [nao(repetido.nao)] }
+    if (demais(playerId)) return { outbound: [nao('Devagar. Um gesto de cada vez.')] }
+    const erro = leiloes.lance(playerId, pinId, valor, world, leilao)
+    guardarPedido(playerId, pedido, erro)
+    return { outbound: [...mudancas(world), ...(erro === null ? [] : [nao(erro)])] }
+  }
+
+  /** A mesa rola 1d20 com o bônus da ficha dela, na frente de todos. A dificuldade não vai a ninguém. */
+  function testar(playerId: string, montada: Montada, pedido: string, nao: (texto: string) => Outbound, world: HostWorld): HostResult {
+    const { mundo, scene, loja } = montada
+    const porque = porQueNaoTesta(mundo, playerId)
+    if (porque !== null) {
+      guardarPedido(playerId, pedido, porque)
+      return { outbound: [nao(porque), ...mudancas(world, { playerId, pedido })] }
+    }
+    const { nome: pericia } = casaDe(mundo).pericia
+    const token = scene.map.tokens.find((t) => t.id === naLoja.get(playerId)?.tokenId)
+    const personagem = world.rpg?.personagens.find((p) => p.id === token?.characterId)
+    const sistema = world.rpg?.sistema ?? null
+    const bonus = personagem === undefined || sistema === null ? 0 : bonusDaPericia(personagem, sistema, pericia)
+    const roll = ctx.newDiceRoll({ count: 1, sides: 20, modifier: bonus }, ctx.players.get(playerId)?.name ?? '')
+    const passo = agirComODado(mundo, playerId, { dado: roll.results[0], bonus })
+    guardarPedido(playerId, pedido, null)
+    lembrar(montada, passo.mundo)
+    const passou = passo.mundo.pessoas[playerId].negocio?.teste?.passou === true
+    anotar(loja, playerId, `${mundo.pessoas[playerId].nome} testou ${pericia}: ${roll.total}, contra ${valorDe(mundo, 'pericia')}. ${passou ? 'Passou' : 'Não passou'}.`)
+    return { outbound: [...ctx.diceOutbound(roll), ...mudancas(world, { playerId, pedido })], diceRoll: roll }
+  }
+
+  /** A última, no martelo só entre as que a querem, a partir do maior dos preços delas. Quem chama já dá o primeiro lance. */
+  function disputar(playerId: string, { mundo, scene, pin, loja }: Montada, id: string, world: HostWorld): string | null {
+    const m = mercadoria(mundo, id)
+    if (m === undefined || !disputada(mundo, playerId, m) || casaDe(mundo).disputa.modo !== 'lance') return 'Ninguém mais está olhando essa peça.'
+    const elas = [playerId, ...rivais(mundo, playerId, id)]
+    const minimo = Math.max(1, ...elas.map((quem) => totalDaCompra(mundo, m, 1, fatorDaPessoa(mundo, quem))))
+    if (minimo > mundo.pessoas[playerId].bolsa - (mundo.pessoas[playerId].preso ?? 0)) return 'A bolsa não cobre o primeiro lance.'
+    return leiloes.abrir(chaveDe(loja.mapId, loja.pinId), scene, pin, { m: id, minimo, passo: casaDe(mundo).leilao.passo, segundos: valorDe(mundo, 'leilao'), npcs: [], so: elas }, playerId, world) ?? leiloes.lance(playerId, loja.pinId, minimo, world)
+  }
 
   /** A sineta chama o mestre; na loja com lojista, é o falar com ele, e o boato chega como bilhete. */
   function tocar(playerId: string, montada: Montada, pedido: string, world: HostWorld): HostResult {
@@ -436,7 +547,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
       const maos = la.chave === chaveDe(map.id, pin.id) ? loja.memoria.maos[playerId] : undefined
       return soma + (maos === undefined ? 0 : naBandeja(maos, itemId))
     }, 0)
-    return item.estoque - emBandejas >= 1
+    return item.estoque - emBandejas - (leiloes.pecaNoMartelo(chaveDe(map.id, pin.id)) === itemId ? 1 : 0) >= 1
   }
 
   const metodosDaLoja: SessaoDaLoja = {
@@ -447,13 +558,14 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
         const scene = cenaDoMapa(loja.mapId, world)
         const montada = scene === null ? null : montar(loja, scene)
         const quem = montada === null ? [] : Object.keys(montada.mundo.pessoas)
-        if (montada === null || (quem.length === 0 && loja.gestos.length === 0)) return []
+        if (montada === null || (quem.length === 0 && loja.gestos.length === 0 && montada.pin.vitrine?.livro === undefined)) return []
         const { mundo, pin } = montada
+        const noMartelo = leiloes.aoVivo(chaveDe(loja.mapId, loja.pinId), montada.scene.map)
         return [{
           mapId: loja.mapId, pinId: loja.pinId, nome: pinMasterLabel(pin), jeito: mundo.loja.jeito, humor: mundo.loja.humor,
           fila: mundo.regras.fila.liga ? mundo.fila : null,
           pessoas: quem.map((k) => pessoaAoVivo(mundo, k, { caiu: naLoja.get(k)?.caiuEm !== null, tela: naLoja.get(k)?.tela ?? null })),
-          diario: diarioDe(mundo, loja.gestos),
+          diario: diarioDe(mundo, loja.gestos), ...(noMartelo === null ? {} : { leilao: noMartelo }), ...(pin.vitrine?.livro === undefined ? {} : { livro: pin.vitrine.livro }),
         }]
       })
     },
@@ -486,7 +598,8 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
       const scene = loja === undefined ? null : cenaDoMapa(loja.mapId, world)
       if (loja === undefined || venda === undefined || scene === null) return { outbound: [], erro: 'Essa venda já não dá para desfazer.' }
       const token: Token | undefined = scene.map.tokens.find((t) => t.id === venda.tokenId)
-      const change = desfazerNaFicha(token, scene.map.pins.find((p) => p.id === loja.pinId), venda, como())
+      const pin = scene.map.pins.find((p) => p.id === loja.pinId)
+      const change = pin === undefined ? 'O ponto desta loja já não está no mapa.' : desfazerNaFicha(token, pin, venda, como(scene.map, pin))
       if (typeof change === 'string') return { outbound: [], erro: change }
       return {
         outbound: [],
@@ -502,14 +615,66 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
         seNaoGravar: () => [],
       }
     },
+    leilaoNaLoja(pinId, gesto, source) {
+      const world = toWorld(source)
+      if (gesto.t === 'bater') return comAsTelas(leiloes.baterAgora(pinId, world), world)
+      if (gesto.t === 'cancelar') {
+        const feito = leiloes.cancelar(pinId, world)
+        return { ...feito, outbound: [...feito.outbound, ...mudancas(world)] }
+      }
+      const scene = cenaDoPonto(pinId, world)
+      const pin = scene?.map.pins.find((p) => p.id === pinId)
+      if (scene === undefined || pin === undefined || !temVitrine(pin)) return { outbound: [], erro: FORA_DO_MAPA }
+      const { t: _t, ...pedido } = gesto
+      const erro = leiloes.abrir(chaveDe(scene.map.id, pinId), scene, pin, pedido, null, world)
+      return { outbound: mudancas(world), ...(erro === null ? {} : { erro }) }
+    },
+    livroNaLoja(pinId, gesto, source) {
+      const world = toWorld(source)
+      const scene = cenaDoPonto(pinId, world)
+      const mudanca = scene === undefined ? FORA_DO_MAPA : escritaDoMestre(scene.map, pinId, dia(), gesto)
+      if (scene === undefined || typeof mudanca === 'string') return { outbound: [], erro: typeof mudanca === 'string' ? mudanca : FORA_DO_MAPA }
+      // A loja passa a constar ao vivo mesmo sem ninguém nela: é de lá que a tela do mestre lê o livro desta sala.
+      lojaDe(scene.map.id, pinId)
+      return {
+        outbound: [],
+        applyItems: { ...ctx.backgroundSceneId(scene, world), ...mudanca },
+        depoisDeGravar: () => {
+          versao++
+          return []
+        },
+        seNaoGravar: () => [],
+      }
+    },
+    novidadesDasLojas(source) {
+      const world = toWorld(source)
+      const cenas = [world.open, ...world.background]
+      return cenas.flatMap(({ map }) => map.pins.flatMap((pin) => {
+        if (pin.vitrine?.livro === undefined) return []
+        const regras = regrasDaLoja(map, pin)
+        return avisosDoLivro(pin.vitrine.livro, dia(), { fiado: regras.fiado.liga, encomenda: regras.encomenda.liga }).flatMap(({ chave, de, aviso, recado }) => {
+          const qual = `${map.id}|${pin.id}|${chave}`
+          const novo = !avisados.has(qual)
+          avisados.add(qual)
+          // A ficha dela pode ter saído da cena da loja, e o recado a alcança onde estiver.
+          const dela = cenas.flatMap((cena) => cena.map.tokens).filter((t) => t.characterId === de || t.id === de).map((t) => t.id)
+          // Quem estava fora lê o recado quando voltar: cada uma conta à parte do aviso do mestre.
+          const para = recado === '' ? [] : [...ctx.players.keys()].filter((playerId) => clienteDe(playerId) !== null && !avisados.has(`${qual}|${playerId}`) && ctx.ownership[playerId]?.some((id) => dela.includes(id)) === true)
+          for (const playerId of para) avisados.add(`${qual}|${playerId}`)
+          return !novo && para.length === 0 ? [] : [{ aviso: novo ? `${aviso} Loja: ${pinMasterLabel(pin)}` : '', para, recado }]
+        })
+      }))
+    },
     vencimentoDasLojas() {
-      const quedas = [...naLoja.values()].flatMap(({ caiuEm }) => (caiuEm === null ? [] : [caiuEm]))
-      return quedas.length === 0 ? null : Math.min(...quedas) + ESPERA_QUEM_CAIU_MS
+      const quedas = [...naLoja.values()].flatMap(({ caiuEm }) => (caiuEm === null ? [] : [caiuEm + ESPERA_QUEM_CAIU_MS]))
+      const martelo = leiloes.proximaBatida()
+      const horas = martelo === null ? quedas : [...quedas, martelo]
+      return horas.length === 0 ? null : Math.min(...horas)
     },
     soltarQuemCaiu(source) {
       const world = toWorld(source)
       soltarVencidas(world)
-      return { outbound: mudancas(world) }
+      return comAsTelas(leiloes.passarOTempo(world) ?? { outbound: [] }, world)
     },
   }
 
@@ -518,6 +683,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     /** Caiu: a bandeja a espera, e a tela que voltar recebe tudo de novo. */
     lojaPorConexao: {
       delete(playerId: string): boolean {
+        leiloes.esquecerATela(playerId)
         const la = naLoja.get(playerId)
         if (la === undefined) return false
         la.caiuEm = ctx.now()
@@ -531,6 +697,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     lojaPorJogador: {
       delete(playerId: string): boolean {
         for (const mapa of [atendidos, gestos, sinetas]) mapa.delete(playerId)
+        leiloes.esquecerATela(playerId)
         const estava = naLoja.has(playerId)
         tirar(playerId, 'saiu')
         for (const loja of lojas.values()) {
@@ -541,7 +708,8 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
       },
     },
     esvaziarLojas(): void {
-      for (const mapa of [naLoja, lojas, atendidos, gestos, sinetas]) mapa.clear()
+      for (const mapa of [naLoja, lojas, atendidos, gestos, sinetas, avisados]) mapa.clear()
+      leiloes.esvaziar()
       versao++
     },
   }

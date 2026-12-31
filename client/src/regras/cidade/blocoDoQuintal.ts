@@ -29,6 +29,8 @@ export const PECAS_DO_QUINTAL = [
   'acacia0', 'acacia1', 'acacia2', 'cacto0', 'cacto1', 'cacto2', 'arbusto0', 'arbusto1', 'arenito0', 'arenito1', 'arenito2', 'caveira', 'ossada0', 'ossada90', 'tenda0', 'tenda1',
   'camelo0', 'camelo90', 'camelo180', 'camelo270', 'estaca', 'torreEmRuina', 'ourico0', 'ourico1', 'ourico2', 'lamina0', 'lamina1', 'lamina2', 'ima0x0', 'ima0x90', 'ima1x0', 'ima1x90',
   'escoria0', 'escoria1', 'placa0', 'placa90', 'chapa0', 'chapa90', 'sucata0', 'sucata90', 'engrenagem', 'espinheiro0', 'espinheiro1', 'metalica0', 'metalica1', 'paraRaio', 'puas',
+  // A neve em volta (`emVolta/vidaDoCampo.ts`). Peça nova entra sempre no fim: o arquivo guarda o lugar dela na lista.
+  'pinheiro0Nevado', 'pinheiro1Nevado', 'pinheiro2Nevado', 'pinheiro3Nevado',
 ] as const
 export type NomeDaPecaDoQuintal = (typeof PECAS_DO_QUINTAL)[number]
 export type BarcoDoPorto = 'navio' | 'navioDeDois' | 'pesqueiro' | 'veleiro' | 'cargueiro' | 'velaAberta' | 'balsa' | 'bote'

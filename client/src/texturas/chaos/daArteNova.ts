@@ -52,8 +52,8 @@ export const FOLHICOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [folhicoDaMa
 export const TERRAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [terraBatida.textura, terraBatida.lisa, terraBatida.ocre, terraBatida.escura, terraBatida.fria]
 
 export const AREIAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [areiaComOndas.textura, areiaComOndas.emPe, areiaComOndas.molhada, areiaComOndas.deserto, areiaComOndas.laranja]
-/** As areias em volta das cidades (P57): fora do painel, quem as põe é o cartão da cidade. */
-export const AREIAS_EM_VOLTA: readonly DefinicaoDeTextura[] = [areiaEmVolta.deserto, areiaEmVolta.deFerro]
+/** As areias e os campos em volta das cidades (P57, P66): fora do painel, quem as põe é o cartão da cidade. */
+export const AREIAS_EM_VOLTA: readonly DefinicaoDeTextura[] = [areiaEmVolta.deserto, areiaEmVolta.deFerro, ...areiaEmVolta.CAMPOS]
 
 export const ASSOALHOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [assoalhoEmpenado.textura, assoalhoEmpenado.avermelhado, assoalhoEmpenado.bege, assoalhoEmpenado.emPe, assoalhoEmpenado.remendado]
 
@@ -95,6 +95,8 @@ export const CHAOS_DO_VULCAO: readonly DefinicaoDeTextura[] = [
 
 /** O dieselpunk (31/12/2026): seis cartões de duas formas. No fim da lista. */
 export { CHAOS_DO_DIESELPUNK } from './doDieselpunk'
+/** O frostpunk (31/12/2026): seis cartões de duas formas e a neve derretida. No fim da lista. */
+export { CHAOS_DO_FROSTPUNK } from './doFrostpunk'
 /** A Marinha (31/12/2026): o convés claro, a chapa antiderrapante, o pátio com a rosa dos ventos e o concreto do cais. No fim da lista. */
 export const CHAOS_DA_MARINHA: readonly DefinicaoDeTextura[] = [
   daMarinha.convesClaro, daMarinha.convesCinzento, daMarinha.chapaCinza, daMarinha.chapaAzul, daMarinha.patioPintado, daMarinha.patioGasto, daMarinha.cimentoSeco, daMarinha.cimentoMolhado,

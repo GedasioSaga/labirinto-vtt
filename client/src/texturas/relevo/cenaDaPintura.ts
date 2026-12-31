@@ -35,7 +35,7 @@ export const PAROU_AQUI = 1
 /** O resto do chão da sala: a rocha que parou na parede também não escurece ali. */
 export const NA_SALA = 2
 
-export type CaraDaPintura = Pick<CaraDoRelevo, 'sombra' | 'beiraClara' | 'mato' | 'nevoa' | 'corDaPedra'>
+export type CaraDaPintura = Pick<CaraDoRelevo, 'sombra' | 'beiraClara' | 'mato' | 'arvores' | 'pedras' | 'nevoa' | 'corDaPedra'>
 
 export interface RelevoParaPintar extends MedidaDaMalha {
   /** Px de mundo por quadrado. */

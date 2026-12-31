@@ -1,4 +1,5 @@
 import { CanvasSource, Container, Geometry, GlProgram, Mesh, Shader, UniformGroup, type Renderer, type Ticker, type TextureSource } from 'pixi.js'
+import type { FonteDeCalor } from '../regras/calor/derrete'
 import type { EfeitoDoAmbiente, FloorPiece, FrequenciaDoRelampago, MapData, Periodo, PinceladaDeAmbiente, TipoDeFolhas } from '../types/map'
 import type { SomDaChuva } from '../lib/sons/somDaChuva'
 import { chaveDoAbrigo, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
@@ -268,6 +269,8 @@ export interface EntradaDoAmbiente {
   somDaChuva: boolean
   /** "Chão molha e junta neve" (`chaoMolhaLigado`): o chão e o telhado molham e juntam neve (`pixi/chaoMolhado.ts`). */
   chaoMolha: boolean
+  /** As fontes de calor do piso: em volta delas a neve não junta no chão. Ausente = nenhuma. */
+  calor?: readonly FonteDeCalor[]
   /** A CHUVA DE FOGO do mapa inteiro, 0 a 1 (`intensidadeDaChuvaDeFogo`); ausente = desligada. Desenho em `ambiente/chuvaDeFogo.ts`. */
   chuvaDeFogo?: number
   /** A TEMPESTADE DE FERRO e as pontas de ferro do mapa; ausente = desligada. Desenho em `ambiente/tempestadeDeFerro.ts`. */
@@ -510,6 +513,7 @@ export function createAmbienteRenderer(
             chuva: chovendo ? pincelDoChao('chuva') : pincelQueFica('chuva', antes.chuva),
             neve: nevando ? pincelDoChao('neve') : pincelQueFica('neve', antes.neve),
             seco,
+            calor: e?.calor ?? antes?.calor,
           }
     ultimaDoChao = doChao
     if (doChao !== null) chao.definir(doChao)

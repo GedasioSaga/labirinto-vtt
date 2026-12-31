@@ -2,12 +2,14 @@ import { useEffect, useId, useState } from 'react'
 import { Toggle } from './Toggle'
 import { nomeDoPiso } from '../lib/pisos'
 import { APARENCIAS_DA_PLATAFORMA, emViagem, LADO_DA_PLATAFORMA_CASAS, paradaNoSentido, paradasValidas, SEGUNDOS_DA_PLATAFORMA } from '../regras/plataforma'
+import { plataformaDaSala } from '../regras/usoDaPlataforma'
 import type { MudancaDaPlataforma } from '../stores/mapa/fatiaDasPlataformas'
+import type { Region } from '../types/map'
 import type { AparenciaDaPlataforma, Plataforma, SentidoDaPlataforma } from '../types/mapa/plataformas'
 
 export interface PlataformaDaSalaControlsProps {
   plataformas: readonly Plataforma[] | undefined
-  salaId: string
+  sala: Pick<Region, 'id' | 'points' | 'piso'>
   grid: number
   onPor: () => void
   onMudar: (id: string, mudanca: MudancaDaPlataforma, juntar?: string) => void
@@ -93,11 +95,12 @@ function CampoDasParadas({ id, paradas, onGravar }: { id: string; paradas: reado
  * PLATAFORMAS E ELEVADORES NA MESMA CENA (mecânica 3b, `regras/plataforma.ts`): o bloco "Plataforma" do painel da
  * Sala. Sem plataforma: o botão que põe uma de 2 x 2 casas no meio da sala, parada no piso dela. Com ela: Subir e
  * Descer (quem está em cima vai junto, na mesma casa), as paradas, o tempo da viagem, o tamanho, a posição, a
- * aparência, "Oculta para jogadores" e Tirar.
+ * aparência, "Jogadores usam", "Oculta para jogadores" e Tirar. A de um lugar pronto, e a que passa pela sala vinda
+ * de outro andar, aparecem aqui também (`plataformaDaSala`).
  */
-export function PlataformaDaSalaControls({ plataformas, salaId, grid, onPor, onMudar, onAcionar, onTirar }: PlataformaDaSalaControlsProps) {
+export function PlataformaDaSalaControls({ plataformas, sala, grid, onPor, onMudar, onAcionar, onTirar }: PlataformaDaSalaControlsProps) {
   const id = useId()
-  const p = (plataformas ?? []).find((q) => q.sala === salaId)
+  const p = plataformaDaSala(plataformas, sala)
   const [, setRelogio] = useState(0)
   const andando = p !== undefined && emViagem(p, Date.now())
   const fimDaViagem = p?.viagem === undefined ? 0 : p.viagem.inicio + p.viagem.ms
@@ -204,6 +207,10 @@ export function PlataformaDaSalaControls({ plataformas, salaId, grid, onPor, onM
           ))}
         </select>
       </div>
+      <Toggle label="Jogadores usam" checked={p.jogadorChama === true} describedBy={`${id}-uso`} onChange={(jogadorChama) => onMudar(p.id, { jogadorChama })} />
+      <p className="lb-field__hint" id={`${id}-uso`}>
+        Encostado nela, o jogador chama e escolhe o andar.
+      </p>
       <Toggle label="Oculta para jogadores" checked={p.secret === true} onChange={(secret) => onMudar(p.id, { secret })} />
       <button type="button" className="lb-btn lb-btn--block lb-btn--danger" title="Apaga a plataforma desta sala (Ctrl+Z devolve)." onClick={() => onTirar(p.id)}>
         Tirar a plataforma

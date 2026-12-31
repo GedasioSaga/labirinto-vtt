@@ -5,6 +5,7 @@ import type { GestoDoMestre } from '../../regras/loja/agir'
 import type { LojaAoVivo, NegocioAoVivo, PessoaAoVivo } from '../../regras/loja/aoVivo'
 import { BILHETES_PRONTOS } from '../../regras/loja/bilhetes'
 import { ponteDaLoja } from '../../stores/lojaAoVivoStore'
+import { LeilaoNoAr } from './LeilaoDoMestre'
 import type { Avisar } from './tipos'
 
 const BILHETE_MAX = 90
@@ -62,7 +63,7 @@ function Pessoa({ pessoa, cor, fila, avisar, aoEspiar }: { pessoa: PessoaAoVivo;
       {n !== null && espera !== null && <p className="dela__faz dela__faz--forte">Espera você. Sozinha, a loja {seria(n, espera)}.</p>}
       {pagando !== null && (
         <>
-          <p className="dela__faz dela__faz--forte">{pagando.saldo >= 0 ? `Quer fechar a conta: ${pagando.saldo} moedas.` : `Quer vender por ${-pagando.saldo} moedas.`}</p>
+          <p className="dela__faz dela__faz--forte">{pagando.fiado === true ? `Quer pendurar ${pagando.saldo} moedas.` : pagando.saldo >= 0 ? `Quer fechar a conta: ${pagando.saldo} moedas.` : `Quer vender por ${-pagando.saldo} moedas.`}</p>
           <div className="dela__faz-la">
             <button type="button" className="gr-bt gr-bt--mini gr-bt--primario" onClick={() => responder({ t: 'aceita' })}>Aceitar</button>
             <button type="button" className="gr-bt gr-bt--mini" onClick={() => responder({ t: 'recusa' })}>Recusar</button>
@@ -104,6 +105,7 @@ export function AoVivo({ pinId, loja, avisar, aoEspiar }: { pinId: string; loja:
   return (
     <section className="conversas rola" aria-label="A loja ao vivo">
       <div className="pessoas">
+        {loja?.leilao !== undefined && <LeilaoNoAr pinId={pinId} leilao={loja.leilao} avisar={avisar} />}
         {pessoas.map((pessoa, i) => <Pessoa key={pessoa.playerId} pessoa={pessoa} cor={i} fila={loja?.fila?.indexOf(pessoa.playerId) ?? -1} avisar={avisar} aoEspiar={() => aoEspiar(pessoa.playerId)} />)}
         {pessoas.length === 0 && <p className="gr-nota">Ninguém na loja agora. Quem entrar aparece aqui, com o que olha e oferece.</p>}
       </div>

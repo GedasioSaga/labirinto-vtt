@@ -8,6 +8,7 @@ import { cachoeirasDoAbismo, aguaNoPontoDe, type Cortina } from '../lib/agua/cac
 import { noMapaDaCortina } from '../lib/agua/cachoeiraNoRelevo'
 import { sNoRio } from '../lib/agua/comporta'
 import { LAVA_NO_SHADER } from './agua/lavaNoShader'
+import { QUEDA_VIVA_NO_SHADER } from './agua/quedaVivaNoShader'
 import { MS_POR_QUADRO, pixelsDoRuidoDaAgua } from './aguaDoMapa'
 import { aquecerPrograma, programaPronto } from './aquecerPrograma'
 
@@ -43,6 +44,7 @@ in vec3 aCor;
 in vec4 aDados;
 in float aSeca;
 in vec3 aCorrente;
+in vec2 aViva;
 uniform mat3 uProjectionMatrix;
 uniform mat3 uWorldTransformMatrix;
 uniform mat3 uTransformMatrix;
@@ -52,6 +54,7 @@ out vec3 vCor;
 out vec4 vDados;
 out float vSeca;
 out vec3 vCorrente;
+out vec2 vViva;
 void main() {
   mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
   gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
@@ -61,6 +64,7 @@ void main() {
   vDados = aDados;
   vSeca = aSeca;
   vCorrente = aCorrente;
+  vViva = aViva;
 }
 `
 
@@ -76,6 +80,8 @@ in vec4 vDados;
 in float vSeca;
 // x: a correnteza e y: a espuma da água dela (1 = o padrão); z: 1 = no relevo, bate na água de baixo.
 in vec3 vCorrente;
+// A ÁGUA VIVA (agua/quedaVivaNoShader.ts): x = a beira quebrada, y = a névoa (na lava, a brasa que respinga).
+in vec2 vViva;
 uniform sampler2D uRuido;
 // x: u por px de mundo; y: o tempo (s).
 uniform vec4 uCachoeira;
@@ -90,11 +96,11 @@ vec4 sobre(vec4 baixo, vec3 c, float a) { return vec4(c * a, a) + baixo * (1.0 -
 
 const float PI2 = 6.2831853;
 ${LAVA_NO_SHADER}
-// As brasas do pé: pontos quentes que sobem da batida, abrem para os lados e apagam. x = o brilho.
-float brasas(vec2 p, float W, float t) {
+${QUEDA_VIVA_NO_SHADER}// As brasas do pé: pontos quentes que sobem da batida, abrem para os lados e apagam. x = o brilho.
+float brasas(vec2 p, float W, float t, float semente) {
   float luz = 0.0;
   for (int k = 0; k < 9; k++) {
-    float n = float(k);
+    float n = float(k) + semente;
     vec2 h = sorteio(vec2(n * 3.7 + 1.0, n + 5.0));
     float vida = fract(t * mix(0.16, 0.3, h.x) + h.y);
     vec2 m = sorteio(vec2(n + 9.0, floor(t * mix(0.16, 0.3, h.x) + h.y)));
@@ -107,15 +113,18 @@ float brasas(vec2 p, float W, float t) {
 
 // A LAVA CAINDO: a crosta chega inteira na quina, quebra ao dobrar, e as placas esticam e se abrem na descida, com o claro por baixo.
 // noEscuro: 1 = a parede do abismo, sem chão embaixo; 0 = o relevo, onde ela bate e se espalha.
-vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float uPx, float noEscuro) {
+vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float uPx, float noEscuro, vec2 viva) {
   vec4 acc = vec4(0.0);
+  vec2 torta = beiraQuebrada(uu, viva.x * (1.0 - noEscuro));
+  f -= torta.x;
+  H = max(1.0, H + torta.y - torta.x);
   float vivo = 1.0 - lavaFria(base);
   float fr = clamp(f / H, 0.0, 1.0);
   float u = abs(uu) / W;
   float anda = t * 20.0;
   float torto = (R(vec2((f - anda * 0.6) / 46.0, sign(uu) * 3.0 + 0.5)).b - 0.5) * 0.22;
   // No relevo a malha acaba na beira do rio: a cortina se desfaz antes dela, senão sai um corte reto.
-  float beira = torto - 0.12 * (1.0 - noEscuro);
+  float beira = torto - 0.12 * (1.0 - noEscuro) + ladoRasgado(f, uu, anda * 0.6, viva.x * (1.0 - noEscuro)) * 0.7;
   float dentro = desce(0.9 + beira, 0.99 + beira, u);
   vec3 quente = mix(base, vec3(1.0, 0.72, 0.28), 0.6);
   // O calor que ela joga na pedra dos lados: no relevo quem está ao lado é o próprio rio.
@@ -137,7 +146,7 @@ vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float 
   if (noEscuro > 0.5) {
     cor = mix(cor, ESCURO, smoothstep(0.45, 1.36, f / H) * 0.86);
     acc = sobre(acc, cor, dentro * desce(4.0, 18.0, -f) * desce(1.0, 1.42, f / H));
-    return sobre(acc, quente, brasas(vec2(uu, f - H * 0.95), W, t) * 0.8 * vivo);
+    return sobre(acc, quente, brasas(vec2(uu, f - H * 0.95), W, t, 0.0) * 0.8 * vivo);
   }
   acc = sobre(acc, cor, dentro * desce(4.0, 18.0, -f) * desce(H - 2.0, H + 5.0, f));
   // O PÉ: a lava nova entra quase toda fundida, com ilhas de pele miúdas que o rio leva e que crescem até a crosta dele. Em rolos redondos
@@ -147,14 +156,21 @@ vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float 
   vec3 poca = corDaLava(leva * 1.7, 1.25, clamp(W * 0.55, 12.0, 26.0), base, clamp(1.0 - longe * 0.42, 0.0, 1.0), t, 0.0, 0.0, uPx * 1.7);
   poca = mix(poca, quente, desce(0.0, 0.55, longe) * 0.45 * vivo);
   acc = sobre(acc, poca, desce(0.5, 1.0, longe) * 0.95 * desce(0.76 + beira, 1.02 + beira, u));
-  return sobre(acc, mix(quente, vec3(1.0, 0.86, 0.52), 0.5), brasas(vec2(uu, f - H), W, t) * vivo);
+  vec3 brasa = mix(quente, vec3(1.0, 0.86, 0.52), 0.5);
+  // O respingo: o bafo quente em volta do pé e mais brasas, que saltam para os lados.
+  acc = sobre(acc, base * 1.05, nevoaDoPe(f - H, uu, W, vec2(uu, f), t * 0.6) * 0.42 * viva.y * vivo);
+  acc = sobre(acc, brasa, brasas(vec2(uu, f - H), W, t, 0.0) * vivo);
+  return sobre(acc, brasa, max(brasas(vec2(uu, f - H - 5.0), W * 1.25, t * 1.15, 11.0), brasas(vec2(uu, f - H - 9.0), W * 1.1, t * 0.9, 23.0)) * vivo * smoothstep(0.0, 0.5, viva.y));
 }
 
 // NO RELEVO: a queda se vê de cima, da quina ao pé, e embaixo há água. Os riscos seguem o rumo dela, e não o da tela.
-vec4 noRelevo(float f, float uu, float H, float W, vec2 w, float t, vec3 base, vec3 esp, float espuma) {
+vec4 noRelevo(float f, float uu, float H, float W, vec2 w, float t, vec3 base, vec3 esp, float espuma, vec2 viva) {
   vec4 acc = vec4(0.0);
+  vec2 torta = beiraQuebrada(uu, viva.x);
+  f -= torta.x;
+  H = max(1.0, H + torta.y - torta.x);
   float u = abs(uu) / W;
-  float rasgo = (R(vec2((f - t * 60.0) / 34.0, sign(uu) * 3.0 + 0.5)).b - 0.5) * 0.16;
+  float rasgo = (R(vec2((f - t * 60.0) / 34.0, sign(uu) * 3.0 + 0.5)).b - 0.5) * 0.16 + ladoRasgado(f, uu, t * 60.0, viva.x);
   float dentro = desce(0.88 + rasgo, 1.0 + rasgo, u);
   if (f < 0.0) {
     // A lâmina: a água alisa, puxa para a beira e clareia na quina.
@@ -176,6 +192,14 @@ vec4 noRelevo(float f, float uu, float H, float W, vec2 w, float t, vec3 base, v
   // A quina pega luz, e logo abaixo dela a parede faz sombra na água que cai.
   cortina *= 1.0 - 0.26 * smoothstep(0.5, 5.0, f) * desce(6.0, 26.0, f);
   cortina = mix(cortina, min(corRaso(base) * 1.3 + 0.05, vec3(1.0)), desce(0.0, 4.0, f) * 0.6);
+  // A queda quebrada: os fios do protótipo, e a pedra da encosta aparecendo no meio deles.
+  vec2 pedra = pedraNaQueda(f, uu, H, viva.x);
+  if (viva.x > 0.004) {
+    vec3 fios = mix(fiosDaQueda(f, uu, H, t, base), esp, pedra.y * 0.7 * espuma);
+    fios *= 1.0 - 0.3 * smoothstep(1.0, 6.0, f) * desce(8.0, 22.0, f);
+    cortina = mix(cortina, fios, smoothstep(0.0, 0.25, viva.x) * min(1.0, 0.45 + 0.55 * espuma));
+    cortina = mix(cortina, vec3(0.27, 0.32, 0.33) * (0.72 + 0.6 * R(vec2(uu / 6.0, f / 6.0) + 3.0).g), pedra.x);
+  }
   acc = sobre(acc, cortina, dentro * desce(H - 3.0, H + 5.0, f));
   // O PÉ: a espuma ferve em meia-lua em volta de onde a água bate, e se desmancha rio abaixo.
   vec2 pe = vec2(uu / (W * 1.02), (f - H) / (f < H ? 13.0 : 40.0));
@@ -183,8 +207,10 @@ vec4 noRelevo(float f, float uu, float H, float W, vec2 w, float t, vec3 base, v
   float ferve = contraste(R((vec2(uu, f) - vec2(0.0, t * 17.0)) / 13.0 + 6.0).b * 0.55 + R(vec2(uu, f - t * 34.0) / 6.0 + 2.0).g * 0.45, 2.6);
   acc = sobre(acc, esp, clamp(desce(0.25, 1.0, longe + (ferve - 0.5) * 0.35) * (0.42 + 0.58 * ferve) * espuma, 0.0, 1.0) * 0.92);
   // A névoa que sobe do pé, devagar.
+  float dentroDaBeira = mix(1.0, desce(0.8, 1.05, u), step(0.004, viva.x + viva.y));
   float nevoa = desce(0.1, 1.0, length(vec2(uu / (W * 1.05), (f - H) / 34.0))) * contraste(R((w + vec2(t * 3.0, -t * 5.0)) / 34.0 + 2.0).g, 1.6);
-  return sobre(acc, esp, clamp(nevoa * 0.3 * espuma, 0.0, 1.0));
+  acc = sobre(acc, esp, clamp(nevoa * 0.3 * espuma, 0.0, 1.0) * dentroDaBeira);
+  return sobre(acc, mix(esp, vec3(0.93, 0.96, 0.96), 0.5), nevoaDoPe(f - H, uu, W, w, t) * 0.78 * viva.y);
 }
 
 void main() {
@@ -203,9 +229,9 @@ void main() {
   float naAgua = desce(0.86, 1.0, abs(uu) / W);
   if (suja > 1.5) {
     // Na beira de baixo do abismo a lava some atrás da parede sem espirrar: não há o que desenhar.
-    if (vDados.w < 0.5) acc = quedaDeLava(f, uu, H, W, t, base, max(length(dFdx(w)), length(dFdy(w))), 1.0 - vCorrente.z);
+    if (vDados.w < 0.5) acc = quedaDeLava(f, uu, H, W, t, base, max(length(dFdx(w)), length(dFdy(w))), 1.0 - vCorrente.z, vViva);
   } else if (vCorrente.z > 0.5) {
-    acc = noRelevo(f, uu, H, W, w, t, base, esp, vCorrente.y);
+    acc = noRelevo(f, uu, H, W, w, t, base, esp, vCorrente.y, vViva);
   } else if (vDados.w > 0.5) {
     // A BEIRA DE BAIXO: a água vai embora por trás da parede que não aparece; só a espuma batendo na quina.
     float espuma = desce(1.0, 10.0, f) * contraste(R(vec2(uu / 5.0, (f + t * 40.0) / 4.0) + 4.0).b, 2.2);
@@ -312,7 +338,7 @@ function recorteSemSeco(recorte: Agua['recorte']): Omit<RecorteDaAgua, 'seco'> |
 const ACIMA_DA_BEIRA_CASAS = 0.75
 
 /** A malha de todas as cortinas: uma tira de quadros por cortina, coluna a coluna. */
-function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Float32Array; queda: Float32Array; cor: Float32Array; dados: Float32Array; corrente: Float32Array; indices: Uint32Array; caixa: Caixa | null } {
+function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Float32Array; queda: Float32Array; cor: Float32Array; dados: Float32Array; corrente: Float32Array; viva: Float32Array; indices: Uint32Array; caixa: Caixa | null } {
   let vertices = 0
   let quadros = 0
   for (const c of cortinas) {
@@ -324,6 +350,7 @@ function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Fl
   const cor = new Float32Array(vertices * 3)
   const dados = new Float32Array(vertices * 4)
   const corrente = new Float32Array(vertices * 3)
+  const viva = new Float32Array(vertices * 2)
   const indices = new Uint32Array(quadros * 6)
   let v = 0
   let ix = 0
@@ -341,6 +368,7 @@ function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Fl
         cor.set(c.cor, v * 3)
         dados.set([c.descida, c.meia, c.liquido === 'lava' ? 2 : c.esgoto ? 1 : 0, c.tipo === 'espuma' ? 1 : 0], v * 4)
         corrente.set([...(c.corrente ?? [1, 1]), c.rumo === undefined ? 0 : 1], v * 3)
+        if (c.viva !== undefined) viva.set(c.viva, v * 2)
         v += 1
         caixa = caixa === null ? { minX: x, minY: y, maxX: x, maxY: y } : { minX: Math.min(caixa.minX, x), minY: Math.min(caixa.minY, y), maxX: Math.max(caixa.maxX, x), maxY: Math.max(caixa.maxY, y) }
       }
@@ -353,7 +381,7 @@ function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Fl
       }
     })
   }
-  return { pos, queda, cor, dados, corrente, indices: indices.subarray(0, ix), caixa }
+  return { pos, queda, cor, dados, corrente, viva, indices: indices.subarray(0, ix), caixa }
 }
 
 export interface DependeDaCachoeira {
@@ -529,6 +557,7 @@ export function criarCachoeiraDoMapa(dep: DependeDaCachoeira): CachoeiraDoMapa {
         aCor: { buffer: malha.cor, format: 'float32x3' },
         aDados: { buffer: malha.dados, format: 'float32x4' },
         aCorrente: { buffer: malha.corrente, format: 'float32x3' },
+        aViva: { buffer: malha.viva, format: 'float32x2' },
       },
       indexBuffer: malha.indices,
     })

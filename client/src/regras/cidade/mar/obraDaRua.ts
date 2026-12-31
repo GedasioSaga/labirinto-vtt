@@ -6,7 +6,7 @@ import type { FeitioDaBeira, FeitioDaObra, ObraDaRua, TipoDaObra, TravessiaDaRua
 import { isRecord } from '../../../lib/fio/validar'
 
 export const FEITIOS: readonly FeitioDaObra[] = ['cais', 'pier', 'quebramar', 'costao', 'canal']
-export const TRAVESSIAS: readonly TravessiaDaRua[] = ['madeira', 'pedra', 'casas', 'balsa', 'barco', 'nada']
+export const TRAVESSIAS: readonly TravessiaDaRua[] = ['madeira', 'pedra', 'casas', 'torres', 'balsa', 'barco', 'nada']
 const TIPOS: readonly TipoDaObra[] = [...FEITIOS, ...TRAVESSIAS]
 /** Teto de trechos de uma rua no arquivo: a rua mais comprida do maior mapa não cruza a água tantas vezes. */
 const TETO_DE_TRECHOS = 400

@@ -47,7 +47,7 @@ import {
 } from './pasDoVento'
 import { ehMovelQueMexe } from '../lib/mobilia/animadores'
 import { efeitosDaVersao, temEfeitos, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
-import { ehDirigivel } from '../lib/mobilia/dirigivel'
+import { lugarDoLetreiro } from '../lib/mobilia/letreiros'
 import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { criarLuzesQueAndam } from './luzesQueAndam'
 import { criarLuzesDasMaquinas } from './maquinas/luzesDaMaquina'
@@ -760,9 +760,9 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
     colocar(prop, tela) {
       // O mestre trocou o tipo de uma peça com luz (o radar virou antena, a luminária virou chafariz): a luz da peça de antes sai já. O objeto
       // continua no mapa, e o `podar` não a tiraria.
-      // O dirigível é máquina e tem letra: o nome no casco vai no nó da máquina, por cima dela.
-      const nomeNoCasco = ehDirigivel(prop.mobilia)
-      const temLuzPropria = ehLuminoso(prop.mobilia) && (nomeNoCasco || !ehMovelQueMexe(prop.mobilia))
+      // O dirigível e o letreiro déco são máquinas e têm letra: o nome vai no nó da máquina, por cima dela.
+      const temNome = lugarDoLetreiro(prop.mobilia, prop.mobiliaVersao) !== undefined
+      const temLuzPropria = ehLuminoso(prop.mobilia) && (temNome || !ehMovelQueMexe(prop.mobilia))
       if (!temLuzPropria) luzes.remover(prop.id)
       const temEfeitoAgora = efeitosDaVersao(prop.mobilia, prop.mobiliaVersao) !== null
       if (!temEfeitoAgora) maquinas.remover(prop.id)
@@ -794,17 +794,17 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       // A máquina: as peças que mexem e, por cima, o que acende nela.
       if (temEfeitos(prop.mobilia)) {
         remover(prop.id)
-        // O cano reto e a peça quebrada não têm o que mexer nem acender: nenhum nó para eles.
+        const sobe = sobeNaTela(prop, tela.vistaDosMoveis)
+        // O cano reto e a peça quebrada não têm o que mexer nem acender: nenhum nó para eles, fora o nome de quem tem um.
         if (!temEfeitoAgora) {
           removerQueMexe(prop.id)
-          return null
+          return temNome ? luzes.colocar(prop, agora(), parada, sobe) : null
         }
         const pecas = ehMovelQueMexe(prop.mobilia) ? colocarQueMexe(prop, tela) : null
         const cabeca = mexem.get(prop.id)
         const giro = cabeca === undefined ? null : { deAgora: () => cabeca.pecas[0]?.pivo.rotation ?? 0, anda: vezesDoGiro(prop) !== 0 }
-        const sobe = sobeNaTela(prop, tela.vistaDosMoveis)
         const no = maquinas.juntar(prop, pecas, giro, agora(), parada, sobe)
-        const nome = nomeNoCasco ? luzes.colocar(prop, agora(), parada, sobe) : null
+        const nome = temNome ? luzes.colocar(prop, agora(), parada, sobe) : null
         if (no !== null && nome !== null) no.addChild(nome)
         return no ?? nome
       }

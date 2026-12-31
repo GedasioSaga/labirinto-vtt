@@ -247,7 +247,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   const luzes = new Container()
   // A caverna escura: a luz que nasce nela entra inteira a qualquer hora, e só o derrame dela lá fora segue a hora. Daí o lugar próprio dos
   // claros e dos filtros de dentro.
-  const escuro = criarEscuroDaCaverna(porCima.brilhos)
+  const escuro = criarEscuroDaCaverna(porCima.brilhos, ALEM_DA_BORDA)
   const daCidade = criarLuzesNoPalco(porCima.brilhos, { queda, nevoa: nevoaDaChama })
   luzes.addChild(escuro.folha, daCidade.claros, claros, clarosDosFogos, clarosQueCrepitam)
   // Os parados que nascem na caverna, num desenho só, como os `claros`.
@@ -266,7 +266,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   const folhas = new Map<'cru' | 'temp' | 'borrada', RenderTexture>()
   let chaveDoConhecido = ''
   const clarosDosTelhados = criarClarosDosTelhados(queda)
-  palco.addChild(fundo, recorte, mascaraDoConhecido, clarosDosTelhados.no)
+  palco.addChild(fundo, recorte, mascaraDoConhecido, clarosDosTelhados.no, escuro.veu)
   let luzesDosFogosNoPalco: { desenho: Graphics; fase: number; forca: number; treme: boolean; brilho: Graphics | null; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   // As luzes que crepitam (refeitas com a geometria das luzes, não com a dos fogos): tremem no mesmo passo.
   let luzesQueCrepitamNoPalco: { desenho: Graphics; fase: number; forca: number; brilho: Graphics | null; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
@@ -702,7 +702,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     const forcas = { ...ganhoPorCima(ganhoDoRealce(realce), tinta, quadro.daCidade?.pintura ?? 0), brilho: opacidadeDoBrilho(forcaDaLuzViva(quadro.luzViva, 'brilho')) * Math.sqrt(tinta.alfa) }
     desenhar(quadro, forcas)
     deitarNaVista(sprite, quadro.vista)
-    sprite.alpha = tinta.alfa
+    // Com a caverna escura a parte que o mestre não vê já saiu no véu (`luz/escuroDaCaverna.ts`).
+    sprite.alpha = quadro.escuro ? 1 : tinta.alfa
     sprite.visible = true
     porCima.mostrar(forcas, sprite)
     desenharContorno(quadro, tinta)

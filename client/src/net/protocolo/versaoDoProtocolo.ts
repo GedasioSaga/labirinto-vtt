@@ -478,6 +478,11 @@
  * `loja.fazer` (com `pedido` e a `acao`). Mestre -> jogador, só a quem está na loja: `loja.vitrine`, `loja.mesa`, `loja.selo`, `loja.fechou` e
  * `loja.nao`. Página antiga ignora e compra pelo cartão; o mestre antigo não manda a marca, e a nova mostra o cartão de antes.
  *
+ * 31/12/2026 (as regras da casa), tudo aditivo. Jogador -> mestre, dentro de `loja.fazer`: `pagar` pode levar `fiado`, e nascem `pagarFiado`,
+ * `presentear`, `encomendar`, `sinal`, `desistir`, `retirar`, `testar`, `disputar` e `lance` (com o `leilao` que ela via). Mestre -> jogador: `loja.leilao` (a peça no martelo, a
+ * quem vê a loja no mapa; `null` = não há mais) e, em `loja.mesa`, `amizade`, `fiado`, `encomendas`, `disputada`, `porLance` e `completa`, cada um só
+ * com a regra ligada e só sobre quem lê; a coisa que a loja só aceita de presente leva `presente`. Página antiga ignora; o mestre antigo não manda, e a nova não mostra os botões.
+ *
  * 26/12/2026 (o arrasto de quem dirige), tudo aditivo. `token.move` leva `trilha` (por onde o carro andou na mão dela, até
  * `POSES_DA_TRILHA_MAX` poses `[x, y, giro]`), `token.move.accepted` leva `rumo` (para onde ele ficou olhando) e a ficha de
  * quem dirige, `aBordo.soNaAgua`. O mestre antigo ignora a trilha e anda em linha reta; a página antiga não a manda.
@@ -553,5 +558,9 @@
  * 31/12/2026 (a atmosfera), tudo aditivo. Mestre -> jogador: `raio` (`protocoloDoRaio.ts`), com o lugar só a quem o vê. Campo novo no mapa do
  * recorte: `atmosferaNaTela`, só os números que a tela desenha, e `atmosferaSeca`, onde ela não entra por ser sala só de paredes, nas casas que a
  * jogadora conhece. A página antiga ignora os três: a cena fica como era sem atmosfera.
+ *
+ * 31/12/2026 (o elevador na mão da jogadora, `protocoloDasPecasDeUso.ts`), aditivo. Em `plataformasVistas`, a que ela pode usar leva `chama`,
+ * as paradas, só com a ficha encostada. Jogador -> mestre: `plataforma.ir`. O pedido que não vale morre calado, como o da escada. A página
+ * antiga ignora o campo e segue sem o botão.
  */
 export const PROTOCOL_VERSION = 1

@@ -26,7 +26,7 @@ interface MaterialPronto {
 
 const MATERIAIS: Readonly<Record<MaterialDaMega, MaterialPronto>> = {
   pedra: { parede: 'pedra-de-fortaleza', peitoril: 'pedra-com-ameias-brancas', chao: 'lajeado-miudo-ardosia', deFora: 'laje-de-base', deGala: 'marmore', rua: 'paralelepipedo', terreno: 'terra-batida-escura', alto: '#5a6273', baixo: '#6f6a66', chamine: 'tijolo' },
-  ferro: { parede: 'aco-rebitado', peitoril: 'aco-rebitado', chao: 'chapa-xadrez', deFora: 'ferro-rebitado', deGala: 'ladrilho-de-fabrica', rua: 'paralelepipedo', terreno: 'terra-batida-fria', alto: '#6b4a3c', baixo: '#56595e', chamine: 'aco' },
+  ferro: { parede: 'aco-rebitado', peitoril: 'aco-rebitado', chao: 'chapa-xadrez', deFora: 'ferro-rebitado', deGala: 'ladrilho-de-fabrica', rua: 'paralelepipedo', terreno: 'terra-batida-escura', alto: '#6b4a3c', baixo: '#56595e', chamine: 'aco' },
   latao: { parede: 'chapa-de-latao', peitoril: 'chapa-de-latao', chao: 'piso-de-latao', deFora: 'ferro-rebitado-latao', deGala: 'mosaico-de-engrenagem', rua: 'calcada-em-leque', terreno: 'terra-batida', alto: '#4f7a70', baixo: '#8a7042', chamine: 'deLatao' },
 }
 export const daMateria = (material: MaterialDaMega): MaterialPronto => MATERIAIS[material]

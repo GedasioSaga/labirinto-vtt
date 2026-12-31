@@ -74,6 +74,7 @@ import { ligarSalaAEntrega } from './stores/entregaDoNpc'
 import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
 import { useTokenLibraryStore } from './stores/tokenLibraryStore'
 import { criarToken, type TamanhoDaVista } from './stores/criarToken'
+import { pegarACidade } from './stores/pegarACidade'
 import { comandosDaR1 } from './net/nuvem/comandosDaR1'
 import { criarSalaNoLobby, type SalaNoLobby } from './net/nuvem/salaNoLobby'
 import { chaveDaSelecao, useFichaAFrente } from './components/livro/useFichaAFrente'
@@ -120,6 +121,7 @@ import { useAvisosAsPontes } from './doApp/useAvisosAsPontes'
 import { useSalaAbertaNoEditor } from './doApp/useSalaAbertaNoEditor'
 import { useVigiaDaChuvaDeFogo } from './doApp/useVigiaDaChuvaDeFogo'
 import { useRaiosDaAtmosfera } from './doApp/useRaiosDaAtmosfera'
+import { useRaiosNaArea } from './doApp/useRaiosNaArea'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -291,6 +293,7 @@ function App() {
   useVigiaDaChuvaDeFogo()
   // ATMOSFERA (31/12/2026): onde caem os raios, e o raio que o mestre solta com um clique.
   useRaiosDaAtmosfera(notificarPontes)
+  useRaiosNaArea(notificarPontes)
   /**
    * O mundo que o host serve (cena aberta + as de fundo), para o painel Jogo:
    * o Grupo mostra onde cada um está e o "Remover …" acha a ficha de quem
@@ -630,7 +633,8 @@ function App() {
   )
   const armarPelaBarra = (tool: DrawingTool) => {
     armarPeloPonteiro(tool)
-    setActiveTool(tool)
+    if (tool === 'bairro') pegarACidade()
+    else setActiveTool(tool)
   }
   const selectedPin = map.pins.find((p) => p.id === selectedPinId) ?? null
   // "Objetos do mapa": a linha do objeto selecionado fica marcada na lista.

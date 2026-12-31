@@ -169,6 +169,11 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   // As areias em volta das cidades nasceram depois da F5 (30/12/2026): o hash é o do código que as criou.
   'areia-do-deserto': '8ff47fd0e2e77520490f1c5d2d07735e117716a19e12108b09e63cf179c2e4ec',
   'areia-de-ferro': 'fbee50db49dd89011df05cffb9c70568ff5641ae104d01f8884c4363837c2f80',
+  // Os quatro campos em volta das cidades com formato (31/12/2026): o hash é o do código que os criou.
+  'neve-em-volta': '345ea8ae60df78353e675ca3e78f104ffaf83a10997b2afa67770618741c6861',
+  'mata-em-volta': '9dfe729a057014fd9053a59ebfd3612d963b9335dc5c955dc24885c8242bab9d',
+  'pantano-em-volta': '9c41d88e71fba4e8553444e6f3e9690f31b6a959eae6e3362028324aa46db3a5',
+  'terra-seca-em-volta': '0fc82f7bb3bc3b0898d7f6fd9b3999530e56a5663e7a131551705ee004b2e2ec',
   'grama-de-laminas': '2410451ef42ec09019e63bb9d8258edce0075da0f50488c69634c813001946b1',
   'grama-de-laminas-curta': '87a3cc967df4ff2469e4b18b9d61a9eef6fa784067dc55f672abf7370ec00ee9',
   'grama-de-laminas-alta': '18838aeeecd46d5faa7093db758d7c0d17e6b531eeebb627d00abe9e7f9eb80c',
@@ -281,6 +286,20 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'patio-rosa-dos-ventos-gasto': '749e321463ad8f13b9192c1a25aa0dc93ea5a17be60e33203bde9b54b8d03e72',
   'concreto-do-cais': 'ba76242079f050f60109cc6f29a3aa0d08856bbd4435e1f62a2a4c133dae6d07',
   'concreto-do-cais-molhado': '8cde6f68aecab01889cb3cb7660a57ffcc27d092118bc3f90fe4617a893a6841',
+  // O frostpunk (31/12/2026).
+  'neve-de-rua': '2419d3cb57010f714aae96ceeef261fe05b6a2c6656fdacf670e777343e1994c',
+  'neve-de-rua-com-treno': 'b5e607d4b34c0031e6524ec879ec31b8cf848629ff726feeea003512ce1cf4e7',
+  'gelo-rachado': 'c7d66e5188f0ecc268027d771b0a9368ac0acddb0b2764fab1420ab577fb5a30',
+  'gelo-rachado-com-neve': '499d484b9ef415521e098bd12ab3554a71f22fda8b2db332f4f1206eb005e784',
+  'passarela-com-neve': '91a6a2562086a3ee8fcef50304670af6a060e3b668985f2a9358b4ee9eb46225',
+  'passarela-com-neve-em-pe': 'ab94344aef1846bca59ab1f8bf222fdb3df51608bf37be8161e13a12f542e45d',
+  'chapa-aquecida': '78c51046eca72746a694850eb5c713399b82654ec740043d990b40def99dcf74',
+  'chapa-aquecida-fria': '748c39d624e2749b359713fc11b61bb0297553d132e47a4b5205effa94a89bde',
+  'grelha-com-gelo': '0790407cc032b939caf047474693a3d892d6f2e1deb7d692c08fa0ea72726dd8',
+  'grelha-com-gelo-apagada': '5f0c95bcdfb1aaea283d7184d7aedb6930b468daa9080e154afde1e10d719e43',
+  'terra-congelada': '314d36c66620822cd09f2a7dd47847595f1ee9c150503c1461b068db295ed121',
+  'terra-congelada-com-geada': '5095232b91b445e4c749b56436949abc00d6887c443fbcd7aaaf8316b512f787',
+  'neve-derretida': 'dd4395aba3de1b037167a830deeee089b2a70680a49d78b23f69394f62e2e4a5',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {

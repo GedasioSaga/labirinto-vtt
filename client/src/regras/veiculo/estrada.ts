@@ -19,6 +19,8 @@ import { bordaDoMapa, dentroDaBorda, noMapaMaisPerto, trechosNaBorda } from '../
 import { atravessaAAgua, atravessaOBuraco } from '../movimento/jeito'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
 import { vaoQueBarra, vaoVistoQueBarra } from '../plataforma'
+import { alturaDaFichaNoMapa, ponteDepoisDoPasso, sobrePonteDoRelevo } from '../relevo/altura'
+import { relevoDoAndar } from '../relevo/dePe'
 import { medidasDoCorpo, type FichaComCorpo } from './corpo'
 import { ondeBoia, type EscondidosDoVeiculo } from './naAgua'
 import { corpoCabe, corpoNoMapa, semParedeNoCorpo } from './passoDoCorpo'
@@ -113,6 +115,39 @@ function paredesEmVolta(paredes: readonly Wall[], raio: number, grid: number): (
   }
 }
 
+type EmVolta = (p: RegionPoint) => readonly Wall[]
+
+/** De quanto em quanto da altura as paredes do relevo são refeitas: na rampa ela muda a cada pedacinho. */
+const PASSO_DA_ALTURA = 0.5
+
+/**
+ * NO RELEVO (31/12/2026) o que segura o veículo muda no caminho: a ponte só se abre para quem chega na altura dela, e em cima dela o rio e a beira de
+ * baixo não contam. Guarda onde ele está, com a ponte em que pisa, e as paredes de cada altura.
+ */
+function ondeEleEsta(map: MapData, veiculo: Token, paredesDe: (ali: Token) => EmVolta) {
+  let eu = veiculo
+  const prontas = new Map<string, EmVolta>()
+  let sobreAPonte = sobrePonteDoRelevo(map, eu)
+  return {
+    estaEm({ x, y }: RegionPoint): void {
+      if (x === eu.x && y === eu.y) return
+      const naPonte = ponteDepoisDoPasso(map, eu, { x, y })
+      eu = { ...eu, x, y, naPonte }
+      sobreAPonte = sobrePonteDoRelevo(map, eu)
+    },
+    naPonte: (p: RegionPoint): boolean => sobreAPonte?.(p) === true,
+    paredes(): EmVolta {
+      const chave = `${eu.naPonte ?? ''}|${Math.round(alturaDaFichaNoMapa(map, eu) / PASSO_DA_ALTURA)}`
+      let daqui = prontas.get(chave)
+      if (daqui === undefined) {
+        daqui = paredesDe(eu)
+        prontas.set(chave, daqui)
+      }
+      return daqui
+    },
+  }
+}
+
 /**
  * A estrada do veículo a partir de onde ele está. Quem já está com um canto na parede, ou em terra com "Só anda na água", sai
  * dali: no primeiro meio comprimento dele a parede só segura o meio, e a margem só segura depois que ele boiou.
@@ -126,10 +161,15 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   // está além dela, nada: nem o relevo, nem a água.
   const borda = bordaDoMapa(map)
   const nasceuFora = !dentroDaBorda(borda, veiculo)
-  const paredesDele = paredesParaAndarDaFicha(andar.walls, andar, veiculo, escondidos).filter(wallBlocksToken)
-  const emVolta = paredesEmVolta(nasceuFora ? trechosNaBorda(borda, paredesDele) : paredesDele, Math.hypot(comprimento, largura) / 2, grid)
+  const paredesDe = (ali: Token): EmVolta => {
+    const paredesDele = paredesParaAndarDaFicha(andar.walls, andar, ali, escondidos).filter(wallBlocksToken)
+    return paredesEmVolta(nasceuFora ? trechosNaBorda(borda, paredesDele) : paredesDele, Math.hypot(comprimento, largura) / 2, grid)
+  }
+  const noRelevo = relevoDoAndar(andar, piso) === undefined ? null : ondeEleEsta(andar, veiculo, paredesDe)
+  const daSaida = noRelevo === null ? paredesDe(veiculo) : null
+  const emVolta: EmVolta = (p) => daSaida?.(p) ?? noRelevo?.paredes()(p) ?? []
   const chao = compileFloor(chaoQueLimita(andar))
-  const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => (nasceuFora && !dentroDaBorda(borda, p)) || atravessaAAgua(veiculo, agua) || escondidos.agua?.(agua, p) === true
+  const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => noRelevo?.naPonte(p) === true || (nasceuFora && !dentroDaBorda(borda, p)) || atravessaAAgua(veiculo, agua) || escondidos.agua?.(agua, p) === true
   // As duas águas: a inteira (mestre) e a cortada do recorte (a tela dela). Cada mapa só tem uma delas.
   const aguas = [provaDaAguaQueBarra(andar, piso, aguaEscondida, escondidos.ponte), provaDaAguaDoRecorte(andar, piso, (agua) => atravessaAAgua(veiculo, agua))].filter((prova): prova is ProvaDaAgua => prova !== null)
   const eAguaDaTela = (de: RegionPoint, para: RegionPoint): boolean => {
@@ -168,7 +208,7 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
     return perto < MEIO_LONGE * grid && perto < distanciaAoTrecho(de.x, de.y, w)
   }
 
-  return (de, para) => {
+  const doPasso: Estrada = (de, para) => {
     if (!dentroDaBorda(borda, para)) {
       // Do lado de fora ele anda só para mais perto do mapa. Virar no lugar vale sempre: parado de lado para a borda, sem virar ele
       // nunca apontaria para dentro.
@@ -190,5 +230,12 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
     // Em terra desde o começo, ele procura a água; quem confere se chegou é `trilha.ts`, no fim.
     if (boia !== null && boiaComSobra?.(para) === false && conhece(para) && !(nasceuEmTerra && !boia(de))) return naTela?.lugar(para) === false ? 'wall' : 'fora_da_agua'
     return null
+  }
+  if (noRelevo === null) return doPasso
+  return (de, para) => {
+    noRelevo.estaEm(de)
+    const segura = doPasso(de, para)
+    if (segura === null) noRelevo.estaEm(para)
+    return segura
   }
 }

@@ -100,6 +100,8 @@ function lerCara(v: unknown): CaraDoRelevo {
     sombra: fracao(c.sombra, CARA_PADRAO.sombra),
     beiraClara: fracao(c.beiraClara, CARA_PADRAO.beiraClara),
     mato: fracao(c.mato, CARA_PADRAO.mato),
+    ...(numero(c.arvores) ? { arvores: fracao(c.arvores, CARA_PADRAO.mato) } : {}),
+    ...(numero(c.pedras) ? { pedras: fracao(c.pedras, CARA_PADRAO.mato) } : {}),
     nevoa: fracao(c.nevoa, CARA_PADRAO.nevoa),
     ...(numero(c.neveAcimaDe) ? { neveAcimaDe: Math.round(dentroDe(c.neveAcimaDe, FUNDO, TETO, 6)) } : {}),
     veLonge: c.veLonge !== false,

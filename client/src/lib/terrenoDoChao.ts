@@ -94,6 +94,9 @@ const fundoServe = (peca: FloorPiece): boolean => peca.noFundo === undefined || 
 /** A obra (ponte, cais, píer) só vale numa rua da cidade, e só com os trechos que servem. */
 const obraServe = (peca: FloorPiece): boolean => peca.obra === undefined || (peca.rua === true && JSON.stringify(lerObra(peca.obra)) === JSON.stringify(peca.obra))
 
+/** A volta de uma praça e o que há dentro dela são ruas da cidade. */
+const largoServe = (peca: FloorPiece): boolean => peca.largo === undefined || (peca.rua === true && (peca.largo === 'praca' || peca.largo === 'parque' || peca.largo === 'miolo'))
+
 /** O número da pintura de cima (`lib/pinturaDeCima.ts`), se servir: inteiro de 1 em diante. O resto é ausente. */
 export function lerDemao(valor: unknown): number | undefined {
   return typeof valor === 'number' && Number.isSafeInteger(valor) && valor > 0 ? valor : undefined
@@ -120,7 +123,7 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   // PLATAFORMA NO AR (30/12/2026): só a peça que soma flutua; o buraco com a moldura a perde.
   const flutua = peca.op === 'add' ? lerPlataformaNoAr(peca.flutua) : undefined
   const flutuaServe = JSON.stringify(flutua) === JSON.stringify(peca.flutua)
-  if (flutuaServe && material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && obraServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
+  if (flutuaServe && material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && obraServe(peca) && largoServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
   const limpa: T = { ...peca }
   if (material === undefined) delete limpa.material
   else limpa.material = material
@@ -133,6 +136,7 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
     if (obra === undefined) delete limpa.obra
     else limpa.obra = obra
   }
+  if (!largoServe(limpa)) delete limpa.largo
   if (!fundoServe(limpa)) delete limpa.noFundo
   if (flutua === undefined) delete limpa.flutua
   else limpa.flutua = flutua
@@ -680,19 +684,48 @@ export interface FormaDoTerreno {
 /** As formas dos materiais, do de baixo para o de cima. Função pura (o teste confere a conta). */
 export function formasDoTerreno(floor: readonly FloorPiece[], grid: number, clip?: FloorClip): FormaDoTerreno[] {
   const ultimas = new Map<string, number>()
+  const derretidas = new Map<string, FloorPiece[]>()
   floor.forEach((peca, i) => {
-    if (peca.hidden !== true && peca.op === 'add' && peca.material !== undefined && peca.material !== '') ultimas.set(peca.material, i)
+    if (peca.hidden === true || peca.op !== 'add' || peca.material === undefined || peca.material === '') return
+    if (peca.derrete === undefined) ultimas.set(peca.material, i)
+    else derretidas.set(peca.derrete, [...(derretidas.get(peca.derrete) ?? []), peca])
   })
   const formas: FormaDoTerreno[] = []
+  const chao = derretidas.size === 0 ? floor : floor.filter((peca) => peca.derrete === undefined)
   for (const [textura, ultima] of ultimas) {
-    const aneis = aneisDoMaterial(floor, textura, grid, clip)
+    const aneis = aneisDoMaterial(chao, textura, grid, clip)
     if (aneis.length > 0) formas.push({ textura, aneis, ultima })
+    // A neve derretida fica entre a neve dela e o material seguinte. Num material só dela, ela subiria até a mancha mais nova e cobriria o que passa por cima da neve de baixo.
+    const manchas = derretidas.get(textura)
+    if (manchas === undefined) continue
+    const daMancha = aneisDoMaterial(chao, textura, grid, clip, manchas)
+    if (daMancha.length > 0) formas.push({ textura: manchas[0].material ?? textura, aneis: daMancha, ultima: ultima + 0.5 })
   }
   return formas.sort((a, b) => a.ultima - b.ultima)
 }
 
-/** Quantos contornos de material ficam guardados (mexer num caminho não reconta os outros materiais). */
-const CONTORNOS_GUARDADOS = 16
+/** O contorno da neve derretida, em px entre amostras: a beira dela é funda e macia, e com o passo das outras ela seria a conta mais cara do mapa. */
+const PASSO_DA_MANCHA = 5
+/** Quanto ela passa da beira da neve, em px: rente, o passo mais largo deixaria um fio branco entre as duas. */
+const PASSA_DA_NEVE = 3
+
+/** O campo do material só dentro das manchas. `null` = nenhuma mancha chega nele. */
+function soNasManchas(campo: CompiledFloor, manchas: readonly FloorPiece[], grid: number): CompiledFloor | null {
+  const delas = campoDoMaterial(manchas, manchas[0].material ?? '', grid, false)
+  if (delas === null || delas.bounds === null || campo.bounds === null) return null
+  const [a, b] = [campo.bounds, delas.bounds]
+  const bounds = { minX: Math.max(a.minX, b.minX), minY: Math.max(a.minY, b.minY), maxX: Math.min(a.maxX, b.maxX), maxY: Math.min(a.maxY, b.maxY) }
+  if (bounds.minX >= bounds.maxX || bounds.minY >= bounds.maxY) return null
+  // Longe das manchas a distância até elas já responde: a neve grande é a conta cara.
+  const sample = (x: number, y: number): number => {
+    const ateElas = delas.sample(x, y)
+    return ateElas > grid / 4 ? ateElas : Math.max(ateElas, campo.sample(x, y) - PASSA_DA_NEVE)
+  }
+  return { sample, bounds, lipschitz: Math.max(delas.lipschitz, campo.lipschitz) }
+}
+
+/** Quantos contornos de material ficam guardados (mexer num caminho não reconta os outros materiais). O bairro do gerador tem uns vinte materiais, e a neve derretida de cada um. */
+const CONTORNOS_GUARDADOS = 40
 const contornosRecentes: Array<{ chave: string; aneis: RegionPoint[][] }> = []
 
 /**
@@ -701,24 +734,25 @@ const contornosRecentes: Array<{ chave: string; aneis: RegionPoint[][] }> = []
  * numa trilha de terra não reconta o calçamento. A conta (o contorno) é a
  * parte cara do terreno.
  */
-function aneisDoMaterial(floor: readonly FloorPiece[], textura: string, grid: number, clip?: FloorClip): RegionPoint[][] {
+function aneisDoMaterial(floor: readonly FloorPiece[], textura: string, grid: number, clip?: FloorClip, manchas: readonly FloorPiece[] = []): RegionPoint[][] {
   const contam: unknown[] = []
   for (const p of floor) {
     if (p.hidden === true) continue
     if (p.op === 'add' ? p.material === textura : contam.length > 0) contam.push([p.shape, p.op, p.rotation ?? 0, p.modifiers, p.borda ?? 0])
   }
-  const chave = `${textura}|${grid}|${clip ? `${clip.minX},${clip.minY},${clip.maxX},${clip.maxY}` : ''}|${JSON.stringify(contam)}`
+  const chave = `${textura}|${grid}|${clip ? `${clip.minX},${clip.minY},${clip.maxX},${clip.maxY}` : ''}|${JSON.stringify(contam)}${manchas.length === 0 ? '' : `|${JSON.stringify(manchas.map((p) => [p.shape, p.modifiers, p.borda ?? 0]))}`}`
   const k = contornosRecentes.findIndex((e) => e.chave === chave)
   if (k >= 0) {
     const [achado] = contornosRecentes.splice(k, 1)
     contornosRecentes.push(achado)
     return achado.aneis
   }
-  const campo = campoDoTerreno(floor, textura, grid)
+  const inteiro = campoDoTerreno(floor, textura, grid)
+  const campo = inteiro === null || manchas.length === 0 ? inteiro : soNasManchas(inteiro, manchas, grid)
   const aneis =
     campo === null || campo.bounds === null
       ? []
-      : aneisDoCampo(campo, { step: floorSampleStep(campo.bounds, PASSO_DO_CONTORNO), clip }).filter((anel) => anel.length >= 3)
+      : aneisDoCampo(campo, { step: floorSampleStep(campo.bounds, manchas.length === 0 ? PASSO_DO_CONTORNO : PASSO_DA_MANCHA), clip }).filter((anel) => anel.length >= 3)
   contornosRecentes.push({ chave, aneis })
   if (contornosRecentes.length > CONTORNOS_GUARDADOS) contornosRecentes.shift()
   return aneis
@@ -779,7 +813,7 @@ export function pecasDoContorno(floor: readonly FloorPiece[]): FloorPiece[] {
 
 /** O desenho das peças que contam (as de `pecasDoContorno`), com a grade e o recorte: a mesma chave = os mesmos passos. */
 export function chaveDoTerreno(contam: readonly FloorPiece[], grid: number, clip?: FloorClip): string {
-  const desenho = contam.map((p) => [p.op === 'add' ? (p.material ?? '') : '', p.shape, p.op, p.rotation ?? 0, p.modifiers, p.borda ?? 0])
+  const desenho = contam.map((p) => [p.op === 'add' ? (p.material ?? '') : '', p.shape, p.op, p.rotation ?? 0, p.modifiers, p.borda ?? 0, ...(p.derrete === undefined ? [] : [p.derrete])])
   return `${chaveDaGradeDoTerreno(grid, clip)}|${JSON.stringify(desenho)}`
 }
 

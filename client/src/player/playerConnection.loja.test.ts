@@ -137,6 +137,27 @@ describe('loja no cliente do jogador', () => {
     expect(socket.sent).toEqual([])
   })
 
+  it('duas lojas leiloam ao mesmo tempo: as duas peças ficam na página, e o lance e a recusa são os da peça certa', () => {
+    const { connection, socket } = jogando()
+    const leilao = (id: string, nome: string) => ({ id, loja: 'Botica', peca: { nome, desenho: 'curiosidade' }, minimo: 10, passo: 5, meu: false, bolsa: 90, lances: [], falta: 9000, silencio: 9000 })
+    socket.receive({ type: 'loja.leilao', pinId: 'botica', leilao: leilao('l1', 'Elmo') })
+    socket.receive({ type: 'loja.leilao', pinId: 'quadro', leilao: leilao('l2', 'Broche') })
+    const naTela = (): string[] => (connection.getState().leiloes ?? []).map((l) => `${l.pinId}: ${l.leilao.peca.nome}${l.recusa === undefined ? '' : `, ${l.recusa.texto}`}`)
+    expect(naTela()).toEqual(['botica: Elmo', 'quadro: Broche'])
+
+    socket.sent = []
+    expect([connection.darLance('botica', 10), connection.darLance('sem-leilao', 10)]).toEqual([true, false])
+    expect(socket.sent).toEqual([{ type: 'loja.fazer', pinId: 'botica', pedido: expect.stringMatching(/./), acao: { t: 'lance', valor: 10, leilao: 'l1' } }])
+    const pedido = /"pedido":"([^"]+)"/.exec(JSON.stringify(socket.sent))?.[1]
+    socket.receive({ type: 'loja.nao', pinId: 'botica', texto: 'O martelo já bateu.', pedido })
+    expect(naTela()).toEqual(['botica: Elmo, O martelo já bateu.', 'quadro: Broche'])
+
+    socket.receive({ type: 'loja.leilao', pinId: 'botica', leilao: null })
+    expect(naTela()).toEqual(['quadro: Broche'])
+    connection.fecharOLeilao('quadro')
+    expect(connection.getState().leiloes).toBeUndefined()
+  })
+
   it('mercadoria que acabou, inventada, ou pino sem loja: nada sai', () => {
     const { connection, socket } = jogando()
     expect(connection.buy('botica', 'atadura')).toBe(false)

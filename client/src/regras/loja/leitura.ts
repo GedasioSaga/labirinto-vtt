@@ -4,6 +4,7 @@ import type { JeitoDaLoja, LugarDaLoja, NoticiaDaLoja, PrateleiraDaLoja, Vitrine
 import { LUGARES_DA_LOJA } from './cenarios'
 import { comAsMudadas, ehChaveDaRegra, soAsMudadas, type RegrasMudadas } from './escolhas'
 import { JEITOS_DA_LOJA } from './jeitos'
+import { lerCasaDoArquivo, lerLivroDoArquivo } from './leituraDoLivro'
 
 /**
  * A VITRINE COMO VEIO DE FORA (o disco ou um modelo): campo a campo. O torto sai sozinho e o resto fica; imagem só por referência de mídia,
@@ -88,6 +89,8 @@ export function lerVitrineDoArquivo(valor: unknown): VitrineDaLoja | undefined {
     noticias: noticias(valor.noticias),
     senha: senha === '' ? undefined : senha,
     renovouNoDia: typeof valor.renovouNoDia === 'number' && Number.isSafeInteger(valor.renovouNoDia) ? valor.renovouNoDia : undefined,
+    casa: lerCasaDoArquivo(valor.casa),
+    livro: lerLivroDoArquivo(valor.livro),
   })
 }
 
