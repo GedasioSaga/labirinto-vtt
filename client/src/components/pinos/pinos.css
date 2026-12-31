@@ -128,6 +128,8 @@ select option { background: #1b1711; color: var(--parchment); }
 .pn-cartao[data-lado='esquerda'] .pn-cartao__papel::before { left: auto; right: -8px; background: #ebddbc; box-shadow: 2px -1px 3px rgba(20, 12, 8, 0.18); }
 .pn-cartao__papel[data-abre] { animation: abrir 170ms var(--ease-out); transform-origin: var(--origem, 0 40px); }
 @keyframes abrir { from { opacity: 0; transform: scale(0.94); } }
+/* Ligando os pinos no mapa, o papel deixa ver e clicar o que está embaixo dele. */
+.pn-cartao[data-ligando] .pn-cartao__papel { opacity: 0.25; pointer-events: none; transition: opacity 120ms ease; }
 .pn-cartao__topo { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 10px 8px 4px 10px; }
 .pn-cartao__pino { flex: none; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 8px; background: radial-gradient(circle at 50% 56%, rgba(94, 66, 40, 0.16), transparent 68%); transition: transform var(--fast) var(--ease-out); }
 .pn-cartao__pino:active { transform: scale(0.96); }
@@ -307,12 +309,37 @@ select option { background: #1b1711; color: var(--parchment); }
 /* ---------------------------------------------------------------- o encaixe no editor */
 .pn-palco { position: absolute; inset: 0; z-index: 12; overflow: clip; pointer-events: none; }
 .pn-previa .pn-mini { transition: transform 120ms var(--ease-out); filter: drop-shadow(5px 6px 3px rgba(33, 22, 18, 0.36)); }
-.pn-bandeja { position: relative; left: auto; bottom: auto; transform: none; max-width: min(1280px, 100%); margin: 0 auto 8px; }
+.pn-bandeja { position: relative; left: auto; bottom: auto; transform: none; width: 100%; max-width: 1280px; margin: 0 auto 8px; container-type: inline-size; }
 .pn-ficha { display: flex; flex-direction: column; gap: 14px; }
-.pn-ficha .pn-gaveta__miolo { padding: 0; }
-.pn-ficha .pn-abas { flex-wrap: wrap; border-bottom: 1px solid var(--filete); }
+/* Na ficha do Livro a coluna é a página: as abas e o miolo têm a altura deles, sem repartir a que sobra. */
+.pn-ficha { padding: 0 12px 20px 14px; }
+.pn-ficha .pn-gaveta__miolo { flex: none; padding: 0; }
+/* O Livro é mais estreito que a gaveta do protótipo: a grade tem as colunas que couberem, e a escolha comprida desce de linha. */
+.pn-ficha .pn-formas { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); }
+.pn-ficha .pn-materiais { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); }
+.pn-ficha .pn-icones__grade { grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); }
+.pn-ficha .pn-gr-seg { flex-wrap: wrap; }
+.pn-ficha .pn-abas { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); border-bottom: 1px solid var(--filete); }
 .pn-faixa { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin-bottom: 10px; border-radius: 8px; background: linear-gradient(170deg, #f5ebd2, #e9dab7); color: var(--tinta); font: 400 14px/1.4 var(--leitura); }
 .pn-faixa .pn-gr-bt { background: #3b2a1e; color: #f8ebcd; margin-left: auto; }
 /* Menos movimento: o que ajuda a entender continua, só que aparecendo no lugar. */
 @media (prefers-reduced-motion: reduce) { .pn-furo__pino { transition-duration: 0ms !important; } .pn-cartao__papel[data-abre] { animation: none; } }
 @media (max-width: 1500px) { .pn-furo__bt { width: 67px; } .pn-furo__pino { left: 5px; } .pn-furo__buraco { left: 25px; } .pn-lado { padding: 0 7px; } }
+/* Com os livros abertos sobra pouco mapa: os onze pinos dividem o que há para caber juntos, em vez de o último sumir na beira. */
+@container (max-width: 990px) {
+  .pn-bandeja__couro { gap: 2px; padding: 7px 8px 6px; }
+  .pn-costura { margin: 8px 3px; }
+  .pn-furo__bt { width: clamp(38px, calc((100cqw - 96px) / 11), 74px); }
+  .pn-furo__pino { left: calc(50% - 28px); }
+  .pn-furo__buraco { left: calc(50% - 8px); }
+  .pn-lado { padding: 0 7px; }
+  .pn-lado span, .pn-lado kbd { display: none; }
+}
+/* Mais apertado ainda, o pino encolhe e o nome fica só no balão. */
+@container (max-width: 760px) {
+  .pn-furo__bt { height: 66px; }
+  .pn-furo__pino { top: -7px; scale: 0.72; }
+  .pn-furo__buraco { top: 39px; }
+  .pn-furo__nome { display: none; }
+  .pn-lado { min-height: 28px; }
+}

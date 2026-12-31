@@ -9,7 +9,7 @@ import { useMaoDosPinos } from '../../stores/maoDosPinosStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useMeusPinos } from '../../stores/meusPinosStore'
 import type { IntencaoDoPino } from '../../types/mapa/pinosDeIntencao'
-import { BotaoDeTraco, MiniDoPino, Traco, caraDe } from './pecas'
+import { MiniDoPino, Traco, caraDe } from './pecas'
 
 /** Quanto o mouse anda, com o botão apertado, para o clique virar arrasto. */
 const ARRASTO_PX = 6
@@ -71,6 +71,7 @@ function Furo({ qual, nome, tecla, molde, dica, acao, aoFalar, soltarNoMapa }: F
         className="pn-furo__bt"
         aria-pressed={naMao}
         aria-label={tecla === '' ? nome : `${nome}, tecla ${tecla}`}
+        title={nome}
         onPointerDown={agarrar}
         onClick={clicar}
         onPointerEnter={() => aoFalar(dica)}
@@ -174,18 +175,17 @@ export function BandejaDePinos({ soltarNoMapa, abrirAcervo }: BandejaDePinosProp
         )}
         <span className="pn-costura" />
         <div className="pn-bandeja__lados">
-          <button type="button" className="pn-lado" disabled={ultimo === null} title={ultimo === null ? undefined : nomeDoQue(ultimo.qual, meus)} onClick={() => useMaoDosPinos.getState().repetir()}>
+          <button type="button" className="pn-lado" aria-label="Repetir, tecla R" disabled={ultimo === null} title={ultimo === null ? 'Repetir' : `Repetir: ${nomeDoQue(ultimo.qual, meus)}`} onClick={() => useMaoDosPinos.getState().repetir()}>
             {caraDoUltimo === null ? <Traco nome="repete" /> : <MiniDoPino {...caraDoUltimo} lado={24} margem={0} />}
             <span>Repetir</span>
             <kbd>R</kbd>
           </button>
-          <button type="button" className="pn-lado" onClick={abrirAcervo}>
+          <button type="button" className="pn-lado" aria-label="Do Acervo" title="Do Acervo" onClick={abrirAcervo}>
             <Traco nome="bolsa" />
             <span>Do Acervo</span>
           </button>
         </div>
       </div>
-      <BotaoDeTraco nome="Fechar os pinos" traco="fechar" className="pn-bandeja__fecha" mini onClick={() => useMapStore.getState().setActiveTool('select')} />
     </div>
   )
 }

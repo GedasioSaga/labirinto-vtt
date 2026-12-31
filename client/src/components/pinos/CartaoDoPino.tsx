@@ -60,6 +60,7 @@ function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoPro
   const { nomeDe } = usePessoasDaMesa()
   const [no, campoDoNome] = [useRef<HTMLElement>(null), useRef<HTMLInputElement>(null)]
   const cravado = useMaoDosPinos((s) => (s.cravado?.id === id && s.cravado.comCartao ? s.cravado.vez : null))
+  const ligando = useMaoDosPinos((s) => s.ligando !== null)
   const maisAberto = useLivroDoMestreStore((s) => s.pagina === 'ficha' && !s.recolhido)
   const mudar = (muda: (p: Pin) => Pin, chave?: string): void => useMapStore.getState().mudarPinosNoMapa((m: MapData) => mudarPinos(m, [id], muda), chave)
 
@@ -118,7 +119,7 @@ function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoPro
     useLivroDoMestreStore.getState().abrirPagina('ficha', true)
   }
   return (
-    <section ref={no} className="pn-cartao" role="dialog" aria-label="O pino">
+    <section ref={no} className="pn-cartao" role="dialog" aria-label="O pino" data-ligando={ligando || undefined}>
       <div className="pn-cartao__papel" data-abre="">
         <div className="pn-cartao__topo">
           <button type="button" className="pn-cartao__pino" aria-label="Mudar a aparência" title="Mudar a aparência" onClick={() => abrirMais('aparencia')}>
