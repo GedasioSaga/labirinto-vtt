@@ -53,7 +53,7 @@ async function montar() {
   }
   const imagens = await Promise.all(objetos.map(async (o) => ({ nome: o.nome, x: o.x, y: o.y, w: o.w, h: o.h, url: await emWebp(o, o.w, o.h, 90, true) })))
   const chaos = await Promise.all(ladrilhos.map(async ({ pixels, ...o }) => ({ ...o, w: o.lado, h: o.lado, url: await emWebp({ pixels }, o.lado, o.lado, 92, false) })))
-  const partes = { '/*ESTILO*/': fs.readFileSync(path.join(PASTA, 'estilo.css'), 'utf8'), '/*PECAS*/': JSON.stringify({ plantas, objetos: imagens, ladrilhos: chaos }), '/*MOTOR*/': empacotar('motorDaMesa.js'), '/*PAGINA*/': empacotar('entrada.js') }
+  const partes = { '/*ESTILO*/': fs.readFileSync(path.join(PASTA, 'estilo.css'), 'utf8'), '/*PECAS*/': JSON.stringify({ plantas, objetos: imagens, ladrilhos: chaos }), '/*MOTOR*/': empacotar('motorDaMesa.js'), '/*OBREIRO*/': empacotar('obreiro.js'), '/*PAGINA*/': empacotar('entrada.js') }
   let html = fs.readFileSync(path.join(PASTA, 'pagina.html'), 'utf8')
   for (const [marca, texto] of Object.entries(partes)) {
     if (!html.includes(marca)) throw new Error(`pagina.html sem a marca ${marca}`)

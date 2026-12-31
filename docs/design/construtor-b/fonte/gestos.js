@@ -126,6 +126,11 @@ export function mudarArea(estado, id, campos) {
   return { estado: arrumar(novo, { caixa: caixaDaArea(area), areas: [raizDe(novo, area)], semente: semente(estado), refazer: (x, y) => areaDoPonto(novo, x, y)?.id === id }), refs }
 }
 
+export const pedacosDaArea = (estado, id) => pedacosDe(estado, id).map((a) => a.id)
+/** Beira macia ou de quina: muda a forma, não os pontos. */
+export function trocarCurva(estado, id, curva) {
+  return assentar(estado, trocarCoisa(estado, 'area', id, (a) => ({ ...a, curva })), { tipo: 'area', id })
+}
 export function pincelNaArea(estado, id, traco, raio, faz) {
   const area = areaPeloId(estado, id)
   const p = mudarComPincel(contornoDaArea(area), traco, raio, faz)
@@ -261,6 +266,7 @@ export function dividirRua(estado, id, x, y) {
   const meias = [a, b].map((p, k) => ({ ...rua, id: k ? estado.proximo : rua.id, p: arredondar(enxugar(p, 0.2)), reta: undefined, mao: true }))
   return { estado: { ...estado, proximo: estado.proximo + 1, ruas: estado.ruas.flatMap((r) => (r.id === id ? meias : [r])) }, refs: [{ tipo: 'rua', id: meias[1].id }] }
 }
+export function meioDaLinha(estado, id) { const m = medirLinha(linhaDaRua(acharCoisa(estado, { tipo: 'rua', id }))); return m.em(m.total / 2) }
 function partirLinha(linha, x, y) {
   let melhor = { d: Infinity }
   for (let i = 1; i < linha.length; i += 1) { const p = pontoMaisPerto([linha[i - 1], linha[i]], x, y); if (p.d < melhor.d) melhor = { ...p, i } }
@@ -338,6 +344,10 @@ export function novaCasa(estado, modelo, x, y, { estilo, giro = 0, ima = true, .
   const novo = { ...estado, proximo: estado.proximo + 1, casas: [...estado.casas, casa] }
   return { estado: arrumar(novo, { caixa: caixaDaCasa(casa), semente: semente(estado) }), refs: [{ tipo: 'casa', id: casa.id }] }
 }
+/** Muda árvore ou peça: tamanho, tipo. `mudar(objeto)` devolve só os campos novos. */
+export function vestirObjeto(estado, id, mudar) {
+  return { estado: trocarCoisa(estado, 'objeto', id, (o) => ({ ...o, ...mudar(o), mao: true, casa: undefined })), refs: [{ tipo: 'objeto', id }] }
+}
 export function mudarCasa(estado, id, campos) {
   const antes = acharCoisa(estado, { tipo: 'casa', id })
   if (!antes) return null
@@ -362,10 +372,10 @@ export function plantar(estado, traco, raio, tipo, aperto = 0.5) {
     obra.porObjeto({ ...o, id: obra.id() })
     return true
   }
-  let k = 0
   if (raio < raioDela * 1.2) nova(...traco[0], 1)
-  else for (let y = caixa[1]; y < caixa[3]; y += passo) for (let x = caixa[0]; x < caixa[2]; x += passo) {
-    k += 1
+  // A malha é a do mapa, não a do traço: enquanto o pincel anda, as árvores já plantadas não trocam de lugar.
+  else for (let j = Math.floor(caixa[1] / passo); j * passo < caixa[3]; j += 1) for (let i = Math.floor(caixa[0] / passo); i * passo < caixa[2]; i += 1) {
+    const [x, y, k] = [i * passo, j * passo, j * 1009 + i]
     const [px, py] = [x + (sorte(k, estado.proximo, 1) - 0.5) * passo * 0.9, y + (sorte(k, estado.proximo, 2) - 0.5) * passo * 0.9]
     if (longeDoTraco(traco, px, py) < raio) nova(px, py, k)
   }

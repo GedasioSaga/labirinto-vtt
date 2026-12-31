@@ -11,7 +11,7 @@ export function el(tag, props = {}, ...filhos) {
     else if (k === 'estilo') for (const [p, valor] of Object.entries(v)) e.style.setProperty(p, valor)
     else e.setAttribute(k, v === true ? '' : v)
   }
-  e.append(...filhos.flat().filter((f) => f !== null && f !== undefined && f !== false))
+  e.append(...filhos.flat(Infinity).filter((f) => f !== null && f !== undefined && f !== false))
   return e
 }
 export const botao = (texto, aoClicar, { ic, tom, k, liga, desliga, dica } = {}) => el('button', { type: 'button', class: `bt${tom ? ` bt--${tom}` : ''}`, onclick: aoClicar, dados: { k: k || texto }, disabled: desliga, title: dica, 'aria-pressed': liga === undefined ? undefined : String(liga) }, ic && icone(ic), texto && el('span', {}, texto))
@@ -54,7 +54,7 @@ export function texto(nome, valor, aoTrocar, classe = 'caixa') {
 export function trocarMiolo(casa, filhos) {
   const rolam = [casa, ...casa.querySelectorAll('.rola')].map((r) => r.scrollTop)
   const k = casa.contains(document.activeElement) ? document.activeElement.dataset.k : null
-  casa.replaceChildren(...filhos.flat().filter(Boolean));
+  casa.replaceChildren(...filhos.flat(Infinity).filter(Boolean));
   [casa, ...casa.querySelectorAll('.rola')].forEach((r, i) => { r.scrollTop = rolam[i] || 0 })
   if (k) [...casa.querySelectorAll('[data-k]')].find((e) => e.dataset.k === k)?.focus({ preventScroll: true })
 }

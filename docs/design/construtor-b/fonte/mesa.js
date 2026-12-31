@@ -13,6 +13,8 @@ export const DE_FABRICA = {
   agua: { que: 'rio', forma: 'mao', raio: 5, beira: 'praia', ficar: false },
   gente: { faz: 'mais', quantos: 2, raio: 8, npc: 'n1', ficar: true },
   apagar: { so: 'verde', raio: 7, ficar: true },
+  /** Aumentar ou diminuir um bairro que já existe: `faz` 1 junta, 0 tira. */
+  forma: { id: 0, faz: 1, raio: 8, ficar: true },
 }
 const PASSOS_GUARDADOS = 200
 /** Acima disto o gesto não se mostra enquanto arrasta: só quando ele solta, para a mão não engasgar. */
@@ -117,7 +119,7 @@ export function criarMesa() {
     if (campos) Object.assign(opcoes[qual], campos)
     largarTentativa()
     pincel = qual
-    if (qual !== 'cursor') { escolha = []; quarteirao = null }
+    if (qual !== 'cursor' && qual !== 'forma') { escolha = []; quarteirao = null }
     avisar('pincel')
   }
   const mudarOpcao = (campos) => { Object.assign(opcoes[pincel], campos); avisar('pincel') }
@@ -125,6 +127,8 @@ export function criarMesa() {
   return {
     comecar, acrescentar, tentar, firmar, largarTentativa, escolher: escolherCoisas, pegar, mudarOpcao, opcoes,
     desfazer: () => trocar(volta, ida), refazer: () => trocar(ida, volta), recado: (texto, ruim) => avisar('recado', { texto, ruim }),
+    /** O último ponto clicado no mapa: é ali que a rua se divide. */
+    ondeClicou: null,
     escutar: (f) => ouvintes.push(f),
     get estado() { return provisorio || estado }, get firme() { return estado }, get escolha() { return escolha }, get quarteirao() { return quarteirao }, get pincel() { return pincel },
     get podeDesfazer() { return volta.length > 0 }, get podeRefazer() { return ida.length > 0 },

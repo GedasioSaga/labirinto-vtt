@@ -87,14 +87,18 @@ export function pessoasDe(casa, area) {
   const proprios = oficios.length - (casa.hospedes?.length || 0)
   const familia = FAMILIAS[Math.floor(sorte(casa.id, 44) * FAMILIAS.length)]
   const deles = (casa.hospedes || []).map((id) => { const p = NPCS.find((v) => v.id === id); return { ...p, npc: p.id, titulo: nomeDoOficio(p.oficio, p.ela) } })
+  const usados = new Set()
+  /** Na mesma casa ninguém repete o nome do outro. */
+  const nomear = (nomes, q) => { let k = Math.floor(q * nomes.length); while (usados.has(nomes[k])) k = (k + 1) % nomes.length; usados.add(nomes[k]); return nomes[k] }
   return [...deles, ...Array.from({ length: proprios }, (_, i) => {
     const q = (v) => sorte(casa.id, i, v)
     const ela = q(45) < 0.5
     const oficio = oficios[i]
     const idade = idadeDe(casa, i)
     const nomes = ela ? ELAS : ELES
+    if (usados.size > nomes.length) usados.clear()
     const torto = (v) => Math.round((q(v) - 0.5) * 6) / 4
-    const base = { i, nome: `${nomes[Math.floor(q(46) * nomes.length)]} ${familia}`, ela, idade, oficio, sai: oficio ? hora(gente.sai + torto(47)) : null, volta: oficio ? hora(gente.volta + torto(48)) : null }
+    const base = { i, nome: `${nomear(nomes, q(46))} ${familia}`, ela, idade, oficio, sai: oficio ? hora(gente.sai + torto(47)) : null, volta: oficio ? hora(gente.volta + torto(48)) : null }
     const pronta = { ...base, ...casa.pessoas?.[i] }
     return { ...pronta, titulo: pronta.oficio ? nomeDoOficio(pronta.oficio, ela) : idade < 12 ? 'Criança' : idade > 68 ? (ela ? 'Avó' : 'Avô') : 'Cuida da casa' }
   })]
@@ -113,7 +117,7 @@ export function contas(estado, so = null) {
     for (const o of oficios) if (o) { r.trabalham += 1; r.oficios.set(o, (r.oficios.get(o) || 0) + 1) }
   }
   if (!so && r.moradores >= CIDADE_DE_VERDADE) for (const [oficio, porCada, cria] of ESSENCIAIS) {
-    const [tem, precisa] = [r.oficios.get(oficio) || 0, Math.max(1, Math.floor(r.moradores / porCada))]
+    const [tem, precisa] = [r.oficios.get(oficio) || 0, Math.round(r.moradores / porCada)]
     if (tem < precisa) r.faltam.push({ oficio, tem, precisa, cria })
   }
   r.faltam.sort((a, b) => a.tem / a.precisa - b.tem / b.precisa)
@@ -132,4 +136,16 @@ export function criarNotas(estado) {
     },
   }
 }
+/** Dá um lar ao personagem do mestre; ele só mora num lugar. `idCasa` nulo tira ele do mapa. */
+export function hospedar(estado, idCasa, npc) {
+  const casas = estado.casas.map((c) => {
+    const tinha = c.hospedes?.includes(npc)
+    if (c.id === idCasa) return tinha ? c : { ...c, mao: true, hospedes: [...(c.hospedes || []), npc] }
+    return tinha ? { ...c, hospedes: c.hospedes.filter((v) => v !== npc) } : c
+  })
+  return { estado: { ...estado, casas }, refs: idCasa === null ? [] : [{ tipo: 'casa', id: idCasa }] }
+}
+export const casaDoNpc = (estado, npc) => estado.casas.find((c) => c.hospedes?.includes(npc)) || null
+/** Guarda o que ele escreveu sobre a pessoa `i` da casa. */
+export const escreverPessoa = (casa, i, campos) => ({ pessoas: { ...casa.pessoas, [i]: { ...casa.pessoas?.[i], ...campos } } })
 export const areaDaCasa = (estado, casa) => (casa.area === null || casa.area === undefined ? null : areaPeloId(estado, casa.area))
