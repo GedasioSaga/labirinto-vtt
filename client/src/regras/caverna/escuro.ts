@@ -38,18 +38,30 @@ interface Guardado {
 }
 const guardados = new WeakMap<CavernaDoMapa['blocos'], Guardado>()
 
-/** O escuro da caverna deste andar; `null` = sem caverna, ou o mestre deixou clara. As mesmas células devolvem o MESMO objeto em `celulas`. */
-export function escuroDaCaverna(map: MapData, piso: number): EscuroDaCaverna | null {
+/** A caverna deste andar como ESTA tela a conhece: a do mestre inteira, a da jogadora só com o que o recorte trouxe. */
+function cavernaNaTela(map: MapData, piso: number): { readonly cara: Pick<CavernaDoMapa, 'grade' | 'aparencia'>; readonly blocos: CavernaDoMapa['blocos']; readonly dela: boolean } | null {
   const { cavernaVista, caraDaCaverna } = map
   const dela = cavernaVista !== undefined && caraDaCaverna !== undefined
   const minha = dela ? undefined : cavernaDoPiso(map, piso)
   const cara = dela ? caraDaCaverna : minha
   const blocos = dela ? cavernaVista : minha?.blocos
-  const forca = cara?.aparencia.escuro ?? 0
-  if (cara === undefined || blocos === undefined || blocos.length === 0 || forca <= 0) return null
-  const { grade, aparencia } = cara
-  const salas = salasDaCaverna(map.regions, dela ? null : piso, grade)
-  return { celulas: celulasDe(blocos, dela ? DESCONHECIDA : SEM, medidaDaMalha(map, grade), grade, salas), forca, cor: aparencia.corDoEscuro ?? COR_DO_ESCURO }
+  return cara === undefined || blocos === undefined || blocos.length === 0 ? null : { cara, blocos, dela }
+}
+
+/** Onde é dentro da caverna, com o escuro dela ligado ou não: a chuva e a neve param ali. As mesmas células devolvem o MESMO objeto. */
+export function celulasDaCaverna(map: MapData, piso: number): CelulasDoEscuro | null {
+  const caverna = cavernaNaTela(map, piso)
+  if (caverna === null) return null
+  const { cara: { grade }, blocos, dela } = caverna
+  return celulasDe(blocos, dela ? DESCONHECIDA : SEM, medidaDaMalha(map, grade), grade, salasDaCaverna(map.regions, dela ? null : piso, grade))
+}
+
+/** O escuro da caverna deste andar; `null` = sem caverna, ou o mestre deixou clara. As mesmas células devolvem o MESMO objeto em `celulas`. */
+export function escuroDaCaverna(map: MapData, piso: number): EscuroDaCaverna | null {
+  const aparencia = cavernaNaTela(map, piso)?.cara.aparencia
+  if (aparencia === undefined || aparencia.escuro <= 0) return null
+  const celulas = celulasDaCaverna(map, piso)
+  return celulas === null ? null : { celulas, forca: aparencia.escuro, cor: aparencia.corDoEscuro ?? COR_DO_ESCURO }
 }
 
 function celulasDe(blocos: CavernaDoMapa['blocos'], falta: number, { L, A }: MedidaDaMalha, grade: number, salas: readonly SalaEmCelulas[]): CelulasDoEscuro {
