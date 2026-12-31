@@ -83,6 +83,10 @@ export interface JogoDaAtmosfera {
   /** Quantas casas custa cada casa a céu aberto, de 1.5 a 4. */
   passo?: number
   raioFere?: RaioQueFere
+  /** O tempo entra também nas salas só de paredes. Ausente = o espaço fechado por paredes conta como dentro. */
+  nasSalas?: true
+  /** De quantos quadrados para cima o espaço fechado por paredes é pátio, a céu aberto. Ausente = `LIMITES_DO_JOGO.patio.padrao`. */
+  patio?: number
 }
 
 export interface EscolhaDaAtmosfera {
@@ -125,6 +129,8 @@ export interface AtmosferaNaTela {
   readonly passo?: number
   /** Está escuro como à noite (`JogoDaAtmosfera.escuro`): a tela escurece junto com a visão. */
   readonly escuro?: true
+  /** Até quantos quadrados o espaço fechado por paredes é sala; 0 = nenhum é. Ausente = o de fábrica. */
+  readonly salasAte?: number
   readonly desde?: number
   readonly duraS?: number
 }

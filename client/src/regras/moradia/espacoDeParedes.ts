@@ -139,6 +139,46 @@ export function comodoFechado(e: EspacoDoPiso, inicio: number, maior = MAIOR_COM
   return vistas
 }
 
+/** Todos os espaços fechados do piso de uma vez, até `maior` casas da grade: 1 = a casinha é de dentro de um deles. */
+export function dentroDosFechados(e: EspacoDoPiso, maior: number): Uint8Array {
+  const { colunas, leste, sul } = e
+  const total = colunas * e.linhas
+  const teto = maior * PARTES * PARTES
+  const dentro = new Uint8Array(total)
+  const vistas = new Uint8Array(total)
+  const fila = new Int32Array(total)
+  for (let inicio = 0; inicio < total; inicio += 1) {
+    if (vistas[inicio] === 1) continue
+    vistas[inicio] = 1
+    fila[0] = inicio
+    let fim = 1
+    let aberto = false
+    const olhar = (v: number, parede: number): void => {
+      if (parede === 1 || vistas[v] === 1) return
+      vistas[v] = 1
+      fila[fim++] = v
+    }
+    for (let i = 0; i < fim; i += 1) {
+      const de = fila[i]
+      if (naBeiraDeFora(e, de)) {
+        // A rua inteira é um espaço só: a beira se liga a tudo o que não tem parede no meio.
+        aberto = true
+        if (de % colunas < colunas - 1) olhar(de + 1, leste[de])
+        if (de % colunas > 0) olhar(de - 1, leste[de - 1])
+        if (de + colunas < total) olhar(de + colunas, sul[de])
+        if (de >= colunas) olhar(de - colunas, sul[de - colunas])
+        continue
+      }
+      olhar(de + 1, leste[de])
+      olhar(de - 1, leste[de - 1])
+      olhar(de + colunas, sul[de])
+      olhar(de - colunas, sul[de - colunas])
+    }
+    if (!aberto && fim <= teto) for (let i = 0; i < fim; i += 1) dentro[fila[i]] = 1
+  }
+  return dentro
+}
+
 /**
  * A casa de `inicio`: o cômodo dele e os que se ligam por porta sem passar pela rua. `fora` diz que casinhas não entram
  * (as que são de uma Sala desenhada). Casa grande demais (a masmorra em que tudo se liga por porta): só o cômodo dele.

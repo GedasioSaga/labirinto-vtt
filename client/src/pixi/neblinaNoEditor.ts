@@ -19,8 +19,9 @@ import { prediosAMostra } from './cidade/telhadosAbertos'
 import { criarSomDaChuva } from '../lib/sons/somDaChuva'
 import { criarSomDaAtmosfera } from '../lib/sons/somDaAtmosfera'
 import { ouvirRaios } from '../lib/raiosNaTela'
-import { abrigoDoMestre, cobertasDoPisoDeCima, comACaverna } from '../lib/abrigoDoAmbiente'
+import { abrigoDoMestre, cobertasDoPisoDeCima, comOQueFechaOCeu } from '../lib/abrigoDoAmbiente'
 import { ventoEscolhido, ventoNaCena } from '../regras/atmosfera/noClima'
+import { salasDeParedes } from '../regras/atmosfera/salasDeParedes'
 import type { NumerosDaAtmosfera } from '../types/mapa/atmosfera'
 import { criarAtmosferaNoPalco, type AtmosferaNoPalco } from './atmosfera/atmosferaNoPalco'
 import { altosDaNevoa } from './atmosfera/nevoaBaixa'
@@ -142,6 +143,7 @@ export function criarNeblinaDoEditor(dep: {
   atmosfera.ligar({ aoMudar: chover, aoTrovejar: somDaAtmosfera.trovao })
   let doPisoAnterior: MapData | null = null
   let deCimaAnterior: MapData | null = null
+  let paredesAnteriores: readonly RegionPoint[][] | null = null
   return {
     renderer,
     ambiente: ambiente.camada,
@@ -169,10 +171,12 @@ export function criarNeblinaDoEditor(dep: {
       if (mudouOVento || outroMapa) {
         atmosfera.definir(map.atmosferaNaTela ?? null, { id: map.id, largura, altura, grid: map.grid, vento: vetorDoVento(ventoNaCena(map)), efeitos: true })
       }
-      // O abrigo só muda com sala, parede, porta, caverna ou telhado aberto da capital: o resto do mapa mudou e ele não, nada a refazer.
-      const mudouOAbrigo = antes === null || !mesmosAbertos || antes.cavernas !== doPiso.cavernas || antes.regions !== doPiso.regions || antes.walls !== doPiso.walls || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height || mudouOChao(deCimaAntes, deCima)
+      // O abrigo só muda com sala, parede, porta, caverna, telhado aberto da capital ou o que a atmosfera conta como sala: o resto do mapa mudou e ele não, nada a refazer.
+      const paredes = salasDeParedes(map, piso)
+      const mudouOAbrigo = antes === null || !mesmosAbertos || paredesAnteriores !== paredes || antes.cavernas !== doPiso.cavernas || antes.regions !== doPiso.regions || antes.walls !== doPiso.walls || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height || mudouOChao(deCimaAntes, deCima)
+      paredesAnteriores = paredes
       if (mudouOAbrigo) {
-        ambiente.setAbrigo(comACaverna(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso), abertos), map, piso), largura, altura, map.grid)
+        ambiente.setAbrigo(comOQueFechaOCeu(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso), abertos), map, piso), largura, altura, map.grid)
         neblina.setAbrigo(ambiente.ar(), largura, altura)
       }
       if (mudouOAbrigo || antes === null || antes.props !== doPiso.props) atmosfera.setAbrigo(ambiente.seco(), altosDaNevoa(doPiso))

@@ -27,6 +27,10 @@ const T = {
   porMinuto: 'Por minuto',
   semRaio: 'nenhum',
   onde: 'Onde caem',
+  nasSalas: 'Chove também nas salas sem telhado',
+  dicaDasSalas: 'O espaço fechado por paredes conta como dentro, com a porta aberta ou fechada. Vale para tudo o que vem da atmosfera; o que você liga na ferramenta Clima cai onde sempre caiu.',
+  patio: 'É sala até',
+  dicaDoPatio: 'Maior que isso é pátio, a céu aberto.',
   jogo: 'O que muda no jogo',
   dicaDoJogo: 'Tudo desligado de fábrica. Vale na hora, mesmo quando a troca é aos poucos.',
   visao: 'Encurtar a visão das fichas',
@@ -122,7 +126,10 @@ export function MaisEscolhas({ edicao, escolha }: { edicao: AtmosferaEmEdicao; e
           {grupo(NEVOA)}
           <CampoSeg nomeAcessivel="Altura da névoa" opcoes={ALTURAS} valor={n.alturaDaNevoa} onChange={(alturaDaNevoa) => ajustar({ alturaDaNevoa }, 'altura')} />
         </section>
-        <section>{grupo(CAI)}</section>
+        <section>
+          {grupo(CAI)}
+          <NasSalas edicao={edicao} escolha={escolha} />
+        </section>
         <Vento escolha={escolha} />
         <section>
           <h4 className="lb-atm__divisa">{T.raios}</h4>
@@ -164,6 +171,26 @@ function Vento({ escolha }: { escolha: EscolhaDaAtmosfera }) {
       <p className="lb-field__hint">{T.dicaDoVento}</p>
       {doMestre && <button type="button" className="lb-btn lb-btn--compact" onClick={() => setAmbiente({ vento: null })}>{T.usarOVento}</button>}
     </section>
+  )
+}
+
+/** O que conta como dentro: vale para a chuva, o véu, a névoa, o raio, o som e o passo a céu aberto. */
+function NasSalas({ edicao: { mudar }, escolha: { jogo = {} } }: { edicao: AtmosferaEmEdicao; escolha: EscolhaDaAtmosfera }) {
+  const { patio } = LIMITES_DO_JOGO
+  const ate = jogo.patio ?? patio.padrao
+  const dicaId = useId()
+  const chove = jogo.nasSalas === true
+  return (
+    <>
+      <Toggle label={T.nasSalas} checked={chove} describedBy={dicaId} onChange={(liga) => mudar((e) => comJogo(e, { nasSalas: liga ? true : undefined }))} />
+      <p id={dicaId} className="lb-field__hint">{T.dicaDasSalas}</p>
+      {!chove && (
+        <>
+          <Regua rotulo={T.patio} valor={ate} minimo={patio.minimo} maximo={patio.maximo} passo={patio.passo} leitura={`${ate} quadrados`} onChange={(v) => mudar((e) => comJogo(e, { patio: v === patio.padrao ? undefined : v }), 'patio')} />
+          <p className="lb-field__hint">{T.dicaDoPatio}</p>
+        </>
+      )}
+    </>
   )
 }
 

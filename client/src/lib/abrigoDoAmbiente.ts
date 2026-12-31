@@ -1,3 +1,4 @@
+import { salasDeParedes } from '../regras/atmosfera/salasDeParedes'
 import { celulasDaCaverna, type CelulasDoEscuro } from '../regras/caverna/escuro'
 import type { MapData, Region, RegionPoint, Wall } from '../types/map'
 import { prediosComGente, prediosDoMapa, type PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
@@ -35,6 +36,11 @@ export interface AbrigoDoAmbiente {
    * mestre liga ou pinta caem na caverna como sempre caíram. Ausente = nenhuma.
    */
   caverna?: CelulasDoEscuro
+  /**
+   * AS SALAS SÓ DE PAREDES (31/12/2026, `regras/atmosfera/salasDeParedes.ts`), em retângulos. Como a caverna: só o que vem da ATMOSFERA não entra;
+   * a chuva que o mestre liga ou pinta cai ali como sempre caiu. Ausente = nenhuma.
+   */
+  paredes?: RegionPoint[][]
 }
 
 export const SEM_ABRIGO: AbrigoDoAmbiente = { secas: [], portas: [] }
@@ -134,10 +140,11 @@ function abrigoDasSalas(secas: RegionPoint[][], map: Pick<MapData, 'walls' | 'gr
   return { secas, portas: portasAbertasDasSalas(map.walls, secas, map.grid), ...comCobertas }
 }
 
-/** O abrigo com a caverna deste andar; sem caverna, o mesmo objeto. */
-export function comACaverna(abrigo: AbrigoDoAmbiente, map: MapData, piso: number): AbrigoDoAmbiente {
+/** O abrigo com o que só fecha o céu da ATMOSFERA neste andar: a caverna e as salas só de paredes. Sem nenhuma, o mesmo objeto. */
+export function comOQueFechaOCeu(abrigo: AbrigoDoAmbiente, map: MapData, piso: number): AbrigoDoAmbiente {
   const caverna = celulasDaCaverna(map, piso)
-  return caverna === null ? abrigo : { ...abrigo, caverna }
+  const paredes = salasDeParedes(map, piso)
+  return caverna === null && paredes.length === 0 ? abrigo : { ...abrigo, ...(caverna === null ? {} : { caverna }), ...(paredes.length === 0 ? {} : { paredes }) }
 }
 
 /** As células são muitas para virar texto: cada lista tem um número. A mesma caverna devolve sempre a mesma lista. */
