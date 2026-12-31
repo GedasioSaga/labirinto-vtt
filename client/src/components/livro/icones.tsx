@@ -226,6 +226,7 @@ const DESENHOS = {
   /** A página Batalha do livro da mesa: duas espadas cruzadas (lâmina, guarda, cabo e pomo). */
   batalha: caminho('M4 4l10 10 M11.5 16.5l5-5 M14 14l4.5 4.5 M17.5 20l2.5-2.5 M20 4L10 14 M12.5 16.5l-5-5 M10 14l-4.5 4.5 M6.5 20L4 17.5'),
   nevoa: caminho('M4 9h12 M7 12.5h13 M4 16h10'),
+  tempestade: caminho('M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2'),
   luz: (
     <>
       <circle cx="12" cy="12" r="3.5" />

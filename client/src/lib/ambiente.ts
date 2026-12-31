@@ -272,7 +272,9 @@ export function particulasDoAmbiente(ambiente: AmbienteDoMapa | undefined): Part
 export type MudancaDoAmbiente = Partial<{
   [E in EfeitoDoAmbiente]: (E extends 'folhas' ? EfeitoNoMapa & { tipo?: TipoDeFolhas } : E extends 'fumaca' ? EfeitoNoMapa & { cor?: string | null } : EfeitoNoMapa) | null
 }> &
-  Partial<Pick<AmbienteDoMapa, 'vento' | 'relampago' | 'somDaChuva' | 'chaoMolha'>> & {
+  Partial<Pick<AmbienteDoMapa, 'relampago' | 'somDaChuva' | 'chaoMolha'>> & {
+    /** `null` = o mestre solta o vento: volta o da atmosfera, ou o de fábrica. */
+    vento?: VentoDaCena | null
     /** `null` tira a chuva de fogo (volta ao padrão). */
     chuvaDeFogo?: ChuvaDeFogo | null
     tempestadeDeFerro?: TempestadeDeFerro
@@ -329,7 +331,8 @@ export function comAmbiente(map: MapData, mudanca: MudancaDoAmbiente): MapData {
       atual[efeito] = normalizarEfeito(valor)
     }
   }
-  if (mudanca.vento !== undefined) atual.vento = normalizarVento(mudanca.vento)
+  if (mudanca.vento === null) delete atual.vento
+  else if (mudanca.vento !== undefined) atual.vento = normalizarVento(mudanca.vento)
   if (mudanca.relampago !== undefined) atual.relampago = mudanca.relampago === 'raro' ? undefined : mudanca.relampago
   if (mudanca.somDaChuva !== undefined) atual.somDaChuva = mudanca.somDaChuva ? undefined : false
   if (mudanca.chaoMolha !== undefined) atual.chaoMolha = mudanca.chaoMolha ? undefined : false

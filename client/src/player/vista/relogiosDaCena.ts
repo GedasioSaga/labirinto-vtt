@@ -8,9 +8,10 @@ import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
 import { porNoMundo } from '../../pixi/luz/noMundo'
 import { criarLuzesDaCena } from '../../pixi/cidade/luzesDaCena'
-import { nivelDasJanelas } from '../../pixi/telhados/janelasAcesas'
+import { janelasComAtmosfera, tintaComAtmosfera } from '../../pixi/atmosfera/tinta'
 import { escuroDaCaverna } from '../../regras/caverna/escuro'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
+import { corDaHoraDaCena } from '../../regras/luz/corDaHora'
 import { luzesDaLava } from '../../regras/luz/lavaQueClareia'
 import { anelSemACabeca } from '../../pixi/fichas/moldura/vistaDaMoldura'
 import { registrarCameraDaBatalha } from '../../pixi/cameraDaBatalha'
@@ -367,7 +368,9 @@ export function ligarRelogiosDaCena(
   const luzesDaCidade = criarLuzesDaCena()
   const tickMapaDeLuz = () => {
     const { map: m, luz, ownTokens: own } = latestRef.current
-    const tinta = tintaDoJogador(luz)
+    const daHora = tintaDoJogador(luz)
+    // ATMOSFERA (31/12/2026): a luz dela por cima da hora, inteira; a tempestade também escurece o dia, e acende as janelas.
+    const tinta = tintaComAtmosfera(daHora, daHora?.periodo ?? 'dia', scene.clima.atmosfera, 1, corDaHoraDaCena(m))
     // A SOMBRA ÚNICA (Fase 6, `lib/sombra.ts`): mais fraca à tarde e à noite; sem tinta é dia.
     definirPeriodoDaSombra(tinta?.periodo ?? 'dia')
     // NEBLINA: a cor da bruma segue o período; de dia ela é o último filho do mundo.
@@ -382,7 +385,7 @@ export function ligarRelogiosDaCena(
     scene.sombras.quadro({ mapa: m, periodo, hora: luz?.horaSolar, vista })
     scene.clarosDasJanelas.atualizar(m, { periodo, hora: luz?.horaSolar })
     // AS JANELAS DO TELHADO acendem com a hora da cena dela; o espiado e o da casa em que ela está, com o buraco da visão, não dão luz.
-    scene.telhados.acenderJanelas(nivelDasJanelas(tinta?.periodo))
+    scene.telhados.acenderJanelas(janelasComAtmosfera(tinta?.periodo, scene.clima.atmosfera))
     const janelas = scene.telhados.luzesDasJanelas(scene.peekedRoofs, scene.tetosDeDentro.miolo)
     // A caverna dela é escura a qualquer hora: sem tinta, o mapa de luz liga só para dentro dela.
     const escuro = escuroDaCaverna(m, 0)

@@ -129,6 +129,7 @@ import {
   FALA_DO_NPC,
   FAROL,
   FRASES_DO_ECO,
+  NOME_DA_ATMOSFERA_GUARDADA,
   HEROINA,
   NOME_DA_LINHA,
   NOME_DA_ESTACAO,
@@ -1626,7 +1627,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 59], [FAROL, 60]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 59], [FAROL, 68]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1707,6 +1708,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"monumentos"', '"aquedutos"', '"obras"', '"classe"', '"muralhas"', 'Templo do Farol',
       '"cavernas"', '"ligacoes"', '"pronta"', '"marca"', '"corda"',
       '"alturas"', '"formas"', '"patamares"', '"neveAcimaDe"', '"veLonge"', 't_guarda_da_ponte', '"vulcao"', '"quantoDano"', '"erupcaoNaTela"', 'agua_do_vulcao',
+      '"atmosfera"', '"raioFere"', NOME_DA_ATMOSFERA_GUARDADA,
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
     ]

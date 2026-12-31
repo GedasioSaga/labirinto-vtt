@@ -13,6 +13,7 @@ import type { ContasNaSala } from '../../lib/contasDosJogadores'
 import type { RollDie } from '../../lib/dice'
 import type { PeriodoLido } from '../../lib/periodo'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
+import type { AtmosferaPorHora } from '../../types/mapa/atmosfera'
 import type { EstadoAgora } from '../../regras/automacao'
 import type { AcoesDaFurtividade } from '../protocoloDaFurtividade'
 import type { AcoesDoCanhao } from '../canhaoNoHost'
@@ -120,6 +121,8 @@ export interface HostSessionOptions {
   getPassagem?: (map: MapData) => PassagemDoPeriodo | null
   /** O SOL DO CALENDÁRIO (22/12/2026, item 44): a hora e a estação da aventura. Só a hora SOLAR sai, e só em cena externa. */
   getHoraDoSol?: () => HoraDoSol | null
+  /** A ATMOSFERA DO GRUPO TODO (`Adventure.atmosfera`): entra na cena externa que não tem a dela. Só os números saem daqui. */
+  getAtmosferaDoGrupo?: () => AtmosferaPorHora | undefined
   /**
    * O CORPO NA TELA (`regras/corpoNaTela.ts`): os 3 efeitos que o mestre ligou na aventura, lidos a cada recorte.
    * Vão no snapshot só ligados (`corpoParaOFio`); a página calcula o efeito com a ficha DELA. Ausente = nada sai.

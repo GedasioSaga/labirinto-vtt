@@ -57,7 +57,8 @@ import { criarCanhaoNaSessao, vezNoCanhao } from './sessao/canhaoNaSessao'
 import { criarVolanteNaSessao } from './sessao/volanteNaSessao'
 import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
 import { criarTrensNaSessao } from './sessao/trensNaSessao'
-import { criarEcoNaSessao } from './sessao/ecoNaSessao'
+import { criarAcontecimentosNaSessao } from './sessao/acontecimentosNaSessao'
+import type { VistaNaMesa } from './sessao/raiosNaSessao'
 import { criarAvistamentoNaSessao } from './sessao/avistamentoNaSessao'
 import { criarSomPelaPortaNaSessao } from './sessao/somPelaPortaNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
@@ -211,8 +212,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const { rastrosQueSeguem, rastrosDoJogador } = criarRastrosNoHost({
     byClient, patchClients, rastrosFeitos, secretReveals, floorMapOf, pisoOf, agora: now,
   })
+  /** A última tela da mesa: o trem e o raio só mostram na TV o que cai na vista dela. */
+  let vistaDaMesa: VistaNaMesa | null = null
+  const guardarVistaDaMesa: typeof guardarVistaDoTrem = (scene, view, piso) => {
+    vistaDaMesa = scene === null || view === null ? null : { mapId: scene.map.id, piso, vista: { vision: view.vision, covered: [...view.concealed, ...view.roofs] } }
+    guardarVistaDoTrem(scene, view, piso)
+  }
   // TREM (sessao/trensNaSessao.ts): os vagões que cada tela mostra, cortados pela última vista dela.
-  const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, guardarVistaDaMesa, tremNaEntrada, presaNoTrem, entraPeloPasso } = criarTrensNaSessao({
+  const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, guardarVistaDaMesa: guardarVistaDoTrem, tremNaEntrada, presaNoTrem, entraPeloPasso } = criarTrensNaSessao({
     byClient, tableClients, statusOf, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, emBatalha, now,
     telas: porConexao.registrar('conexao', new Map()), telasDeBaixo: porConexao.registrar('conexao', new Map()), dentros: porConexao.registrar('conexao', new Map()), vistas: porJogador.registrar('conexao', new Map()), pedidos: porJogador.registrar('kick', new Map()),
     sorte: options.sorteDaGente ?? Math.random,
@@ -886,8 +893,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // O MUNDO QUE MUDA (sessao/recadosDoMundoNaSessao.ts): o recado de quem viu ou ouviu a mudança, e o Desfazer que o recolhe.
   const { metodosDosRecadosDoMundo } = criarRecadosDoMundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, randomId, now, secretReveals })
-  // O ECO DO MECANISMO (sessao/ecoNaSessao.ts): quem viu e quem ouviu a coisa pesada que a alavanca moveu.
-  const { metodosDoEco } = criarEcoNaSessao({ byClient, statusOf, sceneFor, inPausedScene, existingMemory, ownership, randomId, secretReveals })
+  // O QUE ACONTECE NA CENA (sessao/acontecimentosNaSessao.ts): o eco do que é pesado e o raio da atmosfera, a quem os percebe.
+  const { metodosDosAcontecimentos } = criarAcontecimentosNaSessao({ byClient, tableClients, statusOf, sceneFor, inPausedScene, existingMemory, ownership, randomId, secretReveals, lerVistaDaMesa: () => vistaDaMesa })
   // SOM PELA PORTA (sessao/somPelaPortaNaSessao.ts): o som das salas que cada jogadora ouve, abafado pela porta.
   const { metodosDoSomPelaPorta } = criarSomPelaPortaNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals })
   // IMAGEM DE FUNDO (sessao/fundoNaSessao.ts): quais casas da imagem do mestre cada jogadora pode receber.
@@ -977,7 +984,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...metodosDoVolante,
     ...loja.metodosDaLoja,
     ...metodosDosRecadosDoMundo,
-    ...metodosDoEco,
+    ...metodosDosAcontecimentos,
     ...metodosDoTrem,
     ...metodosDoSomPelaPorta,
     ...metodosDaMesaAoVivo,

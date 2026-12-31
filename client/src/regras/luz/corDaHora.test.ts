@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { ambienteDoPeriodo } from '../../lib/periodo'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { tintaComAtmosfera } from '../../pixi/atmosfera/tinta'
 import { criarLuzesDaCena } from '../../pixi/cidade/luzesDaCena'
+import { canais, type Tinta } from '../../pixi/luz/partePura'
 import type { MapData } from '../../types/map'
+import type { IdDaAtmosfera } from '../../types/mapa/atmosfera'
+import { numerosNaTela } from '../atmosfera/receitas'
 import { FABRICA_DO_IMPERIO } from '../cidade/imperio/estilos'
 import { cidadeErguida } from '../cidade/mar/mar.testkit'
 import { escolhasLidas } from '../cidade/pronta/escolhas'
 import { casasDaComum, casasNaCidade } from '../cidade/pronta/planta'
+import { corNaHora } from './corDaHora'
 
 /** A COR DA HORA: a cidade nova tem a tarde e a noite do protótipo; o mapa que já existia, a tinta e as luzes de sempre. */
 const escolhas = escolhasLidas({ tipo: 'imperio', imperio: { ...FABRICA_DO_IMPERIO, estilo: 'classico' } })
@@ -44,5 +49,18 @@ describe('a cor da hora', () => {
     const arena = capital.cidade?.obras?.find((pilha) => pilha.length > 1 && pilha[0][4] === 39)
     const dela: MapData = { ...capital, cidade: undefined, estiloDasCasas: { corDaHora: 1, luz: 0.7 }, casasVistas: [{ id: 'o', c: [arena?.[0][1] ?? 0, arena?.[0][2] ?? 0, 0, 0, 0, 0], ...(arena === undefined ? {} : { o: arena }) }] }
     expect([arena !== undefined, quantas({ ...dela, floor: [] })]).toEqual([true, 3])
+  })
+
+  it('com uma atmosfera ligada, o dourado não dobra e a noite não apaga; sem a cor da hora as duas se multiplicam como antes', () => {
+    const com = (periodo: 'tarde' | 'noite', pronta: 'entardecer' | 'aurora', corDaHora: number): readonly (readonly number[])[] => {
+      const daHora: Tinta = { periodo, rgb: Number.parseInt(corNaHora(periodo, '#000000', 1).slice(1), 16), alfa: periodo === 'tarde' ? 0.6 : 0.85, fatorDaLuz: 1 }
+      const juntar = (p: IdDaAtmosfera): readonly number[] => canais(tintaComAtmosfera(daHora, periodo, { numeros: () => numerosNaTela({ pronta: p, ajustes: {} }), escuro: () => false }, 1, corDaHora)?.rgb ?? 0)
+      return [juntar(pronta), canais(daHora.rgb).map((v) => 255 - (255 - v) * daHora.alfa)]
+    }
+    const [dourada, soATarde] = com('tarde', 'entardecer', 1)
+    expect(longe(dourada, soATarde)).toBeLessThan(25)
+    expect(com('tarde', 'entardecer', 0)[0][2]).toBeLessThan(dourada[2] - 40)
+    const [aurora, soANoite] = com('noite', 'aurora', 1)
+    expect(longe(aurora, soANoite)).toBeLessThan(5)
   })
 })
