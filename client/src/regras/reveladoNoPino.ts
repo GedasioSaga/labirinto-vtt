@@ -4,6 +4,8 @@ import { cleanItemName } from '../lib/leituraDoItem'
 import { mercadoriaDeAgora, precoEmMoedas } from '../lib/loja'
 import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
 import { verbeteDoItemDoAcervo } from './idDoVerbeteNoAcervo'
+import { pinoComPrecosDeHoje } from './loja/precosDeHoje'
+import { CONTA_ATE } from './loja/pechincha'
 import { coisaSemOTexto, ITEM_DESCONHECIDO, itemEmDia, type RumoDoNome } from './nomeDoVerbete'
 
 /**
@@ -184,8 +186,16 @@ export function pinoComoElaLe(bruto: Pin, leitor: LeitorDoPreludio | undefined):
 function comABancaDela(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
   const { loja } = pin
   if (!Array.isArray(loja)) return pin
-  const dela = loja.map((mercadoria) => mercadoriaComoElaLe(mercadoriaDeAgora(mercadoria), leitor))
+  // A LOJA (30/12/2026): a etiqueta de hoje, e a conta do estoque só até `CONTA_ATE`, como na vitrine.
+  const deHoje = pinoComPrecosDeHoje(pin).loja ?? loja
+  const dela = deHoje.map((mercadoria) => semOEstoqueInteiro(mercadoriaComoElaLe(mercadoriaDeAgora(mercadoria), leitor)))
   return dela.every((mercadoria, indice) => mercadoria === loja[indice]) ? pin : { ...pin, loja: dela }
+}
+
+function semOEstoqueInteiro(mercadoria: LojaItem): LojaItem {
+  if (mercadoria.estoque === undefined || mercadoria.estoque <= CONTA_ATE) return mercadoria
+  const { estoque: _doMestre, ...resto } = mercadoria
+  return resto
 }
 
 /** Oculta, vai sem o nome e sem a coisa, pelo mesmo preço (é a coisa que o sabia, e a venda cobra por ele). Revelada, com o título de agora. */

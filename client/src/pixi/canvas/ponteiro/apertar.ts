@@ -200,7 +200,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   }
 
   if (activeTool === 'wall') {
+    // A parede que está na mão, à espera da barriga: este clique a grava.
+    if (ctx.tracoCurvo.confirmar(worldPoint, event)) return
     ctx.gesto.mode = 'drawing-wall'
+    if (ctx.tracoCurvo.jeito() === 'mao') {
+      ctx.gesto.wallDraftStart = ctx.tracoCurvo.comecarAMao(worldPoint, event)
+      return
+    }
     // Ímã primeiro: se a ponta inicial cai perto de um vértice já
     // existente, usa ele direto (sem grid-snap por cima — o vértice
     // pode não estar exatamente numa célula da grade). Só cai no

@@ -55,6 +55,7 @@ import { comAParteAVista, quemEstaEmCima, type TremNaCena } from '../../regras/f
 import { percursoDoTrem } from '../../regras/ferrovia/percurso'
 import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
 import { itemDaOferta } from '../../regras/itemDoAcervoParaElas'
+import type { GestoDoMestre } from '../../regras/loja/agir'
 import { escondido, itemComNomeDoMestre, itemEmDia } from '../../regras/nomeDoVerbete'
 import { LUGAR_INTEIRO, soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token, Trilho } from '../../types/map'
@@ -328,7 +329,7 @@ const comOItemDoAcervo = (map: MapData): MapData => ({
   regions: [...map.regions, sala('sala-da-loja', '', 0, 0, 1000, 1000)],
   moradia: { ...map.moradia, lojas: [{ id: 'loja', lugar: { sala: 'sala-da-loja' }, balcao: 'balcao', banca: BANCA_DO_LOJISTA.id, ficha: LOJISTA.id, boato: { texto: 'O moinho acende sozinho.' } }] },
   pins: [...map.pins, BANCA, BANCA_DO_LOJISTA],
-  tokens: [...map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...(um.mochila ?? []), { id: 'pedra', nome: 'Pedra', itemId: 'pedra' }, { id: 'corda', nome: 'Corda', preco: 30 }] } : um)), LOJISTA],
+  tokens: [...map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...(um.mochila ?? []), { id: 'pedra', nome: 'Pedra', itemId: 'pedra' }, { id: 'corda', nome: 'Corda', itemId: 'corda', preco: 30 }] } : um)), LOJISTA],
   desafios: [...(map.desafios ?? []), ...PUZZLES],
 })
 
@@ -466,7 +467,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ref: (sala) => sala.ids.at(-1) ?? '',
   roomIds: () => ['sala'],
   vizinhas: () => [],
-  ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
+  ...Object.fromEntries(['raw', 'text', 'texto', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
   ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused', 'doMestre', 'soAsDaTela'].map((nome) => [nome, () => true])),
   ...Object.fromEntries(['x', 'y'].map((nome) => [nome, () => 225])),
   onde: () => ({ x: 225, y: 225 }),
@@ -498,6 +499,9 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   robos: () => 0,
   piso: () => 0,
   comando: () => ({ tipo: 'jogar' }),
+  // Um gesto do mestre na loja por coisa posta, um depois do outro; e a venda que a Ana fez lá.
+  gesto: (_, coisa) => doDaVez(GESTOS_DO_MESTRE_NA_LOJA, coisa),
+  vendaId: (sala) => sala.s.lojasAoVivo(sala.mundo()).flatMap((loja) => loja.diario).find((linha) => linha.venda !== undefined)?.venda ?? '',
   ...Object.fromEntries(['como', 'modo', 'dificuldade', 'ferramenta', 'jogo', 'alvo', 'escopo'].map((nome) => [nome, () => ({ como: 'vazia', modo: 'coop', dificuldade: 'normal', ferramenta: 'pederneira', jogo: 'damas', alvo: { tipo: 'todos' }, escopo: { tipo: 'cena', sceneId: 's' } })[nome]])),
 }
 
@@ -520,6 +524,7 @@ function varrerOMestre(isca: RegExp) {
     if (nome === 'handleMessage') continue
     const sala = abrirSala()
     const metodo = metodosDe(sala.s).find((um) => um.nome === nome)?.metodo
+    ANTES_DO_MESTRE[nome]?.(sala)
     for (const coisa of postas()) {
       const args = parametrosDe(metodo ?? (() => undefined)).map((parametro) => {
         const valor = VALORES[parametro]
@@ -570,6 +575,37 @@ const daAna = (sala: Sala, raw: Record<string, unknown>) => {
   sala.guardar(resposta)
   return resposta
 }
+/** Um da lista por coisa posta, na ordem: a varredura faz todos, um depois do outro. */
+const doDaVez = <T>(lista: readonly T[], coisa: { id: string }): T | undefined => lista[Math.max(0, postas().findIndex((um) => um.id === coisa.id)) % lista.length]
+/** O que a Ana faz na loja, na ordem de quem compra pechinchando e vende o que leva. `pagar` leva a conta que a tela dela mostra. */
+const GESTOS_NA_LOJA: readonly ((sala: Sala) => Record<string, unknown>)[] = [
+  () => ({ t: 'olhar', m: 'mercadoria' }),
+  () => ({ t: 'olhar', v: 'corda' }),
+  () => ({ t: 'por', m: 'mercadoria' }),
+  () => ({ t: 'pechinchar' }),
+  () => ({ t: 'dizer', fala: 'elogio' }),
+  () => ({ t: 'oferecer', valor: 9 }),
+  () => ({ t: 'aceitar' }),
+  (sala) => ({ t: 'pagar', saldo: contaNaTela(sala) }),
+  () => ({ t: 'sineta' }),
+  () => ({ t: 'entregar', v: 'corda' }),
+  (sala) => ({ t: 'pagar', saldo: contaNaTela(sala) }),
+]
+const GESTOS_DO_MESTRE_NA_LOJA: readonly GestoDoMestre[] = [{ t: 'aceita' }, { t: 'contra', valor: 9 }, { t: 'escrever', texto: 'Recado' }, { t: 'chamar' }, { t: 'humor', valor: 20 }, { t: 'esquecerABriga' }, { t: 'recusa' }]
+const contaNaTela = (sala: Sala) => Number([...sala.saidas.join().matchAll(/"type":"loja\.mesa".*?"conta":\{[^}]*?"saldo":(-?\d+)/g)].at(-1)?.[1] ?? 0)
+const naLoja = (sala: Sala, pinId: string, acao: Record<string, unknown>) => daAna(sala, { type: 'loja.fazer', pinId, pedido: `p-${sala.saidas.length}`, acao })
+/** Entra, põe a mercadoria na bandeja e paga. No ponto solto a compra espera o mestre; com lojista, fecha na hora. */
+const levarDaLoja = (sala: Sala, pinId: string) => {
+  daAna(sala, { type: 'loja.entrar', pinId })
+  naLoja(sala, pinId, { t: 'por', m: 'mercadoria' })
+  return naLoja(sala, pinId, { t: 'pagar', saldo: contaNaTela(sala) })
+}
+/** O que a Ana fez antes de o mestre mexer: sem ninguém na loja, os gestos dele não chegam a tela nenhuma. */
+const ANTES_DO_MESTRE: Readonly<Record<string, (sala: Sala) => void>> = {
+  mestreNaLoja: (sala) => void levarDaLoja(sala, BANCA.id),
+  bilheteNaLoja: (sala) => void levarDaLoja(sala, BANCA.id),
+  desfazerNaLoja: (sala) => void levarDaLoja(sala, BANCA_DO_LOJISTA.id),
+}
 /** A cartela na rodada que o painel mostrou à Ana. */
 const naCartela = (coisa: { id: string }, sala: Sala) => ({ ...naMaquina(coisa, sala), pinId: PINO_DO_KENO, rodada: /"type":"keno\.mesa",[^}]*"rodada":"([^"]+)"/.exec(sala.saidas.join())?.[1], numeros: [1, 2, 3] })
 const GESTOS_NO_KENO = ['keno.apostar', 'keno.tirar', 'keno.vi']
@@ -614,6 +650,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'pin.buy': () => ({ pinId: BANCA.id, itemId: 'mercadoria' }),
   'balcao.falar': () => ({ pinId: BANCA_DO_LOJISTA.id }),
   'balcao.vender': () => ({ pinId: BANCA_DO_LOJISTA.id, vagaId: 'corda', pedido: 'toque' }),
+  'loja.fazer': (coisa, sala) => ({ pinId: BANCA_DO_LOJISTA.id, pedido: `p-${sala.saidas.length}`, acao: doDaVez(GESTOS_NA_LOJA, coisa)?.(sala) }),
   'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
   'volante.altura': () => ({ nivel: 'baixo' }),
   'volante.guindaste': () => ({}),
@@ -633,6 +670,7 @@ const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
   'puzzle.acao': (sala) => void daAna(sala, { type: 'puzzle.entrar', desafioId: 'botoes' }),
   'objeto.venceu': (sala) => void daAna(sala, { type: 'objeto.abrir', propId: 'bau' }),
   'canhao.atirar': (sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'canhao.pegar', propId: CANHAO.id }, sala.mundo())),
+  ...Object.fromEntries(['loja.fazer', 'loja.sair'].map((type) => [type, (sala: Sala) => void daAna(sala, { type: 'loja.entrar', pinId: BANCA_DO_LOJISTA.id })])),
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_CASSINO }, sala.mundo()))])),
   ...Object.fromEntries(GESTOS_NO_KENO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_KENO }, sala.mundo()))])),
   ...Object.fromEntries(GESTOS_NO_BINGO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_BINGO }, sala.mundo()))])),
@@ -763,6 +801,13 @@ const CAMINHOS_DO_ACERVO: Readonly<Record<string, (sala: Sala) => string | undef
     return pedido?.itemName
   },
   'o lojista que vende sozinho': (sala) => daAna(sala, { type: 'pin.buy', pinId: BANCA_DO_LOJISTA.id, itemId: 'mercadoria' }).avisoDaLoja,
+  'a vitrine que espera o mestre': (sala) => {
+    levarDaLoja(sala, BANCA.id)
+    const vendeu = sala.s.mestreNaLoja(sala.ana, { t: 'aceita' }, sala.mundo())
+    sala.guardar(vendeu)
+    return vendeu.avisoDaLoja
+  },
+  'a vitrine que vende sozinha': (sala) => levarDaLoja(sala, BANCA_DO_LOJISTA.id).avisoDaLoja,
   'o NPC que entrega': (sala) => {
     const entregou = sala.s.entregarDoNpc({ npcTokenId: LOJISTA.id, paraTokenId: 'ana', origem: { de: 'acervo', item: DO_ACERVO, quantidade: 1 } }, sala.mundo())
     sala.guardar(entregou)
@@ -786,6 +831,16 @@ it('o balcão da varredura vai até o fim: conta o boato, compra a corda, e não
   expect(falou).toEqual({ type: 'balcao.conversa', pinId: BANCA_DO_LOJISTA.id, boato: 'O moinho acende sozinho.', ofertas: [{ vagaId: 'corda', paga: 15 }] })
   expect(daAna(sala, { type: 'balcao.vender', pinId: BANCA_DO_LOJISTA.id, vagaId: 'corda', pedido: 'toque' }).outbound[0]?.msg).toMatchObject({ vendeu: { vagaId: 'corda', recebeu: 15 } })
   expect(onde(/ISCA/, sala.acabar())).toBeNull()
+
+  // Na vitrine é a mesma coisa: ela olha a mercadoria oculta de perto e pechincha, a loja paga a corda e cala sobre a oculta da mochila.
+  const naVitrine = abrirSala(SEM_SABER)
+  const mochila = daAna(naVitrine, { type: 'loja.entrar', pinId: BANCA_DO_LOJISTA.id }).outbound.flatMap(({ msg }) => (msg.type === 'loja.mesa' ? msg.mesa.mochila : []))
+  expect(Object.fromEntries(mochila.map((vaga) => [vaga.v, vaga.paga]))).toMatchObject({ corda: 15, 'do-verbete': 0, 'do-mestre': 0 })
+  for (const acao of GESTOS_NA_LOJA) naLoja(naVitrine, BANCA_DO_LOJISTA.id, acao(naVitrine))
+  for (const v of ['do-verbete', 'do-mestre']) naLoja(naVitrine, BANCA_DO_LOJISTA.id, { t: 'olhar', v })
+  const tudo = naVitrine.acabar()
+  for (const chega of ['"nome":"Item desconhecido"', '"negocio":{', '"type":"loja.selo"', '"vendeu":1', 'O moinho acende sozinho.']) expect(tudo).toContain(chega)
+  expect(onde(/ISCA/, tudo)).toBeNull()
 })
 
 it('a peça certa serve mesmo oculta, no encaixe e no barco; a que o mestre escondeu à mão pede para revelar, e não diz se servia', () => {

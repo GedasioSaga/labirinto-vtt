@@ -18,6 +18,9 @@ const CINZA: CoresDoGalho = { escada: ['#423b33', '#564e43', '#756b59', '#968a72
 /** A casca das copas abertas: é a árvore que se vê pelo buraco delas. */
 const MARROM: CoresDoGalho = { escada: ['#41332d', '#574439', '#755f50', '#957d6a', '#b79f8a'].map(rgb) }
 const NO_INVERNO: CoresDoGalho = { escada: ['#3e353a', '#54484e', '#6f6269', '#8c7e86', '#aa9ea5'].map(rgb), neve: { neve: rgb('#e4ecf2'), sombra: rgb('#b4c5d5'), cobre: [0.26, 0.74] } }
+/** O que o vulcão deixou de pé: carvão com cinza no lado da luz. A que ainda queima tem as rachas acesas. */
+const CARVAO: CoresDoGalho = { escada: ['#1b1719', '#2b2628', '#3f393a', '#5e5755', '#8d8580'].map(rgb) }
+const EM_BRASA: CoresDoGalho = { escada: ['#1d1514', '#2f2120', '#43302c', '#5c443c', '#7f6355'].map(rgb), brasa: { beira: rgb('#c2461c'), miolo: rgb('#ffb45a') } }
 
 // ---------- os planos ----------
 
@@ -163,5 +166,8 @@ export const deCanto = arvore('arvore-nua-de-cima-canto', 'Árvore nua de canto'
 /** Para debaixo da copa que tem buraco: a mesma casca dela. */
 export const marrom = arvore('arvore-nua-de-cima-marrom', 'Árvore nua marrom', { casas: 5, cores: MARROM, plano: emRoda(3), salto: 400, filhas: 1 })
 export const nevada = arvore('arvore-nua-de-cima-nevada', 'Árvore nua com neve', { casas: 5, cores: NO_INVERNO, plano: emRoda(5), salto: 500, filhas: 1 })
+/** As duas do vulcão (30/12/2026): poucos galhos, que os finos o fogo levou. */
+export const carbonizada = arvore('arvore-carbonizada', 'Árvore carbonizada', { casas: 5, cores: CARVAO, plano: emRoda(1), salto: 600, filhas: 0.45 })
+export const emBrasa = arvore('arvore-em-brasa', 'Árvore em brasa', { casas: 5, cores: EM_BRASA, plano: emRoda(6), salto: 700, filhas: 0.4 })
 
-export const paleta: readonly Rgb[] = [...CINZA.escada, ...MARROM.escada, ...NO_INVERNO.escada, ...LENHO, rgb('#e4ecf2'), rgb('#b4c5d5')]
+export const paleta: readonly Rgb[] = [...CINZA.escada, ...MARROM.escada, ...NO_INVERNO.escada, ...CARVAO.escada, ...EM_BRASA.escada, rgb('#c2461c'), rgb('#ffb45a'), ...LENHO, rgb('#e4ecf2'), rgb('#b4c5d5')]

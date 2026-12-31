@@ -7,7 +7,7 @@ import { unidadeDoRelevo } from '../lib/relevo'
 import { desenhadoLigado } from '../lib/estiloDoMapa'
 import { assinarPeriodoDaSombra, forcaDaSombraAgora } from '../lib/sombra'
 import { assinarCarimbos, carimboDoCatalogo } from '../carimbos/catalogo'
-import { ALFA_DA_SOMBRA, assarDesenho, assarImagem, type ArteEmTela, type Matriz, type QuadroDaArte } from '../carimbos/arte'
+import { ALFA_DA_SOMBRA, assarDesenho, assarImagem, brasaDaArte, type ArteEmTela, type Matriz, type QuadroDaArte } from '../carimbos/arte'
 import {
   ALFA_DA_SOMBRA_DESENHADA,
   assinarCarimbosDesenhados,
@@ -179,6 +179,8 @@ function paraOPalco(arte: ArteEmTela): ArteNoPalco {
   return { corpo: texturaDaTela(arte.corpo), quadro: arte.quadro, sombra: arte.sombra, chao: arte.chao }
 }
 
+const comOBrilho = (arte: ArteNoPalco | null, brilho: HTMLCanvasElement | null): ArteNoPalco | null => (arte === null || brilho === null ? arte : { ...arte, brilho: texturaDaTela(brilho) })
+
 /** A arte de verdade: do catálogo (na hora; o visto de cima, depois) ou da imagem importada (depois que ela abre). */
 function assarPadrao(lado: number): AssarCarimbo {
   return (tipo, variante, importado, aoEsbocar) => {
@@ -190,13 +192,15 @@ function assarPadrao(lado: number): AssarCarimbo {
     if (definicao === null) return null
     // A peça de várias casas pede mais texels; o celular, que pede menos de tudo, leva a mesma proporção.
     const ladoDele = Math.round((lado * (definicao.ladoDaArte ?? LADO_DA_ARTE)) / LADO_DA_ARTE)
-    if ('pintar' in definicao) return definicao.pintar(variante, ladoDele, (esboco) => aoEsbocar(paraOPalco(esboco))).then(seHouver)
+    if ('pintar' in definicao) {
+      const pintada = definicao.pintar(variante, ladoDele, (esboco) => aoEsbocar(paraOPalco(esboco)))
+      return pintada.then((arte) => comOBrilho(seHouver(arte), arte !== null && definicao.brasa === true ? brasaDaArte(arte.corpo) : null))
+    }
     const giro = (variante * Math.PI) / 4
     const arte = seHouver(assarDesenho(definicao.desenhar, definicao.sombra, giro, variante, ladoDele, definicao.quadro))
     if (arte === null || definicao.brilho === undefined) return arte
     // O brilho numa tela transparente própria, no mesmo quadro (o desenho dele apaga o que o corpo da frente cobre).
-    const brilho = assarDesenho(definicao.brilho, 'nenhuma', giro, variante, ladoDele, definicao.quadro)
-    return brilho === null ? arte : { ...arte, brilho: texturaDaTela(brilho.corpo) }
+    return comOBrilho(arte, assarDesenho(definicao.brilho, 'nenhuma', giro, variante, ladoDele, definicao.quadro)?.corpo ?? null)
   }
 }
 

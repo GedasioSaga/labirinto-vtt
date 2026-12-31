@@ -1,5 +1,6 @@
 /** O pino e o que ele carrega: destino, saídas, passe, fechadura, coleção, loja e cartas (saíram do `types/map.ts`, Fase 3). */
 
+import type { VitrineDaLoja } from './loja'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import type { CenarioDoPino } from '../../cenario/catalogo'
 import type { FalaDoPino, FalaParaJogador, QuandoDoCenario } from '../cenarioEFalas'
@@ -621,6 +622,10 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    * loja, sem migração.
    */
   loja?: LojaItem[]
+  /** A VITRINE DA LOJA (30/12/2026): o lugar, as prateleiras e as regras. Só do mestre; ausente = a loja de antes, que abre de fábrica. */
+  vitrine?: VitrineDaLoja
+  /** SÓ NO RECORTE DO JOGADOR: esta loja abre na vitrine. O mestre de antes não o manda, e o cartão fica como era. */
+  vitrineNaTela?: true
   /**
    * CABINE CONTÍNUA (paternoster). No pino "!"/"?": o id do PRÓXIMO pino desta
    * cena; no pino de viagem: o id do PAR em outra cena. A cada "Avançar
@@ -662,6 +667,19 @@ export interface LojaItem {
   acervo?: DadosDoItem & { itemId: string }
   /** DEBAIXO DO BALCÃO (27/12/2026): só o mestre vê; nunca sai ao jogador e ninguém a compra. Ausente = à vista. */
   escondida?: true
+  /*
+   * NA VITRINE (30/12/2026). Tudo opcional e só do mestre: o que ela lê sai por `regras/loja/vista.ts`.
+   */
+  /** O id da prateleira. Ausente ou de uma que saiu = a primeira. */
+  prateleira?: string
+  destaque?: true
+  /** Em pé na tábua ou com moldura. Ausente = pela imagem. */
+  expor?: 'pe' | 'moldura'
+  novidade?: true
+  /** O que só se acha olhando de perto: serve de argumento na pechincha. */
+  defeito?: string
+  /** Quantas costuma haver: a falta, a sobra e o estoque que renova contam daqui. */
+  comum?: number
 }
 
 /**

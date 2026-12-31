@@ -58,7 +58,7 @@ describe('peças vistas de cima', () => {
   it('a tabela leve repete a ficha de cada desenho, sem faltar nem sobrar, e todo grupo do painel tem peça', () => {
     const daTabela = new Map(FAMILIAS_VISTAS_DE_CIMA.flatMap((f) => Object.entries(f.pecas)))
     expect([...daTabela.keys()].sort()).toEqual([...PINTADOS.keys()].sort())
-    for (const [id, { nome, casas, altura, sombra, traco }] of PINTADOS) expect({ ...daTabela.get(id), ladoCerto: undefined }, id).toEqual({ nome, casas, altura, sombra, traco })
+    for (const [id, { nome, casas, altura, sombra, traco }] of PINTADOS) expect({ ...daTabela.get(id), ladoCerto: undefined, brasa: undefined }, id).toEqual({ nome, casas, altura, sombra, traco })
     expect(new Set(FAMILIAS_VISTAS_DE_CIMA.map((f) => f.grupo))).toEqual(new Set(GRUPOS_VISTOS_DE_CIMA.map((g) => g.id)))
   })
 

@@ -29,12 +29,13 @@ import { type PlayerMemory } from '../memoriaNoHost'
 import { type ToqueDaAutomacao, type ToqueNaLista, type ToqueParaALista } from './automacaoNaSessao'
 import { BALCAO_MIN_INTERVAL_MS, type ContextoDoBalcao, criarBalcaoNaSessao, type PinoAoAlcance } from './balcaoNaSessao'
 import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
+import { criarLojaNaSessao, type ContextoDaLoja } from './lojaNaSessao'
 
 // PORTAS E PINOS NA SESSÃO: abrir e fechar porta, a chave, o ferrolho e a barra do pino,
 // o pedido da porta trancada, e no pino o esconder-se, pegar, comprar e a alavanca.
 // Saiu de hostSession.ts (Fase 3).
 
-export interface ContextoDasPortasEPinos extends Pick<ContextoDoBalcao, 'periodoAqui' | 'acervo' | 'itemParaElas'> {
+export interface ContextoDasPortasEPinos extends Pick<ContextoDoBalcao, 'periodoAqui' | 'acervo' | 'itemParaElas'>, Pick<ContextoDaLoja, 'leitorPara' | 'telaDoJogador' | 'diaDoMapa'> {
   now: () => number
   randomId: () => string
   players: Map<string, PlayerRecord>
@@ -550,6 +551,8 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     if (achado === null || item === null) return 'unavailable'
     const { pin, token } = achado
     if (token === null) return 'far'
+    // A última está na bandeja de alguém, na vitrine (`lojaNaSessao.ts`).
+    if (!loja.sobraNaVitrine(map, pin, item.id)) return 'unavailable'
     // Fase 5: a mercadoria do Acervo cobra a bolsa; sem moedas, nem chega ao mestre.
     if (!bolsaPaga(moedasDe(token), item)) return 'no_coins'
     // Quem lê o pedido é o mestre: o nome da banca dele, e não o que ela recebeu ("Item desconhecido" no verbete oculto).
@@ -581,6 +584,13 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     nomeDoJogador: (playerId) => players.get(playerId)?.name ?? '', jogando: (playerId) => players.has(playerId) && statusOf(playerId) === 'playing',
   })
   const { handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao } = balcao
+
+  // A LOJA (30/12/2026): a vitrine, a bandeja e a pechincha (sessao/lojaNaSessao.ts), com o mesmo alcance e o mesmo horário do balcão.
+  const { leitorPara, telaDoJogador, diaDoMapa } = ctx
+  const loja = criarLojaNaSessao({
+    now, randomId, byClient, players, ownership, sceneFor, inPausedScene, backgroundSceneId, reply, pinoAoAlcance, acervo, itemParaElas, leitorPara, telaDoJogador, diaDoMapa,
+    fechada: balcao.fechada, jogando: (playerId) => players.has(playerId) && statusOf(playerId) === 'playing',
+  })
 
   function handlePinBuy(clientId: string, msg: PinBuyMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
@@ -736,7 +746,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
   return {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
-    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao,
+    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao, loja,
     findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   }
 }

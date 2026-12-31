@@ -1,6 +1,7 @@
 import { findNearestVertexHandleAt, findVertexHandleAt } from '../../../lib/handleHitArea'
+import { alcaDeCurvarEm, verticeDoContornoEm } from '../../../lib/alcasDaCurva'
 import { canInteract } from '../../../lib/itemTransform'
-import { visibleRegions } from '../../../lib/layers'
+import { canInteractInLayer, visibleRegions, wallLayer } from '../../../lib/layers'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../../lib/nomesDosLugares'
 import { alcasDoDesenho, editavelPorPontos } from '../../../lib/pontosChave'
 import { findDoorAt, findSelectableAt } from '../../../lib/selectionHitTest'
@@ -32,6 +33,16 @@ export function duploCliqueNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent): v
   if ((activeTool === 'bairro' || (activeTool === 'select' && single === null)) && ctx.gestoDoBairro.duploClique(lugar)) return
 
   if (activeTool === 'select') {
+    // Dois cliques na alça de curvar tiram aquele ponto: com uma alça só, a parede volta a ser reta.
+    if (single?.kind === 'wall') {
+      const parede = map.walls.find((w) => w.id === single.id)
+      const alca = parede !== undefined && canInteractInLayer(parede, wallLayer(parede), map.lockedLayers) ? alcaDeCurvarEm(map, parede, lugar, ctx.camera.scale) : null
+      if (alca !== null) {
+        useMapStore.getState().tirarPontoDeCurva(single.id, alca)
+        return
+      }
+    }
+
     let editRegionId: string | null = null
     if (single?.kind === 'region') {
       editRegionId = single.id
@@ -47,7 +58,7 @@ export function duploCliqueNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent): v
       if (region && canInteract(region)) {
         const rect = ctx.el.getBoundingClientRect()
         const worldPoint = ctx.toWorldPoint(event.clientX - rect.left, event.clientY - rect.top)
-        const index = findVertexHandleAt(region.points, worldPoint, ctx.camera.scale)
+        const index = verticeDoContornoEm(map, region, worldPoint, ctx.camera.scale)
         if (index !== null) {
           useMapStore.getState().removeRegionPoint(editRegionId, index)
           return

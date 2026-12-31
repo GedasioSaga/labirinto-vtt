@@ -107,7 +107,13 @@ function idsDaMochila(token: Token, ids: Set<string>): void {
 
 /** ITEM NO MAPA (entrega 5): a imagem do pino de item e a do item deitado no chão (objeto). */
 function idsDosItensNoMapa(mapa: MapData, ids: Set<string>): void {
-  for (const pin of mapa.pins) guardarId(pin.item?.imagem, ids)
+  for (const pin of mapa.pins) {
+    guardarId(pin.item?.imagem, ids)
+    // A LOJA (30/12/2026): a foto de cada mercadoria, o fundo e quem vende viajam com a pasta.
+    for (const mercadoria of pin.loja ?? []) guardarId(mercadoria.acervo?.imagem, ids)
+    guardarId(pin.vitrine?.fundo, ids)
+    guardarId(pin.vitrine?.quem?.imagem, ids)
+  }
   for (const prop of mapa.props) idsDoObjeto(prop, ids)
 }
 

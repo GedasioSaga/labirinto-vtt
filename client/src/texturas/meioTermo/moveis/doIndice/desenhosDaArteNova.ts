@@ -403,6 +403,7 @@ import { MONTADORES_DAS_BASES_NO_CEU, VERSOES_DAS_BASES_NO_CEU } from '../basesN
 import { MONTADORES_DOS_PONTOS_TURISTICOS, VERSOES_DOS_PONTOS_TURISTICOS } from '../pontosTuristicos/indice'
 import { MONTADORES_DO_CEU, VERSOES_DO_CEU } from '../dirigiveis/indice'
 import { MONTADORES_DO_VAPOR, VERSOES_DO_VAPOR } from '../vapor/indice'
+import { MONTADORES_DO_VULCAO, VERSOES_DO_VULCAO } from '../vulcao/indice'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -606,6 +607,7 @@ export const MONTADORES_DA_ARTE_NOVA = {
   ...MONTADORES_DAS_BASES_NO_CEU,
   ...MONTADORES_DA_BASE_POR_FORA,
   ...MONTADORES_DOS_PONTOS_TURISTICOS,
+  ...MONTADORES_DO_VULCAO,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -810,4 +812,5 @@ export const VERSOES_DA_ARTE_NOVA = {
   ...VERSOES_DAS_BASES_NO_CEU,
   ...VERSOES_DA_BASE_POR_FORA,
   ...VERSOES_DOS_PONTOS_TURISTICOS,
+  ...VERSOES_DO_VULCAO,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

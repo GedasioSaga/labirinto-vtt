@@ -101,8 +101,8 @@ export const FICHAS_DAS_BASES_NO_CEU: Readonly<Record<IdDaBaseNoCeu, MovelDaArte
     artigo: 'uma cascata do céu',
     tamanho: { largura: 2, altura: 6 },
     alturaDaSombra: 0,
-    palavras: ['cascata', 'cascata de água', 'cachoeira', 'água', 'queda', 'água que brilha', 'água luminosa', 'bica', ...DA_BASE_NO_CEU],
-    versoes: [{ id: 'cortina', nome: 'Em cortina' }, { id: 'fios', nome: 'Em fios' }, { id: 'comCalha', nome: 'Com calha' }],
+    palavras: ['cascata', 'cascata de água', 'cachoeira', 'água', 'queda', 'água que brilha', 'água luminosa', 'bica', 'cachoeira de lava', 'lava', 'vulcão', ...DA_BASE_NO_CEU],
+    versoes: [{ id: 'cortina', nome: 'Em cortina' }, { id: 'fios', nome: 'Em fios' }, { id: 'comCalha', nome: 'Com calha' }, { id: 'deLava', nome: 'De lava' }],
     riscos: [linha(-0.9, -0.92, 0.9, -0.92), linha(-0.6, -0.92, -0.62, 0.5), linha(-0.2, -0.92, -0.22, 0.86), linha(0.2, -0.92, 0.22, 0.66), linha(0.6, -0.92, 0.64, 0.8)],
   },
   nuvemSolta: {

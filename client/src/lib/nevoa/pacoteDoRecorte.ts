@@ -330,6 +330,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   alturas: 'fica',
   alturasVistas: 'vai',
   caraDasAlturas: 'vai',
+  // ERUPÇÃO (30/12/2026): só o que ela vê e sente agora (`erupcaoParaJogador`); o vulcão inteiro fica em `alturas`.
+  erupcaoNaTela: 'vai',
   estiloVisual: 'vai',
   andar: 'fica',
   alerta: 'fica',
