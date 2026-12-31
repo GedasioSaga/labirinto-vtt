@@ -4,6 +4,7 @@
  */
 import type { Pin } from '../../types/map'
 import type { EstiloDoPino, FraseDoPino, IntencaoDoPino, RegraDoPino } from '../../types/mapa/pinosDeIntencao'
+import { semOEscrito } from '../../cenario/lugares/escolhas'
 import { casasAoChegar } from '../../lib/cenarioDoPino'
 import { ehLoja } from '../loja/regrasDoPino'
 import { FAZERES, idDeFraseLivre, listaDaFrase } from './frases'
@@ -45,9 +46,10 @@ export const pinoDoMolde = (molde: MoldeDoPino, id: string, ponto: { x: number; 
 /** Guarda a cara e o comportamento como um molde do mestre, sem o que está escrito nele nem o que é daquele lugar. */
 export function moldeDoPino({ id: _id, x: _x, y: _y, mesa: _mesa, nome: _nome, image: _image, destino: _destino, saidas: _saidas, presoA: _presoA, portaLigada: _porta, aguaLigada: _agua, fonte: _fonte, ...resto }: Pin): MoldeDoPino {
   const { soPara: _soPara, lembrete: _lembrete, podem: _podem, ...regra } = resto.regra ?? {}
-  const estilo = resto.estilo
+  const { estilo, cenario } = resto
   return structuredClone({
     ...resto,
+    ...(cenario?.lugar === undefined ? {} : { cenario: { ...cenario, lugar: semOEscrito(cenario.lugar) } }),
     description: '',
     image: null,
     ...(estilo === undefined ? {} : { estilo: { ...estilo, fotoNaCabeca: undefined } }),

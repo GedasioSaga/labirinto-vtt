@@ -1,6 +1,7 @@
 import { FEATURES, type FeatureFlags } from '../lib/features'
 import { hiddenTools, TOOL_SHORTCUTS, type Action, type ShortcutEvent } from '../lib/keymap'
 import { preparoLigado } from '../lib/preparo/chave'
+import { FERRAMENTAS as FERRAMENTAS_DO_MUNDO } from '../mundo/ferramentas'
 import type { DrawingTool } from '../types/tools'
 import { TOOL_LABELS, TOOLBAR_SLOTS, toolsOfSlot } from './labels'
 
@@ -234,6 +235,15 @@ const TOOLBAR_GROUP: ShortcutGroup = {
   title: 'Barra de ferramentas',
   rows: [
     { what: 'Abrir as variantes da ferramenta', combo: { keys: [], mouse: 'clique direito ou segurar o botão' } },
+  ],
+}
+
+/** MAPA DO MUNDO: com um aberto, as letras da barra são estas. Quem ouve é o mapa (`components/mundo/MapaDoMundo.tsx`). */
+export const MUNDO_GROUP: ShortcutGroup = {
+  title: 'Mapa do mundo',
+  rows: [
+    ...FERRAMENTAS_DO_MUNDO.map((f) => ({ what: f.nome, combo: { keys: [f.tecla] } })),
+    { what: 'Folha inteira', combo: { keys: ['0'] } },
   ],
 }
 

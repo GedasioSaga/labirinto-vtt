@@ -12,6 +12,7 @@ import * as mapFactory from '../../lib/mapFactory'
 import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import { arrivalPoint, arrivalSpot, travelExitsOf, unlinkBack } from '../../lib/pinTravel'
+import { comOConves, ladosDoConves } from '../../regras/megaestruturas/cidadeNoMapa'
 import { casaDeSaida } from '../../regras/veiculo/saida'
 import { tamanhoAoEntrar } from '../../lib/tamanhoAoEntrar'
 import type { SceneHistory } from '../../lib/travessiaDaFicha'
@@ -217,20 +218,24 @@ export function criarFatiaDoMapaDeDentro(ctx: ContextoDaAventura) {
   })
 
   return {
-    criarMapaDeDentro: (tokenId, nome, loosePath) => {
+    criarMapaDeDentro: (tokenId, nome, loosePath, conves) => {
       const token = semMapaDeDentro(tokenId)
       if (token === null) return null
       const live = useMapStore.getState().map
-      const doTamanhoDeDentro = { ...live, width: Math.min(live.width, LARGURA_DE_DENTRO), height: Math.min(live.height, ALTURA_DE_DENTRO) }
+      const [width, height] = conves === undefined ? [Math.min(live.width, LARGURA_DE_DENTRO), Math.min(live.height, ALTURA_DE_DENTRO)] : ladosDoConves(conves)
+      const doTamanhoDeDentro = { ...live, width, height }
       const { id: sceneId, patch } = withEmptyScene(get(), doTamanhoDeDentro, nome, loosePath, true)
       const slot = patch.cache?.[sceneId]
       const { activeSceneId } = patch
       if (slot === undefined || slot.status !== 'ok' || activeSceneId === undefined || activeSceneId === null) return null
       const portaId = crypto.randomUUID()
       const saidaId = crypto.randomUUID()
-      const map = mapFactory.addPin(slot.map, saidaPara(slot.map, saidaId, activeSceneId, portaId))
+      const dentro = conves === undefined ? slot.map : comOConves(slot.map, conves, () => crypto.randomUUID())
+      const map = mapFactory.addPin(dentro, saidaPara(dentro, saidaId, activeSceneId, portaId))
       set({ ...patch, cache: { ...patch.cache, [sceneId]: { ...slot, map } } })
       porPorta(token, portaId, sceneId, saidaId)
+      // O mapa que cresceu para o veículo caber fica grande em todo passo: num Ctrl+Z, ele e a porta não caem fora do mapa.
+      if (conves !== undefined) mudarAberta((m) => (m.width >= live.width && m.height >= live.height ? m : { ...m, width: Math.max(m.width, live.width), height: Math.max(m.height, live.height) }))
       return sceneId
     },
 

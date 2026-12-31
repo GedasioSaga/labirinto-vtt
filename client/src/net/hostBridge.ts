@@ -22,7 +22,7 @@ import { criarDesafiosNaPonte } from './ponte/desafiosNaPonte'
 import { criarSonsAoVivoNaPonte } from './ponte/sonsAoVivoNaPonte'
 import { criarCronometroNaPonte } from './ponte/cronometroNaPonte'
 import { criarSomPelaPortaNaPonte } from './ponte/somPelaPortaNaPonte'
-import { criarFundoNaPonte } from './ponte/fundoNaPonte'
+import { criarDesenhosNaPonte } from './ponte/desenhosNaPonte'
 import { criarCampanhaNaPonte } from './ponte/campanhaNaPonte'
 import { criarCutsceneEmVideoNaPonte } from './ponte/cutsceneEmVideoNaPonte'
 import { criarImagemDoChatNaPonte } from './ponte/imagemDoChatNaPonte'
@@ -332,8 +332,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const { esquecerCronometros, avisarCronometros } = criarCronometroNaPonte({ lerSessao: () => session, world, now, dispatch, reportError, lerCronometros: deps.getCronometros })
   // SOM PELA PORTA: o som das salas a cada jogadora, depois de cada mudança no mapa (só liga o relógio com sala com som).
   const { esquecerSomPelaPorta } = criarSomPelaPortaNaPonte({ lerSessao: () => session, world, dispatch, reportError })
-  // IMAGEM DE FUNDO: as casas da imagem do mestre que cada jogadora já conhece.
-  const { esquecerFundo } = criarFundoNaPonte({ lerSessao: () => session, world, dispatch, reportError })
+  // IMAGEM DE FUNDO e MAPA DO MUNDO: só o que cada jogadora já conhece.
+  const { esquecerDesenhos } = criarDesenhosNaPonte({ lerSessao: () => session, world, dispatch, reportError })
   // CAMPANHA: a página mostrada, as cartas e a data. A ponte da Visão de jogador não se registra, como nos sons.
   const { receberDaCampanha, esquecerCampanha } = criarCampanhaNaPonte({
     lerSessao: () => session,
@@ -804,7 +804,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       limparSons()
       esquecerCronometros()
       esquecerSomPelaPorta()
-      esquecerFundo()
+      esquecerDesenhos()
       esquecerCampanha()
       esquecerImagens()
       esquecerVolante()

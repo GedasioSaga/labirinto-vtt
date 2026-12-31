@@ -3,6 +3,7 @@ import type { Pin, PinItem, PinKind, PinLock } from '../../types/map'
 import { movimentoInfo, type CenarioDoPino } from '../../cenario/catalogo'
 import { CenarioSection } from '../../cenario/CenarioSection'
 import { useEstilosDeCenario, type EstiloDeCenario } from '../../cenario/estilosDeCenario'
+import { infoDoLugar } from '../../cenario/lugares/dados'
 import { PIN_GLYPH, PIN_KIND_DO_NOVO_PINO, PIN_KIND_LABELS, PIN_NOME_MAX_LENGTH, isPlayerSafePinImage } from '../../lib/pins'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -94,7 +95,7 @@ interface DefDoRecurso {
 
 /** Os recursos, na ordem do menu e da ficha (a do protótipo). */
 const RECURSOS: readonly DefDoRecurso[] = [
-  { id: 'cenario', rotulo: 'Animação do cenário', icone: 'filme', descricao: 'A imagem do local entra na moldura e o texto se escreve.' },
+  { id: 'cenario', rotulo: 'Animação do cenário', icone: 'filme', descricao: 'O lugar se revela em tela cheia antes do cartão.' },
   { id: 'item', rotulo: 'Item pegável', icone: 'joia', descricao: 'O jogador leva um item deste lugar.' },
   { id: 'fechadura', rotulo: 'Fechadura com segredo', icone: 'chave', descricao: 'Só abre com a combinação certa.' },
   { id: 'colecao', rotulo: 'Peça de coleção', icone: 'peca', descricao: 'Uma parte de algo que se junta.' },
@@ -238,6 +239,7 @@ function resumoDo(id: Recurso, props: FichaDoPinoProps, estilos: readonly Estilo
       // O nome da câmera, ou do estilo do pacote, como no protótipo; ainda sem "quando" não há resumo.
       const cenario = props.cenario?.valor
       if (cenario === undefined) return undefined
+      if (cenario.lugar !== undefined) return infoDoLugar(cenario.lugar.animacao ?? 'quadro-na-parede').nome
       return estilos.find((e) => e.id === cenario.estilo)?.nome ?? movimentoInfo(cenario.movimento).nome
     }
     case 'cabine':
@@ -261,7 +263,7 @@ function ConteudoDoRecurso({ id, props }: { id: Recurso; props: FichaDoPinoProps
   switch (id) {
     case 'cenario':
       return props.cenario === undefined ? null : (
-        <CenarioSection cenario={props.cenario.valor} imagem={props.image} nome={props.nome ?? ''} descricao={props.description} onChange={props.cenario.onChange} />
+        <CenarioSection cenario={props.cenario.valor} imagem={props.image} nome={props.nome ?? ''} descricao={props.description} pinId={props.pinId} onChange={props.cenario.onChange} />
       )
     case 'item':
       return props.item ? <PinItemControls value={props.item.value} onChange={props.item.onChange} onTrocarForma={props.item.onTrocarForma} embutido /> : null

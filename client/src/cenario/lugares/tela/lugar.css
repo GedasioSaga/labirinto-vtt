@@ -1,0 +1,132 @@
+/*
+ * A ANIMAÇÃO DE LUGAR em tela cheia (e no palco de prévia do mestre). A cena inteira é pintada no canvas; aqui só ficam o botão e a faixa do
+ * texto. A tela é sempre escura, como a revelação de antes, então não há variação de tema.
+ */
+.lb-lugar {
+  --lugar-tinta: #efe3c6;
+  --lugar-papel: #14100b;
+  --lugar-filete: rgba(239, 227, 198, 0.16);
+  --lugar-sai: cubic-bezier(0.23, 1, 0.32, 1);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* O mapa continua à vista até a cena estar pronta. */
+.lb-lugar__tela {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 120ms var(--lugar-sai);
+}
+
+.lb-lugar[data-no-ar='true'] .lb-lugar__tela {
+  opacity: 1;
+}
+
+.lb-lugar__faixa {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: clamp(12px, 2.4vmin, 32px);
+  opacity: 0;
+  transition: opacity 200ms var(--lugar-sai);
+}
+
+.lb-lugar__faixa[data-onde='direita'] {
+  top: 0;
+  display: grid;
+  align-items: center;
+  /* O botão fica no canto de baixo: o papel não passa por trás dele. */
+  padding-bottom: 76px;
+}
+
+.lb-lugar__faixa[data-onde='baixo'] {
+  left: 0;
+  padding-bottom: 76px;
+}
+
+.lb-lugar__faixa[data-aberta='true'] {
+  opacity: 1;
+}
+
+.lb-lugar__papel {
+  position: relative;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 2vmin, 26px);
+  border: 1px solid var(--lugar-filete);
+  border-radius: 4px;
+  background: var(--lugar-papel);
+  cursor: auto;
+}
+
+.lb-lugar__papel:focus-visible,
+.lb-lugar__botao:focus-visible {
+  outline: 2px solid var(--lugar-tinta);
+  outline-offset: 2px;
+}
+
+.lb-lugar__texto {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--lugar-tinta);
+  font: clamp(15px, 1.9vmin, 20px) / 1.55 Constantia, Georgia, 'Times New Roman', serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* O que falta escrever já ocupa o lugar dele: as linhas não pulam. */
+.lb-lugar__falta {
+  color: transparent;
+}
+
+.lb-lugar__leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lb-lugar__botao {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid rgba(239, 227, 198, 0.4);
+  border-radius: 4px;
+  background: rgba(10, 8, 6, 0.72);
+  color: var(--lugar-tinta);
+  font: 13px/1 Bahnschrift, 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  opacity: 0;
+  transition:
+    opacity 160ms var(--lugar-sai),
+    border-color 150ms ease,
+    transform 120ms ease-out;
+}
+
+.lb-lugar[data-no-ar='true'] .lb-lugar__botao {
+  opacity: 1;
+}
+
+.lb-lugar__botao:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-lugar__botao:hover {
+    border-color: rgba(239, 227, 198, 0.75);
+  }
+}

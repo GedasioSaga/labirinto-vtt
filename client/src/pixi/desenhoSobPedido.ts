@@ -25,11 +25,15 @@
  *    textura que já estava na tela, `source.update()`): no pior caso a tela
  *    atrasa meio segundo, em vez de ficar parada para sempre.
  *
+ * TELA COBERTA (31/12/2026, `lib/telaCoberta.ts`): com uma animação de tela cheia por cima, o relógio
+ * inteiro para, no mapa do mestre e no do jogador, e volta de onde estava quando ela sai.
+ *
  * Quem desenha é o mesmo `app.render()` de sempre, no mesmo lugar do tique
  * (prioridade baixa, depois de todos os ouvintes do quadro).
  */
 import { UPDATE_PRIORITY, type Application, type RenderGroup, type Ticker } from 'pixi.js'
 import { criarAvisoUnico, mensagemDoErro } from './consertoDoQuadro'
+import { pausarCoberto } from '../lib/telaCoberta'
 
 /** De quanto em quanto tempo a tela desenha mesmo parada (a rede de segurança). */
 export const PULSO_DO_DESENHO_MS = 500
@@ -164,6 +168,7 @@ export function criarDesenhoSobPedido(
   renderer.runners.postrender.add(ouvinte)
   renderer.runners.resolutionChange.add(ouvinte)
   renderer.on('resize', aoRedimensionar)
+  const pararDeOlharACobertura = pausarCoberto(ticker)
 
   const relogio: Pick<Ticker, 'add' | 'remove'> = {
     add(fn, contexto, prioridade) {
@@ -189,6 +194,7 @@ export function criarDesenhoSobPedido(
       if (destruido) return
       destruido = true
       inscritos.clear()
+      pararDeOlharACobertura()
       ticker.remove(quadro)
       ticker.add(app.render, app, UPDATE_PRIORITY.LOW)
       renderer.runners.postrender.remove(ouvinte)

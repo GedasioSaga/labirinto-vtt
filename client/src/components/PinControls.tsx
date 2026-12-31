@@ -53,7 +53,7 @@ export interface PinControlsProps {
    * ANIMAÇÃO DO CENÁRIO do pino "!": a escolhida e quem grava. Ausente = sem a
    * seção (outros tipos de pino).
    */
-  cenario?: { valor: CenarioDoPino | undefined; onChange: (cenario: CenarioDoPino | undefined) => void }
+  cenario?: { valor: CenarioDoPino | undefined; onChange: (cenario: CenarioDoPino | undefined, chave?: string) => void }
   onDelete: () => void
   /**
    * Pino de VIAGEM aberto no painel: para onde ele leva e como mudar isso.

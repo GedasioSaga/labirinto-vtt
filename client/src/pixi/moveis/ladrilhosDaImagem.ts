@@ -26,6 +26,8 @@ const TIPOS_EM_LADRILHOS: ReadonlySet<string> = new Set([
   'tapeteLiso', 'tapeteRasgado',
   // O campo e a pista (31/12/2026): passam de 24 casas, e numa imagem só a risca branca virava borrão.
   'campoDoEstadio', 'corridaDeAnimais',
+  // As megaestruturas (31/12/2026): a sombra e a ponte esticam até o tamanho do colosso, e as outras já nascem com mais de 9 casas.
+  'sombraDeColosso', 'ponteDeTrelica', 'barragemReta', 'barragemTorre', 'paramentoDaBarragem', 'rostoDoColosso', 'maoDoColosso', 'cidadeQueAnda',
 ])
 /**
  * Lado máximo da imagem em pixels: móvel enorme ganha menos pixels por px, não

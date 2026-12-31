@@ -1,0 +1,273 @@
+/*
+ * A BANDEJA, AS ESCOLHAS E A PRÉVIA da animação de lugar, na ficha do mestre e no cartão do pino. O couro costurado é o mesmo da bandeja de pinos;
+ * as cores vêm dos tokens do livro, com o valor do protótipo de reserva para o cartão, que abre fora dele.
+ */
+.lb-bandeja-lugares {
+  --lugar-tinta-clara: #efdfbd;
+  --lugar-tinta-baixa: #c4a878;
+  --lugar-latao: #e0a44a;
+  --lugar-sai: cubic-bezier(0.23, 1, 0.32, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lb-bandeja-lugares__couro {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 4px;
+  padding: 8px;
+  border-radius: 12px;
+  outline: 1.5px dashed rgba(226, 184, 118, 0.26);
+  outline-offset: -4px;
+  background: radial-gradient(120% 160% at 30% 0%, #4a3421, #33230f 0%, #342416 45%, #21160c);
+  box-shadow: inset 0 1px 0 rgba(255, 226, 176, 0.14), 0 3px 10px rgba(0, 0, 0, 0.36);
+}
+
+.lb-item-lugar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 4px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 110ms ease, transform 110ms var(--lugar-sai);
+}
+
+.lb-item-lugar:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lb-item-lugar:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.lb-item-lugar:focus-visible {
+  outline: 2px solid var(--lugar-latao);
+  outline-offset: 1px;
+}
+
+.lb-item-lugar[aria-checked='true'] {
+  background: rgba(224, 164, 74, 0.2);
+  box-shadow: inset 0 0 0 1.5px var(--lugar-latao);
+}
+
+.lb-item-lugar__nome {
+  margin-top: 5px;
+  color: var(--lugar-tinta-clara);
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.lb-item-lugar[aria-checked='true'] .lb-item-lugar__nome {
+  color: #ffe3ae;
+}
+
+.lb-item-lugar__tipo {
+  margin-top: 2px;
+  color: var(--lugar-tinta-baixa);
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+/* O selo fica sobre a miniatura: dentro do texto ele mudaria a altura de um item só. */
+.lb-item-lugar__selo {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #1c130ee6;
+  color: #ffd993;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.lb-mini-lugar {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  background: #1a120a;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 0 1px rgba(255, 226, 176, 0.1);
+}
+
+.lb-mini-lugar__tela {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.lb-mini-lugar__tela[data-pronta='true'] {
+  opacity: 1;
+}
+
+.lb-mini-lugar--vazia {
+  display: grid;
+  place-items: center;
+}
+
+.lb-mini-lugar--vazia svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #8d7650;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* A moldura de antes: a imagem dentro da madeira, como ela aparece na mesa. */
+.lb-mini-lugar--moldura {
+  display: grid;
+  place-items: center;
+}
+
+.lb-mini-lugar--moldura img {
+  width: 72%;
+  height: 78%;
+  object-fit: cover;
+  border: 3px solid #5a3d25;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #c08a3f;
+}
+
+.lb-bandeja-lugares__frase {
+  min-height: 2.9em;
+  margin: 0;
+  color: #d9cba9;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.lb-bandeja-lugares__frase strong {
+  color: #f1e4c4;
+  font-weight: 600;
+}
+
+/* No cartão de papel: três por linha, e a bandeja rola dentro dela mesma. */
+.lb-bandeja-lugares--compacta .lb-bandeja-lugares__couro {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-height: 232px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(236, 234, 228, 0.3) transparent;
+}
+
+.lb-bandeja-lugares--compacta .lb-item-lugar__nome {
+  font-size: 12px;
+}
+
+.lb-bandeja-lugares--compacta .lb-item-lugar__tipo {
+  display: none;
+}
+
+.lb-bandeja-lugares--compacta .lb-bandeja-lugares__frase,
+.lb-bandeja-lugares--compacta .lb-bandeja-lugares__frase strong {
+  color: #4e3a2a;
+}
+
+.lb-previa-lugar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lb-previa-lugar__palco {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #0d0a07;
+  box-shadow: 0 0 0 1px rgba(236, 234, 228, 0.09);
+}
+
+.lb-previa-lugar__tela {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.lb-previa-lugar__tela[data-no-ar='true'] {
+  opacity: 1;
+}
+
+/* A faixa do texto encolhe com o palco: é o mesmo desenho, mais longe. */
+.lb-previa-lugar .lb-lugar__faixa {
+  padding: 2cqw;
+}
+
+.lb-previa-lugar .lb-lugar__papel {
+  overflow: hidden;
+  padding: 1.6cqw;
+}
+
+.lb-previa-lugar .lb-lugar__texto {
+  font-size: 2.6cqw;
+}
+
+.lb-previa-lugar__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lb-previa-lugar__dura {
+  margin-left: auto;
+  color: var(--lb-color-parchment-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pn-bloco .lb-cenario-secao > h3 {
+  /* O bloco da ficha já diz "Animação do lugar". */
+  display: none;
+}
+
+.lb-em-todos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.lb-em-todos [role='status']:empty {
+  display: none;
+}
+
+.lb-cor-do-lugar {
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid rgba(236, 234, 228, 0.16);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-item-lugar:hover:not(:disabled, [aria-checked='true']) {
+    background: rgba(255, 226, 176, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-item-lugar:active:not(:disabled) {
+    transform: none;
+  }
+}

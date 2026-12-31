@@ -4,6 +4,7 @@ import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
 import type { LugarNoMapa } from './mapa/lugares'
 import type { BaseNoMapa } from './mapa/marinha'
+import type { MegaNoMapa } from './mapa/megaestruturas'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
 import type { Plataforma, PlataformaVista } from './mapa/plataformas'
@@ -25,6 +26,7 @@ import type { MapFrame, MapLine, MapMarker, MarcaNoLugar } from './mapa/linhasEM
 import type { EncaixeNaGrade, GridSettings, GridShape, MapScale, MeasurementMode, MovementRules } from './mapa/gradeEMedida'
 import type { Desafio } from './mapa/desafios'
 import type { AtmosferaNaTela, AtmosferaPorHora } from './mapa/atmosfera'
+import type { MundoDaCena } from './mapa/mundo'
 import type { AreaDeRaios } from './mapa/raiosNaArea'
 import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './mapa/terreno'
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
@@ -408,6 +410,11 @@ export interface MapData {
    */
   atmosfera?: AtmosferaPorHora
   /**
+   * MAPA DO MUNDO (31/12/2026, `types/mapa/mundo.ts`): a cena é um continente ou um planeta desenhado pela semente, e não um tabuleiro. Ausente =
+   * cena comum. Nunca vai ao jogador: ele recebe a folha já cortada (`net/protocoloDoMundo.ts`). Grava o formato 76.
+   */
+  mundo?: MundoDaCena
+  /**
    * RAIOS NUMA ÁREA (31/12/2026, `types/mapa/raiosNaArea.ts`): os lugares em que o mestre faz cair raio, com as escolhas de cada um. Ausente =
    * nenhum. Abrem parados. Nunca vão ao jogador, nem que existem. Grava o formato 79.
    */
@@ -672,6 +679,8 @@ export interface MapData {
   lugares?: LugarNoMapa[]
   /** AS BASES DA MARINHA (31/12/2026, `types/mapa/marinha.ts`): cada base com o que ela pôs. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 65. */
   basesDaMarinha?: BaseNoMapa[]
+  /** AS MEGAESTRUTURAS (31/12/2026, `types/mapa/megaestruturas.ts`): cada uma com o que ela pôs. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 75. */
+  megaestruturas?: MegaNoMapa[]
   /** AS CAMADAS DOS PINOS (31/12/2026, `types/mapa/pinosDeIntencao.ts`): "eu vejo", "eles veem" e o monte. Ausente = tudo ligado. Nunca vai ao jogador. Grava o formato 67. */
   pinosDoMapa?: PinosDoMapa
   /** OS CAMINHOS DE PISTAS (31/12/2026). Ausente = nenhum. Nunca vai ao jogador. Grava o formato 67. */

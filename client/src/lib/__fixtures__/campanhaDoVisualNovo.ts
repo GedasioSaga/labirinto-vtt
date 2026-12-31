@@ -6,6 +6,7 @@
  * Os casos moram em `lib/campanhaInteira.idaEVolta.test.ts` (a trava de publicação). Campo novo do mapa ou da aventura
  * entra aqui, na cena do assunto dele.
  */
+import { CENARIO_PADRAO } from '../../cenario/catalogo'
 import { conjuntoNovo, type ConjuntoSalvo } from '../../conjuntos/conjuntosSalvos'
 import { documentoNovo } from '../../documentos/biblioteca'
 import { VIVA_DE_FABRICA } from '../agua/viva'
@@ -17,11 +18,13 @@ import type { Agua, Carimbo, CondicaoPropria, FloorPiece, Light, MapData, Pin, P
 import { APARENCIA_PADRAO } from '../../regras/caverna/aparencia'
 import { ABISMO, ALTO, CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
+import { deFabrica, deFabricaNoTamanho } from '../../regras/mundo/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { asObras, cenaDoMapa } from '../../regras/cidade/noMapa'
 import type { AtmosferaPorHora } from '../../types/mapa/atmosfera'
 import type { AreaDeRaios } from '../../types/mapa/raiosNaArea'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
+import type { MundoDaCena } from '../../types/mapa/mundo'
 import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
 import { moldeDaIntencao, pinoDoMolde } from '../../regras/pinos/molde'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
@@ -51,6 +54,7 @@ export const TORRE = 's_torre'
 export const VILA_NOVA = 's_vila_nova'
 export const FAROL = 's_farol'
 export const ANTIGA = 's_antiga'
+export const MUNDO = 's_mundo'
 
 /** Os nomes que só o mestre lê: nenhum pode chegar à jogadora. */
 export const NOME_DA_NUVEM = 'Nuvem de veneno'
@@ -377,6 +381,11 @@ const TESOURO_NO_FAROL = ((): Pin => {
     ...base,
     nome: 'Baú do faroleiro',
     description: 'A tampa está inchada de sal.',
+    // A animação de lugar (31/12/2026) com todas as escolhas trocadas.
+    cenario: {
+      ...CENARIO_PADRAO, quando: 'sempre', duracaoS: 4.2,
+      lugar: { animacao: 'tocha-na-caverna', linha: 'Debaixo da escada', texto: true, forca: 1.4, cor: '#c99a3c', letreiro: 'brasa', particulas: 1.6, volume: 0.5, camera: 'cima', volta: 'inteira' },
+    },
     ...(base.estilo === undefined ? {} : { estilo: { ...base.estilo, forma: 'cristal', material: 'vidro', icone: 'chave', semSombra: true } }),
     regra: { ...base.regra, lembrete: 'O mapa está no fundo falso', grupo: 'segredos', soPara: ['p_nara'], escondido: { casas: 3 }, depois: 'lembranca', pedeItem: 'Chave de latão' },
     mesa: { acharam: ['p_nara'], abriram: ['p_nara'], destrancado: true, notas: { p_nara: 'Voltar com a chave' } },
@@ -412,6 +421,22 @@ const CAIS_DO_FAROL = obraDoFarol('rua_do_cais', [{ x: 64, y: 256 }, { x: 320, y
 const ATMOSFERA_DO_FAROL: AtmosferaPorHora = {
   sempre: { pronta: 'tempestadeRoxa', ajustes: { forca: 1.2, corDaNevoa: '#8090a0', alturaDaNevoa: 'acima', raiosPorMinuto: 11 }, onde: 'mestre', jogo: { visao: 0.6, escuro: true, passo: 2.5, raioFere: { dano: 9, casas: 2 } } },
   noite: { pronta: 'aurora' },
+}
+/** O mapa do mundo (31/12/2026): um planeta com tudo o que o mestre pode desenhar, trocar, esconder e andar. */
+const PLANETA: MundoDaCena = {
+  semente: 1_884, estilo: 'atlas', pele: 777_001,
+  escolhas: { ...deFabricaNoTamanho('mundi'), reinos: 9, borda: 'leste', marInterior: true, redemoinho: false, sotaque: 'norte', largura: 21_000 },
+  ligas: { grade: true, navios: false },
+  gestos: [
+    { tipo: 'terra', pts: [160, 160, 230, 190], raio: 60 }, { tipo: 'clima', pts: [700, 640], raio: 40, bioma: 'deserto' }, { tipo: 'fronteira', reino: 2, pts: [900, 700], raio: 60 },
+    { tipo: 'serra', id: 'serra-dele-1', pts: [900, 500, 1000, 540], largura: 46, altura: 0.8 }, { tipo: 'rio', pts: [940, 560, 930, 700] }, { tipo: 'lago', x: 820, y: 600, raio: 34, a: 0.6 },
+    { tipo: 'ilha', x: 260, y: 1180, raio: 70 }, { tipo: 'vulcao', id: 'vulcao-dele-1', x: 1040, y: 860, raio: 70 }, { tipo: 'lugar', id: 'lugar-dele-1', qual: 'fortaleza', x: 760, y: 700 },
+    { tipo: 'mover', id: 'lugar-dele-1', x: 764, y: 708 }, { tipo: 'tirar', id: 'vulcao-dele-1' }, { tipo: 'unir', a: 1, b: 3 }, { tipo: 'separar', x: 1200, y: 700 },
+  ],
+  nomes: { titulo: 'O mundo do farol', 'lugar-dele-1': 'Forte da Maré' }, reinos: { 2: { cor: '#aa3322', tema: 'fogo' } }, pecas: { rosa: { x: 300, y: 310 } },
+  segredos: { 'lugar-dele-1': true }, notas: { 'lugar-dele-1': 'O mapa verdadeiro está aqui.' }, brasoes: { 2: 'data:image/webp;base64,UklGRg==' },
+  conhecido: [{ tipo: 'abriu', pts: [760, 700], raio: 120 }, { tipo: 'reino', id: 2 }, { tipo: 'andou', pts: [760, 700, 800, 720], raio: 64 }], grupo: { x: 800, y: 720 }, minutos: 4_320, faixa: 80, ritmo: { pe: 28 },
+  pinos: { 'lugar-dele-1': 'pin_do_forte' }, sementesDasCidades: { 'lugar-dele-1': 4_321 },
 }
 /** Os raios numa área (31/12/2026): as três formas, com cada escolha numa delas. */
 const AREAS_DO_FAROL: AreaDeRaios[] = [
@@ -453,6 +478,10 @@ export function cenaDoFarol(): MapData {
     floor: [PONTE_DO_FAROL, CAIS_DO_FAROL, { id: 'f_trilha', op: 'add', material: 'terra', borda: 0.4, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: [{ x: 0, y: 1216, width: 64 }, { x: 640, y: 1216, width: 64 }] }, mato: { ligado: true, valor: 85, pedras: false, semente: 909 } }],
     drawings: [{ id: 'd_caminho', kind: 'path', points: [{ x: 0, y: 1088 }, { x: 640, y: 1088 }], color: '#8a6a45', width: 48, mato: { ligado: true, valor: 20, capim: false, folhas: false } }],
   }
+}
+
+export function cenaDoMundo(): MapData {
+  return { ...createEmptyMap('map_mundo', 'Mapa do mundo', 57, 40, 36), mundo: PLANETA, tokens: [ficha('t_no_mundo', 'Caravana', 4, 4)] }
 }
 
 /** Nada de novo: a prova de que a cena de antes continua gravando o arquivo de antes. */
@@ -585,6 +614,7 @@ export function aventuraDoVisualNovo(): Adventure {
       { id: VILA_NOVA, name: 'Vila nova', file: sceneFileFor(VILA_NOVA) },
       { id: FAROL, name: 'Farol', file: sceneFileFor(FAROL) },
       { id: ANTIGA, name: 'Antiga', file: sceneFileFor(ANTIGA) },
+      { id: MUNDO, name: 'Mapa do mundo', file: sceneFileFor(MUNDO) },
     ],
     sistemaDeRpg: SISTEMA_ONE_PIECE.id,
     atmosfera: { sempre: { pronta: 'pantano', ajustes: { som: 0.4 } }, tarde: { pronta: 'entardecer' } },
@@ -617,6 +647,7 @@ export function cenasDoVisualNovo(): { file: string; map: MapData }[] {
     { file: sceneFileFor(VILA_NOVA), map: cenaDaVilaNova() },
     { file: sceneFileFor(FAROL), map: cenaDoFarol() },
     { file: sceneFileFor(ANTIGA), map: cenaAntiga() },
+    { file: sceneFileFor(MUNDO), map: cenaDoMundo() },
   ]
 }
 
@@ -671,6 +702,8 @@ export function cenaTorta(): Record<string, unknown> {
     versaoDoFormato: 8,
     sombras: 'forte',
     luzViva: { realce: { ligado: true, valor: 900 }, brilho: { ligado: 'sim', valor: 35 } },
+    // O gesto torto cai sozinho; semente e chave boas ficam.
+    mundo: { semente: 77, pele: 5, estilo: 'aquarela', escolhas: { mar: 9, reinos: 'muitos' }, gestos: [{ tipo: 'terra', pts: [1, 'x'], raio: 9 }, { tipo: 'rio', pts: [10, 10, 40, 60] }], ligas: { grade: 'sim', papel: false }, grupo: { x: 'longe', y: 2 }, minutos: -3 },
     bordas: { semente: 'sorte', beira: { ligado: true, valor: 140, folhas: 0 }, encontro: { ligado: true, valor: 65, texturas: { grama: 'torta', conves: 'reta' } } },
     coberturas: { telhado: { ligado: true, forca: 5 }, copa: 7 },
     visualDasFichas: 'ouro',
@@ -765,6 +798,7 @@ export function cenaTortaAberta(): Partial<MapData> {
       ...ALTURAS_DO_ANDAR, piso: 2,
       formas: [{ ...VULCAO_DO_ANDAR, vulcao: { cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'fumegando', partes: [] } }],
     }],
+    mundo: { semente: 77, pele: 5, estilo: 'ilustrado', escolhas: { ...deFabrica(), mar: 0.9 }, gestos: [{ tipo: 'rio', pts: [10, 10, 40, 60] }], ligas: { papel: false } },
     estacoes: [{ id: ESTACAO_DA_VILA.id, nome: '', trilho: ESTACAO_DA_VILA.trilho, pos: 0, lado: 1, esperaS: 120, plataforma: 80 }],
     tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],
     walls: [muro, janela],

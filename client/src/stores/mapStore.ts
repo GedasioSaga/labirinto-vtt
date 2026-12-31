@@ -51,6 +51,7 @@ import { criarFatiaDaTransmissao } from './mapa/fatiaDaTransmissao'
 import { criarFatiaDoDieselpunk } from './mapa/fatiaDoDieselpunk'
 import { criarFatiaDoFrostpunk } from './mapa/fatiaDoFrostpunk'
 import { criarFatiaDaMarinha } from './mapa/fatiaDaMarinha'
+import { criarFatiaDasMegas } from './mapa/fatiaDasMegas'
 import { comALeva, emLevas, type LevaDoPasso } from './mapa/passoEmLevas'
 import { criarFatiaDosLugares } from './mapa/fatiaDosLugares'
 import { criarFatiaDoRelevo } from './mapa/fatiaDoRelevo'
@@ -84,6 +85,7 @@ import { criarFatiaDasCoberturas } from './mapa/fatiaDasCoberturas'
 import { criarFatiaDosPredios } from './mapa/fatiaDosPredios'
 import { criarFatiaDaEpoca } from './mapa/fatiaDaEpoca'
 import { criarFatiaDaAtmosfera } from './mapa/fatiaDaAtmosfera'
+import { criarFatiaDoMundo } from './mapa/fatiaDoMundo'
 import { criarFatiaDasSombras } from './mapa/fatiaDasSombras'
 import { criarFatiaDoMovimento } from './mapa/fatiaDoMovimento'
 import { criarFatiaDosConjuntos } from './mapa/fatiaDosConjuntos'
@@ -492,6 +494,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoFrostpunk(ctx),
     ...criarFatiaDosLugares(ctx),
     ...criarFatiaDaMarinha(ctx),
+    ...criarFatiaDasMegas(ctx),
     ...criarFatiaDasPlataformas(ctx),
     ...criarFatiaDaVista(ctx),
     ...criarFatiaDosRastros(ctx),
@@ -513,6 +516,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoVisualNovo(ctx),
     ...criarFatiaDasSombras(ctx),
     ...criarFatiaDaAtmosfera(ctx),
+    ...criarFatiaDoMundo(ctx),
     ...criarFatiaDasBordas(ctx),
     ...criarFatiaDosConjuntos(ctx),
     ...criarFatiaDaLoja(ctx),

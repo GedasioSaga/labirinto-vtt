@@ -1,3 +1,4 @@
+import { semOEscrito } from '../cenario/lugares/escolhas'
 import type { FalaDoPino } from '../types/cenarioEFalas'
 import type { FonteNoPreludio, LojaItem, Pin } from '../types/map'
 import { cleanItemName } from '../lib/leituraDoItem'
@@ -175,6 +176,9 @@ export function pinoComoElaLe(bruto: Pin, leitor: LeitorDoPreludio | undefined):
   if (!le.imagem) {
     novo.image = null
     delete novo.cenario
+  } else if (!le.texto && novo.cenario?.lugar !== undefined) {
+    // A linha embaixo do nome é texto do lugar: oculta junto com ele.
+    novo.cenario = { ...novo.cenario, lugar: semOEscrito(novo.cenario.lugar) }
   }
   return novo
 }

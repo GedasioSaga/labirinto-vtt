@@ -43,6 +43,7 @@ import type { MapStoreState } from '../stores/mapa/estado'
 import { useMapStore } from '../stores/mapStore'
 import { apagarPinoPeloGesto } from '../stores/pinoPeloGesto'
 import { useToastStore } from '../stores/toastStore'
+import { mudarPinos } from '../regras/pinos/mudar'
 import { nomeEscritoPeloMestre } from '../regras/reveladoNoPino'
 import type { TransicaoEscolhida } from '../transicoes/catalogo'
 import type { ExitPassage, MapData, Pin, PinBlockReason, PinPassage } from '../types/map'
@@ -372,10 +373,14 @@ export function propsDoPino(ctx: ContextoDoPainelDoPino): PropsDoPainel['pin'] {
     onChooseImage: () => selectedPin && void handleChoosePinImage(selectedPin.id),
     onImageBlob: (blob) => selectedPin && void handlePinImageBlob(selectedPin.id, blob),
     onClearImage: () => selectedPin && useMapStore.getState().updatePin(selectedPin.id, { image: null }),
-    // ANIMAÇÃO DO CENÁRIO: só no pino "!", com desfazer.
+    // ANIMAÇÃO DO CENÁRIO: aqui só no pino "!" de antes, com desfazer. O pino novo a tem na aba "O que acontece" (`components/pinos/AnimacaoDoPino.tsx`).
     cenario:
-      selectedPin?.kind === 'exclamacao'
-        ? { valor: selectedPin.cenario, onChange: (cenario) => useMapStore.getState().updatePin(selectedPin.id, { cenario }) }
+      selectedPin?.kind === 'exclamacao' && selectedPin.estilo === undefined
+        ? {
+            valor: selectedPin.cenario,
+            onChange: (cenario, chave) =>
+              useMapStore.getState().mudarPinosNoMapa((mapa) => mudarPinos(mapa, [selectedPin.id], (pin) => ({ ...pin, cenario })), chave === undefined ? undefined : `pino-lugar-${chave}:${selectedPin.id}`),
+          }
         : undefined,
     onDelete: () => selectedPin && apagarPinoPeloGesto(selectedPin.id),
     // ITEM PEGÁVEL: só com um pino "!"/"?" aberto (a passagem não vai para a mochila).

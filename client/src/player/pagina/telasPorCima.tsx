@@ -73,6 +73,9 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
           imagem={revelacao.imagem}
           nome={revelacao.nome}
           descricao={revelacao.descricao}
+          lugar={revelacao.lugar}
+          curta={revelacao.curta}
+          escreve={revelacao.escreve}
           refeita={revelacao.refeita}
           aviso={(fechar) => <AvisoDePistasNovas fecharOCartao={fechar} />}
           onFim={fecharRevelacao}

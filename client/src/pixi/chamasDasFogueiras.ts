@@ -51,6 +51,7 @@ import { lugarDoLetreiro } from '../lib/mobilia/letreiros'
 import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { criarLuzesQueAndam } from './luzesQueAndam'
 import { criarLuzesDasMaquinas } from './maquinas/luzesDaMaquina'
+import { criarTremorDoColosso } from './maquinas/tremorDoColosso'
 import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado } from './drawPropSilhouettes'
 import { aoMudarAHora } from './horaDaCena'
 import { andaAlgo, aplicarPoseDoMovel, criarMovelQueMexe, mexeAlgo, montarPecas, podeMexer, type MovelQueMexeNoPalco, type PropQueMexe } from './pecasQueMexem'
@@ -309,6 +310,8 @@ export interface MovimentoDasChamas {
   reducedMotion: () => boolean
   /** Agora, em ms. Padrão `performance.now()`: o relógio de cada tela. */
   agora?: () => number
+  /** O que treme com o passo do colosso acordado. Ausente = nada treme por esta camada. */
+  tela?: HTMLElement
 }
 
 /** O que a tela anota para a medida de desempenho e a conferência. */
@@ -394,6 +397,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
   const luzes = criarLuzesQueAndam(faseDaFogueira)
   // A fornalha, a luz e a faísca das máquinas, no mesmo nó das peças delas.
   const maquinas = criarLuzesDasMaquinas(faseDaFogueira)
+  const colosso = criarTremorDoColosso(movimento?.tela)
   let destruidas = false
   // Uma pose só para o quadro inteiro: `aplicar` lê na hora, antes da próxima fogueira reescrever.
   const poseDoQuadro = novaPose()
@@ -458,7 +462,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
   /** Liga ou desliga o relógio pelo que está na tela agora (o fim da poda e a chegada do módulo dos móveis). */
   function acertarRelogio(): void {
     if (parada) return
-    if (chamas.size > 0 || aguas.size > 0 || fios.size > 0 || algumVentoGirando() || algumQueMexe() || luzes.anda() || maquinas.anda()) entrarNoRelogio()
+    if (chamas.size > 0 || aguas.size > 0 || fios.size > 0 || algumVentoGirando() || algumQueMexe() || luzes.anda() || maquinas.anda() || colosso.anda(mexem.values())) entrarNoRelogio()
     else sairDoRelogio()
   }
 
@@ -734,7 +738,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       aplicarPoseDoMovel(movel, t, false)
     }
     // Depois das peças: a lente do holofote lê o giro da cabeça neste mesmo quadro.
-    const luzAndando = [luzes.passo(t), maquinas.passo(t)].includes(true)
+    const luzAndando = [luzes.passo(t), maquinas.passo(t), colosso.passo(t, mexem.values())].includes(true)
     if (chamas.size === 0 && aguas.size === 0 && fios.size === 0 && !girando && !mexendo && !luzAndando) {
       sairDoRelogio()
       avisar()

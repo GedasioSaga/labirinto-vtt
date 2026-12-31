@@ -14,6 +14,7 @@ import { NO_PINS, NO_PLACES, NO_DESTINATIONS, NO_CLUES, NO_DICE_ROLLS } from './
 import { blocosQueEleAndou } from '../../lib/batalha/caminhoAndado'
 import { buildTokenPhotoData } from '../../lib/tokenPhoto'
 import type { ImagemNoChat } from '../imagemNoCampo'
+import { folhaNaTela } from '../conexao/despachoDoMundo'
 import type { SussurroNoChat } from '../PlayerSussurro'
 
 /** Sem conversa ainda: a mesma lista vazia a cada render. */
@@ -76,6 +77,7 @@ export function painelDoJogador(ctx: EntradaDePainelDoJogador) {
         setNoteArmed(false)
       }}
       batalha={state.batalha === true}
+      noMundo={folhaNaTela(state) !== undefined}
       andou={blocosQueEleAndou(state.caminhos)}
       ferramenta={ferramenta}
       onFerramenta={setFerramenta}
