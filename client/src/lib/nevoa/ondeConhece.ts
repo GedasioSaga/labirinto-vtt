@@ -91,20 +91,24 @@ export function caixaDoConhecido(map: Cena, explored: Exploration | undefined, c
   }
 }
 
-/** As células exploradas, de oito em oito: as duas pontas do byte bastam, porque ele é menor que a quadra, ou cabe na folga de quem pergunta. */
-function marcarExplorado(exp: Exploration, marcar: (coluna: number, linha: number) => void): void {
-  const ultima = exp.cols * exp.rows - 1
-  for (let i = 0; i < exp.bits.length; i += 1) {
-    if (exp.bits[i] === 0) continue
+const BYTE_CHEIO = 0xff
+const TODAS = [0, 1, 2, 3, 4, 5, 6, 7]
+/** Da fileira cheia bastam estas: nenhuma quadra que ela toca, a partir de quatro casas, fica sem marca. */
+const PONTAS_E_MEIO = [0, 4, 7]
+
+/** As células exploradas, e nenhuma a mais: a resposta vai para a tela, e com a mesma vista tem de ser sempre a mesma. */
+function marcarExplorado({ bits, cols, rows }: Exploration, marcar: (coluna: number, linha: number) => void): void {
+  const total = cols * rows
+  for (let i = 0; i < bits.length; i += 1) {
+    const byte = bits[i]
+    if (byte === 0) continue
     const de = i * BITS_DO_BYTE
-    const ate = Math.min(ultima, de + BITS_DO_BYTE - 1)
-    const [linhaDe, linhaAte] = [Math.floor(de / exp.cols), Math.floor(ate / exp.cols)]
-    marcar(de - linhaDe * exp.cols, linhaDe)
-    marcar(ate - linhaAte * exp.cols, linhaAte)
-    // O byte que vira a linha do mapa: a ponta de uma e o começo da outra.
-    if (linhaDe !== linhaAte) {
-      marcar(exp.cols - 1, linhaDe)
-      marcar(0, linhaAte)
+    const numaLinhaSo = (de % cols) + BITS_DO_BYTE <= cols
+    for (const bit of byte === BYTE_CHEIO && numaLinhaSo ? PONTAS_E_MEIO : TODAS) {
+      const casa = de + bit
+      if ((byte & (1 << bit)) === 0 || casa >= total) continue
+      const linha = Math.floor(casa / cols)
+      marcar(casa - linha * cols, linha)
     }
   }
 }

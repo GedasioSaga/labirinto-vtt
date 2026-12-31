@@ -80,7 +80,7 @@ const retangulo = (molde: Molde): FloorShape => {
 }
 const sala = (molde: Molde, teto: boolean): Pecas => {
   const [a, , c] = corpo(molde)
-  const { region, walls } = buildRoomFromDraft(molde.id, ['n', 'l', 's', 'o'].map((lado) => `${molde.id}-${lado}`), a, c, undefined, undefined, `Sala ${molde.id}`)
+  const { region, walls } = buildRoomFromDraft(molde.id, [`${molde.id}-n`, `${molde.id}-l`, `${molde.id}-s`, `${molde.id}-o`], a, c, undefined, undefined, `Sala ${molde.id}`)
   return { regions: [{ ...region, room: { shape: 'rect', name: `Sala ${molde.id}`, ...(teto ? { roof: true } : {}) } }], walls }
 }
 

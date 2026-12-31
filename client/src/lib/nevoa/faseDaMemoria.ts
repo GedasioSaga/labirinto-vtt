@@ -20,7 +20,7 @@ import { semMaterial, temMaterial } from '../terrenoDoChao'
 import type { PlayerOnlyView } from './tiposDaVista'
 import type { OndeConhece } from './ondeConhece'
 import { ruasLongeDoConhecido, ruasQueSaemEmTrechos, trechosConhecidos } from './ruaEmTrechos'
-import { chaoComAsRuas, pedacosDaRuaMexida, ruasParaJogador } from './ruasLembradas'
+import { chaoComAsRuas, mesmaRua, pedacosDaRuaMexida, ruasParaJogador } from './ruasLembradas'
 import type { faseDosComodos } from './faseDosComodos'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
@@ -586,7 +586,7 @@ export function faseDaMemoria(ctx: {
     talvez: onde,
     aVista: isVisible,
     lembra: (id) => cenaComBairro && floor.plan.has(id),
-    emDia: (id, nova) => floor.plan.get(id) === (nova ?? undefined),
+    emDia: (id, nova) => mesmaRua(floor.plan.get(id) ?? null, nova, map.grid),
   })
   const daCena = byId(chaoDaCena.filter((f) => ruas?.mexidas.has(f.id) === true))
   const semAZona = cortarRua ?? ((f: FloorPiece): readonly FloorPiece[] => [f])

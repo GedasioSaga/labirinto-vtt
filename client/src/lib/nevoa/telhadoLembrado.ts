@@ -2,12 +2,14 @@
  * O TELHADO COMO ELA O VIU (30/12/2026). A casa que o mestre apaga ou destelha longe dela continua a silhueta fechada que ela viu, sem
  * o nome nem o que há lá dentro. A sala que ela conhece e ganha telhado fecha na hora, porque ali é o mestre que esconde. E a casa que
  * ela nunca viu não apaga nada do que ela explorou: o chão dali, e o que havia nele (`tetosQueElaConhece.ts`), continuam como estavam
- * até ela chegar perto.
+ * até o olhar dela chegar à casa.
  */
 import type { Region, RegionPoint, Wall } from '../../types/map'
+import { segmentsIntersect } from '../collision'
+import { dentroOuNaBorda } from '../faixasDoPoligono'
 import { roomHasRoof } from '../roomOps'
 import { mostly } from './amostras'
-import type { ClosedRoof } from './caixas'
+import { type ClosedRoof, boxOf } from './caixas'
 
 interface Lembradas<T> {
   readonly items: readonly { readonly item: T; readonly source: string }[]
@@ -22,8 +24,22 @@ export interface TelhadosDela {
    * `rememberRing` (`lib/exploration.ts`): lá, o anel de visão que ENCOSTA em área proibida não é guardado, e um prédio no campo de
    * visão apagaria a borda da memória no resto do mapa. O veto do teto é só sobre a grade de células, e quem o aplica é
    * `forgetInside` (`net/hostSession.ts`).
+   *
+   * São também o "debaixo de telhado" do que ela vê agora (a gente, o trem, o sinal). Por isso perguntam pela `visao` que vai para
+   * ela: o telhado em que ela encosta conta sempre, também o da casa comprida de que ela só vê um pedaço.
    */
-  readonly contornos: RegionPoint[][]
+  readonly contornos: (visao: readonly (readonly RegionPoint[])[]) => RegionPoint[][]
+}
+
+const lados = (anel: readonly RegionPoint[]): (readonly [RegionPoint, RegionPoint])[] => anel.map((p, i) => [p, anel[(i + 1) % anel.length]])
+
+/** O anel de visão tem algum pedaço deste telhado. */
+function encosta(roof: ClosedRoof, anel: readonly RegionPoint[]): boolean {
+  const caixa = boxOf(anel)
+  if (caixa === null || caixa.minX > roof.maxX || caixa.maxX < roof.minX || caixa.minY > roof.maxY || caixa.maxY < roof.minY) return false
+  if (roof.broken || roof.points.some((p) => dentroOuNaBorda(p, anel)) || anel.some((p) => dentroOuNaBorda(p, roof.points))) return true
+  const doTeto = lados(roof.points)
+  return lados(anel).some(([a, b]) => doTeto.some(([c, d]) => segmentsIntersect(a, b, c, d)))
 }
 
 /**
@@ -32,7 +48,8 @@ export interface TelhadosDela {
  */
 export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Lembradas<Region>, paredes: Lembradas<Wall>, memoryMode: boolean, aVista: (sala: Region) => boolean, naSecreta: (p: RegionPoint) => boolean): TelhadosDela {
   const apagam = (tetos: readonly { readonly points: RegionPoint[] }[]): RegionPoint[][] => tetos.map(({ points }) => points).filter((points) => !mostly(points, naSecreta))
-  const deAgora: TelhadosDela = { fechados: new Set(closedRoofs.map((roof) => roof.id)), contornos: apagam(closedRoofs) }
+  const todos = apagam(closedRoofs)
+  const deAgora: TelhadosDela = { fechados: new Set(closedRoofs.map((roof) => roof.id)), contornos: () => todos }
   if (!memoryMode) return deAgora
   const lembradas = new Map(salas.items.filter(({ source }) => source === 'lembrado').map(({ item }) => [item.id, item]))
   // Quem só viu uma parede da casa já sabe que há uma casa ali.
@@ -44,6 +61,6 @@ export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Le
   const semLembranca = closedRoofs.filter(({ id }) => !roomHasRoof(lembradas.get(id)?.room))
   return {
     fechados: new Set([...semLembranca, ...fechadas].map(({ id }) => id)),
-    contornos: apagam([...semLembranca.filter(({ id }) => conhece(id)), ...fechadas]),
+    contornos: (visao) => apagam([...semLembranca.filter((roof) => conhece(roof.id) || visao.some((anel) => encosta(roof, anel))), ...fechadas]),
   }
 }

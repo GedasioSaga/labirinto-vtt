@@ -89,6 +89,8 @@ function situacoes(tipo: Tipo): Record<string, Par> {
   const acabaNaSala: Record<string, Par> = {
     'acaba dentro da sala secreta fechada': [deAte(6, 12), deAte(6, 10.5)],
     'acaba dentro da sala secreta fechada, quase toda lá': [deAte(7.5, 13.75), deAte(7.5, 12.5)],
+    // O piso da sala, desenhado um pouco maior que ela.
+    ...(tipo === 'gás' ? {} : { 'enche a sala secreta fechada': [deAte(8.75, 15.25), deAte(8.75, 15.25).map((p) => ({ ...p, map: naCasa(nada, false) }))] satisfies Par }),
   }
   return {
     'nunca vista': [[{ map: por(tipo, nada, 'p', LA), ana: PERTO }], [{ map: nada, ana: PERTO }]],

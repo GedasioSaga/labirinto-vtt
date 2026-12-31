@@ -28,7 +28,7 @@ import { floorWithout } from './pincelNoChao'
 import { clippedIslandId, contornoNaZona, floorOutlinesAroundZone, polygonsOfRings, regionOutsideZones, ringWithHoles, zoneProbes, zonesRevealedByFloor, zonesRevealedByOutline, type ZoneProbe } from './recorteNaZona'
 
 /** O pedaço só conta como lado de fora a mais disto do teto, em casas: o piso do cômodo sobra um pouco além da parede. */
-const FOLGA_DE_FORA = 0.5
+export const FOLGA_DE_FORA = 0.5
 /** De quanto em quanto, em casas, a peça é conferida à procura do pedaço de fora, e o máximo de passos por lado. */
 const PASSO_DA_PROCURA = 0.5
 const PASSOS_POR_LADO = 48

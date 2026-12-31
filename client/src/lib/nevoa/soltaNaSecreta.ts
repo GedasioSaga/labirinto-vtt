@@ -8,8 +8,9 @@
  */
 import type { MapData, Region, Wall } from '../../types/map'
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
-import { wallSamples } from './amostras'
+import { mostly, wallSamples } from './amostras'
 import type { BoxedRing } from './caixas'
+import { FOLGA_DE_FORA } from './chaoSobOTeto'
 import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { dentroDaReta } from './paredesDaPortaSecreta'
@@ -44,13 +45,20 @@ const lugaresFechados = (fechadas: readonly Region[]): Region[] => fechadas.filt
 const chaveDoLugar = (map: MapData, lugares: readonly Region[], salasDela: readonly Region[]): string =>
   [map.grid, chaveDosObjetos(lugares.map((r) => r.points)), chaveDosObjetos(salasDela)].join('|')
 
+/** A parede de dentro que passa um pouco das paredes da sala, como a divisória riscada à mão, mora nela. */
+function moraNaSala(w: Wall, lugares: readonly Region[], folga: number): boolean {
+  const amostras = wallStepSamples(w) ?? wallSamples(w)
+  return lugares.some(({ points }) => amostras.every((p) => pointInPolygonInclusive(p, points, folga)) && mostly(amostras, (p) => pointInPolygonInclusive(p, points) && !pointOnPolygonBorder(p, points)))
+}
+
 /** As `soltas` cortadas, com as outras paredes de `walls` em volta. */
 function cortadas(map: MapData, walls: readonly Wall[], soltas: Wall[], lugares: readonly Region[], salasDela: readonly Region[]): SoltasDaSecreta {
   const dela = new Set(salasDela.map((r) => r.id))
   const doLugar = walls.filter((w) => w.regionId === undefined || dela.has(w.regionId))
   const comoZonas = lugares.map((r) => ({ id: r.id, name: '', points: r.points, revealed: false }))
   const zonas = faseDasZonasOcultas({ map: { ...map, concealZones: comoZonas }, revealedToPlayer: () => false })
-  const ficam = new Map(reguaDasParedes({ walls: doLugar, regions: [...salasDela], grid: map.grid }, zonas).cortar(soltas).map((w) => [w.id, w]))
+  const deFora = soltas.filter((w) => !moraNaSala(w, lugares, map.grid * FOLGA_DE_FORA))
+  const ficam = new Map(reguaDasParedes({ walls: doLugar, regions: [...salasDela], grid: map.grid }, zonas).cortar(deFora).map((w) => [w.id, w]))
   const aparadas = new Map<string, Wall>()
   for (const w of soltas) {
     const fica = ficam.get(w.id)

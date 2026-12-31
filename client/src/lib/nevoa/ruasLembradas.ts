@@ -106,6 +106,10 @@ function igualNaCasa(uma: FloorPiece, outra: FloorPiece, casa: number, grid: num
   return [[uma, outra], [outra, uma]].every(([a, b]) => (casasDaRua(a, grid).get(casa)?.pontos ?? []).every((p) => passaIgual(b, p, grid)))
 }
 
+/** Para quem olha é a mesma rua, pedaço por pedaço, mesmo que o mestre a tenha refeito ou escolhido outra travessia nela. */
+export const mesmaRua = (uma: FloorPiece | null, outra: FloorPiece | null, grid: number): boolean =>
+  uma === outra || (uma !== null && outra !== null && JSON.stringify(trechosDaRua(uma, grid).map(({ peca }) => peca)) === JSON.stringify(trechosDaRua(outra, grid).map(({ peca }) => peca)))
+
 type VaiAli = (p: PontoDaRua) => boolean
 const valeEm = (casas: ReadonlyMap<number, unknown>, grid: number): VaiAli => ({ x, y }) => VIZINHOS.some(([dx, dy]) => casas.has(casaDe(x + dx, y + dy, grid)))
 
@@ -224,7 +228,7 @@ export function ruasParaJogador(olhar: OlharNasRuas): RuasLembradas | undefined 
     const longe = (peca: FloorPiece | null): boolean => peca === null || talvez?.(pieceBounds(peca)) === false
     for (const id of new Set([...deAntes.keys(), ...deAgora.keys()])) {
       const [velha, nova] = [ruaDe(deAntes.get(id)), ruaDe(deAgora.get(id))]
-      if (velha === nova || (longe(velha) && longe(nova) && !mexidas.has(id))) continue
+      if (velha === nova || (longe(velha) && longe(nova) && !mexidas.has(id)) || mesmaRua(velha, nova, olhar.grid)) continue
       const rua = aoMudar(mexidas.get(id), velha, nova, olhar)
       if (rua === undefined) mexidas.delete(id)
       else mexidas.set(id, rua)

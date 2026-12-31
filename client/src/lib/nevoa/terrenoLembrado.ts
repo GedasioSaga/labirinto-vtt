@@ -72,7 +72,7 @@ export interface OlharNoTerreno {
 }
 
 const VAZIA: never[] = []
-const NADA: ReadonlyMap<string, never> = new Map()
+const NADA: ReadonlyMap<string, never> = new Map<string, never>()
 
 /** Para ela, a peça secreta não está lá. */
 const some = (item: object): boolean => 'secret' in item && item.secret === true

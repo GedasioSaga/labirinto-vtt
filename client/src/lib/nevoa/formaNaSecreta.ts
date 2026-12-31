@@ -1,7 +1,8 @@
 /**
  * A FORMA E A SALA SECRETA FECHADA (30/12/2026): para ela a sala é chão aberto, como já é para o rio e para o Chão
  * (`chaoSobOTeto.ts`). O desenho, a linha, o pintado, o penhasco e o abismo contornado que atravessam a sala vão inteiros; o que
- * acaba lá dentro para na entrada, com o corte reto da zona oculta (`recorteNaZona.ts`); e o que está todo lá não vai.
+ * acaba lá dentro para na entrada, com o corte reto da zona oculta (`recorteNaZona.ts`); e o que mora lá não vai: a maior parte dentro e
+ * nada a mais de meia casa do lado de fora, a régua do Chão. O piso que enche a sala passa um pouco das paredes dela.
  *
  * O corte é só do que sai: a lembrança guarda a peça inteira, que volta quando ela acha a sala. Sem sala secreta fechada, tudo aqui
  * devolve o que recebeu.
@@ -11,6 +12,9 @@ import { abismoMoraEm } from '../abismo'
 import { abismosDoMapa } from '../abismoPintado'
 import { flattenCurve } from '../dashPattern'
 import type { CaminhoDePincel } from '../penhasco'
+import { pointInPolygonInclusive } from '../roomNesting'
+import { drawingSamplePoints, interiorSamples, mostly } from './amostras'
+import { FOLGA_DE_FORA } from './chaoSobOTeto'
 import { chaveDosObjetos } from './cortesDaZona'
 import { DESVIO_DA_CURVA, emRedor } from './pecasNaBorda'
 import { drawingAreaRing, regionOutsideZones, zoneProbes, zonesRevealedByOutline } from './recorteNaZona'
@@ -83,9 +87,11 @@ const listaDe = <T extends object>(corta: (item: T) => T | null): (<L extends re
   return (lista) => cortada(lista)?.saida ?? lista
 }
 
-function criar(salas: readonly Region[], naSala: (p: RegionPoint) => boolean): FormaNaSecreta {
+function criar(salas: readonly Region[], naSala: (p: RegionPoint) => boolean, folga: number): FormaNaSecreta {
   const sondas = zoneProbes(salas.map((r) => r.points))
   const aparados = new WeakSet<readonly RegionPoint[]>()
+  const mora = (amostras: readonly RegionPoint[], pontos: readonly RegionPoint[]): boolean =>
+    mostly(amostras, naSala) && pontos.every((p) => salas.some((r) => pointInPolygonInclusive(p, r.points, folga)))
   const contorno = (pontos: RegionPoint[]): RegionPoint[] | null => {
     const entra = zonesRevealedByOutline(pontos, sondas)
     if (entra.length === 0) return pontos
@@ -104,6 +110,8 @@ function criar(salas: readonly Region[], naSala: (p: RegionPoint) => boolean): F
     return deFora === aberta ? d : deFora
   }
   const desenho = lembrando((d: Drawing): Drawing | null => {
+    const amostras = drawingSamplePoints(d)
+    if (mora(amostras, drawingAreaRing(d) ?? amostras)) return null
     switch (d.kind) {
       case 'text':
         return naSala(d) ? null : d
@@ -133,6 +141,7 @@ function criar(salas: readonly Region[], naSala: (p: RegionPoint) => boolean): F
     }
   })
   const linha = lembrando((l: MapLine): MapLine | null => {
+    if (mora(l.points, l.points)) return null
     if (!l.closed) return traco(l)
     const points = contorno(l.points)
     return points === null ? null : points === l.points ? l : { ...l, points }
@@ -143,12 +152,14 @@ function criar(salas: readonly Region[], naSala: (p: RegionPoint) => boolean): F
     return { ...a, pontos, ...(a.ilhas === undefined ? {} : { ilhas: a.ilhas.filter((ilha) => !ilha.every(naSala)) }) }
   })
   const caminho = <T extends CaminhoDePincel>(t: T): T | null => {
+    if (mora(t.pontos, t.pontos)) return null
     const pontos = semAsPontas(t.pontos, naSala)
     return pontos === null ? null : pontos === t.pontos ? t : { ...t, pontos }
   }
   const textura = (t: PinceladaDeTextura): PinceladaDeTextura | null => {
     if (t.tipo === 'pincel' || t.tipo === 'borracha') return caminho(t)
     if (t.tipo === 'sala' || t.alvo.tipo !== 'area') return t
+    if (mora(interiorSamples(t.alvo.pontos, t.alvo.pontos), t.alvo.pontos)) return null
     const pontos = contorno(t.alvo.pontos)
     if (pontos === null || pontos === t.alvo.pontos) return pontos === null ? null : t
     return { ...t, alvo: { tipo: 'area', pontos } }
@@ -198,13 +209,13 @@ function comuns(d: Extract<Drawing, { kind: 'rect' | 'circle' | 'ellipse' }>): O
 
 const prontas = new Map<string, FormaNaSecreta>()
 /** `salas`: as secretas fechadas para ela; `naSala`: o ponto está numa delas. */
-export function formaNaSecreta(salas: readonly Region[], naSala: (p: RegionPoint) => boolean): FormaNaSecreta {
+export function formaNaSecreta(salas: readonly Region[], naSala: (p: RegionPoint) => boolean, grid: number): FormaNaSecreta {
   if (salas.length === 0) return TUDO_IGUAL
-  const chave = chaveDosObjetos(salas)
+  const chave = `${grid}|${chaveDosObjetos(salas)}`
   let pronta = prontas.get(chave)
   if (pronta === undefined) {
     if (prontas.size >= CONJUNTOS) prontas.clear()
-    pronta = criar(salas, naSala)
+    pronta = criar(salas, naSala, grid * FOLGA_DE_FORA)
     prontas.set(chave, pronta)
   }
   return pronta
