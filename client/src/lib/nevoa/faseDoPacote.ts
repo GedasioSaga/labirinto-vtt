@@ -58,7 +58,6 @@ export function faseDoPacote(ctx: {
   camadas: ReturnType<typeof faseDasCamadasEDosOlhos>['camadas']
   carimboConhecido: ReturnType<typeof faseDosComodos>['carimboConhecido']
   ceuDoMundi: boolean
-  chaoDoCeu: ReturnType<typeof faseDaMemoria>['chaoDoCeu']
   chaveDoEscondidoDaAgua: ReturnType<typeof faseDosComodos>['chaveDoEscondidoDaAgua']
   /** Onde ela ainda lembra outro mar. `undefined` = em lugar nenhum. */
   aguasVelhas: AguasVelhas | undefined
@@ -138,7 +137,7 @@ export function faseDoPacote(ctx: {
   unseenComodoIds: ReturnType<typeof faseDosComodos>['unseenComodoIds']
   viewers: readonly GroupViewer[]
 }) {
-  const { aguasVelhas, naSecreta, camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoDeVerdade, caixaDoConhecido, escondidoSemASalaSecreta, comAsParedesLembradas, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
+  const { aguasVelhas, naSecreta, camadas, carimboConhecido, ceuDoMundi, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoDeVerdade, caixaDoConhecido, escondidoSemASalaSecreta, comAsParedesLembradas, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
 
   /** Os "?" que passaram por toda regra do pino e saem vazios por não ter entrada para ele (ver `PlayerMapView.perguntasCaladas`). */
   const perguntasCaladas: string[] = []
@@ -181,6 +180,8 @@ export function faseDoPacote(ctx: {
   const idsDasSalasDele = new Set(salasDele.map((r) => r.id))
   // PRÉDIO POR FORA e a ÉPOCA DA CENA: só com um prédio que ela recebe (fechado, ou aberto para quem está dentro).
   const temPredioDela = salasDele.some((r) => r.room?.predio !== undefined && (closedRoofIds.has(r.id) || tetosAbertos.has(r.id)))
+  // Mapa v2 com Chão escondido dos jogadores: céu nenhum.
+  const temCeu = map.versaoDasCamadas !== 2 || camadas.jogadorVe('chao')
   const filtered: MapData = {
     ...mapSemConfronto,
     hiddenLayers: ocultasNoRecorte(map),
@@ -220,12 +221,11 @@ export function faseDoPacote(ctx: {
     frame: null,
     fog: { mode: map.fog.mode, revealed: [] },
     background: map.background.type === 'image' ? { type: 'image', src: '' } : map.background,
-    // NUVENS: o céu delas sai SÓ do chão que este recorte manda
-    // (`ceuDasNuvensDoRecorte`): tirado do chão inteiro, a caixa entregaria até
-    // onde vai o chão da zona oculta, da sala secreta e da névoa. Sempre
-    // presente (`undefined` com elas desligadas), para nunca vir pelo `...map`.
+    // NUVENS: o céu delas é o retângulo do mapa (`ceuDasNuvensDoRecorte`), o mesmo
+    // para todos os jogadores e do começo ao fim da sessão. Sempre presente
+    // (`undefined` com elas desligadas), para nunca vir pelo `...map`.
     // No mapa-múndi (`ceuDoMundi`) a chave das nuvens é a do Continente, que `plain` perdeu.
-    ceuDasNuvens: chaoDoCeu === null ? undefined : ceuDoRecorte(ceuDoMundi ? { ...mapaInteiro, worldMap: true } : mapaInteiro, chaoDoCeu),
+    ceuDasNuvens: temCeu ? ceuDoRecorte(ceuDoMundi ? { ...mapaInteiro, worldMap: true } : mapaInteiro) : undefined,
     // PARTÍCULAS: o jogador só recebe os fogos que enxerga, então é o host quem
     // diz que a cena (o piso do grupo) não tem fogo NENHUM e a fumaça nasce
     // espalhada (`lib/particulasDaCena.ts`). Sempre presente, para nunca vir pelo `...map`.
@@ -233,8 +233,8 @@ export function faseDoPacote(ctx: {
     // TERRENO escondido dos jogadores: relevo, nuvens e penhasco não saem. Desligados
     // EXPLÍCITOS: `undefined` cai no padrão do tipo, e no Continente o padrão é ligado.
     ...(terrenoVisivel ? {} : { relevo: false, nuvens: false }),
-    // Sem céu (Chão escondido dos jogadores no v2), sem nuvens: a tela delas cairia no retângulo do mapa.
-    ...(chaoDoCeu === null ? { nuvens: false } : {}),
+    // Sem céu, sem nuvens, explícito: `undefined` cairia no padrão do tipo de mapa.
+    ...(temCeu ? {} : { nuvens: false }),
     // PENHASCO: só o pedaço dos riscos junto do que ele conhece; os riscos na
     // névoa diriam onde há costa (`penhascosParaJogador`). Ponto em lugar
     // escondido corta o risco, como corta uma linha. A tela dele

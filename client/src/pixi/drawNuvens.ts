@@ -61,7 +61,7 @@ export interface MovimentoDasNuvens {
 export interface EntradaDasNuvens {
   /** Id da cena. Trocou (ou a chave religou): as nuvens aparecem de novo. */
   cena: string
-  /** O tamanho do mapa e o chão pintado (o céu é o retângulo dele, `ceuDoMapa`); no jogador, o céu que o host gravou no recorte. */
+  /** O tamanho do mapa e o chão pintado (no mestre o céu é o retângulo dele, `ceuDoMapa`); no jogador, o céu que o host gravou no recorte. */
   mapa: Pick<MapData, 'width' | 'height' | 'grid' | 'floor' | 'background' | 'ceuDasNuvens'>
 }
 

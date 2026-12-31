@@ -115,7 +115,8 @@ interface PecaNoAr {
   /** O sorteio parado dela: duas vizinhas não balançam juntas. */
   readonly fase: number
   readonly lateral: Mesh | null
-  readonly tufos: readonly { readonly sprite: Sprite; readonly fase: number; readonly y: number; readonly largura: number }[]
+  /** `abaixo`: quanto o tufo passa abaixo da beira de baixo dela. */
+  readonly tufos: readonly { readonly sprite: Sprite; readonly fase: number; readonly abaixo: number; readonly largura: number }[]
 }
 
 interface Montagem {
@@ -124,8 +125,12 @@ interface Montagem {
   readonly pecas: readonly PecaNoAr[]
   readonly sombra: Sprite | null
   readonly grid: number
+  /** De onde os tufos de cada peça vêm, por id, e o instante em que ela mudou de tamanho. */
+  readonly vindo: { readonly de: ReadonlyMap<string, Bounds>; readonly desde: number }
   readonly soltar: () => void
 }
+
+const DE_LUGAR_NENHUM: Montagem['vindo'] = { de: new Map(), desde: 0 }
 
 /** O sorteio parado de um id, de 0 a 1. */
 function sorteDe(id: string): number {
@@ -205,7 +210,7 @@ function pisoDeGrade(peca: FloorPiece, floor: readonly FloorPiece[], grid: numbe
   return g
 }
 
-function montar({ mapa, floor }: EntradaDasPlataformas): Montagem | null {
+function montar({ mapa, floor }: EntradaDasPlataformas, vindo = DE_LUGAR_NENHUM): Montagem | null {
   if (!temPlataformaNoAr(floor)) return null
   const { grid } = mapa
   const primeira = floor.find(ehPlataformaNoAr)
@@ -257,7 +262,7 @@ function montar({ mapa, floor }: EntradaDasPlataformas): Montagem | null {
       sprite.anchor.set(0.5)
       sprite.scale.set(largura / textura.width)
       camadaDosTufos.addChild(sprite)
-      return [{ sprite, fase: (fase + i / quantos + 0.13 * i) % 1, y: caixa.maxY + (0.5 + 0.55 * i + valor.lateral * 0.5) * grid, largura }]
+      return [{ sprite, fase: (fase + i / quantos + 0.13 * i) % 1, abaixo: (0.5 + 0.55 * i + valor.lateral * 0.5) * grid, largura }]
     }).flat()
     return { peca, valor, caixa, fase, lateral, tufos: passam }
   })
@@ -299,6 +304,7 @@ function montar({ mapa, floor }: EntradaDasPlataformas): Montagem | null {
     pecas,
     sombra,
     grid,
+    vindo,
     soltar: () => {
       // As tiras pintadas são guardadas; a sombra é só desta montagem.
       sombra?.texture.destroy(true)
@@ -314,18 +320,35 @@ const TICS_POR_SEGUNDO = 20
 const BALANCO = { lateral: 0.06, sombra: 0.16, voltaS: 7 } as const
 /** Quanto tempo o tufo leva para passar pela plataforma na velocidade cheia, em segundos. */
 const PASSAGEM_S = 26
+/** A plataforma que muda de tamanho leva os tufos dela para o lugar novo neste tempo, em segundos: eles andam, não pulam. */
+const MUDANCA_S = 3
+
+const mesmoTamanho = (a: Bounds, b: Bounds): boolean => a.maxX - a.minX === b.maxX - b.minX && a.maxY - a.minY === b.maxY - b.minY
+
+/** A caixa por onde os tufos da peça passam no instante `t`. A plataforma arrastada, do mesmo tamanho, os leva na hora. */
+function caixaDosTufos({ peca, caixa }: PecaNoAr, { de, desde }: Montagem['vindo'], t: number): Bounds {
+  const antes = de.get(peca.id)
+  const passou = (t - desde) / MUDANCA_S
+  if (antes === undefined || t === 0 || passou >= 1 || mesmoTamanho(antes, caixa)) return caixa
+  const k = passou * passou * (3 - 2 * passou)
+  const entre = (a: number, b: number): number => a + (b - a) * k
+  return { minX: entre(antes.minX, caixa.minX), minY: entre(antes.minY, caixa.minY), maxX: entre(antes.maxX, caixa.maxX), maxY: entre(antes.maxY, caixa.maxY) }
+}
 
 /** Põe tudo no lugar no instante `t`, em segundos. No zero, a pose de quem pede menos movimento. */
-function mexer({ pecas, sombra, grid }: Montagem, t: number): void {
+function mexer({ pecas, sombra, grid, vindo }: Montagem, t: number): void {
   let respira = 0
-  for (const { valor, caixa, fase, lateral, tufos: passam } of pecas) {
+  for (const peca of pecas) {
+    const { valor, fase, lateral, tufos: passam } = peca
     const onda = valor.balanco.ligado ? Math.sin((t / BALANCO.voltaS + fase) * Math.PI * 2) * (t === 0 ? 0 : valor.balanco.valor / 100) : 0
     respira = Math.abs(onda) > Math.abs(respira) ? onda : respira
     if (lateral !== null) lateral.y = onda * BALANCO.lateral * grid
+    if (passam.length === 0) continue
+    const caixa = caixaDosTufos(peca, vindo, t)
     for (const tufo of passam) {
       const andou = (tufo.fase + (t * valor.nuvens.velocidade) / 100 / PASSAGEM_S) % 1
       const largura = caixa.maxX - caixa.minX + tufo.largura
-      tufo.sprite.position.set(caixa.minX - tufo.largura / 2 + largura * andou, tufo.y)
+      tufo.sprite.position.set(caixa.minX - tufo.largura / 2 + largura * andou, caixa.maxY + tufo.abaixo)
       tufo.sprite.alpha = Math.sin(Math.PI * andou) * (0.25 + (0.65 * valor.nuvens.valor) / 100)
     }
   }
@@ -385,8 +408,10 @@ export function criarPlataformasNoAr({ ticker, aoMudarVisibilidade }: OpcoesDasP
       const chave = entrada === null || !tem ? null : [entrada.cena, ...oQueABeiradaLe(entrada.mapa), ...entrada.floor]
       if (chave !== null && chaveDeAntes !== null && chave.length === chaveDeAntes.length && chave.every((v, i) => v === chaveDeAntes?.[i])) return
       const [antes, tinha] = [montagem, montagem !== null]
+      const mesmaCena = entrada !== null && chaveDeAntes?.[0] === entrada.cena
+      const vindo = antes === null || !mesmaCena ? undefined : { de: new Map(antes.pecas.map((p) => [p.peca.id, caixaDosTufos(p, antes.vindo, segundos)])), desde: segundos }
       chaveDeAntes = chave
-      montagem = entrada === null || !tem ? null : montar(entrada)
+      montagem = entrada === null || !tem ? null : montar(entrada, vindo)
       antes?.soltar()
       if (montagem !== null) {
         baixo.addChild(montagem.baixo)

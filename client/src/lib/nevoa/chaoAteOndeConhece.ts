@@ -3,9 +3,8 @@
  * até perto do que ela conhece dela, e cresce conforme ela anda. O corte cai a `FOLGA` casas do conhecido, debaixo da névoa: a parte
  * que ela enxerga é a mesma da peça inteira, com a borda irregular e os cantos no lugar.
  *
- * O retângulo encolhe, o caminho perde os pontos de fora, os blocos perdem as casas e o polígono é aparado pela janela. A peça girada e
- * a de outra forma (a elipse, o polígono de lados iguais) seguem inteiras: cortadas, seriam outra forma. A mesma peça na mesma janela
- * volta no mesmo objeto, e a rede só manda o que mudou. Pura.
+ * O retângulo encolhe, o caminho perde os pontos de fora, os blocos perdem as casas e o polígono é aparado pela janela. A mesma peça na
+ * mesma janela volta no mesmo objeto, e a rede só manda o que mudou. Pura.
  */
 import type { FloorPiece, FloorShape, RegionPoint } from '../../types/map'
 import { pieceBounds } from '../floorSdf'
@@ -33,7 +32,7 @@ export function chaoAteOndeConhece(chao: FloorPiece[], grid: number, caixaDoConh
     if (!naLargura && !naAltura) return peca
     const dela = (conhecido ??= caixaDoConhecido())(caixa)
     if (dela === null) return peca
-    const folga = FOLGA * grid
+    const folga = Math.max(FOLGA * grid, 2 * raioDoCanto(peca))
     // O lado curto fica como é: só o comprido conta até onde a peça vai.
     const janela: Box = {
       minX: naLargura ? Math.max(caixa.minX, dela.minX - folga) : caixa.minX,
@@ -47,6 +46,11 @@ export function chaoAteOndeConhece(chao: FloorPiece[], grid: number, caixaDoConh
     return cortada
   })
   return mudou ? saida : chao
+}
+
+/** O retângulo de canto bem redondo pede folga de sobra: a curva dele depende do tamanho, e a do lado de cá fica como é. */
+function raioDoCanto({ shape, modifiers }: FloorPiece): number {
+  return shape.kind === 'rect' ? Math.min(Math.max(0, modifiers.rounding ?? 0), shape.w / 2, shape.h / 2) : 0
 }
 
 function cortadaNaJanela(peca: FloorPiece, janela: Box): FloorPiece {

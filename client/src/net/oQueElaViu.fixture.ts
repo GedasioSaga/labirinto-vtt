@@ -132,7 +132,7 @@ export const PELA_REGUA_DO_PASSO: ReadonlySet<Tipo> = new Set(['lago', 'lago rec
 export const NOMES_DOS_TIPOS = Object.keys(TIPOS).filter((nome): nome is Tipo => nome in TIPOS)
 export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = false, vao?: Molde['vao']): MapData => TIPOS[tipo](map, { id, em, outra, vao })
 
-/** As que mostram só a parte que ela viu, por comprida que a peça seja. */
+/** As da linha 'vista em parte'. */
 export const SO_A_PARTE_VISTA: ReadonlySet<Tipo> = new Set(['chão', 'plataforma', 'ponte', 'lago', 'lago recolorido', 'rio', 'lava', 'gás'])
 
 /** O mapa com tudo o que há nele num piso de cima. */
