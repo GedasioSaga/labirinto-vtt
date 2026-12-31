@@ -116,6 +116,8 @@ export function comAsPontesSeguidas(antes: MapData, depois: MapData): MapData {
 }
 
 function comFichasNoChao(map: MapData, piso: number): { readonly map: MapData; readonly levadas: number } {
+  // Sem ficha no andar não há o que acertar, e a malha fica para quem for olhar ou desenhar.
+  if (!map.tokens.some((t) => pisoDe(t) === piso)) return { map, levadas: 0 }
   const r = relevoDoAndar(map, piso)
   const noAbismo = (p: RegionPoint): boolean => r !== undefined && r.malha.caverna?.abismo[celulaDaMalha(r.malha, p.x / r.grade, p.y / r.grade)] === 1
   let levadas = 0

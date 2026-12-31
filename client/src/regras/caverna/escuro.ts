@@ -8,6 +8,7 @@
 import { criarGuardaCurta } from '../../lib/guardaCurta'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { MapData } from '../../types/map'
+import { blocosVivos, cadaPedaco, comOsVizinhos, type BlocosVivos } from '../relevo/vivos'
 import { COR_DO_ESCURO } from './aparencia'
 import { CELULAS, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, SEM, blocoLiso, chaveDoBloco, lerBlocos, lugarDoBloco, malhaInteira, medidaDaMalha, type MedidaDaMalha } from './malha'
 import { cavernaDoPiso } from './noMapa'
@@ -90,11 +91,18 @@ function celulasDe(blocos: CavernaDoMapa['blocos'], falta: number, { L, A }: Med
 
 function doZero(blocos: CavernaDoMapa['blocos'], falta: number, medida: MedidaDaMalha, grade: number, salas: readonly SalaEmCelulas[]): CelulasDoEscuro {
   const { L, A } = medida
-  const dentro = falta === SEM ? new Uint8Array(L * A) : quemEstaDentro(malhaInteira(blocos, medida, falta), medida)
+  const vivos = blocosVivos(medida)
+  for (const { id } of blocos) {
+    const lugar = lugarDoBloco(id)
+    if (lugar !== null && lugar[0] < vivos.colunas && lugar[1] < vivos.linhas) vivos.vivo[lugar[1] * vivos.colunas + lugar[0]] = 1
+  }
+  // O que a jogadora não conhece copia o vizinho até menos que um bloco dali: o resto do mapa fica de fora sem ser lido.
+  const onde = falta === SEM ? vivos : comOsVizinhos(vivos)
+  const dentro = falta === SEM ? new Uint8Array(L * A) : quemEstaDentro(malhaInteira(blocos, medida, falta), medida, vivos)
   if (falta === SEM) for (const { id } of blocos) marcarOBloco(dentro, medida, blocos, id)
   semAsSalas(dentro, medida, salas, [0, 0, L, A])
   const valor = new Uint8Array(L * A)
-  amaciarTudo(valor, dentro, medida)
+  amaciarTudo(valor, dentro, medida, onde)
   return { ...medida, grade, valor, dentro }
 }
 
@@ -149,7 +157,7 @@ function semAsSalas(dentro: Uint8Array, { L, A }: MedidaDaMalha, salas: readonly
 }
 
 /** A que a jogadora não conhece copia a conhecida mais perto. Só em volta do que ela conhece: o resto do mapa fica de fora. */
-function quemEstaDentro(malha: Uint8Array, { L, A }: MedidaDaMalha): Uint8Array {
+function quemEstaDentro(malha: Uint8Array, { L, A }: MedidaDaMalha, vivos: BlocosVivos): Uint8Array {
   const dentro = new Uint8Array(L * A)
   const sabida = new Uint8Array(L * A)
   let borda: number[] = []
@@ -157,17 +165,21 @@ function quemEstaDentro(malha: Uint8Array, { L, A }: MedidaDaMalha): Uint8Array 
     const i = q % L
     return [i > 0 ? q - 1 : -1, i < L - 1 ? q + 1 : -1, q - L, q + L < L * A ? q + L : -1]
   }
-  for (let q = 0; q < malha.length; q += 1) {
-    if (malha[q] === DESCONHECIDA) continue
-    sabida[q] = 1
-    dentro[q] = malha[q] === SEM ? 0 : 1
-  }
+  cadaPedaco(vivos, (de, ate) => {
+    for (let q = de; q < ate; q += 1) {
+      if (malha[q] === DESCONHECIDA) continue
+      sabida[q] = 1
+      dentro[q] = malha[q] === SEM ? 0 : 1
+    }
+  })
   // Só a célula conhecida com uma desconhecida ao lado tem para quem passar.
-  for (let j = 0, q = 0; j < A; j += 1) {
-    for (let i = 0; i < L; i += 1, q += 1) {
+  cadaPedaco(vivos, (de, ate) => {
+    const j = Math.floor(de / L)
+    for (let q = de; q < ate; q += 1) {
+      const i = q - j * L
       if (sabida[q] === 1 && ((i > 0 && sabida[q - 1] === 0) || (i < L - 1 && sabida[q + 1] === 0) || (j > 0 && sabida[q - L] === 0) || (j < A - 1 && sabida[q + L] === 0))) borda.push(q)
     }
-  }
+  })
   for (let passo = 0; passo < COPIA_ATE && borda.length > 0; passo += 1) {
     const proxima: number[] = []
     for (const q of borda) {
@@ -184,11 +196,14 @@ function quemEstaDentro(malha: Uint8Array, { L, A }: MedidaDaMalha): Uint8Array 
 }
 
 /** Bloco por bloco: o que é todo de dentro, cercado de outros assim, está cheio, e o que é todo de fora está vazio. Só a beira faz conta. */
-function amaciarTudo(valor: Uint8Array, dentro: Uint8Array, medida: MedidaDaMalha): void {
+function amaciarTudo(valor: Uint8Array, dentro: Uint8Array, medida: MedidaDaMalha, onde: BlocosVivos): void {
   const { L, A } = medida
   const [colunas, linhas] = [Math.ceil(L / LADO_DO_BLOCO), Math.ceil(A / LADO_DO_BLOCO)]
   const somas = new Uint32Array(colunas * linhas)
-  for (let j = 0, q = 0; j < A; j += 1) for (let i = 0; i < L; i += 1, q += 1) somas[(j >> 5) * colunas + (i >> 5)] += dentro[q]
+  cadaPedaco(onde, (de, ate) => {
+    const j = Math.floor(de / L)
+    for (let q = de; q < ate; q += 1) somas[(j >> 5) * colunas + ((q - j * L) >> 5)] += dentro[q]
+  })
   for (let l = 0; l < linhas; l += 1) {
     for (let c = 0; c < colunas; c += 1) {
       if (somas[l * colunas + c] === 0) continue
