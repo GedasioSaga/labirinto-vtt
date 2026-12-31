@@ -49,13 +49,14 @@ export function criarPainelDasGrandes({ mesa, aoAcertar, el, cabeca, corpo, opco
   function aObra(id) {
     const { nome } = GRANDES[id]
     const chave = liga(nome, AJUDA[id], () => Boolean(quais()[id]), (ligada) => mesa.mudar('cidade', 0, { grandes: { [id]: { ligada } } }))
-    return asEscolhas(id, [chave], false)
+    return asEscolhas(id, [chave])
   }
 
-  function asEscolhas(id, antes, titulo = true) {
+  /** Sem título próprio: na cidade a chave já diz o nome, e no cartão da obra é o cabeçalho. */
+  function asEscolhas(id, antes) {
     const muda = (v) => ({ grandes: { [id]: v } })
     return bloco({
-      id: `grande-${id}`, nome: GRANDES[id].nome, titulo, itens: GRANDES[id].escolhas, antes, vale: () => Boolean(quais()[id]),
+      id: `grande-${id}`, nome: GRANDES[id].nome, titulo: false, itens: GRANDES[id].escolhas, antes, vale: () => Boolean(quais()[id]),
       gestos: (item) => {
         const valor = (v) => muda({ [item.id]: v })
         return {
