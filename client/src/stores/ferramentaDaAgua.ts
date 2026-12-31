@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { CorProntaDaAgua, TipoDeAgua } from '../types/map'
+import type { CorProntaDaAgua, DanoDaLava, TipoDeAgua } from '../types/map'
+import type { AguaViva } from '../lib/agua/viva'
 import type { MatoDaBeira } from '../types/mapa/bordas'
 import { AJUSTE_PADRAO, COR_PRONTA_DA_LAVA, COR_PRONTA_DO_TIPO, LARGURA_DO_RIO, corProntaDaAgua, corProntaDaLava, type CorProntaDaLava, type Liquido } from '../lib/agua/dados'
 
@@ -40,6 +41,10 @@ interface FerramentaDaAgua {
   velocidade: number
   ondas: number
   espuma: number
+  /** As medidas da ÁGUA VIVA da próxima (`lib/agua/viva.ts`). Vazio = a água de sempre. */
+  viva: AguaViva
+  /** A chave "Esta lava fere" da próxima lava. Ausente = desligada. */
+  dano?: DanoDaLava
   /** O mato na beira da próxima água. Ausente = o mestre não escolheu (`matoDaAguaNova`). */
   mato?: MatoDaBeira
   /** À mão, retângulo (lago e mar), ponto a ponto ou círculo. */
@@ -59,6 +64,8 @@ interface FerramentaDaAgua {
   setCor: (cor: string, corPronta: CorPronta | null) => void
   setLargura: (largura: number) => void
   setAjuste: (qual: 'velocidade' | 'ondas' | 'espuma', valor: number) => void
+  setViva: (viva: AguaViva) => void
+  setDano: (dano: DanoDaLava) => void
   setMato: (mato: MatoDaBeira) => void
   setForma: (forma: FormaDaAgua) => void
   escolher: (id: string | null) => void
@@ -81,6 +88,7 @@ export const useFerramentaDaAgua = create<FerramentaDaAgua>((set, get) => ({
   velocidade: AJUSTE_PADRAO.velocidade,
   ondas: AJUSTE_PADRAO.ondas,
   espuma: AJUSTE_PADRAO.espuma,
+  viva: {},
   forma: 'mao',
   escolhida: null,
   pincel: null,
@@ -112,6 +120,8 @@ export const useFerramentaDaAgua = create<FerramentaDaAgua>((set, get) => ({
     else if (qual === 'ondas') set({ ondas: v })
     else set({ espuma: v })
   },
+  setDano: (dano) => set({ dano }),
+  setViva: (viva) => set({ viva: { ...get().viva, ...viva } }),
   setMato: (mato) => set({ mato }),
   setForma: (forma) => set({ forma }),
   // Escolher outra água volta às bolinhas: o pincel de antes não pinta a água nova sem o mestre pedir.

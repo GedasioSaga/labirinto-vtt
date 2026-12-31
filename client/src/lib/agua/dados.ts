@@ -3,6 +3,8 @@ import { pisoLido } from '../pisoDaEntidade'
 import { lerBancos } from './aneis'
 import { lerEnchenteDoArquivo } from '../doMapFile/enchenteDoArquivo'
 import { lerMato } from '../doMapFile/matoDoArquivo'
+import { lerDanoDaLava } from './danoDaLava'
+import { lerViva, vivaDa } from './viva'
 
 /**
  * ÁGUA (pedido de 12/11/2026, protótipo aprovado `docs/design/agua/`): o dado
@@ -27,6 +29,9 @@ export const NOME_DO_TIPO_DE_AGUA: Record<TipoDeAgua, string> = { rio: 'Rio', la
 
 /** A cor pronta com que cada tipo nasce. */
 export const COR_PRONTA_DO_TIPO: Record<TipoDeAgua, CorProntaDaAgua> = { rio: 'rio', lago: 'rio', mar: 'mar' }
+
+/** A "Lava fria": a crosta que esfriou. A cor pronta é o sinal, no desenho (`lavaNoShader.ts`) e na regra: não fere. */
+export const ehLavaFria = ({ liquido, cor }: Pick<Agua, 'liquido' | 'cor'>): boolean => liquido === 'lava' && cor.toLowerCase() === corProntaDaLava('lavaFria')
 
 /**
  * LAVA (pedido de 15/11/2026): o mesmo rio, lago ou mar, com outro líquido.
@@ -141,7 +146,8 @@ export function semCamposVazios(agua: Agua): Agua {
   if (agua.nome !== undefined && agua.nome.trim() !== '') limpa.nome = agua.nome
   if (agua.tipo !== 'rio' && agua.areia !== undefined && agua.areia.length > 0) limpa.areia = agua.areia
   if (agua.tipo !== 'rio' && agua.bancos !== undefined && agua.bancos.length > 0) limpa.bancos = agua.bancos
-  if (agua.tipo === 'mar' && agua.ilhas !== undefined && agua.ilhas.length > 0) limpa.ilhas = agua.ilhas
+  if (agua.tipo !== 'rio' && agua.ilhas !== undefined && agua.ilhas.length > 0) limpa.ilhas = agua.ilhas
+  if (agua.tipo === 'rio' && agua.cai === true) limpa.cai = true
   if (agua.tipo !== 'rio' && agua.reto === true) limpa.reto = true
   // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): só o valor fora do padrão, e só no tipo em que vale.
   if (agua.nivel === 'alta') limpa.nivel = 'alta'
@@ -156,6 +162,8 @@ export function semCamposVazios(agua: Agua): Agua {
   if (agua.margemMolhada !== undefined && agua.margemMolhada > 0) limpa.margemMolhada = agua.margemMolhada
   // Só a lava brilha: virou água, o brilho sai.
   if (agua.liquido === 'lava' && agua.brilhoDaLava !== undefined && agua.brilhoDaLava > 0) limpa.brilhoDaLava = agua.brilhoDaLava
+  if (agua.liquido === 'lava' && agua.dano !== undefined) limpa.dano = agua.dano
+  Object.assign(limpa, vivaDa(agua))
   if (agua.som !== undefined) limpa.som = agua.som
   if (agua.secret === true) limpa.secret = true
   if (agua.piso !== undefined) limpa.piso = agua.piso
@@ -241,7 +249,7 @@ export function lerAgua(raw: unknown): Agua | null {
     if (areia !== undefined) agua.areia = areia
     const bancos = lerBancos(r.bancos)
     if (bancos !== undefined) agua.bancos = bancos
-    const ilhas = tipo === 'mar' ? lerBancos(r.ilhas) : undefined
+    const ilhas = lerBancos(r.ilhas)
     if (ilhas !== undefined) agua.ilhas = ilhas
     if (r.reto === true) agua.reto = true
   }
@@ -255,12 +263,15 @@ export function lerAgua(raw: unknown): Agua | null {
   const mato = lerMato(r.mato)
   if (mato !== undefined) agua.mato = mato
   if (r.daCaverna === true) agua.daCaverna = true
+  if (tipo === 'rio' && r.cai === true) agua.cai = true
   const margemMolhada = numeroEntre(r.margemMolhada, 0, 100)
   if (margemMolhada !== undefined && margemMolhada > 0) agua.margemMolhada = margemMolhada
   const brilhoDaLava = agua.liquido === 'lava' ? numeroEntre(r.brilhoDaLava, 0, 100) : undefined
   if (brilhoDaLava !== undefined && brilhoDaLava > 0) agua.brilhoDaLava = brilhoDaLava
+  const dano = agua.liquido === 'lava' ? lerDanoDaLava(r.dano) : undefined
+  if (dano !== undefined) agua.dano = dano
   if (r.secret === true) agua.secret = true
-  return { ...agua, ...pisoLido(r) }
+  return { ...agua, ...lerViva(r), ...pisoLido(r) }
 }
 
 /** A lista do arquivo: água torta sai; vazia (ou ausente) abre sem o campo. O `recorte` nunca vem do arquivo. */

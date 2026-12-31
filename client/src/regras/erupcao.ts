@@ -43,6 +43,11 @@ export const AJUSTE_DA_ERUPCAO = {
 
 // ---------------------------------------------------------------- o tempo
 
+/** A pausa de quem só estoura quando o mestre solta (s): uns 30 anos. O ciclo é o mesmo, e a tela não precisa de outra conta. */
+const SEM_VOLTA = 1e9
+
+const cicloDe = (e: EscolhasDaErupcao): CicloDaErupcao => ({ duracao: e.duracao, intervalo: e.umaVez === true ? SEM_VOLTA : e.intervalo, desde: e.desde ?? 0 })
+
 /** Os segundos desde que a erupção de agora começou. Pausa menor que nada = ela não para. */
 function desdeOComeco(t: number, { duracao, intervalo, desde }: CicloDaErupcao): number {
   const volta = Math.max(intervalo, duracao)
@@ -183,6 +188,16 @@ export function bocaDaMontanha(m: MontanhaDoRelevo): BocaNaTela | null {
   return n === 0 ? null : { x: sx / n / 2, y: sy / n / 2, raio: Math.sqrt(n / Math.PI) / 2 }
 }
 
+/** O vulcão cuja cratera está neste ponto (px do mapa), ou `null`. */
+export function vulcaoNoPonto(map: Pick<MapData, 'alturas'>, piso: number, { x, y }: RegionPoint): string | null {
+  const alturas = map.alturas?.find((a) => pisoDe(a) === piso)
+  const dentro = alturas?.formas.find((f) => {
+    const boca = f.tipo === 'montanha' && f.vulcao !== undefined ? bocaDaMontanha(f) : null
+    return boca !== null && Math.hypot(x / alturas.grade - boca.x, y / alturas.grade - boca.y) <= boca.raio
+  })
+  return dentro?.id ?? null
+}
+
 /** Os blocos do mapa ao alcance das pedras. `medida` = o mapa em quadrados. */
 function blocosNoAlcance({ x, y, raio }: BocaNaTela, alcance: number, [largura, altura]: readonly [number, number]): string[] {
   const { bloco } = AJUSTE_DA_ERUPCAO
@@ -214,7 +229,7 @@ export function erupcaoNaTela({ montanha, vulcao }: VulcaoVivo, grade: number, m
   if (vulcao.atividade === 'fumegando') return e.fumaca ? { grade, boca: naTela, fumaca: { cor: e.corDaFumaca, forca: forca * 0.45 } } : null
   return {
     grade,
-    ciclo: { duracao: e.duracao, intervalo: e.intervalo, desde: e.desde ?? 0 },
+    ciclo: cicloDe(e),
     boca: naTela,
     ...(e.fumaca ? { fumaca: { cor: e.corDaFumaca, forca } } : {}),
     ...(e.pedras ? { pedras: pedrasDoVulcao(e, boca, medida) } : {}),
@@ -248,15 +263,16 @@ export const cinzaDasErupcoes = (erupcoes: readonly ErupcaoNaTela[]): number => 
 
 // ---------------------------------------------------------------- o dano
 
-/** O maior dano que uma erupção da cena faz por vez; 0 = nenhuma fere. */
-export const danoDasErupcoes = ({ alturas }: Pick<MapData, 'alturas'>): number =>
+/** O maior dano que uma erupção da cena faz por vez; 0 = nenhuma fere. `agora` (ms) = o vulcão que só estoura quando soltam conta só enquanto estoura. */
+export const danoDasErupcoes = ({ alturas }: Pick<MapData, 'alturas'>, agora?: number): number =>
   Math.max(0, ...vulcoesDe(alturas).map(({ vulcao }) => {
     const e = escolhasDaErupcao(vulcao)
-    return vulcao.atividade === 'erupcao' && e.pedras && e.dano ? e.quantoDano : 0
+    const calmo = agora !== undefined && e.umaVez === true && forcaDoCiclo(agora / 1000, cicloDe(e)) === 0
+    return vulcao.atividade === 'erupcao' && e.pedras && e.dano && !calmo ? e.quantoDano : 0
   }))
 
 /** Quanto a ficha perde no começo da vez: só ao alcance das pedras e a céu aberto. */
-export function danoDaErupcaoNaFicha(map: MapData, token: Pick<Token, 'x' | 'y' | 'piso'>): number {
+export function danoDaErupcaoNaFicha(map: MapData, token: Pick<Token, 'x' | 'y' | 'piso'>, agora: number = Date.now()): number {
   const piso = pisoDe(token)
   const alturas = map.alturas?.find((a) => pisoDe(a) === piso)
   if (alturas === undefined) return 0
@@ -269,6 +285,6 @@ export function danoDaErupcaoNaFicha(map: MapData, token: Pick<Token, 'x' | 'y' 
         return boca !== null && Math.hypot(token.x / alturas.grade - boca.x, token.y / alturas.grade - boca.y) <= boca.raio + escolhasDaErupcao(f.vulcao).alcance
       }),
     }],
-  })
+  }, agora)
   return maior === 0 || criarTesteDoAbrigo(abrigoDoMestreNoPiso(map, piso))({ x: token.x, y: token.y }) ? 0 : maior
 }

@@ -36,7 +36,7 @@ export interface EmperradaQuando {
   fraseAoJogador: boolean
 }
 
-/** Os 23 tipos de efeito (os 12 da v1, plano §3, o ralo de 21/12/2026, a passagem de 26/12/2026 e os 9 dos pinos, de 31/12/2026). União fechada: tipo novo entra aqui e no leitor. */
+/** Os 24 tipos de efeito (os 12 da v1, plano §3, o ralo de 21/12/2026, a passagem de 26/12/2026, os 9 dos pinos e o vulcão, de 31/12/2026). União fechada: tipo novo entra aqui e no leitor. */
 export type TipoDeEfeito =
   | 'estado'
   | 'nivel'
@@ -61,6 +61,7 @@ export type TipoDeEfeito =
   | 'avisarMestre'
   | 'revelar'
   | 'levar'
+  | 'vulcao'
 
 /** O que todo efeito tem. `antes` e `usado` são marcas gravadas pela regra, nunca pela ficha. */
 export interface BaseDoEfeito {
@@ -137,6 +138,8 @@ export type EfeitoDaAutomacao =
   | (BaseDoEfeito & { tipo: 'revelar'; valor: 'revelar' })
   /** 23. Levar pela viagem do próprio pino (`Pin.destination`). */
   | (BaseDoEfeito & { tipo: 'levar'; valor: 'levar' })
+  /** 24. Vulcão (31/12/2026, `regras/automacao/efeitos/vulcao.ts`): o vulcão `alvo` (`andar:forma`) solta uma erupção agora, ou adormece. */
+  | (BaseDoEfeito & { tipo: 'vulcao'; valor: 'soltar' | 'adormecer' })
 
 /** A automação de um acionável (`Prop.automacao`, `Pin.automacao`). */
 export interface AutomacaoDoAcionavel {

@@ -529,6 +529,8 @@ function rasterParaPassada(graphics: Graphics, repintar: () => void): RasterDosM
     return null
   }
   const modulo = moduloDoRaster
+  // Repintado por outro motivo antes da vez dele: não precisa de novo.
+  esperandoORaster.delete(graphics)
   if (!donosVigiados.has(graphics)) {
     donosVigiados.add(graphics)
     graphics.once('destroyed', () => modulo.rasterDosMoveis().soltarDono(graphics))

@@ -51,6 +51,7 @@ import { criarFatiaDaTransmissao } from './mapa/fatiaDaTransmissao'
 import { criarFatiaDoDieselpunk } from './mapa/fatiaDoDieselpunk'
 import { criarFatiaDoFrostpunk } from './mapa/fatiaDoFrostpunk'
 import { criarFatiaDaMarinha } from './mapa/fatiaDaMarinha'
+import { comALeva, emLevas, type LevaDoPasso } from './mapa/passoEmLevas'
 import { criarFatiaDosLugares } from './mapa/fatiaDosLugares'
 import { criarFatiaDoRelevo } from './mapa/fatiaDoRelevo'
 import { criarFatiaDasPlataformas } from './mapa/fatiaDasPlataformas'
@@ -263,9 +264,25 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
    * o passo que só parte uma coisa que já existe, num piso que pode não ser o
    * em edição (ver `abrirSalaParaCorredores`). Ausente = o piso em edição.
    * `'cadaUmNoSeu'`: o que nasce já traz o piso dele (o prédio pronto e a torre da base, com vários andares).
+   *
+   * `emPedacos`: só a primeira leva entra agora; quem chamou põe as outras (`proximaLeva`), no mesmo passo do desfazer.
    */
   let typingEdit: TypingEdit | null = null
-  const withHistory = (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number | 'cadaUmNoSeu') => {
+  let levas: readonly LevaDoPasso[] = []
+  const proximaLeva = (): boolean => {
+    const [leva, ...outras] = levas
+    levas = outras
+    if (leva !== undefined) set((state) => ({ map: comALeva(state.map, leva) }))
+    return outras.length > 0
+  }
+  /** O passo seguinte, o desfazer e o refazer nunca pegam um mapa pela metade. */
+  const acabarAsLevas = (): void => {
+    const faltam = levas
+    levas = []
+    if (faltam.length > 0) set((state) => ({ map: faltam.reduce(comALeva, state.map) }))
+  }
+  const withHistory = (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number | 'cadaUmNoSeu', emPedacos = false) => {
+    acabarAsLevas()
     const prevMap = get().map
     const feito = updater(prevMap)
     // PISOS NA MESMA CENA: o que o passo criou nasce no piso em edição (ou no `pisoDoQueNasce`).
@@ -284,8 +301,10 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       set({ map: nextMap, future: [] })
       return
     }
+    const partido = emPedacos ? emLevas(prevMap, nextMap) : null
+    levas = partido?.outras ?? []
     set((state) => ({
-      map: nextMap,
+      map: partido?.primeira ?? nextMap,
       past: pushPast(state.past, prevMap),
       future: [],
     }))
@@ -372,7 +391,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
   /** O que as fatias de ações (`mapa/fatia*.ts`) recebem: as mesmas funções de cima. */
   const ctx: ContextoDaStore = {
     set, get, withHistory, passoSeMudou, aplicarCorteNaParede, barradoPelaCamada, avisarOQueFicouDeFora,
-    gravarGrupos, terrenoBarrado, aguaBarrada, aplicarNaCamada, encerrarDigitacao,
+    gravarGrupos, terrenoBarrado, aguaBarrada, aplicarNaCamada, encerrarDigitacao, proximaLeva, acabarAsLevas,
   }
 
   return {
@@ -545,6 +564,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDosDesenhos(ctx),
     loadMap: (map) => {
       typingEdit = null
+      levas = []
       // Outro mapa começa no térreo: o piso em edição do anterior pode nem existir nele.
       // GRADE LEMBRA A ESCOLHA: o mapa que guarda os interruptores de grade os traz de volta (reabrir o mesmo mapa inclusive).
       const encaixe = map.encaixeNaGrade === undefined ? {} : { snapTargets: { ...map.encaixeNaGrade } }
@@ -555,6 +575,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       if (aviso !== null) useToastStore.getState().push('info', aviso, null)
     },
     undo: () => {
+      acabarAsLevas()
       const { past, map } = get()
       if (past.length === 0 || barradoPeloGesto()) return
       typingEdit = null
@@ -567,6 +588,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       }))
     },
     redo: () => {
+      acabarAsLevas()
       const { future, map } = get()
       if (future.length === 0 || barradoPeloGesto()) return
       typingEdit = null

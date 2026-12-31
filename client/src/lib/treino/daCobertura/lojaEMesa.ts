@@ -284,6 +284,8 @@ export const COBERTURA_DA_MESA = {
   naLuz: pula('luz e escuridão: a luta de teste não tem luz'),
   /** Mecânica 7: a chuva de fogo da cena aberta, com o dano dela no pedido (`OpcoesDoRobo.danoDoCeu`); a arena é a céu aberto. O raio do mestre cai pela mesma porta (`COBERTURA_DO_RAIO_DA_ATMOSFERA`). */
   danoDoCeu: pelaOpcao('chuvaDeFogo'),
+  /** 31/12/2026: a lava que fere da cena aberta, um por rodada em média (`lavaDaLuta` em `ceuDaLuta.ts`). */
+  danoDaLava: pelaOpcao('lava'),
   /** B26: com "Passivas e lembretes" desligada, o motor não deixa valer a que dispara sozinha (o "Anula o dano"). */
   semPassivasQueDisparam: pelaOpcao('passivas'),
   /** B26: o aviso que `lutaContada` ouve para contar a passiva que disparou; não muda a luta. */

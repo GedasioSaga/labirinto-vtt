@@ -24,6 +24,8 @@ import {
   type QuemVeOCronometro,
 } from '../../regras/cronometro'
 import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
+import type { AcionavelDaCena } from '../../regras/automacao/alavancasDoMapa'
+import type { AcionavelNoMapa } from '../../regras/automacao/toque'
 import { useCronometroStore } from '../../stores/cronometroStore'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoLiga } from '../grimorio/CampoLiga'
@@ -38,6 +40,8 @@ export interface PainelDoCronometroProps {
   cenaAberta: string | null
   /** Os estados do mundo da aventura, para a ação "Trocar o estado". */
   estados: readonly EstadoDoMundo[]
+  /** As alavancas, válvulas e pinos da cena aberta que já têm uma lista "Ao acionar", para a ação "Acionar". */
+  acionaveis?: readonly AcionavelDaCena[]
 }
 
 /** O relógio da tela: anda só enquanto algum conta. */
@@ -111,6 +115,7 @@ interface Rascunho {
   tremer: boolean
   pausar: boolean
   estado: { ligada: boolean; estadoId: string; valor: string }
+  acionar: { ligada: boolean; qual: string }
 }
 
 const RASCUNHO: Rascunho = {
@@ -125,14 +130,18 @@ const RASCUNHO: Rascunho = {
   tremer: false,
   pausar: false,
   estado: { ligada: false, estadoId: '', valor: '' },
+  acionar: { ligada: false, qual: '' },
 }
 
-function acoesDoRascunho(rascunho: Rascunho): AcaoAoZerar[] {
+const chaveDoAcionavel = ({ tipo, id }: AcionavelNoMapa): string => `${tipo}:${id}`
+
+function acoesDoRascunho(rascunho: Rascunho, acionaveis: readonly AcionavelDaCena[]): AcaoAoZerar[] {
   return [
     { tipo: 'frase', ligada: rascunho.frase.ligada, texto: rascunho.frase.texto },
     { tipo: 'tremer', ligada: rascunho.tremer },
     { tipo: 'pausar', ligada: rascunho.pausar },
     { tipo: 'estado', ligada: rascunho.estado.ligada, estadoId: rascunho.estado.estadoId, valor: rascunho.estado.valor },
+    { tipo: 'acionar', ligada: rascunho.acionar.ligada, acionavel: acionaveis.find((a) => chaveDoAcionavel(a.acionavel) === rascunho.acionar.qual)?.acionavel ?? null },
   ]
 }
 
@@ -141,7 +150,7 @@ interface NovoCronometroProps extends PainelDoCronometroProps {
   onFechar?: () => void
 }
 
-function NovoCronometro({ cenaAberta, estados, onFechar }: NovoCronometroProps) {
+function NovoCronometro({ cenaAberta, estados, acionaveis = [], onFechar }: NovoCronometroProps) {
   const [rascunho, setRascunho] = useState(RASCUNHO)
   const id = useId()
   const mudar = (parte: Partial<Rascunho>) => setRascunho((agora) => ({ ...agora, ...parte }))
@@ -164,7 +173,7 @@ function NovoCronometro({ cenaAberta, estados, onFechar }: NovoCronometroProps) 
         estilo: rascunho.estilo,
         tique: { ligado: rascunho.tique, volume: rascunho.volume / 100 },
         pulso: rascunho.pulso,
-        aoZerar: acoesDoRascunho(rascunho),
+        aoZerar: acoesDoRascunho(rascunho, acionaveis),
       },
       Date.now(),
     )
@@ -262,6 +271,17 @@ function NovoCronometro({ cenaAberta, estados, onFechar }: NovoCronometroProps) 
             </select>
           </div>
         )}
+        {acionaveis.length > 0 && <CampoLiga rotulo="Acionar uma alavanca" ligado={rascunho.acionar.ligada} onChange={(ligada) => mudar({ acionar: { ...rascunho.acionar, ligada } })} />}
+        {acionaveis.length > 0 && rascunho.acionar.ligada && (
+          <select aria-label="Qual alavanca" className="gr-entrada" value={rascunho.acionar.qual} onChange={(evento) => mudar({ acionar: { ligada: true, qual: evento.currentTarget.value } })}>
+            <option value="">Qual…</option>
+            {acionaveis.map(({ acionavel, nome }) => (
+              <option key={chaveDoAcionavel(acionavel)} value={chaveDoAcionavel(acionavel)}>
+                {nome}
+              </option>
+            ))}
+          </select>
+        )}
       </fieldset>
       <div className="crm-rodape">
         {onFechar !== undefined && (
@@ -282,7 +302,7 @@ function NovoCronometro({ cenaAberta, estados, onFechar }: NovoCronometroProps) 
  * aparece direto. Com algum, ele fica recolhido numa linha e, aberto, toma o lugar dos
  * cartões: o pop não corta nada nem rola (conselho, volta 2).
  */
-export function PainelDoCronometro({ cenaAberta, estados }: PainelDoCronometroProps) {
+export function PainelDoCronometro({ cenaAberta, estados, acionaveis }: PainelDoCronometroProps) {
   const lista = useCronometroStore((estado) => estado.lista)
   const agora = useAgoraDoCronometro(lista.some(estaRodando))
   const [criando, setCriando] = useState(false)
@@ -290,7 +310,7 @@ export function PainelDoCronometro({ cenaAberta, estados }: PainelDoCronometroPr
   if (cabeMais && (lista.length === 0 || criando)) {
     return (
       <div className="crm">
-        <NovoCronometro cenaAberta={cenaAberta} estados={estados} onFechar={lista.length === 0 ? undefined : () => setCriando(false)} />
+        <NovoCronometro cenaAberta={cenaAberta} estados={estados} acionaveis={acionaveis} onFechar={lista.length === 0 ? undefined : () => setCriando(false)} />
       </div>
     )
   }

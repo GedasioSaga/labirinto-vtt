@@ -47,7 +47,7 @@ export function repintarOsDeDepois(): void {
   for (const [graphics, repintar] of paraDepois) {
     if (!cabeRepintura()) return
     paraDepois.delete(graphics)
-    repintar()
+    if (!graphics.destroyed) repintar()
   }
 }
 

@@ -14,6 +14,7 @@ import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { adicionarMarca, apagarMarca } from '../lib/marcas'
 import { mapaComAuraLigada } from '../lib/auras'
 import { mapaComJeito } from '../regras/movimento/jeito'
+import { camadaNoFimDoCaminho } from '../regras/relevo/altura'
 import { pointInRing } from '../lib/floorContour'
 import { activeConcealZones } from '../lib/nevoa/salaSecreta'
 import { comFichaNoPiso, mapaDoPiso, pisoDe } from '../lib/pisos'
@@ -48,9 +49,16 @@ import { mapaComDocumento, type AppliedDocumento } from './documentoNoHost'
 
 export type MapTransform = (map: MapData) => MapData
 
-/** `setTokenPosition` devolve o mesmo mapa quando a ficha já está lá, ou não existe mais. */
-function moveToken(tokenId: string, x: number, y: number, rumo?: number): MapTransform {
-  return (map) => mapFactory.setTokenPosition(map, tokenId, x, y, rumo)
+/**
+ * `setTokenPosition` devolve o mesmo mapa quando a ficha já está lá, ou não existe mais. `caminho`: por onde o veículo andou, que diz
+ * se ele acabou por cima ou por baixo de uma ponte do relevo.
+ */
+function moveToken(tokenId: string, x: number, y: number, rumo?: number, caminho?: AppliedMove['caminho']): MapTransform {
+  return (map) => {
+    const quem = caminho === undefined ? undefined : map.tokens.find((t) => t.id === tokenId)
+    const camada = quem === undefined || caminho === undefined ? undefined : camadaNoFimDoCaminho(map, quem, caminho)
+    return mapFactory.setTokenPosition(map, tokenId, x, y, rumo, camada)
+  }
 }
 
 /**
@@ -238,7 +246,7 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
   const emVoltaDaTroca = destino.emVoltaDaTroca ?? (<T>(_sceneId: string | undefined, aplicar: () => T): T => aplicar())
   return {
     applyMove: (tokenId: string, x: number, y: number, sceneId?: string, rumo?: number, caminho?: AppliedMove['caminho']): void =>
-      emVoltaDoPasso(tokenId, () => destino.aplicar(sceneId, moveToken(tokenId, x, y, rumo), tokenId), caminho),
+      emVoltaDoPasso(tokenId, () => destino.aplicar(sceneId, moveToken(tokenId, x, y, rumo, caminho), tokenId), caminho),
     // VEÍCULO no ATALHO NA MESMA CENA: salta com todos a bordo, sem deslizar — é
     // passagem, não passo —, e cada um assenta numa casa livre (`hopVehicleSeated`).
     applyVehicleHop: (vehicleId: string, x: number, y: number, sceneId?: string, hold?: SeatHold): void =>

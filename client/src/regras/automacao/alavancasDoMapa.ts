@@ -25,7 +25,7 @@ export interface AcionavelDaCena {
 }
 
 /** O que a ficha do alvo é: um objeto (a comporta, a versão), uma porta, uma água, uma luz, uma sala ou um gás. */
-export type TipoDoAlvo = 'objeto' | 'porta' | 'agua' | 'luz' | 'sala' | 'gas'
+export type TipoDoAlvo = 'objeto' | 'porta' | 'agua' | 'luz' | 'sala' | 'gas' | 'vulcao'
 
 /**
  * O tipo do alvo de cada efeito. `null` = o alvo não mora no mapa (o estado, o relógio) ou não é movido (o aviso só
@@ -35,6 +35,7 @@ const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, TipoDoAlvo | null>> = {
   comporta: 'objeto',
   versao: 'objeto',
   ralo: 'objeto',
+  vulcao: 'vulcao',
   passagem: 'objeto',
   porta: 'porta',
   nivel: 'agua',

@@ -20,6 +20,8 @@ import {
 import { fundoComAreia } from '../lib/agua/areiaDoFundo'
 import { mapaDoPiso } from '../lib/pisos'
 import { escolhaParaGravar, matoDaAguaNova, matoQueVale, motivoSemMato } from '../regras/bordas/escolhaDoMato'
+import { AguaVivaNoCartao } from './AguaViva'
+import { LavaQueFereNoCartao } from './LavaQueFere'
 import { Toggle } from './Toggle'
 import { MovidaPor } from './aoAcionar/MovidaPor'
 import { MatoDaBeiraControls } from './bordas/MatoDaBeiraControls'
@@ -526,6 +528,8 @@ function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) 
         onLargura={(v) => mudarAgua(agua.id, { largura: v }, 'largura')}
         onAjuste={(qual, v) => mudarAgua(agua.id, qual === 'velocidade' ? { velocidade: v } : qual === 'ondas' ? { ondas: v } : { espuma: v }, qual)}
       />
+      <AguaVivaNoCartao prefixo="lb-agua-escolhida" viva={agua} tipo={agua.tipo} liquido={liquido} aoMudar={(muda, juntar) => mudarAgua(agua.id, muda, juntar)} />
+      {lava && <LavaQueFereNoCartao prefixo="lb-agua-escolhida" dano={agua.dano} aoMudar={(dano, juntar) => mudarAgua(agua.id, { dano }, juntar)} />}
       {!lava && (
         <MatoDaBeiraControls
           mato={matoQueVale(bordas, agua.mato)}
@@ -617,6 +621,8 @@ export function AguaControls() {
           onLargura={f.setLargura}
           onAjuste={f.setAjuste}
         />
+        <AguaVivaNoCartao prefixo="lb-agua" viva={f.viva} tipo={f.tipo} liquido={f.liquido} aoMudar={f.setViva} />
+        {lava && <LavaQueFereNoCartao prefixo="lb-agua" dano={f.dano} aoMudar={f.setDano} />}
         {!lava && (
           <MatoDaBeiraControls
             mato={matoDaAguaNova(bordas, f.mato, f.corPronta)}

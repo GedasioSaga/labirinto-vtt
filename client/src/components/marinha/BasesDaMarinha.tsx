@@ -276,6 +276,13 @@ function PerguntaDoRefazer({ nome, aoRefazer, aoDeixar }: { readonly nome: strin
   )
 }
 
+/** O que aconteceu com o mapa que tinha crescido para a base que saiu agora. */
+function oTamanho({ cresceu }: BaseNoMapa): string {
+  if (cresceu === undefined) return ''
+  const { width, height } = useMapStore.getState().map
+  return width < cresceu.para[0] || height < cresceu.para[1] ? ` O mapa voltou a ${width} por ${height}.` : ' O mapa ficou do tamanho em que está, porque há mais coisa na parte nova.'
+}
+
 type Fazer = (pedir: () => Promise<VoltaDoPedido>, pronto: (base: BaseNoMapa) => string) => Promise<void>
 
 function BaseDoMapa({ base, ocupada, fazer, dizer }: { readonly base: BaseNoMapa; readonly ocupada: boolean; readonly fazer: Fazer; readonly dizer: (recado: string) => void }) {
@@ -288,6 +295,10 @@ function BaseDoMapa({ base, ocupada, fazer, dizer }: { readonly base: BaseNoMapa
     // Cada Refazer sorteia outra planta, no mesmo terreno e com as mesmas escolhas.
     void fazer(() => refazerABase(base.id, { ...escolhasDaBase(base), semente: Math.floor(Math.random() * TETO_DA_SEMENTE_DA_BASE) }), () => `${nome} de novo, com outra planta.`)
   }
+  function tirar(): void {
+    if (!tirarBase(base.id)) dizer(PRESA)
+    else dizer(`${nome} saiu do mapa.${oTamanho(base)} Ctrl+Z traz de volta.`)
+  }
   return (
     <li className="lb-lugares__item">
       <input className="lb-input" type="text" aria-label={`Nome da base ${NOMES_DOS_TIPOS[base.tipo].nome}`} maxLength={TETO_DO_NOME_DA_BASE} placeholder={nome} value={base.nome} onChange={(evento) => renomearBase(base.id, evento.target.value)} />
@@ -298,7 +309,7 @@ function BaseDoMapa({ base, ocupada, fazer, dizer }: { readonly base: BaseNoMapa
           <button type="button" className="lb-btn" aria-label={`Ir até ${nome}`} onClick={() => irAte(base)}>Ir</button>
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarABase(base)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (baseMexida(base.id) ? setPergunta(true) : refazer())}>Refazer</button>
-          <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={() => dizer(tirarBase(base.id) ? `${nome} saiu do mapa. Ctrl+Z traz de volta.` : PRESA)}>Tirar</button>
+          <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={tirar}>Tirar</button>
         </div>
       )}
     </li>

@@ -8,6 +8,7 @@
  */
 import type { LuzDaPeca, Prop } from '../../types/mapa/objetos'
 import { LUZ_DOS_OBJETOS } from '../luzDoFogo'
+import { corDaChamaDoMovel, TONS_DA_CHAMA } from './corDaChama'
 import { clareiaPeloEfeito } from './efeitosDaPeca'
 import { ehLuminoso, FORCA_DAS_LUZES, luminosoEmVigor } from './luminosos'
 import type { TipoMobilia } from './tipos'
@@ -72,7 +73,8 @@ export interface LuzEmVigor {
 export function luzEmVigor(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'luminoso' | 'luz'>): LuzEmVigor | null {
   const deFabrica = prop.mobilia === undefined ? undefined : LUZ_DOS_OBJETOS[prop.mobilia]
   if (deFabrica === undefined) return null
-  const daVersao = prop.mobiliaVersao === undefined ? undefined : deFabrica.corDaVersao?.[prop.mobiliaVersao]
+  // A chama azul, verde ou roxa muda o tom, como em `luzDoObjeto`: a ficha mostra a cor que se vê no mapa.
+  const daVersao = TONS_DA_CHAMA[corDaChamaDoMovel(prop)].luz ?? (prop.mobiliaVersao === undefined ? undefined : deFabrica.corDaVersao?.[prop.mobiliaVersao])
   const naLampada = ehLuminoso(prop.mobilia)
   return {
     cor: prop.luz?.cor ?? `#${(daVersao ?? deFabrica.cor).toString(16).padStart(6, '0')}`,

@@ -32,6 +32,8 @@ function valorDaIda(efeito: EfeitoDaAutomacao, atual: string): string {
     case 'comporta':
     case 'passagem':
       return efeito.valor === 'abrir' ? 'aberta' : 'fechada'
+    case 'vulcao':
+      return efeito.valor === 'soltar' ? 'erupcao' : 'dormindo'
     case 'avisar':
     case 'esteira':
       return atual
