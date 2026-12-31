@@ -16,7 +16,7 @@ import { cenaDaObra } from '../../regras/cidade/pronta/caverna'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
 import { TEMPESTADE_DO_PRONTO, imperioPronto, type ImperioPronto } from '../../regras/cidade/pronta/imperiosProntos'
 import { chaoEmVolta } from '../../regras/cidade/emVolta/chaoEmVolta'
-import { comATempestade } from '../../regras/cidade/emVolta/tempestade'
+import { comATempestade, naAreiaDeFerro } from '../../regras/cidade/emVolta/tempestade'
 import { enfeitesDoImperio } from '../../regras/cidade/imperio/escolhas'
 import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
 import { pisoDe } from '../../lib/pisoDaEntidade'
@@ -43,6 +43,7 @@ export interface PerguntaDaCidade {
   /** A semente de quem vai nascer, quando não é a do cartão ("Refazer esta cidade"). */
   readonly semente?: number
   readonly sai: CidadeQueSai
+  readonly umaCapital?: true
   /** A cena e a cidade de que ela fala. */
   readonly cena: string
   readonly cidade: CidadeDoMapa | undefined
@@ -135,9 +136,13 @@ export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
 /** O cartão volta a mostrar a cara da cidade do mapa. No meio de uma obra, não: ela ainda não tem os moinhos dela. */
 export function acertarACara(): void {
   if (obra !== null) return
-  const { escolhas } = useObraDaCidade.getState()
-  const novas = comACaraDaqui(escolhas, useMapStore.getState().map.cidade)
+  const { escolhas, tempestade } = useObraDaCidade.getState()
+  const { map } = useMapStore.getState()
+  const novas = comACaraDaqui(escolhas, map.cidade)
   if (novas !== escolhas) useObraDaCidade.setState({ escolhas: novas })
+  // Na areia de ferro, a da mão é a que está caindo no mapa: a próxima cidade nasce com ela, ligada ou não.
+  const daqui = naAreiaDeFerro(map) ? map.ambiente?.tempestadeDeFerro ?? null : tempestade
+  if (daqui !== tempestade) useObraDaCidade.setState({ tempestade: daqui })
 }
 
 /** O cartão mostra a cidade do mapa inteira, com o tipo e as escolhas do mar: ela mudou sem ele (outra cena, o desfazer, o fim da obra). */
@@ -267,7 +272,7 @@ function voltou(volta: VoltaDaConta): void {
   }
   const parou = esta.acabando
   largar()
-  for (const aviso of leva.avisos ?? []) useToastStore.getState().push('info', aviso, undefined, { chave: 'cidade-moinhos' })
+  for (const [i, aviso] of (leva.avisos ?? []).entries()) useToastStore.getState().push('info', aviso, undefined, { chave: `cidade-pronta-${i}` })
   dizer(nova.casas === 0 ? 'Não há chão livre para a cidade aqui. Ctrl+Z desfaz.' : `${parou ? 'Parou com' : 'Nasceram'} ${casasEmTexto(nova.casas)} em ${bairrosEmTexto(nova.bairros)}.${asQueFicaramNoMar(map)} Ctrl+Z traz de volta o que havia.`)
 }
 
@@ -280,9 +285,10 @@ function comAsLuzes(map: MapData, luzes: number | undefined): MapData {
 
 /** As fichas que o mar pegou embaixo: elas não são empurradas, e saem andando. */
 function asQueFicaramNoMar(map: MapData): string {
-  if (map.cidade?.mar === undefined) return ''
+  const noTerreo = map.tokens.filter((t) => pisoDe(t) === 0 && t.aBordo === undefined)
+  if (map.cidade?.mar === undefined || noTerreo.length === 0) return ''
   const aguaEm = aguaQueBarraNoPonto(map, 0)
-  const quantas = map.tokens.filter((t) => pisoDe(t) === 0 && t.aBordo === undefined && aguaEm(t) !== null).length
+  const quantas = noTerreo.filter((t) => aguaEm(t) !== null).length
   return quantas === 0 ? '' : quantas === 1 ? ' 1 ficha ficou no mar: ela sai andando, ou você a arrasta.' : ` ${quantas} fichas ficaram no mar: elas saem andando, ou você as arrasta.`
 }
 
@@ -345,6 +351,8 @@ function semMoinhosAZero(escolhas: EscolhasDaCidade): EscolhasDaCidade {
 export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number): void {
   if (obra !== null) return
   const { map, pisoAtivo } = useMapStore.getState()
+  // Lida antes de o terreno entrar no mapa: ali o cartão volta a mostrar a que está nele.
+  const { tempestade } = useObraDaCidade.getState()
   const escolhas = semMoinhosAZero(useObraDaCidade.getState().escolhas)
   if (pisoAtivo !== 0) {
     dizer(AVISO_DO_TERREO)
@@ -355,7 +363,7 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
   // Refazer é no lugar da que está aqui: mexida por ele, ela só sai com a resposta dele.
   const mexida = daMesma !== undefined && !trocar && map.cidade !== undefined && !aindaEComoNasceu(map)
   const lugar = mexida ? { tipo: 'perguntar', sai: contarACidade(map) } as const : lugarDaCidade(map, casasDoBotao(escolhas, botao), escolhas, trocar, daVez) // as const: o tipo da resposta
-  useObraDaCidade.setState({ pergunta: lugar.tipo === 'perguntar' ? { botao, ...(daMesma === undefined ? {} : { semente: daMesma }), sai: lugar.sai, cena: map.id, cidade: map.cidade } : null })
+  useObraDaCidade.setState({ pergunta: lugar.tipo === 'perguntar' ? { botao, ...(daMesma === undefined ? {} : { semente: daMesma }), sai: lugar.sai, ...('umaCapital' in lugar ? { umaCapital: lugar.umaCapital } : {}), cena: map.id, cidade: map.cidade } : null })
   if (lugar.tipo === 'perguntar') return
   if (lugar.tipo === 'semLugar') {
     dizer(AVISO_SEM_LUGAR[lugar.porCausaDe])
@@ -373,7 +381,7 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
   obra = {
     numero: contador, cena: terreno.id, grade: terreno.cidade?.grade ?? terreno.grid, deAntes: contarACidade(terreno), total: lugar.casas, sozinha: terreno.cidade === undefined,
     ruasDeAntes: new Set(terreno.floor.flatMap((p) => (p.rua === true ? [p.id] : []))),
-    pronta: { semente: daVez, escolhas, botao, casas: lugar.casas, origem: lugar.origem, lados: lugar.lados, grama: comeco.grama }, ...(mar === undefined ? {} : { mar }), objetos: [], tempestade: useObraDaCidade.getState().tempestade, pedido, passo: past, naPagina: null, comecou: false, acabando: false, pararDeOuvir: ouvirOMestre(),
+    pronta: { semente: daVez, escolhas, botao, casas: lugar.casas, origem: lugar.origem, lados: lugar.lados, grama: comeco.grama }, ...(mar === undefined ? {} : { mar }), objetos: [], tempestade, pedido, passo: past, naPagina: null, comecou: false, acabando: false, pararDeOuvir: ouvirOMestre(),
   }
   useFerramentaDoBairro.getState().escolher(null)
   useObraDaCidade.setState({ obra: { feitas: 0, total: lugar.casas } })

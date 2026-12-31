@@ -1,6 +1,6 @@
 import { ventoDoMapa } from '../../lib/ambiente'
 import { DESERTO_DE_FABRICA, FERRO_DE_FABRICA, REGUAS_DO_DESERTO, REGUAS_DO_FERRO, TERRENOS, terrenoDeFabrica, type ReguaDoTerreno } from '../../regras/cidade/emVolta/escolhasDoTerreno'
-import { TEMPESTADE_DE_FABRICA } from '../../regras/cidade/emVolta/tempestade'
+import { TEMPESTADE_DE_FABRICA, naAreiaDeFerro } from '../../regras/cidade/emVolta/tempestade'
 import { mudarTempestade, mudarTerreno } from '../../stores/cidade/aparencia'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { useMapStore } from '../../stores/mapStore'
@@ -36,9 +36,10 @@ function OVento() {
 }
 
 function ATempestade() {
-  const daCena = useMapStore((s) => s.map.ambiente?.tempestadeDeFerro)
+  // Com a areia de ferro no mapa, vale o que está caindo nele; senão, o que a próxima cidade vai trazer.
+  const doMapa = useMapStore((s) => (naAreiaDeFerro(s.map) ? s.map.ambiente?.tempestadeDeFerro ?? null : undefined))
   const daProxima = useObraDaCidade((s) => s.tempestade)
-  const { ligada, forca, velocidade, faiscas } = daCena ?? daProxima ?? TEMPESTADE_DE_FABRICA
+  const { ligada, forca, velocidade, faiscas } = (doMapa === undefined ? daProxima : doMapa) ?? TEMPESTADE_DE_FABRICA
   return (
     <>
       <Chave nome="Tempestade de ferro" ajuda="Uma cortina de areia negra que passa devagar. Não tapa a visão de ninguém." valor={ligada} aoMudar={(v) => mudarTempestade({ ligada: v })} />

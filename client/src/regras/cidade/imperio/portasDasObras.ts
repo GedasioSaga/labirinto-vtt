@@ -6,7 +6,7 @@
 import type { MapData, Wall } from '../../../types/map'
 import type { ObraDaCapital } from '../../../types/mapa/cidade'
 import type { MonumentoDoMapa } from '../../../types/mapa/imperio'
-import { comprimento, dentroDoContorno, numeroDoTexto, type Ponto } from '../contas'
+import { Blocos, caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, numeroDoTexto, type Ponto } from '../contas'
 import { cantosDoMonumento } from './obstaculos'
 import { gruposDePredios, partesDePe, type ParteDePe, type TrechoDaObra } from './obrasDePe'
 
@@ -74,8 +74,33 @@ function aPorta({ meio: [x, y], trecho: { a, b }, largura }: Candidata, grade: n
 /** As paredes sem as portas dos monumentos: o que sai com a cidade, e o que não barra casa nem rua, porque o monumento já barra. */
 export const semAsPortasDasObras = (walls: Wall[]): Wall[] => (walls.some((w) => ehPortaDeObra(w.id)) ? walls.filter((w) => !ehPortaDeObra(w.id)) : walls)
 
-/** As portas que estes monumentos pedem, com a parte de cada uma. */
-export function portasPedidas(obras: readonly ObraDaCapital[], monumentos: readonly MonumentoDoMapa[], grade: number): readonly { readonly porta: Wall; readonly pilhas: readonly ObraDaCapital[] }[] {
+/** A porta a mais que isto da parede, em casas, não é dela. */
+const NA_PAREDE = 0.35
+const paredesDosPredios = new WeakMap<readonly ObraDaCapital[], Blocos<TrechoDaObra>>()
+/** Os ids das portas que não estão mais em parede de prédio nenhum destas obras: o prédio delas saiu do mapa de quem olha. */
+export function portasSemPredio(walls: readonly Wall[], obras: readonly ObraDaCapital[], grade: number): string[] {
+  const portas = walls.filter((w) => ehPortaDeObra(w.id))
+  if (portas.length === 0) return []
+  let paredes = paredesDosPredios.get(obras)
+  if (paredes === undefined) {
+    paredes = new Blocos<TrechoDaObra>(16)
+    for (const { feitio, trechos } of partesDePe(obras, [])) if (feitio === 'predio') for (const t of trechos) paredes.por(caixaDosPontos([t.a, t.b], NA_PAREDE), t)
+    paredesDosPredios.set(obras, paredes)
+  }
+  const dePe = paredes
+  return portas.flatMap((w) => {
+    const [x, y] = [(w.x1 + w.x2) / 2 / grade, (w.y1 + w.y2) / 2 / grade]
+    return dePe.perto([x, y, x, y]).some(({ a, b }) => distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]) <= NA_PAREDE) ? [] : [w.id]
+  })
+}
+
+export interface PortaPedida {
+  readonly porta: Wall
+  readonly pilhas: readonly ObraDaCapital[]
+}
+
+/** As portas que estes monumentos pedem, com as partes do prédio de cada uma. */
+export function portasPedidas(obras: readonly ObraDaCapital[], monumentos: readonly MonumentoDoMapa[], grade: number): readonly PortaPedida[] {
   const partes = partesDePe(obras, [])
   const grupos = gruposDePredios(partes)
   return monumentos.flatMap((m) => {
@@ -127,14 +152,17 @@ export function portasPedidas(obras: readonly ObraDaCapital[], monumentos: reado
   })
 }
 
-/** O mapa com as portas do que está de pé agora. `antes` = as obras que o mapa já tinha: a porta que falta nelas foi o mestre que tirou. */
-export function comAsPortasDasObras(map: MapData, antes: readonly ObraDaCapital[] = []): MapData {
+/**
+ * O mapa com as portas do que está de pé agora. `antes` = as obras que o mapa já tinha: a porta que falta nelas foi o mestre que tirou.
+ * `contadas` = as portas que o worker já contou para estas obras; ausente = conta aqui.
+ */
+export function comAsPortasDasObras(map: MapData, antes: readonly ObraDaCapital[] = [], contadas?: readonly PortaPedida[]): MapData {
   const { cidade } = map
   const obras = cidade?.obras ?? []
   if (obras === antes || (obras.length === 0 && antes.length === 0)) return map
   const jaEstavam = new Set(antes)
   if (obras.length === antes.length && obras.every((o) => jaEstavam.has(o))) return map
-  const pedidas = portasPedidas(obras, cidade?.monumentos ?? [], cidade?.grade ?? map.grid)
+  const pedidas = contadas ?? portasPedidas(obras, cidade?.monumentos ?? [], cidade?.grade ?? map.grid)
   const ids = new Set(pedidas.map(({ porta }) => porta.id))
   const doMapa = new Set(map.walls.map((w) => w.id))
   const novas = pedidas.filter(({ porta, pilhas }) => !doMapa.has(porta.id) && !pilhas.every((p) => jaEstavam.has(p))).map(({ porta }) => porta)

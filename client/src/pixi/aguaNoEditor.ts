@@ -13,7 +13,7 @@ import { aguaComPincel, cantosDoPontoAPonto, naBordaDoMapa, retanguloDaAgua, typ
 import { apertoNaLinha, arrastarBolinha, bolinhaNaLinha, bolinhasDaForma, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio, tirarBolinha } from '../lib/agua/bolinhas'
 import { aguaRedonda, anelDoRio, raioMinimoDoAnel, tracoComReta } from '../lib/agua/formasRapidas'
 import { escolhaParaGravar, matoDaAguaNova } from '../regras/bordas/escolhaDoMato'
-import { marComTerra } from '../regras/cidade/obstaculos'
+import { ehOCanal, marComTerra } from '../regras/cidade/obstaculos'
 import { fazerNaCidade } from '../stores/cidade/fazerACidade'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
 import { aguaOuAreiaNoPonto, marDebaixo, pintandoOFundo, pintarAreia, tracoAoVivo, type AreiaAoVivo, type MarDoTraco } from './areiaNoEditor'
@@ -553,6 +553,10 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     const agua = aguasDoPiso().find((a) => a.id === id)
     if (agua === undefined) return
     const { map } = useMapStore.getState()
+    if (ehOCanal(map, agua)) {
+      dep.avisar('O canal da capital fica como nasceu: as pontes e as ruas estão nele.')
+      return
+    }
     if (marComTerra(map)?.id === id) {
       // O mar da cidade é o mapa inteiro com as terras dentro: o traço muda a margem, e a cidade se acerta com ela.
       const casa = map.cidade?.grade ?? map.grid

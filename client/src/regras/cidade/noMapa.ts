@@ -5,6 +5,7 @@
 import { pisoDe } from '../../lib/pisos'
 import { chaoLimpoDaFesta } from '../populacao/enfeites/chaoLimpo'
 import type { Agua, FloorPiece, MapData } from '../../types/map'
+import type { TempestadeDeFerro } from '../../types/mapa/ambiente'
 import type { CasaLeve, CidadeDoMapa, EscolhasDaCidade } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import { casasAbertas, comAsCasasFechadas, semAsCasasAbertas } from './abertas'
@@ -18,14 +19,14 @@ import { MARCAS, MARCA_ABERTA, N, PORTAO, TORRE } from './modelos'
 import { mesmasMuralhas } from './muralha'
 import type { IlhaMexida } from './mar/ilhas/mexida'
 import { comAIlha, comAsAssinaturas, medidaDoMar, prendeOGiro } from './mar/ilhas/noMapa'
-import { marComTerra, obstaculosDoCampo, obstaculosDoMapa } from './obstaculos'
+import { ehOCanal, marComTerra, obstaculosDoCampo, obstaculosDoMapa } from './obstaculos'
 import { comAsMuralhas, comAsPortas, type PortasDoGesto } from './portoes'
 import { ESCOLHAS_DA_CIDADE } from './pronta/escolhas'
 import { aindaEComoNasceu, marcaDaCidade } from './pronta/lugar'
 import { enfeitesDoImperio } from './imperio/escolhas'
 import { mesmasObras } from './imperio/pilhasDaCidade'
 import { comOChaoEmVolta } from './emVolta/chaoEmVolta'
-import { tempestadeSoNoFerro } from './emVolta/tempestade'
+import { comATempestade, naAreiaDeFerro, tempestadeSoNoFerro } from './emVolta/tempestade'
 import { comAsPortasDeAntes, comOQueHaNosMonumentos, prendeOGiroDoMonumento } from './imperio/levarJunto'
 import { comAsPortasDasObras, semAsPortasDasObras } from './imperio/portasDasObras'
 import { pilhasDaCapital } from './imperio/vidaDoImperio'
@@ -86,7 +87,7 @@ function casaFixa(c: CasaLeve): CasaLeve {
 export function marDaCena(agua: Agua, map: Pick<MapData, 'width' | 'height' | 'grid' | 'cidade'>, grade: number): MarDaCena {
   const armazens = map.cidade?.pronta?.escolhas.costa?.armazens ?? undefined
   const enfeites = map.cidade?.mar
-  const doCanal = map.cidade?.imperio === undefined ? {} : { deCais: true } as const // as const: o campo é `true`, e não um boolean qualquer
+  const doCanal = ehOCanal(map, agua) ? { deCais: true } as const : {} // as const: o campo é `true`, e não um boolean qualquer
   return { ...medidaDoMar(agua, map, grade), ...doCanal, ...(armazens === undefined ? {} : { armazens }), ...(enfeites === undefined ? {} : { enfeites }) }
 }
 
@@ -235,8 +236,12 @@ function soComOQuintal(map: MapData, resposta: RespostaDaCidade): MapData {
   return quintal.length === cidade.quintal.length && quintal.every((b, i) => b === cidade.quintal[i]) ? map : { ...map, cidade: { ...cidade, quintal } }
 }
 
-/** O mapa com o que o gesto fez. Trocada a areia de ferro por outro terreno, a tempestade dela vai junto. */
-export const comACidade = (doMapa: MapData, resposta: RespostaDaCidade): MapData => (resposta.igual ? doMapa : tempestadeSoNoFerro(comAResposta(doMapa, resposta)))
+/** O mapa com o que o gesto fez. Trocada a areia de ferro por outro terreno, a tempestade dela vai junto; `tempestade` = a que chega com a areia de ferro. */
+export function comACidade(doMapa: MapData, resposta: RespostaDaCidade, tempestade?: TempestadeDeFerro): MapData {
+  if (resposta.igual) return doMapa
+  const depois = tempestadeSoNoFerro(comAResposta(doMapa, resposta))
+  return tempestade === undefined || naAreiaDeFerro(doMapa) ? depois : comATempestade(depois, tempestade)
+}
 
 /** O mapa com a cidade e o chão da resposta. A casa aberta que o gesto tirou leva a sala dela; a que ficou continua aberta. */
 function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
@@ -247,7 +252,7 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   const eramAbertas = new Set(casasAbertas(antes).map((a) => a.c[N]))
   const map = semAsCasasAbertas(antes, casasAbertas(antes).filter((a) => !ficaram.has(a.c[N])))
   const comRuas = comAsRuas(comAsObrasNoChao(map.floor, resposta.obras), resposta)
-  const floor = resposta.soAparencia === true && resposta.cidade !== null ? comOChaoEmVolta(comRuas, map.cidade?.pronta?.grama, map.cidade ?? {}, resposta.cidade) : comRuas
+  const { floor, chaoDeAntes = [] } = resposta.soAparencia === true && resposta.cidade !== null ? comOChaoEmVolta(comRuas, map.cidade ?? {}, resposta.cidade) : { floor: comRuas, chaoDeAntes: map.cidade?.chaoDeAntes }
   const walls = comAsPortas(map.walls, resposta.portas)
   if (resposta.cidade === null) {
     const { cidade: _saiu, ...resto } = map
@@ -265,7 +270,7 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   const pronta = resposta.soAparencia === true && antiga !== undefined ? { ...antiga, escolhas: comAAparencia(antiga.escolhas, comLuzes) } : antiga
   const depois = comAsPortasDeAntes(comAsPortasDasObras({
     ...map, floor, walls,
-    cidade: { ...comLuzes, ...(pronta === undefined ? {} : { pronta }), ...(mar === undefined ? {} : { mar }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(obras === undefined ? {} : { obras: mesmasObras(map.cidade?.obras ?? [], obras) }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
+    cidade: { ...comLuzes, ...(pronta === undefined ? {} : { pronta }), ...(mar === undefined ? {} : { mar }), ...(chaoDeAntes.length === 0 ? {} : { chaoDeAntes }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(obras === undefined ? {} : { obras: mesmasObras(map.cidade?.obras ?? [], obras) }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
   }, doMapa.cidade?.obras), doMapa)
   return mesma && depois.cidade !== undefined && pronta !== undefined ? { ...depois, cidade: { ...depois.cidade, pronta: { ...pronta, marca: marcaDaCidade(depois) } } } : depois
 }

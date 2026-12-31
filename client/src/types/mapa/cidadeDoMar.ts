@@ -104,4 +104,6 @@ export interface MarDaCidade extends EscolhasDoMar {
   /** O maior navio fica sempre encostado. */
   readonly navio: boolean
   readonly terras?: readonly TerraDoMar[]
+  /** É o canal da capital: a beira toda é de pedra, e a terra dos lados não é ilha. Ausente = o mar. */
+  readonly canal?: true
 }

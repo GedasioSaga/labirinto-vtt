@@ -8,7 +8,8 @@ import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CidadeDoMapa, MuralhaDoMap
 import type { MarDaCidade, TerraDoMar } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco } from '../../../types/mapa/estiloDaCidade'
 import type { EscolhasDoImperio } from '../../../types/mapa/imperio'
-import { comAsPortasDasObras } from '../imperio/portasDasObras'
+import { mesmasObras } from '../imperio/pilhasDaCidade'
+import { comAsPortasDasObras, portasPedidas, type PortaPedida } from '../imperio/portasDasObras'
 import type { TerrenoDaCidade } from '../../../types/mapa/terrenoDaCidade'
 import { gravarQuintal, idDoBloco, type PecaDoQuintal } from '../blocoDoQuintal'
 import { blocosDepoisDoGesto, naOrdem } from '../blocosDoGesto'
@@ -50,8 +51,10 @@ export interface LevaDaObra {
   readonly portas?: PortasDoGesto
   /** O estilo das casas, o terreno em volta e, na última, os moinhos. */
   readonly aparencia: Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'terreno'>
-  /** Vai em toda leva, como `terras`. Vazia fora do império. */
+  /** Vai até a leva que faz a cidade no mapa, e de novo na última: no meio nada disto muda, e copiar tudo a cada leva segurava a tela. Vazia fora do império. */
   readonly capital: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos' | 'obras'>
+  /** As portas dos monumentos, com o lugar de cada parte em `capital.obras`. Contadas no worker: na página elas seguravam a tela por mais de 150 ms. */
+  readonly portasDasObras?: readonly { readonly porta: PortaPedida['porta']; readonly partes: readonly number[] }[]
   readonly avisos?: readonly string[]
   readonly proximo: number
   readonly fim: boolean
@@ -221,6 +224,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       cena = comEles.cena
       avisos = comEles.avisos
     }
+    avisos = [...(planta.avisos ?? []), ...avisos]
     semPortoes = cena
     const pronta = comAsMuralhas(cena)
     cena = pronta.cena
@@ -235,8 +239,19 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
     return blocos
   }
 
-  /** O que está de pé nos monumentos: sai na primeira leva e se acerta na última, com os becos de todos os bairros no lugar. */
+  /** O que está de pé nos monumentos se conta no começo e se acerta na última leva, com os becos de todos os bairros no lugar. */
   let dePe: Pick<CidadeDoMapa, 'obras'> | undefined
+  let capitalNoMapa = false
+  const aCapital = (): Pick<LevaDaObra, 'capital' | 'portasDasObras'> => {
+    if (capitalNoMapa && !quintalInteiro) return { capital: {} }
+    capitalNoMapa = cena.bairros.length > 0
+    dePe = quintalInteiro || dePe === undefined ? asObras(cena) : dePe
+    const { obras } = dePe
+    if (obras === undefined) return { capital: capitalDe(cena) }
+    const lugar = new Map(obras.map((o, i) => [o, i]))
+    const portasDasObras = portasPedidas(obras, cena.monumentos ?? [], cena.grade).map(({ porta, pilhas }) => ({ porta, partes: pilhas.flatMap((o) => lugar.get(o) ?? []) }))
+    return { capital: { ...capitalDe(cena), obras }, portasDasObras }
+  }
   const leva = (): LevaDaObra => {
     const [casasDeAntes, casasDeAgora, bairrosDeAntes] = [new Set(enviada.casas), new Set(cena.casas), new Set(enviada.bairros)]
     const viva = (p: FloorPiece): boolean => !sairam.has(p.id)
@@ -252,7 +267,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       blocos: blocosDaLeva(),
       ...(quintalInteiro ? { zona: JSON.stringify([estiloDeAntes, terrenoDeAntes]) === JSON.stringify([aparencia.estilo, aparencia.terreno]) ? zona : O_MAPA_TODO, muralhas: cena.muralhas ?? [] } : {}),
       aparencia: aparenciaDe(cena),
-      capital: { ...capitalDe(cena), ...(dePe = quintalInteiro || dePe === undefined ? asObras(cena) : dePe) },
+      ...aCapital(),
       ...(avisos.length === 0 ? {} : { avisos }),
       ...(portas === undefined ? {} : { portas }),
       proximo: cena.proximo,
@@ -300,7 +315,9 @@ export function comALeva(antesDoMar: MapData, leva: LevaDaObra, grade: number, d
   if (bairros.length === 0 && muralhas.length === 0) return { ...map, floor, walls }
   const saem = new Set(leva.casasQueSaem)
   const casas = [...(saem.size === 0 ? antes.casas : antes.casas.filter((c) => !saem.has(c[N]))), ...leva.casas]
-  return comAsPortasDasObras({ ...map, floor, walls, cidade: { ...resto, ...(daCidade === undefined ? {} : { mar: leva.terras === undefined ? daCidade : { ...daCidade, terras: leva.terras } }), proximo: leva.proximo, bairros, casas, quintal: comOsBlocos(antes.quintal, leva), ...(muralhas.length === 0 ? {} : { muralhas }), ...leva.aparencia, ...leva.capital } }, antes.obras)
+  // A leva vem do worker em cópia. A parte de monumento que não mudou continua a MESMA: com outra a cada leva, as portas e os telhados de todos se refaziam, e a tela parava.
+  const obras = mesmasObras(antes.obras ?? [], leva.capital.obras ?? [])
+  return comAsPortasDasObras({ ...map, floor, walls, cidade: { ...resto, ...(daCidade === undefined ? {} : { mar: leva.terras === undefined ? daCidade : { ...daCidade, terras: leva.terras } }), proximo: leva.proximo, bairros, casas, quintal: comOsBlocos(antes.quintal, leva), ...(muralhas.length === 0 ? {} : { muralhas }), ...leva.aparencia, ...leva.capital, ...(leva.capital.obras === undefined ? {} : { obras }) } }, antes.obras, leva.portasDasObras?.map(({ porta, partes }) => ({ porta, pilhas: partes.map((i) => obras[i]) })))
 }
 
 function comOsBlocos(antes: readonly BlocoDoQuintal[], { blocos, zona }: LevaDaObra): readonly BlocoDoQuintal[] {

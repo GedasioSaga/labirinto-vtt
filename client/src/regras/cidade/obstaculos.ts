@@ -41,6 +41,15 @@ function pares(xy: readonly number[], grade: number): Ponto[] {
 /** O mar com terra do térreo: a conta da cidade o lê como campo (`regras/cidade/mar/`), e não como uma área inteira de água. */
 export const marComTerra = ({ aguas }: Pick<MapData, 'aguas'>): Agua | undefined => aguas?.find((a) => a.tipo === 'mar' && a.ilhas !== undefined && pisoDe(a) === 0)
 
+/** Esta água é o canal da capital (P57)? As margens dele são de pedra, e a terra entre elas é a cidade, e não ilha. */
+export const ehOCanal = ({ cidade }: Pick<MapData, 'cidade'>, agua: Agua): boolean => cidade?.mar?.canal === true && cidade.mar.agua === agua.id
+
+/** O mar com terra que o mestre mexe, com a ilha, a beira e o cais. O canal da capital não é ele. */
+export function marDaCosta(map: Pick<MapData, 'aguas' | 'cidade'>): Agua | undefined {
+  const agua = marComTerra(map)
+  return agua === undefined || ehOCanal(map, agua) ? undefined : agua
+}
+
 export function obstaculosDoMapa(map: MapaDosObstaculos, grade: number): Barrado {
   const linhas: Barrado['linhas'][number][] = []
   const areas: Barrado['areas'][number][] = []

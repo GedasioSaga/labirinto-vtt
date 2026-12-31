@@ -1,4 +1,4 @@
-import { marComTerra } from '../../regras/cidade/obstaculos'
+import { marDaCosta } from '../../regras/cidade/obstaculos'
 import { SO_COM_MAR, TECLA_DO_MODO, useFerramentaDoBairro, type ModoDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import './mar.css'
@@ -18,7 +18,7 @@ const MODOS: readonly { readonly id: ModoDoBairro; readonly nome: string; readon
 export function ModosDaCidade() {
   const modo = useFerramentaDoBairro((s) => s.modo)
   const setModo = useFerramentaDoBairro((s) => s.setModo)
-  const temMar = useMapStore((s) => marComTerra(s.map) !== undefined)
+  const temMar = useMapStore((s) => marDaCosta(s.map) !== undefined)
   const ehCapital = useMapStore((s) => s.map.cidade?.imperio !== undefined)
   return (
     <div className={temMar || ehCapital ? 'lb-cidade-modos lb-cidade-modos--mar' : 'lb-cidade-modos'} role="group" aria-label="O que fazer na cidade">

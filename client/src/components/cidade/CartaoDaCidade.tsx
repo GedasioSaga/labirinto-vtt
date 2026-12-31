@@ -36,9 +36,11 @@ import { Semente } from './Semente'
 const milhar = (n: number): string => n.toLocaleString('pt-BR')
 const lados = (largura: number, altura: number): string => `${milhar(largura)} × ${milhar(altura)}`
 
+const UMA_CAPITAL = 'Um mapa tem uma capital só, e já há uma aqui.'
+
 /** O que o clique no botão vai fazer com o mapa. */
 function oQueVaiAcontecer(map: MapData, casas: number, lugar: LugarDaCidade): string {
-  if (lugar.tipo === 'perguntar') return 'Não cabe ao lado da cidade que está aqui. Antes de trocar, a pergunta aparece.'
+  if (lugar.tipo === 'perguntar') return `${lugar.umaCapital === true ? UMA_CAPITAL : 'Não cabe ao lado da cidade que está aqui.'} Antes de trocar, a pergunta aparece.`
   if (lugar.tipo === 'semLugar') return lugar.porCausaDe === 'imagem' ? 'Não cabe ao lado da imagem de fundo.' : 'Não cabe ao lado do que já está no mapa.'
   const cabem = lugar.casas < casas ? `Aqui cabem ${milhar(lugar.casas)}. ` : ''
   const daQueSai = ficaNoLugarDela(map, lugar) ? 'A nova fica no lugar da que está aqui. ' : 'A que está aqui sai, e a nova nasce ao lado do que você fez. '
@@ -94,12 +96,12 @@ function Erguendo({ feitas, total }: { readonly feitas: number; readonly total: 
   )
 }
 
-function Pergunta({ botao, sai, semente }: PerguntaDaCidade) {
+function Pergunta({ botao, sai, semente, umaCapital }: PerguntaDaCidade) {
   const deixar = useRef<HTMLButtonElement>(null)
   useEffect(() => deixar.current?.focus(), [])
   return (
     <div className="lb-cidade-pergunta" role="alertdialog" aria-labelledby="lb-cidade-pergunta-texto">
-      <p id="lb-cidade-pergunta-texto">{`${semente === undefined ? 'Não cabe ao lado.' : 'Você mudou esta cidade, e refazer apaga essas mudanças.'} Trocar a cidade que está aqui? Saem ${oQueSaiEmTexto(sai)}. ${sai.abertas === 0 ? 'Salas, fichas e objetos ficam.' : 'As fichas, as outras salas e os objetos fora das casas abertas ficam.'}`}</p>
+      <p id="lb-cidade-pergunta-texto">{`${umaCapital === true ? UMA_CAPITAL : semente === undefined ? 'Não cabe ao lado.' : 'Você mudou esta cidade, e refazer apaga essas mudanças.'} Trocar a cidade que está aqui? Saem ${oQueSaiEmTexto(sai)}. ${sai.abertas === 0 ? 'Salas, fichas e objetos ficam.' : 'As fichas, as outras salas e os objetos fora das casas abertas ficam.'}`}</p>
       <button type="button" className="lb-btn lb-btn--block" onClick={() => erguerACidade(botao, true, semente)}>Trocar a cidade</button>
       <button ref={deixar} type="button" className="lb-btn lb-btn--block" onClick={() => useObraDaCidade.getState().largarAPergunta()}>Deixar como está</button>
     </div>
@@ -184,8 +186,13 @@ function EscolhasDaCidadeInteira() {
     <CollapsibleSection id="cidade-escolhas" title="Escolhas da cidade" defaultOpen={false} headingLevel={3} lazy>
       {escolhas.tipo === undefined && <EscolhasDaMurada escolhas={escolhas} mudar={mudar} />}
       {escolhas.estilo === undefined && escolhas.tipo !== 'imperio' && <CoresDosTelhados valor={escolhas.telhados} aoMudar={(telhados) => mudar({ telhados })} />}
-      <Regua id="lb-cidade-juntas" rotulo="Distância entre as casas" menos="Espaçadas" mais="Juntas" valor={escolhas.juntas} aoMudar={(juntas) => mudar({ juntas })} />
-      <div className="lb-field"><Toggle label="Praça no centro" checked={escolhas.praca} onChange={(praca) => mudar({ praca })} /></div>
+      {/* Na capital, quem mora no bairro dá a distância, e no meio dela está o palácio. */}
+      {escolhas.tipo !== 'imperio' && (
+        <>
+          <Regua id="lb-cidade-juntas" rotulo="Distância entre as casas" menos="Espaçadas" mais="Juntas" valor={escolhas.juntas} aoMudar={(juntas) => mudar({ juntas })} />
+          <div className="lb-field"><Toggle label="Praça no centro" checked={escolhas.praca} onChange={(praca) => mudar({ praca })} /></div>
+        </>
+      )}
       <div className="lb-field"><Toggle label="Campo em volta" checked={escolhas.campo} onChange={(campo) => mudar({ campo })} /></div>
     </CollapsibleSection>
   )

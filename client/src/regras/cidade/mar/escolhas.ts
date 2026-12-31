@@ -97,7 +97,7 @@ export function lerTerras(v: unknown): { readonly terras?: readonly TerraDoMar[]
 }
 
 /** O que enfeita o mar da cidade que nasce com estas escolhas. */
-export const enfeitesDoMar = ({ tipo, costa, noMar }: Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'noMar'>): Omit<MarDaCidade, 'agua'> => (tipo === 'imperio' ? { navio: false, barcos: 0, mata: 0, rochas: 0 } : { navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
+export const enfeitesDoMar = ({ tipo, costa, noMar }: Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'noMar'>): Omit<MarDaCidade, 'agua'> => (tipo === 'imperio' ? { canal: true, navio: false, barcos: 0, mata: 0, rochas: 0 } : { navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
 
 export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar' | 'imperio' | 'estilo' | 'moinhos'> & {
   /** Quantas muralhas o mestre queria em cada tipo de cidade. */

@@ -9,8 +9,10 @@ import { createEmptyMap } from '../../lib/mapFactory'
 import { cantosDoMonumento } from '../../regras/cidade/imperio/obstaculos'
 import { ehPortaDeObra } from '../../regras/cidade/imperio/portasDasObras'
 import { dentroDoContorno } from '../../regras/cidade/contas'
+import { pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import { BAIRRO } from '../../regras/cidade/modelos'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
+import { mudarTempestade } from '../../stores/cidade/aparencia'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
@@ -82,6 +84,23 @@ it('o tipo mostra os três prontos, o da areia de ferro nasce com a tempestade, 
   const [casas, tipos] = [cidade().casas, cidade().monumentos?.map((m) => m.tipo)]
   expect([cidade().imperio?.estilo, cidade().terreno?.qual, agora().map.ambiente?.tempestadeDeFerro?.ligada, tipos?.[0]]).toEqual(['deserto', 'ferro', true, 'palacio'])
 
+  // O canal não é mar: nem ilha, nem Cais, nem Água. E no cartão só está o que a capital lê.
+  const [palacio] = cidade().monumentos ?? []
+  expect([pontoDaIlha(agora().map, [palacio.x, palacio.y]), temBotao('Cais'), temBotao('Água'), temBotao('Monumento')]).toEqual([null, false, false, true])
+  act(() => [...caixa.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Escolhas da cidade'))?.click())
+  expect(['Campo em volta', 'Praça no centro', 'Distância entre as casas'].map((t) => caixa.textContent?.includes(t))).toEqual([true, false, false])
+
+  // A tempestade ligada volta com a areia de ferro, no mesmo passo; a que o mestre desligou, não.
+  const chove = (): boolean => agora().map.ambiente?.tempestadeDeFerro?.ligada === true
+  await umCtrlZ(() => clicar('Grama'))
+  await umCtrlZ(() => clicar('Areia de ferro'))
+  expect(chove()).toBe(true)
+  act(() => mudarTempestade({ ligada: false }))
+  await umCtrlZ(() => clicar('Grama'))
+  await umCtrlZ(() => clicar('Areia de ferro'))
+  expect([chove(), useObraDaCidade.getState().tempestade?.ligada ?? false]).toEqual([false, false])
+  act(() => mudarTempestade({ ligada: true }))
+
   // O terreno não tira casa do lugar, e a tempestade sai com a areia de ferro.
   await umCtrlZ(() => clicar('Grama'))
   expect([cidade().casas.length === casas.length && cidade().casas.every((c, i) => c === casas[i]), cidade().terreno, agora().map.ambiente?.tempestadeDeFerro?.ligada ?? false]).toEqual([true, undefined, false])
@@ -122,4 +141,11 @@ it('o tipo mostra os três prontos, o da areia de ferro nasce com a tempestade, 
   await umCtrlZ(() => act(() => fazerNaCidade({ tipo: 'porMonumento', qual: 'biblioteca', em: [x, y] })))
   expect(cidade().monumentos?.at(-1)?.tipo).toBe('biblioteca')
   expect(caixa.textContent).toContain('Biblioteca')
+
+  // Um mapa tem uma capital só: a segunda pergunta antes, e os monumentos desta ficam.
+  clicar('Mover')
+  act(() => useFerramentaDoBairro.getState().escolher(null))
+  const daqui = agora().map
+  clicar('Capital imperial')
+  expect([caixa.querySelector('[role="alertdialog"]')?.textContent?.startsWith('Um mapa tem uma capital só'), agora().map === daqui]).toEqual([true, true])
 }, TETO_DA_PROVA_MS)

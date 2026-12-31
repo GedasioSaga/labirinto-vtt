@@ -3,6 +3,7 @@ import { lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { TETO_DE_CASAS } from '../../regras/cidade/encher'
 import { lerEstilo, lerLuzes, lerMoinhos } from '../../regras/cidade/estilo'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
+import { lerChaoDeAntes } from '../../regras/cidade/emVolta/chaoEmVolta'
 import { lerTerrenoDaCidade } from '../../regras/cidade/emVolta/escolhasDoTerreno'
 import { lerObras } from '../../regras/cidade/imperio/corpos'
 import { lerAquedutos, lerClasse, lerImperio, lerMonumentos } from '../../regras/cidade/imperio/escolhas'
@@ -156,7 +157,7 @@ function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
 }
 
 /** O mar da cidade. Sem a água dele no mapa, ele não vale: quem usa confere o id. */
-const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true, ...lerTerras(v.terras) } } : {})
+const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true, ...lerTerras(v.terras), ...(v.canal === true ? { canal: v.canal } : {}) } } : {})
 
 /** O estilo das casas, os moinhos e as luzes. O torto sai: as casas voltam às telhas, e as luzes se apagam. */
 function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes'> {
@@ -209,6 +210,7 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       ...aparencia,
       ...capital,
       ...lerTerrenoDaCidade(valor.terreno),
+      ...lerChaoDeAntes(valor.chaoDeAntes),
     },
   }
 }

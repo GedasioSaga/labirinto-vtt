@@ -15,6 +15,8 @@ import {
   type EfeitoDoPainel,
 } from '../lib/ambiente'
 import { pontasDeFerro } from '../regras/cidade/emVolta/pontasDeFerro'
+import type { PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
+import { prediosAMostra } from './cidade/telhadosAbertos'
 import { criarSomDaChuva } from '../lib/sons/somDaChuva'
 import { abrigoDoMestre, cobertasDoPisoDeCima } from '../lib/abrigoDoAmbiente'
 import { cenaTemFogo } from '../lib/particulasDaCena'
@@ -103,7 +105,7 @@ export function criarNeblinaDoEditor(dep: {
     },
     destruir: neblina.destruir,
   }
-  let ultimo: { map: MapData; piso: number } | null = null
+  let ultimo: { map: MapData; piso: number; abertos: readonly PredioDaObra[] } | null = null
   let doPisoAnterior: MapData | null = null
   let deCimaAnterior: MapData | null = null
   return {
@@ -112,8 +114,10 @@ export function criarNeblinaDoEditor(dep: {
     quadro(map, piso, acima) {
       logoAbaixoDe(dep.mundo, ambiente.camada, acima)
       logoAbaixoDe(dep.mundo, neblina.camada, ambiente.camada)
-      if (ultimo !== null && ultimo.map === map && ultimo.piso === piso) return neblina.camada
-      ultimo = { map, piso }
+      const abertos = prediosAMostra(map, piso)
+      const mesmosAbertos = ultimo !== null && ultimo.abertos === abertos
+      if (ultimo !== null && ultimo.map === map && ultimo.piso === piso && mesmosAbertos) return neblina.camada
+      ultimo = { map, piso, abertos }
       const doPiso = mapaDoPiso(map, piso)
       const antes = doPisoAnterior
       doPisoAnterior = doPiso
@@ -124,8 +128,8 @@ export function criarNeblinaDoEditor(dep: {
       const largura = map.width * map.grid
       const altura = map.height * map.grid
       // O abrigo só muda com sala, parede ou porta: o resto do mapa mudou e ele não, nada a refazer.
-      if (antes === null || antes.regions !== doPiso.regions || antes.walls !== doPiso.walls || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height || mudouOChao(deCimaAntes, deCima)) {
-        ambiente.setAbrigo(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso)), largura, altura, map.grid)
+      if (antes === null || !mesmosAbertos || antes.regions !== doPiso.regions || antes.walls !== doPiso.walls || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height || mudouOChao(deCimaAntes, deCima)) {
+        ambiente.setAbrigo(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso), abertos), largura, altura, map.grid)
         neblina.setAbrigo(ambiente.ar(), largura, altura)
       }
       if (antes === null || antes.ambiente !== doPiso.ambiente || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {

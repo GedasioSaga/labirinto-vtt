@@ -1,6 +1,7 @@
 /** As faltas do que só a capital e o terreno em volta têm, por uma conta à parte da que põe cada coisa no lugar. Tudo zero = pronta. */
 import { pontoNaAgua } from '../../../lib/agua/forma'
 import type { MapData } from '../../../types/map'
+import type { MonumentoDoMapa } from '../../../types/mapa/imperio'
 import { lerBlocoDoQuintal } from '../blocoDoQuintal'
 import { Blocos, caixaDosPontos, cantosDoRetangulo, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, retangulosSeTocam, type Cantos, type Ponto } from '../contas'
 import { cantosDaCasa } from '../modelos'
@@ -39,6 +40,16 @@ const DO_TERRENO = /^(puas|ourico|ima\d|poca|cratera|oasis|espinheiro|lamina|esc
 const RENTE = 0.2
 
 const trechosDe = (linha: readonly Ponto[], largura: number): Trecho[] => linha.slice(1).map((b, i) => ({ a: linha[i], b, r: largura / 2 }))
+
+/** Quantos pontos do chão deste monumento, de casa em casa, estão na água. */
+export function chaoMolhado(map: MapData, { x, y, giro, w, d }: Pick<MonumentoDoMapa, 'x' | 'y' | 'giro' | 'w' | 'd'>): number {
+  let n = 0
+  for (let u = -w / 2; u <= w / 2; u += 1) for (let v = -d / 2; v <= d / 2; v += 1) {
+    const [px, py] = [x + u * Math.cos(giro) - v * Math.sin(giro), y + u * Math.sin(giro) + v * Math.cos(giro)]
+    if ((map.aguas ?? []).some((a) => pontoNaAgua(a, map.grid, px * map.grid, py * map.grid))) n += 1
+  }
+  return n
+}
 
 export function faltasDoImperio(map: MapData): FaltasDoImperio {
   const cena = cenaDoMapa(map)

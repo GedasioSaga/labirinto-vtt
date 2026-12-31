@@ -6,6 +6,7 @@
  */
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import { casasEmTexto as casas } from '../../regras/cidade/emTexto'
+import { ehChaoDeAreia } from '../../regras/cidade/emVolta/chaoEmVolta'
 import { CLASSES, paletaDaClasse } from '../../regras/cidade/imperio/estilos'
 import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { GestoPedido } from '../../regras/cidade/gestos'
@@ -172,6 +173,8 @@ function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
 const quantasAbertas = (map: MapData): number => map.cidade?.abertas?.length ?? 0
 
 const SEM_CAMPO = 'O campo só nasce em cima de grama. Pinte o chão em volta com Campo.'
+const SEM_AREIA = 'Não há chão em volta para virar areia. Pinte-o com Campo e escolha o terreno de novo.'
+const temAreia = ({ floor }: MapData): boolean => floor.some((p) => p.material !== undefined && ehChaoDeAreia(p.material))
 
 /** Bairro apertado não tem onde pôr pátio: sem dizer isso, a chave parecia quebrada. */
 function contarPatios(ligou: boolean, patios: number, antes: number): string {
@@ -289,7 +292,8 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): 
   }
   // O cartão mostra quantos moinhos ficaram de pé, e não quantos foram pedidos. Com outro pedido na fila, é ele que vale.
   if (gesto.tipo === 'mudarMoinhos' && !fila.some((p) => p.gesto.tipo === 'mudarMoinhos' || p.gesto.tipo === 'mudarEstilo')) acertarACara()
-  const texto = `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
+  const faltaChao = gesto.tipo === 'mudarTerreno' && gesto.terreno !== null && !resposta.igual && !temAreia(map)
+  const texto = faltaChao ? SEM_AREIA : `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
   // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.
   if (gesto.tipo !== 'arredoresMudaram') dizer(texto)
   // Com a Selecionar, ou com o pincel da Água, o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.

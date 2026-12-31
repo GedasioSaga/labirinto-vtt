@@ -4,19 +4,25 @@
  * (`__fixtures__/prototipo.json`, tirado dele com a mesma semente e as mesmas escolhas).
  */
 import { describe, expect, it } from 'vitest'
-import type { MapData } from '../../../types/map'
+import { pontoNaAgua } from '../../../lib/agua/forma'
+import { cidadeDoArquivo } from '../../../lib/doMapFile/cidadeDoArquivo'
+import { MAP_SIDE_MAX, createEmptyMap } from '../../../lib/mapFactory'
+import type { FloorPiece, MapData } from '../../../types/map'
 import type { EstiloDoImperio } from '../../../types/mapa/imperio'
 import { conferir } from '../conferir.testkit'
 import { distanciaAoTrecho } from '../contas'
 import { terrenoDeFabrica } from '../emVolta/escolhasDoTerreno'
-import { cidadeErguida } from '../mar/mar.testkit'
-import { cenaDoMapa } from '../noMapa'
+import { ESCOLHAS_PADRAO, type GestoDaCidade } from '../gestos'
+import { COSTEIRA, GRADE, cidadeErguida } from '../mar/mar.testkit'
+import { cenaDoMapa, comACidade, contaDoGesto } from '../noMapa'
 import { escolhasLidas } from '../pronta/escolhas'
-import { casasDaComum, casasNaCidade } from '../pronta/planta'
+import { casasDaComum, casasNaCidade, plantaDaCidade, terrenoDaPlanta } from '../pronta/planta'
+import { quintalDaCidade } from '../quintal'
 import { trechosDasRuas } from '../terreno'
 import prototipo from './__fixtures__/prototipo.json'
-import { ESTILOS_DO_IMPERIO, FABRICA_DO_IMPERIO } from './estilos'
-import { faltasDoImperio } from './imperio.testkit'
+import { avisosDaCapital } from './avisosDaCapital'
+import { ESTILOS_DO_IMPERIO, FABRICA_DO_IMPERIO, QUAIS_MONUMENTOS } from './estilos'
+import { chaoMolhado, faltasDoImperio } from './imperio.testkit'
 
 const SEMENTES = 100
 /** A folha do canal e a poda das ruas do programa mudam poucas casas de lugar. */
@@ -74,4 +80,48 @@ describe('a capital do Império', () => {
       expect(Math.abs(casas.length - p.casas) / p.casas, nome).toBeLessThan(CASAS_DE_DIFERENCA)
     }
   }, 120_000)
+
+  it('ao lado de outra coisa: o mar da costeira, o chão que era do mestre, o canal, o maior mapa e o monumento que não coube', () => {
+    // A capital sem canal ao lado da costeira: o mar continua mar, com o porto dele. Com canal, a água é o canal.
+    const semCanal = escolhasLidas({ tipo: 'imperio', imperio: { ...FABRICA_DO_IMPERIO, canal: false } })
+    const costeira = cidadeErguida(COSTEIRA, 3)
+    const asDuas = cidadeErguida({ ...semCanal, tamanhoDaPronta: casasDaComum(semCanal) }, 7, costeira)
+    const doPorto = (map: MapData): number => quintalDaCidade(cenaDoMapa(map)).pecas.filter((p) => p.tipo === 'objeto' && /barco|guindaste|navio|bote/i.test(p.peca)).length
+    const comCanal = capital(7, 'classico', 'grama')
+    expect([asDuas, comCanal].map((m) => cenaDoMapa(m).mar?.deCais)).toEqual([undefined, true])
+    expect(doPorto(asDuas)).toBe(doPorto(costeira))
+    expect(doPorto(costeira)).toBeGreaterThan(0)
+    expect([asDuas, comCanal].map((m) => cidadeDoArquivo(JSON.parse(JSON.stringify(m.cidade))).cidade?.mar?.canal)).toEqual([undefined, true])
+
+    // Na cidade feita à mão, a grama volta a ser a que era, e só a do térreo.
+    const fazer = (map: MapData, gesto: GestoDaCidade): MapData => comACidade(map, contaDoGesto(cenaDoMapa(map), gesto))
+    const chao = (id: string, material: string, piso = 0): FloorPiece => ({ id, op: 'add', modifiers: {}, shape: { kind: 'rect', cx: 30 * GRADE, cy: 30 * GRADE, w: 60 * GRADE, h: 60 * GRADE }, material, ...(piso === 0 ? {} : { piso }) })
+    const vazio: MapData = { ...createEmptyMap('mao', 'Mão', 60, 60, GRADE), floor: [chao('seca', 'grama-seca'), chao('de-cima', 'grama-calma', 1)] }
+    const feita = fazer(vazio, { tipo: 'contornar', contorno: [[15, 15], [45, 15], [45, 45], [15, 45]], semente: 3, paleta: 'barro', escolhas: ESCOLHAS_PADRAO })
+    const chaos = (map: MapData): (string | undefined)[] => ['seca', 'de-cima'].map((id) => map.floor.find((p) => p.id === id)?.material)
+    const noFerro = fazer(fazer(feita, { tipo: 'mudarTerreno', terreno: terrenoDeFabrica('deserto') }), { tipo: 'mudarTerreno', terreno: terrenoDeFabrica('ferro') })
+    const reaberta: MapData = { ...noFerro, ...cidadeDoArquivo(JSON.parse(JSON.stringify(noFerro.cidade))) }
+    expect([noFerro, fazer(reaberta, { tipo: 'mudarTerreno', terreno: null })].map(chaos)).toEqual([['areia-de-ferro', 'grama-calma'], ['grama-seca', 'grama-calma']])
+
+    // Nenhum monumento novo em cima do canal, ainda que os cantos e o meio dele estejam no seco.
+    const [agua] = comCanal.aguas ?? []
+    const naAgua: [number, number][] = []
+    for (let x = 20; x < comCanal.width - 20; x += 9) for (let y = 20; y < comCanal.height - 20; y += 9) if (pontoNaAgua(agua, GRADE, x * GRADE, y * GRADE)) naAgua.push([x, y])
+    expect(naAgua.length).toBeGreaterThan(5)
+    const postos = naAgua.flatMap(([x, y]) => [8, -8].flatMap((dx) => fazer(comCanal, { tipo: 'porMonumento', qual: 'jardim', em: [x + dx, y] }).cidade?.monumentos?.slice(comCanal.cidade?.monumentos?.length) ?? []))
+    expect([postos.length > 0, postos.filter((m) => chaoMolhado(comCanal, m) > 0)]).toEqual([true, []])
+
+    // No maior mapa cabe a maior de cem em cem, e não uma menor.
+    for (const { id: estilo } of ESTILOS_DO_IMPERIO) {
+      const semente = 7
+      const E = escolhasLidas({ tipo: 'imperio', imperio: { ...FABRICA_DO_IMPERIO, estilo } })
+      const [cabem, cabe] = [casasNaCidade(E, 10_000, semente), (casas: number): boolean => Math.max(...terrenoDaPlanta(casas, E, semente)) <= MAP_SIDE_MAX]
+      expect([cabe(cabem), Array.from({ length: (10_000 - cabem) / 100 }, (_, k) => cabem + (k + 1) * 100).filter(cabe)], `${estilo} ${semente}`).toEqual([true, []])
+    }
+
+    // O monumento que não coube é dito, com o tipo dele.
+    const soOCirco = escolhasLidas({ tipo: 'imperio', imperio: { ...FABRICA_DO_IMPERIO, quais: 'circo', monumentos: 10 } })
+    expect(plantaDaCidade(casasDaComum(soOCirco), soOCirco, 7).avisos).toEqual([expect.stringMatching(/^(Com estes tipos a cidade tem|Só coube o palácio, sem circo)/)])
+    expect(avisosDaCapital(FABRICA_DO_IMPERIO, null, ['palacio', ...QUAIS_MONUMENTOS.filter((m) => m !== 'circo')])).toEqual(['Só couberam 12 monumentos, sem circo. Aumente a cidade para caber mais.'])
+  }, 240_000)
 })

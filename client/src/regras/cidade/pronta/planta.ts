@@ -60,9 +60,14 @@ export const ehDaComum = (casas: number, escolhas: EscolhasDaCidade): boolean =>
 /**
  * A maior cidade grande com mar que cabe, da menor grande até a pedida, ou `null` se nem a menor. `sobra` = quantas vezes o terreno de
  * tantas casas cabe no lugar. O mar em volta não cresce com as casas, e por isso a regra de três só dá o palpite: cada um é conferido.
+ * O terreno da capital cresce em saltos, de quadra em quadra, e uma cidade maior pode ocupar menos: ali se olha uma por uma, de cima para baixo.
  */
-export function maiorQueCabe(pedidas: number, sobra: (casas: number) => number): number | null {
+export function maiorQueCabe({ tipo }: Pick<EscolhasDaCidade, 'tipo'>, pedidas: number, sobra: (casas: number) => number): number | null {
   if (sobra(pedidas) >= 1) return pedidas
+  if (tipo === 'imperio') {
+    for (let casas = Math.ceil(pedidas / PASSO_DO_QUE_CABE - 1) * PASSO_DO_QUE_CABE; casas >= CASAS_DA_GRANDE; casas -= PASSO_DO_QUE_CABE) if (sobra(casas) >= 1) return casas
+    return null
+  }
   let [sim, nao] = [CASAS_DA_GRANDE, pedidas]
   let folga = pedidas > sim ? sobra(sim) : 0
   if (folga < 1) return null
@@ -83,7 +88,7 @@ export function casasNaCidade(escolhas: EscolhasDaCidade, pedidas: number, semen
   if (escolhas.tipo === undefined || (escolhas.tipo !== 'imperio' && pedidas < CASAS_DA_GRANDE)) return casasQueCabem(escolhas, pedidas)
   if (ehDaComum(pedidas, escolhas)) return pedidas
   const sobra = (casas: number): number => (escolhas.tipo === 'arquipelago' ? sobraNoMaiorMapa(casas, escolhas, semente) : MAP_SIDE_MAX / Math.max(...terrenoDaPlanta(casas, escolhas, semente)))
-  return maiorQueCabe(pedidas, sobra) ?? CASAS_DA_GRANDE
+  return maiorQueCabe(escolhas, pedidas, sobra) ?? CASAS_DA_GRANDE
 }
 
 /** A ponta da rua a menos que isto da borda do desenho sai da cidade, em casas. */

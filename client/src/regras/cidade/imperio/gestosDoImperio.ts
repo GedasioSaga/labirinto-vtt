@@ -10,7 +10,7 @@ import { aguaEm } from '../mar/campo'
 import { cantosDaCasa } from '../modelos'
 import { semMudar, type ResultadoDoGesto } from '../resultado'
 import type { CenaDaCidade } from '../terreno'
-import { ESCALAS, MONUMENTOS } from './monumentos'
+import { ESCALAS, MONUMENTOS, temAguaNaFrente } from './monumentos'
 import { MEIO_AQUEDUTO, cantosDoMonumento } from './obstaculos'
 
 export interface MudancaDoMonumento {
@@ -65,6 +65,18 @@ function passaNaLinha(P: Cantos, p: readonly Ponto[], raio: number, fechada = fa
   })
 }
 
+/** O porto de rio encosta na água: dele só os cantos e o meio têm de estar no seco. */
+const cantosEMeio = ({ x, y }: MonumentoDoMapa, P: Cantos): Ponto[] => [...P, [x, y]]
+/** O canal é mais estreito que um monumento e passa entre os cantos dele: o chão todo é conferido, de tantas em tantas casas. */
+const MALHA_DA_AGUA = 2
+function pontosDentro({ x, y, giro, w, d }: MonumentoDoMapa): Ponto[] {
+  const [co, si, m, n] = [Math.cos(giro), Math.sin(giro), Math.ceil(w / MALHA_DA_AGUA), Math.ceil(d / MALHA_DA_AGUA)]
+  return Array.from({ length: (m + 1) * (n + 1) }, (_, k): Ponto => {
+    const [u, v] = [((k % (m + 1)) / m - 0.5) * w, (Math.floor(k / (m + 1)) / n - 0.5) * d]
+    return [x + u * co - v * si, y + u * si + v * co]
+  })
+}
+
 /** `antes` = como ele está hoje: o que já o toca (o aqueduto que chega à cisterna dele) não o impede de mudar. */
 export function cabeOMonumento(cena: CenaDaCidade, m: MonumentoDoMapa, antes: MonumentoDoMapa): boolean {
   const campo = campoDaCena(cena)
@@ -78,7 +90,7 @@ export function cabeOMonumento(cena: CenaDaCidade, m: MonumentoDoMapa, antes: Mo
   if ((cena.muralhas ?? []).some((r) => barra(r.p, r.largura / 2, r.fechada))) return false
   if ((cena.aquedutos ?? []).some((a) => barra(a.p, MEIO_AQUEDUTO))) return false
   if ((cena.monumentos ?? []).some((o) => o.id !== m.id && retangulosSeTocam(P, cantosDoMonumento(o)))) return false
-  if ([...P, [m.x, m.y] as const].some(([x, y]) => naAgua(x, y))) return false // as const: o par do meio, como os dos cantos
+  if ((temAguaNaFrente(m.tipo) ? cantosEMeio(m, P) : pontosDentro(m)).some(([x, y]) => naAgua(x, y))) return false
   if (cena.barrado.linhas.some((l) => l.passageiro !== true && barra(l.p, l.r))) return false
   const toca = (Q: Cantos, p: readonly Ponto[]): boolean => p.some(([x, y]) => dentroDoContorno(Q, x, y)) || Q.some(([x, y]) => dentroDoContorno(p, x, y))
   return !cena.barrado.areas.some(({ p }) => toca(P, p) && !toca(deAntes, p))

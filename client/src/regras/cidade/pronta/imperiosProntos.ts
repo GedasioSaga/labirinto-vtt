@@ -1,6 +1,6 @@
 /**
- * OS IMPÉRIOS PRONTOS (P57): cada botão é um conjunto das mesmas escolhas que estão no cartão, com as do protótipo aprovado. A praça, o campo,
- * a distância entre as casas e as luzes continuam as do mestre. O da areia de ferro nasce com a tempestade ligada. Pura.
+ * OS IMPÉRIOS PRONTOS (P57): cada botão é um conjunto das mesmas escolhas que estão no cartão, com as do protótipo aprovado. O campo
+ * em volta e as luzes continuam os do mestre. O da areia de ferro nasce com a tempestade ligada. Pura.
  */
 import type { TempestadeDeFerro } from '../../../types/mapa/ambiente'
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'

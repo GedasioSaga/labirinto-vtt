@@ -363,7 +363,7 @@ function recorteDoGrupo(
   const cavernas = terrenoVisivel ? cavernasSemASecreta(mapaSemVao, secretRooms) : undefined
   // RELEVO (29/12/2026): idem. O morro segue como se a sala secreta fechada não estivesse nele.
   const alturas = terrenoVisivel ? alturasSemASecreta(mapaSemVao, secretRooms, camadas.jogadorVe('chao')) : undefined
-  const map = paredesComVao === mapaSemVao.walls && cidade === mapaSemVao.cidade && cavernas === mapaSemVao.cavernas && alturas === mapaSemVao.alturas ? mapaSemVao : { ...mapaSemVao, walls: telhadosAVista ? paredesComVao : paredesSemPortoes(paredesComVao, mapaSemVao.cidade), cidade, cavernas, alturas }
+  const map = paredesComVao === mapaSemVao.walls && cidade === mapaSemVao.cidade && cavernas === mapaSemVao.cavernas && alturas === mapaSemVao.alturas ? mapaSemVao : { ...mapaSemVao, walls: paredesSemPortoes(paredesComVao, mapaSemVao.cidade, cidade), cidade, cavernas, alturas }
   // O CLARO QUE VEM DE FORA: contado uma vez, e só se o escuro perguntar.
   let claros: ReturnType<typeof clarosDeFora> | null = null
   const luzesDeFora = (): ReturnType<typeof clarosDeFora> =>

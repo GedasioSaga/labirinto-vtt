@@ -1,5 +1,6 @@
 /** A PLANTA DA CAPITAL (P57): leva o plano de `imperio/` à forma que a obra ergue. O canal é o mar da planta, com a beira de pedra. Pura. */
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
+import { avisosDaCapital } from '../imperio/avisosDaCapital'
 import { capitalDaSemente, porteNoMapa } from '../imperio/capital'
 import { casasDaCapitalComum } from '../imperio/escolhas'
 import { FABRICA_DO_IMPERIO, JEITO_DA_CLASSE, escolhasCompletas, paletaDaClasse } from '../imperio/estilos'
@@ -31,6 +32,7 @@ export function plantaDaCapital(casas: number, escolhas: EscolhasDaCidade, semen
     })),
     muralhas: plano.muros.map(({ p, largura, cadaTorre }) => ({ traco: [...p, p[0]], medidas: { largura, cadaTorre, quina: QUINA_DO_MURO } })),
     monumentos, aquedutos: aqueduto === null ? [] : [aqueduto],
+    avisos: avisosDaCapital(imperio, cheia, monumentos.map((m) => m.tipo)),
     ...(plano.canal === null ? {} : { mar: { base: 'terra', deCais: true, marcos: [], formas: plano.canal.map((p): FormaDoMar => ({ faz: 'agua', p, raio: MEIO_CANAL, reta: true, beira: 'praia' })) } }),
     ...(cheia === null ? {} : { teto: cheia }),
   }

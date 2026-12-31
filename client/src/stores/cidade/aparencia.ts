@@ -35,17 +35,18 @@ export function mudarImperio(muda: Partial<EnfeitesDoImperio>, juntar?: string):
   if (useMapStore.getState().map.cidade?.imperio !== undefined) fazerNaCidade({ tipo: 'mudarImperio', muda }, noPasso(juntar))
 }
 
-/** `null` = de volta à grama. Só a areia e o que está nela mudam. */
+/** `null` = de volta à grama. Só a areia e o que está nela mudam. A tempestade que o cartão mostra ligada chega com a areia de ferro, no mesmo passo. */
 export function mudarTerreno(terreno: TerrenoDaCidade | null, juntar?: string): void {
-  useObraDaCidade.getState().mudarEscolhas({ terreno: terreno ?? undefined })
-  if (temCidade()) fazerNaCidade({ tipo: 'mudarTerreno', terreno }, noPasso(juntar))
+  const { tempestade, mudarEscolhas } = useObraDaCidade.getState()
+  mudarEscolhas({ terreno: terreno ?? undefined })
+  if (temCidade()) fazerNaCidade({ tipo: 'mudarTerreno', terreno }, { ...noPasso(juntar), ...(tempestade?.ligada === true ? { tempestade } : {}) })
 }
 
 /** A tempestade da areia de ferro: na hora, se é ela que está no mapa, e com a próxima cidade, se não. */
 export function mudarTempestade(muda: Partial<TempestadeDeFerro>, juntar?: string): void {
   const { map, setAmbiente } = useMapStore.getState()
   const { tempestade } = useObraDaCidade.getState()
-  const nova: TempestadeDeFerro = { ...(map.ambiente?.tempestadeDeFerro ?? tempestade ?? TEMPESTADE_DE_FABRICA), ...muda }
+  const nova: TempestadeDeFerro = { ...((naAreiaDeFerro(map) ? map.ambiente?.tempestadeDeFerro : tempestade) ?? TEMPESTADE_DE_FABRICA), ...muda }
   useObraDaCidade.setState({ tempestade: nova })
   if (naAreiaDeFerro(map)) setAmbiente({ tempestadeDeFerro: nova }, juntar)
 }

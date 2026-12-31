@@ -4,7 +4,7 @@ import type { Ponto } from '../../regras/cidade/contas'
 import { TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { muralhaEmVoltaDe } from '../../regras/cidade/gestosDaMuralha'
 import { CLASSES } from '../../regras/cidade/imperio/estilos'
-import { marComTerra } from '../../regras/cidade/obstaculos'
+import { marDaCosta } from '../../regras/cidade/obstaculos'
 import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { BAIRRO } from '../../regras/cidade/modelos'
 import { pecaEscolhida } from '../../regras/cidade/pecasDaPraca'
@@ -170,7 +170,7 @@ export function CartaoDoBairro() {
   const recado = useFerramentaDoBairro((s) => s.recado)
   const fazendo = useFerramentaDoBairro((s) => s.fazendo)
   const riscando = useFerramentaDoBairro((s) => s.riscando)
-  const temMar = useMapStore((s) => marComTerra(s.map) !== undefined)
+  const temMar = useMapStore((s) => marDaCosta(s.map) !== undefined)
   const dica = (temMar ? DICAS_DO_MAR[modo] : undefined) ?? DICAS[modo]
   return (
     <section className="lb-section" aria-label="Bairro" aria-busy={fazendo}>

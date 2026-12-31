@@ -26,7 +26,7 @@ import type { GestoPedido } from '../regras/cidade/gestos'
 import type { RegionPoint } from '../types/map'
 import { pontoDaIlha } from '../regras/cidade/mar/ilhas/noMapa'
 import { FEITIOS_DO_CAIS } from '../regras/cidade/mar/travessias'
-import { marComTerra } from '../regras/cidade/obstaculos'
+import { marDaCosta } from '../regras/cidade/obstaculos'
 import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, monumentoNaSeta, muralhaNoPonto, noPonto, pecaDaPracaNoPonto, telhadoNoPonto } from './bairro/noPonto'
 import { criarPecaDaPracaNaMao } from './bairro/pecaDaPracaNaMao'
 import { criarPontosDaIlha } from './bairro/pontosDaIlha'
@@ -121,7 +121,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
 
   const naMao = (): boolean => useMapStore.getState().activeTool === 'bairro'
   const naSeta = (): boolean => useMapStore.getState().activeTool === 'select'
-  const temMar = (): boolean => marComTerra(useMapStore.getState().map) !== undefined
+  const temMar = (): boolean => marDaCosta(useMapStore.getState().map) !== undefined
   const ehCapital = (): boolean => useMapStore.getState().map.cidade?.imperio !== undefined
   const poeMonumento = (): boolean => useFerramentaDoBairro.getState().modo === 'monumento'
   const poeFarol = (): boolean => {

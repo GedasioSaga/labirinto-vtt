@@ -22,7 +22,6 @@ import { caixasDoMestre, vaoLivre } from './coisasDoMestre'
 import { type Terreno } from './plano'
 import { casasDaComum, casasNaCidade, ehDaComum, maiorQueCabe, terrenoDaPlanta } from './planta'
 
-/** O chão da cidade pronta. A branca e azul nasce no capim seco do sul. */
 /** Entre a cidade do mestre e a que nasce ao lado, em casas. */
 const ENTRE_AS_CIDADES = 8
 /** Com menos vagas que isto não vale erguer outra ao lado. */
@@ -64,7 +63,8 @@ export type LugarDaCidade =
       /** Onde a grama entra, em quadros do mapa: ele todo, ou só o lado novo do mapa que tem imagem de fundo. */
       readonly grama: Caixa
     }
-  | { readonly tipo: 'perguntar'; readonly sai: CidadeQueSai }
+  /** `umaCapital` = haveria lugar ao lado, mas o mapa já tem a capital dele. */
+  | { readonly tipo: 'perguntar'; readonly sai: CidadeQueSai; readonly umaCapital?: true }
   /** O que o mestre já tem enche o maior mapa: a imagem de fundo dele ou, para a cidade com mar, o que ele pôs. */
   | { readonly tipo: 'semLugar'; readonly porCausaDe: 'imagem' | 'coisas' }
 
@@ -227,7 +227,7 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
           return Math.max(...cantosLivres(lados).map(([x, y]) => Math.min((teto - x) / lados[0], (teto - y) / lados[1])))
         }
         // Nem a menor das grandes coube: sobra a comum, do tamanho dela.
-        return comEstas(comum ? pedidas : maiorQueCabe(pedidas, sobra) ?? casasDaComum(escolhas)) ?? semLugar
+        return comEstas(comum ? pedidas : maiorQueCabe(escolhas, pedidas, sobra) ?? casasDaComum(escolhas)) ?? semLugar
       }
       for (let casas = pedidas; casas >= MENOS_QUE_ISTO_NAO_VALE; casas -= PASSO_DO_ENCOLHER) {
         const lugar = comEstas(casas)
@@ -243,7 +243,8 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
 
   const deAgora = contarACidade(map)
   const casas = Math.min(pedidas, TETO_DE_CASAS - deAgora.casas)
-  // Um mapa tem um mar com terra só: a segunda cidade com mar toma o lugar da primeira.
+  // Um mapa tem um mar com terra só, e uma capital só, com um estilo e uma riqueza: a segunda toma o lugar da primeira.
+  if (escolhas.tipo === 'imperio' && cidade.imperio !== undefined) return { tipo: 'perguntar', sai: deAgora, umaCapital: true }
   if (casas < (comum ? pedidas : MENOS_QUE_ISTO_NAO_VALE) || (temMar(escolhas) && marComTerra(map) !== undefined)) return { tipo: 'perguntar', sai: deAgora }
   const lados = terrenoDaPlanta(casas, escolhas, semente)
   const [x0, y0, x1, y1] = caixaDaCidade(cidade)

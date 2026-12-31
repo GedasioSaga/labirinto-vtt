@@ -13,7 +13,7 @@ import { caixaDosPontos, dentroDoContorno, distanciaDaLinha, type Ponto } from '
 import { ehPortaDeObra } from '../../imperio/portasDasObras'
 import { enfeitesDoMar } from '../escolhas'
 import { X, Y, naPonte } from '../../modelos'
-import { marComTerra } from '../../obstaculos'
+import { marComTerra, marDaCosta } from '../../obstaculos'
 import { comOsMarcos, idDaLuz, marcosDoMapa } from '../../pronta/marDaObra'
 import { MATERIAL_DA_RUA, assinaturaDaRua, pecaDaRua, ruasDaTela, serveDeRua } from '../../ruas'
 import type { RuaDaCena } from '../../terreno'
@@ -40,9 +40,9 @@ export function medidaDoMar(agua: Agua, { width, height, grid }: Pick<MapData, '
   return mar
 }
 
-/** As terras do mar do térreo; `null` = o mapa não tem mar com terra. */
+/** As terras do mar do térreo; `null` = o mapa não tem mar com terra, ou a água dele é o canal da capital. */
 export function terrasDaTela(map: MapaDoMar): TerrasDoMar | null {
-  const agua = marComTerra(map)
+  const agua = marDaCosta(map)
   return agua === undefined ? null : terrasDoMar(medidaDoMar(agua, map, gradeDaqui(map)))
 }
 

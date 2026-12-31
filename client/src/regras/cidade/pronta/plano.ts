@@ -71,6 +71,8 @@ export interface PlantaDaCidade {
   /** Só na capital. */
   readonly monumentos?: readonly LugarDoMonumento[]
   readonly aquedutos?: readonly Omit<AquedutoDoMapa, 'id'>[]
+  /** O que o mestre pediu e não coube nela. */
+  readonly avisos?: readonly string[]
   /** Das casas que couberem, no máximo estas nascem, divididas pelos bairros. Ausente = só o teto da cena segura. */
   readonly teto?: number
 }

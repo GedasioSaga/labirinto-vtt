@@ -8,13 +8,16 @@
  * A mesa com a capital inteira manda, letra por letra, o que manda a mesa que só tem o que a ficha alcança.
  */
 import { describe, expect, it } from 'vitest'
-import { filterMapForPlayer } from '../lib/fogFilter'
+import { abrigoDoJogador, prediosDela } from '../lib/abrigoDoAmbiente'
+import { filterMapForPlayer, planOfWholeMap } from '../lib/fogFilter'
 import { mapForImageExport } from '../lib/mapImageExport'
+import { abrigoDoMestreNoPiso, criarTesteDoAbrigo } from '../regras/chuvaDeFogo'
 import { LADO_DO_BLOCO, lugarDoBloco } from '../regras/cidade/blocoDoQuintal'
-import { pontoMaisPerto } from '../regras/cidade/contas'
+import { cantosDoRetangulo, dentroDoContorno, pontoMaisPerto } from '../regras/cidade/contas'
 import { terrenoDeFabrica } from '../regras/cidade/emVolta/escolhasDoTerreno'
 import { TEMPESTADE_DE_FABRICA } from '../regras/cidade/emVolta/tempestade'
 import { FABRICA_DO_IMPERIO } from '../regras/cidade/imperio/estilos'
+import { cantosDoMonumento } from '../regras/cidade/imperio/obstaculos'
 import { pilhasDaCidade } from '../regras/cidade/imperio/pilhasDaCidade'
 import { ehPortaDeObra } from '../regras/cidade/imperio/portasDasObras'
 import { dentroDoPredio, prediosComGente, prediosDoMapa } from '../regras/cidade/imperio/tetosDasObras'
@@ -104,7 +107,8 @@ function soOPerto(map: MapData, lugares: readonly Lugar[]): MapData {
     walls: map.walls.filter((w) => perto(w.x1 / G, w.y1 / G)),
     floor: map.floor.filter(({ shape }) => shape.kind !== 'corridor' || lugares.some(([a, b]) => pontoMaisPerto(shape.points.map((p): Lugar => [p.x / G, p.y / G]), a, b).d < ALCANCE)),
     cidade: {
-      ...cidade, proximo: 9_999_999, obras, aquedutos: [],
+      ...cidade, proximo: 9_999_999, obras,
+      aquedutos: (cidade.aquedutos ?? []).filter((a) => lugares.some(([x, y]) => pontoMaisPerto(a.p, x, y).d < ALCANCE)),
       casas: cidade.casas.filter(([, x, y]) => perto(x, y)),
       monumentos: (cidade.monumentos ?? []).filter((m) => perto(m.x, m.y, ALCANCE + Math.max(m.w, m.d))),
       bairros: cidade.bairros.map((b) => ({ ...b, nome: 'Outro nome', semente: b.semente + 1000 })),
@@ -152,6 +156,24 @@ describe('o Império na tela da jogadora', () => {
     // Longe da areia ela não sabe que há dunas em volta; com os telhados escondidos, nem que há cidade.
     const semTelhados = vista(com(NOMEADO, fora(3), { versaoDasCamadas: 2, ocultasDoJogador: ['telhados'] }))
     expect(semTelhados.casasVistas).toBeUndefined()
+    expect([semTelhados, vista(deFora)].map((m) => m.walls.some((w) => ehPortaDeObra(w.id))), 'as portas dos monumentos saem com os telhados').toEqual([false, true])
+    // 8: quem está no palácio está abrigado, e na tela da jogadora, que já o viu por fora, só o prédio em que ela está.
+    const jaViu = (map: MapData): MapData => filterMapForPlayer(map, 'ana', { ana: ['ana'] }, RAIO * G, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, planOfWholeMap(map)).map
+    const abrigada = (onde: Lugar): readonly boolean[] => { const m = jaViu(com(NOMEADO, onde)); return [abrigoDoJogador(m, prediosDela(m)), abrigoDoMestreNoPiso(NOMEADO, 0)].map((a) => criarTesteDoAbrigo(a)({ x: onde[0] * G, y: onde[1] * G })) }
+    expect([abrigada(dentro(2)), abrigada(fora(3))]).toEqual([[true, true], [false, false]])
+    // 10: a zona oculta em cima de quase todo o templo leva o templo inteiro, com as portas e o nome.
+    const templo = cidadeDe(NOMEADO).monumentos?.find((m) => m.tipo === 'templo')
+    if (templo === undefined) throw new Error('sem templo')
+    const doTemplo = cantosDoMonumento(templo, 0.4)
+    const [cos, sen] = [Math.cos(templo.giro), Math.sin(templo.giro)]
+    const naFrenteDele = [templo.d / 2 + 2, -templo.d / 2 - 2].map((v): Lugar => [templo.x - v * sen, templo.y + v * cos])
+    const vistos = (extra: Partial<MapData>): number => Math.max(...naFrenteDele.map((onde) => {
+      const m = jaViu(com(NOMEADO, onde, extra))
+      return (m.casasVistas ?? []).filter(({ o, c: [, x, y] }) => o !== undefined && dentroDoContorno(doTemplo, x, y)).length + m.walls.filter((w) => ehPortaDeObra(w.id) && dentroDoContorno(doTemplo, ...meioDe(w))).length + Number(JSON.stringify(m).includes(templo.nome ?? ''))
+    }))
+    expect(vistos({}), 'sem zona, ela conhece o templo').toBeGreaterThan(1)
+    const quaseTodo = cantosDoRetangulo(templo.x, templo.y, templo.giro, templo.w * 0.8, templo.d * 0.8).map(([x, y]) => ({ x: x * G, y: y * G }))
+    expect(vistos({ concealZones: [{ id: 'z', name: 'Depósito', points: quaseTodo, revealed: false }] }), 'a zona em cima dele').toBe(0)
     // 16: a tela da mesa mostra o que o grupo vê, sem nada do que é do mestre.
     const s = abrirMesa(deFora)
     const mundo = { open: { sceneId: 'c', name: 'Capital', map: deFora }, background: [] }
@@ -161,7 +183,10 @@ describe('o Império na tela da jogadora', () => {
     expect(naTv).toContain('"casasVistas"')
     expect(SEGREDOS.concat('espia').filter((x) => naTv.includes(x))).toEqual([])
     // 20: na imagem dos jogadores os telhados estão todos no lugar.
-    expect(mapForImageExport(duas, { grid: false, masterOnly: false }).cidade?.obras).toEqual(NOMEADO.cidade?.obras)
+    const imagem = mapForImageExport({ ...duas, regions: [aCripta({})] }, { grid: false, masterOnly: false })
+    expect(imagem.cidade?.obras).toEqual(NOMEADO.cidade?.obras)
+    // E ninguém que está debaixo deles aparece, nem a sala de lá: só a ficha de fora e a porta.
+    expect([imagem.tokens.map((t) => t.id), imagem.regions.length, imagem.walls.some((w) => w.id === PORTA.id)]).toEqual([['bia'], 0, true])
   }, 120_000)
 
   it('nas vinte situações, a mesa inteira e a que só tem o que ela alcança mandam o mesmo texto, letra por letra', () => {

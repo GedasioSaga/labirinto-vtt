@@ -218,9 +218,14 @@ export interface CidadeDoMapa {
   aquedutos?: readonly AquedutoDoMapa[]
   /** Ausente = grama em volta. Só do mestre: a mesa recebe `terrenoVisto`. */
   terreno?: TerrenoDaCidade
+  /** O que o chão que virou areia era antes dela, para voltar igual. Ausente = nada virou. Só do mestre. */
+  chaoDeAntes?: ChaoDeAntes
   /** A força das janelas e das lanternas acesas à tarde e à noite, de 0 a 1. Ausente = apagadas. A mesa a recebe em `estiloDasCasas`. */
   luzes?: number
 }
+
+/** O id de cada peça de chão que virou areia e o material que ela tinha. */
+export type ChaoDeAntes = readonly (readonly [id: string, material: string])[]
 
 /** Uma parte de um monumento, do aqueduto ou da avenida: a base e o que está empilhado nela, em números (`regras/cidade/imperio/corpos.ts`). */
 export type ObraDaCapital = readonly (readonly number[])[]
