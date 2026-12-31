@@ -67,9 +67,16 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
   function irPara(x, y, escala) {
     if (escala) vista.escala = escala * dpr()
     prender()
-    vista.x = x - canvas.width / vista.escala / 2
-    vista.y = y - canvas.height / vista.escala / 2
+    const [mx, my] = meioLivre()
+    vista.x = x - mx / vista.escala
+    vista.y = y - my / vista.escala
     prender()
+  }
+  /** O meio do pedaço de mapa que os painéis deixam à vista. */
+  function meioLivre() {
+    const { clientWidth: w, clientHeight: h } = canvas.parentElement
+    const [esquerda, embaixo] = app.jogadora ? [0, h] : [document.querySelector('#ficha').offsetWidth, h - document.querySelector('.pe').offsetHeight]
+    return [((esquerda + w) / 2) * dpr(), (embaixo / 2) * dpr()]
   }
   function zoom(vezes, [px, py] = [canvas.width / 2, canvas.height / 2]) {
     const [x, y] = [vista.x + px / vista.escala, vista.y + py / vista.escala]

@@ -165,7 +165,10 @@ export function criarPasseio(app) {
     v.alvoDe = grafo
     const onde = ondeTrabalha(c, v.casa, v.p)
     if (!onde || onde.tipo === 'em-casa') v.alvo = null
-    else if (onde.tipo === 'rua') v.alvo = { tipo: 'rua', ponto: [v.casa.x + (sorte(v.casa.semente, v.p.k) - 0.5) * 60, v.casa.y + (sorte(v.casa.semente, v.p.k, 2) - 0.5) * 60] }
+    else if (onde.tipo === 'rua') {
+      const n = noMaisPerto(v.casa.x + (sorte(v.casa.semente, v.p.k) - 0.5) * 60, v.casa.y + (sorte(v.casa.semente, v.p.k, 2) - 0.5) * 60)
+      v.alvo = n < 0 ? null : { tipo: 'rua', ponto: [grafo.nos[n].x, grafo.nos[n].y] }
+    }
     else if (onde.tipo === 'area') v.alvo = { tipo: 'area', ponto: onde.r.p[0], dentro: (h) => noCampo(onde.r, v, h) }
     else v.alvo = { tipo: 'casa', ponto: portaDaCasa(onde.r) }
     return v.alvo

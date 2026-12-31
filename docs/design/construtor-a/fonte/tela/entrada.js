@@ -31,6 +31,7 @@ async function abrir() {
   const [canvas, vistas, sobre] = ['#mapa', '#cores', '#sobre'].map((s) => um(s))
   let mapa = null
   const azulejos = criarAzulejos({ mapa: { largura: c.mesa.largura, altura: c.mesa.altura }, codigoDoMotor: um('#motor').textContent, aoMudar: () => mapa && mapa.pedir() })
+  for (const grupo of ['objetos', 'ladrilhos']) pecas[grupo] = await abrirImagens(pecas[grupo], respirar)
   await azulejos.aprontar(pecas)
   const ponte = criarPonte(c, (diferenca, caixas) => azulejos.mudar(diferenca, caixas))
   while (!ponte.vazia()) {
@@ -184,6 +185,25 @@ async function abrir() {
     addEventListener('keyup', (e) => mapa.tecla(e, false))
     addEventListener('blur', mapa.soltarTeclas)
   }
+}
+
+/** O pintor quer os pontos de cada peça, não a imagem embrulhada. */
+async function abrirImagens(lista, respirar) {
+  const chegando = lista.map(async ({ url, ...resto }) => {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    return { img, resto }
+  })
+  const abertas = []
+  for (const vem of chegando) {
+    const { img, resto } = await vem
+    const ctx = new OffscreenCanvas(resto.w, resto.h).getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(img, 0, 0)
+    abertas.push({ ...resto, pixels: ctx.getImageData(0, 0, resto.w, resto.h).data })
+    await respirar()
+  }
+  return abertas
 }
 
 async function aosPoucos(passos, respirar) {

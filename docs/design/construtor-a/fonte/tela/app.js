@@ -16,7 +16,7 @@ export const CATEGORIAS = [
 /** O jeito de fazer cada coisa: linha (rua, rio, muro) ou mancha (zona, lago, árvore). */
 export const FORMAS = {
   mao: ['À mão', 'Arraste e solte.'], curva: ['Curva', 'Clique em cada ponto. Dois cliques ou Enter termina.'], reta: ['Reta', 'Arraste do começo ao fim.'], grade: ['Grade', 'Arraste um retângulo: ele se enche de ruas.'], circulo: ['Círculo', 'Arraste do meio para fora.'],
-  pincel: ['Pincel', 'Pinte arrastando.'], quarteirao: ['Encher o quarteirão', 'Clique dentro de um quarteirão.'], retangulo: ['Retângulo', 'Arraste de um canto ao outro.'], poligono: ['Polígono', 'Clique em cada canto. Dois cliques ou Enter fecha.'], laco: ['Contorno à mão', 'Desenhe a volta e solte.'],
+  pincel: ['Pincel', 'Pinte arrastando.'], quarteirao: ['Encher quarteirão', 'Clique dentro de um quarteirão.'], retangulo: ['Retângulo', 'Arraste de um canto ao outro.'], poligono: ['Polígono', 'Clique em cada canto. Dois cliques ou Enter fecha.'], laco: ['Contorno', 'Desenhe a volta e solte.'],
 }
 export const DE_LINHA = ['mao', 'curva', 'reta']
 export const DE_MANCHA = ['pincel', 'quarteirao', 'retangulo', 'circulo', 'poligono', 'laco']
@@ -51,6 +51,8 @@ export function criarApp(c) {
     ritmo: 'devagar',
     jogadora: null,
     guardado: null,
+    /** A gaveta recolhida: a ferramenta continua na mão e o mapa fica livre. */
+    gavetaFechada: false,
     /** A forma que a régua está puxando, antes de valer: `{ tabela, r }`. */
     previa: null,
     ocupada: '',
@@ -69,6 +71,7 @@ export function criarApp(c) {
     },
     /** Trocar de gaveta larga o que estava na mão. */
     trocarCategoria(cat) {
+      app.gavetaFechada = false
       Object.assign(app, { cat, pedido: null })
       if (!SO_OLHAM.has(cat)) app.sel = []
       app.mudou('barra', 'largar', 'sel')

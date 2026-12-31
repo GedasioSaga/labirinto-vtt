@@ -20,11 +20,17 @@ export function criarBarra({ app, gaveta, categorias, minis }) {
 
   function desenhar() {
     const chave = document.activeElement?.dataset?.chave
-    categorias.replaceChildren(...CATEGORIAS.map(([id, nome], k) => el('button', { type: 'button', class: 'categoria', 'aria-pressed': String(app.cat === id), 'data-chave': `cat-${id}`, title: `${nome} (${k + 1})`, aoclick: () => app.trocarCategoria(id) }, icone(id), el('span', { texto: nome }))))
+    categorias.replaceChildren(...CATEGORIAS.map(([id, nome], k) => el('button', { type: 'button', class: 'categoria', 'aria-pressed': String(app.cat === id), 'data-chave': `cat-${id}`, title: app.cat === id ? 'Clique de novo para recolher a gaveta' : `${nome} (${k + 1})`, aoclick: () => (app.cat === id && id !== 'selecionar' ? recolher() : app.trocarCategoria(id)) }, icone(id), el('span', { texto: nome }))))
     const partes = { selecionar, ruas, zonas, predios, gente, agua, verde, vistas }[app.cat]()
     gaveta.replaceChildren(...[partes].flat(2).filter(Boolean))
     gaveta.dataset.cat = app.cat
+    gaveta.hidden = app.gavetaFechada
     if (chave) document.querySelector(`.pe [data-chave="${CSS.escape(chave)}"]`)?.focus({ preventScroll: true })
+  }
+
+  function recolher() {
+    app.gavetaFechada = !app.gavetaFechada
+    refazer()
   }
 
   const mexer = (alvo, partes) => () => {
