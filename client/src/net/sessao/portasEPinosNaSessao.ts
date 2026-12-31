@@ -12,6 +12,7 @@ import { type DoorKeyUse, type BarDispute, type TrancaAviso, type DoorRequest, t
 import { type Ferrolho, type PendingDoor, type PendingHide, type PendingItem, type PendingPurchase, type PlayerRecord, type PendingBarDispute, type Barra } from './registrosDaSessao'
 import { passageOf, pinSummary } from '../../lib/pins'
 import { alcancaPino } from '../../regras/alcance'
+import { fechadoPara } from '../../regras/pinos/quemVe'
 import { alcancaOBalcao } from '../../regras/populacao/loja/encostar'
 import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { clampTokenActionReply } from '../../lib/tokenActions'
@@ -468,7 +469,8 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     // de item no chão (objeto). Os dois respondem igual: o que não existe, não
     // é item ou não chega a este jogador é `unavailable`.
     const alvo = acharItemNoMapa(map, itemId)
-    if (alvo === null) return 'unavailable'
+    // PINO NOVO: o que ela ainda não abriu responde como o que não é item.
+    if (alvo === null || (alvo.forma === 'pino' && fechadoPara(alvo.pin, ownership[playerId] ?? []))) return 'unavailable'
     const memory = memoryFor(playerId, map, world)
     // "Quem vê" entra no recorte: pino que não chega a este jogador não se pega.
     // O item no chão segue a regra do objeto: oculto, sob teto ou fora da
@@ -560,10 +562,10 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     return { pin, nome, preco: textoDoPrecoDaBanca(precoEmMoedas(item)), token }
   }
 
-  /** O pino que o jogador vê agora e a ficha dele encostada nele (`null` = longe); `null` = não existe ou ele não o vê. */
+  /** O pino que o jogador vê agora e a ficha dele encostada nele (`null` = longe); `null` = não existe, ele não o vê ou é um pino novo que ele ainda não abriu. */
   function pinoAoAlcance(playerId: string, map: MapData, pinId: string, world: HostWorld): PinoAoAlcance | null {
     const pin = map.pins.find((p) => p.id === pinId)
-    if (pin === undefined) return null
+    if (pin === undefined || fechadoPara(pin, ownership[playerId] ?? [])) return null
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     const noRecorte = view.map.pins.find((p) => p.id === pin.id)

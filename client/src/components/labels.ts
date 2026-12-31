@@ -170,7 +170,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
     'Contornar: arraste em volta do buraco e nasce um abismo com a parede descendo para o escuro; clique nele para escolher, Delete apaga. Pincel: pinte para cavar, e segure Alt para tapar (tapar no meio deixa uma ilha). No painel, o fundo pode brilhar em brasa ou verde. Segura a ficha do jogador; a visão passa por cima.',
   penhasco:
     'Risque por cima da costa onde quer rochedo: a parede de pedra nasce na beira entre a terra e o mar, descendo para a água. Segure Alt (ou escolha Apagar no painel) para apagar um trecho.',
-  pin: 'Clique no mapa para cravar um pino. No painel, escolha o ícone (baú, armadilha, chave...), escreva a descrição e escolha a imagem que o jogador vê ao tocar nele.',
+  // O Pino não tem dica aqui: quem ensina é a bandeja dele, logo acima da barra (`pinos/BandejaDePinos.tsx`), e as duas dividiam o mesmo lugar.
   mobilia: 'Escolha o objeto e clique no mapa para pôr; em cima de tapete, píer ou palco ele já nasce por cima (outro tapete, píer ou palco, não), e Ctrl + clique o põe em cima de qualquer objeto. Clique num objeto posto abre a ficha dele; o botão direito o põe por cima ou por baixo.',
   construcao:
     'Escolha a construção e clique no mapa para pôr: torre, moinho, poço, estátua... A maioria barra a passagem dos jogadores (você sempre atravessa). Clique numa construção posta abre a ficha dela.',

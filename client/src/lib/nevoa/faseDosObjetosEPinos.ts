@@ -13,6 +13,8 @@ import { estatuasQueAndam } from '../../puzzles/estatuas/estatuasQueAndam'
 import { propForPlayer } from './pecasParaJogador'
 import { tokenRadiusOf } from '../doorReach'
 import { desafiosDo, pinosDosDesafios } from '../desafios'
+import { chegaAsFichas } from '../../regras/pinos/quemVe'
+import { comUsoLembrado } from './pinoNovoParaJogador'
 import { ouveOObjeto } from '../sons/sonsDosObjetos/mistura'
 import { videoDaFonte } from '../sons/youtube/refDoYoutube'
 import { papeisNoChao } from '../../documentos/recorte'
@@ -37,6 +39,8 @@ import type { faseDaMemoria } from './faseDaMemoria'
  * o que as próximas usam. Saiu do fogFilter sem mudar comportamento (Fase 3).
  */
 export function faseDosObjetosEPinos(ctx: {
+  /** As fichas DELA, para os pinos novos. Vazia = a TV da mesa. */
+  fichasDosPinos: readonly string[]
   brushed: ReturnType<typeof faseDasParedesTetosEVisao>['brushed']
   closedRoofs: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofs']
   comodoSeenPoint: ReturnType<typeof faseDaMemoria>['comodoSeenPoint']
@@ -69,7 +73,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { authorityByToken, brushed, closedRoofs, comodoSeenPoint, escondidoParaALembranca, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, moveisNaMemoria, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { fichasDosPinos, authorityByToken, brushed, closedRoofs, comodoSeenPoint, escondidoParaALembranca, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, moveisNaMemoria, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -258,7 +262,8 @@ export function faseDosObjetosEPinos(ctx: {
    * contaria que o objeto existe, e lembrado sem o objeto ficaria solto na tela.
    */
   const objetoChega = (propId: string): boolean => propsDoRecorte.some((p) => p.id === propId)
-  const pinosDaMesa = [...(map.pins ?? []), ...pinosDosDesafios(map, 'mesa', objetoChega)]
+  const pinoAVista = (p: MapData['pins'][number]): boolean => isVisible(pinPoint(p)) || comodoSeenPoint(pinPoint(p))
+  const pinosDaMesa = [...comUsoLembrado(map.pins ?? [], remembered?.pins, pinoAVista), ...pinosDosDesafios(map, 'mesa', objetoChega)]
   const selosSemOObjeto = new Set(desafiosDo(map).flatMap((d) => (d.lugar.tipo === 'objeto' && !objetoChega(d.lugar.propId) ? [d.id] : [])))
   /**
    * DOCUMENTOS NO CHÃO (plano dos puzzles, §2.3): de cada papel sai só
@@ -279,10 +284,10 @@ export function faseDosObjetosEPinos(ctx: {
   // questão de névoa nem de explorado — o jogador nunca recebe o pino, nem o
   // id dele, estando ou não em cima dele. Ver `isArrivalOnly`.
   const pins = recallItems(pinosDaMesa, remembered?.pins, {
-    allowed: (p) => !isArrivalOnly(p) && !p.hidden && !p.secret && !selosSemOObjeto.has(p.id),
+    allowed: (p) => !isArrivalOnly(p) && !p.hidden && !p.secret && !selosSemOObjeto.has(p.id) && chegaAsFichas(p, fichasDosPinos, map.pinosDoMapa),
     shown: (p) => jogadorVeItem('pino', p),
     placeOk: (p) => !(remembered?.pins.has(p.id) === true ? escondidoParaALembranca : inRoomHiddenFromPlayer)(pinPoint(p)),
-    seenNow: (p) => isVisible(pinPoint(p)) || comodoSeenPoint(pinPoint(p)),
+    seenNow: pinoAVista,
     unseenOk: (p) => exploredPoint(pinPoint(p)),
   })
   /** Pinos que a memória da planta devolveu (vistos agora, lembrados ou nunca vistos que podem sair): é o "conhecido" com memória. */

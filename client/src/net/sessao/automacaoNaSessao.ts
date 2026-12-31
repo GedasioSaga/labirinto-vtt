@@ -20,7 +20,8 @@ import type { HostMessage } from '../protocol'
 
 /** O pedido ao app: só de onde veio e quem tocou. O que muda o app recalcula com o mundo da hora em que roda. */
 export interface ToqueDaAutomacao {
-  origem: { tipo: 'objeto' | 'pino'; id: string }
+  /** `frase`: a do pino novo que roda (`regras/pinos/`); ausente = a lista do acionável. */
+  origem: { tipo: 'objeto' | 'pino'; id: string; frase?: string }
   /** "O jogador toca e eu aprovo": o mestre deixa (Pedidos) antes de rodar. */
   aprovar: boolean
   /** Cena de fundo: a cena do acionável (ausente = a aberta no editor). */

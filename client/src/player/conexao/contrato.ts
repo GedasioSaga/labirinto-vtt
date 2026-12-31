@@ -1,4 +1,5 @@
 /** O contrato da conexão do jogador (`PlayerConnection`): tudo o que a tela pode ler e pedir. Saiu do `playerConnection.ts`, que o reexporta. */
+import type { PinosPlayerMessage } from '../../net/protocoloDosPinos'
 import type { RegionPoint } from '../../types/map'
 import type { PedidosDaLoja } from './lojaNaConexao'
 import type { PedidoDaMochila } from '../../net/protocoloDaMochila'
@@ -557,6 +558,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem, Pe
   dismissShownPin(): void
   /** "!" CENÁRIO (P4): o jogador fechou a revelação do pino `pinId` (leu ou pulou). Avisa o host e tira o pedido do mestre da tela. */
   cenarioLido(pinId: string): boolean
+  /** PINO NOVO: o gesto num pino. O mestre confere, e a resposta chega em `pinoAconteceu`. */
+  mandarPino(message: PinosPlayerMessage): boolean
   /** Fecha o cartão "Enquanto você esteve fora". Os recados continuam no Caderno e deixam de ser novos. */
   dismissAwayNotes(): void
   /** O jogador abriu o Caderno: nenhum recado é novo mais. */

@@ -39,12 +39,14 @@ import { mapaComObjetoAberto, type AppliedObjetoAberto } from '../../net/objetoN
 import { parsePlayerMessage } from '../../net/protocol'
 import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
 import type { AppliedPassagem } from '../../net/sessao/passagemNaSessao'
+import type { FraseQueRoda, PassoDosPinos } from '../../net/sessao/pinosNaSessao'
 import { desafioDePuzzleDoMapa, mapaComPuzzle, progressoDoDesafio, type AppliedPuzzle } from '../../net/puzzleNoHost'
 import { barcoPadrao } from '../../puzzles/barco/barco'
 import { idDaPeca } from '../../puzzles/doMotor/idDaPeca'
 import { misturaPadrao } from '../../puzzles/mistura/mistura'
 import type { Puzzle } from '../../puzzles/tipos'
 import { comPassagemNoMapa } from '../../regras/abreEFecha/trocar'
+import { ehEfeitoDoPino, type EfeitoDoPino } from '../../regras/automacao/doPino'
 import { pegosPelasBalas } from '../../regras/canhao'
 import { girar } from '../../regras/cassino/rolos'
 import { ESCOLHAS_PADRAO } from '../../regras/cidade/gestos'
@@ -57,6 +59,8 @@ import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
 import { itemDaOferta } from '../../regras/itemDoAcervoParaElas'
 import type { GestoDoMestre } from '../../regras/loja/agir'
 import { escondido, itemComNomeDoMestre, itemEmDia } from '../../regras/nomeDoVerbete'
+import { FAZERES, listaDaFrase } from '../../regras/pinos/frases'
+import { virarNovo } from '../../regras/pinos/molde'
 import { LUGAR_INTEIRO, soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token, Trilho } from '../../types/map'
 import type { CasaLeve } from '../../types/mapa/cidade'
@@ -362,13 +366,33 @@ const comACasaDaCidade = (map: MapData): MapData => ({
 })
 const NA_PORTA = { casa: nomeDoLugar(TELHADO[X], TELHADO[Y]) }
 
+/**
+ * OS PINOS NOVOS (31/12/2026): os que o Prelúdio pôs, virados para o jeito novo, com tudo o que uma frase sabe pedir ao pino e com o item do
+ * verbete oculto na mão. O lembrete é só do mestre. Não contam entre as coisas postas.
+ */
+const TUDO_O_QUE_A_FRASE_PEDE = Object.values(FAZERES).map(({ novo }) => novo).filter(ehEfeitoDoPino).map((efeito): EfeitoDoPino => (efeito.tipo === 'darItem' ? { ...efeito, valor: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id } : efeito))
+/** Um de cada jeito: o "!", o "?", o do lugar inteiro e o que é um item. */
+const jeitoDoPino = (pin: Pin): string => [pin.kind, pin.fonte?.secaoId, pin.item === undefined].join()
+const osQueViram = (): Pin[] => mapaPosto.pins.filter((pin, i, todos) => todos.findIndex((um) => jeitoDoPino(um) === jeitoDoPino(pin)) === i)
+const idsDosPinosNovos = () => osQueViram().map(({ id }) => `novo-${id}`)
+const comOsPinosNovos = (map: MapData): MapData => ({
+  ...map,
+  pins: [...map.pins, ...osQueViram().map((pin): Pin => {
+    const novo = virarNovo({ ...pin, id: `novo-${pin.id}` })
+    // Sem o "levar": sem destino escolhido, a frase inteira não valeria.
+    const lista = listaDaFrase(TUDO_O_QUE_A_FRASE_PEDE.filter(({ tipo }) => tipo !== 'levar'))
+    return { ...novo, regra: { ...novo.regra, lembrete: 'ISCA-LEMBRETE', frases: [{ id: 'toque', ligada: true, quando: { tipo: 'clicar' }, lista }, { id: 'mestre', ligada: true, quando: { tipo: 'mestre' }, paraTodos: true, lista }] } }
+  })],
+})
+const frasePedida = (pinId: string): FraseQueRoda => ({ pinId, frase: 'mestre', gasta: false, paraTodos: true, aMao: true })
+
 function abrirSala(naMao: readonly CarriedItem[] = []) {
   let n = 0
   let paradas = 0
   let agora = 0
   const ids: string[] = []
   const acertou: string[] = []
-  let map = comACasaDaCidade(comOTrem(comOItemDoAcervo(comOCassino(comOCanhao(mapaPosto)))))
+  let map = comOsPinosNovos(comACasaDaCidade(comOTrem(comOItemDoAcervo(comOCassino(comOCanhao(mapaPosto))))))
   map = { ...map, tokens: map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...naMao, ...(um.mochila ?? [])] } : um)) }
   const saidas: string[] = []
   const mundo = () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map, trens: trensParados(map) }, background: [OUTRA_CENA] })
@@ -389,9 +413,30 @@ function abrirSala(naMao: readonly CarriedItem[] = []) {
       caiu(pegos)
     } },
   })
+  /** O que a ponte faz com cada passo dos pinos: grava, difunde, conta a quem recebe e roda as frases. */
+  const andar = (passos: readonly PassoDosPinos[]): void => {
+    for (const { mudar, depois, frases, quem, sceneId } of passos) {
+      map = mudar?.(map) ?? map
+      guardar(s.broadcast(mundo()))
+      saidas.push(JSON.stringify(depois))
+      for (const frase of frases) guardar(s.pinoFez(frase, quem, sceneId, TUDO_O_QUE_A_FRASE_PEDE, mundo()))
+    }
+  }
   /** Guarda tudo o que sai para jogador, em qualquer lugar da resposta, e aplica o item que mudou de mão. */
   const guardar = (resposta: unknown): void => {
     if (typeof resposta !== 'object' || resposta === null) return
+    if (Array.isArray(resposta)) {
+      andar(resposta.filter((um): um is PassoDosPinos => typeof um === 'object' && um !== null && 'frases' in um && 'depois' in um))
+      return
+    }
+    // O que a frase fez (`PinoFez`): a sessão só diz depois de a ponte gravar.
+    if ('mudar' in resposta && 'itens' in resposta) {
+      const { mudar, itens, depois } = resposta as NonNullable<ReturnType<typeof s.pinoFez>> // é o único retorno com os dois campos
+      map = itens.reduce(applyItemChange, mudar(map))
+      guardar(s.broadcast(mundo()))
+      saidas.push(JSON.stringify(depois(true)))
+      return
+    }
     for (const [chave, valor] of Object.entries(resposta)) {
       if (['outbound', 'avisosDaEntrega', 'respostaDaTroca'].includes(chave)) saidas.push(JSON.stringify(valor))
       else if (chave === 'applyItems') map = applyItemChange(map, valor as ItemChange) // é o que o campo é, em toda resposta da sessão
@@ -401,6 +446,7 @@ function abrirSala(naMao: readonly CarriedItem[] = []) {
         const { propId, abrir, destranca } = valor as AppliedPassagem // idem
         map = comPassagemNoMapa(map, propId, abrir, destranca)
       }
+      else if (chave === 'pinos' || chave === 'passos') andar(valor as PassoDosPinos[]) // idem
       else if (chave === 'depoisDeGravar') saidas.push(JSON.stringify((valor as () => unknown)())) // idem, com a ficha já gravada pelo `applyItems` de cima
       else if (chave === 'result') guardar(valor)
     }
@@ -434,7 +480,7 @@ const postas = () => [
   ...mapaPosto.pins.map((pin) => ({ id: pin.id, falaId: pin.falas?.[0]?.id ?? 'sem-fala' })),
   ...mapaPosto.props.map((prop) => ({ id: prop.id, falaId: 'sem-fala' })),
   ...mapaPosto.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ id: um.id, falaId: 'sem-fala' })),
-  ...[PINO_DO_CASSINO, PINO_DO_KENO, PINO_DO_BINGO, PINO_DO_PACHINKO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id)].map((id) => ({ id, falaId: 'sem-fala' })),
+  ...[PINO_DO_CASSINO, PINO_DO_KENO, PINO_DO_BINGO, PINO_DO_PACHINKO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id), ...idsDosPinosNovos()].map((id) => ({ id, falaId: 'sem-fala' })),
 ]
 
 /** O valor de cada parâmetro dos métodos da sessão, pelo NOME dele. Nome que não está aqui derruba o teste. */
@@ -459,6 +505,12 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ...Object.fromEntries(['pinId', 'propId', 'itemId', 'tokenId', 'npcTokenId'].map((nome) => [nome, (_: Sala, coisa: { id: string }) => coisa.id])),
   ...Object.fromEntries(['requestId', 'offerId', 'callId', 'letterId', 'checkId', 'partida', 'convite', 'id'].map((nome) => [nome, (sala: Sala) => sala.ids.at(-1) ?? ''])),
   falaId: (_, coisa) => coisa.falaId,
+  // Os pinos novos: a frase do mestre, com tudo o que ela sabe pedir, tocada pela Ana.
+  pinIds: (_, coisa) => [coisa.id],
+  frase: (_, coisa) => frasePedida(coisa.id),
+  soEsta: () => undefined,
+  efeitos: () => TUDO_O_QUE_A_FRASE_PEDE,
+  quem: (sala) => sala.ana,
   // O sussurro do Narrador, com a tela ligada: o caminho mais aberto dele.
   fala: () => ({ narrador: true, naTela: { letra: 100, tempo: 100, som: 50 } }),
   ...Object.fromEntries(['sceneId', 'key'].map((nome) => [nome, () => 's'])),
@@ -636,6 +688,8 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'sussurro.enviar': () => ({ para: 'caio' }),
   'secret.check.answer': () => ({ result: 12 }),
   'pin.answer': () => ({ tentativa: '1234' }),
+  'pino.notar': () => ({ nota: 'Voltar aqui' }),
+  'pino.resolver': () => ({ resolvido: true }),
   'mark.place': () => ({ tipo: 'bilhete', texto: 'Aqui' }),
   'token.action': () => ({ action: 'falar' }),
   'wait.set': () => ({ minutes: 5 }),
@@ -672,6 +726,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
 const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
   'puzzle.acao': (sala) => void daAna(sala, { type: 'puzzle.entrar', desafioId: 'botoes' }),
   'objeto.venceu': (sala) => void daAna(sala, { type: 'objeto.abrir', propId: 'bau' }),
+  ...Object.fromEntries(['pino.notar', 'pino.resolver', 'pino.guardar'].map((type) => [type, (sala: Sala) => idsDosPinosNovos().forEach((pinId) => void daAna(sala, { type: 'pino.tocar', pinId }))])),
   'canhao.atirar': (sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'canhao.pegar', propId: CANHAO.id }, sala.mundo())),
   ...Object.fromEntries(['loja.fazer', 'loja.sair'].map((type) => [type, (sala: Sala) => void daAna(sala, { type: 'loja.entrar', pinId: BANCA_DO_LOJISTA.id })])),
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_CASSINO }, sala.mundo()))])),
@@ -728,8 +783,9 @@ it('a varredura enxerga o que chega: o revelado vai, a menção vai sem nome, e 
   const sala = abrirSala()
   const item = [...mapaPosto.pins, ...mapaPosto.props].find((um) => um.item !== undefined)
   sala.guardar(sala.s.handleMessage('c-ana', { type: 'pin.take', pinId: item?.id }, sala.mundo()))
+  for (const pinId of idsDosPinosNovos()) daAna(sala, { type: 'pino.tocar', pinId })
   const tudo = sala.acabar()
-  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer', 'trem.vista', '"casasVistas":[']) expect(tudo).toContain(chega)
+  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer', 'trem.vista', '"casasVistas":[', '"ganhou":["Item desconhecido"]']) expect(tudo).toContain(chega)
   // E a batida na casa que ela vê como telhado chega ao mestre: sem isso, a varredura dela não provaria nada.
   expect(sala.s.handleMessage('c-ana', { type: 'casa.bater', ...NA_PORTA }, sala.mundo()).batidaNaCasa?.casa).toBe(TELHADO[N])
 })

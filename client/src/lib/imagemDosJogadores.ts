@@ -17,6 +17,7 @@ import { aguaEscondidaDosJogadores } from './nevoa/escondidoDosJogadores'
 import { barrancoParaJogador } from './barranco'
 import { contextoDeCamadas } from './camadas/consulta'
 import { pinosDosDesafios } from './desafios'
+import { chegaAsFichas } from '../regras/pinos/quemVe'
 import { salasFechadasPara } from './nevoa/escondidoDela'
 import { faseDasZonasOcultas } from './nevoa/faseDasZonasOcultas'
 import { paredesComoElaConhece } from './nevoa/paredesDaPortaSecreta'
@@ -143,12 +144,16 @@ export function semAsMarcasDoMestre(map: MapData, naSalaSecreta: Lugar, preludio
   const objetos = new Set(map.props.map((p) => p.id))
   const selos = pinosDosDesafios(map, 'mesa', (id) => objetos.has(id)).filter((pin) => !naSalaSecreta(pin))
   // PRELÚDIO: o nome do verbete que nem todos conhecem não sai pintado; sem o Prelúdio lido, nenhum sai.
-  const pins = map.pins.map((bruto) => pinoComoElaLe(bruto, preludio)).map((pin) => (isPinReadDistance(pin.lerDePerto) && pin.nome !== undefined ? { ...pin, nome: undefined } : pin))
+  // PINO NOVO: a imagem é de todos, como a TV. O escondido, o de alguns e o que pede algo ficam de fora, e o resto vai só com a cara, sem o nome
+  // que só aparece depois de aberto.
+  const pins = map.pins.filter((pin) => chegaAsFichas(pin, [], map.pinosDoMapa)).map((bruto) => pinoComoElaLe(bruto, preludio)).map((pin) => ((isPinReadDistance(pin.lerDePerto) || pin.estilo?.semNome === true) && pin.nome !== undefined ? { ...pin, nome: undefined } : pin))
   return {
     ...map,
     tokens: map.tokens.map(fichaDaImagem),
     regions: map.regions.map(salaDaImagem),
     pins: selos.length === 0 ? pins : [...pins, ...selos],
+    pinosDoMapa: undefined,
+    trilhasDePinos: undefined,
     desafios: undefined,
     conveyors: undefined,
     gatilhos: map.gatilhos?.filter((g) => g.revealed),

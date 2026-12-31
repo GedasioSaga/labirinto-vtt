@@ -11,6 +11,7 @@ import {
   type NoteEntry,
 } from '../../net/protocol'
 import { comVerbetesRevelados, parseVerbetesRevelados } from '../../net/protocolo/verbetesRevelados'
+import { parsePinoAcontece } from '../../net/protocoloDosPinos'
 import type { TravelNotice, LockAnswerPhase, OpenNote } from './avisos'
 import type { PlayerState } from './estado'
 
@@ -91,6 +92,17 @@ export function criarDespachoDosPinos(ctx: ContextoDoDespachoDosPinos) {
         const shown = parsePinShow(data)
         if (shown === null) return
         ctx.setState({ shownPin: { id: ctx.nextNoticeId++, pin: shown.pin } })
+        return
+      }
+      case 'pino.acontece': {
+        if (ctx.state.status !== 'playing') return
+        const aconteceu = parsePinoAcontece(data)
+        if (aconteceu === null) return
+        const { type: _type, ...dados } = aconteceu
+        const vez = ctx.nextNoticeId++
+        ctx.setState({ pinoAconteceu: { vez, dados } })
+        // Ela não tem o pino na tela (a cena que o mestre mandou para todos): o cartão vem inteiro, sem lugar.
+        if (dados.cartao !== undefined) ctx.setState({ shownPin: { id: vez, pin: { id: dados.pinId, kind: 'exclamacao', ...dados.cartao, estilo: { intencao: 'algo', ...dados.cartao.estilo } } } })
         return
       }
       case 'cenario.ler': {

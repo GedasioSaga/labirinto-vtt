@@ -537,6 +537,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'pin.answer.result':
       case 'mark.place.result':
       case 'pin.show':
+      case 'pino.acontece':
       case 'cenario.ler':
       case 'verbetes.revelados':
       case 'scene.note':

@@ -55,6 +55,15 @@ export function comoVolta(efeito: EfeitoDaAutomacao): ComoVolta | null {
   switch (efeito.tipo) {
     case 'avisar':
     case 'esteira':
+    // Os do pino: o que foi mostrado, dado ou dito não volta. O revelar mexe no mapa, e volta.
+    case 'mostrar':
+    case 'som':
+    case 'darItem':
+    case 'guardar':
+    case 'aparecer':
+    case 'batalha':
+    case 'avisarMestre':
+    case 'levar':
       return null
     case 'relogio':
       return efeito.valor === 'somar' ? 'contrario' : 'antes'

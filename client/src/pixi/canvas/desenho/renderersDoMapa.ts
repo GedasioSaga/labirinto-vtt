@@ -72,6 +72,7 @@ import { prefersReducedMotion, SEM_CHAO_DA_AGUA } from '../apoioDoCanvas'
 import { type Application, Container, Graphics } from 'pixi.js'
 import type { useRef } from 'react'
 import { criarAvisosNoEditor } from './avisosNoEditor'
+import { criarCamadaDePinos } from '../../pinos/camadaDePinos'
 
 /**
  * OS RENDERERS DO MAPA do editor (`PixiCanvas.tsx`, Fase 3 da arrumação): a
@@ -199,6 +200,15 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     () => {},
   )
   ctx.aoDescartarNo.push((no) => pinosPorNo.soltar(no))
+  // OS PINOS NOVOS (`Pin.estilo`): uma camada só, por cima dos de antes, no mesmo nó.
+  const pinosNovos = criarCamadaDePinos({
+    ticker: ctx.desenho.relogio,
+    reducedMotion: prefersReducedMotion,
+    escala: () => ctx.world.scale.x,
+    aoMudar: (estado) => {
+      ctx.el.dataset.pinosNovos = `${estado.pinos} ${estado.montes} ${estado.leque} ${estado.pintando}`
+    },
+  })
   const marksGraphics = new Graphics()
   const documentosGraphics = new Graphics()
   documentosGraphics.eventMode = 'none'
@@ -456,5 +466,5 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     }
   }
   ctx.app.ticker.add(tickMapaDeLuz)
-  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, fundoDaCena, tickMapaDeLuz }
+  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, pinosNovos, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, fundoDaCena, tickMapaDeLuz }
 }

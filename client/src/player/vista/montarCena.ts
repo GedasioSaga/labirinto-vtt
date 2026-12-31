@@ -9,6 +9,7 @@ import { criarParesDoJogador, criarPilhaDoJogador } from '../pilhaDoJogador'
 import { criarRecorteDosMoveis } from '../recorteDosMoveis'
 import { createTelhadosRenderer } from '../../pixi/telhadosRenderer'
 import { createPinsRenderer } from '../../pixi/drawPins'
+import { criarCamadaDePinos } from '../../pixi/pinos/camadaDePinos'
 import { criarSelosDosObjetos } from '../../pixi/selosDosObjetos'
 import { createDebouncedTask, syncWorldTextResolution } from '../../pixi/textResolution'
 import { createPlayerCuller } from '../playerCulling'
@@ -857,6 +858,7 @@ export function montarCena(
     portasDosVeiculos,
     pinsRenderer: pinosPorNo.de(pins),
     pinosPorNo,
+    pinosNovos: criarCamadaDePinos({ ...movimentoDasPortas, escala: () => world.scale.x, aoMudar: (e) => { app.canvas.dataset.pinosNovos = `${e.pinos} ${e.montes} ${e.leque} ${e.pintando}` } }),
     pinsKey: emptyContentKey(),
     selosDosObjetos: pintorDosSelos,
     selosDosObjetosCount: 0,

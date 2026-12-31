@@ -212,6 +212,15 @@ export interface ValidTravel {
  */
 export type TravelCheck = { ok: true; travel: ValidTravel } | { ok: false; reason: 'far' | 'unavailable' | 'congelado' | 'a_bordo' }
 
+/** Os pinos do último recorte dela, e o que só a sessão usa: quais estão à vista agora e os escondidos que só faltam ela achar. */
+export interface PinosQueElaTem {
+  mapId: string
+  pins: Pin[]
+  caladas: ReadonlySet<string>
+  aVista: ReadonlySet<string>
+  porAchar: ReadonlyMap<string, boolean>
+}
+
 export interface PlayerRecord {
   playerId: string
   name: string

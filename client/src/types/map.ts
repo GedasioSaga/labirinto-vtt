@@ -13,6 +13,7 @@ import type { RastrosDoMapa } from './mapa/rastros'
 import type { RegionPoint } from './mapa/salas'
 import type { AlturaDeUmPiso, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
 import type { Pin } from './mapa/pinos'
+import type { FioDePinos, PinosDoMapa, TrilhaDePinos } from './mapa/pinosDeIntencao'
 export type { ChaveDaRegra, JeitoDaLoja, LojaDoMestre, LugarDaLoja, NoticiaDaLoja, PrateleiraDaLoja, RegraEscolhida, VitrineDaLoja } from './mapa/loja'
 import type { AreaTrigger, ConcealZone, Conveyor, Hazard, Region } from './mapa/regioesEAreas'
 import type { Token } from './mapa/fichas'
@@ -665,6 +666,12 @@ export interface MapData {
   lugares?: LugarNoMapa[]
   /** AS BASES DA MARINHA (31/12/2026, `types/mapa/marinha.ts`): cada base com o que ela pôs. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 65. */
   basesDaMarinha?: BaseNoMapa[]
+  /** AS CAMADAS DOS PINOS (31/12/2026, `types/mapa/pinosDeIntencao.ts`): "eu vejo", "eles veem" e o monte. Ausente = tudo ligado. Nunca vai ao jogador. Grava o formato 67. */
+  pinosDoMapa?: PinosDoMapa
+  /** OS CAMINHOS DE PISTAS (31/12/2026). Ausente = nenhum. Nunca vai ao jogador. Grava o formato 67. */
+  trilhasDePinos?: TrilhaDePinos[]
+  /** SÓ NO RECORTE DO JOGADOR: os fios pelos pinos que ele já abriu. Nunca no arquivo. */
+  fiosVistos?: FioDePinos[]
   /** SÓ NO RECORTE DO JOGADOR: as casas leves que ele conhece. Nunca no arquivo. */
   casasVistas?: CasaVista[]
   /** SÓ NO RECORTE DO JOGADOR: os fundos dessas casas que ele conhece. Nunca no arquivo. */

@@ -261,6 +261,11 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       ctx.updateCursor()
       return
     }
+    if (event.button === 0 && ctx.tocarNosPinos(worldPoint)) {
+      ctx.gesto.mode = 'idle'
+      ctx.updateCursor()
+      return
+    }
     const pin = ctx.pinAt(map, worldPoint)
     // FASE 4: Shift+clique no pino o soma (ou tira) da seleção comum, como
     // qualquer item: pino, água e carimbo num conjunto só. O pino da

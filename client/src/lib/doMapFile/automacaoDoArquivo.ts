@@ -25,6 +25,7 @@ import {
   RODADAS_DA_ESTEIRA,
   SEGUNDOS_DO_RELOGIO,
   TRAVA_S,
+  VALORES_DE_MOSTRAR,
   VERBOS_DA_COMPORTA,
   VERBOS_DA_ENCHENTE,
   VERBOS_DA_LUZ,
@@ -111,17 +112,35 @@ function efeitoComTipo(base: BaseDoEfeito, bruto: Record<string, unknown>): Efei
     case 'avisar':
       if (!umDe(PARA_QUEM_AVISAR, valor) || typeof bruto.frase !== 'string') return undefined
       return { ...base, tipo: 'avisar', valor, frase: cortarFrase(bruto.frase), ...(idCheio(bruto.som) ? { som: bruto.som } : {}) }
+    case 'mostrar':
+      return umDe(VALORES_DE_MOSTRAR, valor) ? { ...base, tipo: 'mostrar', valor } : undefined
+    case 'som':
+      return idCheio(valor) ? { ...base, tipo: 'som', valor, ...(bruto.daBiblioteca === true ? { daBiblioteca: MARCA } : {}) } : undefined
+    case 'darItem':
+      return { ...base, tipo: 'darItem', valor: typeof valor === 'string' ? cleanItemName(valor) : '', ...(idCheio(bruto.itemId) ? { itemId: bruto.itemId } : {}) }
+    case 'guardar':
+      return { ...base, tipo: 'guardar', valor: 'diario' }
+    case 'aparecer':
+      return { ...base, tipo: 'aparecer', valor: 'aparecer' }
+    case 'batalha':
+      return { ...base, tipo: 'batalha', valor: 'comecar' }
+    case 'avisarMestre':
+      return { ...base, tipo: 'avisarMestre', valor: 'avisar' }
+    case 'revelar':
+      return { ...base, tipo: 'revelar', valor: 'revelar' }
+    case 'levar':
+      return { ...base, tipo: 'levar', valor: 'levar' }
     default:
       return undefined
   }
 }
 
-function efeitoDoArquivo(bruto: unknown): EfeitoDaAutomacao | undefined {
+function efeitoDoArquivo(bruto: unknown, semAlvo: boolean): EfeitoDaAutomacao | undefined {
   if (!isRecord(bruto)) return undefined
   const base = baseDoEfeito(bruto)
   if (base === undefined) return undefined
   // Só o aviso a quem tocou não tem alvo; os outros, sem alvo, não sabem onde mexer.
-  const semAlvoVale = bruto.tipo === 'avisar' && bruto.valor === 'quemTocou'
+  const semAlvoVale = semAlvo || (bruto.tipo === 'avisar' && bruto.valor === 'quemTocou')
   if (base.alvo === '' && !semAlvoVale) return undefined
   return efeitoComTipo(base, bruto)
 }
@@ -144,12 +163,15 @@ function emperradaDoArquivo(bruto: unknown): EmperradaQuando | undefined {
   return { ligada: bruto.ligada !== false, quando, frase: cortarFrase(bruto.frase), fraseAoJogador: bruto.fraseAoJogador === true }
 }
 
-/** A automação lida do disco; `undefined` = não é objeto (o campo sai). */
-export function lerAutomacaoDoArquivo(bruto: unknown): AutomacaoDoAcionavel | undefined {
+/**
+ * A automação lida do disco; `undefined` = não é objeto (o campo sai). `semAlvo`: a frase do pino guarda também o bloco que ainda não tem alvo
+ * ("Escolha a porta"), que não faz nada até o mestre escolher.
+ */
+export function lerAutomacaoDoArquivo(bruto: unknown, semAlvo = false): AutomacaoDoAcionavel | undefined {
   if (!isRecord(bruto)) return undefined
   const crus: readonly unknown[] = Array.isArray(bruto.efeitos) ? bruto.efeitos : []
   const efeitos = crus.flatMap((cru) => {
-    const lido = efeitoDoArquivo(cru)
+    const lido = efeitoDoArquivo(cru, semAlvo)
     return lido === undefined ? [] : [lido]
   })
   const emperrada = emperradaDoArquivo(bruto.emperrada)

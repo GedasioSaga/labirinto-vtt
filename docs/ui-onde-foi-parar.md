@@ -78,7 +78,6 @@ Parte de: editor com aventura, Selecionar, nada selecionado. Vai para: Página C
 | Objetos do mapa: item da lista (Ir até lá) | button "Goblin" | (livro do mestre) > clicar tab "Cena" > clicar button "Objetos do mapa" | (do bloco) |
 | Locais: sala da árvore (enquadra) | button "Salão" | (livro do mestre) > clicar tab "Cena" > clicar button "Locais" | (do bloco) |
 | Território: Quem manda aqui | checkbox "Quem manda aqui" | (livro do mestre) > clicar tab "Cena" > clicar button "Território" | (do bloco) |
-| Território: Alerta da cena | radiogroup "Alerta da cena" | (livro do mestre) > clicar tab "Cena" > clicar button "Território" | (do bloco) |
 | Chão do mapa: Cor do chão | textbox "Cor do chão" | (livro do mestre) > clicar tab "Cena" > clicar button "Chão do mapa" | (do bloco) |
 | Chão do mapa: conta-gotas da cor | button "Pegar do mapa a cor do chão" | (livro do mestre) > clicar tab "Cena" > clicar button "Chão do mapa" | (do bloco) |
 | Chão do mapa: Contorno | checkbox "Contorno" | (livro do mestre) > clicar tab "Cena" > clicar button "Chão do mapa" | (do bloco) |
@@ -321,7 +320,7 @@ Parte de: ferramenta Penhasco armada, nada selecionado. Vai para: Página Ficha,
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
-| Ferramenta · Penhasco | heading "Ferramenta · Penhasco" | (livro do mestre) | (do bloco) |
+| Ferramenta · Penhasco da costa | heading "Ferramenta · Penhasco da costa" | (livro do mestre) | (do bloco) |
 | Ao riscar | radiogroup "Ao riscar" | (livro do mestre) | (do bloco) |
 | Largura do pincel | radiogroup "Largura do pincel" | (livro do mestre) | (do bloco) |
 | Altura do penhasco | radiogroup "Altura do penhasco" | (livro do mestre) | (do bloco) |
@@ -437,8 +436,7 @@ Parte de: ferramenta Pino armada, nada selecionado. Vai para: Página Ficha, fic
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
 | Ferramenta · Pino | heading "Ferramenta · Pino" | (livro do mestre) | (do bloco) |
-| Tipo do pino | radiogroup "Tipo do pino" | (livro do mestre) | (do bloco) |
-| Ícone no mapa | radiogroup "Ícone no mapa" | (livro do mestre) | (do bloco) |
+| Pinos | toolbar "Pinos" | (livro do mestre) | (do bloco) |
 
 ### Ficha da ferramenta: Medir
 
@@ -491,13 +489,13 @@ Parte de: token selecionado no mapa. Vai para: Página Ficha: Tipo de ficha, Nom
 | Avançado: Rotação | spinbutton "Rotação" | (livro do mestre) > clicar button "/^No mapa/" > clicar button "Avançado" | (do bloco) |
 | Avançado: Oculto no editor | checkbox "Oculto no editor" | (livro do mestre) > clicar button "/^No mapa/" > clicar button "Avançado" | (do bloco) |
 | Personagem | combobox "Personagem" | (livro do mestre) > clicar button "/^Personagem/" | (do bloco) |
-| Vigia: Esta ficha vigia | checkbox "Esta ficha vigia" | (livro do mestre) > clicar button "/^Vigia/" | (do bloco) |
-| Patrulha: Marcar ponto aqui | button "Marcar ponto aqui" | (livro do mestre) > clicar button "/^Patrulha/" | (do bloco) |
-| Patrulha: Patrulhar sozinha | button "Patrulhar sozinha" | (livro do mestre) > clicar button "/^Patrulha/" | (do bloco) |
-| Patrulha: Avançar patrulha | button "Avançar patrulha" | (livro do mestre) > clicar button "/^Patrulha/" | (do bloco) |
+| Anda e vigia: Esta ficha vigia | checkbox "Esta ficha vigia" | (livro do mestre) > clicar button "/^Anda e vigia/" | (do bloco) |
+| Patrulha: Marcar ponto aqui | button "Marcar ponto aqui" | (livro do mestre) > clicar button "/^Anda e vigia/" | (do bloco) |
+| Patrulha: Patrulhar sozinha | button "Patrulhar sozinha" | (livro do mestre) > clicar button "/^Anda e vigia/" | (do bloco) |
+| Patrulha: Avançar patrulha | button "Avançar patrulha" | (livro do mestre) > clicar button "/^Anda e vigia/" | (do bloco) |
 | Veículo: Esta ficha é um veículo | checkbox "Esta ficha é um veículo" | (livro do mestre) > clicar button "/^Veículo/" | (do bloco) |
 | Piso | spinbutton "Piso" | (livro do mestre) > clicar button "/^Piso/" | (do bloco) |
-| Voltar da sub-ficha | button "Voltar para Goblin" | (livro do mestre) > clicar button "/^Vigia/" | (do bloco) |
+| Voltar da sub-ficha | button "Voltar para Goblin" | (livro do mestre) > clicar button "/^Anda e vigia/" | (do bloco) |
 
 ### Ficha do pino (!)
 
@@ -579,7 +577,7 @@ Parte de: alavanca selecionada. Vai para: Página Ficha do pino (alavanca com "A
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
-| Abre a porta | combobox "Abre a porta" | (livro do mestre) | (do bloco) |
+| Liga a | combobox "Liga a" | (livro do mestre) | (do bloco) |
 | Apagar alavanca | button "Apagar alavanca" | (livro do mestre) | (do bloco) |
 
 ### Ficha da porta
@@ -1100,6 +1098,8 @@ Parte de: sala aberta; Ana na Cripta, Bruno chegando sem ficha, Caio fora. Vai p
 | Ir lá: Ana | button "Ir lá: Ana" | (livro da mesa) | (do bloco) |
 | Recado para Ana | button "Recado para Ana" | (livro da mesa) | (do bloco) |
 | Congelar todos (pé) | button "Congelar todos" | (livro da mesa) | (do bloco) |
+| Quem faltou recebe a névoa que o grupo abriu | switch "Quem faltou recebe a névoa que o grupo abriu" | (livro da mesa) | (do bloco) |
+| Reiniciar a névoa de todos | button "Reiniciar a névoa de todos" | (livro da mesa) | (do bloco) |
 
 ### Grupo: ficha de Ana, cada parte do seg
 
@@ -1121,7 +1121,7 @@ Parte de: Ana jogando na Cripta, ficha aberta. Vai para: Seg Ações · Mochila 
 | Raio de visão | slider "Raio de visão" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Visão" | (do bloco) |
 | Fator de visão | slider "Fator de visão" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Visão" | (do bloco) |
 | Revelar planta | button "Revelar planta" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Visão" | (do bloco) |
-| Esconder de novo | button "Esconder de novo" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Visão" | (do bloco) |
+| Reiniciar a névoa | button "Reiniciar a névoa" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Visão" | (do bloco) |
 | Remover Guerreira | button "Remover Guerreira" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ficha" | (do bloco) |
 | Atribuir token | button "Atribuir token" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ficha" | (do bloco) |
 
@@ -1154,7 +1154,7 @@ Parte de: jogador no celular (390 px), painel fechado. Vai para: Faixa de couro 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
 | Painel | button "Painel" | (tela) | (do bloco) |
-| Minha ficha | button "Minha ficha" | (tela) | (do bloco) |
+| Centralizar em mim | button "Centralizar em mim" | (tela) | (do bloco) |
 | Aproximar | button "Aproximar" | (tela) | (do bloco) |
 | Afastar | button "Afastar" | (tela) | (do bloco) |
 | Som | button "Som" | (tela) | (do bloco) |
@@ -1202,7 +1202,7 @@ Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa"
 | Endireitar na sala ou parede solta | só com traço torto; coberto no desenho |
 | Abrir para o corredor (no "Mais ações" da ficha da sala desde a fatia 15) | só com corredor a abrir ou parede encostando na borda da sala; task-abrir-para-o-corredor.spec.ts abre o vão pelo item do menu, e CabecaDaSelecao.abrirCorredor.test.tsx cobre o item apagado com o motivo (sala travada, secreta, uma linha só) |
 | Marcas dos jogadores (MarcasDaCena) | só com marcas deixadas por jogadores |
-| Visto por / Ninguém vê (abaixo do tipo de ficha), Enviar para cena (ficha), Rotina e Luzes (cartões de Comportamento) do token | pedem sala aberta, outra cena ou Estado do mundo com valores; PropertiesPanel.ficha.test.tsx abre Rotina e Luzes |
+| Visto por / Ninguém vê (abaixo do tipo de ficha), Enviar para cena (ficha), Rotina (no cartão "Anda e vigia") e Luzes (cartão de Comportamento) do token | pedem sala aberta, outra cena ou Estado do mundo com valores; PropertiesPanel.ficha.test.tsx abre Rotina e Luzes |
 | Vida do token (Vida atual, Vida máxima, Jogadores veem a barra) | saiu da ficha do token na fatia 9 (D); desde a fatia 10 a barra no mapa lê o HP da ficha do sistema ligada no cartão "Personagem" (o ajuste é na própria ficha: "Abrir ficha" > HP). Mestre vê sempre; jogador vê a das fichas de jogador e das que controla, só a proporção. A vida antiga fica no arquivo sem uso. task-jornada-barra-de-vida.spec.ts cobre |
 | Livro de regras (página Mesa; e Grupo com a sala fechada) | só com sistema de RPG que tem livro |
 | Divisor "Altura das Cenas" (coluna da direita) | saiu na fatia 4: as Cenas viraram uma página do livro da mesa e não há mais altura a repartir; a chave guardada sai do aparelho |

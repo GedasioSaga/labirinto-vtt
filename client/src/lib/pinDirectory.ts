@@ -29,6 +29,8 @@ export interface PinDirectoryEntry {
   description: string
   /** Onde a câmera centraliza ao ir até o pino: o meio do desenho. */
   focus: { x: number; y: number }
+  /** O pino inteiro, para o desenho, os filtros e o estado da linha. */
+  pin: Pin
 }
 
 /** Os pinos das cenas, na ordem das cenas e, dentro de cada uma, na ordem do mapa. */
@@ -42,6 +44,7 @@ export function pinDirectory(scenes: readonly PinDirectoryScene[]): PinDirectory
       label: pinMasterLabel(pin),
       description: pin.description,
       focus: pinFocusPoint(pin),
+      pin,
     })),
   )
 }
