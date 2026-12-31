@@ -126,7 +126,7 @@ const comObra = ({ obra }: Pick<FloorPiece, 'obra'>): Pick<RuaDaCena, 'obra'> =>
 /** O Caminho serve de rua: corredor do térreo que soma chão, com material e à vista. */
 export const serveDeRua = (peca: FloorPiece): boolean => peca.op === 'add' && peca.obra?.feitio !== 'costao' && peca.material !== undefined && peca.hidden !== true && peca.shape.kind === 'corridor' && pisoDe(peca) === 0
 
-const SEM_LUGARES: readonly LugarNoMapa[] = []
+const SEM_LUGARES: LugarNoMapa[] = []
 const dosLugares = new WeakMap<readonly LugarNoMapa[], ReadonlySet<string>>()
 
 /** O chão que os lugares prontos puseram: a alameda do parque é dele, e não uma rua a que as casas dão a frente. */

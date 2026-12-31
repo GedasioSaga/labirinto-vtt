@@ -480,7 +480,6 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   mastroDeFitas: ['diversão', 'passeio', 'ponto turístico'],
   rodaDaFortuna: ['diversão', 'passeio', 'ponto turístico'],
   quiosque: ['diversão', 'passeio', 'ponto turístico'],
-  quiosqueDePraca: ['diversão', 'passeio', 'ponto turístico'],
   pergolaComTrepadeira: ['diversão', 'passeio', 'ponto turístico'],
   // A arte nova (22/12/2026, item 16): as palavras vêm da ficha dela (`../doMovelDaArteNova/moveis.ts`).
   ...porMovelDaArteNova((m) => m.palavras),
