@@ -86,7 +86,9 @@ export interface Lugar {
 }
 export interface Estrada { a: string; b: string; tipo: 'real' | 'trilha'; pts: Float32Array; km: number }
 export interface Rota { a: string; b: string; pts: Float32Array; km: number; dias: number }
-export interface Caminhos { estradas: Estrada[]; rotas: Rota[]; estrada: Uint8Array }
+/** O caminho inteiro de uma estrada, célula por célula, com o pedaço que ela divide com as outras. */
+export interface Trajeto { a: string; b: string; tipo: Estrada['tipo']; cel: Int32Array }
+export interface Caminhos { estradas: Estrada[]; rotas: Rota[]; estrada: Uint8Array; trajetos: Trajeto[] }
 
 export interface MarComNome { id: string; x: number; y: number; folga: number; oceano: boolean; ang: number; nome: string }
 export interface SerraComNome { id: string; pts: Float32Array; nome: string }

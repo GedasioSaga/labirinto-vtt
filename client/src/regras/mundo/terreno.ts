@@ -204,7 +204,7 @@ export function fazerTerreno(semente: number, e: EscolhasDoMundo, gestos: readon
   }
 
   // 5. Crateras de mar: um círculo de água com a borda erguida.
-  const lugares = lugaresEspeciais(semente, e, placas, nota, longe)
+  const lugares = lugaresEspeciais(semente, e, nota, longe)
   for (const c of lugares.crateras) noTraco([c.x, c.y], c.r * 1.45, FINA, (i, d) => {
     const px = (i % w) * passo, py = Math.floor(i / w) * passo, t = d / c.r + ruidoB.fbm(px / 28, py / 28, 3) * 0.09
     if (t < 1) nota[i] = -0.16 - (1 - t) * 1.1
@@ -315,7 +315,7 @@ function semearIlhas(semente: number, e: EscolhasDoMundo, placas: readonly Placa
 }
 
 /** Crateras, redemoinho e furacão ficam onde fazem sentido: a cratera come a costa, os outros moram no mar aberto. */
-function lugaresEspeciais(semente: number, e: EscolhasDoMundo, placas: readonly Placa[], nota: Float32Array, longe: Float32Array): Especiais {
+function lugaresEspeciais(semente: number, e: EscolhasDoMundo, nota: Float32Array, longe: Float32Array): Especiais {
   const s = sorte(embaralhado(semente, 6))
   const crateras: Disco[] = [], achados: { redemoinho: Disco[]; furacao: Disco[] } = { redemoinho: [], furacao: [] }
   const { w, passo } = FINA

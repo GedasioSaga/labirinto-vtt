@@ -3,7 +3,7 @@
  * busca serve ao grupo que viaja e à régua que mede dias.
  */
 import type { EscolhasDoMundo, ModoDeViagem, PontoDoMundo } from '../../types/mapa/mundo'
-import type { Caminhos, Chao, Estrada, Lugar, Rota } from './tipos'
+import type { Caminhos, Chao, Estrada, Lugar, Rota, Trajeto } from './tipos'
 import { Fila, GROSSA, celula, comprimento, cortarCantos, criarRuido } from './base'
 
 const VX = [1, -1, 0, 0, 1, 1, -1, -1], VY = [0, 0, 1, -1, 1, -1, 1, -1]
@@ -55,7 +55,7 @@ function torto(x: number, y: number, passa: Custo, quanto: number): [number, num
   return [x, y]
 }
 /** Alisa o caminho. Se a curva cortar uma ponta de água, tenta de novo mais presa às células; a última tentativa passa sempre. */
-const emTraco = (celulas: readonly number[], a: PontoDoMundo, b: PontoDoMundo, passa: Custo, presas = true): Float32Array => {
+export const emTraco = (celulas: readonly number[], a: PontoDoMundo, b: PontoDoMundo, passa: Custo, presas = true): Float32Array => {
   const { w, passo } = GROSSA, n = celulas.length
   let p: Float32Array = new Float32Array(0)
   for (const [solta, pulo, cortes] of [[12, n > 7 ? 2 : 1, 2], [5, 1, 2], [0, 1, 1]]) {
@@ -89,7 +89,7 @@ const custoDeTerra = (m: Chao, estrada: Uint8Array): Custo => (k: number) => {
 }
 
 export function fazerCaminhos(e: EscolhasDoMundo, m: Chao, lugares: readonly Lugar[], km: number): Caminhos {
-  const estrada = new Uint8Array(m.terra.length), estradas: Estrada[] = [], rotas: Rota[] = []
+  const estrada = new Uint8Array(m.terra.length), estradas: Estrada[] = [], rotas: Rota[] = [], trajetos: Trajeto[] = []
   if (e.estradas) {
     const custo = custoDeTerra(m, estrada)
     const grandes = lugares.filter((l) => ['capital', 'cidade', 'porto', 'fortaleza'].includes(l.tipo)), pequenos = lugares.filter((l) => ['vila', 'mina', 'templo'].includes(l.tipo))
@@ -105,6 +105,7 @@ export function fazerCaminhos(e: EscolhasDoMundo, m: Chao, lugares: readonly Lug
       for (let i = 0; i < c.length; i += 1) { trecho.push(c[i]); if (estrada[c[i]] && i > 0 && estrada[c[i - 1]]) { if (trecho.length > 2) { trecho.pop(); fechar() } trecho = [c[i]] } }
       if (!(estrada[c[c.length - 1]] && estrada[c[c.length - 2]])) fechar()
       for (const k of c) estrada[k] = 1
+      trajetos.push({ a: a.id, b: b.id, tipo, cel: Int32Array.from(c) })
       return true
     }
     // Árvore de menor distância entre os grandes de cada terra firme, e um atalho para quem ficou com um caminho só.
@@ -135,16 +136,16 @@ export function fazerCaminhos(e: EscolhasDoMundo, m: Chao, lugares: readonly Lug
         const chave = [p.id, q.id].sort().join()
         if (feitos.has(chave)) continue
         feitos.add(chave)
-        const r = navegar(m, custo, p, q)
+        const r = navegar(custo, p, q)
         if (r && r.length > 24 && comprimento(r) < Math.hypot(p.x - q.x, p.y - q.y) * 2.6) { const d = comprimento(r) * km; rotas.push({ a: p.id, b: q.id, pts: r, km: d, dias: Math.max(1, Math.round(d / MODOS.navio.dia)) }) }
       }
     }
   }
-  return { estradas, rotas, estrada }
+  return { estradas, rotas, estrada, trajetos }
 }
 
 const custoDeMar = (m: Chao): Custo => (k: number) => { if (m.terra[k]) return 0; const d = m.mar[k]; return d < 9 ? 5 : d < 20 ? 2.2 : 1 }
-function navegar(m: Chao, custo: Custo, a: PontoDoMundo, b: PontoDoMundo): Float32Array | null {
+function navegar(custo: Custo, a: PontoDoMundo, b: PontoDoMundo): Float32Array | null {
   const de = perto(daCelula(a), custo, 7), para = perto(daCelula(b), custo, 7)
   if (de < 0 || para < 0) return null
   const c = buscar(de, para, custo, 1, 60000)
@@ -154,7 +155,7 @@ function navegar(m: Chao, custo: Custo, a: PontoDoMundo, b: PontoDoMundo): Float
 /** O caminho do grupo, ou o da régua: por terra ele usa as estradas, por mar sai do porto, e o dirigível vai reto. */
 export function acharCaminho(m: Chao, caminhos: Pick<Caminhos, 'estrada'>, a: PontoDoMundo, b: PontoDoMundo, modo: ModoDeViagem): Float32Array | null {
   if (modo === 'dirigivel') return new Float32Array([a.x, a.y, b.x, b.y])
-  if (modo === 'navio') return navegar(m, custoDeMar(m), a, b)
+  if (modo === 'navio') return navegar(custoDeMar(m), a, b)
   const custo = custoDeTerra(m, caminhos.estrada), de = perto(daCelula(a), custo), para = perto(daCelula(b), custo)
   if (de < 0 || para < 0) return null
   const c = buscar(de, para, custo, 0.4, 82000)

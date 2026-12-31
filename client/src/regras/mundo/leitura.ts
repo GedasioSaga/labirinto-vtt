@@ -16,8 +16,8 @@ const RITMO_MAXIMO = 20_000
 export const FAIXA_MAXIMA = 400
 const COR = /^#[0-9a-f]{6}$/i
 const BRASAO = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/
-const TIPOS: readonly TipoDeLugar[] = ['capital', 'cidade', 'porto', 'fortaleza', 'vila', 'mina', 'torre', 'templo', 'ruina', 'misterio']
-const PECAS: readonly PecaDaFolha[] = ['titulo', 'legenda', 'rosa', 'escala']
+export const OS_TIPOS: readonly TipoDeLugar[] = ['capital', 'cidade', 'porto', 'fortaleza', 'vila', 'mina', 'torre', 'templo', 'ruina', 'misterio']
+export const AS_PECAS: readonly PecaDaFolha[] = ['titulo', 'legenda', 'rosa', 'escala']
 const OS_MODOS: readonly ModoDeViagem[] = ['pe', 'cavalo', 'navio', 'dirigivel']
 
 type Bruto = Readonly<Record<string, unknown>>
@@ -50,7 +50,7 @@ function gestoDe(v: unknown): GestoDoMundo | null {
     case 'lago': return noPonto && raio !== undefined ? { tipo, x, y, raio, a: numero(g.a, -10, 10) ?? 0.4 } : null
     case 'ilha': return noPonto && raio !== undefined ? { tipo, x, y, raio } : null
     case 'vulcao': return noPonto && id && raio !== undefined ? { tipo, id, x, y, raio } : null
-    case 'lugar': { const qual = umDe(TIPOS, g.qual); return noPonto && id && qual ? { tipo, id, qual, x, y } : null }
+    case 'lugar': { const qual = umDe(OS_TIPOS, g.qual); return noPonto && id && qual ? { tipo, id, qual, x, y } : null }
     case 'mover': return noPonto && id ? { tipo, id, x, y } : null
     case 'tirar': return id ? { tipo, id } : null
     case 'unir': { const a = numero(g.a, 0, 999), b = numero(g.b, 0, 999); return a !== undefined && b !== undefined ? { tipo, a, b } : null }
@@ -98,7 +98,7 @@ export type FeitoPeloMestre = Omit<MundoDaCena, 'semente' | 'escolhas' | 'estilo
 export function lerFeitoPeloMestre(v: unknown): FeitoPeloMestre {
   const o = objeto(v) ?? {}
   const ligas = porChave<LigaDoMundo, boolean>(LIGAS.map(([id]) => id), o.ligas, bandeira), gestos = lista(o.gestos, gestoDe), nomes = dicionario(o.nomes, (q) => texto(q, MAX_NOME)), reinos = dicionario(o.reinos, reinoDe)
-  const pecas = porChave(PECAS, o.pecas, ponto), segredos = dicionario(o.segredos, bandeira), notas = dicionario(o.notas, (q) => texto(q, MAX_NOTA) || undefined)
+  const pecas = porChave(AS_PECAS, o.pecas, ponto), segredos = dicionario(o.segredos, bandeira), notas = dicionario(o.notas, (q) => texto(q, MAX_NOTA) || undefined)
   const brasoes = dicionario(o.brasoes, (q) => (typeof q === 'string' && q.length <= MAX_BRASAO && BRASAO.test(q) ? q : undefined)), conhecido = lista(o.conhecido, conhecidoDe), grupo = ponto(o.grupo)
   const minutos = numero(o.minutos, 0, 1e9), faixa = numero(o.faixa, 0, FAIXA_MAXIMA), ritmo = porChave(OS_MODOS, o.ritmo, (q) => numero(q, 1, RITMO_MAXIMO))
   const pinos = dicionario(o.pinos, (q) => texto(q, 80) || undefined), sementesDasCidades = dicionario(o.sementesDasCidades, (q) => { const n = numero(q, 0, SEMENTE_MAXIMA); return n === undefined ? undefined : Math.round(n) })
