@@ -234,7 +234,7 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
     }
   })
   const linha = lembrando((l: MapLine): MapLine | null => {
-    if (mora(l.points, l.points)) return null
+    if (mora(l.closed ? interiorSamples(l.points, l.points) : l.points, l.points)) return null
     if (!l.closed) return traco(l)
     const points = contorno(l.points)
     return points === null ? null : points === l.points ? l : { ...l, points }
@@ -269,8 +269,9 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
     if (!doPiso(a)) return a
     const pontos = pontosDoFio(curvaGuardada(a, grid))
     if (!boxTouchesAny(pontos, sondas)) return a
-    // A água que enche a sala passa um pouco mais das paredes dela que o piso.
-    if (moraAte(grid, pontos, pontos)) return null
+    // A água que enche a sala passa um pouco mais das paredes dela que o piso. A do tamanho do lugar tem a margem toda na borda
+    // dele: quem diz de quem ela é é o meio.
+    if (moraAte(grid, a.tipo === 'rio' ? pontos : interiorSamples(pontos, pontos), pontos)) return null
     if (a.tipo === 'rio' && a.anel === true) return a
     const ficam = a.tipo === 'rio' ? semAsPontas(pontos, dentro) : contorno(pontos)
     if (ficam === null || ficam.length < (a.tipo === 'rio' ? 2 : 3)) return null
