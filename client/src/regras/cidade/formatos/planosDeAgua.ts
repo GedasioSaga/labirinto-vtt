@@ -1,7 +1,7 @@
 /** OS TRÊS FORMATOS EM QUE A ÁGUA MANDA: a fortaleza na ilha do lago, a península com baía e os bairros entre canais. Puro. */
 import { comprimento, entre, mistura, type Ponto } from '../contas'
 import { curva } from '../mar/curvas'
-import { amaciar, areaDaVolta, malhaDe, manchaDoRio, voltasDaMalha } from './contorno'
+import { amaciar, areaDaVolta, malhaDaBeira, manchaDoRio, voltasDaMalha } from './contorno'
 import { angulosEmVolta, bocaPedida, disco, linhaDe, oval, rioNaLinha, rumoDoRio, voltaDe, type Conversa } from './conversa'
 import { beiraDaMargem, type AguaDoPlano, type AvenidaDoPlano, type DesenhoDoFormato, type NucleoDoPlano } from './plano'
 import { aoLongoDoRio, emGrade, emRoda, ondaDaVolta, type Tracado } from './tracados'
@@ -27,7 +27,7 @@ export function fortaleza(c: Conversa): DesenhoDoFormato {
   const nucleoDaIlha = oval(em(0, entorta(0)), a * 0.94, b * 0.8, rumo, ondaDaVolta(q, 0.6))
   const discosDasPontas = pontas.map((p, k) => disco(p.c[0], p.c[1], p.r, ondaDaVolta((v) => q(v + 20 + k), 0.3)))
   const daIlha = (px: number, py: number): number => Math.max(nucleoDaIlha(px, py), ...discosDasPontas.map((f) => f(px, py)))
-  const m = malhaDe([x - R * 1.3, y - R * 1.3, x + R * 1.3, y + R * 1.3], 4, (px, py) => daIlha(px, py) + 9)
+  const m = malhaDaBeira([x - R * 1.3, y - R * 1.3, x + R * 1.3, y + R * 1.3], 4, (px, py) => daIlha(px, py) + 9)
   const [contorno] = voltasDaMalha(m).sort((u, v) => areaDaVolta(v) - areaDaVolta(u))
   const ilha: AguaDoPlano = { tipo: 'ilha', faz: 'terra', p: amaciar(contorno, 5), beira: 'cais' }
   const daCidade = oval([x, y], R * 1.12, R * 1.02, rumo, ondaDaVolta((k) => q(k + 9)))
@@ -81,7 +81,7 @@ export function peninsula(c: Conversa): DesenhoDoFormato {
     return mistura(b, a, t) + k * t * (1 - t)
   }
   const terra = (px: number, py: number): number => Math.min(juntar(corpo(px, py) + 6, terraFirme(px, py), R * 0.3), -baia(px, py))
-  const m = malhaDe([-ALEM, -ALEM, c.L + ALEM, c.A + ALEM], 5, terra)
+  const m = malhaDaBeira([-ALEM, -ALEM, c.L + ALEM, c.A + ALEM], 5, terra)
   const aguas = voltasDaMalha(m).filter((v) => areaDaVolta(v) > 900).map((v): AguaDoPlano => ({ tipo: 'terra', faz: 'terra', p: amaciar(v, 3), beira: beiraDaMargem(jeito.margem) }))
   const ilhota = em(R * 1.05, -flanco * R * 0.75)
   if (h(202) < 0.7) aguas.push({ tipo: 'ilhota', faz: 'terra', p: voltaDe(14, (a) => [ilhota[0] + Math.cos(a) * R * 0.13 * onda(a * 2), ilhota[1] + Math.sin(a) * R * 0.1 * onda(a + 1)]), beira: 'falesia' })
@@ -133,30 +133,43 @@ export function separados(c: Conversa): DesenhoDoFormato {
   const costa = ondaDaVolta(q, 2)
   const naCidade = disco(x, y, R * 1.08, (a) => costa(a) * (1 + 0.035 * Math.sin(a * 7 + q(261) * VOLTA) + 0.02 * Math.sin(a * 13)))
   /** Até a beira de cada pedaço: a meia distância do vizinho mais perto. O pedaço mais perto e o segundo saem numa passada só, para o mesmo ponto não ser medido uma vez por pedaço. */
-  const medir = (px: number, py: number): { readonly perto: readonly number[]; readonly daCidade: number; readonly primeiro: number; readonly segundo: number; readonly qual: number } => {
+  const perto = new Float64Array(n)
+  let [ultimoX, ultimoY, primeiro, segundo, qual, daCidade] = [NaN, NaN, 0, 0, 0, 0]
+  const medir = (px: number, py: number): void => {
+    if (px === ultimoX && py === ultimoY) return
+    ultimoX = px
+    ultimoY = py
     const [ux, uy] = [px + onde(py, f1, f2), py + onde(px, f3, f4)]
-    let [primeiro, segundo, qual] = [Infinity, Infinity, -1]
-    const perto = lugares.map((o, i) => {
-      const d = comprimento(ux - o[0], uy - o[1]) - peso[i]
-      if (d < primeiro) [segundo, primeiro, qual] = [primeiro, d, i]
-      else if (d < segundo) segundo = d
-      return d
-    })
-    return { perto, primeiro, segundo, qual, daCidade: naCidade(px, py) + 8 }
+    primeiro = Infinity
+    segundo = Infinity
+    for (let i = 0; i < n; i += 1) {
+      const d = comprimento(ux - lugares[i][0], uy - lugares[i][1]) - peso[i]
+      perto[i] = d
+      if (d < primeiro) {
+        segundo = primeiro
+        primeiro = d
+        qual = i
+      } else if (d < segundo) segundo = d
+    }
+    daCidade = naCidade(px, py) + 8
   }
-  let [ultimoX, ultimoY, ultimo]: [number, number, ReturnType<typeof medir>] = [0, 0, medir(0, 0)]
   const pedaco = (k: number) => (px: number, py: number): number => {
-    if (px !== ultimoX || py !== ultimoY) [ultimoX, ultimoY, ultimo] = [px, py, medir(px, py)]
-    const vizinho = ultimo.qual === k ? ultimo.segundo : ultimo.primeiro
+    medir(px, py)
     // O canal alarga e aperta pelo caminho.
-    return Math.min((vizinho - ultimo.perto[k]) / 2 - meia * (0.95 + 0.4 * Math.sin((px + py) / 47 + k)), ultimo.daCidade)
+    return Math.min(((qual === k ? segundo : primeiro) - perto[k]) / 2 - meia * (0.95 + 0.4 * Math.sin((px + py) / 47 + k)), daCidade)
   }
   const pedacos = lugares.map((_, k) => pedaco(k))
+  /** O mais de dentro de todos: dentro de um pedaço, os outros já estão do outro lado do canal. */
+  const emAlgum = (px: number, py: number): number => {
+    medir(px, py)
+    const doMaisPerto = pedacos[qual](px, py)
+    return doMaisPerto > 0 ? doMaisPerto : Math.max(...pedacos.map((f) => f(px, py)))
+  }
   const murados = Math.max(1, jeito.muralhas)
   // Um lado continua terra adentro: é de lá que vêm as estradas.
   const daTerra = giro + q(258)
   const firme = (px: number, py: number): number => (px - x) * Math.cos(daTerra) + (py - y) * Math.sin(daTerra) - R * 1.06 - meia * 2 + Math.sin(((py - y) * Math.cos(daTerra) - (px - x) * Math.sin(daTerra)) / 40) * 10
-  const m = malhaDe([-ALEM, -ALEM, c.L + ALEM, c.A + ALEM], 4, (px, py) => Math.max(...pedacos.map((f) => f(px, py)), firme(px, py)))
+  const m = malhaDaBeira([-ALEM, -ALEM, c.L + ALEM, c.A + ALEM], 4, (px, py) => Math.max(emAlgum(px, py), firme(px, py)))
   const aguas = voltasDaMalha(m).filter((v) => areaDaVolta(v) > 500).map((v): AguaDoPlano => ({ tipo: 'terra', faz: 'terra', p: amaciar(v, 4), beira: beiraDaMargem(jeito.margem) }))
   return {
     base: 'agua', aguas,

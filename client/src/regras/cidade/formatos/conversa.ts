@@ -38,12 +38,15 @@ export const disco = (x: number, y: number, r: number, onda: Onda = () => 1): Co
   return r * onda(Math.atan2(dy, dx)) - comprimento(dx, dy)
 }
 /** Um oval de cantos cheios, na direção `rumo`: a distância conta pelo raio que passa no ponto. */
-export const oval = ([x, y]: Ponto, a: number, b: number, rumo: number, onda: Onda = () => 1, p = 2.6): Conta => (px, py) => {
-  const [dx, dy] = [px - x, py - y]
-  const [u, v] = [dx * Math.cos(rumo) + dy * Math.sin(rumo), dy * Math.cos(rumo) - dx * Math.sin(rumo)]
-  const k = (Math.abs(u / a) ** p + Math.abs(v / b) ** p) ** (1 / p) / onda(Math.atan2(v, u))
-  const rho = comprimento(dx, dy)
-  return k < 1e-6 ? Math.min(a, b) : rho / k - rho
+export function oval([x, y]: Ponto, a: number, b: number, rumo: number, onda: Onda = () => 1, p = 2.6): Conta {
+  const [co, si] = [Math.cos(rumo), Math.sin(rumo)]
+  return (px, py) => {
+    const [dx, dy] = [px - x, py - y]
+    const [u, v] = [dx * co + dy * si, dy * co - dx * si]
+    const k = (Math.abs(u / a) ** p + Math.abs(v / b) ** p) ** (1 / p) / onda(Math.atan2(v, u))
+    const rho = comprimento(dx, dy)
+    return k < 1e-6 ? Math.min(a, b) : rho / k - rho
+  }
 }
 export const linhaDe = <T>(n: number, f: (t: number) => T): T[] => Array.from({ length: n + 1 }, (_, k) => f(k / n))
 export const voltaDe = (n: number, f: (a: number) => Ponto): Ponto[] => Array.from({ length: n }, (_, k) => f((k / n) * VOLTA))

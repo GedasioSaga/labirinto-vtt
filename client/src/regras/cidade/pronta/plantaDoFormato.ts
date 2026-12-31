@@ -10,7 +10,7 @@ import { arredores, type CaraDoLote, type LoteDoFormato } from '../formatos/arre
 import { ATE_O_FIM, capitalNoFormato } from '../formatos/capitalNoFormato'
 import { amaciar, areaDaVolta, malhaDe, recortar, voltasDaMalha, type Conta } from '../formatos/contorno'
 import { casasDaProntaNoFormato, degrauDoMuro } from '../formatos/escolhas'
-import { manchaDoLote, manchasDaCidade } from '../formatos/manchas'
+import { manchasDaCidade, partesDoLote } from '../formatos/manchas'
 import { LARGURA_DA_TRILHA, trilhasDoParque } from '../formatos/parque'
 import type { NucleoDoPlano } from '../formatos/plano'
 import { planoDoFormato } from '../formatos/planos'
@@ -50,6 +50,8 @@ const CASAS_POR_PRACINHA = 420
 const MENOR_LOTE = 240
 /** O menor bairro, em casas de lado. */
 const MENOR_BAIRRO = 8
+/** O lote partido por uma escolha do mestre: a primeira parte fica com a sorte dele, e as outras ganham uma longe da de todos. */
+const SORTE_DA_PARTE = 10_000
 
 interface NucleoMurado extends NucleoDoPlano {
   readonly murado: boolean
@@ -210,19 +212,19 @@ export function plantaDoFormato(casas: number, escolhas: EscolhasDaCidade, jeito
   }
 
   // ------------------------------------------------ os bairros
-  const lotes: LoteDoFormato[] = []
+  const lotes: LoteDoFormato[][] = []
   for (const { n, traca, meu } of pedacos) {
     const doMuro = n.muro ?? n.f
     const chao: Conta = (x, y) => Math.min(doMuro(x, y) + (n.murado ? -CASA_DO_MURO : 8), n.divisa === undefined ? Infinity : n.divisa(x, y) + 8, seco(x, y) - folga('casa', x, y), meu(x, y))
-    for (const cela of traca.celas) for (const p of recortar(cela, chao)) if (areaDaVolta(p) > MENOR_LOTE) lotes.push({ p, cara: caraDoLote(p, n) })
+    for (const cela of traca.celas) for (const p of recortar(cela, chao)) if (areaDaVolta(p) > MENOR_LOTE) lotes.push(partesDoLote(p, manchas, MENOR_LOTE).map((parte): LoteDoFormato => ({ p: parte.p, cara: caraDoLote(parte.mancha, n) })))
   }
-  const bairros = [...lotes, ...deFora.map((v): LoteDoFormato => (capital === null ? v : { ...v, cara: capital.deFora(v.cara) }))].flatMap(({ p, cara: { paleta, classe, semCasas, ...cara } }, k): BairroDaPlanta[] => {
+  const bairros = [...lotes, ...deFora.map((v): LoteDoFormato[] => [capital === null ? v : { ...v, cara: capital.deFora(v.cara) }])].flatMap((partes, k) => partes.flatMap(({ p, cara: { paleta, classe, semCasas, ...cara } }, parte): BairroDaPlanta[] => {
     const contorno = enxugar(p, 0.5).map(([x, y]): Ponto => [curto(Math.min(L, Math.max(0, x))), curto(Math.min(A, Math.max(0, y)))])
     const [xs, ys] = [contorno.map(([x]) => x), contorno.map(([, y]) => y)]
     if (semCasas === true || contorno.length < 3 || Math.max(...xs) - Math.min(...xs) < MENOR_BAIRRO || Math.max(...ys) - Math.min(...ys) < MENOR_BAIRRO) return []
     const doBairro: EscolhasDoBairro = { ...ESCOLHAS_PADRAO, ...cara, campo: escolhas.campo }
-    return [{ contorno, semente: semente + k, paleta, escolhas: doBairro, ...(classe === undefined ? {} : { classe }) }]
-  })
+    return [{ contorno, semente: semente + k + parte * SORTE_DA_PARTE, paleta, escolhas: doBairro, ...(classe === undefined ? {} : { classe }) }]
+  }))
 
   const doce = base === 'terra' && !plano.aguas.some((a) => a.tipo === 'abismo')
   return {
@@ -238,8 +240,7 @@ export function plantaDoFormato(casas: number, escolhas: EscolhasDaCidade, jeito
     ...(casas === casasDaProntaNoFormato(jeito, escolhas.tipo) ? {} : { teto: casas }),
   }
 
-  function caraDoLote(p: readonly Ponto[], n: NucleoDoPlano): CaraDoLote {
-    const k = manchaDoLote(manchas, p)
+  function caraDoLote(k: number, n: NucleoDoPlano): CaraDoLote {
     const mancha = manchas[k]
     if (capital !== null) return capital.lote(mancha, k)
     const { paleta, aperto, torto, tamanho, pedida, semCasas } = mancha

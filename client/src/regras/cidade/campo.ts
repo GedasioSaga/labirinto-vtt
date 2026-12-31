@@ -205,6 +205,9 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
 
   const arvores = (): void => {
     const passo = doTerreno === null ? PASSO_DAS_COPAS : passoDaMata(caixa, PASSO_DAS_COPAS)
+    // Na mata fechada uma copa entra na outra e não sobra chão; no resto do campo cada árvore tem o lugar dela. No mapa grande, onde as
+    // árvores ficam mais longe uma da outra, a copa cresce junto.
+    const fechada = doTerreno?.qual === 'mata'
     for (let j = Math.floor(caixa[1] / passo); j * passo < caixa[3]; j += 1) {
       for (let i = Math.floor(caixa[0] / passo); i * passo < caixa[2]; i += 1) {
         const h = sorte(91, i, j)
@@ -222,11 +225,11 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
         if (vontade <= 0) continue
         if (h > vontade) continue
         const t = h / vontade
-        const raio = mistura(1, 2.5, t * t)
+        const raio = fechada ? mistura(1.7, 2.6, t) * (passo / PASSO_DAS_COPAS) : mistura(1, 2.5, t * t)
         const cabido = [raio, 1.5, 1].find((r) => r <= raio && livreDoBarrado(x, y, r) && cabeCirculo(x, y, r))
         if (cabido !== undefined) {
           pecas.push((cena.imperio !== undefined ? arvoreDoImperio(cena.imperio.estilo, x, y, cabido, sorte(95, i, j)) : cena.estilo === undefined ? null : arvoreDoSul(cena.estilo, x, y, cabido)) ?? copaDoTamanho(x, y, cabido, sorte(95, i, j)))
-          varrerLinha(M, [[x, y], [x, y]], cabido * 0.75, riscar(M, RESERVADO))
+          varrerLinha(M, [[x, y], [x, y]], cabido * (fechada ? 0.42 : 0.75), riscar(M, RESERVADO))
         } else if (cabeCirculo(x, y, 0.55)) pecas.push(moitaDaSorte(x, y, sorte(96, i, j), sorte(97, i, j)))
       }
     }

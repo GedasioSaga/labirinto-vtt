@@ -25,6 +25,33 @@ export function malhaDe([x0, y0, x1, y1]: Caixa, passo: number, f: Conta): Malha
   return { x0, y0, passo, L, A, v }
 }
 
+/** Quantos passos da malha um quadro junta, e quanto a conta de um plano pode mudar a cada casa andada. */
+const [QUADRO, MUDA_POR_CASA] = [4, 2]
+
+/**
+ * A mesma malha, medida só perto da beira: o quadro com os quatro cantos do mesmo lado e longe do zero leva o valor de um canto, porque ali
+ * dentro não passa linha nenhuma. As voltas que saem dela são as da malha inteira.
+ */
+export function malhaDaBeira(caixa: Caixa, passo: number, f: Conta): MalhaDaConta {
+  const [x0, y0, x1, y1] = caixa
+  const [L, A] = [Math.max(2, Math.ceil((x1 - x0) / passo) + 1), Math.max(2, Math.ceil((y1 - y0) / passo) + 1)]
+  const em = (i: number, j: number): number => f(x0 + i * passo, y0 + j * passo)
+  const v = new Float32Array(L * A)
+  const [largo, alto] = [Math.ceil(L / QUADRO) + 1, Math.ceil(A / QUADRO) + 1]
+  const cantos = new Float32Array(largo * alto)
+  for (let j = 0; j < alto; j += 1) for (let i = 0; i < largo; i += 1) cantos[j * largo + i] = em(i * QUADRO, j * QUADRO)
+  const longe = QUADRO * passo * MUDA_POR_CASA
+  for (let J = 0; J < alto - 1; J += 1) for (let I = 0; I < largo - 1; I += 1) {
+    const q = J * largo + I
+    const [a, b, c, d] = [cantos[q], cantos[q + 1], cantos[q + largo], cantos[q + largo + 1]]
+    // Na borda a volta corre pelo próprio valor do ponto: ela é sempre medida.
+    const naBorda = I === 0 || J === 0 || I >= largo - 2 || J >= alto - 2
+    const liso = !naBorda && (Math.min(a, b, c, d) > longe || Math.max(a, b, c, d) < -longe)
+    for (let j = J * QUADRO; j < Math.min(A, (J + 1) * QUADRO); j += 1) for (let i = I * QUADRO; i < Math.min(L, (I + 1) * QUADRO); i += 1) v[j * L + i] = liso ? a : em(i, j)
+  }
+  return { x0, y0, passo, L, A, v }
+}
+
 /** As voltas fechadas em que a malha passa por zero, com o lado de dentro (positivo) sempre à mesma mão. Fora da malha não há nada: a volta que sairia dela corre pela borda. */
 export function voltasDaMalha({ x0, y0, passo, L, A, v }: MalhaDaConta): Ponto[][] {
   const em = (i: number, j: number): number => (i < 0 || j < 0 || i >= L || j >= A ? -passo * 0.02 : v[j * L + i])
@@ -44,9 +71,11 @@ export function voltasDaMalha({ x0, y0, passo, L, A, v }: MalhaDaConta): Ponto[]
   }
   for (let j = -1; j < A; j += 1) {
     for (let i = -1; i < L; i += 1) {
+      // Quase toda casa da malha está inteira de um lado: ela sai antes de montar lista nenhuma.
+      const primeiro = em(i, j) > 0
+      if (em(i + 1, j) > 0 === primeiro && em(i + 1, j + 1) > 0 === primeiro && em(i, j + 1) > 0 === primeiro) continue
       const cantos: readonly Ponto[] = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
       const dentro = cantos.map(([u, w]) => em(u, w) > 0)
-      if (dentro[0] === dentro[1] && dentro[1] === dentro[2] && dentro[2] === dentro[3]) continue
       for (let k = 0; k < 4; k += 1) {
         if (!dentro[k] || dentro[(k + 1) % 4]) continue
         let n = (k + 1) % 4

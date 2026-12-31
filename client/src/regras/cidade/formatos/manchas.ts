@@ -6,7 +6,7 @@ import type { PaletaDoBairro } from '../../../types/mapa/cidade'
 import type { CaraDoBairro, EscolhasDoFormato, TracadoDoBairro } from '../../../types/mapa/formatoDaCidade'
 import type { ClasseDoBairro } from '../../../types/mapa/imperio'
 import { caixaDosPontos, comprimento, type Ponto } from '../contas'
-import type { Conta } from './contorno'
+import { areaDaVolta, recortar, type Conta } from './contorno'
 import type { NucleoDoPlano } from './plano'
 import type { Sorteio, Sorteios } from './sorteio'
 import { emGrade, emRoda, espalhar, type Tracado } from './tracados'
@@ -88,9 +88,49 @@ export function manchasDaCidade(nucleos: readonly NucleoDoPlano[], { jeito, h, q
   })
 }
 
-/** Em que mancha este lote está: a de meio mais perto. */
-export function manchaDoLote(manchas: readonly Mancha[], p: readonly Ponto[]): number {
+/** Em que mancha este lote está: a de meio mais perto. A que tem a cara escolhida só fica com o que é dela (`partesDoLote`). */
+function manchaDoLote(manchas: readonly Mancha[], p: readonly Ponto[]): number {
   const [x, y] = meioDe(p)
   const longe = ({ onde }: Mancha): number => comprimento(onde[0] - x, onde[1] - y)
-  return manchas.reduce((m, v, k) => (longe(v) < longe(manchas[m]) ? k : m), 0)
+  const doSorteio = manchas.flatMap((m, k) => (temEscolha(m) ? [] : [k]))
+  return (doSorteio.length === 0 ? manchas.map((_, k) => k) : doSorteio).reduce((m, k) => (longe(manchas[k]) < longe(manchas[m]) ? k : m))
+}
+
+/** O mestre escolheu a cor, a distância ou a falta de casas deste bairro? */
+const temEscolha = ({ pedida, semCasas }: Pick<Mancha, 'pedida' | 'semCasas'>): boolean => pedida || semCasas
+/** Do lote partido, o menor pedaço que ainda dá um bairro, em quadrados. */
+const LASCA = 480
+
+export interface ParteDoLote {
+  readonly p: readonly Ponto[]
+  readonly mancha: number
+}
+
+/**
+ * O lote inteiro segue a cara da mancha mais perto, como no protótipo. Já o que o mestre escolheu para um bairro vale no chão todo dele, e só
+ * nele: o lote que atravessa a divisa se parte ali. A lasca de cor fica com o lado maior; a de um bairro sem casas sai do mesmo jeito.
+ */
+export function partesDoLote(p: readonly Ponto[], manchas: readonly Mancha[], menor: number): ParteDoLote[] {
+  const partes: ParteDoLote[] = []
+  const area = (voltas: readonly (readonly Ponto[])[]): number => voltas.reduce((s, v) => s + areaDaVolta(v), 0)
+  let resto: (readonly Ponto[])[] = [p]
+  // Os sem casas primeiro: a lasca que um bairro de outra cor leva do vizinho não pode ser de um deles.
+  for (const [k, m] of [...manchas.entries()].filter(([, v]) => temEscolha(v)).sort(([, a], [, b]) => Number(b.semCasas) - Number(a.semCasas))) {
+    const lasca = m.semCasas ? menor : LASCA
+    resto = resto.flatMap((r): readonly (readonly Ponto[])[] => {
+      const dentro = recortar(r, m.regiao)
+      const [dela, toda] = [area(dentro), areaDaVolta(r)]
+      if (dentro.length === 0 || (!m.semCasas && dela < LASCA)) return [r]
+      if (toda - dela < lasca) {
+        partes.push({ p: r, mancha: k })
+        return []
+      }
+      partes.push(...dentro.map((parte): ParteDoLote => ({ p: parte, mancha: k })))
+      const fora = recortar(r, (x, y) => -m.regiao(x, y))
+      if (area(fora) < toda - dela / 2) return fora
+      // O bairro ficou inteiro no meio do lote, e um contorno não tem buraco: o que sobra em volta vai em duas metades.
+      return [1, -1].flatMap((lado) => recortar(r, (x, y) => Math.min(-m.regiao(x, y), (x - m.onde[0]) * lado)))
+    })
+  }
+  return [...resto.map((r): ParteDoLote => ({ p: r, mancha: manchaDoLote(manchas, r) })), ...partes].filter((parte) => areaDaVolta(parte.p) > menor)
 }

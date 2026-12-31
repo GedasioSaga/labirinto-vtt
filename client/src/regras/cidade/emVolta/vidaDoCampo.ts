@@ -8,7 +8,7 @@ import { curto, sorte, type Caixa } from '../contas'
 import { ruido } from '../mar/curvas'
 
 /** Quantas árvores a mata tem no máximo. No mapa grande elas ficam mais espaçadas, e não acabam no meio. */
-const MAIS_ARVORES = 30_000
+const MAIS_ARVORES = 40_000
 /** Das casas da grade das copas, quantas a mata mais fechada enche. */
 const PARTE_CHEIA = 0.5
 

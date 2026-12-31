@@ -6,7 +6,7 @@ import { mistura, type Ponto } from '../contas'
 import { CHAO_DO_MONUMENTO } from './capitalNoFormato'
 import type { JeitoDoPlano } from './conversa'
 import { casasDaProntaNoFormato } from './escolhas'
-import { secoNoPlano, type PlanoDoFormato } from './plano'
+import { secosNaGrade, type PlanoDoFormato } from './plano'
 import { ladosDoFormato, molduraJusta, planoDoFormato, raioQueCabe } from './planos'
 import { ehCapital, formatoDe } from './qualFormato'
 import { sorteioDe } from './sorteio'
@@ -18,9 +18,13 @@ const [CASAS_POR_CHAO_DA_CAPITAL, MENOR_CAPITAL] = [0.0135, 236]
 /** Cidade grande tem mais rua para cada casa: quanto de chão a mais ela pede, por tamanho. Medido nas cheias. */
 const FOLGA_DAS_CHEIAS: readonly (readonly [casas: number, folga: number])[] = [[1700, 0], [3000, 0.13], [10000, 0.22]]
 const DA_CAPITAL_CHEIA = 0.3
+/** Mais perto da água que isto não nasce casa, em casas. */
+const LONGE_DA_AGUA = 6
 /** Em quantas partes o lado do mapa é medido. */
 const PARTES_DO_LADO = 64
 const VOLTAS_DA_CONTA = 4
+/** Acima de tantas casas vale perguntar antes quantas enchem o lugar, e tantas vezes mais que elas não cabem com certeza. */
+const [PEDIDO_GRANDE, BEM_ACIMA] = [5000, 1.2]
 /** O número que o cartão mostra é redondo. */
 const DE_CEM_EM_CEM = 100
 
@@ -42,8 +46,10 @@ function folgaDaCheia(casas: number, capital: boolean): number {
 /** Quantas casas o chão seco deste plano comporta, antes da folga das cheias. */
 function cabemNoChao(plano: PlanoDoFormato, monumentos: number | null): number {
   const passo = Math.max(5, plano.L / PARTES_DO_LADO)
+  const [nx, ny] = [Math.ceil(plano.L / passo - 0.5), Math.ceil(plano.A / passo - 0.5)]
+  const secos = secosNaGrade(plano, LONGE_DA_AGUA, passo, nx, ny)
   let n = 0
-  for (let y = passo / 2; y < plano.A; y += passo) for (let x = passo / 2; x < plano.L; x += passo) if (plano.nucleos.some((v) => v.f(x, y) > 0) && secoNoPlano(plano, x, y) > 6) n += 1
+  for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) if (secos[j * nx + i] === 1 && plano.nucleos.some((v) => v.f((i + 0.5) * passo, (j + 0.5) * passo) > 0)) n += 1
   const livre = n * passo * passo - (plano.castelo + 3) ** 2 * Math.PI
   return monumentos === null ? livre * CASAS_POR_CHAO : (livre - monumentos * CHAO_DO_MONUMENTO) * CASAS_POR_CHAO_DA_CAPITAL
 }
@@ -80,15 +86,22 @@ export function terrenoDoFormato(casas: number, escolhas: EscolhasDaCidade, jeit
   return [Math.max(Math.min(l, MAP_SIDE_MAX), menorL), Math.max(Math.min(a, MAP_SIDE_MAX), menorA)]
 }
 
-/** Das casas pedidas, quantas cabem num lugar deste tamanho. */
-export function casasNoLugar(pedidas: number, escolhas: EscolhasDaCidade, jeito: JeitoDoPlano, semente: number, lados: Ponto = [MAP_SIDE_MAX, MAP_SIDE_MAX]): number {
-  const [l, a] = terrenoDoFormato(pedidas, escolhas, jeito, semente)
-  if (l <= lados[0] && a <= lados[1]) return pedidas
-  const E = imperioDoFormato(escolhas, pedidas, false)
+/** Quantas casas enchem um lugar deste tamanho. */
+function casasQueEnchem(lados: Ponto, jeito: JeitoDoPlano, E: EscolhasCompletas | null, semente: number): number {
   return lembrado(JSON.stringify(['cabem', jeito, E, semente, lados]), () => {
     const cabem = cabemNoChao(planoDoFormato(raioQueCabe(jeito.qual, lados), sorteioDe(semente), jeito, E !== null, [lados[0], lados[1]]), E?.monumentos ?? null)
     let casas = cabem
     for (let k = 0; k < VOLTAS_DA_CONTA * 2; k += 1) casas = cabem / (1 + folgaDaCheia(casas, E !== null))
-    return Math.max(0, Math.floor(Math.min(casas, pedidas) / DE_CEM_EM_CEM) * DE_CEM_EM_CEM)
+    return casas
   })
+}
+
+/** Das casas pedidas, quantas cabem num lugar deste tamanho. */
+export function casasNoLugar(pedidas: number, escolhas: EscolhasDaCidade, jeito: JeitoDoPlano, semente: number, lados: Ponto = [MAP_SIDE_MAX, MAP_SIDE_MAX]): number {
+  const E = imperioDoFormato(escolhas, pedidas, false)
+  const asQueCabem = (): number => Math.max(0, Math.floor(Math.min(casasQueEnchem(lados, jeito, E, semente), pedidas) / DE_CEM_EM_CEM) * DE_CEM_EM_CEM)
+  // Muito acima do que enche o lugar, o raio delas nem se procura: ele passaria do mapa, e é a conta mais cara daqui.
+  if (pedidas > PEDIDO_GRANDE && pedidas > casasQueEnchem(lados, jeito, E, semente) * BEM_ACIMA) return asQueCabem()
+  const [l, a] = terrenoDoFormato(pedidas, escolhas, jeito, semente)
+  return l <= lados[0] && a <= lados[1] ? pedidas : asQueCabem()
 }

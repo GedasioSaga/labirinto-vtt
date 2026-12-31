@@ -4,7 +4,8 @@ import { createEmptyMap } from '../../../lib/mapFactory'
 import type { MapData } from '../../../types/map'
 import type { CidadePronta } from '../../../types/mapa/cidade'
 import type { TipoDaCidade } from '../../../types/mapa/cidadeDoMar'
-import type { EscolhasDoFormato } from '../../../types/mapa/formatoDaCidade'
+import type { CaraDoBairro, EscolhasDoFormato, FormatoDaCidade } from '../../../types/mapa/formatoDaCidade'
+import { lerBlocoDoQuintal } from '../blocoDoQuintal'
 import { conferir, type FaltasDaCidade } from '../conferir.testkit'
 import { comprimento, dentroDoContorno, distanciaAoTrecho, type Ponto } from '../contas'
 import { FABRICA_DO_IMPERIO } from '../imperio/estilos'
@@ -46,6 +47,51 @@ export interface FaltasDoFormato extends FaltasDaCidade {
   noLargo: number
 }
 
+/** As vilas, o bairro pobre e a vila do outro lado do abismo não são de bairro nenhum do quadro. */
+const SO_A_CIDADE = { aldeias: 0, favela: 0, abismo: false }
+const PASSO_DO_BAIRRO = 5
+/** Da divisa entre dois bairros, o lote ainda pode errar um pouco. */
+const NA_DIVISA = 1.5
+/** A lasca de um lote fica com o vizinho: quase todo o chão do bairro obedece, e não todo. */
+const QUASE_TODO = 0.85
+/** Duas para cada tipo: o bairro que já nasceu com uma ganha a outra. */
+const CORES_DA_MURADA: readonly CaraDoBairro['cor'][] = ['vinho', 'musgo']
+const CORES_DA_CAPITAL: readonly CaraDoBairro['cor'][] = ['nobres', 'povo']
+
+/** Em que bairro do quadro do cartão a cara escolhida não aparece: desligado, ele ainda tem lote; com outra cor, o chão dele segue na de antes. */
+export function bairrosSemEfeito(tipo: TipoDaCidade | undefined, qual: FormatoDaCidade, semente: number): string[] {
+  const planta = (caras: EscolhasDoFormato['caras']): ReturnType<typeof plantaDaCidade> => {
+    const escolhas = escolhasLidas({ tipo, ...(tipo === 'imperio' ? { imperio: { ...FABRICA_DO_IMPERIO, canal: false } } : {}), formato: { ...fabricaDoFormato(qual), ...(qual === 'centro' ? { rios: 1 } : {}), ...SO_A_CIDADE, caras } })
+    return plantaDaCidade(casasDaComum(escolhas), escolhas, semente)
+  }
+  const { manchas = [], largura, altura } = planta([])
+  /** De quem é cada ponto da cidade; na divisa, de ninguém. */
+  const doBairro = manchas.map((): Ponto[] => [])
+  for (let y = PASSO_DO_BAIRRO / 2; y < altura; y += PASSO_DO_BAIRRO) for (let x = PASSO_DO_BAIRRO / 2; x < largura; x += PASSO_DO_BAIRRO) {
+    const [um, dois] = manchas.map(([mx, my], k) => ({ k, d: comprimento(mx - x, my - y) })).sort((a, b) => a.d - b.d)
+    if (dois.d - um.d > NA_DIVISA * 2) doBairro[um.k].push([x, y])
+  }
+  const cobertos = ({ bairros }: ReturnType<typeof plantaDaCidade>, k: number): string[] => doBairro[k].flatMap(([x, y]) => bairros.find((b) => dentroDoContorno(b.contorno, x, y))?.paleta ?? [])
+  const nome = `${tipo ?? 'murada'} ${qual} ${semente}`
+  // De cada vez, um bairro sem casas e o seguinte com outra cor.
+  return manchas.flatMap((_, k): string[] => {
+    const pintado = (k + 1) % manchas.length
+    const de = manchas[pintado][2]
+    const cor = (tipo === 'imperio' ? CORES_DA_CAPITAL : CORES_DA_MURADA).find((c) => c !== null && !de.endsWith(c)) ?? null
+    const nova = planta(manchas.map((_m, i): CaraDoBairro | null => (i === k ? { cor: null, aperto: null, traca: null, semCasas: true } : i === pintado ? { cor, aperto: null, traca: null } : null)))
+    const [comCasas, noPintado] = [cobertos(nova, k).length, cobertos(nova, pintado)]
+    const parte = noPintado.filter((p) => p === nova.manchas?.[pintado][2] && p !== de).length / Math.max(1, noPintado.length)
+    return [...(comCasas > 0 ? [`${nome}: bairro ${k + 1} desligado ainda tem ${comCasas} pontos com lote`] : []), ...(parte < QUASE_TODO ? [`${nome}: bairro ${pintado + 1} com outra cor só em ${Math.round(parte * 100)}% de ${noPintado.length} pontos`] : [])]
+  })
+}
+
+/** Quantas árvores o campo em volta tem, fora de todo bairro e de toda muralha. */
+export function arvoresNoCampo({ cidade }: MapData): number {
+  if (cidade === undefined) return 0
+  const daCidade = [...cidade.bairros.map((b) => b.contorno), ...(cidade.muralhas ?? []).filter((m) => m.fechada).map((m) => m.p)]
+  return cidade.quintal.flatMap(lerBlocoDoQuintal).filter((p) => p.tipo === 'objeto' && /^(copa|palmeira|pinheiro|acacia)/.test(p.peca) && !daCidade.some((c) => dentroDoContorno(c, p.x, p.y))).length
+}
+
 /** Da ponta de um pedaço de rua a beira da água ainda pode comer um pouco. */
 const NA_PONTA = 1.5
 const PASSO = 1.5
@@ -77,8 +123,14 @@ export function faltasDoFormato(map: MapData): FaltasDoFormato {
         continue
       }
       const [de, ate] = [linha[0], linha[linha.length - 1]]
-      const molhados = amostrar(linha, PASSO).filter(([x, y]) => comprimento(x - de[0], y - de[1]) > NA_PONTA && comprimento(x - ate[0], y - ate[1]) > NA_PONTA && molha(x, y))
-      if (molhados.some(([x, y], k) => k > 0 && comprimento(x - molhados[0][0], y - molhados[0][1]) > MOLHA_O_PE)) ruaNaAgua += 1
+      // Cada banho conta sozinho: a avenida que molha o pé nas duas margens, uma em cada ponta, não atravessou nada.
+      let [entrou, comprido]: [Ponto | null, boolean] = [null, false]
+      for (const [x, y] of amostrar(linha, PASSO)) {
+        if (comprimento(x - de[0], y - de[1]) <= NA_PONTA || comprimento(x - ate[0], y - ate[1]) <= NA_PONTA || !molha(x, y)) entrou = null
+        else if (entrou === null) entrou = [x, y]
+        else if (comprimento(x - entrou[0], y - entrou[1]) > MOLHA_O_PE) comprido = true
+      }
+      if (comprido) ruaNaAgua += 1
     }
   })
   ruas.forEach((r, i) => {

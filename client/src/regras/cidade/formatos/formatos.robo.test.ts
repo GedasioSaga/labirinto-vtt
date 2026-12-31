@@ -14,12 +14,14 @@ import { X, Y } from '../modelos'
 import { cenaDoMapa } from '../noMapa'
 import prototipo from './__fixtures__/prototipo.json'
 import { FORMATOS, MARGENS, PONTES, formatosDoTipo } from './escolhas'
-import { erguerOFormato, faltasDoFormato, type CidadeComFormato } from './formatos.testkit'
+import { arvoresNoCampo, bairrosSemEfeito, erguerOFormato, faltasDoFormato, type CidadeComFormato } from './formatos.testkit'
 
 const SEMENTES = Number(process.env.SEMENTES_DOS_FORMATOS ?? 6)
 /** As primeiras saem no menor tamanho; as outras, no de sempre. */
 const PEQUENAS = Math.floor((SEMENTES * 5) / 6)
 const NA_CAPITAL = Math.ceil(SEMENTES / 3)
+/** Sementes que já deram trabalho e rodam sempre: em Entre canais, a avenida que encosta na margem pelas duas pontas; em Um centro, o bairro sem casas no meio de um lote só. */
+const SEMPRE: Partial<Readonly<Record<FormatoDaCidade, readonly number[]>>> = { separados: [35, 44], centro: [2, 4] }
 /** O programa parte em dois o bairro que uma rua ou a água corta, e poda a casa espremida: mudam poucas. */
 const CASAS_DE_DIFERENCA = 0.05
 const NO_LUGAR = 0.05
@@ -31,8 +33,13 @@ const PONTAS_DE_DIFERENCA = 0.13
 /** De 576 pontos da grade, até 21 trocam de terra para água na beira (medido no mesmo dia, em Entre canais). */
 const PONTOS_DA_BEIRA = 23
 const LADO_DA_AMOSTRA = 24
+/** O campo da menor delas tem perto de 700 árvores; sem a mata do campo, nenhuma passava de 250. */
+const ARVORES_NO_CAMPO = 500
 /** Em volta do meio do bairro sem casas. */
 const NO_MEIO_DO_BAIRRO = 4
+
+/** Na capital a escolha do bairro segue outro caminho, o das classes; a planta dela é lenta, e dois formatos bastam. */
+const NA_CAPITAL_TAMBEM: readonly FormatoDaCidade[] = ['centro', 'rio']
 
 const SEM_CASAS: CaraDoBairro = { cor: null, aperto: null, traca: null, semCasas: true }
 const tipoDe = (tipo: string): TipoDaCidade | undefined => (tipo === 'imperio' ? tipo : undefined)
@@ -44,7 +51,7 @@ const formatoDe = (id: string): FormatoDaCidade => {
 
 /** Cada semente com outra água, outra margem, outra ponte; parque, castelo e bairro sem casas revezando. */
 const escolhasDaSemente = (qual: FormatoDaCidade, s: number): Partial<EscolhasDoFormato> & Pick<EscolhasDoFormato, 'qual'> => ({
-  qual, tamanho: s <= PEQUENAS ? 70 : 100, rios: s % 4, largRio: (s % 5) / 4, serpente: (s % 7) / 6, afluente: s % 3 === 0, anel: s % 4 === 1 ? true : null, lago: s % 5 === 2,
+  qual, tamanho: s <= PEQUENAS || s > SEMENTES ? 70 : 100, rios: s % 4, largRio: (s % 5) / 4, serpente: (s % 7) / 6, afluente: s % 3 === 0, anel: s % 4 === 1 ? true : null, lago: s % 5 === 2,
   margem: MARGENS[s % 3].id, ponte: PONTES[s % 5].id, parque: s % 4 === 3, castelo: s % 6 === 5 ? true : null, aldeias: s % 4, favela: s % 3, caras: s % 2 === 0 ? [null, SEM_CASAS] : [],
 })
 
@@ -84,11 +91,17 @@ describe('os formatos da cidade', () => {
       return (agua !== undefined && pontoNaAgua(agua, map.grid, onde[0] * map.grid, onde[1] * map.grid)) !== (c === '1')
     }))
     expect(errados.length).toBeLessThanOrEqual(PONTOS_DA_BEIRA)
+    expect(arvoresNoCampo(map)).toBeGreaterThan(ARVORES_NO_CAMPO)
   }, 120_000)
+
+  it('a escolha de um bairro vale no chão todo dele, em todo formato: sem casas ele esvazia, com outra cor ele muda', () => {
+    expect([...FORMATOS.flatMap((f) => bairrosSemEfeito(undefined, f.id, 7)), ...NA_CAPITAL_TAMBEM.flatMap((qual) => bairrosSemEfeito('imperio', qual, 7))]).toEqual([])
+  }, 300_000)
 
   it.each(FORMATOS.map((f) => [f.nome, f.id] as const))(`%s: ${SEMENTES} sementes e a cheia, nada fora do lugar`, (_nome, qual) => { // as const: o par como tupla
     const erradas: string[] = []
-    for (let s = 1; s <= SEMENTES; s += 1) erradas.push(...erradasDaCidade(`${qual} ${s}`, erguerOFormato(undefined, escolhasDaSemente(qual, s), s), s % 2 === 0))
+    const sementes = new Set([...Array.from({ length: SEMENTES }, (_, k) => k + 1), ...(SEMPRE[qual] ?? [])])
+    for (const s of sementes) erradas.push(...erradasDaCidade(`${qual} ${s}`, erguerOFormato(undefined, escolhasDaSemente(qual, s), s), s % 2 === 0))
     if (formatosDoTipo('imperio').some((f) => f.id === qual)) for (let s = 1; s <= NA_CAPITAL; s += 1) erradas.push(...erradasDaCidade(`imperio ${qual} ${s}`, erguerOFormato('imperio', { ...escolhasDaSemente(qual, s), castelo: null }, s), s % 2 === 0))
     const cheia = erguerOFormato(undefined, { qual }, 7, 10_000)
     erradas.push(...erradasDaCidade(`cheia ${qual}`, cheia, false))

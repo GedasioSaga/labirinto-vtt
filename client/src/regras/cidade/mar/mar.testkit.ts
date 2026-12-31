@@ -24,7 +24,8 @@ export function levasDaCidade(escolhas: EscolhasDaCidade, semente: number, map =
   if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
   const levas = [terrenoDaObra(map, lugar, 'grama', chaoEmVolta(escolhas)).map]
   const planta = plantaDaCidade(lugar.casas, escolhas, semente, lugar.lados)
-  const obra = comecarAObra(cenaDaObra(levas[0]), planta, lugar.origem, undefined, escolhas, semente)
+  // Como no programa: os enfeites da cidade com formato são os dela.
+  const obra = comecarAObra(cenaDaObra(levas[0]), planta, lugar.origem, escolhas.formato === undefined ? undefined : enfeitesDoMar(escolhas), escolhas, semente)
   // Como no programa: a capital sem canal não traz água nenhuma, e o mar que já havia continua o mesmo.
   const mar = escolhas.formato === undefined && escolhas.tipo !== 'imperio' ? { agua: 'o-mar', navio: false, ...MAR_DE_FABRICA } : temMar(escolhas) ? { agua: 'o-mar', ...enfeitesDoMar(escolhas) } : undefined
   for (let anda = true; anda;) {

@@ -1,5 +1,5 @@
 import type { Agua, RegionPoint } from '../../types/map'
-import { caixaDosAneis, indiceGuardado } from './aneis'
+import { caixaDosAneis, indiceGuardado, type Aneis, type IndiceDosAneis } from './aneis'
 import { larguraDoRio } from './dados'
 
 /**
@@ -147,11 +147,20 @@ export function curvaGuardada(agua: Agua, grid: number): number[] {
   return xy
 }
 
+/** O contorno como lista de um anel só, sempre a mesma: é por ela que o índice dele fica guardado. */
+const contornos = new WeakMap<readonly number[], Aneis>()
+/** A margem de uma cidade tem milhares de pontos, e as luzes das ruas perguntam milhares de vezes: sem o índice, cada mudança no mapa parava a tela à noite. */
+function indiceDoContorno(xy: readonly number[], grid: number): IndiceDosAneis {
+  const aneis = contornos.get(xy) ?? [xy]
+  contornos.set(xy, aneis)
+  return indiceGuardado(aneis, grid)
+}
+
 /** O ponto (px de mundo) está na água? O rio pela largura; o lago e o mar pelo contorno, fora da terra (`Agua.ilhas`) e da areia pintada (`Agua.bancos`). */
 export function pontoNaAgua(agua: Agua, grid: number, x: number, y: number): boolean {
   const xy = curvaGuardada(agua, grid)
   if (agua.tipo === 'rio') return distanciaAoTraco(xy, x, y) <= (larguraDoRio(agua) * grid) / 2
-  if (xy.length < 6 || !dentroDoContorno(xy, x, y)) return false
+  if (xy.length < 6 || !indiceDoContorno(xy, grid).dentro(x, y)) return false
   if (agua.ilhas !== undefined && indiceGuardado(agua.ilhas, grid).dentro(x, y)) return false
   return agua.bancos === undefined || !indiceGuardado(agua.bancos, grid).dentro(x, y)
 }
