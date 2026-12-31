@@ -10,6 +10,7 @@ import type { EscolhasDoLugar } from '../../types/mapa/lugares'
 import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
 import { corDaTinta } from '../dieselpunk/cores'
 import { comOLugar } from '../lugares/montar'
+import { chaoComOLugar } from '../lugares/ordemDoChao'
 import { MURALHA } from './cara'
 import { comNeveCaindo, NEVE_FINA } from './nevasca'
 
@@ -43,9 +44,16 @@ const mancha = (x: number, y: number, rx: number, ry: number, fase: number): Flo
     return [x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r]
   }))
 
-/** O chão, do de baixo para o de cima. */
-const CHAOS: readonly { readonly forma: FloorShape | null; readonly material: string; readonly borda?: number }[] = [
-  { forma: livre([0, 0], [LARGURA_DO_BAIRRO, 0], [LARGURA_DO_BAIRRO, ALTURA_DO_BAIRRO], [0, ALTURA_DO_BAIRRO]), material: 'neve' },
+interface ChaoDoBairro {
+  readonly forma: FloorShape | null
+  readonly material: string
+  readonly borda?: number
+}
+
+/** A neve que forra tudo, por baixo dos lugares. */
+const FORRO = livre([0, 0], [LARGURA_DO_BAIRRO, 0], [LARGURA_DO_BAIRRO, ALTURA_DO_BAIRRO], [0, ALTURA_DO_BAIRRO])
+/** O resto do chão, do de baixo para o de cima. */
+const CHAOS: readonly ChaoDoBairro[] = [
   { forma: mancha(11, 9, 8.4, 5.4, 1), material: 'terra-congelada-com-geada', borda: 1 },
   { forma: mancha(96, 10, 9, 5.6, 2.4), material: 'terra-congelada-com-geada', borda: 1 },
   { forma: mancha(56, 7, 19, 5.6, 4), material: 'patio-de-carvao', borda: 1 },
@@ -149,7 +157,7 @@ export function comOBairro(map: MapData, piso: number, hora: HoraDaCena, novoId:
   const { grid } = map
   const doPiso = piso === 0 ? {} : { piso }
   const no = (p: Ponto): { x: number; y: number } => ({ x: p[0] * grid, y: p[1] * grid })
-  const floor = CHAOS.flatMap(({ forma, material, borda }): FloorPiece[] => (forma === null ? [] : [{ id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid), ...doPiso, material, ...(borda === undefined ? {} : { borda }) }]))
+  const doChao = ({ forma, material, borda }: ChaoDoBairro): FloorPiece[] => (forma === null ? [] : [{ id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid), ...doPiso, material, ...(borda === undefined ? {} : { borda }) }])
   const props = OBJETOS.map((o): Prop => naHora(objetoNoMapa(o, grid, piso, novoId), hora))
   const walls = ([[[0.6, MURALHA_Y], [PORTAO_X - MEIO_PORTAO, MURALHA_Y]], [[PORTAO_X + MEIO_PORTAO, MURALHA_Y], [LARGURA_DO_BAIRRO - 0.6, MURALHA_Y]]] satisfies [Ponto, Ponto][]).map(([de, ate]): Wall => ({
     ...buildWallFromDraft(novoId(), no(de), no(ate)), material: MURALHA.material, thickness: MURALHA.espessura, color: corDaTinta('vinho'), ...doPiso,
@@ -160,12 +168,14 @@ export function comOBairro(map: MapData, piso: number, hora: HoraDaCena, novoId:
     return { id: novoId(), pontos: Array.from({ length: passos + 1 }, (_nada, i) => no(naCratera(de + ((ate - de) * i) / passos))), lado: 1, altura: 'alto', material: 'neve', ...doPiso }
   })
   const barranco = map.barranco ?? { quadrado: grid, origem: { x: 0, y: 0 }, riscos: [], quadrados: [], rampas: [] }
-  const comRuas: MapData = {
-    ...map, width: Math.max(map.width, LARGURA_DO_BAIRRO), height: Math.max(map.height, ALTURA_DO_BAIRRO), floor: [...map.floor, ...floor], walls: [...map.walls, ...walls], props: [...map.props, ...props],
+  const comMuralha: MapData = {
+    ...map, width: Math.max(map.width, LARGURA_DO_BAIRRO), height: Math.max(map.height, ALTURA_DO_BAIRRO), floor: [...map.floor, ...doChao({ forma: FORRO, material: 'neve' })], walls: [...map.walls, ...walls], props: [...map.props, ...props],
     carimbos: [...(map.carimbos ?? []), ...carimbos], barranco: { ...barranco, riscos: [...barranco.riscos, ...riscos] },
   }
-  const comLugares = LUGARES.reduce((m, { escolhas, em, nome }) => comOLugar(m, piso, { ...escolhas, hora }, { em }, novoId, { nome })?.map ?? m, comRuas)
-  const nevando = comNeveCaindo(comLugares, NEVE_FINA)
-  const feita = comFundoEHora(nevando ?? comLugares, hora, FUNDO[hora], 'Nesta cena só se anda e se vê no Chão. Para os jogadores verem a neve em volta, deixe "Fora do Chão" livre na página Cena.')
+  // As ruas e as manchas chegam depois dos lugares: cada um traz a neve dele, e ela subiria por cima de tudo o que já estivesse ali.
+  const comLugares = LUGARES.reduce((m, { escolhas, em, nome }) => comOLugar(m, piso, { ...escolhas, hora }, { em }, novoId, { nome })?.map ?? m, comMuralha)
+  const comRuas: MapData = { ...comLugares, floor: chaoComOLugar(comLugares.floor, CHAOS.flatMap(doChao), grid) }
+  const nevando = comNeveCaindo(comRuas, NEVE_FINA)
+  const feita = comFundoEHora(nevando ?? comRuas, hora, FUNDO[hora], 'Nesta cena só se anda e se vê no Chão. Para os jogadores verem a neve em volta, deixe "Fora do Chão" livre na página Cena.')
   return nevando !== null ? feita : { ...feita, avisos: [...feita.avisos, 'A cena já tinha a neve do Ambiente, e ela ficou.'] }
 }

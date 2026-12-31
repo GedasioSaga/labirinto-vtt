@@ -292,6 +292,28 @@ const neveDerretida: CorDoPonto = (u, v) => {
   return empacotar(misturar(luz(c, -0.24 * passoSuave(0, 0.5, resto) * (1 - resto)), luz(NEVE, -0.06), resto * 0.86))
 }
 
+// ---------- a régua do estilo ----------
+
+const TETO_DO_CANAL = 243
+
+/** O tom médio do desenho cheio, para onde ele vai, quanto do contraste fica e, em ladrilhos, o desvio que tira a junta da emenda. */
+interface Regua {
+  readonly de: Rgb
+  readonly para?: Rgb
+  readonly fica: number
+  readonly desvio?: readonly [number, number]
+}
+
+/**
+ * O mesmo desenho dentro da régua de todo chão (`embutidas.test.ts`): neve sobre ferro ou tábua escura tem o dobro do contraste que cabe embaixo de
+ * uma ficha. O claro e o escuro chegam perto do tom médio na mesma medida, e a neve nunca vira branco puro.
+ */
+const naRegua = (cor: CorDoPonto, { de, para = de, fica, desvio: [du, dv] = [0, 0] }: Regua): CorDoPonto => (u, v) => {
+  const c = cor(u + du, v + dv)
+  const canal = (i: 0 | 1 | 2): number => Math.min(TETO_DO_CANAL, para[i] + (((c >> (16 - 8 * i)) & 255) - de[i]) * fica)
+  return empacotar([canal(0), canal(1), canal(2)])
+}
+
 // ---------- os cartões ----------
 
 const deRua = formaDoChao('neve-de-rua', 'Neve pisada de rua')
@@ -302,17 +324,17 @@ const deGrelha = formaDoChao('grelha-com-gelo', 'Grelha com gelo')
 const deTerra = formaDoChao('terra-congelada', 'Terra congelada')
 
 export const CHAOS_DO_FROSTPUNK: readonly DefinicaoDeTextura[] = [
-  deRua('neve-de-rua', 'Com fuligem', neveDeRua(false)),
-  deRua('neve-de-rua-com-treno', 'Com marca de trenó', neveDeRua(true)),
-  deGelo('gelo-rachado', 'Azul fundo', geloRachado(false)),
-  deGelo('gelo-rachado-com-neve', 'Com neve soprada', geloRachado(true)),
-  dePassarela('passarela-com-neve', 'Deitada', passarelaComNeve(false)),
-  dePassarela('passarela-com-neve-em-pe', 'Em pé', passarelaComNeve(true)),
-  deChapa('chapa-aquecida', 'Quente', chapaAquecida(false)),
-  deChapa('chapa-aquecida-fria', 'Fria, com gelo', chapaAquecida(true)),
+  deRua('neve-de-rua', 'Com fuligem', naRegua(neveDeRua(false), { de: [189, 198, 206], fica: 0.91 })),
+  deRua('neve-de-rua-com-treno', 'Com marca de trenó', naRegua(neveDeRua(true), { de: [186, 195, 203], fica: 0.87 })),
+  deGelo('gelo-rachado', 'Azul fundo', naRegua(geloRachado(false), { de: [119, 151, 168], fica: 0.77, desvio: [0.1035, 0.1211] })),
+  deGelo('gelo-rachado-com-neve', 'Com neve soprada', naRegua(geloRachado(true), { de: [144, 169, 183], para: [152, 176, 190], fica: 0.56, desvio: [0.1016, 0.084] })),
+  dePassarela('passarela-com-neve', 'Deitada', naRegua(passarelaComNeve(false), { de: [142, 140, 136], para: [148, 147, 145], fica: 0.54, desvio: [0.0098, 0.0625] })),
+  dePassarela('passarela-com-neve-em-pe', 'Em pé', naRegua(passarelaComNeve(true), { de: [142, 139, 135], para: [148, 147, 145], fica: 0.54, desvio: [0.0625, 0.0117] })),
+  deChapa('chapa-aquecida', 'Quente', naRegua(chapaAquecida(false), { de: [92, 83, 78], fica: 0.85 })),
+  deChapa('chapa-aquecida-fria', 'Fria, com gelo', naRegua(chapaAquecida(true), { de: [133, 141, 148], fica: 0.55 })),
   deGrelha('grelha-com-gelo', 'Acesa', grelhaComGelo(true)),
-  deGrelha('grelha-com-gelo-apagada', 'Apagada', grelhaComGelo(false)),
-  deTerra('terra-congelada', 'Lisa', terraCongelada(false)),
-  deTerra('terra-congelada-com-geada', 'Com geada', terraCongelada(true)),
-  { id: 'neve-derretida', nome: 'Neve derretida', escala: 64, casas: CASAS, lado: 1024, cor: neveDerretida },
+  deGrelha('grelha-com-gelo-apagada', 'Apagada', naRegua(grelhaComGelo(false), { de: [100, 111, 120], para: [104, 117, 127], fica: 0.44 })),
+  deTerra('terra-congelada', 'Lisa', naRegua(terraCongelada(false), { de: [110, 105, 99], fica: 0.88 })),
+  deTerra('terra-congelada-com-geada', 'Com geada', naRegua(terraCongelada(true), { de: [134, 134, 132], para: [138, 139, 138], fica: 0.65 })),
+  { id: 'neve-derretida', nome: 'Neve derretida', escala: 64, casas: CASAS, lado: 1024, cor: naRegua(neveDerretida, { de: [113, 113, 112], para: [122, 124, 125], fica: 0.69 }) },
 ]

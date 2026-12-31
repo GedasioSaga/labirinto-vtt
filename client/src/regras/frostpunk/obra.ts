@@ -82,7 +82,13 @@ export function obraDoFrio(pedido: PedidoDoFrio, largura: number, altura: number
       return [Math.min(largura - 0.8, Math.max(0.8, x + Math.cos(a) * r)), Math.min(altura - 0.8, Math.max(0.8, y + Math.sin(a) * r * 0.8))]
     })
   }
-  const mancha = (em: Ponto, raio: number, material: string, dentro = false): void => o.canteiro(contornoTorto(em, raio), material, 0.9, dentro)
+  /** Os chãos que o lugar pediu à mão: o que o vento espalha não entra debaixo deles, onde ninguém veria. */
+  const pedidas: Ponto[][] = []
+  const mancha = (em: Ponto, raio: number, material: string, dentro = false): void => {
+    const contorno = contornoTorto(em, raio)
+    pedidas.push(contorno)
+    o.canteiro(contorno, material, 0.9, dentro)
+  }
   /**
    * Um chão de uma cor só fica chapado: a terra que o vento limpou, ou a neve que começou a juntar. Entram por baixo das ruas, com o meio num chão
    * que ninguém ocupou, e por isso só depois de tudo pronto.
@@ -90,13 +96,21 @@ export function obraDoFrio(pedido: PedidoDoFrio, largura: number, altura: number
   const pronta: typeof o.pronta = (...tudo) => {
     const planta = o.pronta(...tudo)
     if (!comManchas) return planta
-    const manchas = Array.from({ length: 3 + Math.round((largura * altura) / 380) }, (_nada, i): ChaoDaPlanta[] => {
+    const manchas = Array.from({ length: 3 + Math.round((largura * altura) / 380) }, (_nada, i) => {
       const em: Ponto = [o.entre(2.4, largura - 2.4), o.entre(2.4, altura - 2.4)]
-      const forma = buildFormaLivre(contornoTorto(em, o.entre(1.5, 3.2)).map(([x, y]) => ({ x, y })))
-      if (forma === null || !o.cabe('barril', em) || planta.salas.some((s) => dentroDoContorno(s.pontos, em[0], em[1]))) return []
-      return [{ forma, material: frio < 0.5 ? 'neve' : i % 3 === 0 ? 'terra-congelada-com-geada' : 'neve-de-cacos', borda: 0.9 }]
+      const contorno = contornoTorto(em, o.entre(1.5, 3.2))
+      if (!o.cabe('barril', em) || [...planta.salas.map((s) => s.pontos), ...pedidas].some((pontos) => dentroDoContorno(pontos, em[0], em[1]))) return []
+      return [{ em, contorno, terra: frio >= 0.5 && i % 3 === 0 }]
     }).flat()
-    return { ...planta, chaos: [...planta.chaos.slice(0, 1), ...manchas, ...planta.chaos.slice(1)] }
+    const deNeve = manchas.filter((m) => !m.terra)
+    // Sempre a terra por baixo da neve: dois lugares lado a lado têm de pedir a mesma ordem de chãos (`lugares/ordemDoChao.ts`). A terra que a neve
+    // cobriria inteira não entra.
+    const aVista = manchas.filter((m) => m.terra && !deNeve.some((n) => dentroDoContorno(n.contorno, m.em[0], m.em[1])))
+    const chaos = [...aVista, ...deNeve].flatMap(({ contorno, terra }): ChaoDaPlanta[] => {
+      const forma = buildFormaLivre(contorno.map(([x, y]) => ({ x, y })))
+      return forma === null ? [] : [{ forma, material: terra ? 'terra-congelada-com-geada' : 'neve-de-cacos', borda: 0.9 }]
+    })
+    return { ...planta, chaos: [...planta.chaos.slice(0, 1), ...chaos, ...planta.chaos.slice(1)] }
   }
   /** A rua batida, com a faixa livre. */
   const rua = (meia: number, pontos: readonly Ponto[], material = 'neve-de-rua'): void => o.alameda(meia, frio === 0 ? 'terra-batida-fria' : material, pontos, 0.7)

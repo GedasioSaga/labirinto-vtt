@@ -90,7 +90,7 @@ export const plantaDaMina: Frio = (pedido) => {
   o.naParede(barracao, 'sul', 'caixoteDeFerramentas', 0.86)
   // O carvão sai da casa, sobe na esteira e cai no silo; o que sobra vai de carrinho até o monte.
   const xm = (guincho.x1 + barracao.x0) / 2
-  const silo = o.solto(meio, 'siloComFaixa', [guincho.x1 + 7.4, 3.6], { giro: o.deQuarto(), versao: o.escolhe(['novo', 'gasto']), folga: 0.1 }, 3)
+  const silo = o.solto(comodo(guincho.x1 + 0.5, 1, w - 1.4, barracao.y0 - 0.5), 'siloComFaixa', [guincho.x1 + 7.4, 3.6], { giro: o.deQuarto(), versao: o.escolhe(['novo', 'gasto']), folga: 0.1 }, 3)
   o.solto(meio, 'esteiraDeCarga', [guincho.x1 + 2.9, (silo?.[1] ?? 3.6) + 0.4], { versao: 'carvao', giro: o.entre(-4, 4), folga: 0.04 }, 1.4)
   for (let i = 0; i < 5; i += 1) o.solto(patio, 'trilhoDeMina', [gx + 2 + i, guincho.y1 + 1.1], { giro: 90, versao: i === 4 ? 'batente' : 'reto', folga: 0 }, 0)
   o.marcante([patio, meio], 'postoDeCarvao', [w * 0.6, h - 3], { giro: o.entre(-6, 6), versao: 'cheio' })

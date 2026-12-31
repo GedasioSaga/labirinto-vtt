@@ -99,10 +99,11 @@ const gerador = ({ lado, aneis, alto, quadro }: DoGerador): Desenho => (o, _a, _
   o.sombra(roda(g), 7, 0.24, true)
   o.bloco(anel(0, 0, g, g, boca - 2, boca - 2), topo, topo + 3, m.friso, 150, { camada, bisel: 1, contorno: 0.48, metal: 0.24, pincel: (x, y, s) => { const u = naRepeticao((Math.atan2(y, x) / VOLTA) * 44, 1); s[3] -= 0.22 * dentro(Math.abs(u - 0.5) - 0.16, 0.08) } })
   if (quadro !== 'destruido') porCorrimao(o, Array.from({ length: 17 }, (_nada, i): Ponto => [Math.cos((i / 16) * VOLTA) * g, Math.sin((i / 16) * VOLTA) * g]), topo + 8, 160, camada, ACO_ESCURO)
-  // A boca: o lábio grosso, o claro do fogo lá no fundo e a grelha em cruz.
+  // A boca: o lábio grosso, o claro do fogo lá no fundo e a grelha em cruz, com o olho aberto no meio.
   o.bloco(menos(roda(boca), roda(boca * 0.68)), topo, topo + 14, m.corpo, 200, { camada: camada + 1, bisel: 3.4, contorno: 0.52, metal: 0.26, pincel: juntos(noConeAlto(boca, 0.36), comGeada(gela, 90), (x, y, s) => { puxar(s, FULIGEM, 0.5 * passoSuave(boca * 0.86, boca * 0.7, Math.hypot(x, y))) }) })
   o.chapa(roda(boca * 0.7), topo + 1, aceso ? BRASA : FULIGEM, 201, { camada: camada + 1, contorno: 0.6, pincel: (x, y, s) => { const d = Math.hypot(x, y) / (boca * 0.7); if (aceso) { puxar(s, BRASA_CLARA, 0.8 * passoSuave(0.8, 0.1, d)); s[4] = 0.7 * passoSuave(1.05, 0.4, d) } s[3] -= 0.3 * passoSuave(0.6, 1, d + (x + y) * -0.004) } })
-  for (const a of [0.4, 0.4 + Math.PI / 2]) { const q = o.em(0, 0, a); q.bloco(barra(-boca * 0.72, 0, boca * 0.72, 0, boca * 0.09), topo + 6, topo + 10, m.friso, 203, { camada: camada + 1, bisel: 1, contorno: 0.48, metal: 0.3 }) }
+  for (let i = 0; i < 4; i += 1) o.em(0, 0, 0.4 + (i / 4) * VOLTA).bloco(barra(boca * 0.26, 0, boca * 0.72, 0, boca * 0.09), topo + 6, topo + 10, m.friso, 203, { camada: camada + 1, bisel: 1, contorno: 0.48, metal: 0.3 })
+  o.bloco(anel(0, 0, boca * 0.31, boca * 0.31, boca * 0.18, boca * 0.18), topo + 6, topo + 11, m.friso, 204, { camada: camada + 1, bisel: 1, contorno: 0.48, metal: 0.3 })
   if (quadro === 'aceso') { porNeveNoPe(o, R * 0.97, 500, 9, 0.12); return }
   if (quadro === 'congelado') {
     for (let i = 0; i < 7; i += 1) {
