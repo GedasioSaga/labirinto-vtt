@@ -135,7 +135,7 @@ export const nivel = (obra: Obra, pontos: readonly Ponto[], largura: number, alv
 export const abismo = (obra: Obra, pontos: readonly Ponto[], largura: number, cava: boolean): void => nivel(obra, pontos, largura, ABISMO, cava)
 
 /** O chão em volta do pino, em quadrados: cabe o grupo que chega por ele. */
-const PRACA = 6
+export const PRACA = 6
 
 /** Em volta do pino o chão é firme e plano: a fenda, a rocha e o patamar se afastam. O caminho até lá sai depois, em `darAcesso`. */
 export function abrirPracas(obra: Obra): void {
@@ -147,11 +147,11 @@ export function abrirPracas(obra: Obra): void {
   }
 }
 
-/** A cena em que a água não entra no chão em volta do pino. */
-function comPracasSecas({ cena, canto, chegadas }: Obra): CenaDaCaverna {
-  if (chegadas.length === 0) return cena
+/** A cena em que a água não entra no chão em volta do pino, nem em volta de cada ponto de `secos`. */
+function comPracasSecas({ cena, canto, chegadas }: Obra, secos: readonly Ponto[]): CenaDaCaverna {
+  if (chegadas.length + secos.length === 0) return cena
   const reservas = cena.reservas.slice()
-  for (const [x, y] of chegadas) {
+  for (const [x, y] of [...chegadas, ...secos]) {
     const p: Ponto = [x + canto[0], y + canto[1]]
     cadaCelula(cena, alargar(caixaDosPontos([p]), PRACA / 2), (q, u, v) => { if (comprimento(u - p[0], v - p[1]) <= PRACA / 2) reservas[q] = DE_OUTRO })
   }
@@ -159,10 +159,10 @@ function comPracasSecas({ cena, canto, chegadas }: Obra): CenaDaCaverna {
 }
 
 /** Água ou lava, pelo mesmo pincel do modo Água. */
-export function molhar(obra: Obra, pontos: readonly Ponto[], largura: number, liquido: Liquido, tipo: 'lago' | 'rio' = 'lago'): void {
+export function molhar(obra: Obra, pontos: readonly Ponto[], largura: number, liquido: Liquido, tipo: 'lago' | 'rio' = 'lago', secos: readonly Ponto[] = []): void {
   const { map, piso, cena } = obra
   const linha = pontos.map((p) => noMapa(obra, p))
-  const feita = pintarAgua({ cena: comPracasSecas(obra), piso, grade: map.grid, grid: map.grid, aguas: map.aguas ?? [] }, linha, { tipo, cara: obra.caras[liquido], largura, novoId: obra.novoId })
+  const feita = pintarAgua({ cena: comPracasSecas(obra, secos), piso, grade: map.grid, grid: map.grid, aguas: map.aguas ?? [] }, linha, { tipo, cara: obra.caras[liquido], largura, novoId: obra.novoId })
   ficar(obra, { cena: { ...feita.cena, reservas: cena.reservas }, caixa: feita.caixa })
   const antes = new Set((map.aguas ?? []).map((a) => a.id))
   const mudaram = feita.aguas.filter((a) => !antes.has(a.id) || a.id === feita.tocada)

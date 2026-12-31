@@ -7,6 +7,7 @@
  * que reexporta daqui.
  */
 import type { MapData, Wall, FeitioDaParede, MaterialDaParede } from '../../types/map'
+import { comAsPontasDaCurva, comPontaDaCurva, pedacosDaParede } from '../../regras/paredeCurva/noMapa'
 import { alturaLida } from '../../regras/sombra/leitura'
 import { ehMaterialDaParede, materialDoCatalogo } from '../../texturas/paredes/catalogo'
 import type { PontaQueCresce } from '../encostarParede'
@@ -19,13 +20,22 @@ export function addWall(map: MapData, wall: Wall): MapData {
   return { ...map, walls: [...map.walls, wall] }
 }
 
+/** A parede curva sai inteira, com as portas dela; a porta dela, sozinha, deixa o buraco, como na reta. */
 export function removeWall(map: MapData, wallId: string): MapData {
-  return { ...map, walls: map.walls.filter((w) => w.id !== wallId) }
+  const saem = idsDaParedeInteira(map.walls, wallId)
+  return { ...map, walls: map.walls.filter((w) => !saem.has(w.id)) }
+}
+
+/** Os pedaços de que o gesto na parede cuida: a curva inteira. A porta e a parede reta respondem só por si. */
+function idsDaParedeInteira(walls: readonly Wall[], wallId: string): ReadonlySet<string> {
+  const alvo = walls.find((w) => w.id === wallId)
+  return alvo?.curva === undefined || alvo.door !== null ? new Set([wallId]) : new Set(pedacosDaParede(walls, wallId).map((w) => w.id))
 }
 
 export function updateWallPoint(map: MapData, wallId: string, endpoint: 0 | 1, x: number, y: number): MapData {
   const wall = map.walls.find((w) => w.id === wallId)
   if (!wall || wall.regionId !== undefined) return map
+  if (wall.curva !== undefined) return comPontaDaCurva(map, wallId, endpoint, { x, y })
 
   return {
     ...map,
@@ -40,14 +50,27 @@ export function comPontasMovidas(map: MapData, pontas: readonly PontaQueCresce[]
   if (pontas.length === 0) return map
   const porParede = new Map<string, PontaQueCresce[]>()
   for (const p of pontas) porParede.set(p.id, [...(porParede.get(p.id) ?? []), p])
+  // A curva não é só um segmento: ela gira e estica inteira para a ponta chegar lá.
+  const curvas = map.walls.filter((w) => w.curva !== undefined && w.regionId === undefined && porParede.has(w.id))
+  const comCurvas = curvas.reduce((atual, w) => curvaComPontasMovidas(atual, w, porParede.get(w.id) ?? []), map)
   return {
-    ...map,
-    walls: map.walls.map((w) => {
-      const dela = w.regionId === undefined ? porParede.get(w.id) : undefined
+    ...comCurvas,
+    walls: comCurvas.walls.map((w) => {
+      const dela = w.regionId === undefined && w.curva === undefined ? porParede.get(w.id) : undefined
       if (dela === undefined) return w
       return dela.reduce<Wall>((atual, { ponta, ate }) => (ponta === 0 ? { ...atual, x1: ate.x, y1: ate.y } : { ...atual, x2: ate.x, y2: ate.y }), w)
     }),
   }
+}
+
+function curvaComPontasMovidas(map: MapData, parede: Wall, pontas: readonly PontaQueCresce[]): MapData {
+  const pedacos = pedacosDaParede(map.walls, parede.id)
+  if (pedacos.length === 0) return map
+  const primeiro = pedacos[0]
+  const ultimo = pedacos[pedacos.length - 1]
+  const a = pontas.find((p) => p.ponta === 0 && p.id === primeiro.id)?.ate ?? { x: primeiro.x1, y: primeiro.y1 }
+  const b = pontas.find((p) => p.ponta === 1 && p.id === ultimo.id)?.ate ?? { x: ultimo.x2, y: ultimo.y2 }
+  return comAsPontasDaCurva(map, parede.id, a, b)
 }
 
 /** Mover a parede de uma Sala move a Sala inteira. Sala com o cadeado não anda pela parede: o MESMO mapa. */
@@ -59,10 +82,12 @@ export function moveWall(map: MapData, wallId: string, dx: number, dy: number): 
     return sala !== undefined && !canInteract(sala) ? map : moveRegion(map, wall.regionId, dx, dy)
   }
 
+  // A porta de uma parede curva leva a parede: sozinha, ela sairia da curva.
+  const andam = wall.curva === undefined ? new Set([wallId]) : new Set(pedacosDaParede(map.walls, wallId).map((w) => w.id))
   return {
     ...map,
     walls: map.walls.map((w) =>
-      w.id === wallId ? { ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy } : w,
+      andam.has(w.id) ? { ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy } : w,
     ),
   }
 }
@@ -208,6 +233,7 @@ function naMesmaReta(a: Wall, b: Wall): boolean {
  * a escolha é por parede. Parede presa a um desenho fica de fora (é do desenho).
  */
 function pedacosDaMesmaParede(walls: readonly Wall[], alvo: Wall): Set<string> {
+  if (alvo.curva !== undefined) return new Set(pedacosDaParede(walls, alvo.id).map((w) => w.id))
   const ids = new Set([alvo.id])
   const fila = [alvo]
   for (let i = 0; i < fila.length; i += 1) {

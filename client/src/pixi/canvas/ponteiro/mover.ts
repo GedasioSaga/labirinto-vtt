@@ -16,6 +16,7 @@ import { useMapStore } from '../../../stores/mapStore'
 import { useNoiseStore } from '../../../stores/noiseStore'
 import { drawCircleDraft, drawCurveDraft, drawEllipseDraft, drawFreehandDraft, drawLightDraft, drawLineDraft, drawPolygonDraft, drawPontasQueChegam, drawRectDraft, drawRegionDraft, drawRegularPolygonDraft, drawRoomDraft, drawStairDraft, drawWallDraft } from '../../drawDraft'
 import { drawFloorDraft } from '../../drawFloor'
+import { rotuloDaCurva } from '../../paredeCurvaGesture'
 import { drawSelectionMarquee } from '../../drawSelectionMarquee'
 import { panBy } from '../../world'
 import { cantoEncostado, quemChegaAoCanto, verticeEncostado } from './encostoDaSala'
@@ -82,6 +83,8 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     if (useMapStore.getState().activeTool === 'relevo') ctx.gestoDoRelevo.pairar(worldPoint)
     // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).
     if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.gestoDoMuroDeFogo.pairar(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'prop', event.altKey))
+    // PAREDE CURVA: a barriga da parede que está na mão segue o ponteiro solto.
+    ctx.tracoCurvo.pairar(worldPoint, event)
     const hover = ctx.resolveHoverAtIdle(worldPoint)
     ctx.gesto.hoverKind = hover.kind
     ctx.gesto.hoverCorner = hover.corner
@@ -280,6 +283,12 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     if (vertice !== guiado) ctx.showGuides({ guides: [], gaps: [] })
     mostrarQuemChega(ctx, vizinhas)
     useMapStore.getState().updateRegionPointLive(ctx.gesto.draggingRegionId, ctx.gesto.draggingRegionPointIndex, vertice.x, vertice.y)
+    // O lado curvo muda de número de pedaços quando estica, e o canto na mão muda de lugar na lista do contorno.
+    const doContorno = useMapStore.getState().map.regions.find((r) => r.id === ctx.gesto.draggingRegionId)?.points ?? []
+    if (doContorno.length !== (map.regions.find((r) => r.id === ctx.gesto.draggingRegionId)?.points.length ?? 0)) {
+      const agora = doContorno.findIndex((p) => p.x === vertice.x && p.y === vertice.y)
+      if (agora >= 0) ctx.gesto.draggingRegionPointIndex = agora
+    }
     ctx.mostrarPontaPuxada(ctx.gesto.pointDragAnchors, vertice)
     return
   }
@@ -343,6 +352,13 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     const { snapTargets } = useMapStore.getState()
     const cerca = ctx.cercaCurvaGesture.move(worldPoint, event.altKey ? !snapTargets.wall : snapTargets.wall)
     if (cerca) ctx.dimensionLabelRenderer.show(ctx.angleIndicatorContainer, worldPoint, rotuloDaCurvaDaCerca(cerca), ctx.computeViewport())
+    return
+  }
+
+  // Alça de curvar da parede ao vivo: Shift faz o arco de círculo, e o quanto ela curva aparece junto ao ponteiro.
+  if (ctx.gesto.mode === 'curving-wall') {
+    const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
+    ctx.dimensionLabelRenderer.show(ctx.angleIndicatorContainer, worldPoint, rotuloDaCurva(ctx.paredeCurvaGesture.move(worldPoint, event.shiftKey)), ctx.computeViewport())
     return
   }
 
@@ -497,6 +513,10 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
 
   if (ctx.gesto.mode === 'drawing-wall' && ctx.gesto.wallDraftStart) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
+    if (ctx.tracoCurvo.riscandoAMao()) {
+      ctx.tracoCurvo.riscarAMao(worldPoint, event)
+      return
+    }
     // Ímã primeiro: perto de um vértice já existente, o preview gruda nele
     // direto — ignora grade, guia e o grude de ângulo, pois o vértice já É
     // a posição final desejada. Preview e commit (pointerup acima) usam a

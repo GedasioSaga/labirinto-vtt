@@ -5,13 +5,15 @@
  * encosta acesa do lado de cima à esquerda; a CRATERA no alto (a beira, a parede de dentro, que pega a luz ao
  * contrário da encosta, e a GARGANTA no fundo). O ENXOFRE gruda em crosta na beira e na parede, mais do lado do vento.
  *
- * As duas versões (a mesma pegada, o mesmo cone):
+ * As três versões (a mesma pegada, o mesmo cone):
  * - ATIVO: a lava acesa na garganta (vinho na beira, laranja no meio, as ilhas de crosta boiando), o clarão que ela
  *   joga na cratera, a língua que ainda corre por dentro e as rachaduras da crosta com a brasa. O VAPOR é do animador
  *   `vapor` (`lib/mobilia/animadores.ts`), com o pivô no meio da garganta (`ANIMACAO_DO_RESPIRADOURO_VULCANICO`): os
  *   fios sobem dela e somem; a imagem não tem peça que mexe;
  * - ADORMECIDO: a garganta tampada pela lava que esfriou, com a brasa funda só nas frestas do meio; mais enxofre e as
- *   rachaduras da crosta escuras. Não solta vapor.
+ *   rachaduras da crosta escuras. Não solta vapor;
+ * - SÓ FUMAÇA (30/12/2026, o tema dos vulcões): a lava desceu, e a garganta é um buraco fundo e escuro que continua soltando a
+ *   fumaça. É também o desenho do Ativo com a lava desligada na ficha.
  *
  * NA 3/4, como o caldeirão (`caldeirao.ts`), as estruturas são PINOS cravados no meio das peças que sobem: o cone sobe
  * um pouco e a cratera sobe mais; a crosta e as línguas ficam no chão (o meio da crosta foge um nada do meio do cone,
@@ -95,6 +97,9 @@ const LUZ_DA_BEIRA: MaterialDaPeca = { classe: 'liso', rgb: [0x8e, 0x84, 0x7a] }
 const FRESTA: MaterialDaPeca = { classe: 'liso', rgb: [0x34, 0x2e, 0x2c] }
 const ENXOFRE: Rgb = [0xa8, 0x9a, 0x5c]
 const ENXOFRE_CLARO: Rgb = [0xcc, 0xc0, 0x8c]
+/** O fundo da garganta vazia, e o pouco de pedra que ainda se vê na parede dela. */
+const GARGANTA_VAZIA: Rgb = [0x24, 0x1f, 0x1e]
+const PAREDE_NO_ESCURO: Rgb = [0x4c, 0x44, 0x3f]
 const RESPINGO: MaterialDaPeca = { classe: 'liso', rgb: [0x5a, 0x40, 0x38] }
 /** A lava: a beira funda, o meio e o claro; a crosta que boia nela; o clarão na cratera. */
 const LAVA_FUNDA: Rgb = [0x7a, 0x36, 0x26]
@@ -240,6 +245,21 @@ function texTampa(k: number): Textura {
   }
 }
 
+/** A garganta vazia do Só fumaça: a parede desce no escuro, com um resto de pedra do lado que a luz alcança. */
+function texGargantaVazia(k: number): Textura {
+  return (_u, _v, x, y, _p, s) => {
+    const xd = x / k
+    const yd = y / k - BOCA_Y
+    const rr = Math.min(1, Math.hypot(xd / GARGANTA.rx, yd / GARGANTA.ry))
+    // De dentro para fora, a luz bate no lado de baixo à direita.
+    const cor = entre(GARGANTA_VAZIA, PAREDE_NO_ESCURO, suave(0.45, 1, rr) * (0.55 - 0.45 * voltadoParaALuz(xd, yd)))
+    s[0] = cor[0]
+    s[1] = cor[1]
+    s[2] = cor[2]
+    s[3] += ruido(xd * 1.4 + 6, yd * 1.4) * 0.05
+  }
+}
+
 /** O meio da caixa da peça: onde a 3/4 procura a estrutura dela, e onde o pino é cravado. */
 function meioDaPeca(p: Peca): Ponto {
   const b = p.forma.b
@@ -346,14 +366,28 @@ function bocaAdormecida(c: ContextoDoMovel, k: number): Peca[] {
   ]
 }
 
-function respiradouro(ativo: boolean): MontarMovel {
+/** A boca do SÓ FUMAÇA: a cratera e o buraco escuro por onde ela sobe. */
+function bocaSoFumaca(c: ContextoDoMovel, k: number): Peca[] {
+  return [
+    ...cratera(c, k, 0),
+    c.peca(elipse(0, BOCA_Y * k, GARGANTA.rx * k, GARGANTA.ry * k), { classe: 'liso', rgb: GARGANTA_VAZIA }, { bisel: 0, contorno: 0.2, textura: texGargantaVazia(k), recesso: { k: 2.2 * k, forca: 0.4 }, semente: 9374 }),
+  ]
+}
+
+type Jeito = 'ativo' | 'soFumaca' | 'adormecido'
+const BOCA_DO_JEITO: Readonly<Record<Jeito, (c: ContextoDoMovel, k: number) => Peca[]>> = { ativo: bocaAtiva, soFumaca: bocaSoFumaca, adormecido: bocaAdormecida }
+
+function respiradouro(pedido: Jeito): MontarMovel {
   return (c, cena) => {
+    // Sem a lava, sobra a fumaça.
+    const jeito = pedido === 'ativo' && c.apagada === true ? 'soFumaca' : pedido
+    const ativo = jeito === 'ativo'
     const k = Math.min(c.w, c.h) / LADO_DO_DESENHO
     cena.corDoPiso = ESCURO_DO_BASALTO
     crostaDoChao(c, cena, k, ativo)
     linguas(c, cena, k, ativo)
     const doCone = cone(c, cena, k)
-    const daBoca = ativo ? bocaAtiva(c, k) : bocaAdormecida(c, k)
+    const daBoca = BOCA_DO_JEITO[jeito](c, k)
     cena.partes.push(...doCone, ...daBoca)
     const pino = RAIO_DO_PINO * k
     cena.sombras.push(
@@ -364,11 +398,13 @@ function respiradouro(ativo: boolean): MontarMovel {
 }
 
 /** ATIVO: a 1ª versão, o desenho de `MONTADORES` (o vapor é do animador). */
-export const montarRespiradouroVulcanico: MontarMovel = respiradouro(true)
+export const montarRespiradouroVulcanico: MontarMovel = respiradouro('ativo')
+/** SÓ FUMAÇA: a garganta vazia e escura, sem lava nem brasa; a fumaça continua. */
+export const montarRespiradouroVulcanicoSoFumaca: MontarMovel = respiradouro('soFumaca')
 /** ADORMECIDO: a garganta tampada pela lava fria; não solta vapor. */
-export const montarRespiradouroVulcanicoAdormecido: MontarMovel = respiradouro(false)
+export const montarRespiradouroVulcanicoAdormecido: MontarMovel = respiradouro('adormecido')
 
-/** O vapor sai do meio da garganta: um fio a cada 2,8 s (o respiro lento da terra). Só no Ativo. */
+/** O vapor sai do meio da garganta: um fio a cada 2,8 s (o respiro lento da terra). O Adormecido não respira. */
 export const ANIMACAO_DO_RESPIRADOURO_VULCANICO: AnimacaoDoMovel = {
   animador: 'vapor',
   pivo: { x: 0.5, y: (LADO_DO_DESENHO / 2 + BOCA_Y) / LADO_DO_DESENHO },

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode, RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useAvisosDeSoLeitura } from '../components/avisosDeSoLeitura'
 import { RetomarBatalhaDialog } from '../components/batalha/RetomarBatalhaDialog'
 import { FaixaDaColocacao } from '../components/FaixaDaColocacao'
@@ -15,13 +15,23 @@ import type { Screen } from '../types/screen'
 
 /** O que a pilha de avisos lê do App. */
 export interface ContextoDaPilhaDeAvisos {
-  pilhaDeAvisos: ReturnType<typeof useAvisosDeSoLeitura>
-  pausarAvisos: ComponentProps<typeof Toast>['onPausar']
-  retomarAvisos: ComponentProps<typeof Toast>['onRetomar']
   unsavedDialog: ReactNode
   screen: Screen
   ofertaDaBatalha: OfertaDaBatalhaSalva | null
   batalhaSalvaRef: RefObject<BatalhaSalvaNaMesa | null>
+}
+
+/**
+ * A pilha lê os avisos aqui, e não no App: lida lá, cada aviso que entrava ou sumia redesenhava o editor inteiro, com a
+ * tela que estivesse aberta por cima. Os de "aberto só para leitura" (Fase 2, item 3) entram junto.
+ */
+function PilhaDeAvisos() {
+  const toasts = useToastStore((state) => state.toasts)
+  const dispensar = useToastStore((state) => state.dismiss)
+  const pausar = useToastStore((state) => state.pausar)
+  const retomar = useToastStore((state) => state.retomar)
+  const pilha = useAvisosDeSoLeitura(toasts, dispensar)
+  return <Toast toasts={pilha.toasts} onDismiss={pilha.onDismiss} onPausar={pausar} onRetomar={retomar} />
 }
 
 /**
@@ -30,10 +40,10 @@ export interface ContextoDaPilhaDeAvisos {
  * pergunta de trabalho não salvo anda junto pelo mesmo motivo — ela também
  * dispara da lista "Carregar Mapa", fora do editor.
  */
-export function pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos, unsavedDialog, screen, ofertaDaBatalha, batalhaSalvaRef }: ContextoDaPilhaDeAvisos) {
+export function pilhaDeAvisosDoApp({ unsavedDialog, screen, ofertaDaBatalha, batalhaSalvaRef }: ContextoDaPilhaDeAvisos) {
   return (
     <>
-      <Toast toasts={pilhaDeAvisos.toasts} onDismiss={pilhaDeAvisos.onDismiss} onPausar={pausarAvisos} onRetomar={retomarAvisos} />
+      <PilhaDeAvisos />
       {unsavedDialog}
       {screen === 'editor' && <FaixaDaColocacao />}
       {/* FECHADURA (01/12/2026): o mestre tenta abrir a porta trancada com fechadura pela ficha encostada. */}

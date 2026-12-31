@@ -218,6 +218,8 @@ export interface EntradaDoAmbiente {
   /** As pinceladas do piso à vista (no jogador, já cortadas no recorte). */
   pintada: readonly PinceladaDeAmbiente[] | undefined
   folhas: TipoDeFolhas
+  /** A cinza que um vulcão em erupção solta, 0 a 1: cai além da que o mestre ligou em "Folhas e cinzas". Ausente = nenhuma. */
+  cinzaDaErupcao?: number
   /** O vento, em px de tela por unidade (comprimento 0 a 1, `vetorDoVento`). */
   vento: readonly [number, number]
   /** `false` = partículas paradas ("Efeitos do mapa" desligado no jogador). */
@@ -776,7 +778,7 @@ export function createAmbienteRenderer(
       const queFolha = tipo === 'folhas' || tipo === 'cinzas'
       const vale = !queFolha || e.folhas === 'duas' || e.folhas === tipo
       const lista = vale ? (e.pintada ?? []).filter((p) => p.efeito === efeito) : []
-      const inteira = vale ? Math.min(1, Math.max(0, e.inteira[efeito])) : 0
+      const inteira = Math.min(1, Math.max(0, vale ? e.inteira[efeito] : 0, tipo === 'cinzas' ? e.cinzaDaErupcao ?? 0 : 0))
       const temPincel = lista.some((p) => p.tipo === 'pincel')
       const existente = malhas.get(tipo)
       if (inteira <= 0 && !temPincel && existente === undefined) continue

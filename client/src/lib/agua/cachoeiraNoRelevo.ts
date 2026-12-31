@@ -6,9 +6,9 @@ import type { RelevoDePe } from '../../regras/relevo/dePe'
 import { celulaEm, type MalhaDoRelevo } from '../../regras/relevo/malha'
 import { quedasNaLinha } from '../../regras/relevo/agua'
 import type { Agua } from '../../types/map'
-import { PASSO_DA_CACHOEIRA, rgb01, type ColunaDaQueda, type Cortina } from './cachoeira'
+import { jeitoDaQueda, PASSO_DA_CACHOEIRA, rgb01, type ColunaDaQueda, type Cortina } from './cachoeira'
 import { ehAguaDeEsgoto } from './corpos'
-import { AJUSTE_PADRAO, ajustesDaAgua, larguraDoRio } from './dados'
+import { larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 
 /** Quanto a cortina passa do pé da queda, em casas: é onde a espuma bate e a névoa sobe. */
@@ -32,7 +32,7 @@ export function quedasDoAndar(relevo: RelevoDePe | undefined, grid: number, agua
 /** As quedas de cada rio. `grade` = px de mundo por quadrado do relevo; `grid` = a casa do mapa. */
 export function quedasDoRelevo(M: MalhaDoRelevo, grade: number, grid: number, aguas: readonly Agua[]): Cortina[] {
   return aguas.flatMap((agua) => {
-    if (agua.tipo !== 'rio' || agua.liquido === 'lava') return []
+    if (agua.tipo !== 'rio') return []
     const linhas = agua.recorte === undefined ? [curvaGuardada(agua, grid)] : (agua.recorte.trechos ?? []).map((t) => t.pontos)
     return linhas.flatMap((xy) => quedasNaLinha(M, xy, grade).flatMap((queda) => cortinaDaQueda(M, grade, grid, agua, [queda.de[0] * grade, queda.de[1] * grade], [queda.ate[0] * grade, queda.ate[1] * grade])))
   })
@@ -61,9 +61,10 @@ function cortinaDaQueda(M: MalhaDoRelevo, grade: number, grid: number, agua: Agu
     if (naAgua(x)) colunas.push({ x, topo, queda: descida + grid * DEPOIS_DO_PE, comAgua: true })
   }
   if (colunas.length < 2) return []
-  const { velocidade, espuma } = ajustesDaAgua(agua)
-  const corrente = [(velocidade * 100) / AJUSTE_PADRAO.velocidade, (espuma * 100) / AJUSTE_PADRAO.espuma] as const
-  return [{ tipo: 'cortina', aguaId: agua.id, cor: rgb01(agua.cor), esgoto: ehAguaDeEsgoto(agua), descida, centro, meia, colunas, rumo: [ux, uy], corrente }]
+  // Na curva só uma parte da largura cai. A lava se desfaz nas beiras (`quedaDeLava`): as dela são as dessa parte.
+  const [x0, x1] = [colunas[0].x, colunas[colunas.length - 1].x]
+  const lugar = agua.liquido === 'lava' ? { centro: (x0 + x1) / 2, meia: (x1 - x0) / 2 } : { centro, meia }
+  return [{ tipo: 'cortina', aguaId: agua.id, cor: rgb01(agua.cor), esgoto: ehAguaDeEsgoto(agua), descida, ...lugar, colunas, rumo: [ux, uy], ...jeitoDaQueda(agua) }]
 }
 
 /** O lugar no mapa de um ponto da cortina: `x` de través e `y` no rumo da queda. */

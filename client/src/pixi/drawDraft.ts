@@ -36,6 +36,15 @@ export function drawWallDraft(graphics: Graphics, start: Point, end: Point, vizi
   graphics.stroke({ width: 4, color: SELECTION_COLOR, alpha: 0.8 })
 }
 
+/** A prévia da parede curva: a linha inteira num traço só, sem emenda nas dobras. */
+export function drawWallCurveDraft(graphics: Graphics, linha: readonly Point[], vizinhas: readonly PontaQueCresce[]): void {
+  graphics.clear()
+  graphics.moveTo(linha[0].x, linha[0].y)
+  for (const p of linha.slice(1)) graphics.lineTo(p.x, p.y)
+  graphics.stroke({ width: 4, color: SELECTION_COLOR, alpha: 0.8, join: 'round' })
+  tracarQuemChega(graphics, vizinhas)
+}
+
 /** A prévia de quem cresce até a ponta puxada: a parede da mão já se vê no lugar, no próprio mapa. */
 export function drawPontasQueChegam(graphics: Graphics, vizinhas: readonly PontaQueCresce[]): void {
   graphics.clear()

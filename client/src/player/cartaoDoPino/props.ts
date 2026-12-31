@@ -50,6 +50,8 @@ export interface PlayerPinCardProps {
   onBuy?: (itemId: string) => void
   /** O último "Quero" NESTA banca e onde ele está; ausente = nenhum. */
   compra?: CompraNotice
+  /** A LOJA: entra na vitrine. Só no ponto que veio com `vitrineNaTela`. Ausente = o cartão que o mestre mostrou, só para ler. */
+  onEntrarNaLoja?: () => void
   /** O BALCÃO DA LOJA: falar com o lojista e vender a ele; `longe` e `moedas` valem também para o "Quero". Ausente = o cartão só mostra as mercadorias. */
   balcao?: Omit<PlayerBalcaoProps, 'aberta'>
   /**

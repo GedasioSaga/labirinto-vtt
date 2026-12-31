@@ -70,7 +70,7 @@ export interface CavernaDoMapa extends CaraDaCaverna, NoPiso {
   pronta?: CavernaPronta
 }
 
-export type TipoDaPronta = 'mina' | 'lago' | 'abismo' | 'toca' | 'cristal'
+export type TipoDaPronta = 'mina' | 'lago' | 'abismo' | 'toca' | 'cristal' | 'forja'
 /** Nenhum, o de sempre, mais. */
 export type Quanto = 0 | 1 | 2
 

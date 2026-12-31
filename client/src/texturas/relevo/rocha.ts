@@ -24,8 +24,9 @@ const ROCHAS: readonly Rocha[] = [
   { cores: ['#20262f', '#363f4c', '#56626f', '#7c8a98', '#a9b6c2', '#dbe5ec'], beira: 79 },
   { cores: ['#1f1a20', '#342d34', '#50464d', '#6e6268', '#8d8185', '#afa4a5'], beira: 52 },
   { cores: ['#22364b', '#38546f', '#5a7a97', '#84a1b8', '#b0c7d6', '#dbe9f1'], beira: 76 },
+  { cores: ['#242122', '#3c3738', '#5a5453', '#7a7371', '#9b9391', '#beb6b2'], beira: 58 },
 ]
-export const [GRAMA, TERRA, PEDRA, AREIA, NEVE, VULCANICA, GELO] = [1, 2, 3, 4, 5, 6, 7]
+export const [GRAMA, TERRA, PEDRA, AREIA, NEVE, VULCANICA, GELO, CINZA] = [1, 2, 3, 4, 5, 6, 7, 8]
 
 const luzDe = (r: number, g: number, b: number): number => r * 0.3 + g * 0.59 + b * 0.11
 const MAIS_CLARO = 250

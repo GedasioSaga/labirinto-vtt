@@ -5,6 +5,7 @@ import type { MapData, Token } from '../../types/map'
 import type { AlturasDoPiso, CaraDoRelevo, FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 import { pisoLido } from '../pisoDaEntidade'
+import { lerVulcao } from './vulcaoDoArquivo'
 
 const TETO_DE_FORMAS = 4000
 const TETO_DE_PATAMARES = 12_000
@@ -52,7 +53,7 @@ function lerForma(v: unknown, id: string, aguas: ReadonlySet<string>): FormaDoRe
     if (!numero(v.x) || !numero(v.y)) return null
     return {
       id, tipo: 'montanha', x: v.x, y: v.y, raio: dentroDe(v.raio, ...RAIO_DA_MONTANHA, 12), altura: Math.round(dentroDe(v.altura, 1, TETO, MONTANHA_PADRAO.altura)),
-      andares: Math.round(dentroDe(v.andares, 1, ANDARES_MAX, MONTANHA_PADRAO.andares)), irregular: fracao(v.irregular, MONTANHA_PADRAO.irregular), beira, ...material(v.material), escadas: v.escadas !== false, semente: numero(v.semente) ? Math.trunc(v.semente) : 1,
+      andares: Math.round(dentroDe(v.andares, 1, ANDARES_MAX, MONTANHA_PADRAO.andares)), irregular: fracao(v.irregular, MONTANHA_PADRAO.irregular), beira, ...material(v.material), escadas: v.escadas !== false, semente: numero(v.semente) ? Math.trunc(v.semente) : 1, ...lerVulcao(v.vulcao),
     }
   }
   if (v.tipo === 'penhasco') {

@@ -586,6 +586,7 @@ export function faseDaMemoria(ctx: {
     talvez: onde,
     aVista: isVisible,
     lembra: (id) => cenaComBairro && floor.plan.has(id),
+    naTela: (f) => (ehRua(f) ? trechosConhecidos(f, map.grid, conheceOTerreno, trechoTalvez).length > 0 : chaoPronto.some(({ vao }) => vao.some((p) => p.id === f.id))),
     emDia: (id, nova) => mesmaRua(floor.plan.get(id) ?? null, nova, map.grid),
   })
   const daCena = byId(chaoDaCena.filter((f) => ruas?.mexidas.has(f.id) === true))

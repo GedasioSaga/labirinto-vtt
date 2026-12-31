@@ -159,6 +159,24 @@ function novaTela(largura: number, altura: number): { tela: HTMLCanvasElement; g
   return g === null ? null : { tela, g }
 }
 
+/** Quanto do quente a brasa soma no auge do pulso: com ele inteiro o miolo virava branco. */
+const FORCA_DA_BRASA = 0.6
+
+/** Só o que está quente no desenho (a lava, a brasa), numa tela própria no mesmo quadro: é o que pulsa por cima dele. */
+export function brasaDaArte(corpo: HTMLCanvasElement): HTMLCanvasElement | null {
+  const [nova, de] = [novaTela(corpo.width, corpo.height), corpo.getContext('2d')]
+  if (nova === null || de === null) return null
+  const imagem = de.getImageData(0, 0, corpo.width, corpo.height)
+  const { data } = imagem
+  for (let i = 0; i < data.length; i += 4) {
+    const vermelho = Math.min(1, Math.max(0, (data[i] - 140) / 80))
+    const semAzul = Math.min(1, Math.max(0, (data[i] - data[i + 2] - 70) / 60))
+    data[i + 3] *= vermelho * semAzul * FORCA_DA_BRASA
+  }
+  nova.g.putImageData(imagem, 0, 0)
+  return nova.tela
+}
+
 /** A silhueta deitada no chão, esfumada de leve (onde o navegador sabe borrar). */
 export function silhuetaDaSombra(corpo: HTMLCanvasElement, quadro: QuadroDaArte, jeito: Exclude<JeitoDaSombra, 'nenhuma'>): HTMLCanvasElement | null {
   const k = TEXELS_DA_SOMBRA_POR_UNIDADE

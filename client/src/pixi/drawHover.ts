@@ -58,6 +58,7 @@ import type { MapData } from '../types/map'
 import type { Point } from './world'
 import type { HoverTarget } from '../lib/hoverHitTest'
 import { alcasDaFicha, tokenBoundingBox, propBoundingBox, propCorners } from '../lib/objectTransform'
+import { pedacosDaEscolha } from '../regras/paredeCurva/noMapa'
 import { temCorpo } from '../regras/veiculo/corpo'
 import { contornoDaCercaCurva } from '../lib/cercaCurva'
 import { LIGHT_HIT_RADIUS, estimateTextWidth } from '../lib/selectionHitTest'
@@ -153,7 +154,7 @@ export function resolveHoverGeometry(map: MapData, target: HoverTarget, pinos?: 
     case 'wall': {
       const wall = map.walls.find((w) => w.id === target.id)
       if (!wall) return null
-      return { shape: 'segments', segments: [{ a: { x: wall.x1, y: wall.y1 }, b: { x: wall.x2, y: wall.y2 } }] }
+      return { shape: 'segments', segments: pedacosDaEscolha(map.walls, wall.id).map((w) => ({ a: { x: w.x1, y: w.y1 }, b: { x: w.x2, y: w.y2 } })) }
     }
     case 'stair': {
       const stair = map.stairs.find((s) => s.id === target.id)

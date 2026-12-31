@@ -17,6 +17,7 @@ import { criarPrediosNaCena, type PrediosNaCena } from './prediosNaCena'
 import { montarCavernaNaCena, type CavernaNaCena } from './cavernaNaCena'
 import { montarCidadeNaCena, type CidadeNaCena } from './cidadeNaCena'
 import { criarMoveisLembrados, type MoveisLembradosNaCena } from './moveisLembrados'
+import { montarErupcaoNaCena, type ErupcaoNaCena, type FaixaDaErupcao } from './erupcaoNaCena'
 import { montarTrensNaCena, type TrensNaCena } from './trensNaCena'
 import { montarTrilhosNaCena, type TrilhosNaCena } from './trilhosNaCena'
 import { montarSombrasNaCena, type ContextoDasSombrasNaCena, type SombrasNaCena } from './sombrasNaCena'
@@ -40,6 +41,8 @@ export interface PartesDoVisualNovo {
   readonly alturas: AlturasNaCena
   /** TREM: os vagões que ela vê, e quem vai neles. */
   readonly trens: TrensNaCena
+  /** O VULCÃO VIVO (30/12/2026): a fumaça, as pedras e as marcas onde ela vê, e o clarão. */
+  readonly erupcao: ErupcaoNaCena
   /** O TÚNEL do trem: o que fica por cima da névoa e a pedra não tapa sozinha. */
   readonly porCimaDoTunel: PorCimaDoTunel
   /** ÁREAS PRESAS às fichas (item 32): só casas e cor. */
@@ -82,6 +85,7 @@ export type FaixaDoVisualNovo =
   | 'tunelDoTrem'
   | 'fumacaMask'
   | 'fumacaDosTrens'
+  | FaixaDaErupcao
   | 'areasPresasDoMapa'
   | 'tetosDeDentro'
   | 'sombrasDasFichas'
@@ -103,6 +107,7 @@ export function montarVisualNovoNaCena(
   const { caverna, ...faixasDaCaverna } = montarCavernaNaCena(el, mascaras.conhecido, () => desenho.pedir())
   const { alturas, faixas: faixasDasAlturas } = montarAlturasNaCena(el, mascaras, () => desenho.pedir())
   const { trens, ...faixasDosTrens } = montarTrensNaCena(el, mascaras.visao, { relogio: desenho.relogio, buscar })
+  const { erupcao, faixas: faixasDaErupcao } = montarErupcaoNaCena(el, mascaras.visao, { tela: app.canvas, relogio: desenho.relogio })
   const areasPresasDoMapa = criarFaixaDasAreas()
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
   const tetosDeDentro = criarTetosDeDentro(mascaras.visao)
@@ -124,6 +129,7 @@ export function montarVisualNovoNaCena(
       ...faixasDaCaverna,
       ...faixasDasAlturas,
       ...faixasDosTrens,
+      ...faixasDaErupcao,
       areasPresasDoMapa,
       tetosDeDentro: tetosDeDentro.camada,
       sombrasDasFichas,
@@ -131,6 +137,6 @@ export function montarVisualNovoNaCena(
       marcasDaVida,
       moveisLembrados: moveisLembrados.camada,
     },
-    partes: { barrasPorCima, marcasDaVida, moveisLembrados, predios, sombras, clarosDasJanelas, bordas, trilhos, cidade, caverna, alturas, trens, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, marcasDaVida, moveisLembrados, predios, sombras, clarosDasJanelas, bordas, trilhos, cidade, caverna, alturas, trens, erupcao, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

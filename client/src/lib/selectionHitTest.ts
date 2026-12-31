@@ -16,6 +16,7 @@ import { stairCenterline } from './stairCurve'
 import { desenhoFicaSobAsSalas } from './desenhoSobAsSalas'
 import { ehPinturaDeBalde } from './baldeDeTinta'
 import { carimboNoPonto } from './carimbos'
+import { idDaParedeInteira } from '../regras/paredeCurva/noMapa'
 
 export interface Point {
   x: number
@@ -410,7 +411,7 @@ function findStructureAt(map: MapData, point: Point): SelectableHit | null {
   const clicaveis = donos === null ? visiveis : visiveis.filter((parede) => parede.desenhoId === undefined || donos.has(parede.desenhoId))
   const acertada = findWallAt(clicaveis, point)
   const wall = acertada === null ? null : (portaEmCimaDaParede(clicaveis, acertada, point) ?? acertada)
-  if (wall) return wall.desenhoId === undefined ? { kind: 'wall', id: wall.id, draggable: false } : { kind: 'drawing', id: wall.desenhoId, draggable: true }
+  if (wall) return wall.desenhoId === undefined ? { kind: 'wall', id: idDaParedeInteira(map.walls, wall.id), draggable: false } : { kind: 'drawing', id: wall.desenhoId, draggable: true }
 
   // DEPOIS de wall, ANTES de region: escada encostada em parede não pode
   // roubar o clique da parede (testado antes: se viesse antes de wall, o

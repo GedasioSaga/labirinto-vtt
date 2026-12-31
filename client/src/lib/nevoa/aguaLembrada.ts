@@ -7,7 +7,7 @@
  * sozinha e a jogadora a acompanha; a que virou secreta some na hora.
  */
 import type { Agua, Prop, RegionPoint } from '../../types/map'
-import { numeroDaCelula } from '../agua/celulasDoRecorte'
+import { numeroDaCelula, PROVAS_DA_CELULA, QUINAS_DA_CELULA } from '../agua/celulasDoRecorte'
 import { comOCorte } from '../agua/comporta'
 import { larguraDoRio } from '../agua/dados'
 import { curvaGuardada, distanciaAoTraco } from '../agua/forma'
@@ -42,8 +42,8 @@ export interface AguasVelhas extends Pick<AguasLembradas, 'ordem' | 'mudadas'> {
 export const NENHUMA_AGUA: AguasLembradas = { ultimas: [], ordem: [], mudadas: new Map() }
 const SEM_VISTAS: ReadonlyMap<number, Agua | null> = new Map()
 const iguala = (agua: Agua): Agua => agua
-/** Quem vê só um canto da casa também a vê: as provas são o meio, quatro em volta e as quatro pontas, as mesmas do recorte. */
-const PROVAS = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8], [0, 0], [1, 0], [0, 1], [1, 1]] as const // as const: os nove pares exatos
+/** Quem vê só uma quina da casa também a vê: as mesmas provas do recorte. */
+const PROVAS = [...PROVAS_DA_CELULA, ...QUINAS_DA_CELULA]
 /** Para saber se ela conhece um pedaço da casa, por menor que seja, a conta é mais fina. */
 const PROVAS_POR_LADO = 5
 /** De quantas em quantas casas a procura pergunta primeiro pelo bloco inteiro. */

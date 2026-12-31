@@ -57,9 +57,9 @@ export const IGNORE_MOVE = (): void => {}
 /** TERRENO ALTO: sem fichas do piso de cima (referência estável). */
 export const SEM_FICHAS_DE_CIMA: readonly Token[] = []
 
-/** O cartão do pino tem o que a revelação do local não tem: o "Pegar" do item ou a banca da loja. */
+/** O cartão do pino tem o que a revelação do local não tem: o "Pegar" do item, a banca da loja ou a porta da vitrine (que abre também sem nada à vista). */
 export function cartaoTemOQueFazer(pino: Pin): boolean {
-  return itemOfPin(pino) !== null || lojaParaJogador(pino) !== null
+  return itemOfPin(pino) !== null || lojaParaJogador(pino) !== null || pino.vitrineNaTela === true
 }
 
 /** TERRENO ALTO: o filtro CSS da vista do piso de baixo — mais alto, mais borrado, mais escuro e com menos cor. */

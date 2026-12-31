@@ -3,7 +3,7 @@ import { caixaDosPontos, caixasDosTrechos, PONTOS_POR_TRECHO } from '../conhecid
 import type { Box } from '../nevoa/caixas'
 import { areaComSinal, caixaDosAneis, indiceGuardado, indiceDosAneis, invertido } from './aneis'
 import { anelAdensado, beirasDaAgua, RASO_DO_FUNDO_EM_CASAS } from './bancos'
-import { emFaixas, emTextos, numeroDaCelula } from './celulasDoRecorte'
+import { emFaixas, emTextos, numeroDaCelula, PROVAS_DA_CELULA as PROVAS, QUINAS_DA_CELULA as QUINAS } from './celulasDoRecorte'
 import { AMOSTRA_DA_CURVA, curvaGuardada, noFioDaAgua as arred } from './forma'
 
 /**
@@ -12,17 +12,8 @@ import { AMOSTRA_DA_CURVA, curvaGuardada, noFioDaAgua as arred } from './forma'
  * ilha, e a areia vai do mesmo jeito que a água: as células e a borda que ele conhece, nunca o anel inteiro.
  */
 
-/** Pontos de prova por célula (o centro e quatro em volta): célula pequena com pouca água ainda entra. */
-const PROVAS = [
-  [0.5, 0.5],
-  [0.2, 0.2],
-  [0.8, 0.2],
-  [0.2, 0.8],
-  [0.8, 0.8],
-] as const
 /** Todas as provas na água: a célula cheia. */
 const CHEIA = (1 << PROVAS.length) - 1
-const CANTOS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const // as const: a coluna e a linha de cada canto
 
 /** `escondido` ou `livre` com o índice do ponto de prova (o mesmo índice é sempre o mesmo ponto da mesma curva). */
 export type PorProva = (indice: number, p: RegionPoint) => boolean
@@ -216,8 +207,8 @@ function conhecidoDaArea(area: AreaGuardada, grid: number, livre: PorProva, talv
     })
   })
   const celulas = new Set<number>()
-  // A célula cheia de que só um canto é conhecido, na beira da vista: sem ela, ali aparecia o chão que está debaixo da água.
-  const umCanto = (col: number, lin: number): boolean => CANTOS.some(([c, l]) => livre(-1 - numeroDaCelula(col + c, lin + l), { x: (col + c) * grid, y: (lin + l) * grid }))
+  // A célula cheia de que só uma quina é conhecida, na beira da vista: sem ela, ali aparecia o chão que está debaixo da água.
+  const umaQuina = (col: number, lin: number): boolean => QUINAS.some(([fx, fy], k) => livre(-1 - (numeroDaCelula(col, lin) * QUINAS.length + k), { x: (col + fx) * grid, y: (lin + fy) * grid }))
   for (const bloco of area.blocos) {
     if (!talvez(bloco.caixa)) continue
     for (let i = 0; i < bloco.celulas.length; i += 3) {
@@ -226,7 +217,7 @@ function conhecidoDaArea(area: AreaGuardada, grid: number, livre: PorProva, talv
       const provas = bloco.celulas[i + 2]
       if (versao !== undefined && !versao.vale({ x: (col + 0.5) * grid, y: (lin + 0.5) * grid })) continue
       const base = area.baseDasCelulas + ((lin - area.lin0) * area.colunas + (col - area.col0)) * PROVAS.length
-      if (PROVAS.some(([fx, fy], k) => (provas & (1 << k)) !== 0 && livre(base + k, { x: (col + fx) * grid, y: (lin + fy) * grid })) || (provas === CHEIA && umCanto(col, lin))) celulas.add(numeroDaCelula(col, lin))
+      if (PROVAS.some(([fx, fy], k) => (provas & (1 << k)) !== 0 && livre(base + k, { x: (col + fx) * grid, y: (lin + fy) * grid })) || (provas === CHEIA && umaQuina(col, lin))) celulas.add(numeroDaCelula(col, lin))
     }
   }
   // A célula da margem conhecida também entra (a água dela pode não ter pego nenhum ponto de prova), e a que a margem só corta

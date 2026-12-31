@@ -11,7 +11,7 @@ import { assinarPortasAnimando, portaAnimando, publicarFolhasDesenhadas } from '
 import { CASA_DO_TRACO, type AlturaDoTraco } from '../texturas/desenhado/traco'
 import type { Rgb } from '../texturas/ruido'
 import { SELECTION_COLOR } from './constants'
-import { clampWallWidth, drawWallMarks, drawWalls, groupWallChains, isClosedChain, selectionOutlineWidth, traceWallChain, wallColorFor, type WallWithStyle } from './drawWalls'
+import { cadeiasEscolhidas, clampWallWidth, drawWallMarks, drawWalls, groupWallChains, isClosedChain, selectionOutlineWidth, traceWallChain, wallColorFor, type WallWithStyle } from './drawWalls'
 import { atlasDasRampas, chaveDaCor, meshDoContorno, meshDoMiolo, paredeCompila } from './malhaDaParede'
 import { soltarMesh, texturaDoTraco, type ImagemNaPlaca } from './malhaDoTraco'
 import { assinarMateriais } from '../texturas/paredes/materiais'
@@ -393,10 +393,9 @@ export function criarPintorDeParedes(): PintorDeParedes {
         abaixo.stroke({ width: Math.max(...cadeia.map(larguraDe)) + borda, color: SELECTION_COLOR, cap: 'square', join: 'miter' })
       }
     }
-    const escolhida = pedido.selectedWallId === null ? undefined : pedra.find((w) => w.id === pedido.selectedWallId && w.door === null)
-    if (escolhida !== undefined) {
-      abaixo.moveTo(escolhida.x1, escolhida.y1).lineTo(escolhida.x2, escolhida.y2)
-      abaixo.stroke({ width: larguraDe(escolhida) + borda, color: SELECTION_COLOR, cap: 'square' })
+    for (const cadeia of cadeiasEscolhidas(pedra, pedido.selectedWallId)) {
+      traceWallChain(abaixo, cadeia)
+      abaixo.stroke({ width: larguraDe(cadeia[0]) + borda, color: SELECTION_COLOR, cap: 'square', join: 'round' })
     }
   }
 

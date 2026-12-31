@@ -7,7 +7,7 @@ import { ruido } from '../../regras/caverna/ruido'
 import { lugarDoEnfeite, sorteDoEnfeite } from '../../regras/relevo/lugarDosEnfeites'
 import type { RelevoParaPintar } from './cenaDaPintura'
 import type { NomeDaPeca } from './pecas'
-import { AREIA, GELO, GRAMA, NEVE, PEDRA, TERRA, VULCANICA } from './rocha'
+import { AREIA, CINZA, GELO, GRAMA, NEVE, PEDRA, TERRA, VULCANICA } from './rocha'
 
 export interface Enfeite {
   readonly nome: NomeDaPeca
@@ -20,7 +20,7 @@ export interface Enfeite {
   /** Raio da sombra redonda, e o quanto a peça é alta. */
   readonly raio: number
   readonly alto: number
-  /** Quanto o verde do programa perde de cor para ficar no ar da pedra. */
+  /** Quanto a peça perde de cor: o verde do programa, para ficar no ar da pedra; a pedra em chão de vulcão, toda. */
   readonly calma: number
 }
 
@@ -37,10 +37,14 @@ export const ALCANCE_DO_ENFEITE = 5
 const MEIO = 0.5
 const PERTO_DA_PONTE = 2
 
-function enfeite(nome: NomeDaPeca, x: number, y: number, z: number, tam: number, giro: number, luz: number): Enfeite {
+/** Quanto escurece a pedra solta em chão de vulcão: a do programa é clara e tem musgo. */
+const LUZ_DA_PEDRA_QUEIMADA = 0.5
+
+function enfeite(nome: NomeDaPeca, x: number, y: number, z: number, tam: number, giro: number, luz: number, queimado: boolean): Enfeite {
   const familia = nome.slice(0, -1)
   const [raio, alto] = ALTO[nome] ?? ALTO[familia] ?? NADA
-  return { nome, x, y, z, tam, giro, luz, raio: raio * tam, alto: alto * tam, calma: VERDES.includes(familia) ? 0.4 : 0 }
+  const daQueima = queimado && familia === 'pedra'
+  return { nome, x, y, z, tam, giro, luz: daQueima ? luz * LUZ_DA_PEDRA_QUEIMADA : luz, raio: raio * tam, alto: alto * tam, calma: daQueima ? 1 : VERDES.includes(familia) ? 0.4 : 0 }
 }
 
 /** O que nasce no bloco `(bi, bj)`, dos mais baixos aos mais altos. */
@@ -85,7 +89,7 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
       const bosque = ruido(x * 0.085 + 3, y * 0.085 + 8) + ruido(x * 0.24, y * 0.24) * 0.4
       const t = s(3) / vezes
       const giro = s(4) * Math.PI * 2
-      const por = (nome: NomeDaPeca, tam: number, luz = 1): void => void o.push(enfeite(nome, x, y, h, tam, giro, luz))
+      const por = (nome: NomeDaPeca, tam: number, luz = 1): void => void o.push(enfeite(nome, x, y, h, tam, giro, luz, m === VULCANICA || m === CINZA))
       const escolhe = (lista: readonly NomeDaPeca[]): NomeDaPeca => lista[Math.floor(s(5) * lista.length)]
       const pedras: readonly NomeDaPeca[] = m === AREIA ? ['arenito0', 'arenito1'] : ['pedra1', 'pedra2', 'pedra2', 'pedra4', 'pedra4']
       // No pé da face cai pedra e cresce mato: é o que dá a escala da parede.
@@ -109,7 +113,7 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
       } else if (m === NEVE || m === GELO) {
         if (m === NEVE && bosque > 0.12 && t < 0.16 && !rente) por('nevado0', 0.8 + s(6) * 0.5)
         else if (t < 0.03) por('pedra2', 0.6 + s(6) * 0.5)
-      } else if (m === PEDRA || m === VULCANICA) {
+      } else if (m === PEDRA || m === VULCANICA || m === CINZA) {
         if (t < 0.05) por(escolhe(['pedra2', 'pedra4', 'pedra1', 'pedra5', 'pedra3']), 0.5 + s(6) * 0.6)
         else if (t < 0.058 && bosque > 0.1) por(escolhe(['nua0', 'nua1']), 0.5 + s(6) * 0.3)
       } else if (t < 0.03) por(m === TERRA ? 'pedra4' : escolhe(pedras), 0.45 + s(6) * 0.5)

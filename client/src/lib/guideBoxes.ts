@@ -26,6 +26,7 @@ import type { MapData, Prop, Stair } from '../types/map'
 import type { SelectionItem } from './selectionModel'
 import { areaSelectionBounds, boundsOfDrawing, boundsOfRegion, boundsOfWall, type AreaBounds, type AreaSelection } from './areaSelection'
 import { selectionToAreaSelection } from './selectionModel'
+import { pedacosDaEscolha } from '../regras/paredeCurva/noMapa'
 import { pieceBounds } from './floorSdf'
 import { caixaDoCarimbo, carimboDestravado } from './carimbos'
 import { canInteract } from './itemTransform'
@@ -300,8 +301,8 @@ function measureBoxOfItem(map: MapData, item: SelectionItem): AreaBounds | null 
       return region === undefined || isDegenerateRegion(region.points) ? null : boundsOfRegion(region)
     }
     case 'wall': {
-      const wall = map.walls.find((w) => w.id === item.id)
-      return wall === undefined ? null : boundsOfWall(wall)
+      const pedacos = pedacosDaEscolha(map.walls, item.id)
+      return pedacos.length === 0 ? null : boundsOfWall(...pedacos)
     }
     case 'drawing': {
       const drawing = map.drawings.find((d) => d.id === item.id)

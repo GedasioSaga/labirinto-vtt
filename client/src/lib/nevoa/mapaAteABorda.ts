@@ -17,6 +17,7 @@ import { lugarDaVista } from '../../regras/cidade/modelos'
 import { blocosAteABorda, cavernasAteABorda } from './cavernaEscondida'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, moraPelaMaioria } from './cidadeEscondida'
 import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
+import { semPortaSecretaNaCurva } from './curvaDaPortaSecreta'
 import {
   chaoNaBorda,
   desenhosNaBorda,
@@ -80,7 +81,8 @@ export function mapaAteABorda(map: MapData, ficam: ReadonlySet<string> = NINGUEM
   const chave = alem.flatMap((t) => (ficam.has(t.id) ? [t.id] : [])).join(' ')
   const pronto = guardados.get(map)?.get(chave)
   if (pronto !== undefined) return pronto
-  const cortado = cortar(map, borda, tokens)
+  // A porta secreta numa parede curva sai daqui também: nenhuma fase sabe que ela existe (`curvaDaPortaSecreta.ts`).
+  const cortado = cortar(semPortaSecretaNaCurva(map), borda, tokens)
   const doMapa = guardados.get(map) ?? new Map<string, MapData>()
   doMapa.set(chave, cortado)
   guardados.set(map, doMapa)

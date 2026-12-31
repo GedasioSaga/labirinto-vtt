@@ -7,6 +7,7 @@ import { CASA_U } from '../lib/agua/campo'
 import { cachoeirasDoAbismo, aguaNoPontoDe, type Cortina } from '../lib/agua/cachoeira'
 import { noMapaDaCortina } from '../lib/agua/cachoeiraNoRelevo'
 import { sNoRio } from '../lib/agua/comporta'
+import { LAVA_NO_SHADER } from './agua/lavaNoShader'
 import { MS_POR_QUADRO, pixelsDoRuidoDaAgua } from './aguaDoMapa'
 import { aquecerPrograma, programaPronto } from './aquecerPrograma'
 
@@ -26,6 +27,9 @@ import { aquecerPrograma, programaPronto } from './aquecerPrograma'
  *
  * NO RELEVO (30/12/2026): a mesma cortina cai pela garganta do rio, no rumo da corrente (`lib/agua/cachoeiraNoRelevo.ts`). É outra
  * instância, acima da pedra do relevo (`criarCachoeiras`); em vez de sumir no escuro, bate na água de baixo, com espuma e névoa.
+ *
+ * DE LAVA (30/12/2026): o mesmo lugar e a mesma malha, com a lava do rio (`agua/lavaNoShader.ts`): grossa, uns oito avos da pressa da
+ * água, placas de crosta que racham e esticam, brasa no pé. Sem espuma e sem névoa.
  *
  * CUSTO: as cortinas são achadas um abismo por tarefa (com espera entre elas), e
  * a malha numa tarefa à parte; a maior tarefa fica em `medidas`.
@@ -66,7 +70,7 @@ in vec2 vMundo;
 // x: a queda desde a beira (px; negativa acima dela, na água); y: de través, do meio da cortina (px).
 in vec2 vQueda;
 in vec3 vCor;
-// x: a altura da parede (px); y: a meia largura da água na beira (px); z: esgoto (0 ou 1); w: 1 = só a espuma da beira de baixo.
+// x: a altura da parede (px); y: a meia largura da água na beira (px); z: esgoto (0 ou 1), 2 = lava; w: 1 = só a espuma da beira de baixo.
 in vec4 vDados;
 // 1 = o rio secou aqui (comporta fechada): a cachoeira some.
 in float vSeca;
@@ -83,6 +87,68 @@ float contraste(float v, float k) { return clamp((v - 0.5) * k + 0.5, 0.0, 1.0);
 float desce(float a, float b, float x) { return 1.0 - smoothstep(a, b, x); }
 vec3 corRaso(vec3 b) { return clamp(b * 1.17 + vec3(0.03, 0.04, 0.035), 0.0, 1.0); }
 vec4 sobre(vec4 baixo, vec3 c, float a) { return vec4(c * a, a) + baixo * (1.0 - a); }
+
+const float PI2 = 6.2831853;
+${LAVA_NO_SHADER}
+// As brasas do pé: pontos quentes que sobem da batida, abrem para os lados e apagam. x = o brilho.
+float brasas(vec2 p, float W, float t) {
+  float luz = 0.0;
+  for (int k = 0; k < 9; k++) {
+    float n = float(k);
+    vec2 h = sorteio(vec2(n * 3.7 + 1.0, n + 5.0));
+    float vida = fract(t * mix(0.16, 0.3, h.x) + h.y);
+    vec2 m = sorteio(vec2(n + 9.0, floor(t * mix(0.16, 0.3, h.x) + h.y)));
+    vec2 onde = vec2((m.x - 0.5) * W * 1.7 * (0.75 + 0.5 * vida), 6.0 - (14.0 + 16.0 * m.y) * vida * (2.0 - vida));
+    float raio = mix(2.6, 1.2, vida);
+    luz = max(luz, (1.0 - smoothstep(raio * 0.45, raio, length(p - onde))) * (1.0 - vida * vida));
+  }
+  return luz;
+}
+
+// A LAVA CAINDO: a crosta chega inteira na quina, quebra ao dobrar, e as placas esticam e se abrem na descida, com o claro por baixo.
+// noEscuro: 1 = a parede do abismo, sem chão embaixo; 0 = o relevo, onde ela bate e se espalha.
+vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float uPx, float noEscuro) {
+  vec4 acc = vec4(0.0);
+  float vivo = 1.0 - lavaFria(base);
+  float fr = clamp(f / H, 0.0, 1.0);
+  float u = abs(uu) / W;
+  float anda = t * 20.0;
+  float torto = (R(vec2((f - anda * 0.6) / 46.0, sign(uu) * 3.0 + 0.5)).b - 0.5) * 0.22;
+  // No relevo a malha acaba na beira do rio: a cortina se desfaz antes dela, senão sai um corte reto.
+  float beira = torto - 0.12 * (1.0 - noEscuro);
+  float dentro = desce(0.9 + beira, 0.99 + beira, u);
+  vec3 quente = mix(base, vec3(1.0, 0.72, 0.28), 0.6);
+  // O calor que ela joga na pedra dos lados: no relevo quem está ao lado é o próprio rio.
+  acc = sobre(acc, base * 0.9, desce(0.95, 1.6, u) * desce(0.95, 1.35, f / H) * smoothstep(-2.0, 14.0, f) * 0.34 * vivo * noEscuro);
+  vec2 q = vec2(f * (1.0 - 0.24 * fr) - anda, uu);
+  float miolo = 1.0 - u * u;
+  float calor = clamp(mix(0.12, 0.86, smoothstep(-4.0, H * 0.8, f)) * (0.5 + 0.55 * miolo), 0.0, 1.0);
+  vec3 cor = corDaLava(q, 1.75, clamp(W * 0.55, 12.0, 26.0), base, calor, t, 0.0, 0.0, uPx);
+  // As pregas: a lava desce em cordas grossas, com a luz de cima à esquerda numa beira e a sombra na outra.
+  float prega = R(vec2(uu / 21.0 + 2.7, q.x / 150.0)).r - R(vec2((uu + 4.5) / 21.0 + 2.7, q.x / 150.0)).r;
+  cor *= 1.0 + clamp(prega * 2.6, -0.34, 0.3);
+  cor *= clamp(0.58 + 0.52 * sqrt(max(0.0, miolo)) - 0.12 * uu / W, 0.0, 1.12);
+  // As beiras esfriam primeiro: uma casca escura e grossa.
+  cor = mix(cor, vec3(0.1, 0.07, 0.06), smoothstep(0.74 + beira, 0.93 + beira, u) * 0.8);
+  // A quina: a crosta dobra e quebra, e o claro aparece atravessado.
+  float quebra = desce(0.0, 5.0, abs(f - 2.5 - (R(vec2(uu / 38.0 + 5.1, t * 0.03)).r - 0.5) * 16.0)) * contraste(R(vec2(uu / 24.0 + 1.7, t * 0.04)).g, 1.8);
+  cor = mix(cor, quente, quebra * 0.62 * vivo * desce(0.6, 0.9, u));
+  cor *= 1.0 - 0.3 * smoothstep(6.0, 11.0, f) * desce(11.0, 28.0, f);
+  if (noEscuro > 0.5) {
+    cor = mix(cor, ESCURO, smoothstep(0.45, 1.36, f / H) * 0.86);
+    acc = sobre(acc, cor, dentro * desce(4.0, 18.0, -f) * desce(1.0, 1.42, f / H));
+    return sobre(acc, quente, brasas(vec2(uu, f - H * 0.95), W, t) * 0.8 * vivo);
+  }
+  acc = sobre(acc, cor, dentro * desce(4.0, 18.0, -f) * desce(H - 2.0, H + 5.0, f));
+  // O PÉ: a lava nova entra quase toda fundida, com ilhas de pele miúdas que o rio leva e que crescem até a crosta dele. Em rolos redondos
+  // ela lia a boca de um cano, e sem pele nenhuma, uma faixa lisa.
+  vec2 leva = vec2(f - t * 7.0, uu);
+  float longe = length(vec2(uu / (W * 1.02), (f - H) / (f < H ? 9.0 : 50.0))) + (R(leva / 34.0 + 3.0).r - 0.5) * 0.6;
+  vec3 poca = corDaLava(leva * 1.7, 1.25, clamp(W * 0.55, 12.0, 26.0), base, clamp(1.0 - longe * 0.42, 0.0, 1.0), t, 0.0, 0.0, uPx * 1.7);
+  poca = mix(poca, quente, desce(0.0, 0.55, longe) * 0.45 * vivo);
+  acc = sobre(acc, poca, desce(0.5, 1.0, longe) * 0.95 * desce(0.76 + beira, 1.02 + beira, u));
+  return sobre(acc, mix(quente, vec3(1.0, 0.86, 0.52), 0.5), brasas(vec2(uu, f - H), W, t) * vivo);
+}
 
 // NO RELEVO: a queda se vê de cima, da quina ao pé, e embaixo há água. Os riscos seguem o rumo dela, e não o da tela.
 vec4 noRelevo(float f, float uu, float H, float W, vec2 w, float t, vec3 base, vec3 esp, float espuma) {
@@ -135,7 +201,10 @@ void main() {
   vec3 esp = mix(mix(vec3(0.94, 0.95, 0.92), base, 0.08), mix(vec3(0.80, 0.82, 0.72), base, 0.3), suja);
   vec4 acc = vec4(0.0);
   float naAgua = desce(0.86, 1.0, abs(uu) / W);
-  if (vCorrente.z > 0.5) {
+  if (suja > 1.5) {
+    // Na beira de baixo do abismo a lava some atrás da parede sem espirrar: não há o que desenhar.
+    if (vDados.w < 0.5) acc = quedaDeLava(f, uu, H, W, t, base, max(length(dFdx(w)), length(dFdy(w))), 1.0 - vCorrente.z);
+  } else if (vCorrente.z > 0.5) {
     acc = noRelevo(f, uu, H, W, w, t, base, esp, vCorrente.y);
   } else if (vDados.w > 0.5) {
     // A BEIRA DE BAIXO: a água vai embora por trás da parede que não aparece; só a espuma batendo na quina.
@@ -270,7 +339,7 @@ function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Fl
         pos.set([x, y], v * 2)
         queda.set([f, col.x - c.centro], v * 2)
         cor.set(c.cor, v * 3)
-        dados.set([c.descida, c.meia, c.esgoto ? 1 : 0, c.tipo === 'espuma' ? 1 : 0], v * 4)
+        dados.set([c.descida, c.meia, c.liquido === 'lava' ? 2 : c.esgoto ? 1 : 0, c.tipo === 'espuma' ? 1 : 0], v * 4)
         corrente.set([...(c.corrente ?? [1, 1]), c.rumo === undefined ? 0 : 1], v * 3)
         v += 1
         caixa = caixa === null ? { minX: x, minY: y, maxX: x, maxY: y } : { minX: Math.min(caixa.minX, x), minY: Math.min(caixa.minY, y), maxX: Math.max(caixa.maxX, x), maxY: Math.max(caixa.maxY, y) }
@@ -530,7 +599,7 @@ export function criarCachoeiraDoMapa(dep: DependeDaCachoeira): CachoeiraDoMapa {
       lidas = { aguas: entrada.aguas, abismos: entrada.abismos, quedas: entrada.quedas, piso: entrada.piso, grid: entrada.grid, cena: entrada.cena }
       // O recorte do jogador chega novo a cada passo, quase sempre igual: o conteúdo decide (a cor e o nível não mudam a
       // cortina de lugar). O seco da comporta também não: ele só a apaga, no tempo da água (`secoNoRio`), como no mestre.
-      const nova = dep.doRelevo === true ? `${entrada.cena}|${entrada.grid}|${JSON.stringify(quedas)}` : `${entrada.cena}|${entrada.grid}|${JSON.stringify(abismos)}|${JSON.stringify(entrada.aguas.map((a) => [a.id, a.tipo, a.pontos, a.largura, a.reto, a.liquido, a.cor, a.corPronta, recorteSemSeco(a.recorte)]))}`
+      const nova = dep.doRelevo === true ? `${entrada.cena}|${entrada.grid}|${JSON.stringify(quedas)}` : `${entrada.cena}|${entrada.grid}|${JSON.stringify(abismos)}|${JSON.stringify(entrada.aguas.map((a) => [a.id, a.tipo, a.pontos, a.largura, a.reto, a.liquido, a.liquido === 'lava' ? a.velocidade : 0, a.cor, a.corPronta, recorteSemSeco(a.recorte)]))}`
       if (nova === assinatura) return
       assinatura = nova
       refazer(entrada, abismos, quedas)

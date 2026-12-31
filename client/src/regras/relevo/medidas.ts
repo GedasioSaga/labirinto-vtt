@@ -1,5 +1,6 @@
 /** AS MEDIDAS DO RELEVO: os números que a conta, o pintor e o cartão dividem. Vêm do protótipo aprovado (`docs/design/relevo`). Puro. */
 import type { BeiraDoRelevo, CaraDoRelevo, MaterialDoRelevo, MontanhaDoRelevo, PenhascoDoRelevo } from '../../types/mapa/relevo'
+import type { EscolhasDaErupcao, VulcaoDaMontanha } from '../../types/mapa/vulcao'
 import { ruido } from '../caverna/ruido'
 import { comprimento, entre, type Ponto } from '../cidade/contas'
 
@@ -11,7 +12,7 @@ export const ALTURA_DO_OLHO = 1.1
 
 export const BEIRAS: readonly BeiraDoRelevo[] = ['rochosa', 'aPique', 'emDegraus']
 /** O número de cada material na malha é a ordem daqui mais 1; 0 é o Automático. */
-export const MATERIAIS: readonly MaterialDoRelevo[] = ['grama', 'terra', 'pedra', 'areia', 'neve', 'vulcanica', 'gelo']
+export const MATERIAIS: readonly MaterialDoRelevo[] = ['grama', 'terra', 'pedra', 'areia', 'neve', 'vulcanica', 'gelo', 'cinza']
 export const AUTOMATICO = 0
 export const numeroDoMaterial = (m: MaterialDoRelevo | undefined): number => (m === undefined ? AUTOMATICO : MATERIAIS.indexOf(m) + 1)
 export const materialDoNumero = (n: number): MaterialDoRelevo | undefined => (n === AUTOMATICO ? undefined : MATERIAIS[n - 1])
@@ -22,6 +23,13 @@ export const ANDARES_MAX = 8
 export const MONTANHA_PADRAO: Omit<MontanhaDoRelevo, 'id' | 'tipo' | 'x' | 'y' | 'raio' | 'semente'> = { altura: 9, andares: 3, irregular: 0.5, beira: 'rochosa', escadas: true }
 export const PENHASCO_PADRAO: Omit<PenhascoDoRelevo, 'id' | 'tipo' | 'linha' | 'lado'> = { altura: 5, fundo: 14, beira: 'rochosa' }
 export const CARA_PADRAO: CaraDoRelevo = { sombra: 1, beiraClara: 1, mato: 0.5, nevoa: 0, veLonge: true }
+
+type NumeroDoVulcao = 'cratera' | 'fundo' | 'rios' | 'larguraDoRio' | 'cinza'
+export const LIMITES_DO_VULCAO: Readonly<Record<NumeroDoVulcao, readonly [number, number]>> = { cratera: [0.3, 0.9], fundo: [1, 6], rios: [0, 5], larguraDoRio: [1, 6], cinza: [0, 2.5] }
+export const VULCAO_PADRAO: Readonly<Pick<VulcaoDaMontanha, NumeroDoVulcao>> = { cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6 }
+type NumeroDaErupcao = 'forca' | 'duracao' | 'intervalo' | 'quantasPedras' | 'alcance' | 'tempoDaMarca' | 'quantoDano'
+/** `quantoDano` vai até onde vai o dano da chuva de fogo (`DANO_DO_CEU`, `lib/ambiente.ts`). */
+export const LIMITES_DA_ERUPCAO: Readonly<Record<NumeroDaErupcao, readonly [number, number]>> = { forca: [1, 100], duracao: [4, 60], intervalo: [10, 600], quantasPedras: [1, 100], alcance: [8, 80], tempoDaMarca: [2, 60], quantoDano: [1, 20] } satisfies Partial<Record<keyof EscolhasDaErupcao, readonly [number, number]>>
 
 /** Quadrados de chão que cada passagem gasta por 1 de altura. */
 export const COMPRIDO = { rampa: 2, escada: 1 } as const

@@ -1,7 +1,8 @@
-import { useDeferredValue, useMemo } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { roomCentroid } from '../../lib/roomRotation'
 import { noPoligono } from '../../regras/interior/gradeDaSala'
 import { comodosDoLugar, type LugarDosComodos } from '../../regras/interior/planta/comodosAchados'
+import { gestoEmCurso } from '../../stores/mapa/gesto'
 import { useMapStore } from '../../stores/mapStore'
 import type { Region, RegionPoint, Wall } from '../../types/map'
 
@@ -34,14 +35,32 @@ function dentroDe(r: Region): RegionPoint[] {
   return ponto === undefined ? [] : [ponto]
 }
 
+/** De quanto em quanto tempo se olha se o arrasto acabou. */
+const OLHAR_DE_NOVO_MS = 150
+
+/** O valor de fora do arrasto: a conta da casa passa de 100 ms num mapa grande, e a cada quadro do arrasto travava a mão. */
+function useForaDoArrasto<T>(valor: T): T {
+  const [parado, setParado] = useState({ valor })
+  useEffect(() => {
+    let relogio: ReturnType<typeof setTimeout> | undefined
+    const olhar = (): void => {
+      if (gestoEmCurso()) relogio = setTimeout(olhar, OLHAR_DE_NOVO_MS)
+      else setParado((antes) => (antes.valor === valor ? antes : { valor }))
+    }
+    olhar()
+    return () => clearTimeout(relogio)
+  }, [valor])
+  return parado.valor
+}
+
 /**
  * A CASA FEITA SÓ DE PAREDES (27/12/2026): o dono faz casas sem usar a ferramenta Sala, e elas também têm Interior. `null` =
  * o que ele clicou não cerca nada, ou é de uma Sala, que tem a ficha dela. As paredes entram adiadas: arrastar uma parede
- * não espera a conta.
+ * não espera a conta, que só roda ao soltar.
  */
 export function useCasaDeParedes(clique: CliqueNaCasa): CasaDeParedes | null {
-  const walls = useDeferredValue(useMapStore((s) => s.map.walls))
-  const regions = useDeferredValue(useMapStore((s) => s.map.regions))
+  const walls = useDeferredValue(useForaDoArrasto(useMapStore((s) => s.map.walls)))
+  const regions = useDeferredValue(useForaDoArrasto(useMapStore((s) => s.map.regions)))
   const grid = useMapStore((s) => s.map.grid)
   const parede = 'parede' in clique ? clique.parede : null
   const regiao = 'regiao' in clique ? clique.regiao : null

@@ -8,6 +8,7 @@ import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import type { DoorState, MapData, Wall } from '../types/map'
 import { bitsRefeitos, encodeExploration, type Exploration, type ExploredWire, type MemoryRing } from '../lib/exploration'
 import { comOVaoQueSaiu, paredesQueSairam, type PlanMemory } from '../lib/fogFilter'
+import { semPortaSecretaNaCurva } from '../lib/nevoa/curvaDaPortaSecreta'
 import { cacheDoRecorte } from '../lib/cacheDoRecorte'
 import type { CabineDeTransporte } from '../lib/cabine'
 import { mesmasFormasVisiveis, type FormasVisiveis } from '../lib/mudarFicha'
@@ -302,10 +303,12 @@ export function planOfSent(map: MapData, sent: MapData): PlanMemory {
     const ids = new Set(out.map((item) => item.id))
     return new Map(all.filter((item) => ids.has(item.id)).map((item) => [item.id, item]))
   }
+  // A parede curva com porta secreta vai refeita no recorte: a memória guarda a refeita (`lib/nevoa/curvaDaPortaSecreta.ts`).
+  const comoElaConhece = semPortaSecretaNaCurva(map)
   return {
-    walls: paredesQueSairam(comOVaoQueSaiu(map.walls, sent.walls), sent.walls),
+    walls: paredesQueSairam(comOVaoQueSaiu(comoElaConhece.walls, sent.walls), sent.walls),
     floor: new Map(pecasQueSairam(map, sent.floor).map((f) => [f.id, f])),
-    regions: keep(map.regions, sent.regions),
+    regions: keep(comoElaConhece.regions, sent.regions),
     drawings: keep(map.drawings, sent.drawings),
     markers: keep(map.markers, sent.markers),
     lines: keep(map.lines, sent.lines),
