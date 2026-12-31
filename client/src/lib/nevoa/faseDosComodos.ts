@@ -284,7 +284,13 @@ export function faseDosComodos(ctx: {
    * fora aqui; o desenho com área e a área de paredes da textura têm, além
    * disso, a visão que ENTRA nelas (`knownFromInside`).
    */
-  const isShapeVisible = (open: readonly RegionPoint[]): boolean => {
+  const isShapeVisible = (open: readonly RegionPoint[]): boolean => algumaAVista(open, inSecretRoom)
+  /**
+   * A forma que já saiu sem a ponta que acaba na sala secreta fechada (`formaNaSecreta.ts`): o que ela tem lá dentro só está de
+   * passagem, e ela vê por ali o que vê no resto do chão aberto.
+   */
+  const passaAVista = (deFora: readonly RegionPoint[]): boolean => algumaAVista(deFora, () => false)
+  const algumaAVista = (open: readonly RegionPoint[], naoConta: (p: RegionPoint) => boolean): boolean => {
     const box = boxOf(open)
     if (box === null) return false
     if (brushed && open.some(inBrushReveal)) return true
@@ -297,7 +303,7 @@ export function faseDosComodos(ctx: {
         box.minY <= b.maxY &&
         open.some(
           (p) =>
-            p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY && dentroDoAnel(p, b.ring) && !inSecretRoom(p) && (cobertoDeCima === null || !cobertoDeCima(p)),
+            p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY && dentroDoAnel(p, b.ring) && !naoConta(p) && (cobertoDeCima === null || !cobertoDeCima(p)),
         ),
     )
   }
@@ -346,5 +352,5 @@ export function faseDosComodos(ctx: {
     const talvezAVista = brushed ? pontos : amostrasNosAneis(pontos, rings)
     return talvezAVista.some(isVisible) || pontos.some(inKnownComodo) || exploradoEmLote(pontos)
   }
-  return { cobertoDeCima, isVisible, isStrictlyInsideReadableRoom, knownComodos, knownComodoIds, unseenComodos, unseenComodoIds, inUnseenComodo, roofsInsideComodo, roomsInsideComodo, inKnownComodo, inComodoSeenNow, inHiddenPlace, escondidoSemASalaSecreta, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, chaveDoEscondidoDaAgua, isSeenFromAfar, isShapeVisible, isPointExploredOpen, exploredShapeOpen, isPointKnown, isShapeKnown, carimboConhecido, exploradoEmLote }
+  return { cobertoDeCima, isVisible, isStrictlyInsideReadableRoom, knownComodos, knownComodoIds, unseenComodos, unseenComodoIds, inUnseenComodo, roofsInsideComodo, roomsInsideComodo, inKnownComodo, inComodoSeenNow, inHiddenPlace, escondidoSemASalaSecreta, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, chaveDoEscondidoDaAgua, isSeenFromAfar, isShapeVisible, passaAVista, isPointExploredOpen, exploredShapeOpen, isPointKnown, isShapeKnown, carimboConhecido, exploradoEmLote }
 }

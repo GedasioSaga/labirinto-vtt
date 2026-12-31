@@ -34,7 +34,8 @@ export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Le
   const conhece = (id: string): boolean => salas.plan.has(id) || (casasDasParedes ??= new Set([...paredes.plan.values()].map((w) => w.regionId))).has(id)
   if (lembradas.size === 0 && closedRoofs.every(({ id }) => conhece(id))) return deAgora
   const fechadas = [...lembradas.values()].filter((r) => roomHasRoof(r.room) && aVista(r))
-  const semLembranca = closedRoofs.filter(({ id }) => !lembradas.has(id))
+  // O teto que fechou sobre a sala que ela viu aberta vale já: o de dentro deixa de ser dela.
+  const semLembranca = closedRoofs.filter(({ id }) => !roomHasRoof(lembradas.get(id)?.room))
   return {
     fechados: new Set([...semLembranca, ...fechadas].map(({ id }) => id)),
     contornos: [...semLembranca.filter(({ id }) => conhece(id)), ...fechadas].map(({ points }) => points),

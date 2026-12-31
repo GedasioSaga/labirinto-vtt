@@ -1,4 +1,5 @@
 import type { DoorState, Drawing, FloorPiece, MapData, MapMarker, Pin, Region, RegionPoint, Stair, Wall } from '../../types/map'
+import type { FormaNaSecreta } from './formaNaSecreta'
 import { ordemComOsApagados, recalledList, recallItems, type RecallRules } from './memoriaDaPlanta'
 import { stairMidpoint } from '../stairCurve'
 import { contourSamples, DOOR_EXPLORED_PROBE_CELLS, DOOR_VISION_PROBE, doorSamples, drawingSamplePoints, FLOOR_SEEN_DEPTH, floorPieceSamples, interiorSamples, mostly, PEEK_WALL_HIT, stairSamples, wallLineSamples, wallMidpoint, wallSeenSamples, wallSideSamples } from './amostras'
@@ -57,6 +58,9 @@ export function faseDaMemoria(ctx: {
   inRoof: ReturnType<typeof faseDasParedesTetosEVisao>['inRoof']
   inSecretRoom: ReturnType<typeof faseDasSalasSecretas>['inSecretRoom']
   insideClosedSecretRoom: ReturnType<typeof faseDasParedesTetosEVisao>['insideClosedSecretRoom']
+  escondidoSemASalaSecreta: ReturnType<typeof faseDosComodos>['escondidoSemASalaSecreta']
+  passaAVista: ReturnType<typeof faseDosComodos>['passaAVista']
+  naSecreta: FormaNaSecreta
   interiorRoofOf: ReturnType<typeof faseDasParedesTetosEVisao>['interiorRoofOf']
   inUnseenComodo: ReturnType<typeof faseDosComodos>['inUnseenComodo']
   isClosedSecret: ReturnType<typeof faseDasSalasSecretas>['isClosedSecret']
@@ -88,7 +92,7 @@ export function faseDaMemoria(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authorityByToken, brokenRoofIds, camadas, paredesAparadas, cenaComBairro, chaoDeFora, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, olhosNoChao, onde, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authorityByToken, brokenRoofIds, camadas, escondidoSemASalaSecreta, naSecreta, passaAVista, paredesAparadas, cenaComBairro, chaoDeFora, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, olhosNoChao, onde, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   /**
@@ -124,8 +128,9 @@ export function faseDaMemoria(ctx: {
   const lines = recallItems(map.lines, remembered?.lines, {
     allowed: () => true,
     shown: (l) => jogadorVeItem('linha', l),
-    placeOk: (l) => !l.points.some(inHiddenPlace),
-    seenNow: (l) => isShapeVisible(l.points) || comodoSeenShape(l.points),
+    // Na sala secreta fechada vale o que sai dela (`formaNaSecreta.ts`).
+    placeOk: (l) => naSecreta.linha(l)?.points.some(escondidoSemASalaSecreta) === false,
+    seenNow: (l) => passaAVista(naSecreta.linha(l)?.points ?? []) || comodoSeenShape(l.points),
     unseenOk: (l) => exploredShape(l.points),
   })
 
@@ -154,15 +159,16 @@ export function faseDaMemoria(ctx: {
    * régua da Área que contém o prédio (`swallowedByClosedRoof`). Uma ponta do
    * cais sob a casa apagava o cais inteiro e a textura dele (12/11/2026).
    *
-   * SALA SECRETA FECHADA, a mesma régua da maioria (caça de 12/11/2026, N5;
-   * decisão 21 do mestre): o desenho que MORA nela (o tapete, o piso dela)
-   * continua sumido; o que só passa por ela (a estrada, o gramado de 458
-   * pontos do Reino de Goa) sai INTEIRO, também no trecho de dentro, e nunca
-   * cortado na borda — o corte desenharia a sala. O trecho de dentro é a
-   * continuação do que ele já vê fora: a vista atravessa a sala e mostra o fundo.
+   * SALA SECRETA FECHADA (30/12/2026): as amostras já vêm sem o que acaba nela (`formaNaSecreta.ts`). O desenho que está todo lá
+   * (o tapete, o piso dela) não tem nenhuma; o que só passa por ela (a estrada, o gramado) sai INTEIRO, também no trecho de
+   * dentro: a vista atravessa a sala e mostra o fundo.
    */
   const drawingInHiddenPlace = (samples: readonly RegionPoint[]): boolean =>
-    samples.some(inUnseenComodo) || mostly(samples, inSecretRoom) || mostly(samples, roofHides)
+    samples.length === 0 || samples.some(inUnseenComodo) || mostly(samples, roofHides)
+  const amostrasDeFora = (d: Drawing): readonly RegionPoint[] => {
+    const deFora = naSecreta.desenho(d)
+    return deFora === null ? [] : drawingSamplePoints(deFora)
+  }
 
   /**
    * A VISÃO ENTRA NA FORMA FECHADA `points`: vértice ou meio de aresta de algum
@@ -182,7 +188,7 @@ export function faseDaMemoria(ctx: {
         b.maxY >= box.minY &&
         b.minY <= box.maxY &&
         // TERRENO ALTO: de cima, o ponto que o chão de quem olha cobre não diz que a visão entrou na forma.
-        ringReachesInto(b.ring, shape, (p) => !inHiddenPlace(p) && (cobertoDeCima === null || !cobertoDeCima(p))),
+        ringReachesInto(b.ring, shape, (p) => !(naSecreta.aparado(points) ? escondidoSemASalaSecreta : inHiddenPlace)(p) && (cobertoDeCima === null || !cobertoDeCima(p))),
     )
   }
   /** Algum vértice da forma dentro (ou em cima da borda) de sala secreta fechada. */
@@ -207,7 +213,7 @@ export function faseDaMemoria(ctx: {
    * silhueta do que ela esconde; lá vale só a regra das amostras.
    */
   const knownFromInside = (points: readonly RegionPoint[], comExplorado: boolean): boolean => {
-    if (points.length < 3 || touchesSecretRoom(points)) return false
+    if (points.length < 3 || (touchesSecretRoom(points) && !naSecreta.aparado(points))) return false
     if (ringEntersShape(points)) return true
     return comExplorado && explored !== undefined && exploredCellInside(explored, points, (p) => !inHiddenPlace(p))
   }
@@ -215,19 +221,17 @@ export function faseDaMemoria(ctx: {
   const filledDrawingArea = (d: Drawing): readonly RegionPoint[] | null =>
     (d.kind === 'polygon' || d.kind === 'rect' || d.kind === 'circle' || d.kind === 'ellipse') && d.filled ? drawingOutline(d).points : null
   const drawingKnownFromInside = (d: Drawing, comExplorado: boolean): boolean => {
-    const area = filledDrawingArea(d)
+    const deFora = naSecreta.desenho(d)
+    const area = deFora === null ? null : filledDrawingArea(deFora)
     return area !== null && knownFromInside(area, comExplorado)
   }
 
   const drawings = recallItems(map.drawings, remembered?.drawings, {
     allowed: (d) => !d.secret,
     shown: (d) => jogadorVeItem('desenho', d),
-    placeOk: (d) => {
-      const samples = drawingSamplePoints(d)
-      return samples.length > 0 && !drawingInHiddenPlace(samples)
-    },
-    seenNow: (d) => isShapeVisible(drawingSamplePoints(d)) || comodoSeenShape(drawingSamplePoints(d)) || drawingKnownFromInside(d, false),
-    unseenOk: (d) => exploredShape(drawingSamplePoints(d)),
+    placeOk: (d) => !drawingInHiddenPlace(amostrasDeFora(d)),
+    seenNow: (d) => passaAVista(amostrasDeFora(d)) || comodoSeenShape(amostrasDeFora(d)) || drawingKnownFromInside(d, false),
+    unseenOk: (d) => exploredShape(amostrasDeFora(d)),
   })
 
   // Teto fechado: o "conhecido" é medido NO CONTORNO, nunca no interior —
