@@ -121,6 +121,7 @@ import { useAvisosAsPontes } from './doApp/useAvisosAsPontes'
 import { useSalaAbertaNoEditor } from './doApp/useSalaAbertaNoEditor'
 import { useVigiaDaChuvaDeFogo } from './doApp/useVigiaDaChuvaDeFogo'
 import { useRaiosDaAtmosfera } from './doApp/useRaiosDaAtmosfera'
+import { useRaiosNaArea } from './doApp/useRaiosNaArea'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -292,6 +293,7 @@ function App() {
   useVigiaDaChuvaDeFogo()
   // ATMOSFERA (31/12/2026): onde caem os raios, e o raio que o mestre solta com um clique.
   useRaiosDaAtmosfera(notificarPontes)
+  useRaiosNaArea(notificarPontes)
   /**
    * O mundo que o host serve (cena aberta + as de fundo), para o painel Jogo:
    * o Grupo mostra onde cada um está e o "Remover …" acha a ficha de quem

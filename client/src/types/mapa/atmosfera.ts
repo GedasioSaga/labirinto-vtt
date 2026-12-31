@@ -143,4 +143,6 @@ export interface RaioNaTela {
   readonly atraso: number
   /** Só quando esta tela vê onde ele cai. */
   readonly ponto?: RegionPoint
+  /** Só o clarão, sem trovão. */
+  readonly mudo?: true
 }

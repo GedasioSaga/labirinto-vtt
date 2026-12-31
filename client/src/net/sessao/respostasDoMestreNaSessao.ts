@@ -82,6 +82,8 @@ export interface ContextoDasRespostasDoMestre {
   tokenActionNotices: (pending: PendingTokenAction, actorName: string) => Outbound[]
   /** O lojista diz de novo o que compra, da mochila de depois da compra (`balcaoNaSessao.ts`). */
   ofertasDeNovo: ReturnType<typeof criarBalcaoNaSessao>['ofertasDeNovo']
+  /** O que ela paga entra no caixa da loja, na mesma gravação. */
+  noCaixaDaLoja: ReturnType<typeof criarBalcaoNaSessao>['noCaixaDaLoja']
   avancarViewEpoch: () => void
 }
 
@@ -93,7 +95,7 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
     avisosDaEntrega, findPendingPurchase, pendingPurchases, randomId, sceneFor, pendingTrades, hiddenFromPlayer, askText,
     tradeTokenNow, closeTradeWith, tradeUpdateOf, openCalls, masterCallOf, findOpenCall, tokenTargetOf, pendingPointActions,
     newDiceRoll, diceOutbound, masterChat, masterChatSend, masterChatDelete, waits, findPendingTokenAction, pendingTokenActions,
-    tokenActionNotices, ofertasDeNovo, avancarViewEpoch,
+    tokenActionNotices, ofertasDeNovo, noCaixaDaLoja, avancarViewEpoch,
   } = ctx
 
   const metodosDasRespostas: Pick<HostSession, 'seatOptionsUpdates' | 'approveSeatClaim' | 'denySeatClaim' | 'isSeatClaimPending' | 'approveItemRequest' | 'denyItemRequest' | 'isItemRequestPending' | 'aprovarPedidoAoNpc' | 'recusarPedidoAoNpc' | 'isPedidoAoNpcPending' | 'alvosDaEntregaDoNpc' | 'entregarDoNpc' | 'avisarEntregaDaFicha' | 'approvePurchase' | 'denyPurchase' | 'isPurchasePending' | 'proposeTrade' | 'acceptTradeCounter' | 'refuseTradeCounter' | 'cancelTrade' | 'isTradePending' | 'listCalls' | 'isCallOpen' | 'seeCall' | 'replyCall' | 'callTarget' | 'answerPointAction' | 'isPointActionPending' | 'masterRoll' | 'masterChat' | 'masterChatSend' | 'masterChatDelete' | 'expireWaits' | 'nextWaitDeadline' | 'answerTokenAction' | 'isTokenActionPending'> = {
@@ -259,7 +261,7 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
       const { clientId } = record
       return {
         outbound: [{ clientId, msg: { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome } }, ...ofertasDeNovo(scene.map, pin, token, entrega.change).map((msg) => ({ clientId, msg }))],
-        applyItems: { ...backgroundSceneId(scene, world), ...entrega.change },
+        applyItems: { ...backgroundSceneId(scene, world), ...(noCaixaDaLoja(scene.map, pin, entrega.pagou, entrega.change) ?? entrega.change) },
         seNaoGravar: () => [{ clientId, msg: { type: 'pin.buy.rejected', reason: 'unavailable', fichaRecusada: true } }],
       }
     },

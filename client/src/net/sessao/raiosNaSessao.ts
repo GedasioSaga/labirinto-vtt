@@ -27,6 +27,8 @@ export interface RaioNaCena {
   alvo?: string
   /** O contorno do telhado que ele acertou: ela não vê dentro, mas vê o telhado se vê a volta da casa. */
   telhado?: readonly RegionPoint[]
+  /** Só o clarão, sem trovão. */
+  mudo?: true
 }
 
 export interface RecadosDoRaio extends HostResult {
@@ -95,7 +97,8 @@ export function criarRaiosNaSessao(ctx: ContextoDosRaios): { metodosDosRaios: Se
       const { map } = cena
       const { ponto, numero, piso } = raio
       const doRelogio = numero === undefined ? {} : { numero }
-      const comLugar: RaioHostMessage = { type: 'raio', ...doRelogio, forca: raio.forca, atraso: raio.atraso, x: ponto.x, y: ponto.y }
+      const semTrovao = raio.mudo === true ? { mudo: true as const } : {}
+      const comLugar: RaioHostMessage = { type: 'raio', ...doRelogio, ...semTrovao, forca: raio.forca, atraso: raio.atraso, x: ponto.x, y: ponto.y }
       const alvo = raio.alvo === undefined ? undefined : map.props.find(({ id }) => id === raio.alvo)
 
       const volta = voltaDoTelhado(raio.telhado ?? [], map.grid)
@@ -112,7 +115,9 @@ export function criarRaiosNaSessao(ctx: ContextoDosRaios): { metodosDosRaios: Se
         const minhas = map.tokens.filter((t) => (ownership[playerId] ?? []).includes(t.id))
         const pisoDela = pisoDoJogador(map, playerId, ownership)
         if (ve(memoria, pisoDela, { salasDescobertas: memoria?.secretRooms, reveladoAEla: zonaAbertaA(playerId, secretReveals) })) return comLugar
-        return numero === undefined ? { type: 'raio', ...deLonge(minhas, ponto, map.grid) } : null
+        if (numero !== undefined) return null
+        const longe = deLonge(minhas, ponto, map.grid)
+        return { type: 'raio', ...semTrovao, forca: longe.forca * raio.forca, atraso: longe.atraso }
       }
 
       const mensagens = new Map<string, RaioHostMessage | null>()
@@ -126,7 +131,7 @@ export function criarRaiosNaSessao(ctx: ContextoDosRaios): { metodosDosRaios: Se
       }
       const mesa = lerVistaDaMesa()
       if (mesa !== null && mesa.mapId === mapId) {
-        const msg: RaioHostMessage | null = ve(mesa.vista, mesa.piso, {}) ? comLugar : numero === undefined ? { type: 'raio', forca: DEGRAUS[1].forca, atraso: DEGRAUS[1].atraso } : null
+        const msg: RaioHostMessage | null = ve(mesa.vista, mesa.piso, {}) ? comLugar : numero === undefined ? { type: 'raio', ...semTrovao, forca: DEGRAUS[1].forca * raio.forca, atraso: DEGRAUS[1].atraso } : null
         if (msg !== null) for (const clientId of tableClients) outbound.push({ clientId, msg })
       }
       return { outbound, viram: [...mensagens].flatMap(([playerId, msg]) => (msg?.x === undefined ? [] : [playerId])) }

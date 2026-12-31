@@ -20,6 +20,7 @@ import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { asObras, cenaDoMapa } from '../../regras/cidade/noMapa'
 import type { AtmosferaPorHora } from '../../types/mapa/atmosfera'
+import type { AreaDeRaios } from '../../types/mapa/raiosNaArea'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
 import { moldeDaIntencao, pinoDoMolde } from '../../regras/pinos/molde'
@@ -412,6 +413,12 @@ const ATMOSFERA_DO_FAROL: AtmosferaPorHora = {
   sempre: { pronta: 'tempestadeRoxa', ajustes: { forca: 1.2, corDaNevoa: '#8090a0', alturaDaNevoa: 'acima', raiosPorMinuto: 11 }, onde: 'mestre', jogo: { visao: 0.6, escuro: true, passo: 2.5, raioFere: { dano: 9, casas: 2 } } },
   noite: { pronta: 'aurora' },
 }
+/** Os raios numa área (31/12/2026): as três formas, com cada escolha numa delas. */
+const AREAS_DO_FAROL: AreaDeRaios[] = [
+  { id: 'raios_no_mar', forma: { tipo: 'retangulo', x: 64, y: 64, largura: 320, altura: 192 }, porMinuto: 30, forca: 0.4, duraS: 90, soNosAltos: true },
+  { id: 'raios_no_farol', forma: { tipo: 'circulo', x: 640, y: 512, raio: 160 }, porMinuto: 6, forca: 1, fere: { dano: 12, casas: 2 }, semSom: true },
+  { id: 'raios_no_terraco', piso: 1, forma: { tipo: 'mao', pontos: [{ x: 0, y: 0 }, { x: 128, y: 32 }, { x: 64, y: 160 }] }, porMinuto: 12, forca: 0.9 },
+]
 export const NOME_DA_ATMOSFERA_GUARDADA = 'O dia em que o farol apagou'
 
 /** O frostpunk (31/12/2026): o gerador com o calor da ficha, a neve no telhado e o lugar pronto com a neve e o calor que o mestre pediu. */
@@ -428,6 +435,7 @@ export function cenaDoFarol(): MapData {
     luzViva: { realce: { ligado: true, valor: 45 }, brilho: { ligado: false, valor: 35 }, janelas: { ligado: true, valor: 80 }, anoitecer: { ligado: true, valor: 8 } },
     tokens: [ficha('t_nara', 'Nara', 5, 8, { characterId: 'p_nara' })],
     atmosfera: ATMOSFERA_DO_FAROL,
+    areasDeRaios: AREAS_DO_FAROL,
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },

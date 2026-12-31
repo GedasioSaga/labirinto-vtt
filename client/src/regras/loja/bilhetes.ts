@@ -40,6 +40,9 @@ const DE_TODAS = {
   acabou: ['{i} acabou de sair da vitrine.'],
   mestreAceitou: ['Pode levar. É seu.'],
   mestreRecusou: ['Hoje não vai dar.'],
+  testeBom: ['Boa conversa. Dá para ouvir mais um pouco.', 'Falando assim, a conta muda.'],
+  testeRuim: ['Essa conversa não convenceu.', 'Conversa bonita, preço igual.'],
+  presente: ['Que gentileza. Vai para um bom lugar.', 'Isto não se esquece.'],
 } as const satisfies Record<string, readonly string[]>
 
 export type QualBilhete = keyof typeof DE_TODAS

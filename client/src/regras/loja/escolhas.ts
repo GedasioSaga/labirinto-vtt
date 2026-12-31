@@ -9,6 +9,8 @@ export interface ValorDaRegra {
   passo: number
   fabrica: number
   sufixo: string
+  /** Moeda se escreve, não se arrasta. */
+  campo?: 'numero'
 }
 
 export interface EscolhaDaLoja {
@@ -27,17 +29,24 @@ export const ESCOLHAS: readonly EscolhaDaLoja[] = [
   uma('pechincha', 'Pechincha', 'Pechinchar', 'Nunca é obrigatório: dá para pagar a etiqueta.', true, { nome: 'Desconto máximo', min: 5, max: 30, passo: 1, fabrica: 19, sufixo: '%' }),
   uma('paciencia', 'Pechincha', 'Vela da paciência', 'Desligada, a loja escuta quantas ofertas ela quiser.', true, { nome: 'Ofertas até apagar', min: 2, max: 8, passo: 1, fabrica: 5, sufixo: '' }),
   uma('conversa', 'Pechincha', 'Falas dela', 'Elogiar, apontar defeito, levar mais de um e ameaçar ir embora.', true),
+  uma('pericia', 'Pechincha', 'Teste de perícia', 'Uma rolagem por conversa, na frente da mesa.', false, { nome: 'Dificuldade', min: 5, max: 25, passo: 1, fabrica: 13, sufixo: '' }),
   uma('balanca', 'Pechincha', 'Balança que pende', 'Mostra se a oferta está longe, antes de ela oferecer.', true),
   uma('vender', 'Vender e trocar', 'Comprar da mochila dela', 'A loja paga uma parte do preço.', true, { nome: 'Paga do preço', min: 5, max: 100, passo: 5, fabrica: 50, sufixo: '%' }),
   uma('compraTudo', 'Vender e trocar', 'Comprar qualquer coisa', 'Desligada, só compra o tipo de coisa que também vende.', false),
   uma('troca', 'Vender e trocar', 'Trocar coisa por coisa', 'O que ela entrega desconta na mesma conta.', false),
   uma('recompra', 'Vender e trocar', 'Pegar de volta', 'O que ela vendeu hoje volta pelo mesmo valor.', false),
+  uma('caixa', 'Vender e trocar', 'O caixa da loja acaba', 'Sem moeda no caixa, ela não compra.', false, { nome: 'Caixa cheio', min: 0, max: 999_999, passo: 10, fabrica: 600, sufixo: '', campo: 'numero' }),
   uma('escassez', 'O mundo mexe no preço', 'Falta e sobra', 'Pouco estoque encarece; estoque demais, barateia.', false, { nome: 'Força', min: 5, max: 60, passo: 5, fabrica: 30, sufixo: '%' }),
   uma('eventos', 'O mundo mexe no preço', 'Notícias do dia', 'A estrada fechou, os nobres chegaram.', false),
   uma('renova', 'O mundo mexe no preço', 'Estoque renova por dia', 'A cada dia do calendário volta uma parte do que saiu.', false, { nome: 'Volta por dia', min: 10, max: 100, passo: 10, fabrica: 50, sufixo: '%' }),
   uma('novidade', 'O mundo mexe no preço', 'Novidade', 'A coisa que você marcar como nova sai com desconto.', false, { nome: 'Desconto', min: 0, max: 40, passo: 5, fabrica: 15, sufixo: '%' }),
   uma('balcao', 'Combinados', 'Debaixo do balcão', 'O que está escondido aparece para quem disser a senha.', false),
+  uma('amizade', 'Combinados', 'Amizade', 'Quem compra e presenteia paga menos.', false),
+  uma('fiado', 'Combinados', 'Fiado', 'Ela leva hoje e paga até o prazo.', false, { nome: 'Limite por ficha', min: 1, max: 999_999, passo: 10, fabrica: 80, sufixo: '', campo: 'numero' }),
+  uma('encomenda', 'Combinados', 'Encomenda', 'Ela pede, paga um sinal e volta depois.', false, { nome: 'Dias até chegar', min: 0, max: 60, passo: 1, fabrica: 3, sufixo: '' }),
   uma('fila', 'Várias pessoas', 'Um de cada vez', 'Quem espera olha e escolhe, mas não fecha.', false),
+  uma('disputa', 'Várias pessoas', 'Disputa pela última', 'Duas querem a mesma: as duas ficam sabendo.', false),
+  uma('leilao', 'Várias pessoas', 'Leilão', 'Você põe uma coisa no martelo, e a mesa inteira dá lances.', false, { nome: 'Segundos sem lance até bater', min: 5, max: 120, passo: 5, fabrica: 20, sufixo: '' }),
   uma('mestreResponde', 'O mestre', 'Eu respondo as ofertas', 'Cada oferta espera você. Desligado, a loja responde sozinha.', false),
   uma('esperaVoce', 'O mestre', 'Cada compra espera você', 'Ela paga e a venda só vale quando você aceitar.', false),
 ]
@@ -60,7 +69,8 @@ export function regrasDeFabrica(): RegrasDaLoja {
   return {
     cena: de('cena'), pechincha: de('pechincha'), paciencia: de('paciencia'), conversa: de('conversa'), balanca: de('balanca'), vender: de('vender'), compraTudo: de('compraTudo'), troca: de('troca'),
     recompra: de('recompra'), escassez: de('escassez'), eventos: de('eventos'), renova: de('renova'), novidade: de('novidade'), balcao: de('balcao'), fila: de('fila'),
-    mestreResponde: de('mestreResponde'), esperaVoce: de('esperaVoce'),
+    mestreResponde: de('mestreResponde'), esperaVoce: de('esperaVoce'), caixa: de('caixa'), amizade: de('amizade'), fiado: de('fiado'), encomenda: de('encomenda'), pericia: de('pericia'),
+    disputa: de('disputa'), leilao: de('leilao'),
   }
 }
 
