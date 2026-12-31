@@ -5,7 +5,7 @@
 import type { Caixa } from '../../regras/cidade/contas'
 import { lerBlocos, type MedidaDaMalha } from '../../regras/caverna/malha'
 import type { SalaEmCelulas } from '../../regras/caverna/salas'
-import type { AparenciaDaCaverna, BlocoDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, BlocoDaCaverna, EnfeitesDaCaverna } from '../../types/mapa/caverna'
 import type { TrechoDePassagem } from '../../types/mapa/relevo'
 import { criarPintor, type AzulejoDaCaverna } from './pintor'
 
@@ -20,6 +20,8 @@ export interface MudancaDaCena extends MedidaDaMalha {
   /** Os blocos que deixaram de existir. */
   readonly sairam: readonly string[]
   readonly cara: { readonly grao: number; readonly aparencia: AparenciaDaCaverna } | null
+  /** O que a mão tirou ou pôs no chão, inteiro; vazio = nada. */
+  readonly enfeites: EnfeitesDaCaverna | null
   readonly salas: readonly SalaEmCelulas[] | null
   readonly degrau: number
   readonly passagens: readonly TrechoDePassagem[] | null
@@ -49,6 +51,7 @@ export function criarMaoDoPintor(): (pedido: PedidoAoPintor) => AzulejoPintado |
   let salas: readonly SalaEmCelulas[] = []
   let passagens: readonly TrechoDePassagem[] = []
   let cara: MudancaDaCena['cara'] = null
+  let enfeites: EnfeitesDaCaverna = {}
   let versao = 0
   return (p) => {
     if (p.tipo === 'pintar') return { chave: p.chave, versao, ...pintor.pintarAzulejo(p.nivel, p.i, p.j) }
@@ -59,7 +62,8 @@ export function criarMaoDoPintor(): (pedido: PedidoAoPintor) => AzulejoPintado |
     salas = p.salas ?? salas
     passagens = p.passagens ?? passagens
     cara = p.cara ?? cara
-    if (cara !== null) pintor.trocarCena({ leitura: lerBlocos([...blocos.values()], p.falta), salas, L: p.L, A: p.A, degrau: p.degrau, patamares: cara.aparencia.patamares ?? 1, passagens, ...cara }, p.doZero ? null : p.sujas)
+    enfeites = p.enfeites ?? enfeites
+    if (cara !== null) pintor.trocarCena({ leitura: lerBlocos([...blocos.values()], p.falta), salas, L: p.L, A: p.A, degrau: p.degrau, patamares: cara.aparencia.patamares ?? 1, passagens, enfeites, ...cara }, p.doZero ? null : p.sujas)
     return null
   }
 }

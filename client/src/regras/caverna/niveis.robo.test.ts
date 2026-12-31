@@ -69,7 +69,7 @@ const agora = (tipo: TipoDaPronta, semente: number, escolhas: EscolhasDaPronta, 
   if (lugar === null) throw new Error('não coube')
   const base = { ...antes, width: lugar.largura, height: lugar.altura }
   let n = 0
-  return comAPronta(base, 0, fazerAPronta(base, { tipo, semente, escolhas, piso: 0, canto: lugar.canto, rocha: comoNasce(antes, 0, null), caras: CARAS }, () => `p${(n += 1)}`)).map
+  return comAPronta(base, 0, fazerAPronta(base, { tipo, semente, escolhas, piso: 0, canto: lugar.canto, rocha: comoNasce(antes, 0, true), caras: CARAS }, () => `p${(n += 1)}`)).map
 }
 
 const vizinhas = new WeakMap<readonly Wall[], Map<string, Wall[]>>()

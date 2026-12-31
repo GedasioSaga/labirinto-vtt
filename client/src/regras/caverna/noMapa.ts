@@ -4,7 +4,7 @@
  */
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, RegionPoint, Token } from '../../types/map'
-import type { AparenciaDaCaverna, CavernaDoMapa, DegrauDaCaverna, LigacaoDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, CavernaDoMapa, DegrauDaCaverna, EnfeitesDaCaverna, LigacaoDaCaverna } from '../../types/mapa/caverna'
 import { cabeDePe, lugarPerto } from '../relevo/altura'
 import { DEGRAU_DE_FABRICA } from '../relevo/comACaverna'
 import { chaoNoPonto, relevoDoAndar } from '../relevo/dePe'
@@ -13,11 +13,12 @@ import { pisoDaPonte } from '../relevo/passagens'
 import { veiculoNoArDe } from '../veiculo/noAr'
 import { APARENCIA_PADRAO } from './aparencia'
 import { LIGACOES } from './apoio'
-import type { CenaDaCaverna, GestoFeito } from './gestos'
+import { encherOResto, type CenaDaCaverna, type GestoFeito } from './gestos'
 import { semApoio, tirarLigacoes } from './ligacoes'
 import { CELULAS, SEM, celulaEm, comCelulas, lerBlocos, malhaInteira, medidaDaMalha } from './malha'
 import { rochaNoPonto } from './paredes'
 import { fichasNoCaminho, reservasDoMapa } from './reservas'
+import { recolher, rochaNoMapaTodo } from './rochaEmVolta'
 import { naSala, salasDaCaverna } from './salas'
 
 /** Rocha no mapa todo, ou só em volta do que se cava. */
@@ -50,14 +51,14 @@ export function celulaDoMapa(map: Pick<MapData, 'cavernas' | 'regions'>, piso: n
   return naSala(salasDaCaverna(map.regions, piso, grade), i, j) ? SEM : celulaEm(lerBlocos(blocos), i, j)
 }
 
-/** O mapa em que o mestre ainda não pôs nada no andar: é onde "Rocha em volta" começa em "No mapa todo". */
+/** O mapa em que o mestre ainda não pôs nada no andar: só ali o primeiro traço pode virar tudo em rocha. */
 export function andarVazio(map: MapData, piso: number): boolean {
   const aqui = (lista: readonly { piso?: number }[] | undefined): boolean => (lista ?? []).some((item) => pisoDe(item) === piso)
   return ![map.regions, map.walls, map.floor, map.aguas, map.abismos, map.trilhos, map.penhascos].some(aqui) && (piso !== 0 || (map.cidade === undefined && map.barranco === undefined && map.abismoPintado === undefined))
 }
 
-/** Onde nasce rocha no primeiro gesto do andar: o que o mestre escolheu, ou o que o mapa pede. */
-export const comoNasce = (map: MapData, piso: number, escolha: RochaEmVolta | null): RochaEmVolta => escolha ?? (andarVazio(map, piso) ? 'tudo' : 'volta')
+/** Onde nasce rocha no primeiro gesto do andar. Com coisas do mestre no andar é sempre só em volta: a chave ligada noutro mapa não cobriria uma cidade de pedra. */
+export const comoNasce = (map: MapData, piso: number, encheOVazio: boolean): RochaEmVolta => (encheOVazio && andarVazio(map, piso) ? 'tudo' : 'volta')
 
 /** O mapa com a caverna do andar trocada; sem célula nenhuma, ela sai da lista. A mesma caverna: o próprio mapa. */
 function comCaverna(map: MapData, piso: number, nova: CavernaDoMapa): MapData {
@@ -71,14 +72,14 @@ function comCaverna(map: MapData, piso: number, nova: CavernaDoMapa): MapData {
   return resto
 }
 
-/** A aparência e o sorteio da caverna que ainda não existe. */
-export type CaraNova = Pick<CavernaDoMapa, 'grao' | 'aparencia'>
+/** A aparência e o sorteio da caverna que ainda não existe, e a largura da rocha dela, se ela nasce só em volta. */
+export type CaraNova = Pick<CavernaDoMapa, 'grao' | 'aparencia' | 'casca'>
 
 /** O mapa com o que o gesto fez. */
 export function comOGesto(map: MapData, piso: number, { cena, caixa, nascida }: GestoFeito, nascer: CaraNova): MapData {
   if (caixa === null) return map
   const antes = cavernaDoPiso(map, piso)
-  const base: CavernaDoMapa = antes ?? { ...(piso === 0 ? {} : { piso }), grade: map.grid, grao: nascer.grao, aparencia: nascer.aparencia, blocos: [] }
+  const base: CavernaDoMapa = antes ?? { ...(piso === 0 ? {} : { piso }), grade: map.grid, grao: nascer.grao, aparencia: nascer.aparencia, blocos: [], ...(nascer.casca === undefined ? {} : { casca: nascer.casca }) }
   const blocos = comCelulas(antes === undefined ? (nascida ?? base.blocos) : base.blocos, cena.celulas, cena, caixa)
   return blocos === base.blocos ? map : comCaverna(map, piso, { ...base, blocos })
 }
@@ -140,6 +141,27 @@ function comFichasNoChao(map: MapData, piso: number): { readonly map: MapData; r
   return { map: tokens.some((t, i) => t !== map.tokens[i]) ? { ...map, tokens } : map, levadas }
 }
 
+/** Até onde vai a rocha do andar, em quadrados do que se cavou: `null` = no mapa todo; `antiga` = só em volta, sem a largura guardada. */
+export function larguraDaRocha(map: MapData, piso: number): number | 'antiga' | null {
+  const caverna = cavernaDoPiso(map, piso)
+  if (caverna === undefined) return null
+  if (caverna.casca !== undefined) return caverna.casca
+  const medida = medidaDaMalha(map, caverna.grade)
+  return rochaNoMapaTodo(caverna.blocos, medida, () => reservasDoMapa(map, piso, caverna.grade, medida)) ? null : 'antiga'
+}
+
+/** A rocha do andar no mapa todo (`null`) ou só até esta largura. O que está cavado não muda. */
+export function comARocha(map: MapData, piso: number, casca: number | null, irregular: number): { readonly map: MapData; readonly avisos: readonly string[] } {
+  const caverna = cavernaDoPiso(map, piso)
+  const tinha = larguraDaRocha(map, piso)
+  if (caverna === undefined || tinha === casca) return { map, avisos: [] }
+  const cena = cenaDaCaverna(map, piso, { casca: casca ?? 0, irregular })
+  const feito = casca === null ? encherOResto(cena) : recolher(cena, tinha, casca)
+  const { casca: _antes, ...resto } = caverna
+  const com = comOGesto(comCaverna(map, piso, casca === null ? resto : { ...resto, casca }), piso, feito, caverna)
+  return comTudoNoLugar(com, piso)
+}
+
 /** Quanto vale cada nível do andar. `2` é o de fábrica, e não vai para o arquivo. */
 export function comODegrau(map: MapData, piso: number, degrau: DegrauDaCaverna): { readonly map: MapData; readonly avisos: readonly string[] } {
   const caverna = cavernaDoPiso(map, piso)
@@ -165,6 +187,14 @@ export function comACara(map: MapData, piso: number, muda: { readonly grao?: num
   const grao = muda.grao ?? caverna.grao
   const igual = grao === caverna.grao && CAMPOS_DA_APARENCIA.every((k) => aparencia[k] === caverna.aparencia[k])
   return igual ? map : comCaverna(map, piso, { ...caverna, grao, aparencia })
+}
+
+/** O que a mão tirou e pôs de planta e pedra no andar; `undefined` = tudo de volta ao sorteio. */
+export function comEnfeites(map: MapData, piso: number, enfeites: EnfeitesDaCaverna | undefined): MapData {
+  const caverna = cavernaDoPiso(map, piso)
+  if (caverna === undefined || caverna.enfeites === enfeites) return map
+  const { enfeites: _antes, ...resto } = caverna
+  return comCaverna(map, piso, enfeites === undefined ? resto : { ...resto, enfeites })
 }
 
 /** O mapa sem a caverna do andar. */

@@ -5,15 +5,15 @@ import { isLayerLocked } from '../../lib/layers'
 import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
 import { foraDoChaoLivre } from '../../lib/offFloor'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { encherOResto, type GestoFeito } from '../../regras/caverna/gestos'
+import type { GestoFeito } from '../../regras/caverna/gestos'
 import { ligacoesDoPiso, mudarLigacao, porLigacao, tirarLigacoes, type LigacaoNaMao, type MudaNaLigacao } from '../../regras/caverna/ligacoes'
 import { comALuz, type DaCaverna, type MudaNaLuz } from '../../regras/caverna/luzDaCaverna'
-import { cavernaDoPiso, cenaDaCaverna, comACara, comODegrau, comTudoNoLugar, gestoNoMapa, type CaraNova } from '../../regras/caverna/noMapa'
+import { cavernaDoPiso, comACara, comARocha, comEnfeites, comODegrau, comTudoNoLugar, gestoNoMapa, type CaraNova } from '../../regras/caverna/noMapa'
 import { comAPronta, semAPronta, type ProntaFeita } from '../../regras/caverna/pronta/fazer'
 import type { LugarDaPronta } from '../../regras/caverna/pronta/lugar'
 import type { Ponto } from '../../regras/cidade/contas'
 import type { Agua, MapData } from '../../types/map'
-import type { AparenciaDaCaverna, DegrauDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, DegrauDaCaverna, EnfeitesDaCaverna } from '../../types/mapa/caverna'
 import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
@@ -113,14 +113,15 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
     mudarACaverna: (muda, juntar) => {
       if (!terrenoBarrado()) passoSeMudou((m) => comACara(m, get().pisoAtivo, muda), juntar)
     },
-    encherORestoDaCaverna: () => {
+    porEnfeitesNaCaverna: (enfeites) => {
+      if (!terrenoBarrado()) passoSeMudou((m) => comEnfeites(m, get().pisoAtivo, enfeites))
+    },
+    mudarARochaDaCaverna: (casca, irregular, juntar) => {
       const { map, pisoAtivo } = get()
-      const caverna = cavernaDoPiso(map, pisoAtivo)
-      if (caverna === undefined || terrenoBarrado()) return false
-      const feito = encherOResto(cenaDaCaverna(map, pisoAtivo, { casca: 0, irregular: 0 }))
-      if (feito.caixa === null) return false
-      withHistory((m) => gestoNoMapa(m, pisoAtivo, feito, caverna).map)
-      return true
+      if (cavernaDoPiso(map, pisoAtivo) === undefined || terrenoBarrado()) return false
+      const { map: novo } = comARocha(map, pisoAtivo, casca, irregular)
+      passoSeMudou(() => novo, juntar === undefined ? undefined : `rocha-da-caverna-${juntar}`)
+      return novo !== map
     },
     apagarACaverna: () => {
       const { map, pisoAtivo } = get()
@@ -163,8 +164,10 @@ export interface AcoesDaCaverna {
   apagarDaCaverna: (qual: DaCaverna, juntar?: string) => boolean
   /** `juntar`: mudanças seguidas com a mesma chave são um passo só do desfazer. */
   mudarACaverna: (muda: MudaNaCaverna, juntar?: string) => void
-  /** `false` = não havia onde pôr rocha. */
-  encherORestoDaCaverna: () => boolean
+  /** O que o pincel tirou e pôs de planta e pedra, num passo só. `undefined` = tudo de volta ao sorteio. */
+  porEnfeitesNaCaverna: (enfeites: EnfeitesDaCaverna | undefined) => void
+  /** A rocha do andar no mapa todo (`null`) ou só até esta largura, em quadrados, com a beira tremendo assim. `false` = nada mudou. */
+  mudarARochaDaCaverna: (casca: number | null, irregular: number, juntar?: string) => boolean
   /** A pronta leva junto a água, as luzes e os objetos que nasceram com ela. */
   apagarACaverna: () => boolean
   /** Uma das camadas que a caverna pronta usa está com o cadeado? Avisa qual. */

@@ -55,28 +55,31 @@ function quadradosDoTraco({ L, A }: MedidaDaMalha, linha: readonly Ponto[], larg
  * inteiro, para um clique dar uma peça. Nada mudou: o mesmo objeto; tudo de volta à régua: `undefined`.
  */
 export function pintarEnfeites(antes: EnfeitesDaCaverna | undefined, medida: MedidaDaMalha, pontos: readonly Ponto[], largura: number, tipos: readonly EnfeiteDaCaverna[], marca: number): EnfeitesDaCaverna | undefined {
-  if (pontos.length === 0) return antes
+  if (pontos.length === 0 || tipos.length === 0) return antes
   const linha = pontos.length > 1 ? pontos : [pontos[0], pontos[0]]
   const [x0, y0, x1, y1] = alargar(caixaDosPontos(linha), largura / 2 + 1)
   const janela = janelaEmVolta([Math.floor(x0 * CELULAS), Math.floor(y0 * CELULAS), Math.min(medida.L - 1, Math.floor(x1 * CELULAS)), Math.min(medida.A - 1, Math.floor(y1 * CELULAS))])
   if (janela === null) return antes
   const [di, dj] = [janela.coluna * LADO_DO_BLOCO, janela.linha * LADO_DO_BLOCO]
-  const tocadas: number[] = []
-  const por = (i: number, j: number): void => {
-    if (i < medida.L && j < medida.A) tocadas.push((j - dj) * janela.L + i - di)
+  const tocadas = new Map(tipos.map((que): [EnfeiteDaCaverna, number[]] => [que, []]))
+  const por = (que: EnfeiteDaCaverna, i: number, j: number): void => {
+    if (i < medida.L && j < medida.A) tocadas.get(que)?.push((j - dj) * janela.L + i - di)
   }
   if (marca >= POUCOS) {
     const colunas = Math.ceil(medida.L / CELULAS)
     for (const s of quadradosDoTraco(medida, linha, largura, marca)) {
       const [i, j] = [(s % colunas) * CELULAS, Math.floor(s / colunas) * CELULAS]
-      for (let v = 0; v < CELULAS; v += 1) for (let u = 0; u < CELULAS; u += 1) por(i + u, j + v)
+      // Com mais de um tipo marcado, cada quadrado fica com um deles: sai uma mistura, e não uma pilha.
+      const que = tipos[Math.floor(sorte(SORTEIO_DO_SALTO, i, j, 2) * tipos.length)]
+      for (let v = 0; v < CELULAS; v += 1) for (let u = 0; u < CELULAS; u += 1) por(que, i + u, j + v)
     }
-  } else pincelar({ ...medida, irregular: 0 }, linha, largura, (q) => por(q % medida.L, Math.floor(q / medida.L)))
+  } else pincelar({ ...medida, irregular: 0 }, linha, largura, (q) => tipos.forEach((que) => por(que, q % medida.L, Math.floor(q / medida.L))))
   let depois: EnfeitesDaCaverna = antes ?? {}
-  for (const que of tipos) {
+  for (const [que, celulas] of tocadas) {
+    if (celulas.length === 0) continue
     const lista = depois[que] ?? []
     const malha = malhaDaJanela(lerBlocos(lista, DO_SORTEIO), janela)
-    for (const q of tocadas) malha[q] = marca
+    for (const q of celulas) malha[q] = marca
     const nova = comAJanela(lista, malha, janela, DO_SORTEIO)
     if (nova === lista) continue
     const { [que]: _antes, ...resto } = depois

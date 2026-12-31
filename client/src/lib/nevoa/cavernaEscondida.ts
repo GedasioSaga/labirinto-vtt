@@ -16,6 +16,7 @@ import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa, LigacaoDaCaverna } f
 import type { TrechoDePassagem } from '../../types/mapa/relevo'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
+import { enfeitesDeVolta, enfeitesSomados, soDoQueConhece } from './enfeitesDaCaverna'
 import { lugaresDaLinha, mesmaPassagem, mora, type LinhasDaMalha } from './trechosDoRelevo'
 
 type Blocos = readonly BlocoDaCaverna[]
@@ -203,13 +204,25 @@ export function comOTapadoDeVolta(agora: CavernaLembrada, antes: CavernaLembrada
   if (antes.blocos === tapada.blocos) return cara === agora.cara ? agora : { ...agora, cara }
   const medida = medidaDaMalha(map, antes.cara.grade)
   const [a, b, c] = [antes, tapada, agora].map((v) => malhaInteira(v.blocos, medida, DESCONHECIDA))
-  for (let q = 0; q < c.length; q += 1) if (a[q] !== b[q] && c[q] === b[q]) c[q] = a[q]
-  return { cara, blocos: comCelulas(agora.blocos, c, medida, undefined, DESCONHECIDA) }
+  const voltaram = new Uint8Array(c.length)
+  for (let q = 0; q < c.length; q += 1) {
+    if (a[q] === b[q] || c[q] !== b[q]) continue
+    c[q] = a[q]
+    voltaram[q] = 1
+  }
+  return { cara: comEnfeites(cara, enfeitesDeVolta(cara.enfeites, antes.cara.enfeites, medida, voltaram)), blocos: comCelulas(agora.blocos, c, medida, undefined, DESCONHECIDA) }
 }
 
 const SEM_PASSAGENS: readonly TrechoDePassagem[] = []
 /** Sem nenhuma, o campo não existe: a caverna sem ponte vai como sempre foi. */
 const comPassagens = ({ passagens: _antigas, ...cara }: CaraDaCaverna, passagens: TrechoDePassagem[]): CaraDaCaverna => (passagens.length === 0 ? cara : { ...cara, passagens })
+
+/** Sem marca nenhuma, o campo não existe. */
+function comEnfeites(cara: CaraDaCaverna, enfeites: CaraDaCaverna['enfeites']): CaraDaCaverna {
+  if (cara.enfeites === enfeites) return cara
+  const { enfeites: _antes, ...resto } = cara
+  return enfeites === undefined ? resto : { ...resto, enfeites }
+}
 
 function comAsPassagensDeVolta(cara: CaraDaCaverna, antes: readonly TrechoDePassagem[] = SEM_PASSAGENS, tapadas: readonly TrechoDePassagem[] = SEM_PASSAGENS): CaraDaCaverna {
   const agora = cara.passagens ?? []
@@ -241,7 +254,7 @@ export function cavernasSomadas(antiga: CavernaLembrada | undefined, nova: Caver
   const daAntiga = antiga.cara.passagens ?? []
   const deNovo = (nova.cara.passagens ?? []).filter((p) => !daAntiga.some((o) => mesmaPassagem(p, o) || mesmaPassagem(o, p)))
   const cara = deNovo.length === 0 ? antiga.cara : comPassagens(antiga.cara, [...daAntiga, ...deNovo].map((p, i) => ({ ...p, id: `c${i + 1}` })))
-  return { cara, blocos: [...doisLados, ...nova.blocos.filter((b) => !tem.has(b.id))] }
+  return { cara: comEnfeites(cara, enfeitesSomados({ enfeites: antiga.cara.enfeites, blocos: antiga.blocos }, nova.cara.enfeites)), blocos: [...doisLados, ...nova.blocos.filter((b) => !tem.has(b.id))] }
 }
 
 // ---------------------------------------------------------------- sala secreta
@@ -312,7 +325,8 @@ export function cavernaSemAsSalas(lembrada: CavernaLembrada, contornos: readonly
   }
   const naSecreta = ({ x, y }: RegionPoint): boolean => naSala(salas, Math.floor(x * CELULAS), Math.floor(y * CELULAS))
   const passagens = cara.passagens?.filter((t) => !mora(lugaresDaLinha(t), 1, naSecreta))
-  return { cara: passagens === undefined || passagens.length === cara.passagens?.length ? cara : comPassagens(cara, passagens), blocos: comCelulas(blocos, malha, medida, undefined, DESCONHECIDA) }
+  const ficam = comCelulas(blocos, malha, medida, undefined, DESCONHECIDA)
+  return { cara: comEnfeites(passagens === undefined || passagens.length === cara.passagens?.length ? cara : comPassagens(cara, passagens), soDoQueConhece(cara.enfeites, ficam)), blocos: ficam }
 }
 
 // ---------------------------------------------------------------- borda do mapa

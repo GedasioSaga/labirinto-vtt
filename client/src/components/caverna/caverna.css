@@ -101,3 +101,15 @@
     transition-duration: 0ms;
   }
 }
+
+/* O que o pincel de plantas e pedras toca: quatro botões que ligam e desligam cada um por si. */
+.lb-caverna-tocam {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.lb-caverna-tocam .lb-btn[aria-pressed='true'] {
+  border-color: var(--lb-color-brass);
+  color: var(--lb-color-brass);
+}

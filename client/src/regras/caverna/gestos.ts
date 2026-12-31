@@ -60,7 +60,7 @@ export interface GestoFeito {
 export const nada = (cena: CenaDaCaverna, aviso?: string): GestoFeito => ({ cena, caixa: null, ...(aviso === undefined ? {} : { aviso }) })
 
 /** A beira viva: quanto o raio do pincel cresce ou encolhe neste lugar, de -1 a 1. */
-const vivo = (x: number, y: number): number => entre(ruido(x * 0.55 + 71, y * 0.55 + 9) * 1.5 + ruido(x * 1.5 + 7, y * 1.5 + 43) * 0.8, -1, 1)
+export const vivo = (x: number, y: number): number => entre(ruido(x * 0.55 + 71, y * 0.55 + 9) * 1.5 + ruido(x * 1.5 + 7, y * 1.5 + 43) * 0.8, -1, 1)
 
 /** O miolo de um traço: três por três células em volta de cada uma que a linha cruza, sempre emendadas por um lado. */
 function miolo({ L, A }: MedidaDaMalha, linha: readonly Ponto[], f: (q: number) => void): void {
@@ -165,7 +165,7 @@ function semMigalhas({ L, A, reservas }: CenaDaCaverna, celulas: Uint8Array, den
 const AO_LADO: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 
 /** A clareira que a caverna cercou vira chão: sem isto sobrava um buraco sem piso embaixo de cada ficha e de cada objeto. */
-function pisoNasClareiras({ L, A, reservas }: CenaDaCaverna, celulas: Uint8Array, dentro: Caixa): Caixa {
+export function pisoNasClareiras({ L, A, reservas }: CenaDaCaverna, celulas: Uint8Array, dentro: Caixa): Caixa {
   // Sem ficha, objeto, pino nem porta não há clareira: a pergunta é do próprio motor, e sai de graça num mapa enorme.
   if (!reservas.includes(CLAREIRA)) return dentro
   let [x0, y0, x1, y1] = dentro

@@ -15,6 +15,7 @@ import type { AparenciaDaCaverna, BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa }
 import type { TrechoDePassagem } from '../../types/mapa/relevo'
 import type { BoxedRing } from './caixas'
 import type { CavernaLembrada } from './cavernaEscondida'
+import { enfeitesQueVe, soDoQueConhece } from './enfeitesDaCaverna'
 import type { PlanMemory } from './tiposDaVista'
 import { linhasDaCaverna, passagensConhecidas } from './trechosDoRelevo'
 
@@ -66,12 +67,12 @@ function aparenciaDela(aparencia: AparenciaDaCaverna, veAbismo: boolean): Aparen
  * O que vai da caverna além das células: a rocha, o sorteio dela e as passagens que ela viu. Quanto vale um nível só vai para quem conhece um.
  * A mesma cara volta no mesmo objeto: é por ele que se sabe se algo mudou.
  */
-function caraDela(doMestre: CaraDaCaverna, blocos: readonly BlocoDaCaverna[], passagens: TrechoDePassagem[], antes: CaraDaCaverna | undefined): CaraDaCaverna {
+function caraDela(doMestre: CaraDaCaverna, blocos: readonly BlocoDaCaverna[], passagens: TrechoDePassagem[], enfeites: CaraDaCaverna['enfeites'], antes: CaraDaCaverna | undefined): CaraDaCaverna {
   const { grade, grao, degrau } = doMestre
   const aparencia = aparenciaDela(doMestre.aparencia, blocos.some((b) => oQueTem(b).abismo))
   const vale = degrau !== undefined && blocos.some((b) => oQueTem(b).nivel) ? degrau : undefined
-  if (antes !== undefined && antes.grade === grade && antes.grao === grao && antes.aparencia === aparencia && antes.degrau === vale && JSON.stringify(antes.passagens ?? []) === JSON.stringify(passagens)) return antes
-  return { grade, grao, aparencia, ...(vale === undefined ? {} : { degrau: vale }), ...(passagens.length === 0 ? {} : { passagens }) }
+  if (antes !== undefined && antes.grade === grade && antes.grao === grao && antes.aparencia === aparencia && antes.degrau === vale && antes.enfeites === enfeites && JSON.stringify(antes.passagens ?? []) === JSON.stringify(passagens)) return antes
+  return { grade, grao, aparencia, ...(vale === undefined ? {} : { degrau: vale }), ...(enfeites === undefined ? {} : { enfeites }), ...(passagens.length === 0 ? {} : { passagens }) }
 }
 
 /** A caverna inteira como ela a veria: é a planta que o mestre revela. */
@@ -84,7 +85,7 @@ export function cavernaInteira(map: OlharNaCaverna['map']): Pick<PlanMemory, 'ca
   for (let q = 0; q < malha.length; q += 1) if (ehAberta(malha[q])) abrir(conhece, malha, medida, q)
   const blocos = comCelulas([], conhece, medida, undefined, DESCONHECIDA)
   const tudo = (): boolean => true
-  return blocos.length === 0 ? {} : { caverna: { cara: caraDela(caverna, blocos, passagensConhecidas(linhasDaCaverna(map), SEM_PASSAGENS, tudo, tudo, 'c'), undefined), blocos } }
+  return blocos.length === 0 ? {} : { caverna: { cara: caraDela(caverna, blocos, passagensConhecidas(linhasDaCaverna(map), SEM_PASSAGENS, tudo, tudo, 'c'), soDoQueConhece(caverna.enfeites, blocos), undefined), blocos } }
 }
 
 const SEM_PASSAGENS: readonly TrechoDePassagem[] = []
@@ -238,7 +239,8 @@ function conhecer(olhar: OlharNaCaverna, caverna: CavernaDoMapa | undefined, lem
   }
   const naBorda = ([x, y]: Ponto): boolean => x >= 0 && y >= 0 && x * CELULAS < medida.L && y * CELULAS < medida.A
   const linhas = caverna === undefined ? undefined : linhasDaCaverna(map, r)
-  const cara = caraDela(doMestre, blocos, passagensConhecidas(linhas, lembrada?.cara.passagens ?? SEM_PASSAGENS, visto, naBorda, 'c'), lembrada?.cara)
+  const enfeites = soDoQueConhece(pedaco === null || olhado === null ? lembrada?.cara.enfeites : enfeitesQueVe(caverna?.enfeites, lembrada?.cara.enfeites, pedaco, olhado.vistas), blocos)
+  const cara = caraDela(doMestre, blocos, passagensConhecidas(linhas, lembrada?.cara.passagens ?? SEM_PASSAGENS, visto, naBorda, 'c'), enfeites, lembrada?.cara)
   return lembrada !== undefined && lembrada.blocos === blocos && lembrada.cara === cara ? lembrada : { cara, blocos }
 }
 

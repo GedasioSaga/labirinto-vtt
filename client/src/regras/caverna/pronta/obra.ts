@@ -54,6 +54,7 @@ export interface Obra {
   readonly k: number
   readonly grao: number
   readonly caras: PedidoDaPronta['caras']
+  readonly rocha: RochaEmVolta
   readonly dado: (min?: number, max?: number) => number
   readonly novoId: () => string
   /** Os pinos do andar, a partir do canto da pronta: é onde se chega, e ali tem de haver chão, e saída. */
@@ -83,7 +84,7 @@ export function comecarAObra(map: MapData, { numero, semente, escolhas, piso, ca
   const vazia = contornando(map, piso, cenaDaCaverna(map, piso, { casca: CASCA, irregular: 1 }))
   let conta = 0
   return {
-    escolhas, piso, canto, w, h, k: w / 160, caras, novoId,
+    escolhas, piso, canto, w, h, k: w / 160, caras, novoId, rocha,
     // O sorteio das dobras sai da semente, mas por um número curto que não a revela.
     grao: 1 + Math.floor(sorte(semente, numero, 0) * 65535),
     dado: (min = 0, max = 1) => min + sorte(semente, numero, (conta += 1)) * (max - min),
@@ -110,10 +111,10 @@ function ficar(obra: Obra, { cena, caixa }: GestoFeito): void {
 /** O mapa com o que já se cavou: é nele que a ponte acha chão e a tocha acha parede. */
 export function mapaDaObra(obra: Obra): MapData {
   if (obra.emDia) return obra.map
-  const { cena, piso, grao, aparencia } = obra
+  const { cena, piso, grao, aparencia, rocha } = obra
   const antes = obra.map.cavernas?.find((c) => (c.piso ?? 0) === piso)
   const blocos = comCelulas(antes?.blocos ?? [], cena.celulas, cena)
-  const caverna = { ...(antes ?? { ...(piso === 0 ? {} : { piso }), grade: obra.map.grid }), grao, aparencia, blocos }
+  const caverna = { ...(antes ?? { ...(piso === 0 ? {} : { piso }), grade: obra.map.grid }), grao, aparencia, blocos, ...(rocha === 'tudo' ? {} : { casca: cena.casca }) }
   obra.map = { ...obra.map, cavernas: [...(obra.map.cavernas ?? []).filter((c) => c !== antes), caverna] }
   obra.emDia = true
   return obra.map

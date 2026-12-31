@@ -49,10 +49,12 @@ export interface CenaDoGesto {
 
 /** O andar em edição como o próximo gesto o encontra. */
 export function cenaDoGesto(map: MapData, piso: number, cava: boolean): CenaDoGesto {
-  const { emVolta, casca, irregular, aparencia } = useFerramentaDaCaverna.getState()
-  const cena = cenaDaCaverna(map, piso, { casca, irregular })
-  const nascer = { grao: outraSemente(), aparencia }
-  if (!cava || cavernaDoPiso(map, piso) !== undefined || comoNasce(map, piso, emVolta) === 'volta') return { cena, nascer, nascido: map }
+  const { encheOVazio, casca, irregular, aparencia } = useFerramentaDaCaverna.getState()
+  const caverna = cavernaDoPiso(map, piso)
+  const cena = cenaDaCaverna(map, piso, { casca: caverna?.casca ?? casca, irregular })
+  const soEmVolta = comoNasce(map, piso, encheOVazio) === 'volta'
+  const nascer: CaraNova = { grao: outraSemente(), aparencia, ...(soEmVolta || !cava ? { casca } : {}) }
+  if (!cava || caverna !== undefined || soEmVolta) return { cena, nascer, nascido: map }
   const cheia = encherOResto(cena)
   const nascido = comOGesto(map, piso, cheia, nascer)
   return { cena: cheia.cena, nascida: cavernaDoPiso(nascido, piso)?.blocos, nascer, nascido }

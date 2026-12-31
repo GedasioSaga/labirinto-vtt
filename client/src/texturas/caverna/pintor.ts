@@ -11,7 +11,7 @@ import { caixasSeTocam, entre, mistura, suave, type Caixa, type Ponto } from '..
 import { CELULAS } from '../../regras/caverna/malha'
 import { alargar, ruido } from '../../regras/caverna/ruido'
 import { SOL } from '../../regras/relevo/campo'
-import type { AparenciaDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, EnfeitesDaCaverna } from '../../types/mapa/caverna'
 import { texturaDoCatalogo } from '../catalogo'
 import { pixelsDoLadrilho } from '../ladrilhos'
 import { ALCANCE, ALT, BOCA, DEGRAU, DENTRO, LONGE_DA_BOCA, OCLUSAO, QUINA, SOMBRA, TEM, caixaDaPassagem, criarCampo, relevoNaBeira, type CenaDoCampo } from './campoDaRocha'
@@ -33,6 +33,8 @@ const SOMBRA_NO_MAPA = 0.4
 export interface CenaDoPintor extends CenaDoCampo {
   readonly grao: number
   readonly aparencia: AparenciaDaCaverna
+  /** O que a mão do mestre tirou ou pôs no chão. */
+  readonly enfeites?: EnfeitesDaCaverna
 }
 
 /** Os dois andares, em RGBA já vezes a opacidade. `null` = não há nada dele neste azulejo. */
@@ -96,7 +98,7 @@ export function criarPintor(): PintorDaCaverna {
         const chave = i * 4096 + j
         let bloco = soltos.get(chave)
         if (bloco === undefined) {
-          bloco = soltosDoBloco(campo, daCena, daCena.aparencia, daCena.grao, i, j)
+          bloco = soltosDoBloco(campo, daCena, daCena.aparencia, daCena.grao, i, j, daCena.enfeites)
           soltos.set(chave, bloco)
         }
         lista.push(...bloco)

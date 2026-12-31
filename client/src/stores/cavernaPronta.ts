@@ -103,7 +103,7 @@ export async function fazerACavernaPronta(tipo: TipoDaPronta, { semente: pedida 
   const { fazendo, escolhas, semente: doCartao } = useCavernaPronta.getState()
   if (fazendo !== null) return
   const { map: antes, pisoAtivo: piso, cavernaProntaBarrada } = useMapStore.getState()
-  const { dizer, tocar } = useFerramentaDaCaverna.getState()
+  const { dizer, tocar, encheOVazio } = useFerramentaDaCaverna.getState()
   if (cavernaProntaBarrada()) return
   if (!isLayerVisible(antes.hiddenLayers, 'objetos')) {
     avisarCamadaOculta('objetos')
@@ -126,7 +126,7 @@ export async function fazerACavernaPronta(tipo: TipoDaPronta, { semente: pedida 
         dizer(NAO_CABE)
         return
       }
-      const rocha = comoNasce(livre, piso, null)
+      const rocha = comoNasce(livre, piso, encheOVazio)
       const feita = await contar({ ...livre, width: lugar.largura, height: lugar.altura }, { tipo, semente, escolhas, piso, canto: lugar.canto, rocha, caras: CARAS_DE_FABRICA })
       const agora = useMapStore.getState()
       if (agora.map.id !== antes.id) return

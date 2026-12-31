@@ -1,7 +1,7 @@
 /**
  * A CAVERNA no editor, com os modos do cartão: Mover anda no mapa; Cavar e Encher pincelam (Alt troca um pelo outro, e
  * `[` `]` mudam o pincel); Salão e Túnel traçam, à mão ou ponto a ponto, com a prévia dourada do que vai abrir. A Água pincela
- * (Alt tira), a Luz põe com um clique e o Apagar tira só o que a Caverna pôs. Nos três e no Mover, o clique escolhe para o cartão.
+ * (Alt tira), a Luz põe com um clique, Plantas e pedras tira e põe o que está solto no chão, e o Apagar tira só o que a Caverna pôs. Nos três e no Mover, o clique escolhe para o cartão.
  * Níveis e Abismo também pincelam (Alt volta ao chão de sempre), e a Ponte liga dois lugares (`caverna/ponteNaMao.ts`).
  *
  * Na SELECIONAR, o clique na rocha sem mais nada ali escolhe a caverna do andar. Na BORRACHA, a passada que começa na caverna
@@ -23,6 +23,7 @@ import { useToastStore } from '../stores/toastStore'
 import type { MapData, RegionPoint } from '../types/map'
 import { criarAguaNaMao } from './caverna/aguaNaMao'
 import type { CavernaNoMapa } from './caverna/cavernaNoMapa'
+import { criarEnfeitesNaMao } from './caverna/enfeitesNaMao'
 import { criarApagarNaMao, escolherNoPonto, noPonto, riscarDaCaverna } from './caverna/luzENoApagar'
 import { cenaDoGesto, criarPincelada, gravarNaCaverna, terrenoTravado, type CenaDoGesto, type OQuePincela } from './caverna/pincelada'
 import { criarPonteNaMao } from './caverna/ponteNaMao'
@@ -34,7 +35,7 @@ const TREMOR_PX = 4
 const PASSO_DA_MAO = 0.4
 /** O clique perto do primeiro ponto fecha o contorno do salão, em px da tela. */
 const FECHA_ATE_PX = 12
-const MODOS: readonly ModoDaCaverna[] = ['mover', 'cavar', 'encher', 'salao', 'tunel', 'niveis', 'abismo', 'ponte', 'agua', 'luz', 'apagar']
+const MODOS: readonly ModoDaCaverna[] = ['mover', 'cavar', 'encher', 'salao', 'tunel', 'niveis', 'abismo', 'ponte', 'agua', 'luz', 'enfeites', 'apagar']
 /** Nestes o clique escolhe a água ou a luz da Caverna que está sob a mão. O Mover escolhe também a ponte. */
 const ESCOLHEM: ReadonlySet<ModoDaCaverna> = new Set(['mover', 'agua', 'luz'])
 
@@ -68,6 +69,7 @@ const distancia = (a: RegionPoint, b: RegionPoint): number => Math.hypot(a.x - b
 export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: Graphics; readonly noMapa: Pick<CavernaNoMapa, 'rascunhar' | 'marcarOnda' | 'mostrarPlacas'> }): GestoDaCavernaNoEditor {
   const pincelada = criarPincelada(noMapa)
   const agua = criarAguaNaMao()
+  const enfeites = criarEnfeitesNaMao(noMapa)
   const apagar = criarApagarNaMao()
   const ponte = criarPonteNaMao(noMapa)
   /** O modo Água, até a mão andar: um clique numa água da Caverna a escolhe, e não pinta por cima. */
@@ -179,7 +181,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
     if (!naMao()) return
     rascunho.clear()
     const pena = { g: rascunho, z: pxDaTela() }
-    const { tocada, pincel } = useFerramentaDaCaverna.getState()
+    const { tocada, pincel, enfeites: { jeito } } = useFerramentaDaCaverna.getState()
     riscarDaCaverna(rascunho, pena.z, modo() === 'apagar' && cursor !== null ? noPonto(cursor) : tocada)
     agua.riscar(rascunho)
     if (modo() === 'ponte') {
@@ -192,7 +194,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
       return
     }
     const oQue = pincelada.oQue() ?? oQuePincela()
-    if (cursor !== null && (oQue !== null || modo() === 'agua')) riscarPincel(pena, cursor, (pincel / 2) * gradeDeAgora(), oQue === null ? alt : oQue === 'encher' || oQue === 'planar')
+    if (cursor !== null && (oQue !== null || modo() === 'agua' || modo() === 'enfeites')) riscarPincel(pena, cursor, (pincel / 2) * gradeDeAgora(), oQue === null ? (modo() === 'enfeites' ? (jeito === 'tirar') !== alt : alt) : oQue === 'encher' || oQue === 'planar')
   }
   /** A prévia refaz a conta do gesto: uma vez por quadro, e não por movimento. */
   function pedirRisco(): void {
@@ -211,6 +213,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
   function largar(): void {
     pincelada.desistir()
     agua.desistir()
+    enfeites.desistir()
     apagar.desistir()
     ponte.desistir()
     toqueNaAgua = null
@@ -290,6 +293,11 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
         redesenhar()
         return
       }
+      if (modo() === 'enfeites') {
+        enfeites.comecar(p, comAlt)
+        redesenhar()
+        return
+      }
       if (modo() === 'apagar') {
         apagar.comecar(p)
         redesenhar()
@@ -309,6 +317,11 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
       cursor = p
       if (pincelada.oQue() !== null) {
         pincelada.mover(pontos)
+        pedirRisco()
+        return false
+      }
+      if (enfeites.pintando()) {
+        enfeites.mover(pontos)
         pedirRisco()
         return false
       }
@@ -348,6 +361,11 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
     soltar(p) {
       if (pincelada.oQue() !== null) {
         pincelada.soltar()
+        redesenhar()
+        return
+      }
+      if (modo() === 'enfeites') {
+        enfeites.soltar()
         redesenhar()
         return
       }
