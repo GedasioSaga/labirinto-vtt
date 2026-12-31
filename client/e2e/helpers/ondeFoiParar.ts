@@ -291,7 +291,8 @@ export const BLOCOS: readonly Bloco[] = [
     ['Objetos', [['heading', 'Ferramenta · Objeto'], rg('Colocar'), ['searchbox', 'Procurar objeto']]],
     ['Desenho', [['heading', 'Ferramenta · Pincel'], rg('Forma'), rg('Modo'), rg('Textura do traço'), ['textbox', 'Cor'], ['slider', 'Espessura'], rg('Ponta da linha')]],
     ['Texto', [['heading', 'Ferramenta · Texto'], ['textbox', 'Cor'], ['slider', 'Tamanho da fonte'], ['combobox', 'Fonte']]],
-    ['Pino', [['heading', 'Ferramenta · Pino'], rg('Tipo do pino'), rg('Ícone no mapa')]],
+    // Desde 31/12 o próximo pino se escolhe na bandeja de cima; a ficha fica com o que está aberto.
+    ['Pino', [['heading', 'Ferramenta · Pino'], ['toolbar', 'Pinos']]],
     ['Medir', [['heading', 'Ferramenta · Medir']]],
     ['Borracha', [['heading', 'Ferramenta · Borracha'], rg('Modo')]],
   ] as const).map(([nome, alvos]): Bloco => ({
