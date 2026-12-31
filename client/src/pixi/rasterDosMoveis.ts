@@ -9,6 +9,7 @@ import type { PlanoDaPlanta } from '../texturas/desenhado/trecho'
 import { chaveDoMovel, NIVEL_MAXIMO, textoDaChave, type ChaveDoMovel, type MovelParaImagem } from './moveis/chaveDoMovel'
 import { chaveDaPlanta, chaveDesenhada, ehPlanta, textoDaChaveDesenhada, type ChaveDaPlanta, type ChaveDesenhada } from './moveis/chaveDesenhada'
 import { chaveDoMovelDeImagem } from './moveis/chaveDeImagem'
+import { cabeOutroDesenho } from './moveis/quadroDosMoveis'
 import { ehMovelDeImagem } from '../lib/mobilia/moveisDeImagem'
 import { temEfeitos } from '../lib/mobilia/efeitosDaPeca'
 
@@ -304,6 +305,8 @@ export interface OpcoesDoRaster {
   readonly fatiaMs?: number
   /** Chama daqui a `ms` (padrão: `setTimeout`): a nova tentativa da imagem que falhou. */
   readonly esperar?: (tentar: () => void, ms: number) => void
+  /** Cabe montar mais um desenho no pedido? Senão ele é montado na fila (padrão: sempre cabe). */
+  readonly cabeMontar?: () => boolean
 }
 
 /** A escala da imagem no nível, menor se o móvel for tão grande que passaria do lado máximo. */
@@ -446,6 +449,7 @@ export class RasterDosMoveis {
   private readonly agora: () => number
   private readonly fatiaMs: number
   private readonly esperar: (tentar: () => void, ms: number) => void
+  private readonly cabeMontar: () => boolean
 
   constructor(opcoes: OpcoesDoRaster = {}) {
     this.tetoDeBytes = opcoes.tetoDeBytes ?? tetoDeBytesDoAparelho()
@@ -453,6 +457,7 @@ export class RasterDosMoveis {
     this.agora = opcoes.agora ?? (() => performance.now())
     this.fatiaMs = opcoes.fatiaMs ?? FATIA_DO_LADRILHO_MS
     this.esperar = opcoes.esperar ?? ((tentar, ms) => setTimeout(tentar, ms))
+    this.cabeMontar = opcoes.cabeMontar ?? (() => true)
     // O raster vive a sessão inteira (um por janela): a assinatura não precisa sair.
     assinarMoveisDesenhados(() => this.repintarQuemEsperava())
   }
@@ -758,7 +763,7 @@ export class RasterDosMoveis {
   }
 
   private comecar(texto: string, chave: ChaveDoMovel): Entrada {
-    if (preparoDaCena(chave.desenho) !== null) return this.comecarDepois(texto, chave)
+    if (preparoDaCena(chave.desenho) !== null || !this.cabeMontar()) return this.comecarDepois(texto, chave)
     const cena = cenaDaChave(chave)
     const imagem = imagemDaCena(chave, cena)
     const entrada: Entrada = {
@@ -789,7 +794,7 @@ export class RasterDosMoveis {
   }
 
   /**
-   * A cena com PREPARO (a montanha): a entrada entra na fila sem imagem (nenhum ladrilho, nenhum byte) e os passos
+   * A cena com PREPARO (a montanha), ou a que não coube no quadro: a entrada entra na fila sem imagem (nenhum ladrilho, nenhum byte) e os passos
    * dela são o preparo, a cena montada com o que ele guardou e a pintura. Assim o pedido (a passada de desenho, ao
    * abrir o mapa ou ao pôr a peça) não monta relevo nenhum, e a conta cara anda nas fatias de 8 ms da fila.
    */
@@ -985,7 +990,7 @@ let padrao: RasterDosMoveis | null = null
 
 /** O raster da sessão (criado na primeira imagem pedida). */
 export function rasterDosMoveis(): RasterDosMoveis {
-  padrao ??= new RasterDosMoveis()
+  padrao ??= new RasterDosMoveis({ cabeMontar: cabeOutroDesenho })
   return padrao
 }
 

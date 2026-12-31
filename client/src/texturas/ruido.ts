@@ -62,18 +62,30 @@ export function passoSuave(a: number, b: number, t: number): number {
 /** Até que período a grade de gradientes é guardada (256² cantos = 1 MB). */
 const PERIODO_MAXIMO_DA_TABELA = 256
 const tabelas = new Map<number, Float64Array>()
+/** Os pedidos de cada grade que ainda não tem tabela. */
+const pedidosDaTabela = new Map<number, number>()
+/** A conta na hora faz 4 cantos por ponto. */
+const CANTOS_POR_PEDIDO = 4
 
 /**
  * Os gradientes (cosseno, seno) de cada canto da grade de um período e
  * semente, calculados uma vez: o ladrilho de 512 px pedia o mesmo seno
  * milhões de vezes. Os números são os mesmos de calcular na hora (o ladrilho
  * sai idêntico, bit a bit); `null` = período grande ou não inteiro, calcula na hora.
+ * A tabela nasce quando os pedidos já somaram os cantos dela: a silhueta de um móvel lê poucos pontos de dezenas de grades, e montar todas
+ * travava a tela por 180 ms numa peça só (31/12/2026).
  */
 function tabelaDeGradientes(periodo: number, semente: number): Float64Array | null {
   if (!Number.isInteger(periodo) || periodo < 1 || periodo > PERIODO_MAXIMO_DA_TABELA || !Number.isInteger(semente)) return null
   const chave = semente * (PERIODO_MAXIMO_DA_TABELA + 1) + periodo
   const pronta = tabelas.get(chave)
   if (pronta !== undefined) return pronta
+  const pedidos = (pedidosDaTabela.get(chave) ?? 0) + 1
+  if (pedidos * CANTOS_POR_PEDIDO < periodo * periodo) {
+    pedidosDaTabela.set(chave, pedidos)
+    return null
+  }
+  pedidosDaTabela.delete(chave)
   const tabela = new Float64Array(periodo * periodo * 2)
   for (let iy = 0; iy < periodo; iy += 1) {
     for (let ix = 0; ix < periodo; ix += 1) {
@@ -156,7 +168,12 @@ export function valor(x: number, y: number, periodo: number, semente: number): n
   return lerp(lerp(hash(ix0, iy0, semente), hash(ix1, iy0, semente), sx), lerp(hash(ix0, iy1, semente), hash(ix1, iy1, semente), sx), sy)
 }
 
-const pilhasDeTabelas = new Map<number, readonly (Float64Array | null)[]>()
+interface Pilha {
+  readonly tabelas: (Float64Array | null)[]
+  /** Alguma oitava ainda não juntou pedidos para a tabela dela. */
+  falta: boolean
+}
+const pilhasDeTabelas = new Map<number, Pilha>()
 /** Teto das chaves numéricas de `tabelasDasOitavas` (fora disso, uma busca por oitava como antes). */
 const SEMENTE_MAXIMA_DA_PILHA = 2 ** 30
 const OITAVAS_MAXIMAS_DA_PILHA = 32
@@ -181,17 +198,28 @@ function tabelasDasOitavas(base: number, oitavas: number, semente: number, salto
     return null
   }
   const chave = (((semente + SEMENTE_MAXIMA_DA_PILHA) * (PERIODO_MAXIMO_DA_TABELA + 1) + base) * OITAVAS_MAXIMAS_DA_PILHA + oitavas) * 2 + (salto === 101 ? 0 : 1)
-  const pronta = pilhasDeTabelas.get(chave)
-  if (pronta !== undefined) return pronta
-  const pilha: (Float64Array | null)[] = []
+  let pilha = pilhasDeTabelas.get(chave)
+  if (pilha === undefined) {
+    pilha = { tabelas: new Array<Float64Array | null>(oitavas).fill(null), falta: true }
+    pilhasDeTabelas.set(chave, pilha)
+  }
+  if (pilha.falta) completarAPilha(pilha, base, semente, salto)
+  return pilha.tabelas
+}
+
+function completarAPilha(pilha: Pilha, base: number, semente: number, salto: number): void {
+  let falta = false
   let periodo = base
-  for (let i = 0; i < oitavas; i += 1) {
-    pilha.push(tabelaDeGradientes(periodo, semente + i * salto))
+  for (let i = 0; i < pilha.tabelas.length && periodo <= PERIODO_MAXIMO_DA_TABELA; i += 1) {
+    pilha.tabelas[i] ??= tabelaDeGradientes(periodo, semente + i * salto)
+    if (pilha.tabelas[i] === null) falta = true
     periodo *= 2
   }
-  pilhasDeTabelas.set(chave, pilha)
-  return pilha
+  pilha.falta = falta
 }
+
+/** Uma oitava sem tabela. Com a pilha, o pedido dela já foi contado: vai direto à conta na hora. */
+const oitavaSemTabela = (temPilha: boolean, x: number, y: number, periodo: number, semente: number): number => (temPilha ? gradienteNaHora(x, y, periodo, semente) : gradiente(x, y, periodo, semente))
 
 /**
  * Soma de oitavas do ruído de gradiente em (u, v) do ladrilho. A primeira
@@ -206,7 +234,7 @@ export function fbm(u: number, v: number, base: number, oitavas: number, semente
   let periodo = base
   for (let i = 0; i < oitavas; i += 1) {
     const tabela = pilha === null ? null : pilha[i]
-    const n = tabela !== null ? gradienteNaTabela(u * periodo, v * periodo, periodo, tabela) : gradiente(u * periodo, v * periodo, periodo, semente + i * 101)
+    const n = tabela !== null ? gradienteNaTabela(u * periodo, v * periodo, periodo, tabela) : oitavaSemTabela(pilha !== null, u * periodo, v * periodo, periodo, semente + i * 101)
     soma += n * amplitude
     total += amplitude
     amplitude *= ganho
@@ -227,7 +255,7 @@ export function cristas(u: number, v: number, base: number, oitavas: number, sem
   let periodo = base
   for (let i = 0; i < oitavas; i += 1) {
     const tabela = pilha === null ? null : pilha[i]
-    const g = tabela !== null ? gradienteNaTabela(u * periodo, v * periodo, periodo, tabela) : gradiente(u * periodo, v * periodo, periodo, semente + i * 131)
+    const g = tabela !== null ? gradienteNaTabela(u * periodo, v * periodo, periodo, tabela) : oitavaSemTabela(pilha !== null, u * periodo, v * periodo, periodo, semente + i * 131)
     const n = 1 - Math.abs(g * 1.4)
     soma += n * n * amplitude
     total += amplitude

@@ -312,7 +312,13 @@ function saiNaHora(prop: MovelNoMapa): boolean {
  */
 export function manchaDoMovel(prop: MovelNoMapa, cabe: () => boolean = () => true): { contornos: Contornos; cor: number } | 'depois' | null {
   if (!saiNaHora(prop) && !cabe()) return 'depois'
-  const achada = silhuetaGuardada(prop)
+  let achada: ReturnType<typeof silhuetaGuardada>
+  try {
+    achada = silhuetaGuardada(prop)
+  } catch {
+    // Desenho com defeito: o raster o monta também, e é ele que registra o erro. Aqui fica a caixa.
+    return null
+  }
   if (achada === null || achada === 'esperando') return null
   const { contornos, cor } = achada.silhueta
   // Cheia: o anel que gira ao contrário do maior é o vão de dentro, e pintado por cima ficaria mais escuro.
