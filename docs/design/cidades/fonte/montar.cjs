@@ -15,8 +15,8 @@ const PASTA = __dirname
 const RAIZ = path.resolve(PASTA, '..', '..', '..', '..')
 const FONTE = path.join(RAIZ, 'client', 'src').replaceAll(path.sep, '/')
 const SAIDA = path.join(PASTA, '..', 'index.html')
-/** Eram 3,25 MiB: as peças do deserto e da areia de ferro (camelos, tendas, ossadas, ouriços, pedras magnéticas) e a conta do terreno pediram mais. */
-const TETO_DA_PAGINA = 3.75 * 1024 * 1024
+/** Eram 3,75 MiB: as obras grandes (barragem, canhões, porto fechado, cidadela) entram no pintor, na conta e na página. */
+const TETO_DA_PAGINA = 4 * 1024 * 1024
 /** Pixels do objeto por quadrado: o programa pinta a 56 e o mapa tem 40 px por quadrado. */
 const PX = 40
 const ESCALA = PX / 56

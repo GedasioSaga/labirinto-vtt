@@ -11,7 +11,7 @@ import { sortearTudo } from './sortearTudo.js'
 
 const MAIOR_SORTEIO = 999
 
-export function criarPainelDoFormato({ mesa, acertar, aoAcertar, el, grupo, opcoes, faixa }) {
+export function criarPainelDoFormato({ chaoDoBairro, mesa, acertar, aoAcertar, el, grupo, opcoes, faixa }) {
   /** O bairro que está na mão no quadro: trocar de cartão não solta. */
   let naMao = 0
   let sorteios = 0
@@ -73,7 +73,16 @@ export function criarPainelDoFormato({ mesa, acertar, aoAcertar, el, grupo, opco
     ;[...cores.children].forEach((b, i) => Object.assign(b, { className: 'cor', title: daqui[i].nome, ariaLabel: daqui[i].nome }))
     const aperto = faixa('Distância entre as casas deste bairro', 'Espaçado', 'Apertado', () => cara().aperto, (v) => jeitoCom({ aperto: Math.round(v * 100) }), () => {}, (m) => mesa.mudar('cidade', 0, m))
     const traca = opcoes('Ruas deste bairro', TRACADOS_DO_BAIRRO, () => cara().traca, (v) => mudar({ traca: v }))
-    const ficha = el('div', { className: 'bloco__resto' }, titulo, cores, aperto, traca)
+    /** Os bairros do mapa que ficam neste pedaço do quadro: os que têm o número dele mais perto. */
+    const doPedaco = () => {
+      const { manchas = [], bairros } = mesa.estado
+      return bairros.filter((b) => {
+        const [x, y] = [0, 1].map((k) => b.contorno.reduce((s, p) => s + p[k], 0) / b.contorno.length)
+        const longe = manchas.map(([mx, my]) => (mx - x) ** 2 + (my - y) ** 2)
+        return longe.indexOf(Math.min(...longe)) === naMao
+      }).map((b) => b.id)
+    }
+    const ficha = el('div', { className: 'bloco__resto' }, titulo, cores, aperto, traca, chaoDoBairro(doPedaco))
     const nota = el('p', { className: 'gr-nota' }, 'Toque em Sortear as caras, ou mude quantos bairros são, para cada um ganhar a cor, a distância e as ruas dele.')
     const outras = () => {
       mesa.dizer('Montando a cidade...')

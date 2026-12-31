@@ -8,18 +8,21 @@ import { LUZ_DE_FABRICA, TINTAS_DA_HORA } from '../hora.js'
 import { avisoDosMonumentos } from '../imperio/capital.js'
 import { mudarLigacao } from '../ilhas/ligacao.js'
 import { mudarMoinhos } from '../ilhas/moinhos.js'
+import { CHAOS, ESCOLHAS_DO_CHAO, SEM_CHAO } from '../chao/escolhasDoChao.js'
+import { comGrandes } from '../grandes/obrasGrandes.js'
 import { ESCOLHAS_DO_TERRENO, SEM_TERRENO, terrenosDoTipo } from '../terreno/escolhasDoTerreno.js'
 import { tipoDoEstado } from '../tipos.js'
 import { ESCOLHAS, comValor, contarArmazens, mudarJeito, valorDaEscolha } from './escolhas.js'
 
 /** O que a cidade nova recebe mesmo que ela não nasça com o campo. */
-const NOVAS = ['jeito', 'estilo', 'hora', 'terreno']
+const NOVAS = ['jeito', 'estilo', 'hora', 'terreno', 'chao', 'nivel', 'armas']
 
 /** `gosto`: o que o mestre deixou escolhido para a cidade inteira. A nova leva só o que ela também tem. */
 export function comOGosto(estado, gosto) {
   if (!gosto) return estado
   const novo = { ...estado }
   for (const [qual, v] of Object.entries(gosto)) {
+    if (qual === 'grandes') continue
     if (qual === 'agua') {
       if (estado.agua && v) novo.agua = { ...estado.agua, ...v }
     } else if (qual in estado || (v !== undefined && v !== null && (NOVAS.includes(qual) || (qual === 'luz' && gosto.hora)))) novo[qual] = v
@@ -39,8 +42,11 @@ export function prontaDoTipo(tipo, semente, gosto) {
   const jeito = gosto?.jeito || null
   let estado = tipo.pronta(semente, jeito)
   if (jeito?.moinhos) estado = mudarMoinhos(estado, jeito.moinhos).estado
-  return comOGosto(estado, gosto)
+  return comAsGrandes(comOGosto(estado, gosto), gosto)
 }
+/** As obras grandes entram por último: elas procuram o lugar delas na cidade pronta. */
+const comAsGrandes = (estado, gosto) => (gosto?.grandes ? comGrandes(estado, gosto.grandes).estado : estado)
+
 /** O chão de um moinho gigante leva umas tantas casas: a cidade cheia nasce com elas a mais. */
 const CASAS_POR_MOINHO = 6
 /** A cidade do botão de encher. `cheia` guarda quantas casas ele pediu: é o que a receita precisa para fazer outra igual. */
@@ -55,6 +61,7 @@ export function* grandeDoTipo(tipo, semente, casas, gosto) {
   let { estado } = ultimo
   if (jeito?.ligacao) estado = mudarLigacao(estado, jeito.ligacao).estado
   if (jeito?.moinhos) estado = mudarMoinhos(estado, jeito.moinhos).estado
+  estado = comAsGrandes(estado, gosto)
   if (estado !== ultimo.estado) yield { ...ultimo, estado }
 }
 
@@ -73,7 +80,7 @@ export function mesmaMontagem(a, b) {
 }
 
 /** O que passa da cidade de agora para a que nasce no lugar dela. */
-const gostoDeAgora = (estado, jeito) => ({ jeito, ...Object.fromEntries(['estilo', 'terreno', 'hora', 'luz', 'noite', 'neve', 'fundo'].filter((k) => k in estado).map((k) => [k, estado[k]])), agua: aparenciaDaAgua(estado) })
+const gostoDeAgora = (estado, jeito) => ({ jeito, ...Object.fromEntries(['estilo', 'terreno', 'chao', 'hora', 'luz', 'noite', 'neve', 'fundo', 'nivel', 'armas'].filter((k) => k in estado).map((k) => [k, estado[k]])), ...(estado.grandes ? { grandes: estado.grandes.quais } : null), agua: aparenciaDaAgua(estado) })
 
 /**
  * O controle que conta no mapa (pontes, praças) mostra quantas a cidade fez sozinha. Voltar para esse número é não pedir
@@ -109,18 +116,19 @@ function voltarAoDeFabrica(estado) {
 }
 
 /** A noite da moderna, a neve e o fundo da caverna continuam com quem já cuidava deles. */
-export const ehDasEscolhas = (estado, muda) => ['jeito', 'fabrica', 'estilo', 'hora', 'terreno'].some((k) => k in muda) || ('luz' in muda && Boolean(estado.hora))
+export const ehDasEscolhas = (estado, muda) => ['jeito', 'fabrica', 'estilo', 'hora', 'terreno', 'chao'].some((k) => k in muda) || ('luz' in muda && Boolean(estado.hora))
 
 /** Toda cidade tem hora do dia. A moderna e a sci-fi têm a noite própria delas, e na caverna não há sol. */
 export const temHora = (tipo) => !tipo.deHoje && tipo.id !== 'subterranea'
 
-/** `muda`: `{ jeito }`, `{ fabrica: true }`, `{ estilo }`, `{ terreno }`, `{ hora }` ou `{ luz }`. */
+/** `muda`: `{ jeito }`, `{ fabrica: true }`, `{ estilo }`, `{ terreno }`, `{ chao }`, `{ hora }` ou `{ luz }`. */
 export function mudarACidade(estado, muda) {
   const tipo = tipoDoEstado(estado)
   if (muda.fabrica) return voltarAoDeFabrica(estado)
   if (muda.jeito) return mudarJeito(estado, ESCOLHAS[tipo.id], muda.jeito, (jeito) => deNovo(estado, semOQueJaTeria(estado, tipo, jeito, muda.jeito)))
   if (muda.estilo) return mudarEstilo(estado, tipo, muda.estilo)
   if (muda.terreno) return mudarTerreno(estado, tipo, muda.terreno)
+  if (muda.chao) return mudarChao(estado, tipo, muda.chao)
   if ('hora' in muda) return mudarHora(estado, tipo, muda.hora)
   if ('luz' in muda && estado.hora && estado.luz !== muda.luz) return { ...semMudar(estado), estado: { ...estado, luz: muda.luz } }
   return semMudar(estado)
@@ -151,6 +159,29 @@ function mudarTerreno(estado, tipo, muda) {
   const terreno = { qual, ...comValor(ESCOLHAS_DO_TERRENO[qual], estado, null, valores) }
   if (JSON.stringify(terreno) === JSON.stringify(antes)) return semMudar(estado)
   return { ...semMudar(estado), estado: { ...sem, terreno }, nota: null }
+}
+
+/** O chão de dentro da cidade, ou uma escolha dele. `igual` é não ter chão próprio. */
+function mudarChao(estado, tipo, muda) {
+  const { chao: antes, ...sem } = estado
+  const qual = muda.qual || antes?.qual
+  if (SEM_CHAO.includes(tipo.id) || !ESCOLHAS_DO_CHAO[qual]) return antes && qual === 'igual' ? { ...semMudar(estado), estado: sem, nota: null } : semMudar(estado)
+  const { qual: _qual, ...valores } = { ...antes, ...muda }
+  const chao = { qual, ...comValor(ESCOLHAS_DO_CHAO[qual], estado, null, valores) }
+  if (JSON.stringify(chao) === JSON.stringify(antes)) return semMudar(estado)
+  return { ...semMudar(estado), estado: { ...sem, chao }, nota: null }
+}
+
+/** O chão só destes bairros. `ids`: um, ou todos os de um quarteirão do quadro dos bairros. */
+export function mudarChaoDoBairro(estado, ids, qual) {
+  if (SEM_CHAO.includes(estado.tipo) || !CHAOS.some(([v]) => v === qual)) return semMudar(estado)
+  const quais = new Set([ids].flat())
+  const bairros = estado.bairros.map((b) => {
+    if (!quais.has(b.id) || (b.chao || 'igual') === qual) return b
+    const { chao: _chao, ...sem } = b
+    return qual === 'igual' ? sem : { ...sem, chao: qual }
+  })
+  return bairros.every((b, i) => b === estado.bairros[i]) ? semMudar(estado) : { ...semMudar(estado), estado: { ...estado, bairros }, nota: null }
 }
 
 function mudarHora(estado, tipo, hora) {

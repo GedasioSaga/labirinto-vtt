@@ -1,5 +1,6 @@
 /** O PINTOR DOS CAMPOS: a neve, a mata, o pântano e a terra seca por cima da grama já pintada. Só roda quando a cena tem `campo`. */
 import { LADO_DO_AZULEJO as S } from '../cena.js'
+import { numeroDoChao } from '../chao/escolhasDoChao.js'
 import { caixaDosPontos, entre, mistura, ruido, sorte } from '../contas.js'
 import { cadaPixel, suave } from '../pincel.js'
 
@@ -16,16 +17,25 @@ const BRUMA = [206, 214, 206]
 /** Lado de cada placa do chão rachado, em quadrados. */
 const PLACA = 1.7
 
-export function criarPintorDoCampo({ cor, daRua }) {
+/** A pedra e o metal são os mesmos do chão da cidade: `chao/materiais.js`. */
+const DE_MATERIAL = { pedra: numeroDoChao('pedra'), metal: numeroDoChao('metal') }
+
+export function criarPintorDoCampo({ cor, daRua, materiais }) {
   let campo = null
+  let hora = 'dia'
   return { trocarCena, pintarChao, pintarRuas, nevarNosTelhados, porCima }
 
   function trocarCena(cena) {
     campo = cena.campo || null
+    hora = cena.hora || 'dia'
   }
 
   /** `pisadaEm(x, y)`: quanto a cidade pisa aqui. Na rua e na porta de casa a neve derrete e a poça não junta. */
   function pintarChao(T, pisadaEm) {
+    if (DE_MATERIAL[campo.qual]) {
+      deMaterial(T, pisadaEm, DE_MATERIAL[campo.qual])
+      return
+    }
     const pinta = { neve, mata, pantano, seca }[campo.qual]
     const o = campo.onde * 7.3
     for (let py = 0, q = 0; py < S; py += 1) {
@@ -36,6 +46,16 @@ export function criarPintorDoCampo({ cor, daRua }) {
         const luz = cor[c] * 0.3 + cor[c + 1] * 0.59 + cor[c + 2] * 0.11
         pinta(c, x, y, x + o, y - o, luz, pisadaEm(x, y), T.passo)
       }
+    }
+  }
+
+  function deMaterial(T, pisadaEm, qual) {
+    materiais.abrir(T, new Set([qual]), campo.onde, hora)
+    const { P } = materiais
+    for (let py = 0, q = 0; py < S; py += 1) for (let px = 0; px < S; px += 1, q += 1) {
+      const [x, y] = [T.x0 + (px + 0.5) * T.passo, T.y0 + (py + 0.5) * T.passo]
+      materiais.pintar(qual, q, x, y, pisadaEm(x, y), campo)
+      for (let k = 0; k < 3; k += 1) cor[q * 3 + k] = P[k]
     }
   }
 

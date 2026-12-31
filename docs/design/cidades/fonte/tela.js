@@ -11,6 +11,7 @@ import { criarBarcos, criarTelinhas } from './barcos.js'
 import { TAMANHO_DO_MARCO, casasNoCaminho, contornoDaCasa, estaAberta, linhaDaRua, lugarDaCasa, noPonto, raioDoMarco, tracosDaMuralha } from './cidade.js'
 import { PX } from './cena.js'
 import { criarCarrosNaTela } from './hoje/carrosNaTela.js'
+import { grandeNoPonto } from './grandes/obrasGrandes.js'
 import { lotesNoCaminho, lotesNoContorno, noPontoDeHoje } from './hoje/gestosDeHoje.js'
 import { carrosNaJanela } from './hoje/transito.js'
 import { TINTA_DA_NOITE } from './hoje/noite.js'
@@ -189,6 +190,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     const minha = estadia
     const versao = azulejos.novaVersao()
     pendente = null
+    // A onda da barragem se vê de longe: o mapa inteiro entra na tela antes dela.
+    if (efeito && efeito.horas) inteira()
     mostrando = true
     const { estado } = mesa
     conta.mostrar(estado, { versao, semQuintal: mesa.obra() !== null, querCampo: Boolean(estado.agua) && !campoPronto(estado) }, ({ largura, altura, caixas, agua, erro, ...resto }) => {
@@ -289,6 +292,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
 
   /** As cidades de hoje têm via alta, plataforma e lote: o que está debaixo do ponto é outra conta. */
   function oQueHa(x, y) {
+    const grande = grandeNoPonto(mesa.estado, x, y)
+    if (grande) return grande
     return (mesa.estado.tema ? noPontoDeHoje : noPonto)(mesa.estado, x, y)
   }
 
@@ -455,6 +460,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   function tocar([x, y]) {
     if (vendo === 'jogadora') jogadora.tocar(x, y)
     else if (!sabeDaAgua()) toque = [x, y]
+    // Com a chave ligada no cartão da muralha, cada clique nela põe ou tira uma arma.
+    else if (mesa.armando && mesa.ferramenta === 'mover' && mesa.escolhido?.tipo === 'muralha') mesa.mudar('muralha', mesa.escolhido.id, { arma: [x, y] })
     else if (mesa.ferramenta === 'apagar') {
       const coisa = oQueHa(x, y)
       if (!coisa) mesa.dizer('Não há nada para apagar aqui.')
@@ -608,12 +615,16 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     const [x, y, w, h] = paisagemNaTela(mapa, vista)
     const some = mapa.borda * 0.6 * vista.escala
     const { width: L, height: A } = canvas
-    for (const [de, ate, visivel] of [[[x, 0], [x + some, 0], x + some > 0], [[x + w, 0], [x + w - some, 0], x + w - some < L], [[0, y], [0, y + some], y + some > 0], [[0, y + h], [0, y + h - some], y + h - some < A]]) {
+    // Cada lado pinta só a faixa dele: quatro pinceladas da tela inteira pesavam em todo quadro de quem arrasta.
+    for (const [de, ate, visivel, faixa] of [
+      [[x, 0], [x + some, 0], x + some > 0, [0, 0, x + some, A]], [[x + w, 0], [x + w - some, 0], x + w - some < L, [x + w - some, 0, L - x - w + some, A]],
+      [[0, y], [0, y + some], y + some > 0, [0, 0, L, y + some]], [[0, y + h], [0, y + h - some], y + h - some < A, [0, y + h - some, L, A - y - h + some]],
+    ]) {
       if (!visivel) continue
       const g = ctx.createLinearGradient(...de, ...ate)
       for (const [p, a] of [[0, 1], [0.35, 0.62], [0.7, 0.18], [1, 0]]) g.addColorStop(p, `rgba(12, 12, 14, ${a})`)
       ctx.fillStyle = g
-      ctx.fillRect(0, 0, L, A)
+      ctx.fillRect(...faixa)
     }
   }
 
@@ -621,7 +632,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   function moverAAgua(vista, segundo) {
     const parado = semMovimento.matches
     const t = parado ? 0 : segundo
-    const ondas = !parado && veu.aVista(vista, canvas, tamanho.dpr)
+    // Enquanto a onda da barragem corre, o véu já é o da cidade alagada: ondularia rua ainda seca.
+    const ondas = !parado && !azulejos.alagando() && veu.aVista(vista, canvas, tamanho.dpr)
     if (ondas) veu.desenhar(ctx, vista, tamanho.dpr, t, mapa, azulejos.cobrir)
     const barcos = desenharBarcos(ctx, vista, vendo === 'jogadora' ? jogadora.barcos(t) : rotas.map((rota) => ({ peca: rota.peca, ...naRota(rota, t) })))
     const giram = girarMoinhos(ctx, vista, moinhos, parado ? null : segundo)

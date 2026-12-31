@@ -1,0 +1,105 @@
+/**
+ * O NÍVEL DA ÁGUA: de seca (o leito à mostra) a inundada (só telhados e morros de fora). Uma régua só, de -1 a 1; zero é a
+ * água de sempre, e não fica guardada. A costa não muda: o campo da água continua o mesmo, e daqui sai quanto ele encolhe
+ * em cada ponto e quanta água há por cima do chão. A barragem usa a mesma conta para o rio baixo na frente dela.
+ */
+import { Blocos, entre, ruido, sorte } from '../contas.js'
+import { aguaEm } from '../agua.js'
+import { suave } from '../pincel.js'
+
+/** O mar recua até aqui na seca: mais que isto seria o fundo do mundo. O rio, mais estreito, seca inteiro. */
+const RECUO_DO_MAR = 16
+/** Quanto o rio baixo da barragem alcança em volta da linha dele. */
+const EM_VOLTA_DO_RIO = 26
+const ATRAS_DO_MURO = 90
+export const FEITIOS_DO_NIVEL = [[-1, 'Seca'], [0, 'Normal'], [0.45, 'Cheia'], [1, 'Inundada']]
+export const nomeDoNivel = (n) => (n <= -0.66 ? 'Seca' : n < -0.05 ? 'Baixa' : n <= 0.05 ? 'Normal' : n < 0.66 ? 'Cheia' : 'Inundada')
+
+/**
+ * As contas do nível para uma cena (ou estado): `recuo(x, y)` é quanto a margem anda para dentro da água, em quadrados;
+ * `fundura(x, y, d)` é a água por cima do chão, de 0 (na beira) a perto de 1, negativa no seco. `d` é o do campo.
+ */
+export function contasDoNivel({ n = 0, semente, baixos: doRioBaixo = [], muro = null, morros = [] }, temCampo) {
+  // Na cheia não há rio baixo: a água de cima já cobriu tudo.
+  const baixos = n > 0 ? [] : doRioBaixo
+  const [sx, sy] = [sorte(semente, 811) * 200, sorte(semente, 812) * 200]
+  const geral = n < 0 ? -n * RECUO_DO_MAR : 0
+  const doRio = baixos.length ? new Blocos(16) : null
+  for (const b of baixos) doRio.por([b[0] - EM_VOLTA_DO_RIO, b[1] - EM_VOLTA_DO_RIO, b[0] + EM_VOLTA_DO_RIO, b[1] + EM_VOLTA_DO_RIO], b)
+  const nivel = entre(n, 0, 1) ** 0.8 * 0.92
+  return { n, recuo, fundura, seca: geral > 0 || baixos.length > 0, cheia: n > 0 }
+
+  function recuo(x, y) {
+    // Atrás do muro da barragem o lago está sempre cheio.
+    if (!doRio || (muro && (x - muro[0]) * muro[2] + (y - muro[1]) * muro[3] < 0 && Math.hypot(x - muro[0], y - muro[1]) < ATRAS_DO_MURO)) return geral
+    let [perto, r] = [EM_VOLTA_DO_RIO * EM_VOLTA_DO_RIO, 0]
+    for (const [bx, by, br] of doRio.perto([x, y, x, y])) {
+      const d = (bx - x) * (bx - x) + (by - y) * (by - y)
+      if (d < perto) [perto, r] = [d, br]
+    }
+    return Math.max(geral, r)
+  }
+
+  /** O chão sobe para longe do rio e tem morros; o castelo e a cidadela ficam sempre num alto. */
+  function fundura(x, y, d) {
+    if (n <= 0) return -1
+    const longe = temCampo ? entre(-d / 80, 0, 1) : 0.45
+    const morro = suave(0.2, 0.4, ruido(x / 44 + sx, y / 44 + sy))
+    let alto = 0.05 + longe * 0.3 + ruido(x / 66 + sy, y / 66 + sx) * 0.5 + ruido(x / 19, y / 19 + sx) * 0.12 + ruido(x / 5, y / 5) * 0.02 + morro * 0.8
+    for (const [mx, my, r] of morros) alto = Math.max(alto, 1.3 * (1 - suave(r * 0.8, r * 1.5, Math.hypot(x - mx, y - my))))
+    // O leito é fundo, e a margem desce para ele.
+    if (d > -4) alto = d > 0 ? -entre(d / 9, 0.05, 0.6) : alto * entre(-d / 4, 0, 1)
+    return nivel - alto
+  }
+}
+
+/** O campo que o véu da água usa quando o nível mudou: a mesma malha, com a água de hoje. */
+export function campoDoNivel(campo, nivel) {
+  const contas = contasDoNivel(nivel, true)
+  const { L, A, passo } = campo
+  const d = new Int16Array(campo.d)
+  for (let j = 0, q = 0; j < A; j += 1) for (let i = 0; i < L; i += 1, q += 1) {
+    const [x, y] = [(i + 0.5) * passo, (j + 0.5) * passo]
+    const dentro = campo.d[q] / 256
+    const v = contas.cheia ? Math.max(dentro, contas.fundura(x, y, dentro) * 14) : dentro - (dentro > 0 ? contas.recuo(x, y) : 0)
+    d[q] = Math.round(entre(v, -120, 120) * 256)
+  }
+  return { ...campo, d }
+}
+
+/** Lado de cada casa do mapa da onda, em quadrados. */
+const LADO = 4
+/**
+ * A hora em que a onda da barragem rompida chega a cada lugar, de 0 a 1: corre pelo rio, espalha pelo baixo e sobe por
+ * último os morros. `de`: por onde ela sai.
+ */
+export function chegadaDaOnda(estado, nivel, campo, de) {
+  const [L, A] = [Math.ceil(estado.largura / LADO), Math.ceil(estado.altura / LADO)]
+  const contas = contasDoNivel(nivel, Boolean(campo))
+  const custo = new Float32Array(L * A)
+  for (let j = 0, q = 0; j < A; j += 1) for (let i = 0; i < L; i += 1, q += 1) {
+    const [x, y] = [(i + 0.5) * LADO, (j + 0.5) * LADO]
+    const d = campo ? aguaEm(campo, x, y) : -20
+    custo[q] = d > 0 ? 0.4 : 1 / (0.55 + entre(contas.fundura(x, y, d), -0.4, 1))
+  }
+  const hora = new Float32Array(L * A).fill(Infinity)
+  const inicio = entre(Math.floor(de[1] / LADO), 0, A - 1) * L + entre(Math.floor(de[0] / LADO), 0, L - 1)
+  hora[inicio] = 0
+  // Poucas milhares de casas: relaxar em fila até ninguém melhorar custa menos que manter uma pilha ordenada.
+  let fila = [inicio]
+  while (fila.length) {
+    const proxima = new Set()
+    for (const q of fila) {
+      const i = q % L
+      for (const [v, passo] of [[i ? q - 1 : -1, 1], [i < L - 1 ? q + 1 : -1, 1], [q - L, 1], [q + L, 1], [i ? q - L - 1 : -1, 1.41], [i < L - 1 ? q + L + 1 : -1, 1.41]]) {
+        if (v < 0 || v >= hora.length || hora[q] + custo[v] * passo >= hora[v]) continue
+        hora[v] = hora[q] + custo[v] * passo
+        proxima.add(v)
+      }
+    }
+    fila = [...proxima]
+  }
+  let maior = 1
+  for (const h of hora) if (h > maior) maior = h
+  return { L, A, lado: LADO, horas: Uint8Array.from(hora, (h) => Math.round((h / maior) * 250)) }
+}

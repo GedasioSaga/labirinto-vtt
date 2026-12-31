@@ -11,6 +11,8 @@ const GUARDA = 340
 const PACIENCIA = 900
 /** Beira macia da onda, em quadrados. */
 const MACIO = 5
+/** Quanto a onda da barragem espera pela cidade alagada, em ms, e a espessura da frente dela (de 255 horas). */
+const [PACIENCIA_DA_ONDA, LARGURA_DA_FRENTE] = [9000, 14]
 
 const agoraMesmo = () => performance.now()
 const suaviza = (t) => 1 - (1 - t) ** 3
@@ -54,7 +56,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
 
   const maos = abrirMaos()
 
-  return { aprontar, novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, cobrir, anoitecer, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
+  return { aprontar, novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, cobrir, anoitecer, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null, alagando: () => onda !== null && Boolean(onda.horas) }
 
   function abrirMaos() {
     const quantas = entre((navigator.hardwareConcurrency || 4) - 1, 1, 3)
@@ -337,6 +339,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
 
   function desenharOnda(ctx, aVista, naTela, { x, y, escala }) {
     const agora = agoraMesmo()
+    if (onda.horas && onda.dura) return desenharAlagamento(ctx, aVista, naTela, { x, y, escala }, agora)
     const atrasado = agora - onda.nasceu < PACIENCIA ? aVista.find(falta) : null
     if (atrasado && !onda.dura) return
     const limite = atrasado ? distanciaDaCaixa(atrasado.caixa, onda) : Infinity
@@ -360,6 +363,40 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     }
     ctx.drawImage(nova.canvas, 0, 0)
     if (t === 1) terminarOnda()
+  }
+
+  /**
+   * A onda da barragem: cada lugar troca de desenho na hora em que a água chega nele, com a espuma na frente. Só corre
+   * quando a cidade alagada inteira já está pintada, ou quando a paciência acaba.
+   */
+  function desenharAlagamento(ctx, aVista, naTela, { x, y, escala }, agora) {
+    const espera = aVista.some(falta) && agora - onda.nasceu < PACIENCIA_DA_ONDA
+    if (!espera) onda.t = Math.min(1, onda.t + (agora - onda.ultimo) / onda.dura)
+    onda.ultimo = agora
+    const { L, A, lado, horas } = onda
+    onda.mapas ??= [0, 1].map(() => new OffscreenCanvas(L, A).getContext('2d'))
+    const [agua, espuma] = onda.mapas.map((c) => c.createImageData(L, A))
+    const frente = onda.t * (255 + LARGURA_DA_FRENTE)
+    for (let q = 0; q < horas.length; q += 1) {
+      const passou = frente - horas[q]
+      agua.data[q * 4 + 3] = entre(passou / LARGURA_DA_FRENTE, 0, 1) * 255
+      espuma.data.set([255, 255, 255, passou > 0 && passou < LARGURA_DA_FRENTE * 1.6 ? 235 * Math.sin((passou / (LARGURA_DA_FRENTE * 1.6)) * Math.PI) * (0.55 + ((q * 7919) % 97) / 200) : 0], q * 4)
+    }
+    onda.mapas[0].putImageData(agua, 0, 0)
+    onda.mapas[1].putImageData(espuma, 0, 0)
+    const { width: w, height: h } = ctx.canvas
+    if (nova.canvas.width !== w || nova.canvas.height !== h) Object.assign(nova.canvas, { width: w, height: h })
+    const lugar = [-x * escala, -y * escala, L * lado * escala, A * lado * escala]
+    nova.globalCompositeOperation = 'source-over'
+    nova.clearRect(0, 0, w, h)
+    for (const a of aVista) if (a.antes) nova.drawImage(a.img, ...naTela(a))
+    if (onda.t < 1) {
+      nova.globalCompositeOperation = 'destination-in'
+      nova.drawImage(onda.mapas[0].canvas, ...lugar)
+    }
+    ctx.drawImage(nova.canvas, 0, 0)
+    if (onda.t < 1) ctx.drawImage(onda.mapas[1].canvas, ...lugar)
+    else terminarOnda()
   }
 }
 

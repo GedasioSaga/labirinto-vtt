@@ -12,7 +12,7 @@ import { portoDoEstado } from './porto.js'
 import { partesDaRua } from './ruas.js'
 import { fazerRemendo } from './remendo.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
-import { comOGosto, ehDasEscolhas, grandeDoTipo, mesmaMontagem, mudarACidade, prontaDoTipo } from './escolhas/gestosDaCidade.js'
+import { comOGosto, ehDasEscolhas, grandeDoTipo, mesmaMontagem, mudarACidade, mudarChaoDoBairro, prontaDoTipo } from './escolhas/gestosDaCidade.js'
 import { apagarIlha, moverIlha, refazerIlha } from './ilhas/gestosDasIlhas.js'
 import { cenaDelaHoje } from './hoje/vistaDeHoje.js'
 import { bordaDoTerreno } from './terreno/escolhasDoTerreno.js'
@@ -20,6 +20,9 @@ import { tempestadeDaCena } from './terreno/tempestadeDaCena.js'
 import { GESTOS_DE_HOJE } from './hoje/gestosDeHoje.js'
 import { GESTOS_DO_ALTO } from './altas/gestosDoAlto.js'
 import { GESTOS_DO_IMPERIO } from './imperio/gestosDoImperio.js'
+import { ehDasGrandes, mudarArmas, mudarGrandes } from './grandes/gestosDasGrandes.js'
+import { campoDoNivel } from './grandes/nivelDaAgua.js'
+import { rotasLivres } from './grandes/obrasGrandes.js'
 import { transitoDoEstado } from './hoje/transito.js'
 import { DE_PEDRA } from './branca/rotor.js'
 import { ventoDoEstado } from './ilhas/moinhos.js'
@@ -57,7 +60,11 @@ function mudarIlha(estado, id, muda) {
 /** Um gesto pelo nome: `{ estado, saiu, nasceu, avisos }`, mais o que cada um acrescenta. */
 export function fazerGesto(estado, nome, args) {
   // As escolhas da cidade inteira e as ilhas valem do mesmo jeito em qualquer tipo.
+  if (nome === 'mudar' && args[0] === 'cidade' && ehDasGrandes(args[2])) return mudarGrandes(estado, args[2])
+  if (nome === 'mudar' && args[0] === 'muralha' && ('armas' in args[2] || 'arma' in args[2])) return mudarArmas(estado, args[1], args[2])
+  if (nome === 'apagar' && args[0].tipo === 'grande') return mudarGrandes(estado, { grandes: { [args[0].id]: { ligada: false } } })
   if (nome === 'mudar' && args[0] === 'cidade' && ehDasEscolhas(estado, args[2])) return mudarACidade(estado, args[2])
+  if (nome === 'mudar' && args[0] === 'bairro' && 'chao' in args[2]) return mudarChaoDoBairro(estado, args[1], args[2].chao)
   if (nome === 'mudar' && args[0] === 'ilha') return mudarIlha(estado, args[1], args[2])
   if (nome === 'apagar' && args[0].tipo === 'ilha') return apagarIlha(estado, args[0].id)
   // No alto só alguns gestos mudam; o que ele devolve `null` é o de todas as cidades.
@@ -133,15 +140,19 @@ export function criarCorreio({ aosPintores }) {
     return juntarCaixas(caixas)
   }
   /** O que a página precisa para a água se mexer: a cor, as ondas e, se mudou, o campo e a espuma das obras. */
-  const aguaDaCena = ({ agua, obras }, querCampo = false) => {
+  const aguaDaCena = ({ agua, obras, nivel }, querCampo = false) => {
     if (!agua) {
       naPagina = { campo: null, obras: null }
       return null
     }
     const texto = JSON.stringify(obras)
-    const igual = !querCampo && naPagina.campo === agua.campo && naPagina.obras === texto
-    naPagina = { campo: agua.campo, obras: texto }
-    return { cor: agua.cor, ondas: agua.ondas, ...(igual ? null : { campo: agua.campo, espuma: espumaDasObras(agua.campo, obras) }) }
+    const doNivel = nivel ? JSON.stringify(nivel) : ''
+    const igual = !querCampo && naPagina.campo === agua.campo && naPagina.obras === texto && naPagina.doNivel === doNivel
+    naPagina = { campo: agua.campo, obras: texto, doNivel }
+    if (igual) return { cor: agua.cor, ondas: agua.ondas }
+    // O véu ondula na água de hoje; quem pergunta onde é mar para pôr rua e casa continua com a costa de sempre.
+    const campo = nivel ? campoDoNivel(agua.campo, nivel) : agua.campo
+    return { cor: agua.cor, ondas: agua.ondas, campo: agua.campo, doVeu: nivel ? campo : null, espuma: espumaDasObras(campo, obras) }
   }
 
   /** As pás giram na página: ela recebe os moinhos da cena, e o pintor deixa de desenhar as pás paradas. */
@@ -151,7 +162,7 @@ export function criarCorreio({ aosPintores }) {
   }
 
   const rotasNovas = (estado) => {
-    const rotas = estado.tema ? transitoDoEstado(estado) : estado.agua ? portoDoEstado(estado).rotas : []
+    const rotas = estado.tema ? transitoDoEstado(estado) : estado.agua && (estado.nivel || 0) > -0.4 ? rotasLivres(estado, portoDoEstado(estado).rotas) : []
     const iguais = rotas === rotasNaPagina
     rotasNaPagina = rotas
     return iguais ? null : rotas
