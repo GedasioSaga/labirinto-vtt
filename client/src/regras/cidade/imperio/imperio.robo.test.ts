@@ -108,7 +108,8 @@ describe('a capital do Império', () => {
     const naAgua: [number, number][] = []
     for (let x = 20; x < comCanal.width - 20; x += 9) for (let y = 20; y < comCanal.height - 20; y += 9) if (pontoNaAgua(agua, GRADE, x * GRADE, y * GRADE)) naAgua.push([x, y])
     expect(naAgua.length).toBeGreaterThan(5)
-    const postos = naAgua.flatMap(([x, y]) => [8, -8].flatMap((dx) => fazer(comCanal, { tipo: 'porMonumento', qual: 'jardim', em: [x + dx, y] }).cidade?.monumentos?.slice(comCanal.cidade?.monumentos?.length) ?? []))
+    // Seis lugares espalhados: cada monumento posto refaz as casas em volta dele, e isso custa.
+    const postos = naAgua.filter((_, k) => k % Math.ceil(naAgua.length / 6) === 0).flatMap(([x, y]) => [8, -8].flatMap((dx) => fazer(comCanal, { tipo: 'porMonumento', qual: 'jardim', em: [x + dx, y] }).cidade?.monumentos?.slice(comCanal.cidade?.monumentos?.length) ?? []))
     expect([postos.length > 0, postos.filter((m) => chaoMolhado(comCanal, m) > 0)]).toEqual([true, []])
 
     // No maior mapa cabe a maior de cem em cem, e não uma menor.
