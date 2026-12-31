@@ -104,10 +104,13 @@ globalThis.Worker = class {
     }
     if (this.qual.includes('vulcao.worker')) {
       const { numero, map, piso, pedido, onde } = p as { numero: number; map: MapData; piso: number; pedido: typeof VULCAO_NOVO; onde: { lugar: [number, number]; semente: number } }
-      const t = performance.now()
-      const feito = structuredClone(porVulcao(map, piso, pedido, onde))
-      naMao['vulcao'] = performance.now() - t
-      devolver({ numero, feito })
+      // Fora da tarefa da página: a conta é do worker.
+      setTimeoutDeVerdade(() => {
+        const t = performance.now()
+        const feito = structuredClone(porVulcao(map, piso, pedido, onde))
+        naMao['vulcao'] = performance.now() - t
+        devolver({ numero, feito })
+      }, 1)
     } else if (p['tipo'] === 'cena') this.versao = p['versao'] as number
     else if (p['tipo'] === 'pintar') devolver({ tipo: 'azulejo', chave: p['chave'], versao: this.versao, chao: new Uint8Array(LADO * LADO * 4), rocha: new Uint8Array(4), base: null, pedra: null })
   }

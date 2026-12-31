@@ -6,10 +6,12 @@ import { reservasDoMapa } from '../../regras/caverna/reservas'
 import { alturaDaFicha } from '../../regras/movimento/altura'
 import { alturaDeQuemEsta } from '../../regras/relevo/altura'
 import { relevoDoAndar, soORelevo, type RelevoDePe } from '../../regras/relevo/dePe'
+import { vivosDe } from '../../regras/relevo/malha'
 import { FOLGA_EMBAIXO } from '../../regras/relevo/medidas'
 import { alturasDoAndar } from '../../regras/relevo/noMapa'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
 import { caraQueSePinta } from '../../regras/relevo/plantas'
+import { cadaPedaco } from '../../regras/relevo/vivos'
 import { fichasNoAr } from '../../regras/veiculo/noAr'
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/daMalha'
@@ -34,7 +36,13 @@ export function reservasDoAndar(map: MapData, piso: number, grade: number, medid
 }
 
 /** De onde a névoa conta: o alto do andar. */
-const maisAlto = ({ malha: { H } }: RelevoDePe): number => H.reduce((a, b) => Math.max(a, b), 0)
+function maisAlto({ malha }: RelevoDePe): number {
+  let alto = 0
+  cadaPedaco(vivosDe(malha), (de, ate) => {
+    for (let q = de; q < ate; q += 1) if (malha.H[q] > alto) alto = malha.H[q]
+  })
+  return alto
+}
 
 /** O relevo de um andar do mapa do mestre, pronto para pintar; `null` = sem relevo ali. */
 export function relevoDoMapa(map: MapData, piso: number): RelevoParaPintar | null {

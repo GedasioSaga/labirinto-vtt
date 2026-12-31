@@ -3,14 +3,16 @@
  * o `alturasVistas` do recorte dela, com a mesma conta. As mesmas entradas devolvem o MESMO objeto. Puro.
  */
 import type { MapData, RegionPoint } from '../../types/map'
+import { criarGuardaCurta } from '../../lib/guardaCurta'
 import type { Segment } from '../../lib/linhaDeVisao'
 import { medidaDaMalha } from '../caverna/malha'
 import { pecasDaRocha, rochasDoMapa, type MapaComCaverna, type RochaDePe } from '../caverna/paredes'
 import { linhasDaMalha, type LinhasDoRelevo } from './beira'
 import { comACaverna, DEGRAU_DE_FABRICA, temNivel, type CavernaDeNiveis } from './comACaverna'
-import { celulaEm, ehPedra, malhaDoPiso, malhaVazia, type MalhaDoRelevo } from './malha'
+import { celulaEm, ehPedra, malhaDoPiso, malhaVazia, pesoDaMalha, vivosDe, type MalhaDoRelevo } from './malha'
 import { ALTURA_DO_OLHO } from './medidas'
 import { malhaVista } from './vista'
+import { cadaPedaco } from './vivos'
 
 export type MapaComAlturas = Partial<Pick<MapData, 'alturas' | 'alturasVistas' | 'caraDasAlturas' | 'width' | 'height' | 'grid'>> & MapaComCaverna
 
@@ -94,23 +96,28 @@ export function caixaDasAlturas(map: MapaComAlturas): { readonly minX: number; r
   return maxX < minX ? null : { minX, minY, maxX, maxY }
 }
 
-function caixaDaMalha({ malha: { L, A, H, face }, grade }: RelevoDePe): { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null {
+function caixaDaMalha({ malha, grade }: RelevoDePe): { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null {
+  const { L, A, H, face } = malha
   let [i0, j0, i1, j1] = [L, A, -1, -1]
-  for (let j = 0; j < A; j += 1) {
-    for (let i = 0; i < L; i += 1) {
-      if (H[j * L + i] === 0 && face[j * L + i] === 0) continue
-      i0 = Math.min(i0, i)
-      i1 = Math.max(i1, i)
+  cadaPedaco(vivosDe(malha), (de, ate) => {
+    const j = Math.floor(de / L)
+    for (let q = de; q < ate; q += 1) {
+      if (H[q] === 0 && face[q] === 0) continue
+      i0 = Math.min(i0, q - j * L)
+      i1 = Math.max(i1, q - j * L)
       j0 = Math.min(j0, j)
       j1 = j
     }
-  }
+  })
   const lado = grade / 2
   return j1 < 0 ? null : { minX: i0 * lado, minY: j0 * lado, maxX: (i1 + 1) * lado, maxY: (j1 + 1) * lado }
 }
 
 const SEM_RELEVO: readonly RelevoDePe[] = []
-const doMapa = new WeakMap<readonly unknown[], { readonly cara: unknown; readonly tamanho: string; readonly feitos: readonly RelevoDePe[] }>()
+/** As listas seguras aqui prendem malhas de dezenas de MB, e o desfazer prende a chave delas: só as últimas ficam. */
+const RELEVOS_NA_GUARDA = { teto: 96 * 1024 * 1024, sempre: 2 } as const // as const: os dois números são opções, e não um registro qualquer
+const pesoDe = (feitos: readonly RelevoDePe[]): number => feitos.reduce((soma, { malha }) => soma + pesoDaMalha(malha), 0)
+const doMapa = criarGuardaCurta<readonly unknown[], { readonly cara: unknown; readonly tamanho: string; readonly feitos: readonly RelevoDePe[] }>({ ...RELEVOS_NA_GUARDA, peso: ({ feitos }) => pesoDe(feitos) })
 const porAndar = new WeakMap<object, RelevoDePe>()
 
 /** O mapa sem a caverna, para quem quer só o relevo que o mestre levantou: a pintura dele, a miniatura e o recorte dele. */
@@ -120,8 +127,8 @@ interface Composto {
   readonly pecas: readonly unknown[]
   readonly feitos: readonly RelevoDePe[]
 }
-const daCaverna = new WeakMap<RochaDePe, { readonly pecas: readonly unknown[]; readonly feito: RelevoDePe }>()
-const compostos = new WeakMap<readonly RochaDePe[], Composto>()
+const daCaverna = criarGuardaCurta<RochaDePe, { readonly pecas: readonly unknown[]; readonly feito: RelevoDePe }>({ ...RELEVOS_NA_GUARDA, peso: ({ feito }) => pesoDe([feito]) })
+const compostos = criarGuardaCurta<readonly RochaDePe[], Composto>({ ...RELEVOS_NA_GUARDA, peso: ({ feitos }) => pesoDe(feitos) })
 const iguais = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((v, k) => v === b[k])
 
 const SEM_LIGACAO: readonly never[] = []
@@ -144,7 +151,7 @@ export function relevosDoMapa(map: MapaComAlturas): readonly RelevoDePe[] {
   const niveis = rochas.map((r) => niveisDaRocha(map, r))
   if (niveis.every((n) => n === null)) return doMestre
   const pecas = [doMestre, width, height, grid, ...niveis.flatMap((n) => (n === null ? [null] : [n.degrau, n.ligacoes, n.passagens]))]
-  const pronto = compostos.get(rochas)
+  const pronto = compostos.ler(rochas)
   if (pronto !== undefined && iguais(pronto.pecas, pecas)) return pronto.feitos
   const porPiso = new Map(doMestre.map((r) => [r.piso, r]))
   rochas.forEach((rocha, k) => {
@@ -152,7 +159,7 @@ export function relevosDoMapa(map: MapaComAlturas): readonly RelevoDePe[] {
     if (n !== null) porPiso.set(rocha.piso, umComposto(rocha, n, porPiso.get(rocha.piso), { width, height, grid }))
   })
   const feitos = [...porPiso.values()]
-  compostos.set(rochas, { pecas, feitos })
+  compostos.por(rochas, { pecas, feitos })
   return feitos
 }
 
@@ -160,10 +167,10 @@ export function relevosDoMapa(map: MapaComAlturas): readonly RelevoDePe[] {
 function umComposto(rocha: RochaDePe, n: CavernaDeNiveis, embaixo: RelevoDePe | undefined, mapa: { readonly width: number; readonly height: number; readonly grid: number }): RelevoDePe {
   const grade = embaixo?.grade ?? rocha.grade
   const pecas = [embaixo, n.degrau, n.ligacoes, n.passagens, mapa.width, mapa.height, mapa.grid]
-  const pronto = daCaverna.get(rocha)
+  const pronto = daCaverna.ler(rocha)
   if (pronto !== undefined && iguais(pronto.pecas, pecas)) return pronto.feito
   const feito = levantar(comACaverna(embaixo?.malha ?? malhaVazia(medidaDaMalha(mapa, grade)), grade, n, rocha.piso === null, embaixo === undefined), grade, rocha.piso)
-  daCaverna.set(rocha, { pecas, feito })
+  daCaverna.por(rocha, { pecas, feito })
   return feito
 }
 
@@ -172,7 +179,7 @@ function relevosSemCaverna({ alturas, alturasVistas, caraDasAlturas, width, heig
   const lista = alturas ?? alturasVistas
   if (lista === undefined || lista.length === 0 || width === undefined || height === undefined || grid === undefined) return SEM_RELEVO
   const tamanho = `${width}x${height}x${grid}`
-  const pronto = doMapa.get(lista)
+  const pronto = doMapa.ler(lista)
   if (pronto !== undefined && pronto.cara === caraDasAlturas && pronto.tamanho === tamanho) return pronto.feitos
   const mapa = { width, height, grid }
   let feitos: readonly RelevoDePe[]
@@ -188,7 +195,7 @@ function relevosSemCaverna({ alturas, alturasVistas, caraDasAlturas, width, heig
   } else {
     feitos = alturasVistas === undefined || caraDasAlturas === undefined ? SEM_RELEVO : [levantar(malhaVista(alturasVistas, caraDasAlturas, medidaDaMalha(mapa, caraDasAlturas.grade)), caraDasAlturas.grade, null)]
   }
-  doMapa.set(lista, { cara: caraDasAlturas, tamanho, feitos })
+  doMapa.por(lista, { cara: caraDasAlturas, tamanho, feitos })
   return feitos
 }
 

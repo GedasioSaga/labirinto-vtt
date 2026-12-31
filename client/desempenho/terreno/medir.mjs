@@ -1,11 +1,13 @@
 // O PESO DO TERRENO (caverna, relevo e vulcão) sem navegador:
+//   node desempenho/terreno/medir.mjs <lado do mapa> jogadora [caverna] [niveis] [relevo] [vulcao]
 //   node desempenho/terreno/medir.mjs <lado do mapa> [vazio] [caverna] [relevo] [vulcao] [--json arquivo] [--perfil]
 // Sem partes, mede as três. `vazio` = mapa sem Chão, em que a rocha nasce no mapa todo.
 import { tmpdir, setPriority, constants } from 'node:os'
 import { join } from 'node:path'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { serialize } from 'node:v8'
+import { serialize, setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { Session } from 'node:inspector'
 import { SourceMap } from 'node:module'
 import { JSDOM } from 'jsdom'
@@ -40,7 +42,12 @@ globalThis.CanvasRenderingContext2D ??= class {}
 globalThis.ImageData ??= class { constructor(data, width, height) { Object.assign(this, { data, width, height: height ?? data.length / 4 / width }) } }
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })
-globalThis.__medir = { tamanho: (v) => serialize(v).length, rss: () => Math.round(process.memoryUsage().rss / 1048576), aoMudarDeFase: perfil ? trocarDeFase : () => undefined }
+setFlagsFromString('--expose_gc')
+const limpar = runInNewContext('gc')
+globalThis.__medir = { tamanho: (v) => serialize(v).length, rss: () => {
+    limpar()
+    return Math.round((process.memoryUsage().arrayBuffers + process.memoryUsage().heapUsed) / 1048576)
+  }, aoMudarDeFase: perfil ? trocarDeFase : () => undefined }
 process.on('unhandledRejection', (e) => console.error('rejeitado:', String(e?.stack ?? e).slice(0, 400)))
 
 // ---------------------------------------------------------------- `--perfil`: as funções mais caras de cada fase
@@ -85,9 +92,10 @@ function maisCaras({ nodes, samples, timeDeltas }, quantas, mapa) {
 }
 
 const pacote = join(tmpdir(), `terreno-${process.pid}.mjs`)
-await empacotar('editor.tsx', pacote)
-const { medirEditor } = await import(pathToFileURL(pacote).href)
-const r = await medirEditor(lado, new Set(pedidos))
+const daJogadora = pedidos.includes('jogadora')
+await empacotar(daJogadora ? 'jogadora.ts' : 'editor.tsx', pacote)
+const roteiro = await import(pathToFileURL(pacote).href)
+const r = daJogadora ? await roteiro.medirJogadora(lado, new Set(pedidos), globalThis.__medir) : await roteiro.medirEditor(lado, new Set(pedidos))
 const p95 = (v) => [...v].sort((a, b) => a - b)[Math.max(0, Math.ceil(v.length * 0.95) - 1)] ?? 0
 const linhas = r.fases.filter((f) => f.nome !== 'fora').map((f) => ({ fase: f.nome, 'p95 do quadro': +p95(f.quadros).toFixed(1), 'maior tarefa': +Math.max(0, ...f.tarefas).toFixed(0), 'soma ms': +f.tarefas.reduce((a, b) => a + b, 0).toFixed(0), 'MB aos workers': +(f.bytes / 1048576).toFixed(1), envios: f.envios }))
 console.log(`mapa de ${lado} x ${lado}, ${pedidos.join(' ') || 'os três'}; em worker: ${JSON.stringify(r.naMao)}; memória (MB): ${r.memoria.join(', ')}`)

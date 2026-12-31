@@ -190,7 +190,7 @@ function contar(valores: readonly number[]): Map<number, number> {
 function pedraDeForaEntra({ face, origem, dona }: MalhaDoRelevo, { bloco: { celulas }, dentro }: Assentado, carimbo: Uint32Array, numero: number): boolean {
   if (!celulas.some((q) => face[q] === 1)) return false
   for (const q of celulas) carimbo[q] = numero
-  return celulas.some((q) => face[q] === 1 && origem[q] >= 0 && carimbo[origem[q]] !== numero && !dentro.has(dona[origem[q]]))
+  return celulas.some((q) => face[q] === 1 && origem[q] > 0 && carimbo[origem[q] - 1] !== numero && !dentro.has(dona[origem[q] - 1]))
 }
 
 function patamarDe({ bloco: { celulas, sala }, dentro, h, semRio }: Assentado, { formas }: AlturasDoPiso, { L }: MedidaDaMalha): PatamarDoRelevo[] {
@@ -381,6 +381,8 @@ export const linhaDaAgua = ({ pontos }: Pick<Agua, 'pontos'>, grade: number): Po
 // ---------------------------------------------------------------- quem está em cima
 
 function comFichasDePe(map: MapData, piso: number): { readonly map: MapData; readonly levadas: number } {
+  // Sem ficha no andar não há o que acertar, e a malha fica para quem for olhar ou desenhar: não cai toda na tarefa de soltar o mouse.
+  if (!map.tokens.some((t) => pisoDe(t) === piso)) return { map, levadas: 0 }
   const r = relevoDoAndar(map, piso)
   let levadas = 0
   const acertar = (t: Token): Token => {
