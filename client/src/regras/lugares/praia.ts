@@ -60,7 +60,7 @@ export function plantaDaPraia(tamanho: TamanhoDoLugar, semente: number): PlantaD
   }
 
   // Na pequena o vão entre o passeio e o quiosque é um só: um guarda-sol, no lugar certo.
-  if (tamanho === 'pequeno') o.perto('guardaSolComEspreguicadeira', [11.6, mar + 2], { giro: o.entre(-30, 30), folga: 0 }, 1.6)
+  if (tamanho === 'pequeno') o.perto('guardaSolComEspreguicadeira', [10, mar + 2.6], { giro: o.entre(-30, 30), folga: 0 }, 3.2)
   // As palmeiras na beira da relva, com a rede entre duas delas; a praia pequena não tem largura para a rede.
   const rede: Ponto = [w * porTamanho(tamanho, 0.2, 0.2, 0.22), h - 2.6]
   for (const lado of tamanho === 'pequeno' ? [-1] : [-1, 1]) o.arvore([rede[0] + lado * 2.1, rede[1] + lado * 0.3], 3.4, 'palmeira')
@@ -75,7 +75,7 @@ export function plantaDaPraia(tamanho: TamanhoDoLugar, semente: number): PlantaD
   o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira', vezes: 1.22 })
   o.perto('carrinhoDeDoces', [portao[0] + 4, h - 2.4], { giro: o.entre(-20, 20), versao: 'sorvete' }, 2)
   o.perto('redeDePesca', [xPier - 2.4, mar + 1.9], { giro: o.entre(0, 60), vezes: 1.2 }, 1.6)
-  for (const x of [w * 0.36, w * 0.66]) o.perto('lampiao', [x, h - 5.8], { versao: 'posteAGas', vezes: 1.6 }, 1.4)
+  for (const x of porTamanho(tamanho, [w * 0.36], [w * 0.36, w * 0.66], [w * 0.36, w * 0.66])) o.perto('lampiao', [x, h - 5.8], { versao: 'posteAGas', vezes: 1.6 }, 1.4)
 
   const naAreia: Ponto[] = []
   for (let l = Math.ceil(mar + 1.2); l < areia + 1; l += 1) for (let c = 1; c < w - 1; c += 1) if (o.cabe('barril', [c + 0.5, l + 0.5], { folga: 0.15 })) naAreia.push([c, l])

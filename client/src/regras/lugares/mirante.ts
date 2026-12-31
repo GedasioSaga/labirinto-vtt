@@ -62,7 +62,7 @@ export function plantaDoMirante(tamanho: TamanhoDoLugar, semente: number): Plant
   if (tamanho !== 'pequeno') o.peca(porTamanho(tamanho, 'estatua', 'estatua', 'fonteDancante'), rosa, { vezes: porTamanho(tamanho, 1, 1.5, 0.72), folga: 0, ...(tamanho === 'grande' ? { versao: 'estrela' } : {}) })
 
   // As lunetas na beira, nunca à mesma distância, olhando para fora; o banco fica entre elas.
-  const daLuneta = porTamanho<readonly number[]>(tamanho, [-2.85, -0.8], [-2.55, -1.62, -0.62], [-2.7, -1.95, -1.05, -0.35])
+  const daLuneta = porTamanho<readonly number[]>(tamanho, [-1.3, -0.5], [-2.55, -1.62, -0.62], [-2.7, -1.95, -1.05, -0.35])
   for (const [i, a] of daLuneta.entries()) {
     const [x, y] = naBeira(a + o.entre(-0.08, 0.08), -0.95)
     o.peca('lunetaDeMirante', [x, y], { giro: virarPara([cx, cy], [x, y]), vezes: 1.25, versao: i === 1 ? 'deMoeda' : 'latao', folga: 0 })
