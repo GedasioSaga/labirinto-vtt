@@ -25,11 +25,14 @@ const LARGURA_DA_ESCADA = 2
 const ESCADA_DA_TORRE = 3.2
 /** O rombo da muralha rompida, de cada lado do meio. */
 const ROMBO: readonly [number, number] = [-1.6, 1.9]
+/** A barragem é mais larga, com a estrada em cima, e o rombo dela deixa passar o rio. */
+export const MEIO_ALTO_DA_BARRAGEM = 2.2
+export const ROMBO_DA_BARRAGEM: readonly [number, number] = [-3.2, 3.2]
 
 /** De quantos quadrados a muralha sobe. Abaixo de 2 ninguém passa embaixo da passarela do portão. */
 export const ALTURA_DA_MURALHA = { min: 2, max: 5, padrao: 3 } as const // as const: são os limites, e não números quaisquer
 
-export const PECAS_DE_MURALHA = ['muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao'] as const satisfies readonly TipoMobilia[]
+export const PECAS_DE_MURALHA = ['muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao', 'barragemReta', 'barragemTorre'] as const satisfies readonly TipoMobilia[]
 export type PecaDeMuralha = (typeof PECAS_DE_MURALHA)[number]
 export const ehPecaDeMuralha = (tipo: TipoMobilia | undefined): tipo is PecaDeMuralha => tipo !== undefined && (PECAS_DE_MURALHA as readonly TipoMobilia[]).includes(tipo) // as: só para perguntar se está na lista
 
@@ -44,9 +47,9 @@ const bloco = (x0: number, x1: number, meio = MEIO_ALTO): PontoDoRelevo[] => [[x
 const LADOS_DA_TORRE = 28
 
 /** A reta vai até a ponta da peça: encostada em outra, o alto continua. `rompida` = um rombo no meio, por onde se passa no chão. */
-export const moldeDaReta = (comprido: number, rompida = false): Molde => {
+export const moldeDaReta = (comprido: number, rompida = false, meio = MEIO_ALTO, [de, ate] = ROMBO): Molde => {
   const m = comprido / 2
-  return { altos: rompida && comprido > 5 ? [bloco(-m, ROMBO[0]), bloco(ROMBO[1], m)] : [bloco(-m, m)] }
+  return { altos: rompida && comprido > ate - de + 1.5 ? [bloco(-m, de, meio), bloco(ate, m, meio)] : [bloco(-m, m, meio)] }
 }
 
 /** A quina liga a reta que chega da esquerda à que desce. */
@@ -91,6 +94,7 @@ export const idDaMuralha = (propId: string): string => `muralha-${propId}`
 
 function moldeDaPeca(tipo: PecaDeMuralha, versao: string | undefined, comprido: number, altura: number): Molde {
   if (tipo === 'muralhaReta') return moldeDaReta(comprido, versao === 'rompida')
+  if (tipo === 'barragemReta') return moldeDaReta(comprido, versao === 'rompida', MEIO_ALTO_DA_BARRAGEM, ROMBO_DA_BARRAGEM)
   if (tipo === 'muralhaQuina') return moldeDaQuina(comprido)
   return tipo === 'muralhaPortao' ? moldeDoPortao(comprido) : moldeDaTorre(comprido, altura, versao !== 'semEscada')
 }

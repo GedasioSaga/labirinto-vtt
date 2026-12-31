@@ -213,6 +213,11 @@ function estruturasDaCena(cena: Cena, perfil: PerfilDoTresQuartos): Estrutura[] 
   return estruturas
 }
 
+/** As estruturas da mais alta para a mais baixa (empate: a menor, a mais justa): a primeira que contém o ponto é a dele. */
+function daMaisAlta(estruturas: readonly Estrutura[]): Estrutura[] {
+  return [...estruturas].sort((a, b) => b.z - a.z || areaDaCaixa(a.forma.b) - areaDaCaixa(b.forma.b))
+}
+
 /**
  * Quanto sobe na 3/4 o que a vista de cima desenha no ponto (x, y), em px do protótipo (29/11/2026: a boca do vapor):
  * a peça de cima que cobre o ponto sobe pela estrutura dela, como em `cenaEmTresQuartos`; fora das peças, a estrutura
@@ -221,7 +226,7 @@ function estruturasDaCena(cena: Cena, perfil: PerfilDoTresQuartos): Estrutura[] 
  */
 export function subidaDoPontoNaTresQuartos(cena: Cena, perfil: PerfilDoTresQuartos, x: number, y: number): number {
   if (perfil.propria === true || perfil.modo === 'em-pe') return 0
-  const estruturas = estruturasDaCena(cena, perfil)
+  const estruturas = daMaisAlta(estruturasDaCena(cena, perfil))
   let naBoca: Peca | undefined
   for (let i = cena.partes.length - 1; i >= 0 && naBoca === undefined; i -= 1) {
     const p = cena.partes[i]
@@ -231,22 +236,16 @@ export function subidaDoPontoNaTresQuartos(cena: Cena, perfil: PerfilDoTresQuart
   return e === null ? (perfil.alturaSolta ?? 0) : e.z
 }
 
-/** A mais alta que contém o ponto (empate: a menor, a mais justa). */
+/** A mais alta que contém o ponto; `estruturas` vem de `daMaisAlta`. */
 function estruturaNoPonto(cx: number, cy: number, estruturas: readonly Estrutura[]): Estrutura | null {
-  let achada: Estrutura | null = null
-  for (const e of estruturas) {
-    if (e.forma.d(cx, cy) > 0) continue
-    if (achada === null || e.z > achada.z || (e.z === achada.z && areaDaCaixa(e.forma.b) < areaDaCaixa(achada.forma.b))) achada = e
-  }
-  return achada
+  for (const e of estruturas) if (!(e.forma.d(cx, cy) > 0)) return e
+  return null
 }
 
-/** O material da frente: o da maior peça da estrutura; sem peça, o da maior peça do móvel. */
-function materialDaFrente(partes: readonly Peca[], todas: readonly Peca[]): MaterialDaPeca {
-  const daObra = todas.filter((p) => p.decalque !== true)
-  const fonte = partes.length > 0 ? partes : daObra.length > 0 ? daObra : todas
-  let maior = fonte[0]
-  for (const p of fonte) if (areaDaCaixa(p.forma.b) > areaDaCaixa(maior.forma.b)) maior = p
+/** O material da maior peça. */
+function materialDaMaior(partes: readonly Peca[]): MaterialDaPeca {
+  let maior = partes[0]
+  for (const p of partes) if (areaDaCaixa(p.forma.b) > areaDaCaixa(maior.forma.b)) maior = p
   return maior.mat
 }
 
@@ -289,10 +288,11 @@ export function cenaEmTresQuartos(cena: Cena, perfil: PerfilDoTresQuartos, peca:
     return sombra === null ? cena : { ...cena, sombras: [...cena.sombras, sombra] }
   }
   const estruturas = estruturasDaCena(cena, perfil)
+  const porAltura = daMaisAlta(estruturas)
   const soltas: Peca[] = []
   const alturaSolta = perfil.alturaSolta ?? 0
   for (const p of cena.partes) {
-    const e = estruturaDaPeca(p, estruturas)
+    const e = estruturaDaPeca(p, porAltura)
     if (e === null) soltas.push({ ...p, dy: p.dy - alturaSolta })
     else e.partes.push({ ...p, dy: p.dy - e.z })
   }
@@ -303,8 +303,11 @@ export function cenaEmTresQuartos(cena: Cena, perfil: PerfilDoTresQuartos, peca:
     .map(({ e }) => e)
   const partes: Peca[] = [...soltas]
   const sombras: Sombra[] = perfil.sombrasSobem === true ? cena.sombras.map((s) => ({ ...s, forma: subida(s.forma, alturaSolta) })) : [...cena.sombras]
+  // A frente é do material da maior peça da estrutura; sem peça, do da maior do móvel, achado uma vez só: a cidade que anda tem 4,6 mil estruturas.
+  const daObra = cena.partes.filter((p) => p.decalque !== true)
+  const doMovel = estruturas.length > 0 ? materialDaMaior(daObra.length > 0 ? daObra : cena.partes) : undefined
   ordem.forEach((e, i) => {
-    const mat = materialDaFrente(e.partes, cena.partes)
+    const mat = e.partes.length > 0 || doMovel === undefined ? materialDaMaior(e.partes) : doMovel
     const veio = { eixo: ehRedonda(e.forma) ? QUARTO : 0, tom: TOM_DA_FRENTE, bisel: 0.8, contorno: 0.2, semente: 900 + i }
     if (e.coluna) {
       partes.push(peca(varrer(e.forma, e.z), e.partes.length > 0 ? mat : perfil.poste !== undefined ? PREGO : mat, veio))

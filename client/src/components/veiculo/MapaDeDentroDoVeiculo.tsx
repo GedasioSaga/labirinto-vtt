@@ -4,6 +4,7 @@ import type { VeiculoNoPainel } from '../../stores/aventura/fatiaDoMapaDeDentro'
 import { avisarCorpoNaParede } from '../../stores/avisoDoCorpoNaParede'
 import { useFollowStore } from '../../stores/followStore'
 import { useMapStore } from '../../stores/mapStore'
+import { porOConves } from '../../stores/megaestruturas/fazerAMega'
 import { useToastStore } from '../../stores/toastStore'
 import type { Token } from '../../types/map'
 import { irParaAMesa } from '../livro/irPara'
@@ -37,12 +38,21 @@ export function MapaDeDentroDoVeiculo({ token, painel, caminhoDoMapa }: MapaDeDe
 
 function SemMapa({ token, painel, caminhoDoMapa }: MapaDeDentroProps) {
   const [escolhendo, setEscolhendo] = useState(false)
+  const [levantando, setLevantando] = useState(false)
   const [escolhida, setEscolhida] = useState('')
   const avisar = useToastStore.getState().push
   const cena = painel.cenas.find((c) => c.sceneId === escolhida) ?? painel.cenas[0]
 
+  const nome = token.name.trim() === '' ? 'Dentro do veículo' : `${token.name.trim()} por dentro`
+  const ehCidade = token.corpo?.objeto.mobilia === 'cidadeQueAnda'
+
+  const criarOConves = async () => {
+    setLevantando(true)
+    const deu = await porOConves(token, nome, caminhoDoMapa)
+    setLevantando(false)
+    avisar(deu ? 'info' : 'error', deu ? `Cena "${nome}" criada, com o convés, as casas, a casa das máquinas e a ponte de comando.` : 'Não deu para criar o convés.')
+  }
   const criar = () => {
-    const nome = token.name.trim() === '' ? 'Dentro do veículo' : `${token.name.trim()} por dentro`
     if (useAdventureStore.getState().criarMapaDeDentro(token.id, nome, caminhoDoMapa) === null) {
       avisar('error', 'Não deu para criar o mapa de dentro.')
       return
@@ -60,10 +70,17 @@ function SemMapa({ token, painel, caminhoDoMapa }: MapaDeDentroProps) {
       <p className="lb-dentro__texto">
         {painel.portaPerdida
           ? 'A entrada não leva mais a lugar nenhum: ela ou a cena de dentro foi apagada. Crie outro mapa ou escolha uma cena.'
-          : 'Um lugar para os jogadores andarem enquanto o veículo anda por aqui. Você desenha como qualquer cena.'}
+          : ehCidade
+            ? 'Um lugar para os jogadores andarem enquanto a cidade anda por aqui. O convés pronto usa o tamanho, o estado e a cor dela, e o resto das escolhas de Megaestruturas.'
+            : 'Um lugar para os jogadores andarem enquanto o veículo anda por aqui. Você desenha como qualquer cena.'}
       </p>
-      <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={criar}>
-        Criar mapa de dentro
+      {ehCidade && (
+        <button type="button" className="lb-btn lb-btn--primary lb-btn--block" disabled={levantando} onClick={() => void criarOConves()}>
+          {levantando ? 'Levantando…' : 'Criar o convés pronto'}
+        </button>
+      )}
+      <button type="button" className={ehCidade ? 'lb-btn lb-btn--block' : 'lb-btn lb-btn--primary lb-btn--block'} disabled={levantando} onClick={criar}>
+        {ehCidade ? 'Criar uma cena vazia' : 'Criar mapa de dentro'}
       </button>
       {painel.cenas.length === 0 ? (
         <>

@@ -28,6 +28,9 @@ import { LugaresProntos } from '../lugares/LugaresProntos'
 import { acharBases, escolherBase } from '../marinha/acharBases'
 import { BasesDaMarinha } from '../marinha/BasesDaMarinha'
 import { MiniaturaDaBase } from '../marinha/MiniaturaDaBase'
+import { acharMegas, escolherMega } from '../megaestruturas/acharMegas'
+import { Megaestruturas } from '../megaestruturas/Megaestruturas'
+import { MiniaturaDaMega } from '../megaestruturas/MiniaturaDaMega'
 import { MiniaturaDoLugar } from '../lugares/MiniaturaDoLugar'
 import { FrestasDoMapa } from './FrestasDoMapa'
 import { TracadoDaParede } from './TracadoDaParede'
@@ -178,6 +181,11 @@ function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] 
       escolher: escolherBase,
     },
     {
+      nome: 'Megaestruturas',
+      achar: (consulta) => acharMegas(consulta).map(({ tipo, nome }) => ({ id: tipo, label: nome, icon: <MiniaturaDaMega tipo={tipo} /> })),
+      escolher: escolherMega,
+    },
+    {
       nome: 'Trilhos e trens',
       achar: (consulta) => acharTrilhos(consulta).map(({ id, nome }) => ({ id, label: nome, icon: <TrilhosIcon size={TAMANHO_DA_OPCAO} /> })),
       escolher: escolherTrilho,
@@ -227,6 +235,7 @@ function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; varian
       <>
         <LugaresProntos />
         <BasesDaMarinha />
+        <Megaestruturas />
         {/* O muro de fogo (15/11/2026) é traçado, não posto: o jeito de traçar fica em cima da lista, à vista sem rolar. */}
         {marcada !== null && ehObjetoTracado(marcada) && <TracadoDoMuroDeFogo fio={jeitoDoFio(marcada)} />}
         <EscolhaDoObjeto
@@ -244,6 +253,7 @@ function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; varian
       <>
         <LugaresProntos />
         <BasesDaMarinha />
+        <Megaestruturas />
         <EscolhaDoObjeto rotulo={grupo.label} opcoes={opcoes} marcada={marcada} escolher={escolher} />
       </>
     )
