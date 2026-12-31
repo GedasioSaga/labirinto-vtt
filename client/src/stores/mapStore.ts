@@ -259,16 +259,18 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
    * `pisoDoQueNasce`: o piso de quem nasce no passo, quando não é o da tela —
    * o passo que só parte uma coisa que já existe, num piso que pode não ser o
    * em edição (ver `abrirSalaParaCorredores`). Ausente = o piso em edição.
+   * `'cadaUmNoSeu'`: o que nasce já traz o piso dele (o prédio pronto, com vários andares).
    */
   let typingEdit: TypingEdit | null = null
-  const withHistory = (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number) => {
+  const withHistory = (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number | 'cadaUmNoSeu') => {
     const prevMap = get().map
     // PISOS NA MESMA CENA: o que o passo criou nasce no piso em edição (ou no `pisoDoQueNasce`).
     // As paredes presas já saem certas AQUI (o `set` refaria igual): o mapa
     // guardado na edição contínua é o mesmo que vira estado.
     // SALA POR CIMA DA TEXTURA (`salasPorCimaDasTexturas`): a sala nova num piso com textura ganha o passo dela, no mesmo desfazer.
     // O FIO ESTICADO segue o poste e A CASA SEGUE AS PAREDES (`comOsAcertosDoPasso`), no mesmo desfazer.
-    const pedido = salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo))
+    const nascido = updater(prevMap)
+    const pedido = salasPorCimaDasTexturas(prevMap, pisoDoQueNasce === 'cadaUmNoSeu' ? nascido : nascemNoPiso(prevMap, nascido, pisoDoQueNasce ?? get().pisoAtivo))
     const nextMap = comOsAcertosDoPasso(prevMap, pedido)
     avisarCasasAbertas(prevMap, nextMap)
     avisarPontesQueSairam(pedido, nextMap)

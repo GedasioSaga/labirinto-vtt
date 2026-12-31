@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import { comOLugar, plantaDoLugar, virarPonto } from '../regras/lugares/montar'
+import { comOLugar, foiMexido, plantaDoLugar, virarPonto } from '../regras/lugares/montar'
+import { useMapStore } from '../stores/mapStore'
 import type { MapData, Token } from '../types/map'
 import type { EscolhasDoLugar } from '../types/mapa/lugares'
 import { createHostSession, type HostWorld } from './hostSession'
@@ -52,6 +53,18 @@ const SO_LA = { terreo: 'relogioDePe', escritorios: 'mesaDeMapas', diretoria: 'c
 
 describe('os lugares do dieselpunk na tela da jogadora', () => {
   it('de fora só o telhado e a chaminé, dentro a esteira, e em cada andar só o que é dele', () => {
+    // Pelo gesto do mestre, no app: a store põe no andar em edição o que nasce, e os andares do lugar não podem cair todos nele.
+    for (const [tipo, andares] of [['bunker', [-1, 0]], ['arranhaCeu', [0, 1, 2]]] as const) {
+      useMapStore.setState({ map: createEmptyMap('cena', 'Cena', 60, 60, G), pisoAtivo: 0 })
+      useMapStore.getState().porLugar({ tipo, tamanho: 'medio', cor: 'azul', entrada: 0, gente: 'media', semente: SEMENTE }, { x: 1500, y: 1500 })
+      const { map } = useMapStore.getState()
+      expect([...new Set(map.floor.map((p) => p.piso ?? 0))].sort((a, b) => a - b), tipo).toEqual(andares)
+      expect(map.lugares?.map((lugar) => foiMexido(map, lugar)), tipo).toEqual([false])
+    }
+    useMapStore.setState({ map: createEmptyMap('cena', 'Cena', 60, 60, G), pisoAtivo: 0 })
+    useMapStore.getState().porQuadraDieselpunk('noite')
+    expect(new Set(useMapStore.getState().map.floor.map((p) => p.piso ?? 0)), 'a quadra').toEqual(new Set([0, 1, 2]))
+
     const fabrica = montar('fabricaDeMotores')
     const deFora = oQueSai(fabrica.map, fabrica.no(fabrica.planta.entrada), 0, false)
     expect(deFora.recebido?.regions.some((r) => r.room?.telhado?.forma === 'dentesDeSerra')).toBe(true)

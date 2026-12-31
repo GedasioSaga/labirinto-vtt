@@ -21,7 +21,8 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
   /** Grava o lugar num passo do desfazer, com a hora que ele pediu à cena. */
   const gravar = ({ map, lugar, avisos }: LugarPosto, hora: EscolhasDoLugar['hora']): LugarFeito => {
     const daHora = naHoraDoLugar(map, ehDoDieselpunk(lugar.tipo) ? hora : undefined)
-    withHistory(() => daHora.map)
+    // O lugar da indústria tem andares, e cada peça já vem com o dela.
+    withHistory(() => daHora.map, undefined, ehDoDieselpunk(lugar.tipo) ? 'cadaUmNoSeu' : undefined)
     return { lugar, avisos: [...avisos, ...daHora.avisos] }
   }
   const novoId = (): string => crypto.randomUUID()

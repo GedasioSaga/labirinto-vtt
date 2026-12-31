@@ -15,7 +15,7 @@ export function criarFatiaDoDieselpunk({ get, withHistory, terrenoBarrado, barra
       if (terrenoBarrado() || barradoPelaCamada(TAMBEM_MEXE_EM.filter((camada) => isLayerLocked(get().map.lockedLayers, camada)))) return null
       const { map, pisoAtivo } = get()
       const feita = comAQuadra(map, pisoAtivo, hora, () => crypto.randomUUID())
-      withHistory(() => feita.map)
+      withHistory(() => feita.map, undefined, 'cadaUmNoSeu')
       return feita.avisos
     },
   } satisfies Partial<MapStoreState>
