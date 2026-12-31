@@ -127,7 +127,7 @@ export function pintarLegenda(g, estilo, mundo, desenharLugar) {
     const y = p.y + 47 + (i + 0.5) * passo, x = p.x + 33
     if (it.t === 'lugar') desenharLugar(g, it.id, x, y, passo * 1.06)
     else if (it.t === 'reino') { g.fillStyle = it.r.corTema; g.beginPath(); g.arc(x, y, passo * 0.44, 0, 6.29); g.fill(); desenharIcone(g, it.r.tema, x, y, passo * 0.6, '#ffffff') }
-    else { g.save(); g.strokeStyle = it.id === 'estrada' ? (ouro ? '#ecd9a6' : estilo.estrada) : it.id === 'rota' ? (ouro ? '#a9d3dc' : estilo.rota) : ouro ? '#fff1c9' : estilo.caixa === 'papel' ? '#6b3f2a' : estilo.fronteira || cor; g.lineWidth = it.id === 'fronteira' ? 1.8 : 1.6; g.setLineDash(it.id === 'rota' ? [4, 3] : it.id === 'fronteira' ? [1.5, 3.5] : []); g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 14, y + 2); g.quadraticCurveTo(x, y - 5, x + 14, y + 1); g.stroke(); g.restore() }
+    else { g.save(); g.strokeStyle = it.id === 'estrada' ? (ouro ? '#ecd9a6' : estilo.estrada) : it.id === 'rota' ? (ouro ? '#a9d3dc' : estilo.caixa === 'azul' ? cor : estilo.rota) : ouro ? '#fff1c9' : estilo.caixa === 'papel' ? '#6b3f2a' : estilo.fronteira || cor; g.lineWidth = it.id === 'fronteira' ? 1.8 : 1.6; g.setLineDash(it.id === 'rota' ? [4, 3] : it.id === 'fronteira' ? [1.5, 3.5] : []); g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 14, y + 2); g.quadraticCurveTo(x, y - 5, x + 14, y + 1); g.stroke(); g.restore() }
     const t = Math.min(15.5, passo * 0.74, (p.w - 72) / medir(f, it.nome, 1)); g.font = fonte(f, t); g.textAlign = 'left'; g.fillStyle = cor; g.fillText(it.nome, p.x + 58, y + t * 0.32)
   })
 }

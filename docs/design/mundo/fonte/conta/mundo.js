@@ -2,7 +2,7 @@
  * O MUNDO: junta as contas na ordem certa. Entra a receita (semente, escolhas, gestos do mestre e ajustes de nome e cor) e sai
  * tudo o que o pintor e a tela precisam. A mesma receita dá sempre o mesmo mundo.
  */
-import { ALT, FINA, GROSSA, LARG, acaso, amostra, comprimento, criarRuido, distancias, embaralhar, entre, misto, sorte } from './base.js'
+import { ALT, FINA, GROSSA, LARG, acaso, amostra, celula, comprimento, criarRuido, distancias, embaralhar, entre, misto, sorte } from './base.js'
 import { abrirLagos, cavarRios, fazerAltura, fazerRios, inundar, terraDaMalha } from './agua.js'
 import { fazerCaminhos } from './caminhos.js'
 import { BIOMAS, N, fazerClima, latitudes } from './clima.js'
@@ -14,7 +14,8 @@ import { costaDoCampo, fazerTerreno } from './terreno.js'
 
 export const fazerMundo = (receita) => vestirMundo(erguerMundo(receita, receita.gestos?.length ? mundoDeAntes(receita) : null), receita.ajustes)
 /** O mesmo mundo sem o desenho à mão: é dele que vêm os nomes, as sedes e os lugares que já existiam. */
-export function mundoDeAntes({ semente, escolhas }) { const { reinos, lugares, terra, geografia } = vestirMundo(erguerMundo({ semente, escolhas })); return { reinos, lugares: lugares.map((l) => ({ ...l })), terra, geografia } }
+export const mundoDeAntes = ({ semente, escolhas }) => lembrar(vestirMundo(erguerMundo({ semente, escolhas })))
+export const lembrar = ({ reinos, lugares, terra, geografia, vulcoes, canion }) => ({ reinos, lugares: lugares.map((l) => ({ ...l })), terra, geografia, vulcoes, canion })
 
 /** Tudo o que depende de semente, escolhas e desenho: é a parte demorada. */
 export function erguerMundo({ semente, escolhas: e, gestos = [] }, antes = null) {
@@ -36,7 +37,7 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }, antes = null)
   for (let k = 0; k < semLagos.length; k += 1) if (semLagos[k] && !q.terra[k]) { q.terra[k] = semLagos[k]; q.lago[k] = 1 }
   const m = { ...q, nota, altura, serra, ...clima, vazao: agua.vazao, corte: agua.corte }
   m.mar = distancias(q.terra.map((v) => (v ? 1 : 0)), GROSSA.w, GROSSA.h).map((d) => d * GROSSA.passo)
-  m.vulcoes = fazerVulcoes(semente, e, m, gestos)
+  m.vulcoes = fazerVulcoes(semente, e, m, gestos, antes)
   for (const v of m.vulcoes) queimar(m, v, ruido)
   brejos(m, agua.vazao, ruidoB)
   const km = e.largura / LARG
@@ -47,7 +48,7 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }, antes = null)
   const mundo = {
     semente, escolhas: e, km, latitudes: latitudes(e), nota, terra: m.terra, lago: m.lago, mar: m.mar, ilha: m.ilha, altura, serra, T: m.T, U: m.U, bioma: m.bioma, vazao: m.vazao, corte: m.corte,
     costa: costaDoCampo(nota, semente), rios: agua.rios, serras: t.serras, reinos, lugares, ...caminhos, vulcoes: m.vulcoes, crateras: especiais.crateras, redemoinho: especiais.redemoinho, furacao: especiais.furacao,
-    canion: e.canion ? acharCanion(semente, m, agua.rios) : null, batismo: antes?.geografia,
+    canion: !e.canion ? null : antes ? mesmoCanion(antes.canion, m) : acharCanion(semente, m, agua.rios), batismo: antes?.geografia,
   }
   for (const r of reinos.lista) r.deFabrica = { cor: r.cor, tema: r.tema }
   return mundo
@@ -60,9 +61,11 @@ export function vestirMundo(mundo, ajustes = {}) {
 }
 
 /** Vulcão mora na serra alta ou na ilha do arco. */
-function fazerVulcoes(semente, e, m, gestos) {
+function fazerVulcoes(semente, e, m, gestos, antes) {
   const { w, h, passo } = GROSSA, lista = [], c = []
-  for (let k = 0; k < m.terra.length; k += 1) {
+  // Os que já queimavam antes do traço dele continuam no lugar; nenhum outro acende sozinho.
+  if (antes) lista.push(...antes.vulcoes.filter((v) => { const k = celula(GROSSA, v.x, v.y); return m.terra[k] && !m.lago[k] }))
+  else for (let k = 0; k < m.terra.length; k += 1) {
     if (!m.terra[k] || m.lago[k]) continue
     const naSerra = m.serra[k] > 0.45 && m.serra[k] < 0.95 && m.terra[k] > 26
     if ((naSerra || (m.terra[k] > 15 && m.terra[k] < 30 && m.serra[k] < 0.1 && m.vazao[k] < 3)) && acaso(semente, k, 61) < 0.2) c.push([acaso(semente, k, 62) * (naSerra ? 1 : 0.5) + m.T[k] * 0.008, k])
@@ -90,6 +93,8 @@ function brejos(m, vazao, ruido) {
   const rio = distancias(vazao.map((v, k) => (v > m.corte * 2.4 && m.terra[k] ? 1 : 0)), w, h)
   for (let k = 0; k < m.bioma.length; k += 1) if (m.terra[k] && m.T[k] > 7 && m.U[k] > 0.4 && m.serra[k] < 0.06 && rio[k] < 9 && m.terra[k] < 170 && ruido.fbm((k % w) / 17, Math.floor(k / w) / 17 + 9, 3) > 0.16) m.bioma[k] = N.pantano
 }
+/** O cânion fica onde estava enquanto o chão dele for terra. */
+function mesmoCanion(c, m) { if (!c) return null; for (let i = 0; i < c.pts.length; i += 2) { const k = celula(GROSSA, c.pts[i], c.pts[i + 1]); if (!m.terra[k] || m.lago[k]) return null } return c }
 /** O cânion acompanha o trecho mais seco do maior rio, longe da foz. */
 function acharCanion(semente, m, rios) {
   const { w, passo } = GROSSA
@@ -199,9 +204,12 @@ function arrumarPecas(mundo, ajustes) {
     const [w, h] = TAMANHO_DAS_PECAS[id], dele = ajustes.pecas?.[id]
     let melhor = dele && { x: entre(dele.x, 30, LARG - w - 30), y: entre(dele.y, 30, ALT - h - 30) }
     if (!melhor) {
-      const xs = id === 'legenda' ? [M, LARG - M - w] : id === 'titulo' || id === 'escala' ? [M, (LARG - w) / 2, LARG - M - w] : [M, LARG - M - w, (LARG - w) / 2], ys = id === 'titulo' ? [M, ALT - M - h] : id === 'legenda' ? Array.from({ length: 9 }, (_, i) => misto(ALT - M - h, M, i / 8)) : [ALT - M - h, M, (ALT - h) * 0.62, (ALT - h) * 0.38]
+      const oito = (a, b) => Array.from({ length: 9 }, (_, i) => misto(a, b, i / 8))
+      const xs = id === 'legenda' ? [M, LARG - M - w, ...oito(M, LARG - M - w).slice(1, -1)] : id === 'titulo' || id === 'escala' ? [M, (LARG - w) / 2, LARG - M - w] : [M, LARG - M - w, (LARG - w) / 2], ys = id === 'titulo' ? [M, ALT - M - h] : id === 'legenda' ? oito(ALT - M - h, M) : [ALT - M - h, M, (ALT - h) * 0.62, (ALT - h) * 0.38]
       let nota2 = Infinity
-      ys.forEach((y, j) => xs.forEach((x, i) => { const p = pesar(x, y, w, h) + i * 0.012 + j * (id === 'legenda' ? 0.004 : 0.02); if (p < nota2) { nota2 = p; melhor = { x, y } } }))
+      // A legenda prefere a beira da folha: no meio dela só entra quando em nenhum lado cabe sem tapar terra.
+      const custo = (i, j) => (id === 'legenda' ? (i < 2 ? i * 0.012 : j === 0 || j === 8 ? 0.03 : 0.3) + j * 0.004 : i * 0.012 + j * 0.02)
+      ys.forEach((y, j) => xs.forEach((x, i) => { const p = pesar(x, y, w, h) + custo(i, j); if (p < nota2) { nota2 = p; melhor = { x, y } } }))
       melhor.aperto = nota2
     }
     postas[id] = { ...melhor, w, h }

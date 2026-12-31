@@ -81,7 +81,8 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
       const L = entre(eixo.comp * 0.74, 90, 620), n = [...texto].length
       const tam = Math.min(entre(L / (n * 1.18), 13, 40), 74 / px), espaco = entre((L / tam - medir(f, texto, 1)) / Math.max(1, n - 1), 0.12, 0.85)
       const c = curvo(`reino-${r.id}`, 'reino', texto, arco(r.x + ox, r.y + oy, ang, L * 1.06, curva), f, tam, espaco)
-      if (!c || c.caixas.some((b) => !dentro(b) || ocupado.bate(b))) continue
+      // Folga em volta do nome: dois reinos vizinhos na mesma altura pareceriam uma palavra só.
+      if (!c || c.caixas.some((b) => !dentro(b) || ocupado.bate([b[0] - tam * 1.7, b[1] - tam * 0.3, b[2] + tam * 1.7, b[3] + tam * 0.3]))) continue
       let nota = -Math.hypot(ox, oy) * 0.004 - Math.abs(ang) * 0.1
       for (const q of c.letras) { const k = celula(GROSSA, q.x, q.y); nota += (donoDe[k] === r.id && mundo.terra[k] ? 1 : -1.2) / c.letras.length - mundo.serra[k] * 0.3 / c.letras.length }
       for (const l of vivos) if (l.tipo === 'capital' || l.tipo === 'cidade') for (const q of c.letras) if (Math.abs(q.x - l.x) < 26 && Math.abs(q.y - l.y + 10) < 24) nota -= 0.3
@@ -95,7 +96,7 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
   }
   // Os símbolos também ocupam lugar: nenhum nome passa por cima de um castelo.
   const caixaDe = new Map()
-  for (const l of vivos) { const q = TIPOS_DE_LUGAR[l.tipo].raio * (jeito.pontos ? 0.28 : 0.8), m = jeito.pontos ? Math.max(3.4 / px * 2, 3) : 0; caixaDe.set(l.id, m ? [l.x - m, l.y - m, l.x + m, l.y + m] : [l.x - q * 0.72, l.y - q * 0.95, l.x + q * 0.72, l.y + q * 0.24]) }
+  for (const l of vivos) { const q = TIPOS_DE_LUGAR[l.tipo].raio * (jeito.pontos ? 0.28 : 0.8), m = jeito.pontos ? Math.max(3.4 / px * 2, 3) : 0; caixaDe.set(l.id, m ? [l.x - m, l.y - m, l.x + m, l.y + m] : [l.x - q * 0.78, l.y - q * 1.4, l.x + q * 0.72, l.y + q * 0.24]) }
 
   const dosLugares = (tipos) => {
     for (const l of vivos) if (tipos.includes(l.tipo)) ocupado.por(caixaDe.get(l.id))

@@ -8,6 +8,7 @@ import { TIPOS_DE_LUGAR } from '../conta/lugares.js'
 import { outroNome } from '../conta/nomes.js'
 import { nivelPara } from '../conta/rotulos.js'
 import { usarTela } from '../pintor/cores.js'
+import { ESTILOS } from '../pintor/estilos.js'
 import { criarCartao } from './cartao.js'
 import { criarEstado, estadoNovo } from './estado.js'
 import { FERRAMENTAS, OPCOES_DE_FABRICA, criarFerramentas } from './ferramentas.js'
@@ -37,8 +38,8 @@ let abrirDepois = null
 const painel = criarPainel({ caixa: $('painel'), estado, fotos, recado, exportar })
 const cartao = criarCartao({ caixa: $('cartao'), painel: $('painel'), dialogo: $('cidade'), estado, mundo: () => mundo, fotos, recado, viagem, vista, medirDaqui: (l) => { trocarFerramenta('regua'); viagem.medir(l.x, l.y) }, perguntar: (texto, f) => { recado(texto); mao.perguntar((x, y) => f(x, y, mundo.reinos.de[celula(GROSSA, x, y)])) } })
 
-// O ponto escolhido ganha um anel; os segredos levam um cadeado que só o mestre vê.
-vista.camadas.unshift((g, { um }) => { const q = cartao?.aberto(); if (!q || jogadora || q.lugar === undefined) return false; const l = mundo.lugares.find((v) => v.id === q.lugar); if (!l) return false; const r = TIPOS_DE_LUGAR[l.tipo].raio; g.strokeStyle = 'rgba(20,14,8,0.7)'; g.lineWidth = 5 * um; g.beginPath(); g.ellipse(l.x, l.y, r * 0.95, r * 0.42, 0, 0, 6.29); g.stroke(); g.strokeStyle = '#f3ba66'; g.lineWidth = 2.4 * um; g.stroke(); return false })
+// O lugar escolhido ganha um anel.
+vista.camadas.unshift((g, { um }) => { const q = cartao?.aberto(); if (!q || jogadora || q.lugar === undefined) return false; const l = mundo.lugares.find((v) => v.id === q.lugar); if (!l) return false; const r = ESTILOS[estado.ver().estilo].marcos === 'desenho' ? TIPOS_DE_LUGAR[l.tipo].raio : 11 * um; g.strokeStyle = 'rgba(20,14,8,0.7)'; g.lineWidth = 5 * um; g.beginPath(); g.ellipse(l.x, l.y, r * 0.95, r * 0.42, 0, 0, 6.29); g.stroke(); g.strokeStyle = '#f3ba66'; g.lineWidth = 2.4 * um; g.stroke(); return false })
 
 /* ---------------------------------------------------------------- mudou o estado */
 const chaveDoMundo = (s) => [s.semente, s.escolhas, s.gestos], chaveDaRoupa = (s) => [s.nomes, s.reinos, s.pecas], chaveDaCena = (s) => [s.estilo, s.ligas, s.brasoes]
@@ -93,7 +94,7 @@ const fichas = (nome, valor, itens, aoMudar) => { const c = el('div', { classe: 
 const CHAO = ['', '#e6eef2', '#a3a98f', '#6f8a5a', '#5e8a3c', '#aab45e', '#c2ae5c', '#dfb873', '#2f7a34', '#5f7a56', '#8a5cb0', '#54484a']
 const OPCOES = {
   terra: () => [opcao.raio()], mar: () => [opcao.raio()], aplainar: () => [opcao.raio()], serra: () => [opcao.altura(), opcao.largura()], lago: () => [opcao.raio()], ilha: () => [opcao.raio()], vulcao: () => [opcao.raio()], fronteira: () => [opcao.raio()],
-  clima: () => [fichas('Chão', opcoes.bioma, BIOMAS.map((b, i) => [i, b.nome, CHAO[i]]).slice(1), (v) => { opcoes.bioma = v }), opcao.raio()],
+  clima: () => [fichas('Chão', opcoes.bioma, BIOMAS.map((b, i) => [b.id, b.nome, CHAO[i]]).slice(1), (v) => { opcoes.bioma = v }), opcao.raio()],
   lugar: () => [fichas('O que pôr', opcoes.qual, Object.entries(TIPOS_DE_LUGAR).map(([id, t]) => [id, t.nome]), (v) => { opcoes.qual = v })],
   revelar: () => [opcao.raio(), chave('Esconder de novo', opcoes.fechar, (v) => { opcoes.fechar = v }), botao('Revelar tudo', () => estado.mudar((s) => ({ conhecido: [...s.conhecido, { tipo: 'tudo' }] }))), botao('Esconder tudo', () => estado.mudar((s) => ({ conhecido: [...s.conhecido, { tipo: 'nada' }] })))],
 }

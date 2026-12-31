@@ -17,7 +17,7 @@ export const FERRAMENTAS = [
   { id: 'fronteira', tecla: 'F', nome: 'Fronteira', grupo: true, dica: 'Aperte dentro de um reino e arraste para fora: ele cresce por onde você passar.' }, { id: 'lugar', tecla: 'P', nome: 'Lugar', dica: 'Escolha o que pôr e clique no mapa.' },
   { id: 'regua', tecla: 'D', nome: 'Medir', grupo: true, dica: 'Clique em dois pontos: sai a distância e os dias de viagem.' }, { id: 'revelar', tecla: 'E', nome: 'Revelar', dica: 'Pinte o que as jogadoras já conhecem. O resto fica em papel branco na tela delas.' },
 ]
-export const OPCOES_DE_FABRICA = { raio: 60, altura: 0.8, largura: 46, bioma: 7, qual: 'cidade', fechar: false }
+export const OPCOES_DE_FABRICA = { raio: 60, altura: 0.8, largura: 46, bioma: 'deserto', qual: 'cidade', fechar: false }
 
 export function criarFerramentas({ canvas, vista, estado, opcoes, mundo, jogadora, aoEscolher, aoEditar, aoMedir, aoRevelar, aoPedido, recado }) {
   let atual = 'mao', traco = null, aponta = null, espera = null, espaco = false, contador = 0
