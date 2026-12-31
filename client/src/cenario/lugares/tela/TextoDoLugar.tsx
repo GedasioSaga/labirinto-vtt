@@ -34,12 +34,14 @@ export function TextoDoLugar({ texto, faixa, duracaoS, tocando, inteiro, aoTermi
   useEffect(() => {
     const [rolagem, feito, falta] = [rolagemRef.current, feitoRef.current, faltaRef.current]
     if (rolagem === null || feito === null || falta === null) return
+    // As letras são as do plano, e não `texto.length`: um emoji ocupa dois lugares no texto e é uma letra só.
+    const total = plano.letras.length
     const escrever = (letras: number): void => {
-      feito.textContent = texto.slice(0, letras)
-      falta.textContent = texto.slice(letras)
+      feito.textContent = plano.letras.slice(0, letras).join('')
+      falta.textContent = plano.letras.slice(letras).join('')
     }
     if (inteiro) {
-      escrever(texto.length)
+      escrever(total)
       aoTerminarRef.current()
       return
     }
@@ -58,12 +60,12 @@ export function TextoDoLugar({ texto, faixa, duracaoS, tocando, inteiro, aoTermi
         const alem = feito.offsetTop + feito.offsetHeight - rolagem.clientHeight
         if (alem > rolagem.scrollTop) rolagem.scrollTop = alem
       }
-      if (letras >= texto.length) aoTerminarRef.current()
+      if (letras >= total) aoTerminarRef.current()
       else quadro = requestAnimationFrame(andar)
     }
     quadro = requestAnimationFrame(andar)
     return () => cancelAnimationFrame(quadro)
-  }, [texto, plano, tocando, inteiro])
+  }, [plano, tocando, inteiro])
 
   const tamanho = `${faixa.parte * 100}%`
   return (

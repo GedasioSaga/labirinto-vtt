@@ -31,16 +31,26 @@ const passagem = (id: string, regra: RegraDoPino = {}): Pin => {
     regra: { ...molde.regra, frases: [aMao], ...regra },
   }
 }
-const mesa = (): MapData => ({
+const mesa = (pins: Pin[]): MapData => ({
   ...createEmptyMap('m-lugar', 'Praça', 40, 20, 50),
   tokens: [ficha('ana', 150, 200), ficha('bia', 150, 300)],
-  pins: [passagem('salao'), passagem('cripta', { soPara: ['ana'] })],
+  pins,
 })
+/** A passagem como nasce: o som da porta e "levar para outra cena". Escondida até ser achada; `acharam` já a tem na tela. */
+const deFabrica = (id: string, acharam: string[]): Pin => ({
+  ...passagem(id, { escondido: { casas: 0 }, frases: moldeDaIntencao('passagem').regra?.frases }),
+  destino: { sceneId: 'c2', pinId: 'volta' }, mesa: { acharam },
+})
+/** O "!" de antes, sem estilo, que só abre quando o mestre lê. */
+const deAntes: Pin = {
+  id: 'mirante', x: 200, y: 200, kind: 'exclamacao', quando: 'mandar', nome: 'Nome de mirante', description: 'Texto de mirante', image: IMAGEM,
+  cenario: { ...CENARIO_PADRAO, quando: 'sempre', lugar: { animacao: 'onda-do-mar' } },
+}
 
 type Mensagem = { type: string; [campo: string]: unknown }
 
-async function abrirMesa() {
-  useMapStore.getState().loadMap(mesa())
+async function abrirMesa(pins: Pin[]) {
+  useMapStore.getState().loadMap(mesa(pins))
   const recebidas = new Map<string, Mensagem[]>()
   const ouvintes = new Map<string, (event: { payload: unknown }) => void>()
   const invoke = vi.fn(async (cmd: string, args?: unknown) => {
@@ -71,6 +81,7 @@ async function abrirMesa() {
   }
   return {
     bridge, manda,
+    idDe: (nome: string): string => bridge.players().find(({ name }) => name === nome)?.playerId ?? '',
     /** O que saiu para esta tela desde a última vez, em texto. */
     colher: (clientId: string): string => {
       const texto = JSON.stringify(recebidas.get(clientId) ?? [])
@@ -92,7 +103,7 @@ describe('a animação de lugar e o segredo do mestre', () => {
   })
 
   it('vai só a quem abriu, já com o nome da animação; a TV só toca a que é de todos, sem o texto', async () => {
-    const { bridge, manda, colher } = await abrirMesa()
+    const { bridge, manda, colher } = await abrirMesa([passagem('salao'), passagem('cripta', { soPara: ['ana'] })])
     const SEGREDOS = /"cenario"|"lugar"|porta-dupla|Linha de|Texto de|"intencao":"passagem"/
     const chegada = [ANA, BIA, TV].map(colher)
     for (const tela of chegada) expect(tela, 'o pino está nas três telas').toContain('"id":"salao"')
@@ -121,6 +132,51 @@ describe('a animação de lugar e o segredo do mestre', () => {
     expect(naTv).toContain('"animacao":"porta-dupla"')
     expect(naTv).toContain('Nome de salao')
     expect(naTv, 'o texto do pino nunca vai à TV').not.toContain('Texto de')
+    await bridge.stop()
+  }, 60_000)
+
+  it('a TV cala quando alguma delas ficou sem a animação: a passagem que só uma achou e a que está trancada', async () => {
+    const cofre = passagem('cofre', { pedeItem: 'Chave' })
+    const { bridge, colher } = await abrirMesa([deFabrica('fundo', ['ana']), deFabrica('arco', ['ana', 'bia']), cofre])
+    const manda = async (pinId: string, frase?: string): Promise<string[]> => {
+      for (const tela of [ANA, BIA, TV]) colher(tela)
+      expect(bridge.mandarNoPino(pinId, frase)).toBe('feito')
+      await vi.advanceTimersByTimeAsync(300)
+      return [ANA, BIA, TV].map(colher)
+    }
+    const [anaNoFundo, biaNoFundo, tvNoFundo] = await manda('fundo', 'f1')
+    expect(anaNoFundo, 'quem achou a passagem é levada').toContain('"leva":true')
+    expect(anaNoFundo).toContain('Nome de fundo')
+    for (const tela of [biaNoFundo, tvNoFundo]) expect(tela).not.toMatch(/porta-dupla|Nome de fundo|Linha de fundo/)
+
+    expect((await manda('cofre'))[2], 'trancado, ele é só a cara na tela delas').not.toMatch(/porta-dupla|Linha de cofre/)
+
+    // Com as duas na frente da mesma passagem, a cena é de todos.
+    const [, biaNoArco, tvNoArco] = await manda('arco', 'f1')
+    expect(biaNoArco).toContain('Linha de arco')
+    expect(tvNoArco).toContain('"animacao":"porta-dupla"')
+    expect(tvNoArco).toContain('Linha de arco')
+    expect(tvNoArco).not.toContain('Texto de')
+    await bridge.stop()
+  }, 60_000)
+
+  it('"Ler agora" do "!" de antes para todos toca na TV; com "Quem vê" só de uma, a TV cala', async () => {
+    const { bridge, colher, idDe } = await abrirMesa([deAntes])
+    for (const tela of [ANA, BIA, TV]) expect(colher(tela), 'ainda não lido, ele não conta o que tem').not.toMatch(/onda-do-mar|de mirante/)
+    expect(bridge.lerCenario('mirante', null)).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(colher(BIA)).toContain('Texto de mirante')
+    const naTv = colher(TV)
+    expect(naTv).toContain('"type":"pino.acontece"')
+    expect(naTv).toContain('"animacao":"onda-do-mar"')
+    expect(naTv).not.toContain('Texto de')
+
+    bridge.setPinAudience('mirante', [idDe('Ana')])
+    await vi.advanceTimersByTimeAsync(300)
+    colher(TV)
+    expect(bridge.lerCenario('mirante', null)).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(colher(TV)).not.toContain('pino.acontece')
     await bridge.stop()
   }, 60_000)
 })

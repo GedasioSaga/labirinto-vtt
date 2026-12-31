@@ -92,8 +92,8 @@ function mandarOMapa(pin: Pin): void {
 }
 
 const passar = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
-async function abrirOPino(): Promise<void> {
-  act(() => document.querySelector<HTMLButtonElement>('[data-pin="salao"]')?.click())
+async function abrirOPino(id = 'salao'): Promise<void> {
+  act(() => document.querySelector<HTMLButtonElement>(`[data-pin="${id}"]`)?.click())
   await passar(300)
 }
 async function apertar(rotulo: string): Promise<void> {
@@ -152,4 +152,15 @@ it('a primeira vez toca inteira e pula para o fim; a segunda é a de 1 segundo; 
   await abrirOPino()
   expect(cenas, 'quem já viu não vê de novo').toHaveLength(2)
   expect(cartao()).not.toBeNull()
+})
+
+it('o texto escrito na animação chega à última letra, mesmo com emoji, e a tela para sozinha', async () => {
+  const texto = 'Cuidado: \u{1F525} quente'
+  mandarOMapa({ ...salao({ texto: true }), id: 'forja', description: texto })
+  await abrirOPino('forja')
+  expect(document.querySelector('.lb-lugar__botao')?.textContent).toBe('Pular')
+  await passar(6000)
+  expect(document.querySelector('.lb-lugar__texto span')?.textContent).toBe(texto)
+  await apertar('Fechar')
+  expect(cartao(), 'já leu na animação').toBeNull()
 })

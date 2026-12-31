@@ -561,7 +561,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   porJogador.registrar('conexao', loja.lojaPorConexao)
   porJogador.registrar('jogador', loja.lojaPorJogador)
   // OS PINOS NOVOS (sessao/pinosNaSessao.ts): o toque, chegar perto, achar e o que cada frase mostra a quem.
-  const { handlePinos, pistaComoToque, metodosDosPinos, pinosPorJogador } = criarPinosNaSessao({ now, randomId, byClient, players, ownership, sceneFor, inPausedScene, backgroundSceneId,
+  const { handlePinos, pistaComoToque, metodosDosPinos, pinosPorJogador, lidoNaTv } = criarPinosNaSessao({ now, randomId, byClient, players, ownership, sceneFor, inPausedScene, backgroundSceneId,
     seenPins, tableClients, lerVistaDaMesa: () => vistaDaMesa, rememberClue, itemParaElas, rememberPiece, pinoPara, preludioEscondeDe, jogando: (id) => players.has(id) && statusOf(id) === 'playing', acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA, leiturasDe: (id) => cenarios.doJogador(id),
   })
   porJogador.registrar('jogador', pinosPorJogador)
@@ -862,7 +862,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // REVELAÇÕES DO MESTRE NA SESSÃO (sessao/revelacoesDoMestreNaSessao.ts).
   const { metodosDasRevelacoes } = criarRevelacoesDoMestreNaSessao({
-    pinoPara, preludioEscondeDe, pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
+    lidoNaTv, pinoPara, preludioEscondeDe, pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
     lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, chaoDaVisaoDe, giftMemoryFor, memories, tokenMemories,
     dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch: () => {
