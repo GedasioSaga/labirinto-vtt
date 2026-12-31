@@ -12,7 +12,8 @@ import { lerCara } from './manchas.js'
 
 const VOLTA = Math.PI * 2
 /** Do palácio até a rua que dá a volta nele, e até onde as outras ruas chegam. */
-const [ATE_A_VOLTA, ATE_O_FIM] = [2.6, 2.9]
+const ATE_A_VOLTA = 2.6
+export const ATE_O_FIM = 2.9
 /** A que distância do palácio cada monumento quer ficar: 0 é na porta dele, 1 é no muro. */
 const ONDE = { forum: 0.32, templo: 0.36, jardim: 0.42, biblioteca: 0.46, termas: 0.56, mercado: 0.62, arena: 0.68, circo: 0.7, quartel: 0.86 }
 const [TENTATIVAS, LONGE_UM_DO_OUTRO] = [9, 74]
