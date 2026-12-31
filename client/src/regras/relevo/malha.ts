@@ -15,7 +15,7 @@ import { lerMancha, linhaDe, colunaDe } from './celulas'
 import { BEIRAS, FUNDO, larguraDaFace, numeroDoMaterial, perfil, TETO } from './medidas'
 import { degrausDaMontanha, degrausDoPenhasco } from './montanha'
 import { acharEscadasDaMontanha, conferirPassagem, conferirPonte, marcarPassagem, marcarPonte } from './passagens'
-import { blocosVivos, cadaPedaco, acender, comOsVizinhos, juntos, todosVivos, type BlocosVivos } from './vivos'
+import { acender, blocosVivos, cadaPedaco, comOsVizinhos, juntos, todosVivos, vivosEm, type BlocosVivos } from './vivos'
 
 export interface PassagemNaMalha {
   /** Ausente = nenhuma forma do mestre (o pedaço que a jogadora viu). */
@@ -318,16 +318,17 @@ function peDoPenhasco({ linha, lado }: PenhascoDoRelevo): Ponto {
   return [linha[k][0] - ((b[1] - a[1]) / l) * lado, linha[k][1] + ((b[0] - a[0]) / l) * lado]
 }
 
-/** Toda célula mais baixa perto da beira de uma mais alta vira face, com a altura descendo pelo perfil. A pedra para na porta de cada sala. */
-export function porAsFaces(M: MalhaDoRelevo, { de, lista }: SalasNaMalha = SEM_SALAS): void {
+/** Toda célula mais baixa perto da beira de uma mais alta vira face, com a altura descendo pelo perfil. A pedra para na porta de cada sala. `onde`: fora destes blocos a malha é toda zero. */
+export function porAsFaces(M: MalhaDoRelevo, { de, lista }: SalasNaMalha = SEM_SALAS, onde: BlocosVivos | null = null): void {
   const { L, A, H, Z, beira, parada, dona } = M
   const naPortaDaSala = (c: number, t: number): boolean => {
     if (lista.length === 0 || de[t] === 0 || de[t] === de[c] || lista[de[t] - 1].dentro.has(dona[c])) return false
     parada[t] = 1
     return true
   }
-  const comAltura = blocosVivos(M, H)
+  const comAltura = vivosEm(onde, M, H)
   alturasVivas.set(M, comAltura)
+  if (onde !== null) soAli.set(M, onde)
   let menor = comAltura.vivo.includes(0) ? 0 : TETO
   cadaPedaco(comAltura, (de, ate) => {
     for (let q = de; q < ate; q += 1) {
@@ -349,6 +350,8 @@ export function porAsFaces(M: MalhaDoRelevo, { de, lista }: SalasNaMalha = SEM_S
 
 /** Os blocos com altura, da conta das faces: poupam uma leitura da malha inteira. */
 const alturasVivas = new WeakMap<MalhaDoRelevo, BlocosVivos>()
+/** Na malha da jogadora: os blocos perto do que ela conhece, fora dos quais nada foi escrito. */
+const soAli = new WeakMap<MalhaDoRelevo, BlocosVivos>()
 const vivosDaMalha = new WeakMap<MalhaDoRelevo, BlocosVivos>()
 /**
  * Os blocos em que esta malha pode ter alguma coisa: altura, pedra, água, tinta, passagem ou vão, já com a volta de um bloco onde há altura ou
@@ -359,7 +362,8 @@ export function vivosDe(M: MalhaDoRelevo): BlocosVivos {
   if (pronto !== undefined) return pronto
   // A pedra calculada mora ao lado do degrau, que tem altura. A que a jogadora viu pode estar longe de tudo o que ela sabe.
   const altos = alturasVivas.get(M) ?? blocosVivos(M, M.H)
-  const v = juntos(comOsVizinhos(M.conhecido === undefined ? altos : juntos(altos, blocosVivos(M, M.face))), blocosVivos(M, M.mat, M.agua, M.dona))
+  const onde = soAli.get(M) ?? null
+  const v = juntos(comOsVizinhos(M.conhecido === undefined ? altos : juntos(altos, vivosEm(onde, M, M.face))), vivosEm(onde, M, M.mat, M.agua, M.dona))
   for (const { a, b, largura } of [...M.passagens, ...M.pontes]) {
     const folga = largura + 1
     acender(v, [Math.min(a[0], b[0]) - folga, Math.min(a[1], b[1]) - folga, Math.max(a[0], b[0]) + folga, Math.max(a[1], b[1]) + folga])
