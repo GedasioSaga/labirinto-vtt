@@ -4,7 +4,7 @@
  */
 import type { Ponto } from '../cidade/contas'
 import { porTamanho, type PlantaDoLugar } from '../lugares/planta'
-import { DECO, VIDRO } from './cara'
+import { COROA, DECO, VIDRO } from './cara'
 import { comodo, obraDaIndustria, type Comodo, type Industria, type ObraDaIndustria } from './obra'
 
 const LADO_DO_ELEVADOR = 2
@@ -40,7 +40,7 @@ export const plantaDoArranhaCeu: Industria = ({ tamanho, semente, chamines, esta
   const o = obraDaIndustria(semente, w, h)
   o.terreno('asfalto-com-oleo', 0.6)
   o.chao(comodo(x0 - 1.5, y0 - 1.5, x1 + 1.5, y1 + 2.6), 'ladrilho-de-fabrica-gasto', 0.4)
-  const noSaguao = o.quarto(salao, { ...DECO, chao: 'marmore', principal: true })
+  const noSaguao = o.quarto(salao, { ...COROA, chao: 'marmore', principal: true })
   const nosFundos = o.quarto(fundos, { ...DECO, chao: 'ladrilho-de-fabrica', semParede: [2] })
   o.porta([gx, y1], 3, 'double', 'deitada')
   o.porta([gx - 2.4, yc], 1, 'normal', 'deitada')

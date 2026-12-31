@@ -4,7 +4,8 @@
  * existe e nada sai; o mapa só cresce, e só se for menor que ela. Pura.
  */
 import { buildCorridorShape, buildFormaLivre } from '../../lib/floorTool'
-import type { FloorPiece, FloorShape, MapData, Prop } from '../../types/map'
+import { MATERIAIS } from '../../texturas/meioTermo/materiais'
+import type { FloorPiece, FloorShape, MapData, Prop, TipoMobilia } from '../../types/map'
 import type { EscolhasDoLugar } from '../../types/mapa/lugares'
 import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
 import { comOLugar } from '../lugares/montar'
@@ -30,11 +31,14 @@ const livre = (...pontos: readonly Ponto[]): FloorShape | null => buildFormaLivr
 /** O chão, do de baixo para o de cima. */
 const CHAOS: readonly { readonly forma: FloorShape | null; readonly material: string; readonly borda?: number }[] = [
   { forma: livre([0, 0], [LARGURA_DA_QUADRA, 0], [LARGURA_DA_QUADRA, ALTURA_DA_QUADRA], [0, ALTURA_DA_QUADRA]), material: 'concreto' },
+  // O pátio de cada prédio vai até a calçada: o terreno do lugar some dentro dele.
+  { forma: livre([0, 0], [36.2, 0], [36.2, 28.8], [0, 28.8]), material: 'asfalto-com-oleo', borda: 0.3 },
+  { forma: livre([43.4, 0], [LARGURA_DA_QUADRA, 0], [LARGURA_DA_QUADRA, 28.8], [43.4, 28.8]), material: 'asfalto-com-oleo', borda: 0.3 },
   { forma: livre([0, 38], [20, 37.4], [46, 38.2], [LARGURA_DA_QUADRA, 37.6], [LARGURA_DA_QUADRA, ALTURA_DA_QUADRA], [0, ALTURA_DA_QUADRA]), material: 'patio-de-carvao', borda: 0.8 },
   { forma: livre([44.4, 45.4], [69.6, 44.8], [71.4, 52.8], [45.6, 53]), material: 'concreto', borda: 0.8 },
   { forma: rua(6, [0, AVENIDA_Y], [LARGURA_DA_QUADRA, AVENIDA_Y]), material: 'asfalto-com-oleo', borda: 0.25 },
   { forma: rua(5, [RUA_X, 0], [RUA_X, ALTURA_DA_QUADRA]), material: 'asfalto-com-oleo', borda: 0.25 },
-  { forma: livre([RUA_X - 2, 29.4], [RUA_X + 2, 29.4], [RUA_X + 2, 30.3], [RUA_X - 2, 30.3]), material: 'faixa-de-pedestres' },
+  { forma: livre([RUA_X - 2.4, 27.4], [RUA_X + 2.4, 27.4], [RUA_X + 2.4, 29.8], [RUA_X - 2.4, 29.8]), material: 'faixa-de-pedestres' },
 ]
 
 const OBJETOS: readonly ObjetoDaCena[] = [
@@ -47,7 +51,7 @@ const OBJETOS: readonly ObjetoDaCena[] = [
   { tipo: 'meiaLagarta', em: [15.4, 34.6], giro: 2 },
   { tipo: 'caminhaoAntigo', em: [63.4, 31.9], versao: 'deCarga', giro: 181 },
   { tipo: 'carroAntigo', em: [49.4, 34.8], giro: -2, vezes: [1.2, 1.2] },
-  { tipo: 'carroAntigo', em: [40.9, 12.4], giro: 88, vezes: [1.2, 1.2] },
+  { tipo: 'caminhaoAntigo', em: [40.9, 13.4], giro: 89, versao: 'deLona' },
   { tipo: 'letreiroDeco', em: [31.2, 37], versao: 'gasto', giro: -3, vezes: [0.8, 0.8] },
   { tipo: 'hidrante', em: [36.7, 29.7] },
   // A linha: a cancela dos dois lados da rua e os postes de fio, desencontrados.
@@ -61,10 +65,10 @@ const OBJETOS: readonly ObjetoDaCena[] = [
   { tipo: 'chamineDeFabrica', em: [4.6, 47.2], versao: 'alta' },
   { tipo: 'chamineDeFabrica', em: [9.8, 50.6], versao: 'media', giro: 40 },
   { tipo: 'chamineDeFabrica', em: [16.2, 46.4], versao: 'baixa', giro: 80 },
-  { tipo: 'chamineDeFabrica', em: [23.6, 50.2], versao: 'alta', giro: 120 },
-  { tipo: 'chamineDeFabrica', em: [30.4, 47], versao: 'media', giro: 200 },
+  { tipo: 'chamineDeFabrica', em: [23, 50.4], versao: 'alta', giro: 120 },
+  { tipo: 'chamineDeFabrica', em: [31.2, 46.4], versao: 'media', giro: 200 },
   { tipo: 'tanqueDeCombustivel', em: [16.2, 50.8], versao: 'rebitado', giro: -5, vezes: [1.4, 1.4] },
-  { tipo: 'siloDeGraos', em: [34.4, 50.4], versao: 'bateria', vezes: [1.3, 1.3] },
+  { tipo: 'siloDeGraos', em: [31.6, 51], versao: 'bateria', vezes: [1.3, 1.3] },
   { tipo: 'pilhaDeMinerio', em: [10.4, 46], versao: 'carvao', vezes: [1.9, 1.9] },
   { tipo: 'pilhaDeMinerio', em: [27.2, 45], versao: 'carvao', giro: 60, vezes: [1.4, 1.4] },
   { tipo: 'conteiner', em: [21.4, 45.6], giro: 7 },
@@ -73,13 +77,16 @@ const OBJETOS: readonly ObjetoDaCena[] = [
   // O campo de pouso do outro lado da rua, com o dirigível no chão.
   { tipo: 'dirigivelDeGuerra', em: [58.6, 48.9], giro: -3 },
   { tipo: 'holofoteDeVigia', em: [46.8, 51], versao: 'deBusca', giro: 150 },
-  { tipo: 'geradorDeFora', em: [68.6, 45.6], versao: 'antigo', giro: 8 },
+  { tipo: 'geradorDeFora', em: [68.6, 45.6], versao: 'enferrujado', giro: 8 },
   { tipo: 'pilhaTortaDeCaixotes', em: [47.2, 46.6], giro: -14 },
   { tipo: 'barril', em: [70.8, 51.2] },
 ]
 
-/** O dirigível é o de guerra, com o balão em cinza e o casco em chumbo. */
-const CINZA: Pick<Prop, 'mobiliaCor' | 'mobiliaCorDaLinha'> = { mobiliaCor: '#8b9094', mobiliaCorDaLinha: '#4c5257' }
+/** O dirigível é o de guerra pintado de cinza, e o carro da avenida é de outra cor que a do carro da torre. */
+const PINTURA: Readonly<Partial<Record<TipoMobilia, Pick<Prop, 'mobiliaCor' | 'mobiliaCorDaLinha'>>>> = {
+  dirigivelDeGuerra: { mobiliaCorDaLinha: MATERIAIS.cinza.hex },
+  carroAntigo: { mobiliaCor: MATERIAIS.ardosia.hex },
+}
 /** De dia, o que só faz sentido aceso de noite nasce apagado, como nos lugares. */
 const SO_DE_NOITE: ReadonlySet<Prop['mobilia']> = new Set<Prop['mobilia']>(['letreiroDeco', 'holofoteDeVigia', 'caminhaoAntigo', 'meiaLagarta'])
 
@@ -102,10 +109,7 @@ export function comAQuadra(map: MapData, piso: number, hora: HoraDaCena, novoId:
   const { grid } = map
   const doPiso = piso === 0 ? {} : { piso }
   const floor = CHAOS.flatMap(({ forma, material, borda }): FloorPiece[] => (forma === null ? [] : [{ id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid), ...doPiso, material, ...(borda === undefined ? {} : { borda }) }]))
-  const props = OBJETOS.map((o) => {
-    const prop = naHora(objetoNoMapa(o, grid, piso, novoId), hora)
-    return prop.mobilia === 'dirigivelDeGuerra' ? { ...prop, ...CINZA } : prop
-  })
+  const props = OBJETOS.map((o): Prop => ({ ...naHora(objetoNoMapa(o, grid, piso, novoId), hora), ...PINTURA[o.tipo] }))
   const comRuas: MapData = { ...map, width: Math.max(map.width, LARGURA_DA_QUADRA), height: Math.max(map.height, ALTURA_DA_QUADRA), floor: [...map.floor, ...floor], props: [...map.props, ...props] }
   const { trilhos, trens } = ligacoesDaPlanta(comRuas, A_LINHA, { piso, no: ([x, y]) => ({ x: x * grid, y: y * grid }), novoId })
   const comTrem: MapData = { ...comRuas, trilhos: [...(map.trilhos ?? []), ...trilhos], ...(trens.length === 0 ? {} : { trens: [...(map.trens ?? []), ...trens] }) }

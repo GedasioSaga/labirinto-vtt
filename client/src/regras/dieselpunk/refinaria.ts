@@ -34,7 +34,7 @@ export const plantaDaRefinaria: Industria = ({ tamanho, semente, chamines, estad
   o.passagem(0.8, [[gx, h - 0.7], [gx, margem + 3]])
   o.passagem(0.65, [[bombas.x0 + 2.4, meio], [lab.x0 + 2.4, meio]])
   o.passagem(0.6, [[gx, margem + 3], [w * 0.3, margem + 2.6]])
-  o.chao(comodo(gx - 1.5, margem + 2, gx + 1.5, h - 1.6), 'asfalto-com-oleo', 0.5)
+  o.chao(comodo(gx - 1.6, margem + 1.2, gx + 1.6, h - 0.3), 'asfalto-com-oleo', 0.9)
 
   // A casa de bombas.
   o.solto(bombas, 'bombaDePistao', [bombas.x0 + 3, bombas.y0 + 1.9], { folga: 0.2 }, 1.2)

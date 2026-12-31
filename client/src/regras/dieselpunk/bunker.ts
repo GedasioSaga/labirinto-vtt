@@ -32,7 +32,7 @@ export const plantaDoBunker: Industria = ({ tamanho, semente, chamines, estado }
   o.naParede(casamata, 'norte', 'caixasDeMunicao', 0.86)
   o.naParede(casamata, 'oeste', 'radioDeCampanha', 0.6)
   o.naParede(casamata, 'leste', 'suporteDeArmas', 0.62)
-  o.solto(campo, 'holofoteDeVigia', [x0 + 14, ca - 3], { giro: 180, versao: 'comGrade' }, 3)
+  o.solto(campo, 'holofoteDeVigia', [x0 + 14, ca - 3], { giro: 180, versao: 'deBusca' }, 3)
   o.solto(campo, 'canhaoAntiaereo', [w - 7, h - 5.4], { folga: 0.3, giro: o.entre(0, 360) }, 3)
   o.solto(campo, 'tanqueDeGuerra', [x0 + 15.4, h - 4.6], { versao: o.escolhe(['medio', 'deDoisCanhoes']), giro: o.entre(-14, 14), folga: 0.25 }, 4)
   for (const [x, y, giro] of [[x0 + 12, h - 2, -8], [w - 4.4, h - 7.4, 74], [w * 0.62, 1.9, 5], [2.6, h * 0.5, 82]] as const) o.solto(campo, 'barreiraDeConcreto', [x, y], { versao: 'dentes', giro: giro + o.entre(-6, 6), vezes: 1.4 }, 2)
@@ -40,7 +40,7 @@ export const plantaDoBunker: Industria = ({ tamanho, semente, chamines, estado }
   for (const [x, y, giro] of [[gx + 2.4, casamata.y1 + 1, 0], [gx - 2.6, casamata.y1 + 1.1, 12], [w - 9.8, h - 6.6, 100]] as const) o.solto(campo, 'sacosDeAreia', [x, y], { giro, versao: o.escolhe(['mureta', 'pilhaAlta']) }, 1.6)
   o.solto(campo, 'ouricoAntitanque', [x0 + 8.2, h - 3], { giro: 20 }, 2)
   o.solto(campo, 'ouricoAntitanque', [w - 3.6, h - 3.8], { giro: 65 }, 2)
-  o.solto(campo, 'posteDeAltoFalantes', [w - 5.4, meio - 4], { versao: 'dois' }, 3)
+  o.solto(campo, 'sirene', [w - 5.4, meio - 4], { vezes: 1.2 }, 3)
   o.solto(campo, 'letreiroDeco', [gx + 5.6, casamata.y1 + 3.2], { placa: true, vezes: 0.8, folga: 0.1 }, 3)
   o.chamines(campo, chamines ?? 0, [[w - 11, 3], [w - 5, 3.4], [x0 + 1.6, h - 5], [w - 14, h - 3.4]])
 

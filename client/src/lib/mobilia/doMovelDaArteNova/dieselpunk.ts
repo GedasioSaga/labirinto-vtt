@@ -146,7 +146,7 @@ export const FICHAS_DO_DIESELPUNK: Readonly<Record<IdDoDieselpunk, MovelDaArteNo
     artigo: 'um caminhão antigo',
     tamanho: { largura: 5, altura: 2.2 },
     alturaDaSombra: 1.2,
-    palavras: ['caminhão', 'lona', 'carga', 'tanque', 'transporte', 'estrada', 'fábrica', ...DA_GUERRA],
+    palavras: ['caminhão', 'lona', 'carga', 'tanque', 'transporte', 'estrada', 'fábrica', 'usina', ...DA_GUERRA],
     versoes: [{ id: 'deLona', nome: 'De lona' }, { id: 'deCarga', nome: 'Aberto, gasto' }, { id: 'deTanque', nome: 'Com tanque' }, { id: 'queimado', nome: 'Queimado', semLuz: true }],
     riscos: [linha(-0.94, -0.76, 0.06, -0.76, 0.06, 0.76, -0.94, 0.76, -0.94, -0.76), linha(0.1, -0.66, 0.46, -0.66, 0.46, 0.66, 0.1, 0.66, 0.1, -0.66), linha(0.46, -0.46, 0.94, -0.3, 0.94, 0.3, 0.46, 0.46)],
   },
