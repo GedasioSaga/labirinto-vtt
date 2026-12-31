@@ -8,7 +8,7 @@ import { naRepeticao, type Obra, type Pincel } from '../apoioDaLoja'
 import { dentro, puxar } from '../apoioDaTransmissao'
 import { sorte } from '../basesNoCeu/apoio'
 import { sujo } from '../dieselpunk/apoio'
-import { barra, caixa, elipse, menos, uniao, type Forma } from '../formas'
+import { barra, caixa, elipse, menos, poligono, uniao, type Forma } from '../formas'
 import { FULIGEM, juntos, naMedida, porRachadura, porRebites, rebitesNaReta, type Estado, type VersaoDaMaquina, type VersoesDaMaquina } from '../vapor/apoio'
 
 const VAO: Rgb = [0x1c, 0x1a, 0x20]
@@ -83,17 +83,19 @@ const NOITE: Rgb = [0x1b, 0x1b, 0x2b]
 type Colosso = 'torre' | 'muralha' | 'gigante' | 'cidade'
 
 /** A silhueta deitada no chão, com o pé à esquerda e a ponta à direita, numa meia medida de 1. */
-const SILHUETAS: Readonly<Record<Colosso, readonly (readonly [number, number, number, number])[]>> = {
+const SILHUETAS: Readonly<Record<Exclude<Colosso, 'muralha'>, readonly (readonly [number, number, number, number])[]>> = {
   torre: [[-1.15, -0.44, 0.1, 0.44], [0, -0.33, 0.52, 0.33], [0.4, -0.2, 0.92, 0.2], [0.9, -0.06, 1.16, 0.06], [-0.2, -0.58, 0.44, -0.42], [-0.4, 0.42, 0.62, 0.58]],
-  muralha: [[-0.98, -0.9, 0.42, 0.9], [0.3, -0.88, 0.8, -0.42], [0.3, 0.42, 0.8, 0.88], [0.3, -0.16, 0.7, 0.16]],
   gigante: [[-1, -0.46, 0.36, 0.46], [0.3, -0.26, 0.86, 0.26], [-0.5, -0.82, 0.3, -0.44], [-0.5, 0.44, 0.42, 0.82], [0.84, -0.18, 1.02, -0.06], [0.84, 0.06, 1.02, 0.18]],
   cidade: [[-0.9, -0.7, 0.3, 0.7], [0.2, -0.5, 0.56, -0.16], [0.2, 0.06, 0.84, 0.3], [0.2, 0.44, 0.5, 0.6]],
 }
 
 const sombra = (qual: Colosso): VersaoDaMaquina => naMedida(16, 16).versao((o, a, b) => {
   const lado = Math.min(a, b)
-  const q = o.em(0, 0, Math.PI / 4)
-  const partes = SILHUETAS[qual].map(([x0, y0, x1, y1]) => caixa(x0 * lado, y0 * lado, x1 * lado, y1 * lado, lado * 0.04))
+  // A da muralha corre ao longo dela, com o pé em cima e as torres saltando na beira de baixo; as outras deitam na diagonal.
+  const q = qual === 'muralha' ? o : o.em(0, 0, Math.PI / 4)
+  const partes = qual === 'muralha'
+    ? [poligono([[-a, -b], [a - 2 * b * 0.62, -b], [a - b * 0.5, b * 0.56], [-a + b * 0.76, b * 0.56]]), ...[-0.72, -0.08, 0.6].map((u) => caixa(u * (a - b), b * 0.4, u * (a - b) + b * 0.7, b * 0.94, lado * 0.05))]
+    : SILHUETAS[qual].map(([x0, y0, x1, y1]) => caixa(x0 * lado, y0 * lado, x1 * lado, y1 * lado, lado * 0.04))
   const forma = partes.reduce((soma, parte) => uniao(soma, parte))
   // Duas manchas, uma dentro da outra: a beira amolece para longe, como a sombra de quem é muito alto.
   q.chapa(forma, 0.1, NOITE, 1, { camada: 1, alfa: 0.26, contorno: 0, bisel: 0, suave: lado * 0.07 })

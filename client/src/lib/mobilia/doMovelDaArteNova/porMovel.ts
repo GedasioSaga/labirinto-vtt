@@ -347,5 +347,9 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     corridaDeAnimais: valor(m.corridaDeAnimais),
     ponteDeTrelica: valor(m.ponteDeTrelica),
     sombraDeColosso: valor(m.sombraDeColosso),
+    barragemReta: valor(m.barragemReta),
+    barragemTorre: valor(m.barragemTorre),
+    paramentoDaBarragem: valor(m.paramentoDaBarragem),
+    canhaoDeBarragem: valor(m.canhaoDeBarragem),
   }
 }

@@ -3,9 +3,10 @@ import { IDS_DAS_MEGAS, type IdDaMega } from '../../../../lib/mobilia/doMovelDaA
 import type { MontarMovel } from '../contexto'
 import type { VersoesDaMaquina } from '../vapor/apoio'
 import type { VersoesDesenhadas } from '../versoes'
+import { barragemReta, barragemTorre, canhaoDeBarragem, paramentoDaBarragem } from './barragem'
 import { ponteDeTrelica, sombraDeColosso } from './ponteESombra'
 
-const VERSOES: Readonly<Record<IdDaMega, VersoesDaMaquina>> = { ponteDeTrelica, sombraDeColosso }
+const VERSOES: Readonly<Record<IdDaMega, VersoesDaMaquina>> = { ponteDeTrelica, sombraDeColosso, barragemReta, barragemTorre, paramentoDaBarragem, canhaoDeBarragem }
 
 function porId<T>(fazer: (versoes: VersoesDaMaquina) => T): Record<IdDaMega, T> {
   return Object.fromEntries(IDS_DAS_MEGAS.map((id) => [id, fazer(VERSOES[id])])) as Record<IdDaMega, T> // as: as chaves saem da lista dos ids

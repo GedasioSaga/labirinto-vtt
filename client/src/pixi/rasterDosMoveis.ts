@@ -92,7 +92,7 @@ const TIPOS_EM_LADRILHOS: ReadonlySet<string> = new Set([
   // O campo e a pista (31/12/2026): passam de 24 casas, e numa imagem só a risca branca virava borrão.
   'campoDoEstadio', 'corridaDeAnimais',
   // A sombra do colosso e a ponte sobre o vão (31/12/2026): esticam até o tamanho dele.
-  'sombraDeColosso', 'ponteDeTrelica',
+  'sombraDeColosso', 'ponteDeTrelica', 'barragemReta', 'barragemTorre', 'paramentoDaBarragem',
 ])
 const MEGABYTE = 1024 * 1024
 export const TETO_NO_COMPUTADOR = 64 * MEGABYTE

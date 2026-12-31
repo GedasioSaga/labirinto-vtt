@@ -7,12 +7,16 @@
  */
 import type { IdDaMega } from './ids'
 import type { MovelDaArteNova } from './moveis'
-import { linha } from './riscos'
+import { anel, linha } from './riscos'
 
 const DAS_MEGAS = { redonda: false, epoca: 'ambas', grupo: 'megaestruturas' } as const
 const DO_TEMA = ['megaestrutura', 'colosso', 'colossal', 'gigante', 'enorme'] as const
 /** A treliça de um dos lados da ponte. */
 const trelica = (y0: number, y1: number) => linha(...Array.from({ length: 13 }, (_, i) => [-0.96 + i * 0.16, i % 2 === 0 ? y0 : y1]).flat())
+
+const DA_BARRAGEM = ['barragem', 'represa', 'dique', 'muralha', 'concreto', 'água', ...DO_TEMA] as const // as const: a lista é fixa
+/** O contorno de uma peça retangular, quase na beira. */
+const QUADRO = linha(-0.96, -0.94, 0.96, -0.94, 0.96, 0.94, -0.96, 0.94, -0.96, -0.94)
 
 export const FICHAS_DAS_MEGAS: Readonly<Record<IdDaMega, MovelDaArteNova>> = {
   ponteDeTrelica: {
@@ -36,5 +40,49 @@ export const FICHAS_DAS_MEGAS: Readonly<Record<IdDaMega, MovelDaArteNova>> = {
     palavras: ['sombra', 'sombra no chão', 'sombra comprida', 'sombra de prédio', 'altura', ...DO_TEMA],
     versoes: [{ id: 'torre', nome: 'De torre' }, { id: 'muralha', nome: 'De muralha' }, { id: 'gigante', nome: 'De gigante' }, { id: 'cidade', nome: 'De cidade' }],
     riscos: [linha(-0.9, -0.5, -0.5, -0.9, 0.7, 0.4, 0.9, 0.9, 0.4, 0.7, -0.9, -0.5)],
+  },
+  // As duas do alto da barragem não barram: é a altura do chão que segura (`regras/muralha/geometria.ts`), como na muralha.
+  barragemReta: {
+    ...DAS_MEGAS,
+    rotulo: 'Alto da barragem',
+    artigo: 'um alto de barragem',
+    tamanho: { largura: 10, altura: 6 },
+    alturaDaSombra: 1.8,
+    palavras: ['reta', 'estrada', 'passadiço', 'rompida', 'brecha', ...DA_BARRAGEM],
+    versoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'gasta', nome: 'Gasta' }, { id: 'rompida', nome: 'Rompida' }],
+    riscos: [QUADRO, linha(-0.96, -0.72, 0.96, -0.72), linha(-0.96, 0.74, 0.96, 0.74), linha(-0.8, 0, -0.5, 0), linha(-0.2, 0, 0.1, 0), linha(0.4, 0, 0.7, 0)],
+  },
+  barragemTorre: {
+    ...DAS_MEGAS,
+    redonda: true,
+    rotulo: 'Pilar da barragem',
+    artigo: 'um pilar de barragem',
+    tamanho: { largura: 9, altura: 9 },
+    alturaDaSombra: 1.8,
+    palavras: ['redondo', 'escada', 'canhão', 'base do canhão', ...DA_BARRAGEM],
+    versoes: [{ id: 'comEscada', nome: 'Com escada' }, { id: 'semEscada', nome: 'Sem escada' }, { id: 'gasta', nome: 'Gasto' }],
+    riscos: [anel(0, 0, 0.96, 0.96), anel(0, 0, 0.8, 0.8), linha(-0.22, 0.95, -0.22, -0.08, 0.22, -0.08, 0.22, 0.95), linha(-0.22, 0.2, 0.22, 0.2), linha(-0.22, 0.5, 0.22, 0.5)],
+  },
+  paramentoDaBarragem: {
+    ...DAS_MEGAS,
+    barra: true,
+    rotulo: 'Face da barragem',
+    artigo: 'uma face de barragem',
+    tamanho: { largura: 10, altura: 6 },
+    alturaDaSombra: 1.2,
+    palavras: ['paramento', 'degraus', 'vertedouro', 'calha', 'conduto', 'tubos', ...DA_BARRAGEM],
+    versoes: [{ id: 'cego', nome: 'Em degraus' }, { id: 'comTubos', nome: 'Com os tubos' }, { id: 'vertedouro', nome: 'Com a calha' }, { id: 'gasto', nome: 'Gasta' }],
+    riscos: [QUADRO, ...[-0.6, -0.28, 0.04, 0.36, 0.68].map((y) => linha(-0.96, y, 0.96, y))],
+  },
+  canhaoDeBarragem: {
+    ...DAS_MEGAS,
+    barra: true,
+    rotulo: 'Canhão gigante duplo',
+    artigo: 'um canhão gigante duplo',
+    tamanho: { largura: 6, altura: 3 },
+    alturaDaSombra: 1.1,
+    palavras: ['canhão', 'canhões', 'dois canos', 'artilharia', 'defesa', 'torreta', 'lona', ...DA_BARRAGEM],
+    versoes: [{ id: 'pronto', nome: 'Pronto' }, { id: 'coberto', nome: 'Coberto' }, { id: 'quebrado', nome: 'Quebrado' }],
+    riscos: [linha(-0.92, -0.5, -0.74, -0.9, -0.14, -0.9, 0.08, -0.6, 0.08, 0.6, -0.14, 0.9, -0.74, 0.9, -0.92, 0.5, -0.92, -0.5), linha(0.08, -0.42, 0.96, -0.42), linha(0.08, -0.22, 0.96, -0.22), linha(0.08, 0.22, 0.96, 0.22), linha(0.08, 0.42, 0.96, 0.42)],
   },
 }

@@ -1023,6 +1023,10 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       // As megaestruturas (31/12/2026): idem.
       ponteDeTrelica: [],
       sombraDeColosso: [],
+      barragemReta: [],
+      barragemTorre: [],
+      paramentoDaBarragem: [],
+      canhaoDeBarragem: [],
       // A Marinha de guerra (31/12/2026): só as duas tintas do mestre.
       muralhaReta: [],
       muralhaQuina: [],
