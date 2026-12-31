@@ -13,7 +13,7 @@ import { useMapStore } from './mapStore'
 /**
  * OS PONTOS TURÍSTICOS DA CIDADE, pela store e pela obra de verdade, com a escuta das ruas ligada como no programa: desligados, a cidade é a de
  * sempre; ligados, a mesma cidade ganha os lugares, no mesmo passo do desfazer. Só dentro da muralha saem casas: o quarteirão que o jardim ou o
- * teatro abre, e que volta quando ele sai. No arquipélago as ilhas ficam cheias de casa: nada entra, a cidade fica igual e o aviso diz.
+ * teatro abre, e que volta quando ele sai. No arquipélago as ilhas são pequenas e cheias de casa: entram o mirante e a praia, que abrem poucas casas.
  */
 
 vi.stubGlobal('Worker', undefined)
@@ -60,7 +60,7 @@ describe('os pontos turísticos da cidade', () => {
   afterEach(() => parar())
   afterAll(() => vi.unstubAllGlobals())
 
-  it.each<[TipoDaCidade | 'murada', number]>([['murada', 4242], ['costeira', 1], ['costeira', 7], ['arquipelago', 4242]])('%s, semente %i: a cidade é a mesma, os lugares só caem no livre e saem num Ctrl+Z', async (tipo, semente) => {
+  it.each<[TipoDaCidade | 'murada', number]>([['murada', 4242], ['costeira', 1], ['costeira', 7], ['arquipelago', 4242], ['arquipelago', 7]])('%s, semente %i: a cidade é a mesma, os lugares só caem no livre e saem num Ctrl+Z', async (tipo, semente) => {
     useObraDaCidade.getState().mudarTipo(tipo)
     const vazio = agora().map
     const sem = await erguer(false, semente)
@@ -73,21 +73,16 @@ describe('os pontos turísticos da cidade', () => {
     expect(aindaEComoNasceu(com), 'a chave do cartão não conta como mudança do mestre').toBe(true)
     expect(useFerramentaDoBairro.getState().recado, 'o recado da obra some').toMatch(/^Nasceram \d+ casas/)
     expect(agora().past).toHaveLength(1)
-    if (tipo !== 'murada') expect(daCidade(com)).toEqual(daCidade(sem))
+    if (abriram.length === 0) expect(daCidade(com)).toEqual(daCidade(sem))
     else {
       const saiu = new Set(abriram.map((c) => c[0]))
       expect(com.cidade?.casas).toEqual(sem.cidade?.casas.filter((c) => !saiu.has(c[0])))
       expect(com.cidade?.muralhas).toEqual(sem.cidade?.muralhas)
       const noMuro = lugares.filter((l) => (com.cidade?.muralhas ?? []).some((m) => dentroDoContorno(m.p, (l.x + l.largura / 2) / G, (l.y + l.altura / 2) / G)))
-      expect(noMuro.length, 'nenhum ponto dentro da muralha').toBeGreaterThanOrEqual(1)
+      if (tipo === 'murada') expect(noMuro.length, 'nenhum ponto dentro da muralha').toBeGreaterThanOrEqual(1)
       for (const l of lugares) expect(l.abriu?.casas.length ?? 0).toBeLessThanOrEqual(40)
     }
-    if (tipo === 'arquipelago') {
-      expect(lugares).toEqual([])
-      expect(porOsPontos(semente)).toBe('Não achei terreno livre para nenhum ponto turístico nesta cidade.')
-      return
-    }
-    expect(lugares.length).toBeGreaterThanOrEqual(3)
+    expect(lugares.length).toBeGreaterThanOrEqual(tipo === 'arquipelago' ? 1 : 3)
 
     const casa = (v: number): number => v / G
     const naAgua = aguaQueBarraNoPonto({ ...com, aguas: com.aguas?.filter((a) => !lugares.some((l) => l.pecas.some((p) => p.id === a.id))) }, 0)
@@ -103,7 +98,9 @@ describe('os pontos turísticos da cidade', () => {
         const pisa = shape.points.some((p) => p.x > caixa[0] && p.x < caixa[2] && p.y > caixa[1] && p.y < caixa[3])
         expect(pisa, `${l.tipo} sobre rua`).toBe(false)
       }
-      for (let x = caixa[0] + 25; x < caixa[2]; x += G) for (let y = caixa[1] + 25; y < caixa[3]; y += G) if (naAgua({ x, y }) !== null) throw new Error(`${l.tipo} na água, em ${casa(x)}, ${casa(y)}`)
+      // A praia é a única que entra no mar, e só na beira dele.
+      expect(l.noMar === true, l.tipo).toBe(l.tipo === 'praia')
+      if (l.tipo !== 'praia') for (let x = caixa[0] + 25; x < caixa[2]; x += G) for (let y = caixa[1] + 25; y < caixa[3]; y += G) if (naAgua({ x, y }) !== null) throw new Error(`${l.tipo} na água, em ${casa(x)}, ${casa(y)}`)
       const [mx, my] = [l.x + l.largura / 2, l.y + l.altura / 2]
       for (const muro of muros) {
         if (l.tipo === 'circo' || l.tipo === 'arena') expect(dentroDoContorno(muro, mx, my), `${l.tipo} dentro do muro`).toBe(false)

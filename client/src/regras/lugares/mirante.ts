@@ -10,10 +10,10 @@ const LAJES = 'lajeado-poligonal'
 const CAMINHO = 'terra-batida'
 
 export function plantaDoMirante(tamanho: TamanhoDoLugar, semente: number): PlantaDoLugar {
-  const [w, h] = porTamanho<Ponto>(tamanho, [17, 16], [25, 22], [33, 29])
-  const [rx, ry] = porTamanho<Ponto>(tamanho, [6.2, 4.7], [9.4, 6.8], [12.8, 9.2])
+  const [w, h] = porTamanho<Ponto>(tamanho, [14, 13], [25, 22], [33, 29])
+  const [rx, ry] = porTamanho<Ponto>(tamanho, [5.2, 3.9], [9.4, 6.8], [12.8, 9.2])
   const o = comecarObra(semente, w, h)
-  const [cx, cy]: Ponto = [w / 2 + o.entre(-0.3, 0.3), ry + porTamanho(tamanho, 1.7, 2.2, 2.8)]
+  const [cx, cy]: Ponto = [w / 2 + o.entre(-0.3, 0.3), ry + porTamanho(tamanho, 1.5, 2.2, 2.8)]
   const ondas = o.entre(0, 6)
   o.terreno('grama-calma')
 
@@ -54,7 +54,7 @@ export function plantaDoMirante(tamanho: TamanhoDoLugar, semente: number): Plant
 
   // A torre, com a roda de pedra portuguesa em volta; do outro lado, a rosa do chão.
   const torre: Ponto = [cx - rx * 0.3, cy - ry * 0.16]
-  const daTorre = porTamanho(tamanho, 0.9, 1.15, 1.45)
+  const daTorre = porTamanho(tamanho, 0.8, 1.15, 1.45)
   o.canteiro(redondo(torre, 2.9 * daTorre), 'calcada-portuguesa', 0)
   o.peca('torreDoRelogio', torre, { vezes: daTorre, versao: o.escolhe(['pedra', 'tijolo']), folga: 0 })
   const rosa: Ponto = [cx + rx * 0.44, cy + ry * 0.08]
@@ -72,14 +72,16 @@ export function plantaDoMirante(tamanho: TamanhoDoLugar, semente: number): Plant
     o.perto('bancoDePraca', em, { giro: virarPara(em, [cx, cy]), folga: 0.2 }, 0.8)
   }
   for (const lado of [-1, 1]) o.perto('lampiao', [cx + lado * (vao + 0.8), sul - 0.9], { versao: 'posteAGas', vezes: 1.7 }, 1)
-  for (const a of porTamanho<readonly number[]>(tamanho, [2.7], [2.4, 0.75], [2.4, 0.75, 3.4])) o.perto('canteiroDeFlores', naBeira(a, -1.2), { giro: o.entre(0, 180), vezes: 1.3 }, 1.4)
+  for (const a of porTamanho<readonly number[]>(tamanho, [], [2.4, 0.75], [2.4, 0.75, 3.4])) o.perto('canteiroDeFlores', naBeira(a, -1.2), { giro: o.entre(0, 180), vezes: 1.3 }, 1.4)
 
   // Embaixo: o portal, a carrocinha e o bosque que faz a plataforma parecer alta.
   o.reservarCaixa([cx, (cy - ry + sul) / 2 - 0.4], rx * 2 + 2.4, sul - cy + ry + 1.6)
   o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira', vezes: 1.22 })
   o.perto('carrinhoDeDoces', [portao[0] + 3.6, portao[1] - 1.8], { giro: o.entre(-30, 10), versao: 'sorvete' }, 2)
   o.bancos('bancoDePraca', 1, [portao, [cx, sul + 1.4]], 1.5)
-  o.beiraDeArvores(porTamanho(tamanho, 9, 13, 18), 3.6)
+  // No pequeno a beira é curta: a copa não pode cobrir o portal.
+  if (tamanho === 'pequeno') o.reservarCaixa(portao, 11, 3.4)
+  o.beiraDeArvores(porTamanho(tamanho, 6, 13, 18), 3.6)
   o.moitasSoltas(porTamanho(tamanho, 1, 3, 5), 3)
 
   const emCima: Ponto[] = []

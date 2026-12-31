@@ -9,10 +9,10 @@ import { comecarObra, porTamanho, type PlantaDoLugar } from './planta'
 const DECK = 'assoalho-claro'
 
 /** Quantas casas de cima são mar, por tamanho: é a faixa que `beiraDoMar.ts` põe em cima da água. */
-export const FAIXA_DE_MAR: Readonly<Record<TamanhoDoLugar, number>> = { pequeno: 5, medio: 7, grande: 8 }
+export const FAIXA_DE_MAR: Readonly<Record<TamanhoDoLugar, number>> = { pequeno: 4, medio: 7, grande: 8 }
 
 export function plantaDaPraia(tamanho: TamanhoDoLugar, semente: number): PlantaDoLugar {
-  const [w, h] = porTamanho<Ponto>(tamanho, [21, 16], [33, 22], [45, 27])
+  const [w, h] = porTamanho<Ponto>(tamanho, [18, 13], [33, 22], [45, 27])
   const mar = FAIXA_DE_MAR[tamanho]
   const o = comecarObra(semente, w, h)
   const ondas = [o.entre(0, 6), o.entre(0, 6)]
@@ -38,18 +38,18 @@ export function plantaDaPraia(tamanho: TamanhoDoLugar, semente: number): PlantaD
   if (tamanho !== 'pequeno') o.peca('pier', [xPier, mar + 1.7 - 5], { vezes: 1.12, folga: 0 })
   o.peca('trampolim', [xPier + 2.6, mar - porTamanho(tamanho, 1.2, 2.6, 3.2)], { giro: 180 + o.entre(-6, 6), versao: tamanho === 'pequeno' ? 'baixo' : 'torre', folga: 0 })
   o.passagem(0.9, [[xPier, mar + 1.6], [xPier, mar + 3]])
-  o.perto('bote', [w * 0.55, mar - 3], { giro: o.entre(-30, 30), folga: 0 }, 0.4)
+  o.perto('bote', [w * porTamanho(tamanho, 0.66, 0.55, 0.55), mar - porTamanho(tamanho, 2, 3, 3)], { giro: o.entre(-30, 30), folga: 0 }, 0.4)
   if (tamanho === 'grande') o.perto('bote', [w * 0.82, mar - 4.4], { giro: o.entre(140, 200), folga: 0 }, 0.4)
 
   // A quadra de um lado, o quiosque do outro, com as mesas dele.
   const areia = h - 5.6
   if (tamanho !== 'pequeno') o.perto('quadraDeAreia', [w - porTamanho(tamanho, 6, 7.2, 8), (mar + areia) / 2 + 0.6], { versao: o.escolhe(['rede', 'traves']), giro: o.entre(-5, 5) }, 1.4)
-  const quiosque: Ponto = [porTamanho(tamanho, w - 4.4, w * 0.33, w * 0.32), areia - 0.2]
+  const quiosque: Ponto = [porTamanho(tamanho, w - 3.4, w * 0.33, w * 0.32), areia - 0.2]
   o.perto('quiosqueDePalha', quiosque, { vezes: porTamanho(tamanho, 1.05, 1.25, 1.4), versao: 'palha', giro: o.entre(-12, 12) }, 2)
   if (tamanho === 'grande') o.perto('quiosqueDePalha', [w * 0.62, areia], { vezes: 1.15, versao: 'listrado', giro: o.entre(-12, 12) }, 2)
 
   // Os guarda-sóis em grupos soltos, cada um com o seu giro e a sua cor.
-  const grupos = porTamanho<readonly Ponto[]>(tamanho, [[0.42, 0.42], [0.72, 0.2]], [[0.42, 0.2], [0.55, 0.66], [0.12, 0.5], [0.66, 0.12]], [[0.34, 0.2], [0.46, 0.66], [0.62, 0.24], [0.1, 0.56]])
+  const grupos = porTamanho<readonly Ponto[]>(tamanho, [], [[0.42, 0.2], [0.55, 0.66], [0.12, 0.5], [0.66, 0.12]], [[0.34, 0.2], [0.46, 0.66], [0.62, 0.24], [0.1, 0.56]])
   for (const [gx, gy] of grupos) {
     const meio: Ponto = [w * gx, mar + 2.1 + (areia - mar - 2.6) * gy]
     const quantos = 2 + Math.floor(o.sorte() * porTamanho(tamanho, 2, 3, 3))
@@ -59,10 +59,12 @@ export function plantaDaPraia(tamanho: TamanhoDoLugar, semente: number): PlantaD
     }
   }
 
-  // As palmeiras na beira da relva, com a rede entre duas delas.
+  // Na pequena o vão entre o passeio e o quiosque é um só: um guarda-sol, no lugar certo.
+  if (tamanho === 'pequeno') o.perto('guardaSolComEspreguicadeira', [11.6, mar + 2], { giro: o.entre(-30, 30), folga: 0 }, 1.6)
+  // As palmeiras na beira da relva, com a rede entre duas delas; a praia pequena não tem largura para a rede.
   const rede: Ponto = [w * porTamanho(tamanho, 0.2, 0.2, 0.22), h - 2.6]
-  for (const lado of [-1, 1]) o.arvore([rede[0] + lado * 2.1, rede[1] + lado * 0.3], 3.4, 'palmeira')
-  o.peca('redeDeDormir', [rede[0], rede[1]], { giro: 8, folga: 0 })
+  for (const lado of tamanho === 'pequeno' ? [-1] : [-1, 1]) o.arvore([rede[0] + lado * 2.1, rede[1] + lado * 0.3], 3.4, 'palmeira')
+  if (tamanho !== 'pequeno') o.peca('redeDeDormir', [rede[0], rede[1]], { giro: 8, folga: 0 })
   for (let i = 0, postas = 0; i < 90 && postas < porTamanho(tamanho, 4, 8, 12); i += 1) {
     const naRelva = i % 3 !== 0
     const em: Ponto = naRelva ? [o.entre(2, w - 2), h - o.entre(1.2, 2.6)] : [o.entre(0, 1) < 0.5 ? o.entre(1.6, 3) : w - o.entre(1.6, 3), o.entre(mar + 2.4, h - 4)]

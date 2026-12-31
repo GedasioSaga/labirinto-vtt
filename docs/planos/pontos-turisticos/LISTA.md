@@ -74,9 +74,9 @@ Entram no mesmo jeito dos seis: um clique, um Ctrl+Z, três tamanhos, cor, entra
 
 | Lugar | Pequeno, médio e grande (casas) | O que não pode faltar | O que se mexe ou muda |
 |---|---|---|---|
-| Mirante com torre do relógio | 17 x 16, 25 x 22, 33 x 29 | plataforma alta com mureta, escada, torre com mostrador, lunetas na beira | os ponteiros vão até a hora da cena; a bandeira tremula |
+| Mirante com torre do relógio | 14 x 13, 25 x 22, 33 x 29 | plataforma alta com mureta, escada, torre com mostrador, lunetas na beira | os ponteiros vão até a hora da cena; a bandeira tremula |
 | Termas | 21 x 18, 30 x 24, 39 x 31 | salão redondo com cúpula, piscina de mosaico, vestiário, piscina de pedra ao ar livre | vapor na água; a cúpula some com a ficha dentro |
-| Praia de lazer | 21 x 16, 33 x 22, 45 x 27 | beira do mar, guarda-sóis, quiosque, trampolim, quadra, píer, bote | fica sempre na beira do mar, virada para a água |
+| Praia de lazer | 18 x 13, 33 x 22, 45 x 27 | beira do mar, guarda-sóis, quiosque, trampolim, quadra, píer, bote | fica sempre na beira do mar, virada para a água |
 | Zoológico | 25 x 21, 38 x 30, 50 x 38 | recintos de forma e chão diferentes, abrigo em cada um, praça com fonte | os bichos andam devagar dentro do recinto |
 | Museu | 22 x 20, 32 x 27, 43 x 34 | escadaria com colunas, saguão com o esqueleto, salões por assunto, vitrines, quadros | paredes e portas que se abrem |
 | Feira noturna | 22 x 19, 33 x 26, 45 x 34 | ruas tortas, barracas, lanternas de um lado a outro, braseiros, palco | luzes, fogo e a música de festa |

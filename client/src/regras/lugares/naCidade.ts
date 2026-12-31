@@ -110,8 +110,10 @@ export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, z
   const raio = Math.max(12, Math.sqrt(media(xs.map((x, i) => (x - mx) ** 2 + (ys[i] - my) ** 2))) * 1.4)
   const muros = (cidade.muralhas ?? []).filter((m) => m.fechada).map((m) => linhaDaMuralha(m).map(([x, y]): Ponto => [x * daGrade, y * daGrade]))
   const dentroDoMuro = (x: number, y: number): boolean => muros.some((m) => dentroDoContorno(m, x, y))
+  // O arquipélago pode ter o muro de uma ilha só: a cidade é murada quando a maior parte das casas está dentro.
+  const murada = xs.filter((x, i) => dentroDoMuro(x, ys[i])).length * 2 > xs.length
   const passo = Math.max(colunas, linhas) > 400 ? 3 : Math.max(colunas, linhas) > 160 ? 2 : 1
-  const abreCasas = (tipo: TipoDeLugar): boolean => (muros.length > 0 ? DO_MEIO.has(tipo) : !DE_FORA.has(tipo))
+  const abreCasas = (tipo: TipoDeLugar): boolean => (murada ? DO_MEIO.has(tipo) : !DE_FORA.has(tipo))
   const miolo = valem.some(abreCasas) ? lerOMiolo(map, cidade) : null
   // Para a praia, a água não conta como terreno tomado: é nela que a faixa de mar cai.
   const { aguas: _aguas, ...semAgua } = map
@@ -121,6 +123,8 @@ export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, z
   // A ordem sai da semente, e os que pedem mais terreno escolhem primeiro.
   const sorteados = TIPOS_DE_LUGAR.filter((t) => valem.includes(t)).map((tipo, i) => ({ tipo, n: sorte(semente, 31, i) })).sort((a, b) => a.n - b.n).map((s) => s.tipo)
   const lista = Array.from({ length: pedidos }, (_, i) => sorteados[i % sorteados.length]).sort((a, b) => Number(DE_FORA.has(a)) - Number(DE_FORA.has(b)))
+  // O que não couber dá a vez a outro; na ilha pequena, em que poucos cabem, o que coube pode vir de novo em outra ilha.
+  const tentativas = [...lista, ...sorteados.slice(pedidos), ...sorteados]
   const postos: Ponto[] = []
   const abrir: PedidoDeAbrir[] = []
 
@@ -149,7 +153,7 @@ export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, z
 
   /** Os do meio querem o miolo: dentro do muro, abrindo o quarteirão que tiver menos casa. */
   const noMiolo: Busca = (tipo, planta, daVez) => {
-    if (miolo === null || muros.length === 0 || !DO_MEIO.has(tipo)) return null
+    if (miolo === null || !murada || !DO_MEIO.has(tipo)) return null
     const custo = miolo.custo()
     return procurar(planta, daVez, daRuaDoMiolo, (canto, lados, [x, y]) => {
       if (!dentroDoMuro(x, y)) return null
@@ -160,7 +164,7 @@ export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, z
 
   /** Na cidade sem muralha e sem terreno que chegue (a ilha cheia de casa), o quarteirão sai de onde houver menos casa. */
   const noQuarteirao: Busca = (tipo, planta, daVez) => {
-    if (miolo === null || muros.length > 0 || !abreCasas(tipo)) return null
+    if (miolo === null || murada || !abreCasas(tipo)) return null
     const custo = miolo.custo()
     return procurar(planta, daVez, daRuaDoMiolo, (canto, lados, [x, y]) => {
       const abre = custo(canto, lados)
@@ -193,7 +197,8 @@ export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, z
     })
   }
 
-  lista.forEach((tipo, k) => {
+  tentativas.forEach((tipo, k) => {
+    if (postos.length >= pedidos) return
     const daVez = Math.floor(sorte(semente, 57, k) * 1_000_000)
     const cor: CorDoLugar = CORES_DO_LUGAR[Math.floor(sorte(semente, 58, k) * CORES_DO_LUGAR.length) % CORES_DO_LUGAR.length]
     for (const onde of tipo === 'praia' ? [naBeira] : [noMiolo, noLivre, noQuarteirao]) {
