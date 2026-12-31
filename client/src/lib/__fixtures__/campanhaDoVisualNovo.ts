@@ -19,6 +19,7 @@ import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
+import { moldeDaIntencao, pinoDoMolde } from '../../regras/pinos/molde'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
 import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import { linhaDaAgua } from '../../regras/relevo/noMapa'
@@ -362,6 +363,19 @@ export const COFRE_DE_DISCO: Prop = {
 }
 export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' }, eco: FRASES_DO_ECO.alavanca }
 
+/** O pino por intenção (31/12/2026) com tudo o que ele guarda: a cara trocada, a regra do mestre e o andamento da Nara. */
+const TESOURO_NO_FAROL = ((): Pin => {
+  const base = pinoDoMolde(moldeDaIntencao('tesouro'), 'pin_tesouro', { x: 9 * CASA, y: 6 * CASA })
+  return {
+    ...base,
+    nome: 'Baú do faroleiro',
+    description: 'A tampa está inchada de sal.',
+    ...(base.estilo === undefined ? {} : { estilo: { ...base.estilo, forma: 'cristal', material: 'vidro', icone: 'chave', semSombra: true } }),
+    regra: { ...base.regra, lembrete: 'O mapa está no fundo falso', grupo: 'segredos', soPara: ['p_nara'], escondido: { casas: 3 }, depois: 'lembranca', pedeItem: 'Chave de latão' },
+    mesa: { acharam: ['p_nara'], abriram: ['p_nara'], destrancado: true, notas: { p_nara: 'Voltar com a chave' } },
+  }
+})()
+
 /** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém, as luzes, o que o cartão sabe da ilha e o que o mestre escolheu. */
 const MAR_DO_FAROL: Agua = {
   id: 'mar_do_farol', tipo: 'mar', cor: '#3f7f9a', corPronta: 'mar', reto: true, barra: true, pontos: [{ x: 0, y: 0 }, { x: 1280, y: 0 }, { x: 1280, y: 320 }, { x: 0, y: 320 }],
@@ -390,7 +404,9 @@ export function cenaDoFarol(): MapData {
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
     props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO],
-    pins: [ALAVANCA_SEM_AVISO],
+    pins: [ALAVANCA_SEM_AVISO, TESOURO_NO_FAROL],
+    pinosDoMapa: { grupos: { segredos: { oculto: true }, comercio: { semEles: true } }, semMontes: true },
+    trilhasDePinos: [{ id: 'trilha_do_farol', nome: 'As luzes do farol', cor: '#4d8a93', mostrar: 'conta', passos: [{ pinId: ALAVANCA_SEM_AVISO.id, n: 2 }, { pinId: TESOURO_NO_FAROL.id, n: 3 }] }],
     // O mato na beira só desta água, desta trilha, deste caminho e das pintadas (24/12/2026).
     bordas: { beira: { ligado: true, valor: 50 }, pintada: { ligado: false, valor: 50 } },
     cidade: CIDADE_DA_COSTA,
