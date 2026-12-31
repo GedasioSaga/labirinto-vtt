@@ -8,7 +8,9 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { VERTICE_PECA, VERTICE_TELA } from '../pintura/base.js'
+import { quadroDeSorteio } from '../conta/planos.js'
 import { LUGARES } from './lugares.js'
+import { crua } from './roteiro.mjs'
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url))
 const FOTOS = path.join(AQUI, '..', 'lugares')
@@ -27,7 +29,7 @@ if (qual === 'lugares') {
   for (const [nome, l] of Object.entries(LUGARES)) {
     if (so && so !== nome) continue
     const png = path.join(os.tmpdir(), `lugar-${nome}.png`)
-    pintar({ W: l.w, H: l.h, verticeTela: VERTICE_TELA, verticePeca: VERTICE_PECA, programas: { l: l.frag }, comuns: { uPt: 1, uSemente: 0 }, texturasComuns: {}, texturas: {}, assados: [], quadros: [{ rotulo: nome, passos: [{ p: 'l', mistura: 'cheia' }] }] }, png)
+    pintar({ W: l.w, H: l.h, verticeTela: VERTICE_TELA, verticePeca: VERTICE_PECA, programas: { l: l.frag }, comuns: { uPt: 1, uSemente: 0 }, texturasComuns: { uBranco: 'branco' }, texturas: {}, assados: [], quadros: [{ rotulo: nome, texturas: { branco: crua(quadroDeSorteio(), 256) }, assados: [], comuns: {}, passos: [{ p: 'l', mistura: 'cheia' }] }] }, png)
     if (process.exitCode) break
     await sharp(png).webp({ quality: 78, effort: 6 }).toFile(path.join(FOTOS, `${nome}.webp`))
     fs.rmSync(png)

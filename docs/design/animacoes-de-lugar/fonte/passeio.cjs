@@ -33,7 +33,7 @@ async function abrir(navegador, w = 1920, h = 1080) {
   p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) p.erros.push(m.text().slice(0, 400)) })
   await p.addInitScript(medidor)
   await p.goto(PAGINA)
-  await fase(p, 'capa')
+  try { await fase(p, 'capa', 45000) } catch (e) { throw new Error(`a página não abriu: ${await p.evaluate(() => JSON.stringify({ fase: window.lugares?.palco.fase, medida: window.medida }))} ${p.erros.join(' | ')}`, { cause: e }) }
   return p
 }
 

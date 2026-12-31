@@ -22,7 +22,9 @@ export function criarPalco(canvas, { aoQuadro, aoMudar }) {
       const novo = criarLugar(estilo, canvas, imagem, opcoes)
       lugar = novo
       mudar('montando')
-      await novo.pronto
+      // Se o palco mudar de tamanho no meio da montagem, a cena recomeça: espera a última.
+      let pronta
+      do { pronta = novo.pronto; await pronta } while (minha === vez && pronta !== novo.pronto)
       if (minha !== vez) return
       palco.duracaoS = novo.duracaoS
       if (tocar) palco.repetir()
@@ -47,6 +49,7 @@ export function criarPalco(canvas, { aoQuadro, aoMudar }) {
     /** O palco mudou de tamanho: refaz a cena parada no mesmo instante. */
     async ajustar() {
       if (!lugar || !medir(true)) return
+      if (palco.fase === 'montando') { lugar.ajustarTela(...tamanho()); return }
       const minha = ++vez
       cancelAnimationFrame(quadro)
       await lugar.ajustarTela(...tamanho())

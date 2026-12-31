@@ -51,10 +51,11 @@ in vec2 uv; in vec4 vCor; flat in vec4 vMais; in vec2 px; in vec2 canto; uniform
 `
 /** Só para assar material: contas pesadas, feitas uma vez por tamanho. */
 export const ASSA = `${CABECA}
-in vec2 px; out vec4 cor; uniform vec2 uTela; uniform float uPt; uniform vec3 uCor; uniform float uSemente;
+in vec2 px; out vec4 cor; uniform vec2 uTela; uniform float uPt; uniform vec3 uCor; uniform float uSemente; uniform sampler2D uBranco;
 float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)+uSemente*.137); p += dot(p, p+45.32); return fract(p.x*p.y); }
 vec2 h2(vec2 p){ return vec2(h1(p), h1(p+17.13)); }
-float rv(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x), mix(h1(i+vec2(0,1)),h1(i+1.),f.x), f.y); }
+// Os quatro cantos vêm prontos num ponto só da textura de sorteio. Com a conta feita aqui, a placa do bilhete levava 22 s para compilar no navegador.
+float rv(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); vec4 v=texelFetch(uBranco,ivec2(i+floor(uSemente*53.))&255,0); return mix(mix(v.r,v.g,f.x),mix(v.b,v.a,f.x),f.y); }
 // Dois ruídos cruzados, um girado: sozinho, ele deixa quadradinhos à vista em tudo o que é liso.
 float rx(vec2 p){ return clamp((rv(p)+rv(mat2(.79,.61,-.61,.79)*p*1.07+17.3)-1.)*.68+.5,0.,1.); }
 float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*rx(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.7; a*=.5; } return s/.97; }

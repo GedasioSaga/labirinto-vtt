@@ -129,7 +129,7 @@ export function encenar(estilo, { W, H, proporcao, tons, opcoes }) {
   const assar = (id, p, w, h, u = {}, mais = {}) => { alvos[id] = { w: Math.max(2, Math.round(w)), h: Math.max(2, Math.round(h)), mip: true, ...mais }; assados.push({ p, para: id, mistura: 'cheia', u: { uCor: k.cor, uSemente: 0, ...u } }) }
   if (k.L) {
     alvos.viva = { w: Math.round(k.L[2]), h: Math.round(k.L[3]) }
-    if (k.letra.placa) assar('placa', 'assarPlaca', k.L[2], k.L[3], { uTipo: k.letra.placa, uCor: corDe(k.letra.base ?? '#8a7458') })
+    if (k.letra.placa) assar('placa', `assarPlaca${k.letra.placa}`, k.L[2], k.L[3], { uCor: corDe(k.letra.base ?? '#8a7458') })
   }
   if (!o.reduzirMovimento) estilo.assar?.(k, assar)
   const D = duracaoDe(estilo, o)

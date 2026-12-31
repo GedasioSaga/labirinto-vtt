@@ -1,6 +1,6 @@
 // O CONTRATO: criar(canvas, imagem, opções) devolve { atualizar(tS), ajustarTela(w, h), descartar() }, igual aos estilos que o programa já carrega.
 // A mais: `pronto`, uma promessa (a placa compila ao lado, sem travar), e `duracaoS`, porque a versão curta e a calma têm duração própria.
-import { LADO, pixelsSemImagem, planosDaImagem } from './conta/planos.js'
+import { LADO, pixelsSemImagem, planosDaImagem, quadroDeSorteio } from './conta/planos.js'
 import { encenar } from './conta/encenar.js'
 import { corDe, prende, suave } from './conta/curvas.js'
 import { ESTILOS } from './estilos/indice.js'
@@ -8,7 +8,7 @@ import { escreverLetra, fonteDaLetra } from './pintura/letra.js'
 import { motorDe, respiro } from './motor.js'
 import { tocarLugar } from './som/tocar.js'
 
-const COMUNS_DE_TEXTURA = { uImg: 'foto', uPlanos: 'planos', uBorrada: 'borrada', uRuido: 'ruido' }
+const COMUNS_DE_TEXTURA = { uImg: 'foto', uPlanos: 'planos', uBorrada: 'borrada', uRuido: 'ruido', uBranco: 'branco' }
 const LADO_MAIOR_DA_FOTO = 2400
 const INSTANTES_DE_AQUECER = [0.04, 0.2, 0.36, 0.5, 0.62, 0.78, 1]
 /** Um salto maior que isto no relógio é um pulo: o som sai de cena. */
@@ -64,7 +64,7 @@ export function criarLugar(estilo, canvas, imagem, opcoes = {}) {
     const ensaio = INSTANTES_DE_AQUECER.map((u) => nova.quadro(u * nova.duracaoS))
     const tarefas = [
       () => { texturas.foto = imagem ? motor.textura({ fonte: fotoParaAPlaca(imagem), mip: true, espelha: true }) : motor.textura({ w: LADO, h: LADO, dados: new Uint8Array(pixelsSemImagem(cor)), espelha: true }) },
-      () => { texturas.planos = motor.textura({ w: LADO, h: LADO, dados: plano.planos, espelha: true }); texturas.borrada = motor.textura({ w: LADO, h: LADO, dados: plano.borrada, espelha: true }) },
+      () => { texturas.planos = motor.textura({ w: LADO, h: LADO, dados: plano.planos, espelha: true }); texturas.borrada = motor.textura({ w: LADO, h: LADO, dados: plano.borrada, espelha: true }); texturas.branco = motor.textura({ w: 256, h: 256, dados: quadroDeSorteio() }) },
       () => { for (const [id, a] of Object.entries(nova.alvos)) texturas[id] = motor.textura(a) },
       ...(nova.letra ? [() => { texturas.letra = motor.textura({ w: nova.letra.w, h: nova.letra.h, dados: escreverLetra(nova.letra, telinha), mip: true }) }] : []),
       ...nova.assados.map((passo) => () => pintar([passo], nova.comuns)),

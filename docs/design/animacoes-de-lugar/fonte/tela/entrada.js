@@ -27,7 +27,7 @@ async function mostrar({ curta = false, parado = false, em = null } = {}) {
   const imagem = await fotoDo(p)
   canvas.setAttribute('aria-label', `${p.nome || 'Lugar sem nome'}${p.linha ? `, ${p.linha}` : ''}`)
   if (!parado && em === null) estado.vistos.add(p.id)
-  await palco.mostrar({ estilo: estiloDoPino(p), imagem, opcoes: opcoesDe(p, { curta }), tocar: !parado && em === null, em })
+  try { await palco.mostrar({ estilo: estiloDoPino(p), imagem, opcoes: opcoesDe(p, { curta }), tocar: !parado && em === null, em }) } catch (erro) { console.error(erro); recado('A placa de vídeo recusou esta animação. Escolha outra na bandeja.', 'ruim') }
 }
 /** Alguém chegou no pino. Na primeira vez toca inteira; depois, do jeito que o mestre escolheu para quem já viu. */
 function chegar(p) {

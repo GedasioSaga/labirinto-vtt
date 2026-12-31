@@ -1,6 +1,6 @@
 // OS PLANOS DE UMA IMAGEM, por conta simples: sem rede e sem modelo. Uma foto não diz o que está longe, mas quase sempre dá três pistas: o que está
 // embaixo e na borda do quadro está perto; o que é claro, liso e no alto está longe; e o que tem muito contorno está mais perto que o que é liso.
-import { prende } from './curvas.js'
+import { prende, sorteio } from './curvas.js'
 
 export const LADO = 96
 const luz = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) / 255
@@ -69,6 +69,17 @@ function tonsDaImagem(r, g, b, y) {
 }
 
 /** Sem imagem: um lugar só de luz, na cor da animação. O letreiro vira o assunto. */
+/** Um quadro de sorteio puro, 256 x 256. Cada ponto traz os quatro cantos dele: o valor, o da direita, o de baixo e o da diagonal. */
+let branco = null
+export function quadroDeSorteio() {
+  if (branco) return branco
+  const r = sorteio(20)
+  const v = Uint8Array.from({ length: 65536 }, () => r() * 256)
+  branco = new Uint8Array(65536 * 4)
+  for (let i = 0; i < 65536; i++) { const [x, y] = [i & 255, i >> 8]; const [dx, dy] = [(x + 1) & 255, ((y + 1) & 255) << 8]; branco.set([v[i], v[(y << 8) + dx], v[dy + x], v[dy + dx]], i * 4) }
+  return branco
+}
+
 export function pixelsSemImagem(cor) {
   const p = new Uint8ClampedArray(LADO * LADO * 4)
   for (let j = 0; j < LADO; j++) for (let i = 0; i < LADO; i++) {
