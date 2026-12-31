@@ -229,7 +229,7 @@ function OQueSeMexeNela({ escolhas, aoMudar }: { readonly escolhas: EscolhasDaMe
       {tipo === 'casteloGigante' && (
         <>
           <Chave nome="O gigante respira" ajuda="A boca do rosto mexe devagar e solta um bafo." valor={respira === true} aoMudar={(ligado) => aoMudar({ respira: ligado })} />
-          <Chave nome="O gigante está acordado" ajuda="Os olhos acendem, e o chão treme de tempo em tempo para quem vê o rosto. Com menos movimento, a tela não treme." valor={acordado === true} aoMudar={(ligado) => aoMudar({ acordado: ligado })} />
+          <Chave nome="O gigante está acordado" ajuda="Os olhos brilham forte, e o chão treme de tempo em tempo para quem vê o rosto. Com menos movimento, a tela não treme." valor={acordado === true} aoMudar={(ligado) => aoMudar({ acordado: ligado })} />
         </>
       )}
     </div>
