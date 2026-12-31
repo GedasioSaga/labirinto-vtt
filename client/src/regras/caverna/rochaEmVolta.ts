@@ -4,7 +4,7 @@
  */
 import type { BlocoDaCaverna } from '../../types/mapa/caverna'
 import type { Caixa } from '../cidade/contas'
-import { ROCHA_EM_VOLTA, nada, pisoNasClareiras, refazer, vivo, type CenaDaCaverna, type GestoFeito } from './gestos'
+import { ROCHA_EM_VOLTA, nada, naoEscreve, pisoNasClareiras, refazer, vivo, type CenaDaCaverna, type GestoFeito } from './gestos'
 import { CELULAS, LADO_DO_BLOCO, ROCHA, SEM, blocoLiso, cadaCelula, chaveDoBloco, ehAberta, lerBlocos, type MedidaDaMalha } from './malha'
 import { alargar } from './ruido'
 
@@ -28,14 +28,14 @@ function caixaDoAberto({ L, A, celulas }: CenaDaCaverna): Caixa | null {
   return i1 < 0 ? null : [i0 / CELULAS, j0 / CELULAS, (i1 + 1) / CELULAS, (j1 + 1) / CELULAS]
 }
 
-/** Quantos quadrados cada célula da caixa está do que se cavou. */
-function distanciaAoAberto({ L, A, celulas }: CenaDaCaverna, [x0, y0, x1, y1]: Caixa): (q: number) => number {
+/** Quantos quadrados cada célula da caixa está da mais perto em que `vale` diz sim. */
+export function distanciaAte({ L, A }: MedidaDaMalha, vale: (q: number) => boolean, [x0, y0, x1, y1]: Caixa): (q: number) => number {
   const [i0, j0] = [Math.max(0, Math.floor(x0 * CELULAS)), Math.max(0, Math.floor(y0 * CELULAS))]
   const [w, h] = [Math.min(L, Math.ceil(x1 * CELULAS)) - i0, Math.min(A, Math.ceil(y1 * CELULAS)) - j0]
   // Duas células de folga em cada lado: ninguém pergunta se o vizinho existe.
   const W = w + 4
   const D = new Uint16Array(W * (h + 4)).fill(LONGE)
-  for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) if (ehAberta(celulas[(j0 + j) * L + i0 + i])) D[(j + 2) * W + i + 2] = 0
+  for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) if (vale((j0 + j) * L + i0 + i)) D[(j + 2) * W + i + 2] = 0
   // Duas passadas: a de ida olha para trás e para cima, e a de volta para a frente e para baixo. Escrita por extenso: numa caverna do tamanho do mapa são milhões de células.
   for (const s of [1, -1]) {
     const cima = W * s
@@ -68,7 +68,7 @@ function larguraMedida(cena: CenaDaCaverna, volta: Caixa, distancia: (q: number)
 }
 
 /** Quanto a borda de fora da rocha treme, como na que nasce com o traço. */
-const TREME = 0.45
+export const TREME = 0.45
 
 /**
  * A rocha passa a ir só até `ate` quadrados do que se cavou. `tinha` = a largura de antes, e só essa faixa muda; `antiga` = ela não foi
@@ -80,14 +80,14 @@ export function recolher(cena: CenaDaCaverna, tinha: number | 'antiga' | null, a
   const inteira: Caixa = [0, 0, cena.L / CELULAS, cena.A / CELULAS]
   const volta = alargar(aberta, (tinha === 'antiga' ? ROCHA_EM_VOLTA.max : Math.max(tinha ?? 0, ate)) + 1.5)
   return refazer(cena, (celulas) => {
-    const distancia = distanciaAoAberto(cena, volta)
+    const distancia = distanciaAte(cena, (q) => ehAberta(cena.celulas[q]), volta)
     const de = tinha === 'antiga' ? larguraMedida(cena, volta, distancia) : tinha
     if (de === null) {
       const [i0, j0, i1, j1] = volta.map((v) => v * CELULAS)
       for (let j = 0; j < cena.A; j += 1) for (let i = 0, q = j * cena.L; i < cena.L; i += 1, q += 1) if (celulas[q] === ROCHA && (i < i0 - 1 || i > i1 || j < j0 - 1 || j > j1)) celulas[q] = SEM
     }
     cadaCelula(cena, volta, (q, x, y) => {
-      if (celulas[q] !== ROCHA && celulas[q] !== SEM) return
+      if ((celulas[q] !== ROCHA && celulas[q] !== SEM) || naoEscreve(cena.reservas[q])) return
       const longe = distancia(q)
       const cabe = longe <= ate + TREME * cena.irregular * vivo(x, y)
       if (celulas[q] === ROCHA) {

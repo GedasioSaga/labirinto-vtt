@@ -13,10 +13,12 @@ import { pisoDaPonte } from '../relevo/passagens'
 import { veiculoNoArDe } from '../veiculo/noAr'
 import { APARENCIA_PADRAO } from './aparencia'
 import { LIGACOES } from './apoio'
-import { encherOResto, type CenaDaCaverna, type GestoFeito } from './gestos'
+import { TRANCADA, encherOResto, type CenaDaCaverna, type GestoFeito } from './gestos'
 import { semApoio, tirarLigacoes } from './ligacoes'
 import { CELULAS, SEM, celulaEm, comCelulas, lerBlocos, malhaInteira, medidaDaMalha } from './malha'
 import { rochaNoPonto } from './paredes'
+import { cadaUma, celulasDe } from './partes/celulas'
+import { emDia, type ComPartes } from './partes/compor'
 import { fichasNoCaminho, reservasDoMapa } from './reservas'
 import { recolher, rochaNoMapaTodo } from './rochaEmVolta'
 import { naSala, salasDaCaverna } from './salas'
@@ -39,7 +41,10 @@ export function cenaDaCaverna(map: MapData, piso: number, { casca, irregular }: 
   const caverna = cavernaDoPiso(map, piso)
   const grade = caverna?.grade ?? map.grid
   const medida = medidaDaMalha(map, grade)
-  return { ...medida, celulas: malhaInteira(caverna?.blocos, medida), reservas: reservasDoMapa(map, piso, grade, medida), fichas: fichasNoCaminho(map, piso, grade), casca, irregular }
+  const reservas = reservasDoMapa(map, piso, grade, medida)
+  // O cadeado da parte segura todo pincel, e não só o de quem a escolheu.
+  for (const p of caverna?.partes ?? []) if (p.trancada === true) cadaUma(celulasDe(p), (i, j) => { if (i < medida.L && j < medida.A) reservas[j * medida.L + i] = TRANCADA })
+  return { ...medida, celulas: malhaInteira(caverna?.blocos, medida), reservas, fichas: fichasNoCaminho(map, piso, grade), casca, irregular }
 }
 
 /** O código da caverna do andar neste ponto do mapa (px de mundo); debaixo de uma Sala não há caverna. */
@@ -86,8 +91,17 @@ export function comOGesto(map: MapData, piso: number, { cena, caixa, nascida }: 
 
 /** O mapa com o gesto e com tudo em cima dele no lugar: a ponte que perdeu o chão sai, e a ficha que ficaria no ar ou na pedra vai para o lado. */
 export function gestoNoMapa(map: MapData, piso: number, feito: GestoFeito, nascer: CaraNova): { readonly map: MapData; readonly avisos: readonly string[] } {
+  const antes = cavernaDoPiso(map, piso)
   const com = comOGesto(map, piso, feito, nascer)
-  return com === map ? { map, avisos: [] } : comTudoNoLugar(com, piso)
+  return com === map ? { map, avisos: [] } : comTudoNoLugar(comAsPartes(com, piso, emDia(antes ?? {}, antes?.blocos ?? feito.nascida ?? [], feito)), piso)
+}
+
+/** A caverna do andar com esta lista de partes e o que há embaixo delas. */
+export function comAsPartes(map: MapData, piso: number, { partes, embaixo }: ComPartes): MapData {
+  const caverna = cavernaDoPiso(map, piso)
+  if (caverna === undefined || (caverna.partes === partes && caverna.embaixo === embaixo)) return map
+  const { partes: _partes, embaixo: _embaixo, ...resto } = caverna
+  return comCaverna(map, piso, { ...resto, ...(partes === undefined || partes.length === 0 ? {} : { partes, ...(embaixo === undefined || embaixo.length === 0 ? {} : { embaixo }) }) })
 }
 
 /** O recado das ligações que perderam o apoio; `null` = nenhuma. */
@@ -155,11 +169,10 @@ export function comARocha(map: MapData, piso: number, casca: number | null, irre
   const caverna = cavernaDoPiso(map, piso)
   const tinha = larguraDaRocha(map, piso)
   if (caverna === undefined || tinha === casca) return { map, avisos: [] }
+  const { casca: _antes, ...resto } = caverna
   const cena = cenaDaCaverna(map, piso, { casca: casca ?? 0, irregular })
   const feito = casca === null ? encherOResto(cena) : recolher(cena, tinha, casca)
-  const { casca: _antes, ...resto } = caverna
-  const com = comOGesto(comCaverna(map, piso, casca === null ? resto : { ...resto, casca }), piso, feito, caverna)
-  return comTudoNoLugar(com, piso)
+  return gestoNoMapa(comCaverna(map, piso, casca === null ? resto : { ...resto, casca }), piso, feito, caverna)
 }
 
 /** Quanto vale cada nível do andar. `2` é o de fábrica, e não vai para o arquivo. */

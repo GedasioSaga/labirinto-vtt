@@ -5,7 +5,7 @@
  * Medida em quadrados do mapa em que ela nasceu (`grade`), para mudar o quadriculado depois não encolher caverna nenhuma.
  */
 import type { NoPiso } from './pisos'
-import type { PontoDoRelevo, TrechoDePassagem } from './relevo'
+import type { ManchaDeCelulas, PontoDoRelevo, TrechoDePassagem } from './relevo'
 
 export type RochaDaCaverna = 'cinza' | 'parda' | 'vulcanica' | 'gelo' | 'arenito' | 'cristal'
 
@@ -75,12 +75,33 @@ export interface CaraDaCaverna {
   passagens?: TrechoDePassagem[]
 }
 
+export type TipoDeParte = 'salao' | 'tunel' | 'nivel' | 'abismo'
+
+/** Um pedaço da caverna que se move, gira, cresce e sai depois de feito (`regras/caverna/partes/`). */
+export interface ParteDaCaverna {
+  /** `p1`, `p2`... */
+  id: string
+  que: TipoDeParte
+  celulas: ManchaDeCelulas
+  /** O código do nível, só nele. */
+  nivel?: number
+  /** O túnel que ainda é o que se puxou: por onde ele passa e a largura, em quadrados. */
+  linha?: readonly PontoDoRelevo[]
+  largura?: number
+  /** O cadeado: nem a mão nem outra caverna pronta mexem nela. */
+  trancada?: true
+}
+
 /** A caverna de um andar. Bloco que não está na lista é um bloco sem caverna nenhuma. */
 export interface CavernaDoMapa extends CaraDaCaverna, NoPiso {
   blocos: readonly BlocoDaCaverna[]
   ligacoes?: LigacaoDaCaverna[]
   /** A rocha é só esta largura, em quadrados, em volta do que se cavou. Ausente = no mapa todo, ou de antes desta escolha. Nunca vai para quem joga. */
   casca?: number
+  /** O que se escolhe com um clique, na ordem em que nasceu. Nunca vai para quem joga. */
+  partes?: readonly ParteDaCaverna[]
+  /** O que haveria sem as partes, só onde é diferente do que se vê (o código 6 = igual). Nunca vai para quem joga. */
+  embaixo?: readonly BlocoDaCaverna[]
   /** De que botão ela nasceu: é o que "Outra" troca sem perguntar. Nunca vai para quem joga. */
   pronta?: CavernaPronta
 }

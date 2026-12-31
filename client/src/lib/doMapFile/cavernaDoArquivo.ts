@@ -2,12 +2,13 @@
 import { APARENCIA_PADRAO, ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
 import { LIGACOES, TIPOS_DE_LIGACAO } from '../../regras/caverna/apoio'
 import { ENFEITES, MARCA_MAX } from '../../regras/caverna/enfeites'
-import { ROCHA_EM_VOLTA } from '../../regras/caverna/gestos'
+import { LARGURA_LIVRE_DO_TUNEL, ROCHA_EM_VOLTA } from '../../regras/caverna/gestos'
 import { caberNaLargura, LIGACOES_MAX } from '../../regras/caverna/ligacoes'
-import { lugarDoBloco, lerBloco } from '../../regras/caverna/malha'
+import { ALTO, FUNDO_DA_CAVERNA, MAIS_ALTO, lugarDoBloco, lerBloco } from '../../regras/caverna/malha'
 import { prontaDoArquivo } from '../../regras/caverna/pronta/escolhas'
+import { LINHA, lerMancha } from '../../regras/relevo/celulas'
 import type { MapData } from '../../types/map'
-import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, EnfeitesDaCaverna, LigacaoDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, EnfeitesDaCaverna, LigacaoDaCaverna, ParteDaCaverna, TipoDeParte } from '../../types/mapa/caverna'
 import type { PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 
@@ -77,6 +78,32 @@ function lerEnfeites(v: unknown): EnfeitesDaCaverna | null {
   return lidos.length === 0 ? null : Object.fromEntries(lidos)
 }
 
+const TETO_DE_PARTES = 2_000
+const TETO_DE_PONTOS = 2_000
+const TIPOS_DE_PARTE: readonly TipoDeParte[] = ['salao', 'tunel', 'nivel', 'abismo']
+const NIVEIS: readonly unknown[] = [FUNDO_DA_CAVERNA, ALTO, MAIS_ALTO]
+
+/** A parte torta sai, e o lugar dela continua como está desenhado: o clique a acha de novo. */
+function lerPartes(v: unknown): ParteDaCaverna[] {
+  const vistas = new Set<string>()
+  return lista(v).slice(0, TETO_DE_PARTES).flatMap((p): ParteDaCaverna[] => {
+    if (!isRecord(p) || typeof p.id !== 'string' || !/^p\d{1,6}$/.test(p.id) || vistas.has(p.id) || !isRecord(p.celulas)) return []
+    const que = TIPOS_DE_PARTE.find((t) => t === p.que)
+    const { i, j, w, p: bits } = p.celulas
+    if (que === undefined || !numero(i) || !numero(j) || !numero(w) || i < 0 || j < 0 || w < 1 || i + w > LINHA || typeof bits !== 'string') return []
+    const celulas = { i: Math.trunc(i), j: Math.trunc(j), w: Math.trunc(w), p: bits }
+    if (lerMancha(celulas) === null || (que === 'nivel' && !NIVEIS.includes(p.nivel))) return []
+    vistas.add(p.id)
+    const linha = lista(p.linha).slice(0, TETO_DE_PONTOS).map(ponto).filter((q): q is PontoDoRelevo => q !== null)
+    return [{
+      id: p.id, que, celulas,
+      ...(que === 'nivel' && numero(p.nivel) ? { nivel: p.nivel } : {}),
+      ...(que === 'tunel' && linha.length > 1 && numero(p.largura) ? { linha, largura: Math.min(LARGURA_LIVRE_DO_TUNEL.max, Math.max(LARGURA_LIVRE_DO_TUNEL.min, p.largura)) } : {}),
+      ...(p.trancada === true ? { trancada: p.trancada } : {}),
+    }]
+  })
+}
+
 function lerCaverna(v: unknown): CavernaDoMapa | null {
   if (!isRecord(v)) return null
   const blocos = lerBlocosDoArquivo(v.blocos)
@@ -84,6 +111,8 @@ function lerCaverna(v: unknown): CavernaDoMapa | null {
   const enfeites = lerEnfeites(v.enfeites)
   const ligacoes = lerLigacoes(v.ligacoes)
   const pronta = prontaDoArquivo(v.pronta)
+  const partes = lerPartes(v.partes)
+  const embaixo = partes.length === 0 ? [] : lerBlocosDoArquivo(v.embaixo)
   return {
     ...(numero(v.piso) && Math.trunc(v.piso) !== 0 ? { piso: Math.trunc(v.piso) } : {}),
     grade: numero(v.grade) && v.grade > 0 ? v.grade : 64,
@@ -94,6 +123,8 @@ function lerCaverna(v: unknown): CavernaDoMapa | null {
     ...(enfeites === null ? {} : { enfeites }),
     blocos,
     ...(numero(v.casca) ? { casca: Math.min(ROCHA_EM_VOLTA.max, Math.max(ROCHA_EM_VOLTA.min, Math.round(v.casca))) } : {}),
+    ...(partes.length === 0 ? {} : { partes }),
+    ...(embaixo.length === 0 ? {} : { embaixo }),
     ...(ligacoes.length === 0 ? {} : { ligacoes }),
     ...(pronta === null ? {} : { pronta }),
   }

@@ -1,0 +1,138 @@
+import { expect, it } from 'vitest'
+import { createEmptyMap } from '../../../lib/mapFactory'
+import { deserializeMap, serializeMap } from '../../../lib/mapFile'
+import type { MapData } from '../../../types/map'
+import type { ParteDaCaverna } from '../../../types/mapa/caverna'
+import { sorte, type Ponto } from '../../cidade/contas'
+import { cavar, encher, porSalao, porTunel, tirar, type CenaDaCaverna, type GestoFeito } from '../gestos'
+import { ABISMO, ALTO, CELULAS, CHAO, DESCONHECIDA, FUNDO_DA_CAVERNA, MAIS_ALTO, ehAberta, malhaInteira, medidaDaMalha } from '../malha'
+import { porNivel } from '../niveis'
+import { aparenciaNova, cavernaDoPiso, cenaDaCaverna, comARocha, gestoNoMapa } from '../noMapa'
+import { ESCOLHAS_DE_FABRICA } from '../pronta/escolhas'
+import { comAPronta, fazerAPronta } from '../pronta/fazer'
+import { parteNoPonto } from './achar'
+import { celulasDe, codigoDaParte, ehEspaco, tem } from './celulas'
+import { andarNaMao, mudarParte, type MudaNaParte } from './editar'
+
+/** O robô das partes: 200 mudanças de semente fixa, com a conta de cada célula conferida por fora. */
+const [EDICOES, LADO, JEITO] = [200, 90, { casca: 3, irregular: 1 }]
+const nascer = { grao: 7, aparencia: aparenciaNova(), casca: 3 }
+const caverna = (map: MapData) => cavernaDoPiso(map, 0)
+const roda = (x: number, y: number, r: number): Ponto[] => Array.from({ length: 24 }, (_, k): Ponto => [x + Math.cos((k / 24) * Math.PI * 2) * r, y + Math.sin((k / 24) * Math.PI * 2) * r])
+const com = (map: MapData, gesto: (c: CenaDaCaverna) => GestoFeito): MapData => gestoNoMapa(map, 0, gesto(cenaDaCaverna(map, 0, JEITO)), nascer).map
+
+/** A célula sem ajuda do programa: o que há embaixo, o espaço que a abre e o nível de cima. */
+function erradas(map: MapData): number {
+  const c = caverna(map)
+  if (c === undefined) return 0
+  const medida = medidaDaMalha(map, c.grade)
+  const [malha, embaixo] = [malhaInteira(c.blocos, medida), malhaInteira(c.embaixo, medida, DESCONHECIDA)]
+  const partes = (c.partes ?? []).map((p) => ({ celulas: celulasDe(p), espaco: ehEspaco(p), codigo: codigoDaParte(p) }))
+  let erros = 0
+  malha.forEach((v, q) => {
+    const [i, j] = [q % medida.L, Math.floor(q / medida.L)]
+    const minhas = partes.filter((p) => tem(p.celulas, i, j))
+    const base = embaixo[q] === DESCONHECIDA ? v : embaixo[q]
+    const aberto = !ehAberta(base) && minhas.some((p) => p.espaco) ? CHAO : base
+    if ((minhas.filter((p) => !p.espaco).at(-1)?.codigo ?? aberto) !== v || (minhas.length === 0 && embaixo[q] !== DESCONHECIDA)) erros += 1
+  })
+  return erros
+}
+
+/** Bloco com o mesmo texto e outro objeto: o desenho o pintaria de novo à toa. */
+function refeitosATOA(antes: MapData, depois: MapData): number {
+  const velhos = new Map((caverna(antes)?.blocos ?? []).map((b) => [b.id, b]))
+  return (caverna(depois)?.blocos ?? []).filter((b) => velhos.get(b.id)?.p === b.p && velhos.get(b.id) !== b).length
+}
+
+function umaParte(map: MapData, s: (k: number) => number): ParteDaCaverna | null {
+  const c = caverna(map)
+  if (c === undefined) return null
+  for (let k = 0; k < 40; k += 1) {
+    const achada = parteNoPonto(c, [s(100 + k) * LADO, s(200 + k) * LADO])
+    if (achada !== null && achada !== 'grande') return achada
+  }
+  return null
+}
+
+const NIVEIS = [FUNDO_DA_CAVERNA, ALTO, MAIS_ALTO, ABISMO, CHAO]
+function mudanca(s: (k: number) => number, parte: ParteDaCaverna): MudaNaParte {
+  const [dx, dy, giro] = [(s(3) - 0.5) * 24, (s(4) - 0.5) * 24, s(5) * 6]
+  const c = celulasDe(parte)
+  const area = { tipo: 'pincel', traco: [[(c.i0 + s(6) * c.L) / CELULAS, (c.j0 + s(7) * c.A) / CELULAS]], tamanho: 5 } as const // as const: o tipo da área
+  switch (Math.floor(s(8) * 10)) {
+    case 0: return { como: 'copiar', dx, dy }
+    case 1: return { como: 'apagar' }
+    case 2: return { como: 'transformar', leva: ([x, y]) => [LADO / 2 + (x - LADO / 2) * Math.cos(giro) - (y - LADO / 2) * Math.sin(giro), LADO / 2 + (x - LADO / 2) * Math.sin(giro) + (y - LADO / 2) * Math.cos(giro)] }
+    case 3: return { como: 'nivel', nivel: NIVEIS[Math.floor(s(9) * NIVEIS.length)] }
+    case 4: return { como: 'largura', largura: 1.5 + Math.floor(s(9) * 8) * 0.5 }
+    case 5: return { como: s(9) < 0.5 ? 'somar' : 'tirar', area }
+    case 6: return { como: 'trancar', trancada: s(9) < 0.3 }
+    default: return { como: 'mover', dx, dy }
+  }
+}
+
+it('200 mudanças: a célula é sempre a conta das partes, o bloco que não mudou é o mesmo, e o arquivo volta igual', () => {
+  let map = createEmptyMap('m_partes', 'Caverna', LADO, LADO, 64)
+  const passos: { readonly map: MapData; readonly texto: string }[] = []
+  const contagem = new Map<string, number>()
+  for (let n = 0; n < EDICOES; n += 1) {
+    const s = (k: number): number => sorte(41, n, k)
+    const [x, y] = [10 + s(1) * (LADO - 20), 10 + s(2) * (LADO - 20)]
+    passos.push({ map, texto: JSON.stringify(caverna(map) ?? null) })
+    const antes = map
+    const qual = n < 6 ? 0 : Math.floor(s(0) * 14)
+    if (qual === 0) map = com(map, (c) => porSalao(c, roda(x, y, 4 + s(3) * 5), s(4) < 0.4 ? 'muitas' : 'nenhuma', n))
+    else if (qual === 1) map = com(map, (c) => porTunel(c, [[x, y], [s(5) * LADO, s(6) * LADO]], 2.5))
+    else if (qual === 2) map = com(map, (c) => porNivel(c, roda(x, y, 4), 3, NIVEIS[Math.floor(s(5) * NIVEIS.length)], true, s(6) < 0.5))
+    else if (qual === 3) map = com(map, (c) => (s(5) < 0.4 ? cavar : s(5) < 0.8 ? encher : tirar)(c, [[x, y], [x + 8, y + 3]], 3))
+    else if (qual === 4) map = comARocha(map, 0, s(5) < 0.3 ? null : 2 + Math.floor(s(5) * 4), 1).map
+    else {
+      const [andar, parte] = [andarNaMao(map, 0, JEITO), umaParte(map, s)]
+      if (andar === null || parte === null) continue
+      const muda = mudanca(s, parte)
+      const feita = mudarParte(andar, parte, muda)
+      map = feita.map
+      if (map !== antes) contagem.set(muda.como, (contagem.get(muda.como) ?? 0) + 1)
+    }
+    expect([n, erradas(map), refeitosATOA(antes, map)]).toEqual([n, 0, 0])
+  }
+  // Todo tipo de mudança aconteceu de verdade.
+  expect([...contagem.keys()].sort()).toEqual(['apagar', 'copiar', 'largura', 'mover', 'nivel', 'somar', 'tirar', 'trancar', 'transformar'])
+  // Desfazer tudo é voltar por estes mapas: nenhum foi mexido por quem veio depois.
+  for (const { map: antes, texto } of passos.reverse()) expect(JSON.stringify(caverna(antes) ?? null)).toBe(texto)
+  const lido = deserializeMap(serializeMap(map))
+  expect(caverna(lido)).toEqual(caverna(map))
+})
+
+it('na pronta e na de antes das partes, escolher não muda nada, e o salão movido leva o que tem dentro e deixa rocha no lugar', () => {
+  const [escolhas, tamanho] = [{ ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, 80]
+  let serie = 0
+  const vazio = createEmptyMap('m_pronta', 'Mina', tamanho, tamanho, 64)
+  const feita = fazerAPronta(vazio, { tipo: 'mina', semente: 11, escolhas, piso: 0, canto: [0, 0], rocha: 'tudo', caras: {} }, () => `n${(serie += 1)}`)
+  const { map } = comAPronta(vazio, 0, feita)
+  const { blocos, partes } = caverna(map) ?? { blocos: [], partes: [] }
+  expect(partes).toBeUndefined()
+  const vistas = new Map<string, ParteDaCaverna>()
+  for (let y = 2; y < tamanho; y += 3) for (let x = 2; x < tamanho; x += 3) {
+    const achada = parteNoPonto({ blocos }, [x, y])
+    if (achada === null || achada === 'grande') continue
+    vistas.set(`${achada.que}${achada.celulas.i},${achada.celulas.j},${achada.celulas.p}`, achada)
+    expect(tem(celulasDe(achada), x * CELULAS, y * CELULAS)).toBe(true)
+  }
+  expect(new Set([...vistas.values()].map((p) => p.que))).toContain('salao')
+  expect(new Set([...vistas.values()].map((p) => p.que))).toContain('tunel')
+  expect(caverna(map)?.blocos).toBe(blocos)
+
+  const andar = andarNaMao(map, 0, JEITO)
+  const salao = [...vistas.values()].filter((p) => p.que === 'salao').sort((a, b) => celulasDe(b).dentro.length - celulasDe(a).dentro.length).at(-1)
+  if (andar === null || salao === undefined) throw new Error('a pronta não tem salão')
+  const foi = mudarParte(andar, salao, { como: 'mover', dx: 6, dy: 0 })
+  expect([foi.parte?.id, erradas(foi.map)]).toEqual(['p1', 0])
+  const volta = andarNaMao(foi.map, 0, JEITO)
+  if (volta === null || foi.parte === null) throw new Error('o salão sumiu')
+  const voltou = mudarParte(volta, foi.parte, { como: 'mover', dx: -6, dy: 0 })
+  // Ida e volta: tudo o que estava aberto está aberto de novo, no mesmo nível.
+  const [antes, depois] = [malhaInteira(blocos, andar.cena), malhaInteira(caverna(voltou.map)?.blocos, andar.cena)]
+  expect(antes.filter((v, q) => ehAberta(v) && v !== depois[q]).length).toBe(0)
+})

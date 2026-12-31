@@ -16,7 +16,7 @@ import { curvaGuardada, noFioDaAgua, pontoNaAgua } from '../../lib/agua/forma'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Agua, RegionPoint } from '../../types/map'
 import { caixaDosPontos, caixasSeTocam, comprimento, distanciaAoTrecho, entre, enxugar, type Caixa, type Ponto } from '../cidade/contas'
-import { DE_OUTRO, cavar, pincelar, type CenaDaCaverna } from './gestos'
+import { DE_OUTRO, cavar, naoEscreve, pincelar, type CenaDaCaverna } from './gestos'
 import { ABISMO, CELULAS, CHAO, ROCHA, SEM, cadaCelula, ehAberta, type MedidaDaMalha } from './malha'
 import { voltasCruas } from './previa'
 import { alargar, curva, tamanhoDaLinha } from './ruido'
@@ -71,7 +71,7 @@ const nada = ({ cena, aguas }: CenaDaAgua, aviso?: string): AguaFeita => ({ cena
 
 export const ehDaqui = (agua: Agua, piso: number): boolean => agua.daCaverna === true && pisoDe(agua) === piso
 
-const molhavel = ({ celulas, reservas }: CenaDaCaverna, q: number): boolean => celulas[q] === CHAO && reservas[q] !== DE_OUTRO
+const molhavel = ({ celulas, reservas }: CenaDaCaverna, q: number): boolean => celulas[q] === CHAO && !naoEscreve(reservas[q])
 
 /** A água do abismo começa a esta distância da beira, em células: os degraus dela ficam à vista. Na fenda estreita, à segunda. */
 const LONGE_DA_BEIRA: readonly number[] = [5, 2]
