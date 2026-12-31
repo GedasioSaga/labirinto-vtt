@@ -7,7 +7,10 @@ import { LARGURAS } from './larguras.js'
 import { TIPOS_DE_LUGAR } from './lugares.js'
 
 /** Pixels por `u` em cada nível de aproximação. */
-export const NIVEIS = [0.75, 1.5, 3, 6]
+export const NIVEIS = [0.75, 1.1, 1.6, 2.4, 3.6, 5.4]
+/** O quanto cada nível mostra: 0 é a folha de longe, 1 já traz vilas, minas e nomes menores. */
+export const DETALHE = [0, 0.3, 1, 1.6, 2.3, 3]
+export const nivelPara = (escala) => { const n = NIVEIS.findIndex((v) => v * 1.04 >= escala); return n < 0 ? NIVEIS.length - 1 : n }
 const TABELAS = Object.fromEntries(Object.entries(LARGURAS).map(([f, [cs, vs]]) => [f, new Map([...cs].map((c, i) => [c, vs[i] / 1000]))]))
 export const larguraDaLetra = (fonte, c) => TABELAS[fonte].get(c) ?? 0.5
 export function medir(fonte, texto, tam, espaco = 0) { let s = 0; for (const c of texto) s += larguraDaLetra(fonte, c) + espaco; return (s - espaco) * tam }
@@ -52,10 +55,10 @@ function arco(x, y, ang, L, curva) {
  * título, da legenda, da rosa e da escala.
  */
 export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
-  const px = NIVEIS[nivel], ocupado = new Ocupado(), saida = []
+  const px = NIVEIS[nivel], detalhe = DETALHE[nivel], ocupado = new Ocupado(), saida = []
   for (const c of reservado) ocupado.por(c)
   const { lugares, reinos, geografia } = mundo
-  const vivos = lugares.filter((l) => TIPOS_DE_LUGAR[l.tipo].nivel <= nivel)
+  const vivos = lugares.filter((l) => TIPOS_DE_LUGAR[l.tipo].nivel <= detalhe)
   const dentro = (c) => c[0] > 44 && c[1] > 44 && c[2] < LARG - 44 && c[3] < ALT - 44
   const tentar = (r) => {
     if (!r || r.caixas.some((c) => !dentro(c) || ocupado.bate(c))) return false
@@ -68,7 +71,7 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
   const caixa = (t) => (jeito.maiusculas?.[t] ? (s) => s.toUpperCase() : (s) => s)
 
   // 1. Reinos: o arco com mais chão do próprio reino debaixo das letras, e com menos castelo.
-  if (jeito.nomes.reino) for (const r of [...reinos.lista].sort((a, b) => b.area - a.area)) {
+  if (jeito.nomes.reino) for (const r of reinos.lista.filter((q) => !q.calado).sort((a, b) => b.area - a.area)) {
     const texto = caixa('reino')(r.nome), f = jeito.letra.reino
     if (jeito.icones) { tentar(comIcone(r, texto, f, px, reto)) || tentar(comIcone(r, texto, f, px * 1.35, reto)); continue }
     const eixo = eixoDoReino(mundo, r)
@@ -84,6 +87,10 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
       if (!melhor || nota > melhor.nota) melhor = { ...c, nota }
     }
     if (melhor && melhor.nota > 0.1) tentar(melhor)
+    if (jeito.brasoes) {
+      const t = entre(r.folga * 0.4, 30, 46) / Math.max(1, px * 0.62)
+      for (const [ox, oy] of [[0, 1.3], [0, -1.3], [1.6, 0.9], [-1.6, 0.9], [1.6, -0.9], [-1.6, -0.9], [0, 2.4], [2.6, 0], [-2.6, 0]]) { const x = r.x + ox * t, y = r.y + oy * t, k = celula(GROSSA, x, y); if (reinos.de[k] === r.id && mundo.terra[k] && vivos.every((l) => Math.hypot(l.x - x, l.y - y) > t * 0.6 + TIPOS_DE_LUGAR[l.tipo].raio * 0.8) && tentar({ id: `brasao-${r.id}`, tipo: 'brasao', reino: r.id, x, y, tam: t, caixas: [[x - t / 2, y - t / 2, x + t / 2, y + t / 2]] })) break }
+    }
   }
   // Os símbolos também ocupam lugar: nenhum nome passa por cima de um castelo.
   for (const l of vivos) { const q = TIPOS_DE_LUGAR[l.tipo].raio * (jeito.pontos ? 0.28 : 0.8), m = jeito.pontos ? Math.max(3.4 / px * 2, 3) : 0; l.caixa = m ? [l.x - m, l.y - m, l.x + m, l.y + m] : [l.x - q * 0.72, l.y - q * 0.95, l.x + q * 0.72, l.y + q * 0.24] }
@@ -92,7 +99,7 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
     for (const l of vivos) if (tipos.includes(l.tipo)) ocupado.por(l.caixa)
     for (const l of vivos) {
       if (!tipos.includes(l.tipo) || !jeito.nomes.lugar) continue
-      const t = jeito.tamanho[l.tipo] || 10.5, tam = Math.min(t, t * 0.86 + nivel * 1.4) / px * (1 + nivel * 0.12), f = jeito.letra[l.tipo] || jeito.letra.lugar, texto = caixa(l.tipo)(l.nome), w = medir(f, texto, tam)
+      const t = jeito.tamanho[l.tipo] || 10.5, tam = Math.min(t, t * 0.86 + detalhe * 1.4) / px * (1.05 + detalhe * 0.12), f = jeito.letra[l.tipo] || jeito.letra.lugar, texto = caixa(l.tipo)(l.nome), w = medir(f, texto, tam)
       const [x0, y0, x1, y1] = l.caixa, v = tam * 0.3, cx = l.x, folga = tam * 0.32 + 1
       const cantos = jeito.pontos ? [[x1 + folga + w / 2, l.y + v], [x0 - folga - w / 2, l.y + v], [cx, y0 - folga * 0.8], [cx, y1 + tam * 0.95]] : [[cx, y1 + tam * 0.92], [cx, y0 - folga * 0.9], [x1 + folga + w / 2, l.y - 2], [x0 - folga - w / 2, l.y - 2], [cx + w * 0.4, y1 + tam * 0.92], [cx - w * 0.4, y1 + tam * 0.92]]
       for (const [x, y] of cantos) if (tentar(reto(l.id, l.tipo, texto, x, y, f, tam, 0, { lugar: l.id }))) break
@@ -119,13 +126,13 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
   }
   dosLugares(['fortaleza', 'ruina', 'misterio'])
   if (jeito.nomes.terra) for (const g of geografia.regioes) {
-    if (g.nivel > nivel) continue
+    if (g.nivel > detalhe) continue
     const texto = caixa('regiao')(g.nome), f = jeito.letra.regiao, tam = Math.min(entre(g.folga * 0.34, 8, 16), 26 / px)
     for (const [ox, oy] of [[0, 0], [0, tam * 1.6], [0, -tam * 1.6], [g.folga * 0.4, 0], [-g.folga * 0.4, 0], [0, tam * 3.4], [0, -tam * 3.4]]) if (tentar(reto(g.id, 'regiao', texto, g.x + ox, g.y + oy, f, tam, 0.06))) break
   }
   // 4. Rios: a letra segue a água, um pouco acima dela.
   if (jeito.nomes.rio) for (const g of geografia.rios) {
-    if (g.nivel > nivel) continue
+    if (g.nivel > detalhe) continue
     const texto = g.nome, f = jeito.letra.rio, tam = Math.min(8.5, 12 / px)
     for (const meio of [0.55, 0.4, 0.7, 0.28, 0.85]) if (tentar(curvo(g.id, 'rio', texto, g.pts, f, tam, 0.06, meio, tam * 0.62))) break
   }

@@ -12,12 +12,12 @@ async function abrir() {
   for (const n of ['titulo', 'antiga', 'antigaItalica', 'atlas', 'atlasItalica', 'reta']) GlobalFonts.registerFromPath(path.join(__dirname, 'letras', `${n}.woff2`), n)
   const { usarTela } = await trazer('pintor/cores.js')
   usarTela((w, h) => createCanvas(w, h))
-  const { criarPintor } = await trazer('pintor/pintor.js'), { fazerMundo } = await trazer('conta/mundo.js'), { lerReceita } = await trazer('conta/escolhas.js'), { LISTA_DE_ESTILOS } = await trazer('pintor/estilos.js')
-  return { createCanvas, fazerMundo, lerReceita, LISTA_DE_ESTILOS, pintor: criarPintor({ Caminho: Path2D }) }
+  const { criarPintor } = await trazer('pintor/pintor.js'), { fazerMundo } = await trazer('conta/mundo.js'), { lerReceita } = await trazer('conta/escolhas.js'), { LISTA_DE_ESTILOS } = await trazer('pintor/estilos.js'), { nivelPara } = await trazer('conta/rotulos.js')
+  return { createCanvas, fazerMundo, lerReceita, LISTA_DE_ESTILOS, nivelPara, pintor: criarPintor({ Caminho: Path2D }) }
 }
 /** Junta os azulejos de um recorte, como a página faz. */
 function recortar(q, x, y, larguraU, L, A) {
-  const escala = L / larguraU, nivel = Math.max(0, Math.min(3, Math.ceil(Math.log2(escala / 0.75) - 0.2))), tela = q.createCanvas(L, A), g = tela.getContext('2d'), P = 512
+  const escala = L / larguraU, nivel = q.nivelPara(escala), tela = q.createCanvas(L, A), g = tela.getContext('2d'), P = 512
   for (let j = 0; j < A; j += P) for (let i = 0; i < L; i += P) g.drawImage(q.pintor.pintar(x + i / escala, y + j / escala, P, P, nivel, escala), i, j)
   return tela
 }

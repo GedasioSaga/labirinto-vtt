@@ -2,7 +2,7 @@
  * O MUNDO: junta as contas na ordem certa. Entra a receita (semente, escolhas, gestos do mestre e ajustes de nome e cor) e sai
  * tudo o que o pintor e a tela precisam. A mesma receita dá sempre o mesmo mundo.
  */
-import { ALT, FINA, GROSSA, LARG, acaso, amostra, comprimento, criarRuido, distancias, embaralhar, entre, sorte } from './base.js'
+import { ALT, FINA, GROSSA, LARG, acaso, amostra, comprimento, criarRuido, distancias, embaralhar, entre, misto, sorte } from './base.js'
 import { abrirLagos, cavarRios, fazerAltura, fazerRios, inundar, terraDaMalha } from './agua.js'
 import { fazerCaminhos } from './caminhos.js'
 import { BIOMAS, N, fazerClima, latitudes } from './clima.js'
@@ -12,7 +12,10 @@ import { desenharFronteiras, fazerReinos } from './reinos.js'
 import { trilhoDeNome } from './rotulos.js'
 import { costaDoCampo, fazerTerreno } from './terreno.js'
 
-export function fazerMundo({ semente, escolhas: e, gestos = [], ajustes = {} }) {
+export const fazerMundo = (receita) => vestirMundo(erguerMundo(receita), receita.ajustes)
+
+/** Tudo o que depende de semente, escolhas e desenho: é a parte demorada. */
+export function erguerMundo({ semente, escolhas: e, gestos = [] }) {
   const t = fazerTerreno(semente, e, gestos)
   const { nota, ruido, ruidoB, lugares: especiais } = t
   let q = terraDaMalha(nota)
@@ -42,6 +45,11 @@ export function fazerMundo({ semente, escolhas: e, gestos = [], ajustes = {} }) 
     costa: costaDoCampo(nota, semente), rios: agua.rios, serras: t.serras, reinos, lugares, ...caminhos, vulcoes: m.vulcoes, crateras: especiais.crateras, redemoinho: especiais.redemoinho, furacao: especiais.furacao,
     canion: e.canion ? acharCanion(semente, m, agua.rios) : null,
   }
+  for (const r of reinos.lista) r.deFabrica = { cor: r.cor, tema: r.tema }
+  return mundo
+}
+/** Nomes, cores e lugar das peças da folha: troca sem erguer o mundo de novo. */
+export function vestirMundo(mundo, ajustes = {}) {
   nomear(mundo, ajustes)
   mundo.pecas = arrumarPecas(mundo, ajustes)
   return mundo
@@ -103,7 +111,7 @@ function nomear(mundo, ajustes) {
   const n = criarNomeador(semente, e.sotaque), { w, h, passo } = GROSSA
   const novo = (id, nome) => ajustes.nomes?.[id] ?? nome
   mundo.titulo = novo('titulo', n.palavra('titulo', 99))
-  for (const r of reinos.lista) { r.nome = novo(`reino-${r.id}`, n.palavra(`reino-${r.id}`, r.id)); Object.assign(r, ajustes.reinos?.[r.id]) }
+  for (const r of reinos.lista) { r.nome = novo(`reino-${r.id}`, n.palavra(`reino-${r.id}`, r.id)); Object.assign(r, r.deFabrica, ajustes.reinos?.[r.id]) }
   const qt = reinos.lista.length, NUM = ['', 'um reino', 'dois reinos', 'três reinos', 'quatro reinos', 'cinco reinos', 'seis reinos', 'sete reinos', 'oito reinos', 'nove reinos', 'dez reinos', 'onze reinos', 'doze reinos', 'treze reinos', 'catorze reinos', 'quinze reinos', 'dezesseis reinos']
   mundo.subtitulo = novo('subtitulo', qt === 0 ? 'Terra ainda sem dono' : e.tamanho === 'mundi' ? `O mundo conhecido e os seus ${NUM[qt] || `${qt} reinos`}` : qt === 1 ? 'A terra de um reino só' : `O continente dos ${NUM[qt] || `${qt} reinos`}`)
   for (const l of lugares) l.nome = novo(l.id, n.lugar(l))
@@ -175,9 +183,9 @@ function arrumarPecas(mundo, ajustes) {
     const [w, h] = TAMANHO_DAS_PECAS[id], dele = ajustes.pecas?.[id]
     let melhor = dele && { x: entre(dele.x, 30, LARG - w - 30), y: entre(dele.y, 30, ALT - h - 30) }
     if (!melhor) {
-      const xs = id === 'titulo' || id === 'escala' ? [M, (LARG - w) / 2, LARG - M - w] : [M, LARG - M - w, (LARG - w) / 2], ys = id === 'titulo' ? [M, ALT - M - h] : id === 'legenda' ? [ALT - M - h, M, (ALT - h) / 2] : [ALT - M - h, M, (ALT - h) * 0.62, (ALT - h) * 0.38]
+      const xs = id === 'legenda' ? [M, LARG - M - w] : id === 'titulo' || id === 'escala' ? [M, (LARG - w) / 2, LARG - M - w] : [M, LARG - M - w, (LARG - w) / 2], ys = id === 'titulo' ? [M, ALT - M - h] : id === 'legenda' ? Array.from({ length: 9 }, (_, i) => misto(ALT - M - h, M, i / 8)) : [ALT - M - h, M, (ALT - h) * 0.62, (ALT - h) * 0.38]
       let nota2 = Infinity
-      ys.forEach((y, j) => xs.forEach((x, i) => { const p = pesar(x, y, w, h) + i * 0.012 + j * 0.02; if (p < nota2) { nota2 = p; melhor = { x, y } } }))
+      ys.forEach((y, j) => xs.forEach((x, i) => { const p = pesar(x, y, w, h) + i * 0.012 + j * (id === 'legenda' ? 0.004 : 0.02); if (p < nota2) { nota2 = p; melhor = { x, y } } }))
       melhor.aperto = nota2
     }
     postas[id] = { ...melhor, w, h }

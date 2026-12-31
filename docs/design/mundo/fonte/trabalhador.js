@@ -1,0 +1,35 @@
+/**
+ * O TRABALHADOR: roda fora da página para ela nunca travar. Um deles ergue o mundo e acha caminhos; os outros pintam os
+ * azulejos. É o mesmo arquivo para todos; quem decide o papel é a mensagem.
+ */
+import { acharCaminho } from './conta/caminhos.js'
+import { erguerMundo, vestirMundo } from './conta/mundo.js'
+import { usarTela } from './pintor/cores.js'
+import { criarPintor } from './pintor/pintor.js'
+
+const pintor = criarPintor({ Caminho: Path2D }), erguidos = []
+let cena = -1, atual = null
+usarTela((w, h) => new OffscreenCanvas(w, h))
+
+/** Os últimos mundos ficam guardados: desfazer e refazer voltam na hora. */
+function mundoPronto(receita) {
+  const chave = JSON.stringify([receita.semente, receita.escolhas, receita.gestos]), i = erguidos.findIndex((e) => e.chave === chave), e = i >= 0 ? erguidos.splice(i, 1)[0] : { chave, mundo: erguerMundo(receita) }
+  erguidos.unshift(e)
+  erguidos.length = Math.min(erguidos.length, 4)
+  return vestirMundo(e.mundo, receita.ajustes)
+}
+const TAREFAS = {
+  async letras({ letras }) { await Promise.all(Object.entries(letras).map(async ([nome, dados]) => { const f = new FontFace(nome, dados); await f.load(); self.fonts.add(f) })) },
+  mundo({ receita }) { atual = mundoPronto(receita); return { mundo: atual } },
+  caminho({ a, b, modos }) { return Object.fromEntries(modos.map((m) => [m, acharCaminho(atual, atual, a, b, m)])) },
+  cena(c) { if (c.mundo) pintor.trocarMundo(c.mundo, c.soNomes); pintor.trocarEstilo(c.estilo, c.ligas, c.fotos); cena = c.cena },
+  azulejo({ cena: qual, x, y, lado, nivel, escala }) { if (qual !== cena) return null; const b = pintor.pintar(x, y, lado, lado, nivel, escala).transferToImageBitmap(); return { imagem: b, leva: [b] } },
+  pecas({ cena: qual, escala }) { if (qual !== cena) return null; const b = pintor.folhaDasPecas(escala).transferToImageBitmap(); return { imagem: b, leva: [b] } },
+  rotulos({ cena: qual, nivel }) { return qual === cena ? { lista: pintor.rotulosDo(nivel) } : null },
+}
+self.onmessage = async ({ data }) => {
+  try {
+    const { leva = [], ...r } = (await TAREFAS[data.tarefa](data)) || { nada: true }
+    self.postMessage({ id: data.id, ...r }, leva)
+  } catch (e) { self.postMessage({ id: data.id, erro: String(e?.stack || e) }) }
+}

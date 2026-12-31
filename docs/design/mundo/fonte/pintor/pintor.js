@@ -5,7 +5,7 @@
  */
 import { ALT, LARG, acaso, criarRuido, entre } from '../conta/base.js'
 import { larguraEm } from '../conta/agua.js'
-import { NIVEIS, fazerRotulos } from '../conta/rotulos.js'
+import { DETALHE, NIVEIS, fazerRotulos } from '../conta/rotulos.js'
 import { TIPOS_DE_LUGAR } from '../conta/lugares.js'
 import { contornos, cortarCantos } from '../conta/base.js'
 import { GROSSA } from '../conta/base.js'
@@ -37,7 +37,9 @@ export function criarPintor({ Caminho }) {
   const emPedacos = (listas, fechado) => { const l = [], P = 48; for (const a of listas) { const n = a.length / 2; for (let i = 0; i < (fechado ? n : n - 1); i += P) { const q = []; for (let j = i; j <= Math.min(i + P, fechado ? n : n - 1); j += 1) q.push(a[2 * (j % n)], a[2 * (j % n) + 1]); l.push({ q, c: caixaDe(q, 0) }) } } return l }
   const perto = (l, v, f) => { const c = new Caminho(); for (const { q, c: b } of l) if (b[0] < v[2] + f && b[2] > v[0] - f && b[1] < v[3] + f && b[3] > v[1] - f) { c.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]) } return c }
 
-  function trocarMundo(novo) {
+  /** `soNomes`: o chão é o mesmo, então a pintura pronta continua valendo. */
+  function trocarMundo(novo, soNomes = false) {
+    if (soNomes && vetores) { mundo = novo; vetores.cumes = null; if (estilo.base === 'tema') base = null; for (const q of novo.reinos.lista) q.corTema = VISUAL_DO_TEMA[q.tema].chao[1]; return }
     mundo = novo; r = criarRuido(novo.semente ^ 0x99); pronto = prepararMundo(novo)
     const rios = novo.rios.map((q) => fita(q.pts, (i) => larguraEm(q, i))), rioB = novo.rios.map((q) => fita(q.pts, (i) => larguraEm(q, i) + 1.5))
     vetores = {
@@ -102,7 +104,7 @@ export function criarPintor({ Caminho }) {
       g.fillStyle = estilo.rio; g.fill(vetores.rios)
       if (estilo.brilhoDeReino) porReino(g, (c, q, area) => { const cor = rgb(VISUAL_DO_TEMA[q.tema].borda); c.lineJoin = 'round'; for (const [l, a] of [[17, 0.13], [10, 0.22], [5, 0.5], [2.4, 0.95]]) { c.strokeStyle = css(cor, a); c.lineWidth = l; c.stroke(area); c.stroke(costa) } })
       else if (op.fronteiras && estilo.fronteira) { g.lineCap = 'round'; g.lineJoin = 'round'; if (estilo.natural) { g.strokeStyle = estilo.fronteira; g.lineWidth = 2; g.stroke(vetores.fronteiras) } else if (estilo.base === 'altitude') { g.strokeStyle = css(rgb(estilo.fronteira), 0.35); g.lineWidth = 5.5; g.stroke(vetores.fronteiras); g.strokeStyle = estilo.fronteira; g.lineWidth = 1.3; g.setLineDash([7, 2.5, 1.5, 2.5]); g.stroke(vetores.fronteiras) } else if (estilo.base === 'reino') { g.strokeStyle = estilo.fronteira; g.lineWidth = 1.3; g.stroke(vetores.fronteiras) } else { g.strokeStyle = 'rgba(34,24,14,0.7)'; g.lineWidth = 2.9; g.setLineDash([3.4, 4]); g.stroke(vetores.fronteiras); g.strokeStyle = estilo.fronteira; g.lineWidth = 1.7; g.stroke(vetores.fronteiras) } g.setLineDash([]) }
-      if (op.estradas) { g.lineCap = 'round'; g.lineJoin = 'round'; if (estilo.estradaBorda) { g.strokeStyle = css(rgb(estilo.estradaBorda), 0.65); g.lineWidth = 2.5; g.stroke(vetores.reais) } g.strokeStyle = estilo.estrada; g.lineWidth = estilo.bonito ? 1.5 : 1.15; if (estilo.base === 'papel') g.setLineDash([4, 2.6]); g.stroke(vetores.reais); if (nivel > 0 || estilo.base === 'altitude') { g.lineWidth = 0.85; g.setLineDash([2.4, 2.2]); g.stroke(vetores.trilhas) } g.setLineDash([]) }
+      if (op.estradas) { g.lineCap = 'round'; g.lineJoin = 'round'; if (estilo.estradaBorda) { g.strokeStyle = css(rgb(estilo.estradaBorda), 0.65); g.lineWidth = 2.5; g.stroke(vetores.reais) } g.strokeStyle = estilo.estrada; g.lineWidth = estilo.bonito ? 1.5 : 1.15; if (estilo.base === 'papel') g.setLineDash([4, 2.6]); g.stroke(vetores.reais); if (DETALHE[nivel] >= 1 || estilo.base === 'altitude') { g.lineWidth = 0.85; g.setLineDash([2.4, 2.2]); g.stroke(vetores.trilhas) } g.setLineDash([]) }
       aparar(g, vetores.costa)
     }
 
@@ -145,13 +147,18 @@ export function criarPintor({ Caminho }) {
     naTela(); pintarEnfeites(g, ver, ox, oy, escala, nivel)
     // LETREIRO E PEÇAS
     noMundo(); escreverNomes(g, rotulosDo(Math.min(nivel, NIVEIS.length - 1)), dentro)
+    if (!op.semPecas) pintarPecas(g, escala)
+    return tela
+  }
+  /** Moldura, título, legenda, rosa e escala. Na tela da jogadora elas ficam por cima do papel em branco, numa folha só delas. */
+  function pintarPecas(g, escala) {
     if (op.moldura) pintarMoldura(g, estilo, mundo)
     if (op.titulo) pintarTitulo(g, estilo, mundo)
     if (op.legenda) pintarLegenda(g, estilo, mundo, (q, id, x, y, t) => { if (estilo.marcos === 'desenho') { const c = marco(id, 3, t * 1.7 * escala, 'comum'); q.drawImage(c.tela, x - t * 0.8, y - t * 0.95, t * 1.6, t * 1.6) } else simbolo(q, estilo, id, x, y, t * 0.42) })
     if (op.rosa && estilo.rosa) pintarRosa(g, estilo, mundo)
     if (op.escala) pintarEscala(g, estilo, mundo)
-    return tela
   }
+  function folhaDasPecas(escala) { const t = novaTela(Math.round(LARG * escala), Math.round(ALT * escala)), g = t.getContext('2d'); g.scale(escala, escala); pintarPecas(g, escala); return t }
   function caixaDe(p, f) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]) } return [a - f, b - f, c + f, d + f] }
   const marco = (forma, v, larg, cor) => { const t = Math.max(6, Math.round(larg)); return carimbo(`m${forma}${v}${t}${cor}`, () => pintarMarco(forma, v + 1, Math.min(t, 640), cor)) }
 
@@ -176,7 +183,7 @@ export function criarPintor({ Caminho }) {
         const z = larg / real; g.drawImage(c.tela, x - larg / 2, y - c.pe * z, c.w * z, c.h * z)
         if (T) fumaca(g, x + larg * 0.02, y - c.pe * z + larg * 0.14, larg)
       } else if (e.t === 'lugar') {
-        if (e.nivel > nivel) continue
+        if (e.nivel > DETALHE[nivel]) continue
         if (estilo.marcos === 'desenho') { const t = e.tam * escala, c = marco(e.forma, e.v, t, e.cor); g.drawImage(c.tela, x - t / 2, y - t * 0.84, t, t) }
         else { g.save(); g.translate(x, y); const z = Math.max(1, Math.min(escala * 1.12, 2.4)); simbolo(g, estilo, e.forma, 0, 0, { capital: 5.4, cidade: 3.7, porto: 3.7, fortaleza: 3.9, vila: 2.4 }[e.forma] * z || 3.4 * z); g.restore() }
       } else if (e.t === 'navio') { g.save(); if (!estilo.bonito && !estilo.natural) g.globalAlpha = 0.8; veleiro(g, x, y, e.tam * escala); g.restore() } else desenharMonstro(g, x, y, e.tam * escala, estilo)
@@ -276,5 +283,5 @@ export function criarPintor({ Caminho }) {
       } else escrever(g, q.fonte, q.tam, q.texto, q.x, q.y, cor, halo, q.espaco || 0)
     }
   }
-  return { trocarMundo, trocarEstilo, pintar, rotulosDo, niveis: NIVEIS, estiloAtual: () => estilo }
+  return { trocarMundo, trocarEstilo, pintar, folhaDasPecas, rotulosDo, niveis: NIVEIS, estiloAtual: () => estilo }
 }
