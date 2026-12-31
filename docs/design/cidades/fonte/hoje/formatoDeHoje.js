@@ -6,7 +6,7 @@ import { Blocos, amostrar, caixaDosPontos, comprimento, curto, distanciaAoTrecho
 import { areaDaVolta, cortarLinha, malhaDe, voltasDaMalha } from '../formatos/contorno.js'
 import { planoDoFormato, secoNoPlano } from '../formatos/planos.js'
 import { sorteioDe } from '../formatos/sorteio.js'
-import { criarVias } from '../formatos/vias.js'
+import { criarVias, ligarGrupos } from '../formatos/vias.js'
 import { ESCOLHAS_DE_HOJE, comOJeito } from './bairroDeHoje.js'
 import { PASSEIO, encolher, estadoDeHoje } from './gestosDeHoje.js'
 import { USOS } from './lotes.js'
@@ -86,9 +86,11 @@ export function planoDeHojeNoFormato({ tema, formato, semente, area, jeito, unic
   }
   aguas()
   const meios = plano.nucleos.filter((n) => n.praca && n.traca.rumo !== undefined).map((n) => daqui([n.praca])[0])
-  const vias = criarVias(() => e, por, { colada: 19, liga: 20, naAgua: (p) => -seco(...p) })
+  const novasVias = () => criarVias(() => e, por, { colada: 19, liga: 20, naAgua: (p) => -seco(...p), trocar })
+  let vias = novasVias()
   asRuas()
   tirarSoltas()
+  ligarOQueSobrou()
   if (tema === 'scifi') plataformas()
   bairros()
   if (jeito?.trilho ?? true) trilho()
@@ -103,6 +105,11 @@ export function planoDeHojeNoFormato({ tema, formato, semente, area, jeito, unic
       if (mar) guardar('aguas', mar)
     }
     for (const a of plano.aguas) if (a.eixo) for (const { p } of cortarLinha(daqui(a.eixo), (x, y) => noMapa(x, y, a.meia + 24), 6)) guardar('aguas', { p: enxugar(p, 0.4).map((v) => v.map(curto)), largura: curto(a.meia * 2), classe: 'rio', ...(plano.base === 'agua' ? { noMar: true } : null) })
+  }
+
+  function trocar(rua, pedacos) {
+    e = { ...e, ruas: e.ruas.filter((r) => r !== rua) }
+    for (const p of pedacos) por(rua, p)
   }
 
   function por({ largura, classe = largura >= 4.5 ? 'avenida' : 'rua' }, pontos) {
@@ -136,6 +143,16 @@ export function planoDeHojeNoFormato({ tema, formato, semente, area, jeito, unic
   function tirarSoltas() {
     const toca = (r, o) => amostrar(r.p, 2).some(([x, y]) => pontoMaisPerto(o.p, x, y).d < (o.largura + r.largura) / 2)
     e = { ...e, ruas: e.ruas.filter((r) => medirLinha(r.p).total > TOCO || e.ruas.some((o) => o !== r && toca(r, o))) }
+  }
+
+  /** A cunha entre dois rios e a margem que nenhuma avenida alcançou ganham a ponte ou a rua que falta. */
+  function ligarOQueSobrou() {
+    vias = novasVias()
+    const naRoda = (x, y) => meios.some(([px, py], k) => comprimento(px - x, py - y) < (k ? ROTATORIA : MEIO[tema]) + 2)
+    const molha = (a, b) => amostrar([a, b], 2).some((p) => seco(...p) < 0)
+    ligarGrupos(vias, { serve: (x, y) => seco(x, y) > CAIS - 2 && noMapa(x, y) > 1, livre: (x, y) => !naRoda(x, y), rua: (a, b) => ({ classe: molha(a, b) ? 'avenida' : 'rua' }) })
+    const soltas = vias.soltas()
+    if (soltas.size) e = { ...e, ruas: e.ruas.filter((r) => !soltas.has(r.id)) }
   }
 
   /** Cada pedaço de chão entre as ruas é um quarteirão; o uso vem da distância até o meio. */

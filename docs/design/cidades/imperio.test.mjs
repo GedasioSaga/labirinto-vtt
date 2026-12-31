@@ -61,7 +61,9 @@ test('cada escolha da capital muda a cidade e volta, a receita refaz a mesma, e 
       assert.notEqual(texto(cenaDoMestre(outra)), texto(cenaDoMestre(base)), `${estilo}: ${item.id} = ${valor} não muda nada`)
       assert.ok(texto(ordenar(prontaDaReceita(lerReceita(receitaEmTexto(outra), 'imperio')))) === texto(ordenar(outra)), `${estilo}: a receita com ${item.id} = ${valor}`)
       semFaltas(outra, `${estilo}: ${item.id} = ${valor}`)
-      const deVolta = mudarCidade(outra, { jeito: { [item.id]: item.id === 'estilo' ? estilo : item.fabrica } })
+      // O valor de fábrica pode sair da própria cidade: aí ele é uma conta, e o que se guarda é a resposta dela.
+      const deFabrica = typeof item.fabrica === 'function' ? item.fabrica(base) : item.fabrica
+      const deVolta = mudarCidade(outra, { jeito: { [item.id]: item.id === 'estilo' ? estilo : deFabrica } })
       assert.ok(texto(cenaDoMestre(deVolta)) === texto(cenaDoMestre(base)), `${estilo}: ${item.id} não volta`)
       if (item.quando === 'naHora') assert.equal(outra.casas, base.casas, `${estilo}: ${item.id} mexeu em casa`)
     }

@@ -40,17 +40,18 @@ const OURO = {
   'moderna: azulejo do nível 0': '7e82340ed7353e32a57e',
   'moderna: luz do nível 0': '996b28a6c2a152cd7fe4',
   'moderna: azulejo do nível 2': 'e3fef0f30815fa6ac4cb',
-  'moderna: luz do nível 2': '149464e4ce586b33b8b6',
+  // As quatro luzes de longe mudaram de propósito em 30/12/2026: à noite a cidade passou a se desenhar pelas ruas acesas.
+  'moderna: luz do nível 2': '32d3ccb60c0e39d00a8c',
   'moderna: azulejo do nível 5': '038167ac469a211ee3a5',
-  'moderna: luz do nível 5': 'a25232cb5f12515fa884',
+  'moderna: luz do nível 5': '062e8f338280cc3b0057',
   'scifi: 12 sementes': '9c280826c42d57bc90c1',
   'scifi: cheia de 1.000': '7ae1838e97aee2024ee3',
   'scifi: azulejo do nível 0': 'b770d770a44ef154a432',
   'scifi: luz do nível 0': 'a123abea3143e2db7de8',
   'scifi: azulejo do nível 2': 'c40647f377daa2b0e8cf',
-  'scifi: luz do nível 2': 'f63855ac0805b776c60c',
+  'scifi: luz do nível 2': 'ce22569ed20a3536b06e',
   'scifi: azulejo do nível 5': '1b4a4c16cd96e5ad7577',
-  'scifi: luz do nível 5': 'ff1880ef71efdd13349f',
+  'scifi: luz do nível 5': '0c5cb7481ec168a9c600',
 }
 
 const resumo = (coisa) => {

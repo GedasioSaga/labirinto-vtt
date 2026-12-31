@@ -71,7 +71,7 @@ const DA_AGUA = [
   liga('anel', 'Canal em anel', 'De pedra, em volta do meio da cidade', ({ jeito }) => formatoDe(jeito) === 'circulos'),
   liga('lago', 'Lago', 'Num bairro, com casas em volta', false, { vale: semDegraus }),
   opcoes('margem', 'Margem', [['areia', 'Areia'], ['pedra', 'Pedra'], ['cais', 'Cais']], 'areia', { vale: (e) => temAgua(e) && semDegraus(e) }),
-  medida('pontes', 'Pontes', [1, 9, 1], null, { ...comFormato('rio', 'volta', 'fortaleza'), maximo: ({ jeito }) => (formatoDe(jeito) === 'fortaleza' ? 4 : 9), ler: (estado) => estado.jeito?.pontes ?? Math.min(9, Math.max(1, pontesNoMapa(estado))) }),
+  medida('pontes', 'Pontes', [1, 9, 1], null, { contado: true, ...comFormato('rio', 'volta', 'fortaleza'), maximo: ({ jeito }) => (formatoDe(jeito) === 'fortaleza' ? 4 : 9), ler: (estado) => estado.jeito?.pontes ?? Math.min(9, Math.max(1, pontesNoMapa(estado))) }),
   opcoes('ponte', 'Tipo das pontes', [['mistas', 'Variadas'], ['pedra', 'Pedra'], ['madeira', 'Madeira'], ['casas', 'Com casas'], ['castelo', 'Com torres']], 'mistas', { vale: (e) => temAgua(e) && semDegraus(e) && (formatoDe(e.jeito) !== 'peninsula' || temRio(e)) }),
 ]
 const DOS_BAIRROS = [
@@ -81,7 +81,7 @@ const DOS_BAIRROS = [
   ...Array.from({ length: MAIS_BAIRROS }, (_, k) => ({ id: `b${k + 1}`, nome: `Bairro ${k + 1}`, controle: 'cara', fabrica: undefined, quando: 'monta', noQuadro: true, valida: (texto) => caraEmTexto(lerCara(texto)) })),
   liga('parque', 'Parque grande', 'Gramado com trilhas e árvores, o mais perto do meio que couber', false, { vale: semDegraus }),
   faixa('parqueTam', 'Tamanho do parque', ['Pequeno', 'Grande'], 0.5, { vale: (e) => Boolean(e.jeito?.parque) && semDegraus(e) }),
-  medida('pracas', 'Praças pequenas', [0, 12, 1], null, { vale: semDegraus, dizer: ouNenhum('Nenhuma'), ler: (estado) => estado.jeito?.pracas ?? Math.min(12, Math.max(0, estado.pracas.length - 1)) }),
+  medida('pracas', 'Praças pequenas', [0, 12, 1], null, { contado: true, vale: semDegraus, dizer: ouNenhum('Nenhuma'), ler: (estado) => estado.jeito?.pracas ?? Math.min(12, Math.max(0, estado.pracas.length - 1)) }),
 ]
 const EM_VOLTA = [
   medida('aldeias', 'Aldeias', [0, 10, 1], ({ jeito }) => (usaFormato(jeito) ? 3 : 0), { aVista: true, dizer: ouNenhum('Nenhuma') }),

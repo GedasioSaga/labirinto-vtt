@@ -63,6 +63,8 @@ interface Azulejo extends PedidoDeAzulejo {
 interface Lugar {
   readonly azulejo: Azulejo
   readonly no: Container
+  /** A pintura do azulejo que está à mostra; -1 = nenhuma ainda, só o emprestado de outro nível. */
+  versao: number
   /** A textura do azulejo que já entrou, ou `null` (vazio, ou só o emprestado). */
   textura: Texture | null
   entrando: Sprite | null
@@ -297,7 +299,9 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
   /** O lugar passa a mostrar o que o azulejo tem agora. */
   function acertar(l: Lugar): void {
     const { azulejo: a } = l
-    if (a.versao < 0 || l.textura === a.textura) return
+    // Pela versão, e não pela textura: o azulejo que chega vazio também tira o emprestado, que pode ser de antes da mudança.
+    if (a.versao < 0 || l.versao === a.versao) return
+    l.versao = a.versao
     firmar(l)
     soltarDaOnda(l)
     l.textura = a.textura
@@ -455,7 +459,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
     for (const a of lista) {
       let l = lugares.get(a.chave)
       if (l === undefined) {
-        l = { azulejo: a, no: new Container(), textura: null, entrando: null, desde: 0, naOnda: null }
+        l = { azulejo: a, no: new Container(), versao: a.versao, textura: null, entrando: null, desde: 0, naOnda: null }
         lugares.set(a.chave, l)
         faixas[a.andar].addChild(l.no)
         if (a.textura !== null) {
