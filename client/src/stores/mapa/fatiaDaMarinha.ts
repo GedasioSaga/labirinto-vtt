@@ -22,17 +22,13 @@ export interface AcoesDaMarinha {
   /** Põe a base no terreno livre mais perto de `alvo` (px de mundo), no andar em edição. */
   porBase: (escolhas: EscolhasDaBase, planta: PlantaDaBase, alvo: { readonly x: number; readonly y: number }, nome: string, emPedacos?: boolean) => BaseFeita | RecusaDaBase
   refazerBase: (id: string, escolhas: EscolhasDaBase, planta: PlantaDaBase, nome?: string, emPedacos?: boolean) => BaseFeita | RecusaDaBase
-  /** Com `emPedacos`, só o terreno entrou: cada chamada põe mais uma leva, no mesmo passo do desfazer. `false` = a base está inteira. */
-  proximaLevaDaBase: () => boolean
-  /** Põe de uma vez o que falta da base que entra em levas. */
-  acabarABase: () => void
   /** O mestre mudou ou apagou algo do que esta base pôs? Refazer apagaria essas mudanças. */
   baseMexida: (id: string) => boolean
   tirarBase: (id: string) => boolean
   renomearBase: (id: string, nome: string) => void
 }
 
-export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoPelaCamada, proximaLeva, acabarAsLevas }: ContextoDaStore) {
+export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoPelaCamada, acabarAsLevas }: ContextoDaStore) {
   /** A base mexe em quatro camadas: o cadeado de qualquer uma segura o gesto inteiro. */
   const barrado = (): boolean => terrenoBarrado() || barradoPelaCamada(CAMADAS_DA_BASE.filter((c) => isLayerLocked(get().map.lockedLayers, c)))
   const novoId = (): string => crypto.randomUUID()
@@ -57,8 +53,6 @@ export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoP
       withHistory(() => posta.map, undefined, 'cadaUmNoSeu', emPedacos)
       return { base: posta.base, avisos: posta.avisos }
     },
-    proximaLevaDaBase: proximaLeva,
-    acabarABase: acabarAsLevas,
     baseMexida: (id) => {
       const base = achar(id)
       return base !== undefined && baseMexida(get().map, base)

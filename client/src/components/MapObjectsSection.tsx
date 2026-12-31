@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useAbertaGuardada } from './CollapsibleSection'
+import { CidadeNaBusca } from './cidade/CidadeNaBusca'
 import { Ficha } from './grimorio/Ficha'
 import { IconeDoLivro } from './livro/icones'
 import { CloseIcon, SearchIcon, TokenIcon } from './icons'
@@ -428,6 +429,7 @@ export function MapObjectsSection({ map, currentKey, onGoTo, searchRequest = 0, 
       <p className="lb-objetos__resumo" role="status">
         {sendNotice ?? summary}
       </p>
+      <CidadeNaBusca digitado={query} />
       {sendNotice === null && sendHint !== null && <p className="lb-objetos__dica">Shift+Enter manda uma ficha para {sendHint.name}.</p>}
       <div ref={listRef} id={listId} className="lb-objetos__lista lb-scroll" onKeyDown={onListKeyDown}>
         {MAP_OBJECT_GROUPS.map((group) => {

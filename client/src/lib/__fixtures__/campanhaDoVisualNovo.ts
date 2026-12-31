@@ -249,7 +249,7 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
   ],
   patamares: [{ h: 0, celulas: manchaDe(12, 9, 4, 4), sala: 'r_porao_da_vila' }, { h: 5, celulas: manchaDe(30, 26, 2, 2) }, { semRio: true, celulas: manchaDe(24, 26, 2, 2) }],
   base: 'terra',
-  cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
+  cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, arvores: 0, pedras: 0.7, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
 }
 /** Em cima, um vulcão em erupção, com tudo o que o mestre pode mudar nela. */
 const VULCAO_DO_ANDAR: MontanhaDoRelevo = {

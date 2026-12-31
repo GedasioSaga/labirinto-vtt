@@ -554,6 +554,10 @@
  * recorte: `atmosferaNaTela`, só os números que a tela desenha, e `atmosferaSeca`, onde ela não entra por ser sala só de paredes, nas casas que a
  * jogadora conhece. A página antiga ignora os três: a cena fica como era sem atmosfera.
  *
+ * 31/12/2026 (o elevador na mão da jogadora, `protocoloDasPecasDeUso.ts`), aditivo. Em `plataformasVistas`, a que ela pode usar leva `chama`,
+ * as paradas, só com a ficha encostada. Jogador -> mestre: `plataforma.ir`. O pedido que não vale morre calado, como o da escada. A página
+ * antiga ignora o campo e segue sem o botão.
+ *
  * 31/12/2026 (as animações de lugar), aditivo. O `cenario` do pino pode levar `lugar`, com a animação já escolhida pelo nome; em `pino.acontece`, o
  * cartão do pino que ela não tem na tela leva o mesmo `cenario`, e a tela da mesa recebe a cena sem o texto. A página antiga ignora `lugar` e toca a
  * moldura no "!"; nos outros pinos, abre o cartão como sempre.

@@ -11,6 +11,7 @@ import { cidadeDaCena } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
 import type { LugarFeito } from '../../stores/mapa/fatiaDosLugares'
+import { levarAoFim } from '../../stores/mapa/levasNaTela'
 import { useMapStore } from '../../stores/mapStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
 import { CORES_DO_LUGAR, ehDoDieselpunk, TIPOS_DE_LUGAR, TIPOS_DO_DIESELPUNK, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type TamanhoDoLugar, type TipoDeLugar } from '../../types/mapa/lugares'
@@ -73,7 +74,8 @@ export function LugaresProntos() {
   const tintas = industria ? TINTAS_DA_INDUSTRIA : TINTAS_DO_LUGAR
   function por(): void {
     const zona = zonaDoParque()
-    const feito = useMapStore.getState().porLugar(escolhas, meioDaTela(), { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) })
+    const feito = useMapStore.getState().porLugar(escolhas, meioDaTela(), { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) }, true)
+    void levarAoFim()
     setRecado(contar(feito, escolhas.tipo, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`))
     // O próximo do mesmo tipo já sai diferente.
     if (feito !== null && feito !== 'semEspaco') {
@@ -160,7 +162,8 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
   const [pergunta, setPergunta] = useState<Pedido | null>(null)
   function fazer({ muda, pronto }: Pedido): void {
     setPergunta(null)
-    dizer(contar(refazerLugar(lugar.id, muda, zonaDoParque()), lugar.tipo, pronto))
+    dizer(contar(refazerLugar(lugar.id, muda, zonaDoParque(), true), lugar.tipo, pronto))
+    void levarAoFim()
   }
   const pedir = (pedido: Pedido): void => (lugarMexido(lugar.id) ? setPergunta(pedido) : fazer(pedido))
   // Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. Trocar o estado ou a luz fica com o mesmo arranjo.
