@@ -17,7 +17,7 @@ const pedra = (p, t, f, s) => { batida(p, t, { grave: 62, corpo: 1.2, chiado: 0.
 const SONS = {
   // o quadro na parede
   interruptor: (p, t) => { estalos(p, t, 0.012, { n: 3, forca: 0.07, tom: [1300, 2600], semente: 4 }); batida(p, t + 0.004, { grave: 230, corpo: 0.7, chiado: 0.16, queda: 0.014, forca: 0.13, semente: 2 }) },
-  zumbido: (p, t, D) => { corda(p, t, [120, 240.6, 361], D * 0.6, 0.05, { ataque: 0.3, brilho: 0.4 }); corda(p, t + 0.05, [392, 494, 587], D * 0.55, 0.20, { ataque: 0.5, brilho: 0.1 }) },
+  zumbido: function* (p, t, D) { corda(p, t, [120, 240.6, 361], D * 0.6, 0.05, { ataque: 0.3, brilho: 0.4 }); yield; corda(p, t + 0.05, [392, 494, 587], D * 0.55, 0.20, { ataque: 0.5, brilho: 0.1 }) },
   dobradica: (p, t) => rangido(p, t, 0.36, { forca: 0.32, ritmo: (x) => 46 + 60 * x, caixas: [620, 1510, 2680], semente: 7 }),
   trava: (p, t) => { batida(p, t, { grave: 180, corpo: 0.8, chiado: 0.3, queda: 0.022, forca: 0.36, semente: 8 }); sino(p, t, 1320, METAL, 0.09, 0.09) },
   cinzel: (p, t, D, k) => { for (let i = 0; i < 4; i++) sino(p, t + i * 0.085 + (i % 2) * 0.012, 2300 + 190 * ((i * 3 + k) % 4), METAL, 0.05, 0.03) },
@@ -107,10 +107,11 @@ export function partitura(estilo, o) {
 export function* escreverSom(estilo, o = {}) {
   const D = duracaoDe(estilo, o)
   const seco = new Float32Array(Math.round((D + CAUDA_S) * TAXA))
-  for (const { nome, t, vez } of partitura(estilo, o)) { SONS[nome](seco, Math.max(0, t), D, vez); yield }
-  const lados = sala(seco, ...SALAS[estilo.apelido])
-  yield
+  for (const { nome, t, vez } of partitura(estilo, o)) { yield* SONS[nome](seco, Math.max(0, t), D, vez) ?? []; yield }
+  const lados = []
+  for (const desvio of [0, 23]) { lados.push(sala(seco, ...SALAS[estilo.apelido], desvio)); yield }
   const ganho = Math.min(10 ** ((ALVO_LUFS - forcaPercebida(lados)) / 20), 4)
+  yield
   // O pico que passa do teto é amansado em curva, não cortado: corte estala.
   const manso = (x) => (Math.abs(x) < TETO_DE_PICO * 0.7 ? x : Math.sign(x) * TETO_DE_PICO * (0.7 + 0.3 * Math.tanh((Math.abs(x) / TETO_DE_PICO - 0.7) / 0.3)))
   const [entra, sai] = [0.004 * TAXA, 0.5 * TAXA]

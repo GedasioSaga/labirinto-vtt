@@ -32,7 +32,7 @@ export function criarCartao({ aoTrazerFoto }) {
       el('div', { class: 'papel__fotos' },
         DE_PROVA.map(([id, nome]) => el('button', { type: 'button', class: 'prova', 'aria-label': `Usar a imagem de prova: ${nome}`, title: nome, 'aria-pressed': String(!p.foto && p.img === id), k: `foto-${id}`, ao: { click: () => { p.foto = null; p.img = id; abrirFoto(imagens[id]); avisar('cena') } } }, el('img', { src: imagens[id], alt: '' }))),
         el('button', { type: 'button', class: 'prova prova--sem', 'aria-label': 'Lugar sem imagem', title: 'Lugar sem imagem', 'aria-pressed': String(!temFoto), k: 'foto-sem', ao: { click: () => { p.foto = null; p.img = null; avisar('cena') } } }, ic('cego')),
-        botao('Abrir a minha', 'foto', () => arquivo.click(), { class: 'gr-bt gr-bt--papel', k: 'abrir' })))
+        botao('Abrir a minha', null, () => arquivo.click(), { class: 'gr-bt gr-bt--papel', k: 'abrir' })))
   }
   function desenharCouro() {
     const p = pinoAtual()

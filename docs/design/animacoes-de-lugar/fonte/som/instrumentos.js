@@ -89,23 +89,21 @@ export function estalos(p, t, dura, { n = 30, forca = 0.2, tom = [900, 4200], qu
   }
 }
 
-/** A sala: quatro ecos que se repetem e dois que espalham, diferentes em cada ouvido. `tamanho` de 0 a 1. */
-export function sala(seco, tamanho, quanto) {
-  const lados = [0, 23].map((desvio) => {
-    const molhado = new Float32Array(seco.length)
-    for (const base of [1427, 1609, 1783, 1931]) {
-      const d = Math.round((base + desvio) * (0.7 + tamanho))
-      const volta = 0.62 + 0.27 * tamanho
-      const eco = new Float32Array(d)
-      let [i, abafa] = [0, 0]
-      for (let k = 0; k < seco.length; k++) { const y = eco[i]; abafa += (y - abafa) * 0.42; eco[i] = seco[k] + abafa * volta; molhado[k] += y * 0.25; i = (i + 1) % d }
-    }
-    for (const base of [241, 83]) {
-      const eco = new Float32Array(base + desvio)
-      let i = 0
-      for (let k = 0; k < molhado.length; k++) { const y = eco[i]; const x = molhado[k] + y * 0.5; eco[i] = x; molhado[k] = y - x * 0.5; i = (i + 1) % eco.length }
-    }
-    return molhado
-  })
-  return lados.map((m) => { for (let k = 0; k < m.length; k++) m[k] = seco[k] * (1 - quanto * 0.35) + m[k] * quanto; return m })
+/** A sala: quatro ecos que se repetem e dois que espalham. `tamanho` de 0 a 1; `desvio` muda um pouco o eco de um ouvido para o outro. */
+export function sala(seco, tamanho, quanto, desvio) {
+  const molhado = new Float32Array(seco.length)
+  for (const base of [1427, 1609, 1783, 1931]) {
+    const d = Math.round((base + desvio) * (0.7 + tamanho))
+    const volta = 0.62 + 0.27 * tamanho
+    const eco = new Float32Array(d)
+    let [i, abafa] = [0, 0]
+    for (let k = 0; k < seco.length; k++) { const y = eco[i]; abafa += (y - abafa) * 0.42; eco[i] = seco[k] + abafa * volta; molhado[k] += y * 0.25; i = (i + 1) % d }
+  }
+  for (const base of [241, 83]) {
+    const eco = new Float32Array(base + desvio)
+    let i = 0
+    for (let k = 0; k < molhado.length; k++) { const y = eco[i]; const x = molhado[k] + y * 0.5; eco[i] = x; molhado[k] = y - x * 0.5; i = (i + 1) % eco.length }
+  }
+  for (let k = 0; k < molhado.length; k++) molhado[k] = seco[k] * (1 - quanto * 0.35) + molhado[k] * quanto
+  return molhado
 }

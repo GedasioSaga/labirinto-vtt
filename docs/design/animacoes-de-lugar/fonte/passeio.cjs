@@ -107,6 +107,13 @@ async function usar(p) {
   return conta
 }
 
+/** O que passa da borda da janela ou fica com o texto cortado. Vazio é o certo. */
+const vazamentos = (q) => q.evaluate(() => {
+  const nome = (n) => `${n.className?.baseVal ?? n.className ?? n.tagName} "${(n.textContent ?? '').trim().slice(0, 24)}"`
+  const visiveis = [...document.querySelectorAll('.topo *, .lado-direito *, .bandeja *')].filter((n) => n.checkVisibility() && !n.closest('.so-leitor, svg, option'))
+  return visiveis.filter((n) => { const r = n.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5 || (n.matches('.item__nome, .gr-bt, .gr-seg__op, .campo__rot') && (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 2)) }).map(nome).slice(0, 12)
+})
+
 async function fotos(navegador, p, pasta) {
   const tirar = (q, nome) => q.screenshot({ path: path.join(pasta, `${nome}.jpg`), type: 'jpeg', quality: 86 })
   await p.waitForSelector('.bandeja[data-pronta]', { timeout: 60000 })
@@ -116,10 +123,15 @@ async function fotos(navegador, p, pasta) {
   await p.evaluate(() => { const c = document.querySelector('.couro'); c.scrollTop = 220; const x = window.lugares.estado.pinos[1]; window.lugares.estado.atual = x.id; window.lugares.avisar('pino'); return window.lugares.mostrar({ parado: true }) })
   await p.waitForTimeout(2500)
   await tirar(p, 'tela-3-mais-escolhas')
+  const sobras = { grande: await vazamentos(p) }
   const menor = await abrir(navegador, 1366, 768)
   await menor.waitForSelector('.bandeja[data-pronta]', { timeout: 60000 })
   await tirar(menor, 'tela-4-notebook')
+  sobras.notebook = await vazamentos(menor)
+  await clicar(menor, k('Vista-duas'))
+  sobras.notebookDuas = await vazamentos(menor)
   p.erros.push(...menor.erros)
+  return sobras
 }
 
 async function principal() {

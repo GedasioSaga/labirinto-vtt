@@ -111,6 +111,7 @@ desenharTopo()
 bandeja.marcar()
 cartao.desenhar()
 mesa.desenhar(palco)
-mostrar({ em: capa() }).then(() => { bandeja.pintarMiniaturas(); return prepararSom(estiloDoPino(pinoAtual()), opcoesDe(pinoAtual())) })
+// O primeiro som é escrito antes da capa: assim o primeiro toque não divide o tempo com ele.
+prepararSom(estiloDoPino(pinoAtual()), opcoesDe(pinoAtual())).catch(console.error).then(() => mostrar({ em: capa() })).then(() => bandeja.pintarMiniaturas())
 /** Para o passeio de prova e para quem for levar ao programa. */
 window.lugares = { palco, estado, mostrar, avisar, estilos: ESTILOS_DO_PROGRAMA }
