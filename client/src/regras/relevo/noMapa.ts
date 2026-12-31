@@ -8,7 +8,7 @@ import { AGUAS_MAX, comAguas, larguraDoRio, semCamposVazios } from '../../lib/ag
 import { noFioDaAgua } from '../../lib/agua/forma'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Agua, MapData, RegionPoint, Token } from '../../types/map'
-import type { AlturasDoPiso, CaraDoRelevo, FormaDoRelevo, LagoDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PontoDoRelevo, RioDoRelevo } from '../../types/mapa/relevo'
+import type { AlturasDoPiso, CaraDoRelevo, FormaDoRelevo, LagoDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PlantasDaMao, PontoDoRelevo, RioDoRelevo } from '../../types/mapa/relevo'
 import { contornos } from '../caverna/aguaDaCaverna'
 import { ligacoesDoPiso } from '../caverna/ligacoes'
 import { medidaDaMalha, type MedidaDaMalha } from '../caverna/malha'
@@ -22,7 +22,7 @@ import { cabeDePe, lugarPerto } from './altura'
 import { celula, gravarMancha, lerMancha } from './celulas'
 import { chaoNoPonto, relevoDoAndar } from './dePe'
 import { dizerQuemPerdeuOApoio, LAGO_SEM_CHAO, MENOR_LAGO, semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo, type QuePassagem } from './gestos'
-import { cadaUma, malhaDoPiso, type MalhaDoRelevo } from './malha'
+import { cadaUma, malhaDoPiso, soMudaramAsPlantas, type MalhaDoRelevo } from './malha'
 import { CARA_PADRAO, dizerAltura } from './medidas'
 import { plantasDaCara } from './plantas'
 import { pisoDaPonte } from './passagens'
@@ -489,6 +489,16 @@ export function comACaraDoRelevo(map: MapData, piso: number, muda: Partial<CaraD
   if (cara.neveAcimaDe === undefined) delete cara.neveAcimaDe
   if (cara.corDaPedra === undefined) delete cara.corDaPedra
   return SO_PINTA.every((k) => cara[k] === alturas.cara[k]) ? map : comAlturas(map, piso, { ...alturas, cara })
+}
+
+/** O que o pincel de plantas fez no andar. A altura e o passo são os mesmos: a malha pronta serve, e o traço não pesa num mapa grande. */
+export function comPlantasDaMao(map: MapData, piso: number, plantasDaMao: PlantasDaMao | undefined): MapData {
+  const cena = cenaDoRelevo(map, piso)
+  const { plantasDaMao: antes, ...alturas } = cena.piso
+  if (antes === plantasDaMao) return map
+  const novo: AlturasDoPiso = { ...alturas, ...(plantasDaMao === undefined ? {} : { plantasDaMao }) }
+  soMudaramAsPlantas(cena.piso, novo, cena.medida)
+  return comAlturas(map, piso, novo)
 }
 
 /** O chão do andar inteiro. `undefined` = o que o mapa já tem. */

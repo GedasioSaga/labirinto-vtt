@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
+import { comprimento, type Ponto } from '../../regras/cidade/contas'
 import { tokenRadiusOf } from '../../lib/doorReach'
 import { quedaPerto } from '../../regras/relevo/altura'
 import { relevoDoAndar, soORelevo } from '../../regras/relevo/dePe'
@@ -12,6 +13,8 @@ import { estaTrancada } from '../../regras/relevo/partesDoVulcao'
 import { comOVoo } from '../../regras/veiculo/noAr'
 import { idsEscolhidos, useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import { useMapStore } from '../../stores/mapStore'
+import { blocosDeEnfeites, enfeitesDoBloco, type Enfeite } from '../../texturas/relevo/enfeites'
+import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { LATAO } from '../bairro/riscos'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { criarPlacas, type Placa } from './placasDoRelevo'
@@ -45,6 +48,8 @@ export interface RelevoNoCanvas {
   mostrarPlacas: (placas: readonly Placa[]) => void
   /** O tamanho da queda ao lado da ficha que o mestre arrasta. `null` = soltou. */
   dizerAQueda: (ficha: string | null) => void
+  /** As plantas e pedras pintadas agora que o pincel de raio `raio` alcança neste ponto, em quadrados: a que nasceu debaixo dele e aquela cuja copa está no meio dele. */
+  plantasPerto: (p: Ponto, raio: number) => readonly Enfeite[]
 }
 
 /** As cinco faixas, para quem esconde ou mostra o relevo inteiro. */
@@ -80,6 +85,7 @@ export function criarRelevoNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
   let quadro: number | null = null
   let quadroDaLinha: number | null = null
   let naTela = ''
+  let cena: RelevoParaPintar | null = null
   let contados: { readonly malha: MalhaDoRelevo; readonly menor: number; readonly lista: ReturnType<typeof numerosDosAndares> } | null = null
 
   function riscarEscolhida(): void {
@@ -139,7 +145,8 @@ export function criarRelevoNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     quadro = null
     const { map, pisoAtivo } = useMapStore.getState()
     naTela = `${map.id}|${pisoAtivo}`
-    palco.atualizar(relevoDoMapa(map, pisoAtivo), naTela)
+    cena = relevoDoMapa(map, pisoAtivo)
+    palco.atualizar(cena, naTela)
     acertarPontes()
     riscarEscolhida()
     escreverAlturas()
@@ -184,6 +191,13 @@ export function criarRelevoNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     placas,
     ajustarAVista: palco.ajustarAVista,
     mostrarPlacas: (lista) => doGesto.mostrar(lista, useMapStore.getState().camera.scale),
+    plantasPerto([x, y], raio) {
+      // O clique que chega antes do quadro do gesto de antes conta com o que ele mudou.
+      if (quadro !== null) refazer()
+      const daqui = cena
+      if (daqui === null) return []
+      return blocosDeEnfeites(daqui, x, y, raio).flatMap(([i, j]) => enfeitesDoBloco(daqui, i, j)).filter((e) => comprimento(e.x - x, e.y - y) <= Math.max(raio, e.raio))
+    },
     dizerAQueda(id) {
       const { map, camera } = useMapStore.getState()
       const ficha = id === null ? undefined : map.tokens.find((t) => t.id === id)

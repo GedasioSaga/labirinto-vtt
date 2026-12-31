@@ -10,10 +10,12 @@ import { idsEscolhidos, useFerramentaDoRelevo } from '../stores/ferramentaDoRele
 import { trancarEscolhidas } from '../stores/formaEscolhida'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
+import { enfeitesDoBloco, plantaDaPeca, type Enfeite } from '../texturas/relevo/enfeites'
 import type { MapData } from '../types/map'
 import type { FormaDoRelevo, MontanhaDoRelevo } from '../types/mapa/relevo'
 import { PixiCanvas } from './PixiCanvas'
 import { alcasDaForma, lugaresDasAlcas, type Alca } from './relevo/edicao/alcasDaForma'
+import { relevoDoMapa } from './relevo/relevoDoMapa'
 
 /**
  * MEXER NO RELEVO PRONTO, com o PixiCanvas montado e só por gesto: o clique que escolhe em qualquer modo, o ponto que se puxa, os dois cliques
@@ -250,7 +252,7 @@ it('o pincel soma e tira na escolhida sem criar outra; a cópia nasce ao lado, a
   expect(agora().alturas).toEqual(trancada.alturas)
 })
 
-it('o retângulo vira o pé da montanha, o polígono fecha no Enter e perde o último canto no Backspace, e o círculo põe o lago num andar só', async () => {
+it('o retângulo vira o pé da montanha, o polígono fecha no Enter e perde o último canto no Backspace, o círculo põe o lago num andar só, e o pincel tira uma árvore por clique', async () => {
   await abre(createEmptyMap('m_editar', 'Relevo', 90, 64, GRADE))
   const { mudarNovo, setFormaPara } = useFerramentaDoRelevo.getState()
   act(() => {
@@ -288,4 +290,22 @@ it('o retângulo vira o pé da montanha, o polígono fecha no Enter e perde o ú
   expect([lago?.tipo, passos()]).toEqual(['lago', 4])
   expect(molhadas.length).toBeGreaterThan(400)
   expect(new Set(molhadas.map((q) => altura([((q % L) + 0.5) / 2, (Math.floor(q / L) + 0.5) / 2])))).toEqual(new Set([0]))
+
+  // As plantas, na tecla 0: o clique na copa tira aquela, e com Alt o clique planta.
+  tecla('0', 'Digit0')
+  act(() => mudarNovo('plantas', { quais: 'arvores', tamanho: 1 }))
+  const arvores = (): Enfeite[] => {
+    const cena = relevoDoMapa(agora(), 0)
+    if (cena === null) throw new Error('mapa sem relevo')
+    return [0, 1, 2, 3].flatMap((j) => [0, 1, 2, 3, 4, 5].flatMap((i) => enfeitesDoBloco(cena, i, j))).filter((e) => plantaDaPeca(e.nome) === 'arvores')
+  }
+  const antes = arvores()
+  // Uma sozinha, pega pela beira da copa: noutro quadrado que não o do tronco.
+  const alvo = antes.find((a) => a.x % 1 > 0.4 && antes.every((b) => b === a || Math.hypot(a.x - b.x, a.y - b.y) > 3))
+  if (alvo === undefined) throw new Error('esperava uma árvore sozinha')
+  clica([alvo.x + alvo.raio * 0.8, alvo.y])
+  expect(arvores()).toEqual(antes.filter((e) => e !== alvo))
+  expect(passos()).toBe(5)
+  clica([85.5, 55.5], { alt: true })
+  expect([arvores().some((e) => Math.floor(e.x) === 85 && Math.floor(e.y) === 55), passos()]).toEqual([true, 6])
 })

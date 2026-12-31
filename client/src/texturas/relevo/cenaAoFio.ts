@@ -8,8 +8,9 @@ import { listasDoFio, type CenaDoPintor, type ListaDoFio, type RelevoParaPintar 
 const NO_BLOCO = LADO_VIVO * LADO_VIVO
 
 /** O que não é lista por célula: vai sempre. */
-type Resto = Omit<CenaDoPintor, ListaDoFio>
-type Listas = Pick<CenaDoPintor, ListaDoFio>
+type Resto = Omit<CenaDoPintor, ListaDoFio | 'plantas'>
+/** Sem `plantas`: naqueles blocos todas seguem a cara. */
+type Listas = Pick<CenaDoPintor, ListaDoFio | 'plantas'>
 
 export interface PedacosDaCena {
   readonly resto: Resto
@@ -30,7 +31,7 @@ function cadaFileira({ L, A }: Pick<CenaDoPintor, 'L' | 'A'>, blocos: readonly n
 }
 
 export function empacotar(cena: RelevoParaPintar, blocos: readonly number[]): PedacosDaCena {
-  const { L, A, grade, lances, pontes, cara, nevoaDe, conhecido } = cena
+  const { L, A, grade, lances, pontes, cara, nevoaDe, conhecido, plantas } = cena
   const n = blocos.length * NO_BLOCO
   const juntar = <T extends Uint8Array | Int8Array | Int16Array>(de: T, para: T): T => {
     cadaFileira(cena, blocos, (naCena, noPacote, quantas) => para.set(de.subarray(naCena, naCena + quantas), noPacote))
@@ -47,6 +48,7 @@ export function empacotar(cena: RelevoParaPintar, blocos: readonly number[]): Pe
     pass: juntar(cena.pass, new Int16Array(n)),
     mato: juntar(cena.mato, new Uint8Array(n)),
     conhecido: conhecido === null ? null : juntar(conhecido, new Uint8Array(n)),
+    ...(plantas === undefined ? {} : { plantas: juntar(plantas, new Uint16Array(n)) }),
   }
   return { resto: { L, A, grade, lances, pontes, cara, nevoaDe }, blocos, listas }
 }
@@ -54,13 +56,21 @@ export function empacotar(cena: RelevoParaPintar, blocos: readonly number[]): Pe
 /** A cena com os pedaços postos nela. `antes` null = começa vazia. As listas são as mesmas de antes, escritas por cima. */
 export function comOsPedacos(antes: CenaDoPintor | null, { resto, blocos, listas }: PedacosDaCena): CenaDoPintor {
   const n = resto.L * resto.A
-  const cena: CenaDoPintor = antes === null || antes.H.length !== n
-    ? { ...resto, H: new Int8Array(n), tinta: new Uint8Array(n), rocha: new Uint8Array(n), beira: new Uint8Array(n), face: new Uint8Array(n), agua: new Uint8Array(n), parada: new Uint8Array(n), pass: new Int16Array(n), mato: new Uint8Array(n), conhecido: listas.conhecido === null ? null : new Uint8Array(n) }
-    : { ...antes, ...resto }
+  const nova = antes === null || antes.H.length !== n
+  const plantas = (nova ? undefined : antes.plantas) ?? (listas.plantas === undefined ? undefined : new Uint16Array(n))
+  const cena: CenaDoPintor = nova
+    ? { ...resto, ...(plantas === undefined ? {} : { plantas }), H: new Int8Array(n), tinta: new Uint8Array(n), rocha: new Uint8Array(n), beira: new Uint8Array(n), face: new Uint8Array(n), agua: new Uint8Array(n), parada: new Uint8Array(n), pass: new Int16Array(n), mato: new Uint8Array(n), conhecido: listas.conhecido === null ? null : new Uint8Array(n) }
+    : { ...antes, ...resto, ...(plantas === undefined ? {} : { plantas }) }
   for (const nome of listasDoFio(cena)) {
     const [de, para] = [listas[nome], cena[nome]]
     if (de === null || para === null) continue
     cadaFileira(cena, blocos, (naCena, noPacote, quantas) => para.set(de.subarray(noPacote, noPacote + quantas), naCena))
+  }
+  if (plantas !== undefined) {
+    cadaFileira(cena, blocos, (naCena, noPacote, quantas) => {
+      if (listas.plantas === undefined) plantas.fill(0, naCena, naCena + quantas)
+      else plantas.set(listas.plantas.subarray(noPacote, noPacote + quantas), naCena)
+    })
   }
   return cena
 }

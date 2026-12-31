@@ -106,6 +106,8 @@ export interface CelulasVistas {
   /** Altura + 6, com `DA_AGUA` onde há rio ou lago do relevo e `DO_OITAVO_MATERIAL` onde o material não coube no resto; 0 = ela não conhece. */
   readonly alturas: Uint8Array
   readonly resto: Uint8Array
+  /** O código de `plantasNaMalha.ts`. Ausente = todas seguem o andar. */
+  readonly plantas?: Uint16Array
 }
 
 const NO_BLOCO = LADO_DO_BLOCO * LADO_DO_BLOCO
@@ -118,7 +120,37 @@ export const semAAgua = (byte: number): number => byte & (DA_AGUA - 1)
 
 const blocosLidos = new WeakMap<BlocoDoRelevo, CelulasVistas>()
 
-export function gravarBlocoVisto(id: string, { alturas, resto }: CelulasVistas): BlocoDoRelevo {
+/** Em corridas de três bytes: quantas células, e o código delas em dois. */
+function gravarPlantas(plantas: Uint16Array): string {
+  const bytes: number[] = []
+  for (let q = 0; q < NO_BLOCO; ) {
+    let n = 1
+    while (n < 256 && q + n < NO_BLOCO && plantas[q + n] === plantas[q]) n += 1
+    bytes.push(n - 1, plantas[q] & 255, plantas[q] >> 8)
+    q += n
+  }
+  return gravarBits(Uint8Array.from(bytes))
+}
+
+/** `undefined` = o texto não dá um bloco: vale a régua do andar. */
+function lerPlantas(p: string): Uint16Array | undefined {
+  const plantas = new Uint16Array(NO_BLOCO)
+  let q = 0
+  try {
+    const texto = atob(p)
+    for (let k = 0; k + 2 < texto.length; k += 3) {
+      const n = texto.charCodeAt(k) + 1
+      if (q + n > NO_BLOCO) return undefined
+      plantas.fill(texto.charCodeAt(k + 1) | (texto.charCodeAt(k + 2) << 8), q, q + n)
+      q += n
+    }
+  } catch {
+    return undefined
+  }
+  return q === NO_BLOCO ? plantas : undefined
+}
+
+export function gravarBlocoVisto(id: string, { alturas, resto, plantas }: CelulasVistas): BlocoDoRelevo {
   const bytes: number[] = []
   for (let q = 0; q < NO_BLOCO; ) {
     let n = 1
@@ -126,8 +158,9 @@ export function gravarBlocoVisto(id: string, { alturas, resto }: CelulasVistas):
     bytes.push(n - 1, alturas[q], resto[q])
     q += n
   }
-  const bloco = { id, p: gravarBits(Uint8Array.from(bytes)) }
-  blocosLidos.set(bloco, { alturas, resto })
+  const proprias = plantas?.some((v) => v !== 0) === true ? plantas : undefined
+  const bloco: BlocoDoRelevo = { id, p: gravarBits(Uint8Array.from(bytes)), ...(proprias === undefined ? {} : { v: gravarPlantas(proprias) }) }
+  blocosLidos.set(bloco, { alturas, resto, ...(proprias === undefined ? {} : { plantas: proprias }) })
   return bloco
 }
 
@@ -151,6 +184,8 @@ export function lerBlocoVisto(bloco: BlocoDoRelevo): CelulasVistas | null {
     q += n
   }
   if (q !== NO_BLOCO) return null
-  blocosLidos.set(bloco, lido)
-  return lido
+  const plantas = bloco.v === undefined ? undefined : lerPlantas(bloco.v)
+  const inteiro: CelulasVistas = plantas === undefined ? lido : { ...lido, plantas }
+  blocosLidos.set(bloco, inteiro)
+  return inteiro
 }

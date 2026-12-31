@@ -14,6 +14,8 @@ import { mudarVulcao, porVulcao, VULCAO_NOVO } from '../vulcao'
 import { alturaDoAndar, andarEmCima, andaresDa, tirarAndar } from './andares'
 import { linhaDaForma, voltasDaForma } from './contorno'
 import { copiar } from './copiar'
+import { quadradosDoPincel } from './plantas'
+import { limparEmVolta, passarPlantas, temPlantas } from './plantasNoMapa'
 import { apagar, comLinha, comVoltas, esticadaDe, giroEmVolta, meioDaForma, mover, moverAParte, somarOuTirar, trancar, transformar } from './editar'
 
 /** O robô que mexe em tudo à mão: cada edição cai num lugar sorteado de semente fixa, e o desfazer tem de voltar por onde veio. */
@@ -50,7 +52,7 @@ beforeEach(() => useMapStore.setState({ map: mapaCheio(), past: [], future: [], 
 const agora = (): MapData => useMapStore.getState().map
 const formas = (): readonly FormaDoRelevo[] => alturasDoAndar(agora(), 0)?.formas ?? []
 
-/** Uma edição sorteada, como a mão faria: puxar um ponto, somar, tirar, mexer num andar, levar, girar, esticar, copiar, trancar, apagar e sortear de novo. */
+/** Uma edição sorteada, como a mão faria: puxar um ponto, somar, tirar, mexer num andar, levar, girar, esticar, copiar, trancar, apagar, tirar e pôr plantas e sortear de novo. */
 function editar(vez: number): void {
   const s = (n: number): number => sorte(vez, n, 4051)
   const lista = formas()
@@ -78,6 +80,8 @@ function editar(vez: number): void {
     () => void useMapStore.getState().noRelevo((map, piso) => comOGestoNoRelevo(map, piso, copiar(map, piso, [f.id], () => `copia${vez}-${Math.floor(sorte(vez, map.aguas?.length ?? 0) * 1e9)}-${(map.aguas ?? []).length}-${contador++}`))),
     () => fazer((c) => trancar(c, [f.id], s(8) > 0.5)),
     () => fazer((c) => apagar(c, [f.id])),
+    () => void useMapStore.getState().noRelevo((map, piso) => passarPlantas(map, piso, { quadrados: quadradosDoPincel([[cx, cy], [cx + passo[0], cy + passo[1]]], 1 + s(7) * 6), quais: s(2) > 0.5 ? ['arvores'] : ['arvores', 'mato', 'pedras'], tira: s(8) > 0.5, tamanho: 1 + s(7) * 6, carimbos: new Set() }, () => true)),
+    () => void useMapStore.getState().noRelevo((map, piso) => (s(8) > 0.5 ? limparEmVolta(map, piso, f.id) : comOGestoNoRelevo(map, piso, mudarForma(cenaDoRelevo(map, piso), f.id, temPlantas(f) ? { plantas: { arvores: s(7) } } : {})))),
     () => void useMapStore.getState().noRelevo((map, piso) => (f.tipo === 'montanha' && f.vulcao !== undefined ? mudarVulcao(map, piso, f.id, { semente: vez }, () => `lava${vez}-${contador++}`) : comOGestoNoRelevo(map, piso, mudarForma(cenaDoRelevo(map, piso), f.id, f.tipo === 'montanha' ? { semente: vez } : {})))),
   ]
   gestos[Math.floor(s(9) * gestos.length)]()

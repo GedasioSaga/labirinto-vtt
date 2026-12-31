@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { temPlantas } from '../../regras/relevo/aMao/plantasNoMapa'
 import { mudarForma, outraSemente, type MudancaDaForma, type QuePassagem } from '../../regras/relevo/gestos'
 import { ANDARES_MAX, dizerAltura, ESTREITA, FUNDO_DO_PENHASCO, LARGA, metrosDe, PONTES, RAIO_DA_MONTANHA, TETO } from '../../regras/relevo/medidas'
 import { degrausDaMontanha } from '../../regras/relevo/montanha'
@@ -23,6 +24,8 @@ import { FormaParaCriar } from './FormaParaCriar'
 import { FormaTrancada, MexerNaForma } from './MexerNaForma'
 import { ModosDoRelevo } from './ModosDoRelevo'
 import { PartesDoVulcao } from './PartesDoVulcao'
+import { CartaoDasPlantas } from './CartaoDasPlantas'
+import { PlantasDaForma } from './PlantasDaForma'
 import { ChaveDasArvores } from './PlantasDoRelevo'
 import './relevo.css'
 
@@ -40,6 +43,7 @@ const DICAS: Readonly<Record<ModoDoRelevo, string>> = {
   material: 'Pinte o chão. A parede de baixo pega a cor da rocha do material.',
   apagar: 'Clique numa montanha, penhasco, passagem, ponte, rio, lago, pincelada ou pintura.',
   agua: 'Puxe o rio pelo caminho dele: ele corta a garganta e cai em cachoeira em cada degrau. Clique num rio que já existe para escolher.',
+  plantas: 'Passe nas árvores, no mato e nas pedras. Segure Alt para trocar entre tirar e pôr.',
   vulcao: 'Clique para pôr, ou aperte no meio e puxe até o tamanho. A lava e a cinza dão a volta no que já está no mapa.',
 }
 const DICA_DO_AUTOMATICO = 'O chão fica com o que o mapa já tem, e o relevo só ganha a pedra em volta.'
@@ -255,6 +259,7 @@ function Desenho({ forma }: { readonly forma: FormaDoRelevo }) {
       <MexerNaForma tipo={forma.tipo} />
       {forma.tipo === 'montanha' && <AndaresDaMontanha forma={forma} />}
       {forma.tipo === 'montanha' && forma.vulcao !== undefined && <PartesDoVulcao forma={forma} />}
+      {temPlantas(forma) && <PlantasDaForma forma={forma} />}
     </>
   )
 }
@@ -320,6 +325,7 @@ function CartaoDoModo({ modo }: { readonly modo: ModoDoRelevo }) {
   if (modo === 'agua') return <CartaoDaAguaNova />
   if (modo === 'vulcao') return <CartaoDoVulcaoNovo />
   if (modo === 'mover') return <CartaoDoEscolher />
+  if (modo === 'plantas') return <CartaoDasPlantas />
   return modo === 'material' ? <CartaoDoMaterial /> : null
 }
 

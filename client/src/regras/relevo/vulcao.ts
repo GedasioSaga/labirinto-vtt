@@ -423,8 +423,8 @@ export const moverNoMapa = (map: MapData, piso: number, id: string, dx: number, 
 
 // ---------------------------------------------------------------- em volta
 
-const PEDRA = 'pedra-da-caverna-vulcanica'
-const ARVORES = { apagada: 'arvore-carbonizada', acesa: 'arvore-em-brasa' } as const
+export const PEDRA_DO_VULCAO = 'pedra-da-caverna-vulcanica'
+export const ARVORES_DO_VULCAO = { apagada: 'arvore-carbonizada', acesa: 'arvore-em-brasa' } as const
 /** Quantas das árvores ainda queimam. */
 const QUEIMANDO: Readonly<Record<AtividadeDoVulcao, number>> = { erupcao: 0.35, fumegando: 0.15, dormindo: 0 }
 const TENTATIVAS = 14
@@ -462,7 +462,7 @@ function comPedrasEArvores(map: MapData, piso: number, m: MontanhaDoRelevo, { pe
       }
     }
   }
-  por(Math.round(m.raio * 1.2 * pedras), 3, 91, () => PEDRA)
-  por(Math.round(m.raio * 1.7 * arvores), 3, 92, (s) => (s < QUEIMANDO[atividade] ? ARVORES.acesa : ARVORES.apagada))
+  por(Math.round(m.raio * 1.2 * pedras), 3, 91, () => PEDRA_DO_VULCAO)
+  por(Math.round(m.raio * 1.7 * arvores), 3, 92, (s) => (s < QUEIMANDO[atividade] ? ARVORES_DO_VULCAO.acesa : ARVORES_DO_VULCAO.apagada))
   return novos.length === 0 ? map : comCarimbos(map, [...(map.carimbos ?? []), ...novos])
 }

@@ -31,15 +31,20 @@ export function usePlantasDoPiso(): { readonly tem: PlantasDoRelevo; readonly mu
   }
 }
 
-export function ReguasDasPlantas() {
-  const { tem, mudar } = usePlantasDoPiso()
+/** As três réguas, as do piso ou as de uma forma. */
+export function ReguasDePlantas({ id, tem, mudar }: { readonly id: string; readonly tem: PlantasDoRelevo; readonly mudar: (planta: PlantaDoRelevo, valor: number, juntar?: string) => void }) {
   return (
     <>
       {REGUAS.map(({ planta, rotulo }) => (
-        <Regua key={planta} id={`lb-relevo-${planta}`} rotulo={rotulo} limites={[0, 1]} passo={0.05} dizer={quanto} valor={tem[planta]} aoMudar={(v, juntar) => mudar(planta, v, juntar)} />
+        <Regua key={planta} id={`${id}-${planta}`} rotulo={rotulo} limites={[0, 1]} passo={0.05} dizer={quanto} valor={tem[planta]} aoMudar={(v, juntar) => mudar(planta, v, juntar)} />
       ))}
     </>
   )
+}
+
+export function ReguasDasPlantas() {
+  const { tem, mudar } = usePlantasDoPiso()
+  return <ReguasDePlantas id="lb-relevo" tem={tem} mudar={mudar} />
 }
 
 export function ChaveDasArvores({ modo }: { readonly modo: ModoDoRelevo }) {

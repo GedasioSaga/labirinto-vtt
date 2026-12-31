@@ -6,6 +6,7 @@ import type { Ponto } from '../regras/cidade/contas'
 import type { FormaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
 import type { Volta } from '../regras/formaDoTraco/voltas'
 import type { ParteDaForma } from '../regras/relevo/aMao/contorno'
+import type { PlantaDoRelevo } from '../regras/relevo/plantas'
 import type { EscolhasDaMontanha, EscolhasDoPenhasco, QuePassagem } from '../regras/relevo/gestos'
 import { MONTANHA_PADRAO, PENHASCO_PADRAO } from '../regras/relevo/medidas'
 import { VULCAO_NOVO, type PedidoDoVulcao } from '../regras/relevo/vulcao'
@@ -13,14 +14,15 @@ import type { MaterialDoRelevo } from '../types/mapa/relevo'
 
 /** O modo da ferramenta Relevo, o que a próxima forma vai ter, a forma escolhida e o recado do cartão. Preferência da mão, fora do mapa e do desfazer. */
 
-export type ModoDoRelevo = 'mover' | 'montanha' | 'altura' | 'penhasco' | 'passagem' | 'material' | 'apagar' | 'agua' | 'vulcao'
+export type ModoDoRelevo = 'mover' | 'montanha' | 'altura' | 'penhasco' | 'passagem' | 'material' | 'apagar' | 'agua' | 'vulcao' | 'plantas'
 
 /** A tecla de cada modo, com a ferramenta na mão. */
-export const TECLA_DO_MODO_DO_RELEVO: Readonly<Record<ModoDoRelevo, number>> = { mover: 1, montanha: 2, altura: 3, penhasco: 4, passagem: 5, material: 6, apagar: 7, agua: 8, vulcao: 9 }
+export const TECLA_DO_MODO_DO_RELEVO: Readonly<Record<ModoDoRelevo, number>> = { mover: 1, montanha: 2, altura: 3, penhasco: 4, passagem: 5, material: 6, apagar: 7, agua: 8, vulcao: 9, plantas: 0 }
 
 export const PINCEL_DO_RELEVO = { min: 1, max: 8, passo: 1 } as const
 /** O pincel que soma e tira chão de uma forma pronta: maior, porque a forma também é. */
 export const PINCEL_DA_FORMA = { min: 1, max: 16, passo: 1 } as const
+export const PINCEL_DE_PLANTAS = { min: 1, max: 12, passo: 1 } as const
 /** Um passo de cada vez no rio; o teto é o da água do mapa. */
 export const LARGURA_DO_RIO_NO_RELEVO = { min: 1, max: LARGURA_DO_RIO.max, passo: 0.5 } as const
 
@@ -40,6 +42,11 @@ export interface PenhascoNovo extends Omit<EscolhasDoPenhasco, 'lado'> {
 export interface VulcaoNovo extends PedidoDoVulcao {
   readonly semente?: number
 }
+export interface PlantasNoPincel {
+  readonly tira: boolean
+  readonly quais: PlantaDoRelevo | 'tudo'
+  readonly tamanho: number
+}
 export interface NovoNoRelevo {
   readonly montanha: MontanhaNova
   readonly penhasco: PenhascoNovo
@@ -51,6 +58,7 @@ export interface NovoNoRelevo {
   /** `largura` é do rio, e `tamanho`, do pincel do lago. A água e a lava guardam a cara cada uma. */
   readonly agua: { readonly tipo: 'rio' | 'lago'; readonly largura: number; readonly tamanho: number; readonly liquido: Liquido; readonly caras: Readonly<Record<Liquido, CaraDaAgua>> }
   readonly vulcao: VulcaoNovo
+  readonly plantas: PlantasNoPincel
 }
 
 /** Com que forma a mão cria em cada modo. `sorteada` e `beira` são os jeitos de sempre: a montanha que se puxa do meio e o penhasco que se puxa pela beira. */
@@ -153,6 +161,7 @@ export const useFerramentaDoRelevo = create<FerramentaDoRelevo>((set) => ({
     material: { material: 'terra', tamanho: 3 },
     agua: { tipo: 'rio', largura: 4, tamanho: 5, liquido: 'agua', caras: { agua: { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true, ...VIVA_DE_FABRICA }, lava: LAVA_DO_RELEVO } },
     vulcao: VULCAO_NOVO,
+    plantas: { tira: true, quais: 'tudo', tamanho: 3 },
   },
   alturaEscrita: false,
   escolhido: null,

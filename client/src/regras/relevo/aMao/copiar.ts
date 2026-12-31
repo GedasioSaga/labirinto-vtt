@@ -60,7 +60,7 @@ export function copiar(map: MapData, numero: number, ids: readonly string[], nov
   const caixa = escolhidas.map(caixaDaForma).reduce((a, b): Caixa => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])])
   const nascem = escolhidas.flatMap((f) => novos.get(f.id) ?? [])
   const comAsDuas = { ...piso, proximo: piso.proximo + todas.length, formas: [...piso.formas, ...copias] }
-  const feito = mover({ piso: comAsDuas, medida }, nascem, ...ladoLivre(caixa, medida))
+  const feito = mover({ piso: comAsDuas, medida }, nascem, ...ladoLivre(caixa, medida), true)
   // Não coube ao lado, ou perderia o apoio: nada nasce, e o recado diz por quê.
   return feito.piso === comAsDuas ? { ...nadaMudou(cena, ...feito.avisos), ids: [] } : { ...feito, aguas, ids: nascem }
 }

@@ -239,6 +239,8 @@ export function mudarMesmoTrancada({ piso, medida }: CenaDoRelevo, id: string, m
   const nova = mudada.tipo === 'montanha' && DO_SORTEIO.some((k) => k in muda) ? comOSorteioNovo(mudada) : mudada
   // Material desmarcado volta ao Automático: a chave sai.
   if ('material' in nova && nova.material === undefined) delete nova.material
+  // Sem régua própria, as plantas voltam a seguir as do andar.
+  if ('plantas' in nova && nova.plantas === undefined) delete nova.plantas
   if (JSON.stringify(nova) === JSON.stringify(f)) return nada({ piso, medida })
   const recado = nova.tipo === 'montanha' ? faltouAndar(nova) : null
   return { piso: { ...piso, formas: piso.formas.map((v) => (v === f ? nova : v)) }, id, avisos: recado === null ? [] : [recado] }

@@ -11,6 +11,7 @@ import { apagarForma, type CenaDoRelevo, type FeitoNoRelevo } from '../gestos'
 import { celulaEm, malhaDoPiso, type MalhaDoRelevo } from '../malha'
 import { emContorno } from '../montanha'
 import { campoDeCinza, daMaoNoVulcao, estaTrancada, lagoNaBoca, partesNoAndar, passoQueCabe, RECADO_DO_CADEADO, vulcaoDaParte } from '../partesDoVulcao'
+import { levarAsPlantas } from './plantas'
 import { andaEmPassos, areaDaForma, caixaDaForma, celulasDaParte, comAndares, comCelulas, deslocada, MENOR_FORMA, passoDeCelula, semCratera, transformada, type ParteDaForma } from './contorno'
 
 export const nadaMudou = ({ piso }: CenaDoRelevo, ...avisos: string[]): FeitoNoRelevo => ({ piso, id: null, avisos })
@@ -158,8 +159,21 @@ function vulcaoMovido(piso: AlturasDoPiso, m: MontanhaDoRelevo, nova: MontanhaDo
   return novas
 }
 
-/** Leva as formas de lugar com tudo o que é delas. A lava e o rio, com a cor e o som que o mestre deu, vão como estão. */
-export function mover(cena: CenaDoRelevo, ids: readonly string[], dx: number, dy: number): FeitoNoRelevo {
+/** O andar com o que o pincel de plantas fez em cima destas formas no lugar para onde elas foram. */
+function comAsPlantasJunto(depois: AlturasDoPiso, formas: readonly FormaDoRelevo[], leva: (p: Ponto) => Ponto, copia: boolean): AlturasDoPiso {
+  const { plantasDaMao: antes, ...resto } = depois
+  if (antes === undefined) return depois
+  const areas = formas.flatMap((f) => areaDaForma(f) ?? [])
+  const sobre = (x: number, y: number): boolean => areas.some(({ i0, j0, L, A, dentro }) => {
+    const [i, j] = [Math.floor(x * 2) - i0, Math.floor(y * 2) - j0]
+    return i >= 0 && j >= 0 && i < L && j < A && dentro[j * L + i] === 1
+  })
+  const novas = levarAsPlantas(antes, sobre, leva, copia)
+  return novas === antes ? depois : { ...resto, ...(novas === undefined ? {} : { plantasDaMao: novas }) }
+}
+
+/** Leva as formas de lugar com tudo o que é delas. A lava e o rio, com a cor e o som que o mestre deu, vão como estão. `copia`: as de antes ficam onde estavam, com as plantas delas. */
+export function mover(cena: CenaDoRelevo, ids: readonly string[], dx: number, dy: number, copia = false): FeitoNoRelevo {
   const { piso, medida } = cena
   const formas = semRepetir(piso, ids)
   if (formas.some((f) => estaTrancada(piso, f.id))) return nadaMudou(cena, RECADO_DO_CADEADO)
@@ -173,7 +187,8 @@ export function mover(cena: CenaDoRelevo, ids: readonly string[], dx: number, dy
     if (f.tipo === 'montanha' && f.vulcao !== undefined && nova.tipo === 'montanha') for (const [id, v] of vulcaoMovido(piso, f, nova, px, py, medida)) novas.set(id, v)
     else novas.set(f.id, nova)
   }
-  return comApoio(cena, { piso: trocar(piso, novas), id: formas[0].id, avisos: [] })
+  // A planta mora em quadrado inteiro: o meio passo da forma não a parte em duas.
+  return comApoio(cena, { piso: comAsPlantasJunto(trocar(piso, novas), formas, ([x, y]) => [x + Math.round(px), y + Math.round(py)], copia), id: formas[0].id, avisos: [] })
 }
 
 /** Só um andar da montanha, ou só a boca do vulcão, para o lado. */
@@ -196,7 +211,7 @@ export function transformar(cena: CenaDoRelevo, id: string, leva: (p: Ponto) => 
   if (nova === null) return nadaMudou(cena, SUMIRIA)
   const novas = comOLago(piso, nova, medida)
   if (f.tipo === 'montanha') for (const parte of partesNoAndar(piso, f)) if (!novas.has(parte.id)) novas.set(parte.id, transformada(parte, leva, medida) ?? parte)
-  return comApoio(cena, { piso: trocar(piso, novas), id, avisos: [] })
+  return comApoio(cena, { piso: comAsPlantasJunto(trocar(piso, novas), [f], leva, false), id, avisos: [] })
 }
 
 export function meioDaForma(f: FormaDoRelevo): Ponto {
@@ -234,12 +249,4 @@ export function apagar(cena: CenaDoRelevo, ids: readonly string[]): FeitoNoRelev
     const { piso, tiraAguas = [] } = apagarForma({ ...cena, piso: feito.piso }, f.id)
     return { piso, id: null, avisos, tiraAguas: [...(feito.tiraAguas ?? []), ...tiraAguas] }
   }, { piso: cena.piso, id: null, avisos })
-}
-
-/** A forma cobre este ponto? Serve para saber o que anda junto com ela. */
-export const cobre = (f: FormaDoRelevo, x: number, y: number): boolean => {
-  const area = areaDaForma(f)
-  if (area === null) return false
-  const [i, j] = [Math.floor(x * 2) - area.i0, Math.floor(y * 2) - area.j0]
-  return i >= 0 && j >= 0 && i < area.L && j < area.A && area.dentro[j * area.L + i] === 1
 }

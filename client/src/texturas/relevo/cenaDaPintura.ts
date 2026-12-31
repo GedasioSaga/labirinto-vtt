@@ -5,6 +5,7 @@
 import type { MedidaDaMalha } from '../../regras/caverna/malha'
 import { alargar, juntar } from '../../regras/caverna/ruido'
 import type { Caixa, Ponto } from '../../regras/cidade/contas'
+import { temPosta } from '../../regras/relevo/plantasNaMalha'
 import { LADO_VIVO, cadaPedaco, juntos, todosVivos, type BlocosVivos } from '../../regras/relevo/vivos'
 import type { CaraDoRelevo } from '../../types/mapa/relevo'
 
@@ -56,6 +57,8 @@ export interface RelevoParaPintar extends MedidaDaMalha {
   readonly pass: Int16Array
   /** O material de onde nasce mato e pedra solta; 0 = ali não nasce nada. */
   readonly mato: Uint8Array
+  /** As árvores, o mato e as pedras de cada célula, com o chão em volta das formas (`regras/relevo/plantasNaMalha.ts`). Ausente = todas seguem a `cara`. */
+  readonly plantas?: Uint16Array
   /** Só na tela da jogadora: 1 = ela já viu. */
   readonly conhecido: Uint8Array | null
   readonly lances: readonly LanceParaPintar[]
@@ -88,12 +91,13 @@ const emCaixa = ({ a, b, largura }: Pick<LanceParaPintar, 'a' | 'b' | 'largura'>
 
 /** Onde há o que pintar, em quadrados; `null` = em lugar nenhum. */
 export function caixaDoRelevo(cena: RelevoParaPintar): Caixa | null {
-  const { L, A, H, tinta, pontes } = cena
+  const { L, A, H, tinta, pontes, plantas } = cena
   let [i0, j0, i1, j1] = [L, A, -1, -1]
   cadaPedaco(cena.vivos ?? todosVivos(cena), (de, ate) => {
     const j = Math.floor(de / L)
     for (let q = de; q < ate; q += 1) {
-      if (H[q] === 0 && tinta[q] === 0) continue
+      // A árvore que o mestre pôs em chão plano, longe de toda pedra, também se pinta.
+      if (H[q] === 0 && tinta[q] === 0 && (plantas === undefined || !temPosta(plantas[q]))) continue
       const i = q - j * L
       if (i < i0) i0 = i
       if (i > i1) i1 = i
@@ -120,6 +124,16 @@ function difere(a: ArrayLike<number>, b: ArrayLike<number>, L: number, i0: numbe
   return false
 }
 
+/** As plantas de lugar só existem no andar que as usa: a lista que falta vale zero em toda célula. */
+function plantasDiferem(a: Uint16Array | undefined, b: Uint16Array | undefined, ...onde: readonly [L: number, i0: number, j0: number, i1: number, j1: number]): boolean {
+  if (a !== undefined && b !== undefined) return difere(a, b, ...onde)
+  const so = a ?? b
+  if (so === undefined) return false
+  const [L, i0, j0, i1, j1] = onde
+  for (let j = j0; j < j1; j += 1) for (let q = j * L + i0; q < j * L + i1; q += 1) if (so[q] !== 0) return true
+  return false
+}
+
 const VAZIA = new Uint8Array(0)
 
 /** O que mudou entre duas cenas; `null` = é outro mapa, tudo se refaz. */
@@ -134,13 +148,13 @@ export function oQueMudou(antes: RelevoParaPintar, depois: RelevoParaPintar): Mu
     if (vivo[b] === 0) continue
     const [i, j] = [(b % colunas) * LADO_VIVO, Math.floor(b / colunas) * LADO_VIVO]
     const [i1, j1] = [Math.min(L, i + LADO_VIVO), Math.min(A, j + LADO_VIVO)]
-    if (LISTAS.some((k) => difere(antes[k], depois[k], L, i, j, i1, j1)) || difere(antes.face, depois.face, L, i, j, i1, j1) || difere(antes.pass, depois.pass, L, i, j, i1, j1) || difere(sabia, sabe, L, i, j, i1, j1)) mudou[b] = 1
+    if (LISTAS.some((k) => difere(antes[k], depois[k], L, i, j, i1, j1)) || difere(antes.face, depois.face, L, i, j, i1, j1) || difere(antes.pass, depois.pass, L, i, j, i1, j1) || difere(sabia, sabe, L, i, j, i1, j1) || plantasDiferem(antes.plantas, depois.plantas, L, i, j, i1, j1)) mudou[b] = 1
   }
   for (let j = 0; j < A; j += BLOCO) {
     for (let i = 0; i < L; i += BLOCO) {
       if (mudou[Math.floor(j / LADO_VIVO) * colunas + Math.floor(i / LADO_VIVO)] === 0) continue
       const [i1, j1] = [Math.min(L, i + BLOCO), Math.min(A, j + BLOCO)]
-      if (LISTAS.some((k) => difere(antes[k], depois[k], L, i, j, i1, j1)) || difere(sabia, sabe, L, i, j, i1, j1)) sujas.push([i / 2, j / 2, i1 / 2, j1 / 2])
+      if (LISTAS.some((k) => difere(antes[k], depois[k], L, i, j, i1, j1)) || difere(sabia, sabe, L, i, j, i1, j1) || plantasDiferem(antes.plantas, depois.plantas, L, i, j, i1, j1)) sujas.push([i / 2, j / 2, i1 / 2, j1 / 2])
     }
   }
   const [velhos, novos] = [[...antes.lances, ...antes.pontes], [...depois.lances, ...depois.pontes]]
