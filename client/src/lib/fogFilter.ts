@@ -493,7 +493,7 @@ function recorteDoGrupo(
   // seco dela desenharia a forma. Só com Ambiente ou neblina ligados; sempre presente,
   // para nunca vir pelo `...map`.
   // Nº 26 do levantamento: o teto do piso de cima tapa a chuva também para ele, só nas casas que conhece.
-  const cobertas = (temAmbiente(map) || erupcaoDela.erupcaoNaTela !== undefined) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDela + 1), map, conhecidoSemASalaSecreta) : []
+  const cobertas = (temAmbiente(map) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDela + 1), map, conhecidoSemASalaSecreta) : []
   const recorte: MapData = pinturaDeCimaParaJogador<MapData>({
     ...comCamadas,
     // CIDADE (P30): só as casas e os fundos que ela conhece; sempre escritos, para nunca virem pelo `...map`.
@@ -510,7 +510,7 @@ function recorteDoGrupo(
     tokens: comAPonteQueConhece(comCamadas.tokens, map, { ...relevoDela.noRecorte, ...cavernaDela.noRecorte }),
     // CHUVA DE FOGO: "Acende" e "Dano" são do mestre; vai só o que se vê cair.
     ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),
-    ambienteSeco: temAmbiente(map) || temNeblina(map) || erupcaoDela.erupcaoNaTela !== undefined ? salasSecasDoRecorte(map.regions, comCamadas.regions, closedRoofIds) : undefined,
+    ambienteSeco: temAmbiente(map) || temNeblina(map) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined ? salasSecasDoRecorte(map.regions, comCamadas.regions, closedRoofIds) : undefined,
     ambienteCoberto: cobertas.length > 0 ? cobertas : undefined,
   })
 

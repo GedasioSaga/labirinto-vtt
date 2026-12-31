@@ -58,6 +58,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
       getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
       getPassagem: passagemDaCena,
       getHoraDoSol: () => horaDoSolDaAventura(useAdventureStore.getState().adventure),
+      getAtmosferaDoGrupo: () => useAdventureStore.getState().adventure?.atmosfera,
       getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,
       getPreludio: () => usePreludioNaMesa.getState().mesa,
       getAlquimiaDoGrupo: alquimiaDoGrupo,
