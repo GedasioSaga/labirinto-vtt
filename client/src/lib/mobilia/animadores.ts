@@ -39,7 +39,15 @@ export interface AnimacaoDoMovel {
    * No `vaiEVem`, até onde ela anda e de que ponto do ciclo ela parte (0 a 1); `[0, 0]` = a tampa, que fica por cima de quem anda. No `passa`, o
    * caminho inteiro da travessia, com o desenho em repouso no meio dele.
    */
-  readonly curso?: { readonly x: number; readonly y: number; readonly parte?: number }
+  readonly curso?: {
+    readonly x: number
+    readonly y: number
+    readonly parte?: number
+    /** Só no `passa` (31/12/2026): a peça não clareia nas pontas nem parte do meio. Em repouso está no ponto `parte` do caminho, e uma tampa a esconde no fim. */
+    readonly inteira?: true
+    /** Só no `vaiEVem` (31/12/2026): a pancada da prensa. Desce de uma vez, segura embaixo, sobe devagar e descansa em cima. */
+    readonly batida?: true
+  }
   /**
    * Só na `biela`, tudo em fração da LARGURA da pegada: o raio do pino em volta do eixo da roda, o comprimento da haste e quem é a peça. Em repouso
    * o pino está à direita do eixo. O pivô da haste é o pino em repouso; o da cruzeta, a ponta da haste.
@@ -114,13 +122,14 @@ export function noPercurso(pontos: readonly { readonly x: number; readonly y: nu
 export function lugarDaPeca(a: AnimacaoDoMovel, sentido: 1 | -1, ms: number, parada: boolean): LugarDaPeca {
   if (parada) return EM_REPOUSO
   if (a.animador === 'vaiEVem') {
-    const { x, y, parte = 0 } = a.curso ?? { x: 0, y: 0 }
-    const onde = (1 - Math.cos(2 * Math.PI * (faseDaAnimacao(a, ms) + parte))) / 2
+    const { x, y, parte = 0, batida } = a.curso ?? { x: 0, y: 0 }
+    const fase = (faseDaAnimacao(a, ms) + parte) % 1
+    const onde = batida === true ? naBatida(fase) : (1 - Math.cos(2 * Math.PI * fase)) / 2
     return { giro: 0, dx: x * onde, dy: y * onde }
   }
   if (a.animador === 'passa') {
-    const { x, y } = a.curso ?? { x: 0, y: 0 }
-    const onde = travessia(a, ms) - 0.5
+    const { x, y, parte = 0, inteira } = a.curso ?? { x: 0, y: 0 }
+    const onde = travessia(a, ms) - (inteira === true ? parte : 0.5)
     return { giro: 0, dx: x * onde, dy: y * onde }
   }
   if (a.animador === 'biela' && a.biela !== undefined) {
@@ -138,6 +147,17 @@ export function lugarDaPeca(a: AnimacaoDoMovel, sentido: 1 | -1, ms: number, par
   return { giro: (sentido * anguloDaAnimacao(a, ms) * Math.PI) / 180, dx: 0, dy: 0 }
 }
 
+/** Os quatro tempos da batida, em parte do ciclo: até quando desce, segura, sobe; o resto é o descanso em cima. */
+const BATIDA = { desce: 0.12, segura: 0.3, sobe: 0.86 } as const
+
+/** Quanto a prensa está embaixo, de 0 a 1: a descida acelera e bate, a subida parte e chega sem tranco. */
+function naBatida(fase: number): number {
+  if (fase < BATIDA.desce) return (fase / BATIDA.desce) ** 2
+  if (fase < BATIDA.segura) return 1
+  if (fase >= BATIDA.sobe) return 0
+  return (1 + Math.cos((Math.PI * (fase - BATIDA.segura)) / (BATIDA.sobe - BATIDA.segura))) / 2
+}
+
 /** Em que ponto da travessia a peça do `passa` está, de 0 a 1. */
 function travessia(a: AnimacaoDoMovel, ms: number): number {
   return (faseDaAnimacao(a, ms) + (a.curso?.parte ?? 0)) % 1
@@ -145,7 +165,7 @@ function travessia(a: AnimacaoDoMovel, ms: number): number {
 
 /** Quanto a peça do `passa` aparece: nasce e some nas pontas do caminho. Nos outros animadores, sempre inteira. */
 export function claroDaTravessia(a: AnimacaoDoMovel, ms: number, parada: boolean): number {
-  return a.animador !== 'passa' || parada ? 1 : Math.sin(Math.PI * travessia(a, ms))
+  return a.animador !== 'passa' || a.curso?.inteira === true || parada ? 1 : Math.sin(Math.PI * travessia(a, ms))
 }
 
 /** `piscar`: aceso na primeira metade do ciclo. Os outros animadores ficam sempre acesos. */
