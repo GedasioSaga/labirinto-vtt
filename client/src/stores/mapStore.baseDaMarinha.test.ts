@@ -93,6 +93,62 @@ describe('a base da Marinha no mapa do mestre', () => {
     expect(mapa().alturas?.flatMap((a) => a.formas.map((f) => [a.piso, f.tipo]))).toEqual([[1, 'montanha']])
   })
 
+  it('o mapa que cresceu para a base volta ao tamanho de antes quando ela sai, menos se há mais coisa na parte nova', () => {
+    const lados = (): number[] => [mapa().width, mapa().height]
+    const cheio = (): void => abrir({ ...createEmptyMap('m', 'Base', 60, 60, G), props: Array.from({ length: 9 }, (_, i) => criarMovel('armario', { x: (10 + (i % 3) * 20) * G, y: (10 + Math.floor(i / 3) * 20) * G }, G, `dono-${i}`)) })
+    const naParteNova = (muda: Partial<MapData>): MapData => ({ ...mapa(), ...muda })
+    const longe = { x: 70 * G, y: 30 * G }
+    // [o que mais há na parte que cresceu, o que se põe, volta?]
+    const casos: readonly (readonly [string, () => Partial<MapData>, boolean])[] = [
+      ['nada', () => ({}), true],
+      ['nada, num arquivo salvo e aberto', () => deserializeMap(serializeMap(mapa())), true],
+      ['um objeto do mestre', () => ({ props: [...mapa().props, criarMovel('armario', longe, G, 'novo')] }), false],
+      ['uma ficha', () => ({ tokens: [{ id: 'f', name: 'F', ...longe, size: 1 } as Token] }), false], // as: só o que a conta lê
+      ['neblina pintada', () => ({ neblinaPintada: [{ id: 'n', tipo: 'pincel', forca: 50, raio: 60, pontos: [longe] }] }), false],
+      ['o tamanho que o mestre mudou depois', () => ({ width: mapa().width + 5 }), false],
+    ]
+    for (const [nome, muda, volta] of casos) {
+      cheio()
+      const { base } = por(POSTO)
+      expect(mapa().width, nome).toBeGreaterThan(60)
+      useMapStore.setState({ map: naParteNova(muda()) })
+      const depois = lados()
+      expect(store().tirarBase(base.id), nome).toBe(true)
+      expect(lados(), nome).toEqual(volta ? [60, 60] : depois)
+      store().undo()
+      expect([lados(), mapa().basesDaMarinha?.length], `${nome}: desfeito`).toEqual([depois, 1])
+    }
+    // Duas bases que fizeram o mapa crescer: em qualquer ordem, tirada a última, ele volta ao começo.
+    for (const ordem of [[0, 1], [1, 0]]) {
+      cheio()
+      const duas = [por(POSTO).base, por({ ...POSTO, semente: 78 }).base]
+      const comAsDuas = lados()
+      store().tirarBase(duas[ordem[0]].id)
+      expect(mapa().width).toBe(ordem[0] === 0 ? comAsDuas[0] : 60 + (comAsDuas[0] - 60) / 2)
+      store().tirarBase(duas[ordem[1]].id)
+      expect(lados(), `tirando ${ordem.join(' e ')}`).toEqual([60, 60])
+    }
+  })
+
+  it('Refazer com uma base menor devolve o tamanho do mapa; do mesmo tamanho, ela fica onde estava', () => {
+    abrir(createEmptyMap('m', 'Base', 60, 60, G))
+    const { base } = por(FORTALEZA)
+    const grande = [mapa().width, mapa().height]
+    expect(Math.max(...grande)).toBeGreaterThan(60)
+    const igual = refazer(base, FORTALEZA)
+    expect([[mapa().width, mapa().height], igual.base.x, igual.base.y, igual.base.cresceu]).toEqual([grande, base.x, base.y, base.cresceu])
+    expect(refazer(igual.base, POSTO).avisos).toContain('O mapa encolheu com ela: agora tem 60 por 60.')
+    expect([mapa().width, mapa().height]).toEqual([60, 60])
+
+    // Fora do terreno do mestre: a menor cabe no mapa de antes e vai para lá.
+    abrir({ ...createEmptyMap('m', 'Base', 60, 60, G), props: [criarMovel('armario', { x: 3 * G, y: 3 * G }, G, 'dono')] })
+    const fora = por(FORTALEZA)
+    expect(fora.base.x).toBeGreaterThan(60 * G)
+    const dentro = refazer(fora.base, POSTO)
+    expect([mapa().width, mapa().height, dentro.base.cresceu]).toEqual([60, 60, undefined])
+    expect(dentro.base.x + dentro.base.largura).toBeLessThanOrEqual(60 * G)
+  })
+
   it('o que o mestre muda numa peça da base conta como mexida; a porta que alguém abriu e o nome novo, não', () => {
     const { base } = por(POSTO)
     const mudar = (muda: (m: MapData) => MapData): boolean => {
@@ -130,5 +186,34 @@ describe('a base da Marinha no mapa do mestre', () => {
     const { base: longeDele } = por(POSTO, [45, 45])
     expect(dentro(heroi, longeDele)).toBe(false)
     expect(mapa().aguas?.some((a) => a.reto === true), 'o mar até a borda').toBe(false)
+  })
+
+  it('em levas, a base chega inteira num passo só: quem anda no meio não volta, e o passo seguinte do mestre nunca pega a base pela metade', () => {
+    const ana: Token = { id: 'ana', characterId: null, name: 'Ana', size: 1, image: null, x: G, y: G }
+    const vazio = { ...createEmptyMap('m', 'Base', 60, 60, G), tokens: [ana] }
+    abrir(vazio)
+    const { base } = feita(store().porBase(FORTALEZA, plantaDaBase(FORTALEZA), { x: 40 * G, y: 40 * G }, '', true))
+    // A primeira leva é só o terreno, e as salas fecham antes de haver o que esconder.
+    expect([mapa().width, mapa().walls.length, mapa().props.length]).toEqual([104, 0, 0])
+    let levas = 1
+    for (let falta = true; falta; levas += 1) {
+      const antes = mapa().props.length
+      falta = store().proximaLevaDaBase()
+      expect(mapa().props.length - antes, 'objetos de uma leva').toBeLessThanOrEqual(24)
+      expect(mapa().props.length === 0 || mapa().walls.length > 0, 'objeto antes da parede').toBe(true)
+      useMapStore.setState((s) => ({ map: { ...s.map, tokens: s.map.tokens.map((t) => ({ ...t, x: t.x + G })) } }))
+    }
+    expect(levas).toBeGreaterThan(5)
+    const tem = new Set([...mapa().props, ...mapa().walls, ...mapa().regions, ...mapa().floor, ...mapa().stairs, ...(mapa().aguas ?? []), ...(mapa().carimbos ?? []), ...(mapa().gente ?? [])].map((p) => p.id))
+    expect(base.pecas.filter((p) => p.tipo !== 'relevo' && !tem.has(p.id))).toEqual([])
+    expect([store().baseMexida(base.id), mapa().tokens[0].x, store().past.length]).toEqual([false, levas * G, 1])
+    store().undo()
+    expect(mapa()).toEqual(vazio)
+
+    // Um passo do mestre com levas por entrar: a base se completa antes dele, e o desfazer dele a devolve inteira.
+    const { base: outra } = feita(store().porBase(POSTO, plantaDaBase(POSTO), { x: 30 * G, y: 30 * G }, '', true))
+    store().renomearBase(outra.id, 'Vigia')
+    store().undo()
+    expect([store().baseMexida(outra.id), store().proximaLevaDaBase(), store().past.length]).toEqual([false, false, 1])
   })
 })
