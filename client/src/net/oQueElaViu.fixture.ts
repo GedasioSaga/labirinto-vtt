@@ -99,7 +99,8 @@ function comRua(map: MapData, m: Molde, extra: Pick<FloorPiece, 'largo' | 'obra'
   const naCidade = risco(m).map(({ x, y }): readonly [number, number] => [x / CASA_DA_CIDADE, y / CASA_DA_CIDADE])
   const rua = pecaDaRua(m.id, naCidade, 8, MATERIAL_DA_RUA, CASA_DA_CIDADE)
   if (rua === null) throw new Error('esperava a rua')
-  return { ...comPecas(map, { floor: [{ ...rua, rua: true, ...extra }] }), cidade: cidadeDe(map) }
+  const cidade = cidadeDe(map)
+  return { ...comPecas(map, { floor: [{ ...rua, rua: true, ...extra }] }), cidade: { ...cidade, proximo: cidade.proximo + 1 } }
 }
 
 export const TIPOS = {
@@ -155,9 +156,9 @@ export const TIPOS = {
   }),
   'muralha em degrau': (map, m) => {
     const cidade = cidadeDe(map)
-    const [[de, ate], naCidade] = [vaoDe(m), (casas: number): number => (casas * G) / CASA_DA_CIDADE]
-    const traco = { id: cidade.proximo, p: [[naCidade(de), naCidade(m.em[1])], [naCidade(ate), naCidade(m.em[1])]] satisfies [number, number][], fechada: false, ...MURALHA_PADRAO, degrau: 9 }
-    return { ...map, cidade: { ...cidade, proximo: cidade.proximo + 1, muralhas: [...(cidade.muralhas ?? []), { ...traco, pecas: pecasDaMuralha(partesDaMuralha(traco, []), traco.largura, quedaDaMuralha(traco)) }] } }
+    const naCidade = (x: number, y: number): [number, number] => [((m.em[0] + x) * G) / CASA_DA_CIDADE, ((m.em[1] + y) * G) / CASA_DA_CIDADE]
+    const traco = { id: cidade.proximo, p: [naCidade(-1, -1), naCidade(1, -1), naCidade(1, 1), naCidade(-1, 1)], fechada: true, ...MURALHA_PADRAO, degrau: m.outra ? 4 : 9 }
+    return { ...map, cidade: { ...cidade, proximo: cidade.proximo + 1, muralhas: [...(cidade.muralhas ?? []), { ...traco, portoes: [], pecas: pecasDaMuralha(partesDaMuralha(traco, []), traco.largura, quedaDaMuralha(traco)) }] } }
   },
   'parque da cidade': (map, m) => comRua(map, m, { largo: m.outra ? 'praca' : 'parque' }),
   'ponte com torres': (map, m) => comRua(map, m, { obra: { trechos: [[m.outra ? 'pedra' : 'torres', 0, 200]] } }),
@@ -168,19 +169,25 @@ export const TIPOS = {
 } satisfies Record<string, Montar>
 export type Tipo = keyof typeof TIPOS
 /** As que não vão de uma coluna a outra, ou que o passo da ficha julga inteiras (os testes de cada uma conferem). */
-export const DE_UM_LUGAR: ReadonlySet<Tipo> = new Set(['móvel', 'poça', 'carimbo', 'caverna', 'relevo', 'abismo', 'monumento'])
+export const DE_UM_LUGAR: ReadonlySet<Tipo> = new Set(['móvel', 'poça', 'carimbo', 'caverna', 'relevo', 'abismo', 'monumento', 'muralha em degrau', 'parque da cidade', 'ponte com torres', 'rua acesa'])
 /** As que seguem, numa sala fechada, a régua do passo da ficha: ou moram nela, ou estão do lado de fora. */
 export const PELA_REGUA_DO_PASSO: ReadonlySet<Tipo> = new Set(['lago', 'lago recolorido', 'rio', 'lava', 'sala', 'telhado'])
 /** A cidade é sempre do térreo. */
 export const SO_NO_TERREO: ReadonlySet<Tipo> = new Set(['monumento', 'muralha em degrau', 'parque da cidade', 'ponte com torres', 'rua acesa'])
+/** A rua da cidade aparece quando o mestre revela a zona por onde ela já passou. */
+export const COM_A_ZONA_REVELADA: ReadonlySet<Tipo> = new Set(['parque da cidade', 'ponte com torres', 'rua acesa'])
 export const NOMES_DOS_TIPOS = Object.keys(TIPOS).filter((nome): nome is Tipo => nome in TIPOS)
 export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = false, vao?: Molde['vao']): MapData => TIPOS[tipo](map, { id, em, outra, vao })
 
 /** As da linha 'vista em parte'. */
 export const SO_A_PARTE_VISTA: ReadonlySet<Tipo> = new Set(['chão', 'plataforma', 'ponte', 'lago', 'lago recolorido', 'rio', 'lava', 'gás'])
 
-/** O mapa sem peça nenhuma. O do monumento já tem a cidade em que ele fica. */
-export const semNada = (tipo: Tipo): MapData => (tipo === 'monumento' ? { ...vazio, cidade: cidadeDe(vazio) } : vazio)
+/** As da mesa sorteada: a cidade tem um terreno, um estilo e uma força das luzes só, e duas peças dela na mesma mesa brigariam por eles. */
+export const SORTEADOS = NOMES_DOS_TIPOS.filter((nome) => nome !== 'campo da cidade' && (nome === 'monumento' || !SO_NO_TERREO.has(nome)))
+
+/** O mapa sem peça nenhuma. O das peças da cidade já tem a cidade em que elas ficam. */
+export const semNada = (tipo: Tipo): MapData =>
+  SO_NO_TERREO.has(tipo) ? { ...vazio, cidade: { ...cidadeDe(vazio), ...(tipo === 'rua acesa' ? { ruasAcesas: 0.7 } : {}) } } : vazio
 
 /** O mapa com tudo o que há nele num piso de cima. */
 export function noPiso(map: MapData, piso: number): MapData {

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import type { MapData } from '../types/map'
-import { DE_UM_LUGAR, G, NOMES_DOS_TIPOS, PELA_REGUA_DO_PASSO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comPecas, muro, noPiso, por, recebe, semNada, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { caixa, COM_A_ZONA_REVELADA, comPecas, DE_UM_LUGAR, G, type Lugar, muro, NOMES_DOS_TIPOS, noPiso, type Passo, PELA_REGUA_DO_PASSO, por, recebe, semNada, SO_A_PARTE_VISTA, SO_NO_TERREO, SORTEADOS, type Tipo, vazio } from './oQueElaViu.fixture'
 
 /** Dezenas de mesas por teste: com a máquina cheia, os 5 s de fábrica não bastam. */
 const SEM_PRESSA_MS = 120_000
@@ -79,7 +79,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'mudada longe, e a página recarregada': [[...passeio(uma, uma, outra), { map: outra, ana: LONGE, volta: true }], [...passeio(uma, uma, uma), { map: uma, ana: LONGE, volta: true }]],
     'telhado posto longe em cima': [passeio(uma, uma, naCasa(uma, true)), passeio(uma, uma, uma)],
     'monumento posto longe em cima': [passeio(uma, uma, por('monumento', uma, 'm', AQUI)), passeio(uma, uma, uma)],
-    'zona oculta revelada longe': [passeio(comZona(uma, AQUI), comZona(uma, AQUI), comZona(uma, AQUI, true)), passeio(comZona(uma, AQUI), comZona(uma, AQUI), comZona(uma, AQUI))],
+    ...(COM_A_ZONA_REVELADA.has(tipo) ? {} : { 'zona oculta revelada longe': [passeio(comZona(uma, AQUI), comZona(uma, AQUI), comZona(uma, AQUI, true)), passeio(comZona(uma, AQUI), comZona(uma, AQUI), comZona(uma, AQUI))] satisfies Par }),
     'vista na sala secreta que ela abriu, e mudada longe': [
       [naCasa(uma, false), naCasa(uma, false), naCasa(outra, false)].map((map, i): Passo => ({ map, ana: i === 0 ? [11, 13] : LONGE })),
       [naCasa(uma, false), naCasa(uma, false), naCasa(uma, false)].map((map, i): Passo => ({ map, ana: i === 0 ? [11, 13] : LONGE })),
@@ -118,7 +118,7 @@ function mesaSorteada(semente: number): { par: Par; tipos: Tipo[] } {
   const entre = (a: number, b: number): number => a + Math.floor(rng() * (b - a + 1))
   const tipos: Tipo[] = []
   const mais = (map: MapData, id: string, em: Lugar, outra = false): MapData => {
-    const tipo = NOMES_DOS_TIPOS[entre(0, NOMES_DOS_TIPOS.length - 1)]
+    const tipo = SORTEADOS[entre(0, SORTEADOS.length - 1)]
     tipos.push(tipo)
     return por(tipo, map, id, em, outra)
   }

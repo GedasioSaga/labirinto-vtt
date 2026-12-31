@@ -1,6 +1,8 @@
 /** A CONFERÊNCIA DOS FORMATOS (P66), por contas à parte das que põem as coisas: casa na água, rua na água fora de ponte, pedaço da cidade a que ninguém chega. Só os testes usam. */
 import { pontoNaAgua } from '../../../lib/agua/forma'
+import { createEmptyMap } from '../../../lib/mapFactory'
 import type { MapData } from '../../../types/map'
+import type { CidadePronta } from '../../../types/mapa/cidade'
 import type { TipoDaCidade } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDoFormato } from '../../../types/mapa/formatoDaCidade'
 import { conferir, type FaltasDaCidade } from '../conferir.testkit'
@@ -8,18 +10,30 @@ import { comprimento, dentroDoContorno, distanciaAoTrecho, type Ponto } from '..
 import { FABRICA_DO_IMPERIO } from '../imperio/estilos'
 import { amostrar } from '../mar/curvas'
 import { pedacosEmCasas } from '../mar/linhaPorTipo'
-import { cidadeErguida } from '../mar/mar.testkit'
+import { GRADE, cidadeErguida } from '../mar/mar.testkit'
 import { ehChaoNaAgua } from '../mar/obraDaRua'
 import { X, Y, cantosDaCasa, naPonte } from '../modelos'
 import { cenaDoMapa } from '../noMapa'
 import { escolhasLidas } from '../pronta/escolhas'
-import { casasDaComum, casasNaCidade } from '../pronta/planta'
+import { lugarDaCidade } from '../pronta/lugar'
+import { casasDaComum, casasNaCidade, plantaDaCidade } from '../pronta/planta'
 import { trechosDasRuas } from '../terreno'
 import { fabricaDoFormato } from './escolhas'
 
-export function erguerOFormato(tipo: TipoDaCidade | undefined, muda: Partial<EscolhasDoFormato> & Pick<EscolhasDoFormato, 'qual'>, semente: number, pedidas?: number): MapData {
+export interface CidadeComFormato {
+  readonly map: MapData
+  /** O que a tela guarda da planta: onde ela ficou no mapa e o quadro dos bairros. */
+  readonly pronta: Pick<CidadePronta, 'origem' | 'lados' | 'manchas'>
+}
+
+export function erguerOFormato(tipo: TipoDaCidade | undefined, muda: Partial<EscolhasDoFormato> & Pick<EscolhasDoFormato, 'qual'>, semente: number, pedidas?: number): CidadeComFormato {
   const escolhas = escolhasLidas({ tipo, ...(tipo === 'imperio' ? { imperio: { ...FABRICA_DO_IMPERIO, canal: false } } : {}), formato: { ...fabricaDoFormato(muda.qual), ...muda } })
-  return cidadeErguida({ ...escolhas, tamanhoDaPronta: pedidas === undefined ? casasDaComum(escolhas) : casasNaCidade(escolhas, pedidas, semente) }, semente)
+  const daVez = { ...escolhas, tamanhoDaPronta: pedidas === undefined ? casasDaComum(escolhas) : casasNaCidade(escolhas, pedidas, semente) }
+  const map = createEmptyMap('formato', 'Formato', 60, 60, GRADE)
+  const lugar = lugarDaCidade(map, daVez.tamanhoDaPronta, daVez, false, semente)
+  if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
+  const { manchas } = plantaDaCidade(lugar.casas, daVez, semente, lugar.lados)
+  return { map: cidadeErguida(daVez, semente, map), pronta: { origem: lugar.origem, lados: lugar.lados, manchas } }
 }
 
 export interface FaltasDoFormato extends FaltasDaCidade {
