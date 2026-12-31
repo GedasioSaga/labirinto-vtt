@@ -68,7 +68,7 @@ export function fazerLugares(semente: number, e: EscolhasDoMundo, m: Chao, reino
   if (antes) for (const l of antes.lugares) if (seco(l.x, l.y, FOLGA_DO_PORTO)) { const k = Math.floor(l.y / passo) * w + Math.floor(l.x / passo); lista.push({ ...l, reino: reinos.de[k], bioma: m.bioma[k] || l.bioma, altura: m.altura[k] }) }
   for (const r of reinos.lista) {
     // Uma capital por reino: a que sobrou de uma união vira cidade, e o reino novo promove a cidade mais perto do seu meio.
-    const sedes = lista.filter((l) => l.reino === r.id && l.tipo === 'capital'), doMeio = (a: number, b: number) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)
+    const sedes = lista.filter((l) => l.reino === r.id && l.tipo === 'capital'), doMeio = (a: Lugar, b: Lugar) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)
     sedes.sort(doMeio).slice(1).forEach((l) => { l.tipo = 'cidade' })
     if (sedes.length) continue
     const promovida = lista.filter((l) => l.reino === r.id && l.tipo === 'cidade').sort(doMeio)[0]

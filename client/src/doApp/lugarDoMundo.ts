@@ -25,7 +25,7 @@ import { reunirNoPonto } from './reunirNoPonto'
 const CHAO_DO_BIOMA: Record<IdDoBioma, string> = {
   mar: 'areia', gelo: 'neve', tundra: 'grama-seca', taiga: 'chao-de-floresta', mata: 'chao-de-floresta', pradaria: 'grama', savana: 'grama-amarela', deserto: 'areia', selva: 'chao-de-floresta', pantano: 'pantano', magica: 'chao-de-floresta', cinzas: 'terra-rachada',
 }
-const avisar = (texto: string, erro = false): void => useToastStore.getState().push(erro ? 'error' : 'info', texto)
+const avisar = (texto: string, erro = false): void => { useToastStore.getState().push(erro ? 'error' : 'info', texto) }
 
 function cobrirDeChao(bioma: IdDoBioma): void {
   const { map, addFloorPiece } = useMapStore.getState(), L = map.width * map.grid, A = map.height * map.grid

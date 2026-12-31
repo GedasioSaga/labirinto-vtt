@@ -258,7 +258,7 @@ export function criarPintor() {
   }
   function desenharCanion(g: Pincel): void {
     if (!mundo.canion) return
-    const { pts, largura } = mundo.canion, n = pts.length / 2, forma = (f: number, dy: number, k: number) => { const c = cortarCantos(fita(pts, (i) => { const u = i / (n - 1), p = Math.sin(Math.PI * entre(u, 0.02, 0.98)) ** 0.5; return largura * f * p * (0.8 + 0.55 * r.fbm(pts[2 * i] / 15 + k, pts[2 * i + 1] / 15, 3) * 1.6 + 0.25) }), 2, true); g.beginPath(); for (let i = 0; i < c.length; i += 2) if (i) g.lineTo(c[i], c[i + 1] + dy); else g.moveTo(c[i], c[i + 1] + dy); g.closePath() }
+    const { pts, largura } = mundo.canion, n = pts.length / 2, forma = (f: number, dy: number, k: number) => { const c = cortarCantos(new Float32Array(fita(pts, (i) => { const u = i / (n - 1), p = Math.sin(Math.PI * entre(u, 0.02, 0.98)) ** 0.5; return largura * f * p * (0.8 + 0.55 * r.fbm(pts[2 * i] / 15 + k, pts[2 * i + 1] / 15, 3) * 1.6 + 0.25) })), 2, true); g.beginPath(); for (let i = 0; i < c.length; i += 2) if (i) g.lineTo(c[i], c[i + 1] + dy); else g.moveTo(c[i], c[i + 1] + dy); g.closePath() }
     const claro = estilo.base === 'papel' ? ['#b5976a', '#7d6242', '#4e3a26'] : estilo.base === 'altitude' || estilo.base === 'reino' ? ['#e2cfa4', '#c9ab78', '#a07f52'] : ['#e3ab6c', '#a8622f', '#5b2f1c']
     g.lineJoin = 'round'
     forma(2.5, 0, 1); g.fillStyle = claro[0]; g.fill(); g.strokeStyle = css(rgb(claro[2]), 0.75); g.lineWidth = 0.9; g.stroke()

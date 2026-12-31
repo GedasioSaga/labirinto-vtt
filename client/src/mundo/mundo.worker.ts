@@ -14,7 +14,7 @@ import type { Lembranca, Mundo, ReceitaDoMundo } from '../regras/mundo/tipos'
 import { criarPapelEmBranco, papelDaBeira } from './papelEmBranco'
 import { novaTela, pincelDe } from './pintor/cores'
 import { criarPintor } from './pintor/pintor'
-import type { NomeDaTarefa, Pedido, Resposta, Tarefas } from './trabalho'
+import type { Azulejo, NomeDaTarefa, Pedido, Resposta, Tarefas } from './trabalho'
 
 const GUARDADOS = 2
 const pintor = criarPintor(), erguidos: { chave: string; mundo: Mundo }[] = []
@@ -39,7 +39,7 @@ function mundoPronto(receita: ReceitaDoMundo): Mundo {
 }
 
 interface Feito<T extends NomeDaTarefa> { volta: Tarefas[T]['volta']; leva?: Transferable[] }
-const comoAzulejo = (tela: OffscreenCanvas): Feito<'azulejo'> => { const imagem = tela.transferToImageBitmap(); return { volta: { imagem }, leva: [imagem] } }
+const comoAzulejo = (tela: OffscreenCanvas): { volta: Azulejo; leva: Transferable[] } => { const imagem = tela.transferToImageBitmap(); return { volta: { imagem }, leva: [imagem] } }
 const TAREFAS: { [T in NomeDaTarefa]: (manda: Tarefas[T]['manda']) => Feito<T> | Promise<Feito<T>> } = {
   mundo: ({ receita }) => ({ volta: mundoPronto(receita) }),
   caminhos: ({ receita, a, b, modos }) => {

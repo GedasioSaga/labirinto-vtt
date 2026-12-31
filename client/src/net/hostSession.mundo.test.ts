@@ -50,7 +50,7 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
     nomes: { [secreto.id]: ISCA, [`reino-${reinoLonge.id}`]: ISCA }, segredos: { [secreto.id]: true }, notas: { [capital.id]: ISCA }, pinos: { [secreto.id]: 'pino-do-lugar' }, sementesDasCidades: { [capital.id]: 41414141 },
   }
   const cena: MapData = {
-    ...createEmptyMap('m-mundo', 'Mapa do mundo', 57, 40, 36), mundo, tokens: [ficha('ana', 400, 400)], background: { type: 'color', color: '#111111' },
+    ...createEmptyMap('m-mundo', 'Mapa do mundo', 57, 40, 36), mundo, tokens: [ficha('ana', 400, 400)], background: { type: 'color', src: '#111111' },
     pins: [{ ...buildPin('pino-do-lugar', { x: 410, y: 410 }, 'viagem'), description: ISCA }], props: [{ id: 'prop-do-mestre', src: '', x: 420, y: 400, width: 40, height: 40, linkedMapPath: ISCA, mobilia: 'barril' }],
   }
   useMapStore.setState({ map: cena })
@@ -77,7 +77,7 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
   const folhas: { clientId: string; msg: MundoHostMessage }[] = []
   const { passoDoMundo } = criarMundoNaPonte(
     { lerSessao: () => s, world, reportError: (_, e) => { throw e }, dispatch: async (r) => { guardar(r); for (const { clientId, msg } of r.outbound) if (msg.type === 'mundo.folha') { if (clientId === 'c-tv') naTv.push(msg); else folhas.push({ clientId, msg }) } } },
-    { erguer: async (m) => erguerDireto(m), folha: async (m) => { const { receita, conhecido, ...vai } = pedidoDaFolha(m), feito = fazerMundo(receita); return folhaParaOFio(folhaDaJogadora(feito, { ...vai, chao: chaoDoGrupo(feito, { conhecido }) })) } },
+    { erguer: async (m) => erguerDireto(m), folha: async (m) => { const { receita, conhecido, ...vai } = pedidoDaFolha(m), feito = fazerMundo(receita); return folhaParaOFio(folhaDaJogadora(feito, { ...vai, chao: chaoDoGrupo(feito, { conhecido: conhecido && [...conhecido] }) })) } },
   )
   const chegou = async (i: number) => folhaDoFio(folhas[i].msg.folha)
 
