@@ -6,7 +6,7 @@ import { sorte, VOLTA } from '../../basesNoCeu/apoio'
 import { mais, rgbDe, type Cor } from '../../dirigiveis/apoio'
 import { anel, barra, cadeia, caixa, elipse, menos, uniao, type Forma, type Ponto } from '../../formas'
 import { juntos, naCupula, naMedida, porRachadura, porSombraEmCima, usoDe, type VersaoDaMaquina, type VersoesDaMaquina } from '../../vapor/apoio'
-import { CREME, daFeira, desbotada, emGomosDeLona, emTabuas, estrela, MADEIRA_ESCURA, OURO, porMato, sanefa, TERRA } from '../apoio'
+import { CREME, daFeira, desbotada, emGomosDeLona, emTabuas, estrela, MADEIRA_ESCURA, OURO, porMato, sanefa } from '../apoio'
 import { AREIA_CLARA, BRANCO, emBlocos, emPalha, esfiapada, manchado, PALHA, PALHA_VELHA, porAgua, porPedras, porSombraDaBeira, redeDeLuz, ROCHA, TURQUESA } from './apoio'
 
 // ---------- a piscina das termas ----------

@@ -58,7 +58,7 @@ export function plantaDoMirante(tamanho: TamanhoDoLugar, semente: number): Plant
   o.canteiro(redondo(torre, 2.9 * daTorre), 'calcada-portuguesa', 0)
   o.peca('torreDoRelogio', torre, { vezes: daTorre, versao: o.escolhe(['pedra', 'tijolo']), folga: 0 })
   const rosa: Ponto = [cx + rx * 0.44, cy + ry * 0.08]
-  o.canteiro(redondo(rosa, porTamanho(tamanho, 1.2, 1.9, 2.6)), 'marmore-com-faixa', 0)
+  o.canteiro(redondo(rosa, porTamanho(tamanho, 1.2, 1.9, 2.6)), 'marmore', 0)
   if (tamanho !== 'pequeno') o.peca(porTamanho(tamanho, 'estatua', 'estatua', 'fonteDancante'), rosa, { vezes: porTamanho(tamanho, 1, 1.5, 0.72), folga: 0, ...(tamanho === 'grande' ? { versao: 'estrela' } : {}) })
 
   // As lunetas na beira, nunca à mesma distância, olhando para fora; o banco fica entre elas.

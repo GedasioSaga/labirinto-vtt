@@ -1010,6 +1010,24 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       fonteDancante: ['pano:cobreVerde', 'estrutura:arenito'],
       palcoDeTeatro: ['pano:vinho', 'estrutura:carvalho'],
       poltronasDeTeatro: ['pano:vinho', 'estrutura:nogueira'],
+      // A 2ª parte deles (31/12/2026).
+      torreDoRelogio: ['pano:cobreVerde', 'estrutura:arenito'],
+      lunetaDeMirante: ['pano:azul', 'estrutura:latao'],
+      piscinaDeTermas: ['pano:azul', 'estrutura:marmore'],
+      trampolim: ['pano:vinho', 'estrutura:pinho'],
+      quadraDeAreia: ['pano:azul', 'estrutura:pinho'],
+      quiosqueDePalha: ['pano:vinho', 'estrutura:pinho'],
+      bichoDoZoologico: ['estrutura:nogueira'],
+      abrigoDoBicho: ['pano:vinho', 'estrutura:nogueira'],
+      esqueletoGigante: ['pano:nogueira', 'estrutura:osso'],
+      vitrineDeMuseu: ['pano:vinho', 'estrutura:nogueira'],
+      barracaDaFeira: ['pano:vinho', 'estrutura:pinho'],
+      arcoDeLanternas: ['pano:vinho', 'estrutura:nogueira'],
+      arquibancadaLonga: ['pano:vinho', 'estrutura:pinho'],
+      campoDoEstadio: ['pano:vinho'],
+      torreDeLuz: ['pano:vinho', 'estrutura:inox'],
+      placarDoEstadio: ['pano:vinho', 'estrutura:nogueira'],
+      corridaDeAnimais: ['pano:vinho', 'estrutura:pinho'],
     })
   })
 

@@ -2,7 +2,7 @@
  * O QUE AS PEÇAS DA 2ª PARTE TÊM EM COMUM (31/12/2026): a água com a rede de luz no fundo, a palha, a pedra solta, a sombra da beira que cai
  * para dentro e o bicho visto de cima. Na régua de `../apoio.ts`: 56 px por casa, a origem no meio da peça e o y para baixo.
  */
-import { cristas, fbm, misturar, passoSuave, type Rgb } from '../../../../ruido'
+import { cristas, fbm, passoSuave, type Rgb } from '../../../../ruido'
 import { naRepeticao, type Obra, type Pincel } from '../../apoioDaLoja'
 import { dentro, puxar } from '../../apoioDaTransmissao'
 import { sorte, VOLTA } from '../../basesNoCeu/apoio'
@@ -98,4 +98,3 @@ export function porClaro(o: Obra, x: number, y: number, r: number, z: number, co
   o.chapa(elipse(x, y, r, r), z, cor, n, { camada, alfa, contorno: 0, bisel: 0, suave: r * 0.5 })
 }
 
-export const sujo = (cor: Cor, quanto = 0.4): Rgb => mais(cor, misturar([0x6a, 0x5c, 0x46], [0x74, 0x80, 0x5a], 0.4), quanto)

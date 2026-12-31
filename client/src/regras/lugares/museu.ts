@@ -77,7 +77,7 @@ export function plantaDoMuseu(tamanho: TamanhoDoLugar, semente: number): PlantaD
   // As salas: o saguão primeiro, que leva o nome; a parede entre duas é de uma só.
   const caixa = ([a, b, c, d]: readonly [number, number, number, number]): readonly Ponto[] => [[ox + a, oy + b], [ox + c, oy + b], [ox + c, oy + d], [ox + a, oy + d]]
   const comum = { redonda: false, teto: 'telhas', parede: 'parede-caiada', espessura: 18 } as const
-  o.sala({ ...comum, pontos: caixa(s), chao: 'marmore-com-faixa', principal: true })
+  o.sala({ ...comum, pontos: caixa(s), chao: 'marmore', principal: true })
   o.porta({ em: [cx, frente], vao: 2, tipo: 'double' })
   for (const salao of saloes) {
     o.sala({ ...comum, pontos: caixa(salao.caixa), chao: salao.chao, semParede: salao.semParede })

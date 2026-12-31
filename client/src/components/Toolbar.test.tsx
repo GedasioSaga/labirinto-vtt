@@ -484,8 +484,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // E os 24 da sala de rádio (29/12/2026): 625. E os 28 da mina e da caverna (29/12/2026): 653.
     // E os 22 da casa de máquinas (29/12/2026): 675. E os 12 do céu (30/12/2026): 687. E os 10 das bases no céu (30/12/2026): 697.
     // E os 16 da base de transmissão por fora (30/12/2026): 713.
-    // E as 11 dos pontos turísticos (30/12/2026): 724.
-    expect(new Set(desenhos).size).toBe(724)
+    // E as 11 dos pontos turísticos (30/12/2026): 724. E as 17 da 2ª parte deles (31/12/2026): 741.
+    expect(new Set(desenhos).size).toBe(741)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

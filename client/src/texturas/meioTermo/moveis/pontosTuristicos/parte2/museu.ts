@@ -85,7 +85,7 @@ function esqueleto(jeito: JeitoDoEsqueleto): VersaoDaMaquina {
       porCranio(o.em(146, 34, 0.5), 'chifres', 0.9, 12, osso, 110)
       o.em(-96, 74, 0.4).bloco(barra(-14, 0, 8, 0, 5), 9, 13, MADEIRA_ESCURA, 130, { camada: 3, bisel: 1.6, contorno: 0.52 })
       o.em(-96, 74, 0.4).bloco(caixa(8, -7, 18, 7, 2), 9, 13, mais(CREME, MADEIRA_ESCURA, 0.2), 131, { camada: 3, bisel: 1.6, contorno: 0.52 })
-      porCordao(o, [0x9c, 0x3e, 0x3a], 140)
+      porCordao(o, [0x98, 0x44, 0x42], 140)
       return
     }
     const comprido = jeito === 'pescoco'
@@ -110,7 +110,7 @@ function esqueleto(jeito: JeitoDoEsqueleto): VersaoDaMaquina {
     porCostelas(o, -58, comprido ? 26 : 34, 9, comprido ? 46 : 50, 36, osso, 300)
     porEspinha(o, espinha, comprido ? (t) => 4 + 10 * Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.62) ** 2 * (t > 0.66 ? 1.5 - t : 1) : (t) => 3 + 11 * Math.sin(Math.min(1, t * 1.2) * Math.PI * 0.6), 38, osso, 600)
     porCranio(comprido ? o.em(174, -30, 0.1) : o.em(106, 0), comprido ? 'pescoco' : 'chifres', comprido ? 0.72 : 1.1, 44, osso, 760)
-    porCordao(o, [0x9c, 0x3e, 0x3a], 800)
+    porCordao(o, [0x98, 0x44, 0x42], 800)
   })
 }
 

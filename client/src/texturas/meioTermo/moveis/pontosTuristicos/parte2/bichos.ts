@@ -11,10 +11,10 @@ import { BRANCO, manchado, NOITE, PALHA, porAgua, porPedras, porSombraDaBeira, R
 
 export type Bicho = 'leao' | 'elefante' | 'girafa' | 'pinguins' | 'tartaruga' | 'aves'
 
-const JUBA: Rgb = [0x9c, 0x5a, 0x2c]
-const DOURADO: Rgb = [0xd6, 0xa2, 0x58]
+const JUBA: Rgb = [0x94, 0x60, 0x40]
+const DOURADO: Rgb = [0xd2, 0xa6, 0x6a]
 const CINZA_DO_ELEFANTE: Rgb = [0x94, 0x94, 0x98]
-const MANCHA: Rgb = [0x9a, 0x5e, 0x34]
+const MANCHA: Rgb = [0x96, 0x62, 0x40]
 const PENA_ROSA: Rgb = [0xec, 0x9a, 0x98]
 const CASCO: Rgb = [0x86, 0x74, 0x48]
 

@@ -223,8 +223,8 @@ describe('o registro dos móveis que mexem', () => {
     // E o destilador da leva de 15/12/2026. O céu steampunk (29/12/2026) soma 24: 16 das máquinas, a junta do cano grosso e as 7 versões
     // novas das peças de antes. Os dirigíveis (30/12/2026) somam 24: as três versões dos cinco com máquina e do
     // motor avulso, e os seis destruídos, que soltam fumaça (o balão de cesto só solta nela). A base de transmissão (30/12/2026), 3: os dois
-    // geradores de fora e o cano que vaza.
-    expect(conferidos).toBe(59)
+    // geradores de fora e o cano que vaza. A torre do relógio (31/12/2026), 3: a bandeira no alto, uma em cada versão.
+    expect(conferidos).toBe(62)
   })
 })
 

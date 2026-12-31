@@ -66,6 +66,8 @@ export function plantaDaPraia(tamanho: TamanhoDoLugar, semente: number): PlantaD
   for (let i = 0, postas = 0; i < 90 && postas < porTamanho(tamanho, 4, 8, 12); i += 1) {
     const naRelva = i % 3 !== 0
     const em: Ponto = naRelva ? [o.entre(2, w - 2), h - o.entre(1.2, 2.6)] : [o.entre(0, 1) < 0.5 ? o.entre(1.6, 3) : w - o.entre(1.6, 3), o.entre(mar + 2.4, h - 4)]
+    // A copa não cobre o portal: é por ele que se entra e nele que fica o nome.
+    if (Math.abs(em[0] - portao[0]) < 6.4 && em[1] > h - 5) continue
     if (o.arvore(em, o.entre(2.8, 4.2), 'palmeira')) postas += 1
   }
   o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira', vezes: 1.22 })

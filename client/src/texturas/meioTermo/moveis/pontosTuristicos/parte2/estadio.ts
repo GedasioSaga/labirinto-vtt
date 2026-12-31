@@ -103,7 +103,7 @@ function longa(jeito: JeitoDaLonga): VersaoDaMaquina {
       for (let j = 0; j < 13; j += 1) {
         const px = -x + 20 + j * ((2 * x - 40) / 12)
         if (corredor.d(px, 0) < 13 || sorte(j * 7 + i * 31) < 0.14) continue
-        o.em(px, ate + 4 + fundo * 0.27, (sorte(j + i * 17) - 0.5) * 0.2).bloco(caixa(-12, -9, 12, 9, 4), z + 3, z + 7, [m.pano, CREME, daFeira(1), m.pano][Math.floor(sorte(j * 3 + i * 11) * 4)], 100 + i * 30 + j, { camada: 2, bisel: 3, contorno: 0.48 })
+        o.em(px, ate + 4 + fundo * 0.27, (sorte(j + i * 17) - 0.5) * 0.2).bloco(caixa(-12, -9, 12, 9, 4), z + 3, z + 7, [mais(m.pano, CREME, 0.2), CREME, mais(daFeira(1), CREME, 0.2), mais(m.pano, CREME, 0.2)][Math.floor(sorte(j * 3 + i * 11) * 4)], 100 + i * 30 + j, { camada: 2, bisel: 3, contorno: 0.48 })
       }
     }
     for (const [k, ex] of escadas.entries()) for (let i = 0; i < DEGRAUS * 2; i += 1) {

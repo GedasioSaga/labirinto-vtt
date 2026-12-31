@@ -19,7 +19,7 @@ type JeitoDaBarraca = 'comida' | 'tecidos' | 'brinquedos'
 function porComida(o: Obra, n: number): void {
   for (const [i, [x, r]] of ([[-54, 14], [-22, 12]] as const).entries()) {
     o.bloco(elipse(x, 34, r, r), 24, 34, [0x5c, 0x60, 0x66], n + i * 6, { camada: 3, bisel: 2.4, contorno: 0.56, metal: 0.24 })
-    o.chapa(elipse(x, 34, r - 3, r - 3), 34.4, i === 0 ? [0xc8, 0x6c, 0x3c] : [0x8c, 0xa0, 0x58], n + 1 + i * 6, { camada: 3, contorno: 0.44, pincel: manchado(0.24, 12, n + i) })
+    o.chapa(elipse(x, 34, r - 3, r - 3), 34.4, i === 0 ? [0xc0, 0x74, 0x50] : [0x8c, 0xa0, 0x58], n + 1 + i * 6, { camada: 3, contorno: 0.44, pincel: manchado(0.24, 12, n + i) })
     for (let k = 0; k < 4; k += 1) o.bloco(elipse(x + Math.cos(k * 1.7) * r * 0.42, 34 + Math.sin(k * 1.7) * r * 0.42, 2.8, 2.4), 34.6, 36.4, k % 2 === 0 ? CREME : [0x7c, 0x9a, 0x4c], n + 2 + i * 6 + k, { camada: 3, bisel: 1.2, contorno: 0.36 })
     for (const l of [-1, 1]) o.bloco(barra(x + l * r, 34, x + l * (r + 4), 34, 4), 30, 33, MADEIRA_ESCURA, n + 14 + i * 2 + l, { camada: 3, bisel: 1.2, contorno: 0.5 })
   }
@@ -86,7 +86,7 @@ function barracaDe(jeito: JeitoDaBarraca): VersaoDaMaquina {
     for (const [i, x] of [-72, 72].entries()) {
       // As duas lanternas de papel penduradas nas pontas do toldo.
       porClaro(o, x, 17, 24, 56.6, LAMPADA, 90 + i * 6, 6, 0.44)
-      o.bloco(elipse(x, 17, 10, 11), 44, 58, i === 0 ? [0xe8, 0x8a, 0x54] : [0xf0, 0xb8, 0x60], 91 + i * 6, { camada: 6, bisel: 4, contorno: 0.52, pincel: juntos((px, py, s, _z, topo) => { if (topo) s[3] -= 0.12 * dentro(1.9 - Math.abs(naRepeticao(py, 5) - 2.5), 0.8) }, naCupula(x, 17, 12, 13, undefined, 0.24, 60)) })
+      o.bloco(elipse(x, 17, 10, 11), 44, 58, i === 0 ? [0xe2, 0x90, 0x64] : [0xf0, 0xb8, 0x60], 91 + i * 6, { camada: 6, bisel: 4, contorno: 0.52, pincel: juntos((px, py, s, _z, topo) => { if (topo) s[3] -= 0.12 * dentro(1.9 - Math.abs(naRepeticao(py, 5) - 2.5), 0.8) }, naCupula(x, 17, 12, 13, undefined, 0.24, 60)) })
       o.bloco(elipse(x, 8, 4.4, 3), 58, 60, MADEIRA_ESCURA, 92 + i * 6, { camada: 6, bisel: 1.2, contorno: 0.48 })
     }
   })
@@ -100,7 +100,7 @@ type JeitoDoArco = 'redondas' | 'compridas' | 'estrelas'
 const LANTERNAS = 7
 /** Onde pende cada lanterna: a corda faz barriga entre os dois postes. */
 const naCorda = (t: number): Ponto => [-150 + 300 * t, -9 + 13 * Math.sin(t * Math.PI)]
-const DE_PAPEL: readonly Rgb[] = [[0xe0, 0x6a, 0x4c], [0xf0, 0xc0, 0x64], [0xe8, 0x92, 0x58]]
+const DE_PAPEL: readonly Rgb[] = [[0xda, 0x72, 0x5c], [0xf0, 0xc0, 0x64], [0xe2, 0x96, 0x66]]
 
 function porLanterna(o: Obra, x: number, y: number, jeito: JeitoDoArco, i: number, pano: Cor, n: number): void {
   const cor = i % 3 === 0 ? mais(pano, LAMPADA, 0.24) : DE_PAPEL[i % 3]
