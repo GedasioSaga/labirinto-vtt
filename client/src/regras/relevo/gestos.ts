@@ -212,7 +212,8 @@ export type MudancaDaForma = Partial<Omit<MontanhaDoRelevo, 'id' | 'tipo'> & Omi
 
 export function mudarForma({ piso, medida }: CenaDoRelevo, id: string, muda: MudancaDaForma): FeitoNoRelevo {
   const f = piso.formas.find((v) => v.id === id)
-  if (f === undefined) return nada({ piso, medida })
+  // A muralha muda pela peça dela: mexida aqui, ela sairia do lugar da pintura.
+  if (f === undefined || f.tipo === 'muralha') return nada({ piso, medida })
   const nova = { ...f, ...muda }
   // Material desmarcado volta ao Automático: a chave sai.
   if ('material' in nova && nova.material === undefined) delete nova.material
