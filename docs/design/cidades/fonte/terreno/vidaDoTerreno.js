@@ -19,8 +19,8 @@ const raioDe = (nome) => RAIO[nome.replace(/\d+$/, '')] || 1.5
 const ARCOS = [4.6, 7.4, 11, 15.4]
 
 /** A planta que cresce nesta terra no lugar da de sempre: `[peça, tamanho]`, ou `null` se a de sempre fica. A avenida e o pátio (`daRua`) têm uma árvore só, sem espinho. */
-export function plantaDoTerreno(estado, nome, x, y, tam, daRua = false) {
-  const deFerro = estado.terreno.qual === 'ferro'
+export const plantaDoTerreno = (estado, nome, x, y, tam, daRua = false) => plantaNaAreia(estado.terreno.qual === 'ferro', nome, x, y, tam, daRua)
+export function plantaNaAreia(deFerro, nome, x, y, tam, daRua = false) {
   if (!/^(copa|moita|pinheiro)/.test(nome) && !(deFerro && /^palmeira/.test(nome))) return null
   const [h, k] = [sorte(541, Math.round(x * 4), Math.round(y * 4)), sorte(542, Math.round(x * 4), Math.round(y * 4))]
   const qual = Math.floor(k * 2)

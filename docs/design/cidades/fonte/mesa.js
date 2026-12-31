@@ -55,8 +55,8 @@ const novoDoAlto = () => ({
  */
 const novoDoImperio = () => ({ bairro: { classe: 'artesaos' }, rua: { ...RUA_PADRAO, via: 'rua' }, monumento: { tipo: 'templo' }, agua: { faz: 'agua', jeito: 'pincel', tamanho: MEIO_CANAL * 2, beira: 'cais' } })
 /** O que cada cidade escolhe inteira. A moderna e a sci-fi dividem a mesma noite; o escuro da caverna é outro. */
-const DO_MAR = ['jeito', 'estilo', 'terreno', 'hora', 'luz', 'agua']
-const GOSTOS = { deHoje: ['noite', 'luz', 'terreno'], montanhosa: ['neve', 'terreno', 'hora', 'luz'], subterranea: ['noite', 'luz', 'fundo'], murada: ['jeito', 'estilo', 'terreno', 'hora', 'luz'], costeira: DO_MAR, arquipelago: DO_MAR, imperio: ['jeito', 'terreno', 'hora', 'luz', 'agua'] }
+const DO_MAR = ['jeito', 'estilo', 'terreno', 'chao', 'hora', 'luz', 'agua']
+const GOSTOS = { deHoje: ['noite', 'luz', 'terreno', 'chao'], montanhosa: ['neve', 'terreno', 'hora', 'luz'], subterranea: ['noite', 'luz', 'fundo'], murada: ['jeito', 'estilo', 'terreno', 'chao', 'hora', 'luz'], costeira: DO_MAR, arquipelago: DO_MAR, imperio: ['jeito', 'terreno', 'chao', 'hora', 'luz', 'agua'] }
 const gostoDoTipo = ({ deHoje, id }) => (deHoje ? 'deHoje' : id)
 
 /** O erro de quem escuta a mesa continua aparecendo como erro da página, só que fora da vez do gesto. */
@@ -81,6 +81,8 @@ export function criarMesa(estadoInicial, conta = contaNaHora(), aoQuebrar = joga
   const mesa = {
     estado: estadoInicial,
     ferramenta: 'mover',
+    /** O clique na muralha escolhida põe e tira arma, em vez de escolher outra coisa. */
+    armando: false,
     escolhido: null,
     recado: null,
     /** O que a próxima coisa nova vai ter. */
@@ -448,7 +450,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora(), aoQuebrar = joga
     else if (r.nota) mesa.recado = { texto: tipo === 'rua' && r.saiu.length ? `${r.nota} ${contar(r)}` : r.nota, tom: '' }
     else mesa.recado = texto === null ? null : { texto: typeof texto === 'function' ? texto(r) : texto || contar(r), tom: '' }
     guardar()
-    avisar('cidade', onde ? { ...onde, dura } : null)
+    avisar('cidade', r.onda || (onde ? { ...onde, dura } : null))
   }
 
   function casas(n) {
@@ -470,6 +472,10 @@ export function criarMesa(estadoInicial, conta = contaNaHora(), aoQuebrar = joga
     if (mesa.estado.tema === 'moderna' && mesa.ferramenta === 'muralha') mesa.ferramenta = 'mover'
     const e = mesa.escolhido
     if (!e) return
+    if (e.tipo === 'grande') {
+      if (!mesa.estado.grandes || !mesa.estado.grandes.quais[e.id]) mesa.escolhido = null
+      return
+    }
     if (e.tipo === 'agua') {
       if (!mesa.estado.agua) mesa.escolhido = null
       return

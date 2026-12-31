@@ -14,10 +14,11 @@ import { LADO_DO_PROTOTIPO, unidadeDoRelevo } from './relevo'
  *
  * Nada viaja pela sala a cada quadro: a nuvem sai do céu (que o host grava no
  * recorte do jogador, `ceuDasNuvensDoRecorte`) e do relógio de parede. Então a
- * mesma nuvem está no mesmo lugar na tela do mestre e na de cada jogador.
+ * mesma nuvem está no mesmo lugar na tela de todos os jogadores, e também na do
+ * mestre quando o chão dele vai de ponta a ponta do mapa.
  *
- * A nuvem e a sombra ficam SEMPRE dentro do CÉU (`ceuDoMapa`: o retângulo do
- * chão pintado, dentro do retângulo do mapa): ela se forma na beira da
+ * A nuvem e a sombra ficam SEMPRE dentro do CÉU (`ceuDoMapa`: no mestre, o
+ * retângulo do chão pintado; no jogador, o do mapa): ela se forma na beira da
  * esquerda e se desfaz na da direita (`alfa` sobe e desce nas pontas da
  * travessia) em vez de entrar de fora. Assim nada aparece sobre o fundo vazio
  * do editor, e na tela do jogador o preto opaco da névoa (que cobre o
@@ -142,9 +143,8 @@ export interface CeuDoMapa {
  * (que cobre o retângulo todo), vale o retângulo do mapa.
  *
  * NA TELA DO JOGADOR vale o céu que o host gravou no recorte
- * (`MapData.ceuDasNuvens`, `ceuDasNuvensDoRecorte`), tirado só do chão que
- * o recorte manda: o chão escondido dele (zona oculta, sala secreta, névoa)
- * não estica a caixa. Peça oculta para os jogadores (`hidden`) fica de fora.
+ * (`MapData.ceuDasNuvens`, `ceuDasNuvensDoRecorte`): o retângulo do mapa.
+ * Peça oculta para os jogadores (`hidden`) fica de fora.
  */
 export function ceuDoMapa(mapa: Pick<MapData, 'width' | 'height' | 'grid' | 'floor' | 'background' | 'ceuDasNuvens'>): CeuDoMapa | null {
   const doHost = mapa.ceuDasNuvens
@@ -162,17 +162,17 @@ function caixaValida(caixa: NonNullable<MapData['ceuDasNuvens']>): boolean {
 }
 
 /**
- * O céu que o host grava no recorte do jogador: o do chão que `mapa.floor`
- * traz — quem chama passa o chão do RECORTE (`lib/fogFilter.ts`), nunca o
- * inteiro do mestre. `undefined` com as nuvens desligadas (a masmorra não
- * leva caixa nenhuma) ou mapa sem tamanho.
+ * O céu que o host grava no recorte do jogador: o retângulo do mapa, que não
+ * depende do chão. É o mesmo para todos os jogadores e do começo ao fim da
+ * sessão, então a nuvem segue o caminho dela enquanto eles descobrem o mapa; o
+ * escuro cobre a que passa sobre o que ele ainda não conhece. `undefined` com
+ * as nuvens desligadas (a masmorra não leva caixa nenhuma) ou mapa sem tamanho.
  */
 export function ceuDasNuvensDoRecorte(
-  mapa: Pick<MapData, 'width' | 'height' | 'grid' | 'floor' | 'background' | 'nuvens' | 'continente' | 'worldMap'>,
+  mapa: Pick<MapData, 'width' | 'height' | 'grid' | 'nuvens' | 'continente' | 'worldMap'>,
 ): MapData['ceuDasNuvens'] {
-  if (!nuvensLigadas(mapa)) return undefined
-  const ceu = ceuDoChao(mapa)
-  return ceu === null ? undefined : { x: ceu.x, y: ceu.y, largura: ceu.largura, altura: ceu.altura }
+  const [largura, altura] = [mapa.width * mapa.grid, mapa.height * mapa.grid]
+  return nuvensLigadas(mapa) && largura > 0 && altura > 0 ? { x: 0, y: 0, largura, altura } : undefined
 }
 
 const caixas = new WeakMap<FloorPiece, ReturnType<typeof pieceBounds>>()

@@ -68,8 +68,8 @@ describe('chave "Nuvens" e o padrão por tipo de mapa', () => {
   })
 })
 
-describe('o céu do jogador sai só do recorte dele', () => {
-  /** Um trecho de oceano na beira de baixo, fora do mar: é ele que estica o céu até a borda do mapa. */
+describe('o céu do jogador é o do mapa', () => {
+  /** Um trecho de oceano na beira de baixo, fora do mar: é ele que estica o céu do mestre até a borda do mapa. */
   const BEIRA: FloorPiece = {
     id: 'beira',
     shape: { kind: 'rect', cx: 6400, cy: 12600, w: 400, h: 400 },
@@ -100,18 +100,14 @@ describe('o céu do jogador sai só do recorte dele', () => {
   })
   const recorte = (map: MapData) => filterMapForPlayer(map, 'p1', { p1: ['ana'] }, 400).map
 
-  it('a peça de chão na zona oculta não chega ao jogador, e o céu dele não a conta (a caixa não entrega o tamanho do chão escondido)', () => {
-    const doJogador = recorte(mestre(false))
-    // O cenário vale: a beira não saiu no recorte, e com ela o céu do mestre é outro.
-    expect(doJogador.floor.some((f) => f.id === 'beira')).toBe(false)
-    expect(ceuDoMapa(doJogador)).not.toEqual(ceuDoMapa(mestre(false)))
-    expect(ceuDoMapa(doJogador)).toEqual(ceuDoMapa({ ...doJogador, ceuDasNuvens: undefined }))
-  })
-
-  it('com a zona aberta o céu do jogador conta a peça e fica igual ao do mestre; a peça em si só vai quando ele a vê', () => {
-    const aberta = recorte(mestre(true))
-    expect(aberta.floor.some((f) => f.id === 'beira')).toBe(false)
-    expect(ceuDoMapa(aberta)).toEqual(ceuDoMapa(mestre(true)))
+  it('o céu dele é o retângulo do mapa, seja qual for o chão do mestre, e não muda enquanto ele anda', () => {
+    const inteiro = ceuDoMapa({ ...TASMATURI, floor: [] })
+    // O cenário vale: na tela do mestre o céu segue o chão, e é outro.
+    expect(ceuDoMapa(mestre(true))).not.toEqual(inteiro)
+    const mapas = [mestre(false), mestre(true), { ...mestre(true), floor: [MAR] }, { ...mestre(true), floor: [] }]
+    for (const mapa of mapas) {
+      for (const y of [4000, 7000, 12000]) expect(ceuDoMapa(recorte({ ...mapa, tokens: [{ ...ANA, y }] }))).toEqual(inteiro)
+    }
   })
 
   it('com a chave desligada o recorte não leva céu nenhum', () => {

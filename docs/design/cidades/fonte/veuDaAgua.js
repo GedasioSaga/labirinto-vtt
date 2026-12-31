@@ -174,7 +174,7 @@ export function criarVeuDaAgua(aoFicarPronta) {
     aoFicarPronta()
   }
 
-  /** `{ cor, ondas, campo?, espuma? }`: sem campo, a costa é a de antes. `null` seca. */
+  /** `{ cor, ondas, campo?, doVeu?, espuma? }`: sem campo, a costa é a de antes; `doVeu` é a água de hoje, na seca e na cheia. `null` seca. */
   function trocar(nova) {
     if (!nova) agua = null
     else {
@@ -184,7 +184,7 @@ export function criarVeuDaAgua(aoFicarPronta) {
     }
   }
   function subir() {
-    const { L, A, d, beira } = agua.campo
+    const { L, A, d, beira } = agua.doVeu || agua.campo
     const camadas = [[gl.R16I, gl.RED_INTEGER, gl.SHORT, d], [gl.R8, gl.RED, gl.UNSIGNED_BYTE, agua.espuma], [gl.R8, gl.RED, gl.UNSIGNED_BYTE, beira]]
     camadas.forEach(([dentro, forma, tipo, dados], k) => {
       gl.activeTexture(gl.TEXTURE0 + k)
@@ -195,7 +195,7 @@ export function criarVeuDaAgua(aoFicarPronta) {
   /** Há água nesta janela, de um tamanho em que a onda se vê? */
   function aVista({ x, y, escala }, { width, height }, dpr) {
     if (!agua || !programa || !agua.ondas || dpr / escala > LONGE_DEMAIS) return false
-    const { L, A, d, passo } = agua.campo
+    const { L, A, d, passo } = agua.doVeu || agua.campo
     for (let j = 0; j < SONDAS; j += 1) {
       for (let i = 0; i < SONDAS; i += 1) {
         const [u, v] = [Math.floor((x + ((i + 0.5) / SONDAS) * (width / escala)) / passo), Math.floor((y + ((j + 0.5) / SONDAS) * (height / escala)) / passo)]
@@ -213,7 +213,8 @@ export function criarVeuDaAgua(aoFicarPronta) {
       Object.assign(tela, { width: L, height: A })
       Object.assign(recorte.canvas, { width: L, height: A })
     }
-    const { campo, ondas } = agua
+    const { ondas } = agua
+    const campo = agua.doVeu || agua.campo
     const daqui = { ...vista, escala: vista.escala / dpr }
     gl.viewport(0, 0, L, A)
     gl.uniform2i(onde.malha, campo.L, campo.A)

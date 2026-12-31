@@ -30,6 +30,7 @@ import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { lembrancaAteABorda, mapaAteABorda } from './mapaAteABorda'
 import { reguaDasParedes } from './paredesForaDaZona'
 import { paredesComoElaConhece } from './paredesDaPortaSecreta'
+import { comAsAparadas } from './soltaNaSecreta'
 import { reguaDasSalas } from './salasForaDaZona'
 import type { PlanMemory } from './tiposDaVista'
 import { mapaSemOQueMoraNaZona } from './zonaComoChao'
@@ -55,7 +56,7 @@ function paredesDisfarcadas(map: Pick<MapData, 'walls' | 'regions'>, salas: Retu
   if (guardadas !== undefined) return guardadas
   // A porta na divisa de duas salas abre também a parede da vizinha, menos a da sala secreta (como no recorte).
   const comVao = paredesComVaoDasPortas(map.walls, { portaAbre: (porta) => !salas.daSalaSecreta(porta), paredeCede: (w) => !salas.daSalaSecreta(w) })
-  const conhecidas = paredesComoElaConhece(comVao, salas.secretRoomIds, salas.playerRegions).filter((w) => !salas.daSalaSecreta(w))
+  const conhecidas = comAsAparadas(paredesComoElaConhece(comVao, salas.secretRoomIds, salas.playerRegions).filter((w) => !salas.daSalaSecreta(w)), salas.soltas)
   porAbertas.set(abertas, conhecidas)
   return conhecidas
 }

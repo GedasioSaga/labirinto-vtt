@@ -268,14 +268,14 @@ function semOMeioDasRetas(xy: readonly number[]): number[] {
 /** As margens do mar com terra vão por lugar: na ordem dos anéis, elas contariam a ordem das ilhas. */
 const noFioComTerra = ({ celulas, margens }: ReturnType<typeof conhecidoDaArea>) => ({ faixas: emFaixas(celulas), margens: margens.map(semOMeioDasRetas).sort((a, b) => a[1] - b[1] || a[0] - b[0]) })
 
-/** Um dos mares que ela conhece (`lib/nevoa/marLembrado.ts`): o de agora, ou o de antes nas casas que mudaram sem ela ver. */
+/** Uma das versões da água que ela conhece (`lib/nevoa/aguaLembrada.ts`): a de agora, ou a de antes nas casas que mudaram sem ela ver. */
 export interface VersaoDoMar {
   readonly agua: Agua
   readonly livre: PorProva
   readonly vale: (p: RegionPoint) => boolean
 }
 
-/** O mar com terra como ela o conhece, com um pedaço de cada versão. No fio ele é um mar só: nada diz onde uma acaba e outra começa. */
+/** O lago ou o mar como ela o conhece, com um pedaço de cada versão. No fio é uma água só: nada diz onde uma acaba e outra começa. */
 export function recorteDasVersoes(versoes: readonly VersaoDoMar[], grid: number, talvez: (caixa: Box) => boolean): RecorteDaAgua | null {
   const prontas = versoes.map((v) => ({ ...v, areas: areasDaAgua(v.agua, curvaGuardada(v.agua, grid), grid) }))
   const juntar = (qual: (areas: AreasDaAgua) => AreaGuardada | null): ReturnType<typeof conhecidoDaArea> => {
@@ -290,6 +290,10 @@ export function recorteDasVersoes(versoes: readonly VersaoDoMar[], grid: number,
   const [daAgua, daAreia] = [juntar((areas) => areas.agua), juntar((areas) => areas.areia)]
   const temAreia = daAreia.celulas.size > 0
   if (daAgua.celulas.size === 0 && !temAreia) return null
+  if (versoes.every(({ agua }) => agua.ilhas === undefined)) {
+    const noFio = ({ celulas, margens }: ReturnType<typeof conhecidoDaArea>) => ({ celulas: emTextos(celulas), margens })
+    return { celula: grid, ...noFio(daAgua), ...(temAreia ? { areia: noFio(daAreia) } : {}) }
+  }
   return { celula: grid, ...noFioComTerra(daAgua), semPraia: true, ...(temAreia ? { areia: noFioComTerra(daAreia) } : {}) }
 }
 

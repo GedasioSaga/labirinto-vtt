@@ -12,6 +12,8 @@ const CARRO = 3
 const SOMBRA_DO_CHAO = [0.12, 0.16]
 /** Quanto o farol alcança e abre, em quadrados. */
 const FAROL = [6.5, 3.6]
+/** Até onde, do meio dele, chegam o carro mais comprido (o vagão) e a luz do farol. */
+const [ALCANCE_DO_CARRO, ALCANCE_DO_FAROL] = [8, 9]
 
 export function criarCarrosNaTela(telinhas) {
   const camada = document.createElement('canvas').getContext('2d')
@@ -45,7 +47,7 @@ export function criarCarrosNaTela(telinhas) {
     }
     for (const c of aVista.filter((v) => v.z).sort((a, b) => a.z - b.z)) {
       ctx.save()
-      porFora(ctx, c.tapam, vista)
+      porFora(ctx, c, vista, ALCANCE_DO_CARRO)
       por(ctx, c, escala)
       ctx.restore()
     }
@@ -67,7 +69,7 @@ export function criarCarrosNaTela(telinhas) {
     ctx.drawImage(camada.canvas, 0, 0)
     for (const c of aVista) if (c.z && !c.peca.startsWith('vagao')) {
       ctx.save()
-      porFora(ctx, c.tapam, vista)
+      porFora(ctx, c, vista, ALCANCE_DO_FAROL)
       luzes(ctx, c, escala)
       ctx.restore()
     }
@@ -115,12 +117,18 @@ function soNoMapa(ctx, { x, y, escala }, { largura, altura }) {
   ctx.clip()
 }
 
-/** Só pinta fora dos pedaços da via que passa por cima. */
-function porFora(ctx, tapam, { x, y, escala }) {
+/**
+ * Só pinta fora dos pedaços da via que passa por cima. O recorte é do tamanho do carro, e só entra o pedaço que chega nele:
+ * um recorte da tela inteira por carro custava dezenas de milissegundos por quadro com o mapa andando.
+ */
+function porFora(ctx, { tapam, px, py }, { x, y, escala }, alcance) {
   if (!tapam || !tapam.length) return
+  const r = alcance * escala
   for (const p of tapam) {
+    const [us, vs] = [p.map(([a]) => (a - x) * escala), p.map(([, b]) => (b - y) * escala)]
+    if (Math.max(...us) < px - r || Math.min(...us) > px + r || Math.max(...vs) < py - r || Math.min(...vs) > py + r) continue
     ctx.beginPath()
-    ctx.rect(0, 0, ctx.canvas.width, ctx.canvas.height)
+    ctx.rect(px - r, py - r, r * 2, r * 2)
     p.forEach(([a, b], i) => (i ? ctx.lineTo((a - x) * escala, (b - y) * escala) : ctx.moveTo((a - x) * escala, (b - y) * escala)))
     ctx.closePath()
     ctx.clip('evenodd')

@@ -2,13 +2,21 @@
  * A PAREDE SOLTA NA SALA SECRETA FECHADA: a de dentro dela sem o `regionId`, como a do cômodo feito só com paredes e coberto por uma
  * Área secreta. O lugar é a única pista de que ela é da sala. A mesma régua para o recorte (`faseDasParedesTetosEVisao.ts`) e para o
  * que o mestre responde ao lado dele (`escondidoDela.ts`).
+ *
+ * A que corre na BEIRA da sala, ou só entra nela, segue a régua da zona oculta (`paredesForaDaZona.ts`): fica a que também é parede
+ * de um lugar que a jogadora vê, com a porta que tiver, sai a que só fecha a sala, e a comprida vai até a beira (30/12/2026).
  */
-import type { Wall } from '../../types/map'
+import type { MapData, Region, Wall } from '../../types/map'
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
-import { wallSamples } from './amostras'
+import { mostly, wallSamples } from './amostras'
 import type { BoxedRing } from './caixas'
+import { FOLGA_DE_FORA } from './chaoSobOTeto'
+import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
+import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { dentroDaReta } from './paredesDaPortaSecreta'
+import { reguaDasParedes } from './paredesForaDaZona'
 import { wallStepSamples } from './pincelNoChao'
+import { isUsablePolygon } from './salaSecreta'
 
 /** A parede inteira dentro ou na borda de uma das salas, com algum trecho estritamente dentro: a que só corre na borda não conta. */
 export function dentroDaSecretaFechada(aneis: readonly BoxedRing[], w: Wall): boolean {
@@ -22,6 +30,82 @@ export function dentroDaSecretaFechada(aneis: readonly BoxedRing[], w: Wall): bo
     const samples = wallStepSamples(w) ?? wallSamples(w)
     return samples.every((p) => pointInPolygonInclusive(p, b.ring)) && samples.some((p) => !pointOnPolygonBorder(p, b.ring))
   })
+}
+
+export interface SoltasDaSecreta {
+  /** Os ids das que não vão para a tela dela. */
+  readonly somem: ReadonlySet<string>
+  /** As que vão com outra ponta ou outra cara, pelo id. */
+  readonly aparadas: ReadonlyMap<string, Wall>
+}
+
+const TODAS_COMO_SAO: SoltasDaSecreta = { somem: new Set(), aparadas: new Map() }
+const guardadas = cortesPorLista<Wall, SoltasDaSecreta>()
+const lugaresFechados = (fechadas: readonly Region[]): Region[] => fechadas.filter((r) => isUsablePolygon(r.points))
+const chaveDoLugar = (map: MapData, lugares: readonly Region[], salasDela: readonly Region[]): string =>
+  [map.grid, chaveDosObjetos(lugares.map((r) => r.points)), chaveDosObjetos(salasDela)].join('|')
+
+/** A parede de dentro que passa um pouco das paredes da sala, como a divisória riscada à mão, mora nela. */
+function moraNaSala(w: Wall, lugares: readonly Region[], folga: number): boolean {
+  const amostras = wallStepSamples(w) ?? wallSamples(w)
+  return lugares.some(({ points }) => amostras.every((p) => pointInPolygonInclusive(p, points, folga)) && mostly(amostras, (p) => pointInPolygonInclusive(p, points) && !pointOnPolygonBorder(p, points)))
+}
+
+/** As `soltas` cortadas, com as outras paredes de `walls` em volta. */
+function cortadas(map: MapData, walls: readonly Wall[], soltas: Wall[], lugares: readonly Region[], salasDela: readonly Region[]): SoltasDaSecreta {
+  const dela = new Set(salasDela.map((r) => r.id))
+  const doLugar = walls.filter((w) => w.regionId === undefined || dela.has(w.regionId))
+  const comoZonas = lugares.map((r) => ({ id: r.id, name: '', points: r.points, revealed: false }))
+  const zonas = faseDasZonasOcultas({ map: { ...map, concealZones: comoZonas }, revealedToPlayer: () => false })
+  const deFora = soltas.filter((w) => !moraNaSala(w, lugares, map.grid * FOLGA_DE_FORA))
+  const ficam = new Map(reguaDasParedes({ walls: doLugar, regions: [...salasDela], grid: map.grid }, zonas, true).cortar(deFora).map((w) => [w.id, w]))
+  const aparadas = new Map<string, Wall>()
+  for (const w of soltas) {
+    const fica = ficam.get(w.id)
+    if (fica !== undefined && fica !== w) aparadas.set(w.id, fica)
+  }
+  return { somem: new Set(soltas.filter((w) => !ficam.has(w.id)).map((w) => w.id)), aparadas }
+}
+
+/** As paredes sem Sala na beira das salas secretas `fechadas`, ou que entram nelas. `salasDela`: as que ela pode conhecer. */
+export function soltasDaSecreta(map: MapData, fechadas: readonly Region[], salasDela: readonly Region[]): SoltasDaSecreta {
+  const lugares = lugaresFechados(fechadas)
+  if (lugares.length === 0) return TODAS_COMO_SAO
+  return guardadas(map.walls, chaveDoLugar(map, lugares, salasDela), (walls) => {
+    const soltas = walls.filter((w) => w.regionId === undefined)
+    return soltas.length === 0 ? TODAS_COMO_SAO : cortadas(map, walls, soltas, lugares, salasDela)
+  })
+}
+
+const lembradasProntas = new WeakMap<Wall, { readonly walls: readonly Wall[]; readonly chave: string; readonly fica: Wall | null }>()
+
+/** A parede solta como ela a lembra (a de antes de o mestre mexer, ou a que ele apagou), pela mesma régua. `null` = não vai. */
+export function lembradaForaDaSecreta(map: MapData, fechadas: readonly Region[], salasDela: readonly Region[], lembrada: Wall): Wall | null {
+  if (lembrada.regionId !== undefined) return lembrada
+  const lugares = lugaresFechados(fechadas)
+  if (lugares.length === 0) return lembrada
+  const chave = chaveDoLugar(map, lugares, salasDela)
+  const pronta = lembradasProntas.get(lembrada)
+  if (pronta?.walls === map.walls && pronta.chave === chave) return pronta.fica
+  const { somem, aparadas } = cortadas(map, [...map.walls.filter((w) => w.id !== lembrada.id), lembrada], [lembrada], lugares, salasDela)
+  const fica = somem.has(lembrada.id) ? null : (aparadas.get(lembrada.id) ?? lembrada)
+  lembradasProntas.set(lembrada, { walls: map.walls, chave, fica })
+  return fica
+}
+
+/** O que ela já conhece das paredes de lá, pelo id: as em que esbarrou e as portas que viu como porta. */
+export interface ParedesQueElaConhece {
+  readonly paredesEsbarradas?: ReadonlySet<string>
+  readonly portasVistas?: { readonly has: (id: string) => boolean }
+}
+
+/** A parede que na tela dela vai como está, sem o corte. */
+export const vaiComoEsta = (w: Wall, { paredesEsbarradas, portasVistas }: ParedesQueElaConhece): boolean => paredesEsbarradas?.has(w.id) === true || (w.door !== null && portasVistas?.has(w.id) === true)
+
+/** As paredes com as aparadas no lugar das inteiras, menos as que ela conhece. Nenhuma: a mesma lista. */
+export function comAsAparadas(walls: Wall[], { aparadas }: SoltasDaSecreta, dela: ParedesQueElaConhece = {}): Wall[] {
+  if (aparadas.size === 0) return walls
+  return walls.map((w) => (w.regionId !== undefined || vaiComoEsta(w, dela) ? w : (aparadas.get(w.id) ?? w)))
 }
 
 const NENHUMA: ReadonlySet<Wall> = new Set()

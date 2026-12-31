@@ -7,7 +7,7 @@ import { trilhasDoParque } from './formatos/parque.js'
 import { cantosDoRetangulo, sorte } from './contas.js'
 import { aguaMudada, campoConhecido, campoDoEstado } from './agua.js'
 import { casasDoChao, ehEscavada, estaAberta, lerPintura, lugarDaCasa, partesDaMuralha, telhadoDaCasa, tracosDaMuralha } from './cidade.js'
-import { portoDoEstado } from './porto.js'
+import { portoDoEstado, viradaPara } from './porto.js'
 import { cenaDoImperio } from './imperio/vidaDoImperio.js'
 import { quintais } from './quintal.js'
 import { partesDaRua } from './ruas.js'
@@ -17,6 +17,12 @@ import { caixasDoAlto, relevoDaCena } from './altas/cenaDoAlto.js'
 import { relevoDoPacote } from './altas/vistaDoAlto.js'
 import { campoDaCena } from './terreno/campos.js'
 import { mesmoTerreno, soltosDoTerreno, terrenoDaCena } from './terreno/escolhasDoTerreno.js'
+import { soloDaCena, soloMudado } from './chao/chaoDaCena.js'
+import { areaDoPacote } from './chao/areaDaCidade.js'
+import { SOMBRA_DA_TARDE } from './hora.js'
+import { copaDaCidade } from './grandes/arvores.js'
+import { comEnfeitesDasGrandes, grandesDaCena } from './grandes/obrasGrandes.js'
+import { caixaComSombra } from './grandes/solidos.js'
 import { DUNA_INTEIRA } from './terreno/relevoDaAreia.js'
 
 export const LADO_DO_AZULEJO = 256
@@ -30,18 +36,21 @@ export const niveisDoMapa = ({ largura, altura }) => NIVEIS + (Math.max(largura,
 export const ladoEmQuadrados = (nivel) => (LADO_DO_AZULEJO * 2 ** nivel) / PX
 
 /** O que o quintal lê das escolhas do mestre: o resto delas não mexe em nenhuma planta. */
-const daVida = ({ jeito, estilo, ilhas, terreno }) => (jeito || estilo || ilhas || terreno ? JSON.stringify([terreno && soltosDoTerreno(terreno), jeito && [jeito.mata, jeito.rochas, jeito.barcos, jeito.navio, jeito.estilo, jeito.riqueza], estilo && [estilo.flores, estilo.palmeiras, estilo.sino], ilhas && Object.values(ilhas).map((i) => i.tem)]) : '')
+const daVida = ({ jeito, estilo, ilhas, terreno, chao }) => (jeito || estilo || ilhas || terreno || chao ? JSON.stringify([chao && [chao.qual, chao.verde, chao.alem, chao.passagem], terreno && soltosDoTerreno(terreno), jeito && [jeito.mata, jeito.rochas, jeito.barcos, jeito.navio, jeito.estilo, jeito.riqueza], estilo && [estilo.flores, estilo.palmeiras, estilo.sino], ilhas && Object.values(ilhas).map((i) => i.tem)]) : '')
+/** A muralha que só ganhou canhões continua no mesmo lugar. */
+const mesmosMuros = (a, b) => a === b || (a.length === b.length && a.every((m, i) => m.p === b[i].p && m.largura === b[i].largura && m.fechada === b[i].fechada && m.naAgua === b[i].naAgua))
 /** Mesmo chão, mesmos quintais? Abrir uma casa ou trocar a paleta não mexe em nenhum lote. */
-const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.marcos === b.marcos && a.monumentos === b.monumentos && a.aquedutos === b.aquedutos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && (a.relevo && a.relevo.formas) === (b.relevo && b.relevo.formas) && (a.relevo && a.relevo.liquido) === (b.relevo && b.relevo.liquido) && a.casas.length === b.casas.length && daVida(a) === daVida(b)
+const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && mesmosMuros(a.muralhas, b.muralhas) && a.grandes === b.grandes && a.marcos === b.marcos && a.monumentos === b.monumentos && a.aquedutos === b.aquedutos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && (a.relevo && a.relevo.formas) === (b.relevo && b.relevo.formas) && (a.relevo && a.relevo.liquido) === (b.relevo && b.relevo.liquido) && a.casas.length === b.casas.length && daVida(a) === daVida(b)
   && a.casas.every((c, i) => lugarDaCasa(c).n === lugarDaCasa(b.casas[i]).n)
-  && a.bairros.length === b.bairros.length && a.bairros.every((v, i) => v.contorno === b.bairros[i].contorno && v.escolhas.patio === b.bairros[i].escolhas.patio)
+  && a.bairros.length === b.bairros.length && a.bairros.every((v, i) => v.contorno === b.bairros[i].contorno && v.escolhas.patio === b.bairros[i].escolhas.patio && v.chao === b.bairros[i].chao)
 
 const quintaisGuardados = new WeakMap()
 let ultimo = null
 export function quintaisDoEstado(estado) {
   let guardado = quintaisGuardados.get(estado)
   if (guardado) return guardado
-  guardado = ultimo && mesmoChao(ultimo.estado, estado) ? ultimo.quintais : estado.agua ? [...quintais(estado), ...portoDoEstado(estado).enfeites] : quintais(estado)
+  guardado = ultimo && mesmoChao(ultimo.estado, estado) ? ultimo.quintais : [...quintais(estado), ...(estado.agua ? portoDoEstado(estado).enfeites : [])]
+  if (estado.grandes && !(ultimo && ultimo.quintais === guardado)) guardado = comEnfeitesDasGrandes(estado, guardado, viradaPara, copaDaCidade(estado))
   quintaisGuardados.set(estado, guardado)
   ultimo = { estado, quintais: guardado }
   return guardado
@@ -90,14 +99,20 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
     ...(estado.hora ? { hora: estado.hora } : null),
     ...(estado.relevo ? { relevo: relevoDaCena(estado, enfeites) } : null),
     ...(estado.terreno ? { terreno: terrenoDaCena(estado), campo: campoDaCena(estado) } : null),
+    ...soloDaCena(estado),
+    ...grandesDaCena(estado),
   }
 }
 
 const mesmosNumeros = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
+function soloDoPacote({ abre, celas, ...resto }, largura, altura, antes) {
+  const igual = antes && antes.area.abre === abre && mesmosNumeros(antes.celas, celas)
+  return { ...resto, celas, area: igual ? antes.area : areaDoPacote({ abre, celas }, largura, altura) }
+}
 /** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a cena anterior dela. */
 export function cenaDaJogadora(pacote, largura, altura, antes = null) {
-  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio, terreno, campo } = pacote
-  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(terreno ? { terreno } : null), ...(campo ? { campo } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
+  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio, terreno, campo, solo, solidos, nivel } = pacote
+  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(terreno ? { terreno } : null), ...(campo ? { campo } : null), ...(solo ? { solo: soloDoPacote(solo, largura, altura, antes && antes.solo) } : null), ...(solidos ? { solidos } : null), ...(nivel ? { nivel } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
   if (!agua) return seca
   const { margem, fundo } = agua
   const daAgua = antes && antes.agua
@@ -163,6 +178,7 @@ function coisasDaCena(cena, iguais) {
   for (const t of cena.telhados) if (!iguais.has(t)) por(t, t.cantos, cena.hora === 'tarde' ? 9 : 7.5)
   for (const e of cena.enfeites) por(e, e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), e.cantos ? (cena.estilo ? 4 : 1) : e.tipo === 'moinho' ? 20 * e.tam + 3 : e.tipo === 'campanario' ? 9 : /^navio/.test(e.peca) ? 7.5 : 4.5)
   const alcance = cena.hora === 'tarde' ? 0.8 : 0.34
+  for (const o of cena.solidos || []) coisas.set(textoDe(o), caixaComSombra(o, cena.hora === 'tarde' ? SOMBRA_DA_TARDE : 1))
   for (const c of [...(cena.corpos || []), ...(cena.pisos || [])]) por(c, [[c.x, c.y]], Math.hypot(c.w, c.d) / 2 + 1 + (c.z1 || 0) * alcance)
   return coisas
 }
@@ -172,8 +188,10 @@ const QUARTEIRAO_DA_AGUA = 12.8
 
 /** As caixas que mudaram entre duas cenas, em quadrados; `null` quando mudou tudo. */
 export function caixasMudadas(antes, depois) {
-  if (!mesmoTerreno(antes.terreno, depois.terreno) || JSON.stringify(antes.campo) !== JSON.stringify(depois.campo)) return null
-  const caixas = caixasSemTerreno(antes, depois)
+  if (JSON.stringify(antes.nivel) !== JSON.stringify(depois.nivel) || !mesmoTerreno(antes.terreno, depois.terreno) || JSON.stringify(antes.campo) !== JSON.stringify(depois.campo)) return null
+  const doSolo = soloMudado(antes.solo, depois.solo)
+  const doResto = doSolo && caixasSemTerreno(antes, depois)
+  const caixas = doResto && [...doResto, ...doSolo]
   // A duna se afasta da casa nova, e a areia da rua muda junto: o que mudou é maior que ela.
   return caixas && depois.terreno ? caixas.map(([x0, y0, x1, y1]) => [x0 - DUNA_INTEIRA, y0 - DUNA_INTEIRA, x1 + DUNA_INTEIRA, y1 + DUNA_INTEIRA]) : caixas
 }

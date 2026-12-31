@@ -3,7 +3,7 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
-import { type CamadaId, type Carimbo, type FloorPiece, LAYER_IDS, type LayerId, type MapData, type Region } from '../../types/map'
+import { type CamadaId, type Carimbo, LAYER_IDS, type LayerId, type MapData, type Region } from '../../types/map'
 import { roomHasRoof, roomIsComodo } from '../roomOps'
 import { ehCamadaDeAntes, ehCamadaPadrao, soCamadasDeAntes } from '../camadas/padrao'
 import { contextoDeCamadas, type ContextoDeCamadas } from '../camadas/consulta'
@@ -48,9 +48,9 @@ export function ocultasNoRecorte(map: MapData): LayerId[] {
   return LAYER_IDS.filter((id) => !camadas.jogadorVe(id))
 }
 
-/** O céu das nuvens só do chão que o recorte manda; com Terreno escondida dos jogadores, nuvem nenhuma. */
-export function ceuDoRecorte(map: MapData, floor: FloorPiece[]): MapData['ceuDasNuvens'] {
-  return contextoDeCamadas(map).jogadorVe('terreno') ? ceuDasNuvensDoRecorte({ ...map, floor }) : undefined
+/** O céu das nuvens dele; com Terreno escondida dos jogadores, nuvem nenhuma. */
+export function ceuDoRecorte(map: MapData): MapData['ceuDasNuvens'] {
+  return contextoDeCamadas(map).jogadorVe('terreno') ? ceuDasNuvensDoRecorte(map) : undefined
 }
 
 /** Tira `camada` do item quando ela não vale neste mapa (lixo, ou livre que o modelo não tem): o item vale na padrão. */

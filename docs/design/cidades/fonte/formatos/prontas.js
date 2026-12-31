@@ -13,6 +13,9 @@ const PRONTAS = [
   { nome: 'Cidade dos degraus', jeito: { formato: 'degraus', degraus: 5, favela: 2, bairros: 4 }, terreno: { qual: 'neve' } },
   { nome: 'Fortaleza do lago', jeito: { formato: 'fortaleza', ponte: 'castelo', favela: 2, parque: true, bairros: 6 } },
   { nome: 'Cidade da baía', jeito: { formato: 'peninsula', rios: 1, largRio: 0.8, parque: true, bairros: 7 } },
+  { nome: 'Areia clara no deserto de ferro', jeito: { formato: 'circulos', circulos: 4, anel: true, bairros: 5 }, terreno: { qual: 'ferro' }, chao: { qual: 'areia' }, ...DE_TARDE },
+  { nome: 'Cidade no convés de metal', jeito: { formato: 'fortaleza', bairros: 6 }, terreno: { qual: 'metal', ferrugem: 0.55 }, chao: { qual: 'metal', ferrugem: 0.15, brilho: 0.8 } },
+  { nome: 'Jardim no lajedo', jeito: { formato: 'degraus', degraus: 4, bairros: 5, parque: true }, terreno: { qual: 'pedra', blocos: 0.7 }, chao: { qual: 'grama' } },
   { nome: 'Bairros entre canais', jeito: { formato: 'separados', pedacos: 7, margem: 'cais', lago: true, bairros: 8, caras: 5 } },
 ]
 
