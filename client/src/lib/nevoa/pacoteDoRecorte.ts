@@ -222,6 +222,10 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   moradia: 'fica',
   // AS BANCAS DA FEIRA (27/12/2026): quais objetos são dela contaria a feira ao jogador; a banca à vista vai como qualquer objeto.
   bancasDaFeira: 'fica',
+  // OS ENFEITES DA FESTA (30/12/2026): quais objetos são dela contaria a festa ao jogador; o palco e a luz à vista vão como qualquer objeto.
+  festaNoMapa: 'fica',
+  // A ARRUMAÇÃO GUARDADA (30/12/2026): os objetos da feira e da festa desligadas não estão no mapa, e nem o mestre os vê.
+  arrumacoesGuardadas: 'fica',
   // O CASSINO (26/12/2026): o saldo de cada um é só dele, e vai pela mensagem do cassino, nunca pelo mapa.
   cassino: 'fica',
   // A VIDA DA CENA (R3): o barulho e os olhos são do mestre; ao jogador vão só o som e a marca, já recortados.

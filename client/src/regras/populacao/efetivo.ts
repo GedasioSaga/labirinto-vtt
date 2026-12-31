@@ -22,6 +22,7 @@
  * (o passo, o desenho e o recorte da jogadora) e o cartão da gente (`components/gente/ZonaDaArea.tsx`).
  */
 
+import type { Periodo } from '../../types/map'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
 import {
   FAZER_DA_GENTE_PADRAO,
@@ -37,7 +38,7 @@ import {
 } from '../../types/mapa/genteDeFundo'
 import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente, BALANCO_PADRAO, type BalancoDaGente, type LugarDaGente } from '../../types/mapa/vida'
 import type { PopulacaoDaCampanha, Zona } from '../../types/populacao'
-import { type CidadeDosEventos, comOsEventos, EVENTOS_DE_UM_BOTAO, type EventoDeUmBotao, eventoLigado, eventosDaZona } from './eventos'
+import { type CidadeDosEventos, comOsEventos, EVENTOS_DE_UM_BOTAO, type EventoDeUmBotao, eventoLigado, eventosDaZona, populacaoNaHora } from './eventos'
 import { valoresDaZona } from './zonas'
 
 /** De onde veio um valor. A V5 soma `estabelecimento`. */
@@ -91,9 +92,13 @@ const fonte = (valorDaZona: unknown): FonteDoEfetivo => (valorDaZona === undefin
 
 const guardadas = new WeakMap<PopulacaoDaCampanha, ZonasDaCampanha>()
 
-/** As zonas de todas as cidades da campanha, por id; a primeira ganha se um id se repetir. Guardado por população. */
-export function zonasDaCampanha(populacao: PopulacaoDaCampanha | undefined): ZonasDaCampanha {
-  if (populacao === undefined) return SEM_ZONAS
+/**
+ * As zonas de todas as cidades da campanha, por id; a primeira ganha se um id se repetir. Guardado por população. `periodo`: a hora da cena,
+ * para a festa que só acontece em algumas; ausente = sem olhar a hora (quem só lê o nome ou o uso da zona).
+ */
+export function zonasDaCampanha(deSempre: PopulacaoDaCampanha | undefined, periodo?: Periodo): ZonasDaCampanha {
+  if (deSempre === undefined) return SEM_ZONAS
+  const populacao = periodo === undefined ? deSempre : populacaoNaHora(deSempre, periodo)
   const antes = guardadas.get(populacao)
   if (antes !== undefined) return antes
   const zonas = new Map<string, ZonaDaCampanha>()

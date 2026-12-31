@@ -1,13 +1,13 @@
-// A PECHINCHA. Um valor na mesa, um segredo (até onde ele vai) e uma vela que encurta. Serve para os dois lados: quando ela compra, o
-// pedido dele desce; quando ela vende, a oferta dele sobe. Aqui tudo se mede em "quanto falta até o segredo", e os dois lados viram um.
-import { JEITOS } from './tipos.js'
+// A PECHINCHA. Um valor na mesa, um segredo (até onde a loja vai) e uma vela que encurta. Serve para os dois lados: quando ela compra, o
+// pedido da loja desce; quando ela vende, a oferta da loja sobe. Aqui tudo se mede em "quanto falta até o segredo", e os dois lados viram um.
+import { JEITOS } from './jeitos.js'
 import { entre, chance, limitar } from './sorteio.js'
 
-/** Abaixo disto o humor dele não aguenta mais nada. */
+/** Abaixo disto o humor da loja não aguenta mais nada. */
 const NO_LIMITE = 12
 
 /**
- * `etiqueta`: por onde ele começa. `segredo`: o último valor que aceita. `lado`: 'compra' ou 'venda' (dela).
+ * `etiqueta`: por onde a loja começa. `segredo`: o último valor que aceita. `lado`: 'compra' ou 'venda' (dela).
  * `defeito`: o que ela já achou olhando de perto. `quantas`: quantas unidades estão em jogo.
  */
 export function abrirPechincha({ lado, etiqueta, segredo, jeito, humor, vela, quantas, defeito }) {
@@ -18,7 +18,7 @@ export function abrirPechincha({ lado, etiqueta, segredo, jeito, humor, vela, qu
   }
 }
 
-const melhorParaEle = (n, a, b) => (n.lado === 'compra' ? a >= b : a <= b)
+const melhorParaLoja = (n, a, b) => (n.lado === 'compra' ? a >= b : a <= b)
 const distancia = (n, a, b) => (n.lado === 'compra' ? a - b : b - a)
 
 function gastar(n, quanto) {
@@ -29,37 +29,37 @@ function gastar(n, quanto) {
 function magoar(n, quanto) { n.humor = limitar(n.humor - quanto, 0, 100) }
 function agradar(n, quanto) { n.humor = limitar(n.humor + quanto, 0, 100) }
 function fechar(n, fim, valor = null) { n.fim = fim; n.valor = valor }
-/** Anda o pedido dele na direção dela, sem passar do segredo e sempre em moeda inteira. */
+/** Anda o pedido da loja na direção dela, sem passar do segredo e sempre em moeda inteira. */
 function andar(n, quanto) {
   const passo = Math.max(0, Math.round(quanto))
   n.pedido = n.lado === 'compra' ? Math.max(n.segredo, n.pedido - passo) : Math.min(n.segredo, n.pedido + passo)
 }
 
-/** Quanto a oferta dela ofende: 1 ou mais é insulto. Só usa o que ela também vê (o primeiro preço), e o jeito dele. */
+/** Quanto a oferta dela ofende: 1 ou mais é insulto. Só usa o que ela também vê (o primeiro preço), e o jeito da loja. */
 const audacia = (n, valor) => Math.max(0, distancia(n, n.etiqueta, valor) / Math.max(1, n.etiqueta)) / JEITOS[n.jeito].aguenta
 
-/** Uma oferta dela. Devolve o que ele sentiu: 'aceita', 'contra', 'insulto', 'forca', 'ultima' ou 'perdeu'. Muda o próprio `n`. */
+/** Uma oferta dela. Devolve o que a loja sentiu: 'aceita', 'contra', 'insulto', 'forca', 'ultima' ou 'perdeu'. Muda o próprio `n`. */
 export function oferecer(n, valor, r) {
   const j = JEITOS[n.jeito]
   n.marcas.push({ de: 'ela', valor })
-  if (melhorParaEle(n, valor, n.pedido)) { n.oferta = valor; fechar(n, 'aceito', n.pedido); return 'aceita' }
+  if (melhorParaLoja(n, valor, n.pedido)) { n.oferta = valor; fechar(n, 'aceito', n.pedido); return 'aceita' }
   if (n.ultima) {
     // A palavra final já foi dita: insistir encerra.
     n.oferta = valor
-    if (melhorParaEle(n, valor, n.segredo) && distancia(n, n.pedido, valor) <= Math.max(1, n.etiqueta * 0.02)) { fechar(n, 'aceito', valor); return 'aceita' }
+    if (melhorParaLoja(n, valor, n.segredo) && distancia(n, n.pedido, valor) <= Math.max(1, n.etiqueta * 0.02)) { fechar(n, 'aceito', valor); return 'aceita' }
     fechar(n, 'perdeu'); return 'perdeu'
   }
-  const repetiu = n.oferta !== null && !melhorParaEle(n, valor, n.oferta + (n.lado === 'compra' ? 1 : -1))
+  const repetiu = n.oferta !== null && !melhorParaLoja(n, valor, n.oferta + (n.lado === 'compra' ? 1 : -1))
   n.rodada++
   if (audacia(n, valor) >= 1) {
     n.oferta = valor
     n.insultos++
     magoar(n, j.magoa)
     gastar(n, 2)
-    // O insulto faz o preço voltar atrás: metade do que ele já tinha cedido.
+    // O insulto faz o preço voltar atrás: metade do que ela já tinha cedido.
     n.pedido = Math.round((n.pedido + n.etiqueta) / 2)
     if (n.insultos >= 2 || n.humor <= NO_LIMITE || !chance(r, j.perdoa + 0.25)) { fechar(n, 'perdeu'); return 'perdeu' }
-    n.marcas.push({ de: 'ele', valor: n.pedido })
+    n.marcas.push({ de: 'loja', valor: n.pedido })
     return 'insulto'
   }
   if (repetiu) {
@@ -72,16 +72,16 @@ export function oferecer(n, valor, r) {
   }
   n.oferta = valor
   const falta = distancia(n, n.pedido, n.segredo)
-  // Perto do segredo ele aceita na hora; com o humor bom e a conversa andada, aceita mais longe.
+  // Perto do segredo a loja aceita na hora; com o humor bom e a conversa andada, aceita mais longe.
   const aceita = falta * (0.12 + 0.1 * Math.min(3, n.rodada) + 0.25 * (n.humor / 100))
-  if (melhorParaEle(n, valor, n.segredo) && distancia(n, n.pedido, valor) <= aceita) { fechar(n, 'aceito', valor); return 'aceita' }
-  const alvo = melhorParaEle(n, valor, n.segredo) ? valor : n.segredo
+  if (melhorParaLoja(n, valor, n.segredo) && distancia(n, n.pedido, valor) <= aceita) { fechar(n, 'aceito', valor); return 'aceita' }
+  const alvo = melhorParaLoja(n, valor, n.segredo) ? valor : n.segredo
   const cede = j.cede * (0.7 + 0.6 * (n.humor / 100)) * entre(r, 0.88, 1.12)
   andar(n, Math.max(1, distancia(n, n.pedido, alvo) * cede))
   magoar(n, 7 * audacia(n, valor))
   gastar(n, 1)
-  if (melhorParaEle(n, valor, n.pedido)) { fechar(n, 'aceito', valor); return 'aceita' }
-  n.marcas.push({ de: 'ele', valor: n.pedido })
+  if (melhorParaLoja(n, valor, n.pedido)) { fechar(n, 'aceito', valor); return 'aceita' }
+  n.marcas.push({ de: 'loja', valor: n.pedido })
   if (n.ultima && n.humor <= NO_LIMITE + 10) { fechar(n, 'perdeu'); return 'perdeu' }
   return n.ultima ? 'ultima' : 'contra'
 }
@@ -118,7 +118,7 @@ export function dizer(n, fala, limite, r) {
     agradar(n, 5)
     return 'lote'
   }
-  // Blefar que vai embora: cedo demais ele não acredita.
+  // Ameaçar ir embora: cedo demais, a loja não acredita.
   if (vez > 1) { fechar(n, 'perdeu'); return 'perdeu' }
   if (chance(r, limitar(j.blefe + (n.rodada === 0 ? -0.25 : 0.1), 0, 0.95))) {
     andar(n, distancia(n, n.pedido, n.segredo) * 0.45)
@@ -129,12 +129,12 @@ export function dizer(n, fala, limite, r) {
   return 'blefeFalso'
 }
 
-/** Ela pega o preço que ele pediu. */
+/** Ela pega o preço que a loja pediu. */
 export function aceitarPedido(n) { fechar(n, 'aceito', n.pedido) }
 /** Ela larga a conversa: a etiqueta continua valendo. */
 export function largar(n) { fechar(n, 'largou') }
 
-/** O dado no lugar da conversa. Passou, desce; passou longe, desce quase tudo; falhou feio, ele fecha a cara. */
+/** O dado no lugar da conversa. Passou, desce; passou longe, desce quase tudo; falhou feio, a conversa morre. */
 export function porPericia(n, dado, bonus, dificuldade) {
   const margem = dado + bonus - dificuldade
   const tudo = distancia(n, n.etiqueta, n.segredo)
@@ -146,20 +146,19 @@ export function porPericia(n, dado, bonus, dificuldade) {
   return dado === 20 ? 'periciaOtima' : 'periciaBoa'
 }
 
-/** A cara dele em uma palavra. É tudo o que sai para ela: o número do humor fica com o mestre. */
-export function caraDele(humor, jeito) {
-  if (humor >= 72) return 'contente'
-  if (humor >= 44) return jeito === 'apressado' ? 'pressa' : jeito === 'orgulhoso' ? 'orgulho' : 'neutro'
-  if (humor >= 24) return jeito === 'medroso' ? 'medo' : 'desconfiado'
-  return 'ofendido'
+/** O ânimo da loja em uma palavra. É tudo o que sai para ela: o número do humor fica com o mestre. */
+export function animoDe(humor) {
+  if (humor >= 72) return 'boa'
+  if (humor >= 44) return 'calma'
+  return humor >= 24 ? 'fria' : 'azeda'
 }
 
-/** A cara enquanto ela arrasta o valor, antes de falar. Só com o que está à vista: o pedido dele e o da etiqueta. */
-export function caraDaOferta(n, valor, jeito) {
-  if (melhorParaEle(n, valor, n.pedido)) return 'contente'
-  const longe = distancia(n, n.etiqueta, valor) / Math.max(1, n.etiqueta)
-  if (longe < 0.1) return 'neutro'
-  if (longe < 0.2) return 'pensando'
-  if (longe < 0.32) return jeito === 'medroso' ? 'medo' : 'desconfiado'
-  return 'ofendido'
-}
+/** Onde a balança encosta no fundo: uma oferta esta fração abaixo do pedido já pende tudo. */
+const PENDE_TUDO = 0.36
+/** As faixas do mostrador, do meio para fora: perto, longe, e onde quase sempre ofende. */
+export const FAIXAS_DA_BALANCA = [0.3, 0.62]
+/**
+ * O quanto a balança pende, de 0 (equilibrada, dá negócio) a 1 (a coisa pesa muito mais que a oferta). Só com o que está à vista: o preço
+ * que a loja pede e o da etiqueta. Até onde ela vai de verdade continua com o mestre.
+ */
+export const pesoDaOferta = (n, valor) => limitar(distancia(n, n.pedido, valor) / Math.max(1, n.etiqueta) / PENDE_TUDO, 0, 1)

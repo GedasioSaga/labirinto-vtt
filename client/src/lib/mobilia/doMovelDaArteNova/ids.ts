@@ -115,6 +115,13 @@ export const IDS_DAS_BASES_NO_CEU = [
 ] as const
 export type IdDaBaseNoCeu = (typeof IDS_DAS_BASES_NO_CEU)[number]
 
+/** A base de transmissão por fora (30/12/2026): as torres, as antenas, o que dá energia, o pátio e o que se encosta na parede. */
+export const IDS_DA_BASE_POR_FORA = [
+  'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'geradorDeFora', 'caixaDeForca', 'posteComCorrente', 'posteDeAltoFalantes',
+  'holofoteDeVigia', 'heliceDeVento', 'portaoDaBase', 'muretaDaBase', 'circuloDePouso', 'trepadeiraDeParede', 'canosDeParede', 'radiografia',
+] as const
+export type IdDaBasePorFora = (typeof IDS_DA_BASE_POR_FORA)[number]
+
 /** Os pontos turísticos (30/12/2026): os brinquedos do parque, o circo, o teatro e a fonte do jardim. */
 export const IDS_DOS_PONTOS_TURISTICOS = [
   'montanhaRussa', 'barcoQueBalanca', 'carrinhoDeDoces', 'bilheteria', 'portalDoPasseio', 'picadeiro', 'arquibancadaEmArco', 'jaulaDoCirco',
@@ -160,6 +167,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DO_VAPOR,
   ...IDS_DO_CEU,
   ...IDS_DAS_BASES_NO_CEU,
+  ...IDS_DA_BASE_POR_FORA,
   ...IDS_DOS_PONTOS_TURISTICOS,
 ] as const
 

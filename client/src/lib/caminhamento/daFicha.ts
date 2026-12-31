@@ -5,6 +5,7 @@ import { faixaDoBarranco } from './faixaDoBarranco'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
 import { comABeiradaDoCeu } from '../../regras/ceu/beirada'
 import { atravessaOBarranco, atravessaOBuraco } from '../../regras/movimento/jeito'
+import { comOsMoveis } from '../../regras/populacao/rua/paredesDaRua'
 import { paredesDoChaoParaAFicha, porCimaDoQueElaPassa } from '../../regras/movimento/paredes'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { tokenSizeInSquares } from '../tokenSize'
@@ -44,8 +45,10 @@ export function raioDaFicha(token: Pick<Token, 'size'>, grid: number): number {
 /**
  * `posicoes`: onde as fichas que já andaram neste tique estão agora (o mapa é o
  * do começo do tique) — quem anda depois delas no mesmo tique as vê no lugar novo.
+ * `contornaMoveis`: desvia também da mesa, do balcão e da banca, como a gente de fundo,
+ * menos do móvel em que está agora. Só a ficha com vida pede; a patrulha e a rotina antigas, não.
  */
-export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: ReadonlyMap<string, Point>): EntradaDaFicha | null {
+export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: ReadonlyMap<string, Point>, contornaMoveis = false): EntradaDaFicha | null {
   const token = map.tokens.find((t) => t.id === tokenId)
   if (token === undefined) return null
   const piso = pisoDe(token)
@@ -71,7 +74,8 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   const paredes = noAr.has(tokenId) ? sente.walls : doPiso.walls
   const comObjetos = paredesDoNpc(paredesDoChaoParaAFicha(paredes, sente, token), sente.props, grid, piso, aqui, sente.carimbos, abismos, porCimaDoQueElaPassa(token, grid))
   // A PLATAFORMA NO AR segura o NPC como segura quem joga, a que o jogador não vê também: é uma queda.
-  const walls = atravessaOBuraco(token) ? comObjetos : comABeiradaDoCeu(comObjetos, sente, piso, aqui)
+  const comBeirada = atravessaOBuraco(token) ? comObjetos : comABeiradaDoCeu(comObjetos, sente, piso, aqui)
+  const walls = contornaMoveis && !noAr.has(tokenId) ? comOsMoveis(comBeirada, sente, piso, aqui) : comBeirada
   // A mesma linha que segura o jogador, a meia casa da terra (`segmentosDoMapa`).
   const barranco = atravessaOBarranco(token) ? undefined : faixaDoBarranco(sente, piso, grid / 2)
   const jeito = jeitoDe(token)

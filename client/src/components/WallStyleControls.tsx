@@ -12,7 +12,7 @@ import { Toggle } from './Toggle'
 import { MotivoDeEstarParado } from './controleParado/ControleParado'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { AmostraDoMaterial } from './AmostraDoMaterial'
-import { materiaisParaEscolher } from '../texturas/paredes/catalogo'
+import { materiaisParaEscolher, materialDoCatalogo } from '../texturas/paredes/catalogo'
 import { espessuraDoMaterial } from '../pixi/paredesComMaterial'
 import { JanelaDePertoControls, type JanelaDePertoControlsProps } from './luzViva/JanelaDePertoControls'
 import './TexturasControls.css'
@@ -127,7 +127,12 @@ export interface WallStyleControlsProps {
     deixaVer: boolean
     onDeixaVerChange: (on: boolean) => void
   }
-  cor?: { color: string | null; onColorChange: (color: string | null) => void }
+  cor?: {
+    color: string | null
+    onColorChange: (color: string | null) => void
+    /** Só com a parede encostada em outras do mesmo material: leva a cor da faixa pintada a todas elas. */
+    onUsarNasLigadas?: () => void
+  }
   /**
    * PEDRA OU LINHA (`Wall.feitio`, pedido de 29/10/2026) — só da parede JÁ
    * SELECIONADA e só com o mapa no Desenhado: no Atual e no Simples a parede já
@@ -141,7 +146,8 @@ export interface WallStyleControlsProps {
    * textura" usa (o da ferramenta). Na parede selecionada, trocar é um passo do
    * Ctrl+Z e leva junto os pedaços da parede partida por porta; na ferramenta, é
    * a preferência da próxima parede. Com textura, a Cor e o Desenho somem: a
-   * textura tem a cor do material e cobre a pedra e a linha.
+   * textura tem a cor do material e cobre a pedra e a linha. Na de faixa pintada
+   * a Cor fica, e é a da faixa.
    */
   acabamento?: {
     material: MaterialDaParede | null
@@ -224,6 +230,8 @@ export function WallStyleControls({
   // Sem `parte`, o bloco inteiro na ordem de sempre; com ela, só os trechos daquele pedaço.
   const mostra = (pedaco: ParteDaParede) => parte === undefined || parte === pedaco
   const comTextura = acabamento !== undefined && acabamento.material !== null
+  // A textura tem a cor do material, menos na parede com faixa pintada: nela a cor é a da faixa.
+  const faixa = comTextura && acabamento.material !== null ? materialDoCatalogo(acabamento.material).faixa : undefined
   const escolheAqui = acabamento !== undefined && acabamento.semEscolha !== true
   // Com textura, a espessura é do mundo (fina 12, média 20, grossa 32 por casa de 64): o ajuste fino mostra essa.
   const worldWidth = comTextura ? Math.round(espessuraDoMaterial({ thickness }, acabamento.grid)) : wallWorldWidth(thickness)
@@ -325,10 +333,10 @@ export function WallStyleControls({
           </p>
         </div>
       )}
-      {mostra('essencial') && cor && !comTextura && (
+      {mostra('essencial') && cor && (!comTextura || faixa !== undefined) && (
         <div className="lb-section__row">
           <label className="lb-label" htmlFor={WALL_COLOR_INPUT_ID}>
-            Cor da parede
+            {faixa === undefined ? 'Cor da parede' : 'Cor da faixa'}
           </label>
           <div className="lb-room-title__color">
             {cor.color !== null && (
@@ -338,13 +346,18 @@ export function WallStyleControls({
             )}
             <CampoDeCorComPipeta
               id={WALL_COLOR_INPUT_ID}
-              value={cor.color ?? WALL_COLOR_HEX}
+              value={cor.color ?? faixa?.cor ?? WALL_COLOR_HEX}
               disabled={portaSolta}
-              rotuloDaPipeta="Pegar do mapa a cor da parede"
+              rotuloDaPipeta={faixa === undefined ? 'Pegar do mapa a cor da parede' : 'Pegar do mapa a cor da faixa'}
               onChange={cor.onColorChange}
             />
           </div>
         </div>
+      )}
+      {mostra('essencial') && faixa !== undefined && cor?.onUsarNasLigadas && (
+        <button type="button" className="lb-btn lb-btn--ghost" onClick={cor.onUsarNasLigadas} title="Leva a cor desta faixa às paredes do mesmo material encostadas nesta">
+          Usar nas paredes ligadas
+        </button>
       )}
       {mostra('essencial') && (
         <>

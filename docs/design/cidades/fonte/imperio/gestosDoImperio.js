@@ -86,8 +86,10 @@ function cabeAqui(estado, m, { chao, campo, outros, abertas }) {
   const P = cantosDoMonumento(m)
   if (P.some(([x, y]) => x < 1 || y < 1 || x > estado.largura - 1 || y > estado.altura - 1)) return false
   const caixa = caixaDosPontos(P, 1)
-  if (chao.ruas.perto(caixa).some((s) => distanciaDoRetangulo(P, s.a, s.b) < s.r + 0.05)) return false
-  if (chao.duros.perto(caixa).some((s) => distanciaDoRetangulo(P, s.a, s.b) < s.r && !(s.fim && encosta(P, s.fim)))) return false
+  // Primeiro a caixa: a maior parte das ruas do bloco passa longe, e a conta certa é cara.
+  const rente = ({ a, b, r }) => Math.min(a[0], b[0]) - r < caixa[2] && Math.max(a[0], b[0]) + r > caixa[0] && Math.min(a[1], b[1]) - r < caixa[3] && Math.max(a[1], b[1]) + r > caixa[1]
+  if (chao.ruas.perto(caixa).some((s) => rente(s) && distanciaDoRetangulo(P, s.a, s.b) < s.r + 0.05)) return false
+  if (chao.duros.perto(caixa).some((s) => rente(s) && distanciaDoRetangulo(P, s.a, s.b) < s.r && !(s.fim && encosta(P, s.fim)))) return false
   if (outros.some((o) => retangulosSeTocam(P, o, FOLGA_ENTRE_OBRAS)) || abertas.some((o) => retangulosSeTocam(P, o, FOLGA_ENTRE_OBRAS))) return false
   const [fx, fy] = [-Math.sin(m.giro), Math.cos(m.giro)]
   if (campo) {

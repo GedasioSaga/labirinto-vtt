@@ -8,6 +8,7 @@ import type { Region } from '../../types/map'
 import { AdvancedField, AdvancedSection } from '../AdvancedSection'
 import { RegionJoinField, RegionLinkWallsButton, RegionSmoothButton, RegionStrokeWidthFields, RegionStyleControls } from '../RegionStyleControls'
 import { RoomControls } from '../RoomControls'
+import { horaDaCena } from '../../lib/periodo'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { GenteDaSala } from '../gente/GenteDaSala'
 import { MoradiaDaSala } from '../gente/MoradiaDaSala'
@@ -114,15 +115,16 @@ export function montarTravaDaSala(salaSelecionada: Region | null, trava: ItemTra
 
 /**
  * O resumo da ficha Gente fechada, lido na hora de montar o painel: "3 agora · Centro", com a MESMA conta da ficha aberta
- * e do passo (a zona, a hora da sessão e o teto dos moradores). Na área sem zona, o que fazem. Sem gente, nada.
+ * e do passo (a zona, a hora da cena e o teto dos moradores). Na área sem zona, o que fazem. Sem gente, nada.
  */
 function resumoDaGenteDaSala(salaId: string): string | undefined {
   const map = useMapStore.getState().map
   const area = areaDaSala(map, salaId)
   if (area === null) return undefined
   const aventura = useAdventureStore.getState()
-  const zonas = zonasDaCampanha(aventura.adventure?.populacao)
-  const agora = quantosAgoraNaSala(semGenteNasCasas(map), salaId, periodoDaSessao(aventura), zonas)
+  const periodo = horaDaCena(map, periodoDaSessao(aventura))
+  const zonas = zonasDaCampanha(aventura.adventure?.populacao, periodo)
+  const agora = quantosAgoraNaSala(semGenteNasCasas(map), salaId, periodo, zonas)
   const achada = zonaDaArea(area, zonas)
   return resumoFechadoDaSala(agora, achada === null ? NOME_DO_FAZER[fazerDaArea(area, zonas)] : achada.zona.nome)
 }

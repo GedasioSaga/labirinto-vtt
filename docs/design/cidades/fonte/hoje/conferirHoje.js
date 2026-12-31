@@ -29,7 +29,7 @@ export function conferirHoje(estado) {
     if (nivelDe(c)) continue
     const P = cantosDoLote(c)
     for (const s of T.segs.perto(caixaDosPontos(P))) if (distanciaDoRetangulo(P, s.a, s.b) < s.r - 0.03) s.via ? (naRua += 1) : (sobAlta += 1)
-    if (T.lagos.some((l) => P.some(([x, y]) => dentroDoContorno(l.p, x, y)))) naAgua += 1
+    if (T.lagos.some((l) => P.some(([x, y]) => dentroDoContorno(l.p, x, y))) || estado.aguas.some((a) => !a.lago && distanciaDaLinha(P, linhaDaVia(a)) < a.largura / 2)) naAgua += 1
     if (T.lajes.some((l) => P.some(([x, y]) => dentroDoContorno(l.p, x, y)))) sobPlataforma += 1
   }
   // Torre de plataforma cortada pelo trilho que passa por cima da laje.
@@ -41,11 +41,11 @@ export function conferirHoje(estado) {
 /** Os lagos dos parques não estão no estado, só na cena: nenhum pode cair em cima de construção, de rua ou do rio. */
 function lagosErrados(estado, lotes) {
   let [lagoNoLote, lagoNaRua] = [0, 0]
-  for (const { lago, p } of cenaDeHoje(estado).aguas) {
-    if (!lago) continue
+  for (const { lago, mar, p } of cenaDeHoje(estado).aguas) {
+    if (!lago || mar) continue
     const beira = amostrar([...p, p[0]], 1)
     if (lotes.perto(caixaDosPontos(p)).some((l) => !l.nivel && (beira.some(([x, y]) => dentroDoContorno(l.P, x, y)) || l.P.some(([x, y]) => dentroDoContorno(p, x, y))))) lagoNoLote += 1
-    if ([...estado.ruas, ...estado.aguas].some((v) => beira.some(([x, y]) => longeDaVia(v, x, y) < v.largura / 2) || amostrar(linhaDaVia(v), 2).some(([x, y]) => dentroDoContorno(p, x, y)))) lagoNaRua += 1
+    if ([...estado.ruas, ...estado.aguas.filter((v) => !v.lago)].some((v) => beira.some(([x, y]) => longeDaVia(v, x, y) < v.largura / 2) || amostrar(linhaDaVia(v), 2).some(([x, y]) => dentroDoContorno(p, x, y)))) lagoNaRua += 1
   }
   return { lagoNoLote, lagoNaRua }
 }
@@ -68,6 +68,7 @@ function viadutosNoAr(estado) {
   }
   return erros
 }
+const distanciaDaLinha = (P, linha) => linha.reduce((m, p, i) => (i ? Math.min(m, distanciaDoRetangulo(P, linha[i - 1], p)) : m), Infinity)
 const niveisDe = (estado, c) => (estado.bairros.find((b) => b.id === c[7]) || {}).nivel || 0
 
 /** Quantas ruas passam por baixo do viaduto. */
@@ -98,7 +99,7 @@ function quarteiroesVazios(estado) {
     M.m = new Uint8Array(M.L * M.A)
     varrerContorno(M, bairro.contorno, (k) => { M.m[k] = 1 })
     const perto = (v) => linhaDaVia(v).some(([x, y]) => x > x0 - 60 && x < x1 + 60 && y > y0 - 60 && y < y1 + 60) || longeDaVia(v, (x0 + x1) / 2, (y0 + y1) / 2) < comprimento(x1 - x0, y1 - y0)
-    for (const v of [...estado.ruas, ...estado.elevadas, ...estado.aguas].filter(perto)) varrerLinha(M, linhaDaVia(v), v.largura / 2 + (v.classe === 'rio' ? 1.8 : CLASSES[v.classe].alta ? 0.6 : 0.2), (k) => { M.m[k] = 0 })
+    for (const v of [...estado.ruas, ...estado.elevadas, ...estado.aguas.filter((a) => !a.lago)].filter(perto)) varrerLinha(M, linhaDaVia(v), v.largura / 2 + (v.classe === 'rio' ? 1.8 : CLASSES[v.classe].alta ? 0.6 : 0.2), (k) => { M.m[k] = 0 })
     for (const m of estado.muralhas) varrerLinha(M, [...m.p, m.p[0]], 1.6, (k) => { M.m[k] = 0 })
     for (const p of lajes) varrerContorno(M, p, (k) => { M.m[k] = 0 })
     const temCasa = new Uint8Array(M.m.length)

@@ -126,8 +126,8 @@ export const FICHAS_DA_TRANSMISSAO: Readonly<Record<IdDaTransmissao, MovelDaArte
     tamanho: { largura: 3, altura: 3 },
     alturaDaSombra: 1.6,
     barra: true,
-    palavras: ['antena', 'antena giratória', 'prato', 'parabólica', 'radar', 'satélite', 'sinal', 'transmissão', 'telhado', 'quartel', 'base', 'máquina'],
-    versoes: [{ id: 'grande', nome: 'Grande' }, { id: 'pequena', nome: 'Pequena', tamanho: { largura: 1.6, altura: 1.6 } }, { id: 'enferrujada', nome: 'Enferrujada' }],
+    palavras: ['antena', 'antena giratória', 'prato', 'parabólica', 'antena parabólica grande', 'base de máquina', 'radar', 'satélite', 'sinal', 'transmissão', 'telhado', 'quartel', 'base', 'máquina'],
+    versoes: [{ id: 'grande', nome: 'Grande' }, { id: 'pequena', nome: 'Pequena', tamanho: { largura: 1.6, altura: 1.6 } }, { id: 'enferrujada', nome: 'Enferrujada' }, { id: 'colossal', nome: 'Colossal', tamanho: { largura: 6, altura: 6 } }],
     riscos: [linha(-0.96, -0.96, 0.96, -0.96, 0.96, 0.96, -0.96, 0.96, -0.96, -0.96), anel(0.06, 0, 0.7, 0.88), anel(0.06, 0, 0.36, 0.44), anel(0.32, 0, 0.1, 0.1), linha(0.32, 0, -0.4, 0.5), linha(0.32, 0, -0.4, -0.5)],
   },
   torreDeHastes: {
@@ -137,8 +137,8 @@ export const FICHAS_DA_TRANSMISSAO: Readonly<Record<IdDaTransmissao, MovelDaArte
     tamanho: { largura: 4, altura: 4 },
     alturaDaSombra: 3,
     barra: true,
-    palavras: ['torre', 'torre de hastes', 'antena', 'torre de rádio', 'torre de transmissão', 'treliça', 'mastro', 'farol', 'sinal', 'transmissão', 'telhado', 'quartel', 'base'],
-    versoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'enferrujada', nome: 'Enferrujada', semLuz: true }],
+    palavras: ['torre', 'torre de hastes', 'torre de treliça', 'roda de hastes', 'antena', 'torre de rádio', 'torre de transmissão', 'treliça', 'mastro', 'farol', 'sinal', 'transmissão', 'telhado', 'quartel', 'base'],
+    versoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'enferrujada', nome: 'Enferrujada', semLuz: true }, { id: 'grande', nome: 'Grande', tamanho: { largura: 6, altura: 6 } }],
     riscos: [linha(-0.6, -0.6, 0.6, -0.6, 0.6, 0.6, -0.6, 0.6, -0.6, -0.6), linha(-0.6, -0.6, 0.6, 0.6), linha(0.6, -0.6, -0.6, 0.6), anel(0, 0, 0.3, 0.3), linha(0, -0.96, 0, 0.96), linha(-0.96, 0, 0.96, 0)],
   },
 }

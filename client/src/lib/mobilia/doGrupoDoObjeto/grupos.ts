@@ -55,6 +55,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'escritorioEDelegacia', titulo: 'Escritório e delegacia' },
   // Entrou em 29/12/2026 (pedido do dono): a bancada, o radar, as antenas e a sala em volta deles, ao lado do escritório.
   { id: 'radioETransmissao', titulo: 'Rádio e transmissão' },
+  // Entrou em 30/12/2026 (pedido do dono): a casca da sala de rádio, com o que já existia de antena, cerca e luz aparecendo também aqui.
+  { id: 'baseDeTransmissao', titulo: 'Base de transmissão' },
   { id: 'necroterioELaboratorio', titulo: 'Hospital e necrotério' },
   { id: 'periciaELaboratorio', titulo: 'Perícia e laboratório' },
   { id: 'eletronicos', titulo: 'Aparelhos e eletrônicos' },

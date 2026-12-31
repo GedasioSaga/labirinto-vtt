@@ -72,7 +72,9 @@ describe('caracterização do motor dos móveis', () => {
     // continua 4152923976 de cima e 1006061806 na 3/4: nenhum móvel de antes mudou.
     // 30/12/2026: 756 -> 766, com as 10 das bases no céu. Medida à parte, a digital dos 756 de antes continua 3601483641 de cima e 2406986422
     // na 3/4: nenhum móvel de antes mudou.
-    // 30/12/2026: 766 -> 777, com as 11 dos pontos turísticos. Medida à parte, a digital dos 766 de antes continua 3266107848 de cima e 696660637
+    // 30/12/2026: 766 -> 782, com os 16 da base de transmissão por fora. Medida à parte, a digital dos 766 de antes continua 3266107848 de cima
+    // e 696660637 na 3/4 (a antena giratória, a torre de hastes e os sacos de areia, que ganharam versões, são os mesmos na de partida).
+    // 30/12/2026: 782 -> 793, com as 11 dos pontos turísticos. Medida à parte, a digital dos 782 de antes continua 1582508901 de cima e 2686563272
     // na 3/4: nenhum móvel de antes mudou.
     expect({
       tipos: deCima.length,
@@ -81,7 +83,7 @@ describe('caracterização do motor dos móveis', () => {
     }).toMatchInlineSnapshot(`
       {
         "deCima": 3995644054,
-        "tipos": 777,
+        "tipos": 793,
         "tresQuartos": 2628827428,
       }
     `)

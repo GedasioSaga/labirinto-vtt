@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { censoDaPessoa, fichaDaPessoa, moradoresDaCasa } from '../../regras/cidade/quemMora'
+import { oficioNaTela } from '../../regras/populacao/oficioNoGenero'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -41,12 +42,13 @@ export function QuemMoraNaCasa({ casa }: { readonly casa: CasaLeve }) {
       <h3 className="lb-label lb-cidade-titulo" id="lb-cidade-moradores">{contarMoradores(pessoas.length)}</h3>
       <ul className="lb-cidade-moradores">
         {pessoas.map((p) => {
-          const naRua = fichaDaPessoa(tokens, censoDaPessoa(cidade, p)) !== undefined
+          const ficha = fichaDaPessoa(tokens, censoDaPessoa(cidade, p))
+          const naRua = ficha !== undefined
           return (
             <li key={p.id}>
               <span className="lb-cidade-morador">
                 {p.primeiro}
-                <small>{`${p.oficio}, ${p.idade} anos`}</small>
+                <small>{`${oficioNaTela(p, ficha?.name)}, ${p.idade} anos`}</small>
               </span>
               <button type="button" className="lb-btn" aria-label={naRua ? `Achar ${p.primeiro} no mapa` : `Pôr ${p.primeiro} na rua`} onClick={() => (naRua ? acharNaRua(cidade, p) : porNaRua(casa, cidade, zona, p))}>
                 {naRua ? 'Achar' : 'Pôr na rua'}

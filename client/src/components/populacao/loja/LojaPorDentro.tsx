@@ -8,6 +8,7 @@ import { periodoDaSessao, useAdventureStore } from '../../../stores/adventureSto
 import { goToMapObject } from '../../../stores/mapObjectNavigation'
 import { useMapStore } from '../../../stores/mapStore'
 import { cenaAbertaDaVida, useVidaStore } from '../../../stores/vidaStore'
+import { horaDaCena } from '../../../lib/periodo'
 import { buildPin } from '../../../lib/fabricaDoMapa/pinos'
 import { novaMercadoria } from '../../../lib/loja'
 import { mapObjectKey, mapObjectOf } from '../../../lib/mapObjects'
@@ -16,7 +17,7 @@ import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { Figurante } from '../../../lib/vida/tipos'
 import { chaveDoMorador, moradiaDaCena, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
 import { pontoNoLugar } from '../../../regras/moradia/lugares'
-import { horaDaLoja, quantoPaga } from '../../../regras/populacao/loja/balcao'
+import { quantoPaga } from '../../../regras/populacao/loja/balcao'
 import { LETRAS_DO_BOATO } from '../../../regras/populacao/loja/boato'
 import { AJUDANTES_MAX, FILA_MAX, PAGA_MAX, PAGA_PADRAO } from '../../../regras/populacao/loja/limites'
 import { lugaresDaFila, pessoasDasLojas, type PessoaDaLoja } from '../../../regras/populacao/loja/pessoas'
@@ -133,8 +134,8 @@ const naLojaAgora = (gente: readonly Figurante[], lojaId: string): string =>
 function GenteDaLoja({ loja }: { loja: LojaComDono }) {
   const map = useMapStore((s) => s.map)
   const nome = useNomesDaCena()
-  // A loja e quem trabalha nela seguem a hora da sessão, também na cena interior (`horaDaLoja`).
-  const periodo = horaDaLoja(useAdventureStore(periodoDaSessao))
+  // A loja e quem trabalha nela seguem a hora da cena, também na interior (`horaDaCena`).
+  const periodo = horaDaCena(map, useAdventureStore(periodoDaSessao))
   const sceneId = cenaAbertaDaVida()
   const daqui = useVidaStore((s) => naLojaAgora(s.gente.get(sceneId) ?? SEM_GENTE, loja.loja.id)).split(' ')
   const { id, fila, equipe } = loja.loja

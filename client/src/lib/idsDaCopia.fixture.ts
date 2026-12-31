@@ -92,6 +92,11 @@ export function cenaQueApontaParaTudo(): MapData {
       pecas: [{ tipo: 'sala', id: 'velho-sala' }, { tipo: 'parede', id: 'velho-porta' }, { tipo: 'objeto', id: 'velho-marca' }],
     }],
     bancasDaFeira: [{ sala: 'velho-sala', pedidas: 1, ids: ['velho-objeto'] }],
+    festaNoMapa: [{ sala: 'velho-sala', pecas: [{ papel: 'palco', id: 'velho-objeto' }], pedidas: { palco: true, roda: 'nada', bandeirinhas: 0, lanternas: 0, musicos: 0 } }],
+    arrumacoesGuardadas: [
+      { evento: 'feira', sala: 'velho-quarto', props: [], feira: { sala: 'velho-quarto', pedidas: 1, ids: ['velho-objeto'] } },
+      { evento: 'festa', sala: 'velho-quarto', props: [], festa: { sala: 'velho-quarto', pecas: [{ papel: 'roda', id: 'velho-objeto' }], pedidas: { palco: false, roda: 'mastro', bandeirinhas: 0, lanternas: 0, musicos: 0 } } },
+    ],
     aguas: [{ id: 'agua', tipo: 'lago', pontos: sala.region.points, cor: '#2f6f8f', reto: true, parada: true, enchente: { sala: 'velho-sala', de: 0, ate: 100, segundos: 60 } }],
     plataformas: [{ id: 'elevador', x: 200, y: 200, largura: 50, altura: 50, paradas: [0, 1], atual: 0, segundos: 3, aparencia: 'madeira', sala: 'velho-sala' }],
     vidaDaCena: { estranha: 'proibida', proibidas: ['velho-quarto'] },

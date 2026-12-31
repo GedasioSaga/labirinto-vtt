@@ -1,7 +1,6 @@
 import { cleanItemName, quantidadeDe } from '../../../lib/items'
 import type { AcervoDaMochila } from '../../../lib/mochila/armaNaMochila'
 import { vendaDaVaga } from '../../../lib/mochila/banca'
-import { lerPeriodo, PERIODO_PADRAO, type PeriodoLido } from '../../../lib/periodo'
 import { MOEDAS_MAX, moedasDe } from '../../../lib/troca'
 import type { CarriedItem, LojaItem, MapData, Periodo, Pin, Token } from '../../../types/map'
 import type { LojaAberta } from '../../../types/mapa/moradia'
@@ -23,12 +22,6 @@ export function lojaDoPino(map: MapData, pinId: string): LojaComDono | null {
   if (!LOJA_COMPLETA || map.moradia?.lojas?.some((l) => l.banca === pinId) !== true) return null
   return moradiaDaCena(map).lojas.find((l) => l.loja.banca === pinId) ?? null
 }
-
-/**
- * A hora que abre e fecha a loja: a da sessão, em toda cena. A luz da cena interior ou presa num período (`periodoDaCena`) não conta: quem
- * atende vive pela hora da sessão, e a loja fecha quando ele vai dormir.
- */
-export const horaDaLoja = (sessao: PeriodoLido | null | undefined): Periodo => lerPeriodo(sessao) ?? PERIODO_PADRAO
 
 /** A cena tem loja que vende no balcão: a hora da loja muda a tela de quem está nela. */
 export const temBalcao = (map: Pick<MapData, 'moradia'>): boolean => LOJA_COMPLETA && map.moradia?.lojas?.some((l) => l.banca !== undefined) === true

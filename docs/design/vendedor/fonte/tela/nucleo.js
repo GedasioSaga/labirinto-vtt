@@ -1,6 +1,7 @@
 // O que as duas telas dividem: o mundo, o relógio, o Desfazer e as peças de montar página. Quem muda o mundo é só `fazer`.
 import { agir, criarMundo } from '../conta/loja.js'
 import { recorteDe } from '../conta/recorte.js'
+import { acervoDeExemplo } from '../conta/acervo.js'
 
 const DESFAZERES = 60
 /** Estes não entram no Desfazer: são olhar e relógio, não decisão. */
@@ -15,7 +16,7 @@ export function criarNucleo(comeco) {
   let atraso = 0
   let anterior = { chave: null, quando: 0 }
   const nucleo = {
-    mundo: criarMundo(comeco), quem: 'garoa', tela: 'jogadora', lista: false, calmo: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    mundo: criarMundo(comeco), acervo: acervoDeExemplo(), quem: 'garoa', tela: 'mestre', lista: false, calmo: matchMedia('(prefers-reduced-motion: reduce)').matches,
     agora: () => Math.round(performance.now() - atraso),
     recorte: () => recorteDe(nucleo.mundo, nucleo.quem),
     ouvir(fn) { ouvintes.add(fn) },
@@ -95,6 +96,13 @@ const TRACOS = {
   oculto: '<path d="M4 11h16v3H4zM6 14v6M18 14v6"/><path d="M9 7.500l3-3 3 3"/>',
   boca: '<path d="M4 5h16v11h-8l-4.500 4v-4H4z"/>',
   martelo: '<path d="M8 4l7 7M5.500 6.500l7 7M6 8l4.500-4.500M11 13l4.500-4.500M12 12l8 8M4 20h7"/>',
+  estrela: '<path d="M12 3.6l2.6 5.4 5.9.8-4.300 4.100 1 5.900L12 17l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/>',
+  pasta: '<path d="M3.500 6.500h6l2 2.500h9v10h-17z"/>',
+  busca: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>',
+  subir: '<path d="M12 15.500V4.500M7.500 9L12 4.500 16.500 9M4.500 15v4.500h15V15"/>',
+  certo: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  modelo: '<path d="M6.500 4h11v16l-5.500-4-5.500 4z"/>',
+  semOlho: '<path d="M4 4l16 16M9.500 6A9.800 9.800 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a16 16 0 0 1-3 3.700M6.300 7.900A15.500 15.500 0 0 0 2.500 12S6 18.500 12 18.500c1.300 0 2.400-.3 3.500-.7"/>',
 }
 export function icone(nome) {
   const no = document.createElementNS('http://www.w3.org/2000/svg', 'svg')

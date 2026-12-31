@@ -12,6 +12,7 @@ import { giroDoMoinho } from './estilo'
 import { campoDaCena } from './mar/campoDaCena'
 import { portoDaCidade } from './mar/porto'
 import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
+import { quemFicaNaPraca } from './pecasDaPraca'
 import { vidaDaPraca } from './praca'
 import { barradoDoQuintal, caixaDaRua, riscar, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
 import { arvoreDoSul, vidaBranca } from './vidaBranca'
@@ -37,11 +38,12 @@ type Deitavel = 'horta' | 'galinheiro' | 'troncos' | 'varal'
 export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCidade {
   const pecas: PecaDoQuintal[] = []
   const patios = new Map<number, number>()
+  const fica = quemFicaNaPraca(cena.limpas ?? [])
   const conta = ({ contorno }: BairroDoMapa): boolean => onde === undefined || caixasSeTocam(caixaDosPontos(contorno, 2), onde)
   cena.bairros.forEach((bairro, i) => {
     if (conta(bairro)) patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas))
   })
-  for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas, cena.estilo)
+  for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas, cena.estilo, fica)
   const nosBairros = pecas.length
   if (onde === undefined || temChaoForaDosBairros(cena, onde)) campoDaCidade(cena, pecas)
   const noCampo = pecas.length - nosBairros

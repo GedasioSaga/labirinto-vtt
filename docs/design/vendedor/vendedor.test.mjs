@@ -1,23 +1,29 @@
-// Os testes do protótipo do vendedor. Rodar da raiz: node --test docs/design/vendedor/vendedor.test.mjs
-// Os robôs leem só o que a tela dela mostra, demoram 250 ms para reagir, leem a frase e erram a mão. Semente fixa: a mesma partida sempre.
+// Os testes do protótipo da loja. Rodar da raiz: node --test docs/design/vendedor/vendedor.test.mjs
+// Os robôs leem só o que a tela mostra, demoram 250 ms para reagir, leem o bilhete e erram a mão. Semente fixa: a mesma partida sempre.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { agir, criarMundo, mercadoria } from './fonte/conta/loja.js'
+import { agir, criarMundo, mundoCheio } from './fonte/conta/loja.js'
+import { mercadoria } from './fonte/conta/perguntas.js'
 import { recorteDe } from './fonte/conta/recorte.js'
 import { criarRobo } from './fonte/conta/robo.js'
-import { tudoLigado } from './fonte/conta/escolhas.js'
-import { JEITOS, TIPOS } from './fonte/conta/tipos.js'
-import { ITENS } from './fonte/conta/catalogo.js'
+import { deFabrica, tudoLigado } from './fonte/conta/escolhas.js'
+import { JEITOS } from './fonte/conta/jeitos.js'
+import { CENARIOS } from './fonte/conta/cenarios.js'
+import { acervoDeExemplo, buscar, daPasta } from './fonte/conta/acervo.js'
+import { grade } from './fonte/conta/grade.js'
 import { sorteio, escolher, inteiro, chance } from './fonte/conta/sorteio.js'
 
-const COM_BALCAO = Object.keys(TIPOS).filter((t) => t !== 'leilao')
-/** O que a tela leva para mostrar a resposta dele: pensar e abrir o balão. */
-const RESPOSTA_DELE = 750
+const LUGARES = Object.keys(CENARIOS)
+const COM_BALCAO = LUGARES.filter((c) => !CENARIOS[c].noLance)
+/** O que a tela leva para mostrar a resposta: a balança pende e o bilhete chega. */
+const RESPOSTA_DA_LOJA = 750
+/** A loja de exemplo de um lugar, já com o leilão ligado quando o lugar pede. */
+const cheia = (cenario, semente, escolhas = deFabrica()) => agir(agir(criarMundo({ semente, escolhas }), { t: 'mudarLoja', cenario }).mundo, { t: 'encher' }).mundo
 
 /** Uma visita: escolhe, pechincha até o fim, e devolve quanto poupou e quanto a conversa durou. */
-function visita(perfil, tipo, jeito, semente) {
-  let mundo = agir(criarMundo({ tipo, semente }), { t: 'mudarPessoa', quem: 'garoa', bolsa: 2000 }).mundo
-  mundo = agir(mundo, { t: 'mudarVendedor', jeito }).mundo
+function visita(perfil, cenario, jeito, semente) {
+  let mundo = agir(cheia(cenario, semente), { t: 'mudarPessoa', quem: 'garoa', bolsa: 2000 }).mundo
+  mundo = agir(mundo, { t: 'mudarLoja', jeito }).mundo
   const robo = criarRobo({ quem: 'garoa', perfil, semente: semente * 31 + 7 })
   let relogio = 0
   let abriu = 0
@@ -29,7 +35,7 @@ function visita(perfil, tipo, jeito, semente) {
     assert.equal(passo.erro, null)
     mundo = passo.mundo
     if (gesto.acao.t === 'abrirPechincha') abriu = relogio
-    if (gesto.acao.t === 'oferecer' || gesto.acao.t === 'dizer') relogio += RESPOSTA_DELE
+    if (gesto.acao.t === 'oferecer' || gesto.acao.t === 'dizer') relogio += RESPOSTA_DA_LOJA
     const n = mundo.pessoas.garoa.negocio
     if (n?.fim) return { fim: n.fim, poupou: n.fim === 'aceito' ? (n.etiqueta - n.valor) / n.etiqueta : 0, segundos: (relogio - abriu) / 1000 }
   }
@@ -37,12 +43,12 @@ function visita(perfil, tipo, jeito, semente) {
 }
 function visitas(perfil) {
   const todas = []
-  for (const jeito of Object.keys(JEITOS)) for (const tipo of COM_BALCAO) for (let s = 1; s <= 25; s++) todas.push(visita(perfil, tipo, jeito, s))
+  for (const jeito of Object.keys(JEITOS)) for (const lugar of COM_BALCAO) for (let s = 1; s <= 20; s++) todas.push(visita(perfil, lugar, jeito, s))
   return todas
 }
 const media = (lista, f) => lista.reduce((s, x) => s + f(x), 0) / lista.length
 
-test('quem pechincha com calma poupa de 8% a 18% em média, em 10 a 20 segundos', () => {
+test('quem pechincha com calma poupa de 8% a 18% em 10 a 20 segundos; quem insulta ou força perde mais de 70% das vezes', () => {
   const todas = visitas('calmo')
   const poupou = media(todas, (v) => v.poupou)
   const segundos = media(todas, (v) => v.segundos)
@@ -51,9 +57,6 @@ test('quem pechincha com calma poupa de 8% a 18% em média, em 10 a 20 segundos'
   assert.ok(poupou >= 0.08 && poupou <= 0.18, `poupou ${poupou}`)
   assert.ok(segundos >= 10 && segundos <= 20, `durou ${segundos}`)
   assert.ok(perdeu < 0.05, `perdeu ${perdeu}`)
-})
-
-test('quem insulta ou força perde o negócio em mais de 70% das vezes', () => {
   for (const perfil of ['insulta', 'forca']) {
     const perdeu = media(visitas(perfil), (v) => (v.fim === 'perdeu' ? 1 : 0))
     console.log(`${perfil}: perdeu ${(perdeu * 100).toFixed(1)}%`)
@@ -71,11 +74,12 @@ function contagem(mundo) {
 function conferirInteiros(mundo) {
   for (const p of Object.values(mundo.pessoas)) {
     assert.ok(Number.isInteger(p.bolsa) && p.bolsa >= 0, `bolsa ${p.bolsa}`)
-    for (const v of p.mochila) assert.ok(Number.isInteger(v.qtd) && v.qtd > 0, `mochila ${v.item} ${v.qtd}`)
+    for (const v of p.mochila) assert.ok(Number.isInteger(v.qtd) && v.qtd > 0, `mochila ${v.coisa.nome} ${v.qtd}`)
   }
-  for (const m of mundo.loja.estoque) assert.ok(Number.isInteger(m.qtd) && m.qtd >= 0, `estoque ${m.item} ${m.qtd}`)
+  for (const m of mundo.loja.estoque) assert.ok(Number.isInteger(m.qtd) && m.qtd >= 0, `estoque ${m.coisa.nome} ${m.qtd}`)
   for (const k of ['tem', 'entrou', 'saiu']) assert.ok(Number.isInteger(mundo.loja.caixa[k]) && mundo.loja.caixa[k] >= 0, `caixa ${k}`)
 }
+const ACERVO = acervoDeExemplo()
 /** Um gesto qualquer, com sentido ou não, de qualquer pessoa ou do mestre. */
 function gestoAoAcaso(r, mundo, agora) {
   const dentro = Object.keys(mundo.pessoas).filter((k) => mundo.pessoas[k].dentro)
@@ -86,12 +90,14 @@ function gestoAoAcaso(r, mundo, agora) {
   const n = p.negocio
   const valor = n ? Math.round(n.pedido * (0.5 + r())) : inteiro(r, 0, 300)
   const deles = ['porNaBandeja', 'porNaBandeja', 'porNaBandeja', 'tirarDaBandeja', 'entregar', 'entregar', 'desentregar', 'abrirPechincha', 'abrirPechincha', 'oferecer', 'oferecer', 'dizer', 'aceitarPedido', 'largarPechincha', 'fechar', 'fechar', 'fechar', 'fechar', 'fechar', 'largarPechincha', 'entrar', 'entrar', 'entrar', 'pegarDeVolta', 'encomendar', 'buscarEncomenda', 'pagarFiado', 'dizerSenha', 'entrar', 'sair', 'passarAVez', 'disputar', 'lance', 'olhar', 'rolar']
-  const doMestre = ['passarDia', 'mudarMercadoria', 'juntarMercadoria', 'tirarMercadoria', 'mudarEvento', 'mudarPessoa', 'chamar', 'responderPor', 'configurar', 'abrirLote', 'trocarTipo']
+  const doMestre = ['passarDia', 'mudarMercadoria', 'porDoAcervo', 'porDoAcervo', 'moverMercadorias', 'tirarMercadorias', 'precoEmLote', 'arrumar', 'criarPrateleira', 'tirarPrateleira', 'mudarEvento', 'mudarPessoa', 'chamar', 'responderPor', 'configurar', 'abrirLote', 'mudarLoja', 'esvaziar', 'encher', 'guardarModelo', 'usarModelo', 'irParaCena']
   const t = chance(r, 0.86) ? escolher(r, deles) : escolher(r, doMestre)
-  if (t === 'trocarTipo' && chance(r, 0.9)) return { t: 'tempo', agora }
+  if (['usarModelo', 'irParaCena', 'esvaziar', 'mudarLoja'].includes(t) && chance(r, 0.8)) return { t: 'tempo', agora }
   return {
-    t, quem, m, v, valor: t === 'lance' ? (mundo.leilao?.preco ?? 1) + inteiro(r, 0, 20) : valor, agora, perto: true, fiado: t === 'fechar' && chance(r, 0.2), fala: escolher(r, ['elogio', 'defeito', 'lote', 'blefe']), texto: chance(r, 0.5) ? mundo.loja.senha : 'abre',
-    r: mundo.loja.recompra.length ? escolher(r, mundo.loja.recompra).id : 'nada', item: escolher(r, Object.keys(ITENS)), preco: inteiro(r, 0, 300), qtd: inteiro(r, 0, 9), tipo: escolher(r, Object.keys(TIPOS)), como: escolher(r, ['aceita', 'recusa', 'contra']),
+    t, quem, m, v, valor: t === 'lance' ? (mundo.leilao?.preco ?? 1) + inteiro(r, 0, 20) : valor, agora, perto: true, fiado: t === 'fechar' && chance(r, 0.2), fala: escolher(r, ['elogio', 'defeito', 'lote', 'blefe']), 
+    r: mundo.loja.recompra.length ? escolher(r, mundo.loja.recompra).id : 'nada', preco: inteiro(r, 0, 300), qtd: inteiro(r, 0, 9), como: escolher(r, ['aceita', 'recusa', 'contra']),
+    coisas: Array.from({ length: inteiro(r, 1, 4) }, () => escolher(r, ACERVO.itens)), ms: mundo.loja.estoque.filter(() => chance(r, 0.2)).map((x) => x.id), prateleira: escolher(r, mundo.loja.prateleiras).id, antesDe: m, vezes: escolher(r, [0.5, 0.9, 1.1, 2]), por: escolher(r, ['preco', 'nome', 'tipo']),
+    ...(t === 'dizerSenha' ? { texto: chance(r, 0.5) ? mundo.loja.senha : 'abre' } : {}), ...(t === 'mudarLoja' ? { cenario: escolher(r, LUGARES) } : {}), ...(t === 'irParaCena' ? { cena: escolher(r, ['praca', 'porto', 'estrada']) } : {}), ...(t === 'tirarPrateleira' ? { id: escolher(r, mundo.loja.prateleiras).id } : {}), ...(t === 'usarModelo' ? { id: mundo.modelos[0]?.id } : {}),
     ...(t === 'configurar' ? { chave: escolher(r, Object.keys(mundo.escolhas)), liga: chance(r, 0.8), valor: undefined } : {}), ...(t === 'mudarEvento' ? { id: escolher(r, mundo.loja.eventos).id, ligado: chance(r, 0.6) } : {}), ...(t === 'mudarPessoa' ? { bolsa: inteiro(r, 0, 900), amizade: inteiro(r, 0, 100) } : {}),
   }
 }
@@ -100,13 +106,13 @@ test('18.000 gestos ao acaso: dinheiro inteiro e nunca negativo, nada some nem d
   const r = sorteio(2024)
   let fechou = 0
   for (let partida = 0; partida < 18; partida++) {
-    let mundo = criarMundo({ tipo: Object.keys(TIPOS)[partida % 9], semente: partida + 1, escolhas: tudoLigado() })
+    let mundo = cheia(LUGARES[partida % LUGARES.length], partida + 1, tudoLigado())
     for (let i = 0; i < 1000; i++) {
       const acao = gestoAoAcaso(r, mundo, i * 700)
       const antes = JSON.stringify(mundo)
       const passo = agir(mundo, acao)
       assert.equal(JSON.stringify(mundo), antes, `${acao.t} mexeu no mundo antigo: o Desfazer voltaria errado`)
-      if (acao.t !== 'trocarTipo') assert.deepEqual(contagem(passo.mundo), contagem(mundo), `${acao.t} criou ou perdeu algo`)
+      if (!['usarModelo', 'irParaCena'].includes(acao.t)) assert.deepEqual(contagem(passo.mundo), contagem(mundo), `${acao.t} criou ou perdeu algo`)
       mundo = passo.mundo
       conferirInteiros(mundo)
       if (passo.eventos.some((e) => e.t === 'fechou')) fechou++
@@ -116,7 +122,7 @@ test('18.000 gestos ao acaso: dinheiro inteiro e nunca negativo, nada some nem d
   assert.ok(fechou > 200, `só ${fechou} negócios: o teste não chegou aonde devia`)
 })
 
-test('10.000 idas e voltas de compra e venda nunca dão lucro, nem para quem sabe o segredo dele', () => {
+test('10.000 idas e voltas de compra e venda nunca dão lucro, nem para quem sabe o segredo da loja', () => {
   const r = sorteio(99)
   let maior = -Infinity
   let voltas = 0
@@ -135,7 +141,7 @@ test('10.000 idas e voltas de compra e venda nunca dão lucro, nem para quem sab
       escolhas.vender.valor = paga
       escolhas.pechincha.valor = 30
       escolhas.cofre.liga = false
-      let mundo = criarMundo({ tipo: COM_BALCAO[s % 8], semente: s, escolhas })
+      let mundo = cheia(COM_BALCAO[s % COM_BALCAO.length], s, escolhas)
       mundo = agir(mundo, { t: 'mudarPessoa', quem: 'garoa', bolsa: 5000, amizade: s * 10 }).mundo
       // Só conta a volta que termina com a mesma mochila do começo.
       mundo.pessoas.garoa.mochila = []
@@ -161,7 +167,7 @@ test('10.000 idas e voltas de compra e venda nunca dão lucro, nem para quem sab
         const lucro = mundo.pessoas.garoa.bolsa - antes
         maior = Math.max(maior, lucro)
         voltas++
-        assert.ok(lucro <= 0, `a volta ${volta} (${COM_BALCAO[s % 8]}, paga ${paga}%) deu lucro de ${lucro} com ${alvo.item}`)
+        assert.ok(lucro <= 0, `a volta ${volta} (${COM_BALCAO[s % COM_BALCAO.length]}, paga ${paga}%) deu lucro de ${lucro} com ${alvo.coisa.nome}`)
         if (chance(r, 0.35)) mundo = agir(mundo, { t: 'passarDia' }).mundo
         if (mundo.pessoas.garoa.bolsa < 800) mundo = agir(mundo, { t: 'mudarPessoa', quem: 'garoa', bolsa: 5000 }).mundo
       }
@@ -173,23 +179,22 @@ test('10.000 idas e voltas de compra e venda nunca dão lucro, nem para quem sab
 
 test('nada do que é do mestre chega à tela dela', () => {
   const r = sorteio(5)
-  const proibido = /"(segredo|limite|humor|jeito|semente|perfil|escondida|insultos|forcou|quando|dificuldade|comum|qual|perdoa|seria|pct|desistiu)":/
+  const proibido = /"(segredo|limite|humor|jeito|semente|perfil|escondida|insultos|forcou|quando|dificuldade|comum|qual|perdoa|seria|pct|desistiu|modelos|outras)":/
   let olhou = 0
-  for (const tipo of Object.keys(TIPOS)) {
-    const escolhas = tudoLigado()
-    let mundo = criarMundo({ tipo, semente: 11, escolhas })
+  for (const lugar of LUGARES) {
+    let mundo = cheia(lugar, 11, tudoLigado())
     const senha = 'corvo de vidro'
     mundo = agir(mundo, { t: 'mudarLoja', senha }).mundo
     for (let i = 0; i < 400; i++) {
       const acao = gestoAoAcaso(r, mundo, i * 900)
-      if (['trocarTipo', 'dizerSenha', 'configurar', 'mudarPessoa', 'juntarMercadoria'].includes(acao.t)) continue
+      if (['mudarLoja', 'dizerSenha', 'configurar', 'mudarPessoa', 'usarModelo', 'irParaCena', 'esvaziar'].includes(acao.t)) continue
       mundo = agir(mundo, acao).mundo
       const texto = JSON.stringify(recorteDe(mundo, 'garoa'))
       assert.equal(proibido.exec(texto)?.[0], undefined)
       assert.ok(!texto.includes(senha), 'a senha saiu')
-      for (const m of mundo.loja.estoque) if (m.escondida && mundo.leilao?.tipo !== 'leilao' && !mundo.pessoas.garoa.mochila.some((v) => v.item === m.item)) assert.ok(!texto.includes(`"${m.id}"`), `${m.item} está debaixo do balcão e ela recebeu`)
+      for (const m of mundo.loja.estoque) if (m.escondida && mundo.leilao?.tipo !== 'leilao' && !mundo.pessoas.garoa.mochila.some((v) => v.coisa.id === m.coisa.id)) assert.ok(!texto.includes(`"${m.id}"`), `${m.coisa.nome} está debaixo do balcão e ela recebeu`)
       const n = mundo.pessoas.garoa.negocio
-      if (n && n.fim === null) { olhou++; assert.deepEqual(Object.keys(recorteDe(mundo, 'garoa').negocio).sort(), ['defeito', 'etiqueta', 'fim', 'lado', 'marcas', 'oferta', 'paciencia', 'pacienciaMax', 'pedido', 'pensando', 'quantas', 'rodada', 'ultima', 'usou', 'valor']) }
+      if (n && n.fim === null) { olhou++; assert.deepEqual(Object.keys(recorteDe(mundo, 'garoa').negocio).sort(), ['coisas', 'defeito', 'etiqueta', 'fim', 'lado', 'marcas', 'oferta', 'paciencia', 'pacienciaMax', 'pedido', 'pensando', 'quantas', 'rodada', 'ultima', 'usou', 'valor']) }
     }
   }
   assert.ok(olhou > 40, `só ${olhou} conversas abertas olhadas`)
@@ -197,7 +202,7 @@ test('nada do que é do mestre chega à tela dela', () => {
 
 test('o leilão repete com a mesma semente, tem um dono só e ninguém paga mais do que tem', () => {
   const jogar = (semente) => {
-    let mundo = agir(criarMundo({ tipo: 'leilao', semente, escolhas: tudoLigado() }), { t: 'mudarPessoa', quem: 'garoa', bolsa: 400 }).mundo
+    let mundo = agir(cheia('leilao', semente, tudoLigado()), { t: 'mudarPessoa', quem: 'garoa', bolsa: 400 }).mundo
     const robo = criarRobo({ quem: 'garoa', semente: semente + 50 })
     let agora = 0
     let mao = 0
@@ -226,4 +231,46 @@ test('o leilão repete com a mesma semente, tem um dono só e ninguém paga mais
   console.log(`leilão: ela leva ${(ganhou * 100).toFixed(0)}% dos lotes, ${segundos.toFixed(0)} s cada, por ${(media(jogos, (j) => j.preco) * 100).toFixed(0)}% do valor`)
   assert.ok(ganhou >= 0.15 && ganhou <= 0.6, `levou ${ganhou}`)
   assert.ok(segundos >= 12 && segundos <= 60, `durou ${segundos}`)
+})
+
+/** Quanto a mão leva até um alvo e volta: a lei de Fitts, com os números de um mouse comum. `longe` e `tamanho` em pontos da tela. */
+const mao = (longe, tamanho) => 100 + 150 * Math.log2(longe / tamanho + 1)
+
+test('vinte coisas na vitrine em menos de um minuto, por qualquer caminho; e a loja guardada como modelo serve em outra cena', () => {
+  const acervo = acervoDeExemplo()
+  const r = sorteio(3)
+  /** A pessoa reage, vai com a mão e às vezes erra e faz de novo. */
+  const gesto = (ms) => (250 + ms) * (chance(r, 0.07) ? 2 : 1)
+  const caminhos = {
+    /** Uma por uma, com o mouse: pega no Acervo e solta na vitrine. A cada cinco, rola a lista. */
+    'arrastando uma por uma': (faz) => acervo.itens.slice(0, 20).reduce((ms, coisa, i) => { faz([coisa]); return ms + gesto(mao(700, 64) + mao(800, 300) + 120) + (i % 5 === 4 ? 600 : 0) }, 0),
+    /** Pelo teclado: três letras e Enter. */
+    'buscando e apertando Enter': (faz) => acervo.itens.slice(20, 40).reduce((ms, coisa) => {
+      const tecla = [...coisa.nome].findIndex((_, i) => buscar(acervo, coisa.nome.slice(0, i + 1))[0] === coisa) + 1
+      assert.ok(tecla > 0, `${coisa.nome} não chega ao topo da busca`)
+      faz([coisa])
+      return ms + gesto(tecla * 190 + 150)
+    }, 0),
+    'arrastando pastas inteiras': (faz) => ['armas', 'pocoes', 'livros'].reduce((ms, pasta) => { faz(daPasta(acervo, pasta)); return ms + gesto(mao(700, 40) + mao(800, 300) + 120) }, 0),
+  }
+  for (const [nome, vai] of Object.entries(caminhos)) {
+    let mundo = criarMundo()
+    const ms = vai((coisas) => { const p = agir(mundo, { t: 'porDoAcervo', coisas }); assert.equal(p.erro, null); mundo = p.mundo })
+    console.log(`${nome}: ${mundo.loja.estoque.length} coisas em ${(ms / 1000).toFixed(1)} s`)
+    assert.ok(mundo.loja.estoque.length >= 20 && ms < 60_000, `${nome}: ${mundo.loja.estoque.length} em ${ms} ms`)
+    // Nada some nem se atropela na vitrine: cada coisa tem o seu lugar, e nenhum passa por cima do outro.
+    const { lugares } = grade(mundo.loja.estoque.slice(0, 24).map((_, i) => i === 3))
+    for (const [i, a] of lugares.entries()) for (const b of lugares.slice(i + 1)) assert.ok(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01, 'dois lugares se cruzam')
+  }
+  // Repetir soma mais uma; metade do preço nunca zera; o modelo leva tudo para outra cena, que era vazia.
+  let mundo = agir(agir(criarMundo(), { t: 'porDoAcervo', coisas: acervo.itens.slice(0, 5) }).mundo, { t: 'porDoAcervo', coisas: [acervo.itens[2]] }).mundo
+  assert.deepEqual(mundo.loja.estoque.map((m) => m.qtd), [1, 1, 2, 1, 1])
+  mundo = agir(mundo, { t: 'mudarMercadoria', m: mundo.loja.estoque[0].id, preco: 1 }).mundo
+  mundo = agir(mundo, { t: 'precoEmLote', ms: mundo.loja.estoque.map((m) => m.id), vezes: 0.5 }).mundo
+  assert.equal(mundo.loja.estoque[0].preco, 1)
+  mundo = agir(agir(mundo, { t: 'guardarModelo', nome: 'Banca' }).mundo, { t: 'irParaCena', cena: 'porto' }).mundo
+  assert.equal(mundo.loja.estoque.length, 0)
+  mundo = agir(mundo, { t: 'usarModelo', id: mundo.modelos[0].id }).mundo
+  assert.equal(mundo.loja.estoque.length, 5)
+  assert.equal(agir(mundo, { t: 'irParaCena', cena: 'praca' }).mundo.loja.estoque.length, 5)
 })

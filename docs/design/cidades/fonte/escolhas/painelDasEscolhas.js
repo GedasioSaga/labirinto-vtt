@@ -3,16 +3,19 @@
  * que volta tudo ao de fábrica. Serve às escolhas da cidade e às do estilo das casas. A semente e a receita moram aqui.
  */
 import { campoPronto } from '../agua.js'
+import { usaFormato } from '../formatos/qualFormato.js'
 import { DO_PLANO } from '../ilhas/planoDasIlhas.js'
 import { ESCOLHAS, maximoDaEscolha, valorDaEscolha } from './escolhas.js'
 
 const SETA = 'm6 9 6 6 6-6'
 const NOMES = { murada: 'Por dentro da cidade', costeira: 'Costa e porto', arquipelago: 'Ilhas', moderna: 'Por dentro da cidade', scifi: 'Por dentro da cidade', imperio: 'A capital' }
+/** Os assuntos que vêm com o formato da cidade, na ordem do cartão. */
+const ASSUNTOS = [['formato', 'Formato'], ['agua', 'Água na cidade'], ['bairros', 'Bairros'], ['volta', 'Em volta da cidade']]
 /** O que muda o desenho das ilhas no mar: a planta por cima do mapa mostra na hora. */
 const NA_PLANTA = [...DO_PLANO, 'semCasa']
 const SOLTOU = ['pointerup', 'pointercancel', 'blur']
 
-export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, medida, liga }) {
+export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, medida, liga, formato }) {
   /** Os blocos que ele deixou abertos: trocar de cartão não fecha. */
   const abertos = new Set()
   let lidoNoMar = { estado: null, valor: undefined }
@@ -26,14 +29,14 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
 
   /**
    * `gestos(item)`: `{ ler, clicar, anda, para }`. `vale` diz se o bloco tem o que escolher agora: `antes` fica sempre à
-   * vista, o resto some.
+   * vista, o resto some. `meio` vem logo depois dos controles à vista.
    */
-  function bloco({ id, nome, itens, gestos, mudou, deFabrica, vale = () => true, antes = [], depois = [] }) {
+  function bloco({ id, nome, itens, gestos, mudou, deFabrica, vale = () => true, antes = [], meio = [], depois = [] }) {
     const controles = (quais) => quais.map((item) => controle(item, gestos(item)))
     const resto = el('div', { className: 'bloco__resto', id: `resto-${id}` }, controles(itens.filter((i) => !i.aVista)))
     const mais = el('button', { type: 'button', className: 'bloco__mais', 'aria-controls': resto.id, onclick: abrirOuFechar }, icone(SETA), el('span'))
     const voltar = el('button', { type: 'button', className: 'bloco__voltar', onclick: deFabrica }, 'Voltar ao de fábrica')
-    const dentro = el('div', { className: 'bloco__resto' }, controles(itens.filter((i) => i.aVista)), el('div', { className: 'bloco__pe' }, mais, voltar), resto, depois)
+    const dentro = el('div', { className: 'bloco__resto' }, controles(itens.filter((i) => i.aVista)), meio, el('div', { className: 'bloco__pe' }, mais, voltar), resto, depois)
     mostrar()
     aoAcertar(() => {
       dentro.hidden = !vale()
@@ -64,6 +67,7 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     if (item.controle === 'opcoes') return opcoes(item.nome, item.itens, ler, clicar)
     if (item.controle === 'liga') return liga(item.nome, item.ajuda, ler, clicar)
     if (item.controle === 'varios') return varios(item, { ler, clicar })
+    if (item.controle === 'formato') return formato.formatos(item, { ler, clicar })
     if (item.controle === 'cor') return cores(item, { ler, clicar, anda, para })
     if (item.controle === 'faixa') return comNome(item.nome, faixa(item.nome, item.menos, item.mais, ler, mesmo, anda, para))
     // O teto pode depender das outras escolhas, e a alça precisa dele antes do valor.
@@ -125,22 +129,38 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
   /** As escolhas do tipo que está na mesa. */
   function daCidade() {
     const { id } = mesa.tipo()
-    const itens = ESCOLHAS[id]
-    if (!itens.length) return []
-    return [bloco({
+    const itens = ESCOLHAS[id].filter((i) => !i.bloco)
+    const meios = { formato: () => [formato.sortear()], bairros: formato.quadroDosBairros }
+    const assuntos = ASSUNTOS.map(([qual, nome]) => ({ qual, nome, dele: ESCOLHAS[id].filter((i) => i.bloco === qual) })).filter(({ dele }) => dele.length)
+    const limpar = (quais) => ({ jeito: Object.fromEntries(quais.map((i) => [i.id, undefined])) })
+    const doFormato = assuntos.map(({ qual, nome, dele }) => {
+      const caixa = bloco({
+        id: `${id}-${qual}`, nome, itens: dele.filter((i) => !i.noQuadro), gestos: naCidade, meio: meios[qual]?.() || [],
+        mudou: () => dele.some((i) => mesa.estado.jeito?.[i.id] !== undefined),
+        deFabrica: () => {
+          montando()
+          mesa.mudar('cidade', 0, limpar(dele))
+        },
+      })
+      return caixa
+    })
+    if (!itens.length) return doFormato
+    return [...doFormato, bloco({
       id, nome: NOMES[id], itens, gestos: naCidade,
       // Sempre à mão: ele também tira o que foi mudado direto no mapa, e isso só a conta sabe.
       mudou: () => true,
       deFabrica: () => {
         montando()
-        mesa.mudar('cidade', 0, { fabrica: true })
+        // Com o formato no cartão, cada assunto volta sozinho; quando não sobra escolha nenhuma, volta a cidade inteira.
+        const daqui = itens.some((i) => mesa.estado.jeito?.[i.id] !== undefined)
+        mesa.mudar('cidade', 0, assuntos.length && daqui ? limpar(itens) : { fabrica: true })
       },
     })]
   }
 
   /** A cidade com água leva um ou dois segundos para nascer: sem aviso, o controle parecia não ter feito nada. */
   function montando() {
-    if (mesa.estado.agua || mesa.estado.monumentos) mesa.dizer('Montando a cidade...')
+    if (mesa.estado.agua || mesa.estado.monumentos || usaFormato(mesa.estado.jeito)) mesa.dizer('Montando a cidade...')
   }
 
   /**
@@ -160,7 +180,8 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     const muda = (v) => ({ jeito: { [item.id]: v } })
     const ler = () => item.pedeOMar ? lerNoMar(item) : valorDaEscolha(item, mesa.estado, mesa.planta ? mesa.planta.jeito : mesa.estado.jeito)
     const clicar = (v) => {
-      if (item.quando === 'monta') montando()
+      if (item.bloco) mesa.dizer('Montando a cidade...')
+      else if (item.quando === 'monta') montando()
       if (naPlanta) mesa.mostrarPlanta({ [item.id]: v })
       mesa.mudar('cidade', 0, muda(v))
     }

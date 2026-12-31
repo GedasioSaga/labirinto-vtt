@@ -93,7 +93,7 @@ function resumoDaCidade(cidade: CidadeDoMapa): string {
   const { bairros, casas, muralhas = [], abertas = [] } = cidade
   const novo = [
     resumo(bairros.flatMap(({ id, nome, contorno, semente, escolhas: e, paleta, vazios, ruasDele, praca, quemMora }) =>
-      [id, nome, contorno, semente, e.aperto, e.torto, e.tamanho, e.becos, e.patio, e.campo === true, e.praca === true, paleta, vazios, ruasDele, praca?.x, praca?.y, praca?.raio, quemMora?.zona, quemMora?.porCasa])),
+      [id, nome, contorno, semente, e.aperto, e.torto, e.tamanho, e.becos, e.patio, e.campo === true, e.praca === true, paleta, vazios, ruasDele, praca?.x, praca?.y, praca?.raio, ...(praca?.pecas?.flatMap((p) => [p.peca, p.x, p.y]) ?? []), quemMora?.zona, quemMora?.porCasa])),
     resumo(casas),
     resumo(muralhas.flatMap((m) => [m.id, m.p, m.fechada, m.largura, m.cadaTorre, m.quina, m.portoes])),
     resumo(abertas.map((a) => a.sala)),

@@ -30,6 +30,7 @@ import { versoesDoLaminaPendular } from './laminaPendularVersoes'
 import { versoesDoBraseiro } from './braseiroVersoes'
 import { versoesDoTochaDeParede } from './tochaDeParedeVersoes'
 import { versoesDoTochaDePe } from './tochaDePeVersoes'
+import { versoesDosSacosDeAreia } from './sacosDeAreiaVersoes'
 import { versoesDoPilarComBraseiro } from './pilarComBraseiroVersoes'
 import { versoesDoGrilhoesDeParede } from './grilhoesDeParedeVersoes'
 import { versoesDoEstanteDeLivros } from './estanteDeLivrosVersoes'
@@ -162,6 +163,7 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   braseiro: versoesDoBraseiro,
   tochaDeParede: versoesDoTochaDeParede,
   tochaDePe: versoesDoTochaDePe,
+  sacosDeAreia: versoesDosSacosDeAreia,
   pilarComBraseiro: versoesDoPilarComBraseiro,
   grilhoesDeParede: versoesDoGrilhoesDeParede,
   estanteDeLivros: versoesDoEstanteDeLivros,

@@ -26,6 +26,8 @@ export interface ObraDaRua {
   trechos: readonly TrechoDaObra[]
   /** No cais: de que lado da linha fica a água. */
   mar?: 1 | -1
+  /** Só no pedaço que vai para a jogadora: onde estão as lanternas dele, em px. Ausente = quem desenha acha o lugar pela linha inteira. */
+  lanternas?: readonly (readonly [x: number, y: number])[]
 }
 
 export type FormaDaCosta = 'baia' | 'reta' | 'cabo' | 'foz'

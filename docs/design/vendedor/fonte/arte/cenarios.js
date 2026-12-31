@@ -1,32 +1,28 @@
-// OS NOVE LUGARES: a parede, o armário da mercadoria, o balcão e o que dá o ofício de cada um. Tudo na régua do palco (1080 de altura,
-// zero no meio dele). A luz vem de cima, à esquerda; a parede fica mais quieta que a mercadoria, para ela saltar.
+// OS LUGARES: a parede, o móvel da vitrine, o balcão e o que dá o ofício de cada um. Tudo na régua do palco (1080 de altura, zero no meio
+// dele). A luz vem de cima, à esquerda. O móvel ocupa o centro e fica quieto, para a mercadoria saltar; o lugar aparece dos lados.
 import { alfa, contorno, criarPena, elipse, linear, liso, mistura, pol, radial, ret, tom, veios } from './pena.js'
+import { VITRINE } from '../conta/grade.js'
 import { misturar, sorteio } from '../conta/sorteio.js'
 
-export const PALCO = { esq: -1200, dir: 1200, alto: 1080, tampo: 640, beira: 806 }
+export const PALCO = { esq: -1200, dir: 1200, alto: 1080, tampo: 674, beira: 812 }
 const LARG = PALCO.dir - PALCO.esq
+/** Onde a vitrine começa, e o corpo do móvel em volta dela. */
+export const VITRINE_Y = 80
+const MOVEL = { x: -782, w: 1564, topo: 22, pe: PALCO.tampo }
 
-/** Onde a mercadoria fica: fileiras de prateleira, na ordem em que enchem. `y` é a tábua. O leilão só tem o armário da direita. */
-const ESQUERDA = [{ x0: -792, x1: -300, y: 236 }, { x0: -792, x1: -300, y: 418 }]
-const DIREITA = [{ x0: 336, x1: 792, y: 392 }, { x0: 336, x1: 792, y: 566 }]
-/** Os lugares na prateleira para `quantos`: menos coisa, coisa maior. Devolve `{ x, y, s }`, com o pé em `y`. */
-export function lugaresDe(tipo, quantos) {
-  const fileiras = tipo === 'leilao' ? DIREITA : [ESQUERDA[0], DIREITA[0], ESQUERDA[1], DIREITA[1]]
-  const n = Math.max(3, Math.ceil(quantos / fileiras.length))
-  const s = Math.min(1.42, 4.5 / n)
-  return fileiras.flatMap((f) => Array.from({ length: n }, (_, k) => ({ x: f.x0 + ((k + 0.5) / n) * (f.x1 - f.x0), y: f.y, s })))
-}
-
-const CORES = {
-  ferreiro: { parede: '#8f867a', madeira: '#7a5a3d', balcao: '#7d5a3c', luz: '#ffb45e' },
-  boticario: { parede: '#a3b096', madeira: '#a37e55', balcao: '#94704b', luz: '#fff0c4' },
-  taverna: { parede: '#a5835e', madeira: '#6f4f36', balcao: '#86603f', luz: '#ffcf86' },
-  livraria: { parede: '#7d6152', madeira: '#704b35', balcao: '#7d573c', luz: '#ffe2ac' },
-  joalheiro: { parede: '#3d6170', madeira: '#6a4640', balcao: '#5b3d3a', luz: '#ffe6b8' },
-  armazem: { parede: '#cdbf9f', madeira: '#b08b5c', balcao: '#a47e53', luz: '#fff2cc' },
-  viajante: { parede: '#c3d7d3', madeira: '#ab7845', balcao: '#b07c48', luz: '#fff3cf' },
-  clandestino: { parede: '#75625a', madeira: '#64503f', balcao: '#6e5743', luz: '#ffc474' },
-  leilao: { parede: '#813b41', madeira: '#74482e', balcao: '#74482e', luz: '#ffdf9e' },
+/** `fundo`: o que fica atrás das coisas, sempre um tom médio, para coisa clara e coisa escura aparecerem. `fio`: o metal do acabamento. */
+export const CORES = {
+  feira: { parede: '#a9ccd2', madeira: '#b98a58', balcao: '#b0804e', luz: '#fff3cf', fundo: '#bfa67c', fio: '#8a6a42', pano: '#33737c', toldo: ['#33808a', '#f1e4c4'] },
+  liso: { parede: '#cdc4b2', madeira: '#a5825c', balcao: '#9c7852', luz: '#fff6e2', fundo: '#a99d88', fio: '#8c7350', pano: '#7d766a' },
+  ferreiro: { parede: '#8f867a', madeira: '#7a5a3d', balcao: '#7d5a3c', luz: '#ffb45e', fundo: '#75604c', fio: '#5d6164', pano: '#6a5a50' },
+  boticario: { parede: '#a3b096', madeira: '#a37e55', balcao: '#94704b', luz: '#fff0c4', fundo: '#7f9479', fio: '#b89552', pano: '#6f8f74' },
+  taverna: { parede: '#a5835e', madeira: '#6f4f36', balcao: '#86603f', luz: '#ffcf86', fundo: '#8a6a4b', fio: '#a0793f', pano: '#8d4a42' },
+  livraria: { parede: '#7d6152', madeira: '#704b35', balcao: '#7d573c', luz: '#ffe2ac', fundo: '#8c7a5e', fio: '#b89552', pano: '#4f5f7d' },
+  joalheiro: { parede: '#3d6170', madeira: '#6a4640', balcao: '#5b3d3a', luz: '#ffe6b8', fundo: '#574459', fio: '#c5a768', pano: '#56324a' },
+  armazem: { parede: '#cdbf9f', madeira: '#b08b5c', balcao: '#a47e53', luz: '#fff2cc', fundo: '#a48a63', fio: '#8a6f4e', pano: '#7c6a4a' },
+  viajante: { parede: '#c3d7d3', madeira: '#ab7845', balcao: '#b07c48', luz: '#fff3cf', fundo: '#9b6b4c', fio: '#b2554b', pano: '#2f6d74', toldo: ['#b2554b', '#eee0bd'] },
+  clandestino: { parede: '#75625a', madeira: '#64503f', balcao: '#6e5743', luz: '#ffc474', fundo: '#5f5048', fio: '#5d5a5a', pano: '#453a4d' },
+  leilao: { parede: '#813b41', madeira: '#74482e', balcao: '#74482e', luz: '#ffdf9e', fundo: '#6b3a40', fio: '#c9a052', pano: '#7d343c' },
 }
 
 // ---------------------------------------------------------------- paredes
@@ -71,50 +67,71 @@ function lambri(p, r, cor, y = 520) {
 }
 const madeirame = (p, x, y, w, h, cor, r) => p.volume(ret(x, y, w, h, 4), cor, { larg: 6, esp: 2, dentro: () => veios(p, x, y, w, h, cor, r, { n: Math.max(3, Math.round(Math.min(w, h) / 9)) }) })
 
-// ---------------------------------------------------------------- o armário da mercadoria
-function armario(p, x0, x1, fileiras, topo, cor, r, o = {}) {
-  const [x, w] = [x0 - 22, x1 - x0 + 44]
-  const pe = 652
-  p.cheio(ret(x + 16, topo + 18, w + 12, pe - topo, 8), alfa('#2c1f1c', 0.32), { borrao: 9 })
-  if (o.fundo !== false) {
-    const c = o.fundo ?? tom(cor, -0.11)
-    p.cheio(ret(x, topo, w, pe - topo), linear(x, topo, x + w * 0.6, pe, [[0, tom(c, 0.02)], [1, tom(c, -0.05)]]))
-    if (!o.liso) for (let k = x + 12; k < x + w; k += 62) p.traco(pol([[k, topo], [k, pe]], false), tom(c, -0.07), 2.2, { op: 0.7 })
+// ---------------------------------------------------------------- o móvel da vitrine
+const sombraDeCima = (p, x, y, w, h, op) => p.cheio(ret(x, y, w, h), linear(0, y, 0, y + h, [[0, alfa('#241815', op)], [1, alfa('#241815', 0)]]))
+
+/** O fundo das prateleiras: tábua, pano ou veludo, conforme o lugar. */
+const FUNDOS = {
+  pano(p, r, c, x, y, w, h) { for (let i = 0; i < 13; i++) { const k = x + ((i + r() * 0.6) / 13) * w; p.cheio(liso([[k, y], [k + 34, y], [k + 26, y + h], [k - 12, y + h]], true, 0.6), tom(c, r() < 0.5 ? 0.035 : -0.035), { op: 0.5, borrao: 6 }) } },
+  tabua(p, r, c, x, y, w, h) { for (let k = x + 8; k < x + w; k += 86) { p.cheio(ret(k, y, 86, h), tom(c, (r() - 0.5) * 0.035), { op: 0.7 }); veios(p, k + 5, y, 76, h, c, r, { deitado: false, n: 4, no: 0.5 }); p.traco(pol([[k, y], [k, y + h]], false), tom(c, -0.085), 2.4, { op: 0.7 }) } },
+  veludo(p, r, c, x, y, w, h) { for (let i = -1; i < 16; i++) for (let j = 0; j < 7; j++) { const [a, b] = [x + (i + (j % 2) / 2) * 104, y + j * 104]; p.traco(liso([[a, b], [a + 52, b + 48], [a + 104, b]], false, 0.6), tom(c, -0.06), 2, { op: 0.55 }).traco(liso([[a, b + 3], [a + 52, b + 51], [a + 104, b + 3]], false, 0.6), tom(c, 0.07), 1.4, { op: 0.35 }).cheio(elipse(a + 52, b + 50, 3.6), tom(c, -0.1), { op: 0.7 }) } },
+  pedra(p, r, c, x, y, w, h) { for (let b = y, l = 0; b < y + h; b += 52, l++) for (let a = x - (l % 2) * 60; a < x + w; a += 120) p.volume(ret(a + 3, b + 3, 114, 46, 7), tom(c, (r() - 0.5) * 0.045), { larg: 4, esp: 1.2, forca: 0.5, contorno: tom(c, -0.1) }) },
+}
+const FUNDO_DE = { feira: 'pano', liso: 'tabua', ferreiro: 'tabua', boticario: 'tabua', taverna: 'tabua', livraria: 'tabua', joalheiro: 'veludo', armazem: 'tabua', viajante: 'pano', clandestino: 'pedra', leilao: 'veludo' }
+
+/** O que cada lugar põe na cimalha, por cima da madeira. */
+const ACABAMENTO = {
+  ferreiro(p, c) { for (const x of [-770, 726]) p.volume(ret(x, 16, 44, 70, 6), c.fio, { larg: 5 }); for (const x of [-748, 748]) for (const y of [32, 70]) p.volume(elipse(x, y, 6), tom(c.fio, 0.1), { larg: 2 }) },
+  boticario(p, c) { p.traco(pol([[-760, 72], [760, 72]], false), c.fio, 3, { op: 0.8 }); for (const x of [-740, 740]) p.volume(elipse(x, 50, 13), c.fio, { larg: 4 }) },
+  joalheiro(p, c) { p.traco(ret(-772, 30, 1544, 42, 5), c.fio, 3, { op: 0.9 }); for (const x of [-756, 756]) p.volume(liso([[x, 34], [x + 13, 51], [x, 68], [x - 13, 51]], true, 0.3), tom(c.fio, 0.05), { larg: 4 }) },
+  leilao(p, c) { p.volume(ret(-790, 70, 1580, 10, 3), c.fio, { larg: 3 }); for (let i = 0; i < 79; i++) p.traco(pol([[-780 + i * 20, 80], [-780 + i * 20, 94]], false), c.fio, 5, { op: 0.9 }) },
+  livraria(p, c) { p.traco(pol([[-764, 34], [764, 34]], false), c.fio, 2.4, { op: 0.6 }).traco(pol([[-764, 70], [764, 70]], false), c.fio, 2.4, { op: 0.6 }) },
+  taverna(p, c) { for (let i = 0; i < 8; i++) { const x = -735 + i * 210; p.volume(elipse(x, 51, 7), c.fio, { larg: 2.4 }) } },
+}
+/** O toldo listrado, com a barra em ondas. */
+function toldo(p, [a, b]) {
+  const [n, w] = [18, 94]
+  for (let i = 0; i < n; i++) { const x = -(n * w) / 2 + i * w; p.volume(liso([[x, -20], [x + w, -20], [x + w, 58], [x + w - 12, 80], [x + w / 2, 88], [x + 12, 80], [x, 58]], true, 0.5), i % 2 ? a : b, { larg: 7, esp: 1.8 }) }
+  sombraDeCima(p, MOVEL.x, 86, MOVEL.w, 30, 0.3)
+}
+
+/**
+ * O móvel, com as tábuas onde a grade manda. `vazado`: sem o fundo, para quando a parede é uma imagem do mestre.
+ * `altura`: de uma tábua à outra; `tabua`: a testa da tábua, onde as plaquetas ficam.
+ */
+export function pintarMovel(lugar, { linhas, altura, tabua, vazado = false }) {
+  const p = criarPena()
+  const c = CORES[lugar]
+  const r = sorteio(misturar(7, lugar, 'movel'))
+  const { x, w, topo, pe } = MOVEL
+  p.cheio(ret(x + 10, topo + 14, w + 14, pe - topo, 10), alfa('#2c1f1c', 0.36), { borrao: 12 })
+  if (vazado) p.cheio(ret(x, topo, w, pe - topo), linear(0, topo, 0, pe, [[0, alfa('#1b1210', 0.34)], [1, alfa('#1b1210', 0.52)]]))
+  else {
+    p.cheio(ret(x, topo, w, pe - topo), linear(x, topo, x + w * 0.5, pe, [[0, tom(c.fundo, 0.045)], [0.6, c.fundo], [1, tom(c.fundo, -0.05)]]))
+    p.grupo({ corta: ret(x, topo, w, pe - topo) }, () => FUNDOS[FUNDO_DE[lugar]](p, r, c.fundo, x, topo, w, pe - topo))
   }
-  for (const y of fileiras) {
-    const alto = 172
-    p.cheio(ret(x + 14, y - alto + 14, w - 28, 26), linear(0, y - alto + 14, 0, y - alto + 40, [[0, alfa('#241815', 0.42)], [1, alfa('#241815', 0)]]))
-    madeirame(p, x + 6, y, w - 12, 17, tom(cor, 0.03), r)
-    p.cheio(ret(x + 14, y + 17, w - 28, 22), linear(0, y + 17, 0, y + 39, [[0, alfa('#241815', 0.45)], [1, alfa('#241815', 0)]]))
+  // a sombra dos cantos: é ela que dá fundura
+  for (const [a, b] of [[x + 20, x + 150], [x + w - 20, x + w - 150]]) p.cheio(ret(Math.min(a, b), topo, 130, pe - topo), linear(a, 0, b, 0, [[0, alfa('#241815', 0.4)], [1, alfa('#241815', 0)]]))
+  sombraDeCima(p, x, 78, w, 46, 0.42)
+  for (let i = 1; i <= linhas; i++) {
+    const y = VITRINE_Y + i * altura - tabua
+    p.cheio(ret(x + 20, y - 26, w - 40, 26), linear(0, y - 26, 0, y, [[0, alfa('#241815', 0)], [1, alfa('#241815', 0.26)]]))
+    p.cheio(pol([[x + 26, y - 9], [x + w - 26, y - 9], [x + w - 14, y + 1], [x + 14, y + 1]]), tom(c.madeira, 0.1))
+    madeirame(p, x + 10, y, w - 20, tabua - 7, tom(c.madeira, 0.015), r)
+    if (i < linhas) sombraDeCima(p, x + 18, y + tabua - 7, w - 36, 34, 0.46)
   }
-  // embaixo da última tábua, as portas fechadas do armário
-  const baixo = fileiras.at(-1) + 34
-  if (pe - baixo > 90) for (const k of [0, 1]) {
-    const [dx, dw] = [x + 14 + k * (w - 28) / 2, (w - 28) / 2 - 4]
-    madeirame(p, dx, baixo, dw, pe - baixo - 6, tom(cor, -0.02), r)
-    p.volume(ret(dx + 22, baixo + 20, dw - 44, pe - baixo - 48, 4), tom(cor, 0.01), { larg: 6, esp: 1.7 })
-    p.volume(elipse(dx + (k ? 13 : dw - 13), baixo + (pe - baixo) / 2 - 6, 6), '#b89552', { larg: 2 })
+  for (const k of [x - 8, x + w - 22]) madeirame(p, k, topo, 30, pe - topo + 4, c.madeira, r)
+  if (c.toldo) toldo(p, c.toldo)
+  else {
+    madeirame(p, x - 22, topo, w + 44, 58, tom(c.madeira, 0.02), r)
+    p.volume(ret(x - 30, topo - 10, w + 60, 15, 4), tom(c.madeira, 0.05), { larg: 5 })
+    sombraDeCima(p, x + 18, topo + 58, w - 36, 16, 0.4)
+    ACABAMENTO[lugar]?.(p, c)
   }
-  madeirame(p, x - 6, topo - 6, 22, pe - topo + 6, cor, r); madeirame(p, x + w - 16, topo - 6, 22, pe - topo + 6, cor, r)
-  madeirame(p, x - 18, topo - 26, w + 36, 28, tom(cor, 0.02), r)
-  p.cheio(ret(x - 12, topo + 2, w + 24, 14), linear(0, topo + 2, 0, topo + 16, [[0, alfa('#241815', 0.4)], [1, alfa('#241815', 0)]]))
+  return p.passos
 }
 
 // ---------------------------------------------------------------- coisas do lugar
-function janela(p, cx, cy, w, h, cor, ceu = '#cfe3e2', arco = true) {
-  const d = (g) => (arco ? liso([[cx - w / 2 - g, cy + h / 2 + g], [cx - w / 2 - g, cy - h * 0.12], [cx - w * 0.36, cy - h * 0.42 - g], [cx, cy - h / 2 - g], [cx + w * 0.36, cy - h * 0.42 - g], [cx + w / 2 + g, cy - h * 0.12], [cx + w / 2 + g, cy + h / 2 + g]], true, 0.42) : ret(cx - w / 2 - g, cy - h / 2 - g, w + 2 * g, h + 2 * g, 4))
-  p.volume(d(20), cor, { larg: 7, esp: 2 })
-  p.cheio(d(0), linear(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, [[0, '#fbf6df'], [0.45, ceu], [1, tom(ceu, -0.09)]]))
-  p.grupo({ corta: d(0) }, () => {
-    p.cheio(liso([[cx - w, cy + h * 0.3], [cx - w * 0.2, cy + h * 0.16], [cx + w * 0.3, cy + h * 0.27], [cx + w, cy + h * 0.1], [cx + w, cy + h], [cx - w, cy + h]]), '#9db58d', { op: 0.75 })
-    p.cheio(liso([[cx - w, cy + h * 0.42], [cx, cy + h * 0.33], [cx + w, cy + h * 0.42], [cx + w, cy + h], [cx - w, cy + h]]), '#82a077', { op: 0.75 })
-    for (const k of [-0.22, 0.12]) p.cheio(pol([[cx + w * k, cy - h], [cx + w * (k + 0.14), cy - h], [cx + w * (k - 0.2), cy + h], [cx + w * (k - 0.34), cy + h]]), '#ffffff', { op: 0.2 })
-  })
-  for (const k of [-1 / 6, 1 / 6]) p.traco(pol([[cx + w * k, cy - h / 2], [cx + w * k, cy + h / 2]], false), contorno(cor), 9).traco(pol([[cx + w * k, cy - h / 2], [cx + w * k, cy + h / 2]], false), cor, 6)
-  for (const k of [-0.12, 0.2]) p.traco(pol([[cx - w / 2, cy + h * k], [cx + w / 2, cy + h * k]], false), contorno(cor), 9).traco(pol([[cx - w / 2, cy + h * k], [cx + w / 2, cy + h * k]], false), cor, 6)
-  p.traco(d(0), contorno(cor), 2)
-  p.volume(ret(cx - w / 2 - 34, cy + h / 2 + 12, w + 68, 20, 4), tom(cor, 0.03), { larg: 5 })
-}
 function lanterna(p, x, y, luz, s = 1) {
   p.traco(pol([[x, -10], [x, y - 40 * s]], false), '#4c4642', 3)
   p.cheio(elipse(x, y + 6, 190 * s, 170 * s), radial(x, y + 6, 190 * s, [[0, alfa(luz, 0.5)], [0.4, alfa(luz, 0.17)], [1, alfa(luz, 0)]]))
@@ -173,138 +190,118 @@ function sacao(p, x, y, s, r) {
   p.volume(liso([[x - s * 0.4, y - s * 1.02], [x, y - s * 1.18], [x + s * 0.4, y - s * 1.02], [x + s * 0.3, y - s * 0.84], [x - s * 0.3, y - s * 0.84]]), tom(c, 0.03), { larg: 5 })
 }
 
+const LADOS = [-905, 905]
 const LUGAR = {
+  feira(p, r, c) {
+    p.cheio(ret(PALCO.esq, 0, LARG, 700), linear(-400, 0, 300, 660, [[0, '#9fc9d4'], [0.6, '#d5e4d8'], [1, '#efe3c0']]))
+    for (const [x, y, s] of [[-930, 210, 1], [890, 170, 1.1]]) for (const [dx, dy, k] of [[-50, 8, 34], [0, -8, 44], [48, 6, 36]]) p.cheio(elipse(x + dx * s, y + dy * s, k * s * 1.3, k * s * 0.8), '#ffffff', { op: 0.7, borrao: 2 })
+    // a praça ao fundo: casas, outras barracas e as bandeirinhas
+    for (const [x, w, h, cor] of [[-1200, 170, 330, '#c9a284'], [-1040, 150, 260, '#d8c19a'], [-900, 140, 300, '#b98f78'], [770, 150, 280, '#d8c19a'], [910, 150, 340, '#c08d74'], [1050, 170, 290, '#cdb18c']]) {
+      p.volume(ret(x, 620 - h, w, h + 60, 3), cor, { larg: 6, esp: 1.8 }).volume(liso([[x - 12, 622 - h], [x + w / 2, 560 - h], [x + w + 12, 622 - h]], true, 0.1), '#8f5a48', { larg: 6, esp: 1.8 })
+      for (const k of [0.28, 0.68]) p.volume(ret(x + w * k - 14, 660 - h, 28, 38, 3), '#5f7580', { larg: 4, esp: 1.4 })
+    }
+    for (const [x, a, b] of [[-1010, '#b2554b', '#eee0bd'], [1000, '#7a8f4e', '#f1e4c4']]) for (let i = 0; i < 6; i++) p.volume(liso([[x - 102 + i * 34, 470], [x - 68 + i * 34, 470], [x - 68 + i * 34, 520], [x - 85 + i * 34, 530], [x - 102 + i * 34, 520]], true, 0.4), i % 2 ? a : b, { larg: 4, esp: 1.4 })
+    for (const x of [-1010, 1000]) { for (const d of [-94, 90]) madeirame(p, x + d, 516, 10, 170, '#8a6847', r); madeirame(p, x - 104, 606, 210, 14, '#a57c50', r); for (let i = 0; i < 6; i++) p.volume(elipse(x - 78 + i * 31, 594, 15), ['#c25b46', '#d9a441', '#7f9c4e'][i % 3], { larg: 4, esp: 1.4 }) }
+    for (const [x0, x1] of [[-1200, -790], [790, 1200]]) { p.traco(liso([[x0, 90], [(x0 + x1) / 2, 158], [x1, 96]], false), '#6e5843', 3); for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9; const [x, y] = [x0 + (x1 - x0) * t, 92 + 62 * 4 * t * (1 - t)]; p.volume(pol([[x - 15, y], [x + 15, y], [x, y + 32]]), ['#b2554b', '#e0b04c', '#33808a', '#7a8f4e'][i % 4], { larg: 3, esp: 1.2 }) } }
+  },
+  liso(p, r, c) { reboco(p, r, c.parede); lambri(p, r, c.madeira, 560); madeirame(p, PALCO.esq - 10, -12, LARG + 20, 30, c.madeira, r) },
   ferreiro(p, r, c) {
     pedras(p, r, c.parede)
-    for (const y of [0, 1]) if (!y) madeirame(p, PALCO.esq - 10, -14, LARG + 20, 46, c.madeira, r)
-    // a fornalha acesa, atrás dele
-    p.volume(liso([[-250, 660], [-250, 250], [-196, 150], [-120, 96], [120, 96], [196, 150], [250, 250], [250, 660]], true, 0.5), tom('#7f766c', -0.03), { larg: 10, esp: 2.4 })
-    p.volume(liso([[-96, 104], [-70, -20], [70, -20], [96, 104]], true, 0.2), tom('#7f766c', -0.05), { larg: 8 })
-    const boca = liso([[-186, 640], [-186, 330], [-130, 218], [0, 176], [130, 218], [186, 330], [186, 640]], true, 0.7)
-    p.cheio(boca, radial(0, 560, 420, [[0, '#ffdf92'], [0.25, '#f79c46'], [0.6, '#b4502c'], [1, '#4a2a24']]))
-    p.grupo({ corta: boca }, () => { for (let i = 0; i < 11; i++) { const x = -170 + i * 34; const h = 90 + r() * 150; p.cheio(liso([[x - 24, 640], [x - 16, 640 - h * 0.5], [x + (r() - 0.5) * 20, 640 - h], [x + 18, 640 - h * 0.45], [x + 26, 640]]), i % 2 ? '#ffd37a' : '#ff9d4a', { op: 0.5, borrao: 3 }) } })
-    p.traco(boca, contorno('#7f766c'), 4)
-    for (let i = 0; i < 13; i++) { const a = Math.PI * (1 - i / 12); p.grupo({ x: Math.cos(a) * 218, y: 372 - Math.sin(a) * 214, giro: 90 - (a * 180) / Math.PI }, () => p.volume(ret(-24, -17, 48, 34, 5), tom('#978c80', (r() - 0.5) * 0.07), { larg: 4, esp: 1.5 })) }
-    armario(p, -792, -300, [236, 418], 62, c.madeira, r); armario(p, 336, 792, [392, 566], 228, c.madeira, r)
-    for (const [x, d] of [[-1040, 0], [980, 0], [1100, 30]]) { p.cheio(elipse(x, 250 + d, 6), '#4b443f'); p.traco(liso([[x, 250 + d], [x - 40, 320 + d], [x - 34, 400 + d], [x + 4, 420 + d], [x + 40, 398 + d], [x + 40, 320 + d], [x, 250 + d]], false), '#5d6164', 9).traco(liso([[x, 250 + d], [x - 40, 320 + d], [x - 34, 400 + d], [x + 4, 420 + d]], false), '#9ea3a5', 2.4) }
+    madeirame(p, PALCO.esq - 10, -14, LARG + 20, 40, c.madeira, r)
+    // a fornalha acesa, do lado
+    p.volume(liso([[-1040, 700], [-1040, 470], [-1010, 400], [-905, 356], [-800, 400], [-770, 470], [-770, 700]], true, 0.5), tom('#7f766c', -0.03), { larg: 9, esp: 2.4 })
+    const boca = liso([[-1002, 690], [-1002, 500], [-966, 440], [-905, 416], [-844, 440], [-808, 500], [-808, 690]], true, 0.6)
+    p.cheio(boca, radial(-905, 670, 250, [[0, '#ffdf92'], [0.3, '#f79c46'], [0.65, '#b4502c'], [1, '#4a2a24']]))
+    p.grupo({ corta: boca }, () => { for (let i = 0; i < 9; i++) { const x = -1000 + i * 24; const h = 70 + r() * 120; p.cheio(liso([[x - 18, 692], [x - 12, 692 - h * 0.5], [x + (r() - 0.5) * 16, 692 - h], [x + 14, 692 - h * 0.45], [x + 20, 692]]), i % 2 ? '#ffd37a' : '#ff9d4a', { op: 0.55, borrao: 3 }) } })
+    p.traco(boca, contorno('#7f766c'), 3.4)
+    p.cheio(elipse(-905, 560, 300, 260), radial(-905, 560, 300, [[0, alfa('#ffb45e', 0.34)], [1, alfa('#ffb45e', 0)]]))
+    madeirame(p, 800, 250, 210, 20, c.madeira, r)
+    for (const [x, d] of [[842, 0], [968, 16]]) { p.cheio(elipse(x, 278 + d, 5), '#4b443f'); p.traco(liso([[x, 278 + d], [x - 30, 334 + d], [x - 26, 396 + d], [x + 3, 412 + d], [x + 30, 394 + d], [x + 30, 334 + d], [x, 278 + d]], false), '#5d6164', 8).traco(liso([[x, 278 + d], [x - 30, 334 + d], [x - 26, 396 + d]], false), '#9ea3a5', 2.2) }
+    p.volume(liso([[806, 560], [830, 540], [986, 540], [1010, 566], [960, 584], [950, 610], [980, 640], [840, 640], [868, 610], [858, 584]], true, 0.4), '#5d6164', { larg: 7, esp: 2 }); barril(p, 905, 700, 62, r)
   },
   boticario(p, r, c) {
     reboco(p, r, c.parede)
-    lambri(p, r, mistura(c.madeira, '#7f9276', 0.45), 560)
-    for (const x of [-1000, -258, 262, 1010]) madeirame(p, x - 14, 0, 28, 660, c.madeira, r)
+    lambri(p, r, mistura(c.madeira, '#7f9276', 0.45), 580)
     madeirame(p, PALCO.esq - 10, -10, LARG + 20, 34, c.madeira, r)
-    janela(p, 0, 300, 300, 420, c.madeira)
-    armario(p, -792, -300, [236, 418], 62, c.madeira, r, { fundo: '#7f9479' }); armario(p, 336, 792, [392, 566], 228, c.madeira, r, { fundo: '#7f9479' })
-    pendurados(p, 34, -250, 252, [ramo(p, r, '#7f9c5c'), ramo(p, r, '#9a86b0'), ramo(p, r, '#a9924e'), ramo(p, r, '#6f9470')])
-    pendurados(p, 34, -1190, -830, [ramo(p, r, '#8ba363'), ramo(p, r, '#b07a72'), ramo(p, r, '#7f9c5c')]); pendurados(p, 34, 830, 1190, [ramo(p, r, '#a9924e'), ramo(p, r, '#6f9470'), ramo(p, r, '#9a86b0')])
-    for (const x0 of [-1190, 830]) for (let y = 250; y < 560; y += 74) for (let x = x0; x < x0 + 340; x += 86) { p.volume(ret(x, y, 80, 68, 4), tom(c.madeira, (r() - 0.5) * 0.04), { larg: 5 }); p.cheio(ret(x + 20, y + 14, 40, 16, 2), '#efe6cd').volume(elipse(x + 40, y + 46, 6), '#b89552', { larg: 2 }) }
+    pendurados(p, 34, -1100, -800, [ramo(p, r, '#8ba363'), ramo(p, r, '#b07a72'), ramo(p, r, '#7f9c5c')]); pendurados(p, 34, 800, 1100, [ramo(p, r, '#a9924e'), ramo(p, r, '#6f9470'), ramo(p, r, '#9a86b0')])
+    for (const x0 of [-1174, 816]) for (let y = 300; y < 610; y += 76) for (let x = x0; x < x0 + 340; x += 90) { p.volume(ret(x, y, 84, 70, 4), tom(c.madeira, (r() - 0.5) * 0.04), { larg: 5 }); p.cheio(ret(x + 20, y + 14, 44, 17, 2), '#efe6cd').volume(elipse(x + 42, y + 49, 6), '#b89552', { larg: 2 }) }
   },
   taverna(p, r, c) {
     tabuas(p, r, c.parede)
-    for (const x of [-1010, -262, 262, 1010]) madeirame(p, x - 20, 0, 40, 660, tom(c.madeira, -0.02), r)
-    madeirame(p, PALCO.esq - 10, -16, LARG + 20, 54, tom(c.madeira, -0.02), r)
-    for (const [x, y, s] of [[-118, 250, 104], [118, 250, 104], [-118, 486, 104], [118, 486, 104]]) barril(p, x, y, s, r, '#7b4a30')
-    for (const x of [-118, 118]) { p.volume(ret(x - 8, 296, 16, 26, 3), '#b89552', { larg: 3 }); p.volume(ret(x - 14, 318, 28, 9, 3), '#b89552', { larg: 2 }) }
-    madeirame(p, -246, 362, 492, 20, c.madeira, r); madeirame(p, -246, 598, 492, 22, c.madeira, r)
-    armario(p, -792, -300, [236, 418], 62, c.madeira, r); armario(p, 336, 792, [392, 566], 228, c.madeira, r)
-    lanterna(p, -900, 170, c.luz); lanterna(p, 880, 150, c.luz)
-    for (const [x, s] of [[-1080, 92], [1090, 92]]) barril(p, x, 560, s, r)
+    madeirame(p, PALCO.esq - 10, -16, LARG + 20, 48, tom(c.madeira, -0.02), r)
+    for (const x of [-1100, 1100]) madeirame(p, x - 20, 0, 40, 700, tom(c.madeira, -0.02), r)
+    for (const x of LADOS) { barril(p, x, 610, 88, r, '#7b4a30'); barril(p, x - 6, 436, 84, r, '#8a5636'); p.volume(ret(x - 8, 650, 16, 24, 3), '#b89552', { larg: 3 }).volume(ret(x - 14, 670, 28, 9, 3), '#b89552', { larg: 2 }) }
+    lanterna(p, 905, 190, c.luz)
   },
   livraria(p, r, c) {
     chapa(p, tom(c.madeira, -0.12))
-    for (const [x0, x1] of [[-1200, -838], [-272, -190], [190, 300], [838, 1200]]) for (let y = 160; y < 660; y += 150) { lombadas(p, r, x0 + 6, x1 - 4, y, 124); madeirame(p, x0, y, x1 - x0, 15, c.madeira, r) }
-    lombadas(p, r, 340, 800, 176, 124); madeirame(p, 300, 176, 540, 16, c.madeira, r)
-    for (const x of [-1010, -852, -286, 286, 838, 1010]) madeirame(p, x - 11, 0, 22, 660, tom(c.madeira, 0.02), r)
-    janela(p, 0, 310, 330, 480, c.madeira, '#d8dfcf')
-    armario(p, -792, -300, [236, 418], 62, c.madeira, r); armario(p, 336, 792, [392, 566], 228, c.madeira, r)
-    madeirame(p, PALCO.esq - 10, -14, LARG + 20, 44, tom(c.madeira, 0.02), r)
-    p.grupo({ giro: 9, px: 900, py: 640 }, () => { for (const x of [862, 944]) madeirame(p, x, 60, 13, 620, tom(c.madeira, 0.07), r); for (let y = 110; y < 640; y += 62) madeirame(p, 866, y, 86, 11, tom(c.madeira, 0.08), r) })
+    for (const [x0, x1] of [[-1200, -790], [790, 1200]]) for (let y = 160; y < 700; y += 134) { lombadas(p, r, x0 + 6, x1 - 4, y, 112); madeirame(p, x0, y, x1 - x0, 14, c.madeira, r) }
+    for (const x of [-1040, 1040]) madeirame(p, x - 11, 0, 22, 700, tom(c.madeira, 0.02), r)
+    madeirame(p, PALCO.esq - 10, -14, LARG + 20, 40, tom(c.madeira, 0.02), r)
+    p.grupo({ giro: 7, px: 910, py: 690 }, () => { for (const x of [858, 948]) madeirame(p, x, 60, 13, 660, tom(c.madeira, 0.07), r); for (let y = 110; y < 690; y += 62) madeirame(p, 862, y, 94, 11, tom(c.madeira, 0.08), r) })
   },
   joalheiro(p, r, c) {
     chapa(p, c.parede, 0.06)
-    for (let x = PALCO.esq; x < PALCO.dir; x += 150) for (let y = 40; y < 520; y += 74) p.cheio(liso([[x + ((y / 74) % 2 | 0) * 75, y], [x + 10 + ((y / 74) % 2 | 0) * 75, y + 16], [x + ((y / 74) % 2 | 0) * 75, y + 32], [x - 10 + ((y / 74) % 2 | 0) * 75, y + 16]], true, 0.6), '#c5a768', { op: 0.2 })
-    for (let x = PALCO.esq; x < PALCO.dir; x += 200) p.volume(ret(x + 8, 540, 184, 130, 4), tom(c.parede, -0.05), { larg: 6 }).traco(ret(x + 22, 554, 156, 110, 3), '#c5a768', 2.4, { op: 0.7 })
-    p.volume(ret(PALCO.esq - 10, 520, LARG + 20, 16, 3), '#b89552', { larg: 4 }).volume(ret(PALCO.esq - 10, -10, LARG + 20, 34, 3), tom(c.madeira, 0.02), { larg: 6 }).volume(ret(PALCO.esq - 10, 24, LARG + 20, 9, 2), '#b89552', { larg: 3 })
-    p.volume(liso([[-226, 660], [-226, 250], [-160, 130], [0, 84], [160, 130], [226, 250], [226, 660]], true, 0.6), '#b89552', { larg: 6 })
-    p.cheio(liso([[-206, 660], [-206, 258], [-146, 148], [0, 106], [146, 148], [206, 258], [206, 660]], true, 0.6), radial(0, 300, 420, [[0, '#5b7f86'], [1, '#22404c']]))
-    p.grupo({ corta: liso([[-206, 660], [-206, 258], [-146, 148], [0, 106], [146, 148], [206, 258], [206, 660]], true, 0.6) }, () => { cortina(p, -206, -90, 90, 660, '#6d3f52', 4, 1); p.grupo({ ex: -1, ey: 1 }, () => cortina(p, -206, -90, 90, 660, '#6d3f52', 4, 1)) })
-    armario(p, -792, -300, [236, 418], 62, c.madeira, r, { fundo: '#4a3a4c', liso: true }); armario(p, 336, 792, [392, 566], 228, c.madeira, r, { fundo: '#4a3a4c', liso: true })
-    for (const [x0, x1, y, h] of [[-812, -280, 62, 580], [316, 812, 228, 414]]) p.traco(ret(x0 + 8, y + 4, x1 - x0 - 16, h, 3), '#c5a768', 2.6, { op: 0.75 })
-    lanterna(p, -250, 130, c.luz, 0.8); lanterna(p, 250, 130, c.luz, 0.8)
-    for (const x of [-960, 960]) { p.volume(ret(x - 74, 130, 148, 280, 74), '#b89552', { larg: 7 }).cheio(ret(x - 60, 144, 120, 252, 60), linear(x - 60, 144, x + 60, 396, [[0, '#dcebe8'], [0.5, '#a9c3c5'], [1, '#6f9299']])); p.brilho(pol([[x - 30, 360], [x + 20, 190]], false), 12, 0.35) }
+    for (let x = PALCO.esq; x < PALCO.dir; x += 110) for (let y = 40, l = 0; y < 540; y += 74, l++) { const a = x + (l % 2) * 55; p.cheio(liso([[a, y], [a + 10, y + 16], [a, y + 32], [a - 10, y + 16]], true, 0.6), '#c5a768', { op: 0.24 }) }
+    for (let x = PALCO.esq; x < PALCO.dir; x += 200) p.volume(ret(x + 8, 570, 184, 130, 4), tom(c.parede, -0.05), { larg: 6 }).traco(ret(x + 22, 584, 156, 110, 3), '#c5a768', 2.4, { op: 0.7 })
+    p.volume(ret(PALCO.esq - 10, 550, LARG + 20, 16, 3), '#b89552', { larg: 4 }).volume(ret(PALCO.esq - 10, -10, LARG + 20, 34, 3), tom(c.madeira, 0.02), { larg: 6 }).volume(ret(PALCO.esq - 10, 24, LARG + 20, 9, 2), '#b89552', { larg: 3 })
+    p.volume(ret(836, 210, 138, 300, 69), '#b89552', { larg: 7 }).cheio(ret(850, 224, 110, 272, 55), linear(850, 224, 960, 496, [[0, '#dcebe8'], [0.5, '#a9c3c5'], [1, '#6f9299']])); p.brilho(pol([[880, 460], [926, 280]], false), 11, 0.35)
+    lanterna(p, -905, 470, c.luz, 0.85)
   },
   armazem(p, r, c) {
     tabuas(p, r, c.parede, 84, false)
-    for (const x of [-1010, -262, 262, 1010]) madeirame(p, x - 17, 0, 34, 660, c.madeira, r)
-    madeirame(p, PALCO.esq - 10, -14, LARG + 20, 46, c.madeira, r)
-    for (const y of [206, 372]) { madeirame(p, -238, y, 476, 16, c.madeira, r); p.cheio(ret(-232, y + 16, 464, 18), linear(0, y + 16, 0, y + 34, [[0, alfa('#241815', 0.35)], [1, alfa('#241815', 0)]])) }
-    for (let i = 0; i < 7; i++) p.volume(ret(-226 + i * 66, 126 + (i % 3) * 10, 54, 80 - (i % 3) * 10, 8), ['#8c5b4a', '#5f7f7a', '#b1934f', '#6f7f9a'][i % 4], { larg: 5 }).volume(ret(-222 + i * 66, 118 + (i % 3) * 10, 46, 13, 4), '#d9caa4', { larg: 3 })
-    for (let i = 0; i < 5; i++) p.volume(ret(-222 + i * 92, 302, 78, 70, 5), ['#a37a4c', '#7f8f6a', '#95604f'][i % 3], { larg: 5 }).cheio(ret(-206 + i * 92, 322, 46, 28, 2), '#efe6cd')
-    armario(p, -792, -300, [236, 418], 62, c.madeira, r, { fundo: tom(c.madeira, -0.06) }); armario(p, 336, 792, [392, 566], 228, c.madeira, r, { fundo: tom(c.madeira, -0.06) })
-    for (const [x, y, s] of [[-1130, 650, 130], [-1000, 652, 120], [-900, 654, 96], [900, 654, 100], [1010, 652, 126], [1130, 650, 120]]) sacao(p, x, y, s, r)
-    lanterna(p, -930, 190, c.luz); lanterna(p, 930, 180, c.luz)
+    madeirame(p, PALCO.esq - 10, -14, LARG + 20, 42, c.madeira, r)
+    for (const [x0, y] of [[-1190, 380], [800, 300], [800, 440]]) { madeirame(p, x0, y, 390, 16, c.madeira, r); for (let i = 0; i < 6; i++) p.volume(ret(x0 + 14 + i * 62, y - 74 + (i % 3) * 9, 50, 74 - (i % 3) * 9, 8), ['#8c5b4a', '#5f7f7a', '#b1934f', '#6f7f9a'][i % 4], { larg: 5 }).volume(ret(x0 + 18 + i * 62, y - 82 + (i % 3) * 9, 42, 12, 4), '#d9caa4', { larg: 3 }) }
+    for (const [x, y, s] of [[-1090, 700, 120], [-960, 702, 124], [-860, 704, 96], [866, 704, 104], [975, 702, 126], [1090, 700, 120]]) sacao(p, x, y, s, r)
   },
   viajante(p, r, c) {
     p.cheio(ret(PALCO.esq, 0, LARG, 700), linear(-400, 0, 300, 660, [[0, '#a9cbd2'], [0.6, '#dbe4d3'], [1, '#efe2bd']]))
-    for (const [x, y, s] of [[-960, 190, 1], [-120, 150, 1.2], [560, 120, 0.9], [980, 230, 1]]) for (const [dx, dy, k] of [[-50, 8, 34], [0, -8, 44], [48, 6, 36], [90, 14, 22]]) p.cheio(elipse(x + dx * s, y + dy * s, k * s * 1.3, k * s * 0.8), '#ffffff', { op: 0.6, borrao: 2 })
+    for (const [x, y, s] of [[-930, 170, 1], [920, 210, 1.1]]) for (const [dx, dy, k] of [[-50, 8, 34], [0, -8, 44], [48, 6, 36], [90, 14, 22]]) p.cheio(elipse(x + dx * s, y + dy * s, k * s * 1.3, k * s * 0.8), '#ffffff', { op: 0.6, borrao: 2 })
     for (const [y, cor, a] of [[430, '#a4b9ad', 60], [490, '#93ad86', 46], [560, '#7f9b6c', 30]]) p.cheio(liso([[-1260, y + 20], [-900, y - a], [-500, y + 10], [-120, y - a * 0.8], [240, y + 14], [640, y - a], [1000, y + 6], [1260, y - 20], [1260, 700], [-1260, 700]]), linear(0, y - 60, 0, y + 160, [[0, tom(cor, 0.05)], [1, tom(cor, -0.05)]]))
-    p.cheio(liso([[-40, 700], [-10, 600], [60, 540], [40, 500], [96, 470], [104, 470], [70, 502], [112, 545], [90, 610], [150, 700]]), '#dcc79a', { op: 0.9 })
-    for (const [x, y, s] of [[-250, 520, 1], [240, 506, 0.9], [300, 530, 1.1], [-960, 520, 1.3], [920, 520, 1.3], [1080, 540, 1.5]]) { p.traco(pol([[x, y + 40 * s], [x, y]], false), '#7c6247', 7 * s); p.volume(liso([[x - 34 * s, y + 4], [x - 22 * s, y - 36 * s], [x, y - 62 * s], [x + 24 * s, y - 36 * s], [x + 34 * s, y + 4], [x, y + 14 * s]]), '#6f9160', { larg: 8 * s }) }
-    armario(p, -792, -300, [236, 418], 100, c.madeira, r, { fundo: '#a5694a' }); armario(p, 336, 792, [392, 566], 250, c.madeira, r, { fundo: '#a5694a' })
-    for (const x of [-838, 838]) madeirame(p, x - 14, 40, 28, 620, tom(c.madeira, 0.03), r)
-    // o toldo listrado, com a barra em ondas
-    const ondas = 20
-    for (let i = 0; i < ondas; i++) { const x = -940 + i * 94; const cor = i % 2 ? '#b2554b' : '#eee0bd'; p.volume(liso([[x, -20], [x + 94, -20], [x + 94, 62], [x + 82, 92], [x + 47, 102], [x + 12, 92], [x, 62]], true, 0.5), cor, { larg: 7, esp: 1.8 }) }
-    p.cheio(ret(-940, 100, 1880, 34), linear(0, 100, 0, 134, [[0, alfa('#2c1f1c', 0.28)], [1, alfa('#2c1f1c', 0)]]))
+    p.cheio(liso([[-1000, 700], [-980, 620], [-900, 560], [-930, 510], [-880, 480], [-870, 482], [-890, 512], [-850, 566], [-880, 630], [-830, 700]]), '#dcc79a', { op: 0.9 })
+    for (const [x, y, s] of [[-1040, 520, 1.3], [850, 520, 1.1], [980, 540, 1.5]]) { p.traco(pol([[x, y + 40 * s], [x, y]], false), '#7c6247', 7 * s); p.volume(liso([[x - 34 * s, y + 4], [x - 22 * s, y - 36 * s], [x, y - 62 * s], [x + 24 * s, y - 36 * s], [x + 34 * s, y + 4], [x, y + 14 * s]]), '#6f9160', { larg: 8 * s }) }
+    // a roda da carroça
+    p.traco(elipse(930, 660, 104, 104), contorno('#8a5f38'), 25).traco(elipse(930, 660, 104, 104), '#9a6b40', 20).traco(elipse(930, 660, 112, 112), '#6f7478', 5)
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2; p.traco(pol([[930, 660], [930 + Math.cos(a) * 98, 660 + Math.sin(a) * 98]], false), contorno('#9a6b40'), 13).traco(pol([[930, 660], [930 + Math.cos(a) * 98, 660 + Math.sin(a) * 98]], false), '#a87a4a', 9) }
+    p.volume(elipse(930, 660, 22), '#8a5f38', { larg: 5 })
   },
   clandestino(p, r, c) {
     tijolos(p, r, c.parede)
-    madeirame(p, PALCO.esq - 10, -14, LARG + 20, 40, c.madeira, r)
-    // a porta dos fundos, com a portinhola
-    p.volume(ret(-196, 96, 392, 580, 6), tom(c.madeira, -0.07), { larg: 8 })
-    for (let i = 0; i < 5; i++) madeirame(p, -172 + i * 69, 118, 66, 560, tom(c.madeira, -0.02 + (r() - 0.5) * 0.03), r)
-    for (const y of [180, 520]) p.volume(ret(-172, y, 344, 24, 4), '#5d5a5a', { larg: 5 })
-    p.volume(ret(-62, 240, 124, 52, 5), '#5d5a5a', { larg: 5 }).cheio(ret(-50, 251, 100, 30, 3), '#2a2224')
-    armario(p, -792, -300, [236, 418], 62, c.madeira, r, { fundo: tom(c.madeira, -0.13) }); armario(p, 336, 792, [392, 566], 228, c.madeira, r, { fundo: tom(c.madeira, -0.13) })
-    lanterna(p, -240, 120, c.luz, 1.1)
-    caixote(p, -1180, 470, 190, 180, c.madeira, r); caixote(p, -1010, 540, 150, 116, c.madeira, r); caixote(p, 900, 500, 170, 156, c.madeira, r); caixote(p, 1050, 400, 150, 256, c.madeira, r)
-    p.cheio(ret(PALCO.esq, 0, LARG, 700), radial(-240, 130, 1150, [[0, alfa('#241a26', 0)], [0.45, alfa('#241a26', 0.12)], [1, alfa('#1d1524', 0.6)]]))
+    madeirame(p, PALCO.esq - 10, -14, LARG + 20, 38, c.madeira, r)
+    lanterna(p, 905, 190, c.luz, 1.1)
+    caixote(p, -1130, 480, 180, 220, c.madeira, r); caixote(p, -960, 560, 160, 140, c.madeira, r); caixote(p, 810, 540, 180, 160, c.madeira, r); caixote(p, 970, 430, 150, 270, c.madeira, r)
+    p.cheio(ret(PALCO.esq, 0, LARG, 700), radial(860, 190, 1500, [[0, alfa('#241a26', 0)], [0.35, alfa('#241a26', 0.12)], [1, alfa('#1d1524', 0.55)]]))
   },
   leilao(p, r, c) {
     chapa(p, tom(c.parede, -0.05))
-    cortina(p, PALCO.esq - 20, PALCO.dir + 40, 0, 690, c.parede, 26)
-    p.cheio(ret(PALCO.esq, 0, LARG, 200), linear(0, 60, 0, 200, [[0, alfa('#2a1218', 0.5)], [1, alfa('#2a1218', 0)]]))
+    cortina(p, PALCO.esq - 20, PALCO.dir + 40, 0, 700, c.parede, 26)
     for (let i = 0; i < 9; i++) { const x = -1200 + i * 270; p.volume(liso([[x, -20], [x + 280, -20], [x + 276, 40], [x + 210, 96], [x + 140, 112], [x + 70, 96], [x + 4, 40]], true, 0.8), tom(c.parede, 0.01), { larg: 12, esp: 2 }); p.traco(liso([[x + 6, 42], [x + 70, 94], [x + 140, 110], [x + 210, 94], [x + 274, 42]], false), '#c9a052', 7, { trace: [5, 4] }) }
-    armario(p, 336, 792, [392, 566], 228, c.madeira, r, { fundo: '#5e3036', liso: true })
-    p.volume(elipse(0, 330, 236, 236), '#b89552', { larg: 10 }).volume(elipse(0, 330, 212, 212), '#5b2a33', { larg: 8 })
-    lanterna(p, -250, 170, c.luz, 0.9); lanterna(p, 250, 170, c.luz, 0.9)
-    // a grade por onde os compradores olham
-    madeirame(p, -860, 566, 590, 26, tom(c.madeira, 0.05), r)
-    for (let x = -838; x < -280; x += 58) p.volume(liso([[x - 8, 592], [x + 8, 592], [x + 13, 622], [x + 6, 660], [x - 6, 660], [x - 13, 622]]), tom(c.madeira, 0.03), { larg: 5 })
+    for (const x of LADOS) { p.volume(liso([[x - 34, 700], [x - 20, 560], [x - 28, 540], [x + 28, 540], [x + 20, 560], [x + 34, 700]], true, 0.3), '#b89552', { larg: 6 }); lanterna(p, x, 500, c.luz, 0.8) }
   },
 }
 
-/** A parede inteira do lugar, com o armário vazio. */
-export function pintarParede(tipo, semente) {
+/** A parede inteira do lugar. */
+export function pintarParede(lugar, semente) {
   const p = criarPena()
-  const c = CORES[tipo]
-  LUGAR[tipo](p, sorteio(misturar(semente, tipo, 'parede')), c)
-  // a luz de cima à esquerda e a sombra do outro lado; atrás dele fica mais claro, para o rosto saltar
-  p.cheio(ret(PALCO.esq, 0, LARG, 700), radial(-430, -80, 1300, [[0, alfa(c.luz, 0.3)], [0.5, alfa(c.luz, 0.06)], [1, alfa('#1f1520', 0.3)]]))
-  p.cheio(elipse(0, 330, 360, 330), radial(0, 330, 360, [[0, alfa(c.luz, 0.24)], [1, alfa(c.luz, 0)]]))
-  p.cheio(ret(PALCO.esq, 560, LARG, 90), linear(0, 560, 0, 650, [[0, alfa('#1f1520', 0)], [1, alfa('#1f1520', 0.4)]]))
+  const c = CORES[lugar]
+  LUGAR[lugar](p, sorteio(misturar(semente, lugar, 'parede')), c)
+  luzDoLugar(p, c)
   return p.passos
 }
+/** A luz de cima, à esquerda, e a sombra do outro lado e junto do balcão. Vai também por cima da imagem do mestre. */
+export function luzDoLugar(p, c) {
+  p.cheio(ret(PALCO.esq, 0, LARG, 700), radial(-430, -80, 1300, [[0, alfa(c.luz, 0.3)], [0.5, alfa(c.luz, 0.06)], [1, alfa('#1f1520', 0.3)]]))
+  p.cheio(ret(PALCO.esq, 600, LARG, 100), linear(0, 600, 0, 700, [[0, alfa('#1f1520', 0)], [1, alfa('#1f1520', 0.4)]]))
+}
 
-const PANO = { ferreiro: '#6a5a50', boticario: '#6f8f74', taverna: '#8d4a42', livraria: '#4f5f7d', joalheiro: '#56324a', armazem: '#7c6a4a', viajante: '#2f6d74', clandestino: '#453a4d', leilao: '#7d343c' }
 /** O balcão: o tampo onde as coisas ficam e a frente dele, que a faixa dela cobre. */
-export function pintarBalcao(tipo, semente) {
+export function pintarBalcao(lugar, semente) {
   const p = criarPena()
-  const c = CORES[tipo].balcao
-  const r = sorteio(misturar(semente, tipo, 'balcao'))
+  const { balcao: c, pano } = CORES[lugar]
+  const r = sorteio(misturar(semente, lugar, 'balcao'))
   const { tampo, beira } = PALCO
   p.cheio(ret(PALCO.esq, tampo, LARG, beira - tampo), linear(-600, tampo, 500, beira, [[0, tom(c, 0.07)], [0.5, tom(c, 0.02)], [1, tom(c, -0.05)]]))
-  const linhas = [tampo, tampo + 34, tampo + 76, tampo + 124, beira]
+  const linhas = [tampo, tampo + 28, tampo + 62, tampo + 100, beira]
   for (let i = 0; i < 4; i++) {
     const [y0, y1] = [linhas[i], linhas[i + 1]]
     p.cheio(ret(PALCO.esq, y0, LARG, y1 - y0), tom(c, (r() - 0.5) * 0.035), { op: 0.65 })
@@ -316,16 +313,23 @@ export function pintarBalcao(tipo, semente) {
   p.traco(pol([[PALCO.esq, tampo], [PALCO.dir, tampo]], false), contorno(c), 4)
   p.cheio(ret(PALCO.esq, tampo, LARG, 46), linear(0, tampo, 0, tampo + 46, [[0, alfa('#1f1520', 0.36)], [1, alfa('#1f1520', 0)]]))
   // o pano forrado do meio, onde a bandeja pousa
-  const pano = PANO[tipo]
-  p.volume(liso([[-262, tampo + 26], [402, tampo + 26], [446, beira + 2], [446, beira + 40], [-306, beira + 40], [-306, beira + 2]], true, 0.14), pano, { larg: 8, esp: 2 })
-  p.traco(pol([[-248, tampo + 36], [390, tampo + 36], [430, beira - 4], [-290, beira - 4]]), mistura(pano, '#d8b770', 0.62), 2.6, { op: 0.8 })
+  p.volume(liso([[-332, tampo + 22], [332, tampo + 22], [376, beira + 2], [376, beira + 38], [-376, beira + 38], [-376, beira + 2]], true, 0.14), pano, { larg: 8, esp: 2 })
+  p.traco(pol([[-318, tampo + 32], [318, tampo + 32], [360, beira - 4], [-360, beira - 4]]), mistura(pano, '#d8b770', 0.62), 2.6, { op: 0.8 })
   // a beira grossa e a frente do balcão
   p.volume(ret(PALCO.esq - 10, beira, LARG + 20, 34, 5), tom(c, 0.03), { larg: 8, esp: 2 })
   p.cheio(ret(PALCO.esq, beira + 34, LARG, 260), linear(0, beira + 34, 0, 1080, [[0, tom(c, -0.17)], [0.25, tom(c, -0.12)], [1, tom(c, -0.2)]]))
-  for (let x = PALCO.esq + 40; x < PALCO.dir; x += 240) p.volume(ret(x, beira + 60, 210, 190, 5), tom(c, -0.1), { larg: 9, esp: 2 })
+  for (let x = PALCO.esq + 40; x < PALCO.dir; x += 240) p.volume(ret(x, beira + 56, 210, 160, 5), tom(c, -0.1), { larg: 9, esp: 2 })
   p.cheio(ret(PALCO.esq, beira + 34, LARG, 40), linear(0, beira + 34, 0, beira + 74, [[0, alfa('#1f1520', 0.5)], [1, alfa('#1f1520', 0)]]))
-  p.volume(liso([[-306, beira], [446, beira], [448, beira + 34], [446, beira + 58], [-306, beira + 58], [-308, beira + 34]], true, 0.14), tom(pano, -0.03), { larg: 7, esp: 2 })
-  p.traco(pol([[-300, beira + 47], [440, beira + 47]], false), mistura(pano, '#d8b770', 0.62), 5, { trace: [3, 5] })
+  p.volume(liso([[-376, beira], [376, beira], [378, beira + 32], [376, beira + 54], [-376, beira + 54], [-378, beira + 32]], true, 0.14), tom(pano, -0.03), { larg: 7, esp: 2 })
+  p.traco(pol([[-370, beira + 44], [370, beira + 44]], false), mistura(pano, '#d8b770', 0.62), 5, { trace: [3, 5] })
   return p.passos
 }
-export { CORES }
+
+/** O lugar inteiro em miniatura, com algumas coisas dele na vitrine. `pintarItem` vem de quem chama. */
+export function pintarMiniatura(lugar, exemplos, pintarItem) {
+  const grupo = (x, y, s) => ({ t: 'g', x, y, giro: 0, ex: s, ey: s, px: 0, py: 0, op: 1 })
+  const [linhas, altura, tabua] = [2, VITRINE.h / 2, 46]
+  const passo = 1420 / Math.ceil(exemplos.length / linhas)
+  const coisas = exemplos.flatMap((id, i) => { const l = i % linhas; const s = 2.1; return [grupo(-710 + (Math.floor(i / linhas) + 0.5) * passo - 50 * s, VITRINE_Y + (l + 1) * altura - tabua - 97 * s, s), ...pintarItem(id), { t: 'f' }] })
+  return [...pintarParede(lugar, 7), ...pintarMovel(lugar, { linhas, altura, tabua }), ...coisas, ...pintarBalcao(lugar, 7)]
+}

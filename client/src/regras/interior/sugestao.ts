@@ -35,6 +35,8 @@ const PALAVRAS: readonly (readonly [string, string])[] = [
   // Antes do escritório e do quartel: o "Rádio do quartel" é a sala de rádio dele. E a radiologia, antes: ela é do hospital.
   ['radiolog', 'hospital'],
   ['radioter', 'hospital'],
+  ['radiogr', 'hospital'],
+  ['raio x', 'hospital'],
   ['radio', 'salaDeRadio'],
   ['transmiss', 'salaDeRadio'],
   ['comunicac', 'salaDeRadio'],

@@ -116,6 +116,12 @@ function lerArea(valor: unknown): AreaDeGente | null {
     }
     area.mancha = mancha
   }
+  // Só num pedaço da Sala. Torto sai sozinho, com aviso, e a gente volta à Sala toda.
+  if (valor.pedaco !== undefined && area.mancha === undefined) {
+    const pedaco = lerMancha(valor.pedaco)
+    if (pedaco === null) avisarCampoIgnorado('arquivo:mapa', 'gente.pedaco')
+    else area.pedaco = pedaco
+  }
   // O nome da rua. Torto ou vazio sai sozinho (volta a "Rua"), e a área fica.
   const nome = typeof valor.nome === 'string' ? valor.nome.trim().slice(0, LETRAS_DO_NOME_DA_RUA).trim() : ''
   if (nome !== '') area.nome = nome

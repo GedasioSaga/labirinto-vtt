@@ -100,7 +100,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   bancoDePraca: ['banco de jardim', 'banco de parque', 'assento'],
   estatua: ['escultura', 'monumento', 'diversão', 'passeio', 'ponto turístico'],
   pedrasERochas: ['pedregulho', 'seixos', 'rochedo'],
-  antenaParabolica: ['satélite'],
+  antenaParabolica: ['satélite', 'parabólica'],
   varalDeRoupa: ['lavanderia', 'roupa estendida'],
   horta: ['verduras', 'legumes', 'hortaliças'],
   canteiroDeFlores: ['jardim de flores'],
@@ -233,7 +233,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   bandejaDeInstrumentos: ['bisturi', 'cirurgia', 'mesa de Mayo', 'carrinho de hospital'],
   mesaDeLaboratorio: ['cientista', 'microscópio', 'frascos', 'química', 'experimento'],
   panelasEBacias: ['ágata', 'louça esmaltada', 'cuba-rim', 'caneca'],
-  cadeiraGiratoria: ['cadeira de escritório', 'cadeira de rodinhas', 'escritório', 'consultório'],
+  cadeiraGiratoria: ['cadeira de couro', 'couro azul', 'cadeira de escritório', 'cadeira de rodinhas', 'escritório', 'consultório'],
   maquinaDeEscrever: ['datilografia', 'escritório', 'jornal', 'detetive', 'repartição'],
   // Lote L2. O elevador também pela "cabine de transporte" que ele desenha; a coluna quebrada também pelo "pilar"
   // (o inteiro mora na Construção).
@@ -411,7 +411,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   manivelaDeValvula: ['manivela', 'válvula', 'roda', 'registro', 'volante', 'cano', 'mecanismo', 'alavanca'],
   tubulao: ['cano', 'tubo', 'encanamento', 'duto', 'flange', 'válvula', 'fábrica', 'esgoto'],
   tubulaoVertical: ['cano', 'tubo', 'encanamento', 'duto', 'prumada', 'flange', 'escotilha', 'fábrica', 'usina', 'esgoto'],
-  feixeDeCanos: ['cano', 'canos de cobre', 'cobre', 'tubo', 'encanamento', 'tubulação', 'vapor', 'ralo', 'fábrica'],
+  feixeDeCanos: ['cano', 'canos de cobre', 'canos de parede', 'cobre', 'tubo', 'encanamento', 'tubulação', 'vapor', 'ralo', 'fábrica'],
   chamineIndustrial: ['fumaça', 'fuligem', 'fábrica', 'usina', 'indústria', 'tijolo', 'vapor', 'exaustor', 'latão', 'steampunk'],
   caldeiraColossal: ['caldeira', 'fornalha', 'vapor', 'máquina a vapor', 'fábrica', 'usina', 'pressão', 'sino de ferro', 'steampunk'],
   tamborQuimico: ['barril', 'barril de aço', 'tonel', 'produto químico', 'veneno', 'lixo tóxico', 'óleo', 'fábrica', 'perigo'],

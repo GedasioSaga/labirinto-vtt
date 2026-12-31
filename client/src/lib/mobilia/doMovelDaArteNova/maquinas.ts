@@ -166,7 +166,7 @@ export const FICHAS_DAS_MAQUINAS: Readonly<Record<IdDaMaquinaAVapor, MovelDaArte
     artigo: 'um holofote que gira',
     tamanho: { largura: 1.4, altura: 1.4 },
     alturaDaSombra: 0.9,
-    palavras: ['holofote', 'luz', 'farol', 'refletor', 'girar', 'vigia', 'facho', ...DE_SEMPRE],
+    palavras: ['holofote', 'holofote de vigia', 'luz', 'farol', 'refletor', 'girar', 'vigia', 'facho', ...DE_SEMPRE],
     versoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'gasto', nome: 'Gasto' }, { id: 'quebrado', nome: 'Quebrado', semLuz: true }],
     riscos: [anel(0, 0, 0.56, 0.56), linha(-0.33, -0.54, 0.33, -0.54, 0.5, 0.62, -0.5, 0.62, -0.33, -0.54), linha(-0.44, 0.74, 0.44, 0.74)],
   },

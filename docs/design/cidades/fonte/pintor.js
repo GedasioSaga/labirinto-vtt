@@ -11,8 +11,9 @@ import { pintarPedaco, sementeDoChao, torcaoDaTextura } from '@programa/texturas
 import { comecarTelhado } from '@programa/texturas/telhado'
 import { Blocos, caixaDosPontos, comprimento, distanciaAoTrecho, entre, mistura, ruido, sorte } from './contas.js'
 import { PRIMEIRA_VILA, lerPintura } from './cidade.js'
-import { LADO_DO_AZULEJO as S, NIVEIS, PX, ladoEmQuadrados, mansardas } from './cena.js'
+import { LADO_DO_AZULEJO as S, PX, ladoEmQuadrados, mansardas } from './cena.js'
 import { cadaPixel, suave } from './pincel.js'
+import { metadeDaImagem, prepararPeca } from './reduzir.js'
 import { criarPintorDaAgua } from './pintorDaAgua.js'
 import { criarPintorDeHoje } from './hoje/pintorDeHoje.js'
 import { criarPintorDoAlto } from './altas/pintorDoAlto.js'
@@ -21,7 +22,9 @@ import { SOMBRA_AZUL, contornoDaSombra, corDeLonge, criarEnfeitesBrancos, laje, 
 import { vesteDoAnexo } from './branca/estiloBranco.js'
 import { SOMBRA_DA_TARDE, luzesDoMar } from './hora.js'
 import { criarPintorDoImperio, ehDoImperio, luzesDoImperio, pintarTelhadoDoImperio } from './imperio/pintorDoImperio.js'
+import { criarPintorDosDegraus } from './formatos/pintorDosDegraus.js'
 import { cidadeDaCena } from './terreno/cidadeDaCena.js'
+import { criarPintorDoCampo } from './terreno/pintorDoCampo.js'
 import { criarPintorDoTerreno } from './terreno/pintorDoTerreno.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
@@ -77,16 +80,19 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   const daAgua = criarPintorDaAgua({ cor, sombra, pedaco, escurecer })
 
   const doTerreno = criarPintorDoTerreno({ cor, desenharPeca })
-  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno })
+  const doCampo = criarPintorDoCampo({ cor, daRua })
+  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno, doCampo })
   const doAlto = criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca })
   const brancos = criarEnfeitesBrancos({ cor, escurecer })
   const imperial = criarPintorDoImperio({ cor, escurecer })
+  const degraus = criarPintorDosDegraus({ cor, escurecer, sol: [SX, SY] })
 
   /** `mascara()` é a do último azulejo pintado: onde o véu da água não passa. Nas cidades de hoje, onde o carro não aparece. */
   return { trocarCena, pintarAzulejo, mascara: () => (cena.tema ? deHoje.mascara() : daAgua.mascara()), luz: () => (cena.tema ? deHoje.luz() : cena.relevo && !cena.hora ? doAlto.luz() : folhaDaLuz) }
 
   function trocarCena(nova) {
     cena = nova
+    doCampo.trocarCena(cena)
     if (cena.tema) {
       deHoje.trocarCena(cena)
       return
@@ -125,7 +131,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
           perto.muros.por(caixaDosPontos([a, b], m.largura / 2 + 2.6 * estica), { a, b, s: (a[0] * (b[0] - a[0]) + a[1] * (b[1] - a[1])) / l, r: m.largura / 2 })
         }
       }
-      for (const t of m.torres) perto.torres.por([t.x - t.raio - 3, t.y - t.raio - 3, t.x + t.raio + 3 * estica, t.y + t.raio + 3 * estica], t)
+      for (const t of m.torres) perto.torres.por([t.x - t.raio - 3, t.y - t.raio - 3, t.x + t.raio + (t.alto || 3) * estica, t.y + t.raio + (t.alto || 3) * estica], t)
       for (const p of m.portoes) perto.portoes.por([p.x - p.vao - 2, p.y - p.vao - 2, p.x + p.vao + 2, p.y + p.vao + 2], { ...p, r: m.largura / 2 })
     }
     perto.terra = terraPisada()
@@ -135,6 +141,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       for (const l of cena.imperio ? [...luzesDoMar(cena), ...luzesDoImperio(cena)] : luzesDoMar(cena)) perto.luzes.por([l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r], l)
     }
     daAgua.trocarCena(cena)
+    degraus.trocarCena(cena)
     if (cena.relevo) doAlto.trocarCena(cena)
     if (cena.imperio) imperial.trocarCena(cena, estica)
     if (cena.terreno) doTerreno.trocarCena(cena, cidadeDaCena(cena), estica)
@@ -386,7 +393,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     }
     for (const t of T.torres) {
       const roda = Array.from({ length: 14 }, (_, k) => [t.x + Math.cos((k / 14) * Math.PI * 2) * t.raio, t.y + Math.sin((k / 14) * Math.PI * 2) * t.raio])
-      somarSombra(T, roda, 2.3 * estica, 0.2, 0.42)
+      somarSombra(T, roda, (t.alto || 2.3) * estica, 0.2, 0.42)
     }
     for (const e of T.enfeites) {
       if (e.tipo !== 'objeto' || !ehCopa(e.peca)) continue
@@ -809,7 +816,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     if (cena.imperio) return // as torres dele são corpos, com o telhado de cada estilo
     for (const t of T.torres) {
       // Torre com o eirado à vista ou com chapéu de ardósia, como nas muralhas de referência.
-      if (cena.estilo || sorte(13, Math.round(t.x * 4), Math.round(t.y * 4)) < 0.45) pintarChapeu(T, t)
+      if (cena.estilo || t.chapeu || sorte(13, Math.round(t.x * 4), Math.round(t.y * 4)) < 0.45) pintarChapeu(T, t)
       else desenharPeca(T, t.raio < 1.7 ? 'torreao' : 'torre', t.x, t.y, 0, t.raio / (t.raio < 1.7 ? 1.83 : 2.5))
     }
   }
@@ -892,10 +899,14 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       if (cena.terreno) doTerreno.guardarChao()
     }
     for (const e of T.enfeites) if (e.tipo === 'lavoura') pintarLavoura(T, e)
+    if (cena.campo) doCampo.pintarChao(T, pisadaEm)
     daAgua.pintarMargem(T)
     if (cena.imperio) imperial.pintarBeiraDoCanal(T)
-    if (cena.terreno) daRua.fill(9)
+    if (cena.terreno || cena.campo) daRua.fill(9)
+    const temDegrau = degraus.medir(T)
+    if (temDegrau) degraus.pintarTalude(T)
     pintarRuas(T)
+    if (cena.campo) doCampo.pintarRuas(T)
     daAgua.pintarObras(T)
     if (cena.relevo) doAlto.pintarPassagens(T)
     if (cena.imperio) for (const pinta of [imperial.pintarAvenidas, imperial.pintarPisos]) pinta(T)
@@ -924,13 +935,16 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       pintarSombras(T)
       pintarTelhados(T)
     }
+    if (cena.campo) doCampo.nevarNosTelhados(T)
     for (const e of T.enfeites) if (e.tipo === 'objeto' && ehCopa(e.peca)) desenharPeca(T, cena.relevo ? doAlto.pecaVestida(e) : e.peca, e.x, e.y, e.giro, e.tam)
     if (!deLonge) for (const e of T.enfeites) if (e.tipo === 'arco') brancos.arco(T, e, cena.estilo)
+    if (temDegrau) degraus.sombrear()
     pintarMuralha(T)
     if (cena.imperio) imperial.pintarCorpos(T)
     for (const e of T.enfeites) if (e.tipo === 'campanario') brancos.campanario(T, e, cena.estilo)
     for (const e of T.enfeites) if (e.tipo === 'moinho') brancos.moinho(T, e, cena.estilo, !cena.girando)
     if (cena.terreno) doTerreno.porCima(T)
+    if (cena.campo) doCampo.porCima(T)
     if (cena.hora) folhaDaLuz = acenderFolha(T, { cor, campo: null, luzes: perto.luzes })
     if (cena.hora && cena.terreno) doTerreno.acender(T, folhaDaLuz)
     // Por último: a sombra do penhasco cai em cima de tudo o que há embaixo dele, telhado incluído.
@@ -996,36 +1010,4 @@ function cascoConvexo(pontos) {
     return h
   }
   return [...metade(p), ...metade([...p].reverse())]
-}
-
-/** Metade do tamanho pela média de 2 x 2, com a origem na grade do nível de cima. */
-function metadeDaImagem(img) {
-  const x = Math.floor(img.x / 2)
-  const y = Math.floor(img.y / 2)
-  const L = Math.ceil((img.x + img.L) / 2) - x
-  const A = Math.ceil((img.y + img.A) / 2) - y
-  const px = new Float32Array(L * A * 4)
-  for (let j = 0; j < img.A; j += 1) {
-    const jj = ((img.y + j) >> 1) - y
-    for (let i = 0; i < img.L; i += 1) {
-      const o = (jj * L + ((img.x + i) >> 1) - x) * 4
-      const f = (j * img.L + i) * 4
-      for (let k = 0; k < 4; k += 1) px[o + k] += img.px[f + k] * 0.25
-    }
-  }
-  return { L, A, x, y, px }
-}
-
-/** A peça com a cor vezes a opacidade e as versões menores dela, para de longe não cintilar. */
-function prepararPeca(o) {
-  const n = o.w * o.h
-  const px = new Float32Array(n * 4)
-  for (let q = 0; q < n; q += 1) {
-    const a = o.pixels[q * 4 + 3] / 255
-    for (let k = 0; k < 3; k += 1) px[q * 4 + k] = o.pixels[q * 4 + k] * a
-    px[q * 4 + 3] = a
-  }
-  const mips = [{ L: o.w, A: o.h, x: 0, y: 0, px }]
-  for (let m = 1; m <= NIVEIS && mips[m - 1].L > 3 && mips[m - 1].A > 3; m += 1) mips.push(metadeDaImagem(mips[m - 1]))
-  return { x: o.x, y: o.y, w: o.w, h: o.h, mips }
 }

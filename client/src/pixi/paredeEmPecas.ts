@@ -4,6 +4,7 @@ import { sombrasNovasLigadas } from '../lib/sombra'
 import { COR, FORMATO_DA_IMAGEM, materialDoCatalogo, MATERIAIS_DA_PAREDE, PONTO, RAMPA, type ReceitaDaParede } from '../texturas/paredes/catalogo'
 import type { MaterialDaParede } from '../types/map'
 import { analisarEncontros, type Pilar, type Trecho, type TrechoDeEntrada } from './encontrosDaParede'
+import { montarFaixa } from './faixaDaParede'
 
 /**
  * A PAREDE EM PEÇAS (pedido de 10/11/2026: "parece mais chão do que uma parede,
@@ -47,6 +48,8 @@ export interface MalhaEmPecas {
   readonly alpha: number
   readonly baixo: TriangulosDaParede
   readonly cima: TriangulosDaParede
+  /** A faixa pintada por cima das peças, e a cor dela (`faixaDaParede.ts`); só no material que tem faixa. */
+  readonly faixa?: { readonly cor: string; readonly malha: TriangulosDaParede }
 }
 
 // ---------- medidas comuns (px do mundo a 64 px por casa) ----------
@@ -707,6 +710,7 @@ function quinaDoPilar(m: Montagem, p: Pilar, k: number): void {
 interface Grupo {
   readonly material: MaterialDaParede
   readonly alpha: number
+  readonly corDaFaixa?: string
   readonly baixo: Montagem
   readonly cima: Montagem
 }
@@ -722,11 +726,11 @@ export function montarParedes(entradas: readonly TrechoDeEntrada[], grid: number
   const { trechos, pilares } = analisarEncontros(entradas)
   const k = Number.isFinite(grid) && grid > 0 ? grid / F.casa : 1
   const grupos = new Map<string, Grupo>()
-  const grupoDe = (material: MaterialDaParede, alpha: number): Grupo => {
-    const chave = `${material}|${alpha}`
+  const grupoDe = ({ material, alpha, corDaFaixa }: Pick<TrechoDeEntrada, 'material' | 'alpha' | 'corDaFaixa'>): Grupo => {
+    const chave = `${material}|${alpha}|${corDaFaixa ?? ''}`
     let g = grupos.get(chave)
     if (g === undefined) {
-      g = { material, alpha, baixo: new Montagem(), cima: new Montagem() }
+      g = { material, alpha, corDaFaixa, baixo: new Montagem(), cima: new Montagem() }
       grupos.set(chave, g)
     }
     return g
@@ -735,9 +739,9 @@ export function montarParedes(entradas: readonly TrechoDeEntrada[], grid: number
   for (const t of trechos) {
     if (!t.entrada.desenha) continue
     const c = corpoDe(t)
-    if (c !== null) corpos.push({ c, g: grupoDe(t.entrada.material, t.entrada.alpha) })
+    if (c !== null) corpos.push({ c, g: grupoDe(t.entrada) })
   }
-  const visiveis = pilares.filter((p) => p.desenha).map((p) => ({ p, g: grupoDe(p.material, p.alpha) }))
+  const visiveis = pilares.filter((p) => p.desenha).map((p) => ({ p, g: grupoDe(p) }))
   const anda = (h: number): number => (SOMBRA.andaBase + (SOMBRA.andaPorEspessura * 2 * h) / k) * k
   const uSombra = uDaCela(RAMPA.sombra)
   // Com as sombras novas do mapa ligadas, as duas primeiras saem: quem escurece o chão em volta é `pixi/sombra/`.
@@ -777,7 +781,9 @@ export function montarParedes(entradas: readonly TrechoDeEntrada[], grid: number
   const malhas: MalhaEmPecas[] = []
   for (const g of grupos.values()) {
     if (g.cima.vazia && g.baixo.vazia) continue
-    malhas.push({ material: g.material, alpha: g.alpha, baixo: g.baixo.fechar(), cima: g.cima.fechar() })
+    const largura = materialDoCatalogo(g.material).faixa?.largura
+    const faixa = largura === undefined || g.corDaFaixa === undefined ? undefined : { cor: g.corDaFaixa, malha: montarFaixa(corpos.filter((x) => x.g === g).map(({ c }) => c.t), visiveis.filter((x) => x.g === g).map(({ p }) => p), largura, k) }
+    malhas.push({ material: g.material, alpha: g.alpha, baixo: g.baixo.fechar(), cima: g.cima.fechar(), ...(faixa === undefined ? {} : { faixa }) })
   }
   return malhas
 }

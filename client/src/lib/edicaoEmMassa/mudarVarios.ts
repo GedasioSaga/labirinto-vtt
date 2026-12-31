@@ -85,7 +85,7 @@ function cadaEscolhido(map: MapData, selecao: SelectionSet, ver: <K extends Sele
 /** A cor à escolha dos objetos selecionados que a têm; com algum destravado, vale a dos destravados. */
 function pinturaDosVarios(map: MapData, selecao: SelectionSet): ResumoDosVarios['pintura'] {
   const ids = new Set(selecao.filter((s) => s.kind === 'prop').map((s) => s.id))
-  const queDaoCor = map.props.filter((prop) => ids.has(prop.id) && aceitaPintura(prop.mobilia))
+  const queDaoCor = map.props.filter((prop) => ids.has(prop.id) && aceitaPintura(prop.mobilia, prop.mobiliaVersao))
   const soltos = queDaoCor.filter((prop) => prop.locked !== true)
   const agora = pinturaEmComum(soltos.length > 0 ? soltos : queDaoCor)
   return agora === null ? null : { agora, quantos: queDaoCor.length, soltos: soltos.length, primeiro: queDaoCor[0]?.mobilia }

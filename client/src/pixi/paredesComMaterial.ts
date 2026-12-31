@@ -1,9 +1,11 @@
 import { Container, ImageSource, Mesh, MeshGeometry, Texture, type Graphics } from 'pixi.js'
 import { escalaDaGrade, espessuraDoMaterial, paredeComMaterial, type ParedeComMaterial } from '../lib/faixasDaParede'
 import { versaoDaSombraPintada } from '../lib/sombra'
+import { tintaContida } from '../texturas/meioTermo/tintaContida'
 import { imagemDoMaterial } from '../texturas/paredes/materiais'
 import { SELECTION_COLOR } from './constants'
 import { groupWallChains, selectionOutlineWidth, traceWallChain, wallAlphaFor, type WallWithStyle } from './drawWalls'
+import { corDaFaixaDa, OPACIDADE_DA_FAIXA } from './faixaDaParede'
 import { CONTORNO_PX, montarParedes, type MalhaEmPecas, type TriangulosDaParede } from './paredeEmPecas'
 
 // A espessura e o "sai com textura" moram em `lib/faixasDaParede.ts` (o recorte do mestre mede a mesma parede sem o Pixi).
@@ -44,7 +46,7 @@ export function malhasDosMateriais(walls: readonly WallWithStyle[], grid: number
   const entradas = []
   for (const w of todas ?? walls) {
     if (!paredeComMaterial(w)) continue
-    entradas.push({ id: w.id, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, h: espessuraDoMaterial(w, grid) / 2, alpha: wallAlphaFor(w), material: w.material, desenha: saem.has(w.id) })
+    entradas.push({ id: w.id, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, h: espessuraDoMaterial(w, grid) / 2, alpha: wallAlphaFor(w), material: w.material, corDaFaixa: corDaFaixaDa(w), desenha: saem.has(w.id) })
   }
   return montarParedes(entradas, grid)
 }
@@ -105,7 +107,7 @@ export interface PintorDeMateriais {
 }
 
 function chaveDa(w: WallWithStyle): string {
-  return `${w.id};${w.x1};${w.y1};${w.x2};${w.y2};${w.material};${String(w.thickness)};${w.wallKind ?? ''}`
+  return `${w.id};${w.x1};${w.y1};${w.x2};${w.y2};${w.material};${String(w.thickness)};${w.wallKind ?? ''};${corDaFaixaDa(w) ?? ''}`
 }
 
 export function criarPintorDeMateriais(): PintorDeMateriais {
@@ -128,12 +130,13 @@ export function criarPintorDeMateriais(): PintorDeMateriais {
     meshes = []
   }
 
-  function por(no: Container, t: TriangulosDaParede, textura: Texture, alpha: number): void {
+  function por(no: Container, t: TriangulosDaParede, textura: Texture, alpha: number, tinta?: readonly [number, number, number]): void {
     if (t.indices.length === 0) return
     const geometry = new MeshGeometry({ positions: t.posicoes, uvs: t.uvs, indices: t.indices })
     geometry.batchMode = 'no-batch'
     const mesh = new Mesh({ geometry, texture: textura })
     mesh.alpha = alpha
+    if (tinta !== undefined) mesh.tint = (tinta[0] << 16) | (tinta[1] << 8) | tinta[2]
     mesh.eventMode = 'none'
     meshes.push(mesh)
     no.addChild(mesh)
@@ -157,6 +160,7 @@ export function criarPintorDeMateriais(): PintorDeMateriais {
       const textura = texturaDa(imagem)
       por(baixo, malha.baixo, textura, malha.alpha)
       por(cima, malha.cima, textura, malha.alpha)
+      if (malha.faixa !== undefined) por(cima, malha.faixa.malha, textura, malha.alpha * OPACIDADE_DA_FAIXA, tintaContida(malha.faixa.cor))
     }
   }
 
