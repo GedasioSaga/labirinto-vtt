@@ -4,6 +4,7 @@
  */
 import type { TamanhoDoLugar } from '../../types/mapa/lugares'
 import type { Ponto } from '../cidade/contas'
+import { CORRIDA_DE_FABRICA } from '../corrida/corrida'
 import { bilheteiro, comecarObra, porTamanho, virarPara, type PlantaDoLugar } from './planta'
 
 const TERRA = 'terra-batida'
@@ -37,7 +38,7 @@ export function plantaDaPistaDeCorrida(tamanho: TamanhoDoLugar, semente: number)
   o.passagem(1.2, [[cx, chegada + 1], [cx, cy]])
 
   // O miolo: o gramado mais verde, o lago comprido e as moitas. As árvores entram antes da pista, que ocupa o oval inteiro.
-  o.canteiro(miolo([cx, cy], vezes), 'grama-escura', 0.4)
+  o.canteiro(miolo([cx, cy], vezes), 'grama', 0.4)
   const [lx, ly]: Ponto = [cx + o.entre(1.4, 2.4) * vezes, cy - 0.1]
   const lago = Array.from({ length: 20 }, (_, i): Ponto => {
     const a = (i / 20) * Math.PI * 2
@@ -47,7 +48,7 @@ export function plantaDaPistaDeCorrida(tamanho: TamanhoDoLugar, semente: number)
   o.agua(lago)
   for (const [dx, dy, casas] of [[-5.4, -0.7, 2.9], [-3.9, 0.6, 2.2], [-6.6, 0.7, 2], [6.4, 0.2, 2.6]] as const) o.arvore([cx + dx * vezes, cy + dy * vezes], casas * Math.min(1.3, vezes))
   o.perto('estatuaEquestre', [cx - 2 * vezes, cy], { vezes: 1.3 * vezes, giro: o.entre(-10, 10), folga: 0 }, 0.6)
-  o.peca('corridaDeAnimais', [cx, cy], { vezes, versao: o.escolhe(['cavalos', 'cavalos', 'avestruzes', 'lagartos']), folga: 0 })
+  o.peca('corridaDeAnimais', [cx, cy], { vezes, versao: o.escolhe(['cavalos', 'cavalos', 'avestruzes', 'lagartos']), folga: 0, mais: { corrida: { ...CORRIDA_DE_FABRICA, semente } } })
 
   // A arquibancada diante da chegada, dos dois lados da passagem.
   for (const lado of [-1, 1]) {

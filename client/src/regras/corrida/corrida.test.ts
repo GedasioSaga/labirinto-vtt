@@ -34,7 +34,7 @@ describe('a corrida de animais', () => {
       for (let i = 0; i < c.animais; i += 1) {
         let antes = 0
         for (let passo = 0; passo * 2000 < fim; passo += 1) {
-          const trecho = corridaNaTela(c, { n: 1, desde: 0, passo })
+          const trecho = corridaNaTela({ n: 1, passo, corrida: c })
           for (let ms = 0; ms < 2000; ms += 100) {
             const aqui = posicaoPelosNos(trecho, i, ms)
             expect(aqui, `semente ${semente}, animal ${i + 1}`).toBeGreaterThanOrEqual(antes - 2e-5)

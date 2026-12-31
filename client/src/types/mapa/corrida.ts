@@ -17,12 +17,14 @@ export interface CorridaDeAnimais {
 
 /**
  * A largada dada pelo mestre. Não vai ao arquivo nem ao desfazer. `n` conta as largadas (a página sabe que é outra); `desde` = o relógio do app do
- * mestre na largada; `passo` = quantos passos de 2 s já se foram: é ele que faz a sala mandar o trecho seguinte à jogadora.
+ * mestre na largada; `passo` = quantos passos de 2 s já se foram: é ele que faz a sala mandar o trecho seguinte à jogadora. `corrida` = a que largou:
+ * a da ficha já é a próxima, com outro sorteio.
  */
 export interface LargadaDaCorrida {
   readonly n: number
   readonly desde: number
   readonly passo: number
+  readonly corrida: CorridaDeAnimais
 }
 
 /** O que vai à página da jogadora: onde cada animal está nos próximos segundos, e nada de quem vai ganhar. */

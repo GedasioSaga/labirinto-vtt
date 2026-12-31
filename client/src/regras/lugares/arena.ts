@@ -30,7 +30,7 @@ export function plantaDaArena(tamanho: TamanhoDoLugar, semente: number): PlantaD
   o.passagem(vao - 0.05, [[cx, cy], [cx + raio, cy]])
   // A areia, com a beira pisada mais escura por baixo.
   const daAreia = 4.5 * arco + 0.4
-  o.canteiro(volta(daAreia + 0.45, 64), 'terra-batida', 0.5)
+  o.canteiro(volta(daAreia + 0.45, 64), 'terra', 0.5)
   o.canteiro(volta(daAreia, 64), 'areia', 0.6)
 
   // O muro redondo, com uma aresta reta em cada portão.

@@ -64,8 +64,8 @@ export interface ObjetoDaPlanta {
   readonly placa?: true
   /** O pano leva a cor que faz par com a do lugar: numa rua de barracas, nem toda lona é igual. */
   readonly outraCor?: true
-  /** O que a peça já traz ligado: o som do palco, o texto do placar. */
-  readonly mais?: Pick<Prop, 'som' | 'luminoso'>
+  /** O que a peça já traz ligado: o som do palco, o texto do placar, o sorteio da corrida. */
+  readonly mais?: Pick<Prop, 'som' | 'luminoso' | 'corrida'>
 }
 
 export interface ArvoreDaPlanta {

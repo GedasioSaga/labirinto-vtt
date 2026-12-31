@@ -87,11 +87,11 @@ export function voltasDoAnimal(corrida: CorridaDeAnimais, i: number, ms: number)
 export const fimDaCorridaMs = (corrida: CorridaDeAnimais): number => Math.max(...corredores(corrida).map((c) => c.chegadaMs))
 
 /** Os nós que a página recebe: um por segundo, do instante de agora até quatro segundos à frente, e nada além. */
-export function corridaNaTela(corrida: CorridaDeAnimais, largada: LargadaDaCorrida): CorridaNaTela {
+export function corridaNaTela({ n, passo, corrida }: Pick<LargadaDaCorrida, 'n' | 'passo' | 'corrida'>): CorridaNaTela {
   const { animais } = corridaDoObjeto(corrida)
-  const andadoMs = largada.passo * PASSO_DA_CORRIDA_MS
+  const andadoMs = passo * PASSO_DA_CORRIDA_MS
   return {
-    n: largada.n,
+    n,
     andadoMs,
     animais,
     nos: Array.from({ length: animais }, (_, i) => Array.from({ length: SEGUNDOS_A_FRENTE + 1 }, (_nada, k) => Math.round(voltasDoAnimal(corrida, i, andadoMs + k * 1000) * 1e5) / 1e5)),

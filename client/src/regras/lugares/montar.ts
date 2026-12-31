@@ -24,6 +24,7 @@ import { plantaDoJardim } from './jardim'
 import { plantaDoMirante } from './mirante'
 import { plantaDoMuseu } from './museu'
 import { nomeDoLugar } from './nomes'
+import { comOChaoDoLugar } from './ordemDoChao'
 import { plantaDoParque } from './parque'
 import { plantaDaPistaDeCorrida } from './pistaDeCorrida'
 import type { PlantaDoLugar } from './planta'
@@ -158,7 +159,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
       ...map,
       width: Math.max(map.width, Math.ceil(ox + largura)),
       height: Math.max(map.height, Math.ceil(oy + altura)),
-      floor: [...map.floor, ...floor],
+      floor: comOChaoDoLugar(map, floor, { minX: ox * grid, minY: oy * grid, maxX: (ox + largura) * grid, maxY: (oy + altura) * grid }),
       regions: [...map.regions, ...casa.regions],
       walls: [...map.walls, ...casa.walls],
       props: [...map.props, ...props],
@@ -228,10 +229,10 @@ export const nomeNaPlaca = (map: MapData, lugar: LugarNoMapa): string => map.pro
 
 /** O que se compara de uma peça: tudo o que o mestre muda nela. Fora o id e os que apontam para ele, e a porta aberta ou fechada, que muda jogando. */
 function semOsIds(peca: object): object {
-  const { id: _id, sala: _sala, regionId: _daSala, door, zona: _zona, largada: _largada, ...resto } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
-  if (!isRecord(door)) return resto
-  const { open: _aberta, ...porta } = door
-  return { ...resto, door: porta }
+  const { id: _id, sala: _sala, regionId: _daSala, door, zona: _zona, largada: _largada, corrida, ...resto } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
+  const sem = (ficha: unknown, campo: string): unknown => (isRecord(ficha) ? Object.fromEntries(Object.entries(ficha).filter(([qual]) => qual !== campo)) : undefined)
+  // Cada largada deixa pronto o sorteio da seguinte: correr não é mexer na pista.
+  return { ...resto, door: sem(door, 'open'), corrida: sem(corrida, 'semente') }
 }
 
 /** Os campos sempre na mesma ordem: abrir o arquivo pode trocar a deles. */

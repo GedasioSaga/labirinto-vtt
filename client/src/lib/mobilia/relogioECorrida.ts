@@ -2,7 +2,8 @@
  * O RELÓGIO e a CORRIDA na ficha do objeto (31/12/2026): que peça tem cada um, e a leitura tolerante deles. O valor torto some e a peça volta ao de
  * fábrica; a largada e o trecho que vai à página da jogadora nunca vêm do arquivo.
  */
-import { corridaDoObjeto, corridaNaTela } from '../../regras/corrida/corrida'
+import { CORRIDA_DE_FABRICA, corridaDoObjeto, corridaNaTela } from '../../regras/corrida/corrida'
+import { faseDoId } from '../../regras/luz/compasso'
 import type { Prop, TipoMobilia } from '../../types/map'
 import { TETO_DE_ANIMAIS, type CorridaDeAnimais, type CorridaNaTela } from '../../types/mapa/corrida'
 import { isRecord } from '../fio/validar'
@@ -24,6 +25,12 @@ export function lerCorrida(tipo: TipoMobilia | undefined, valor: unknown): Corri
   if (!finito(animais) || !finito(voltas) || !finito(segundos) || !finito(semente)) return undefined
   return corridaDoObjeto({ animais, voltas, segundos, semente, ...(finito(vencedor) ? { vencedor } : {}) })
 }
+
+const SEMENTES = 1_000_000
+
+/** A próxima corrida desta pista. A que o mestre pôs e ainda não ajustou sorteia pelo id dela: duas pistas novas não correm iguais. */
+export const corridaDaPista = ({ id, corrida }: Pick<Prop, 'id' | 'corrida'>): CorridaDeAnimais =>
+  corridaDoObjeto(corrida ?? { ...CORRIDA_DE_FABRICA, semente: Math.floor(faseDoId(id) * SEMENTES) })
 
 /** O objeto como o disco o deixa abrir. Sem nenhum dos campos: o mesmo objeto. */
 export function comRelogioECorridaLidos(prop: Prop): Prop {
@@ -56,7 +63,7 @@ export function comRelogioECorridaMudados(prop: Prop, { relogio, corrida }: { re
   }
   if (corrida !== undefined && ehPistaDeCorrida(prop.mobilia)) {
     const { vencedor, ...muda } = corrida
-    const { vencedor: deAntes, ...antes } = corridaDoObjeto(prop.corrida)
+    const { vencedor: deAntes, ...antes } = corridaDaPista(prop)
     const ganha = vencedor === undefined ? deAntes : (vencedor ?? undefined)
     feito = { ...feito, corrida: corridaDoObjeto({ ...antes, ...muda, ...(ganha === undefined ? {} : { vencedor: ganha }) }) }
   }
@@ -66,7 +73,7 @@ export function comRelogioECorridaMudados(prop: Prop, { relogio, corrida }: { re
 /** O que a página da jogadora recebe da corrida: onde cada animal está nos próximos segundos; sem largada, só quantos esperam no box. */
 export function corridaParaJogador(prop: Pick<Prop, 'mobilia' | 'corrida' | 'largada'>): CorridaNaTela | undefined {
   if (!ehPistaDeCorrida(prop.mobilia)) return undefined
-  const corrida = corridaDoObjeto(prop.corrida)
-  if (prop.largada !== undefined) return corridaNaTela(corrida, prop.largada)
-  return corrida.animais === TETO_DE_ANIMAIS ? undefined : { n: 0, andadoMs: 0, animais: corrida.animais, nos: Array.from({ length: corrida.animais }, () => [0]) }
+  if (prop.largada !== undefined) return corridaNaTela(prop.largada)
+  const { animais } = corridaDoObjeto(prop.corrida)
+  return animais === TETO_DE_ANIMAIS ? undefined : { n: 0, andadoMs: 0, animais, nos: Array.from({ length: animais }, () => [0]) }
 }

@@ -32,8 +32,9 @@ describe('o relógio da torre e a corrida nas duas telas', () => {
   })
 
   it('com a rede adiantando e atrasando, os seis correm iguais nas duas telas, sem pulo', () => {
-    const pista = { ...criarMovel('corridaDeAnimais', { x: 100, y: 100 }, 50, 'pista'), corrida: { animais: 6, voltas: 2, segundos: 20, semente: 77 } }
-    const noPasso = (passo: number): Prop => ({ ...pista, largada: { n: 1, desde: 0, passo } })
+    const corrida = { animais: 6, voltas: 2, segundos: 20, semente: 77 }
+    const pista = { ...criarMovel('corridaDeAnimais', { x: 100, y: 100 }, 50, 'pista'), corrida }
+    const noPasso = (passo: number): Prop => ({ ...pista, largada: { n: 1, desde: 0, passo, corrida } })
     const atraso = [120, 40, 310, 90, 260, 30, 180, 70, 220, 110, 60, 140, 90]
     let mestre = acertarACorrida(null, noPasso(0), 0, false)
     let dela = acertarACorrida(null, daJogadora(noPasso(0)), atraso[0], false)

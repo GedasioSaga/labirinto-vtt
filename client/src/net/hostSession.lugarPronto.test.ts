@@ -67,13 +67,13 @@ describe('o lugar pronto na tela da jogadora', () => {
     const feita = comOLugar(createEmptyMap('cena-pista', 'Pista', 80, 70, G), 0, corre, { em: [12, 12] }, () => `peca-${(n += 1)}`)
     if (feita === null) throw new Error('a pista não coube')
     const corrida = { animais: 5, voltas: 3, segundos: 31, vencedor: 4, semente: 736455 }
-    const largada = { n: 1, desde: 987_654_321, passo: 3 }
-    const cena: MapData = { ...feita.map, props: feita.map.props.map((p) => (p.mobilia === 'corridaDeAnimais' ? { ...p, corrida, largada } : p)) }
+    const largada = { n: 1, desde: 987_654_321, passo: 3, corrida }
+    const cena: MapData = { ...feita.map, props: feita.map.props.map((p) => (p.mobilia === 'corridaDeAnimais' ? { ...p, corrida: { ...corrida, semente: 736456 }, largada } : p)) }
     const planta = plantaDoLugar(corre)
     const { fio, recebido } = oQueSai({ x: feita.lugar.x + planta.entrada[0] * G, y: feita.lugar.y + (planta.entrada[1] - 1) * G }, true, cena)
     const pista = recebido?.props.find((p) => p.mobilia === 'corridaDeAnimais')
-    expect(pista?.corridaNaTela).toEqual(corridaNaTela(corrida, largada))
+    expect(pista?.corridaNaTela).toEqual(corridaNaTela(largada))
     expect(pista?.corridaNaTela?.nos.map((dele) => dele.length)).toEqual([5, 5, 5, 5, 5])
-    for (const isca of ['918273', '736455', '987654321', '"vencedor"', '"corrida"', '"largada"', '"segundos":31', '"lugares"', '"gente"']) expect(fio, isca).not.toContain(isca)
+    for (const isca of ['918273', '736455', '736456', '987654321', '"vencedor"', '"corrida"', '"largada"', '"segundos":31', '"lugares"', '"gente"']) expect(fio, isca).not.toContain(isca)
   })
 })

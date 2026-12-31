@@ -48,8 +48,8 @@ export interface CorridaNoPalco {
 const DESACERTO_MS = 2800
 
 /** O trecho que a peça traz: na página da jogadora, o que veio pela sala; na tela do mestre, a mesma conta. */
-function trechoDaPeca({ corrida, largada, corridaNaTela: naTela }: Pick<Prop, 'corrida' | 'largada' | 'corridaNaTela'>): CorridaNaTela | null {
-  return naTela ?? (largada === undefined ? null : corridaNaTela(corridaDoObjeto(corrida), largada))
+function trechoDaPeca({ largada, corridaNaTela: naTela }: Pick<Prop, 'largada' | 'corridaNaTela'>): CorridaNaTela | null {
+  return naTela ?? (largada === undefined ? null : corridaNaTela(largada))
 }
 
 /** O trecho novo entra quando o de agora acaba: a rede adianta e atrasa um pouco, e nenhum animal pula por isso. */
