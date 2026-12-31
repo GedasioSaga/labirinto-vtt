@@ -34,11 +34,16 @@
  * Na 3/4 fica como de cima, em pé (`EM_PE`), como a ponte. Materiais:
  * `madeira` (as tábuas e as soleiras) e `metal` (as correntes, os grampos e as
  * argolas). A pedra dos pilaretes e a ferrugem são fixas.
+ *
+ * Duas versões a mais desde 30/12/2026 (o tema dos vulcões), na mesma régua: a EM BRASA, com o ferro ardendo mais no meio
+ * do vão, por onde o calor sobe, e a madeira em carvão; e a PARTIDA, sem as tábuas do meio e com as pontas soltas das
+ * correntes penduradas para dentro do buraco.
  */
 import { hash, misturar, type Rgb } from '../../ruido'
 import { anel, cadeia, caixa, elipse, poligono, type Caixa, type Forma, type Ponto } from './formas'
 import { contato, ruido, texturaDaClasse, type Cena, type MaterialDaPeca, type Peca, type Sombra, type Textura } from './motor'
 import { materialDaPeca, QUARTO, type ContextoDoMovel, type MontarMovel } from './contexto'
+import { acesaEm, CARVAO_DE_MADEIRA, pintarFogo } from './vulcao/apoio'
 
 const GRAUS = Math.PI / 180
 
@@ -113,6 +118,12 @@ const ARGOLA_PARA_O_VAO = 2.6
 /** A soleira de cada ponta, pousada na beira do abismo: onde fica o meio dela (px da ponta) e a meia largura. Solta dos pilaretes. */
 const SOLEIRA_EM = 13
 const MEIA_SOLEIRA = 2.9
+/** Na partida, meio buraco (px); e quanto a ponta solta de cada corrente entra nele, pendurada. */
+const MEIO_BURACO = 42
+const PONTA_SOLTA = 13
+/** Na em brasa: quanto do carvão entra na madeira do mestre, e o calor do ferro nas pontas e no meio do vão. */
+const QUANTO_DE_CARVAO = 0.84
+const CALOR_DO_FERRO: readonly [number, number] = [0.12, 0.92]
 /** Quanto do salpico do granito fica na pedra dos pilaretes: a metade (a regra do lote). */
 const SALPICO_DA_PEDRA = 0.5
 
@@ -212,6 +223,27 @@ export const texDoFerroDaPonte: Textura = (u, v, x, y, p, s, escala) => {
   s[2] += (FERRUGEM[2] - s[2]) * t
 }
 
+/** O calor do ferro no ponto, de 0 a 1: sobe da ponta para o meio do vão, em manchas. */
+type CalorNoPonto = (x: number, y: number) => number
+
+/** O ferro da ponte em brasa: por cima do ferro velho, o vinho, o laranja e o amarelo conforme o calor. */
+function texDoFerroEmBrasa(calor: CalorNoPonto): Textura {
+  return (u, v, x, y, p, s, escala) => {
+    texDoFerroDaPonte(u, v, x, y, p, s, escala)
+    pintarFogo(s, calor(x, y), 0.7, true)
+  }
+}
+
+/** A tábua em carvão: as rachas atravessadas e a beira, com o fogo dentro delas quando `calor` diz. */
+function texDaTabuaEmCarvao(calor: CalorNoPonto): Textura {
+  return (_u, _v, x, y, p, s) => {
+    const racha = Math.abs(ruido(x * 0.2 + p.semente * 1.7, y * 0.2 + p.semente * 0.9) + 0.45 * ruido(x * 0.52, y * 0.52 + p.semente))
+    s[3] += ruido(x * 0.8, y * 0.8 + p.semente) * 0.12 - 0.26 * Math.max(0, 1 - racha / 0.12)
+    const quente = calor(x, y)
+    pintarFogo(s, (1 - racha / (0.05 + 0.13 * quente)) * Math.min(1, 0.35 + quente), quente, true)
+  }
+}
+
 /** A pedra dos pilaretes: a do granito, com o salpico à metade (multiplicado na cor: o tom escuro dela, nunca preto). */
 const texDaPedraDoPilarete: Textura = (u, v, x, y, p, s, escala) => {
   if (DA_PEDRA !== null) DA_PEDRA(u, v, x, y, p, s, escala)
@@ -242,9 +274,16 @@ function tabuasDoVao(util: number): { u0: number; u1: number }[] {
   return tabuas
 }
 
-function montar(c: ContextoDoMovel, cena: Cena, r: Regua): void {
+export interface FeitioDaPonteDeCorrente {
+  readonly brasa: boolean
+  readonly partida: boolean
+}
+const FIRME: FeitioDaPonteDeCorrente = { brasa: false, partida: false }
+
+function montar(c: ContextoDoMovel, cena: Cena, r: Regua, feitio: FeitioDaPonteDeCorrente): void {
   const P = c.peca
-  const madeira: MaterialDaPeca = { ...c.m.madeira, rgb: misturar(c.m.madeira.rgb, CINZA_DA_MADEIRA_VELHA, QUANTO_DE_CINZA) }
+  const velha = misturar(c.m.madeira.rgb, CINZA_DA_MADEIRA_VELHA, QUANTO_DE_CINZA)
+  const madeira: MaterialDaPeca = feitio.brasa ? { classe: 'liso', rgb: misturar(velha, CARVAO_DE_MADEIRA, QUANTO_DE_CARVAO) } : { ...c.m.madeira, rgb: velha }
   const ferro: MaterialDaPeca = c.m.metal
   const pedra = materialDaPeca('granito')
   const { meioC: C, meiaL: A } = r
@@ -260,13 +299,36 @@ function montar(c: ContextoDoMovel, cena: Cena, r: Regua): void {
   const mao = (u: number): number => linhaDaMao - sela * (1 - Math.min(1, (u / ponta) * (u / ponta)))
   const noAr = (forma: Forma, altura: number, forca = FORCA_DA_SOMBRA_NO_AR): Sombra => ({ forma, z: c.g * altura, forca, suave: BORDA_DA_SOMBRA_NO_AR, solta: true })
 
+  // Em brasa, quanto mais no meio do vão, mais quente. Com a chave desligada fica o ferro velho e a madeira em carvão.
+  const arde = feitio.brasa && acesaEm(c)
+  const calor: CalorNoPonto = (x, y) => {
+    if (!arde) return 0
+    const doMeio = 1 - Math.min(1, Math.abs(c.w >= c.h ? x : y) / ponta)
+    return Math.min(1, Math.max(0, CALOR_DO_FERRO[0] + (CALOR_DO_FERRO[1] - CALOR_DO_FERRO[0]) * doMeio ** 0.7 + 0.34 * ruido(x * 0.06 + 11, y * 0.06)))
+  }
+  // A ponte encurtada pelo mestre ainda guarda um pedaço de tabuleiro de cada lado.
+  const meioBuraco = Math.min(MEIO_BURACO, C * 0.42)
+  const comCalor = (o: ReturnType<typeof doFerro>): ReturnType<typeof doFerro> => (arde ? { ...o, textura: texDoFerroEmBrasa(calor) } : o)
+  /** Uma corrente ao longo da ponte, de través em `v` nas pontas e curva `selaDela` para dentro; na partida, os dois pedaços dela com a ponta solta pendurada no buraco. */
+  const aoLongo = (meia: number, v: number, elo: Elo, selaDela: number): readonly Forma[] => {
+    const reta = (u0: number, v0: number, u1: number, v1: number, curva: number): Forma => {
+      const [[ax, ay], [bx, by]] = [r.ponto(u0, v0), r.ponto(u1, v1)]
+      return corrente(ax, ay, bx, by, elo, curva)
+    }
+    if (!feitio.partida) return [reta(-meia, v, meia, v, selaDela)]
+    const dentro = Math.sign(v)
+    return [-1, 1].flatMap((sinal) => {
+      const beira = sinal * (meioBuraco + (sinal < 0 ? 2 : -3))
+      const fim = beira - sinal * Math.min(PONTA_SOLTA, meioBuraco * 0.4)
+      return [reta(sinal * meia, v, beira, v - dentro * 1.4, 0), reta(beira, v - dentro * 1.4, fim, v - dentro * (sinal < 0 ? 7.5 : 5), 0)]
+    })
+  }
+
   // ---------- as duas correntes de carga, por baixo das tábuas: aparecem nos vãos e no buraco da tábua que falta ----------
   for (const lado of [-1, 1]) {
     // De soleira a soleira: é nelas que a corrente de carga prende.
     const v = lado * deck * CARGA_EM
-    const [ax, ay] = r.ponto(-(C - SOLEIRA_EM), v)
-    const [bx, by] = r.ponto(C - SOLEIRA_EM, v)
-    L.push(P(corrente(ax, ay, bx, by, ELO_DE_CARGA, -v * ESTREITA_NO_MEIO), ferro, doFerro(TOM_DA_CARGA, ELO_DE_CARGA.fio * 0.9, 4000 + lado)))
+    for (const pedaco of aoLongo(C - SOLEIRA_EM, v, ELO_DE_CARGA, -v * ESTREITA_NO_MEIO)) L.push(P(pedaco, ferro, comCalor(doFerro(TOM_DA_CARGA, ELO_DE_CARGA.fio * 0.9, 4000 + lado))))
   }
 
   // ---------- as tábuas velhas: cada uma com a sua largura, o seu vão e o seu torto; uma falta, outra está partida ----------
@@ -274,10 +336,13 @@ function montar(c: ContextoDoMovel, cena: Cena, r: Regua): void {
   const n = tabuas.length
   const falta = n >= 7 ? Math.floor(n * 0.36) : -1
   const partida = n >= 5 ? Math.floor(n * 0.68) : -1
+  /** A tábua que caiu: a que falta em toda ponte e, na partida, as do buraco. A última de cada lado ficou presa por uma corrente só. */
+  const caiu = (i: number): boolean => i === falta || (feitio.partida && Math.abs((tabuas[i].u0 + tabuas[i].u1) / 2) < meioBuraco)
+  const naBeiraDoBuraco = (i: number): boolean => feitio.partida && ((i + 1 < n && tabuas[i].u0 < 0 && caiu(i + 1)) || (i > 0 && tabuas[i].u0 > 0 && caiu(i - 1)))
   tabuas.forEach(({ u0, u1 }, i) => {
-    if (i === falta) return
+    if (caiu(i)) return
     const um = (u0 + u1) / 2
-    const torto = (acaso(i, 9) < 0.5 ? -1 : 1) * (TORTO_DA_TABUA[0] + (TORTO_DA_TABUA[1] - TORTO_DA_TABUA[0]) * acaso(i, 5)) * GRAUS
+    const torto = (acaso(i, 9) < 0.5 ? -1 : 1) * (TORTO_DA_TABUA[0] + (TORTO_DA_TABUA[1] - TORTO_DA_TABUA[0]) * acaso(i, 5)) * GRAUS * (naBeiraDoBuraco(i) ? 4.5 : 1)
     const meia = (deck + 1) * cintura(um)
     const desliza = (acaso(i, 7) - 0.5) * 2
     const v0 = -meia + desliza
@@ -297,7 +362,7 @@ function montar(c: ContextoDoMovel, cena: Cena, r: Regua): void {
     pedacos.forEach((pontos, j) => {
       const tabua = r.poligono(pontos)
       cena.sombras.push(noAr(tabua, ALTURA_DO_TABULEIRO))
-      L.push(P(tabua, madeira, { tabua: 0, eixo: r.deTraves, bisel: 1, tom, contorno: 0.24, semente: 4010 + i * 2 + j, projeta: { dist: 1.2, forca: 0.2 } }))
+      L.push(P(tabua, madeira, { tabua: 0, eixo: r.deTraves, bisel: 1, tom, contorno: 0.24, semente: 4010 + i * 2 + j, projeta: { dist: 1.2, forca: 0.2 }, ...(feitio.brasa ? { textura: texDaTabuaEmCarvao(calor) } : {}) }))
     })
     for (const lado of [-1, 1]) {
       const [gu, gv] = canto(um, lado * deck * CARGA_EM * cintura(um), i === partida && lado > 0 ? cedeu : torto, i === partida && lado > 0 ? 0.9 : 0)
@@ -307,13 +372,13 @@ function montar(c: ContextoDoMovel, cena: Cena, r: Regua): void {
   })
 
   // ---------- os poucos tirantes: a corrente fina que desce da corrente de mão até a ponta de uma tábua ----------
-  const comTirante = [...new Set([Math.floor(n * 0.2), Math.floor(n * 0.52), Math.floor(n * 0.82)])].filter((i) => i !== falta)
+  const comTirante = [...new Set([Math.floor(n * 0.2), Math.floor(n * 0.52), Math.floor(n * 0.82)])].filter((i) => !caiu(i))
   for (const lado of [-1, 1]) {
     for (const i of comTirante) {
       const um = (tabuas[i].u0 + tabuas[i].u1) / 2
       const [ax, ay] = r.ponto(um, lado * (mao(um) - 0.4))
       const [bx, by] = r.ponto(um - 0.8, lado * ((deck + 1) * cintura(um) - 1.6))
-      L.push(P(corrente(ax, ay, bx, by, ELO_DO_TIRANTE), ferro, doFerro(TOM_DO_TIRANTE, ELO_DO_TIRANTE.fio * 0.9, 4200 + i * 2 + (lado + 1) / 2)))
+      L.push(P(corrente(ax, ay, bx, by, ELO_DO_TIRANTE), ferro, comCalor(doFerro(TOM_DO_TIRANTE, ELO_DO_TIRANTE.fio * 0.9, 4200 + i * 2 + (lado + 1) / 2))))
     }
   }
 
@@ -322,7 +387,7 @@ function montar(c: ContextoDoMovel, cena: Cena, r: Regua): void {
     const um = sinal * (C - SOLEIRA_EM)
     const soleira = r.retangulo(um - MEIA_SOLEIRA, -deck - 0.5, um + MEIA_SOLEIRA, deck + 0.5, 0.9)
     cena.sombras.push(contato(soleira, 0.3), { forma: soleira, z: c.g * ALTURA_DA_SOLEIRA, forca: 0.28 })
-    L.push(P(soleira, madeira, { tabua: 0, eixo: r.deTraves, bisel: 1.3, tom: 0.8, contorno: 0.28, semente: 4300 + sinal, projeta: { dist: 1, forca: 0.22 } }))
+    L.push(P(soleira, madeira, { tabua: 0, eixo: r.deTraves, bisel: 1.3, tom: 0.8, contorno: 0.28, semente: 4300 + sinal, projeta: { dist: 1, forca: 0.22 }, ...(feitio.brasa ? { textura: texDaTabuaEmCarvao(calor) } : {}) }))
     for (const lado of [-1, 1]) {
       const [gu, gv] = [um, lado * deck * CARGA_EM]
       L.push(P(r.retangulo(gu - MEIA_SOLEIRA - 0.5, gv - GRAMPO[0], gu + MEIA_SOLEIRA + 0.5, gv + GRAMPO[0], 0.6), ferro, { ...doFerro(TOM_DO_GRAMPO, 0.7, 4310 + sinal + lado * 3, false), projeta: { dist: 0.7, forca: 0.24 } }))
@@ -331,11 +396,12 @@ function montar(c: ContextoDoMovel, cena: Cena, r: Regua): void {
 
   // ---------- as correntes de mão dos dois lados, de pilarete a pilarete, no ar: curvam para dentro no meio do vão ----------
   for (const lado of [-1, 1]) {
-    const [ax, ay] = r.ponto(-ponta, lado * linhaDaMao)
-    const [bx, by] = r.ponto(ponta, lado * linhaDaMao)
     const curva = [-1, -0.5, 0, 0.5, 1].map((q): Ponto => r.ponto(q * ponta, lado * mao(q * ponta)))
-    cena.sombras.push(noAr(cadeia(curva, ELO_DE_MAO.deTraves * 0.7), ALTURA_DAS_CORRENTES, 0.18))
-    L.push(P(corrente(ax, ay, bx, by, ELO_DE_MAO, -lado * sela), ferro, { ...doFerro(TOM_DO_FERRO_DA_PONTE, ELO_DE_MAO.fio * 0.9, 4400 + lado), projeta: { dist: 1.8, forca: 0.22 } }))
+    const naSombra = feitio.partida ? [curva.slice(0, 2), curva.slice(3)] : [curva]
+    for (const pontos of naSombra) cena.sombras.push(noAr(cadeia(pontos, ELO_DE_MAO.deTraves * 0.7), ALTURA_DAS_CORRENTES, 0.18))
+    for (const pedaco of aoLongo(ponta, lado * linhaDaMao, ELO_DE_MAO, -lado * sela)) {
+      L.push(P(pedaco, ferro, { ...comCalor(doFerro(TOM_DO_FERRO_DA_PONTE, ELO_DE_MAO.fio * 0.9, 4400 + lado)), projeta: { dist: 1.8, forca: 0.22 } }))
+    }
   }
 
   // ---------- os quatro pilaretes de pedra dos cantos: o pé, o fuste redondo e a argola de ferro onde a corrente prende ----------
@@ -355,8 +421,11 @@ function montar(c: ContextoDoMovel, cena: Cena, r: Regua): void {
   }
 }
 
-export const montarPonteDeCorrente: MontarMovel = (c, cena) => {
-  const r = reguaDa(c)
-  if (!(r.meioC > 0) || !(r.meiaL > 0)) return
-  montar(c, cena, r)
+export function ponteDeCorrenteCom(feitio: FeitioDaPonteDeCorrente): MontarMovel {
+  return (c, cena) => {
+    const r = reguaDa(c)
+    if (r.meioC > 0 && r.meiaL > 0) montar(c, cena, r, feitio)
+  }
 }
+
+export const montarPonteDeCorrente: MontarMovel = ponteDeCorrenteCom(FIRME)

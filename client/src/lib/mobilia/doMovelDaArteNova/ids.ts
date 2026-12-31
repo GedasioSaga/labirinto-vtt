@@ -128,6 +128,12 @@ export const IDS_DOS_PONTOS_TURISTICOS = [
   'fonteDancante', 'palcoDeTeatro', 'poltronasDeTeatro',
 ] as const
 export type IdDoPontoTuristico = (typeof IDS_DOS_PONTOS_TURISTICOS)[number]
+/** Vulcão e lava (30/12/2026): o que o vulcão deixa no chão, e o que se constrói junto dele. */
+export const IDS_DO_VULCAO = [
+  'geiserDeVapor', 'pocaDeLava', 'bombaVulcanica', 'colunaDeBasalto', 'pedraEmCorda', 'altarDeLava', 'forjaDeLava', 'canalDeLava',
+  'estatuaDePedraNegra', 'casaNaCinza',
+] as const
+export type IdDoVulcao = (typeof IDS_DO_VULCAO)[number]
 
 /** A peça é dos dirigíveis? */
 export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
@@ -169,6 +175,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DAS_BASES_NO_CEU,
   ...IDS_DA_BASE_POR_FORA,
   ...IDS_DOS_PONTOS_TURISTICOS,
+  ...IDS_DO_VULCAO,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

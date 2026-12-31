@@ -5,7 +5,7 @@ import type { BeiraDoRelevo, MaterialDoRelevo } from '../../types/mapa/relevo'
 
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 
-const NOMES_DOS_MATERIAIS: Readonly<Record<MaterialDoRelevo, string>> = { grama: 'Grama', terra: 'Terra', pedra: 'Pedra', areia: 'Areia', neve: 'Neve', vulcanica: 'Vulcão', gelo: 'Gelo' }
+const NOMES_DOS_MATERIAIS: Readonly<Record<MaterialDoRelevo, string>> = { grama: 'Grama', terra: 'Terra', pedra: 'Pedra', areia: 'Areia', neve: 'Neve', vulcanica: 'Vulcão', gelo: 'Gelo', cinza: 'Cinza' }
 const BEIRAS = [{ valor: 'rochosa', nome: 'Rochosa' }, { valor: 'aPique', nome: 'A pique' }, { valor: 'emDegraus', nome: 'Em degraus' }] as const
 
 /** Escolhas de texto, uma ao lado da outra. */

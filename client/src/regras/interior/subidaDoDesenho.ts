@@ -179,6 +179,10 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   heliceDeVento: [58, 38, 27, 53], 'heliceDeVento/seisPas': 56, 'heliceDeVento/quebrada': [58, 0, 0, 53], portaoDaBase: [52, 57, 48, 57], muretaDaBase: [17, 22, 17, 22],
   'muretaDaBase/comPilares': 30, trepadeiraDeParede: [6, 4, 0, 1], 'canosDeParede/comCurva': [4, 2, 5, 2], 'antenaGiratoria/colossal': [59, 62, 58, 40],
   'sacosDeAreia/emCurva': [22, 15, 4, 14], 'sacosDeAreia/pilhaAlta': [17, 12, 17, 15],
+  // O vulcão (30/12/2026).
+  geiserDeVapor: [0, 0, 8, 0], colunaDeBasalto: [38, 17, 21, 17], 'colunaDeBasalto/emDegraus': [15, 4, 14, 23], 'colunaDeBasalto/tombada': [8, 7, 11, 12],
+  altarDeLava: [18, 15, 18, 15], forjaDeLava: [42, 17, 4, 23], estatuaDePedraNegra: [31, 33, 28, 33], 'estatuaDePedraNegra/partida': [0, 9, 0, 7],
+  casaNaCinza: [26, 37, 35, 30], 'casaNaCinza/queimada': [13, 13, 11, 8], 'casaNaCinza/soAsVigas': [9, 15, 9, 4],
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
   // Os pontos turísticos (30/12/2026): as peças novas e as versões novas de quatro de antes.
   montanhaRussa: [0, 2, 6, 0], barcoQueBalanca: [51, 34, 50, 4], 'barcoQueBalanca/listrado': [51, 23, 50, 0], 'barcoQueBalanca/gasto': [51, 8, 50, 30],

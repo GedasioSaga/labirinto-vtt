@@ -43,11 +43,13 @@ export function liquidoDa(agua: Pick<Agua, 'liquido'>): Liquido {
  * escura saem dela no shader. Contidas como as da água (Meio-Termo): o laranja
  * vivo só aparece nas rachaduras e nas bolhas, nunca neon.
  */
-export type CorProntaDaLava = 'lavaViva' | 'lavaEscura' | 'magma'
+export type CorProntaDaLava = 'lavaViva' | 'lavaEscura' | 'magma' | 'lavaFria'
 export const CORES_DA_LAVA: readonly { id: CorProntaDaLava; nome: string; cor: string }[] = [
   { id: 'lavaViva', nome: 'Lava viva', cor: '#c65a28' },
   { id: 'lavaEscura', nome: 'Lava escura', cor: '#8f3a22' },
   { id: 'magma', nome: 'Magma', cor: '#b13a2e' },
+  // A crosta que já esfriou (30/12/2026, o vulcão que dorme): o vermelho tão baixo assim é o que o shader lê como "sem fogo por baixo".
+  { id: 'lavaFria', nome: 'Lava fria', cor: '#3d3230' },
 ]
 /** A cor com que toda lava nasce (rio, lago ou mar). */
 export const COR_PRONTA_DA_LAVA: CorProntaDaLava = 'lavaViva'

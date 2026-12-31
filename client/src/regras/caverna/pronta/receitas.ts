@@ -1,5 +1,5 @@
 /**
- * AS CINCO CAVERNAS PRONTAS: a receita de cada uma, com os gestos do mestre e um sorteio que sai da semente. Com as escolhas de fábrica, a
+ * AS SEIS CAVERNAS PRONTAS: a receita de cada uma, com os gestos do mestre e um sorteio que sai da semente. Com as escolhas de fábrica, a
  * mesma semente cava o mesmo que o protótipo aprovado. Medidas em quadrados, a partir do canto da pronta. Pura.
  */
 import type { AparenciaDaCaverna, RochaDaCaverna, TipoDaPronta, TipoDeLigacao } from '../../../types/mapa/caverna'
@@ -8,7 +8,7 @@ import { ALTO, CHAO, FUNDO_DA_CAVERNA, MAIS_ALTO, ehChaoDePe } from '../malha'
 import { curva } from '../ruido'
 import { andares, darAcesso } from './acesso'
 import { mobiliar, trilhos, type PedidoDeMovel } from './mobiliar'
-import { abismo as porAbismo, abrirPracas, codigoEm, dentroDaObra, ligacao, molhar, nivel, quantos, salao, tunel, type Obra } from './obra'
+import { abismo as porAbismo, abrirPracas, codigoEm, dentroDaObra, ligacao, molhar, nivel, PRACA, quantos, salao, tunel, type Obra } from './obra'
 
 export interface SalaoDaPronta {
   readonly x: number
@@ -153,10 +153,11 @@ function maisPontes(obra: Obra): void {
   }
 }
 
-/** Com "Mais água", uma poça em cada três salões, longe do que a receita já molhou. */
-function maisAgua(obra: Obra, salas: readonly SalaoDaPronta[]): void {
+/** Com "Mais água", uma poça em cada três salões, longe do que a receita já molhou. A de lava não cerca quem chega pelo pino: ninguém a atravessa. */
+function maisAgua(obra: Obra, salas: readonly SalaoDaPronta[], liquido: 'agua' | 'lava'): void {
   if (obra.escolhas.agua !== 2) return
-  for (const s of salas.filter((_, i) => i % 3 === 2)) molhar(obra, [[s.x - s.r * 0.2, s.y], [s.x + s.r * 0.2, s.y + 1]], s.r * 0.7, 'agua')
+  const cerca = (s: SalaoDaPronta): boolean => liquido === 'lava' && obra.chegadas.some(([x, y]) => comprimento(x - s.x, y - s.y) < s.r + PRACA / 2)
+  for (const s of salas.filter((s, i) => i % 3 === 2 && !cerca(s))) molhar(obra, [[s.x - s.r * 0.2, s.y], [s.x + s.r * 0.2, s.y + 1]], s.r * 0.7, liquido)
 }
 
 /** Com "Mais abismo", a receita que não tem fenda ganha uma. */
@@ -171,9 +172,9 @@ const pintar = (obra: Obra, cara: Partial<AparenciaDaCaverna>): void => { obra.a
 const cavarSaloes = (obra: Obra, salas: readonly SalaoDaPronta[], irregular: number, colunas: 'nenhuma' | 'poucas' | 'muitas'): void => { for (const s of salas) salao(obra, contornoDe(obra, s, irregular), colunas) }
 
 /** O fim de toda receita: caminho para tudo, as pontes a mais e os móveis de cada salão. */
-function acabar(obra: Obra, salas: readonly SalaoDaPronta[], doSalao: (s: SalaoDaPronta, i: number) => readonly PedidoDeMovel[], antes?: () => void): void {
+function acabar(obra: Obra, salas: readonly SalaoDaPronta[], doSalao: (s: SalaoDaPronta, i: number) => readonly PedidoDeMovel[], antes?: () => void, liquido: 'agua' | 'lava' = 'agua'): void {
   maisNiveis(obra, salas.slice(1))
-  maisAgua(obra, salas)
+  maisAgua(obra, salas, liquido)
   abrirPracas(obra)
   darAcesso(obra)
   maisPontes(obra)
@@ -186,7 +187,7 @@ function acabar(obra: Obra, salas: readonly SalaoDaPronta[], doSalao: (s: SalaoD
   for (let i = 0; i < comOssada; i += 1) mobiliar(obra, m, salas[(i * 2) % salas.length], [{ peca: 'ossadaGigante', perto: [1.8, 9], folga: 3, medida: { vezes: 0.8, giro: Math.round(obra.dado(0, 360)) } }])
 }
 
-// -------------------------------------------------------------- as cinco
+// -------------------------------------------------------------- as seis
 
 /** Galerias retas com escora e trilho, câmaras de lavra e um bolsão de ouro aceso por lampião. */
 function mina(obra: Obra): void {
@@ -230,9 +231,24 @@ function mina(obra: Obra): void {
   })
 }
 
+/** Por onde vai o rio que sai de `poca` até a borda da caverna, na direção de `fim`. */
+function leitoDoRio({ dado, w, h, k }: Obra, poca: Ponto, fim: Ponto): readonly Ponto[] {
+  const linha = curva([poca, ...[0.24, 0.42, 0.62, 0.9].map((t): Ponto => [mistura(poca[0], fim[0], t) + dado(-5, 5) * k, mistura(poca[1], fim[1], t) + dado(-5, 5) * k])], 1)
+  return linha.filter(([x, y]) => x > 1 && y > 1 && x < w - 1 && y < h - 1)
+}
+/** O rio cava o próprio leito. */
+function rioAteABorda(obra: Obra, dentro: readonly Ponto[], liquido: 'agua' | 'lava', secos?: readonly Ponto[]): void {
+  if (obra.escolhas.agua === 0 || dentro.length < 3) return
+  // O rio ocupa o túnel inteiro: beirada estreita demais para pisar viraria rocha no fim.
+  tunel(obra, dentro, 3.6)
+  molhar(obra, dentro, LARGURA_DO_RIO, liquido, 'rio', secos)
+}
+
+const LARGURA_DO_RIO = 4.6
+
 /** Um lago grande no meio, o rio que entra e sai dele, e a luz que cai de um rombo no teto. */
 function lago(obra: Obra): void {
-  const { dado, w, h, k, escolhas } = obra
+  const { dado, k, escolhas } = obra
   pintar(obra, { rocha: dado() < 0.65 ? 'cinza' : 'parda', enrugada: 0.7, pedras: 0.55, plantas: 0.85, umidade: 0.7 })
   const grande: SalaoDaPronta = { x: dado(66, 94) * k, y: dado(50, 70) * k, r: dado(24, 29) * k, achata: 0.78, giro: dado(-0.3, 0.3) }
   const salas = [grande, ...lugares(obra, 7, [8, 13], 4, [{ ...grande, r: grande.r * 0.92 }])]
@@ -246,15 +262,7 @@ function lago(obra: Obra): void {
   if (escolhas.agua > 0) molhar(obra, [[poca[0] - grande.r * 0.34, poca[1]], [poca[0], poca[1] + dado(-3, 3) * k], [poca[0] + grande.r * 0.34, poca[1] + dado(-3, 3) * k]], grande.r * 0.74, 'agua')
   // O rio cava o próprio leito até a borda.
   const a = dado(0, 6.28)
-  for (const volta of [0, Math.PI + dado(-0.6, 0.6)]) {
-    const fim: Ponto = [grande.x + Math.cos(a + volta) * 120 * k, grande.y + Math.sin(a + volta) * 120 * k]
-    const linha = curva([poca, ...[0.24, 0.42, 0.62, 0.9].map((t): Ponto => [mistura(poca[0], fim[0], t) + dado(-5, 5) * k, mistura(poca[1], fim[1], t) + dado(-5, 5) * k])], 1)
-    const dentro = linha.filter(([x, y]) => x > 1 && y > 1 && x < w - 1 && y < h - 1)
-    if (escolhas.agua === 0 || dentro.length < 3) continue
-    // A água ocupa o túnel inteiro: beirada estreita demais para pisar viraria rocha no fim.
-    tunel(obra, dentro, 3.6)
-    molhar(obra, dentro, 4.6, 'agua', 'rio')
-  }
+  for (const volta of [0, Math.PI + dado(-0.6, 0.6)]) rioAteABorda(obra, leitoDoRio(obra, poca, [grande.x + Math.cos(a + volta) * 120 * k, grande.y + Math.sin(a + volta) * 120 * k]), 'agua')
   maisAbismo(obra, salas[4] ?? salas.at(-1))
   acabar(obra, salas, (s) => (s === grande
     ? [{ luz: 'facho', perto: [3, 9], tamanho: 1.4 }, { luz: 'facho', perto: [2, 9], folga: 9 }, { luz: 'tocha' }, { luz: 'cristal', folga: 6 }, { luz: 'cristal', folga: 6 }]
@@ -381,6 +389,79 @@ function cristal(obra: Obra): void {
   ])
 }
 
-export const RECEITAS: Readonly<Record<TipoDaPronta, (obra: Obra) => void>> = { mina, lago, abismo, toca, cristal }
+/** O chão entre a lava e o degrau da vala, em quadrados: cabe quem desce até ela. */
+const BEIRA_DA_VALA = 2.5
+/** A linha reta entre dois pontos, a cada quadrado. */
+function aosPassos([ax, ay]: Ponto, [bx, by]: Ponto): readonly Ponto[] {
+  const n = Math.max(1, Math.ceil(comprimento(bx - ax, by - ay)))
+  return Array.from({ length: n + 1 }, (_, i): Ponto => [mistura(ax, bx, i / n), mistura(ay, by, i / n)])
+}
+
+/**
+ * Uma forja dentro do vulcão: o salão grande com a lava numa vala do lado de cima e a praça de trabalho do lado de baixo, com a forja no meio;
+ * o templo, numa sala mais alta, com o altar entre duas estátuas; e as salas de guardar minério em volta.
+ */
+function forja(obra: Obra): void {
+  const { dado, k, escolhas } = obra
+  const m = medida(obra)
+  pintar(obra, { rocha: 'vulcanica', enrugada: 0.8, pedras: 0.5, plantas: 0, umidade: 0 })
+  const grande: SalaoDaPronta = { x: dado(72, 88) * k, y: dado(56, 66) * k, r: dado(27, 31) * k, achata: 0.78, giro: dado(-0.12, 0.12) }
+  const outras = lugares(obra, 7, [8, 12], 4, [{ ...grande, r: grande.r * 0.95 }])
+  const salas = [grande, ...outras]
+  cavarSaloes(obra, [grande], 0.24, 'poucas')
+  cavarSaloes(obra, outras, 0.34, 'poucas')
+  const noGrande = (u: number, v: number): Ponto => [grande.x + u * grande.r, grande.y + v * grande.r * grande.achata]
+  // A vala da lava, mais funda que o chão, deitada no lado de cima do salão; e o rio que sai dela até a borda.
+  const vala = curva([noGrande(-0.56, -0.3 + dado(-0.06, 0.06)), noGrande(-0.2, -0.44), noGrande(0.18, -0.36 + dado(-0.06, 0.06)), noGrande(0.56, -0.42)], 1)
+  const largura = grande.r * 0.36
+  const rumo = -Math.PI / 2 + dado(-0.7, 0.7)
+  const rio = leitoDoRio(obra, vala[Math.floor(vala.length / 2)], [grande.x + Math.cos(rumo) * 120 * k, grande.y + Math.sin(rumo) * 120 * k])
+  // A lava ninguém atravessa: o pino que cairia nela ganha uma língua de pedra até a metade de baixo do salão.
+  const encosta = ([x, y]: Ponto, linha: readonly Ponto[], larga: number): boolean => linha.some(([u, v]) => comprimento(u - x, v - y) < (larga + PRACA) / 2 + 1)
+  const naLava = (p: Ponto): boolean => encosta(p, vala, largura) || encosta(p, rio, LARGURA_DO_RIO)
+  const linguas = escolhas.agua > 0 ? obra.chegadas.filter(naLava).map((p) => aosPassos(p, noGrande(0, 0.4))) : []
+  if (escolhas.niveis > 0) nivel(obra, vala, largura + BEIRA_DA_VALA * 2, FUNDO_DA_CAVERNA)
+  if (escolhas.agua > 0) molhar(obra, vala, largura, 'lava', 'lago', linguas.flat())
+  rioAteABorda(obra, rio, 'lava', linguas.flat())
+  for (const lingua of linguas) nivel(obra, lingua, PRACA, CHAO, true)
+  for (const { a, b } of caminhos(salas, 2)) {
+    // Do salão pequeno até a metade de baixo do grande: o túnel não atravessa a vala.
+    const porta = (s: SalaoDaPronta): Pick<SalaoDaPronta, 'x' | 'y'> => (s === grande ? { x: grande.x, y: grande.y + grande.r * grande.achata * 0.4 } : s)
+    tunel(obra, torto(obra, porta(a), porta(b), 4), dado(2.6, 4))
+  }
+  // O templo é a sala mais longe da forja: o chão inteiro dela fica em cima.
+  const longe = (s: SalaoDaPronta): number => comprimento(s.x - grande.x, s.y - grande.y)
+  const templo = outras.reduce((a, b) => (longe(b) > longe(a) ? b : a))
+  if (escolhas.niveis > 0) nivel(obra, [[templo.x - templo.r * 0.3, templo.y], [templo.x + templo.r * 0.3, templo.y]], templo.r * 1.15, ALTO)
+  patamar(obra, outras.find((s) => s !== templo), ALTO, 6)
+  maisAbismo(obra, outras.filter((s) => s !== templo).at(-1))
+  const [px, py] = noGrande(0, 0.36)
+  const praca: SalaoDaPronta = { x: px, y: py, r: 1.5 * m, achata: 0.7, giro: 0 }
+  acabar(obra, salas, (s) => {
+    if (s === grande) return [
+      ...vezes(3, (): PedidoDeMovel => ({ luz: 'tocha', perto: [0.7, 9], folga: 12 * m })),
+      { peca: 'pocaDeLava', perto: [2, 9], folga: 4, medida: { vezes: 1.2, versao: 'crosta' } }, { peca: 'colunaDeBasalto', perto: [1.6, 4], folga: 4, medida: { versao: 'comBrasa' } },
+    ]
+    if (s === templo) return [{ luz: 'tocha' }, { luz: 'tocha', folga: 6 }]
+    return [
+      { luz: dado() < 0.6 ? 'tocha' : 'lampiao' }, { peca: 'pilhaDeMinerio', perto: [1.4, 4], medida: { vezes: 1.3 } }, { peca: escolher(dado, ['barril', 'caixa']) },
+      { peca: escolher(dado, ['colunaDeBasalto', 'pedraEmCorda', 'geiserDeVapor', 'bombaVulcanica']), perto: [1.6, 6], folga: 3 },
+    ]
+  }, () => {
+    const chao = andares(obra)
+    // A praça primeiro, para ninguém tomar o lugar da forja: ela no meio, as bigornas em volta e o canal de escorrer o metal.
+    const emVolta: SalaoDaPronta = { ...praca, r: 5 * m }
+    mobiliar(obra, chao, praca, [{ peca: 'forjaDeLava', perto: [1.6, 9], folga: 0, medida: { vezes: 1.3 } }])
+    mobiliar(obra, chao, emVolta, [
+      { peca: 'canalDeLava', perto: [1.6, 9], folga: 3.2, medida: { versao: 'comComporta' } }, { peca: 'bigorna', perto: [1, 9], folga: 2.4, medida: { vezes: 1.2 } },
+      { peca: 'bigorna', perto: [1, 9], folga: 2.4, medida: { vezes: 1.2 } }, { peca: 'pilhaDeMinerio', perto: [1.2, 9], folga: 2.6 }, { peca: 'barril', perto: [1, 9], folga: 1.8 },
+    ])
+    const noTemplo = (dx: number, r: number): SalaoDaPronta => ({ ...templo, x: templo.x + dx, r })
+    mobiliar(obra, chao, noTemplo(0, 0.8), [{ peca: 'altarDeLava', perto: [1.6, 9], folga: 0, medida: { vezes: 1.3 } }])
+    for (const lado of [-1, 1]) mobiliar(obra, chao, noTemplo(lado * 3.2, 0.6), [{ peca: 'estatuaDePedraNegra', perto: [1, 9], folga: 1.8, medida: { versao: lado < 0 ? 'guardiao' : 'olhosAcesos' } }])
+  }, 'lava')
+}
+
+export const RECEITAS: Readonly<Record<TipoDaPronta, (obra: Obra) => void>> = { mina, lago, abismo, toca, cristal, forja }
 /** O número de cada receita no sorteio: a mesma semente dá outra caverna em cada botão. */
-export const NUMERO_DA_RECEITA: Readonly<Record<TipoDaPronta, number>> = { mina: 0, lago: 1, abismo: 2, toca: 3, cristal: 4 }
+export const NUMERO_DA_RECEITA: Readonly<Record<TipoDaPronta, number>> = { mina: 0, lago: 1, abismo: 2, toca: 3, cristal: 4, forja: 5 }

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { Container, Graphics, Sprite, Ticker } from 'pixi.js'
-import type { MapData, Prop, RegionPoint, TipoMobilia, Token } from '../types/map'
+import type { AmbienteDoMapa, MapData, Prop, RegionPoint, TipoMobilia, Token } from '../types/map'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { createEmptyMap } from '../lib/mapFactory'
 import { cenaTemFogo, particulasDoJogador, particulasDoMestre } from '../lib/particulasDaCena'
@@ -105,6 +105,15 @@ describe('partículas na tela do jogador', () => {
     // Nascem no fogo e sobem com o vento: nenhuma a mais de 4 casas para o lado dele.
     expect(vivas.every((s) => Math.abs(s.x - (HEROI.x + 2 * GRID)) < 4 * GRID && s.y < HEROI.y + GRID)).toBe(true)
     doFogo.particulas.destruir()
+  })
+
+  it('a cinza da erupção cai à parte: as folhas que o mestre pintou ou ligou não viram cinza', () => {
+    const cena = (folhas: AmbienteDoMapa['folhas']): MapData => ({ ...floresta([]), ambiente: { folhas }, erupcaoNaTela: [{ grade: GRID, cinza: 0.6 }] })
+    for (const folhas of [{ ligada: false, intensidade: 40, tipo: 'folhas' }, { ligada: true, intensidade: 40, tipo: 'folhas' }] as const) {
+      const entrada = entradaDoAmbiente(cena(folhas), undefined, false, true)
+      expect([entrada?.folhas, entrada?.inteira.folhas], String(folhas.ligada)).toEqual(['folhas', folhas.ligada ? 0.4 : 0])
+      expect(entrada?.cinzaDaErupcao ?? 0).toBeGreaterThan(0)
+    }
   })
 })
 

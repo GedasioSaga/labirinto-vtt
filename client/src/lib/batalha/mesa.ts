@@ -102,11 +102,12 @@ export interface MesaDaBatalha {
    */
   naLuz?(sceneKey: string, tokenId: string): boolean | null
   /**
-   * CHUVA DE FOGO (mecânica 7, 15/12/2026): quanto de vida a ficha `tokenId` perde no começo da vez por estar a céu
-   * aberto (`danoDaChuvaDeFogo` de `regras/chuvaDeFogo.ts`, fora de sala seca ou coberta). 0 = nada. Opcional: sem ele, nada
-   * cai (o site; o balanceador só com a opção `chuvaDeFogo` e o dano da cena no pedido).
+   * O DANO A CÉU ABERTO (a chuva de fogo da mecânica 7, 15/12/2026, e as pedras do vulcão, 30/12/2026): quanto de vida a
+   * ficha `tokenId` perde no começo da vez por estar fora de sala seca ou coberta, e de onde veio, para a linha da luta
+   * (`regras/danoDoCeu.ts`). 0 = nada. Opcional: sem ele, nada cai (o site; o balanceador só com a opção `chuvaDeFogo` e
+   * o dano da cena no pedido).
    */
-  danoDoCeu?(sceneKey: string, tokenId: string): number
+  danoDoCeu?(sceneKey: string, tokenId: string): { readonly dano: number; readonly de: string }
   /**
    * B26 (28/12/2026): a mesa sem as passivas que disparam sozinhas: nem o "Ao ser atingido (antes do dano)" (o "Anula o dano"
    * e o "Liga a forma"), nem os outros gatilhos. Só o balanceador a liga, com "Passivas e lembretes" desligada; a passiva que

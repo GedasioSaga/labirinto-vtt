@@ -66,7 +66,7 @@ export const FICHAS_DA_CAVERNA: Readonly<Record<IdDaCaverna, MovelDaArteNova>> =
     tamanho: { largura: 1.4, altura: 1.2 },
     alturaDaSombra: 0.8,
     palavras: ['cristal', 'cristais', 'brilho', 'luz', 'gema', 'ametista', 'safira', 'esmeralda', 'âmbar', 'magia', 'gruta', 'caverna', 'subsolo'],
-    versoes: [{ id: 'azul', nome: 'Azul' }, { id: 'lilas', nome: 'Lilás' }, { id: 'verde', nome: 'Verde' }, { id: 'ambar', nome: 'Âmbar' }, { id: 'apagado', nome: 'Apagado', semLuz: true }],
+    versoes: [{ id: 'azul', nome: 'Azul' }, { id: 'lilas', nome: 'Lilás' }, { id: 'verde', nome: 'Verde' }, { id: 'ambar', nome: 'Âmbar' }, { id: 'brasa', nome: 'Em brasa' }, { id: 'apagado', nome: 'Apagado', semLuz: true }],
     riscos: [linha(-0.3, 0.7, -0.5, -0.4, -0.2, -0.86, 0.1, -0.3, 0.06, 0.7, -0.3, 0.7), linha(0.06, 0.6, 0.3, -0.3, 0.6, -0.5, 0.7, 0, 0.4, 0.7, 0.06, 0.6), linha(-0.34, 0.6, -0.8, 0.2, -0.86, -0.2, -0.5, -0.1)],
   },
   cogumeloGigante: {

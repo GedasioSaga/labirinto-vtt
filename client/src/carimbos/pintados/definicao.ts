@@ -42,4 +42,6 @@ export interface DefinicaoDeCima extends Omit<DefinicaoDeCarimbo, 'desenhar' | '
   quadro: QuadroDaArte
   ladoDaArte: number
   pintar: PintarDeCima
+  /** O que está quente no desenho pulsa por cima dele. */
+  brasa?: true
 }

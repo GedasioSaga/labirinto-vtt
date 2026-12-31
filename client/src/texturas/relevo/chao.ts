@@ -24,6 +24,7 @@ const CHAOS: readonly { readonly id: string; readonly cinza: number; readonly lu
   { id: 'neve', cinza: 0, luz: 0.96 },
   { id: 'pedra-vulcanica', cinza: 0.25, luz: 0.98 },
   { id: 'gelo', cinza: 0.1, luz: 0.98 },
+  { id: 'cinzas', cinza: 0.35, luz: 0.84 },
 ]
 
 const prontos = new Map<number, ChaoDaTextura>()
