@@ -30,6 +30,8 @@ import { gradeSoNaJanela, regionForPlayer, wallWithPlayerDoor, drawingForPlayer,
 import { clampRoomText, hasEnterText } from '../roomText'
 import { isArrivalOnly, travelExitsOf } from '../pinTravel'
 import { canReadPin, pinForPlayer, pinReachesPlayer } from './pinosParaJogador'
+import { comFiosVistos, pinoNovoParaJogador, pinosPorAchar } from './pinoNovoParaJogador'
+import { chegaAsFichas } from '../../regras/pinos/quemVe'
 import { comPortaDoVeiculo } from '../../regras/veiculo/passagem'
 import { cenarioParaJogador, pinoParaLeitura } from '../cenarioDoPino'
 import { falasParaJogador } from '../falasDoPino'
@@ -114,6 +116,8 @@ export function faseDoPacote(ctx: {
   pins: ReturnType<typeof faseDosObjetosEPinos>['pins']
   playerFloor: ReturnType<typeof faseDaMemoria>['playerFloor']
   playerId: PlayerOnlyView['playerId']
+  /** As fichas DELA, para os pinos novos. Vazia = a TV da mesa. */
+  fichasDosPinos: readonly string[]
   playerRegions: ReturnType<typeof faseDasSalasSecretas>['playerRegions']
   playerStairIds: ReturnType<typeof faseDasFichasELuzes>['playerStairIds']
   playerStairs: ReturnType<typeof faseDasFichasELuzes>['playerStairs']
@@ -132,10 +136,12 @@ export function faseDoPacote(ctx: {
   unseenComodoIds: ReturnType<typeof faseDosComodos>['unseenComodoIds']
   viewers: readonly GroupViewer[]
 }) {
-  const { marVelho, camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
+  const { marVelho, camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, fichasDosPinos, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
 
   /** Os "?" que passaram por toda regra do pino e saem vazios por não ter entrada para ele (ver `PlayerMapView.perguntasCaladas`). */
   const perguntasCaladas: string[] = []
+  /** O pino do mestre como está agora: o lembrado sai com a cara de antes, mas quem diz se ele chega é este. */
+  const pinosDeAgora = new Map(pinosDaMesa.map((p) => [p.id, p]))
   /**
    * O que mora em lugar escondido não sai; o que só passa por ele vai inteiro. A zona oculta entra aqui só pelo abismo e
    * pelo barranco, que se juntam em formas depois do corte do mapa (`zonaComoChao.ts`).
@@ -533,6 +539,9 @@ export function faseDoPacote(ctx: {
       const p = pinoComoElaLe(bruto, preludio)
       if (isArrivalOnly(p)) return []
       if (!pinReachesPlayer(pinAudiences, p.id, playerId)) return []
+      // PINO NOVO: de alguns, com requisito, escondido, gasto que some ou de camada fechada não sai, nem o que ela lembra dele.
+      const doMestre = pinosDeAgora.get(p.id) ?? p
+      if (!chegaAsFichas(doMestre, fichasDosPinos, map.pinosDoMapa)) return []
       // Pino de escada: a escada manda (ver `playerStairIds`); o segredo do próprio pino também.
       // E só a escada que LEVA a algum lugar: o par que o guardião desligou (a de baixo foi
       // desligada, apagada ou religada a outro andar) fica sem destino e não sai — senão o
@@ -563,7 +572,7 @@ export function faseDoPacote(ctx: {
       // AVISO DE QUE DÁ PARA USAR (23/12/2026): só no pino que ele vê AGORA; o lembrado e o marco vão sem ele.
       const aviso = isVisible(point) ? avisoNaTela({ tipo: 'pino', peca: p }, map.avisosDeUso, map.grid, olhosNoChao.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))) : undefined
       if (comFalasDele.falasVisiveis?.length === 0) perguntasCaladas.push(p.id)
-      return [aviso === undefined ? comFalasDele : { ...comFalasDele, avisoNaTela: aviso }]
+      return [pinoNovoParaJogador(aviso === undefined ? comFalasDele : { ...comFalasDele, avisoNaTela: aviso }, doMestre, fichasDosPinos)]
     }),
     // BILHETE NO LUGAR: quem passar ali depois vê. Sai na visão atual; no
     // explorado, só a marca que ele JÁ VIU (`seenMarks`, como `seenDoors`) —
@@ -587,5 +596,10 @@ export function faseDoPacote(ctx: {
     // Metadado do mestre: nada das zonas sai, nem o lugar (`PlayerMapView.concealed`).
     concealZones: [],
   }
-  return { perguntasCaladas, filtered }
+  const porAchar = pinosPorAchar(
+    pinosDaMesa, fichasDosPinos, map,
+    (p) => !p.hidden && jogadorVeItem('pino', p) && pinReachesPlayer(pinAudiences, p.id, playerId) && (p.presoA === undefined || deliveredTokenIds.has(p.presoA)) && !inHiddenPlace({ x: p.x, y: p.y }),
+    (p) => isVisible({ x: p.x, y: p.y }),
+  )
+  return { perguntasCaladas, porAchar, filtered: comFiosVistos(filtered, map, fichasDosPinos) }
 }

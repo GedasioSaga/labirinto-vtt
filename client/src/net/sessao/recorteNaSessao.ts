@@ -3,7 +3,7 @@ import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena, visaoDaTela, zonaAbertaA } from '../../lib/fogFilter'
 import { oDoTerreno } from '../../lib/nevoa/memoriaDaPlanta'
 import { signalColor } from '../../lib/signals'
-import { type FloorPiece, type MapData, type DoorState, type Pin, type RegionPoint, type TokenContract, type Token } from '../../types/map'
+import { type FloorPiece, type MapData, type DoorState, type RegionPoint, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type BarrasParaJogador, barrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis, formasVisiveisDoMapa } from '../../lib/mudarFicha'
@@ -32,7 +32,7 @@ import { horaDaCena, luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type Perio
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
 import { type HostResult } from './resultadoDaSessao'
 import { type HostSessionOptions } from '../contratoDaSessao'
-import { type PlayerRecord } from './registrosDaSessao'
+import { type PinosQueElaTem, type PlayerRecord } from './registrosDaSessao'
 import { type PapeisDosDocumentos } from '../../documentos/recorte'
 import { type VidaNoFio } from '../protocoloDaVida'
 import type { RastrosNoFio } from '../../regras/rastrosNoFio'
@@ -66,7 +66,7 @@ export interface ContextoDoRecorte {
   peeks: Map<string, { sceneKey: string; wallId: string; until: number }>
   enteredRooms: Map<string, Map<string, Set<string>>>
   bitsAtLastCut: WeakMap<PlayerMemory, Uint8Array<ArrayBufferLike>>
-  seenPins: Map<string, { mapId: string; pins: Pin[]; caladas: ReadonlySet<string> }>
+  seenPins: Map<string, PinosQueElaTem>
   pinAudiences: Map<string, Set<string>>
   secretReveals: Map<string, Set<string>>
   pinReceived: Map<string, Set<string>>
@@ -398,7 +398,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     memory.plan = fromExplored ? { ...planOfSent(mapaDoRecorte, view.map), ...oDoTerreno(view.plan), construcoes: view.plan.construcoes } : view.plan
     bitsAtLastCut.set(memory, exp.bits.slice())
     memory.tokens = view.map.tokens
-    seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas) })
+    seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas), aVista: new Set(view.visiblePinIds), porAchar: new Map((view.pinosPorAchar ?? []).map(({ id, aVista }) => [id, aVista])) })
     const seenNow = new Set(view.visibleDoorIds)
     definirMemorySeq(lerMemorySeq() + 1)
     const seq = lerMemorySeq()

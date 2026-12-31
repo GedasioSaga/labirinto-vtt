@@ -25,6 +25,12 @@ export function chegaAsFichas(pin: Pick<Pin, 'estilo' | 'regra' | 'mesa' | 'secr
   return !(mesa?.usado === true && regra?.depois === 'some')
 }
 
+/** Só falta achar: todo o resto do que é do pino já o deixaria chegar a estas fichas. */
+export function faltaSoAchar(pin: Pin, fichas: readonly string[], doMapa: PinosDoMapa | undefined): boolean {
+  if (pin.regra?.escondido === undefined || algumaDe(fichas, pin.mesa?.acharam)) return false
+  return chegaAsFichas({ ...pin, mesa: { ...pin.mesa, acharam: [...fichas] } }, fichas, doMapa)
+}
+
 /** Trancado agora: falta a palavra, ou falta o item na mochila de quem toca. */
 export const estaTrancado = (pin: Pin): boolean => (pin.regra?.pedeItem !== undefined && pin.mesa?.destrancado !== true) || isLockClosed(pin)
 export const jaAbriu = (pin: Pick<Pin, 'mesa'>, fichas: readonly string[]): boolean => algumaDe(fichas, pin.mesa?.abriram)

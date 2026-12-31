@@ -314,6 +314,8 @@ export interface HostBridgeDeps {
   onPescaChange?: (pescas: PescaAoVivo[]) => void
   /** CASSINO: a peça aberta de cada jogadora, a cada mudança. Sala fechada = `[]`. */
   onCassinoChange?: (pecas: CassinoAoVivo[]) => void
+  /** PINO NOVO: "começar uma batalha". Abre a escolha de sempre do mestre; nada começa sozinho. Ausente = só o aviso. */
+  escolherABatalha?: () => void
   /** A LOJA: quem está em cada loja, o que olha e oferece, a cada mudança. Sala fechada = `[]`. */
   onLojasChange?: (lojas: LojaAoVivo[]) => void
   /** CASSINO: alguém ganhou bem; a máquina festeja no mapa do mestre. */
@@ -823,6 +825,8 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
   bilheteNaLoja(pinId: string, texto: string): void
   /** Desfaz a venda inteira, ou nada: devolve a frase de por que não dá. */
   desfazerNaLoja(vendaId: string): string | null
+  /** PINO NOVO: "eu mando". Roda as frases do mestre, ou só a `frase`; `false` = nada a rodar. */
+  mandarNoPino(pinId: string, frase?: string): boolean
   /** Cada pino com pesca, para o painel; `[]` = nenhuma, ou sala fechada. */
   pesca(): PescaAoVivo[]
   /**

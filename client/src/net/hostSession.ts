@@ -35,6 +35,7 @@ import { criarTrocasNaSessao } from './sessao/trocasNaSessao'
 import { criarFichaNaSessao } from './sessao/fichaNaSessao'
 import { criarPortasEPinosNaSessao } from './sessao/portasEPinosNaSessao'
 import { criarAutomacaoNaSessao } from './sessao/automacaoNaSessao'
+import { criarPinosNaSessao } from './sessao/pinosNaSessao'
 import { criarSinaisNaSessao } from './sessao/sinaisNaSessao'
 import { criarFurtividadeNaSessao } from './sessao/furtividadeNaSessao'
 import { criarMovimentoNaSessao } from './sessao/movimentoNaSessao'
@@ -552,6 +553,11 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   porJogador.registrar('jogador', memoriaDoBalcao.atendidos)
   porJogador.registrar('conexao', loja.lojaPorConexao)
   porJogador.registrar('jogador', loja.lojaPorJogador)
+  // OS PINOS NOVOS (sessao/pinosNaSessao.ts): o toque, chegar perto, achar e o que cada frase mostra a quem.
+  const { handlePinos, pistaComoToque, metodosDosPinos, pinosPorJogador } = criarPinosNaSessao({
+    now, randomId, byClient, players, ownership, jogando: (id) => players.has(id) && statusOf(id) === 'playing', sceneFor, inPausedScene, backgroundSceneId, seenPins, rememberClue, itemParaElas, acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
+  })
+  porJogador.registrar('jogador', pinosPorJogador)
 
   // TROCAS: dar item e moedas, a troca entre jogadores, a mochila e o NPC (sessao/trocasNaSessao.ts). Depois das portas.
   const {
@@ -797,12 +803,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handlePersonagemCriar, handlePersonagemEditar,
     handlePersonagemImagem, handlePersonagemAjustar, handleLivroPedir, handleTravelRequest, handlePeek, handleTravelCancel,
     handleCabineCall, handlePlayerLaser, handleMedidaDoJogador, handleMiraDaBatalha, handleBatalha, handleBatalhaDBT,
-    handleClueRead, handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleBalcaoFalar, handleBalcaoVender, handleItemGive, handleCoinsGive,
+    handleClueRead: (clientId, msg, world) => pistaComoToque(clientId, msg.pinId, world) ?? handleClueRead(clientId, msg, world), handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleBalcaoFalar, handleBalcaoVender, handleItemGive, handleCoinsGive,
     handleTradeAnswer, handleTradeCounter, handleCallRaise, handleMyNotesSet, handleCallLower, handlePointAction, handleDiceRoll,
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleTrem, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handlePecaDeUso, handleVolante, handleLoja: loja.handleLoja, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handlePecaDeUso, handleVolante, handleLoja: loja.handleLoja, handlePinos, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu: narracao.handleNarracaoSubiu,
   })
 
@@ -975,7 +981,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...metodosDoTiro,
     ...metodosDoCanhao,
     ...metodosDoVolante,
-    ...loja.metodosDaLoja,
+    ...loja.metodosDaLoja, ...metodosDosPinos,
     ...metodosDosRecadosDoMundo,
     ...metodosDoEco,
     ...metodosDoTrem,
