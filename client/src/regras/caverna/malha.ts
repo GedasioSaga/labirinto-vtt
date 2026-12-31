@@ -45,7 +45,36 @@ export const chaveDoBloco = (coluna: number, linha: number): number => linha * 1
 const CORRIDA_CURTA = 31
 const CORRIDA_LONGA = CORRIDA_CURTA + 256
 
+/** O bloco de um código só: num mapa grande a rocha é quase toda assim. As células e o texto são os mesmos para todos eles. */
+const LISOS = Array.from({ length: 8 }, (_, codigo) => {
+  const celulas = new Uint8Array(NO_BLOCO).fill(codigo)
+  return { celulas, p: gravarBits(Uint8Array.from(emCorridas(celulas))) }
+})
+const lisoDoTexto = new Map(LISOS.map(({ celulas, p }) => [p, celulas]))
+
+/** As células de um bloco inteiro com este código. Quem compara a lista por `===` sabe, sem ler, que o bloco é liso. */
+export const blocoLiso = (codigo: number): Uint8Array => LISOS[codigo].celulas
+
+export function ehTudo(celulas: Uint8Array, codigo: number): boolean {
+  if (celulas === LISOS[codigo]?.celulas) return true
+  for (let q = 0; q < celulas.length; q += 1) if (celulas[q] !== codigo) return false
+  return true
+}
+
+function iguais(a: Uint8Array, b: Uint8Array): boolean {
+  if (a === b) return true
+  for (let q = 0; q < a.length; q += 1) if (a[q] !== b[q]) return false
+  return true
+}
+
 export function gravarBloco(id: string, celulas: Uint8Array): BlocoDaCaverna {
+  const liso = ehTudo(celulas, celulas[0]) ? LISOS[celulas[0]] : undefined
+  const bloco = { id, p: liso?.p ?? gravarBits(Uint8Array.from(emCorridas(celulas))) }
+  lidos.set(bloco, liso?.celulas ?? celulas)
+  return bloco
+}
+
+function emCorridas(celulas: Uint8Array): number[] {
   const bytes: number[] = []
   for (let q = 0; q < NO_BLOCO; ) {
     const codigo = celulas[q]
@@ -55,9 +84,7 @@ export function gravarBloco(id: string, celulas: Uint8Array): BlocoDaCaverna {
     else bytes.push(codigo | (CORRIDA_CURTA << 3), n - CORRIDA_CURTA - 1)
     q += n
   }
-  const bloco = { id, p: gravarBits(Uint8Array.from(bytes)) }
-  lidos.set(bloco, celulas)
-  return bloco
+  return bytes
 }
 
 const lidos = new WeakMap<BlocoDaCaverna, Uint8Array>()
@@ -66,6 +93,11 @@ const lidos = new WeakMap<BlocoDaCaverna, Uint8Array>()
 export function lerBloco(bloco: BlocoDaCaverna): Uint8Array | null {
   const prontas = lidos.get(bloco)
   if (prontas !== undefined) return prontas
+  const liso = lisoDoTexto.get(bloco.p)
+  if (liso !== undefined) {
+    lidos.set(bloco, liso)
+    return liso
+  }
   let texto: string
   try {
     texto = atob(bloco.p)
@@ -196,8 +228,8 @@ export function comCelulas(lista: readonly BlocoDaCaverna[], malha: Uint8Array, 
 
 /** Anota o bloco que ficou diferente; `null` = ficou sem nada. */
 function trocar(trocados: Map<string, BlocoDaCaverna | null>, id: string, antes: Uint8Array | undefined, celulas: Uint8Array, falta: number): void {
-  const vazio = celulas.every((v) => v === falta)
-  if (antes === undefined ? vazio : !vazio && celulas.every((v, q) => v === antes[q])) return
+  const vazio = ehTudo(celulas, falta)
+  if (antes === undefined ? vazio : !vazio && iguais(celulas, antes)) return
   trocados.set(id, vazio ? null : gravarBloco(id, celulas))
 }
 
@@ -273,17 +305,24 @@ export function cadaCelula({ L, A }: MedidaDaMalha, [x0, y0, x1, y1]: Caixa, f: 
 
 /** A caixa (em quadrados) das células que mudaram dentro de outra caixa, ou `null`. */
 export function caixaDasMudancas(medida: MedidaDaMalha, antes: Uint8Array, depois: Uint8Array, dentro: Caixa): Caixa | null {
-  const { L } = medida
+  const { L, A } = medida
   let [i0, j0, i1, j1] = [Infinity, Infinity, -1, -1]
-  cadaCelula(medida, dentro, (q) => {
-    if (antes[q] === depois[q]) return
-    const i = q % L
-    const j = (q - i) / L
+  // Laço corrido, e não `cadaCelula`: no primeiro traço de um mapa vazio a caixa é o mapa todo, 4 milhões de células no de 1.000 de lado.
+  const [de, ate] = [Math.max(0, Math.floor(dentro[0] * CELULAS)), Math.min(L, Math.ceil(dentro[2] * CELULAS))]
+  const fim = Math.min(A, Math.ceil(dentro[3] * CELULAS))
+  for (let j = Math.max(0, Math.floor(dentro[1] * CELULAS)); j < fim; j += 1) {
+    const linha = j * L
+    let i = de
+    while (i < ate && antes[linha + i] === depois[linha + i]) i += 1
+    if (i === ate) continue
     if (i < i0) i0 = i
-    if (i > i1) i1 = i
+    // Do outro lado, só o que passaria do que já se sabe.
+    let k = ate - 1
+    while (k > i1 && antes[linha + k] === depois[linha + k]) k -= 1
+    if (k > i1) i1 = k
     if (j < j0) j0 = j
-    if (j > j1) j1 = j
-  })
+    j1 = j
+  }
   return i1 < 0 ? null : [i0 / CELULAS, j0 / CELULAS, (i1 + 1) / CELULAS, (j1 + 1) / CELULAS]
 }
 

@@ -14,7 +14,6 @@ import { PINCEL_DA_CAVERNA, porSalao, porTunel, type GestoFeito } from '../regra
 import { ROCHA, ehDaCaverna } from '../regras/caverna/malha'
 import { cavernaDoPiso, celulaDoMapa, gradeDaCaverna } from '../regras/caverna/noMapa'
 import { voltasDoQueAbriu } from '../regras/caverna/previa'
-import { juntar } from '../regras/caverna/ruido'
 import type { Ponto } from '../regras/cidade/contas'
 import { outraSemente } from '../stores/cidade/fazerACidade'
 import { TECLA_DO_MODO_DA_CAVERNA, useFerramentaDaCaverna, type ModoDaCaverna } from '../stores/ferramentaDaCaverna'
@@ -225,10 +224,9 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
     const { feito, com } = calcular(tipo, pontos)
     const ultimo = pontos[pontos.length - 1]
     const g = gradeDeAgora()
-    const inteiro: GestoFeito = feito.caixa === null || com.nasceu === null ? feito : { ...feito, caixa: juntar(com.nasceu, feito.caixa) }
     noMapa.marcarOnda({ x: ultimo.x / g, y: ultimo.y / g })
     largar()
-    gravarNaCaverna(inteiro, com.nascer, [feito.aviso])
+    gravarNaCaverna({ ...feito, nascida: com.nascida }, com.nascer, [feito.aviso])
     redesenhar()
   }
 

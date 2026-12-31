@@ -13,6 +13,7 @@ import {
   type ClimaDosTelhados,
   type NiveisDoChao,
 } from '../lib/chaoMolhado'
+import { novaTela, pintarCaverna } from './ambiente/secoDaCaverna'
 import { aquecerChaoMolhado, criarChaoMolhado, type EntradaDoChaoMolhado, type PincelDoChao } from './chaoMolhado'
 import { aquecerPrograma } from './aquecerPrograma'
 import { fracoesDaCor } from '../lib/corDoAmbiente'
@@ -21,8 +22,6 @@ import { PIXEL_DAS_PARTICULAS, VERTICE_DAS_PARTICULAS } from './ambiente/shaderD
 import { criarChuvaDeFogo } from './ambiente/chuvaDeFogo'
 import { criarTempestadeDeFerro, type EntradaDaTempestade } from './ambiente/tempestadeDeFerro'
 import { VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from '../regras/chuvaDeFogo'
-import type { CelulasDoEscuro } from '../regras/caverna/escuro'
-import { CELULAS } from '../regras/caverna/malha'
 
 /**
  * AMBIENTE no palco (`lib/ambiente.ts`, pedido de 12/11/2026): chuva, neve,
@@ -159,13 +158,6 @@ export function aquecerAmbiente(renderer: Renderer): Promise<boolean> {
 
 // ---------- as máscaras do abrigo ----------
 
-function novaTela(largura: number, altura: number): HTMLCanvasElement {
-  const tela = document.createElement('canvas')
-  tela.width = Math.max(1, largura)
-  tela.height = Math.max(1, altura)
-  return tela
-}
-
 function preencherSalas(g: CanvasRenderingContext2D, secas: AbrigoDoAmbiente['secas'], cor = '#fff'): void {
   g.fillStyle = cor
   for (const sala of secas) {
@@ -177,30 +169,6 @@ function preencherSalas(g: CanvasRenderingContext2D, secas: AbrigoDoAmbiente['se
     g.closePath()
     g.fill()
   }
-}
-
-/**
- * A caverna no seco, por baixo das casas já pintadas. Quem lê a máscara separa as duas pela cor: vermelho = casa ou coberta, seca para tudo (o
- * mesmo de sempre, com ou sem caverna); opaco sem vermelho = onde só a atmosfera não entra; opaco sem verde = caverna, coberta ou não. A sala só de
- * paredes é verde pura: seca para a atmosfera como uma casa, e aberta para o que o mestre liga no Clima.
- */
-function pintarCaverna(g: CanvasRenderingContext2D, { L, A, grade, dentro }: CelulasDoEscuro): void {
-  const tela = novaTela(L, A)
-  const c = tela.getContext('2d')
-  if (c === null) return
-  const pixels = c.createImageData(L, A)
-  for (let q = 0; q < dentro.length; q += 1) if (dentro[q] === 1) pixels.data[q * 4] = pixels.data[q * 4 + 3] = 255
-  c.putImageData(pixels, 0, 0)
-  const por = (modo: 'source-atop' | 'destination-over'): void => {
-    g.globalCompositeOperation = modo
-    g.drawImage(tela, 0, 0, (L * grade) / CELULAS, (A * grade) / CELULAS)
-  }
-  por('source-atop')
-  c.globalCompositeOperation = 'source-in'
-  c.fillStyle = '#000'
-  c.fillRect(0, 0, L, A)
-  por('destination-over')
-  g.globalCompositeOperation = 'source-over'
 }
 
 /** Pinta o seco e o ar do mapa nas duas telas (só quando o abrigo muda). */

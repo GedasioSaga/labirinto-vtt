@@ -3,8 +3,8 @@
  * caem de andar em andar, o campo de cinza e as pedras e árvores queimadas em volta. É feito dos mesmos gestos do mestre, num passo só do
  * desfazer. Sala, casa, objeto, ficha, pino, parede e água que já estavam ali ficam: a lava dá a volta, e a cinza passa por baixo. Puro.
  */
-import { comAguas, corProntaDaLava, semCamposVazios } from '../../lib/agua/dados'
-import { caixaDaAgua, pontoNaAgua } from '../../lib/agua/forma'
+import { comAguas, corProntaDaLava, larguraDoRio, semCamposVazios } from '../../lib/agua/dados'
+import { caixaDaAgua, curvaGuardada, distanciaAoTraco, pontoNaAgua } from '../../lib/agua/forma'
 import { LAVA_VIVA_DE_FABRICA } from '../../lib/agua/viva'
 import { comCarimbos, novoIdDeCarimbo, TETO_DE_CARIMBOS } from '../../lib/carimbos'
 import { pisoDe } from '../../lib/pisoDaEntidade'
@@ -84,6 +84,16 @@ function lugaresCheios(map: MapData, piso: number, cena: CenaDoRelevo, suas: Rea
   }
   for (const a of daqui(map.aguas)) {
     if (suas.has(a.id)) continue
+    if (a.tipo === 'rio') {
+      // Trecho por trecho: perguntar ao rio inteiro, célula por célula da caixa dele, levava um minuto num mapa de 500 de lado.
+      const [xy, raio] = [curvaGuardada(a, map.grid), (larguraDoRio(a) * map.grid) / 2]
+      for (let k = 0; k < Math.max(1, xy.length / 2 - 1); k += 1) {
+        const trecho = xy.slice(k * 2, k * 2 + 4)
+        const [x0, y0, x1 = x0, y1 = y0] = trecho
+        marcar((Math.min(x0, x1) - raio) / grade, (Math.min(y0, y1) - raio) / grade, (Math.max(x0, x1) + raio) / grade, (Math.max(y0, y1) + raio) / grade, (x, y) => distanciaAoTraco(trecho, x * grade, y * grade) <= raio)
+      }
+      continue
+    }
     const c = caixaDaAgua(a, map.grid)
     marcar(c.x0 / grade, c.y0 / grade, c.x1 / grade, c.y1 / grade, (x, y) => pontoNaAgua(a, map.grid, x * grade, y * grade))
   }

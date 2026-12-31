@@ -6,7 +6,7 @@
 import { compileFloor } from '../../lib/floorSdf'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { tokenSizeInSquares } from '../../lib/tokenSize'
-import type { MapData } from '../../types/map'
+import type { FloorPiece, MapData } from '../../types/map'
 import type { NoPiso } from '../../types/mapa/pisos'
 import { caixaDosPontos, dentroDoContorno, distanciaAoTrecho, type Ponto } from '../cidade/contas'
 import { obstaculosDoCampo, obstaculosDoMapa } from '../cidade/obstaculos'
@@ -26,13 +26,40 @@ function comoTerreo<T extends NoPiso>(lista: readonly T[] | undefined, piso: num
   return (lista ?? []).filter((item) => pisoDe(item) === piso).map((item) => (piso === 0 ? item : { ...item, piso: 0 }))
 }
 
-/** Um valor por célula do mapa: 0, `DE_OUTRO`, `SEM_ROCHA_SOZINHA` ou `CLAREIRA` (`gestos.ts`). */
+/** O que segura a rocha e só muda quando o mestre constrói. Ficha, objeto e pino ficam de fora: andam a cada arrasto. */
+const PARADAS = ['regions', 'floor', 'walls', 'stairs', 'aguas', 'abismos', 'abismoPintado', 'barranco', 'trilhos', 'penhascos', 'drawings', 'pocas', 'cidade', 'width', 'height', 'grid'] as const satisfies readonly (keyof MapData)[]
+let ultimas: { readonly pecas: readonly unknown[]; readonly bits: Uint8Array } | null = null
+
+/** Um valor por célula do mapa: 0, `DE_OUTRO`, `SEM_ROCHA_SOZINHA` ou `CLAREIRA` (`gestos.ts`). Entre um traço e outro só o que anda é contado de novo. */
 export function reservasDoMapa(map: MapData, piso: number, grade: number, medida: MedidaDaMalha): Uint8Array {
+  const pecas = [piso, grade, medida.L, medida.A, ...PARADAS.map((k) => map[k])]
+  if (ultimas === null || !ultimas.pecas.every((p, k) => p === pecas[k])) ultimas = { pecas, bits: reservasParadas(map, piso, grade, medida) }
+  const bits = ultimas.bits.slice()
+  const quadrado = map.grid / grade
+  for (const t of map.tokens) if (pisoDe(t) === piso) clarear(bits, medida, t.x / grade, t.y / grade, (tokenSizeInSquares(t) / 2 + EM_VOLTA) * quadrado)
+  for (const o of map.props) if (pisoDe(o) === piso) clarear(bits, medida, o.x / grade, o.y / grade, Math.hypot(o.width, o.height) / 2 / grade + EM_VOLTA * quadrado)
+  for (const pino of map.pins) if (pisoDe(pino) === piso) clarear(bits, medida, pino.x / grade, pino.y / grade, EM_VOLTA * quadrado)
+  return bits
+}
+
+/** A clareira em volta de uma coisa. O que já é de outro, ou já segura a rocha, continua como está. */
+function clarear(bits: Uint8Array, medida: MedidaDaMalha, x: number, y: number, raio: number): void {
+  cadaCelula(medida, [x - raio, y - raio, x + raio, y + raio], (q, u, v) => { if (bits[q] === 0 && Math.hypot(u - x, v - y) <= raio) bits[q] = CLAREIRA })
+}
+
+/** Quantas células têm o meio dentro da caixa (em quadrados). */
+function cabemNa({ L, A }: MedidaDaMalha, x0: number, y0: number, x1: number, y1: number): number {
+  const entre = (de: number, ate: number, n: number): number => Math.max(0, Math.min(n - 1, Math.floor(ate * CELULAS - 0.5)) - Math.max(0, Math.ceil(de * CELULAS - 0.5)) + 1)
+  return entre(x0, x1, L) * entre(y0, y1, A)
+}
+
+const ehRetanguloLiso = ({ shape, rotation = 0, modifiers }: FloorPiece): boolean => shape.kind === 'rect' && rotation === 0 && Object.values(modifiers).every((v) => v === undefined || v === 0)
+
+function reservasParadas(map: MapData, piso: number, grade: number, medida: MedidaDaMalha): Uint8Array {
   const { L, A } = medida
   const bits = new Uint8Array(L * A)
   const teto = L * A * PARTE_QUE_JA_E_FUNDO
   const segurar = (q: number): void => { if (bits[q] !== DE_OUTRO) bits[q] = SEM_ROCHA_SOZINHA }
-  const emVolta = (x: number, y: number, raio: number): void => cadaCelula(medida, [x - raio, y - raio, x + raio, y + raio], (q, u, v) => { if (bits[q] === 0 && Math.hypot(u - x, v - y) <= raio) bits[q] = CLAREIRA })
   const quadrado = map.grid / grade
 
   const { cidade: _cidade, ...semCidade } = map
@@ -54,10 +81,7 @@ export function reservasDoMapa(map: MapData, piso: number, grade: number, medida
     }
     for (const { p } of barrado.areas) cadaCelula(medida, caixaDosPontos(p, 0.25), (q, x, y) => { if (dentroDoContorno(p, x, y)) segurar(q) })
   }
-  for (const w of andar.walls) emVolta((w.x1 + w.x2) / 2 / grade, (w.y1 + w.y2) / 2 / grade, EM_VOLTA * quadrado + Math.hypot(w.x2 - w.x1, w.y2 - w.y1) / 2 / grade)
-  for (const t of map.tokens) if (pisoDe(t) === piso) emVolta(t.x / grade, t.y / grade, (tokenSizeInSquares(t) / 2 + EM_VOLTA) * quadrado)
-  for (const o of map.props) if (pisoDe(o) === piso) emVolta(o.x / grade, o.y / grade, Math.hypot(o.width, o.height) / 2 / grade + EM_VOLTA * quadrado)
-  for (const pino of map.pins) if (pisoDe(pino) === piso) emVolta(pino.x / grade, pino.y / grade, EM_VOLTA * quadrado)
+  for (const w of andar.walls) clarear(bits, medida, (w.x1 + w.x2) / 2 / grade, (w.y1 + w.y2) / 2 / grade, EM_VOLTA * quadrado + Math.hypot(w.x2 - w.x1, w.y2 - w.y1) / 2 / grade)
   if (piso === 0) {
     for (const bairro of map.cidade?.bairros ?? []) {
       const contorno = bairro.contorno.map(([x, y]): Ponto => [(x * (map.cidade?.grade ?? grade)) / grade, (y * (map.cidade?.grade ?? grade)) / grade])
@@ -80,6 +104,8 @@ export function reservasDoMapa(map: MapData, piso: number, grade: number, medida
     if (pisoDe(peca) !== piso || peca.hidden === true || peca.op !== 'add') continue
     const { sample, bounds } = compileFloor([peca])
     if (bounds === null) continue
+    // O chão que forra o mapa é o fundo da cena: o retângulo liso responde pelo tamanho, sem olhar milhões de células.
+    if (ehRetanguloLiso(peca) && cabemNa(medida, bounds.minX / grade, bounds.minY / grade, bounds.maxX / grade, bounds.maxY / grade) >= teto) continue
     const dela: number[] = []
     cadaCelula(medida, [bounds.minX / grade, bounds.minY / grade, bounds.maxX / grade, bounds.maxY / grade], (q, x, y) => { if (sample(x * grade, y * grade) <= 0) dela.push(q) })
     if (dela.length < teto) for (const q of dela) bits[q] = DE_OUTRO

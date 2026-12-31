@@ -7,7 +7,6 @@ import { liquidoDa } from '../../lib/agua/dados'
 import { corDoHex } from '../luz/partePura'
 import { pintarAgua, tirarAgua, type AguaFeita } from '../../regras/caverna/aguaDaCaverna'
 import { gradeDaCaverna } from '../../regras/caverna/noMapa'
-import { juntar } from '../../regras/caverna/ruido'
 import type { Ponto } from '../../regras/cidade/contas'
 import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
@@ -37,12 +36,11 @@ export function criarAguaNaMao(): AguaNaMao {
     const { agua, pincel, tocar } = useFerramentaDaCaverna.getState()
     const grade = gradeDaCaverna(map, pisoAtivo)
     const linha = pontos.map((p): Ponto => [p.x / grade, p.y / grade])
-    const { cena, nasceu, nascer } = cenaDoGesto(map, pisoAtivo, !tira)
+    const { cena, nascida, nascer } = cenaDoGesto(map, pisoAtivo, !tira)
     const antes = { cena, piso: pisoAtivo, grade, grid: map.grid, aguas: map.aguas ?? [] }
     const novoId = (): string => crypto.randomUUID()
     const feita: AguaFeita = tira ? tirarAgua(antes, linha, pincel, novoId) : pintarAgua(antes, linha, { tipo: agua.tipo, cara: agua.caras[agua.liquido], largura: pincel, novoId })
-    const caixa = feita.caixa === null || nasceu === null ? feita.caixa : juntar(nasceu, feita.caixa)
-    const gravou = porAguaNaCaverna({ cena: feita.cena, caixa }, feita.aguas === antes.aguas ? null : feita.aguas, nascer)
+    const gravou = porAguaNaCaverna({ cena: feita.cena, caixa: feita.caixa, nascida }, feita.aguas === antes.aguas ? null : feita.aguas, nascer)
     if (feita.tocada !== undefined) tocar({ que: 'agua', id: feita.tocada })
     dizerDaCaverna([feita.aviso], gravou)
   }
