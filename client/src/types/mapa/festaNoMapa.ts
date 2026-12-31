@@ -25,6 +25,15 @@ export interface EnfeitesPedidos {
   musicos: number
 }
 
+/** Onde uma peça estava quando a chave dela no cartão a tirou. O giro em graus; a largura só serve ao varal. */
+export interface LugarDaPeca {
+  papel: Exclude<PapelNaFesta, 'tambores'>
+  x: number
+  y: number
+  giro: number
+  largura: number
+}
+
 export interface FestaNoLugar {
   /** O id da Sala ou o da rua pintada (`AreaDeGente.sala`). */
   sala: string
@@ -36,6 +45,8 @@ export interface FestaNoLugar {
   musica?: SomDoObjeto
   /** A festa tira da praça da cidade o que está onde o palco e a roda ficam (`EnfeitesDaFesta.limpa`), e devolve quando acaba. */
   limpa?: true
+  /** O que as chaves do cartão tiraram: ligada de novo, cada peça volta para onde estava. Ausente = nada. */
+  sairam?: LugarDaPeca[]
   /** Quantas vezes o mestre pediu "Arrumar de novo": cada vez é outro sorteio. Ausente = 0. */
   vez?: number
 }

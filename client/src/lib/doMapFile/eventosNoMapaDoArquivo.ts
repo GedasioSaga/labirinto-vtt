@@ -1,7 +1,7 @@
 import { BANCAS_DA_FEIRA, LIMITES_DOS_ENFEITES } from '../../types/populacao'
 import type { MapData, Prop } from '../../types/map'
 import type { BancasNaSala } from '../../types/mapa/bancasDaFeira'
-import { type ArrumacaoGuardada, type FestaNoLugar, PAPEIS_DA_FESTA, RODAS_DA_FESTA } from '../../types/mapa/festaNoMapa'
+import { type ArrumacaoGuardada, type FestaNoLugar, type LugarDaPeca, PAPEIS_DA_FESTA, RODAS_DA_FESTA } from '../../types/mapa/festaNoMapa'
 import { idBom } from '../../regras/vida/diaNoArquivo'
 import { lerSomDoObjeto } from '../brilhoESomDoObjeto'
 import { leitorTolerante } from '../fio/leitorTolerante'
@@ -32,6 +32,15 @@ function lerBancas(valor: unknown): BancasNaSala | null {
   return lida
 }
 
+const finito = (valor: unknown): valor is number => typeof valor === 'number' && Number.isFinite(valor)
+
+function lerLugarDaPeca(valor: unknown): LugarDaPeca[] {
+  if (!isRecord(valor)) return []
+  const papel = PAPEIS_DA_FESTA.find((p) => p === valor.papel)
+  const { x, y, giro, largura } = valor
+  return papel === undefined || papel === 'tambores' || !finito(x) || !finito(y) || !finito(giro) || !finito(largura) || largura <= 0 ? [] : [{ papel, x, y, giro, largura }]
+}
+
 function lerFesta(valor: unknown): FestaNoLugar | null {
   if (!isRecord(valor) || !idBom(valor.sala) || !Array.isArray(valor.pecas) || !isRecord(valor.pedidas)) return null
   const { palco, roda: qual, bandeirinhas, lanternas, musicos } = valor.pedidas
@@ -48,6 +57,8 @@ function lerFesta(valor: unknown): FestaNoLugar | null {
   if (musica !== undefined) lida.musica = musica
   if (inteiroAte(valor.vez, VEZ_MAXIMA) && valor.vez > 0) lida.vez = valor.vez
   if (valor.limpa === true) lida.limpa = true
+  const sairam = Array.isArray(valor.sairam) ? valor.sairam.flatMap(lerLugarDaPeca).slice(0, PECAS_DA_FESTA) : []
+  if (sairam.length > 0) lida.sairam = sairam
   return lida
 }
 

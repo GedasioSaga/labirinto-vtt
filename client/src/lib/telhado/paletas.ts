@@ -18,7 +18,7 @@
  * 0,024); o cobre novo é a mais forte (0,076) e fica abaixo do vermelho celeiro.
  */
 
-export type ModeloDoTeto = 'telhas' | 'madeira' | 'palha' | 'ardosia' | 'metal' | 'tabuinhas' | 'cupula'
+export type ModeloDoTeto = 'telhas' | 'madeira' | 'palha' | 'ardosia' | 'metal' | 'tabuinhas' | 'cupula' | 'lona'
 
 export interface CorDoTeto {
   readonly id: string
@@ -27,8 +27,12 @@ export interface CorDoTeto {
   readonly hex: string
 }
 
-/** A ordem do painel (grade de 3 por linha): os três de antes, os de 12/11/2026 e a cúpula das bases no céu (30/12/2026). */
-export const MODELOS_DO_TETO: readonly ModeloDoTeto[] = ['telhas', 'madeira', 'palha', 'ardosia', 'metal', 'tabuinhas', 'cupula']
+/** A ordem do painel (grade de 3 por linha): os três de antes, os de 12/11/2026, a cúpula das bases no céu e a lona do circo (30/12/2026). */
+export const MODELOS_DO_TETO: readonly ModeloDoTeto[] = ['telhas', 'madeira', 'palha', 'ardosia', 'metal', 'tabuinhas', 'cupula', 'lona']
+
+/** Os que já são a própria forma: vão do meio à beira, e nenhuma forma, cumeeira ou enfeite do telhado vale neles. */
+export type ModeloQueEForma = 'cupula' | 'lona'
+export const jaEAForma = (modelo: ModeloDoTeto | undefined): modelo is ModeloQueEForma => modelo === 'cupula' || modelo === 'lona'
 
 export const NOME_DO_MODELO: Readonly<Record<ModeloDoTeto, string>> = {
   telhas: 'Telhas',
@@ -38,6 +42,7 @@ export const NOME_DO_MODELO: Readonly<Record<ModeloDoTeto, string>> = {
   metal: 'Metal',
   tabuinhas: 'Tabuinhas',
   cupula: 'Cúpula',
+  lona: 'Lona de circo',
 }
 
 export const PALETA_DO_TETO: Readonly<Record<ModeloDoTeto, readonly CorDoTeto[]>> = {
@@ -108,6 +113,15 @@ export const PALETA_DO_TETO: Readonly<Record<ModeloDoTeto, readonly CorDoTeto[]>
     { id: 'azinhavre', nome: 'Azinhavre', hex: '#58756c' },
     { id: 'ferro', nome: 'Ferro', hex: '#53575d' },
     { id: 'pedra-clara', nome: 'Pedra clara', hex: '#9a948a' },
+  ],
+  // A cor é a da listra; a outra é sempre o creme do pano. Contidas como as outras: quem grita é o contraste das listras.
+  lona: [
+    { id: 'vermelho', nome: 'Vermelho', hex: '#97463e' },
+    { id: 'azul', nome: 'Azul', hex: '#486588' },
+    { id: 'verde', nome: 'Verde', hex: '#567258' },
+    { id: 'mostarda', nome: 'Mostarda', hex: '#b08a48' },
+    { id: 'roxo', nome: 'Roxo', hex: '#6d5a80' },
+    { id: 'grafite', nome: 'Grafite', hex: '#4a4b52' },
   ],
 }
 

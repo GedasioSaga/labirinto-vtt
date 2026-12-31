@@ -25,7 +25,22 @@ const comFormato = (tipo, antigo) => (semente, jeito) => {
   for (const { estado } of construirFormato(tipo, formatoDe(jeito), semente, casasDaPronta(jeito, tipo), jeito)) pronta = estado
   return pronta
 }
-const cheiaComFormato = (tipo, antigo) => (semente, casas, jeito) => (usaFormato(jeito) ? construirFormato(tipo, formatoDe(jeito), semente, casas, jeito) : antigo(semente, casas, jeito))
+/** Até este tamanho cada praça, canal e quina de bairro pesa na conta das casas: a cidade é medida antes de subir na tela. */
+const PEQUENA = 3000
+const [DE_MENOS, DE_MAIS] = [0.9, 1.15]
+function* encherNoFormato(tipo, semente, casas, jeito) {
+  const erguer = (quantas) => construirFormato(tipo, formatoDe(jeito), semente, quantas, jeito)
+  if (casas > PEQUENA) {
+    yield* erguer(casas)
+    return
+  }
+  let medida = null
+  for (const passo of erguer(casas)) medida = passo
+  const nasceram = medida.estado.casas.length / casas
+  if (nasceram > DE_MENOS && nasceram < DE_MAIS) yield medida
+  else yield* erguer(Math.round(casas / Math.max(0.5, nasceram)))
+}
+const cheiaComFormato = (tipo, antigo) => (semente, casas, jeito) => (usaFormato(jeito) ? encherNoFormato(tipo, semente, casas, jeito) : antigo(semente, casas, jeito))
 
 /** `teto`: até quantas casas o tipo enche liso, medido no navegador. `pronta` e `grande` recebem por último o que ele escolheu (`escolhas/`). */
 export const TIPOS = [

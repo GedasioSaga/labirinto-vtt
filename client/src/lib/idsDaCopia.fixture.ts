@@ -87,6 +87,10 @@ export function cenaQueApontaParaTudo(): MapData {
     conveyors: [{ id: 'c', roomId: 'velho-sala', direction: 'norte', stepCells: 2 }],
     gente: [{ id: 'gente', sala: 'velho-sala', quantidade: 24 }],
     moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'velho-sala' }, moradores: 3, camas: ['velho-objeto#0', '', 'velho-objeto#1'] }], lojas: [{ id: 'loja-1', lugar: { sala: 'velho-sala' }, balcao: 'velho-objeto', banca: 'velho-catraca', ficha: 'velho-guarda' }] },
+    lugares: [{
+      id: 'circo', tipo: 'circo', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: 7, x: 0, y: 0, largura: 500, altura: 500, placa: 'velho-objeto',
+      pecas: [{ tipo: 'sala', id: 'velho-sala' }, { tipo: 'parede', id: 'velho-porta' }, { tipo: 'objeto', id: 'velho-marca' }],
+    }],
     bancasDaFeira: [{ sala: 'velho-sala', pedidas: 1, ids: ['velho-objeto'] }],
     festaNoMapa: [{ sala: 'velho-sala', pecas: [{ papel: 'palco', id: 'velho-objeto' }], pedidas: { palco: true, roda: 'nada', bandeirinhas: 0, lanternas: 0, musicos: 0 } }],
     arrumacoesGuardadas: [

@@ -3,7 +3,7 @@
  * cada coisa nasce do lugar dela (a casa, o ponto da grade), nunca de uma fila, para um gesto num canto não
  * trocar o quintal do outro. Nada daqui se grava nem segura passo: é só o que se vê.
  */
-import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, entre, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from './contas.js'
+import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, entre, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from './contas.js'
 import { FALESIA, LARGURA_DA_AREIA, PRAIA, aguaEm, beiraEm, campoDoEstado, rumoDoMar } from './agua.js'
 import { vidaDoParque } from './formatos/parque.js'
 import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, raioDoMarco, tamanhoDaCasa, tracosDaMuralha } from './cidade.js'
@@ -276,6 +276,8 @@ export function quintais(estado) {
       for (let k = 0; k < 4; k += 1) {
         const a = (k / 4 + h * 3) * VOLTA
         const [px, py] = [x + Math.cos(a) * (r - 0.9), y + Math.sin(a) * (r - 0.9)]
+        // A quina de uma casa pode entrar no pátio entre dois pontos do círculo que o mediu; a malha, de meio quadrado, não a vê.
+        if (estado.casas.some((c) => comprimento(c[1] - px, c[2] - py) < 12 && dentroDoContorno(cantosDaCasa(c), curto(px), curto(py)))) continue
         const s = sorte(66, x, y, k)
         if (s < 0.3) por('laranjeira', px, py, 0, 0.85)
         else if (s < 0.45) por('barril', px, py)
