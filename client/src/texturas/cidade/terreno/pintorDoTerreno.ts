@@ -8,12 +8,13 @@ import { pieceDistance } from '../../../lib/floorSdf'
 import type { FloorPiece } from '../../../types/map'
 import type { QualTerreno, TerrenoVisto } from '../../../types/mapa/terrenoDaCidade'
 import { lerBlocoDoQuintal, type ChaoDaAreia, type PecaDoQuintal } from '../../../regras/cidade/blocoDoQuintal'
-import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../../regras/cidade/contas'
+import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, dentroDoContorno, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../../regras/cidade/contas'
 import { ALCANCE_DO_IMA, type Ima } from '../../../regras/cidade/emVolta/magnetismo'
 import { lerMolhado } from '../../../regras/cidade/emVolta/molhado'
 import { criarCampoDaAreia, lerCampoDaAreia, type CampoDaAreia } from '../../../regras/cidade/emVolta/relevoDaAreia'
 import type { Cor } from '../../../regras/cidade/estilo'
 import { cantosDoCorpo } from '../../../regras/cidade/imperio/corpos'
+import { partesDePe } from '../../../regras/cidade/imperio/obrasDePe'
 import { ruido } from '../../../regras/cidade/mar/curvas'
 import { TORRE, cantosDoLugar, lugarDaPeca } from '../../../regras/cidade/modelos'
 import type { Azulejo, CenaDoPintor } from '../pintor'
@@ -82,6 +83,8 @@ interface CenaDaAreia {
   readonly muros: Blocos<TrechoDoMuro>
   readonly torres: Blocos<Ponto>
   readonly casas: Blocos<Cantos>
+  /** O piso dos prédios da capital e das salas: a areia da rua não entra. */
+  readonly pisosDeDentro: Blocos<readonly Ponto[]>
   /** Quanto falta para o canal; `null` = não há. */
   readonly canal: Blocos<TrechoDoMuro> | null
   /** De 0 a 1, o mar em cada ponto; `null` = não há. */
@@ -105,6 +108,9 @@ function lerACena(cena: CenaDoPintor, t: TerrenoNoPintor): CenaDaAreia {
   const muros = new Blocos<TrechoDoMuro>(16)
   const torres = new Blocos<Ponto>(16)
   const casas = new Blocos<Cantos>(16)
+  const pisosDeDentro = new Blocos<readonly Ponto[]>(16)
+  const cobertos = partesDePe(cena.pilhas ?? [], []).flatMap(({ feitio, contorno }) => (feitio === 'predio' ? [contorno] : []))
+  for (const contorno of [...cobertos, ...(cena.salas ?? [])]) pisosDeDentro.por(caixaDosPontos(contorno, 0), contorno)
   const linhas: (readonly [readonly Ponto[], number])[] = [...cena.ruas, ...(cena.obras ?? [])].map((r) => [r.linha, r.largura / 2])
   const soltos: (readonly [readonly Ponto[], number])[] = []
   const contornos: (readonly Ponto[])[] = (cena.pilhas ?? []).map((p) => cantosDoCorpo(p[0]))
@@ -134,7 +140,7 @@ function lerACena(cena: CenaDoPintor, t: TerrenoNoPintor): CenaDaAreia {
   const mar = cena.molhado === undefined ? null : lerMolhado(cena.molhado, t.lados)
   // O mar conta como cidade: a duna acaba antes da praia, e o vento não acha rua para invadir na água. O canal, não: a duna chega à margem dele.
   const mais = mar === null || (cena.obras ?? []).some((o) => o.tipo === 'canal') ? null : (x: number, y: number): boolean => juntoDoMar(mar, x, y, ATE_O_MAR)
-  return { t, campo: criarCampoDaAreia(largura, altura, { linhas, contornos, soltos, mais }), noChao, imas, muros, torres, casas, canal: canais.length === 0 ? null : canal, mar }
+  return { t, campo: criarCampoDaAreia(largura, altura, { linhas, contornos, soltos, mais }), noChao, imas, muros, torres, casas, pisosDeDentro, canal: canais.length === 0 ? null : canal, mar }
 }
 
 /** `cor` já vem vezes a opacidade (`alfa`, de 0 a 1), como em todo o pintor. */
@@ -334,6 +340,12 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
     return entreCores([r, g, b], [cinza * TERRA_DE_FERRO[0], cinza * TERRA_DE_FERRO[1], cinza * TERRA_DE_FERRO[2]], 0.8)
   }
 
+  /** O ponto está debaixo de um telhado que abre, ou numa sala? Medido só nos contornos que tocam o azulejo. */
+  function embaixoDeTelhado(T: Azulejo, { pisosDeDentro }: CenaDaAreia): (x: number, y: number) => boolean {
+    const daqui = [...pisosDeDentro.perto(T.caixa)]
+    return (x, y) => daqui.some((contorno) => dentroDoContorno(contorno, x, y))
+  }
+
   function invadir(T: Azulejo): void {
     const cena = aCena()
     if (cena === null) return
@@ -345,6 +357,7 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
     const [co, si] = areia.rumo()
     const ate = 9 + t.invade * 44
     const doCanal = canal?.perto(T.caixa) ?? []
+    const dentroDeCasa = embaixoDeTelhado(T, cena)
     cadaPonto(T, (q, x, y) => {
       const f = lerCampoDaAreia(campo, 'fundo', x, y)
       // Além do mapa não há cidade para invadir, e a língua morre antes de chegar lá.
@@ -353,7 +366,7 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
       const [w, c] = [x * co + y * si, y * co - x * si]
       const lingua = ruido(w * 0.1, c * 0.42) * 1.1 + ruido(w * 0.34 + 9, c * 1.2) * 0.5 + ruido(x * 3.4, y * 3.4) * 0.16
       const a = suave(0.02, 0.42, lingua + 0.34 + t.invade * 0.3 - (f / ate) * 0.95) * Math.min(1, f / 3) * Math.min(1, dentro)
-      if (a <= 0) return
+      if (a <= 0 || dentroDeCasa(x, y)) return
       // A beira de baixo da língua tem um fio de sombra: é o que lhe dá corpo.
       const onda = 1 + Math.sin(w * 11 + ruido(x, y) * 7) * 0.05 * entre(1.2 - T.passo * 9, 0, 1) + ruido(x * 8, y * 8) * 0.08
       pintar(q, entreCores(escura, deBaixo, suave(0.1, 0.5, a)), a * 0.78, onda)
@@ -374,8 +387,10 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
   }
 
   /** O monte de areia no pé do muro e das casas de fora: alto do lado de onde o vento vem. */
-  function encostar(T: Azulejo, { t, campo, muros, casas, mar }: CenaDaAreia): void {
+  function encostar(T: Azulejo, cena: CenaDaAreia): void {
     if (T.passo > 0.5) return
+    const { t, campo, muros, casas, mar } = cena
+    const dentroDeCasa = embaixoDeTelhado(T, cena)
     const [clara, escura] = SOLTA[t.qual]
     const deBaixo = entreCores(clara, TINTAS_DA_AREIA[t.qual].base, 0.3)
     const [co, si] = areia.rumo()
@@ -406,7 +421,7 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
     }
     cadaPonto(T, (q, x, y) => {
       const d = daBeira[q]
-      if (d >= 9 || (mar !== null && mar(x, y) > 0.5)) return
+      if (d >= 9 || (mar !== null && mar(x, y) > 0.5) || dentroDeCasa(x, y)) return
       // O monte vem em barrigas, não em rodapé.
       const larga = alarga * entre(0.55 + ruido(x * 0.16, y * 0.16) * 1.3 + ruido(x * 0.7, y * 0.7) * 0.5, 0, 1.4)
       const h = 1 - d / (larga + 0.001)

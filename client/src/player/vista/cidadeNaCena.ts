@@ -100,7 +100,7 @@ export function montarCidadeNaCena(
     veu?.destruir()
   })
   function mostrarCidade(map: MapData, comRuas: boolean, periodo: Periodo | undefined): void {
-    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor, map.estiloDasCasas, map.ambiente?.vento, solDaCidade(map, periodo).estica, map.estiloDasCasas?.terreno === undefined ? undefined : map.aguas]
+    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor, map.estiloDasCasas, map.ambiente?.vento, solDaCidade(map, periodo).estica, ...(map.estiloDasCasas?.terreno === undefined ? [undefined, undefined] : [map.aguas, map.regions])]
     if (agora.every((v, i) => v === desenhado[i])) return
     desenhado = agora
     const cidade = cidadeDoMapa(map, periodo)

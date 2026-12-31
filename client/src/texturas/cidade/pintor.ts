@@ -93,6 +93,8 @@ export interface CenaDoPintor {
   readonly pilhas?: readonly PilhaDeCorpos[]
   /** O deserto ou a areia de ferro em volta; ausente = grama. */
   readonly terreno?: TerrenoNoPintor
+  /** As salas do térreo, em casas: o piso delas fica sem a areia que o vento põe na cidade. Só com terreno. */
+  readonly salas?: readonly (readonly Ponto[])[]
   /** O mar, onde a areia do terreno não passa; ausente = não há, ou o chão é de grama. */
   readonly molhado?: Molhado
   /** A página desenha as pás dos moinhos girando; ausente = elas entram paradas no azulejo. */

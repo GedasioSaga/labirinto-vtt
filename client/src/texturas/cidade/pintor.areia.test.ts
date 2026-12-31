@@ -3,6 +3,7 @@ import { pontoNaAgua } from '../../lib/agua/forma'
 import { cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
 import { terrenoDeFabrica } from '../../regras/cidade/emVolta/escolhasDoTerreno'
 import { FABRICA_DO_IMPERIO } from '../../regras/cidade/imperio/estilos'
+import { partesDePe } from '../../regras/cidade/imperio/obrasDePe'
 import { COSTEIRA, GRADE as G, cidadeErguida } from '../../regras/cidade/mar/mar.testkit'
 import { TRECHO } from '../../regras/cidade/modelos'
 import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
@@ -67,4 +68,24 @@ it('na areia de ferro a ferrugem escorre no muro da capital, e a bandeira da are
   const bandeiras = arena.slice(1).map(([, x, y]) => [x, y] as const) // as const: o ponto
   expect(bandeiras.length).toBeGreaterThan(0)
   expect(lerPontos(map, 'telhado', 1, bandeiras).map((c) => c[3])).toEqual(bandeiras.map(() => 0))
+}, 240_000)
+
+it('a areia do vento não entra no piso do palácio nem no da sala, nem para quem só conhece aquele pedaço da cidade', () => {
+  const inteiro = capitalEm('classico', 'ferro')
+  const palacio = inteiro.cidade?.monumentos?.find((m) => m.tipo === 'palacio')
+  if (inteiro.cidade === undefined || palacio === undefined) throw new Error('sem palácio')
+  const perto = ([, x, y]: readonly [unknown, number, number, ...unknown[]]): boolean => Math.hypot(x - palacio.x, y - palacio.y) < 45
+  // Com pouco da cidade conhecido tudo é beira, e a areia vai até o meio dela.
+  const map: MapData = {
+    ...inteiro, floor: inteiro.floor.filter((p) => p.shape.kind !== 'corridor'),
+    cidade: { ...inteiro.cidade, casas: [], muralhas: undefined, obras: inteiro.cidade.obras?.filter(([corpo]) => perto(corpo)) },
+  }
+  const dentro = partesDePe(map.cidade?.obras ?? [], []).flatMap(({ feitio, contorno: P }) => (feitio === 'predio' ? [[P.reduce((n, [x]) => n + x, 0) / P.length, P.reduce((n, [, y]) => n + y, 0) / P.length] as const] : [])) // as const: o ponto
+  expect(dentro.length).toBeGreaterThan(3)
+  const [x, y] = [palacio.x - 60, palacio.y]
+  const sala: MapData['regions'][number] = { id: 's', points: [[-6, -6], [6, -6], [6, 6], [-6, 6]].map(([dx, dy]) => ({ x: (x + dx) * G, y: (y + dy) * G })), tag: '', fillColor: '#888888', fillPattern: 'solid', data: {} }
+  const naSala = [-4, -2, 0, 2, 4].flatMap((dx) => [-4, 0, 4].map((dy) => [x + dx, y + dy] as const)) // as const: o ponto
+  const comSala = { ...map, regions: [sala] }
+  const pontos = [...dentro, ...naSala]
+  expect(lerPontos(comSala, 'quintal', 1, pontos)).toEqual(lerPontos(noTerreno(comSala, { ...terrenoDeFabrica('ferro'), invade: 0 } as TerrenoDaCidade), 'quintal', 1, pontos)) // as: a de ferro sem vento
 }, 240_000)

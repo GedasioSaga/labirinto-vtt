@@ -17,6 +17,7 @@ import { ehChaoDeAreia } from '../../regras/cidade/emVolta/chaoEmVolta'
 import { molhadoDoMapa, mudouOMolhado } from '../../regras/cidade/emVolta/molhado'
 import { terrenoDoMapa } from '../../regras/cidade/emVolta/escolhasDoTerreno'
 import { VETOR_DA_DIRECAO, ventoDoMapa } from '../../lib/ambiente'
+import { pisoDe } from '../../lib/pisoDaEntidade'
 import { pieceBounds, pontosDoCorredor } from '../../lib/floorSdf'
 import { temMaterial } from '../../lib/terrenoDoChao'
 import { corDaHoraDaCena, esticaDaSombra } from '../../regras/luz/corDaHora'
@@ -163,7 +164,7 @@ function ruasDoChao({ floor, width, height, grid }: Pick<MapData, 'floor' | 'wid
   return saida
 }
 
-type MapaDaCidade = Pick<MapData, 'aguas' | 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas' | 'ambiente'>
+type MapaDaCidade = Pick<MapData, 'aguas' | 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas' | 'ambiente'> & Partial<Pick<MapData, 'regions'>>
 
 type AparenciaPintada = Pick<CidadeParaDesenhar, 'estilo' | 'moinhos' | 'imperio'>
 
@@ -178,13 +179,24 @@ function aparencia(tintas: TintasDoEstilo | undefined, vento: number | undefined
   }
 }
 
-/** O deserto ou a areia de ferro, com o vento da cena e o mar em que a areia não entra. Só onde o mapa tem a peça de areia. */
-function comOTerreno(map: MapaDaCidade, grade: number, visto: TerrenoVisto | undefined): Pick<CenaDoPintor, 'terreno' | 'molhado'> {
+const salasPorGrade = new WeakMap<MapData['regions'], { readonly grade: number; readonly salas: readonly (readonly Ponto[])[] }>()
+/** As salas do térreo em casas da cidade, na MESMA lista enquanto as regiões forem as mesmas. */
+function salasDoTerreo(regions: MapData['regions'], grade: number): readonly (readonly Ponto[])[] {
+  const antes = salasPorGrade.get(regions)
+  if (antes !== undefined && antes.grade === grade) return antes.salas
+  const salas = regions.filter((r) => pisoDe(r) === 0).map((r) => r.points.map((p): Ponto => [p.x / grade, p.y / grade]))
+  salasPorGrade.set(regions, { grade, salas })
+  return salas
+}
+
+/** O deserto ou a areia de ferro, com o vento da cena, e o mar e as salas em que a areia não entra. Só onde o mapa tem a peça de areia. */
+function comOTerreno(map: MapaDaCidade, grade: number, visto: TerrenoVisto | undefined): Pick<CenaDoPintor, 'terreno' | 'molhado' | 'salas'> {
   if (visto === undefined) return {}
   const pecas = map.floor.filter((p) => (p.piso ?? 0) === 0 && p.hidden !== true && (p.op === 'subtract' || (p.material !== undefined && ehChaoDeAreia(p.material))))
   if (!pecas.some((p) => p.op === 'add')) return {}
   const molhado = molhadoDoMapa(map, grade)
-  return { ...(molhado === undefined ? {} : { molhado }), terreno: { ...visto, vento: VETOR_DA_DIRECAO[ventoDoMapa(map).direcao], lados: [(map.width * map.grid) / grade, (map.height * map.grid) / grade], grade, pecas } }
+  const salas = salasDoTerreo(map.regions ?? [], grade)
+  return { ...(salas.length === 0 ? {} : { salas }), ...(molhado === undefined ? {} : { molhado }), terreno: { ...visto, vento: VETOR_DA_DIRECAO[ventoDoMapa(map).direcao], lados: [(map.width * map.grid) / grade, (map.height * map.grid) / grade], grade, pecas } }
 }
 
 const temRuaPintada = ({ ruas, obras }: RuasDoChao): boolean => obras !== undefined || ruas.some((r) => r.pintada !== undefined)
@@ -298,6 +310,7 @@ type CenaComMoinhos = CenaDoPintor & Pick<CidadeParaDesenhar, 'moinhos'>
 const SEM_MURO: readonly PecaDoMuro[] = []
 const SEM_OBRAS: readonly ObraNoPintor[] = []
 const SEM_PILHAS: readonly PilhaDeCorpos[] = []
+const SEM_SALAS: readonly (readonly Ponto[])[] = []
 /** Quanto a sombra de um corpo cresce com a altura dele, em casas. */
 const SOMBRA_POR_ALTURA = 0.6
 
@@ -346,6 +359,7 @@ export function caixasMudadas(antes: CenaComMoinhos, depois: CenaComMoinhos): Ca
   // A duna e a areia da rua medem a distância até a cidade: mudou uma casa, muda a areia em volta dela.
   const comAreia = (caixas: readonly Caixa[]): readonly Caixa[] => (depois.terreno === undefined ? caixas : caixas.map(([x0, y0, x1, y1]): Caixa => [x0 - FOLGA_DA_AREIA, y0 - FOLGA_DA_AREIA, x1 + FOLGA_DA_AREIA, y1 + FOLGA_DA_AREIA]))
   const doMar = depois.terreno === undefined ? [] : mudouOMolhado(antes.molhado, depois.molhado)
+  const salas = depois.terreno === undefined ? [] : diferentes(antes.salas ?? SEM_SALAS, depois.salas ?? SEM_SALAS, (s) => s.join('|'), (s) => [caixaDosPontos(s, 1)])
   const doQuintal = comAreia([...casas, ...quintal, ...ruas, ...obras, ...doMar, ...(depois.terreno === undefined ? [] : [...muro, ...pilhas])])
-  return { terreno: depois.terreno === undefined ? [] : doQuintal, rua: [...diferentes(a, b, textoDaRua, caixasDaRua(FOLGA_DA_RUA_LISA)), ...tampas], telhado: [...casas, ...muro, ...pilhas, ...altos, ...doMar], quintal: doQuintal }
+  return { terreno: depois.terreno === undefined ? [] : doQuintal, rua: [...diferentes(a, b, textoDaRua, caixasDaRua(FOLGA_DA_RUA_LISA)), ...tampas], telhado: [...casas, ...muro, ...pilhas, ...altos, ...doMar], quintal: salas.length === 0 ? doQuintal : [...doQuintal, ...salas] }
 }
