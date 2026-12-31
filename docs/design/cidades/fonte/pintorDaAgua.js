@@ -49,7 +49,8 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
   let branco = false
   let pierClaro = false
 
-  return { trocarCena, pintarMargem, pintarObras, mascara }
+  /** `prof` e `parada` vão para o pintor do nível, que muda a água deste azulejo; `molhar` liga a máscara no mapa seco. */
+  return { trocarCena, pintarMargem, pintarObras, mascara, prof, parada, molhar: () => { temAgua = true } }
 
   function trocarCena(cena) {
     agua = cena.agua || null
@@ -88,7 +89,8 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
     return votos >= 0 ? 1 : -1
   }
 
-  function pintarMargem(T) {
+  /** `recuo(x, y)`: quanto a água encolheu ali, na seca ou na frente da barragem. */
+  function pintarMargem(T, recuo) {
     temAgua = false
     if (!agua || !encosta(T)) return
     temAgua = true
@@ -105,7 +107,8 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
       const y = T.y0 + (py + 0.5) * passo
       for (let px = 0; px < S; px += 1, q += 1) {
         const x = T.x0 + (px + 0.5) * passo
-        const d0 = aguaEm(campo, x, y)
+        const d1 = aguaEm(campo, x, y)
+        const d0 = recuo && d1 > -1 ? d1 - recuo(x, y) * entre(d1 + 1, 0, 1) : d1
         if (d0 < -LARGURA_DA_AREIA - 2.6) {
           prof[q] = d0
           continue

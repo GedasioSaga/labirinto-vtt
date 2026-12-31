@@ -31,7 +31,7 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
    * `gestos(item)`: `{ ler, clicar, anda, para }`. `vale` diz se o bloco tem o que escolher agora: `antes` fica sempre à
    * vista, o resto some. `meio` vem logo depois dos controles à vista.
    */
-  function bloco({ id, nome, itens, gestos, mudou, deFabrica, vale = () => true, antes = [], meio = [], depois = [] }) {
+  function bloco({ id, nome, titulo = true, itens, gestos, mudou, deFabrica, vale = () => true, antes = [], meio = [], depois = [] }) {
     const controles = (quais) => quais.map((item) => controle(item, gestos(item)))
     const resto = el('div', { className: 'bloco__resto', id: `resto-${id}` }, controles(itens.filter((i) => !i.aVista)))
     const mais = el('button', { type: 'button', className: 'bloco__mais', 'aria-controls': resto.id, onclick: abrirOuFechar }, icone(SETA), el('span'))
@@ -42,7 +42,7 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
       dentro.hidden = !vale()
       voltar.disabled = !mudou()
     })
-    return el('section', { className: 'bloco', 'aria-label': nome }, el('h3', { className: 'bloco__nome' }, nome), antes, dentro)
+    return el('section', { className: 'bloco', 'aria-label': nome }, titulo ? el('h3', { className: 'bloco__nome' }, nome) : null, antes, dentro)
 
     function abrirOuFechar() {
       if (!abertos.delete(id)) abertos.add(id)

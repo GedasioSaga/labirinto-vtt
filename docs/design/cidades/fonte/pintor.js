@@ -15,6 +15,8 @@ import { LADO_DO_AZULEJO as S, PX, ladoEmQuadrados, mansardas } from './cena.js'
 import { cadaPixel, suave } from './pincel.js'
 import { metadeDaImagem, prepararPeca } from './reduzir.js'
 import { criarPintorDaAgua } from './pintorDaAgua.js'
+import { criarPintorDoNivel } from './grandes/pintorDoNivel.js'
+import { criarPintorDosSolidos } from './grandes/pintorDosSolidos.js'
 import { criarPintorDeHoje } from './hoje/pintorDeHoje.js'
 import { criarPintorDoAlto } from './altas/pintorDoAlto.js'
 import { acenderFolha } from './altas/folhaDaLuz.js'
@@ -22,6 +24,9 @@ import { SOMBRA_AZUL, contornoDaSombra, corDeLonge, criarEnfeitesBrancos, laje, 
 import { vesteDoAnexo } from './branca/estiloBranco.js'
 import { SOMBRA_DA_TARDE, luzesDoMar } from './hora.js'
 import { criarPintorDoImperio, ehDoImperio, luzesDoImperio, pintarTelhadoDoImperio } from './imperio/pintorDoImperio.js'
+import { criarMateriais } from './chao/materiais.js'
+import { criarPintorDoSolo } from './chao/pintorDoSolo.js'
+import { cascoConvexo, distanciaAoContorno, distanciaAoConvexo } from './contornos.js'
 import { criarPintorDosDegraus } from './formatos/pintorDosDegraus.js'
 import { cidadeDaCena } from './terreno/cidadeDaCena.js'
 import { criarPintorDoCampo } from './terreno/pintorDoCampo.js'
@@ -78,10 +83,14 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   const doChao = new Uint8Array(S * S)
 
   const daAgua = criarPintorDaAgua({ cor, sombra, pedaco, escurecer })
+  const doNivel = criarPintorDoNivel({ cor, prof: daAgua.prof, parada: daAgua.parada, escurecer })
+  const dosSolidos = criarPintorDosSolidos({ cor, escurecer })
 
   const doTerreno = criarPintorDoTerreno({ cor, desenharPeca })
-  const doCampo = criarPintorDoCampo({ cor, daRua })
-  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno, doCampo })
+  const materiais = criarMateriais({ pedaco })
+  const doCampo = criarPintorDoCampo({ cor, daRua, materiais })
+  const doSolo = criarPintorDoSolo({ cor, daRua, materiais })
+  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno, doCampo, doSolo })
   const doAlto = criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca })
   const brancos = criarEnfeitesBrancos({ cor, escurecer })
   const imperial = criarPintorDoImperio({ cor, escurecer })
@@ -93,6 +102,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   function trocarCena(nova) {
     cena = nova
     doCampo.trocarCena(cena)
+    doSolo.trocarCena(cena)
     if (cena.tema) {
       deHoje.trocarCena(cena)
       return
@@ -140,7 +150,8 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       perto.luzes = new Blocos(16)
       for (const l of cena.imperio ? [...luzesDoMar(cena), ...luzesDoImperio(cena)] : luzesDoMar(cena)) perto.luzes.por([l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r], l)
     }
-    daAgua.trocarCena(cena)
+    for (const pintorDaqui of [daAgua, doNivel]) pintorDaqui.trocarCena(cena)
+    dosSolidos.trocarCena(cena, estica)
     degraus.trocarCena(cena)
     if (cena.relevo) doAlto.trocarCena(cena)
     if (cena.imperio) imperial.trocarCena(cena, estica)
@@ -900,19 +911,23 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     }
     for (const e of T.enfeites) if (e.tipo === 'lavoura') pintarLavoura(T, e)
     if (cena.campo) doCampo.pintarChao(T, pisadaEm)
-    daAgua.pintarMargem(T)
+    if (cena.solo) doSolo.pintarChao(T, pisadaEm)
+    dosSolidos.pintar(T, 'chao')
+    daAgua.pintarMargem(T, doNivel.recuo())
+    doNivel.pintarLeito(T)
     if (cena.imperio) imperial.pintarBeiraDoCanal(T)
-    if (cena.terreno || cena.campo) daRua.fill(9)
+    if (cena.terreno || cena.campo || cena.solo) daRua.fill(9)
     const temDegrau = degraus.medir(T)
     if (temDegrau) degraus.pintarTalude(T)
     pintarRuas(T)
     if (cena.campo) doCampo.pintarRuas(T)
+    if (cena.solo) doSolo.pintarRuas(T)
     daAgua.pintarObras(T)
     if (cena.relevo) doAlto.pintarPassagens(T)
     if (cena.imperio) for (const pinta of [imperial.pintarAvenidas, imperial.pintarPisos]) pinta(T)
     if (cena.terreno) {
-      doTerreno.invadir(T, { daRua, doChao })
-      doTerreno.encostar(T)
+      doTerreno.invadir(T, { daRua, doChao, dentro: doSolo.dentro })
+      doTerreno.encostar(T, doSolo.dentro)
     }
     const deLonge = nivel >= NIVEL_DE_LONGE
     for (const e of T.enfeites) {
@@ -924,10 +939,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       else if (e.tipo === 'puas') doTerreno.pintarPuas(T, e)
       else if (e.tipo === 'objeto' && !ehCopa(e.peca)) {
         desenharPeca(T, e.peca, e.x, e.y, e.giro, e.tam)
-        if (cena.terreno) doTerreno.soterrar(T, e)
+        if (cena.terreno) doTerreno.soterrar(T, e, doSolo.dentro)
       }
     }
     if (cena.relevo) doAlto.pintarMarcos(T)
+    if (doNivel.alagar(T)) daAgua.molhar()
     if (deLonge) {
       if (cena.imperio) imperial.sombrasDeLonge(T)
       pintarTelhadosDeLonge(T)
@@ -943,10 +959,12 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     if (cena.imperio) imperial.pintarCorpos(T)
     for (const e of T.enfeites) if (e.tipo === 'campanario') brancos.campanario(T, e, cena.estilo)
     for (const e of T.enfeites) if (e.tipo === 'moinho') brancos.moinho(T, e, cena.estilo, !cena.girando)
+    dosSolidos.pintar(T, 'alto')
     if (cena.terreno) doTerreno.porCima(T)
     if (cena.campo) doCampo.porCima(T)
     if (cena.hora) folhaDaLuz = acenderFolha(T, { cor, campo: null, luzes: perto.luzes })
     if (cena.hora && cena.terreno) doTerreno.acender(T, folhaDaLuz)
+    if (cena.hora && cena.solo) doSolo.acender(T, folhaDaLuz)
     // Por último: a sombra do penhasco cai em cima de tudo o que há embaixo dele, telhado incluído.
     if (cena.relevo) {
       doAlto.sombrear(T)
@@ -972,42 +990,3 @@ const ehGrande = (e) => (e.tipo === 'objeto' ? /^(copa|pinheiro|chafariz|palmeir
 const ehComprida = (nome) => /^(navio|farol|guindaste|naufragio)/.test(nome)
 const ehCopa = (nome) => nome.startsWith('copa') || nome.startsWith('moita') || nome.startsWith('palmeira') || nome.startsWith('pinheiro') || nome.startsWith('acacia')
 const tocam = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
-
-/** Distância até a beira de um contorno convexo no sentido horário da tela: positiva dentro. */
-function distanciaAoConvexo(P, x, y) {
-  let menor = Infinity
-  for (let i = 0; i < P.length; i += 1) {
-    const a = P[i]
-    const b = P[(i + 1) % P.length]
-    const ex = b[0] - a[0]
-    const ey = b[1] - a[1]
-    const d = (ex * (y - a[1]) - ey * (x - a[0])) / Math.sqrt(ex * ex + ey * ey)
-    if (d < menor) menor = d
-  }
-  return menor
-}
-
-function distanciaAoContorno(P, x, y) {
-  let menor = Infinity
-  let dentro = false
-  for (let i = 0, j = P.length - 1; i < P.length; j = i, i += 1) {
-    menor = Math.min(menor, distanciaAoTrecho(x, y, P[j][0], P[j][1], P[i][0], P[i][1]))
-    if (P[i][1] > y !== P[j][1] > y && x < P[j][0] + ((y - P[j][1]) * (P[i][0] - P[j][0])) / (P[i][1] - P[j][1])) dentro = !dentro
-  }
-  return dentro ? menor : -menor
-}
-
-function cascoConvexo(pontos) {
-  const p = [...pontos].sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  const vira = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-  const metade = (lista) => {
-    const h = []
-    for (const v of lista) {
-      while (h.length > 1 && vira(h[h.length - 2], h[h.length - 1], v) <= 1e-9) h.pop()
-      h.push(v)
-    }
-    h.pop()
-    return h
-  }
-  return [...metade(p), ...metade([...p].reverse())]
-}
