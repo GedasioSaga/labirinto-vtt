@@ -98,6 +98,7 @@ import { cidadeInteira, cidadeParaJogador, lembrancaSemPortoesSecretos } from '.
 import { estiloParaJogador } from './nevoa/estiloParaJogador'
 import { cacheDoRecorte } from './cacheDoRecorte'
 import { caixaDoConhecido, ondeConhece } from './nevoa/ondeConhece'
+import { soNoHost } from './nevoa/soNoHost'
 import { cavernasSemASecreta } from './nevoa/cavernaEscondida'
 import { cavernaInteira, cavernaParaJogador } from './nevoa/cavernaParaJogador'
 import { contextoDeCamadas } from './camadas/consulta'
@@ -679,8 +680,8 @@ function recorteDoGrupo(
     ...cidadeDela.plano,
     ...cavernaDela.plano,
     ...relevoDela.plano,
-    ...aguaDela.plano,
-    terreno: terrenoDela,
+    aguas: soNoHost(aguaDela.plano.aguas),
+    terreno: soNoHost(terrenoDela),
     ...(ruas === undefined ? {} : { ruas }),
   }
   // O que a zona só escondeu volta para a lembrança: com a zona fora, ele lembra do que tinha visto.
