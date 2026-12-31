@@ -391,6 +391,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (escondeOFundo) ctx.backgroundSprite.visible = false
       if (fundoDaImagem !== null) ctx.backgroundSprite.texture = fundoDaImagem
       ctx.telhadosRenderer.setClima(null)
+      ctx.telhadosRenderer.naImagem(true)
       ctx.redrawScene()
       // Outra cena densa: as camadas que a montagem adiou saem agora, antes do `extract`.
       if (outraCena && paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
@@ -451,6 +452,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       })
       ctx.backgroundSprite.visible = fundoVisivel
       ctx.telhadosRenderer.setClima(climaDosTelhados)
+      ctx.telhadosRenderer.naImagem(false)
       ctx.redrawScene()
       // A cena do mestre volta inteira no mesmo quadro (a montagem em fatias recomeçaria por ela).
       if (outraCena) ctx.montagemDaCena.concluir()

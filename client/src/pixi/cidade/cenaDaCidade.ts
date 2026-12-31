@@ -114,7 +114,7 @@ function lerAPeca(peca: FloorPiece, { grade, mapa }: Medida): DaPeca {
     ruas: pedacos.flatMap(({ tipo, linha }) => (tipo === null ? [comBorda(linha)] : [])),
     obras: pedacos.flatMap(({ tipo, linha }): ObraNoPintor[] => {
       const qual = tipo === null ? null : obraPintada(tipo)
-      return tipo === null || qual === null ? [] : [{ tipo: qual, linha, largura: largura + aMaisNaLargura(tipo), ...(obra.mar === undefined ? {} : { mar: obra.mar }) }]
+      return tipo === null || qual === null ? [] : [{ tipo: qual, linha, largura: largura + aMaisNaLargura(tipo), ...(obra.mar === undefined ? {} : { mar: obra.mar }), ...(obra.lanternas === undefined ? {} : { lanternas: obra.lanternas.map(([x, y]): Ponto => [x / grade, y / grade]) }) }]
     }),
   }
 }

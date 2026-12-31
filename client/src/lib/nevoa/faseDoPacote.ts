@@ -401,6 +401,7 @@ export function faseDoPacote(ctx: {
           r.room.corDoTeto === undefined &&
           r.room.camadaDoTelhado === undefined &&
           r.room.chamine === undefined &&
+          r.room.telhado === undefined &&
           r.room.predio === undefined
         )
           return r
@@ -426,6 +427,7 @@ export function faseDoPacote(ctx: {
           corDoTeto,
           camadaDoTelhado,
           chamine,
+          telhado,
           predio,
           ...room
         } = r.room
@@ -456,6 +458,8 @@ export function faseDoPacote(ctx: {
             ...(roofClosed && camadaDoTelhado !== undefined ? { camadaDoTelhado } : {}),
             // CHAMINÉ (Meio-Termo): é desenho do telhado, então segue o `roof`. Só `true`.
             ...((roofClosed || aberto) && chamine === true ? { chamine } : {}),
+            // FORMA DO TELHADO: idem. De teto escondido, a escolha guardada diria que ali há um telhado.
+            ...((roofClosed || aberto) && telhado !== undefined ? { telhado } : {}),
             // PRÉDIO POR FORA (Cidade viva, A5): a fachada também segue o telhado. Nunca vai a chave da placa.
             ...(predio !== undefined && (roofClosed || aberto) ? { predio: predioParaJogador(r, map.grid, nomeEscondido, isPointKnown) } : {}),
             dark: undefined,

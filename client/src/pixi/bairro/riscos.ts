@@ -10,6 +10,7 @@ import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
 import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
 import { partesDaMuralha, type MedidasDaMuralha, type TracoDaMuralha } from '../../regras/cidade/muralha'
+import { contornoDaPeca, pecaEscolhida } from '../../regras/cidade/pecasDaPraca'
 import { pecaDaRua, ruaDaCidade, ruaDoMestre, ruasDaTela } from '../../regras/cidade/ruas'
 import { FOLGA_DO_MURO, linhaDaMuralha } from '../../regras/cidade/terreno'
 import type { AguaNova, EscolhidoNaCidade, RuaNova } from '../../stores/ferramentaDoBairro'
@@ -91,6 +92,9 @@ function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: numb
   } else if (coisa.tipo === 'casa') {
     const casa = casaPeloNumero(map, coisa.n)
     if (casa !== undefined) riscar(pena, naTela(cantosDaCasa(casa, 0.12), grade), { fechada: true, cor, grossura, alpha })
+  } else if (coisa.tipo === 'peca') {
+    const peca = pecaEscolhida(map, coisa.bairro, coisa.qual)
+    if (peca !== null) riscar(pena, naTela(contornoDaPeca(peca.pintada), grade), { fechada: true, cor, grossura, alpha })
   } else if (coisa.tipo === 'rua') {
     const rua = ruaDaCidade(map, coisa.id)
     if (rua !== undefined) for (const lado of [1, -1]) riscar(pena, naTela(paralela(rua.linha, (lado * rua.largura) / 2), grade), { fechada: false, cor, grossura, alpha })
@@ -191,6 +195,9 @@ export function riscarAIlhaPuxada(pena: Pena, grade: number, { margem, ligacoes,
   riscar(pena, naTela(margem, grade), { fechada: true, cor })
   for (const ligacao of ligacoes) riscar(pena, naTela(ligacao, grade), { fechada: false, cor, tracejado: true })
 }
+
+/** A peça da praça na mão, onde ela vai cair. */
+export const riscarAPeca = (pena: Pena, grade: number, contorno: readonly Ponto[]): void => riscar(pena, naTela(contorno, grade), { fechada: true, cor: LATAO, grossura: 2.5 })
 
 /** A alça redonda no meio da ilha ou do monumento, com as quatro pontas de quem anda para todo lado. */
 export function riscarAlcaDaIlha({ g, z }: Pena, { x, y }: RegionPoint, cor: number): void {

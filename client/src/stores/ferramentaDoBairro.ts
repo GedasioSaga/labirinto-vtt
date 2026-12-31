@@ -4,6 +4,7 @@ import { JEITO_DA_CLASSE } from '../regras/cidade/imperio/estilos'
 import { PINCEL_DO_MAR, type PuxarABeira } from '../regras/cidade/mar/acomodar'
 import { FEITIOS_DO_CAIS, type FeitioDoCais } from '../regras/cidade/mar/travessias'
 import { MURALHA_PADRAO, type MedidasDaMuralha } from '../regras/cidade/muralha'
+import type { QualPeca } from '../regras/cidade/pecasDaPraca'
 import { MATERIAL_DA_RUA } from '../regras/cidade/ruas'
 import type { EscolhasDoBairro, PaletaDoBairro } from '../types/mapa/cidade'
 import type { ClasseDoBairro, TipoDoMonumento } from '../types/mapa/imperio'
@@ -19,6 +20,8 @@ export const SO_COM_MAR: ReadonlySet<ModoDoBairro> = new Set<ModoDoBairro>(['cai
 
 export type EscolhidoNaCidade = { readonly tipo: 'bairro'; readonly id: number } | { readonly tipo: 'casa'; readonly n: number } | { readonly tipo: 'rua'; readonly id: string } | { readonly tipo: 'muralha'; readonly id: number }
   | { readonly tipo: 'monumento'; readonly id: number }
+  /** Uma peça pintada na praça do bairro. */
+  | { readonly tipo: 'peca'; readonly bairro: number; readonly qual: QualPeca }
   /** A ilha não tem número: é a que está neste ponto, em casas da grade da cidade. `bairro` = o que estava debaixo do clique. */
   | { readonly tipo: 'ilha'; readonly x: number; readonly y: number; readonly bairro?: number }
 

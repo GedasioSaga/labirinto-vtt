@@ -5,8 +5,9 @@ import { chaveDaVida, comFichasMovidas, type FichaComVida, type MovimentoDaVida,
 import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora } from '../lib/vida/dia'
 import { estaCongelada } from '../regras/congelado'
 import { angulosDaCena, conesDasFichasComVida, conesDeQuemAindaOlha, type ConeDaFicha } from '../lib/vida/cones'
+import { horaDaCena } from '../lib/periodo'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
-import { areasNaFeira, mapaComAsZonas } from '../lib/vida/gente/area'
+import { areasEmEvento, mapaComAsZonas } from '../lib/vida/gente/area'
 import { comOsEventosNasFichas } from '../lib/vida/eventosNasFichas'
 import { zonasDaCampanha } from '../regras/populacao/efetivo'
 import { eventoLigado, horaDoToque } from '../regras/populacao/eventos'
@@ -125,7 +126,8 @@ export function cenasDaVida(): readonly CenaDaVida[] {
  * nunca o mapa, então a cópia não volta ao arquivo.
  */
 function mapaDaGente(map: MapData): MapData {
-  return mapaComAsZonas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
+  const aventura = useAdventureStore.getState()
+  return mapaComAsZonas(map, zonasDaCampanha(aventura.adventure?.populacao, horaDaCena(map, periodoDaSessao(aventura))))
 }
 
 export function mudarNaCena(sceneId: string, transform: (map: MapData) => MapData): void {
@@ -326,10 +328,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     tiroPendente = null
     const paradas = paradasDaVida()
-    const periodo = periodoDaSessao(useAdventureStore.getState())
-    // Cidade viva, B4: a área com zona anda pelo que a zona dá (o mapa do passo é uma cópia, nunca gravada).
+    const doGrupo = periodoDaSessao(useAdventureStore.getState())
     const populacao = useAdventureStore.getState().adventure?.populacao
-    const zonas = zonasDaCampanha(populacao)
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
     // Cidade viva, C3: a ocupação dos assentos de cada cena, de um passo da gente ao outro.
@@ -346,6 +346,9 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     let ouvidosVivos = antes.ouvidos
     numeroDoTique += 1
     for (const [indice, cena] of cenasDaVida().entries()) {
+      const periodo = horaDaCena(cena.map, doGrupo)
+      // Cidade viva, B4: a área com zona anda pelo que a zona dá (o mapa do passo é uma cópia, nunca gravada).
+      const zonas = zonasDaCampanha(populacao, periodo)
       let aviso = avisosQueValem(antes.avisos.get(cena.sceneId) ?? SEM_AVISOS, agora)
       let alarme = antes.alarmes.get(cena.sceneId) ?? CENA_CALMA
       let genteDoToque: readonly Figurante[] | null = null
@@ -442,12 +445,12 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       // nasce no lugar mesmo com alguém olhando. Antes, reabrir a mesa com a jogadora na praça deixava a praça sem ninguém.
       const primeiraVez = !cenasConhecidas.has(cena.sceneId)
       cenasConhecidas.add(cena.sceneId)
-      // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
+      // R1.1: a hora da cena escala a gente, e ninguém nasce à vista das fichas dos jogadores.
       const { deFundo, moradores } = separarMoradores(figurantes)
       const semCasas = semGenteNasCasas(cena.map)
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semCasas, zonas), feira: areasNaFeira(semCasas, zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: primeiraVez ? undefined : vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semCasas, zonas), emEvento: areasEmEvento(semCasas, zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: primeiraVez ? undefined : vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
       proximoFigurante = passo.proximoId
-      // QUEM MORA ONDE (26/12/2026): os moradores das casas andam no mesmo compasso, com a hora da sessão, e mexem nas portas.
+      // QUEM MORA ONDE (26/12/2026): os moradores das casas andam no mesmo compasso, com a hora da cena, e mexem nas portas.
       const casas = passoDosMoradores({ sceneId: cena.sceneId, map: cena.map, moradores, proximoId: proximoFigurante, agora, dtMs: dtDaGente, periodo, sorte: Math.random, motor: motorDosNpcs, eventos: daCidade })
       proximoFigurante = casas.proximoId
       if (casas.portas.length > 0) mudarNaCena(cena.sceneId, comoPassoDeNpc((map) => comPortasDoNpc(map, casas.portas)))
@@ -578,11 +581,11 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     set({ lutas })
   },
   porNaHora: () => {
-    const periodo = periodoDaSessao(useAdventureStore.getState())
     const paradas = paradasDaVida()
     const fichas = new Map(get().fichas)
     let mudaram = 0
     for (const cena of cenasDaVida()) {
+      const periodo = horaDaCena(cena.map, periodoDaSessao(useAdventureStore.getState()))
       const movimentos: MovimentoDaVida[] = []
       const comEventos = comOsEventosNasFichas(cena.map, eventosDaCena(useAdventureStore.getState().adventure?.populacao, cena.sceneId, cena.map, periodo), periodo)
       for (const token of comEventos.tokens) {
@@ -835,12 +838,13 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
   const { gente, cones, avisos, telasDaFurtividade } = useVidaStore.getState()
   const aventura = useAdventureStore.getState()
   const populacao = aventura.adventure?.populacao
-  const periodo = periodoDaSessao(aventura)
+  const horaDe = ({ map }: HostScene): Periodo => horaDaCena(map, periodoDaSessao(aventura))
   // B8: o toque de recolher fecha as lojas também na cena sem ninguém à vista.
-  const haToque = horaDoToque(periodo) && populacao?.cidades.some((c) => eventoLigado(c, 'recolher') !== null) === true
+  const haToque = [world.open, ...world.background].some((scene) => horaDoToque(horaDe(scene))) && populacao?.cidades.some((c) => eventoLigado(c, 'recolher') !== null) === true
   if (gente.size === 0 && cones.size === 0 && avisos.size === 0 && telasDaFurtividade.size === 0 && !haToque) return world
-  const zonas = zonasDaCampanha(populacao)
   const comGente = (scene: HostScene): HostScene => {
+    const periodo = horaDe(scene)
+    const zonas = zonasDaCampanha(populacao, periodo)
     const chave = scene.sceneId ?? MAPA_SOLTO
     const lista = gente.get(chave)
     const daCena = cones.get(chave)

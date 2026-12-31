@@ -85,7 +85,7 @@ export function montarSombrasNaCena(
       const camadas = contextoDoJogador(mapa)
       const paredes = visibleWalls(mapa.walls, mapa.hiddenLayers).filter((w) => camadas.alfa(camadas.camadaDe('parede', w)) > 0 && !(temImagem && aImagemPinta(w)))
       const objetos = visibleProps(mapa.props, mapa.hiddenLayers).filter((p) => camadas.alfa(camadas.camadaDe('objeto', p)) > 0)
-      const telhados = telhadosDaCena(visibleRegions(mapa.regions, mapa.hiddenLayers), mapa.walls, (r) => camadas.alfa(camadas.camadaDe('telhado', r)), mapa.predios)
+      const telhados = telhadosDaCena(visibleRegions(mapa.regions, mapa.hiddenLayers), mapa.walls, (r) => camadas.alfa(camadas.camadaDe('telhado', r)), mapa.predios, mapa.grid)
       listas = { chave, paredes, objetos, telhados, lugares: lugaresDaCena(NO_JOGADOR, entradaDoJogador(mapa, paresDe(mapa)), camadas.camadaDe, paredes, objetos) }
     }
     return { chave: mapa.id, paredes: listas.paredes, objetos: listas.objetos, telhados: listas.telhados, lugares: listas.lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, pe: mapa.sombras.pe, sol: solDaCena(mapa.sombras, quando) }

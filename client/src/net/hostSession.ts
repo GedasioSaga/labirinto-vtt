@@ -4,10 +4,10 @@ import type { HostSession, HostSessionOptions } from './contratoDaSessao'
 import type { CenarioLidoMessage } from './protocol'
 import type { MapData } from '../types/map'
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
-import { horaDaLoja } from '../regras/populacao/loja/balcao'
 import { type LoanTerms } from '../lib/tokenLoan'
 import { pisoDoJogador, type SceneAlarm } from '../lib/fogFilter'
 import { type HostDiceRoll } from '../lib/dice'
+import { horaDaCena } from '../lib/periodo'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { parsePlayerMessage, type PinReadMessage } from './protocol'
 import { TRAVEL_REQUEST_MIN_INTERVAL_MS, TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS, VIEW_RESYNC_MIN_INTERVAL_MS, VIEW_REJECTED_MIN_INTERVAL_MS, type ViewRejectedMessage } from './protocol'
@@ -545,7 +545,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
     loans, helperLoans, pendingBarDisputes, loansFor, ferrolhoAtivo, tirarFerrolho, correrFerrolho, mudarBarra,
     barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista, itemParaElas,
-    periodoAqui: () => horaDaLoja(sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
+    periodoAqui: (map) => horaDaCena(map, sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
   })
   porJogador.registrar('jogador', memoriaDoBalcao.ultimoPedido)
   porJogador.registrar('jogador', memoriaDoBalcao.atendidos)

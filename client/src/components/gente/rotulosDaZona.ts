@@ -5,6 +5,7 @@
  */
 import type { FazerDaGente } from '../../types/mapa/genteDeFundo'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
+import type { NaSala } from '../../stores/ferramentaDaZona'
 import { NOME_DO_PADRAO } from '../populacao/rotulosDaPopulacao'
 import { NOME_DO_FAZER } from './rotulosDaGente'
 
@@ -44,15 +45,28 @@ export const ROTULO_DA_ZONA = 'Zona do pincel'
 export const SEM_ZONAS_NA_CAMPANHA = 'Nenhuma zona ainda. Crie a cidade e as zonas na aba População do Livro do mestre.'
 export const IR_PARA_POPULACAO = 'Ir para População'
 export const NENHUMA_ESCOLHIDA = 'Escolha uma zona'
-export const DICA_DO_PINCEL = 'Fora das salas, pinte a rua: a gente da zona anda ali, sem entrar nas casas nem na água. Numa Sala, clique ou arraste: a sala inteira segue a zona, mesmo que você pinte só um pedaço. Ctrl+Z desfaz a pincelada inteira.'
-export const DICA_DE_APAGAR = 'Na rua, tira só o que o pincel tocar, de qualquer zona. Numa sala, tira a gente dela. Ctrl+Z desfaz a pincelada inteira.'
+const NA_RUA = 'Fora das salas, pinte a rua: a gente da zona anda ali, sem entrar nas casas nem na água.'
+const DESFAZ = 'Ctrl+Z desfaz a pincelada inteira.'
+export const DICA_DO_PINCEL: Readonly<Record<NaSala, string>> = {
+  toda: `${NA_RUA} Numa Sala, clique ou arraste: a sala inteira segue a zona. Segure Alt para apagar. ${DESFAZ}`,
+  pedaco: `${NA_RUA} Numa Sala, a gente da zona fica só nas casas que você pintar, e pode cruzar o resto para chegar. Segure Alt para apagar. ${DESFAZ}`,
+}
+export const DICA_DE_APAGAR: Readonly<Record<NaSala, string>> = {
+  toda: `Na rua, tira só o que o pincel tocar, de qualquer zona. Numa sala, tira a gente dela. ${DESFAZ}`,
+  pedaco: `Na rua e nas salas, tira só o que o pincel tocar, de qualquer zona. ${DESFAZ}`,
+}
+export const NA_SALA = 'Na sala'
+export const NOME_DO_NA_SALA: Readonly<Record<NaSala, string>> = { toda: 'A sala toda', pedaco: 'Só onde eu pintar' }
+/** No cartão da Sala, depois da zona que só tem um pedaço dela. */
+export const SO_ONDE_PINTOU = 'só onde você pintou'
+export const tambemNestaSala = (zonas: readonly string[]): string => `Também nesta sala: ${zonas.join(', ')}.`
 export const MODO_DO_PINCEL = 'O que o pincel faz'
 export const PINTAR = 'Pintar'
 export const APAGAR = 'Apagar'
 
-/** "Tamanho do pincel na rua: 3 casas". */
-export function tamanhoDoPincel(casas: number): string {
-  return `Tamanho do pincel na rua: ${casas === 1 ? '1 casa' : `${casas} casas`}`
+/** "Tamanho do pincel na rua: 3 casas"; com "Só onde eu pintar" ele vale também na Sala. */
+export function tamanhoDoPincel(casas: number, naSala: NaSala): string {
+  return `Tamanho do pincel${naSala === 'toda' ? ' na rua' : ''}: ${casas === 1 ? '1 casa' : `${casas} casas`}`
 }
 
 /** "Rua pintada: 96 casas." */

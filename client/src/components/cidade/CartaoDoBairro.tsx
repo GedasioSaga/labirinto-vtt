@@ -7,6 +7,7 @@ import { CLASSES } from '../../regras/cidade/imperio/estilos'
 import { marComTerra } from '../../regras/cidade/obstaculos'
 import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { BAIRRO } from '../../regras/cidade/modelos'
+import { pecaEscolhida } from '../../regras/cidade/pecasDaPraca'
 import { ruaDaCidade } from '../../regras/cidade/ruas'
 import { fazerNaCidade, outraSemente } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDoBairro, type ModoDoBairro } from '../../stores/ferramentaDoBairro'
@@ -18,6 +19,7 @@ import { CartaoDaCasa } from './CartaoDaCasa'
 import { CartaoDaCidade } from './CartaoDaCidade'
 import { CartaoDaIlha } from './CartaoDaIlha'
 import { CartaoDaMuralha, CartaoDaMuralhaNova } from './CartaoDaMuralha'
+import { CartaoDaPeca } from './CartaoDaPeca'
 import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
 import { CartaoDaAgua } from './CartaoDaAgua'
 import { CartaoDoCaisNovo } from './CartaoDoCais'
@@ -103,7 +105,7 @@ function BairroNovo() {
 }
 
 
-/** O cartão da casa, da rua, da muralha ou do bairro escolhido; sem nenhum, o `senao`. */
+/** O cartão da casa, da rua, da muralha, da peça da praça ou do bairro escolhido; sem nenhum, o `senao`. */
 function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
   const map = useMapStore((s) => s.map)
   const escolhido = useFerramentaDoBairro((s) => s.escolhido)
@@ -124,6 +126,10 @@ function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
   if (escolhido?.tipo === 'monumento') {
     const monumento = cidade?.monumentos?.find((m) => m.id === escolhido.id)
     if (monumento !== undefined) return <CartaoDoMonumento monumento={monumento} />
+  }
+  if (escolhido?.tipo === 'peca') {
+    const peca = pecaEscolhida(map, escolhido.bairro, escolhido.qual)
+    if (peca !== null) return <CartaoDaPeca escolhida={peca} />
   }
   if (escolhido?.tipo === 'ilha') {
     const ilha = ilhaDaTela(map, [escolhido.x, escolhido.y])

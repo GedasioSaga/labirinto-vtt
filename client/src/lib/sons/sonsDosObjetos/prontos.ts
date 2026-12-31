@@ -1,3 +1,4 @@
+import { COMPASSO_DEMO, type EventoDaFaixa, eventosDaDemo } from '../../../minigames/danca/som'
 import type { SomPronto } from './listaDosProntos'
 
 /**
@@ -296,6 +297,62 @@ function radio(oficina: Oficina): Float32Array {
   return onda
 }
 
+/** Os oito compassos com o tema inteiro da faixa da Dança: o fim deles volta ao começo sem quebra. */
+const COMPASSOS_DA_FESTA = { primeiro: 5, ultimo: 12 } as const
+const SEGUNDOS_DA_FESTA = (COMPASSOS_DA_FESTA.ultimo - COMPASSOS_DA_FESTA.primeiro + 1) * COMPASSO_DEMO
+
+/** Uma volta do timbre, com a força de cada harmônico, já somada: a nota lê daqui. São centenas de notas, e o seno de cada uma travaria a tela. */
+const PONTOS_DO_TIMBRE = 2048
+const timbre = (harmonicos: readonly number[]): Float32Array =>
+  Float32Array.from({ length: PONTOS_DO_TIMBRE + 1 }, (_, i) => harmonicos.reduce((soma, forca, k) => soma + forca * Math.sin((VOLTA * (k + 1) * i) / PONTOS_DO_TIMBRE), 0))
+
+/** A nota tocada no timbre: ataque em `ataque` s e queda no fim. */
+function nota(midi: number, dura: number, ataque: number, volta: Float32Array): (t: number) => number {
+  const pontosPorSegundo = 440 * 2 ** ((midi - 69) / 12) * PONTOS_DO_TIMBRE
+  return (t) => {
+    const onde = (t * pontosPorSegundo) % PONTOS_DO_TIMBRE
+    const i = Math.floor(onde)
+    return Math.min(1, t / ataque, (dura - t) / 0.03) * (volta[i] + (volta[i + 1] - volta[i]) * (onde - i))
+  }
+}
+
+/** MÚSICA DE FESTA: bumbo, caixa, baixo, viola e flauta, com as notas da faixa da Dança (`minigames/danca/som.ts`) e timbres simples. */
+function festa({ taxa, total, sorteio }: Oficina): Float32Array {
+  const onda = new Float32Array(total)
+  const chiado = (): number => sorteio() * 2 - 1
+  const [doBaixo, daFlauta, daViola] = [timbre([1, 0.35, 0.12]), timbre([1, 0.22, 0.16, 0.05]), timbre([1, 0.5, 0.3, 0.15])]
+  const tocadas = new Map<string, Float32Array>()
+  const tocar = (ev: EventoDaFaixa): void => {
+    const quando = ev.t - COMPASSOS_DA_FESTA.primeiro * COMPASSO_DEMO
+    const por = (duracao: number, forca: number, fonte: (t: number) => number): void => pingar(onda, taxa, quando, duracao, (t) => forca * ev.v * fonte(t))
+    // A mesma nota volta dezenas de vezes nos oito compassos: a conta dela é feita uma vez só.
+    const deNovo = (qual: string, duracao: number, forca: number, fonte: () => (t: number) => number): void => {
+      const chave = `${ev.inst} ${qual} ${duracao.toFixed(3)}`
+      const feita = tocadas.get(chave) ?? new Float32Array(Math.ceil(duracao * taxa) + 1)
+      if (!tocadas.has(chave)) {
+        const som = fonte()
+        for (let i = 0; i < feita.length; i += 1) feita[i] = som(i / taxa)
+        tocadas.set(chave, feita)
+      }
+      por(duracao, forca, (t) => feita[Math.round(t * taxa)] ?? 0)
+    }
+    if (ev.inst === 'bumbo') deNovo('', 0.24, 0.5, () => (t) => batida(t, 0.075) * Math.sin(VOLTA * (52 * t + 3.4 * (1 - Math.exp(-t / 0.03)))))
+    else if (ev.inst === 'caixa' || ev.inst === 'palma') por(0.12, 0.17, (t) => batida(t, 0.03) * (chiado() + 0.6 * Math.sin(VOLTA * 190 * t)))
+    else if (ev.inst === 'chimbal') por(0.05, 0.07, (t) => batida(t, ev.aberto ? 0.02 : 0.009) * chiado())
+    else if (ev.inst === 'baixo') deNovo(`${ev.midi}`, ev.dur, 0.34, () => nota(ev.midi, ev.dur, 0.008, doBaixo))
+    else if (ev.inst === 'melodia') deNovo(`${ev.midi}`, ev.dur, 0.3, () => nota(ev.midi + 12, ev.dur, 0.025, daFlauta))
+    else if (ev.inst === 'batida') {
+      const cordas = ev.notas
+      deNovo(cordas.join('-'), 0.3, 0.13, () => {
+        const acorde = cordas.map((midi) => nota(midi + 12, 0.3, 0.004, daViola))
+        return (t) => batida(t, 0.09) * acorde.reduce((soma, corda) => soma + corda(t), 0)
+      })
+    }
+  }
+  for (const ev of eventosDaDemo()) if (ev.c >= COMPASSOS_DA_FESTA.primeiro && ev.c <= COMPASSOS_DA_FESTA.ultimo) tocar(ev)
+  return onda
+}
+
 /** Duração do laço e quem o faz. O alarme e a sirene cabem certos na volta da luz de velocidade média. */
 const RECEITAS: Record<SomPronto, { segundos: number; semente: number; fazer: (oficina: Oficina) => Float32Array }> = {
   alarme: { segundos: 2, semente: 11, fazer: alarme },
@@ -308,6 +365,7 @@ const RECEITAS: Record<SomPronto, { segundos: number; semente: number; fazer: (o
   relogio: { segundos: 2, semente: 18, fazer: relogio },
   cristal: { segundos: 8, semente: 19, fazer: cristal },
   radio: { segundos: 6, semente: 20, fazer: radio },
+  danca: { segundos: SEGUNDOS_DA_FESTA, semente: 21, fazer: festa },
 }
 
 /** Tira o desvio do zero e acerta o volume médio, sem passar do pico. */

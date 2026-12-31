@@ -1,7 +1,7 @@
 /**
  * CARACOL-TELEFONE de cima com volume (lote L07 dos objetos de 14/11/2026, grupo Mar e piratas; pedido do
- * mestre: "caracol com fone nas costas (comum, câmera, dourado)"). Inspirado no caracol que serve de telefone
- * em One Piece, com desenho próprio: um caracol de jardim visto do alto, de cabeça para a direita, com a CASCA
+ * mestre: "caracol com fone nas costas (comum, câmera, dourado)"). Desenho próprio: um caracol de jardim que
+ * serve de telefone, visto do alto, de cabeça para a direita, com a CASCA
  * em espiral nas costas e, por cima dela, o aparelho.
  *
  * - O CORPO aparece em dois pedaços, a cauda que afina atrás e a cabeça na frente, com os dois TENTÁCULOS dos

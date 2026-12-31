@@ -504,7 +504,7 @@ const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'muroDeFogo', 'gradeDeCorredor', 'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias', 'colunaLisa', 'pilastraQuadrada',
   'pilarComBraseiro', 'pilarComTampa', 'palicadaDeToras', 'pedraDesabada', 'frontaoDeTemplo', 'predioDeJanelas', 'sobradoDeArdosia',
   'estufaDeVidro', 'chamineIndustrial', 'mastroDeSinais', 'tapume', 'antenaGiratoria', 'torreDeHastes', 'colunaDeCaverna', 'torreDeResfriamento', 'torreDeAtracar',
-  'cupulaDeCobre', 'predioRedondo', 'campanario',
+  'cupulaDeCobre', 'predioRedondo', 'campanario', 'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'muretaDaBase',
 ])
 
 /**

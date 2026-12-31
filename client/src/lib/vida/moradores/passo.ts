@@ -1,12 +1,12 @@
 import type { MapData, Periodo, Prop, Wall } from '../../../types/map'
 import { ehRenteAoPiso } from '../../../regras/interior/rentesAoPiso'
-import { horaDeDormir } from '../../../regras/moradia/horaDeDormir'
+import { metaDaHora, naFestaNaHora, naLojaNaHora } from '../../../regras/moradia/agendaDoMorador'
 import type { Leito } from '../../../regras/moradia/leitos'
 import { meioDaCasinha } from '../../../regras/moradia/espacoDeParedes'
 import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regras/moradia/lugares'
 import { camasGravadas, chaveDoMorador, moradiaDaCena, repartirAsCamas, type CasaComGente, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
-import { type EventosNasCasas, quemVaiAFesta } from '../../../regras/populacao/eventosNaCena'
-import { type PessoaDaLoja, pessoasDasLojas } from '../../../regras/populacao/loja/pessoas'
+import type { EventosNasCasas } from '../../../regras/populacao/eventosNaCena'
+import type { PessoaDaLoja } from '../../../regras/populacao/loja/pessoas'
 import { aguaDoPiso } from '../../../regras/populacao/rua/aguaDoPiso'
 import { comOsMoveis } from '../../../regras/populacao/rua/paredesDaRua'
 import { comABeiradaDoCeu } from '../../../regras/ceu/beirada'
@@ -23,9 +23,10 @@ import { paredesDoNpc } from '../../obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../../pisos'
 import { chaoDaGente } from '../assentosDaCena'
 import { escadaPara } from '../escadas'
+import { festaDoLugar } from '../../../regras/populacao/enfeites/festaViva'
 import { alvoDoFazer } from '../gente/fazer'
 import { chaveDoFigurante } from '../gente/passo'
-import { salaDaGente, salaDaVida, sortearPontoNaSala } from '../sala'
+import { comOPedaco, salaDaGente, salaDaVida, sortearPontoNaSala } from '../sala'
 import { CORPO_DO_FIGURANTE, type Figurante, type Ponto, type Sorte, VELOCIDADE_DO_FIGURANTE, virar } from '../tipos'
 import type { EstadoDoMorador, LugarNaLoja, MetaDoMorador, MoradorPreso } from './estado'
 
@@ -172,14 +173,6 @@ class Cena {
   }
 }
 
-/** As horas em que a loja o segura; sem loja, ou com ela sem poder abrir, nenhuma. */
-const horasDaLoja = (loja: LojaComDono | null): readonly Periodo[] => (loja === null || loja.falta !== null ? [] : loja.abre)
-
-/** O que ele quer nesta hora, sem a festa. */
-export function metaDaHora(quem: { leito: Leito | null; loja: LojaComDono | null }, periodo: Periodo): MetaDoMorador {
-  if (quem.loja !== null && quem.loja.posto !== null && quem.loja.abre.includes(periodo)) return 'balcao'
-  return quem.leito !== null && horaDeDormir(horasDaLoja(quem.loja)) === periodo ? 'cama' : 'casa'
-}
 
 const metaDe = (quem: QuemE, periodo: Periodo): MetaDoMorador => (quem.festa === null ? metaDaHora(quem, periodo) : 'festa')
 
@@ -228,14 +221,17 @@ function pontoDaCasa(cena: Cena, quem: QuemE, piso: number, aqui: Ponto): Destin
   return parte === undefined || ponto === null ? null : { ponto, piso: parte.piso }
 }
 
-/** Um lugar na festa, em meia roda na frente do que há para ver, onde se chega da porta da sala; `null` = não há. */
+/** Um lugar na festa (na roda, diante do palco ou, sem enfeites, na frente do que há para ver), onde se chega da porta da sala; `null` = não há. */
 function pontoDaFesta(cena: Cena, quem: QuemE): Destino | null {
   const { map, sorte } = cena.e
   const salas = quem.festa ?? []
-  const chao = chaoDaGente(map, salas[Math.floor(sorte() * salas.length)] ?? '')
+  const salaId = salas[Math.floor(sorte() * salas.length)] ?? ''
+  const chao = chaoDaGente(map, salaId)
   if (chao === null) return null
-  const { sala, alcance } = chao
-  const alvo = alvoDoFazer(map, sala, 'assiste', folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid), sorte, quem.n, (p) => alcance.chega(p) && cena.foraDosMoveis(sala.piso, p))
+  const { alcance } = chao
+  // A festa num pedaço da Sala fica nele: `zona` é a dela.
+  const sala = comOPedaco(chao.sala, map.gente?.find((a) => a.sala === salaId && a.zona === cena.e.eventos?.festa?.zona)?.pedaco)
+  const alvo = alvoDoFazer(map, sala, festaDoLugar(map, sala.sala.id) === null ? 'assiste' : 'festa', folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid), sorte, quem.n, (p) => alcance.chega(p) && cena.foraDosMoveis(sala.piso, p))
   return alvo === null ? null : { ponto: alvo.ponto, piso: sala.piso, ...(alvo.olha === undefined ? {} : { olha: alvo.olha }) }
 }
 
@@ -482,13 +478,6 @@ function comLugarNaLoja(f: Figurante, agora: LugarNaLoja | null): Figurante {
   return antes?.lojaId === agora.lojaId && antes.papel === agora.papel && antes.lugar === agora.lugar ? f : { ...f, morador: { ...resto, naLoja: agora } }
 }
 
-/** Quem vai à festa agora, pela chave: a força dela em % dos que não trabalham nem esperam em loja nenhuma nesta hora. */
-function naFesta(casas: readonly CasaComGente[], daLoja: ReadonlyMap<string, PessoaDaLoja>, e: EntradaDosMoradores): ReadonlySet<string> {
-  const festa = e.eventos?.festa
-  if (festa === undefined || festa === null) return new Set()
-  const livres = casas.flatMap(({ casa, quem }) => quem.map((n) => chaveDoMorador({ casa: casa.id, n }))).filter((chave) => metaDaHora({ leito: null, loja: daLoja.get(chave)?.loja ?? null }, e.periodo) !== 'balcao')
-  return quemVaiAFesta(livres, festa.valor)
-}
 
 /** Um tique dos moradores da cena. Sem casa ligada, ninguém. */
 export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
@@ -496,9 +485,8 @@ export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
   const daChave = new Map<string, Figurante>()
   for (const f of e.moradores) if (f.morador !== undefined) daChave.set(chaveDoMorador(f.morador), f)
   // Quem atende, a equipe e a fila: cada um com o lugar dele no balcão.
-  const trabalham = e.eventos?.todosEmCasa === true ? [] : pessoasDasLojas(e.map, e.periodo, e.agora, e.eventos?.filaDaFeira ?? 0)
-  const daLoja = new Map(trabalham.map((p) => [chaveDoMorador(p.quem), p]))
-  const vao = naFesta(casas, daLoja, e)
+  const daLoja = naLojaNaHora(e.map, e.periodo, e.agora, e.eventos ?? null)
+  const vao = naFestaNaHora(casas, daLoja, e.periodo, e.eventos ?? null)
   const cena = new Cena(e)
   const moradores: Figurante[] = []
   const portas: MudancaDePorta[] = []

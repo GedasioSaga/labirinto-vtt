@@ -7,6 +7,7 @@ import { criarEstado, porBairro } from '../cidade.js'
 import { AGUA_PADRAO } from '../agua.js'
 import { LARGURA_DO_AQUEDUTO } from './aqueduto.js'
 import { JEITO_DA_CLASSE, MAIOR_TAMANHO, imperioDe, jeitoCompleto, paletaDaClasse } from './estilos.js'
+import { usaFormato } from '../formatos/qualFormato.js'
 import { DE_FORA, ESCALAS, MONUMENTOS, filaDosMonumentos } from './monumentos.js'
 import { MEIO_CANAL, PALACIO, planoDaCapital } from './planoDaCapital.js'
 import { cantosDoMonumento } from './obstaculos.js'
@@ -97,8 +98,10 @@ function ateAsTermas({ aqueduto: { de, rumo }, termas }, monumentos) {
 }
 
 const emLista = new Intl.ListFormat('pt-BR')
+/** Nos formatos da cidade não há canal com porto. */
+const daFila = (estado) => (usaFormato(estado.jeito) ? { ...imperioDe(estado), canal: false } : imperioDe(estado))
 /** Os tipos que ele pediu e que não acharam lugar nenhum na cidade. */
-const deFora = (estado) => [...new Set(filaDosMonumentos(imperioDe(estado)))].filter((t) => !estado.monumentos.some((m) => m.tipo === t))
+const deFora = (estado) => [...new Set(filaDosMonumentos(daFila(estado)))].filter((t) => !estado.monumentos.some((m) => m.tipo === t))
 
 /**
  * O que ficou de fora do que ele pediu, e o que fazer: falta o canal, falta quadra, ou os tipos ligados não se repetem. Só
@@ -106,12 +109,12 @@ const deFora = (estado) => [...new Set(filaDosMonumentos(imperioDe(estado)))].fi
  */
 export function avisoDosMonumentos(estado, antes) {
   const [E, dantes] = [imperioDe(estado), imperioDe(antes)]
-  const avisos = !E.canal && dantes.canal && E.quais.split('+').includes('porto') ? ['Sem o canal não há porto de rio: ele volta quando você ligar o Canal.'] : []
+  const avisos = !usaFormato(estado.jeito) && !E.canal && dantes.canal && E.quais.split('+').includes('porto') ? ['Sem o canal não há porto de rio: ele volta quando você ligar o Canal.'] : []
   const ha = estado.monumentos.length
   const fora = deFora(estado)
   const mudou = String(fora) !== String(deFora(antes)) || ['monumentos', 'quais', 'tamanho', 'estilo'].some((k) => dantes[k] !== E[k])
   if (ha >= E.monumentos || !mudou) return avisos
-  if (ha === filaDosMonumentos(E).length) return [...avisos, `Com estes tipos a cidade tem ${ha === 1 ? 'só o palácio' : `${ha} monumentos`}. Ligue templo, jardim ou mercado para ter mais: estes se repetem.`]
+  if (ha === filaDosMonumentos(daFila(estado)).length) return [...avisos, `Com estes tipos a cidade tem ${ha === 1 ? 'só o palácio' : `${ha} monumentos`}. Ligue templo, jardim ou mercado para ter mais: estes se repetem.`]
   const semQuais = fora.length ? `, sem ${emLista.format(fora.map((t) => MONUMENTOS[t].nome.toLowerCase()))}` : ''
   return [...avisos, `Só ${ha === 1 ? 'coube o palácio' : `couberam ${ha} monumentos`}${semQuais}. ${E.tamanho < MAIOR_TAMANHO ? 'Aumente a cidade para caber mais.' : 'Esta já é a maior cidade: desligue algum tipo ou peça menos.'}`]
 }

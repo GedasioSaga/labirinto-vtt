@@ -157,6 +157,17 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     ctx.gestoDoRelevo.soltarEscolhido()
   }
 
+  // A peça que a cidade pinta na praça: o clique a escolhe, e o arrasto a leva. O calçamento debaixo dela fica.
+  if (activeTool === 'select' && event.button === 0 && !event.shiftKey && !noTelhado && !isFreeMoveModifier(event) && ctx.gestoDoBairro.pegarNaSeta(worldPoint)) {
+    const estado = useMapStore.getState()
+    if (selection.length > 0) estado.setSelection(EMPTY_SELECTION)
+    if (estado.selectedPinId !== null) estado.setSelectedPin(null)
+    if (estado.selectedConcealZoneId !== null) estado.setSelectedConcealZone(null)
+    ctx.gesto.mode = 'painting-bairro'
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    return
+  }
+
   // Ctrl (Cmd) segurado: o laço de seleção abre mesmo em cima de sala,
   // caminho, pino ou zona — o mapa cheio quase não deixa vazio para
   // começar o retângulo. Em cima do que já está selecionado o gesto segue

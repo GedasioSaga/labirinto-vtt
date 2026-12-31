@@ -11,20 +11,25 @@
  * `lib/adventure.ts`. A regra do censo e das zonas (B1) mora ao lado, em módulos próprios.
  */
 
+import { lerSomDoObjeto } from '../../lib/brilhoESomDoObjeto'
 import { avisarCampoIgnorado, leitorTolerante } from '../../lib/fio/leitorTolerante'
 import { isRecord } from '../../lib/fio/validar'
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
 import { FAZERES_DA_GENTE, type GenteNaHora, type PassagemDaGente, PORCENTAGEM_MAXIMA_DA_HORA, type SentaDaGente, type SustoDaGente } from '../../types/mapa/genteDeFundo'
+import { RODAS_DA_FESTA } from '../../types/mapa/festaNoMapa'
 import type { BalancoDaGente } from '../../types/mapa/vida'
 import {
   BANCAS_DA_FEIRA,
   type CensoDaFicha,
   type Cidade,
   type Consultado,
+  ENFEITES_DE_FABRICA,
+  type EnfeitesDaFesta,
   EVENTOS_DA_CIDADE_PADRAO,
   type EventoDaCidade,
   type EventosDaCidade,
   LETRAS_DA_MEMORIA,
+  LIMITES_DOS_ENFEITES,
   type MemoriaDoConsultado,
   MORADORES_DA_CIDADE_PADRAO,
   MORADORES_MAXIMOS_DA_CIDADE,
@@ -169,6 +174,30 @@ function lerConsultado(valor: unknown, moradoresDaZona: ReadonlyMap<string, numb
   return { zona: valor.zona, n: valor.n, oficio, desde: valor.desde, vista: valor.vista, memorias }
 }
 
+/** Os enfeites da festa: o campo torto volta ao de fábrica, e o que não é nem objeto deixa a festa com a chave desligada. */
+function lerEnfeites(valor: unknown, onde: string): EnfeitesDaFesta {
+  if (!isRecord(valor) || typeof valor.ligado !== 'boolean') {
+    avisarCampoIgnorado(ROTA, onde)
+    return { ...ENFEITES_DE_FABRICA, ligado: false }
+  }
+  const { horas: doDisco, cor } = valor
+  const fabrica = ENFEITES_DE_FABRICA
+  const horas = Array.isArray(doDisco) ? fabrica.horas.filter((h) => doDisco.includes(h)) : []
+  const quantos = (campo: 'musicos' | 'bandeirinhas' | 'lanternas', max: number): number => Math.round(preso(valor[campo], 0, max) ?? fabrica[campo])
+  return {
+    ligado: valor.ligado,
+    horas: horas.length === 0 ? [...fabrica.horas] : horas,
+    palco: typeof valor.palco === 'boolean' ? valor.palco : fabrica.palco,
+    musicos: quantos('musicos', LIMITES_DOS_ENFEITES.musicos),
+    roda: RODAS_DA_FESTA.find((r) => r === valor.roda) ?? fabrica.roda,
+    bandeirinhas: quantos('bandeirinhas', LIMITES_DOS_ENFEITES.varais),
+    lanternas: quantos('lanternas', LIMITES_DOS_ENFEITES.varais),
+    cor: typeof cor === 'string' && /^#[0-9a-f]{6}$/i.test(cor) ? cor : fabrica.cor,
+    musica: lerSomDoObjeto(valor.musica) ?? { ...fabrica.musica },
+    ...(typeof valor.limpa === 'boolean' ? { limpa: valor.limpa } : {}),
+  }
+}
+
 /** Os eventos: cada um torto sai com aviso; o valor fora do limite fica no limite. `undefined` = nenhum bom. */
 function lerEventos(valor: unknown, onde: string): EventosDaCidade | undefined {
   if (!isRecord(valor)) {
@@ -187,7 +216,9 @@ function lerEventos(valor: unknown, onde: string): EventosDaCidade | undefined {
     }
     const evento: EventoDaCidade = typeof e.onde === 'string' ? { ligado: e.ligado, valor: v, onde: e.onde } : { ligado: e.ligado, valor: v }
     const bancas = nome === 'feira' ? preso(e.bancas, 0, BANCAS_DA_FEIRA.max) : undefined
-    eventos[nome] = bancas === undefined ? evento : { ...evento, bancas: Math.round(bancas) }
+    if (bancas !== undefined) evento.bancas = Math.round(bancas)
+    if (nome === 'festa' && e.enfeites !== undefined) evento.enfeites = lerEnfeites(e.enfeites, `${onde}.festa.enfeites`)
+    eventos[nome] = evento
   }
   return Object.keys(eventos).length === 0 ? undefined : eventos
 }

@@ -613,7 +613,8 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   const tabelas = {
     region: regionIds,
     wall: idsTrocados(map.walls, walls),
-    prop: idsTrocados(map.props, props),
+    // Os objetos que a feira e a festa desligadas guardam também são outros na cópia.
+    prop: new Map([...idsTrocados(map.props, props), ...(map.arrumacoesGuardadas ?? []).flatMap((g) => g.props.map(({ id }) => [id, crypto.randomUUID()] as const))]),
     light: idsTrocados(map.lights, lights),
     token: copiaDaFicha,
     drawing: drawingIds,

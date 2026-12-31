@@ -48,6 +48,7 @@ function pintada(prop: Prop): { pixels: Uint8ClampedArray; corEm: (x: number, y:
 }
 /** O quanto a cor é quente: o vermelho menos o azul. A brasa, o âmbar e a lente acesos passam longe do ferro, da fuligem e do vidro fosco. */
 const calor = ([vermelho, , azul]: readonly number[]): number => vermelho - azul
+const claro = ([vermelho, verde, azul]: readonly number[]): number => (vermelho + verde + azul) / 3
 const iguais = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean => a.length === b.length && a.every((v, i) => v === b[i])
 
 /** O meio da fornalha é uma barra da grelha, igual acesa ou apagada: vale o ponto ou o logo ao lado, em casas. */
@@ -130,12 +131,17 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       'mesaDeComando/gasta', 'mesaDeComando/ligada', 'respiroBlindado/soltandoGas',
       // As bases no céu (30/12/2026).
       'cupulaDeCobre/media', 'cupulaDeCobre/pequena', 'cupulaDeCobre/grande', 'cupulaDeCobre/gasta', 'predioRedondo/baixo', 'predioRedondo/comTorre', 'predioRedondo/gasto', 'campanario/comSino', 'campanario/gasto',
+      // A base de transmissão por fora (30/12/2026).
+      'torreFarol/comEmblema', 'torreFarol/lisa', 'torreFarol/gasta', 'torreFarol/imagemSua', 'guaritaDePedra/comTelhado', 'guaritaDePedra/comAmeias', 'guaritaDePedra/gasta', 'holofoteDeVigia/noTripe', 'holofoteDeVigia/comGrade', 'holofoteDeVigia/gasto',
+      'circuloDePouso/comEmblema', 'circuloDePouso/comH', 'circuloDePouso/lisa', 'circuloDePouso/gasta', 'circuloDePouso/imagemSua', 'radiografia/torax', 'radiografia/mao', 'radiografia/cranio',
     ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)
       expect(iguais(acesa.pixels, apagada.pixels), `${tipo}/${versao}`).toBe(false)
       for (const { x, y } of pontos) {
-        const maisQuente = NO_PONTO_OU_AO_LADO.map((dx) => calor(acesa.corEm(x + dx, y)) - calor(apagada.corEm(x + dx, y)))
+        // O painel da radiografia acende branco: nele conta o claro, e não o quente.
+        const medida = tipo === 'radiografia' ? claro : calor
+        const maisQuente = NO_PONTO_OU_AO_LADO.map((dx) => medida(acesa.corEm(x + dx, y)) - medida(apagada.corEm(x + dx, y)))
         expect(Math.max(...maisQuente), `${tipo}/${versao} em ${x}, ${y}`).toBeGreaterThan(40)
       }
     }

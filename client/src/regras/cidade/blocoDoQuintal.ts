@@ -68,6 +68,9 @@ export interface ChaoDaAreia {
 }
 const CHAOS_DA_AREIA: readonly ChaoDaAreia['qual'][] = ['oasis', 'poca', 'cratera', 'trilha', 'leira']
 
+/** O que se pinta num ponto só: a barraca, o banco, a copa. */
+export type PecaPintada = Extract<PecaDoQuintal, { readonly tipo: 'objeto' }>
+
 const TIPO_PATIO = 200
 const TIPO_PUXADO = 201
 const TIPO_MURO = 202

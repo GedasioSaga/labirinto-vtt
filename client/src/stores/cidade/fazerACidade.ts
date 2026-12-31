@@ -10,6 +10,7 @@ import { CLASSES, paletaDaClasse } from '../../regras/cidade/imperio/estilos'
 import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { GestoPedido } from '../../regras/cidade/gestos'
 import { fichasNaAgua, pintadoQueFica, pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
+import { depoisDaMudanca } from '../../regras/cidade/pecasDaPraca'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade } from '../../types/mapa/cidade'
 import type { TipoComMar } from '../../types/mapa/cidadeDoMar'
@@ -239,6 +240,9 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'mudarMuralha': return contarNaMuralha(resposta, 'A muralha ficou com')
     case 'apagarMuralha': return contarApagadas(0, 1, sairam)
     case 'escolhas': return semCampo === true ? SEM_CAMPO : gesto.muda.praca !== undefined ? contarAPraca(gesto.muda.praca, resposta) : gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
+    case 'limparAPraca': return 'O meio da praça ficou livre.'
+    // A peça se vê no mapa.
+    case 'mexerNaPraca': return ''
     case 'mudarEstilo': return 'As casas mudaram de cara. Nenhuma saiu do lugar.'
     case 'mudarMoinhos': return contarOsMoinhos(resposta)
     case 'mudarImperio': return 'A capital mudou de cara. Nenhuma casa saiu do lugar.'
@@ -275,6 +279,10 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): 
     if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
     const posto = gesto.tipo === 'porMonumento' ? map.cidade?.monumentos?.at(-1) : undefined
     if (posto !== undefined) escolher({ tipo: 'monumento', id: posto.id })
+    if (gesto.tipo === 'mexerNaPraca') {
+      const agora = depoisDaMudanca(gesto.qual, gesto.faz)
+      escolher(agora === null ? null : { tipo: 'peca', bairro: gesto.bairro, qual: agora })
+    }
     if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })
     if ((gesto.tipo === 'puxarMuralha' || gesto.tipo === 'muralhaEmVolta') && resposta.muralha !== undefined) escolher({ tipo: 'muralha', id: resposta.muralha.id })
     if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha' || gesto.tipo === 'apagarMonumento') escolher(null)

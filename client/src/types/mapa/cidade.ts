@@ -37,11 +37,22 @@ export type LoteVazio = readonly [x: number, y: number, giro: number, frente: nu
 /** Uma rua que o bairro criou: `[id da peça de chão, chave do sorteio, assinatura]`. Mudou a assinatura, o mestre mexeu: a rua é dele. */
 export type RuaDoBairro = readonly [id: string, chave: number, assinatura: string]
 
+/** Uma peça pintada na praça (`PECAS_DO_QUINTAL`), em casas a partir do meio dela; `giro` em radianos. */
+export interface PecaDaPraca {
+  readonly peca: string
+  readonly x: number
+  readonly y: number
+  readonly giro: number
+  readonly tam: number
+}
+
 /** O lugar da praça, em casas da grade. Os dois Caminhos de laje dela (a volta e o miolo) estão em `ruasDele`. */
 export interface PracaDoBairro {
   readonly x: number
   readonly y: number
   readonly raio: number
+  /** O que há nela, depois de o mestre mexer. Ausente = o que nasce do lugar dela. */
+  readonly pecas?: readonly PecaDaPraca[]
 }
 
 /** De que zona da População saem os moradores, e quantos por casa. Só do mestre. */

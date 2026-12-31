@@ -1,3 +1,4 @@
+import { ehLugarDeMusico } from '../../../regras/populacao/enfeites/festaViva'
 import type { AreaDeGente } from '../../../types/mapa/vida'
 import { type Assento, escolherAssento, type OcupacaoDosAssentos, type QuemSenta } from '../../../regras/vida/assentos'
 import type { AceitaPonto } from '../sala'
@@ -14,6 +15,9 @@ import { sentaDaArea } from './area'
  * A OCUPAÇÃO é uma só para a cena: a das fichas com vida entra de fora (C5) e a dos figurantes sai deles mesmos
  * (`Figurante.sentadoEm`), refeita a cada passo. Então o figurante que levanta, foge, sai da área ou some libera o
  * lugar sem ninguém precisar lembrar. Puro: a sorte e o relógio entram por parâmetro.
+ *
+ * OS MÚSICOS DA FESTA (30/12/2026) usam o mesmo caminho: o lugar de cada um em cima do palco é um assento à parte (`musicos`), que vale mesmo com
+ * o Senta da área desligado e não entra na cota dela.
  */
 
 /** O deslize da chegada ao lugar (e de volta), em ms. */
@@ -26,12 +30,15 @@ export const PERTO_DA_CHEGADA_CASAS = 0.35
 /** Os assentos que o passo enxerga: os da sala (o cache) e a ocupação que vem de fora (as fichas com vida). */
 export interface AssentosDoPasso {
   readonly daSala: (salaId: string) => readonly Assento[]
+  /** Os lugares no palco da festa deste lugar. Ausente = nenhum. */
+  readonly musicos?: (salaId: string) => readonly Assento[]
   readonly ocupacao: OcupacaoDosAssentos
 }
 
 /** O estado dos assentos dentro de um passo: a ocupação viva e quantos de cada área têm assento. */
 export interface AssentosNoPasso {
   readonly daSala: (salaId: string) => readonly Assento[]
+  readonly musicos: (salaId: string) => readonly Assento[]
   readonly ocupacao: Map<string, QuemSenta>
   readonly porArea: Map<string, number>
 }
@@ -53,7 +60,7 @@ function largar(f: Figurante, a: AssentosNoPasso): void {
   const s = f.sentadoEm
   if (s === undefined) return
   if (a.ocupacao.get(s.chave)?.tipo === 'figurante') a.ocupacao.delete(s.chave)
-  a.porArea.set(f.area, Math.max(0, (a.porArea.get(f.area) ?? 1) - 1))
+  if (!ehLugarDeMusico(s.chave)) a.porArea.set(f.area, Math.max(0, (a.porArea.get(f.area) ?? 1) - 1))
   f.sentadoEm = undefined
 }
 
@@ -88,7 +95,8 @@ function aindaAlcanca(f: Figurante, s: AssentoDoFigurante, trechoDe: (f: Figuran
  * mais segue sem reserva e escolhe outro destino no trecho dele quando o caminho falhar. `trechoDe` diz o que o
  * figurante alcança de onde está (`undefined` = não se sabe: a reserva fica). Muda os figurantes (as cópias do passo).
  */
-export function assentosNoComeco(figurantes: readonly Figurante[], salaQueSenta: (areaId: string) => string | null, fora: AssentosDoPasso, trechoDe: (f: Figurante) => AceitaPonto | undefined): AssentosNoPasso {
+export function assentosNoComeco(figurantes: readonly Figurante[], salaQueSenta: (areaId: string, musico: boolean) => string | null, fora: AssentosDoPasso, trechoDe: (f: Figurante) => AceitaPonto | undefined): AssentosNoPasso {
+  const musicos = fora.musicos ?? (() => [])
   const ocupacao = new Map<string, QuemSenta>([...fora.ocupacao].filter(([, q]) => q.tipo === 'ficha'))
   const porArea = new Map<string, number>()
   const existe = new Map<string, ReadonlySet<string>>()
@@ -96,20 +104,22 @@ export function assentosNoComeco(figurantes: readonly Figurante[], salaQueSenta:
     const s = f.sentadoEm
     if (s === undefined) continue
     // A área sem o Senta (desligado agora, ou a área sumiu) levanta quem estava sentado.
-    const sala = salaQueSenta(f.area) ?? undefined
-    let chaves = sala === undefined ? undefined : existe.get(sala)
+    const musico = ehLugarDeMusico(s.chave)
+    const sala = salaQueSenta(f.area, musico) ?? undefined
+    const nome = `${musico ? 'palco' : 'sala'} ${sala ?? ''}`
+    let chaves = sala === undefined ? undefined : existe.get(nome)
     if (sala !== undefined && chaves === undefined) {
-      chaves = new Set(fora.daSala(sala).map((x) => x.chave))
-      existe.set(sala, chaves)
+      chaves = new Set((musico ? musicos(sala) : fora.daSala(sala)).map((x) => x.chave))
+      existe.set(nome, chaves)
     }
     if (chaves === undefined || !chaves.has(s.chave) || ocupacao.has(s.chave) || !aindaAlcanca(f, s, trechoDe)) {
       levantarNaHora(f)
       continue
     }
     ocupacao.set(s.chave, quem(f))
-    porArea.set(f.area, (porArea.get(f.area) ?? 0) + 1)
+    if (!musico) porArea.set(f.area, (porArea.get(f.area) ?? 0) + 1)
   }
-  return { daSala: fora.daSala, ocupacao, porArea }
+  return { daSala: fora.daSala, musicos, ocupacao, porArea }
 }
 
 /**
@@ -161,6 +171,25 @@ export function escolherSentar(f: Figurante, area: AreaDeGente, salaId: string, 
   a.porArea.set(area.id, (a.porArea.get(area.id) ?? 0) + 1)
   f.sentadoEm = assentoDe(escolha.assento, tempoSentadoMs(area, sorte), 'indo', agora)
   f.alvo = { x: escolha.assento.chegada.x, y: escolha.assento.chegada.y }
+  f.olhaNoAlvo = undefined
+  f.esperaNoAlvoMs = undefined
+  f.caminho = null
+  return true
+}
+
+/** Quanto cada um toca antes de dar a vez a outro, em ms. */
+const TOCA_MS = { minimo: 90_000, sorte: 90_000 } as const
+
+/** Sobe ao palco quem vai escolher o que fazer e vê um lugar de músico livre: a festa nunca fica sem quem toque. `true` = vai (o `alvo` já é a frente do palco). */
+export function subirAoPalco(f: Figurante, salaId: string, a: AssentosNoPasso, sorte: Sorte, agora: number, trecho: AceitaPonto | undefined): boolean {
+  const lugares = a.musicos(salaId)
+  if (trecho === undefined || lugares.length === 0) return false
+  if (f.sentadoEm?.fase === 'indo') largar(f, a)
+  const livre = lugares.find((x) => !a.ocupacao.has(x.chave) && trecho(x.chegada))
+  if (livre === undefined) return false
+  a.ocupacao.set(livre.chave, quem(f))
+  f.sentadoEm = assentoDe(livre, TOCA_MS.minimo + sorte() * TOCA_MS.sorte, 'indo', agora)
+  f.alvo = { x: livre.chegada.x, y: livre.chegada.y }
   f.olhaNoAlvo = undefined
   f.esperaNoAlvoMs = undefined
   f.caminho = null

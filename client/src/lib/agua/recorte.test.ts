@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Agua, RegionPoint } from '../../types/map'
+import { chavesDasCelulas } from './celulasDoRecorte'
 import { aguaParaJogador } from './recorte'
 
 /**
@@ -40,5 +41,14 @@ describe('água no recorte do jogador e o lugar escondido', () => {
 
     const poco: Agua = { id: 'poco', tipo: 'lago', pontos: [[25, 2.6], [26.4, 2.8], [26.2, 3.8], [25.1, 3.7]].map(([x, y]) => casa([x, y])), cor: '#2f6f9f' }
     expect(aguaParaJogador(poco, G, tudo, nada, naCaixa)).toBeNull()
+  })
+
+  it('na beira da vista, a célula de água de que só um canto é conhecido vai junto: ali não aparece o chão de baixo', () => {
+    const lago: Agua = { id: 'lago', tipo: 'lago', pontos: [[0, 0], [60, 0], [60, 60], [0, 60]].map(([x, y]) => casa([x, y])), cor: '#2f6f9f', reto: true }
+    const [cx, cy, raio] = [30.3, 29.8, 9.4]
+    const naVista = (x: number, y: number): boolean => Math.hypot(x - cx, y - cy) <= raio
+    const recebidas = chavesDasCelulas(aguaParaJogador(lago, G, (p) => naVista(p.x / G, p.y / G), nada)?.recorte ?? {})
+    const comUmCanto = Array.from({ length: 24 * 24 }, (_, k) => [18 + (k % 24), 18 + Math.floor(k / 24)]).filter(([c, l]) => [[c, l], [c + 1, l], [c, l + 1], [c + 1, l + 1]].some(([x, y]) => naVista(x, y)))
+    expect([...recebidas].sort()).toEqual(comUmCanto.map(([c, l]) => `${c},${l}`).sort())
   })
 })

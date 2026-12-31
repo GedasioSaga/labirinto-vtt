@@ -40,7 +40,7 @@ export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | un
   const peeked = peekVision.length === 0 ? [] : roofs.filter((r) => peekedIds.has(r.id))
   const whole = peeked.length === 0 ? roofs : roofs.filter((r) => !peekedIds.has(r.id))
   // A chaminé (Meio-Termo) entra na chave: ligar ou desligar repinta o telhado.
-  const estilo = (r: Region) => [r.room?.modeloDoTeto ?? null, r.room?.corDoTeto ?? null, r.room?.chamine ?? null]
+  const estilo = (r: Region) => [r.room?.modeloDoTeto ?? null, r.room?.corDoTeto ?? null, r.room?.chamine ?? null, r.room?.telhado ?? null, r.room?.telhado === undefined ? 0 : (r.room.rotation ?? 0)]
   const deDentro = salasDeDentro(regions, dentro)
   // Fora da chave: a máscara é a geometria da névoa e acompanha a visão sozinha; aqui entra só ter ou não visão.
   ajustarTetosDeDentro(scene.tetosDeDentro, deDentro, dentro, grid)

@@ -208,7 +208,7 @@ function comPeNoSeco(estado, p) {
   const { total, em } = medirLinha(linhaDaVia({ p }))
   const molhado = (s) => {
     const [x, y] = em(s)
-    return estado.aguas.some((a) => longeDaVia(a, x, y) < a.largura / 2 + 1)
+    return estado.aguas.some((a) => (a.lago ? dentroDoContorno(a.p, x, y) : longeDaVia(a, x, y) < a.largura / 2 + 1))
   }
   let [de, ate] = [0, total]
   while (de < ate && molhado(de)) de += PASSO_DO_PE

@@ -21,7 +21,7 @@ export const ehSeca = (tipo: TipoDaObra): boolean => tipo === 'cais' || tipo ===
 export const seVe = (tipo: TipoDaObra): boolean => tipo !== 'balsa' && tipo !== 'barco' && tipo !== 'nada'
 
 /** A obra sem o que é só do mestre: a travessia escolhida, a de antes, e os trechos em que não há nada para ver. */
-export const obraQueSeVe = ({ trechos, mar }: ObraDaRua): ObraDaRua => ({ trechos: trechos.filter(([tipo]) => seVe(tipo)), ...(mar === undefined ? {} : { mar }) })
+export const obraQueSeVe = ({ trechos, mar, lanternas }: ObraDaRua): ObraDaRua => ({ trechos: trechos.filter(([tipo]) => seVe(tipo)), ...(mar === undefined ? {} : { mar }), ...(lanternas === undefined ? {} : { lanternas }) })
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 

@@ -243,7 +243,7 @@ function salvarEventos(e: EventosDaCidade): EventosDaCidade {
   const eventos: EventosDaCidade = {}
   for (const nome of NOMES_DOS_EVENTOS) {
     const ev = e[nome]
-    if (ev !== undefined) eventos[nome] = { ligado: ev.ligado, valor: ev.valor, ...(ev.onde === undefined ? {} : { onde: ev.onde }), ...(ev.bancas === undefined ? {} : { bancas: ev.bancas }) }
+    if (ev !== undefined) eventos[nome] = { ligado: ev.ligado, valor: ev.valor, ...(ev.onde === undefined ? {} : { onde: ev.onde }), ...(ev.bancas === undefined ? {} : { bancas: ev.bancas }), ...(ev.enfeites === undefined ? {} : { enfeites: { ...ev.enfeites, horas: [...ev.enfeites.horas], musica: { ...ev.enfeites.musica } } }) }
   }
   return eventos
 }

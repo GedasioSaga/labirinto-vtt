@@ -11,6 +11,7 @@
  * OUTRO OBJETO COM COR À ESCOLHA: a imagem neutra e a máscara no estúdio (`pinta: true` no `.json` dele, e a `paleta` se a
  * família não for a da Marinha) e pronto, o painel, o menu de vários e a cor lembrada saem daqui. Pura: sem React, Pixi, rede nem store.
  */
+import type { IdDaBasePorFora } from './doMovelDaArteNova/ids'
 import { ehMovelDasSalas, MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
 
 /** As duas tintas, em `#rrggbb` minúsculo. */
@@ -78,9 +79,23 @@ export const PALETAS: Readonly<Record<IdDaPaleta, PaletaDoObjeto>> = {
 
 const FORMA_DA_COR = /^#[0-9a-f]{6}$/
 
-/** O tipo tem as duas tintas? */
-export function aceitaPintura(tipo: string | undefined): boolean {
-  return ehMovelDasSalas(tipo) && MOVEIS_DAS_SALAS[tipo].pinta === true
+/**
+ * As peças DESENHADAS POR CÓDIGO que também têm as duas tintas (30/12/2026): a pedra branca com faixa da base de transmissão, na paleta da
+ * Marinha. Nelas a tinta entra no próprio desenho (`corpo` e `faixa`, em `texturas/meioTermo/moveis/index.ts`) e na chave da imagem.
+ */
+const DESENHADAS_COM_TINTA: ReadonlySet<string> = new Set<IdDaBasePorFora>([
+  'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
+  'portaoDaBase', 'muretaDaBase', 'circuloDePouso',
+])
+/** As peças de antes que só têm as duas tintas na versão que nasceu com a base de pedra e a faixa. */
+const COM_TINTA_NA_VERSAO: ReadonlyMap<string, string> = new Map([['antenaGiratoria', 'colossal'], ['torreDeHastes', 'grande']])
+
+export const ehDesenhadaComTinta = (tipo: string | undefined, versao: string | undefined): boolean =>
+  tipo !== undefined && (DESENHADAS_COM_TINTA.has(tipo) || (versao !== undefined && COM_TINTA_NA_VERSAO.get(tipo) === versao))
+
+/** O objeto tem as duas tintas? A versão só decide nas peças de `COM_TINTA_NA_VERSAO`; sem ela, vale a 1ª. */
+export function aceitaPintura(tipo: string | undefined, versao: string | undefined): boolean {
+  return ehDesenhadaComTinta(tipo, versao) || (ehMovelDasSalas(tipo) && MOVEIS_DAS_SALAS[tipo].pinta === true)
 }
 
 export function idDaPaleta(tipo: string | undefined): IdDaPaleta {
@@ -106,8 +121,8 @@ export function lerPintura(valor: unknown): PinturaDoObjeto | null {
 }
 
 /** As tintas que valem agora no objeto; `null` = ele não tem cor à escolha. */
-export function pinturaEmVigor(prop: { readonly mobilia?: string; readonly mobiliaCor?: string; readonly mobiliaCorDaLinha?: string }): PinturaDoObjeto | null {
-  if (!aceitaPintura(prop.mobilia)) return null
+export function pinturaEmVigor(prop: { readonly mobilia?: string; readonly mobiliaVersao?: string; readonly mobiliaCor?: string; readonly mobiliaCorDaLinha?: string }): PinturaDoObjeto | null {
+  if (!aceitaPintura(prop.mobilia, prop.mobiliaVersao)) return null
   const [deFabrica] = paletaDoObjeto(prop.mobilia).prontas
   return { corpo: lida(prop.mobiliaCor, deFabrica.corpo), faixa: lida(prop.mobiliaCorDaLinha, deFabrica.faixa) }
 }

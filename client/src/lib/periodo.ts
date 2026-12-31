@@ -51,6 +51,14 @@ export function periodoDaCena(map: Pick<MapData, 'externa' | 'periodoFixo'>, ses
 }
 
 /**
+ * A HORA DE QUEM VIVE NA CENA: a gente, os moradores, as lojas, a feira, a festa e o toque de recolher. A cena que o mestre prendeu numa
+ * hora vive nela; a solta segue o Período do Grupo, também a interior (só a luz da interior é sempre a do Dia: `periodoDaCena`).
+ */
+export function horaDaCena(map: Pick<MapData, 'periodoFixo'>, sessao: PeriodoLido | null | undefined): Periodo {
+  return lerPeriodo(map.periodoFixo) ?? lerPeriodo(sessao) ?? PERIODO_PADRAO
+}
+
+/**
  * Marca de cena externa (segue o período da sessão): desligar tira o campo, e
  * a cena volta a ser igual a mapa antigo.
  */
