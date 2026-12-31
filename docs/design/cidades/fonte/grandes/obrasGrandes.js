@@ -7,7 +7,7 @@
 import { aguaNoPonto, campoDoEstado, molhaACasa } from '../agua.js'
 import { N, abrirEspaco, cantosDaCasa, lugarDaCasa } from '../cidade.js'
 import { ondeComeca } from '../chao/escolhasDoChao.js'
-import { caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, retangulosSeTocam } from '../contas.js'
+import { caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, retangulosSeTocam, sorte } from '../contas.js'
 import { acomodarNaAgua } from '../gestosDaAgua.js'
 import { linhaDaRua } from '../ruas.js'
 import * as bacia from './bacia.js'
@@ -197,8 +197,19 @@ export function nivelDoEstado(estado) {
   const { quais, postas } = estado.grandes || {}
   const baixos = postas && postas.barragem ? barragem.rioBaixo({ ...quais.barragem, posta: postas.barragem }) : []
   if (!n && !baixos.length) return null
-  const morros = [...(estado.marcos || []).filter((m) => m.tipo === 'castelo').map((m) => [m.x, m.y, 18 * (m.tam || 1)]), ...(postas && postas.cidadela ? [[postas.cidadela.x, postas.cidadela.y, postas.cidadela.r]] : [])]
+  const morros = [...(estado.marcos || []).filter((m) => m.tipo === 'castelo').map((m) => [m.x, m.y, 18 * (m.tam || 1)]), ...(postas && postas.cidadela ? [[postas.cidadela.x, postas.cidadela.y, postas.cidadela.r]] : []), ...(n > 0 ? morrosDoCampo(estado) : [])]
   return { n, semente: ondeComeca(estado.semente), ...(baixos.length ? { baixos, muro: [postas.barragem.x, postas.barragem.y, Math.cos(postas.barragem.g), Math.sin(postas.barragem.g)].map((v) => Math.round(v * 100) / 100) } : null), ...(n > 0 && morros.length ? { morros } : null) }
+}
+
+/** Dois morros em terra seca, pela semente: numa cidade pequena o relevo sorteado pode não ter nenhum, e a inundação cobriria tudo. */
+function morrosDoCampo({ semente, largura: L, altura: A, agua }) {
+  const achados = []
+  for (let k = 0; k < 24 && achados.length < 2; k += 1) {
+    const [x, y] = [L * (0.06 + sorte(semente, 830 + k) * 0.88), A * (0.06 + sorte(semente, 860 + k) * 0.88)].map(curto)
+    const seco = !agua || [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]].every(([u, v]) => !aguaNoPonto(agua, x + u, y + v))
+    if (seco && achados.every(([a, b]) => comprimento(a - x, b - y) > 40)) achados.push([x, y, 10 + Math.round(sorte(semente, 890 + k) * 6), 1])
+  }
+  return achados
 }
 
 /** O que a cena ganha com as obras e com o nível: nada, quando não há nenhum dos dois. */

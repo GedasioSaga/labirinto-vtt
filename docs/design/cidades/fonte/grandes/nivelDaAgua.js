@@ -50,7 +50,8 @@ export function contasDoNivel({ n = 0, semente, baixos: doRioBaixo = [], muro = 
     const [x, y] = [px * 0.8 + py * 0.6 + ruido(px / 27 + sx, py / 27) * 13, py * 0.8 - px * 0.6 + ruido(px / 27, py / 27 + sy) * 13]
     const morro = suave(0.2, 0.4, ruido(x / 44 + sx, y / 44 + sy))
     let alto = 0.05 + longe * (0.3 + ladeira) + ruido(x / 66 + sy, y / 66 + sx) * 0.5 + ruido(x / 19, y / 19 + sx) * 0.12 + ruido(x / 5, y / 5) * 0.02 + morro * 0.8
-    for (const [mx, my, r] of morros) alto = Math.max(alto, 1.3 * (1 - suave(r * 0.8, r * 1.5, Math.hypot(px - mx, py - my))))
+    // O morro do campo tem a beira torta; o do castelo é redondo, para a água não entrar no pátio.
+    for (const [mx, my, r, torto] of morros) alto = Math.max(alto, 1.3 * (1 - suave(r * 0.8, r * 1.5, Math.hypot(px - mx, py - my) * (torto ? 1 + ruido(px / 13, py / 13) * 0.9 + ruido(px / 5, py / 5) * 0.25 : 1))))
     // O leito é fundo, e a margem desce para ele.
     if (d > -4) alto = d > 0 ? -entre(d / 9, 0.05, 0.6) : alto * entre(-d / 4, 0, 1)
     return nivel - alto
