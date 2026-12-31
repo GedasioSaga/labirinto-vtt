@@ -6,7 +6,7 @@
  * (`criarFilaDosRaios`), venha do relógio, do clique do mestre ou de um lugar que chegou tarde. Com "menos movimento", o céu clareia devagar e
  * pouco, sem pulso, e a fila anda a cada 3 s.
  */
-import { sorteioDoFogo } from '../chuvaDeFogo'
+import { sorteioDoFogo } from '../sorteioDoFogo'
 import { RAIOS_POR_MINUTO_MAX } from './limites'
 
 /** A parte da janela em que o raio pode cair: o resto é o descanso que garante o segundo entre dois clarões. */

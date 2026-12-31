@@ -2,8 +2,8 @@
  * O QUE CAI DO CÉU NA LUTA DE TESTE: o "Dano a céu aberto" da cena (mecânica 7) e o RAIO do mestre (31/12/2026). A arena não tem teto: a chuva de
  * fogo pega todo mundo no começo da vez; o raio pega um por rodada, em média, sorteado pela semente. Sem raio, a luta sai igual à de antes.
  */
-import { sorteioDoFogo } from '../../regras/chuvaDeFogo'
 import type { DanoQueCai } from '../../regras/danoDoCeu'
+import { sorteioDoFogo } from '../../regras/sorteioDoFogo'
 import type { OpcoesDoRobo } from './opcoesDoRobo'
 
 const LIMITE_DO_SORTEIO = 1e6

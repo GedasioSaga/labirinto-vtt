@@ -91,7 +91,7 @@ export function pontosAltos(map: MapData): readonly PontoAlto[] {
 
 /** O contorno do telhado que está em cima do ponto; `undefined` = céu aberto. */
 export function telhadoEmCima(map: MapData, ponto: RegionPoint, piso: number): readonly RegionPoint[] | undefined {
-  const sala = map.regions.findLast((r) => pisoDe(r) === piso && r.room?.roof === true && r.points.length >= 3 && pointInPolygonInclusive(ponto, r.points, 0))
+  const sala = map.regions.filter((r) => pisoDe(r) === piso && r.room?.roof === true && r.points.length >= 3 && pointInPolygonInclusive(ponto, r.points, 0)).at(-1)
   if (sala !== undefined || piso !== 0) return sala?.points
   return prediosDoMapa(map).flatMap(({ contornos }) => contornos).find((contorno) => dentroDoPredio({ contornos: [contorno] }, ponto))
 }

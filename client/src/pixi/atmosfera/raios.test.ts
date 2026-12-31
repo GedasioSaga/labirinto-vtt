@@ -7,7 +7,7 @@ import { raioDaJanela } from '../../regras/atmosfera/raios'
 import { RECEITAS } from '../../regras/atmosfera/receitas'
 import { emNumeros } from '../../regras/cidade/imperio/corpos'
 import type { TopoDoCorpo } from '../../regras/cidade/imperio/tiposDasObras'
-import type { MapData, Prop, RegionPoint } from '../../types/map'
+import type { MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
 import { criarAtmosferaNoPalco } from './atmosferaNoPalco'
 import type { InstanteDoCeu } from './ceuEVeu'
 
@@ -29,13 +29,15 @@ const CASA = 50
 /** Um pisco é uma subida de pelo menos um décimo do brilho, depois de ter descido outro tanto. */
 const PISCO = 0.1
 
+type Passo = (t: Pick<Ticker, 'deltaMS'>) => void
+
 /** A tela com a tempestade no máximo de raios. `quadro` anda um sessenta avos e devolve quanto ela brilha. */
 function abrir(semMovimento = false) {
   vi.useFakeTimers({ toFake: ['Date'], now: 1_000_000_000 })
-  const passos = new Set<(t: Pick<Ticker, 'deltaMS'>) => void>()
+  const passos = new Set<Passo>()
   const trovoes: { forca: number; atraso: number }[] = []
   const tela = document.createElement('canvas')
-  const relogio = { add: (f: (t: Ticker) => void) => passos.add(f), remove: (f: (t: Ticker) => void) => passos.delete(f) } as unknown as Pick<Ticker, 'add' | 'remove'> // teste: só o que o palco usa do relógio
+  const relogio = { add: (f: Passo) => passos.add(f), remove: (f: Passo) => passos.delete(f) } as unknown as Pick<Ticker, 'add' | 'remove'> // teste: só o que o palco usa do relógio
   const renderer = { screen: { width: 1600, height: 900 } } as unknown as Renderer // teste: a placa fica de fora, e o palco só lê o tamanho da tela
   const palco = criarAtmosferaNoPalco({ renderer, mundo: new Container(), relogio, semMovimento: () => semMovimento, tela, el: tela, alfaDaTinta: 1, casaProtege: 1 })
   palco.ligar({ aoTrovejar: (forca, atraso) => trovoes.push({ forca, atraso }) })
@@ -86,7 +88,7 @@ function piscos(cliqueS: number, duraS: number, semMovimento: boolean): number[]
 
 const noMesmoSegundo = (instantes: readonly number[]): number => Math.max(...instantes.map((t) => instantes.filter((u) => u >= t && u < t + 1).length))
 
-const objeto = (id: string, x: number, mobilia: string, casas: number): Prop => ({ id, src: '', x, y: 400, width: casas * CASA, height: casas * CASA, linkedMapPath: null, mobilia })
+const objeto = (id: string, x: number, mobilia: TipoMobilia, casas: number): Prop => ({ id, src: '', x, y: 400, width: casas * CASA, height: casas * CASA, linkedMapPath: null, mobilia })
 const lugares = (map: MapData, onde: 'altos' | 'mestre') => new Set(Array.from({ length: 200 }, (_, numero) => lugarDoRaio(numero, onde, map)?.prop ?? 'nenhum'))
 
 describe('os raios da atmosfera', () => {
@@ -121,7 +123,7 @@ describe('os raios da atmosfera', () => {
   })
 
   it('"só no que é alto" cai na torre e nunca no barril; com um para-raios na cena, todos caem nele', () => {
-    const campo = { ...createEmptyMap('m', 'Campo', 2000, 800, CASA), externa: true, props: [objeto('barril', 300, 'barril', 1), objeto('torre', 900, 'torreDeVigia', 3)] }
+    const campo: MapData = { ...createEmptyMap('m', 'Campo', 2000, 800, CASA), externa: true, props: [objeto('barril', 300, 'barril', 1), objeto('torre', 900, 'torreDeVigia', 3)] }
     expect(lugares(campo, 'altos')).toEqual(new Set(['torre']))
     expect(lugares({ ...campo, props: [...campo.props, objeto('haste', 1500, 'paraRaios', 1)] }, 'altos')).toEqual(new Set(['haste']))
     expect(lugares(campo, 'mestre')).toEqual(new Set(['nenhum']))

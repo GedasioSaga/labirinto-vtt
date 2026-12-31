@@ -3,7 +3,7 @@ import type { MapData, Region, RegionPoint, Wall } from '../types/map'
 import { prediosComGente, prediosDoMapa, type PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
 import { pointOnPolygonBorder } from './roomNesting'
 import { roomHasRoof, roomIsComodo } from './roomOps'
-import { tetoDoPiso } from './terrenoAlto'
+import { tetoDoPiso } from './tetoDoPiso'
 
 /**
  * ONDE O AMBIENTE NÃO ENTRA (pedido de 12/11/2026): chuva, neve, folhas e

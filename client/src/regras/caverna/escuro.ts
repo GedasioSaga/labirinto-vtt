@@ -59,9 +59,9 @@ export function celulasDaCaverna(map: MapData, piso: number): CelulasDoEscuro | 
 /** O escuro da caverna deste andar; `null` = sem caverna, ou o mestre deixou clara. As mesmas células devolvem o MESMO objeto em `celulas`. */
 export function escuroDaCaverna(map: MapData, piso: number): EscuroDaCaverna | null {
   const aparencia = cavernaNaTela(map, piso)?.cara.aparencia
-  if (aparencia === undefined || aparencia.escuro <= 0) return null
-  const celulas = celulasDaCaverna(map, piso)
-  return celulas === null ? null : { celulas, forca: aparencia.escuro, cor: aparencia.corDoEscuro ?? COR_DO_ESCURO }
+  const forca = aparencia?.escuro ?? 0
+  const celulas = forca > 0 ? celulasDaCaverna(map, piso) : null
+  return celulas === null ? null : { celulas, forca, cor: aparencia?.corDoEscuro ?? COR_DO_ESCURO }
 }
 
 function celulasDe(blocos: CavernaDoMapa['blocos'], falta: number, { L, A }: MedidaDaMalha, grade: number, salas: readonly SalaEmCelulas[]): CelulasDoEscuro {

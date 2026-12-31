@@ -61,7 +61,7 @@ function anunciar(ultimo: Map<string, number>, notificar: Notificar): void {
 
 /** O objeto e o telhado embaixo do clique: o que está escondido de uma jogadora não chama raio na tela dela. */
 function oQueEstaEmbaixo(map: MapData, ponto: RegionPoint, piso: number): { alvo?: string; telhado?: readonly RegionPoint[] } {
-  const objeto = map.props.findLast((p) => pisoDe(p) === piso && Math.abs(p.x - ponto.x) <= p.width / 2 && Math.abs(p.y - ponto.y) <= p.height / 2)
+  const objeto = map.props.filter((p) => pisoDe(p) === piso && Math.abs(p.x - ponto.x) <= p.width / 2 && Math.abs(p.y - ponto.y) <= p.height / 2).at(-1)
   const telhado = telhadoEmCima(map, ponto, piso)
   return { ...(objeto === undefined ? {} : { alvo: objeto.id }), ...(telhado === undefined ? {} : { telhado }) }
 }

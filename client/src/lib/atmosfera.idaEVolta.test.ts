@@ -14,10 +14,12 @@ import { atmosferaNaTela, atmosferaQueVale, comAtmosferaNaTela } from '../regras
 import { comAjustes, comEscolha, comJogo, outraPronta } from '../regras/atmosfera/mudar'
 import { numerosNaTela, RECEITAS } from '../regras/atmosfera/receitas'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
+import { escuroDaCaverna } from '../regras/caverna/escuro'
 import { encher } from '../regras/caverna/gestos'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { danoDoCeuNaFicha } from '../regras/chuvaDeFogo'
 import { useMapStore } from '../stores/mapStore'
+import type { MapData } from '../types/map'
 import type { AtmosferaPorHora } from '../types/mapa/atmosfera'
 import { parseAdventure, serializeAdventure, type Adventure } from './adventure'
 import { createEmptyMap } from './mapFactory'
@@ -65,12 +67,13 @@ describe('a atmosfera da cena, ida e volta', () => {
 
   it('a do grupo só entra em cena externa sem a dela, segue a hora, e volta igual no arquivo da aventura', () => {
     const doGrupo: AtmosferaPorHora = { sempre: { pronta: 'pantano' }, noite: { pronta: 'aurora' } }
-    const [interior, externa] = [base(), { ...base(), externa: true }]
+    const interior = base()
+    const externa: MapData = { ...base(), externa: true }
     expect(atmosferaNaTela(interior, doGrupo, 'dia')).toBeNull()
     expect(comAtmosferaNaTela(interior, atmosferaNaTela(interior, doGrupo, 'dia')), 'sem atmosfera, o próprio mapa').toBe(interior)
     expect(atmosferaQueVale(externa, doGrupo, 'dia')).toEqual({ escolha: { pronta: 'pantano' }, de: 'grupo' })
     expect(atmosferaQueVale(externa, doGrupo, 'noite')?.escolha.pronta).toBe('aurora')
-    const limpa = { ...externa, atmosfera: { sempre: { pronta: 'limpo' as const } } }
+    const limpa: MapData = { ...externa, atmosfera: { sempre: { pronta: 'limpo' } } }
     expect(atmosferaQueVale(limpa, doGrupo, 'noite')).toEqual({ escolha: { pronta: 'limpo' }, de: 'cena' })
 
     const aventura: Adventure = { version: 1, id: 'a', name: 'A', startSceneId: 's', scenes: [{ id: 's', name: 'S', file: 'map.json' }], atmosfera: doGrupo, atmosferas: [{ id: 'm1', nome: 'Garoa do porto', escolha: { pronta: 'tempestadeRoxa', ajustes: { raiosPorMinuto: 0 } } }] }
@@ -119,6 +122,7 @@ describe('a atmosfera da cena, ida e volta', () => {
     const map = { ...gruta, ambiente: { chuva: { ligada: true, intensidade: 30 }, chuvaDeFogo: { ligada: true, intensidade: 100, dano: { ligado: true, porTurno: 5 } } } }
     const [dentro, fora] = [{ x: 500, y: 500 }, { x: 1200, y: 500 }]
     expect([danoDoCeuNaFicha(map, dentro), danoDoCeuNaFicha(map, fora)]).toEqual([5, 5])
+    expect(escuroDaCaverna({ ...map, cavernas: map.cavernas?.map((c) => ({ ...c, aparencia: { ...APARENCIA_PADRAO, escuro: undefined } })) }, 0), 'a caverna gravada sem escuro continua clara').toBeNull()
     const aberto = criarTesteDoCeuAberto(map, 0)
     expect([aberto(dentro), aberto(fora)], 'o raio e o passo da atmosfera').toEqual([false, true])
 

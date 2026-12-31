@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 import { brilhoDoClarao, duraOClarao } from '../../regras/atmosfera/raios'
-import { sorteioDoFogo } from '../../regras/chuvaDeFogo'
+import { sorteioDoFogo } from '../../regras/sorteioDoFogo'
 import type { RegionPoint } from '../../types/map'
 import { criarCamadaDePinga } from '../erupcao/particulasDaErupcao'
 
