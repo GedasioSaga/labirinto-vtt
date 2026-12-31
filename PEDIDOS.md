@@ -7,6 +7,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **TODOS OS PROTÓTIPOS APROVADOS (31/12/2026 00:48 (date); por escrito, literal):** "Aprovo todos os prototipos que ainda não aprovei". Entram no programa, nesta ordem: Império com deserto e areia de ferro (P57, em obra), os oito formatos com água, bairros, terrenos novos e ruas acesas (P66), moderna e sci-fi (P49), montanhosa e subterrânea (P54).
+- **FORMATOS DE CIDADE (30/12/2026 21:59 (date); por escrito, com 1 foto do formato Entre canais, literal):** "gostei disso."
 - **0.6.82 PUBLICADA (30/12/2026 20:09):** 16 formas de telhado, rio e cachoeira no Relevo, cartão de cada ilha com Cais e Água, luzes da cidade à tarde e à noite, festa na praça, base de transmissão e a fumaça em coluna. No protótipo da cidade, os oito formatos com água dentro da cidade (P60), abertos para o dono às 19:50.
 - **0.6.81 PUBLICADA (30/12/2026 17:15):** cidade costeira e arquipélago, com o estilo branco e azul; dirigíveis que voam, atiram e têm a versão destruída; bases no céu; níveis, abismo e pontes nas cavernas. Na principal, para a próxima: formas de telhado, rio e cachoeira no Relevo, cartão de cada ilha, luzes da cidade, festa na praça, base de transmissão e a fumaça em coluna.
 - **LOJA SEM BONECO, RESPOSTA E APROVAÇÃO (30/12/2026 (date); por escrito, literal):** às 16:38, sobre o 1º protótipo, com foto: "meu problema é o logista, não precisar ter um boneco uma vez que a maioria dos itens eu que vou colocar. Então tira ele e faz de outra forma". Às 18:12, logo depois de abrir o 2º: "gostei." Item E12: a loja no programa, igual ao protótipo, com o Acervo de verdade ao lado da vitrine.
