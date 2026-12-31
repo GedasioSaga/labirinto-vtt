@@ -4,7 +4,7 @@
  * que o mestre responde ao lado dele (`escondidoDela.ts`).
  *
  * A que corre na BEIRA da sala, ou só entra nela, segue a régua da zona oculta (`paredesForaDaZona.ts`): fica a que também é parede
- * de um lugar que a jogadora vê, sai a que só fecha a sala, e a comprida vai até a beira (30/12/2026).
+ * de um lugar que a jogadora vê, com a porta que tiver, sai a que só fecha a sala, e a comprida vai até a beira (30/12/2026).
  */
 import type { MapData, Region, Wall } from '../../types/map'
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
@@ -58,7 +58,7 @@ function cortadas(map: MapData, walls: readonly Wall[], soltas: Wall[], lugares:
   const comoZonas = lugares.map((r) => ({ id: r.id, name: '', points: r.points, revealed: false }))
   const zonas = faseDasZonasOcultas({ map: { ...map, concealZones: comoZonas }, revealedToPlayer: () => false })
   const deFora = soltas.filter((w) => !moraNaSala(w, lugares, map.grid * FOLGA_DE_FORA))
-  const ficam = new Map(reguaDasParedes({ walls: doLugar, regions: [...salasDela], grid: map.grid }, zonas).cortar(deFora).map((w) => [w.id, w]))
+  const ficam = new Map(reguaDasParedes({ walls: doLugar, regions: [...salasDela], grid: map.grid }, zonas, true).cortar(deFora).map((w) => [w.id, w]))
   const aparadas = new Map<string, Wall>()
   for (const w of soltas) {
     const fica = ficam.get(w.id)

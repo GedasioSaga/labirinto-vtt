@@ -93,9 +93,9 @@ function criar(salas: readonly Region[], naSala: (p: RegionPoint) => boolean, fo
   const mora = (amostras: readonly RegionPoint[], pontos: readonly RegionPoint[]): boolean =>
     mostly(amostras, naSala) && pontos.every((p) => salas.some((r) => pointInPolygonInclusive(p, r.points, folga)))
   const contorno = (pontos: RegionPoint[]): RegionPoint[] | null => {
-    const entra = zonesRevealedByOutline(pontos, sondas)
+    const entra = zonesRevealedByOutline(pontos, sondas, folga)
     if (entra.length === 0) return pontos
-    const deFora = regionOutsideZones(pontos, entra)
+    const deFora = regionOutsideZones(pontos, entra, folga)
     if (deFora !== null) aparados.add(deFora)
     return deFora
   }

@@ -13,7 +13,8 @@
  * na zona oculta (`recorteNaZona.ts`), que ela não sabe que existe, o corte é por corda.
  *
  * A SALA SECRETA fechada é chão aberto para ela, como a zona oculta: a peça que atravessa a sala, ou a contém, vai como é; a que
- * acaba lá dentro para na entrada, com o corte por corda e a mesma régua da zona; e a que mora lá não vai.
+ * acaba lá dentro para na entrada, com o corte por corda e a mesma régua da zona; e a que mora lá não vai. A que só encosta nela, até
+ * meia casa depois do corte, também vai como é: o canto redondo segue redondo.
  */
 import type { FloorPiece, RegionPoint } from '../../types/map'
 import { extractFloorRings } from '../floorContour'
@@ -76,11 +77,11 @@ function formaDoAnel(anel: RegionPoint[]): FloorPiece['shape'] {
 }
 
 /** A peça sem o que acaba dentro das salas secretas. O retângulo e o polígono pelo contorno deles; o resto, pelo da grade. */
-function semAsSecretas(peca: FloorPiece, secretas: readonly ZoneProbe[]): readonly FloorPiece[] {
+function semAsSecretas(peca: FloorPiece, secretas: readonly ZoneProbe[], folga: number): readonly FloorPiece[] {
   const contorno = contornoExato(peca)
-  const entra = contorno === null ? zonesRevealedByFloor(peca, secretas) : zonesRevealedByOutline(contorno, secretas)
+  const entra = contorno === null ? zonesRevealedByFloor(peca, secretas, folga) : zonesRevealedByOutline(contorno, secretas, folga)
   if (entra.length === 0) return [peca]
-  const deFora = (anel: RegionPoint[]): RegionPoint[] | null => regionOutsideZones(anel, entra)
+  const deFora = (anel: RegionPoint[]): RegionPoint[] | null => regionOutsideZones(anel, entra, folga)
   // O giro e a borda irregular já estão no contorno.
   const { rotation: _giro, ...resto } = peca
   if (contorno !== null) {
@@ -239,7 +240,7 @@ export function chaoSobOTeto({ tetos, sobTeto, segredos, emSegredo, grid }: OQue
   const foraDasSecretas = (peca: FloorPiece): readonly FloorPiece[] => {
     const caixa = pieceBounds(peca)
     const perto = secretas.filter((sala) => seEncostam(caixa, sala))
-    return perto.length === 0 ? [peca] : semSecretasGuardadas(peca, chaveDosObjetos(perto.map(({ ring }) => ring)), () => semAsSecretas(peca, perto))
+    return perto.length === 0 ? [peca] : semSecretasGuardadas(peca, `${grid}#${chaveDosObjetos(perto.map(({ ring }) => ring))}`, () => semAsSecretas(peca, perto, folga))
   }
   const foraDosTetos = (peca: FloorPiece): readonly FloorPiece[] => {
     const caixa = pieceBounds(peca)

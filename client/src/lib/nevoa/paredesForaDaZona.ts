@@ -64,7 +64,8 @@ const NENHUMA_NA_BEIRA: ReadonlyMap<string, ParedeDaBeira> = new Map()
 
 type MapaDasParedes = Pick<MapData, 'walls' | 'regions' | 'grid'> & Partial<Pick<MapData, 'cidade'>>
 
-export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDasParedes, zonas: ZonasAtivas): ReguaDasParedes {
+/** `beiraIgual`: a porta em cima da beira segue a parede em que está, nos quatro lados (a sala secreta, `soltaNaSecreta.ts`). */
+export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDasParedes, zonas: ZonasAtivas, beiraIgual = false): ReguaDasParedes {
   const { zones, inConcealZone: escondido } = zonas
   const { pintada, noAnel, mora } = reguaDaZona(zonas)
   const portoesDeLa = portoesNaZona(cidade, mora, escondido)
@@ -169,8 +170,9 @@ export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDa
 
   const passagemEscondida = (w: Wall): boolean => {
     const meio = wallMidpoint(w)
-    if (escondido(meio)) return true
-    if (pintada || lugarDe(meio) !== 'beira') return false
+    const naLinha = lugarDe(meio) === 'beira'
+    if (escondido(meio) && !(beiraIgual && naLinha)) return true
+    if (pintada || !naLinha) return false
     // Em cima da beira do sul ou do leste, a porta do escondido ficaria sozinha no chão liso. A que está na parede de um
     // lugar que ela vê fica.
     const decidida = naBeira().get(w.id)
