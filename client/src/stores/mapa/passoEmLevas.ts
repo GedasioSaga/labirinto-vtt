@@ -3,10 +3,11 @@
  * pronto já existe quando a primeira leva entra: as outras só trazem o que falta, por cima do mapa de agora, e por isso a ficha que anda no meio não
  * volta para trás. As salas e as paredes vêm antes do chão e das coisas: quem joga não vê, nem por um quadro, o que elas escondem. Puro.
  */
-import type { MapData } from '../../types/map'
+import type { MapData, Prop } from '../../types/map'
 
-/** Quantos objetos cabem numa leva: cada um pode ter o desenho dele por fazer. */
+/** Quantos objetos cabem numa leva, e de quantos tipos novos: o desenho é feito uma vez por tipo, e é ele que pesa. */
 const OBJETOS_POR_LEVA = 24
+const TIPOS_POR_LEVA = 5
 
 type Listas = Pick<MapData, 'regions' | 'walls' | 'floor' | 'stairs' | 'props' | 'aguas' | 'carimbos' | 'gente'>
 export type LevaDoPasso = Partial<Listas>
@@ -18,6 +19,24 @@ function partida<T extends ComId>(antes: readonly T[] | undefined, depois: T[] |
   return { fica: (depois ?? []).filter((p) => havia.has(p.id)), nova: (depois ?? []).filter((p) => !havia.has(p.id)) }
 }
 
+function objetosEmLevas(props: readonly Prop[]): Prop[][] {
+  const levas: Prop[][] = []
+  const feitos = new Set<string>()
+  let novos = 0
+  for (const prop of props) {
+    const tipo = `${prop.mobilia ?? ''}/${prop.mobiliaVersao ?? ''}`
+    const novo = !feitos.has(tipo)
+    if (levas.length === 0 || levas[levas.length - 1].length === OBJETOS_POR_LEVA || (novo && novos === TIPOS_POR_LEVA)) {
+      levas.push([])
+      novos = 0
+    }
+    levas[levas.length - 1].push(prop)
+    feitos.add(tipo)
+    if (novo) novos += 1
+  }
+  return levas
+}
+
 /** O que muda entre os dois mapas, em pedaços: o mapa da primeira leva, com tudo o que não é peça nova, e as peças novas de cada uma das outras. */
 export function emLevas(antes: MapData, depois: MapData): { readonly primeira: MapData; readonly outras: readonly LevaDoPasso[] } {
   const [regions, walls, floor, stairs, props] = [partida(antes.regions, depois.regions), partida(antes.walls, depois.walls), partida(antes.floor, depois.floor), partida(antes.stairs, depois.stairs), partida(antes.props, depois.props)]
@@ -26,8 +45,8 @@ export function emLevas(antes: MapData, depois: MapData): { readonly primeira: M
     { regions: regions.nova, walls: walls.nova },
     { floor: floor.nova, aguas: aguas.nova },
     { stairs: stairs.nova, carimbos: carimbos.nova, gente: gente.nova },
+    ...objetosEmLevas(props.nova).map((leva) => ({ props: leva })),
   ]
-  for (let i = 0; i < props.nova.length; i += OBJETOS_POR_LEVA) levas.push({ props: props.nova.slice(i, i + OBJETOS_POR_LEVA) })
   return {
     primeira: {
       ...depois, regions: regions.fica, walls: walls.fica, floor: floor.fica, stairs: stairs.fica, props: props.fica,

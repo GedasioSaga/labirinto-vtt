@@ -78,6 +78,8 @@ async function levarAoFim(): Promise<void> {
 async function naMesmaCena(escolhas: EscolhasDaBase, por: (planta: PlantaDaBase) => BaseFeita | RecusaDaBase): Promise<VoltaDoPedido> {
   const { map: { id: cena }, pisoAtivo } = useMapStore.getState()
   const planta = await planejar(escolhas)
+  // A planta acabou de chegar do worker: levantá-la é outra tarefa.
+  await umQuadro()
   const agora = useMapStore.getState()
   if (agora.map.id !== cena || agora.pisoAtivo !== pisoAtivo) return 'cenaTrocada'
   const volta = por(planta)

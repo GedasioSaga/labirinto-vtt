@@ -500,10 +500,18 @@ export function carregarMoveisDoMeioTermo(): Promise<ModuloDoRaster> {
   return carregandoORaster
 }
 
+/** O módulo chega com muitas peças à espera (uma base inteira passava de 1,8 s): repinta o que cabe na fatia, e o resto nas tarefas seguintes. */
+const FATIA_DA_REPINTURA_MS = 40
 function repintarQuemEsperava(): void {
-  const repinturas = [...esperandoORaster.values()]
-  esperandoORaster.clear()
-  for (const repintar of repinturas) repintar()
+  const inicio = performance.now()
+  for (const [graphics, repintar] of [...esperandoORaster]) {
+    if (performance.now() - inicio > FATIA_DA_REPINTURA_MS) {
+      setTimeout(repintarQuemEsperava, 0)
+      return
+    }
+    esperandoORaster.delete(graphics)
+    if (!graphics.destroyed) repintar()
+  }
 }
 
 /** O módulo dos móveis, se já chegou (`null` = ainda não: quem precisa dele pede com `carregarMoveisDoMeioTermo`). */
@@ -525,6 +533,8 @@ function rasterParaPassada(graphics: Graphics, repintar: () => void): RasterDosM
     return null
   }
   const modulo = moduloDoRaster
+  // Repintado por outro motivo antes da vez dele: não precisa de novo.
+  esperandoORaster.delete(graphics)
   if (!donosVigiados.has(graphics)) {
     donosVigiados.add(graphics)
     graphics.once('destroyed', () => modulo.rasterDosMoveis().soltarDono(graphics))
