@@ -14,6 +14,8 @@ import { SomDoTremDela } from './efeitosDaTela/SomDoTremDela'
 import { instalarSonsDosObjetos } from './sonsDosObjetosDoJogador'
 import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { AberturaDeBatalhaOverlay } from '../transicoes/AberturaDeBatalhaOverlay'
+import { aquecerNaFolga } from '../cenario/lugares/aquecerNaFolga'
+import { AnimacaoNaTv } from './AnimacaoNaTv'
 import { CutsceneDeVideoOverlay } from '../transicoes/CutsceneDeVideoOverlay'
 import { aquecerAbertura, aquecerMotorDasCutscenes } from '../transicoes/aquecimento'
 import { carregarPacoteDaPagina } from '../lib/pacoteDeAnimacoes'
@@ -128,6 +130,7 @@ function TableScene({ connection, code, onChangeCode, state }: TableSessionProps
   useEffect(() => {
     void carregarPacoteDaPagina()
     aquecerMotorDasCutscenes()
+    aquecerNaFolga()
   }, [])
   // AQUECER PELA INTENÇÃO: a abertura que o mestre marcou é pré-compilada aqui antes de ele confirmar.
   const aberturaParaAquecer = state.aberturaParaAquecer
@@ -165,6 +168,7 @@ function TableScene({ connection, code, onChangeCode, state }: TableSessionProps
         />
         {/* O TREM: a força só chega com "Som do trem na TV" ligado pelo mestre. O aviso de quem está no trilho nunca vem para cá. */}
         <SomDoTremDela trens={state.trens} apito={state.apitoDoTrem} aviso={undefined} map={state.map} minhasFichas={state.partyTokens ?? NO_TOKENS} volumeFixo={PREFERENCIA_DE_SOM_PADRAO} />
+        <AnimacaoNaTv aconteceu={state.pinoAconteceu} />
         {/* MODO BATALHA (B5): a TV toca a abertura também, no volume fixo dela (o mesmo dos sons ao vivo). */}
         <AberturaDeBatalhaOverlay
           abertura={state.batalhaIniciada}

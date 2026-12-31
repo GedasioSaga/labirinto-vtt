@@ -124,6 +124,8 @@ function criarMotor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement) {
     gl,
     segura(): void { levantar(); usos++ },
     solta(): void { usos = Math.max(0, usos - 1); if (usos === 0) derrubar() },
+    /** Joga fora os desenhos já compilados que não estão na lista. */
+    soFica(quais: ReadonlySet<string>): void { for (const [q, p] of programas) if (!quais.has(q)) { gl.deleteProgram(p.obj); programas.delete(q) } },
     /** Compila o que falta sem travar: a placa trabalha ao lado e a página pergunta de quadro em quadro. */
     async preparar(passos: readonly Passo[], vale: () => boolean = () => true): Promise<void> {
       const quais = [...new Set(passos.map(chave))]
