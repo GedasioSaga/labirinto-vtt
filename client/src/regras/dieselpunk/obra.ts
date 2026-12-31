@@ -53,10 +53,10 @@ export function obraDaIndustria(semente: number, largura: number, altura: number
     o.muro(m)
     reservarParede(m.de, m.ate)
   }
-  /** A porta numa parede deitada (norte ou sul) ou em pé, com o chão livre dos dois lados. */
-  const porta = (em: Ponto, vao: number, tipo: 'normal' | 'double' | 'gate', parede: 'deitada' | 'emPe'): void => {
+  /** A porta numa parede deitada (norte ou sul), em pé ou torta (o passo de quem a atravessa), com o chão livre dos dois lados. */
+  const porta = (em: Ponto, vao: number, tipo: 'normal' | 'double' | 'gate', parede: 'deitada' | 'emPe' | Ponto): void => {
     o.porta({ em, vao, tipo })
-    const [dx, dy] = parede === 'deitada' ? [0, 1.5] : [1.5, 0]
+    const [dx, dy] = parede === 'deitada' ? [0, 1.5] : parede === 'emPe' ? [1.5, 0] : [parede[0] * 1.5, parede[1] * 1.5]
     o.passagem(Math.max(0.5, vao / 2 - 0.1), [[em[0] - dx, em[1] - dy], [em[0] + dx, em[1] + dy]])
   }
 

@@ -629,6 +629,12 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
     'chamineIndustrial', 'gerador', 'geradorDeFora', 'dinamoGigante', 'cadinhoDeFundicao', 'tubulao', 'manivelaDeValvula', 'painelDeValvulas', 'guindasteDeTorre', 'guindasteDePorto', 'conteiner',
     'posteDeFio', 'fioEsticado', 'arameFarpado', 'ouricoAntitanque', 'torretaEmDomo', 'canhaoDeCasamata', 'armarioDeFerro', 'dirigivelDeGuerra',
   ],
+  // O que já existia na mina, na rua, no quartel e no céu, e o frostpunk também tem, quase tudo com versão gelada (31/12/2026).
+  frostpunk: [
+    'pilhaDeMinerio', 'esteiraDeCarga', 'estufaDeVidro', 'treno', 'balaoDeCesto', 'tendaMilitar', 'torreDeVigia', 'lampiao', 'carroBatido', 'estatua', 'arvoreSeca', 'posteDeAltoFalantes',
+    'caldeiraDeFornalha', 'caldeiraColossal', 'canoGrosso', 'canosDeParede', 'chamineDeFabrica', 'trilhoDeMina', 'carrinhoDeMina', 'escoraDeMina', 'caixoteNevado', 'bonecoDeNeve',
+    'mesaDeComando', 'painelDeValvulas', 'sirene', 'relogioDePonto', 'fogueira',
+  ],
   // O que já existia e serve ao vulcão (30/12/2026). A árvore queimada é carimbo, como toda árvore (`lib/naturezaNoCarimbo.ts`).
   vulcao: ['respiradouroVulcanico', 'ponteDeRochas', 'ponteDeCorrente', 'cristaisQueBrilham', 'ossadaGigante', 'fornalha'],
   // Os cabos de atracar e o que a base no céu tem e já existia na fábrica, no porto e na praça (30/12/2026).

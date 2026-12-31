@@ -16,7 +16,7 @@ import { G, materialDaPeca, type LadoDoMovel, type MateriaisDoMovel, type Montar
 import { criarPecas, pintarCena, type Cena, type LimitesDaImagem, type MaterialDaPeca } from './motor'
 import { montadorDaVersao } from './versoes'
 import { movelQueMexe } from './pecasQueMexem'
-import { passagemDesenhada } from './passagensDesenhadas'
+import { cobreAFicha, passagemDesenhada } from './passagensDesenhadas'
 import { prepararMontanhaGrande, prepararMontanhaMedia, prepararMontanhaPequena } from './montanha'
 import { cenaEmTresQuartos, girarCena, perfilDoTresQuartos, pintaOGiroNaTresQuartos } from './tresQuartos'
 import { MONTADORES_DA_PRIMEIRA_METADE } from './doIndice/montadoresPrimeiraMetade'
@@ -225,7 +225,7 @@ const NADA: MontarMovel = () => undefined
 function montadorDaParte(d: DesenhoDoMovel): MontarMovel {
   const inteira = montadorDaVersao(d.tipo, d.versao) ?? MONTADORES[d.tipo]
   if (d.parte === undefined) return inteira
-  if (d.parte === 'porCima') return passagemDesenhada(d.tipo)?.porCima?.(d.versao) ?? NADA
+  if (d.parte === 'porCima') return cobreAFicha(d.tipo, d.versao) ?? NADA
   const mexe = movelQueMexe(d.tipo, d.versao, d.variante)
   // A grade ou a porta que anda agora (26/12/2026): a folha é a única peça dela.
   const passagem = mexe === null ? passagemDesenhada(d.tipo, d.versao) : null

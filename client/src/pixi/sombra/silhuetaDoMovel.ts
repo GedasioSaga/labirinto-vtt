@@ -300,9 +300,25 @@ export function silhuetaDoMovel(prop: MovelNoMapa): Contornos | 'esperando' | nu
   return achada === null || achada === 'esperando' ? achada : noMundo(prop, achada.silhueta.contornos, achada.giro)
 }
 
-/** A silhueta no mundo com a cor média do desenho; `null` = ainda não dá para saber (a imagem do estúdio não chegou). */
-export function manchaDoMovel(prop: MovelNoMapa): { contornos: Contornos; cor: number } | null {
-  const achada = silhuetaGuardada(prop)
+/** A silhueta dele sai sem montar o desenho, que é a conta cara? */
+function saiNaHora(prop: MovelNoMapa): boolean {
+  const chave = ehMovelDeImagem(prop.mobilia) ? null : chaveDoMovel(prop, 1, 1)
+  return chave === null || guardadas.has(textoDaChave(chave))
+}
+
+/**
+ * A silhueta no mundo com a cor média do desenho; `null` = ainda não dá para saber (a imagem do estúdio não chegou); `'depois'` = ela pede a conta, e
+ * `cabe` disse que este quadro já está cheio.
+ */
+export function manchaDoMovel(prop: MovelNoMapa, cabe: () => boolean = () => true): { contornos: Contornos; cor: number } | 'depois' | null {
+  if (!saiNaHora(prop) && !cabe()) return 'depois'
+  let achada: ReturnType<typeof silhuetaGuardada>
+  try {
+    achada = silhuetaGuardada(prop)
+  } catch {
+    // Desenho com defeito: o raster o monta também, e é ele que registra o erro. Aqui fica a caixa.
+    return null
+  }
   if (achada === null || achada === 'esperando') return null
   const { contornos, cor } = achada.silhueta
   // Cheia: o anel que gira ao contrário do maior é o vão de dentro, e pintado por cima ficaria mais escuro.

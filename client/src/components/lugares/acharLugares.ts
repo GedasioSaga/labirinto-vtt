@@ -1,11 +1,12 @@
 import { normalizarParaBusca } from '../../lib/buscaNoLivro'
 import { NOME_DO_TIPO } from '../../regras/lugares/nomes'
 import { useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
-import { ehDoDieselpunk, TODOS_OS_LUGARES, type TipoDeLugar } from '../../types/mapa/lugares'
+import { ehDoDieselpunk, ehDoFrostpunk, TODOS_OS_LUGARES, type TipoDeLugar } from '../../types/mapa/lugares'
 
 /** O que a busca do Objeto aceita para cada lugar, além do nome dele. */
 const DO_PASSEIO = ['diversão', 'passeio', 'ponto turístico', 'pontos turísticos', 'atração', 'lazer', 'lugar pronto']
 const DA_INDUSTRIA = ['dieselpunk', 'diesel', 'indústria', 'lugar pronto']
+const DO_FRIO = ['frostpunk', 'neve', 'gelo', 'inverno', 'lugar pronto']
 const APELIDOS: Readonly<Record<TipoDeLugar, readonly string[]>> = {
   parque: ['roda-gigante', 'montanha-russa', 'carrossel', 'feira', 'quermesse', 'brinquedo'],
   circo: ['tenda', 'lona', 'picadeiro', 'palhaço', 'espetáculo'],
@@ -27,6 +28,12 @@ const APELIDOS: Readonly<Record<TipoDeLugar, readonly string[]>> = {
   feiraNoturna: ['mercado', 'barraca', 'lanterna', 'comida', 'noite', 'festival', 'quermesse'],
   estadio: ['campo', 'futebol', 'arquibancada', 'jogo', 'placar', 'ginásio'],
   pistaDeCorrida: ['corrida', 'hipódromo', 'cavalo', 'aposta', 'jóquei', 'animais'],
+  pracaDoGerador: ['calor', 'casas', 'cidade', 'vapor', 'cratera'],
+  minaDeCarvao: ['galeria', 'subterrâneo', 'guincho', 'trilhos', 'poço'],
+  estufaERefeitorio: ['horta', 'comida', 'cozinha', 'panelão', 'vidro'],
+  casaDasCaldeiras: ['vapor', 'silos', 'tubo', 'válvulas', 'fornalha'],
+  postoNaNevasca: ['nevasca', 'rádio', 'enfermaria', 'trenó', 'balão', 'acampamento'],
+  portaoDaCidade: ['muralha', 'engrenagem', 'guarita', 'entrada'],
 }
 
 export interface LugarAchado {
@@ -39,7 +46,7 @@ export function acharLugares(consulta: string): readonly LugarAchado[] {
   const pedacos = normalizarParaBusca(consulta).split(/\s+/).filter((p) => p !== '')
   if (pedacos.length === 0) return []
   return TODOS_OS_LUGARES.filter((tipo) => {
-    const texto = ` ${normalizarParaBusca([NOME_DO_TIPO[tipo], ...APELIDOS[tipo], ...(ehDoDieselpunk(tipo) ? DA_INDUSTRIA : DO_PASSEIO)].join(' '))}`
+    const texto = ` ${normalizarParaBusca([NOME_DO_TIPO[tipo], ...APELIDOS[tipo], ...(ehDoDieselpunk(tipo) ? DA_INDUSTRIA : ehDoFrostpunk(tipo) ? DO_FRIO : DO_PASSEIO)].join(' '))}`
     return pedacos.every((pedaco) => texto.includes(` ${pedaco}`))
   }).map((tipo) => ({ tipo, nome: NOME_DO_TIPO[tipo] }))
 }

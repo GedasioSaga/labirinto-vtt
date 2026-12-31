@@ -205,6 +205,18 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   'siloDeGraos/bateria': [30, 63, 17, 63], 'canoGrosso/vazandoOleo': [29, 30, 28, 30], 'mesaDeComando/deUsina': [30, 26, 21, 26],
   'elevadorDeGrade/deCarga': [44, 43, 43, 43], 'holofoteDeVigia/deBusca': [13, 13, 11, 13], 'bunkerDeConcreto/comSeteiras': [0, 6, 2, 14],
   'bunkerDeConcreto/arrombado': [0, 6, 2, 5], 'barreiraDeConcreto/dentes': [11, 0, 12, 0], 'moto/comCarroLateral': [22, 14, 9, 14], 'estatua/deco': [16, 14, 21, 14],
+  // O frostpunk (31/12/2026): as treze peças novas e as versões geladas das de antes.
+  geradorCentral: [16, 16, 15, 16], 'geradorCentral/congelado': [16, 27, 27, 16], 'geradorCentral/destruido': [16, 16, 15, 5], torreDeCalor: 13, siloComFaixa: [24, 26, 29, 28],
+  'siloComFaixa/congelado': [29, 26, 29, 30], 'siloComFaixa/estourado': [24, 26, 23, 23], tuboGigante: [45, 56, 45, 56], portaoDeEngrenagem: [47, 43, 41, 43],
+  postoDeCarvao: [27, 27, 23, 17], 'postoDeCarvao/soterrado': [29, 29, 23, 17], serrariaAVapor: [45, 39, 6, 18], 'serrariaAVapor/congelada': [45, 39, 15, 29],
+  trenoAVapor: [21, 19, 20, 21], 'trenoAVapor/congelado': [21, 31, 20, 21], casaDeLata: [24, 29, 0, 29], 'casaDeLata/soterrada': [27, 29, 0, 29],
+  panelaoDoRefeitorio: [39, 18, 38, 26], sinoDeTurno: [24, 46, 23, 45], 'sinoDeTurno/congelado': [24, 46, 23, 46], geloPendurado: [28, 25, 14, 25],
+  'geloPendurado/naParede': [8, 14, 1, 0], 'geloPendurado/grosso': [28, 25, 16, 25], 'geloPendurado/quebrado': [24, 25, 2, 25], automatoDeQuatroPatas: [14, 32, 13, 34],
+  'automatoDeQuatroPatas/destruido': [14, 37, 15, 28], 'pilhaDeMinerio/carvaoComNeve': [11, 12, 10, 14], 'esteiraDeCarga/congelada': [26, 29, 25, 29], 'estufaDeVidro/comHorta': 0,
+  'estufaDeVidro/congelada': 0, 'treno/deCacadores': [15, 25, 19, 24], 'balaoDeCesto/deExploracao': [35, 22, 33, 53], 'tendaMilitar/comNeve': [62, 71, 39, 71],
+  'tendaMilitar/enfermaria': [70, 71, 69, 71], 'torreDeVigia/comNeve': [110, 113, 98, 108], 'torreDeVigia/caida': [8, 7, 0, 12], 'lampiao/gasComNeve': [150, 153, 155, 153],
+  'lampiao/gasApagado': [98, 105, 103, 105], 'carroBatido/soterrado': [37, 21, 30, 38], 'estatua/congelada': [60, 58, 57, 58], 'arvoreSeca/comGelo': [68, 63, 66, 69],
+  'posteDeAltoFalantes/comGelo': 51,
   // A muralha com andar e as peças da Marinha (31/12/2026).
   muralhaReta: [66, 65, 49, 65], 'muralhaReta/gasta': [66, 65, 49, 77], muralhaQuina: [72, 65, 64, 72], muralhaTorre: [69, 69, 43, 69], 'muralhaTorre/semEscada': [69, 69, 50, 69],
   muralhaPortao: [73, 67, 59, 67], porticoDeEntrada: [45, 59, 49, 59], 'porticoDeEntrada/comEmblema': [56, 59, 55, 59], 'porticoDeEntrada/gasto': [45, 59, 54, 59],
