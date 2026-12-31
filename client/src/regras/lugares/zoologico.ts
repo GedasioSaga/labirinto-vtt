@@ -4,7 +4,7 @@
  */
 import type { MaterialDaParede } from '../../types/map'
 import type { TamanhoDoLugar } from '../../types/mapa/lugares'
-import type { Ponto } from '../cidade/contas'
+import { dentroDoContorno, distanciaAoTrecho, type Ponto } from '../cidade/contas'
 import { bilheteiro, comecarObra, porTamanho, virarPara, type PlantaDoLugar } from './planta'
 
 const CAMINHO = 'terra-batida'
@@ -63,6 +63,16 @@ const TRACOS: Readonly<Record<TamanhoDoLugar, { readonly lados: Ponto; readonly 
   },
 }
 
+/** Os quatro cantos de uma peça virada, todos do lado de dentro do cercado e com folga dele? */
+function cabeNoCercado(cerca: readonly Ponto[], [x, y]: Ponto, [largura, fundo]: Ponto, giro: number): boolean {
+  const [c, s] = [Math.cos((giro * Math.PI) / 180), Math.sin((giro * Math.PI) / 180)]
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([sx, sy]) => {
+    const [dx, dy] = [(sx * largura) / 2, (sy * fundo) / 2]
+    const [px, py] = [x + dx * c - dy * s, y + dx * s + dy * c]
+    return dentroDoContorno(cerca, px, py) && cerca.every((p, i) => distanciaAoTrecho(px, py, p[0], p[1], cerca[(i + 1) % cerca.length][0], cerca[(i + 1) % cerca.length][1]) > 0.16)
+  })
+}
+
 export function plantaDoZoologico(tamanho: TamanhoDoLugar, semente: number): PlantaDoLugar {
   const { lados: [w, h], praca, recintos } = TRACOS[tamanho]
   const o = comecarObra(semente, w, h)
@@ -101,11 +111,16 @@ export function plantaDoZoologico(tamanho: TamanhoDoLugar, semente: number): Pla
     const oposto = a + Math.PI + o.entre(-0.3, 0.3)
     const bichoEm: Ponto = [em[0] - Math.cos(oposto) * raios[0] * 0.14, em[1] - Math.sin(oposto) * raios[1] * 0.14]
     o.peca('bichoDoZoologico', bichoEm, { versao: bicho, vezes: Math.min(1.9, menor * 0.86), giro: o.entre(-14, 14), folga: 0 })
-    // O abrigo fica do lado oposto ao portão, com a boca para dentro.
-    const doAbrigo: Ponto = [em[0] + Math.cos(oposto) * raios[0] * 0.66, em[1] + Math.sin(oposto) * raios[1] * 0.62]
-    o.peca('abrigoDoBicho', doAbrigo, { versao: abrigo, vezes: porTamanho(tamanho, 0.95, 1.1, 1.2), giro: virarPara(doAbrigo, em), folga: 0 })
+    // O abrigo fica do lado oposto ao portão, com a boca para dentro, o mais perto do cercado que cabe.
+    const vezes = porTamanho(tamanho, 0.95, 1.1, 1.2)
+    const noRumo = (parte: number): Ponto => [em[0] + Math.cos(oposto) * raios[0] * parte, em[1] + Math.sin(oposto) * raios[1] * parte]
+    let parte = 0.72
+    while (parte > 0.3 && !cabeNoCercado(cantos, noRumo(parte), o.medida('abrigoDoBicho', { versao: abrigo, vezes }), virarPara(noRumo(parte), em))) parte -= 0.02
+    o.peca('abrigoDoBicho', noRumo(parte), { versao: abrigo, vezes, giro: virarPara(noRumo(parte), em), folga: 0 })
     if (bicho !== 'pinguins' && bicho !== 'leao') for (const lado of [-1, 1]) o.arvore([em[0] + Math.cos(oposto + lado * 1.1) * raios[0] * 0.72, em[1] + Math.sin(oposto + lado * 1.1) * raios[1] * 0.72], o.entre(1.9, 2.7))
-    o.reservarCaixa(em, raios[0] * 1.8, raios[1] * 1.8)
+    // Duas caixas em cruz seguem a roda melhor que uma só: os cantos de fora ficam livres para as flores.
+    o.reservarCaixa(em, raios[0] * 2.3, raios[1] * 1.5)
+    o.reservarCaixa(em, raios[0] * 1.5, raios[1] * 2.3)
   }
 
   // A praça: a fonte no grande, a estátua nos outros; os bancos e o quiosque em volta.

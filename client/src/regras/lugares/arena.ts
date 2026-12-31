@@ -67,7 +67,7 @@ export function plantaDaArena(tamanho: TamanhoDoLugar, semente: number): PlantaD
   if (tamanho !== 'pequeno') o.peca('alvoDeArcoEFlecha', [cx + daAreia * 0.55, cy - daAreia * 0.5], { giro: o.entre(20, 60) })
 
   o.reservar([cx, cy], raio + 0.6)
-  o.peca('portalDoPasseio', [cx, h - 1.5], { placa: true, versao: 'madeira' })
+  o.peca('portalDoPasseio', [cx, h - 1.6], { placa: true, versao: 'madeira', vezes: 1.22 })
   for (const lado of [-1, 1]) o.perto('braseiro', [cx + lado * 2.7, cy + raio + 1.3], { folga: 0.2 }, 1.2)
   const bilheteria = o.perto('bilheteria', [cx + 4.6, h - 2.4], { giro: o.entre(-8, 8), versao: 'pedra' }, 2.4)
   o.perto('barracaDeEspetinho', [cx - 5, h - 2.6], { giro: o.entre(-20, 20) }, 2.4)

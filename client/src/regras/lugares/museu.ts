@@ -72,7 +72,7 @@ export function plantaDoMuseu(tamanho: TamanhoDoLugar, semente: number): PlantaD
   o.passagem(1.2, [[cx, frente + 2], [cx, frente - 1.6]])
   const escada = porTamanho(tamanho, 0.62, 0.7, 0.9)
   o.peca('lanceDeDegraus', [cx, frente + 0.3 + escada], { vezes: escada, folga: 0 })
-  for (const lado of [-1, 1]) for (const [i, longe] of [1.75, 3.1, porTamanho(tamanho, 4.4, 4.4, 5.6)].entries()) o.peca('colunaLisa', [cx + lado * longe, frente + 0.55 + (i === 2 ? 0.05 : 0)], { vezes: porTamanho(tamanho, 0.9, 1, 1.15), folga: 0 })
+  for (const lado of [-1, 1]) for (const [i, longe] of [1.75, 3.1, porTamanho(tamanho, 4.4, 4.4, 5.6)].entries()) o.peca('colunaLisa', [cx + lado * longe, frente + porTamanho(tamanho, 0.55, 0.55, 0.72) + (i === 2 ? 0.05 : 0)], { vezes: porTamanho(tamanho, 0.9, 1, 1.15), folga: 0 })
 
   // As salas: o saguão primeiro, que leva o nome; a parede entre duas é de uma só.
   const caixa = ([a, b, c, d]: readonly [number, number, number, number]): readonly Ponto[] => [[ox + a, oy + b], [ox + c, oy + b], [ox + c, oy + d], [ox + a, oy + d]]
@@ -97,7 +97,7 @@ export function plantaDoMuseu(tamanho: TamanhoDoLugar, semente: number): PlantaD
   for (const c of [s, ...saloes.map((x) => x.caixa)]) o.reservarCaixa([ox + (c[0] + c[2]) / 2, oy + (c[1] + c[3]) / 2], c[2] - c[0] + 0.5, c[3] - c[1] + 0.5)
 
   // O jardim: as duas estátuas grandes, os canteiros e o bosque dos lados.
-  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira' })
+  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira', vezes: 1.22 })
   const bilheteria = o.perto('bilheteria', [portao[0] + 4.4, portao[1] - 1.4], { giro: o.entre(-8, 8), versao: 'pedra' }, 2.2)
   o.perto('estatuaEquestre', [cx - meia - 0.6, frente + 3.8], { vezes: 1.4, giro: o.entre(-12, 12) }, 2.4)
   o.perto('laranjeiraEmCanteiro', [cx + meia + 0.4, frente + 3.4], { vezes: 1.3 }, 2)

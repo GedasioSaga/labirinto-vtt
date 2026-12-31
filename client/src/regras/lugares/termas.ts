@@ -77,7 +77,7 @@ export function plantaDasTermas(tamanho: TamanhoDoLugar, semente: number): Plant
     }
     if (tamanho === 'grande') o.perto('piscinaDeTermas', [w - 5.6, 5], { versao: 'redonda', vezes: 0.95, giro: o.entre(-20, 20) }, 2.4)
   }
-  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira' })
+  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira', vezes: 1.22 })
   for (const em of [[cx - 2.4, cy + raio + 1.4], [cx + 2.5, cy + raio + 1.7]] as const) o.perto('laranjeiraEmCanteiro', em, { vezes: 1.2 }, 1.2)
   for (const em of [[portao[0] - 3.2, portao[1] - 1.8], [cx + raio + 1.6, cy + raio * 0.6]] as const) o.perto('lampiao', em, { versao: 'posteAGas', vezes: 1.7 }, 1.6)
   for (let i = 0; i < porTamanho(tamanho, 3, 5, 8); i += 1) o.perto('canteiroDeFlores', [o.entre(3, w - 3), o.entre(3, h - 3)], { giro: o.entre(0, 180), vezes: o.entre(1.1, 1.5) }, 3)

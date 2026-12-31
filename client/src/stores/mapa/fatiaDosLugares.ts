@@ -1,16 +1,15 @@
 /** Fatia da store do mapa: os lugares prontos, cada um inteiro num passo só do desfazer. A conta mora em `regras/lugares/montar.ts`. */
-import { isLayerLocked } from '../../lib/layers'
+import { camadasPresas } from '../../regras/lugares/cadeado'
 import { comOLugar, foiMexido, nomeNaPlaca, refeito } from '../../regras/lugares/montar'
 import { tirados } from '../../regras/lugares/quarteirao'
+import { nomeEscrito } from '../../regras/lugares/vivos'
 import type { EscolhasDoLugar, LugarNoMapa } from '../../types/mapa/lugares'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
 
-const CAMADAS_DO_LUGAR = ['paredes', 'salas', 'objetos'] as const // as const: os ids das camadas são os do tipo delas
-
 export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barradoPelaCamada }: ContextoDaStore) {
   /** O lugar mexe em quatro camadas: o cadeado de qualquer uma segura o gesto inteiro. */
-  const barrado = (): boolean => terrenoBarrado() || barradoPelaCamada(CAMADAS_DO_LUGAR.filter((c) => isLayerLocked(get().map.lockedLayers, c)))
+  const barrado = (): boolean => terrenoBarrado() || barradoPelaCamada(camadasPresas(get().map))
   const novoId = (): string => crypto.randomUUID()
   const achar = (id: string): LugarNoMapa | undefined => get().map.lugares?.find((l) => l.id === id)
   return {
@@ -41,7 +40,7 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
     },
     renomearLugar: (id, nome) => {
       const lugar = achar(id)
-      if (lugar?.placa === undefined || barrado()) return
+      if (lugar?.placa === undefined || nomeEscrito(get().map, lugar) === null || barrado()) return
       const antes = nomeNaPlaca(get().map, lugar)
       if (antes === nome) return
       const salas = new Set(lugar.pecas.filter((p) => p.tipo === 'sala').map((p) => p.id))

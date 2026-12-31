@@ -2,7 +2,9 @@ import { useId, useState } from 'react'
 import { viewportCenterWorld } from '../../pixi/world'
 import { corDoPano, CREME_DO_LUGAR, TINTAS_DO_LUGAR } from '../../regras/lugares/cores'
 import { LETRAS_DO_NOME, NOME_DO_TIPO } from '../../regras/lugares/nomes'
-import { nomeNaPlaca, SEM_ESPACO } from '../../regras/lugares/montar'
+import { PRESO } from '../../regras/lugares/cadeado'
+import { SEM_ESPACO } from '../../regras/lugares/montar'
+import { lugaresVivos, nomeEscrito } from '../../regras/lugares/vivos'
 import { cidadeDaCena } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
@@ -25,7 +27,6 @@ import './lugares.css'
 const TAMANHOS: readonly { readonly id: TamanhoDoLugar; readonly nome: string }[] = [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'medio', nome: 'Médio' }, { id: 'grande', nome: 'Grande' }]
 const ENTRADAS: readonly { readonly id: EntradaDoLugar; readonly nome: string }[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À esquerda' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À direita' }]
 const GENTES: readonly { readonly id: GenteDoLugar; readonly nome: string }[] = [{ id: 'nenhuma', nome: 'Ninguém' }, { id: 'pouca', nome: 'Pouca' }, { id: 'media', nome: 'Média' }, { id: 'cheia', nome: 'Cheio' }]
-const PRESO = 'Uma das camadas do lugar está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 
 /** O meio do que o mestre está vendo, em px de mundo. */
 function meioDaTela(): { x: number; y: number } {
@@ -53,7 +54,7 @@ function contar(feito: LugarFeito | 'semEspaco' | null, pronto: string): string 
 
 export function LugaresProntos() {
   const { escolhas, nome, pedido, mudar, nomear, sortearOutra } = useFerramentaDosLugares()
-  const lugares = useMapStore((s) => s.map.lugares)
+  const lugares = useMapStore((s) => lugaresVivos(s.map))
   const [recado, setRecado] = useState('')
   const [idDaSemente, idDoNome] = [useId(), useId()]
   function por(): void {
@@ -120,7 +121,7 @@ export function LugaresProntos() {
       <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={por}>Pôr aqui</button>
       <p className="lb-field__hint">Nasce no terreno livre mais perto do meio da tela. O que já está no mapa fica como está.</p>
       <p className="lb-field__hint" role="status">{recado}</p>
-      {lugares !== undefined && (
+      {lugares !== undefined && lugares.length > 0 && (
         <ul className="lb-lugares__lista" aria-label="Lugares neste mapa">
           {lugares.map((lugar) => <LugarDoMapa key={lugar.id} lugar={lugar} dizer={setRecado} />)}
         </ul>
@@ -130,7 +131,9 @@ export function LugaresProntos() {
 }
 
 function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly dizer: (recado: string) => void }) {
-  const nome = useMapStore((s) => nomeNaPlaca(s.map, lugar))
+  // Sem a placa no mapa não há nome para mudar: a linha diz que lugar é.
+  const escrito = useMapStore((s) => nomeEscrito(s.map, lugar))
+  const nome = escrito === null || escrito === '' ? NOME_DO_TIPO[lugar.tipo] : escrito
   const { refazerLugar, tirarLugar, renomearLugar, lugarMexido } = useMapStore.getState()
   const [pergunta, setPergunta] = useState(false)
   function refazer(): void {
@@ -140,7 +143,11 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
   }
   return (
     <li className="lb-lugares__item">
-      <input className="lb-input" type="text" aria-label={`Nome de ${NOME_DO_TIPO[lugar.tipo]}`} maxLength={LETRAS_DO_NOME} value={nome} disabled={lugar.placa === undefined} onChange={(evento) => renomearLugar(lugar.id, evento.target.value)} />
+      {escrito === null ? (
+        <p className="lb-lugares__sem-placa">{nome}</p>
+      ) : (
+        <input className="lb-input" type="text" aria-label={`Nome de ${NOME_DO_TIPO[lugar.tipo]}`} maxLength={LETRAS_DO_NOME} value={escrito} onChange={(evento) => renomearLugar(lugar.id, evento.target.value)} />
+      )}
       {pergunta ? (
         <div className="lb-lugares__pergunta" role="alertdialog" aria-label={`Refazer ${nome}`}>
           <p className="lb-field__hint">Você mudou algo neste lugar, e refazer apaga essas mudanças.</p>

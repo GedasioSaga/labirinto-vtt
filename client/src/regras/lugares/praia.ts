@@ -68,7 +68,7 @@ export function plantaDaPraia(tamanho: TamanhoDoLugar, semente: number): PlantaD
     const em: Ponto = naRelva ? [o.entre(2, w - 2), h - o.entre(1.2, 2.6)] : [o.entre(0, 1) < 0.5 ? o.entre(1.6, 3) : w - o.entre(1.6, 3), o.entre(mar + 2.4, h - 4)]
     if (o.arvore(em, o.entre(2.8, 4.2), 'palmeira')) postas += 1
   }
-  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira' })
+  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira', vezes: 1.22 })
   o.perto('carrinhoDeDoces', [portao[0] + 4, h - 2.4], { giro: o.entre(-20, 20), versao: 'sorvete' }, 2)
   o.perto('redeDePesca', [xPier - 2.4, mar + 1.9], { giro: o.entre(0, 60), vezes: 1.2 }, 1.6)
   for (const x of [w * 0.36, w * 0.66]) o.perto('lampiao', [x, h - 5.8], { versao: 'posteAGas', vezes: 1.6 }, 1.4)

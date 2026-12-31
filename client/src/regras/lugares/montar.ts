@@ -30,6 +30,7 @@ import type { PlantaDoLugar } from './planta'
 import { plantaDaPraia } from './praia'
 import { plantaDasTermas } from './termas'
 import { plantaDoTeatroAberto, plantaDoTeatroFechado } from './teatros'
+import { naBeiraDoMar } from './beiraDoMar'
 import { tirados } from './quarteirao'
 import { terrenoLivre } from './terrenoLivre'
 import { semOsLugares } from './tirar'
@@ -78,7 +79,7 @@ interface Feito {
 }
 
 /** As peças do lugar com o canto em `origem` (em casas), por cima do mapa dado. */
-function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta: PlantaDoLugar, origem: Ponto, dados: { readonly id: string; readonly nome: string; readonly zona?: string }, novoId: () => string): Feito {
+function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta: PlantaDoLugar, origem: Ponto, dados: { readonly id: string; readonly nome: string; readonly zona?: string; readonly noMar?: boolean }, novoId: () => string): Feito {
   const { grid } = map
   const { entrada, cor } = escolhas
   const quartos = entrada * 90
@@ -141,13 +142,14 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
     }
   })
   const carimbos = planta.arvores.map(({ tipo, em, casas }): Carimbo => ({ id: novoId(), tipo, ...no(em), tamanho: casas * grid, giro: 0, ...doPiso }))
-  const aguas = planta.aguas.map(({ pontos, tipo, passa }): Agua => ({ id: novoId(), tipo, cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', ...(passa === true ? {} : { barra: true }), pontos: pontos.map(no), ...doPiso }))
+  // Na beira do mar do mapa, o mar da planta é ele: outra água por cima taparia as ondas dele.
+  const aguas = planta.aguas.filter(({ tipo }) => dados.noMar !== true || tipo !== 'mar').map(({ pontos, tipo, passa }): Agua => ({ id: novoId(), tipo, cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', ...(passa === true ? {} : { barra: true }), pontos: pontos.map(no), ...doPiso }))
   const gente = genteDaPlanta(planta, escolhas, origem, regions, grid, piso, novoId, dados.zona)
 
   const de = (tipo: TipoDePecaDoLugar, lista: readonly { readonly id: string }[]): PecaDoLugar[] => lista.map(({ id }) => ({ tipo, id }))
   const [largura, altura] = ladosDoLugar(planta, entrada)
   const lugar: LugarNoMapa = {
-    ...escolhas, id: dados.id, x: ox * grid, y: oy * grid, largura: largura * grid, altura: altura * grid, ...(placa === undefined ? {} : { placa }), ...doPiso,
+    ...escolhas, id: dados.id, x: ox * grid, y: oy * grid, largura: largura * grid, altura: altura * grid, ...(placa === undefined ? {} : { placa }), ...doPiso, ...(dados.noMar === true ? { noMar: true as const } : {}),
     pecas: [...de('chao', floor), ...de('sala', casa.regions), ...de('parede', casa.walls), ...de('objeto', props), ...de('arvore', carimbos), ...de('agua', aguas), ...de('gente', gente)],
   }
   return {
@@ -209,11 +211,15 @@ function ondeCai(map: MapData, piso: number, lados: Ponto, alvo: Ponto): { reado
 }
 
 /** O mapa com o lugar no terreno livre mais perto de `alvo` (px de mundo), ou exatamente em `em` (casas); `null` = não cabe em mapa nenhum. */
-export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar, onde: { readonly alvo: { readonly x: number; readonly y: number } } | { readonly em: Ponto }, novoId: () => string, { nome, zona }: { readonly nome?: string; readonly zona?: string } = {}): LugarPosto | null {
+export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar, onde: { readonly alvo: { readonly x: number; readonly y: number } } | { readonly em: Ponto }, novoId: () => string, { nome, zona, noMar }: { readonly nome?: string; readonly zona?: string; readonly noMar?: boolean } = {}): LugarPosto | null {
   const planta = plantaDoLugar(escolhas)
+  if (escolhas.tipo === 'praia' && 'alvo' in onde) {
+    const beira = naBeiraDoMar(map, piso, escolhas.tamanho, (entrada) => ladosDoLugar(planta, entrada), [onde.alvo.x / map.grid, onde.alvo.y / map.grid], escolhas.entrada)
+    if (beira !== null) return comOLugar(map, piso, { ...escolhas, entrada: beira.entrada }, { em: beira.em }, novoId, { nome, zona, noMar: true })
+  }
   const cai = 'em' in onde ? { em: onde.em, cresceu: false } : ondeCai(map, piso, ladosDoLugar(planta, escolhas.entrada), [onde.alvo.x / map.grid, onde.alvo.y / map.grid])
   if (cai === null) return null
-  const feito = levantar(map, piso, escolhas, planta, cai.em, { id: novoId(), nome: nome ?? nomeDoLugar(escolhas.tipo, escolhas.semente), ...(zona === undefined ? {} : { zona }) }, novoId)
+  const feito = levantar(map, piso, escolhas, planta, cai.em, { id: novoId(), nome: nome ?? nomeDoLugar(escolhas.tipo, escolhas.semente), ...(zona === undefined ? {} : { zona }), ...(noMar === true ? { noMar } : {}) }, novoId)
   return { ...feito, avisos: cai.cresceu ? [O_MAPA_CRESCEU] : [] }
 }
 
@@ -235,9 +241,9 @@ const emOrdem = (_campo: string, valor: unknown): unknown => (isRecord(valor) ? 
 export function foiMexido(map: MapData, lugar: LugarNoMapa): boolean {
   let n = 0
   const limpo = createEmptyMap('lugar', '', map.width, map.height, map.grid)
-  const { tipo, tamanho, cor, entrada, gente, semente, x, y, largura, altura, id, pecas, piso = 0 } = lugar
+  const { tipo, tamanho, cor, entrada, gente, semente, x, y, largura, altura, id, pecas, piso = 0, noMar } = lugar
   const escolhas: EscolhasDoLugar = { tipo, tamanho, cor, entrada, gente, semente }
-  const igual = levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar) }, () => `n${(n += 1)}`)
+  const igual = levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar), ...(noMar === true ? { noMar } : {}) }, () => `n${(n += 1)}`)
   if (igual.lugar.pecas.length !== pecas.length || igual.lugar.largura !== largura || igual.lugar.altura !== altura) return true
   const traco = (m: MapData, lista: readonly PecaDoLugar[]): string => {
     const porTipo: Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> = { chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [] }
@@ -265,11 +271,13 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
   const nome = nomeNaPlaca(map, antes)
   const dados = { ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }) }
   const [largura, altura] = ladosDoLugar(plantaDoLugar(escolhas), entrada).map((lado) => lado * map.grid)
-  const noMesmo = largura <= antes.largura && altura <= antes.altura
+  // A praia que está na beira do mar só fica no mesmo terreno do mesmo jeito: menor ou virada, a faixa dela sairia da água.
+  const naBeira = antes.noMar === true && tipo === antes.tipo
+  const noMesmo = largura <= antes.largura && altura <= antes.altura && (antes.noMar !== true || (naBeira && tamanho === antes.tamanho && entrada === antes.entrada))
   // Cabendo no terreno que já é dele, fica ali, ainda que o mestre tenha posto algo por cima; o quarteirão aberto continua dele.
   const em: Ponto = [Math.round((antes.x + (antes.largura - largura) / 2) / map.grid), Math.round((antes.y + (antes.altura - altura) / 2) / map.grid)]
   const posto = noMesmo
-    ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em }, novoId, dados)
+    ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em }, novoId, { ...dados, ...(naBeira ? { noMar: true } : {}) })
     : comOLugar(tirados(map, [antes]), antes.piso ?? 0, escolhas, { alvo: { x: antes.x + antes.largura / 2, y: antes.y + antes.altura / 2 } }, novoId, dados)
   if (posto === null || (antes.daCidade !== true && antes.abriu === undefined)) return posto
   const lugar: LugarNoMapa = { ...posto.lugar, ...(antes.daCidade === true ? { daCidade: true } : {}), ...(noMesmo && antes.abriu !== undefined ? { abriu: antes.abriu } : {}) }

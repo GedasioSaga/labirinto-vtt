@@ -11,6 +11,7 @@ import { marComTerra } from '../cidade/obstaculos'
 import { casasDoMapa } from '../cidade/paredes'
 import { caixasDoMestre } from '../cidade/pronta/coisasDoMestre'
 import { terrenoDoBairro } from '../cidade/terreno'
+import { lugaresVivos } from './vivos'
 
 /** Em volta do que já existe, em casas. */
 const FOLGA = 1
@@ -65,7 +66,7 @@ export function ocupacaoDoMapa(map: MapData, piso: number): Ocupacao {
       por([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 0.4)
     }
   }
-  for (const lugar of map.lugares ?? []) if (pisoDe(lugar) === piso) por([lugar.x / grid, lugar.y / grid, (lugar.x + lugar.largura) / grid, (lugar.y + lugar.altura) / grid])
+  for (const lugar of lugaresVivos(map) ?? []) if (pisoDe(lugar) === piso) por([lugar.x / grid, lugar.y / grid, (lugar.x + lugar.largura) / grid, (lugar.y + lugar.altura) / grid])
   return { colunas, linhas, m }
 }
 

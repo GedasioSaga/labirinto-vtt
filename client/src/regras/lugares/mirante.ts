@@ -62,7 +62,7 @@ export function plantaDoMirante(tamanho: TamanhoDoLugar, semente: number): Plant
   if (tamanho !== 'pequeno') o.peca(porTamanho(tamanho, 'estatua', 'estatua', 'fonteDancante'), rosa, { vezes: porTamanho(tamanho, 1, 1.5, 0.72), folga: 0, ...(tamanho === 'grande' ? { versao: 'estrela' } : {}) })
 
   // As lunetas na beira, nunca à mesma distância, olhando para fora; o banco fica entre elas.
-  const daLuneta = porTamanho<readonly number[]>(tamanho, [-2.3, -0.8], [-2.55, -1.62, -0.62], [-2.7, -1.95, -1.05, -0.35])
+  const daLuneta = porTamanho<readonly number[]>(tamanho, [-2.85, -0.8], [-2.55, -1.62, -0.62], [-2.7, -1.95, -1.05, -0.35])
   for (const [i, a] of daLuneta.entries()) {
     const [x, y] = naBeira(a + o.entre(-0.08, 0.08), -0.95)
     o.peca('lunetaDeMirante', [x, y], { giro: virarPara([cx, cy], [x, y]), vezes: 1.25, versao: i === 1 ? 'deMoeda' : 'latao', folga: 0 })
@@ -76,7 +76,7 @@ export function plantaDoMirante(tamanho: TamanhoDoLugar, semente: number): Plant
 
   // Embaixo: o portal, a carrocinha e o bosque que faz a plataforma parecer alta.
   o.reservarCaixa([cx, (cy - ry + sul) / 2 - 0.4], rx * 2 + 2.4, sul - cy + ry + 1.6)
-  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira' })
+  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira', vezes: 1.22 })
   o.perto('carrinhoDeDoces', [portao[0] + 3.6, portao[1] - 1.8], { giro: o.entre(-30, 10), versao: 'sorvete' }, 2)
   o.bancos('bancoDePraca', 1, [portao, [cx, sul + 1.4]], 1.5)
   o.beiraDeArvores(porTamanho(tamanho, 9, 13, 18), 3.6)

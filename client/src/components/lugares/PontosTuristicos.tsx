@@ -26,7 +26,7 @@ export function PontosTuristicos() {
   }
   return (
     <>
-      <Chave nome="Pontos turísticos" ajuda="Parque, circo, jardim, teatros e arena na próxima cidade, perto das ruas. Dentro da muralha, o jardim e os teatros tomam o lugar de um quarteirão." valor={ligado} aoMudar={(novo) => mudar({ ligado: novo })} />
+      <Chave nome="Pontos turísticos" ajuda="Lugares de passeio na próxima cidade, perto das ruas. Onde não sobra terreno, os menores tomam o lugar de um quarteirão. A praia fica na beira do mar." valor={ligado} aoMudar={(novo) => mudar({ ligado: novo })} />
       {ligado && (
         <>
           <ReguaOuAutomatica id="lb-cidade-pontos" rotulo="Quantos pontos" minimo={PONTOS_NA_CIDADE.minimo} maximo={PONTOS_NA_CIDADE.maximo} valor={quantos} aoMudar={(v) => mudar({ quantos: v })} />

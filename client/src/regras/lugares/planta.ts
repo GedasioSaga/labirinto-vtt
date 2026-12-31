@@ -345,6 +345,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
     sala: (s: SalaDaPlanta): number => salas.push(s) - 1,
     muro: (m: MuroDaPlanta): void => void muros.push(m),
     porta: (p: PortaDaPlanta): void => void portas.push(p),
+    medida,
     agua: (pontos: readonly Ponto[], jeito: Omit<AguaDaPlanta, 'pontos'> = { tipo: 'lago' }): void => void aguas.push({ ...jeito, pontos }),
     pronta: (gente: readonly GenteDaPlanta[], entrada: Ponto, visitas: readonly Ponto[]): PlantaDoLugar => ({ largura, altura, chaos: [...chaos.slice(0, 1), ...sombras, ...chaos.slice(1)], salas, muros, portas, objetos, arvores, aguas, gente, entrada, visitas }),
   }
