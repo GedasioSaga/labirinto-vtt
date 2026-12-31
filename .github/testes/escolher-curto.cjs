@@ -1,6 +1,6 @@
 // Escolhe os testes de código do TESTE CURTO: o que decide se uma mudança entra na main (27/12/2026).
 //
-//   node .github/testes/escolher-curto.cjs --base <commit> --parte 1 --partes 3
+//   node .github/testes/escolher-curto.cjs --base <commit> --parte 1 --partes 4
 //
 // Escreve em stdout os arquivos desta máquina, separados por espaço, e em stderr o que ficou de fora.
 //
@@ -19,8 +19,11 @@ const RAIZ = path.resolve(__dirname, '..', '..')
 const CLIENTE = path.join(RAIZ, 'client')
 const FONTES = path.join(CLIENTE, 'src')
 
-/** Segundos de teste por máquina. Copiar e instalar levam mais 1 minuto; o resto até 10 é folga: a mesma conta já levou de 270 a 410 s. */
-const ORCAMENTO_POR_MAQUINA = 240
+/**
+ * Segundos de teste por máquina. Copiar e instalar levam mais 1 minuto; o resto até 9 é folga: a mesma conta de 240 já levou de
+ * 270 a 505 s, conforme a máquina do dia. Por isso, em 31/12/2026, 3 máquinas de 240 viraram 4 de 190: a soma cresceu um pouco.
+ */
+const ORCAMENTO_POR_MAQUINA = 190
 /** Medido em 27/12/2026: 405 arquivos em 330 a 460 s por máquina, com 4 processadores. */
 const CUSTO_DE_ABRIR = 1
 const TESTES_AO_MESMO_TEMPO = 3
