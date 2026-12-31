@@ -1,6 +1,6 @@
 /** OS CANAIS DAS RUAS: água reta que segue as ruas maiores, em grade; e a arborização, o mangue e as vilas da estrada. */
 import { aguaEm, campoDoEstado, rumoDoMar } from '../agua.js'
-import { comprimento, curto, curva, dentroDoContorno, medirLinha, sorte } from '../contas.js'
+import { comprimento, curto, curva, dentroDoContorno, medirLinha, pontoMaisPerto, sorte } from '../contas.js'
 import { linhaDaRua } from '../ruas.js'
 import { deFabrica, faixa, intocaveis, liga, medida, meioDasCasas, ruasPerto } from './controles.js'
 import { anelDaCidade } from './muros.js'
@@ -8,7 +8,7 @@ import { pondoEm } from './pecasDeGuerra.js'
 
 export const ESCOLHAS_DOS_CANAIS = [
   medida('quantos', 'Quantos canais', [1, 10, 1], 5, { aVista: true }),
-  faixa('larga', 'Largura', ['Estreitos', 'Largos'], 0.35, { aVista: true }),
+  faixa('larga', 'Largura', ['Estreitos', 'Largos'], 0.5, { aVista: true }),
   liga('arvores', 'Ruas arborizadas', 'Uma fila de árvores na beira de cada um', true, { aVista: true }),
 ]
 export const ESCOLHAS_DO_MANGUE = [
@@ -67,57 +67,75 @@ export function enfeitesDosCanais({ posta, ...escolhas }, _virada, copa) {
   return posta.canais.flatMap((p, k) => {
     const m = medirLinha(p)
     const o = []
-    for (let s = 3; s < m.total - 2; s += 4.6) {
+    for (let s = 3; s < m.total - 2; s += 3.7) {
       const [a, b] = [m.em(s - 0.5), m.em(s + 0.5)]
       const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
       const fora = posta.raio + 1.15
-      o.push(copa(a[0] - ((b[1] - a[1]) / l) * fora, a[1] + ((b[0] - a[0]) / l) * fora, 1.05, sorte(171, k, Math.round(s))))
+      o.push(copa(a[0] - ((b[1] - a[1]) / l) * fora, a[1] + ((b[0] - a[0]) / l) * fora, 1.2, sorte(171, k, Math.round(s))))
     }
     return o
   })
 }
 
-/** O mangue: braços de água tortos que entram na terra ao lado da cidade, e se repartem. */
+/** O mangue: braços de água tortos que entram na terra ao lado da cidade, se repartem e se encontram, com mata fechada entre eles. */
 export function assentarMangue(estado, escolhas) {
   const e = { ...FABRICA.mangue, ...escolhas }
   const campo = campoDoEstado(estado, false)
   if (!campo) return null
-  const anel = anelDaCidade(estado)
-  const [cx, cy] = meioDasCasas(estado, anel)
+  const muros = estado.muralhas.filter((m) => m.fechada)
+  const [cx, cy] = meioDasCasas(estado, anelDaCidade(estado))
   const q = (...k) => sorte(estado.semente, 9300, ...k)
-  const casas = estado.casas.filter((_, k) => k % 5 === 0)
-  // A beira que fica fora da cidade, mas não longe dela.
+  const { largura: L, altura: A } = estado
+  const solto = (x, y, r) => x > r + 3 && y > r + 3 && x < L - r - 3 && y < A - r - 3 && !muros.some((m) => dentroDoContorno(m.p, x, y)) && !estado.muralhas.some((m) => pontoMaisPerto(m.p, x, y).d < r + 3)
+    && !estado.casas.some((c) => Math.abs(c[1] - x) < r + 7 && Math.abs(c[2] - y) < r + 7) && !ruasPerto(estado, x, y, r)
+  // A beira com mais terra solta atrás dela, sem ir para muito longe da cidade.
   const bocas = []
-  for (let y = 10; y < estado.altura - 10; y += 5) for (let x = 10; x < estado.largura - 10; x += 5) {
+  for (let y = 10; y < A - 10; y += 6) for (let x = 10; x < L - 10; x += 6) {
     const d = aguaEm(campo, x, y)
-    if (d < 0 || d > 4 || (anel && dentroDoContorno(anel.p, x, y)) || casas.some((c) => comprimento(c[1] - x, c[2] - y) < 16) || ruasPerto(estado, x, y, 10)) continue
-    bocas.push({ x, y, nota: comprimento(x - cx, y - cy) + q(x, y) * 8 })
+    if (d < 0 || d > 5 || !solto(x, y, 2)) continue
+    const rumo = rumoDoMar(campo, x, y)
+    if (!rumo) continue
+    const cabem = [9, 18, 27, 36].findIndex((l) => [-9, 0, 9].some((v) => !solto(x - rumo[0] * l - rumo[1] * v, y - rumo[1] * l + rumo[0] * v, 1)))
+    const fundo = cabem < 0 ? 4 : cabem
+    if (fundo) bocas.push({ x, y, giro: Math.atan2(-rumo[1], -rumo[0]), nota: comprimento(x - cx, y - cy) * 0.35 - fundo * 22 + q(x, y) * 8 })
   }
   if (!bocas.length) return null
   const centro = bocas.sort((a, b) => a.nota - b.nota)[0]
-  const perto = bocas.filter((b) => comprimento(b.x - centro.x, b.y - centro.y) < 60)
-  const [bracos, copas] = [[], []]
-  for (let k = 0; k < e.quantos; k += 1) {
-    const b = perto[Math.floor(((k + 0.5) * perto.length) / e.quantos)]
-    const rumo = b && rumoDoMar(campo, b.x, b.y)
-    if (!rumo) continue
-    let giro = Math.atan2(-rumo[1], -rumo[0])
-    let [x, y] = [b.x, b.y]
+  const perto = bocas.filter((b) => comprimento(b.x - centro.x, b.y - centro.y) < 44)
+  const daBeira = Math.min(perto.length, Math.ceil(e.quantos * 0.6))
+  const saidas = Array.from({ length: daBeira }, (_, k) => ({ ...perto[Math.floor((k * perto.length) / daBeira)], raio: 1.7 + q(k, 9) * 1.5 }))
+  const bracos = []
+  for (let k = 0; k < e.quantos && saidas.length; k += 1) {
+    let { x, y, giro, raio } = saidas.shift()
     const p = [[x, y]]
-    for (let n = 0; n < 7; n += 1) {
-      giro += (q(k, n) - 0.5) * 1.5
-      const passo = 5 + q(k, n, 1) * 4
+    for (let n = 0; n < 10; n += 1) {
+      giro += (q(k, n) - 0.5) * 1.7
+      const passo = 4.5 + q(k, n, 1) * 3.5
       const [nx, ny] = [x + Math.cos(giro) * passo, y + Math.sin(giro) * passo]
-      if (nx < 6 || ny < 6 || nx > estado.largura - 6 || ny > estado.altura - 6 || (anel && dentroDoContorno(anel.p, nx, ny)) || ruasPerto(estado, nx, ny, 4)) break
+      if (!solto(nx, ny, raio + 1)) break
       p.push([nx, ny])
       ;[x, y] = [nx, ny]
-      for (let c = 0; c < 2 + e.mata * 7; c += 1) copas.push([nx + (q(k, n, c, 2) - 0.5) * 13, ny + (q(k, n, c, 3) - 0.5) * 13, 1 + q(k, n, c, 4) * 0.9].map(curto))
+      // Dos braços grandes saem outros, mais finos, para um lado e para o outro.
+      if (n === 2 || n === 5) saidas.push({ x, y, giro: giro + (q(k, n, 5) < 0.5 ? 1.25 : -1.25), raio: Math.max(0.9, raio * 0.62) })
     }
-    if (p.length > 2) bracos.push({ p: curva(p, 2.5).map((v) => v.map(curto)), raio: curto(1.1 + q(k, 9) * 1.3) })
+    if (p.length > 2) bracos.push({ p: curva(p, 2.5).map((v) => v.map(curto)), raio: curto(raio) })
   }
   if (!bracos.length) return null
-  const noRaso = ([x, y, r]) => aguaEm(campo, x, y) < -r * 0.6 && bracos.every((b) => b.p.every((v) => comprimento(v[0] - x, v[1] - y) > b.raio + r * 0.55)) && !ruasPerto(estado, x, y, r + 1) && !(anel && dentroDoContorno(anel.p, x, y))
-  return { posta: { x: centro.x, y: centro.y, r: 0, copas: copas.filter(noRaso) }, formas: bracos.map((b) => ({ faz: 'agua', ...b, beira: 'praia' })), linhas: bracos.map((b) => [b.p, b.raio + 2]) }
+  const copas = []
+  bracos.forEach((b, k) => b.p.forEach(([x, y], n) => {
+    for (let c = 0; c < 1 + e.mata * 3; c += 1) {
+      const [a, longe, r] = [q(k, n, c, 2) * Math.PI * 2, b.raio + 1 + q(k, n, c, 3) * 9, 1 + q(k, n, c, 4) * 1.1]
+      copas.push([x + Math.cos(a) * longe, y + Math.sin(a) * longe, r].map(curto))
+    }
+  }))
+  const juntas = new Set()
+  const cabe = ([x, y, r]) => {
+    const casa = `${Math.round(x / 2.2)}|${Math.round(y / 2.2)}`
+    if (juntas.has(casa) || aguaEm(campo, x, y) > -r * 0.6 || !solto(x, y, r) || bracos.some((b) => pontoMaisPerto(b.p, x, y).d < b.raio + r * 0.5)) return false
+    juntas.add(casa)
+    return true
+  }
+  return { posta: { x: centro.x, y: centro.y, r: 0, copas: copas.filter(cabe) }, formas: bracos.map((b) => ({ faz: 'agua', ...b, beira: 'praia' })), linhas: bracos.map((b) => [b.p, b.raio + 2]) }
 }
 export const pecasDoMangue = () => []
 export const enfeitesDoMangue = ({ posta }, _virada, copa) => posta.copas.map(([x, y, r]) => copa(x, y, r, sorte(173, Math.round(x * 3), Math.round(y * 3))))

@@ -60,8 +60,8 @@ test('cem sementes: as armas ficam no muro, viradas para fora, longe dos portõe
     }
     const nua = clicar(antes, tracosDaMuralha(antes, antes.muralhas[0])[0][1])
     if (armasPostas(nua, nua.muralhas[0]).length !== 1) errar('o primeiro clique na muralha nua não pôs uma arma')
-    const longe = fazerGesto(antes, 'mudar', ['muralha', m.id, { arma: [antes.largura / 2, antes.altura / 2] }])
-    if (longe.estado !== antes && antes.casas.some((c) => comprimento(c[1] - antes.largura / 2, c[2] - antes.altura / 2) < 8)) errar('clique no meio da cidade pôs arma')
+    const casa = antes.casas.find((c) => tracosDaMuralha(antes, m).every((p) => pontoMaisPerto(p, c[1], c[2]).d > 12))
+    if (casa && fazerGesto(antes, 'mudar', ['muralha', m.id, { arma: [casa[1], casa[2]] }]).estado !== antes) errar('clique no meio da cidade pôs arma')
     const refeita = prontaDaReceita(lerReceita(receitaEmTexto(geral)))
     if (JSON.stringify(refeita.armas) !== JSON.stringify(geral.armas)) errar('a receita perdeu as armas')
     const volta = fazerGesto(geral, 'mudar', ['cidade', 0, { armas: { tipo: 'nenhuma', quantos: 12, onde: 'tudo', andar: false, guardas: false } }]).estado

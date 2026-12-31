@@ -22,6 +22,8 @@ export const ESCOLHAS_DO_PORTO = [
 ]
 const DE_FABRICA = deFabrica(ESCOLHAS_DO_PORTO)
 const [LARGURA_DO_MOLHE, COMPRIDA_A_DOCA] = [4.4, 15]
+/** Quanto o cais de pedra avança na água onde não dá para cavar. */
+const AVANCA_O_CAIS = 15
 const NAVIOS = ['navio', 'navioDeDois', 'pesqueiro', 'veleiro', 'cargueiro']
 
 export function assentar(estado, escolhas) {
@@ -79,7 +81,7 @@ function montar(estado, campo, e, { x, y, g, W, P }) {
   const n = e.docas
   const cada = n ? Math.min(11, (W - 14) / n) : 0
   const proibido = intocaveis(estado)
-  const [docas, formas, chao] = [[], [], []]
+  const [docas, dentes, formas, chao] = [[], [], [], []]
   const cantos = (u0, u1, v0, v1) => [em(u0, v0), em(u1, v0), em(u1, v1), em(u0, v1)].map((v) => v.map(curto))
   const livre = (u0, u1, v, r) => [u0, (u0 + u1) / 2, u1].every((u) => {
     const q = em(u, v)
@@ -94,6 +96,13 @@ function montar(estado, campo, e, { x, y, g, W, P }) {
     if (talha && k < n - 1) {
       formas.push({ faz: 'agua', p: cantos(u - talha, u + 3, v + cada / 2 - cada * 0.27, v + cada / 2 + cada * 0.27), beira: 'cais' })
       chao.push(cantos(u - talha - 1, u + 1, v, v + cada))
+      // O dedo de terra que sobra entre dois dentes é cais de laje.
+      dentes.push([...em(u - talha / 2 - 1, v), talha + 1.6, cada * 0.44, 0].map(curto))
+    }
+    // Com rua na beira não há o que cavar: em vez de um dente de água, é o cais de pedra que avança.
+    const avanca = e.talhadas && !talha && k < n - 1 && !estado.ruas.some((r) => r.feitio && r.feitio !== 'cais' && r.p.some((_, i) => i && [3, 10, 17].some((du) => distanciaAoTrecho(...em(u + du, v + cada / 2), ...r.p[i - 1], ...r.p[i]) < cada * 0.36 + 2)))
+    if (avanca) {
+      dentes.push([...em(u + AVANCA_O_CAIS / 2 - 1, v + cada / 2), AVANCA_O_CAIS, cada * 0.42, 1].map(curto))
     }
     docas.push([...em(u + COMPRIDA_A_DOCA / 2 - 1 - talha * 0.2, v), COMPRIDA_A_DOCA + talha * 0.4].map(curto))
   }
@@ -103,18 +112,22 @@ function montar(estado, campo, e, { x, y, g, W, P }) {
     const u0 = margem(v)
     if (u0 === null) continue
     // Encosta o mais perto que as ruas e a muralha deixarem.
-    for (let u = u0 - (n && e.talhadas ? 20 : 8); u > u0 - 44; u -= 3) {
-      if (!livre(u - 2, u + 2, v - 5, 3.6) || !livre(u - 2, u + 2, v + 5, 3.6) || aguaEm(campo, ...em(u, v)) > -4) continue
-      armazens.push(em(u, v).map(curto))
-      chao.push(cantos(u - 4, u + 4, v - 8.6, v + 8.6))
-      break
-    }
+    const lugar = [16, 12, 9].flatMap((longo) => [0, 1].flatMap((deQuina) => Array.from({ length: 13 }, (_, i) => [longo, deQuina, u0 - 7 - i * 3]))).find(([longo, deQuina, u]) => {
+      const meio = longo / 2 - 3
+      const cabe = deQuina ? livre(u - meio, u + meio, v, 3.7) : livre(u, u, v - meio, 3.7) && livre(u, u, v, 3.7) && livre(u, u, v + meio, 3.7)
+      return cabe && aguaEm(campo, ...em(u, v)) < -4 && !armazens.some((o) => comprimento(o[0] - em(u, v)[0], o[1] - em(u, v)[1]) < (o[2] + longo) / 2 + 1)
+    })
+    if (!lugar) continue
+    const [longo, deQuina, u] = lugar
+    armazens.push([...em(u, v).map(curto), longo, deQuina])
+    const [du, dv] = deQuina ? [longo / 2 + 0.8, 4] : [4, longo / 2 + 0.8]
+    chao.push(cantos(u - du, u + du, v - dv, v + dv))
   }
   const [px, py] = em(P * 0.5, 0)
   // O quebra-mar de antes ficaria em cima dos molhes: enquanto o porto existe, ele sai.
   const tiraRuas = estado.ruas.filter((r) => r.feitio === 'quebramar' && r.p.some((q) => comprimento(q[0] - px, q[1] - py) < W * 0.62 + 14)).map((r) => r.id)
   const pontas = bracos.map((b) => b.at(-1))
-  return { posta: { x: curto(px), y: curto(py), g: curto(g), r: curto(W * 0.62), bracos, pontas, docas, cada: curto(cada), armazens }, formas, chao, tiraRuas }
+  return { posta: { x: curto(px), y: curto(py), g: curto(g), r: curto(W * 0.62), bracos, pontas, docas, dentes, cada: curto(cada), armazens }, formas, chao, tiraRuas }
 }
 
 /** Os barcos que esperam nas docas, com as peças de sempre do porto. */
@@ -171,13 +184,28 @@ export function pecas({ posta, ...escolhas }) {
     const h = sorte(133, Math.round(px), Math.round(py))
     for (let k = 0; k < 3; k += 1) por('caixa', a * (0.3 - k * 0.22) + h, (sorte(134, k, Math.round(px)) - 0.5) * 0.9, { g: h * 5 + k, a: 0.8, b: 0.7, z0: 0, z1: 0.6, m: k % 2 ? 'tabua' : 'madeira' })
   }
-  for (const [px, py] of posta.armazens) {
-    const por = pondoEm(o, px, py, g + Math.PI / 2)
+  for (const [px, py, a, b, naAgua] of posta.dentes) {
+    const por = pondoEm(o, px, py, g)
+    if (naAgua) {
+      por('caixa', 0, 0, { a: a + 0.7, b: b + 0.7, z0: 0, z1: 0.3, m: 'pedraEscura' })
+      por('caixa', 0, 0, { a, b, z0: 0, z1: 0.6, m: 'pedra', fiada: 0.8 })
+      por('caixa', 0, 0, { a: a - 1.1, b: b - 1.1, z0: 0, z1: 0, m: 'laje', c: [150, 142, 126], semSombra: true })
+    } else por('caixa', 0, 0, { a, b, z0: 0, z1: 0, m: 'laje', c: [150, 142, 126], chao: true, semSombra: true })
+    // Um guindaste na ponta e a carga da semana pelo meio.
+    por('roda', a * 0.36, 0, { a: 0.9, z0: 0, z1: 1.1, m: 'madeira' })
+    por('caixa', a * 0.36 + 1.6, 1.1, { g: 0.6, a: 4.4, b: 0.36, z0: 0, z1: 3.4, m: 'madeira' })
+    for (let k = 0; k < 7; k += 1) {
+      const h = sorte(138, k, Math.round(px))
+      por(k % 3 ? 'caixa' : 'roda', a * (0.22 - k * 0.1), (h - 0.5) * b * 0.6, { g: h * 4, a: k % 3 ? 0.95 : 0.5, b: 0.8, z0: 0, z1: 0.8, m: k % 2 ? 'tabua' : 'madeira' })
+    }
+  }
+  for (const [px, py, longo, deQuina] of posta.armazens) {
+    const por = pondoEm(o, px, py, g + (deQuina ? 0 : Math.PI / 2))
     const h = sorte(135, Math.round(px), Math.round(py))
-    por('caixa', 0, 0, { a: 15.6, b: 6, z0: 0, z1: 3.2, m: 'pedra' })
-    por('caixa', 0, 0, { a: 16.2, b: 6.6, z0: 0, z1: 0.8, m: h < 0.4 ? 'ardosia' : 'telha', aguas: 2 })
-    for (const u of [-5, 0, 5]) por('caixa', u, 0, { a: 1.5, b: 1.1, z0: 0, z1: 0.8, m: 'telha', aguas: 2, c: [128, 74, 58] })
-    for (let k = 0; k < 6; k += 1) por('caixa', -7 + k * 2.7, -4.2 - sorte(136, k) * 0.7, { g: sorte(137, k) * 2, a: 0.95, b: 0.85, z0: 0, z1: 0.7, m: 'tabua' })
+    por('caixa', 0, 0, { a: longo - 0.4, b: 6, z0: 0, z1: 3.2, m: 'pedra' })
+    por('caixa', 0, 0, { a: longo + 0.2, b: 6.6, z0: 0, z1: 0.8, m: h < 0.4 ? 'ardosia' : 'telha', aguas: 2 })
+    for (const u of longo > 13 ? [-5, 0, 5] : [-longo / 4, longo / 4]) por('caixa', u, 0, { a: 1.5, b: 1.1, z0: 0, z1: 0.8, m: 'telha', aguas: 2, c: [128, 74, 58] })
+    for (let k = 0; k < longo / 2.7; k += 1) por('caixa', 1 - longo / 2 + k * 2.7, -4.2 - sorte(136, k) * 0.7, { g: sorte(137, k) * 2, a: 0.95, b: 0.85, z0: 0, z1: 0.7, m: 'tabua' })
   }
   return o
 }

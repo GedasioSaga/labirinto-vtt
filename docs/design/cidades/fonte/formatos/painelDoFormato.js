@@ -6,6 +6,7 @@ import { paletasDoEstado } from '../cidade.js'
 import { sorteioDe } from './sorteio.js'
 import { desenhoDoFormato, miniaturaDaCidade } from './desenhos.js'
 import { TRACADOS_DO_BAIRRO, caraDoBairro, caraEmTexto, lerCara } from './manchas.js'
+import { prontasComObras } from '../grandes/prontasDasGrandes.js'
 import { prontasDoTipo } from './prontas.js'
 import { sortearTudo } from './sortearTudo.js'
 
@@ -40,12 +41,14 @@ export function criarPainelDoFormato({ chaoDoBairro, mesa, acertar, aoAcertar, e
 
   function asProntas() {
     const { id: tipo } = mesa.tipo()
-    const prontas = prontasDoTipo(tipo)
+    return [...fileira(tipo, 'Cidades prontas', prontasDoTipo(tipo).map((p) => ({ ...p, desenho: p.formato }))), ...fileira(tipo, 'Cidades com obras grandes', prontasComObras(tipo))]
+  }
+  function fileira(tipo, titulo, prontas) {
     if (!prontas.length) return []
-    const botoes = prontas.map(({ nome, formato, gosto }) => el('button', { type: 'button', className: 'pronta', onclick: () => mesa.montarConjunto(tipo, gosto, `${nome}, com as escolhas dela nos controles. Ctrl+Z traz a cidade de antes.`) }, desenhoDoFormato(formato), el('span', {}, nome)))
+    const botoes = prontas.map(({ nome, desenho, gosto }) => el('button', { type: 'button', className: 'pronta', onclick: () => mesa.montarConjunto(tipo, gosto, `${nome}, com as escolhas dela nos controles. Ctrl+Z traz a cidade de antes.`) }, desenhoDoFormato(desenho), el('span', {}, nome)))
     const lista = el('div', { className: 'prontas' }, botoes)
     lista.dataset.tipo = tipo
-    return [el('section', { className: 'bloco', 'aria-label': 'Cidades prontas' }, el('h3', { className: 'bloco__nome' }, 'Cidades prontas'), lista)]
+    return [el('section', { className: 'bloco', 'aria-label': titulo }, el('h3', { className: 'bloco__nome' }, titulo), lista)]
   }
 
   /** A cidade em miniatura com um número em cada bairro, e a cara do que está na mão. */

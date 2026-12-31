@@ -54,7 +54,7 @@ function devolver(estado, tirou) {
 }
 
 /** A cidade sem nenhuma obra grande. */
-export function semGrandes(estado) {
+function semGrandes(estado) {
   if (!estado.grandes) return estado
   const { grandes, ...resto } = estado
   let base = resto
@@ -162,7 +162,13 @@ export function comEnfeitesDasGrandes(estado, deAntes, viradaPara, copa) {
   const { porto } = estado.grandes.postas
   const ehBarco = (v) => v.tipo === 'objeto' && NOMES_DE_BARCO.test(v.peca)
   const docas = porto ? porto.docas.map(([x, y, a]) => [x - Math.cos(porto.g) * a * 0.5, y - Math.sin(porto.g) * a * 0.5, x + Math.cos(porto.g) * a * 0.5, y + Math.sin(porto.g) * a * 0.5]) : []
-  const ficam = docas.length ? deAntes.filter((v) => !ehBarco(v) || !docas.some((d) => distanciaAoTrecho(v.x, v.y, ...d) < 3.2)) : deAntes
+  // No cais de laje e no pátio dos armazéns não fica árvore nem canteiro.
+  const lajes = porto ? [...porto.dentes.map(([x, y, a, b]) => [x, y, a, b, porto.g]), ...porto.armazens.map(([x, y, longo, deQuina]) => [x, y, longo, 9, porto.g + (deQuina ? 0 : Math.PI / 2)])] : []
+  const naLaje = (v) => lajes.some(([x, y, a, b, g]) => {
+    const [c, s] = [Math.cos(g), Math.sin(g)]
+    return Math.abs((v.x - x) * c + (v.y - y) * s) < a / 2 + 1 && Math.abs((v.y - y) * c - (v.x - x) * s) < b / 2 + 1
+  })
+  const ficam = porto ? deAntes.filter((v) => (ehBarco(v) ? !docas.some((d) => distanciaAoTrecho(v.x, v.y, ...d) < 3.2) : !naLaje(v))) : deAntes
   const barcos = ficam.filter(ehBarco)
   return [...ficam, ...novos.filter((v) => !ehBarco(v) || !barcos.some((b) => comprimento(b.x - v.x, b.y - v.y) < 6))]
 }
@@ -198,6 +204,14 @@ export function grandesDaCena(estado) {
 }
 
 /** A obra que está debaixo do ponto, para o clique: `{ tipo: 'grande', id }`. */
+export function contornoDaGrande(estado, id) {
+  const posta = estado.grandes?.postas[id]
+  if (!posta || (id !== 'barragem' && !posta.r)) return null
+  const [c, s] = [Math.cos(posta.g || 0), Math.sin(posta.g || 0)]
+  if (id === 'barragem') return [[-7, -1], [7, -1], [7, 1], [-7, 1]].map(([u, lado]) => [posta.x + u * c - lado * (posta.larga / 2 + 4) * s, posta.y + u * s + lado * (posta.larga / 2 + 4) * c])
+  return Array.from({ length: 48 }, (_, k) => [posta.x + Math.cos((k / 24) * Math.PI) * posta.r, posta.y + Math.sin((k / 24) * Math.PI) * posta.r])
+}
+
 export function grandeNoPonto(estado, x, y) {
   if (!estado.grandes) return null
   for (const [id, posta] of Object.entries(estado.grandes.postas)) {

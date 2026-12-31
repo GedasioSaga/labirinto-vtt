@@ -25,6 +25,7 @@ const [CADA_LUGAR, LONGE_DA_TORRE] = [3.2, 1.6]
 const MESMO_LUGAR = 1.8
 /** Até onde, da beira do muro, o clique dele ainda é nele. */
 const PERTO_DO_MURO = 2.5
+const AO_LADO_DO_PORTAO = 12
 const MUITAS_AMEIAS = 420
 
 /** Para que lado é fora, em cada ponto do muro. */
@@ -36,7 +37,7 @@ function paraFora(estado, m) {
 }
 
 /** Todos os lugares em que cabe uma arma, na ordem de quem anda no muro: `{ x, y, g, raio? }`; `raio` é o da torre. */
-export function lugaresNoMuro(estado, m) {
+function lugaresNoMuro(estado, m) {
   const { torres, panos } = partesDaMuralha(estado, m)
   const fora = paraFora(estado, m)
   const deTorre = torres.filter((t) => t.raio >= 1.7)
@@ -96,7 +97,9 @@ export function clicarNoMuro(estado, m, x, y) {
   const lugares = lugaresNoMuro(estado, m)
   const longe = (l) => comprimento(l.x - x, l.y - y) - (l.raio || 0)
   const alvo = lugares.sort((a, b) => longe(a) - longe(b))[0]
-  if (!alvo || longe(alvo) > PERTO_DO_MURO + CADA_LUGAR / 2) return null
+  // Em cima de um portão não cabe arma: o clique ali vale para o lugar mais perto, ao lado dele.
+  const noMuro = Math.min(...tracosDaMuralha(estado, m).map((p) => pontoMaisPerto(p, x, y).d)) < PERTO_DO_MURO + m.largura / 2
+  if (!alvo || longe(alvo) > (noMuro ? AO_LADO_DO_PORTAO : CADA_LUGAR / 2)) return null
   const { postos = [], tirados = [], ...resto } = m.armas || {}
   const outro = (p) => comprimento(p[0] - alvo.x, p[1] - alvo.y) >= MESMO_LUGAR
   const tem = armasPostas(estado, m).find((l) => comprimento(l.x - alvo.x, l.y - alvo.y) < MESMO_LUGAR)

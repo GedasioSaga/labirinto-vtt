@@ -3,7 +3,7 @@
  * água nova; `pecas` monta o muro com sólidos. Vista do alto, a face que desce para o lado do rio baixo é o que conta a
  * altura: por ela a água das comportas abertas escorre em lâmina até a espuma do pé.
  */
-import { aguaEm, campoDoEstado } from '../agua.js'
+import { campoDoEstado } from '../agua.js'
 import { comprimento, curto, entre, medirLinha, sorte } from '../contas.js'
 import { linhaDaRua } from '../ruas.js'
 import { deFabrica, faixa, intocaveis, liga, medida, quadrados } from './controles.js'
@@ -151,7 +151,7 @@ function cruza(p, x, y, g, larga) {
 }
 
 /** Onde fica cada comporta, contando do meio: `{ v, larga, aberta }`. */
-export function comportasDe(posta, escolhas) {
+function comportasDe(posta, escolhas) {
   const e = { ...DE_FABRICA, ...escolhas }
   const n = e.comportas
   const cada = Math.min((posta.meia * 2 + 6) / n, 6.4)

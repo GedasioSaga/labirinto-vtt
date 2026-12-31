@@ -180,7 +180,7 @@ export function criarMateriais({ pedaco }) {
     const deQual = entre(0.45 + (h - 0.5) * 0.6 * medio + largo * 0.7 + ((degrau * 0.37) % 1) * 0.3, 0, 1)
     // Cada laje da rocha é um pouco tombada: um lado olha para o sol.
     const tombo = -(u * SX + v * SY) * (0.03 + h * 0.035)
-    const f = 0.94 + entre(degrau, -3, 3) * 0.035 + (0.5 - resto) * 0.05 + (h - 0.5) * 0.13 * medio + largo * 0.12 + tombo * medio + (ruido(x * 2.7, y * 2.7) * 0.11 + ruido(x * 9, y * 9) * 0.1) * fino
+    const f = 0.94 + entre(degrau, -3, 3) * 0.052 + (0.5 - resto) * 0.05 + (h - 0.5) * 0.13 * medio + largo * 0.17 + tombo * medio + (ruido(x * 2.7, y * 2.7) * 0.11 + ruido(x * 9, y * 9) * 0.1) * fino
     for (let k = 0; k < 3; k += 1) P[k] = mistura(frio[k], quente[k], deQual) * f
     // A quina do lance: quem vem do sol e desce deixa sombra; quem sobe pega luz.
     const quina = Math.floor(acima) - degrau

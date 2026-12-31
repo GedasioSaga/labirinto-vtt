@@ -9,7 +9,7 @@ import { Blocos, comprimento, dentroDoContorno, entre, varrerContorno, varrerLin
 import { chaoDe, numeroDoChao } from './escolhasDoChao.js'
 
 /** A conta guarda a distância em oitavos de quadrado, para caber num byte. */
-export const OITAVOS = 8
+const OITAVOS = 8
 const LONGE = 15.8
 /** Quanto a divisa se espalha: no muro ela mora embaixo dele; no campo aberto vai de seca a bem suave. */
 const [NO_MURO, SECA, SUAVE] = [0.8, 0.6, 12]

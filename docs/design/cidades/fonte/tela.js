@@ -11,7 +11,7 @@ import { criarBarcos, criarTelinhas } from './barcos.js'
 import { TAMANHO_DO_MARCO, casasNoCaminho, contornoDaCasa, estaAberta, linhaDaRua, lugarDaCasa, noPonto, raioDoMarco, tracosDaMuralha } from './cidade.js'
 import { PX } from './cena.js'
 import { criarCarrosNaTela } from './hoje/carrosNaTela.js'
-import { grandeNoPonto } from './grandes/obrasGrandes.js'
+import { contornoDaGrande, grandeNoPonto } from './grandes/obrasGrandes.js'
 import { lotesNoCaminho, lotesNoContorno, noPontoDeHoje } from './hoje/gestosDeHoje.js'
 import { carrosNaJanela } from './hoje/transito.js'
 import { TINTA_DA_NOITE } from './hoje/noite.js'
@@ -701,6 +701,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
           ctx.lineTo((b[0] - x) * escala, (b[1] - y) * escala)
         }
         riscar(cor, grossura)
+        return
+      }
+      if (coisa.tipo === 'grande') {
+        const linha = contornoDaGrande(mesa.estado, coisa.id)
+        if (linha) caminho(linha, true)
+        if (linha) riscar(cor, grossura)
         return
       }
       const lista = { casa: mesa.estado.casas, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, bairro: mesa.estado.bairros, marco: mesa.estado.marcos, elevada: mesa.estado.elevadas, rio: mesa.estado.aguas, monumento: mesa.estado.monumentos, aqueduto: mesa.estado.aquedutos }[coisa.tipo] || []
