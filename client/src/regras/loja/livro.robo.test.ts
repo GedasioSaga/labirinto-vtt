@@ -189,8 +189,9 @@ describe('as regras da casa', () => {
         const ela = mundo.pessoas[quem]
         const valor = contaDe(mundo, quem).saldo
         const pedidos = (l.livro().encomendas ?? []).filter((e) => e.de === quem)
-        const naVez = inteiro(r, 0, 13)
-        const id = pedidos.length === 0 ? '' : escolher(r, pedidos).id
+        const naVez = inteiro(r, 0, 16)
+        const pedido = pedidos.length === 0 ? undefined : escolher(r, pedidos)
+        const id = pedido?.id ?? ''
         let fez = ''
         if (naVez <= 2) l.faz(quem, { t: 'por', m: escolher(r, mundo.loja.estoque).id })
         else if (naVez === 3 && ela.mochila.length > 0) l.faz(quem, { t: 'entregar', v: escolher(r, ela.mochila).id })
@@ -202,15 +203,14 @@ describe('as regras da casa', () => {
           l.faz(quem, { t: 'oferecer', valor: Math.max(1, Math.round(Math.abs(valor) * 0.85)) })
           l.faz(quem, chance(r, 0.6) ? { t: 'aceitar' } : { t: 'largar' })
         } else if (naVez === 8) fez = l.faz(quem, { t: 'pagarFiado', valor: inteiro(r, 1, Math.max(1, dividaDe(l.conta(quem)))) }) === null ? 'pagouFiado' : ''
-        else if (naVez === 9) {
-          if (id === '') l.faz(quem, { t: 'encomendar', texto: 'algo raro' })
-          else if (chance(r, 0.4)) l.mestre({ t: 'propor', id, item: { id: 'x', nome: 'Raro', preco: '' }, preco: inteiro(r, 1, 60), sinal: inteiro(r, 0, 30), dias: inteiro(r, 0, 2) })
-          else fez = l.faz(quem, { t: chance(r, 0.5) ? 'sinal' : 'retirar', id }) === null ? 'encomenda' : ''
-          if (id !== '' && chance(r, 0.15)) {
+        else if (naVez === 9 || naVez > 13) {
+          if (pedido === undefined) l.faz(quem, { t: 'encomendar', texto: 'algo raro' })
+          else if (pedido.estado === 'pedida' || chance(r, 0.15)) l.mestre({ t: 'propor', id, item: { id: 'x', nome: 'Raro', preco: '' }, preco: inteiro(r, 1, 60), sinal: inteiro(r, 0, 30), dias: inteiro(r, 0, 2) })
+          else fez = l.faz(quem, { t: (pedido.estado === 'proposta') === chance(r, 0.9) ? 'sinal' : 'retirar', id }) === null ? 'encomenda' : ''
+          if (id !== '' && chance(r, 0.1)) {
             // Cancelar devolve o sinal; sem conta de caixa ele volta do nada, como entrou.
-            const sinal = pedidos.find((e) => e.id === id && e.estado === 'feita')?.sinal ?? 0
-            const ainda = l.livro().encomendas?.find((e) => e.id === id)?.estado === 'feita'
-            if (ainda && l.mestre({ t: 'cancelar', id }) === null && !regras.caixa.liga) semCaixa -= sinal
+            const agora = l.livro().encomendas?.find((e) => e.id === id)
+            if (agora?.estado === 'feita' && l.mestre({ t: 'cancelar', id }) === null && !regras.caixa.liga) semCaixa -= agora.sinal ?? 0
           }
         } else if (naVez === 10) fez = l.faz(quem, chance(r, 0.5) ? { t: 'presentear' } : { t: 'pegarDeVolta', r: escolher(r, [...mundo.loja.recompra.map((x) => x.id), 'nada']) }) === null ? 'presente' : ''
         else if (naVez === 11) {

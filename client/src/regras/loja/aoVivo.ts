@@ -22,6 +22,8 @@ export interface NegocioAoVivo {
 
 export interface PessoaAoVivo {
   playerId: string
+  /** De quem é a conta dela no livro da loja (`ContaNaLoja.de`). */
+  de?: string
   nome: string
   bolsa: number
   olhando: string | null
@@ -74,7 +76,7 @@ export function pessoaAoVivo(mundo: MundoDaLoja, playerId: string, resto: Pick<P
   const p = mundo.pessoas[playerId]
   const n = p.negocio
   return {
-    playerId, nome: p.nome, bolsa: p.bolsa, olhando: olhandoO(mundo, p),
+    playerId, ...(p.de === undefined ? {} : { de: p.de }), nome: p.nome, bolsa: p.bolsa, olhando: olhandoO(mundo, p),
     leva: p.bandeja.leva.map((l) => ({ nome: mercadoria(mundo, l.m)?.coisa.nome ?? '', n: l.n })),
     entrega: p.bandeja.entrega.map((e) => ({ nome: p.mochila.find((v) => v.id === e.v)?.coisa.nome ?? '', n: e.n })),
     saldo: contaDe(mundo, playerId).saldo,

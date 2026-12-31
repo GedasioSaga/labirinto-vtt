@@ -1,0 +1,74 @@
+/* AS REGRAS DA CASA: os valores na tela do mestre, o caderno dela com conta e encomendas, e o leilão. A base (cores, botões, palco) é a loja.css. */
+
+/* ---------------------------------------------------------------- na tela do mestre */
+.lj .aba { white-space: nowrap; }
+.lj .valores-da-casa { display: grid; gap: 10px; margin: 2px 0 8px; padding: 10px 0 2px 12px; border-left: 2px solid var(--filete-latao); }
+.lj .valores-da-casa__tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.lj .faixa-da-casa { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--filete); }
+.lj .faixa-da-casa__topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: end; }
+.lj .faixa-da-casa__numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.lj .faixa-da-casa__numeros .gr-nota { margin: 0; align-self: center; }
+.lj .encher { align-self: end; }
+.lj .encomenda, .lj .proposta { display: grid; gap: 9px; }
+.lj .encomenda { padding-bottom: 12px; border-bottom: 1px solid var(--filete); }
+.lj .encomenda:last-child { border-bottom: 0; padding-bottom: 0; }
+.lj .encomenda p { margin: 0; overflow-wrap: anywhere; }
+.lj .ao-martelo { border-top: 1px solid var(--filete); padding-top: 10px; }
+.lj .ao-martelo__corpo { display: grid; gap: 10px; padding-top: 8px; }
+.lj .de-fora { display: grid; grid-template-columns: minmax(0, 1fr) 92px auto; gap: 6px; align-items: end; }
+.lj .de-fora__teto .gr-campo__rot, .lj .no-martelo__teto { color: #cdb2dc; }
+.lj .de-fora__teto .gr-campo__rot { display: inline-flex; align-items: center; gap: 4px; }
+.lj .de-fora__teto .ic, .lj .no-martelo__teto .ic { width: 14px; height: 14px; }
+.lj .no-martelo { border-color: var(--filete-latao); }
+.lj .no-martelo h3 { overflow-wrap: anywhere; }
+.lj .no-martelo__teto { margin: 0; display: flex; align-items: center; gap: 5px; font-size: 13px; }
+
+/* ---------------------------------------------------------------- o caderno e a faixa dela */
+.lj .caderno__forte { color: var(--tinta) !important; font-weight: 600; font-size: 20px !important; }
+.lj .caderno__forte[data-tom='ruim'] { color: var(--ruim) !important; }
+.lj .caderno__fila { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
+.lj .caderno__fila .campo-papel { flex: 1; min-width: 96px; }
+.lj .caderno__fila:empty { display: none; }
+.lj .caderno__encomendas { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 11px; }
+.lj .caderno__encomendas p { overflow-wrap: anywhere; }
+.lj .caderno__encomendas b { color: var(--tinta); }
+.lj .carta__disputa { margin-top: 10px !important; font-size: 18px; font-weight: 600; color: var(--ruim); }
+.lj .fazeres__fila b { font-weight: 600; }
+
+/* ---------------------------------------------------------------- o leilão: a peça sozinha na luz e uma plaquinha para cada um */
+.lj.leilao-dela { z-index: 61; }
+.lj .cena[data-modo='lance'] :is(.vitrine, .bandeja, .bilhete, .placa, .jornal) { visibility: hidden; }
+.lj .lote { position: absolute; left: 1035px; top: 464px; width: 330px; height: 330px; pointer-events: none; transition: opacity 240ms ease, transform 240ms var(--ease-out); }
+@starting-style { .lj .lote { opacity: 0; transform: translateY(18px) scale(0.96); } }
+.lj .lote__luz { position: absolute; left: -190px; top: -250px; width: 710px; height: 640px; background: radial-gradient(ellipse 50% 50%, rgba(255, 226, 160, 0.52), rgba(255, 210, 130, 0.14) 56%, transparent 72%); }
+.lj .lote .foto-da-coisa { position: relative; }
+.lj .plaquinha { position: absolute; top: 556px; width: 146px; display: grid; justify-items: center; transform: translateY(56px); transition: transform 240ms var(--ease-out), opacity 160ms ease; }
+@starting-style { .lj .plaquinha { opacity: 0; transform: translateY(120px); } }
+.lj .plaquinha::before { content: ''; position: absolute; left: 50%; top: 70px; width: 13px; height: 170px; margin-left: -7px; background: linear-gradient(90deg, #a87a4a, #74502f); box-shadow: 0 0 0 2px #45290f; }
+.lj .plaquinha b { position: relative; min-width: 122px; height: 92px; padding: 0 12px; display: grid; place-items: center; border-radius: 46px; background: linear-gradient(180deg, #f8edd2, #dfcb9c); color: var(--tinta); font: 700 34px/1 var(--utility); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 3px #45290f, 0 6px 9px rgba(20, 10, 6, 0.4); }
+.lj .plaquinha span { position: relative; margin-top: 8px; max-width: 164px; padding: 2px 12px 3px; border-radius: 12px; background: rgba(26, 16, 12, 0.9); font-size: 18px; color: #fbe9c6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lj .plaquinha[data-ergue='true'] { transform: translateY(-34px); }
+.lj .plaquinha[data-ergue='true'] b { background: linear-gradient(180deg, #ffe4a6, #e6b452); }
+.lj .faixa--lance { grid-template-columns: minmax(0, 1fr) 560px; }
+.lj .lance { min-width: 0; height: 100%; display: grid; align-content: center; gap: 4px; padding: 0 30px 14px; border-radius: 6px; background: linear-gradient(180deg, #f6ebd0, #e8d8b3); color: var(--tinta); box-shadow: 0 0 0 1px rgba(80, 52, 28, 0.5), 0 6px 14px rgba(20, 10, 6, 0.4); }
+.lj .lance h2 { margin: 0; font: 400 27px/1.15 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lj .lance__preco { margin: 4px 0; display: flex; align-items: center; gap: 14px; font-size: 20px; }
+.lj .lance__preco .moedas--grande { font-size: 46px; }
+.lj .lance[data-meu='true'] .lance__preco { color: var(--bom); }
+.lj .lance__antes { margin: 0; padding: 0; list-style: none; display: flex; gap: 16px; font-size: 17px; color: var(--tinta-2); overflow: hidden; white-space: nowrap; }
+.lj .fazeres > .fazeres__inteiro { grid-column: 1 / -1; }
+.lj .fazeres__fila[data-canto='true'] { color: #ffe2a0; font-weight: 600; }
+
+/* recolhido, o leilão é uma pílula por cima do mapa ou da loja */
+.pilula-do-leilao { position: fixed; left: 50%; top: 14px; z-index: 62; translate: -50% 0; max-width: min(560px, 88vw); display: flex; align-items: center; border-radius: 22px; background: #17130e; color: #f3e2c0; border: 1px solid rgba(214, 164, 86, 0.55); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); font: 400 15px/1.3 var(--sans); transition: opacity 160ms ease, transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .pilula-do-leilao { opacity: 0; transform: translateY(-10px); } }
+.pilula-do-leilao button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transition: transform 130ms cubic-bezier(0.23, 1, 0.32, 1); }
+.pilula-do-leilao button:active { transform: scale(0.97); }
+.pilula-do-leilao button:focus-visible { outline: 2px solid #d6a456; outline-offset: 2px; border-radius: 20px; }
+.pilula-do-leilao__abrir { min-height: 44px; padding: 0 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pilula-do-leilao__x { width: 44px; height: 44px; display: grid; place-items: center; }
+.pilula-do-leilao__x .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lj .lote, .lj .plaquinha, .pilula-do-leilao { transition: opacity 160ms ease; }
+}

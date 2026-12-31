@@ -7,29 +7,33 @@ import { nitidezDaTela, type Fotos } from '../../loja/palco/fotos'
 import { CENARIOS, LUGARES_DA_LOJA, LUGAR_DE_FABRICA } from '../../regras/loja/cenarios'
 import * as M from '../../regras/loja/doMestre'
 import { POR_PAGINA, prateleirasDe } from '../../regras/loja/doPino'
-import { ESCOLHAS, GRUPOS_DE_ESCOLHAS, regrasDeFabrica, soAsMudadas, type RegrasDaLoja } from '../../regras/loja/escolhas'
+import { casaCompleta } from '../../regras/loja/casa'
+import type { RegrasDaLoja } from '../../regras/loja/escolhas'
 import { HUMOR_DE_SEMPRE, JEITOS, JEITOS_DA_LOJA, JEITO_DE_FABRICA, NOTICIAS_DE_FABRICA } from '../../regras/loja/jeitos'
 import { NOTICIAS_MAX, NOTICIA_NOME_MAX, NOTICIA_PCT, POR_PAGINA_MAX, POR_PAGINA_MIN, QUEM_NOME_MAX, SENHA_MAX } from '../../regras/loja/leitura'
 import { corteDaLoja, precoDaEtiqueta } from '../../regras/loja/precos'
 import { NOME_DO_MODELO_MAX } from '../../loja/modelos/modelosSalvos'
 import type { LojaAoVivo } from '../../regras/loja/aoVivo'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
-import { ponteDaLoja } from '../../stores/lojaAoVivoStore'
 import { useModelosDeLojaStore } from '../../stores/modelosDeLojaStore'
 import type { LojaItem } from '../../types/map'
 import type { LojaDoMestre, LugarDaLoja, NoticiaDaLoja } from '../../types/mapa/loja'
 import { Bloco, Campo, Faixa, Liga, Numero, Preco, Seg, Texto } from './campos'
+import { Pessoas } from './ContaDaPessoa'
+import { PorEmLeilao } from './LeilaoDoMestre'
+import { RegrasDaCasa } from './RegrasDaCasa'
 import { coisaDaLoja, porQue, SO_MOEDAS_INTEIRAS, type Avisar } from './tipos'
 import type { GestosDaLoja } from './useGestosDaLoja'
 
 export type AbaDaLoja = 'lugar' | 'coisa' | 'mundo' | 'pessoas' | 'regras'
-const ABAS: readonly (readonly [AbaDaLoja, string])[] = [['lugar', 'Lugar'], ['coisa', 'Coisa'], ['mundo', 'Mundo'], ['pessoas', 'Pessoas'], ['regras', 'Regras']]
+const ABAS: readonly (readonly [AbaDaLoja, string])[] = [['lugar', 'Lugar'], ['coisa', 'Coisa'], ['mundo', 'Mundo'], ['pessoas', 'Pessoas'], ['regras', 'Regras da casa']]
 const [MINI_W, MINI_H] = [144, 68]
 const VISTAS_DAS_ESCOLHIDAS = 12
 const humorEmTexto = (n: number): string => `${n}, ${n >= 66 ? 'de bom humor' : n >= 40 ? 'tranquila' : n >= 18 ? 'sem paciência' : 'azeda'}`
 const emPorcento = (n: number): string => `${n > 0 ? '+' : ''}${n}%`
 
 interface Props extends Pick<GestosDaLoja, 'mudar' | 'mudarRegra'> {
+  pinId: string
   fotos: Fotos
   loja: LojaDoMestre
   regras: RegrasDaLoja
@@ -45,7 +49,7 @@ interface Props extends Pick<GestosDaLoja, 'mudar' | 'mudarRegra'> {
 
 export function AjustesDaLoja(props: Props) {
   const { aba, aoTrocarDeAba } = props
-  const Aba = { lugar: AbaLugar, coisa: AbaCoisa, mundo: AbaMundo, pessoas: AbaPessoas, regras: AbaRegras }[aba]
+  const Aba = { lugar: AbaLugar, coisa: AbaCoisa, mundo: AbaMundo, pessoas: Pessoas, regras: RegrasDaCasa }[aba]
   return (
     <aside className="coluna coluna--lado" aria-label="Ajustes da loja">
       <div className="abas" role="tablist">
@@ -205,7 +209,7 @@ function precoDeHoje(item: LojaItem, preco: number, regras: RegrasDaLoja, { vitr
   return hoje === 0 || !regras.pechincha.liga ? etiqueta.trim() : `${etiqueta}Na pechincha, a loja desce até ${Math.max(1, Math.ceil(hoje * (1 - corteDaLoja(mundo))))}.`
 }
 
-function UmaCoisa({ fotos, item, loja, regras, mudar, aoTirar, avisar }: Props & { item: LojaItem }) {
+function UmaCoisa({ pinId, fotos, item, loja, regras, mudar, aoTirar, aoVivo, avisar }: Props & { item: LojaItem }) {
   const muda = (x: M.MudancaNaCoisa): void => mudar((l) => M.mudarMercadorias(l, [item.id], x))
   const coisa = useMemo(() => coisaDaLoja(item), [item])
   const doAcervo = item.acervo !== undefined
@@ -235,8 +239,18 @@ function UmaCoisa({ fotos, item, loja, regras, mudar, aoTirar, avisar }: Props &
         <span className="gr-campo__rot">Como aparece</span>
         <Seg nome="Como aparece" opcoes={EXPOR} valor={item.expor ?? 'sozinho'} aoMudar={(expor) => muda({ expor: expor === 'sozinho' ? null : expor })} />
       </div>
+      {(regras.amizade.liga || item.faixa !== undefined) && (
+        <Campo rotulo="Aparece a partir de">
+          <select className="gr-texto" value={item.faixa ?? ''} onChange={(e) => muda({ faixa: e.target.value === '' ? null : e.target.value })}>
+            <option value="">Todo mundo vê</option>
+            {casaCompleta(loja.vitrine.casa).amizade.faixas.slice(1).map((faixa) => <option key={faixa.id} value={faixa.id}>{faixa.nome}</option>)}
+          </select>
+        </Campo>
+      )}
+      {item.faixa !== undefined && !regras.amizade.liga && <p className="gr-nota gr-nota--forte">Com a Amizade desligada, ninguém vê esta coisa.</p>}
       <Texto rotulo="Defeito que ela pode achar" valor={item.defeito ?? ''} max={LOJA_DEFEITO_MAX} dica="Vira argumento na pechincha" aoMudar={(defeito) => muda({ defeito })} />
       {doAcervo && <p className="gr-nota">A imagem, a categoria e a descrição são as do Acervo.</p>}
+      {regras.leilao.liga && item.estoque !== 0 && <PorEmLeilao pinId={pinId} item={item} loja={loja} regras={regras} correndo={aoVivo?.leilao !== undefined} avisar={avisar} />}
       <button type="button" className="gr-bt gr-bt--sair" onClick={() => aoTirar([item.id])}><Icone nome="lixo" />Tirar da loja</button>
     </>
   )
@@ -305,54 +319,8 @@ function AbaMundo({ loja, regras, mudar, mudarRegra }: Props) {
       </Bloco>
       <Bloco nome="Debaixo do balcão">
         <Texto rotulo="Senha" valor={loja.vitrine.senha ?? ''} max={SENHA_MAX} aoMudar={(senha) => mudar((l) => M.mudarVitrine(l, { senha: senha.trim() || undefined }))} />
-        <p className="gr-nota">{regras.balcao.liga ? 'Quem disser a senha no caderno da loja vê o que está escondido.' : 'A senha só vale com “Debaixo do balcão” ligado, em Regras.'}</p>
+        <p className="gr-nota">{regras.balcao.liga ? 'Quem disser a senha no caderno da loja vê o que está escondido.' : 'A senha só vale com “Debaixo do balcão” ligado, em Regras da casa.'}</p>
       </Bloco>
-    </>
-  )
-}
-
-function AbaPessoas({ aoVivo, avisar }: Props) {
-  if (aoVivo === undefined || aoVivo.pessoas.length === 0) return <p className="gr-nota">Ninguém na loja agora. A bolsa e a mochila de cada uma são as da ficha.</p>
-  const { humor, pessoas } = aoVivo
-  const [primeira] = pessoas
-  return (
-    <>
-      <Faixa rotulo="Humor da loja agora" valor={Math.round(humor)} min={0} max={100} dizer={humorEmTexto} aoMudar={(valor) => ponteDaLoja()?.responderNaLoja(primeira.playerId, { t: 'humor', valor })} />
-      {pessoas.map(({ playerId, nome, bolsa, brigou }) => (
-        <Bloco key={playerId} nome={nome}>
-          <p className="gr-nota">Tem {bolsa} moedas na bolsa. {brigou ? 'A loja não negocia alguma coisa com ela hoje.' : 'Está em paz com a loja.'}</p>
-          <button type="button" className="gr-bt" disabled={!brigou} onClick={() => {
-            const erro = ponteDaLoja()?.responderNaLoja(playerId, { t: 'esquecerABriga' }) ?? null
-            avisar(erro ?? `A loja volta a negociar com ${nome}.`, erro !== null)
-          }}>Esquecer a briga de hoje</button>
-        </Bloco>
-      ))}
-    </>
-  )
-}
-
-function AbaRegras({ regras, mudarRegra, mudar }: Props) {
-  const deFabrica = soAsMudadas(regras) === undefined
-  return (
-    <>
-      <p className="gr-nota">De fábrica só vem ligado o simples. Ligue o que quiser e mude o valor.</p>
-      <button type="button" className="gr-bt" disabled={deFabrica} onClick={() => {
-        const fabrica = regrasDeFabrica()
-        mudar((l) => M.mudarVitrine(l, { regras: undefined }), 'fabrica')
-        // Estas duas a loja da cidade guarda na casa dela.
-        mudarRegra('vender', fabrica.vender, 'fabrica')
-        mudarRegra('esperaVoce', fabrica.esperaVoce, 'fabrica')
-      }}>Voltar ao de fábrica</button>
-      {GRUPOS_DE_ESCOLHAS.map((grupo) => (
-        <Bloco key={grupo} nome={grupo}>
-          {ESCOLHAS.filter((e) => e.grupo === grupo).map(({ chave, nome, nota, valor }) => (
-            <div key={chave} className="escolha">
-              <Liga rotulo={nome} nota={nota} ligado={regras[chave].liga} aoMudar={(liga) => mudarRegra(chave, { liga, ...(valor === undefined ? {} : { valor: regras[chave].valor || valor.fabrica }) })} />
-              {valor !== undefined && regras[chave].liga && <Faixa rotulo={valor.nome} valor={regras[chave].valor} min={valor.min} max={valor.max} passo={valor.passo} dizer={(n) => `${n}${valor.sufixo}`} aoMudar={(n) => mudarRegra(chave, { liga: true, valor: n }, chave)} />}
-            </div>
-          ))}
-        </Bloco>
-      ))}
     </>
   )
 }

@@ -11,7 +11,7 @@ export type LugarDaLoja = 'feira' | 'liso' | 'ferreiro' | 'boticario' | 'taverna
 /** Como a loja negocia (`regras/loja/jeitos.ts`). */
 export type JeitoDaLoja = 'generoso' | 'avarento' | 'orgulhoso' | 'medroso' | 'apressado'
 
-/** As escolhas da aba Regras (`regras/loja/escolhas.ts`). */
+/** As escolhas da aba Regras da casa (`regras/loja/escolhas.ts`). */
 export type ChaveDaRegra =
   | 'cena' | 'pechincha' | 'paciencia' | 'conversa' | 'balanca' | 'vender' | 'compraTudo' | 'troca' | 'recompra' | 'escassez' | 'eventos' | 'renova' | 'novidade' | 'balcao' | 'fila'
   | 'mestreResponde' | 'esperaVoce' | 'caixa' | 'amizade' | 'fiado' | 'encomenda' | 'pericia' | 'disputa' | 'leilao'
