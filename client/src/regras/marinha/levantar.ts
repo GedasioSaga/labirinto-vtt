@@ -45,8 +45,6 @@ const SEM_EMBLEMA: Readonly<Partial<Record<TipoMobilia, string>>> = { circuloDeP
 /** A cor do telhado escolhida vale para o que tem telhado de telha, pedra e chapa; a palha da vila fica como é. */
 const TETO_PINTADO: ReadonlySet<ModeloDoTeto> = new Set<ModeloDoTeto>(['telhas', 'ardosia', 'metal', 'tabuinhas'])
 const TETOS_DA_VILA: readonly ModeloDoTeto[] = ['telhas', 'palha', 'tabuinhas', 'telhas', 'madeira']
-/** A praia rasa em volta da terra, para o lado da água. */
-const RASO_EM_VOLTA = 2.6
 
 export const girarPonto = ({ largura, altura }: Pick<PlantaDaBase, 'largura' | 'altura'>, entrada: EntradaDaBase, [x, y]: Ponto): Ponto => (entrada === 1 ? [altura - y, x] : entrada === 2 ? [largura - x, altura - y] : entrada === 3 ? [y, largura - x] : [x, y])
 export const ladosVirados = ({ largura, altura }: Pick<PlantaDaBase, 'largura' | 'altura'>, entrada: EntradaDaBase): Ponto => (entrada % 2 === 0 ? [largura, altura] : [altura, largura])
@@ -211,9 +209,8 @@ function marDaBase(terras: readonly (readonly Px[])[], mar: 'ateABorda' | 'anel'
   const pontos = mar === 'ateABorda' ? [{ x: 0, y: 0 }, { x: largura, y: 0 }, { x: largura, y: altura }, { x: 0, y: altura }] : crescido(maior, 7 * grid).map(prender)
   return {
     id, tipo: 'mar', cor: corProntaDaAgua('mar'), corPronta: 'mar', ...(mar === 'ateABorda' ? { reto: true } : {}), barra: true, pontos,
-    ilhas: terras.map(plano), 
-    // A areia do mar pinta por cima do chão: o buraco do tamanho da terra deixa à vista o pátio, as ruas e a mata.
-    bancos: terras.flatMap((t) => [plano(crescido(t, RASO_EM_VOLTA * grid)), plano([...t].reverse())]), ...doPiso,
+    // Sem a areia do mar (`bancos`): ela pinta por cima do chão e taparia o pátio, o cais e o canal da ponte. A praia é o chão de areia da planta.
+    ilhas: terras.map(plano), ...doPiso,
   }
 }
 
