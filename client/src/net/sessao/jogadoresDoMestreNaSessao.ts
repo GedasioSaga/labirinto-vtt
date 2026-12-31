@@ -416,8 +416,10 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
       const claim = claimedSeats.get(playerId)
       if (claim === undefined) return { outbound: [] }
       claimedSeats.delete(playerId)
-      // O assento volta a esperar: a Ana de verdade, chegando depois, ainda o reencontra.
-      pendingSeats.push(claim.seat)
+      // O assento volta a esperar: a Ana de verdade, chegando depois, ainda o reencontra, com o prêmio que a ficha não guardou.
+      const { name, tokenIds, visionRadius, sceneKey } = claim.seat
+      const premioDaDanca = dancaNoHost.tirarPremio(playerId)
+      pendingSeats.push({ name, tokenIds, visionRadius, sceneKey, ...(premioDaDanca === undefined ? {} : { premioDaDanca }) })
       // A memória também: quem pegou por engano esquece as cenas que vieram do
       // assento, e a Ana de verdade recebe a de ontem, intacta.
       const byScene = memories.get(playerId)

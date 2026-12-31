@@ -11,12 +11,20 @@
 
 import type { ExploredWire } from './exploration'
 import type { AberturaParaBaixo, DoorKind, DoorState, RegionPoint } from '../types/map'
+import { NPC_MAX_LENGTH, PREMIO_TEXTO_MAX_LENGTH } from '../minigames/danca/tipos'
 import { idDeAnimacaoDePortaValido } from '../portas/animacoesDePorta'
 import { normalizarCorDaPorta } from './corDaPorta'
 import { lerAberturas } from './doMapFile/vistaDoArquivo'
 import { readPersonalNoteList, type PersonalNote } from './minhasNotas'
 
 export const SAVED_TABLE_VERSION = 1
+
+/** DANÇA: o item que ela ganhou e que a ficha ainda não guardou. `itemId`: o id com que ele entra na mochila, uma vez só. */
+export interface PremioGuardado {
+  npc: string
+  texto: string
+  itemId: string
+}
 
 /** Um jogador da mesa guardada. `visionRadius`/`sceneKey` nulos = sem ajuste / sem cena. */
 export interface SavedSeat {
@@ -25,6 +33,8 @@ export interface SavedSeat {
   visionRadius: number | null
   /** Chave da cena na sessão (`MapData.id`): desempata quem tem ficha em duas cenas. */
   sceneKey: string | null
+  /** Ausente = nada espera por ela. */
+  premioDaDanca?: PremioGuardado
 }
 
 export interface SavedTable {
@@ -51,9 +61,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
+function lerPremio(value: unknown): PremioGuardado | null {
+  if (!isRecord(value)) return null
+  const { npc, texto, itemId } = value
+  if (typeof npc !== 'string' || typeof texto !== 'string' || texto.trim() === '' || typeof itemId !== 'string' || itemId === '') return null
+  return { npc: npc.slice(0, NPC_MAX_LENGTH), texto: texto.slice(0, PREMIO_TEXTO_MAX_LENGTH), itemId }
+}
+
 function parseSeat(value: unknown): SavedSeat | null {
   if (!isRecord(value)) return null
   const { name, tokenIds, visionRadius, sceneKey } = value
+  const premioDaDanca = lerPremio(value.premioDaDanca)
   if (typeof name !== 'string' || name.trim() === '') return null
   if (!Array.isArray(tokenIds)) return null
   const ids = tokenIds.filter((id): id is string => typeof id === 'string' && id !== '')
@@ -64,6 +82,7 @@ function parseSeat(value: unknown): SavedSeat | null {
     tokenIds: ids,
     visionRadius: typeof visionRadius === 'number' && Number.isFinite(visionRadius) ? visionRadius : null,
     sceneKey: typeof sceneKey === 'string' && sceneKey !== '' ? sceneKey : null,
+    ...(premioDaDanca === null ? {} : { premioDaDanca }),
   }
 }
 

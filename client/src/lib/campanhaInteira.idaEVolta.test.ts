@@ -810,7 +810,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       version: SAVED_TABLE_VERSION,
       code: 'SALA42',
       seats: [
-        { name: 'Ana', tokenIds: ['t_luffy'], visionRadius: 6, sceneKey: 'map_vila' },
+        { name: 'Ana', tokenIds: ['t_luffy'], visionRadius: 6, sceneKey: 'map_vila', premioDaDanca: { npc: 'Dona Ziza', texto: 'Chave de latão', itemId: 'item_premio' } },
         { name: 'Bia', tokenIds: ['t_nami'], visionRadius: null, sceneKey: null },
       ],
     }

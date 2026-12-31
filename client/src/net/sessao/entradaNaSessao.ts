@@ -306,7 +306,8 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
       for (const tokenId of tokenIds) owned.add(tokenId)
       const name = seatNameOf(p)
       seated.add(normalizeName(name))
-      seats.push({ name, tokenIds: [...tokenIds], visionRadius: visionOverrides.get(p.playerId) ?? null, sceneKey: currentScene.get(p.playerId) ?? null })
+      const premioDaDanca = dancaNoHost.premioEsperando(p.playerId)
+      seats.push({ name, tokenIds: [...tokenIds], visionRadius: visionOverrides.get(p.playerId) ?? null, sceneKey: currentScene.get(p.playerId) ?? null, ...(premioDaDanca === undefined ? {} : { premioDaDanca }) })
     }
     // Quem ainda não voltou continua na mesa, menos as fichas que o mestre já deu a outro.
     for (const seat of pendingSeats) {
@@ -374,6 +375,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     if (seat.visionRadius !== null) visionOverrides.set(record.playerId, clampRadius(seat.visionRadius))
     // Só desempate: `sceneFor` ignora a chave se ele não tiver ficha naquela cena.
     if (seat.sceneKey !== null) currentScene.set(record.playerId, seat.sceneKey)
+    if (seat.premioDaDanca !== undefined) dancaNoHost.reporPremio(record.playerId, seat.name, seat.premioDaDanca)
     // O nome GUARDADO: o mestre lê "Ana voltou", não o "ana" que ela digitou agora.
     return { playerId: record.playerId, name: seat.name, tokenIds: given }
   }
@@ -535,6 +537,12 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     return outbound
   }
 
+  /** DANÇA: o prêmio que a ficha não tinha guardado entra agora, atrás do mapa. Sem ficha em cena, segue à espera. */
+  const premioNaEntrada = (playerId: string): { outbound: Outbound[]; campos: Pick<HostResult, 'dancaDesfecho' | 'premioQueEspera'> } => {
+    const premio = statusOf(playerId) === 'playing' ? dancaNoHost.premioNaVolta(playerId) : null
+    return premio === null ? { outbound: [], campos: {} } : { outbound: premio.outbound, campos: { dancaDesfecho: premio.sinal, premioQueEspera: dancaNoHost.guardarPremio } }
+  }
+
   function handleJoin(clientId: string, msg: JoinMessage, world: HostWorld): HostResult {
     // Uma conexão é jogador OU tela da mesa, nunca as duas: a tela que mandasse
     // um `join` de jogador ganharia ficha e memória.
@@ -587,8 +595,10 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
         : { playerId: record.playerId, nome: msg.name, tokenIds: named.tokenIds, jaComOutro: named.jaComOutro, semToken: named.semToken }
 
     const entry = welcomeAndEntry(clientId, record, world)
+    const premio = premioNaEntrada(record.playerId)
     return {
-      outbound: [...entry, ...replacedOut, ...loanBack.outbound, ...(named?.outbound ?? [])],
+      outbound: [...entry, ...replacedOut, ...loanBack.outbound, ...(named?.outbound ?? []), ...premio.outbound],
+      ...premio.campos,
       ...(fichasPeloNome === undefined ? {} : { fichasPeloNome }),
       // ENCONTRO MARCADO: a espera acabou no recorte da volta (o prazo passou enquanto ele estava fora): a marca sai dos colegas também.
       ...(lerWaitsEndedInViews() ? { waitsChanged: true as const } : {}),
@@ -729,8 +739,10 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     // Antes do `welcome`: quem ganha ficha já entra jogando, sem passar pela espera.
     const given = giveAccountTokens(record.playerId, conta.id, world)
     const entry = welcomeAndEntry(clientId, record, world)
+    const premio = premioNaEntrada(record.playerId)
     return {
-      outbound: [...entry, ...replacedOut, ...loanBack.outbound, ...given.outbound],
+      outbound: [...entry, ...replacedOut, ...loanBack.outbound, ...given.outbound, ...premio.outbound],
+      ...premio.campos,
       ...(lerWaitsEndedInViews() ? { waitsChanged: true as const } : {}),
       ...loansReturnedField(loanBack.returned),
       ...(replaced === null ? {} : { replacedClientId: replaced }),

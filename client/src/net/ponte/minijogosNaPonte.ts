@@ -28,6 +28,8 @@ export interface ContextoDosMinijogos {
   broadcastNow: () => void
   /** Grava itens e contas no mapa do mestre e só então manda a resposta. `false` = o mapa não aceitou. */
   completeItems: (result: HostResult, change: AppliedItems) => boolean
+  /** O arquivo da mesa: leva o prêmio da dança que a ficha ainda não guardou. */
+  saveTableNow: () => void
 }
 
 /** JOGOS DE MESA: o que a janela do mestre lê sem sala, ou sem convite nem partida. */
@@ -36,7 +38,7 @@ export const SEM_JOGOS_DE_MESA: JogosDeMesaNoMestre = { convites: [], partidas: 
 const TUDO_ENTREGUE: NonNullable<DancaDesfechoSinal['entrega']> = { semFicha: [], recusadas: [] }
 
 export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
-  const { deps, toastSink, lerSessao, world, dispatch, broadcastNow, completeItems } = ctx
+  const { deps, toastSink, lerSessao, world, dispatch, broadcastNow, completeItems, saveTableNow } = ctx
   let lastDancaKey = 'null'
   let lastFogoKey = 'null'
   let lastBolhaKey = 'null'
@@ -340,6 +342,7 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
     const { porta, itens, entrega = TUDO_ENTREGUE } = sinal
     if (porta !== undefined) aplicarDesfecho(aplicadoresDeDesfecho, { tipo: 'abrir porta', wallId: porta.wallId, sceneId: porta.sceneId })
     if (porta !== undefined || itens.length > entrega.semFicha.length + entrega.recusadas.length) broadcastNow()
+    if (itens.length > 0) saveTableNow()
     for (const linha of linhasDoDesfechoDaDanca(sinal, entrega.semFicha, entrega.recusadas)) toastSink.push('info', linha)
   }
 
