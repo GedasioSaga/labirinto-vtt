@@ -18,10 +18,11 @@ import { apagarForma, celulasDoTraco, formaNoPonto, ladoDeCima, linhaDoRio, mont
 import { cadaUma, celulaEm, ehPedra, malhaDoPiso } from '../regras/relevo/malha'
 import { dizerAltura, FUNDO, RAIO_DA_MONTANHA, TETO } from '../regras/relevo/medidas'
 import { cenaDoRelevo, comOGestoNoRelevo, semChaoNenhum, type RelevoNoMapa } from '../regras/relevo/noMapa'
-import { montanhaDoVulcao, moverNoMapa, porVulcao } from '../regras/relevo/vulcao'
+import { montanhaDoVulcao, moverNoMapa } from '../regras/relevo/vulcao'
 import { caraDaProxima, LARGURA_DO_RIO_NO_RELEVO, PINCEL_DO_RELEVO, TECLA_DO_MODO_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo } from '../stores/ferramentaDoRelevo'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
+import { fazerOVulcao } from '../stores/vulcaoPronto'
 import { TINTA_DO_MATERIAL } from '../texturas/relevo/medidas'
 import type { Agua, MapData, RegionPoint } from '../types/map'
 import type { FormaDoRelevo, MaterialDoRelevo } from '../types/mapa/relevo'
@@ -165,6 +166,14 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     if (escolhe && r.id !== null) ferramenta().escolher(r.id)
     ferramenta().dizer(r.avisos.join(' '))
     return true
+  }
+
+  /** O vulcão sai do worker: a tela segue andando enquanto a lava acha o caminho. */
+  async function nascerOVulcao(...pedido: Parameters<typeof fazerOVulcao>): Promise<void> {
+    const r = await fazerOVulcao(...pedido)
+    if (r === null) return
+    if (r.id !== null) ferramenta().escolher(r.id)
+    ferramenta().dizer(r.avisos.join(' '))
   }
 
   function apagar(forma: FormaDoRelevo): boolean {
@@ -416,7 +425,7 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
   function entregar(t: Traco): void {
     const { novo, modo } = ferramenta()
     if (t.tipo === 'montanha') gravar((cena) => porMontanha(cena, { ...comChao(novo.montanha), x: t.x, y: t.y, raio: t.raio, semente: t.semente }), true)
-    else if (t.tipo === 'vulcao') gravarNoMapa((map, piso) => porVulcao(map, piso, { ...novo.vulcao, raio: t.raio }, { lugar: [t.x, t.y], semente: t.semente }), true)
+    else if (t.tipo === 'vulcao') void nascerOVulcao({ ...novo.vulcao, raio: t.raio }, { lugar: [t.x, t.y], semente: t.semente })
     else if (t.tipo === 'penhasco') gravar((cena) => porPenhasco(cena, t.pontos, { ...comChao(novo.penhasco), ...(t.pontos.length < 2 ? {} : { lado: ladoDoPenhasco(t) }) }), true)
     else if (t.tipo === 'passagem') gravar((cena) => porPassagem(cena, t.a, t.b, novo.passagem), true)
     else if (t.tipo === 'rio' || t.tipo === 'lago') entregarAgua(t)
