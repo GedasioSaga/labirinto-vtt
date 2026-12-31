@@ -84,12 +84,17 @@ interface SeletorDaCoisaProps {
  * (nome, categoria, descrição e pasta) e estreita a lista; as pastas viram os
  * grupos da lista, na ordem da árvore. A coisa escolhida fica na lista mesmo
  * fora da busca: sem ela o seletor mostraria outra.
+ *
+ * A lista só nasce quando o mestre chega perto (30/12/2026): numa loja de setenta mercadorias eram setenta Acervos inteiros
+ * de uma vez, refeitos a cada preço mudado na vitrine, e a tela parava um terço de segundo.
  */
 function SeletorDaCoisa({ base, numero, item, doAcervo, pastas, onEscolher }: SeletorDaCoisaProps) {
   const [busca, setBusca] = useState('')
-  const textos = useMemo(() => textosDeBusca(doAcervo, pastas), [doAcervo, pastas])
+  const [chegou, setChegou] = useState(false)
   const palavras = palavrasDaBusca(busca)
-  const achados = palavras.length === 0 ? doAcervo : doAcervo.filter((coisa) => itemCasaNaBusca(textos.get(coisa.id), palavras))
+  const comLista = chegou || palavras.length > 0
+  const textos = useMemo(() => (comLista ? textosDeBusca(doAcervo, pastas) : null), [comLista, doAcervo, pastas])
+  const achados = textos === null ? [] : palavras.length === 0 ? doAcervo : doAcervo.filter((coisa) => itemCasaNaBusca(textos.get(coisa.id), palavras))
   const grupos = gruposPorPasta(achados, pastas)
   const escolhidaId = item.acervo?.itemId
   const escolhida = escolhidaId === undefined ? undefined : doAcervo.find((coisa) => coisa.id === escolhidaId)
@@ -120,7 +125,7 @@ function SeletorDaCoisa({ base, numero, item, doAcervo, pastas, onEscolher }: Se
       <label className="lb-label" htmlFor={`${base}-acervo`}>
         {`Coisa do Acervo da mercadoria ${numero}`}
       </label>
-      <select id={`${base}-acervo`} className="lb-input" value={escolhidaId ?? ''} onChange={(event) => onEscolher(doAcervo.find((coisa) => coisa.id === event.target.value))}>
+      <select id={`${base}-acervo`} className="lb-input" value={escolhidaId ?? ''} onPointerEnter={() => setChegou(true)} onFocus={() => setChegou(true)} onChange={(event) => onEscolher(doAcervo.find((coisa) => coisa.id === event.target.value))}>
         <option value="">Nenhuma (digitada)</option>
         {/* A coisa que saiu do Acervo continua escolhida: a mercadoria guarda a cópia dela. */}
         {escolhidaId !== undefined && escolhida === undefined && <option value={escolhidaId}>{item.nome} (fora do Acervo)</option>}

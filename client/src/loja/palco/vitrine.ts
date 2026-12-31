@@ -127,7 +127,7 @@ export function criarVitrine({ fotos, calmo, escala, nitidez, aoVirar }: OndeViv
   }, { passive: false })
 
   function novoNicho(id: string): Nicho {
-    const quadro = el('canvas', { class: 'foto', attr: { 'aria-hidden': 'true' } })
+    const quadro = el('canvas', { class: 'foto-da-coisa', attr: { 'aria-hidden': 'true' } })
     const peca = botao({ class: 'peca', k: `peca-${id}` }, quadro)
     const [plaqueta, marca] = [el('div', { class: 'plaqueta' }), el('div', { class: 'nicho__marca' })]
     return { no: el('div', { class: 'nicho', attr: { 'data-m': id } }, el('i', { class: 'nicho__luz' }), peca, plaqueta, marca), quadro, peca, plaqueta, marca, lugar: null }

@@ -133,6 +133,8 @@ export function criarPalco({ tela, semente, fotos, som, calmo, aoMudar }: OndeVi
     const alto = tela === 'mestre' ? CORTE_DO_MESTRE : PALCO.alto
     k = Math.min(h / alto, w / UTIL[tela])
     cena.style.transform = `translate(${w / 2 + PALCO.esq * k}px, ${h - alto * k}px) scale(${k})`
+    // Onde a tela começa, na régua do palco: na tela larga e baixa as bordas do lugar ficam de fora, e a placa chega para dentro.
+    cena.style.setProperty('--borda', `${(-PALCO.esq - w / 2 / k).toFixed(1)}px`)
     // Um ponto da tela, na régua do palco: por ele o que é de mexer não encolhe junto com a loja.
     cena.style.setProperty('--ponto', `${(1 / k).toFixed(3)}px`)
     const { nome, preco } = letras(k)

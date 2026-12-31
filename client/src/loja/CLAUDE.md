@@ -9,10 +9,10 @@ Baixa só quando alguém abre uma loja (`lazy` em `doApp/lojaNoEditor.tsx` e em 
 - `palco/som.ts` e `palco/sons.ts`: os sons são feitos no Worker, em WAV, e tocados por elemento de áudio. Sem `AudioContext`: criar um na linha principal é o suspeito da travada única do protótipo.
 - `palco/arrasto.ts`: o arrastar da tela do mestre. O que vai no gesto é a `Carga` de `components/loja/tipos.ts`.
 - `arte/`: a pintura por código dos 11 lugares, das coisas sem imagem e da balança.
-- `jogadora/TelaDela.tsx`: a tela dela inteira. Com `soLer` é a mesma tela, parada, em "Ver a tela dela" do mestre.
+- `jogadora/TelaDela.tsx`: a tela dela inteira, com a barra de cima do protótipo (o nome, vitrine ou lista, o som). Com `soLer` é a mesma tela, parada, em "Ver a tela dela" do mestre.
 - `modelos/modelosSalvos.ts`: as lojas que o mestre guardou para usar em outra cena (até 20), no disco dele.
-- `loja.css`: tudo debaixo de `.lj`. Cor e letra saem das variáveis do programa.
+- `loja.css`: tudo debaixo de `.lj`. Cor e letra saem das variáveis do programa. O `.lj` não protege do caminho contrário: uma classe sem prefixo de outro CSS vale aqui dentro (a `.foto` dos documentos cobria a carta de perto; por isso aqui ela é `.foto-da-coisa`). Antes de dar nome a uma classe nova, procure o nome no resto do `src`.
 
 A tela do mestre mora em `components/loja/`; as regras, em `regras/loja/`; a sessão, em `net/sessao/lojaNaSessao.ts`.
 
-Provas: `regras/loja/loja.robo.test.ts`, `net/hostSession.vitrine.test.ts`, `components/loja/TelaDaLoja.test.tsx` e a jornada `e2e/task-jornada-loja-vitrine.spec.ts`.
+Provas: `regras/loja/loja.robo.test.ts`, `net/hostSession.vitrine.test.ts`, `components/loja/TelaDaLoja.test.tsx`, `jogadora/caderno.test.tsx` e a jornada `e2e/task-jornada-loja-vitrine.spec.ts`.

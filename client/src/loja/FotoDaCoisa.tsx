@@ -17,5 +17,5 @@ export function FotoDaCoisa({ fotos, coisa, lado, modo = 'mini', jeito }: Props)
   useLayoutEffect(() => {
     if (quadro.current !== null) fotos.mostrar(quadro.current, coisa, lado, lado, { modo, jeito })
   }, [fotos, coisa, lado, modo, jeito])
-  return <canvas ref={quadro} className="foto" aria-hidden="true" />
+  return <canvas ref={quadro} className="foto-da-coisa" aria-hidden="true" />
 }

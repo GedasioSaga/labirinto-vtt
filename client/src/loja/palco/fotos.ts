@@ -134,12 +134,12 @@ export function criarFotos(resolver: ResolverDeImagem): Fotos {
       })
     },
     foto(coisa, w, h, opcoes) {
-      const c = el('canvas', { class: 'foto', attr: { 'aria-hidden': 'true' } })
+      const c = el('canvas', { class: 'foto-da-coisa', attr: { 'aria-hidden': 'true' } })
       fotos.mostrar(c, coisa, w, h, opcoes)
       return c
     },
     copia(de) {
-      const c = el('canvas', { class: 'foto', attr: { 'aria-hidden': 'true' } })
+      const c = el('canvas', { class: 'foto-da-coisa', attr: { 'aria-hidden': 'true' } })
       const { w, h } = fotos.tamanhoDe(de)
       c.width = Math.max(1, de.width)
       c.height = Math.max(1, de.height)

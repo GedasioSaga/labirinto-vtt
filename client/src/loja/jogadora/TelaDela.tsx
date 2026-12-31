@@ -373,9 +373,10 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
     palco.acender(negocio.fim === null, negocio.paciencia === null ? 1 : negocio.paciencia / Math.max(1, negocio.pacienciaMax ?? 1))
   }, [palco, versao, negocio, oferta, vitrine.tem])
 
-  const trocarDeVista = (): void => {
-    guardar(EM_LISTA, emLista ? null : '1')
-    setEmLista(!emLista)
+  const verEm = (lista: boolean): void => {
+    if (lista === emLista) return
+    guardar(EM_LISTA, lista ? '1' : null)
+    setEmLista(lista)
     fecharCarta()
   }
   const trocarDeSom = (): void => {
@@ -385,13 +386,18 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
 
   return (
     <div className="lj loja-dela" data-tela="jogadora" role="dialog" aria-modal={!soLer} aria-label={vitrine.nome || 'Loja'} inert={soLer}>
-      <div className="loja-dela__palco" ref={host} />
       {!soLer && (
-        <div className="loja-dela__cantos">
-          <button type="button" className="bt bt--leve" aria-pressed={emLista} onClick={trocarDeVista}><Icone nome={emLista ? 'cena' : 'lista'} />{emLista ? 'Ver a vitrine' : 'Ver em lista'}</button>
-          <button type="button" className="bt bt--leve" aria-pressed={semSom} onClick={trocarDeSom}>{semSom ? 'Ligar o som' : 'Sem som'}</button>
-        </div>
+        <header className="topo">
+          <h1>{vitrine.nome || 'Loja'}</h1>
+          <span className="topo__vao" />
+          <div className="gr-seg" role="group" aria-label="Como ver a loja">
+            <button type="button" className="gr-seg__op" aria-pressed={!emLista} onClick={() => verEm(false)}><Icone nome="cena" />Vitrine</button>
+            <button type="button" className="gr-seg__op" aria-pressed={emLista} onClick={() => verEm(true)}><Icone nome="lista" />Lista</button>
+          </div>
+          <button type="button" className="gr-bt gr-bt--so-ic" aria-label={semSom ? 'Ligar o som' : 'Desligar o som'} title={semSom ? 'Ligar o som' : 'Desligar o som'} onClick={trocarDeSom}><Icone nome={semSom ? 'mudo' : 'som'} /></button>
+        </header>
       )}
+      <div className="loja-dela__palco" ref={host} />
       <div className="recado" role="status" data-visivel={recado !== null} data-tom={recado?.ruim === true ? 'ruim' : ''}>{recado?.texto}</div>
       {palco !== null && createPortal(
         <div className="faixa">
