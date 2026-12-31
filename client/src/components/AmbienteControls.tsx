@@ -23,6 +23,7 @@ import { TAMANHO_DO_PINCEL_MAX, TAMANHO_DO_PINCEL_MIN } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
 import type { EfeitoDoAmbiente, FrequenciaDoRelampago, TipoDeFolhas } from '../types/map'
+import { AvisoDaAtmosfera } from './atmosfera/AvisoDaAtmosfera'
 import { ChuvaDeFogoControls } from './ChuvaDeFogoControls'
 import { EscolhaDeCorDoAmbiente } from './EscolhaDeCorDoAmbiente'
 import { RosaDoVento } from './RosaDoVento'
@@ -142,6 +143,7 @@ export function AmbienteControls() {
         ))}
       </div>
       <p className="lb-field__hint">{gas ? SOBRE_O_GAS : SOBRE[efeito]}</p>
+      <AvisoDaAtmosfera />
       {efeito === 'neblina' ? <MapaInteiroDaNeblina /> : <MapaInteiroDoEfeito efeito={efeito} />}
       <PincelDoAmbiente efeito={efeito} temPintada={temPintada(efeito)} />
       <VentoDaCena />
