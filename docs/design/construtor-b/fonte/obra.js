@@ -151,9 +151,15 @@ export class Obra {
     return melhor
   }
 
+  /** A rua desta linha, com meia largura `r`, não passa por cima de casa que é dele nem do templo. */
+  linhaLivre(linha, r) {
+    return linha.every((b, i) => i === 0 || !this.casas.perto(...caixaDosPontos([linha[i - 1], b], r), (c) => (c.mao || c.tranca || c.especial) && this.viva(c) && distanciaDoRetangulo(cantosDe(c), linha[i - 1], b) < r))
+  }
   temRua(c) {
     const [x, y] = portaDe(c)
-    return this.trechos.perto(x - 8, y - 8, x + 8, y + 8, (s) => this.viva(s.rua) && (s.rua.dona === c.id || s.rua.dona === undefined) && (s.rua.dona === c.id || distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) <= s.r + LONGE_DA_RUA))
+    // O caminho da casa dele pode sair pelos fundos: num templo, isso é longe da porta.
+    const v = 8 + (c.mao || c.tranca || c.especial ? Math.max(c.w, c.d) : 0)
+    return this.trechos.perto(x - v, y - v, x + v, y + v, (s) => this.viva(s.rua) && (s.rua.dona === c.id || s.rua.dona === undefined) && (s.rua.dona === c.id || distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) <= s.r + LONGE_DA_RUA))
   }
 
   /** A casa solta perto de uma rua vira de frente para ela e encosta na calçada. */

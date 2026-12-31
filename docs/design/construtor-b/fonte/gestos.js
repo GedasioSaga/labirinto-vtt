@@ -355,6 +355,9 @@ export function mudarCasa(estado, id, campos) {
   const novo = trocarCoisa(estado, 'casa', id, (c) => ({ ...c, ...campos, mao: c.mao || !soTranca }))
   const refs = [{ tipo: 'casa', id }]
   if (campos.w === undefined && campos.d === undefined && campos.giro === undefined) return { estado: novo, refs }
+  // A trancada não dá um passo para o lado: se crescer para dentro d'água, o gesto não vale.
+  const campo = antes.tranca ? campoDoEstado(estado) : null
+  if (campo && cantosDe(acharCoisa(novo, refs[0])).some(([x, y]) => aguaEm(campo, x, y) > 0)) return null
   return { estado: arrumar(novo, { caixa: juntarCaixas([caixaDaCasa(antes), caixaDaCasa(acharCoisa(novo, refs[0]))]), semente: semente(estado) }), refs }
 }
 

@@ -109,11 +109,13 @@ function afastar(obra, casa) {
     if (!obra.cabe(c, { menos: new Set([c.id]), seco: 0 }) || longeDoRetangulo(...portaDe(casa, 0.8), c) < 0.7) saem.push(c)
     return false
   })
-  for (const c of saem) {
-    obra.tirar(c)
-    for (const o of obra.estado.objetos) if (o.casa === c.id && !o.mao) obra.tirar(o)
-  }
+  for (const c of saem) derrubar(obra, c)
   abrirEspaco(obra, casa, raio)
+}
+/** A casa sai com o que é do quintal dela. */
+function derrubar(obra, casa) {
+  obra.tirar(casa)
+  for (const o of [...obra.estado.objetos, ...obra.novas.objetos]) if (o.casa === casa.id && !o.mao) obra.tirar(o)
 }
 const raioDa = (casa) => comprimento(casa.w, casa.d) / 2 + 3
 /** A árvore da mata e a horta do vizinho que ficaram debaixo da casa saem. */
@@ -426,13 +428,17 @@ function caminhos(antes, caixa) {
   return obra.pronta()
 }
 
-function caminho(obra, casa) {
+/** Cercada por casas que nasceram sozinhas, a casa dele não fica presa: o caminho sai por cima delas, e elas saem. */
+const caminho = (obra, casa) => abrirCaminho(obra, casa, false) || abrirCaminho(obra, casa, true)
+const nasceuSozinha = (c) => !c.mao && !c.tranca && !c.especial
+
+function abrirCaminho(obra, casa, derruba) {
   const [px, py] = portaDe(casa, 0.5)
   const alvo = obra.ruaPerto(px, py, CAMINHO_MAIS_LONGO, (r) => r.dona === undefined)
-  if (!alvo) return
-  const M = novaMalha1(alargar([Math.min(px, alvo.x), Math.min(py, alvo.y), Math.max(px, alvo.x), Math.max(py, alvo.y)], 14))
+  if (!alvo) return false
+  const M = novaMalha1(alargar([Math.min(px, alvo.x), Math.min(py, alvo.y), Math.max(px, alvo.x), Math.max(py, alvo.y)], 8 + Math.max(6, casa.w, casa.d)))
   // 1 = não passa. A casa entra um pouco maior, para o caminho não raspar a parede.
-  obra.casas.perto(M.x0, M.y0, M.x0 + M.L, M.y0 + M.A, (c) => { if (obra.viva(c)) pintarPoligono(M, cantosCom(c, 1), (q) => { M.m[q] = 1 }); return false })
+  obra.casas.perto(M.x0, M.y0, M.x0 + M.L, M.y0 + M.A, (c) => { if (obra.viva(c) && !(derruba && nasceuSozinha(c))) pintarPoligono(M, cantosCom(c, 1), (q) => { M.m[q] = 1 }); return false })
   obra.muros.perto(M.x0, M.y0, M.x0 + M.L, M.y0 + M.A, (s) => { pintarPoligono(M, cantosCom({ x: (s.a[0] + s.b[0]) / 2, y: (s.a[1] + s.b[1]) / 2, giro: Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]), w: comprimento(s.b[0] - s.a[0], s.b[1] - s.a[1]), d: s.r * 2 }, 1), (q) => { M.m[q] = 1 }); return false })
   obra.objetos.perto(M.x0, M.y0, M.x0 + M.L, M.y0 + M.A, (o) => { if (o.mao && obra.viva(o) && o.peca !== 'patio') { const q = casaDaMalha(M, o.x, o.y); if (q >= 0) M.m[q] = 1 } return false })
   if (obra.campo) for (let q = 0; q < M.m.length; q += 1) if (obra.molhado(M.x0 + (q % M.L) + 0.5, M.y0 + Math.floor(q / M.L) + 0.5, 0.8)) M.m[q] = 1
@@ -444,18 +450,21 @@ function caminho(obra, casa) {
     return false
   })
   // Com a frente tapada por outra casa dele, o caminho sai de lado ou pelos fundos.
-  const saida = SAIDAS.map((lado) => saidaDe(casa, lado)).map(([de, ate]) => ({ de, ate, q: casaDaMalha(M, ...ate) })).filter((s) => s.q >= 0 && !M.m[s.q])
+  const livre = passagemLivre(obra, casa, derruba)
+  const saida = SAIDAS.map((lado) => saidaDe(casa, lado)).map(([de, ate]) => ({ de, ate, q: casaDaMalha(M, ...ate) })).filter((s) => s.q >= 0 && !M.m[s.q] && livre(s.de, s.ate))
   let fim = null
   const por = saida.find((s) => (fim = buscar(M, s.q, chega)))
-  if (!por) return
+  if (!por) return false
   const pontos = fim.map((q) => [M.x0 + (q % M.L) + 0.5, M.y0 + Math.floor(q / M.L) + 0.5])
   // A curva do programa passa por fora das quinas e raspava na casa do lado: aqui a quina é cortada por dentro.
-  const livre = passagemLivre(obra, casa)
   const p = cortarQuinas(livre, puxarReto(M, livre, [por.de, por.ate, ...pontos.slice(1)]))
+  if (!derruba && p.some((b, i) => i > 0 && !livre(p[i - 1], b))) return false
   const rua = obra.porRua({ id: obra.id(), p: p.map(([x, y]) => [curto(x), curto(y)]), reta: true, largura: LARGURA_DO_CAMINHO, chao: 'terra-batida', dona: casa.id, beco: true, mao: false, chave: casa.id })
   // O caminho abre passagem: o que nasceu sozinho em cima dele sai.
   const [x0, y0, x1, y1] = caixaDaLinha(linhaDaRua(rua))
+  if (derruba) for (let i = 1; i < rua.p.length; i += 1) emVolta(obra, rua.p[i - 1], rua.p[i], (c) => { if (c !== casa && nasceuSozinha(c)) derrubar(obra, c); return false })
   obra.objetos.perto(x0 - 3, y0 - 3, x1 + 3, y1 + 3, (o) => { if (!o.mao && obra.viva(o) && !cabeOObjeto(obra, o)) obra.tirar(o); return false })
+  return true
 }
 /** Frente, os dois lados e fundos, em quartos de volta. */
 const SAIDAS = [0, 1, 3, 2]
@@ -490,9 +499,11 @@ function buscar(M, inicio, chega) {
 }
 const LARGURA_DO_CAMINHO = 1.3
 /** O caminho cabe em linha reta de um ponto ao outro, sem raspar em casa nenhuma? */
-const passagemLivre = (obra, dela) => (a, b) => {
+const passagemLivre = (obra, dela, derruba) => (a, b) => !emVolta(obra, a, b, (c) => c.id !== dela.id && !(derruba && nasceuSozinha(c)))
+/** As casas de pé em que o caminho de `a` a `b` raspa. */
+function emVolta(obra, a, b, ver) {
   const m = LARGURA_DO_CAMINHO / 2 + 0.1
-  return !obra.casas.perto(Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m, (c) => c.id !== dela.id && obra.viva(c) && distanciaDoRetangulo(cantosDe(c), a, b) < m)
+  return obra.casas.perto(Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m, (c) => obra.viva(c) && distanciaDoRetangulo(cantosDe(c), a, b) < m && ver(c))
 }
 const cortarQuinas = (livre, p) => p.flatMap((b, i) => {
   if (i === 0 || i === p.length - 1) return [b]

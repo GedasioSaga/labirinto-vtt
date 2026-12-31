@@ -7,6 +7,10 @@ import { alargar, cantosDe, tocam } from './geometria.js'
 import { caixaDaLinha, ehNaAgua } from './obra.js'
 
 const FOLGA = { rua: 0.4, muro: 1.2 }
+/** Só desvia quem passa mesmo por cima: trancar uma casa rente à rua não entorta a rua. */
+const ENCOSTA = { rua: 0.02, muro: 0.5 }
+/** Trecho reto mais comprido que isto ganha um ponto perto de cada ponta: sem eles a curva abre barriga em cima dos vizinhos. */
+const [RETO_COMPRIDO, JUNTO_DA_PONTA] = [7, 2]
 const ILHOTA = 3.4
 const linhaDe = (tipo, c) => (tipo === 'rua' ? linhaDaRua(c) : c.fechada ? [...c.p, c.p[0]] : c.p)
 const bate = (linha, casa, meia) => linha.some((b, i) => i > 0 && distanciaAoTrecho(casa.x, casa.y, linha[i - 1][0], linha[i - 1][1], b[0], b[1]) < comprimento(casa.w, casa.d) / 2 + meia && distanciaDoRetangulo(cantosDe(casa), linha[i - 1], b) < meia)
@@ -21,14 +25,14 @@ export function desviarDasTrancadas(estado, caixa) {
       if (tipo === 'rua' && (ehNaAgua(c) || c.dona !== undefined)) return [c]
       const linha = linhaDe(tipo, c)
       const meia = c.largura / 2 + FOLGA[tipo]
-      if (!tocam(alargar(caixaDaLinha(linha), 12), caixaDosPontos(presas.map((p) => [p.x, p.y]), 12)) || !presas.some((p) => bate(linha, p, meia))) return [c]
+      if (!tocam(alargar(caixaDaLinha(linha), 12), caixaDosPontos(presas.map((p) => [p.x, p.y]), 12)) || !presas.some((p) => bate(linha, p, c.largura / 2 + ENCOSTA[tipo]))) return [c]
       mexeu = true
       const p = contornar(linha, presas, meia)
-      const torta = { ...c, p: arredondar(enxugar(p, 0.25)), ...(tipo === 'rua' ? { reta: undefined } : { fechada: false }) }
+      const torta = { ...c, p: segurar(enxugar(p, 0.25)), ...(tipo === 'rua' ? { reta: undefined } : { fechada: false }) }
       const pronta = linhaDe(tipo, torta)
       if (!presas.some((v) => bate(pronta, v, meia - 0.3))) return [torta]
       // Entre duas casas trancadas coladas não há por onde passar: a linha para de um lado e recomeça do outro.
-      return cortar(pronta, presas, meia).map((v, k) => ({ ...torta, id: k ? proximo++ : c.id, p: arredondar(v) }))
+      return cortar(pronta, presas, meia).map((v, k) => ({ ...torta, id: k ? proximo++ : c.id, p: segurar(v) }))
     })
     return mexeu ? nova : lista
   }
@@ -36,7 +40,16 @@ export function desviarDasTrancadas(estado, caixa) {
   const muros = passar('muro', estado.muros)
   return ruas === estado.ruas && muros === estado.muros ? estado : { ...estado, proximo, ruas, muros }
 }
-const arredondar = (p) => p.map(([x, y]) => [curto(x), curto(y)])
+function segurar(p) {
+  const o = [p[0]]
+  for (let i = 1; i < p.length; i += 1) {
+    const [a, b] = [p[i - 1], p[i]]
+    const l = comprimento(b[0] - a[0], b[1] - a[1])
+    if (l > RETO_COMPRIDO) for (const t of [JUNTO_DA_PONTA / l, 1 - JUNTO_DA_PONTA / l]) o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+    o.push(b)
+  }
+  return o.map(([x, y]) => [curto(x), curto(y)])
+}
 
 function contornar(inicial, presas, meia) {
   let linha = amostrar(inicial, 1)

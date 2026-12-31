@@ -76,6 +76,7 @@ export function criarCena() {
   let agua = { formas: null, campo: null }
 
   /** `{ delta, caixas }`: o que os pintores têm de trocar e onde. `tudo`: a cena anterior não vale. */
+  let eraNoite = false
   function atualizar(estado, { noite = false, tudo = false } = {}) {
     vez += 1
     if (tudo) grupos = new Map()
@@ -140,8 +141,11 @@ export function criarCena() {
     grupo('pracas', [estado.areas], (areas) => { for (const a of areas) if (a.uso === 'praca') guardar(a, `a${a.id}`, a.p, a.curva, () => ({ tipo: 'praca', p: contornoDaArea(a), chao: 'lajotas' }), 2) })
     if (mudouAgua && !tudo) caixas.push(...caixasDaAgua(agua.formas || [], estado.agua.formas))
     agua = { formas: estado.agua.formas, campo }
+    // De noite cada azulejo leva a folha das luzes: quando a noite chega ou vai embora, o mapa todo se repinta.
+    const virou = noite !== eraNoite
+    eraNoite = noite
     const delta = { largura: estado.largura, altura: estado.altura, tudo, poe, tira, noite, ...(mudouAgua || tudo ? { agua: { cor: estado.agua.cor, ondas: estado.agua.ondas, campo } } : null) }
-    return { delta, caixas: tudo ? null : caixas.length > CAIXAS_DEMAIS ? juntas(caixas) : caixas, mudou: tudo || poe.length > 0 || tira.length > 0 || mudouAgua }
+    return { delta, caixas: tudo || virou ? null : caixas.length > CAIXAS_DEMAIS ? juntas(caixas) : caixas, mudou: tudo || virou || poe.length > 0 || tira.length > 0 || mudouAgua }
   }
   return { atualizar }
 }

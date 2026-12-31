@@ -704,7 +704,9 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   function pintarCasaAberta(T, t) {
     const planta = plantas[t.planta]
     const [A, B, , D] = t.cantos
-    const [ux, uy, vx, vy] = [(B[0] - A[0]) / planta.w, (B[1] - A[1]) / planta.w, (D[0] - A[0]) / planta.d, (D[1] - A[1]) / planta.d]
+    // A planta é de quadrados inteiros; a casa que ele puxou, não: a planta estica até caber nas paredes dela.
+    const [ku, kv] = [planta.w / ((B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2), planta.d / ((D[0] - A[0]) ** 2 + (D[1] - A[1]) ** 2)]
+    const [ux, uy, vx, vy] = [(B[0] - A[0]) * ku, (B[1] - A[1]) * ku, (D[0] - A[0]) * kv, (D[1] - A[1]) * kv]
     const uso = new Array(planta.w * planta.d).fill('')
     for (const c of planta.comodos) for (const i of c.casas) uso[i] = c.uso
     const porta = [planta.w / 2 - 0.5 + (planta.w % 2 ? 0 : 0.5), planta.w / 2 + 0.5 + (planta.w % 2 ? 0 : 0.5)]
@@ -741,7 +743,9 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       }
     })
     const giro = Math.atan2(uy, ux)
-    for (const [nome, u, v] of planta.moveis) desenharPeca(T, nome, A[0] + ux * u + vx * v, A[1] + uy * u + vy * v, giro, 0.92)
+    const naCasa = (u, v, e) => A[e] + ((B[e] - A[e]) * u) / planta.w + ((D[e] - A[e]) * v) / planta.d
+    const tam = 0.92 * Math.min(1, comprimento(B[0] - A[0], B[1] - A[1]) / planta.w, comprimento(D[0] - A[0], D[1] - A[1]) / planta.d)
+    for (const [nome, u, v] of planta.moveis) desenharPeca(T, nome, naCasa(u, v, 0), naCasa(u, v, 1), giro, tam)
   }
 
   function desenharPeca(T, nome, x, y, giro, tam) {

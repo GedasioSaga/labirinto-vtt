@@ -87,7 +87,7 @@ async function abrir() {
       painel.mostrarNumeros()
       ficha.mostrar()
       contarPasseio()
-    } else if (oQue === 'escolha') { tela.pedir('cima'); ficha.mostrar() } else if (oQue === 'pincel') { painel.mostrarPaleta(); tela.pedir('cima'); ficha.mostrar() } else if (oQue === 'recado') dizer(dados)
+    } else if (oQue === 'escolha') { tela.pedir('cima'); ficha.mostrar(); calar() } else if (oQue === 'pincel') { painel.mostrarPaleta(); tela.pedir('cima'); ficha.mostrar() } else if (oQue === 'recado') dizer(dados)
   })
 
   function dizer({ texto, ruim }) {
@@ -96,8 +96,10 @@ async function abrir() {
     r.dataset.tom = ruim ? 'ruim' : ''
     r.classList.add('visivel')
     clearTimeout(r.some)
-    r.some = setTimeout(() => r.classList.remove('visivel'), RECADO_DURA)
+    r.some = setTimeout(calar, RECADO_DURA)
   }
+  /** Escolheu outra coisa: o recado de antes já não é sobre ela. */
+  const calar = () => $('recado').classList.remove('visivel')
 
   function acertarVista(v) {
     const pronta = v === 'nada' ? null : fazerVista(mesa.estado, v)

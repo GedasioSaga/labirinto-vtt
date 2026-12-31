@@ -59,7 +59,7 @@ Não salva: fechou a página, acabou. Não fala com o programa. Dinheiro e miss�
 ## Para quem mexe no código
 
 - `node fonte/montar.cjs` junta tudo em `index.html`.
-- `node --test testes/` roda os testes: um robô de semente fixa faz trezentos gestos no terreno vazio e trezentos na cidade
+- `node --test "testes/*.test.mjs"` roda os testes: um robô de semente fixa faz trezentos gestos no terreno vazio e trezentos na cidade
   pronta, e confere que nada fica em cima de nada, que toda casa tem rua, que o que é dele continua e que desfazer tudo volta ao
   começo. O outro teste confere que a cena mandada aos pedaços é igual à cena inteira. `SEMENTE=12` antes do comando sorteia
   outra partida.

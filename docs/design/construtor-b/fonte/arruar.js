@@ -97,9 +97,11 @@ export function arruar(obra, area, semente) {
   const sorteio = () => { k += 1; return sorte(area.semente, semente, k) }
   const abrir = (p, grande, reta = false) => {
     const rua = { id: obra.id(), p: p.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]), ...ruaDaArea(area, grande), area: area.id, mao: false, chave: area.semente, ...(reta ? { reta: true } : null) }
+    if (!obra.linhaLivre(linhaDaRua(rua), rua.largura / 2)) return false
     obra.porRua(rua)
     riscarRua(M, rua, limite * REFAZ_ATE)
     semRua = false
+    return true
   }
   const nenhuma = !M.m.some((v, q) => v === RUA && M.beira[q] > 1)
   let semRua = nenhuma
@@ -110,8 +112,7 @@ export function arruar(obra, area, semente) {
     const G = piorLugar(M, limite, desiste)
     if (!G) break
     const p = melhorRua(M, G, area, limite, sorteio, semRua)
-    if (p) abrir(p.linha, p.grande, area.tracado === 'grade')
-    else desiste.add(G.q)
+    if (!p || !abrir(p.linha, p.grande, area.tracado === 'grade')) desiste.add(G.q)
   }
 }
 
@@ -275,7 +276,11 @@ export function apararRuas(obra, area) {
     obra.tirar(rua)
     let atual = []
     const fechar = () => {
-      if (atual.length > 1 && comprimentoDe(atual) >= MENOR_RUA) obra.porRua({ ...rua, id: obra.id(), p: enxugar(atual, 0.3) })
+      if (atual.length > 1 && comprimentoDe(atual) >= MENOR_RUA) {
+        const pedaco = { ...rua, id: obra.id(), p: enxugar(atual, 0.3) }
+        // Com menos pontos a curva pode cair em cima de quem estava do lado: aí o pedaço segue a linha velha à risca.
+        obra.porRua(obra.linhaLivre(linhaDaRua(pedaco), rua.largura / 2) ? pedaco : { ...pedaco, p: enxugar(atual, 0.08), reta: true })
+      }
       atual = []
     }
     linha.forEach((p, i) => { if (marcas[i]) atual.push(p); else fechar() })
