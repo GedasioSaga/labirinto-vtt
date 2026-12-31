@@ -5,12 +5,14 @@
 import { corProntaDaAgua } from '../../lib/agua/dados'
 import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
 import { buildRegionFromPoints, buildRoomEdgeWalls, buildWallFromDraft } from '../../lib/drawingFactory'
+import { isRecord } from '../../lib/fio/validar'
 import { buildFormaLivre } from '../../lib/floorTool'
 import { addDoorOnWall, createEmptyMap, MAP_SIDE_MAX, setRoomRoofStyle } from '../../lib/mapFactory'
 import { criarMovel } from '../../lib/mobilia'
+import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import type { Agua, Carimbo, FloorPiece, FloorShape, MapData, Prop, Region, TipoMobilia, Wall } from '../../types/map'
 import type { AreaDeGente } from '../../types/mapa/vida'
-import type { EntradaDoLugar, EscolhasDoLugar, GenteDoLugar, LugarNoMapa, PecaDoLugar, TipoDeLugar, TipoDePecaDoLugar } from '../../types/mapa/lugares'
+import { PECAS_DO_LUGAR, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type PecaDoLugar, type TipoDeLugar, type TipoDePecaDoLugar } from '../../types/mapa/lugares'
 import { distanciaAoTrecho, type Ponto } from '../cidade/contas'
 import { manchaDasCasas } from '../populacao/rua/mancha'
 import { plantaDaArena } from './arena'
@@ -21,6 +23,7 @@ import { nomeDoLugar } from './nomes'
 import { plantaDoParque } from './parque'
 import type { PlantaDoLugar } from './planta'
 import { plantaDoTeatroAberto, plantaDoTeatroFechado } from './teatros'
+import { tirados } from './quarteirao'
 import { terrenoLivre } from './terrenoLivre'
 import { semOsLugares } from './tirar'
 
@@ -112,10 +115,12 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
     const virado = ((((DE_FRENTE.has(tipo) ? 0 : giro + quartos) % 360) + 360) % 360)
     const graus = COM_LETREIRO.has(tipo) && virado > 90 && virado < 270 ? (virado + 180) % 360 : virado
     const base = criarMovel(tipo, no(em), grid, novoId())
+    // A 1ª versão não vai ao arquivo: gravada aqui, o lugar aberto do disco pareceria mexido.
+    const gravada = normalizarVersaoDoMovel(tipo, versao)
     if (ehPlaca === true) placa = base.id
     return {
       ...base, width: width * vezes, height: height * vezes, ...tingir(tipo, cor), ...doPiso,
-      ...(graus === 0 ? {} : { rotation: graus }), ...(versao === undefined ? {} : { mobiliaVersao: versao }),
+      ...(graus === 0 ? {} : { rotation: graus }), ...(gravada === undefined ? {} : { mobiliaVersao: gravada }),
       ...(ehPlaca === true ? { luminoso: { texto: dados.nome } } : {}),
     }
   })
@@ -154,8 +159,8 @@ function genteDaPlanta(planta: PlantaDoLugar, { gente, tamanho, entrada }: Escol
   return planta.gente.flatMap(({ onde, parte = 0, quantos, fazer, senta, nome }): AreaDeGente[] => {
     const quantidade = quantos ?? Math.round(todos * parte)
     if (quantidade === 0) return []
-    // Só o visitante segue os horários do Parque da cidade; quem trabalha no lugar fica.
-    const comum = { quantidade, fazer, ...(zona === undefined || quantos !== undefined ? {} : { zona }), ...(senta === true ? { senta: { ligado: true, chance: 90, quantos: 90, minS: 60, maxS: 240 } } : {}) }
+    // Só quem passeia segue o Parque da cidade: a zona troca o que a gente faz, e a plateia pararia de assistir.
+    const comum = { quantidade, fazer, ...(zona === undefined || fazer !== 'passeia' || quantos !== undefined ? {} : { zona }), ...(senta === true ? { senta: { ligado: true, chance: 90, quantos: 90, minS: 60, maxS: 240 } } : {}) }
     if ('sala' in onde) return [{ id: novoId(), sala: salas[onde.sala].id, ...comum }]
     const casas = onde.casas.map(([c, l]): Ponto => {
       const [x, y] = virarPonto(planta, entrada, [c + 0.5, l + 0.5])
@@ -199,38 +204,41 @@ export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar,
 /** O nome que está no letreiro agora: é ele que manda, porque o mestre também o muda na ficha do objeto. */
 export const nomeNaPlaca = (map: MapData, lugar: LugarNoMapa): string => map.props.find((p) => p.id === lugar.placa)?.luminoso?.texto ?? nomeDoLugar(lugar.tipo, lugar.semente)
 
-/** O mestre mexeu no que o lugar pôs? Compara com o que a mesma planta faria no mesmo canto. */
+/** O que se compara de uma peça: tudo o que o mestre muda nela. Fora o id e os que apontam para ele, e a porta aberta ou fechada, que muda jogando. */
+function semOsIds(peca: object): object {
+  const { id: _id, sala: _sala, regionId: _daSala, door, zona: _zona, ...resto } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
+  if (!isRecord(door)) return resto
+  const { open: _aberta, ...porta } = door
+  return { ...resto, door: porta }
+}
+
+/** Os campos sempre na mesma ordem: abrir o arquivo pode trocar a deles. */
+const emOrdem = (_campo: string, valor: unknown): unknown => (isRecord(valor) ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => (a < b ? -1 : 1))) : valor)
+
+/** O mestre mexeu no que o lugar pôs? Compara, campo por campo, com o que a mesma planta faria no mesmo canto. */
 export function foiMexido(map: MapData, lugar: LugarNoMapa): boolean {
   let n = 0
   const limpo = createEmptyMap('lugar', '', map.width, map.height, map.grid)
-  const { x, y, largura, altura, id, pecas, placa: _placa, daCidade: _daCidade, piso = 0, ...escolhas } = lugar
+  const { tipo, tamanho, cor, entrada, gente, semente, x, y, largura, altura, id, pecas, piso = 0 } = lugar
+  const escolhas: EscolhasDoLugar = { tipo, tamanho, cor, entrada, gente, semente }
   const igual = levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar) }, () => `n${(n += 1)}`)
   if (igual.lugar.pecas.length !== pecas.length || igual.lugar.largura !== largura || igual.lugar.altura !== altura) return true
   const traco = (m: MapData, lista: readonly PecaDoLugar[]): string => {
-    const props = new Map(m.props.map((p) => [p.id, p]))
-    const walls = new Map(m.walls.map((w) => [w.id, w]))
-    const salas = new Map(m.regions.map((r) => [r.id, r]))
-    const arvores = new Map((m.carimbos ?? []).map((c) => [c.id, c]))
-    const chaos = new Map(m.floor.map((f) => [f.id, f]))
+    const porTipo: Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> = { chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [] }
+    const achadas = new Map(PECAS_DO_LUGAR.map((qual) => [qual, new Map(porTipo[qual].map((peca) => [peca.id, peca]))]))
     return JSON.stringify(lista.map((p) => {
-      if (p.tipo === 'objeto') {
-        const o = props.get(p.id)
-        return o === undefined ? null : [o.mobilia, o.x, o.y, o.width, o.height, o.rotation ?? 0, o.mobiliaVersao, o.mobiliaCor, o.mobiliaCorDaLinha, o.luminoso, o.efeitos]
-      }
-      if (p.tipo === 'parede') {
-        const w = walls.get(p.id)
-        return w === undefined ? null : [w.x1, w.y1, w.x2, w.y2, w.material, w.thickness]
-      }
-      if (p.tipo === 'sala') return salas.get(p.id)?.points ?? null
-      if (p.tipo === 'arvore') {
-        const c = arvores.get(p.id)
-        return c === undefined ? null : [c.tipo, c.x, c.y, c.tamanho]
-      }
-      return p.tipo === 'chao' ? (chaos.get(p.id)?.shape ?? null) : 0
-    }))
+      const peca = achadas.get(p.tipo)?.get(p.id)
+      return peca === undefined ? null : semOsIds(peca)
+    }), emOrdem)
   }
-  return traco(map, pecas) !== traco(igual.map, igual.lugar.pecas)
+  if (traco(map, pecas) !== traco(igual.map, igual.lugar.pecas)) return true
+  // A zona é a do Parque da cidade, que muda sem ninguém mexer no lugar: só a que não caberia ali é escolha do mestre.
+  const daqui = new Set(pecas.map((p) => p.id))
+  return (map.gente ?? []).some((area) => daqui.has(area.id) && area.zona !== undefined && area.fazer !== 'passeia')
 }
+
+/** O mestre mexeu nele ou lhe deu outro nome: trocar este lugar por outro apagaria o que ele fez. */
+export const temAMaoDoMestre = (map: MapData, lugar: LugarNoMapa): boolean => foiMexido(map, lugar) || nomeNaPlaca(map, lugar) !== nomeDoLugar(lugar.tipo, lugar.semente)
 
 /** O lugar de novo no mesmo terreno, com outras escolhas. O que não cabe mais ali procura o livre mais perto. */
 export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>, novoId: () => string, zona?: string): LugarPosto | null {
@@ -239,13 +247,15 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
   const { tipo, tamanho, cor, entrada, gente, semente } = { ...antes, ...muda }
   const escolhas: EscolhasDoLugar = { tipo, tamanho, cor, entrada, gente, semente }
   const nome = nomeNaPlaca(map, antes)
-  const sem = semOsLugares(map, [antes])
-  const alvo = { x: antes.x + antes.largura / 2, y: antes.y + antes.altura / 2 }
-  const lados = ladosDoLugar(plantaDoLugar(escolhas), entrada)
-  const mesmoTerreno = lados[0] * map.grid === antes.largura && lados[1] * map.grid === antes.altura
-  // Do mesmo tamanho ele volta ao mesmo canto, ainda que o mestre tenha posto algo dele por cima.
-  const posto = comOLugar(sem, antes.piso ?? 0, escolhas, mesmoTerreno ? { em: [antes.x / map.grid, antes.y / map.grid] } : { alvo }, novoId, { ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }) })
-  if (posto === null || antes.daCidade !== true) return posto
-  const lugar: LugarNoMapa = { ...posto.lugar, daCidade: true }
+  const dados = { ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }) }
+  const [largura, altura] = ladosDoLugar(plantaDoLugar(escolhas), entrada).map((lado) => lado * map.grid)
+  const noMesmo = largura <= antes.largura && altura <= antes.altura
+  // Cabendo no terreno que já é dele, fica ali, ainda que o mestre tenha posto algo por cima; o quarteirão aberto continua dele.
+  const em: Ponto = [Math.round((antes.x + (antes.largura - largura) / 2) / map.grid), Math.round((antes.y + (antes.altura - altura) / 2) / map.grid)]
+  const posto = noMesmo
+    ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em }, novoId, dados)
+    : comOLugar(tirados(map, [antes]), antes.piso ?? 0, escolhas, { alvo: { x: antes.x + antes.largura / 2, y: antes.y + antes.altura / 2 } }, novoId, dados)
+  if (posto === null || (antes.daCidade !== true && antes.abriu === undefined)) return posto
+  const lugar: LugarNoMapa = { ...posto.lugar, ...(antes.daCidade === true ? { daCidade: true } : {}), ...(noMesmo && antes.abriu !== undefined ? { abriu: antes.abriu } : {}) }
   return { ...posto, lugar, map: { ...posto.map, lugares: (posto.map.lugares ?? []).map((l) => (l.id === lugar.id ? lugar : l)) } }
 }

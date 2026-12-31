@@ -1,7 +1,7 @@
 /** Fatia da store do mapa: os lugares prontos, cada um inteiro num passo só do desfazer. A conta mora em `regras/lugares/montar.ts`. */
 import { isLayerLocked } from '../../lib/layers'
 import { comOLugar, foiMexido, nomeNaPlaca, refeito } from '../../regras/lugares/montar'
-import { semOsLugares } from '../../regras/lugares/tirar'
+import { tirados } from '../../regras/lugares/quarteirao'
 import type { EscolhasDoLugar, LugarNoMapa } from '../../types/mapa/lugares'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
@@ -36,7 +36,7 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
     tirarLugar: (id) => {
       const lugar = achar(id)
       if (lugar === undefined || barrado()) return false
-      withHistory((map) => semOsLugares(map, [lugar]))
+      withHistory((map) => tirados(map, [lugar]))
       return true
     },
     renomearLugar: (id, nome) => {

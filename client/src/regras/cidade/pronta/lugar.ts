@@ -43,6 +43,8 @@ export interface CidadeQueSai {
   readonly abertas: number
   /** As ruas que ele puxou à mão. */
   readonly ruasDele: number
+  /** Os pontos turísticos que vieram com ela. */
+  readonly pontos: number
 }
 
 /** O que dá lugar à cidade nova: nada, só a que nasceu do botão, ou toda a cidade, com as ruas que o mestre puxou. */
@@ -74,9 +76,9 @@ export function ficaNoLugarDela({ cidade, grid }: MapData, { origem: [x, y], lad
 }
 
 /** O que a cidade do mapa tem. */
-export function contarACidade({ cidade, floor }: Pick<MapData, 'cidade' | 'floor'>): CidadeQueSai {
+export function contarACidade({ cidade, floor, lugares = [] }: Pick<MapData, 'cidade' | 'floor' | 'lugares'>): CidadeQueSai {
   const abertas = cidade?.abertas?.length ?? 0
-  return { casas: (cidade?.casas.length ?? 0) + abertas, bairros: cidade?.bairros.length ?? 0, abertas, ruasDele: ruasDaObra({ cidade, floor }, new Set(cidade?.pronta?.ruas)).length }
+  return { casas: (cidade?.casas.length ?? 0) + abertas, bairros: cidade?.bairros.length ?? 0, abertas, ruasDele: ruasDaObra({ cidade, floor }, new Set(cidade?.pronta?.ruas)).length, pontos: lugares.filter((l) => l.daCidade === true).length }
 }
 
 type MapaComCidade = Pick<MapData, 'cidade' | 'floor' | 'walls'> & Partial<Pick<MapData, 'aguas' | 'props'>>

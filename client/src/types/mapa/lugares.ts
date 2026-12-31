@@ -3,6 +3,7 @@
  * peças de sempre (chão, parede, sala, objeto, árvore, água e gente); aqui fica só a lista do que ele pôs, para poder refazer e tirar.
  * É do mestre: nunca vai ao jogador (`lib/nevoa/pacoteDoRecorte.ts`).
  */
+import type { CasaLeve } from './cidade'
 import type { NoPiso } from './pisos'
 
 export const TIPOS_DE_LUGAR = ['parque', 'circo', 'jardim', 'teatroAberto', 'teatroFechado', 'arena'] as const
@@ -31,6 +32,25 @@ export interface PecaDoLugar {
   readonly id: string
 }
 
+/** Um beco do bairro que parou na beira do lugar, como ele era antes. */
+export interface BecoCortado {
+  readonly id: string
+  readonly bairro: number
+  readonly chave: number
+  /** Em casas da grade da cidade. */
+  readonly largura: number
+  /** Os pontos do Caminho, em px de mundo: x e y seguidos. */
+  readonly p: readonly number[]
+  /** Os pedaços que ficaram no chão, do lado de fora do lugar. */
+  readonly partes: readonly string[]
+}
+
+/** O que a cidade abriu para o lugar caber dentro da muralha. Volta quando ele sai. */
+export interface QuarteiraoAberto {
+  readonly casas: readonly CasaLeve[]
+  readonly becos: readonly BecoCortado[]
+}
+
 /** O que o mestre escolhe antes de pôr. */
 export interface EscolhasDoLugar {
   readonly tipo: TipoDeLugar
@@ -54,4 +74,6 @@ export interface LugarNoMapa extends EscolhasDoLugar, NoPiso {
   readonly pecas: readonly PecaDoLugar[]
   /** Posto pela cidade ("Pontos turísticos"): sai e volta com ela. */
   readonly daCidade?: true
+  /** As casas e os becos que abriram espaço. Ausente = ele nasceu em terreno livre. */
+  readonly abriu?: QuarteiraoAberto
 }

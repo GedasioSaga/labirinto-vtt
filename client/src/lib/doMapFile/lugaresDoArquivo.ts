@@ -1,10 +1,14 @@
 /** A leitura tolerante dos LUGARES PRONTOS (`types/mapa/lugares.ts`) do `map.json`: o lugar torto sai sozinho, e as peças dele ficam no mapa como peças comuns. */
-import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, GENTES_DO_LUGAR, PECAS_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DE_LUGAR, type LugarNoMapa, type PecaDoLugar } from '../../types/mapa/lugares'
+import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, GENTES_DO_LUGAR, PECAS_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DE_LUGAR, type BecoCortado, type LugarNoMapa, type PecaDoLugar } from '../../types/mapa/lugares'
 import type { MapData } from '../../types/map'
 import { isRecord } from '../fio/validar'
+import { lerCasa } from './cidadeDoArquivo'
 
 const TETO_DE_LUGARES = 200
 const TETO_DE_PECAS = 4000
+/** O que um lugar abriu na cidade: casas, becos, e pontos de cada beco. */
+const TETO_DO_QUE_ABRIU = 200
+const TETO_DE_PONTOS = 2000
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const texto = (v: unknown): v is string => typeof v === 'string' && v !== '' && v.length <= 200
@@ -14,6 +18,19 @@ function lerPeca(v: unknown): PecaDoLugar[] {
   if (!isRecord(v) || !texto(v.id)) return []
   const tipo = daLista(PECAS_DO_LUGAR, v.tipo)
   return tipo === undefined ? [] : [{ tipo, id: v.id }]
+}
+
+function lerBeco(v: unknown): BecoCortado[] {
+  if (!isRecord(v) || !texto(v.id) || !numero(v.bairro) || !numero(v.chave) || !numero(v.largura) || v.largura <= 0 || !Array.isArray(v.p) || !Array.isArray(v.partes)) return []
+  const p = v.p.slice(0, TETO_DE_PONTOS)
+  return p.length < 4 || p.length % 2 !== 0 || !p.every(numero) ? [] : [{ id: v.id, bairro: v.bairro, chave: v.chave, largura: v.largura, p, partes: v.partes.slice(0, TETO_DO_QUE_ABRIU).filter(texto) }]
+}
+
+/** As casas e os becos que voltam quando o lugar sai; tortos, só eles se perdem. */
+function lerOQueAbriu(v: unknown): Pick<LugarNoMapa, 'abriu'> {
+  if (!isRecord(v) || !Array.isArray(v.casas) || !Array.isArray(v.becos)) return {}
+  const casas = v.casas.slice(0, TETO_DO_QUE_ABRIU).map(lerCasa).filter((c) => c !== null)
+  return { abriu: { casas, becos: v.becos.slice(0, TETO_DO_QUE_ABRIU).flatMap(lerBeco) } }
 }
 
 function lerLugar(v: unknown): LugarNoMapa[] {
@@ -29,6 +46,7 @@ function lerLugar(v: unknown): LugarNoMapa[] {
     pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca),
     ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}),
     ...(daCidade === true ? { daCidade: true as const } : {}),
+    ...lerOQueAbriu(v.abriu),
   }]
 }
 

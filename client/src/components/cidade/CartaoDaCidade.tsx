@@ -93,12 +93,14 @@ function Erguendo({ feitas, total }: { readonly feitas: number; readonly total: 
   )
 }
 
-function Pergunta({ botao, sai, semente }: PerguntaDaCidade) {
+function Pergunta({ botao, sai, semente, nosPontos }: PerguntaDaCidade) {
+  const porque = nosPontos === true ? 'Você mudou algo num ponto turístico desta cidade, e ele sai com ela.' : semente === undefined ? 'Não cabe ao lado.' : 'Você mudou esta cidade, e refazer apaga essas mudanças.'
+  const fica = sai.abertas > 0 ? 'As fichas, as outras salas e os objetos fora das casas abertas ficam.' : sai.pontos > 0 ? 'As fichas, as outras salas e os outros objetos ficam.' : 'Salas, fichas e objetos ficam.'
   const deixar = useRef<HTMLButtonElement>(null)
   useEffect(() => deixar.current?.focus(), [])
   return (
     <div className="lb-cidade-pergunta" role="alertdialog" aria-labelledby="lb-cidade-pergunta-texto">
-      <p id="lb-cidade-pergunta-texto">{`${semente === undefined ? 'Não cabe ao lado.' : 'Você mudou esta cidade, e refazer apaga essas mudanças.'} Trocar a cidade que está aqui? Saem ${oQueSaiEmTexto(sai)}. ${sai.abertas === 0 ? 'Salas, fichas e objetos ficam.' : 'As fichas, as outras salas e os objetos fora das casas abertas ficam.'}`}</p>
+      <p id="lb-cidade-pergunta-texto">{`${porque} Trocar a cidade que está aqui? Saem ${oQueSaiEmTexto(sai)}. ${fica}`}</p>
       <button type="button" className="lb-btn lb-btn--block" onClick={() => erguerACidade(botao, true, semente)}>Trocar a cidade</button>
       <button ref={deixar} type="button" className="lb-btn lb-btn--block" onClick={() => useObraDaCidade.getState().largarAPergunta()}>Deixar como está</button>
     </div>

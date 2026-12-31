@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
 import { buildRegionFromPoints, buildRoomEdgeWalls } from '../../lib/drawingFactory'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { criarMovel } from '../../lib/mobilia'
 import { obstaculosDeObjeto } from '../../lib/obstaculosDeObjeto'
 import type { MapData, Wall } from '../../types/map'
-import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DE_LUGAR, type EscolhasDoLugar } from '../../types/mapa/lugares'
+import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DE_LUGAR, type EscolhasDoLugar, type LugarNoMapa } from '../../types/mapa/lugares'
 import { caixasSeTocam, distanciaAoTrecho, type Caixa } from '../cidade/contas'
 import { caixasDoMestre } from '../cidade/pronta/coisasDoMestre'
 import { comOLugar, foiMexido, plantaDoLugar, refeito, virarPonto } from './montar'
@@ -130,6 +131,24 @@ function dentro(contorno: readonly { x: number; y: number }[], p: { x: number; y
   return d
 }
 
+/** O que o mestre faz no lugar com as ferramentas de sempre: uma mudança por vez, e cada uma tem de contar. */
+const MAO_DO_MESTRE: Readonly<Record<string, (map: MapData, dele: (id: string) => boolean) => MapData>> = {
+  'objeto apagado': (map, dele) => ({ ...map, props: map.props.filter((p) => p.id !== map.props.find((q) => dele(q.id))?.id) }),
+  'objeto de outra cor': (map, dele) => ({ ...map, props: map.props.map((p) => (dele(p.id) ? { ...p, tint: '#123456' } : p)) }),
+  'porta trancada': (map, dele) => ({ ...map, walls: map.walls.map((w) => (dele(w.id) && w.door ? { ...w, door: { ...w.door, locked: true } } : w)) }),
+  'sala com outro nome': (map, dele) => ({ ...map, regions: map.regions.map((r) => (dele(r.id) && r.room ? { ...r, room: { ...r.room, name: 'Do mestre' } } : r)) }),
+  'chão de outro material': (map, dele) => ({ ...map, floor: map.floor.map((p) => (dele(p.id) ? { ...p, material: 'lama' } : p)) }),
+  'água de outra cor': (map, dele) => ({ ...map, aguas: map.aguas?.map((a) => (dele(a.id) ? { ...a, cor: '#aa0000' } : a)) }),
+  'mais gente': (map, dele) => ({ ...map, gente: map.gente?.map((a) => (dele(a.id) ? { ...a, quantidade: a.quantidade + 3 } : a)) }),
+}
+
+/** O mapa salvo e aberto de novo, como o do dono no dia seguinte. */
+function doDisco(map: MapData): MapData {
+  const lido = deserializeMap(serializeMap(map))
+  if (lido === null) throw new Error('o arquivo não abriu')
+  return lido
+}
+
 describe('os lugares prontos', () => {
   it('cabem em volta do que é do mestre, sem peça dentro de peça, e uma ficha chega a cada visita', { timeout: 120_000 }, () => {
     const ocupado = mapaOcupado()
@@ -151,14 +170,39 @@ describe('os lugares prontos', () => {
       if (posto === null) throw new Error(`${tipo}: não coube`)
       expect(plantaDoLugar(escolhas), tipo).toEqual(plantaDoLugar(escolhas))
       expect(plantaDoLugar({ ...escolhas, semente: 42 }), tipo).not.toEqual(plantaDoLugar(escolhas))
-      expect(foiMexido(posto.map, posto.lugar), tipo).toBe(false)
-      const semUma: MapData = { ...posto.map, props: posto.map.props.filter((p) => p.id !== posto.lugar.pecas.find((q) => q.tipo === 'objeto')?.id) }
-      expect(foiMexido(semUma, posto.lugar), tipo).toBe(true)
       const outro = refeito(posto.map, posto.lugar.id, { semente: 42, cor: 'verde' }, novoId)
       expect(outro?.map.lugares, tipo).toHaveLength(1)
       const { width: _w, height: _h, gente: _g, ...limpo } = semOsLugares(outro?.map ?? posto.map, outro?.map.lugares ?? [])
       const { width: _w2, height: _h2, ...esperado } = ocupado
       expect(limpo, tipo).toEqual(esperado)
     }
+  })
+
+  it('salvo e aberto de novo, o lugar é o que nasceu; a porta aberta no jogo não conta, e cada mudança do mestre conta', () => {
+    const quantas = new Map<string, number>()
+    let noParque = 0
+    TIPOS_DE_LUGAR.forEach((tipo, t) => TAMANHOS_DO_LUGAR.forEach((tamanho, m) => {
+      const escolhas: EscolhasDoLugar = { tipo, tamanho, semente: 77 + m, cor: CORES_DO_LUGAR[(t + m) % 6], entrada: ENTRADAS_DO_LUGAR[(t + m) % 4], gente: 'media' }
+      const posto = comOLugar(createEmptyMap('lugar', 'Lugar', 90, 80, GRADE), 0, escolhas, { alvo: { x: 2050, y: 1700 } }, contador(), { zona: 'parque-da-cidade' })
+      if (posto === null) throw new Error(`${tipo}: não coube`)
+      // Só quem passeia segue os horários do Parque: a plateia assiste.
+      expect((posto.map.gente ?? []).filter((a) => a.zona !== undefined && a.fazer !== 'passeia'), `${tipo}: a plateia pararia de assistir`).toEqual([])
+      noParque += (posto.map.gente ?? []).filter((a) => a.zona === 'parque-da-cidade').length
+      const map = doDisco(posto.map)
+      const lugar: LugarNoMapa | undefined = map.lugares?.[0]
+      if (lugar === undefined) throw new Error(`${tipo}: o lugar não voltou do arquivo`)
+      expect(foiMexido(map, lugar), `${tipo} ${tamanho} do disco`).toBe(false)
+      const ids = new Set(lugar.pecas.map((p) => p.id))
+      const jogando: MapData = { ...map, walls: map.walls.map((w) => (ids.has(w.id) && w.door ? { ...w, door: { ...w.door, open: !w.door.open } } : w)) }
+      expect(foiMexido(jogando, lugar), `${tipo} ${tamanho} com a porta aberta`).toBe(false)
+      for (const [mudanca, fazer] of Object.entries(MAO_DO_MESTRE)) {
+        const mudado = fazer(map, (id) => ids.has(id))
+        if (JSON.stringify(mudado) === JSON.stringify(map)) continue
+        quantas.set(mudanca, (quantas.get(mudanca) ?? 0) + 1)
+        expect(foiMexido(mudado, lugar), `${tipo} ${tamanho}: ${mudanca}`).toBe(true)
+      }
+    }))
+    expect(noParque, 'ninguém passeia pelo Parque da cidade').toBeGreaterThan(0)
+    expect([...quantas.keys()].sort(), 'alguma mudança não foi provada em lugar nenhum').toEqual(Object.keys(MAO_DO_MESTRE).sort())
   })
 })

@@ -1,18 +1,19 @@
 /**
  * OS PONTOS TURÍSTICOS DE UMA CIDADE: lê a cidade que está de pé e põe os lugares prontos onde há terreno, com a entrada virada para a rua mais
- * perto. Nada da cidade muda: nem casa, nem rua, nem muralha. Refazer troca só os que vieram daqui (`LugarNoMapa.daCidade`). Puro.
+ * perto. Rua, praça e muralha não mudam. Dentro do muro não sobra vão: ali o jardim e os teatros abrem um quarteirão (`quarteirao.ts`). Refazer
+ * troca só os que vieram daqui (`LugarNoMapa.daCidade`). Puro.
  */
 import type { MapData } from '../../types/map'
 import type { CorDoLugar, EntradaDoLugar, EscolhasDoLugar, TamanhoDoLugar, TipoDeLugar } from '../../types/mapa/lugares'
 import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, TIPOS_DE_LUGAR } from '../../types/mapa/lugares'
-import { CASA, FORA, LIVRE, RUA, dentroDoContorno, sorte, type Ponto } from '../cidade/contas'
-import { ESCOLHAS_PADRAO } from '../cidade/gestos'
-import { cenaDoMapa } from '../cidade/noMapa'
-import { marComTerra } from '../cidade/obstaculos'
-import { linhaDaMuralha, terrenoDoBairro } from '../cidade/terreno'
+import { dentroDoContorno, sorte, type Ponto } from '../cidade/contas'
+import { aindaEComoNasceu } from '../cidade/pronta/lugar'
+import { linhaDaMuralha } from '../cidade/terreno'
+import { lerOMiolo } from './miolo'
 import { comOLugar, ladosDoLugar, plantaDoLugar, virarPonto } from './montar'
-import { contador, ocupacaoDoMapa } from './terrenoLivre'
-import { semOsLugares } from './tirar'
+import type { PlantaDoLugar } from './planta'
+import { abrirQuarteiroes, comMarca, tirados, type PedidoDeAbrir } from './quarteirao'
+import { contador, lerACidade } from './terrenoLivre'
 
 export const PONTOS_NA_CIDADE = { minimo: 1, maximo: 8 } as const
 
@@ -23,12 +24,16 @@ export interface PedidoDosPontos {
   readonly quais: readonly TipoDeLugar[]
   readonly semente: number
   readonly zona?: string
+  /** Os da cidade que não saem: ausente = todos dão lugar aos novos. */
+  readonly ficam?: ReadonlySet<string>
 }
 
 export interface PontosPostos {
   readonly map: MapData
   readonly pedidos: number
   readonly postos: number
+  /** Quantas casas deram o lugar delas ao jardim e aos teatros de dentro do muro. */
+  readonly abriram: number
 }
 
 /** Quantos a cidade pede sozinha, e o maior tamanho que combina com ela. */
@@ -70,36 +75,18 @@ function distancias(colunas: number, linhas: number, marcado: Uint8Array): Uint1
   return d
 }
 
-/** A cidade em casas do mapa: o que está tomado, o que é rua e o que é água. */
-function lerACidade(map: MapData): { readonly ocupado: ReturnType<typeof ocupacaoDoMapa>; readonly rua: Uint8Array; readonly agua: Uint8Array } {
-  // O mar com terra cobre o mapa inteiro na conta comum: quem diz onde ele molha é o terreno da cidade.
-  const mar = marComTerra(map)
-  const ocupado = ocupacaoDoMapa(mar === undefined ? map : { ...map, aguas: map.aguas?.filter((a) => a !== mar) }, 0)
-  const cena = cenaDoMapa(map)
-  const daCidade = cena.grade / map.grid
-  const [W, H] = [map.width / daCidade, map.height / daCidade]
-  const { M } = terrenoDoBairro(cena, { id: 0, contorno: [[0, 0], [W, 0], [W, H], [0, H]], semente: 0, escolhas: ESCOLHAS_PADRAO, paleta: 'barro', vazios: [], ruasDele: [] }, cena.casas)
-  const [rua, agua] = [new Uint8Array(ocupado.m.length), new Uint8Array(ocupado.m.length)]
-  for (let j = 0; j < M.A; j += 1) {
-    for (let i = 0; i < M.L; i += 1) {
-      const v = M.m[j * M.L + i]
-      if (v === LIVRE || v === FORA) continue
-      const c = Math.floor((M.x0 + (i + 0.5) / 2) * daCidade)
-      const l = Math.floor((M.y0 + (j + 0.5) / 2) * daCidade)
-      if (c < 0 || l < 0 || c >= ocupado.colunas || l >= ocupado.linhas) continue
-      const q = l * ocupado.colunas + c
-      ocupado.m[q] = 1
-      if (v === RUA) rua[q] = 1
-      else if (v !== CASA && mar !== undefined) agua[q] = 1
-    }
-  }
-  return { ocupado, rua, agua }
+interface Achado {
+  readonly nota: number
+  readonly em: Ponto
+  readonly entrada: EntradaDoLugar
 }
 
-export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, zona }: PedidoDosPontos, novoId: () => string): PontosPostos {
-  let map = semOsLugares(antes, (antes.lugares ?? []).filter((l) => l.daCidade === true))
+export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, zona, ficam }: PedidoDosPontos, novoId: () => string): PontosPostos {
+  const eraComoNasceu = aindaEComoNasceu(antes)
+  const deAntes = (antes.lugares ?? []).filter((l) => l.daCidade === true && ficam?.has(l.id) !== true)
+  let map = tirados(antes, deAntes)
   const { cidade } = map
-  if (cidade === undefined || cidade.casas.length === 0 || quais.length === 0) return { map, pedidos: 0, postos: 0 }
+  if (cidade === undefined || cidade.casas.length === 0 || quais.length === 0) return { map, pedidos: 0, postos: 0, abriram: 0 }
   const pelaCidade = PELA_CIDADE.find((p) => cidade.casas.length <= p.ate) ?? PELA_CIDADE[0]
   const pedidos = quantos ?? Math.min(pelaCidade.quantos, quais.length)
   const { ocupado, rua, agua } = lerACidade(map)
@@ -115,51 +102,78 @@ export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, z
   const muros = (cidade.muralhas ?? []).filter((m) => m.fechada).map((m) => linhaDaMuralha(m).map(([x, y]): Ponto => [x * daGrade, y * daGrade]))
   const dentroDoMuro = (x: number, y: number): boolean => muros.some((m) => dentroDoContorno(m, x, y))
   const passo = Math.max(colunas, linhas) > 400 ? 3 : Math.max(colunas, linhas) > 160 ? 2 : 1
+  const miolo = muros.length > 0 && quais.some((t) => DO_MEIO.has(t)) ? lerOMiolo(map, cidade) : null
+  const daRuaDoMiolo = miolo === null ? daRua : distancias(colunas, linhas, miolo.rua)
 
   // A ordem sai da semente, e os que pedem mais terreno escolhem primeiro.
   const sorteados = TIPOS_DE_LUGAR.filter((t) => quais.includes(t)).map((tipo, i) => ({ tipo, n: sorte(semente, 31, i) })).sort((a, b) => a.n - b.n).map((s) => s.tipo)
   const lista = Array.from({ length: pedidos }, (_, i) => sorteados[i % sorteados.length]).sort((a, b) => Number(DE_FORA.has(a)) - Number(DE_FORA.has(b)))
   const postos: Ponto[] = []
+  const abrir: PedidoDeAbrir[] = []
+
+  /** O melhor canto para a planta. `custo` = quanto o terreno pesa ali; `null` = não serve. */
+  const procurar = (planta: PlantaDoLugar, daVez: number, ruas: Uint16Array, custo: (canto: Ponto, lados: Ponto, meio: Ponto) => number | null): Achado | null => {
+    let melhor: Achado | null = null
+    for (const entrada of ENTRADAS_DO_LUGAR) {
+      const [w, h] = ladosDoLugar(planta, entrada)
+      const [px, py] = virarPonto(planta, entrada, planta.entrada)
+      for (let l = 0; l + h <= linhas; l += passo) {
+        for (let c = 0; c + w <= colunas; c += passo) {
+          const [x, y] = [c + w / 2, l + h / 2]
+          const doTerreno = custo([c, l], [w, h], [x, y])
+          if (doTerreno === null) continue
+          const [gc, gl] = [Math.min(colunas - 1, Math.max(0, Math.floor(c + px))), Math.min(linhas - 1, Math.max(0, Math.floor(l + py)))]
+          const vizinho = postos.reduce((menor, [a, b]) => Math.min(menor, Math.hypot(a - x, b - y)), Number.POSITIVE_INFINITY)
+          const nota = doTerreno + Math.min(200, ruas[gl * colunas + gc]) * 1.4 + Math.max(0, raio * 0.8 - vizinho) * 1.1 + sorte(daVez, c, l) * 3
+          if (melhor === null || nota < melhor.nota) melhor = { nota, em: [c, l], entrada }
+        }
+      }
+    }
+    return melhor
+  }
+
+  /** O jardim e os teatros querem o miolo: dentro do muro, abrindo o quarteirão que tiver menos casa. */
+  const noMiolo = (tipo: TipoDeLugar, planta: PlantaDoLugar, daVez: number): Achado | null => {
+    if (miolo === null || !DO_MEIO.has(tipo)) return null
+    const custo = miolo.custo()
+    return procurar(planta, daVez, daRuaDoMiolo, (canto, lados, [x, y]) => {
+      if (!dentroDoMuro(x, y)) return null
+      const abre = custo(canto, lados)
+      return abre === null ? null : abre + Math.hypot(x - mx, y - my) * 0.8
+    })
+  }
+
+  /** No terreno livre, que na cidade murada é o de fora do muro. */
+  const noLivre = (tipo: TipoDeLugar, planta: PlantaDoLugar, daVez: number): Achado | null => {
+    const livres = contador(ocupado)
+    return procurar(planta, daVez, daRua, ([c, l], [w, h], [x, y]) => {
+      if (livres(c, l, w, h) > 0 || (DE_FORA.has(tipo) && dentroDoMuro(x, y))) return null
+      const naBeira = tipo === 'parque' && temMar
+      return Math.hypot(x - mx, y - my) * (DO_MEIO.has(tipo) ? 0.8 : naBeira ? 0.2 : 0.45) + (naBeira ? Math.min(200, daAgua[Math.floor(y) * colunas + Math.floor(x)]) * 0.9 : 0)
+    })
+  }
 
   lista.forEach((tipo, k) => {
     const daVez = Math.floor(sorte(semente, 57, k) * 1_000_000)
     const cor: CorDoLugar = CORES_DO_LUGAR[Math.floor(sorte(semente, 58, k) * CORES_DO_LUGAR.length) % CORES_DO_LUGAR.length]
-    for (const tamanho of MENORES[pelaCidade.tamanho]) {
-      const planta = plantaDoLugar({ tipo, tamanho, semente: daVez })
-      const livres = contador(ocupado)
-      let melhor: { readonly nota: number; readonly em: Ponto; readonly entrada: EntradaDoLugar } | null = null
-      for (const entrada of ENTRADAS_DO_LUGAR) {
-        const [w, h] = ladosDoLugar(planta, entrada)
-        const [px, py] = virarPonto(planta, entrada, planta.entrada)
-        for (let l = 0; l + h <= linhas; l += passo) {
-          for (let c = 0; c + w <= colunas; c += passo) {
-            if (livres(c, l, w, h) > 0) continue
-            const [x, y] = [c + w / 2, l + h / 2]
-            const [gc, gl] = [Math.min(colunas - 1, Math.max(0, Math.floor(c + px))), Math.min(linhas - 1, Math.max(0, Math.floor(l + py)))]
-            const doMeio = Math.hypot(x - mx, y - my)
-            const dentro = dentroDoMuro(x, y)
-            if (dentro && DE_FORA.has(tipo)) continue
-            const vizinho = postos.reduce((menor, [a, b]) => Math.min(menor, Math.hypot(a - x, b - y)), Number.POSITIVE_INFINITY)
-            const nota = Math.min(200, daRua[gl * colunas + gc]) * 1.4
-              + doMeio * (DO_MEIO.has(tipo) ? 0.8 : tipo === 'parque' && temMar ? 0.2 : 0.45)
-              + (tipo === 'parque' && temMar ? Math.min(200, daAgua[Math.floor(y) * colunas + Math.floor(x)]) * 0.9 : 0)
-              + Math.max(0, raio * 0.8 - vizinho) * 1.1
-              + sorte(daVez, c, l) * 3
-            if (melhor === null || nota < melhor.nota) melhor = { nota, em: [c, l], entrada }
-          }
-        }
+    for (const onde of [noMiolo, noLivre]) {
+      for (const tamanho of MENORES[pelaCidade.tamanho]) {
+        const planta = plantaDoLugar({ tipo, tamanho, semente: daVez })
+        const melhor = onde(tipo, planta, daVez)
+        if (melhor === null) continue
+        const escolhas: EscolhasDoLugar = { tipo, tamanho, cor, entrada: melhor.entrada, gente: 'media', semente: daVez }
+        const posto = comOLugar(map, 0, escolhas, { em: melhor.em }, novoId, zona === undefined ? {} : { zona })
+        if (posto === null) continue
+        const { id } = posto.lugar
+        map = { ...posto.map, lugares: (posto.map.lugares ?? []).map((lugar) => (lugar.id === id ? { ...lugar, daCidade: true } : lugar)) }
+        const [w, h] = ladosDoLugar(planta, melhor.entrada)
+        for (let l = Math.max(0, melhor.em[1] - 1); l < Math.min(linhas, melhor.em[1] + h + 1); l += 1) ocupado.m.fill(1, l * colunas + Math.max(0, melhor.em[0] - 1), l * colunas + Math.min(colunas, melhor.em[0] + w + 1))
+        postos.push([melhor.em[0] + w / 2, melhor.em[1] + h / 2])
+        const pedido = onde === noMiolo ? miolo?.tomar(id, melhor.em, [w, h]) : undefined
+        if (pedido !== undefined) abrir.push(pedido)
+        return
       }
-      if (melhor === null) continue
-      const escolhas: EscolhasDoLugar = { tipo, tamanho, cor, entrada: melhor.entrada, gente: 'media', semente: daVez }
-      const posto = comOLugar(map, 0, escolhas, { em: melhor.em }, novoId, zona === undefined ? {} : { zona })
-      if (posto === null) continue
-      const { id } = posto.lugar
-      map = { ...posto.map, lugares: (posto.map.lugares ?? []).map((lugar) => (lugar.id === id ? { ...lugar, daCidade: true } : lugar)) }
-      const [w, h] = ladosDoLugar(planta, melhor.entrada)
-      for (let l = Math.max(0, melhor.em[1] - 1); l < Math.min(linhas, melhor.em[1] + h + 1); l += 1) ocupado.m.fill(1, l * colunas + Math.max(0, melhor.em[0] - 1), l * colunas + Math.min(colunas, melhor.em[0] + w + 1))
-      postos.push([melhor.em[0] + w / 2, melhor.em[1] + h / 2])
-      return
     }
   })
-  return { map, pedidos, postos: postos.length }
+  return { map: comMarca(abrirQuarteiroes(map, abrir, novoId), eraComoNasceu), pedidos, postos: postos.length, abriram: abrir.reduce((soma, p) => soma + p.casas.length, 0) }
 }

@@ -4,9 +4,13 @@
  */
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData } from '../../types/map'
-import type { Caixa, Ponto } from '../cidade/contas'
+import { CASA, FORA, LIVRE, RUA, type Caixa, type Ponto } from '../cidade/contas'
+import { ESCOLHAS_PADRAO } from '../cidade/gestos'
+import { cenaDoMapa } from '../cidade/noMapa'
+import { marComTerra } from '../cidade/obstaculos'
 import { casasDoMapa } from '../cidade/paredes'
 import { caixasDoMestre } from '../cidade/pronta/coisasDoMestre'
+import { terrenoDoBairro } from '../cidade/terreno'
 
 /** Em volta do que já existe, em casas. */
 const FOLGA = 1
@@ -63,6 +67,32 @@ export function ocupacaoDoMapa(map: MapData, piso: number): Ocupacao {
   }
   for (const lugar of map.lugares ?? []) if (pisoDe(lugar) === piso) por([lugar.x / grid, lugar.y / grid, (lugar.x + lugar.largura) / grid, (lugar.y + lugar.altura) / grid])
   return { colunas, linhas, m }
+}
+
+/** A cidade em casas do mapa: o que está tomado, o que é rua e o que é água. */
+export function lerACidade(map: MapData): { readonly ocupado: Ocupacao; readonly rua: Uint8Array; readonly agua: Uint8Array } {
+  // O mar com terra cobre o mapa inteiro na conta comum: quem diz onde ele molha é o terreno da cidade.
+  const mar = marComTerra(map)
+  const ocupado = ocupacaoDoMapa(mar === undefined ? map : { ...map, aguas: map.aguas?.filter((a) => a !== mar) }, 0)
+  const cena = cenaDoMapa(map)
+  const daCidade = cena.grade / map.grid
+  const [W, H] = [map.width / daCidade, map.height / daCidade]
+  const { M } = terrenoDoBairro(cena, { id: 0, contorno: [[0, 0], [W, 0], [W, H], [0, H]], semente: 0, escolhas: ESCOLHAS_PADRAO, paleta: 'barro', vazios: [], ruasDele: [] }, cena.casas)
+  const [rua, agua] = [new Uint8Array(ocupado.m.length), new Uint8Array(ocupado.m.length)]
+  for (let j = 0; j < M.A; j += 1) {
+    for (let i = 0; i < M.L; i += 1) {
+      const v = M.m[j * M.L + i]
+      if (v === LIVRE || v === FORA) continue
+      const c = Math.floor((M.x0 + (i + 0.5) / 2) * daCidade)
+      const l = Math.floor((M.y0 + (j + 0.5) / 2) * daCidade)
+      if (c < 0 || l < 0 || c >= ocupado.colunas || l >= ocupado.linhas) continue
+      const q = l * ocupado.colunas + c
+      ocupado.m[q] = 1
+      if (v === RUA) rua[q] = 1
+      else if (v !== CASA && mar !== undefined) agua[q] = 1
+    }
+  }
+  return { ocupado, rua, agua }
 }
 
 /** Quantas casas ocupadas há numa caixa: a soma guardada responde sem olhar casa por casa. */

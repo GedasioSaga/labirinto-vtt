@@ -29,7 +29,7 @@ const numeros = (v: unknown, quantos: number): v is number[] => Array.isArray(v)
 const fracao = (v: unknown, padrao: number): number => (numero(v) ? Math.min(1, Math.max(0, v)) : padrao)
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
-function lerCasa(v: unknown): CasaLeve | null {
+export function lerCasa(v: unknown): CasaLeve | null {
   if (!numeros(v, 9)) return null
   const [n, x, y, giro, modelo, pintura, cor, bairro, marcas] = v
   if (!inteiro(n) || !inteiro(modelo, MODELOS.length) || !inteiro(pintura, PINTURAS) || !inteiro(cor, TONS) || !inteiro(bairro) || !inteiro(marcas)) return null
