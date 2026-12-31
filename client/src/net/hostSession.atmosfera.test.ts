@@ -14,7 +14,7 @@ const G = 50
 
 const parede = (id: string, x1: number, y1: number, x2: number, y2: number, extra: Partial<Wall> = {}): Wall => ({ id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null, ...extra })
 const ficha = (id: string, x: number, y: number, extra: Partial<Token> = {}): Token => ({ id, characterId: null, name: id, x, y, size: 1, image: null, ...extra })
-const torre = (extra: Partial<Prop> = {}): Prop => ({ id: 'torre', src: '', x: 625, y: 225, width: 50, height: 50, linkedMapPath: null, mobilia: 'torreDeGuarda', ...extra })
+const torre = (extra: Partial<Prop> = {}): Prop => ({ id: 'torre', src: '', x: 625, y: 225, width: 50, height: 50, linkedMapPath: null, mobilia: 'torreDeVigia', ...extra })
 const retangulo = (x1: number, y1: number, x2: number, y2: number) => [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }]
 const sala = (id: string, extra: Partial<Region>): Region => ({ id, points: retangulo(550, 150, 700, 300), tag: '', fillColor: '#2b2b2b', fillPattern: 'solid', data: {}, ...extra })
 const mapa = (partes: Partial<MapData> = {}): MapData => ({ ...createEmptyMap('m', 'Campo', 3000, 800, G), externa: true, tokens: [ficha('bia', 400, 225), ficha('duda', 2700, 225)], ...partes })
@@ -33,6 +33,7 @@ function abrir(map: MapData, doGrupo?: () => AtmosferaPorHora | undefined) {
     if (entrou?.type !== 'welcome') throw new Error('esperava welcome')
     s.assignToken(entrou.playerId, id)
   }
+  s.setTableScene(map.id)
   s.handleMessage('tv', { type: 'join', code: CODE, name: 'Mesa', role: 'table', tableKey: 'chave' }, map)
   const telas = (agora: MapData) => new Map(s.broadcast(agora).outbound.flatMap(({ clientId, msg }) => (msg.type === 'snapshot' ? [[clientId, msg] as const] : [])))
   const primeira = telas(map)

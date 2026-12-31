@@ -8,7 +8,7 @@ import type { OndeCaiORaio } from '../../types/mapa/atmosfera'
 import { abrigoDoMestreNoPiso, criarTesteDoAbrigo, sorteioDoFogo } from '../chuvaDeFogo'
 import { alturaDoObjetoQueBarra } from '../movimento/alturaDoQueBarra'
 
-/** Do alto de uma torre de guarda para cima, em casas. */
+/** Do alto de uma torre de vigia para cima, em casas. */
 export const ALTURA_QUE_CHAMA_RAIO = 3
 const TORRE_DA_MURALHA = 1
 /** "Em qualquer lugar" ainda gosta do que é alto: esta parte dos raios procura um. */

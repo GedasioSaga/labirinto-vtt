@@ -60,7 +60,7 @@ describe('os raios da atmosfera', () => {
   })
 
   it('"só no que é alto" cai na torre e nunca no barril; com um para-raios na cena, todos caem nele', () => {
-    const campo = { ...createEmptyMap('m', 'Campo', 2000, 800, 50), externa: true, props: [objeto('barril', 300, 'barril', 1), objeto('torre', 900, 'torreDeGuarda', 3)] }
+    const campo = { ...createEmptyMap('m', 'Campo', 2000, 800, 50), externa: true, props: [objeto('barril', 300, 'barril', 1), objeto('torre', 900, 'torreDeVigia', 3)] }
     expect(lugares(campo, 'altos')).toEqual(new Set(['torre']))
     expect(lugares({ ...campo, props: [...campo.props, objeto('haste', 1500, 'paraRaios', 1)] }, 'altos')).toEqual(new Set(['haste']))
     expect(lugares(campo, 'mestre')).toEqual(new Set(['nenhum']))
