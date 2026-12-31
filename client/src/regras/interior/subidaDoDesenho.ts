@@ -208,7 +208,7 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   // O frostpunk (31/12/2026): as treze peças novas e as versões geladas das de antes.
   geradorCentral: [16, 16, 15, 16], 'geradorCentral/congelado': [16, 27, 27, 16], 'geradorCentral/destruido': [16, 16, 15, 5], torreDeCalor: 13, siloComFaixa: [24, 26, 29, 28],
   'siloComFaixa/congelado': [29, 26, 29, 30], 'siloComFaixa/estourado': [24, 26, 23, 23], tuboGigante: [45, 56, 45, 56], portaoDeEngrenagem: [47, 43, 41, 43],
-  postoDeCarvao: [27, 27, 23, 17], 'postoDeCarvao/soterrado': [29, 29, 23, 17], serrariaAVapor: [45, 31, 6, 18], 'serrariaAVapor/congelada': [45, 31, 15, 29],
+  postoDeCarvao: [27, 27, 23, 17], 'postoDeCarvao/soterrado': [29, 29, 23, 17], serrariaAVapor: [45, 39, 6, 18], 'serrariaAVapor/congelada': [45, 39, 15, 29],
   trenoAVapor: [21, 19, 20, 21], 'trenoAVapor/congelado': [21, 31, 20, 21], casaDeLata: [24, 29, 0, 29], 'casaDeLata/soterrada': [27, 29, 0, 29],
   panelaoDoRefeitorio: [39, 18, 38, 26], sinoDeTurno: [24, 46, 23, 45], 'sinoDeTurno/congelado': [24, 46, 23, 46], geloPendurado: [28, 25, 14, 25],
   'geloPendurado/naParede': [8, 14, 1, 0], 'geloPendurado/grosso': [28, 25, 16, 25], 'geloPendurado/quebrado': [24, 25, 2, 25], automatoDeQuatroPatas: [14, 32, 13, 34],

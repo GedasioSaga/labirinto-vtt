@@ -27,6 +27,8 @@ const BAIXOS: readonly TipoMobilia[] = [
   'muretaDaBase', 'posteComCorrente',
   // A mina e a boia de amarrar da Marinha (31/12/2026): boiam na altura da cintura.
   'minaMaritima', 'boiaDeAmarrar',
+  // O panelão do refeitório (31/12/2026): um fogão baixo com a panela, na altura do peito.
+  'panelaoDoRefeitorio',
   // O altar de lava (30/12/2026): uma mesa de pedra na altura da cintura.
   'altarDeLava',
   // Canhões que se carregam do chão.
