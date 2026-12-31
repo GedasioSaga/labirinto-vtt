@@ -225,6 +225,8 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   bombaVulcanica: { alcanceEmCasas: 1.8, cor: 0xffc890, forca: 0.6, fumacaEBrasas: false },
   colunaDeBasalto: { alcanceEmCasas: 2, cor: 0xffc890, forca: 0.55, fumacaEBrasas: false, soNasVersoes: ['comBrasa'] },
   pedraEmCorda: { alcanceEmCasas: 2, cor: 0xffc890, forca: 0.5, fumacaEBrasas: false, soNasVersoes: ['comBrasa'] },
+  ponteDeCorrente: { alcanceEmCasas: 2, cor: 0xffc890, forca: 0.55, fumacaEBrasas: false, soNasVersoes: ['emBrasa'] },
+  ossadaGigante: { alcanceEmCasas: 2, cor: 0xffc890, forca: 0.55, fumacaEBrasas: false, soNasVersoes: ['emBrasa'] },
   altarDeLava: { alcanceEmCasas: 2.5, cor: 0xffc890, forca: 0.7, fumacaEBrasas: false },
   forjaDeLava: { alcanceEmCasas: 3.5, cor: 0xffcc94, forca: 0.8, fumacaEBrasas: false },
   canalDeLava: { alcanceEmCasas: 2.5, cor: 0xffc890, forca: 0.7, fumacaEBrasas: false },
@@ -272,6 +274,10 @@ export const LUZ_DOS_CARIMBOS: Readonly<Record<string, LuzDoCarimbo>> = {
   // A fenda em brasa: o claro quente puxado para o vermelho (o pedido é o brilho VERMELHO), tremendo como a rocha.
   // Mais vermelho que isto apagaria o verde do chão no breu (o recado do `cor` acima).
   'fenda-em-brasa': { alcanceEmCasas: 1.5, cor: 0xffc8b0, forca: 0.6, treme: true },
+  // O veio de lava (30/12/2026): riscado em fila, mais fraco que a fenda; as luzes vizinhas já se somam.
+  'veio-de-lava': { alcanceEmCasas: 1.2, cor: 0xffd29c, forca: 0.35, treme: true },
+  'veio-de-lava-largo': { alcanceEmCasas: 1.5, cor: 0xffd29c, forca: 0.45, treme: true },
+  'veio-de-lava-no': { alcanceEmCasas: 1.2, cor: 0xffd29c, forca: 0.35, treme: true },
   // Lote L02 do plano de arte por tema (28/11/2026): as runas no chão acendem com o claro frio da chama azul (I0-c),
   // curto e fraco, parado (o brilho delas já pulsa no palco).
   'runas-no-chao': { alcanceEmCasas: 1.5, cor: 0xc4dcf0, forca: 0.45, treme: false },

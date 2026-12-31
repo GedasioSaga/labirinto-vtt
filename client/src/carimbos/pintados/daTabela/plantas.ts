@@ -109,7 +109,7 @@ export const PLANTAS: readonly FamiliaVistaDeCima[] = [
       'arvore-nua-de-cima-marrom': { nome: 'Árvore nua marrom', casas: 5, altura: 2.5, sombra: 'deitada' },
       'arvore-nua-de-cima-nevada': { nome: 'Árvore nua com neve', casas: 5, altura: 2.5, sombra: 'deitada' },
       'arvore-carbonizada': { nome: 'Árvore carbonizada', casas: 5, altura: 2.5, sombra: 'deitada' },
-      'arvore-em-brasa': { nome: 'Árvore em brasa', casas: 5, altura: 2.5, sombra: 'deitada' },
+      'arvore-em-brasa': { nome: 'Árvore em brasa', casas: 5, altura: 2.5, sombra: 'deitada', brasa: true },
     },
   },
   {
