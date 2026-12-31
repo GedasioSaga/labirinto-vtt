@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { corDoTetoOuPadrao, MODELO_PADRAO_DO_TETO, type ModeloDoTeto } from '../../lib/telhado/paletas'
+import { corDoTetoOuPadrao, jaEAForma, MODELO_PADRAO_DO_TETO, type ModeloDoTeto } from '../../lib/telhado/paletas'
 import { formaQueCabe, materialDaForma } from '../../regras/telhado/catalogo'
 import { lerPlanta } from '../../regras/telhado/planta'
 import { sortearTelhado, telhadoPronto, TELHADOS_PRONTOS } from '../../regras/telhado/prontos'
@@ -28,7 +28,7 @@ export function FormaDoTelhado({ salaId }: { salaId: string }) {
   const { room } = sala
   const modelo = room.modeloDoTeto ?? MODELO_PADRAO_DO_TETO
   const cor = corDoTetoOuPadrao(modelo, room.corDoTeto)
-  const ehCupula = modelo === 'cupula'
+  const semForma = jaEAForma(modelo) ? modelo : undefined
   const escolhida = room.telhado?.forma ?? 'quatroAguas'
   const cabe = formaQueCabe(escolhida, planta, grade)
   const deFabrica = room.telhado === undefined && room.modeloDoTeto === undefined && room.corDoTeto === undefined && room.chamine !== true
@@ -57,7 +57,7 @@ export function FormaDoTelhado({ salaId }: { salaId: string }) {
         rotulo={R.FORMA}
         forma="grade"
         opcoes={FORMAS_DO_TELHADO.map((valor) => {
-          const material = materialDaForma(valor, ehCupula ? MODELO_PADRAO_DO_TETO : modelo)
+          const material = materialDaForma(valor, semForma === undefined ? modelo : MODELO_PADRAO_DO_TETO)
           const aqui = formaQueCabe(valor, planta, grade)
           return {
             valor,
@@ -65,12 +65,12 @@ export function FormaDoTelhado({ salaId }: { salaId: string }) {
             icone: <DesenhoDaForma forma={valor} modelo={material} cor={corAoTrocarDeModelo(modelo, cor, material)} vira={aqui.motivo === undefined ? null : R.viraOutra(aqui.forma)} />,
           }
         })}
-        valor={ehCupula ? undefined : escolhida}
-        // A cúpula é um material: sair dela pede a forma mesmo quando é a de fábrica.
+        valor={semForma === undefined ? escolhida : undefined}
+        // A cúpula e a lona são materiais: sair delas pede a forma mesmo quando é a de fábrica.
         onChange={(forma) => mudarTelhado(salaId, { forma })}
       />
-      <p className="gr-nota" role="status" hidden={!ehCupula && cabe.motivo === undefined}>
-        {ehCupula ? R.A_CUPULA : cabe.motivo === undefined ? '' : R.entrouOutra(cabe.motivo, cabe.forma)}
+      <p className="gr-nota" role="status" hidden={semForma === undefined && cabe.motivo === undefined}>
+        {semForma !== undefined ? R.JA_E_A_FORMA[semForma] : cabe.motivo === undefined ? '' : R.entrouOutra(cabe.motivo, cabe.forma)}
       </p>
     </div>
   )

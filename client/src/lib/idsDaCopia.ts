@@ -12,6 +12,7 @@ import type { AutomacaoDoAcionavel, Desafio, EfeitoDaAutomacao, EstadoDoInterior
 import type { LugarDoDesafio } from '../types/mapa/desafios'
 import type { ArrumacaoGuardada, FestaNoLugar } from '../types/mapa/festaNoMapa'
 import type { LinhaDoDia } from '../types/mapa/diaDaFicha'
+import type { LugarNoMapa, TipoDePecaDoLugar } from '../types/mapa/lugares'
 import type { SelectionKind } from '../types/tools'
 import { comIdsDaMoradia } from '../regras/moradia/mudancas'
 import { casaDoChao } from './chaoDaPlanta'
@@ -20,6 +21,9 @@ import { casaDoChao } from './chaoDaPlanta'
 export type IdsTrocados = Partial<Record<SelectionKind, ReadonlyMap<string, string>>>
 
 type Troca = (tipo: SelectionKind, id: string) => string
+
+/** De que tipo do editor é cada peça de um lugar pronto. `null` = o mapa copiado guarda o mesmo id. */
+const TIPO_DA_PECA: Readonly<Record<TipoDePecaDoLugar, SelectionKind | null>> = { chao: 'floor', sala: 'region', parede: 'wall', objeto: 'prop', arvore: 'carimbo', agua: 'agua', gente: null }
 
 /** De que tipo é o alvo de cada efeito da automação. `null` = não mora no mapa, ou o mapa copiado guarda o mesmo id (o gás). */
 const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {
@@ -153,6 +157,15 @@ function noDesafio(desafio: Desafio, id: Troca): Desafio {
 
 const naFesta = (festa: FestaNoLugar, id: Troca): FestaNoLugar => ({ ...festa, sala: id('region', festa.sala), pecas: festa.pecas.map((peca) => ({ ...peca, id: id('prop', peca.id) })) })
 
+/** O lugar pronto aponta para cada peça que pôs, e para a placa com o nome. */
+function noLugarPronto(lugar: LugarNoMapa, id: Troca): LugarNoMapa {
+  const pecas = lugar.pecas.map((peca) => {
+    const tipo = TIPO_DA_PECA[peca.tipo]
+    return tipo === null ? peca : { ...peca, id: id(tipo, peca.id) }
+  })
+  return { ...lugar, pecas, ...(lugar.placa === undefined ? {} : { placa: id('prop', lugar.placa) }) }
+}
+
 /** O mapa com tudo o que aponta para um id velho de `ids` apontando para o novo. Tabelas vazias: o MESMO mapa. */
 export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
   if (Object.values(ids).every((tabela) => tabela === undefined || tabela.size === 0)) return map
@@ -170,6 +183,7 @@ export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
     ...(map.gatilhos === undefined ? {} : { gatilhos: map.gatilhos.map((g) => ({ ...g, regionId: id('region', g.regionId) })) }),
     ...(map.conveyors === undefined ? {} : { conveyors: map.conveyors.map((c) => ({ ...c, roomId: id('region', c.roomId) })) }),
     ...(map.gente === undefined ? {} : { gente: map.gente.map((area) => ({ ...area, sala: id('region', area.sala) })) }),
+    ...(map.lugares === undefined ? {} : { lugares: map.lugares.map((lugar) => noLugarPronto(lugar, id)) }),
     ...(map.moradia === undefined ? {} : { moradia: comIdsDaMoradia(map.moradia, (sala) => id('region', sala), (objeto) => id('prop', objeto), (pino) => id('pin', pino), (ficha) => id('token', ficha)) }),
     ...(map.bancasDaFeira === undefined ? {} : { bancasDaFeira: map.bancasDaFeira.map((b) => ({ ...b, sala: id('region', b.sala), ids: b.ids.map((banca) => id('prop', banca)) })) }),
     ...(map.festaNoMapa === undefined ? {} : { festaNoMapa: map.festaNoMapa.map((festa) => naFesta(festa, id)) }),

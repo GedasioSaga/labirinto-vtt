@@ -80,8 +80,33 @@ function luzDaLaje(alem: number, ladoDaLuz: number, d: number, aoLongo: number):
   return luz
 }
 
-/** A pintura da cúpula em `escala` pixels por px do mapa. Quem chama (`comecarTelhado`) já conferiu o polígono. */
-export function comecarCupula(poligono: readonly PontoDoTelhado[], corHex: string, escalaPara: (largura: number, altura: number) => number): PinturaDoTelhado {
+/** Onde se está no teto que desce do meio até a beira. */
+export interface PontoDoTetoRedondo {
+  readonly x: number
+  readonly y: number
+  /** Do meio (0) à beira (1); passa de 1 no canto da sala que não é redonda. */
+  readonly r: number
+  /** A direção a partir do meio. */
+  readonly ux: number
+  readonly uy: number
+  readonly ang: number
+  /** Px até a beira da sala, positivos por dentro, e os px andados ao longo do lado mais perto. */
+  readonly d: number
+  readonly aoLongo: number
+  readonly raioPx: number
+}
+
+/** O teto que desce do meio até a beira: a folha, o corte na beira e a pintura em linhas são os mesmos na cúpula e na lona (`telhadoLona.ts`). */
+export function comecarTetoRedondo(
+  poligono: readonly PontoDoTelhado[],
+  escalaPara: (largura: number, altura: number) => number,
+  prepara: (raioPx: number) => {
+    /** Quanto o pano recua da ponta do beiral ali, em px. */
+    readonly recuo?: (ponto: PontoDoTetoRedondo) => number
+    /** Escreve a cor do ponto em `saida`, de 0 a 255. */
+    readonly cor: (ponto: PontoDoTetoRedondo, saida: [number, number, number]) => void
+  },
+): PinturaDoTelhado {
   const [xs, ys] = [poligono.map((p) => p.x), poligono.map((p) => p.y)]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const margem = BEIRAL_PX + 1
@@ -97,27 +122,25 @@ export function comecarCupula(poligono: readonly PontoDoTelhado[], corHex: strin
   })
   const [cx, cy, rx, ry] = [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 + BEIRAL_PX * 0.5, (y1 - y0) / 2 + BEIRAL_PX * 0.5]
   const raioPx = Math.min(rx, ry)
-  const gomos = Math.max(GOMOS_MIN, Math.min(GOMOS_MAX, Math.round((VOLTA * raioPx) / GOMO_PX / 2) * 2))
-  const base = rgb(corDoTetoOuPadrao('cupula', corHex))
+  const { recuo, cor } = prepara(raioPx)
   const beira = { d: 0, aoLongo: 0 }
+  const saida: [number, number, number] = [0, 0, 0]
 
   const pintarALinha = (py: number): void => {
     const y = origemY + (py + 0.5) / escala
     for (let px = 0; px < largura; px += 1) {
       const x = origemX + (px + 0.5) / escala
       ateABeira(lados, x, y, beira)
-      const cobertura = limitar01((beira.d + BEIRAL_PX) * escala + 0.5)
-      if (cobertura === 0) continue
+      if (limitar01((beira.d + BEIRAL_PX) * escala + 0.5) === 0) continue
       const [ex, ey] = [(x - cx) / rx, (y - cy) / ry]
       const r = Math.hypot(ex, ey)
       const [ux, uy] = r < 1e-6 ? [0, 0] : [ex / r, ey / r]
-      let luz = r <= 1 ? luzDaCupula(r, ux, uy, Math.atan2(ey, ex), gomos, raioPx) : luzDaLaje((r - 1) * raioPx, ux * LUZ[0] + uy * LUZ[1], beira.d, beira.aoLongo)
-      // A beira de todo teto: o lábio claro e a ponta escura, que o separam da parede.
-      const daPonta = beira.d + BEIRAL_PX
-      luz += daPonta < 2.2 ? -0.32 : daPonta < 5 ? 0.16 : daPonta < 6.4 ? -0.18 : 0
-      luz += 0.035 * (hash(Math.floor(x * 2), Math.floor(y * 2), SEMENTE) - 0.5)
+      const ponto: PontoDoTetoRedondo = { x, y, r, ux, uy, ang: Math.atan2(ey, ex), d: beira.d, aoLongo: beira.aoLongo, raioPx }
+      const cobertura = limitar01((beira.d + BEIRAL_PX - (recuo?.(ponto) ?? 0)) * escala + 0.5)
+      if (cobertura === 0) continue
+      cor(ponto, saida)
       const o = (py * largura + px) * 4
-      for (let c = 0; c < 3; c += 1) pixels[o + c] = base[c] * (1 + luz) + 30 * Math.max(0, luz)
+      for (let c = 0; c < 3; c += 1) pixels[o + c] = saida[c]
       pixels[o + 3] = 255 * cobertura
     }
   }
@@ -131,4 +154,22 @@ export function comecarCupula(poligono: readonly PontoDoTelhado[], corHex: strin
       return linha >= altura
     },
   }
+}
+
+/** A pintura da cúpula em `escala` pixels por px do mapa. Quem chama (`comecarTelhado`) já conferiu o polígono. */
+export function comecarCupula(poligono: readonly PontoDoTelhado[], corHex: string, escalaPara: (largura: number, altura: number) => number): PinturaDoTelhado {
+  const base = rgb(corDoTetoOuPadrao('cupula', corHex))
+  return comecarTetoRedondo(poligono, escalaPara, (raioPx) => {
+    const gomos = Math.max(GOMOS_MIN, Math.min(GOMOS_MAX, Math.round((VOLTA * raioPx) / GOMO_PX / 2) * 2))
+    return {
+      cor: ({ x, y, r, ux, uy, ang, d, aoLongo }, saida) => {
+        let luz = r <= 1 ? luzDaCupula(r, ux, uy, ang, gomos, raioPx) : luzDaLaje((r - 1) * raioPx, ux * LUZ[0] + uy * LUZ[1], d, aoLongo)
+        // A beira de todo teto: o lábio claro e a ponta escura, que o separam da parede.
+        const daPonta = d + BEIRAL_PX
+        luz += daPonta < 2.2 ? -0.32 : daPonta < 5 ? 0.16 : daPonta < 6.4 ? -0.18 : 0
+        luz += 0.035 * (hash(Math.floor(x * 2), Math.floor(y * 2), SEMENTE) - 0.5)
+        for (let c = 0; c < 3; c += 1) saida[c] = base[c] * (1 + luz) + 30 * Math.max(0, luz)
+      },
+    }
+  })
 }

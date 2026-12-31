@@ -265,5 +265,16 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     trepadeiraDeParede: valor(m.trepadeiraDeParede),
     canosDeParede: valor(m.canosDeParede),
     radiografia: valor(m.radiografia),
+    montanhaRussa: valor(m.montanhaRussa),
+    barcoQueBalanca: valor(m.barcoQueBalanca),
+    carrinhoDeDoces: valor(m.carrinhoDeDoces),
+    bilheteria: valor(m.bilheteria),
+    portalDoPasseio: valor(m.portalDoPasseio),
+    picadeiro: valor(m.picadeiro),
+    arquibancadaEmArco: valor(m.arquibancadaEmArco),
+    jaulaDoCirco: valor(m.jaulaDoCirco),
+    fonteDancante: valor(m.fonteDancante),
+    palcoDeTeatro: valor(m.palcoDeTeatro),
+    poltronasDeTeatro: valor(m.poltronasDeTeatro),
   }
 }

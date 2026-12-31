@@ -20,11 +20,12 @@
  * - `piscar`: a peça acende e apaga, um ciclo por período (semáforo);
  * - `vaiEVem` (29/12/2026): a peça anda em linha reta, ida e volta por período (os pistões, a prensa);
  * - `passa` (30/12/2026): a peça atravessa o curso sempre no mesmo rumo, aparece no começo, some no fim e recomeça (a nuvem, os fios da cascata);
- * - `biela` (29/12/2026): a haste presa no pino da roda e, na outra ponta, na cruzeta que só anda em linha reta (o motor a vapor).
+ * - `biela` (29/12/2026): a haste presa no pino da roda e, na outra ponta, na cruzeta que só anda em linha reta (o motor a vapor);
+ * - `percurso` (30/12/2026): a peça anda numa volta fechada de pontos, uma volta por período (a cabine da roda-gigante, o carrinho da montanha-russa).
  */
-export type Animador = 'girar' | 'oscilar' | 'vapor' | 'fioDeAgua' | 'piscar' | 'vaiEVem' | 'passa' | 'biela'
+export type Animador = 'girar' | 'oscilar' | 'vapor' | 'fioDeAgua' | 'piscar' | 'vaiEVem' | 'passa' | 'biela' | 'percurso'
 
-export const ANIMADORES: readonly Animador[] = ['girar', 'oscilar', 'vapor', 'fioDeAgua', 'piscar', 'vaiEVem', 'passa', 'biela']
+export const ANIMADORES: readonly Animador[] = ['girar', 'oscilar', 'vapor', 'fioDeAgua', 'piscar', 'vaiEVem', 'passa', 'biela', 'percurso']
 
 export interface AnimacaoDoMovel {
   readonly animador: Animador
@@ -44,7 +45,15 @@ export interface AnimacaoDoMovel {
    * o pino está à direita do eixo. O pivô da haste é o pino em repouso; o da cruzeta, a ponta da haste.
    */
   readonly biela?: { readonly raio: number; readonly haste: number; readonly peca: 'haste' | 'cruzeta' }
+  /**
+   * Só no `percurso`: a volta fechada, de pontos à mesma distância um do outro, em fração da pegada, e o ponto dela (0 a 1) em que a peça repousa, que é
+   * o pivô. `vira` = ela olha para onde anda; sem ele, segue em pé.
+   */
+  readonly percurso?: { readonly pontos: readonly { readonly x: number; readonly y: number }[]; readonly parte: number; readonly vira: boolean }
 }
+
+/** Os animadores que levam o pivô junto: a peça sai do lugar, e a sombra dela também. */
+export const andaDoLugar = (animador: Animador): boolean => animador === 'vaiEVem' || animador === 'passa' || animador === 'biela' || animador === 'percurso'
 
 /** O período mais curto aceito: abaixo disso a peça treme em vez de mexer, e o quadro paga. */
 export const PERIODO_MINIMO_MS = 400
@@ -89,7 +98,19 @@ export function pinoECruzeta(raio: number, haste: number, a: number): { pino: { 
   return { pino, cruzeta: { x: pino.x + Math.sqrt(haste * haste - pino.y * pino.y), y: 0 } }
 }
 
-/** O lugar da peça que anda (`vaiEVem`, `biela`) ou gira, no instante `ms`; `parada` = o repouso, como no desenho. */
+/** O ponto da volta fechada na parte `t` dela (0 a 1), e o rumo de quem anda ali, em radianos. */
+export function noPercurso(pontos: readonly { readonly x: number; readonly y: number }[], t: number): { x: number; y: number; rumo: number } {
+  const n = pontos.length
+  const onde = (((t % 1) + 1) % 1) * n
+  const i = Math.floor(onde) % n
+  const [antes, a, b, depois] = [pontos[(i + n - 1) % n], pontos[i], pontos[(i + 1) % n], pontos[(i + 2) % n]]
+  const f = onde - Math.floor(onde)
+  // O rumo em cada ponto é o de quem vem do anterior e vai para o seguinte: entre os dois ele muda aos poucos, sem tranco.
+  const [dx, dy] = [(b.x - antes.x) * (1 - f) + (depois.x - a.x) * f, (b.y - antes.y) * (1 - f) + (depois.y - a.y) * f]
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, rumo: Math.atan2(dy, dx) }
+}
+
+/** O lugar da peça que anda (`vaiEVem`, `biela`, `percurso`) ou gira, no instante `ms`; `parada` = o repouso, como no desenho. */
 export function lugarDaPeca(a: AnimacaoDoMovel, sentido: 1 | -1, ms: number, parada: boolean): LugarDaPeca {
   if (parada) return EM_REPOUSO
   if (a.animador === 'vaiEVem') {
@@ -107,6 +128,12 @@ export function lugarDaPeca(a: AnimacaoDoMovel, sentido: 1 | -1, ms: number, par
     const { pino, cruzeta } = pinoECruzeta(raio, haste, sentido * faseDaAnimacao(a, ms) * 2 * Math.PI)
     if (peca === 'cruzeta') return { giro: 0, dx: cruzeta.x - (raio + haste), dy: 0 }
     return { giro: Math.atan2(-pino.y, cruzeta.x - pino.x), dx: pino.x - raio, dy: pino.y }
+  }
+  if (a.animador === 'percurso' && a.percurso !== undefined) {
+    const { pontos, parte, vira } = a.percurso
+    const repouso = noPercurso(pontos, parte)
+    const agora = noPercurso(pontos, parte + sentido * faseDaAnimacao(a, ms))
+    return { giro: vira ? agora.rumo - repouso.rumo : 0, dx: agora.x - repouso.x, dy: agora.y - repouso.y }
   }
   return { giro: (sentido * anguloDaAnimacao(a, ms) * Math.PI) / 180, dx: 0, dy: 0 }
 }
@@ -176,6 +203,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'campanario', 'turbinaDeSustentacao', 'cascataDoCeu', 'nuvemSolta', 'passarosLonge',
   // A base de transmissão por fora (30/12/2026): a lente, a ventoinha, a cabeça do holofote, a hélice, e o cano que vaza.
   'torreFarol', 'geradorDeFora', 'holofoteDeVigia', 'heliceDeVento', 'canosDeParede',
+  // Os pontos turísticos (30/12/2026): a roda, o carrossel, o barco, o trenzinho e os jatos da fonte. A roda e o carrossel de madeira de antes ficam parados.
+  'rodaGigante', 'carrossel', 'barcoQueBalanca', 'montanhaRussa', 'fonteDancante',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
