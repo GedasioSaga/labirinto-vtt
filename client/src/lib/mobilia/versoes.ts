@@ -234,7 +234,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   vigaTrelicada: { rotulo: 'Versão', opcoes: [{ id: 'reta', nome: 'Reta' }, { id: 'comPassarela', nome: 'Com passarela' }, { id: 'partida', nome: 'Partida' }] },
   guardaCorpoDeAco: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'canto', nome: 'Canto' }, { id: 'quebrado', nome: 'Quebrado' }] },
   respiroBlindado: { rotulo: 'Versão', opcoes: [{ id: 'redondo', nome: 'Redondo' }, { id: 'persiana', nome: 'Persiana' }, { id: 'soltandoGas', nome: 'Soltando gás' }, { id: 'soltandoVapor', nome: 'Soltando vapor' }] },
-  guindasteDeTorre: { rotulo: 'Versão', opcoes: [{ id: 'comCarga', nome: 'Com a carga' }, { id: 'vazio', nome: 'Vazio' }] },
+  guindasteDeTorre: { rotulo: 'Versão', opcoes: [{ id: 'comCarga', nome: 'Com a carga' }, { id: 'vazio', nome: 'Vazio' }, { id: 'enferrujado', nome: 'Enferrujado, vazio' }] },
   // A fortaleza: o canhão pronto ou aberto, recolhido, recuado; a pedra inteira ou quebrada; a estufa quebrada não ilumina.
   // O canhão visto de frente não tem versão.
   canhaoColossal: { rotulo: 'Versão', opcoes: [{ id: 'pronto', nome: 'Pronto' }, { id: 'culatraAberta', nome: 'Culatra aberta' }] },
@@ -250,7 +250,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   // A leva de 15/12/2026. A versão apagada do cadinho, da coluna de descarga, da bússola de pedestal e do tanque não
   // ilumina (`semLuz`); o canhão órgão e a mesa de calibragem têm uma versão só.
   bombaDePistao: { rotulo: 'Versão', opcoes: [{ id: 'batendo', nome: 'Batendo' }, { id: 'parada', nome: 'Parada' }, { id: 'vazando', nome: 'Vazando' }] },
-  cadinhoDeFundicao: { rotulo: 'Versão', opcoes: [{ id: 'cheio', nome: 'Cheio' }, { id: 'vazio', nome: 'Vazio', semLuz: true }] },
+  cadinhoDeFundicao: { rotulo: 'Versão', opcoes: [{ id: 'cheio', nome: 'Cheio' }, { id: 'vazio', nome: 'Vazio', semLuz: true }, { id: 'rachado', nome: 'Rachado, frio', semLuz: true }] },
   colunaDeDescarga: { rotulo: 'Versão', opcoes: [{ id: 'ativa', nome: 'Ativa' }, { id: 'apagada', nome: 'Apagada', semLuz: true }] },
   cubaDeComposto: { rotulo: 'Versão', opcoes: [{ id: 'cheia', nome: 'Cheia' }, { id: 'vazia', nome: 'Vazia' }, { id: 'transbordando', nome: 'Transbordando' }] },
   destiladorIndustrial: { rotulo: 'Versão', opcoes: [{ id: 'fervendo', nome: 'Fervendo' }, { id: 'parado', nome: 'Parado' }] },
@@ -287,7 +287,11 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   tanqueDeCombustivel: { rotulo: 'Versão', opcoes: [{ id: 'deitado', nome: 'Deitado' }, { id: 'rebitado', nome: 'Redondo, rebitado', tamanho: { largura: 4, altura: 4 } }, { id: 'estourado', nome: 'Redondo, estourado', tamanho: { largura: 4, altura: 4 } }] },
   siloDeGraos: { rotulo: 'Versão', opcoes: [{ id: 'deTijolo', nome: 'De tijolo' }, { id: 'deAco', nome: 'De aço' }, { id: 'bateria', nome: 'Três em fila', tamanho: { largura: 6, altura: 2.4 } }] },
   bunkerDeConcreto: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'comSeteiras', nome: 'Com seteiras' }, { id: 'arrombado', nome: 'Arrombado' }] },
-  barreiraDeConcreto: { rotulo: 'Versão', opcoes: [{ id: 'comprida', nome: 'Comprida' }, { id: 'dentes', nome: 'Dentes de concreto', tamanho: { largura: 4, altura: 1.4 } }] },
+  barreiraDeConcreto: { rotulo: 'Versão', opcoes: [{ id: 'comprida', nome: 'Comprida' }, { id: 'dentes', nome: 'Dentes de concreto', tamanho: { largura: 4, altura: 1.4 } }, { id: 'lascada', nome: 'Comprida, lascada' }, { id: 'partida', nome: 'Comprida, partida' }] },
+  arameFarpado: { rotulo: 'Versão', opcoes: [{ id: 'novo', nome: 'Novo' }, { id: 'enferrujado', nome: 'Enferrujado' }, { id: 'cortado', nome: 'Cortado no meio' }] },
+  armarioDeFerro: { rotulo: 'Versão', opcoes: [{ id: 'novo', nome: 'Novo' }, { id: 'enferrujado', nome: 'Enferrujado' }, { id: 'arrombado', nome: 'Arrombado' }] },
+  gerador: { rotulo: 'Versão', opcoes: [{ id: 'novo', nome: 'Novo' }, { id: 'gasto', nome: 'Gasto' }, { id: 'queimado', nome: 'Queimado' }] },
+  ouricoAntitanque: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'enferrujado', nome: 'Enferrujado' }, { id: 'partido', nome: 'Com um braço partido' }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.

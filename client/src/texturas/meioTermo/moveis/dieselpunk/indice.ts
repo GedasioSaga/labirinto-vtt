@@ -1,5 +1,5 @@
 /**
- * O ÍNDICE DO DIESELPUNK (31/12/2026): as versões de cada peça nova, com o que ela mexe e a fumaça, e as versões que dez peças de antes
+ * O ÍNDICE DO DIESELPUNK (31/12/2026): as versões de cada peça nova, com o que ela mexe e a fumaça, e as versões que as peças de antes
  * ganharam, que se juntam às de sempre. No molde de `../pontosTuristicos/indice.ts`.
  */
 import { IDS_DO_DIESELPUNK, type IdDoDieselpunk } from '../../../../lib/mobilia/doMovelDaArteNova/ids'
@@ -10,7 +10,8 @@ import type { VersoesDesenhadas } from '../versoes'
 import { aviaoAHelice } from './aviao'
 import { chamineDeFabrica, torresDeConcreto } from './chamines'
 import { estatuaDeco, holofoteDeBusca, letreiroDeco, relogioDePonto, sirene } from './deco'
-import { casamatas, dentesDeConcreto, elevadorDeCarga } from './defesa'
+import { ESTRAGOS_DAS_DE_ANTES } from './deAntes'
+import { casamatas, elevadorDeCarga } from './defesa'
 import { esteiraDeCarga, fornoDeFundicao, ponteRolante, prensaHidraulica } from './fabrica'
 import { motorADiesel, turbogerador } from './forca'
 import { bombaDeGasolina, bombaDePetroleo, mesaDaUsina, silosDeAco, tanqueNovo } from './oleo'
@@ -24,7 +25,8 @@ const VERSOES: Readonly<Record<IdDoDieselpunk, VersoesDaMaquina>> = {
 /** O que as peças de antes ganharam. As versões que elas já tinham não moram aqui, e seguem iguais. */
 const NOVAS_DAS_DE_ANTES = {
   torreDeResfriamento: torresDeConcreto, tanqueDeCombustivel: tanqueNovo, siloDeGraos: silosDeAco, mesaDeComando: mesaDaUsina, elevadorDeGrade: elevadorDeCarga,
-  holofoteDeVigia: holofoteDeBusca, bunkerDeConcreto: casamatas, barreiraDeConcreto: dentesDeConcreto, moto: motoComCarro, estatua: estatuaDeco,
+  holofoteDeVigia: holofoteDeBusca, bunkerDeConcreto: casamatas, moto: motoComCarro, estatua: estatuaDeco,
+  ...ESTRAGOS_DAS_DE_ANTES,
 } as const satisfies Readonly<Partial<Record<TipoMobilia, VersoesDaMaquina>>>
 
 /** A versão da peça com o que ela mexe; `undefined` = a de fábrica. `null` = o tipo ou a versão não são daqui. */

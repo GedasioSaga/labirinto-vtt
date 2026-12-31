@@ -2,19 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
 import { buildRegionFromPoints, buildRoomEdgeWalls } from '../../lib/drawingFactory'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { espessuraDoMaterial } from '../../lib/faixasDaParede'
+import { luzDoObjeto } from '../../lib/luzDoFogo'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { criarMovel } from '../../lib/mobilia'
 import { obstaculosDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { mapaDoPiso } from '../../lib/pisos'
-import type { MapData } from '../../types/map'
-import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, ESTADOS_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DO_DIESELPUNK, type EscolhasDoLugar } from '../../types/mapa/lugares'
+import type { MapData, Prop } from '../../types/map'
+import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, ESTADOS_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DO_DIESELPUNK, type EscolhasDoLugar, type TipoDoDieselpunk } from '../../types/mapa/lugares'
 import { distanciaAoTrecho } from '../cidade/contas'
-import { comOLugar, foiMexido, plantaDoLugar, virarPonto } from '../lugares/montar'
+import { comOLugar, foiMexido, plantaDoLugar, refeito, virarPonto } from '../lugares/montar'
 import { semOsLugares } from '../lugares/tirar'
+import { comAQuadra } from './quadra'
 
 /**
  * O ROBÔ DOS LUGARES DO DIESELPUNK: 60 sementes por lugar, com o tamanho, a entrada, o estado e as chaminés rodando juntos. Nada do mestre muda;
- * nenhuma peça que barra nasce em outra nem numa parede; a ficha vai da entrada a cada ponto de visita de cada andar, por porta e escada; e tirar
+ * nenhuma peça que barra nasce em outra nem numa parede; a placa, as máquinas que dão nome ao lugar e as chaminés pedidas nascem todas; parado ou
+ * em ruína, nada dele acende; mudar uma escolha não tira o trem que o mestre pôs na linha dele; a ficha vai da entrada a cada ponto de visita de cada andar, por porta e escada; e tirar
  * o lugar devolve o mapa. Em 1 de cada 6, o mapa salvo e aberto não parece mexido, e cada mudança do mestre conta.
  */
 
@@ -23,6 +27,8 @@ const SEMENTES = 60
 const PASSO = GRADE / 4
 /** Meio corpo da ficha de uma casa, com a folga do vão da porta. */
 const CORPO = GRADE * 0.4
+/** Quanto a peça pode entrar na tinta da parede sem parecer dentro dela, em px. */
+const ENCOSTA = 2
 
 type Xy = { readonly x: number; readonly y: number }
 
@@ -41,6 +47,36 @@ function dentro(contorno: readonly Xy[], p: Xy): boolean {
   return d
 }
 
+/** Sem isto o lugar não é ele. */
+const SEMPRE_TEM: Readonly<Record<TipoDoDieselpunk, readonly NonNullable<Prop['mobilia']>[]>> = {
+  fabricaDeMotores: ['prensaHidraulica', 'esteiraDeCarga', 'fornoDeFundicao', 'ponteRolante', 'chamineDeFabrica'],
+  usina: ['torreDeResfriamento', 'turbogerador', 'caldeiraColossal', 'mesaDeComando', 'chamineDeFabrica'],
+  refinaria: ['bombaDePetroleo', 'tanqueDeCombustivel', 'destiladorIndustrial', 'chamineDeFabrica'],
+  estacaoDeManobra: ['conteiner', 'guaritaDePedra', 'relogioDePonto', 'guinchoDeMotor'],
+  arranhaCeu: ['estatua', 'balcaoDeAtendimento', 'cofre'],
+  bunker: ['canhaoDeCasamata', 'holofoteDeVigia', 'tanqueDeGuerra', 'beliche', 'mesaDeMapas'],
+}
+const TREM_DO_MESTRE = 'trem-do-mestre'
+
+/** O que falta no lugar que acabou de nascer. */
+function faltas({ map, lugar }: NonNullable<ReturnType<typeof comOLugar>>, { tipo, chamines, estado, hora }: EscolhasDoLugar): string[] {
+  const erros: string[] = []
+  const ids = new Set(lugar.pecas.map((p) => p.id))
+  const props = map.props.filter((p) => ids.has(p.id))
+  const chaminesPostas = props.filter((p) => p.mobilia === 'chamineDeFabrica').length
+  if (chamines !== undefined && chaminesPostas !== chamines) erros.push(`${chamines} chaminés pedidas, ${chaminesPostas} postas`)
+  for (const peca of SEMPRE_TEM[tipo as TipoDoDieselpunk]) if (!props.some((p) => p.mobilia === peca)) erros.push(`nasceu sem ${peca}`)
+  if (!props.some((p) => p.id === lugar.placa && (p.luminoso?.texto ?? '') !== '')) erros.push('nasceu sem o nome na placa')
+  if (estado !== 'funcionando') for (const p of props) if (luzDoObjeto(p) !== null) erros.push(`${p.mobilia} aceso`)
+  const linha = lugar.pecas.find((p) => p.tipo === 'trilho')
+  if (linha === undefined) return erros
+  const comTrem: MapData = { ...map, trens: [...(map.trens ?? []), { id: TREM_DO_MESTRE, trilho: linha.id, pos: 0.5, sentido: 1, vagoes: [{ tipo: 'diesel' }], velocidade: 4 }] }
+  let n = 0
+  const outraHora = refeito(comTrem, lugar.id, { hora: hora === 'dia' ? 'noite' : 'dia' }, () => `outra-${(n += 1)}`)?.map
+  if (outraHora?.trens?.some((t) => t.id === TREM_DO_MESTRE && outraHora.trilhos?.some((l) => l.id === t.trilho)) !== true) erros.push('mudar a hora tirou o trem do mestre')
+  return erros
+}
+
 /** O que o mestre faz no lugar com as ferramentas de sempre: cada mudança tem de contar. */
 const MAO_DO_MESTRE: Readonly<Record<string, (map: MapData, dele: (id: string) => boolean) => MapData>> = {
   'máquina desligada': (map, dele) => ({ ...map, props: map.props.map((p) => (dele(p.id) ? { ...p, efeitos: { giro: { desligado: true }, agua: { valor: 7 } } } : p)) }),
@@ -56,7 +92,7 @@ function defeitos(antes: MapData, escolhas: EscolhasDoLugar, comDisco: boolean):
   if (posto === null) return ['não coube']
   const { map, lugar } = posto
   const planta = plantaDoLugar(escolhas)
-  const erros: string[] = []
+  const erros = faltas(posto, escolhas)
   for (const lista of ['walls', 'regions', 'props'] as const) if (antes[lista].some((item, i) => map[lista][i] !== item)) erros.push(`mudou ${lista} do mestre`)
   if ((planta.trem === undefined ? 0 : 1) !== (map.trens ?? []).length) erros.push('o trem não coube na linha')
 
@@ -77,8 +113,12 @@ function defeitos(antes: MapData, escolhas: EscolhasDoLugar, comDisco: boolean):
     const solidos = obstaculosDeObjeto(daqui.props.filter((p) => novas.has(p.id)), GRADE, desnivel)
     solidos.forEach((s, i) => {
       const naParede = paredes.some((w) => {
-        const passos = Math.max(1, Math.ceil(Math.hypot(w.x2 - w.x1, w.y2 - w.y1) / 10))
-        return Array.from({ length: passos + 1 }, (_, k) => ({ x: w.x1 + ((w.x2 - w.x1) * k) / passos, y: w.y1 + ((w.y2 - w.y1) * k) / passos })).some((p) => dentro(s.contorno, p))
+        // O miolo e as duas faces dela, com a folga de encostar: a parede tem grossura.
+        const longo = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
+        const passos = Math.max(1, Math.ceil(longo / 10))
+        const meia = Math.max(0, espessuraDoMaterial(w, GRADE) / 2 - ENCOSTA)
+        const [nx, ny] = [-(w.y2 - w.y1) / longo, (w.x2 - w.x1) / longo]
+        return [-meia, 0, meia].some((f) => Array.from({ length: passos + 1 }, (_, k) => ({ x: w.x1 + ((w.x2 - w.x1) * k) / passos + nx * f, y: w.y1 + ((w.y2 - w.y1) * k) / passos + ny * f })).some((p) => dentro(s.contorno, p)))
       })
       if (naParede) erros.push(`andar ${desnivel}: ${s.prop.mobilia} dentro de uma parede`)
       for (const outro of solidos.slice(i + 1)) if (s.contorno.some((p) => dentro(outro.contorno, p)) || outro.contorno.some((p) => dentro(s.contorno, p))) erros.push(`andar ${desnivel}: ${s.prop.mobilia} em cima de ${outro.prop.mobilia}`)
@@ -146,11 +186,26 @@ describe('os lugares do dieselpunk', () => {
       for (let s = 0; s < SEMENTES; s += 1) {
         const escolhas: EscolhasDoLugar = {
           tipo, semente: 97 * s + 5, tamanho: TAMANHOS_DO_LUGAR[s % 3], cor: CORES_DO_LUGAR[s % 6], entrada: ENTRADAS_DO_LUGAR[s % 4], gente: 'media',
-          estado: ESTADOS_DO_LUGAR[Math.floor(s / 3) % 3], hora: s % 2 === 0 ? 'dia' : 'noite', ...(s % 5 === 0 ? { chamines: 6 } : {}),
+          estado: ESTADOS_DO_LUGAR[Math.floor(s / 3) % 3], hora: s % 2 === 0 ? 'dia' : 'noite', ...(s % 7 === 0 ? {} : { chamines: s % 7 }),
         }
         for (const erro of defeitos(mestre, escolhas, s % 6 === 0)) ruins.push(`${tipo} ${escolhas.tamanho} ${escolhas.estado} semente ${escolhas.semente} entrada ${escolhas.entrada}: ${erro}`)
       }
     }
     expect(ruins).toEqual([])
+  })
+
+  it('a quadra inteira nasce com os lugares e o trem, só acende os postes de noite e volta igual do disco', () => {
+    for (const hora of ['dia', 'noite'] as const) {
+      let n = 0
+      const { map } = comAQuadra(createEmptyMap('quadra', 'Quadra', 70, 50, GRADE), 0, hora, () => `q-${(n += 1)}`)
+      expect(map.lugares?.map((l) => l.tipo), hora).toEqual(['fabricaDeMotores', 'arranhaCeu'])
+      expect(map.trens, hora).toHaveLength(1)
+      const postes = map.props.filter((p) => p.mobilia === 'lampiao')
+      expect(postes.length, hora).toBeGreaterThan(4)
+      expect(postes.filter((p) => (luzDoObjeto(p) !== null) !== (hora === 'noite')), hora).toEqual([])
+      const aberto = deserializeMap(serializeMap(map))
+      expect(aberto.props, hora).toEqual(map.props)
+      expect(aberto.lugares?.filter((l) => foiMexido(aberto, l)), hora).toEqual([])
+    }
   })
 })

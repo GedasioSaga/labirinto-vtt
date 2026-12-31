@@ -613,22 +613,22 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   // Lote L04 de 14/11/2026. Fixos: a casca das estacas, as pontas cruas e as cintas do cavalo de frisa; as balas e as
   // cantoneiras da pilha; o óleo, as bolhas e a fumaça do tacho; a amarra, a poeira e a costura dos sacos. Os sacos
   // de areia só vêm nos tecidos de saco (vinho e azul não fazem sentido). As caixas de munição (o verde-oliva que o
-  // mestre pediu, como os sacos de grão) e o ouriço (o aço) não trocam nada.
+  // mestre pediu, como os sacos de grão) não trocam nada. O ouriço troca o aço desde 31/12/2026.
   cavaloDeFrisa: [lugar('madeira', 'Viga', MADEIRAS, 'carvalho')],
   pilhaDeBalasDeCanhao: [lugar('madeira', 'Quadro', MADEIRAS, 'carvalho')],
   tachoDeOleoQuente: [lugar('metal', 'Tacho', METAIS, 'ferro'), lugar('madeira', 'Postes', MADEIRAS, 'carvalho')],
   sacosDeAreia: [lugar('pano', 'Sacos', ['ocre', 'musgo', 'linho'], 'ocre')],
   caixasDeMunicao: [],
-  ouricoAntitanque: [],
-  // Lote L05 de 14/11/2026. O arame, a barreira, a cancela e o armário têm as cores fixas do aço, do concreto, da
-  // vara vermelha e branca e da tinta oliva. O beliche troca a estrutura (metal ou madeira: com metal, tubos; com
+  ouricoAntitanque: [lugar('corpo', 'Aço', METAIS_DO_VAPOR, 'ferro')],
+  // Lote L05 de 14/11/2026. A cancela tem as cores fixas da vara vermelha e branca. O arame, a barreira e o armário trocam a cor desde
+  // 31/12/2026 (`moveis/dieselpunk/deAntes.ts`): sem escolha, seguem com a tinta deles, que não é de nenhum material da tabela. O beliche troca a estrutura (metal ou madeira: com metal, tubos; com
   // madeira, postes), o cobertor e o travesseiro, como a cama; o lençol é fixo. O rádio de campanha só troca o tampo da
   // mesa; o rádio, os fones, o papel e a caneca são fixos.
-  arameFarpado: [],
-  barreiraDeConcreto: [],
+  arameFarpado: [lugar('corpo', 'Arame', METAIS_DO_VAPOR, 'inox')],
+  barreiraDeConcreto: [lugar('corpo', 'Concreto', PEDRAS, 'granito')],
   cancelaListrada: [],
   beliche: [lugar('estrutura', 'Estrutura', [...METAIS, ...MADEIRAS], 'ferro'), lugar('cobertor', 'Cobertor', TECIDOS, 'musgo'), lugar('travesseiro', 'Travesseiro', TECIDOS, 'linho')],
-  armarioDeFerro: [],
+  armarioDeFerro: [lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'musgo')],
   radioDeCampanha: [lugar('madeira', 'Tampo', MADEIRAS, 'pinho')],
   // Lote L06 de 14/11/2026. O holofote, a metralhadora e o gerador têm as cores fixas da tinta oliva, do aço e da
   // borracha. A rede de camuflagem e os paletes só trocam a madeira (as varas e as estacas; as tábuas); a rede tem
@@ -638,7 +638,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   redeDeCamuflagem: [lugar('madeira', 'Varas e estacas', MADEIRAS, 'pinho')],
   metralhadoraNoTripe: [],
   paletesDeMadeira: [lugar('madeira', 'Madeira', MADEIRAS, 'pinho')],
-  gerador: [],
+  gerador: [lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'musgo')],
   mastroComBandeira: [lugar('bandeira', 'Bandeira', TECIDOS, 'vinho'), lugar('mastro', 'Mastro', [...MADEIRAS, ...METAIS], 'carvalho'), lugar('pedra', 'Pedra', PEDRAS, 'granito')],
   // Lote L07 de 14/11/2026, o mar e os piratas. Os três caracóis não trocam nada: a casca, a pele e o fone são as
   // cores que dizem qual versão é. A fruta de espirais troca a cor da casca (qualquer tecido; o cabo e a folha são

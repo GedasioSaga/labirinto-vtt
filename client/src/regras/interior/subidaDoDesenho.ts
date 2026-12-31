@@ -69,7 +69,7 @@ const SOBE: Tabela = {
 
 /** A altura cresce com o objeto: aqui, a do tamanho de fábrica. */
 const SOBE_COM_O_TAMANHO: Tabela = {
-  'barril/tombado': 25, 'bau/comTesouro': [65, 47, 18, 47], 'bau/vazio': [65, 47, 18, 47], lampiao: 113, 'lampiao/posteDeRua': [119, 113, 121, 127], 'lampiao/posteApagado': [119, 113, 121, 127],
+  'barril/tombado': 25, 'bau/comTesouro': [65, 47, 18, 47], 'bau/vazio': [65, 47, 18, 47], lampiao: 113, 'lampiao/posteDeRua': [119, 113, 121, 127], 'lampiao/posteApagado': [70, 68, 72, 77],
   'lampiao/posteAGas': 155, poco: 7, 'poco/comTelhado': 10, fornalha: [70, 41, 34, 56], caldeirao: 15, pedraDeAmolar: 31, suporteDeArmas: [73, 49, 89, 43],
   antenaParabolica: [57, 50, 37, 54], tonelDeAdega: [85, 61, 73, 61], anforasDeBarro: [21, 22, 0, 16], placaDeLoja: [79, 64, 74, 64], balancaDeMercador: 37,
   tendaDeAdivinha: 47, gaiolaComAves: [35, 23, 22, 34], braseiro: 36, blocoDeInscricoesAzul: 91, blocoDeInscricoesVermelho: 91, blocoDeInscricoesDourado: 91,

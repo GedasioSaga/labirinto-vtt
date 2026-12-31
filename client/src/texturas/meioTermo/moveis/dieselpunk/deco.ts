@@ -127,21 +127,22 @@ export const sirene: VersoesDaMaquina = {
 // ---------- o holofote de busca ----------
 
 const BUSCA = naMedida(2.4, 2.4)
-const baseDaBusca: Desenho = (o) => {
+/** As duas tintas da ficha, como nas outras versões dele: o tambor é o corpo, e o anel do chão, a faixa. */
+const baseDaBusca: Desenho = (o, _a, _b, { m }) => {
   o.sombra(elipse(0, 0, 60, 60), 12)
   o.bloco(caixa(-58, -58, 58, 58, 16), 0, 7, CONCRETO_SUJO, 1, { camada: 1, bisel: 2.4, contorno: 0.46, pincel: noConcreto('nova', 7) })
-  o.bloco(anel(0, 0, 50, 50, 41, 41), 7, 11, ACO_ESCURO, 4, { camada: 2, bisel: 1.4, contorno: 0.48, metal: 0.3 })
+  o.bloco(anel(0, 0, 50, 50, 41, 41), 7, 11, m.faixa, 4, { camada: 2, bisel: 1.4, contorno: 0.48, metal: 0.3 })
   porRebites(o, rebitesEmRoda(0, 0, 45.5, 20, 1.6), 11, ACO, 6, 2)
   o.sombra(elipse(0, 0, 38, 38), 26, 0.3, true)
 }
-const canhaoDaBusca: Desenho = (inteira, _a, _b, { apagada }) => {
+const canhaoDaBusca: Desenho = (inteira, _a, _b, { apagada, m }) => {
   // Sem giro ele olha para baixo, como o de vigia: o facho e a peça andam pela mesma conta (`LUZ_DOS_OBJETOS.holofoteDeVigia`).
   const o = inteira.em(0, 0, Math.PI / 2)
   const aceso = apagada !== true
   if (aceso) o.chapa(poligono([[30, -24], [66, -34], [66, 34], [30, 24]]), 12, LAMPADA, 9, { camada: 3, alfa: 0.3, contorno: 0, bisel: 0, suave: 5, pincel: (x, _y, s) => { s[4] = 0.7 * (1 - (x - 30) / 44) } })
   // O garfo, o tambor grosso com as aletas e o vidro na frente.
   for (const y of [-34, 34]) o.bloco(caixa(-22, y - 5, 16, y + 5, 3), 11, 38, ACO_ESCURO, 10, { camada: 3, bisel: 1.8, contorno: 0.5, metal: 0.24 })
-  porCorpoDeitado(o, [-26, 0], [22, 0], 29, [14, 48], ACO_ESCURO, 14, { camada: 4, bojo: 0.3, mais: (x, _y, s, _z, topo) => { if (topo && x < -4) s[3] -= 0.26 * dentro(naRepeticao(x, 6) - 1.6, 0.8) } })
+  porCorpoDeitado(o, [-26, 0], [22, 0], 29, [14, 48], m.corpo, 14, { camada: 4, bojo: 0.3, mais: (x, _y, s, _z, topo) => { if (topo && x < -4) s[3] -= 0.26 * dentro(naRepeticao(x, 6) - 1.6, 0.8) } })
   o.bloco(caixa(20, -32, 31, 32, 5), 12, 50, ACO, 20, { camada: 5, bisel: 2.2, contorno: 0.5, metal: 0.34, pincel: (_x, y, s) => { s[3] -= 0.3 * (y / 32) ** 2 - 0.08 } })
   porVidro(o, [30, -26, 36, 26], 40, 24, 5, aceso)
   porFrestas(o, [-14, -8, 12, 8], 4, 48.3, 26, 5)

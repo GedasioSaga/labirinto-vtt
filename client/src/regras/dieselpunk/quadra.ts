@@ -51,7 +51,7 @@ const OBJETOS: readonly ObjetoDaCena[] = [
   { tipo: 'meiaLagarta', em: [15.4, 34.6], giro: 2 },
   { tipo: 'caminhaoAntigo', em: [63.4, 31.9], versao: 'deCarga', giro: 181 },
   { tipo: 'carroAntigo', em: [49.4, 34.8], giro: -2, vezes: [1.2, 1.2] },
-  { tipo: 'caminhaoAntigo', em: [40.9, 13.4], giro: 89, versao: 'deLona' },
+  { tipo: 'caminhaoAntigo', em: [40.9, 13.4], giro: 89 },
   { tipo: 'letreiroDeco', em: [31.2, 37], versao: 'gasto', giro: -3, vezes: [0.8, 0.8] },
   { tipo: 'hidrante', em: [36.7, 29.7] },
   // A linha: a cancela dos dois lados da rua e os postes de fio, desencontrados.
@@ -63,10 +63,10 @@ const OBJETOS: readonly ObjetoDaCena[] = [
   { tipo: 'posteDeFio', em: [66.6, 38.9], giro: 90, vezes: [1.2, 1.2] },
   // O pátio das chaminés, cada uma de uma altura.
   { tipo: 'chamineDeFabrica', em: [4.6, 47.2], versao: 'alta' },
-  { tipo: 'chamineDeFabrica', em: [9.8, 50.6], versao: 'media', giro: 40 },
+  { tipo: 'chamineDeFabrica', em: [9.8, 50.6], giro: 40 },
   { tipo: 'chamineDeFabrica', em: [16.2, 46.4], versao: 'baixa', giro: 80 },
   { tipo: 'chamineDeFabrica', em: [23, 50.4], versao: 'alta', giro: 120 },
-  { tipo: 'chamineDeFabrica', em: [31.2, 46.4], versao: 'media', giro: 200 },
+  { tipo: 'chamineDeFabrica', em: [31.2, 46.4], giro: 200 },
   { tipo: 'tanqueDeCombustivel', em: [16.2, 50.8], versao: 'rebitado', giro: -5, vezes: [1.4, 1.4] },
   { tipo: 'siloDeGraos', em: [31.6, 51], versao: 'bateria', vezes: [1.3, 1.3] },
   { tipo: 'pilhaDeMinerio', em: [10.4, 46], versao: 'carvao', vezes: [1.9, 1.9] },
@@ -87,7 +87,7 @@ const PINTURA: Readonly<Partial<Record<TipoMobilia, Pick<Prop, 'mobiliaCor' | 'm
   dirigivelDeGuerra: { mobiliaCorDaLinha: MATERIAIS.cinza.hex },
   carroAntigo: { mobiliaCor: MATERIAIS.ardosia.hex },
 }
-/** De dia, o que só faz sentido aceso de noite nasce apagado, como nos lugares. */
+/** De dia, o que só faz sentido aceso de noite nasce apagado, como nos lugares. O poste tem a versão dele, sem a chama no vidro. */
 const SO_DE_NOITE: ReadonlySet<Prop['mobilia']> = new Set<Prop['mobilia']>(['letreiroDeco', 'holofoteDeVigia', 'caminhaoAntigo', 'meiaLagarta'])
 
 const A_LINHA: Pick<PlantaDoLugar, 'trilhos' | 'trem'> = {
@@ -102,7 +102,11 @@ const FUNDO: Readonly<Record<HoraDaCena, NonNullable<MapData['ladoDeFora']>>> = 
 /** A fumaça fina que fica no ar, da cor da que sai das chaminés. */
 const FUMACA_NO_AR = { ligada: true, intensidade: 22 }
 
-const naHora = (prop: Prop, hora: HoraDaCena): Prop => (hora === 'noite' || !SO_DE_NOITE.has(prop.mobilia) ? prop : { ...prop, efeitos: { ...prop.efeitos, janela: { desligado: true } } })
+const naHora = (prop: Prop, hora: HoraDaCena): Prop => {
+  if (hora === 'noite') return prop
+  if (prop.mobilia === 'lampiao') return { ...prop, mobiliaVersao: 'posteApagado' }
+  return SO_DE_NOITE.has(prop.mobilia) ? { ...prop, efeitos: { ...prop.efeitos, janela: { desligado: true } } } : prop
+}
 
 /** O mapa com a quadra por cima, no andar dado. */
 export function comAQuadra(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string): CenaFeita {

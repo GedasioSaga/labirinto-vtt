@@ -16,6 +16,7 @@ const QUEBRADA: Readonly<Partial<Record<TipoMobilia, string>>> = {
   aviaoAHelice: 'caido', torreDeResfriamento: 'rachada', tanqueDeCombustivel: 'estourado', caldeiraAVapor: 'rachada', caldeiraColossal: 'rachada', dinamoGigante: 'queimado', quadroDeDisjuntores: 'queimado',
   mesaDeComando: 'quebrada', holofoteDeVigia: 'quebrado', tubulao: 'rompido', gaveteiroDeArquivo: 'arrombado', sofaModerno: 'rasgado', painelDeValvulas: 'estourado', radarDeParede: 'quebrado', caixaDeForca: 'queimada',
   consoleDeControle: 'desligado', bancadaDeRadio: 'desligada', capelaDeExaustao: 'derramada', estanteDeReagentes: 'revirada', guaritaDePedra: 'gasta', luminariaDeLatao: 'tombada', geradorDeFora: 'enferrujado',
+  gerador: 'queimado', armarioDeFerro: 'arrombado', arameFarpado: 'cortado', ouricoAntitanque: 'partido', cadinhoDeFundicao: 'rachado', guindasteDeTorre: 'enferrujado',
 }
 /** A versão sem luz do que não tem chave na ficha. A que tem chave fica com a versão dela, desligada. */
 const APAGADA: Readonly<Partial<Record<TipoMobilia, string>>> = {
