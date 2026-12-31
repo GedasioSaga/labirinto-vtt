@@ -140,7 +140,7 @@ describe('os pontos turísticos da cidade', () => {
     const [primeiro] = nasceu.lugares ?? []
     expect(pontosComAMaoDele(nasceu)).toEqual([])
     // Salva e aberta de novo, a cidade é a mesma: o que o jardim abriu volta com ela.
-    expect(deserializeMap(serializeMap(nasceu))?.lugares).toEqual(nasceu.lugares)
+    expect(deserializeMap(serializeMap(nasceu)).lugares).toEqual(nasceu.lugares)
 
     agora().renomearLugar(primeiro.id, 'O lugar do mestre')
     const dele = agora().map

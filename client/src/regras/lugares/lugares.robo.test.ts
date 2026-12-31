@@ -143,11 +143,7 @@ const MAO_DO_MESTRE: Readonly<Record<string, (map: MapData, dele: (id: string) =
 }
 
 /** O mapa salvo e aberto de novo, como o do dono no dia seguinte. */
-function doDisco(map: MapData): MapData {
-  const lido = deserializeMap(serializeMap(map))
-  if (lido === null) throw new Error('o arquivo não abriu')
-  return lido
-}
+const doDisco = (map: MapData): MapData => deserializeMap(serializeMap(map))
 
 describe('os lugares prontos', () => {
   it('cabem em volta do que é do mestre, sem peça dentro de peça, e uma ficha chega a cada visita', { timeout: 120_000 }, () => {
