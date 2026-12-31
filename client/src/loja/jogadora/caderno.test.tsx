@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import type { ChaveNaTela, MesaDela, VitrineParaEla } from '../../regras/loja/vista'
-import { CadernoDela } from './DePerto'
+import { CadernoDela } from './Caderno'
 import { FazeresDela } from './Faixa'
 
 const MESA: MesaDela = {
@@ -19,19 +19,19 @@ it('o botão do caderno aparece com o balcão ligado, e a palavra dita vai ao me
   document.body.append(casa)
   const root = createRoot(casa)
   const botaoDoCaderno = (tem: ChaveNaTela[]): boolean => {
-    act(() => root.render(<FazeresDela vitrine={vitrine(tem)} mesa={MESA} esperando={false} caderno={false} aoPagar={nada} aoPechinchar={nada} aoCaderno={nada} aoPassarAVez={nada} aoSair={nada} />))
+    act(() => root.render(<FazeresDela vitrine={vitrine(tem)} mesa={MESA} esperando={false} caderno={false} aoPagar={nada} aoPendurar={nada} aoPresentear={nada} aoDisputar={nada} aoPechinchar={nada} aoCaderno={nada} aoPassarAVez={nada} aoSair={nada} />))
     return [...casa.querySelectorAll('button')].some((b) => b.textContent === 'Caderno')
   }
   expect([botaoDoCaderno([]), botaoDoCaderno(['balcao']), botaoDoCaderno(['recompra'])]).toEqual([false, true, true])
 
-  const aoDizer = vi.fn()
-  act(() => root.render(<CadernoDela tem={['balcao']} mesa={MESA} aoPegar={nada} aoDizer={aoDizer} aoFechar={nada} />))
+  const aoFazer = vi.fn()
+  act(() => root.render(<CadernoDela tem={['balcao']} mesa={MESA} aoFazer={aoFazer} aoFechar={nada} />))
   expect(casa.textContent).not.toContain('Vendido hoje')
   const campo = casa.querySelector<HTMLInputElement>('input')
   if (campo === null) throw new Error('sem onde dizer a senha')
   campo.value = 'maré alta'
   act(() => campo.form?.requestSubmit())
-  expect([aoDizer.mock.calls, campo.value]).toEqual([[['maré alta']], ''])
+  expect([aoFazer.mock.calls, campo.value]).toEqual([[[{ t: 'senha', texto: 'maré alta' }]], ''])
   act(() => root.unmount())
   casa.remove()
 })

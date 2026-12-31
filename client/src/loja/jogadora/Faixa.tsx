@@ -2,6 +2,7 @@ import type { MesaDela, VagaNaLoja, VitrineParaEla } from '../../regras/loja/vis
 import { FotoDaCoisa } from '../FotoDaCoisa'
 import { Icone, Moedas } from '../Icone'
 import type { Fotos } from '../palco/fotos'
+import { novidadesNoCaderno, temCaderno } from './Caderno'
 
 /** Por que ela não pode entregar isto agora, ou `null`. */
 export function porQueNao(x: VagaNaLoja, { entrega }: Pick<MesaDela, 'entrega'>, vende: boolean): string | null {
@@ -25,6 +26,7 @@ export function MochilaDela({ fotos, nome, mesa, vende, bolsa, aoEntregar }: Pro
     <section className="mochila" aria-label="Sua mochila">
       <header className="mochila__topo">
         <h2>Mochila de {nome}</h2>
+        {mesa.amizade !== undefined && <span className="mochila__amizade">Aqui você é: {mesa.amizade}</span>}
         <div className="bolsa" aria-label={`Bolsa: ${mesa.bolsa} moedas`}><i className="moeda" /><b>{bolsa}</b></div>
       </header>
       <div className="mochila__coisas">
@@ -78,29 +80,42 @@ interface PropsDosFazeres {
   esperando: boolean
   caderno: boolean
   aoPagar: () => void
+  aoPendurar: () => void
+  aoPresentear: () => void
+  aoDisputar: (m: string) => void
   aoPechinchar: () => void
   aoCaderno: () => void
   aoPassarAVez: () => void
   aoSair: () => void
 }
-export function FazeresDela({ vitrine: { tem }, mesa, esperando, caderno, aoPagar, aoPechinchar, aoCaderno, aoPassarAVez, aoSair }: PropsDosFazeres) {
+export function FazeresDela({ vitrine: { tem }, mesa, esperando, caderno, aoPagar, aoPendurar, aoPresentear, aoDisputar, aoPechinchar, aoCaderno, aoPassarAVez, aoSair }: PropsDosFazeres) {
   const { conta: c, leva, entrega, fila, acordo, conversado, bolsa, pagando, gente } = mesa
   const vazia = leva.length + entrega.length === 0
   const espera = fila !== null && !fila.minhaVez
   const compra = leva.length > 0
+  const preso = vazia || espera || pagando || esperando
+  const pendura = tem.includes('fiado') && c.saldo > 0
+  const novas = novidadesNoCaderno(mesa)
+  const disputa = leva.find((x) => mesa.disputada?.includes(x.id) === true)
   const vale = !vazia && !espera && !pagando && acordo === null
     && (!compra || leva.some((x) => !conversado.includes(x.id)))
-    && (compra ? c.etiqueta : c.entrega) >= VALE_CONVERSAR && (!compra || bolsa >= Math.floor(c.etiqueta / 2))
+    && (compra ? c.etiqueta : c.entrega) >= VALE_CONVERSAR && (!compra || tem.includes('fiado') || bolsa >= Math.floor(c.etiqueta / 2))
+  const pechinchar = (jeito: string) => tem.includes('pechincha') && <button type="button" className={`bt ${jeito}`} disabled={!vale || esperando} onClick={aoPechinchar}><Icone nome="boca" />Pechinchar</button>
   return (
     <>
       {espera && <p className="fazeres__fila">{fila.atendida ?? 'Alguém'} está no balcão. Escolha com calma: sua vez já vem.</p>}
       {pagando && <p className="fazeres__fila" role="status">Esperando o mestre dizer se vale.</p>}
-      <button type="button" className="bt bt--forte bt--alto" disabled={vazia || espera || pagando || esperando || c.sobra < 0} onClick={aoPagar}>
+      {!pagando && disputa !== undefined && <p className="fazeres__fila" role="status">Alguém mais quer <b>{disputa.nome}</b>, e é a última. {mesa.porLance === true ? 'Leva quem der mais.' : 'Leva quem fechar antes.'}</p>}
+      {!pagando && disputa === undefined && mesa.completa === true && <p className="fazeres__fila" role="status">A loja não tem tantas moedas hoje. Escolha coisas daqui para completar.</p>}
+      <button type="button" className="bt bt--forte bt--alto" disabled={preso || c.sobra < 0} onClick={aoPagar}>
         {c.saldo > 0 ? <>Pagar <Moedas valor={c.saldo} /></> : c.saldo < 0 ? <>Vender e receber <Moedas valor={-c.saldo} /></> : vazia ? 'Pagar' : 'Trocar'}
       </button>
-      {tem.includes('pechincha') && <button type="button" className="bt bt--alto" disabled={!vale || esperando} onClick={aoPechinchar}><Icone nome="boca" />Pechinchar</button>}
+      {pendura ? <button type="button" className="bt bt--alto" disabled={preso} onClick={aoPendurar}>Pendurar a conta</button> : pechinchar('bt--alto')}
       <div className="fazeres__pe">
-        {(tem.includes('recompra') || tem.includes('balcao')) && <button type="button" className="bt bt--leve" aria-expanded={caderno} onClick={aoCaderno}><Icone nome="caderno" />Caderno</button>}
+        {pendura && pechinchar('bt--leve')}
+        {disputa !== undefined && mesa.porLance === true && <button type="button" className="bt bt--leve" disabled={preso} onClick={() => aoDisputar(disputa.id)}>Disputar no lance</button>}
+        {tem.includes('amizade') && entrega.length > 0 && !compra && <button type="button" className="bt bt--leve" disabled={preso} onClick={aoPresentear}>Dar de presente</button>}
+        {temCaderno(tem, mesa) && <button type="button" className="bt bt--leve" aria-expanded={caderno} onClick={aoCaderno}><Icone nome="caderno" />Caderno{novas > 0 && <span className="conta-nova" aria-label={novas === 1 ? '1 novidade' : `${novas} novidades`}>{novas}</span>}</button>}
         {fila?.minhaVez === true && gente.length > 0 && <button type="button" className="bt bt--leve" onClick={aoPassarAVez}>Passar a vez</button>}
         <button type="button" className="bt bt--leve" onClick={aoSair}><Icone nome="porta" />Sair</button>
       </div>
