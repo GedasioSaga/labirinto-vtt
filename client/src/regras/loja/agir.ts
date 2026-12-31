@@ -14,7 +14,8 @@ import { limitar, misturar, sorteio, type Sorte } from './sorteio'
 export const BANDEJA_MAX = 8
 /** Por menos que isto não há conversa que ande. */
 const PECHINCHA_MIN = 4
-const BILHETES_GUARDADOS = 14
+/** Os que ficam para o diário do mestre; na tela dela vão menos (`BILHETES_NA_TELA`, `vista.ts`). */
+const BILHETES_GUARDADOS = 40
 /** Os tetos do arquivo (`LOJA_ITENS_MAX` e `LOJA_ESTOQUE_MAX`, `lib/loja.ts`), repetidos para a conta não puxar o leitor do disco. */
 export const VITRINE_MAX = 240
 export const UNIDADES_MAX = 999

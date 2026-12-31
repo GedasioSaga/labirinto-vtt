@@ -562,7 +562,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     pruneTravelToasts,
     rememberDenyReason,
   })
-  const { acertarLojas, metodosDaLoja } = criarLojaNaPonte({ deps, toastSink, lerSessao: () => session, world, dispatch, completeItems })
+  const { acertarLojas, metodosDaLoja } = criarLojaNaPonte({ deps, toastSink, lerSessao: () => session, world, clock, dispatch, completeItems })
   /** O lugar pedido no volante e a oferta feita na loja: os dois esperam o mestre na Caixa. */
   const acertarPedidos = (): void => {
     acertarVolante()

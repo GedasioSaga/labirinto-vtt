@@ -11,7 +11,7 @@ import type { LojaItem, MapData, Pin } from '../../types/map'
 import type { LojaDoMestre, PrateleiraDaLoja, VitrineDaLoja } from '../../types/mapa/loja'
 import { prateleiraDe, prateleirasDe } from './doPino'
 import { PRATELEIRAS_MAX, PRATELEIRA_NOME_MAX } from './leitura'
-import { vitrineParaMexer } from './regrasDoPino'
+import { contaOCostume, vitrineParaMexer } from './regrasDoPino'
 
 export const lojaDoMestre = (map: MapData, pin: Pin): LojaDoMestre => ({ nome: pin.nome ?? '', itens: pin.loja ?? [], vitrine: vitrineParaMexer(map, pin) })
 
@@ -62,6 +62,7 @@ const ehA = (loja: LojaDoMestre, id: string | undefined): string => prateleiraDe
 /** O que já está na loja ganha mais uma, em vez de aparecer repetido. `ids`: onde cada coisa ficou. */
 export function porNaLoja(loja: LojaDoMestre, vindas: readonly LojaItem[], onde: OndePor = {}): { loja: LojaDoMestre; ids: string[]; novas: number } {
   const casa = ehA(loja, onde.prateleira)
+  const conta = contaOCostume(loja.vitrine)
   const itens = [...loja.itens]
   const novas: LojaItem[] = []
   const ids: string[] = []
@@ -71,10 +72,13 @@ export function porNaLoja(loja: LojaDoMestre, vindas: readonly LojaItem[], onde:
     const i = lista.findIndex(repetida)
     if (i >= 0) {
       const igual = lista[i]
-      if (igual.estoque !== undefined) lista[i] = { ...igual, estoque: Math.min(LOJA_ESTOQUE_MAX, igual.estoque + 1) }
+      if (igual.estoque !== undefined) {
+        const estoque = Math.min(LOJA_ESTOQUE_MAX, igual.estoque + 1)
+        lista[i] = { ...igual, estoque, ...(igual.comum !== undefined || conta ? { comum: Math.max(igual.comum ?? 1, estoque) } : {}) }
+      }
       ids.push(igual.id)
     } else if (itens.length + novas.length < LOJA_ITENS_MAX) {
-      novas.push(naPrateleira(vinda, casa, loja))
+      novas.push(naPrateleira(conta && vinda.estoque !== undefined ? { ...vinda, comum: Math.max(1, vinda.estoque) } : vinda, casa, loja))
       ids.push(vinda.id)
     }
   }
@@ -90,11 +94,15 @@ export function moverMercadorias(loja: LojaDoMestre, ids: readonly string[], { p
   return itens.every((item, i) => item.id === loja.itens[i]?.id && item.prateleira === loja.itens[i]?.prateleira) ? loja : { ...loja, itens }
 }
 
-/** O preço que o campo pede: vazio segue o Acervo; número vira inteiro na faixa; o resto não muda nada. */
+/** O milhar como se escreve aqui: "1.500" e "1 500" são mil e quinhentos, e não um e meio. */
+const COM_MILHAR = /^\d{1,3}(?:[.\s]\d{3})+$/
+
+/** O preço que o campo pede: vazio segue o Acervo; moedas inteiras ficam na faixa; o resto (`undefined`) não é preço e não muda nada. */
 export function precoEscrito(texto: string): string | undefined {
-  if (texto.trim() === '') return ''
-  const numero = Number(texto)
-  return Number.isFinite(numero) ? String(Math.min(ITEM_PRECO_MAX, Math.max(0, Math.floor(numero)))) : undefined
+  const limpo = texto.trim()
+  if (limpo === '') return ''
+  const digitos = COM_MILHAR.test(limpo) ? limpo.replace(/[.\s]/g, '') : limpo
+  return /^\d+$/.test(digitos) ? String(Math.min(ITEM_PRECO_MAX, Number(digitos))) : undefined
 }
 
 export interface MudancaNaCoisa {
@@ -116,7 +124,8 @@ const comSinal = (item: LojaItem, chave: 'escondida' | 'destaque' | 'novidade', 
   else delete novo[chave]
   return novo
 }
-function mudada(item: LojaItem, { nome, preco, estoque, escondida, destaque, novidade, expor, defeito }: MudancaNaCoisa): LojaItem {
+/** `conta`: a loja mede o estoque contra o costume, e o número que o mestre escreve passa a ser o costume. */
+function mudada(item: LojaItem, { nome, preco, estoque, escondida, destaque, novidade, expor, defeito }: MudancaNaCoisa, conta: boolean): LojaItem {
   const novo = comSinal(comSinal(comSinal({ ...item }, 'escondida', escondida), 'destaque', destaque), 'novidade', novidade)
   if (nome !== undefined && cleanItemName(nome) !== '') novo.nome = nome.slice(0, LOJA_NOME_MAX)
   if (preco !== undefined) novo.preco = preco
@@ -125,7 +134,7 @@ function mudada(item: LojaItem, { nome, preco, estoque, escondida, destaque, nov
     delete novo.comum
   } else if (estoque !== undefined && Number.isFinite(estoque)) {
     novo.estoque = Math.min(LOJA_ESTOQUE_MAX, Math.max(0, Math.round(estoque)))
-    if (novo.comum !== undefined) novo.comum = Math.max(1, novo.estoque)
+    if (novo.comum !== undefined || conta) novo.comum = Math.max(1, novo.estoque)
   }
   if (expor === null) delete novo.expor
   else if (expor !== undefined) novo.expor = expor
@@ -138,8 +147,9 @@ function mudada(item: LojaItem, { nome, preco, estoque, escondida, destaque, nov
 
 export function mudarMercadorias(loja: LojaDoMestre, ids: readonly string[], muda: MudancaNaCoisa): LojaDoMestre {
   if (!loja.itens.some((item) => ids.includes(item.id))) return loja
+  const conta = contaOCostume(loja.vitrine)
   // A novidade é uma por vez; ligá-la numa coisa liga a regra, senão o botão não faria nada.
-  const itens = loja.itens.map((item) => (ids.includes(item.id) ? mudada(item, muda) : muda.novidade === true ? comSinal(item, 'novidade', false) : item))
+  const itens = loja.itens.map((item) => (ids.includes(item.id) ? mudada(item, muda, conta) : muda.novidade === true ? comSinal(item, 'novidade', false) : item))
   return muda.novidade === true ? { ...loja, itens, vitrine: { ...loja.vitrine, regras: { ...loja.vitrine.regras, novidade: { ...loja.vitrine.regras?.novidade, liga: true } } } } : { ...loja, itens }
 }
 

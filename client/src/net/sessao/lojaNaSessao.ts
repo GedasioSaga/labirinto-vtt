@@ -8,8 +8,9 @@ import { PRIMEIRO_DIA } from '../../regras/colheita/registro'
 import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import { acertar, agir, agirDoMestre, type AcontecimentoDaLoja, type GestoDoMestre, type NegocioFechado, type Passo } from '../../regras/loja/agir'
-import { diarioDe, pessoaAoVivo, type LojaAoVivo } from '../../regras/loja/aoVivo'
+import { pessoaAoVivo, type LojaAoVivo } from '../../regras/loja/aoVivo'
 import { compararCom } from '../../regras/loja/comparar'
+import { diarioDe, LINHAS_DO_DIARIO, relatoDe, type LinhaDoDiario } from '../../regras/loja/diario'
 import { maosVazias, memoriaDe, memoriaNova, mundoDoPino, vagaNaLoja, type MemoriaDaLoja } from '../../regras/loja/doPino'
 import { mapaComMexida } from '../../regras/loja/mexida'
 import { naBandeja, type MundoDaLoja, type PessoaNaLoja } from '../../regras/loja/mundo'
@@ -38,7 +39,8 @@ import type { Outbound } from './tiposDosPedidos'
  * só mora o que não vai para o arquivo: a bandeja, a conversa, o combinado, o humor de hoje, a fila e as últimas vendas. A venda é uma
  * gravação só (`applyItems`), e a memória só anda depois de ela valer: recusada, tudo está como estava.
  *
- * Caiu a conexão: a bandeja a espera por `ESPERA_QUEM_CAIU_MS`. O que sai para ela é só `regras/loja/vista.ts`.
+ * Caiu a conexão: a bandeja a espera por `ESPERA_QUEM_CAIU_MS`, e o relógio é da ponte (`vencimentoDasLojas`). Voltou antes disso, a página nova
+ * recebe a loja como estava (`entrou`). O que sai para ela é só `regras/loja/vista.ts`.
  */
 
 /** Quanto a bandeja de quem caiu fica reservada. */
@@ -82,6 +84,10 @@ export interface SessaoDaLoja {
   mestreNaLoja(playerId: string, gesto: GestoDoMestre, source: HostMapSource): HostResult & { erro?: string }
   bilheteNaLoja(pinId: string, texto: string, source: HostMapSource): HostResult
   desfazerNaLoja(vendaId: string, source: HostMapSource): HostResult & { erro?: string }
+  /** Quando a próxima bandeja de quem caiu volta à vitrine; `null` = ninguém caiu. */
+  vencimentoDasLojas(): number | null
+  /** Solta as bandejas que já esperaram demais, e conta a quem ficou. */
+  soltarQuemCaiu(source: HostMapSource): HostResult
 }
 
 /** Onde ela está, e o que a tela dela já recebeu. */
@@ -90,6 +96,8 @@ interface NaLoja {
   mapId: string
   pinId: string
   tokenId: string
+  /** O nome da ficha, para o diário dizer quem saiu mesmo depois de a ficha sumir. */
+  nome: string
   caiuEm: number | null
   enviada: { vitrine: string; mesa: string }
   tela: { vitrine: VitrineParaEla; mesa: MesaDela } | null
@@ -99,6 +107,8 @@ interface LojaAberta {
   pinId: string
   memoria: MemoriaDaLoja
   vendas: VendaFeita[]
+  /** O que cada uma fez, do mais antigo ao mais novo. */
+  gestos: LinhaDoDiario[]
 }
 interface Montada {
   scene: HostScene
@@ -116,6 +126,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
   const gestos = new Map<string, number[]>()
   const sinetas = new Map<string, number>()
   let versao = 0
+  let linhas = 0
 
   const chaveDe = (mapId: string, pinId: string): string => `${mapId}|${pinId}`
   const dia = (): number => ctx.diaDoMapa() ?? PRIMEIRO_DIA
@@ -125,7 +136,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
 
   function lojaDe(mapId: string, pinId: string): LojaAberta {
     const chave = chaveDe(mapId, pinId)
-    const aberta = lojas.get(chave) ?? { mapId, pinId, vendas: [], memoria: memoriaNova(misturar(ctx.randomId(), chave)) }
+    const aberta = lojas.get(chave) ?? { mapId, pinId, vendas: [], gestos: [], memoria: memoriaNova(misturar(ctx.randomId(), chave)) }
     lojas.set(chave, aberta)
     return aberta
   }
@@ -146,6 +157,12 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
 
   const lembrar = ({ loja }: Pick<Montada, 'loja'>, mundo: MundoDaLoja): void => {
     loja.memoria = memoriaDe(mundo, loja.memoria)
+    versao++
+  }
+
+  /** Uma linha no diário do mestre, na vez de agora. */
+  function anotar(loja: LojaAberta, quem: string, texto: string, venda?: string): void {
+    loja.gestos = [...loja.gestos, { id: `gesto-${(linhas += 1)}`, quem, texto, vez: loja.memoria.vez, ...(venda === undefined ? {} : { venda }) }].slice(-LINHAS_DO_DIARIO)
     versao++
   }
 
@@ -203,7 +220,8 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     const loja = lojas.get(la.chave)
     if (loja !== undefined) {
       const { viu, sabeSenha, barrado, conversado } = loja.memoria.maos[playerId] ?? maosVazias()
-      loja.memoria = { ...loja.memoria, fila: loja.memoria.fila.filter((k) => k !== playerId), maos: { ...loja.memoria.maos, [playerId]: { ...maosVazias(), viu, sabeSenha, barrado, conversado } } }
+      loja.memoria = { ...loja.memoria, vez: loja.memoria.vez + 1, fila: loja.memoria.fila.filter((k) => k !== playerId), maos: { ...loja.memoria.maos, [playerId]: { ...maosVazias(), viu, sabeSenha, barrado, conversado } } }
+      anotar(loja, playerId, `${la.nome} saiu da loja.`)
     }
     versao++
     const clientId = clienteDe(playerId)
@@ -215,7 +233,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     const scene = cenaDoMapa(la.mapId, world)
     const pin = scene?.map.pins.find((p) => p.id === la.pinId)
     if (scene === null || pin === undefined || !temVitrine(pin)) return 'indisponivel'
-    if (la.caiuEm !== null) return ctx.now() - la.caiuEm > ESPERA_QUEM_CAIU_MS || ctx.fechada(scene, la.pinId) ? 'fechada' : null
+    if (la.caiuEm !== null) return ctx.now() - la.caiuEm >= ESPERA_QUEM_CAIU_MS || ctx.fechada(scene, la.pinId) ? 'fechada' : null
     if (!ctx.jogando(playerId)) return 'indisponivel'
     if (ctx.sceneFor(playerId, world)?.map.id !== la.mapId || ctx.ownership[playerId]?.includes(la.tokenId) !== true) return 'longe'
     if (ctx.inPausedScene(scene)) return 'pausa'
@@ -240,6 +258,27 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
       return motivo === null ? [] : tirar(playerId, motivo)
     })
 
+  /** Quem caiu e já esperou demais larga a bandeja. Antes de cada gesto, e não só na difusão: a mesa parada também tem de ver a coisa de volta. */
+  function soltarVencidas(world: HostWorld): void {
+    for (const [playerId, la] of [...naLoja]) if (la.caiuEm !== null && porQueSair(playerId, la, world) !== null) tirar(playerId, 'saiu')
+  }
+
+  /** A conexão nova de quem estava na loja (a página recarregou, trocou de aba): a tela dela recebe tudo de novo. */
+  function entrou(playerId: string, world: HostWorld): Outbound[] {
+    const la = naLoja.get(playerId)
+    if (la === undefined) return []
+    if (la.caiuEm !== null && ctx.now() - la.caiuEm >= ESPERA_QUEM_CAIU_MS) {
+      // Voltou tarde: a página nova nem abriu a loja, então não há o que fechar nela.
+      tirar(playerId, 'saiu')
+      return mudancas(world)
+    }
+    la.caiuEm = null
+    la.enviada = vazia()
+    versao++
+    const motivo = porQueSair(playerId, la, world)
+    return motivo === null ? mudancas(world) : [...tirar(playerId, motivo), ...mudancas(world)]
+  }
+
   /** A cada difusão: quem já não pode estar ali sai, e cada tela que mudou recebe só o que mudou. */
   function syncLojas(world: HostWorld): Outbound[] {
     return naLoja.size === 0 ? [] : [...conferir(world), ...mudancas(world)]
@@ -257,13 +296,15 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     const chave = chaveDe(scene.map.id, pinId)
     const antes = naLoja.get(playerId)
     if (antes !== undefined && antes.chave !== chave) tirar(playerId, 'saiu')
-    naLoja.set(playerId, { chave, mapId: scene.map.id, pinId, tokenId: achado.token.id, caiuEm: null, enviada: vazia(), tela: null })
+    naLoja.set(playerId, { chave, mapId: scene.map.id, pinId, tokenId: achado.token.id, nome: achado.token.name, caiuEm: null, enviada: vazia(), tela: null })
     const loja = lojaDe(scene.map.id, pinId)
     const mexida = mexidaDaRenovacao(achado.pin, regrasDaLoja(scene.map, achado.pin), dia())
     const comEstoque = mexida === null ? world : comOMapa(world, scene, mapaComMexida(scene.map, mexida, TETOS))
     const montada = montar(loja, cenaDoMapa(scene.map.id, comEstoque) ?? scene)
     if (montada === null) return nao('indisponivel')
+    const relato = relatoDe(montada.mundo, playerId, { t: 'entrar' })
     lembrar(montada, agir(montada.mundo, playerId, { t: 'entrar' }).mundo)
+    if (relato !== null) anotar(loja, playerId, `${achado.token.name} ${relato}.`)
     if (mexida === null) return { outbound: mudancas(world) }
     // O estoque renovado vale para todos: grava, e a tela dela já sai com ele. Recusada a gravação, ela entra com o de antes.
     return {
@@ -302,6 +343,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
       depoisDeGravar: () => {
         lembrar(montada, passo.mundo)
         montada.loja.vendas = [...montada.loja.vendas, feita.venda].slice(-VENDAS_LEMBRADAS)
+        anotar(montada.loja, quem, textoDaVenda(feita.venda), feita.venda.id)
         if (pedido !== undefined) guardarPedido(quem, pedido, null)
         const quantas = (lista: readonly { n: number }[]): number => lista.reduce((s, x) => s + x.n, 0)
         return clientId === null ? [] : [{ clientId, msg: { type: 'loja.selo', pinId, saldo: negocio.saldo, poupou: negocio.poupou, levou: quantas(negocio.levou), vendeu: quantas(negocio.vendeu), ...eco } }]
@@ -345,6 +387,8 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     if (negocio !== undefined) return gravar(montada, passo, negocio, world, pedido)
     guardarPedido(playerId, pedido, passo.erro)
     lembrar(montada, passo.mundo)
+    const relato = passo.erro === null ? relatoDe(montada.mundo, playerId, acao) : null
+    if (relato !== null) anotar(montada.loja, playerId, `${montada.mundo.pessoas[playerId].nome} ${relato}.`)
     return { outbound: [...(passo.erro === null ? [] : [nao(passo.erro)]), ...mudancas(world, { playerId, pedido })] }
   }
 
@@ -360,13 +404,15 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     const daCidade = lojaDoPino(scene.map, pin.id)
     const boato = daCidade?.loja.boato?.texto.trim() ?? ''
     const vez = mundo.vez + 1
-    if (boato !== '') lembrar(montada, { ...mundo, vez, bilhetes: [...mundo.bilhetes, { texto: boato, para: playerId, vez }] })
+    const agora = ctx.now()
+    const chamou = agora - (sinetas.get(playerId) ?? Number.NEGATIVE_INFINITY) >= SINETA_MS
+    lembrar(montada, boato === '' ? { ...mundo, vez } : { ...mundo, vez, bilhetes: [...mundo.bilhetes, { texto: boato, para: playerId, vez }] })
+    if (chamou) anotar(montada.loja, playerId, `${nome} tocou a sineta.`)
     const outbound = mudancas(world, { playerId, pedido })
     if (daCidade !== null && boato !== '' && comQuemOuviu(daCidade.loja, nome) !== daCidade.loja) {
       return { outbound, applyItems: { ...ctx.backgroundSceneId(scene, world), mochilas: [], boatoOuvido: { lojaId: daCidade.loja.id, quem: nome } }, seNaoGravar: () => outbound, avisoDaLoja: `${nome} ouviu o boato em ${pinMasterLabel(pin)}` }
     }
-    const agora = ctx.now()
-    if (agora - (sinetas.get(playerId) ?? Number.NEGATIVE_INFINITY) < SINETA_MS) return { outbound }
+    if (!chamou) return { outbound }
     sinetas.set(playerId, agora)
     return { outbound, avisoDaLoja: `${nome} tocou a sineta em ${pinMasterLabel(pin)}` }
   }
@@ -374,6 +420,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
   function handleLoja(clientId: string, msg: LojaPlayerMessage, world: HostWorld): HostResult {
     const playerId = ctx.byClient.get(clientId)
     if (playerId === undefined) return ctx.reply(clientId, { type: 'error', reason: 'not_joined' })
+    soltarVencidas(world)
     if (msg.type === 'loja.sair') return naLoja.get(playerId)?.pinId === msg.pinId ? { outbound: [...tirar(playerId, 'saiu'), ...mudancas(world)] } : { outbound: [] }
     if (!ctx.jogando(playerId)) return ctx.reply(clientId, { type: 'loja.fechou', pinId: msg.pinId, motivo: 'indisponivel' })
     if (msg.type === 'loja.fazer') return fazer(clientId, playerId, msg, world)
@@ -400,13 +447,13 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
         const scene = cenaDoMapa(loja.mapId, world)
         const montada = scene === null ? null : montar(loja, scene)
         const quem = montada === null ? [] : Object.keys(montada.mundo.pessoas)
-        if (montada === null || (quem.length === 0 && loja.vendas.length === 0)) return []
+        if (montada === null || (quem.length === 0 && loja.gestos.length === 0)) return []
         const { mundo, pin } = montada
         return [{
           mapId: loja.mapId, pinId: loja.pinId, nome: pinMasterLabel(pin), jeito: mundo.loja.jeito, humor: mundo.loja.humor,
-          fila: mundo.regras.fila.liga ? mundo.fila.map((k) => mundo.pessoas[k].nome) : null,
+          fila: mundo.regras.fila.liga ? mundo.fila : null,
           pessoas: quem.map((k) => pessoaAoVivo(mundo, k, { caiu: naLoja.get(k)?.caiuEm !== null, tela: naLoja.get(k)?.tela ?? null })),
-          diario: diarioDe(mundo), vendas: loja.vendas.map((venda) => ({ id: venda.id, texto: textoDaVenda(venda) })).reverse(),
+          diario: diarioDe(mundo, loja.gestos),
         }]
       })
     },
@@ -446,6 +493,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
         applyItems: { ...ctx.backgroundSceneId(scene, world), ...change },
         depoisDeGravar: () => {
           loja.vendas = loja.vendas.filter((v) => v !== venda)
+          loja.gestos = loja.gestos.map(({ venda: qual, ...linha }) => (qual === venda.id ? { ...linha, texto: `${linha.texto} (desfeita)` } : { ...linha, ...(qual === undefined ? {} : { venda: qual }) }))
           // O que ela vendeu voltou para ela: pegar de volta outra vez duplicaria.
           loja.memoria = { ...loja.memoria, recompra: loja.memoria.recompra.filter((r) => r.quem !== venda.quem || !venda.vendeu.some((x) => x.m === r.m)) }
           versao++
@@ -454,10 +502,19 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
         seNaoGravar: () => [],
       }
     },
+    vencimentoDasLojas() {
+      const quedas = [...naLoja.values()].flatMap(({ caiuEm }) => (caiuEm === null ? [] : [caiuEm]))
+      return quedas.length === 0 ? null : Math.min(...quedas) + ESPERA_QUEM_CAIU_MS
+    },
+    soltarQuemCaiu(source) {
+      const world = toWorld(source)
+      soltarVencidas(world)
+      return { outbound: mudancas(world) }
+    },
   }
 
   return {
-    handleLoja, syncLojas, sobraNaVitrine, metodosDaLoja,
+    handleLoja, syncLojas, entrou, sobraNaVitrine, metodosDaLoja,
     /** Caiu: a bandeja a espera, e a tela que voltar recebe tudo de novo. */
     lojaPorConexao: {
       delete(playerId: string): boolean {
@@ -465,6 +522,8 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
         if (la === undefined) return false
         la.caiuEm = ctx.now()
         la.enviada = vazia()
+        const loja = lojas.get(la.chave)
+        if (loja !== undefined) anotar(loja, playerId, `${la.nome} caiu da mesa.`)
         versao++
         return true
       },

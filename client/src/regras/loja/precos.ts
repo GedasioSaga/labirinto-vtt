@@ -48,7 +48,7 @@ export function totalDaCompra(mundo: ComPrecos, m: Mercadoria, n: number): numbe
 }
 
 /** O corte que a loja aceita, no segredo: o do mestre e o jeito dela. */
-export function corteDaLoja(mundo: MundoDaLoja): number {
+export function corteDaLoja(mundo: Pick<MundoDaLoja, 'regras'> & { loja: Pick<MundoDaLoja['loja'], 'jeito'> }): number {
   if (!liga(mundo, 'pechincha')) return 0
   return limitar(pct(mundo, 'pechincha') + JEITOS[mundo.loja.jeito].folga, 0.02, CORTE_MAX)
 }

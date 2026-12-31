@@ -1,4 +1,5 @@
 import type { JeitoDaLoja } from '../../types/mapa/loja'
+import type { LinhaDoDiario } from './diario'
 import { mercadoria, type MundoDaLoja, type PessoaNaLoja } from './mundo'
 import type { LadoDaPechincha, Sentiu } from './pechincha'
 import { contaDe } from './precos'
@@ -15,8 +16,8 @@ export interface NegocioAoVivo {
   segredo: number
   humor: number
   paciencia: number | null
-  /** A oferta espera o mestre, e isto é o que a loja responderia. */
-  espera: { valor: number; seria: Sentiu } | null
+  /** A oferta espera o mestre, e isto é o que a loja responderia; `pedido`: o preço que ela diria. */
+  espera: { valor: number; seria: Sentiu; pedido: number } | null
 }
 
 export interface PessoaAoVivo {
@@ -43,11 +44,11 @@ export interface LojaAoVivo {
   nome: string
   jeito: JeitoDaLoja
   humor: number
-  /** A vez de cada uma, com "Um de cada vez" ligado. */
+  /** A vez de cada uma (`playerId`), com "Um de cada vez" ligado. */
   fila: string[] | null
   pessoas: PessoaAoVivo[]
-  diario: { texto: string; para: string | null; vez: number }[]
-  vendas: { id: string; texto: string }[]
+  /** O que aconteceu, do mais novo ao mais antigo. */
+  diario: LinhaDoDiario[]
 }
 
 function olhandoO(mundo: MundoDaLoja, p: PessoaNaLoja): string | null {
@@ -64,15 +65,7 @@ export function pessoaAoVivo(mundo: MundoDaLoja, playerId: string, resto: Pick<P
     leva: p.bandeja.leva.map((l) => ({ nome: mercadoria(mundo, l.m)?.coisa.nome ?? '', n: l.n })),
     entrega: p.bandeja.entrega.map((e) => ({ nome: p.mochila.find((v) => v.id === e.v)?.coisa.nome ?? '', n: e.n })),
     saldo: contaDe(mundo, playerId).saldo,
-    negocio: n === null || n.fim !== null ? null : { lado: n.lado, etiqueta: n.etiqueta, pedido: n.pedido, oferta: p.esperando?.valor ?? n.oferta, segredo: n.segredo, humor: n.humor, paciencia: n.paciencia, espera: p.esperando === null ? null : { valor: p.esperando.valor, seria: p.esperando.seria } },
+    negocio: n === null || n.fim !== null ? null : { lado: n.lado, etiqueta: n.etiqueta, pedido: n.pedido, oferta: p.esperando?.valor ?? n.oferta, segredo: n.segredo, humor: n.humor, paciencia: n.paciencia, espera: p.esperando },
     pagando: p.pagando, brigou: Object.values(p.barrado).includes(mundo.dia) || Object.values(p.conversado).includes(mundo.dia), ...resto,
   }
-}
-
-/** Os bilhetes de todas, do mais novo ao mais antigo, com o nome de verdade da coisa. */
-export function diarioDe(mundo: MundoDaLoja): LojaAoVivo['diario'] {
-  return mundo.bilhetes.map(({ texto, coisa, para, vez }) => {
-    const nome = coisa === undefined ? '' : 'm' in coisa ? (mercadoria(mundo, coisa.m)?.coisa.nome ?? '') : (Object.values(mundo.pessoas).flatMap((p) => p.mochila).find((v) => v.id === coisa.v)?.coisa.nome ?? '')
-    return { texto: texto.replace('{i}', nome), para: para === undefined ? null : (mundo.pessoas[para]?.nome ?? null), vez }
-  }).reverse()
 }

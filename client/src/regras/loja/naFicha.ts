@@ -1,6 +1,6 @@
 import { carriedItemsOf, cleanItemName, mochilaComItemDoAcervo, quantidadeDe, type ItemChange, type ItemParaDar } from '../../lib/items'
 import { dadosDoItemLidos } from '../../lib/leituraDoItem'
-import { LOJA_NOME_MAX, mercadoriaDeAgora } from '../../lib/loja'
+import { LOJA_ESTOQUE_MAX, LOJA_ITENS_MAX, LOJA_NOME_MAX, mercadoriaDeAgora } from '../../lib/loja'
 import { mochilaComOPenteDevolvido, type AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import { MOEDAS_MAX, moedasDe } from '../../lib/troca'
 import type { CarriedItem, LojaItem, Pin, Token } from '../../types/map'
@@ -24,7 +24,8 @@ export interface VendaFeita {
   tokenId: string
   nome: string
   saldo: number
-  levou: { m: string; nome: string; itemId?: string; vagas: string[] }[]
+  /** `item`: a mercadoria como estava na loja, para voltar mesmo que o mestre a tenha tirado de lá. */
+  levou: { m: string; nome: string; itemId?: string; vagas: string[]; item: LojaItem }[]
   vendeu: { m: string; n: number; vaga: CarriedItem }[]
 }
 
@@ -89,7 +90,7 @@ export function negocioNaFicha(token: Token, pin: Pin, negocio: NegocioFechado, 
       mochila = entrou.mochila
       vagas.push(entrou.vagaId)
     }
-    venda.levou.push({ m, nome: cleanItemName(guardada.nome), vagas, ...(item.acervo === undefined ? {} : { itemId: item.acervo.itemId }) })
+    venda.levou.push({ m, nome: cleanItemName(guardada.nome), vagas, item: guardada, ...(item.acervo === undefined ? {} : { itemId: item.acervo.itemId }) })
     estoque.push({ itemId: m, delta: -n })
   }
   return {
@@ -110,15 +111,20 @@ export function desfazerNaFicha(token: Token | undefined, pin: Pin | undefined, 
   if (moedas > MOEDAS_MAX) return 'A bolsa não aguenta tantas moedas.'
   let mochila = carriedItemsOf(token)
   const estoque: { itemId: string; delta: number }[] = []
-  for (const { m, nome, itemId, vagas } of venda.levou) {
+  const novas: LojaItem[] = []
+  for (const { m, nome, itemId, vagas, item } of venda.levou) {
     for (const vagaId of vagas) {
       const vaga = mochila.find((item) => item.id === vagaId) ?? mochila.find((item) => itemId !== undefined && item.itemId === itemId && item.equipado !== true)
       if (vaga === undefined) return `${venda.nome} já não tem ${nome}.`
       if (vaga.equipado === true) return `${venda.nome} está usando ${nome}.`
       mochila = semUma(mochila, vaga, como)
     }
-    estoque.push({ itemId: m, delta: vagas.length })
+    const naLoja = pin.loja?.find((x) => x.id === m)
+    if (naLoja === undefined) novas.push(item.estoque === undefined ? item : { ...item, estoque: vagas.length })
+    else if (naLoja.estoque !== undefined && naLoja.estoque + vagas.length > LOJA_ESTOQUE_MAX) return `A loja já tem ${nome} demais para receber de volta.`
+    else estoque.push({ itemId: m, delta: vagas.length })
   }
+  if ((pin.loja?.length ?? 0) + novas.length > LOJA_ITENS_MAX) return 'A loja está cheia. Tire uma coisa dela e desfaça de novo.'
   for (const { m, n, vaga } of venda.vendeu) {
     const naLoja = pin.loja?.find((item) => item.id === m)
     if (naLoja === undefined || (naLoja.estoque !== undefined && naLoja.estoque < n)) return `A loja já não tem ${cleanItemName(vaga.nome)} para devolver.`
@@ -129,7 +135,7 @@ export function desfazerNaFicha(token: Token | undefined, pin: Pin | undefined, 
     mochila = ainda === undefined ? [...mochila, volta] : mochila.map((item) => (item === ainda ? volta : item))
     estoque.push({ itemId: m, delta: -n })
   }
-  return { mochilas: [{ tokenId: token.id, mochila }], ...(venda.saldo === 0 ? {} : { bolsas: [{ tokenId: token.id, moedas }] }), loja: { pinId: pin.id, estoque } }
+  return { mochilas: [{ tokenId: token.id, mochila }], ...(venda.saldo === 0 ? {} : { bolsas: [{ tokenId: token.id, moedas }] }), loja: { pinId: pin.id, estoque, ...(novas.length === 0 ? {} : { novas }) } }
 }
 
 /** "Poção x2 e Corda por 30": o que o mestre lê de uma venda. */

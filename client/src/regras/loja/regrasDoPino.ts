@@ -30,6 +30,13 @@ export function vitrineParaMexer(map: MapData, pin: Pick<Pin, 'id' | 'loja' | 'v
   return { regras: lojaDoPino(map, pin.id) === null ? { ...resto, esperaVoce } : resto }
 }
 
+/** As regras que medem o estoque contra o costume da loja (`LojaItem.comum`). */
+const CONTAM_O_COSTUME: readonly ChaveDaRegra[] = ['renova', 'escassez']
+export function contaOCostume(vitrine: Pick<VitrineDaLoja, 'regras'>): boolean {
+  const regras = comAsMudadas(vitrine.regras)
+  return CONTAM_O_COSTUME.some((chave) => regras[chave].liga)
+}
+
 const NA_CIDADE: readonly ChaveDaRegra[] = ['vender', 'esperaVoce']
 
 /** O mapa com a regra mudada, no lugar em que ela mora. */
@@ -46,8 +53,8 @@ export function comRegra(map: MapData, pinId: string, chave: ChaveDaRegra, nova:
   const antes = comAsMudadas(vitrine.regras)
   const regras = soAsMudadas(comAsMudadas({ ...vitrine.regras, [chave]: { liga: nova.liga, valor: nova.valor ?? antes[chave].valor } }))
   const { regras: _antes, ...semRegras } = vitrine
-  // O estoque que renova volta ao costume: o de quando a regra foi ligada, para o que ainda não tem um.
-  const loja = chave === 'renova' && nova.liga ? pin.loja?.map((item) => (item.estoque === undefined || item.comum !== undefined ? item : { ...item, comum: item.estoque })) : pin.loja
+  // O costume é o estoque de quando a regra que conta com ele foi ligada, para o que ainda não tem um.
+  const loja = CONTAM_O_COSTUME.includes(chave) && nova.liga ? pin.loja?.map((item) => (item.estoque === undefined || item.comum !== undefined ? item : { ...item, comum: item.estoque })) : pin.loja
   const novo: Pin = { ...pin, vitrine: { ...semRegras, ...(regras === undefined ? {} : { regras }) }, ...(loja === undefined ? {} : { loja }) }
   return { ...map, pins: map.pins.map((p) => (p.id === pinId ? novo : p)) }
 }

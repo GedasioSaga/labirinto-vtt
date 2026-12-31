@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { applyItemChange, quantidadeDe } from '../lib/items'
 import { createEmptyMap } from '../lib/mapFactory'
 import { sala } from '../lib/perigoPlanta.fixture'
+import { comVitrineNaTela } from '../regras/loja/naTela'
 import { criarRobo } from '../regras/loja/robo.fixture'
 import { chance, inteiro, sorteio } from '../regras/loja/sorteio'
 import type { LojaItem, MapData, Periodo, Pin, Token, VitrineDaLoja } from '../types/map'
@@ -122,7 +123,6 @@ describe('a loja na sessão', () => {
     const resume = t.ultimo('c1', 'welcome')?.resumeToken
     t.s.disconnect('c1')
     t.mandar('c1b', { type: 'join', code: CODE, name: 'ana', resume })
-    t.difundir()
     expect(t.ultimo('c1b', 'loja.mesa')?.mesa.negocio).toEqual(conversa)
     expect(t.ultimo('c1b', 'loja.vitrine')?.vitrine).toEqual(t.ultimo('c1', 'loja.vitrine')?.vitrine)
 
@@ -131,6 +131,7 @@ describe('a loja na sessão', () => {
     u.entrar('c1')
     u.entrar('c2')
     u.fazer('c1', { t: 'por', m: 'm-lampiao' })
+    expect(['c1', 'c2'].map((c) => u.ultimo(c, 'loja.vitrine')?.vitrine.itens.find((i) => i.id === 'm-lampiao')?.resta), 'a última saiu da prateleira, na tela das duas').toEqual([0, 0])
     u.fazer('c2', { t: 'por', m: 'm-lampiao' })
     expect(u.ultimo('c2', 'loja.nao')?.texto).toBe('Está na bandeja de outra pessoa.')
     u.mandar('c2', { type: 'pin.buy', pinId: 'banca', itemId: 'm-lampiao', pedido: 'antiga' })
@@ -154,10 +155,14 @@ describe('a loja na sessão', () => {
     expect(u.ultimo('c2', 'loja.vitrine')?.vitrine.itens.find((i) => i.id === 'm-lampiao')?.resta, 'a outra vê que acabou').toBe(0)
 
     // O mestre acompanha, e desfaz tudo ou nada.
-    const [venda] = u.s.lojasAoVivo(u.mundo())[0].vendas
-    expect(venda.texto).toBe('nome-ana levou Lampião, por 45')
-    u.aplicar(u.s.desfazerNaLoja(venda.id, u.mundo()))
+    const diario = u.s.lojasAoVivo(u.mundo())[0].diario
+    expect(diario.filter((l) => l.quem !== null).map((l) => l.texto), 'do mais novo ao mais antigo').toEqual([
+      'nome-ana levou Lampião, por 45', 'nome-ana pôs lampião na bandeja.', 'nome-bia entrou na loja.', 'nome-ana entrou na loja.',
+    ])
+    const venda = diario.find((l) => l.venda !== undefined)?.venda ?? ''
+    u.aplicar(u.s.desfazerNaLoja(venda, u.mundo()))
     expect([u.ficha('ana').moedas, u.estoque('m-lampiao'), u.quantos('ana', 'lampiao')]).toEqual([100, 1, 0])
+    expect(u.s.lojasAoVivo(u.mundo())[0].diario.some((l) => l.venda !== undefined), 'desfeita uma vez, o botão some').toBe(false)
 
     // Vende da mochila: entra na mercadoria igual, e a bolsa cresce.
     u.fazer('c1', { t: 'entregar', v: 'v-corda' })
@@ -184,7 +189,6 @@ describe('a loja na sessão', () => {
     u.fazer('c2', { t: 'por', m: 'm-lampiao' })
     expect(u.ultimo('c2', 'loja.nao')?.texto).toBe('Está na bandeja de outra pessoa.')
     u.passar(61_000)
-    u.difundir()
     u.fazer('c2', { t: 'por', m: 'm-lampiao' })
     expect(u.ultimo('c2', 'loja.mesa')?.mesa.leva.map((l) => l.id)).toEqual(['m-lampiao'])
 
@@ -216,6 +220,39 @@ describe('a loja na sessão', () => {
       for (const c of ['c1', 'c1b', 'c2', 'tv']) semSegredo(sala.textoDe(c))
     }
     expect(t.textoDe('c1')).toContain('"vitrineNaTela":true')
+  })
+
+  it('a senha mostra o escondido só a quem a disse; desfazer devolve a coisa que saiu da loja; quem caiu solta a bandeja sozinha; a fila diz quem é', () => {
+    const t = mesa(armazem({ regras: { balcao: { liga: true }, fila: { liga: true } } }))
+    t.entrar('c1')
+    t.entrar('c2')
+    expect(t.s.lojasAoVivo(t.mundo())[0].fila).toEqual([t.ids.c1, t.ids.c2])
+    t.fazer('c1', { t: 'senha', texto: 'Corvo-Azul' })
+    const nomes = (c: string): (string | undefined)[] => t.ultimo(c, 'loja.vitrine')?.vitrine.itens.map((i) => i.nome) ?? []
+    expect([nomes('c1').includes('Punhal do cofre'), nomes('c2').includes('Punhal do cofre')]).toEqual([true, false])
+
+    // Vendida a última, o mestre tira a mercadoria da loja e desfaz a venda: a coisa volta à vitrine, não some.
+    t.fazer('c1', { t: 'por', m: 'm-lampiao' })
+    t.fazer('c1', { t: 'pagar', saldo: 40 })
+    t.mudar((m) => t.pin({ loja: m.pins[0].loja?.filter((i) => i.id !== 'm-lampiao') })(m))
+    const venda = t.s.lojasAoVivo(t.mundo())[0].diario.find((l) => l.venda !== undefined)?.venda ?? ''
+    t.aplicar(t.s.desfazerNaLoja(venda, t.mundo()))
+    expect([t.ficha('ana').moedas, t.quantos('ana', 'lampiao'), t.estoque('m-lampiao')]).toEqual([100, 0, 1])
+
+    // Caiu com a última na mão e ninguém mexe em nada: no fim dos dois minutos a outra a vê de volta.
+    t.fazer('c1', { t: 'por', m: 'm-lampiao' })
+    t.s.disconnect('c1')
+    const vence = t.s.vencimentoDasLojas()
+    expect(vence).not.toBeNull()
+    t.passar(120_000)
+    t.aplicar(t.s.soltarQuemCaiu(t.mundo()))
+    expect(t.ultimo('c2', 'loja.vitrine')?.vitrine.itens.find((i) => i.id === 'm-lampiao')?.resta).toBe(1)
+    expect(t.s.vencimentoDasLojas()).toBeNull()
+
+    // De longe, o ponto que só se lê de perto não promete a vitrine.
+    const [banca] = t.mundo().open.map.pins
+    const marca = (pin: Pin): true | undefined => comVitrineNaTela([pin], t.mundo().open.map, new Set(['banca']))[0].vitrineNaTela
+    expect([marca(banca), marca({ ...banca, longe: true })]).toEqual([true, undefined])
   })
 
   it('duas robôs compram, vendem e pechincham com o mestre mexendo e a rede caindo: nada some, nada dobra, nada vaza', () => {

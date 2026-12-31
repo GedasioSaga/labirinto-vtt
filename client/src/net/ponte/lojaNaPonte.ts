@@ -1,6 +1,6 @@
 /**
  * A LOJA NA PONTE (30/12/2026): leva ao app quem está em cada loja, põe na Caixa do mestre a oferta (ou a compra) que espera por ele, e aplica
- * o que ele responde (`net/sessao/lojaNaSessao.ts`).
+ * o que ele responde (`net/sessao/lojaNaSessao.ts`). Conta também os dois minutos de quem caiu com algo na bandeja.
  */
 import type { GestoDoMestre } from '../../regras/loja/agir'
 import type { LojaAoVivo, PessoaAoVivo } from '../../regras/loja/aoVivo'
@@ -13,6 +13,8 @@ export interface ContextoDaLojaNaPonte {
   toastSink: ToastSink
   lerSessao: () => HostSession | null
   world: () => HostWorld
+  /** O relógio da sessão: a espera de quem caiu é contada nele. */
+  clock: () => number
   dispatch: (result: HostResult) => Promise<void>
   completeItems: (result: HostResult, change: AppliedItems) => boolean
 }
@@ -27,10 +29,11 @@ function pedidoDe(pessoa: PessoaAoVivo, loja: LojaAoVivo): string | null {
   return pagando.saldo >= 0 ? `${nome} quer fechar a conta em ${loja.nome}: ${emMoedas(pagando.saldo)}.` : `${nome} quer vender em ${loja.nome} por ${emMoedas(-pagando.saldo)}.`
 }
 
-export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, dispatch, completeItems }: ContextoDaLojaNaPonte): { acertarLojas: () => void; metodosDaLoja: Pick<HostBridge, 'responderNaLoja' | 'bilheteNaLoja' | 'desfazerNaLoja'> } {
+export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dispatch, completeItems }: ContextoDaLojaNaPonte): { acertarLojas: () => void; metodosDaLoja: Pick<HostBridge, 'responderNaLoja' | 'bilheteNaLoja' | 'desfazerNaLoja'> } {
   /** O pedido de cada jogadora na Caixa. */
   const avisos = new Map<string, { texto: string; toastId: string }>()
   let vista = -1
+  let relogio: ReturnType<typeof setTimeout> | null = null
 
   const concluir = (result: HostResult & { erro?: string }): string | null => {
     let erro = result.erro ?? null
@@ -51,12 +54,28 @@ export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, dispatch, 
     if (erro !== null) toastSink.push('info', erro)
   }
 
+  function acertarRelogio(): void {
+    const vence = lerSessao()?.vencimentoDasLojas() ?? null
+    if (relogio !== null) clearTimeout(relogio)
+    relogio = vence === null ? null : setTimeout(vencer, Math.max(0, vence - clock()))
+  }
+  /** Sem isto, a bandeja de quem caiu só voltaria à vitrine quando alguém mexesse no mapa. */
+  function vencer(): void {
+    relogio = null
+    const session = lerSessao()
+    if (session === null) return
+    void dispatch(session.soltarQuemCaiu(world()))
+    acertarLojas()
+    acertarRelogio()
+  }
+
   /** O painel e a Caixa do jeito das lojas de agora. Só refaz quando a sessão diz que algo mudou. */
   function acertarLojas(): void {
     const session = lerSessao()
     const versao = session?.versaoDasLojas() ?? -1
     if (versao === vista) return
     vista = versao
+    acertarRelogio()
     const lojas = session === null ? [] : session.lojasAoVivo(world())
     deps.onLojasChange?.(lojas)
     const pedidos = new Map(lojas.flatMap((loja) => loja.pessoas.flatMap((pessoa): [string, string][] => {

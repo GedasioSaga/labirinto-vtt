@@ -20,7 +20,7 @@ export interface CoisaNaVitrine {
   prateleira: string
   /** `null` = o mestre ainda confere: não se vende. */
   preco: number | null
-  /** Quantas há, até `CONTA_ATE`; `CONTA_ATE + 1` = vários. */
+  /** Quantas sobram fora das bandejas (a dela também), até `CONTA_ATE`; `CONTA_ATE + 1` = vários. */
   resta: number
   destaque?: true
   novidade?: true
@@ -138,6 +138,7 @@ export interface ComoElaLe {
 }
 
 const ALGUEM = 'Alguém'
+const BILHETES_NA_TELA = 14
 
 const cara = ({ nome, imagem, categoria }: LidaPorEla): { nome: string; desenho: DesenhoDaCoisa; imagem?: string } => ({ nome, desenho: desenhoDaCategoria(categoria), ...comImagem(imagem) })
 const comImagem = (imagem: string | undefined): { imagem?: string } => (imagem === undefined ? {} : { imagem })
@@ -161,8 +162,8 @@ export function vitrineDe(mundo: MundoDaLoja, quem: string, le: ComoElaLe): Vitr
     itens: visiveis.flatMap((m) => {
       const lida = le.mercadorias.get(m.id)
       if (lida === undefined) return []
-      // Quanto sobra fora das bandejas dos outros: a dela continua contada como à vista.
-      const resta = Math.min(Math.max(0, livres(mundo, m) + naBandeja(mundo.pessoas[quem], m.id)), CONTA_ATE + 1)
+      // O que está na bandeja, dela ou de outra, saiu da prateleira: a última deixa o lugar vazio.
+      const resta = Math.min(Math.max(0, livres(mundo, m)), CONTA_ATE + 1)
       return [{
         id: m.id, ...cara(lida), ...(m.expor === undefined ? {} : { expor: m.expor }), prateleira: m.prateleira,
         preco: m.preco === null ? null : precoDaEtiqueta(mundo, m), resta,
@@ -253,7 +254,7 @@ export function mesaDe(mundo: MundoDaLoja, quem: string, le: ComoElaLe): MesaDel
     }),
     barrado: doDia(p.barrado),
     conversado: doDia(p.conversado),
-    bilhetes: mundo.bilhetes.filter((b) => b.para === undefined || b.para === quem).map((b) => ({ texto: textoDoBilhete(b, le), vez: b.vez })),
+    bilhetes: mundo.bilhetes.filter((b) => b.para === undefined || b.para === quem).slice(-BILHETES_NA_TELA).map((b) => ({ texto: textoDoBilhete(b, le), vez: b.vez })),
     recompra: liga(mundo, 'recompra') ? mundo.loja.recompra.filter((x) => x.quem === quem && x.dia === mundo.dia).flatMap((x) => daVitrine(x.m, le).map((coisa) => ({ r: x.id, nome: coisa.nome, n: x.n, valor: x.valor }))) : [],
     deperto: depertoDe(mundo, quem, p, le),
   }
