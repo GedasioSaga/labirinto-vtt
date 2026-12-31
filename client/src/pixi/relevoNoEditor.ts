@@ -14,11 +14,11 @@ import { pisoDe } from '../lib/pisoDaEntidade'
 import { DE_OUTRO } from '../regras/caverna/gestos'
 import { comprimento, entre, type Ponto } from '../regras/cidade/contas'
 import { colunaDe, linhaDe } from '../regras/relevo/celulas'
-import { apagarForma, celulasDoTraco, formaNoPonto, ladoDeCima, linhaDoRio, montanhaDe, moverForma, mudarForma, outraSemente, passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, preverPassagem, preverRio, type CenaDoRelevo, type FeitoNoRelevo } from '../regras/relevo/gestos'
+import { apagarForma, celulasDoTraco, formaNoPonto, ladoDeCima, linhaDoRio, montanhaDe, mudarForma, outraSemente, passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, preverPassagem, preverRio, type CenaDoRelevo, type FeitoNoRelevo } from '../regras/relevo/gestos'
 import { cadaUma, celulaEm, ehPedra, malhaDoPiso } from '../regras/relevo/malha'
 import { dizerAltura, FUNDO, RAIO_DA_MONTANHA, TETO } from '../regras/relevo/medidas'
 import { cenaDoRelevo, comOGestoNoRelevo, semChaoNenhum, type RelevoNoMapa } from '../regras/relevo/noMapa'
-import { montanhaDoVulcao, porVulcao } from '../regras/relevo/vulcao'
+import { montanhaDoVulcao, moverNoMapa, porVulcao } from '../regras/relevo/vulcao'
 import { caraDaProxima, LARGURA_DO_RIO_NO_RELEVO, PINCEL_DO_RELEVO, TECLA_DO_MODO_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo } from '../stores/ferramentaDoRelevo'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
@@ -417,7 +417,7 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       if (pintou && novo.material.material !== undefined && ficaPorBaixo(t.pontos, novo.material.tamanho)) ferramenta().dizer(MATERIAL_POR_BAIXO)
     } else if (t.andou !== null && t.forma !== null) {
       const [{ id }, [dx, dy]] = [t.forma, t.andou]
-      gravar((cena) => moverForma(cena, id, dx, dy), true)
+      gravarNoMapa((map, piso) => moverNoMapa(map, piso, id, dx, dy), true)
     } else if (modo === 'mover') ferramenta().escolher(t.forma?.id ?? null)
     else if (t.forma !== null) apagar(t.forma)
     else ferramenta().dizer('Não há nada para apagar aqui.')

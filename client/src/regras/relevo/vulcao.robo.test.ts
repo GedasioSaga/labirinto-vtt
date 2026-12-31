@@ -9,10 +9,10 @@ import { sorte } from '../cidade/contas'
 import { cadaUma, malhaDoPiso } from './malha'
 import { lerMancha } from './celulas'
 import { relevoDoAndar } from './dePe'
-import { apagarForma, moverForma } from './gestos'
+import { apagarForma } from './gestos'
 import { degrausDaMontanha } from './montanha'
 import { cenaDoRelevo, comOGestoNoRelevo } from './noMapa'
-import { lugarDoVulcao, mudarAtividade, mudarVulcao, porVulcao, VULCAO_NOVO } from './vulcao'
+import { lugarDoVulcao, moverNoMapa, mudarAtividade, mudarVulcao, porVulcao, VULCAO_NOVO } from './vulcao'
 
 /** O robô do vulcão: cada semente põe um no mapa vazio e outro no mapa cheio, no lugar que o botão escolheria. */
 const SEMENTES = 40
@@ -107,9 +107,13 @@ describe('o vulcão pronto', () => {
     expect(lavasDe(semRio)).toHaveLength(1)
     expect(lavasDe(mudarVulcao(map, 0, id, { raio: 22 }).map).every((a) => lavasDe(map).includes(a))).toBe(true)
 
-    const andou = comOGestoNoRelevo(map, 0, moverForma(cenaDoRelevo(map, 0), id, 3.5, -2)).map
-    const voltou = comOGestoNoRelevo(andou, 0, moverForma(cenaDoRelevo(andou, 0), id, -3.5, 2)).map
-    expect(voltou.alturas).toEqual(map.alturas)
+    const andar = (m: MapData, dx: number, dy: number): MapData => moverNoMapa(m, 0, id, dx, dy).map
+    expect(andar(andar(map, 3.5, -2), -3.5, 2).alturas).toEqual(map.alturas)
+    // Puxado para fora do mapa, ele para com a cratera na beira: nenhuma lava fica solta, e na volta o lago e a cinza vêm inteiros.
+    const naBeira = andar(map, -200, 0)
+    const x = (m: MapData): number => montanha(m, id).x
+    expect(lavasDe(naBeira).sort()).toEqual(lavasDe(map).sort())
+    expect(andar(naBeira, x(map) - x(naBeira), 0).alturas).toEqual(map.alturas)
 
     const saiu = comOGestoNoRelevo(map, 0, apagarForma(cenaDoRelevo(map, 0), id)).map
     expect(saiu.alturas?.[0]?.formas ?? []).toEqual([])

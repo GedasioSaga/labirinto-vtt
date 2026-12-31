@@ -1,7 +1,7 @@
 /**
  * O VULCÃO PRONTO (30/12/2026, `docs/planos/vulcoes/LISTA.md`): a montanha com boca, o lago de lava dentro dela, os rios que rompem a borda e
  * caem de andar em andar, o campo de cinza e as pedras e árvores queimadas em volta. É feito dos mesmos gestos do mestre, num passo só do
- * desfazer. Sala, casa, objeto, ficha, pino, parede e água que já estavam ali ficam: a lava e a cinza dão a volta. Puro.
+ * desfazer. Sala, casa, objeto, ficha, pino, parede e água que já estavam ali ficam: a lava dá a volta, e a cinza passa por baixo. Puro.
  */
 import { comAguas, corProntaDaLava, semCamposVazios } from '../../lib/agua/dados'
 import { caixaDaAgua, pontoNaAgua } from '../../lib/agua/forma'
@@ -15,7 +15,7 @@ import { ruido } from '../caverna/ruido'
 import { comprimento, curto, entre, sorte, type Ponto } from '../cidade/contas'
 import { fioDoRio } from './agua'
 import { celula, gravarMancha } from './celulas'
-import { montanhaDe, mudarForma, type AguaDoGesto, type CenaDoRelevo } from './gestos'
+import { montanhaDe, moverForma, mudarForma, type AguaDoGesto, type CenaDoRelevo } from './gestos'
 import { celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { RAIO_DA_MONTANHA } from './medidas'
 import { degrausDaMontanha } from './montanha'
@@ -130,8 +130,11 @@ export function lugarDoVulcao(map: MapData, piso: number, raio: number, perto: P
 
 const NO_MAXIMO = 1.45
 
-/** O campo de cinza: borda torta, uma língua comprida para onde o vento levou, e manchas soltas depois dela. */
-function campoDeCinza({ x, y, raio, semente, vulcao }: MontanhaDoRelevo, { L, A }: CenaDoRelevo['medida'], cheio: Uint8Array): ManchaDeCelulas | null {
+/**
+ * O campo de cinza: borda torta, uma língua comprida para onde o vento levou, e manchas soltas depois dela. Cai em tudo: na Sala, na casa e na
+ * água a tinta do relevo não aparece, e um buraco com a forma delas contaria o que há ali. O desenho é preso à montanha, e anda com ela.
+ */
+function campoDeCinza({ x, y, raio, semente, vulcao }: MontanhaDoRelevo, { L, A }: CenaDoRelevo['medida']): ManchaDeCelulas | null {
   const alcance = (vulcao?.cinza ?? 0) * raio
   if (alcance <= 0) return null
   const vento = sorte(semente, 71) * Math.PI * 2
@@ -139,13 +142,11 @@ function campoDeCinza({ x, y, raio, semente, vulcao }: MontanhaDoRelevo, { L, A 
   const celulas: number[] = []
   for (let j = Math.max(0, Math.floor((y - longe) * 2)); j < Math.min(A, (y + longe) * 2); j += 1) {
     for (let i = Math.max(0, Math.floor((x - longe) * 2)); i < Math.min(L, (x + longe) * 2); i += 1) {
-      if (cheio[j * L + i] === 1) continue
-      const [cx, cy] = [(i + 0.5) / 2, (j + 0.5) / 2]
-      const [dx, dy] = [cx - x, cy - y]
+      const [dx, dy] = [(i + 0.5) / 2 - x, (j + 0.5) / 2 - y]
       const lingua = Math.max(0, Math.cos(Math.atan2(dy, dx) - vento)) ** 4 * 0.24
       const d = comprimento(dx, dy) / alcance - lingua
-      const torta = ruido(cx * 0.16 + semente, cy * 0.16) * 0.2 + ruido(cx * 0.6, cy * 0.6 + semente) * 0.06
-      if (d < 0.86 + torta || (d < 1.12 && ruido(cx * 0.34 + 50, cy * 0.34 + semente) > 0.46)) celulas.push(celula(i, j))
+      const torta = ruido(dx * 0.16 + semente, dy * 0.16) * 0.2 + ruido(dx * 0.6, dy * 0.6 + semente) * 0.06
+      if (d < 0.86 + torta || (d < 1.12 && ruido(dx * 0.34 + 50, dy * 0.34 + semente) > 0.46)) celulas.push(celula(i, j))
     }
   }
   return gravarMancha(celulas)
@@ -303,7 +304,7 @@ function assentar(map: MapData, piso: number, m: MontanhaDoRelevo, vulcao: Omit<
   }
   const linhas = riosQueCabem(M, eis, onde + 1, cheio)
   const boca = bocaEmCelulas(eis, cena.medida)
-  const cinza = campoDeCinza(eis, cena.medida, cheio)
+  const cinza = campoDeCinza(eis, cena.medida)
   const tinta: TintaDoRelevo[] = cinza === null ? [] : [{ id: numerar(), tipo: 'tinta', material: 'cinza', celulas: cinza }]
   const rios = linhas.map((linha, k): RioDoRelevo => ({ id: numerar(), tipo: 'rio', agua: lavaDe(riosDeAntes[k]?.agua), linha, largura: vulcao.larguraDoRio }))
   const lago: LagoDoRelevo[] = boca === null ? [] : [{ id: numerar(), tipo: 'lago', agua: lavaDe(lagoDeAntes?.agua), celulas: boca }]
@@ -375,6 +376,49 @@ export function mudarErupcao(map: MapData, piso: number, id: string, muda: Parti
   const m = vulcaoNoAndar(map, piso, id)
   if (m?.vulcao === undefined) return nada(map)
   return comOGestoNoRelevo(map, piso, mudarForma(cenaDoRelevo(map, piso), id, { vulcao: { ...m.vulcao, erupcao: { ...m.vulcao.erupcao, ...muda } } }))
+}
+
+// ---------------------------------------------------------------- levar de lugar
+
+/** O passo pedido, até a cratera encostar na borda do mapa: fora dele a lava não tem onde ficar. */
+function passoQueCabe(m: MontanhaDoRelevo, { L, A }: CenaDoRelevo['medida'], dx: number, dy: number): Ponto {
+  const { boca = new Uint8Array(0), i0, j0, L: largo } = degrausDaMontanha(m)
+  const [colunas, linhas]: [number[], number[]] = [[], []]
+  for (let q = 0; q < boca.length; q += 1) {
+    if (boca[q] === 0) continue
+    colunas.push(i0 + (q % largo))
+    linhas.push(j0 + Math.floor(q / largo))
+  }
+  const cabe = (passo: number, dela: readonly number[], lado: number): number => {
+    const [primeira, ultima] = dela.reduce(([a, b], v) => [Math.min(a, v), Math.max(b, v)], [Infinity, -Infinity])
+    return entre(passoDoVulcao(passo), Math.min(0, -primeira / 2), Math.max(0, (lado - 1 - ultima) / 2))
+  }
+  return [cabe(dx, colunas, L), cabe(dy, linhas, A)]
+}
+
+/**
+ * Leva a forma de lugar com tudo o que é dela. No vulcão, o lago e a cinza são refeitos no lugar novo: o que a borda do mapa cortou volta
+ * inteiro quando ele volta. Os rios, com a cor e o som que o mestre deu, vão como estão.
+ */
+export function moverNoMapa(map: MapData, piso: number, id: string, dx: number, dy: number): RelevoNoMapa {
+  const cena = cenaDoRelevo(map, piso)
+  const antes = vulcaoNoAndar(map, piso, id)
+  if (antes === null) return comOGestoNoRelevo(map, piso, moverForma(cena, id, dx, dy))
+  const [px, py] = passoQueCabe(antes, cena.medida, dx, dy)
+  if (px === 0 && py === 0) return { map, id, avisos: [] }
+  const m: MontanhaDoRelevo = { ...antes, x: curto(antes.x + px), y: curto(antes.y + py) }
+  const [boca, cinza, dele] = [bocaEmCelulas(m, cena.medida), campoDeCinza(m, cena.medida), partesNoAndar(cena.piso, antes)]
+  const formas = cena.piso.formas.map((f): FormaDoRelevo => {
+    if (f === antes) return m
+    if (!dele.includes(f)) return f
+    if (f.tipo === 'rio') return { ...f, linha: f.linha.map(([x, y]): Ponto => [curto(x + px), curto(y + py)]) }
+    if (f.tipo === 'tinta' && cinza !== null) return { ...f, celulas: cinza }
+    if (f.tipo !== 'lago' || boca === null) return f
+    // O lago volta inteiro: quem corta de novo o que uma Sala cobre é a conta do mapa.
+    const { pintado: _antes, ...lago } = f
+    return { ...lago, celulas: boca }
+  })
+  return comOGestoNoRelevo(map, piso, { piso: { ...cena.piso, formas }, id, avisos: [] })
 }
 
 // ---------------------------------------------------------------- em volta

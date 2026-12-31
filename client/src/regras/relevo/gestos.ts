@@ -13,7 +13,7 @@ import { celula, colunaDe, gravarMancha, lerMancha, linhaDe } from './celulas'
 import { cadaUma, celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { dizerAltura, FUNDO, MONTANHA_PADRAO, numeroDoMaterial, PENHASCO_PADRAO, PONTES, RAIO_DA_MONTANHA, TETO } from './medidas'
 import { alturasDosAndares, degrausDaMontanha, degrausDoPenhasco } from './montanha'
-import { aguasDoVulcao, levarVulcao, partesNoAndar } from './partesDoVulcao'
+import { aguasDoVulcao, partesNoAndar } from './partesDoVulcao'
 import { encaixarPonte, lancesNaLinha, pisoDaPonte, type AndarSemEscada, type Lance, type LancesDaLinha, type RecusaDaPassagem, type RecusaDaPonte } from './passagens'
 
 export interface CenaDoRelevo {
@@ -221,12 +221,11 @@ export function mudarForma({ piso, medida }: CenaDoRelevo, id: string, muda: Mud
   return { piso: { ...piso, formas: piso.formas.map((v) => (v === f ? nova : v)) }, id, avisos: recado === null ? [] : [recado] }
 }
 
-/** Leva a forma inteira de lugar, em quadrados. */
+/** Leva a forma inteira de lugar, em quadrados. O vulcão não: quem leva a lava junto é o `moverNoMapa` (`vulcao.ts`). */
 export function moverForma(cena: CenaDoRelevo, id: string, dx: number, dy: number): FeitoNoRelevo {
   const f = cena.piso.formas.find((v) => v.id === id)
   const anda = ([x, y]: Ponto): Ponto => [curto(x + dx), curto(y + dy)]
-  if (f?.tipo === 'montanha' && f.vulcao !== undefined) return { piso: levarVulcao(cena.piso, cena.medida, f, dx, dy), id, avisos: [] }
-  if (f?.tipo === 'montanha') return mudarForma(cena, id, { x: curto(f.x + dx), y: curto(f.y + dy) })
+  if (f?.tipo === 'montanha' && f.vulcao === undefined) return mudarForma(cena, id, { x: curto(f.x + dx), y: curto(f.y + dy) })
   if (f?.tipo === 'penhasco') return mudarForma(cena, id, { linha: f.linha.map(anda) })
   return nada(cena)
 }
