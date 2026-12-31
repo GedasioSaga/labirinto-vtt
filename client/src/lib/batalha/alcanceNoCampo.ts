@@ -25,7 +25,8 @@ import { casasDasMuralhas, paredesDaMuralha } from './zona'
  * a casa de pedra fica fora, e o alcance dá a volta nela. A água que barra e o
  * poço da plataforma também (`regras/movimento/aguaEVao.ts`), como no passo.
  *
- * TERRENO CUSTA MAIS (22/12/2026, item 22): a água, o barranco e a área difícil comem a sobra, como no passo.
+ * TERRENO CUSTA MAIS (22/12/2026, item 22): a água, o barranco e a área difícil comem a sobra, como no passo. A neve da atmosfera também
+ * (`atmosferaNaTela.passo`): quem chama traz o mapa com ela resolvida, e ligá-la no meio da vez refaz as casas.
  * `conhecido` = o que o jogador já viu (o mestre não passa: conhece tudo).
  *
  * Montar o mapa dos blocos custa (todas as paredes do piso): o cálculo guarda
@@ -60,7 +61,7 @@ export function criarCalculoDoAlcance(): CalculoDoAlcance {
     const casa = casaDoToken({ x: ficha.x, y: ficha.y }, ficha.size, map.grid)
     const blocos = Math.min(BLOCOS_DO_ALCANCE_MAX, Math.floor(sobra))
     const casasDaMuralha = casasDasMuralhas(muralhas)
-    const nova = [map.walls, map.floor, map.props, map.carimbos, map.aguas, map.plataformas, map.plataformasVistas, map.grid, map.width, map.height, tokenId, ficha.x, ficha.y, blocos, ficha.size, ficha.movimento, ficha.naPonte, map.alturas, map.alturasVistas, map.caraDasAlturas, map.cavernas, map.cavernaVista, map.cidade, map.movement, map.regions, map.barranco, map.abismos, map.abismoPintado, conhecido?.explored, conhecido?.vision, conhecido?.concealed, chaveDaMuralha(casasDaMuralha), chaveDosCascos(map, ficha)]
+    const nova = [map.walls, map.floor, map.props, map.carimbos, map.aguas, map.plataformas, map.plataformasVistas, map.grid, map.width, map.height, tokenId, ficha.x, ficha.y, blocos, ficha.size, ficha.movimento, ficha.naPonte, map.alturas, map.alturasVistas, map.caraDasAlturas, map.cavernas, map.cavernaVista, map.cidade, map.movement, map.regions, map.barranco, map.abismos, map.abismoPintado, map.atmosferaNaTela?.passo, conhecido?.explored, conhecido?.vision, conhecido?.concealed, chaveDaMuralha(casasDaMuralha), chaveDosCascos(map, ficha)]
     if (chave !== null && nova.every((valor, i) => valor === chave?.[i])) return resultado
     chave = nova
     const doMapa = comOsCascos(paredesParaAndarDaFicha(map.walls, map, ficha), map, ficha)

@@ -1,7 +1,11 @@
 import { Container } from 'pixi.js'
 import { definirVentoDaCena } from '../lib/ventoDaCena'
 import type { FloorPiece, MapData } from '../types/map'
-import { abrigoDoJogador, prediosDela, SEM_ABRIGO, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
+import type { NumerosDaAtmosfera } from '../types/mapa/atmosfera'
+import { abrigoDoJogador, comACaverna, prediosDela, SEM_ABRIGO, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
+import { ventoEscolhido } from '../regras/atmosfera/noClima'
+import { celulasDaCaverna, type CelulasDoEscuro } from '../regras/caverna/escuro'
+import type { AtmosferaNoPalco } from './atmosfera/atmosferaNoPalco'
 import type { PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
 import type { AmbienteRenderer } from './drawAmbiente'
 import type { NeblinaRenderer } from './drawNeblina'
@@ -11,14 +15,15 @@ import { entradaDoAmbiente } from './neblinaNoEditor'
  * O AMBIENTE NA TELA DO JOGADOR (`drawAmbiente.ts`). A neblina e as
  * partículas andam juntas numa camada só ("clima"): a tela do jogador já põe
  * a camada da neblina no lugar certo da pilha (acima da névoa e da tinta,
- * abaixo do contorno das fichas), e as partículas vão logo acima dela.
+ * abaixo do contorno das fichas), e as partículas vão logo acima dela. O céu
+ * da ATMOSFERA fica embaixo das duas, e o véu dela por cima.
  */
-export function juntarNeblinaEAmbiente(neblina: NeblinaRenderer, ambiente: AmbienteRenderer): NeblinaRenderer {
+export function juntarNeblinaEAmbiente(neblina: NeblinaRenderer, ambiente: AmbienteRenderer, atmosfera: AtmosferaNoPalco): NeblinaRenderer {
   const clima = new Container()
   clima.label = 'clima'
   clima.eventMode = 'none'
   clima.interactiveChildren = false
-  clima.addChild(neblina.camada, ambiente.camada)
+  clima.addChild(atmosfera.ceu, neblina.camada, ambiente.camada, atmosfera.ar)
   return {
     camada: clima,
     atualizar: neblina.atualizar,
@@ -26,10 +31,12 @@ export function juntarNeblinaEAmbiente(neblina: NeblinaRenderer, ambiente: Ambie
     setPeriodo(periodo) {
       neblina.setPeriodo(periodo)
       ambiente.setPeriodo(periodo)
+      atmosfera.setPeriodo(periodo)
     },
     destruir() {
       neblina.destruir()
       ambiente.destruir()
+      atmosfera.destruir()
       clima.destroy()
     },
   }
@@ -38,17 +45,18 @@ export function juntarNeblinaEAmbiente(neblina: NeblinaRenderer, ambiente: Ambie
 /** O último abrigo calculado: o recorte chega a cada passo de ficha, e salas e paredes quase nunca mudam. */
 const abrigoLembrado = new WeakMap<
   AmbienteRenderer,
-  { regions: MapData['regions']; walls: MapData['walls']; seco: string; coberto: MapData['ambienteCoberto']; predios: readonly PredioDaObra[]; abrigo: AbrigoDoAmbiente }
+  { regions: MapData['regions']; walls: MapData['walls']; seco: string; coberto: MapData['ambienteCoberto']; predios: readonly PredioDaObra[]; caverna: CelulasDoEscuro | null; abrigo: AbrigoDoAmbiente }
 >()
 
 export function abrigoDoRecorte(ambiente: AmbienteRenderer, recorte: MapData): AbrigoDoAmbiente {
   const seco = (recorte.ambienteSeco ?? []).join(',')
   const coberto = recorte.ambienteCoberto
   const predios = prediosDela(recorte)
+  const caverna = celulasDaCaverna(recorte, 0)
   const lembrado = abrigoLembrado.get(ambiente)
-  if (lembrado !== undefined && lembrado.regions === recorte.regions && lembrado.walls === recorte.walls && lembrado.seco === seco && lembrado.coberto === coberto && lembrado.predios.length === predios.length && lembrado.predios.every((p, i) => p === predios[i])) return lembrado.abrigo
-  const abrigo = abrigoDoJogador(recorte, predios)
-  abrigoLembrado.set(ambiente, { regions: recorte.regions, walls: recorte.walls, seco, coberto, predios, abrigo })
+  if (lembrado !== undefined && lembrado.regions === recorte.regions && lembrado.walls === recorte.walls && lembrado.seco === seco && lembrado.coberto === coberto && lembrado.caverna === caverna && lembrado.predios.length === predios.length && lembrado.predios.every((p, i) => p === predios[i])) return lembrado.abrigo
+  const abrigo = comACaverna(abrigoDoJogador(recorte, predios), recorte, 0)
+  abrigoLembrado.set(ambiente, { regions: recorte.regions, walls: recorte.walls, seco, coberto, predios, caverna, abrigo })
   return abrigo
 }
 
@@ -66,13 +74,15 @@ export function atualizarAmbienteDoJogador(
   abrigoLigado: boolean,
   particulas: boolean,
   floorDoTerreno: FloorPiece[] = SEM_PECAS,
+  /** O que a atmosfera mostra neste instante (`AtmosferaNoPalco.numeros`). */
+  n: NumerosDaAtmosfera | null = null,
 ): void {
   const largura = recorte.width * recorte.grid
   const altura = recorte.height * recorte.grid
   ambiente.setAbrigo(abrigoLigado ? abrigoDoRecorte(ambiente, recorte) : SEM_ABRIGO, largura, altura, recorte.grid)
   neblina.setAbrigo(ambiente.ar(), largura, altura)
-  definirVentoDaCena(recorte.ambiente?.vento ?? null)
-  ambiente.atualizar(particulas ? entradaDoAmbiente(recorte, recorte.ambientePintado, recorte.particulasSemFogo === true, true) : null)
+  definirVentoDaCena(ventoEscolhido(recorte))
+  ambiente.atualizar(particulas ? entradaDoAmbiente(recorte, recorte.ambientePintado, recorte.particulasSemFogo === true, true, 0, n) : null)
   // CHÃO MOLHADO: as poças saem só do que o recorte traz (Texturas e as peças do terreno que esta tela desenha, já
   // cortadas ao que o jogador conhece), e a camada mora sob a máscara do conhecido: nada de fora aparece.
   ambiente.setPocas(particulas ? { mapa: recorte, texturas: recorte.texturas, floor: floorDoTerreno } : null)

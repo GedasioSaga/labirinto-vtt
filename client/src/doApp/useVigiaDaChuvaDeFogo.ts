@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
-import { acendeDaChuvaDeFogo, intensidadeDaChuvaDeFogo, ventoDoMapa, vetorDoVento } from '../lib/ambiente'
+import { acendeDaChuvaDeFogo, intensidadeDaChuvaDeFogo, vetorDoVento } from '../lib/ambiente'
+import { ventoNaCena } from '../regras/atmosfera/noClima'
 import { salaQueAcende, VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from '../regras/chuvaDeFogo'
+import { comAtmosferaDaCampanha } from '../stores/atmosferaDaCampanha'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 
@@ -26,7 +28,7 @@ export function useVigiaDaChuvaDeFogo(): void {
       const agora = Date.now()
       if (agora < proxima) return
       const { map, pisoAtivo } = useMapStore.getState()
-      const sala = salaQueAcende(map, pisoAtivo, (agora / 1000) % VOLTA_DO_RELOGIO_DO_AMBIENTE_S, intensidadeDaChuvaDeFogo(map), vetorDoVento(ventoDoMapa(map)))
+      const sala = salaQueAcende(map, pisoAtivo, (agora / 1000) % VOLTA_DO_RELOGIO_DO_AMBIENTE_S, intensidadeDaChuvaDeFogo(map), vetorDoVento(ventoNaCena(comAtmosferaDaCampanha(map))))
       if (sala === null) return
       proxima = agora + aCadaS * 1000
       const cena = map.id

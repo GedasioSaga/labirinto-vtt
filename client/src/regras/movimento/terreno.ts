@@ -19,6 +19,7 @@ import { obstaculosDeObjeto, pontoNoObstaculo, type ObstaculoDeObjeto } from '..
 import { pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
 import type { CustoDoTerreno, JeitoDeAndar } from '../../types/mapa/movimento'
+import { comPassoDaAtmosfera } from '../atmosfera/passo'
 import { sobrePonteDoRelevo } from '../relevo/altura'
 import { relevoDoAndar } from '../relevo/dePe'
 import { jeitoDe, type FichaQueAnda } from './jeito'
@@ -162,7 +163,12 @@ export function terrenoDaCena(map: MapData, ficha: FichaQueAnda & Pick<Token, 'a
   const ligado = lerCustoDoTerreno(map.movement?.terreno)
   const jeito = jeitoDe(ficha)
   // Quem voa não pisa em nada, e quem vai a bordo não anda: quem anda é o veículo.
-  if (ligado === undefined || jeito === 'voar' || ficha.aBordo !== undefined || !(map.grid > 0)) return TERRENO_NEUTRO
+  if (jeito === 'voar' || ficha.aBordo !== undefined || !(map.grid > 0)) return TERRENO_NEUTRO
+  return comPassoDaAtmosfera(terrenoDoPiso(map, ficha, jeito, ligado, conhecido), map, pisoDe(ficha), jeito)
+}
+
+function terrenoDoPiso(map: MapData, ficha: FichaQueAnda, jeito: JeitoDeAndar, ligado: CustoDoTerreno | undefined, conhecido: KnownArea | undefined): TerrenoDaCena {
+  if (ligado === undefined) return TERRENO_NEUTRO
   const custo: Required<CustoDoTerreno> = { ...CUSTO_PADRAO, ...ligado }
   const piso = pisoDe(ficha)
   const pesos = pesosDoPiso(map, piso)

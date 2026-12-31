@@ -27,7 +27,7 @@ export interface ContextoDasPassagensEAvisos {
   answerTravel: (requestId: string, allow: boolean | "pede", motivo?: string) => void
 }
 
-export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagensEAvisos): Pick<HostBridge, 'sendPlayer' | 'chaoDaDona' | 'bringToken' | 'undoTravel' | 'returnPlayer' | 'disembarkCaravan' | 'answerTravel' | 'sceneNote' | 'sceneAlarm' | 'endAlarm' | 'activeAlarm' | 'setTableScene' | 'tableKey' | 'setScenePaused' | 'playerNote'> {
+export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagensEAvisos): Pick<HostBridge, 'sendPlayer' | 'chaoDaDona' | 'bringToken' | 'undoTravel' | 'returnPlayer' | 'disembarkCaravan' | 'answerTravel' | 'sceneNote' | 'sceneAlarm' | 'endAlarm' | 'activeAlarm' | 'setTableScene' | 'tableKey' | 'setScenePaused' | 'playerNote' | 'cairRaio'> {
   const {
     deps,
     lerSessao,
@@ -165,6 +165,13 @@ export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagens
       const result = session.playerNote(playerId, text, world())
       void dispatch(result)
       return result.delivery
+    },
+
+    cairRaio(mapId, raio) {
+      const result = lerSessao()?.cairRaio(mapId, raio, world())
+      if (result === undefined) return []
+      if (result.outbound.length > 0) void dispatch(result)
+      return result.viram
     },
   }
 }

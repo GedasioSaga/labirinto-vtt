@@ -544,5 +544,8 @@
  * 30/12/2026 (o jeito do veículo na mão), aditivo. A ficha de quem dirige leva `aBordo.movimento` (`jeito` e `altura` do veículo):
  * a tela dela sabe que o bote nada, e a água debaixo da ponte não o prende. Sem o campo (mestre antigo), fica como era; a
  * página antiga o ignora.
+ *
+ * 31/12/2026 (a atmosfera), tudo aditivo. Mestre -> jogador: `raio` (`protocoloDoRaio.ts`), com o lugar só a quem o vê. Campo novo no mapa do
+ * recorte: `atmosferaNaTela`, só os números que a tela desenha. A página antiga ignora os dois: a cena fica como era sem atmosfera.
  */
 export const PROTOCOL_VERSION = 1

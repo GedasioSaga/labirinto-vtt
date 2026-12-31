@@ -21,6 +21,7 @@ import { tokensOccupy } from '../../lib/movementRules'
 import { type HostSessionOptions } from '../contratoDaSessao'
 import { type TelaMontada, type TelaSemRev, type ViewInputs } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
+import { comAAtmosfera } from './atmosferaNaSessao'
 import { type PecaDeColecao } from '../../lib/colecao'
 import { type BarrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis } from '../../lib/mudarFicha'
@@ -411,7 +412,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     // é quem, como a do sinal (`SIGNAL_NEUTRAL_COLOR`). A "Cor" da ficha vale.
     const pinoOf = coresDosPinos(map, ownership, { corDoDono: false })
     const pastilhas = pastilhasDoMapa(map, world)
-    const mapaDaMesa = mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world))
+    const mapaDaMesa = comAAtmosfera(options, mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world)))
     const view = filterMapForGroup(mapaDaMesa, viewers, merged, doors, allPlayerTokens(ownership), {
       pinAudiences,
       loans: loaned,

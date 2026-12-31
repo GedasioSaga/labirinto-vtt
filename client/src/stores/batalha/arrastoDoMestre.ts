@@ -3,6 +3,7 @@ import { passoEmBatalha } from '../../lib/batalha/movimentoEmBatalha'
 import type { AutorDBT } from '../../lib/dbt/batalha/tipos'
 import { custoEntreCasas } from '../../regras/movimento/custo'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
+import { comAtmosferaDaCampanha } from '../atmosferaDaCampanha'
 import type { MapData } from '../../types/map'
 import type { BatalhaDBTState } from '../batalhaDBTStore'
 import type { BatalhaState } from './tipos'
@@ -35,7 +36,7 @@ export function andarDoMestreNaBatalha(antes: MapData, depois: MapData, sceneKey
   if (tokenId === null || de === undefined || para === undefined || !(depois.grid > 0)) return
   const casas = Math.round(Math.max(Math.abs(para.x - de.x), Math.abs(para.y - de.y)) / depois.grid)
   if (casas === 0) return
-  const custoDaCasa = custoEntreCasas(terrenoDaCena(antes, de), depois.grid, para.size)
+  const custoDaCasa = custoEntreCasas(terrenoDaCena(comAtmosferaDaCampanha(antes), de), depois.grid, para.size)
   const caminho = () => passoEmBatalha({ grid: depois.grid, colunas: depois.width, linhas: depois.height, de: { x: de.x, y: de.y }, para: { x: para.x, y: para.y }, tamanho: para.size, passoMaximo: null, paredesDoHost: SEM_PAREDES_NO_ARRASTO, paredesDoJogador: SEM_PAREDES_NO_ARRASTO, noChao: () => true, ocupada: () => false, custoDaCasa })
   const batalha = batalhas.batalha()
   if (!batalha.ligada(sceneKey)) {
