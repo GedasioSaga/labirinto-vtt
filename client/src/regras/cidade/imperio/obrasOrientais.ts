@@ -91,7 +91,7 @@ export const obrasOrientais: ObrasDoEstilo = {
     k.piso('lajota', 0, 0, 26, 38)
     k.dosLados((s) => {
       k.piso('grama', s * 11, -1, 3.6, 34)
-      k.fila(6, -16, 14, (v, i) => k.arvore(s * 11, v, 1.15, `pinheiro${i % 4}`))
+      k.fila(6, -16, 14, (v, i) => k.arvore(s * 11, v, 1.15, PINHEIROS[i % 4]))
       muro(k, s * 8.4, 17.6, 8, 2)
       k.corpo('coluna', s * 4, 9.4, 1.1, 1.1, 3, { f: 1, tom: [122, 132, 104] })
       k.estandarte(s * 6.4, 13.4, 8)

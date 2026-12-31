@@ -7,6 +7,8 @@ import { desenharPortoes } from './portoesNoPalco'
 import { criarRuasLisas } from './ruasLisas'
 
 export interface CidadeNaImagem {
+  /** As dunas em volta, por baixo de tudo. */
+  readonly terreno: Container
   readonly ruas: Container
   readonly quintal: Container
   readonly telhados: Container

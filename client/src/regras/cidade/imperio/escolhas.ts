@@ -36,7 +36,7 @@ export const enfeitesDoImperio = ({ mata, riqueza, bandeiras, bandeira }: Enfeit
 export const lerClasse = (v: unknown): ClasseDoBairro | undefined => CLASSES.find((c) => c.id === v)?.id
 
 const ehTipo = (v: unknown): v is TipoDoMonumento => typeof v === 'string' && Object.hasOwn(MONUMENTOS, v)
-const numeros = (...v: readonly unknown[]): v is number[] => v.every((n) => typeof n === 'number' && Number.isFinite(n))
+const numeros = (...v: readonly number[]): boolean => v.every(Number.isFinite)
 const TETO_DO_NOME = 80
 /** Na capital cabem 41; o resto do arquivo é lixo. */
 const TETO_DE_MONUMENTOS = 200

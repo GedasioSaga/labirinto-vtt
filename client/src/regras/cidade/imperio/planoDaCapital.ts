@@ -6,11 +6,16 @@
  * Duas plantas: `plantaEmGrade` (o Clássico, um pouco inclinado; o Oriental, reto, com o palácio ao norte) e
  * `plantaEmRoda` (o do Deserto, anéis em volta do palácio). As duas devolvem a mesma forma.
  */
-import type { AvenidaDoImperio } from '../../../types/mapa/imperio'
+import type { AvenidaDoImperio, EstiloDoImperio } from '../../../types/mapa/imperio'
 import { comprimento, curto, entre, sorte, type Ponto } from '../contas'
 import type { ChaoDaRua } from '../ruas'
-import { CHAO_DAS_RUAS, type EscolhasCompletas } from './estilos'
+import type { EscolhasCompletas } from './estilos'
 import { filaDosMonumentos } from './monumentos'
+
+/** O chão da rua comum e o da avenida. Mora aqui, e não em `estilos.ts`, que o site do Lobby também carrega. */
+const CHAO_DAS_RUAS: Readonly<Record<EstiloDoImperio, readonly [comum: ChaoDaRua, nobre: ChaoDaRua]>> = {
+  classico: ['paralelepipedo', 'lajotas'], oriental: ['cascalho', 'lajotas'], deserto: ['terra-batida', 'lajotas'],
+}
 
 export interface LugarDaObra { readonly ponto: Ponto; readonly giro: number }
 /** O lugar de uma obra de tanto de frente por tanto de fundo; `null` = não cabe ali. */
@@ -207,12 +212,12 @@ function eixosDaGrade(semente: number, E: EscolhasCompletas, porte: PorteEmGrade
   const folga = porte?.apertada === true ? { lado: 12, cima: 12, baixo: 50 } : { lado: 34, cima: 22, baixo: 66 }
   const caixa: Caixa = [-muroU - folga.lado, muroCima - folga.cima, muroU + folga.lado, muroBaixo + folga.baixo]
   const maior = porte ? Infinity : LADO_MAIOR
-  return { q, oriental, baseU, baseV, cidade, interna, doPalacio, faixa, U, V, deDentroU, deForaU, ultimaU, primeiraV, ultimaV, deDentroV, deForaV, canalEm: canal, giro, muroU, muroCima, muroBaixo, caixa, maior }
+  return { q, baseU, baseV, cidade, interna, doPalacio, faixa, U, V, deDentroU, deForaU, ultimaU, primeiraV, ultimaV, deDentroV, deForaV, canalEm: canal, giro, muroU, muroCima, muroBaixo, caixa, maior }
 }
 
 function plantaEmGrade(semente: number, E: EscolhasCompletas, porte: PorteEmGrade | null, terreno: LadosDoTerreno | null): PlanoDaCapital {
   const { meiaQuadra, fundoDaQuadra, meioDoPalacio, muroDoPalacio, fundoDoPalacio } = medidasDoPalacio(porte?.palacio)
-  const { q, oriental, baseU, baseV, cidade, interna, doPalacio, faixa, U, V, deDentroU, deForaU, ultimaU, primeiraV, ultimaV, deDentroV, deForaV, canalEm, giro, muroU, muroCima, muroBaixo, caixa, maior } = eixosDaGrade(semente, E, porte)
+  const { q, baseU, baseV, cidade, interna, doPalacio, faixa, U, V, deDentroU, deForaU, ultimaU, primeiraV, ultimaV, deDentroV, deForaV, canalEm, giro, muroU, muroCima, muroBaixo, caixa, maior } = eixosDaGrade(semente, E, porte)
 
   // O circo e as termas ficam de um lado, o aqueduto chega pelo outro.
   const lado = q(1) < 0.5 ? 1 : -1
@@ -514,7 +519,7 @@ function plantaEmRoda(semente: number, E: EscolhasCompletas, porte: PorteEmRoda 
     canal: canal === null ? null : [arco(canal, 0, VOLTA), [em(canal, -lado * 1.9), em(canal + ALEM_DA_BORDA, -lado * 1.9)]],
     aqueduto,
     circo: comCirco ? naMargem(() => lado * Math.PI * 0.75) : null,
-    fora: [1, -1].map((s) => naMargem((w, d) => s * (LARGURA_DA_AVENIDA / 2 + 5 + w / 2) / (cais + 2.4))),
+    fora: [1, -1].map((s) => naMargem((w) => s * (LARGURA_DA_AVENIDA / 2 + 5 + w / 2) / (cais + 2.4))),
     porto: canal === null ? null : naMargem((w) => -lado * ((LARGURA_DA_AVENIDA / 2 + 5 + w / 2 + 44) / cais)),
     portao: em(muro, 0),
   }

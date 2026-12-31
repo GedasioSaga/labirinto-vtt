@@ -147,7 +147,7 @@ export function criarPintorDaAreia(cor: Float32Array, S: number): PintorDaAreia 
           c = mistura(c, C.pisada[e], pisado * 0.7)
           cor[o + e] = c * mancha
         }
-        if (deFerro) metal(o, x, y, s, h, chato, T.passo, ferrugem * (1 - pisado * 0.5), brilho)
+        if (deFerro) metal(o, x, y, s, h, T.passo, ferrugem * (1 - pisado * 0.5), brilho)
         else if (graos > 0 && chato > 0.2) cascalho(o, x, y, chato * graos)
         const naSombra = suave(0.02, 0.3, cima - h)
         if (naSombra > 0) for (const e of CANAIS) cor[o + e] = mistura(cor[o + e], C.funda[e], naSombra * (deFerro ? 0.42 : 0.36))
@@ -169,7 +169,7 @@ export function criarPintorDaAreia(cor: Float32Array, S: number): PintorDaAreia 
   }
 
   /** Ferrugem no fundo dos vales, o fio de luz na costa das dunas e os grãos que faíscam. */
-  function metal(o: number, x: number, y: number, s: number, h: number, chato: number, passo: number, ferrugem: number, brilho: number): void {
+  function metal(o: number, x: number, y: number, s: number, h: number, passo: number, ferrugem: number, brilho: number): void {
     let v = 0
     if (ferrugem > 0) {
       const torce = ruido(x * 0.11, y * 0.11) * 7

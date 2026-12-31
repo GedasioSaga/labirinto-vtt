@@ -2,7 +2,6 @@
  * OS TRÊS ESTILOS DE IMPÉRIO: o que cada um tem de seu (pedra do muro, telhado, cor das casas) e o que o mestre escolhe para a
  * capital inteira. Os números são os do protótipo aprovado (`docs/design/cidades/fonte/imperio`). Puro.
  */
-import type { ChaoDaRua } from '../ruas'
 import type { AvenidaDoImperio, ClasseDoBairro, CorDaBandeira, EscolhasDoImperio, EstiloDoImperio, PaletaDoImperio, TipoDoMonumento } from '../../../types/mapa/imperio'
 import type { EscolhasDoBairro } from '../../../types/mapa/cidade'
 import type { Cor } from './tiposDasObras'
@@ -52,10 +51,6 @@ export const TINTAS_DO_IMPERIO: Readonly<Record<EstiloDoImperio, TintasDoEstilo>
   classico: { muro: [196, 184, 160], parede: [226, 216, 196], telhado: [176, 112, 86], cumeeira: [206, 154, 124], nobre: [186, 122, 94], chao: [214, 204, 184], coluna: [240, 234, 220], ouro: [204, 164, 88], detalhe: [150, 66, 54], cais: [214, 206, 188] },
   oriental: { muro: [158, 78, 62], parede: [166, 74, 58], telhado: [190, 150, 78], cumeeira: [224, 196, 132], nobre: [92, 122, 112], chao: [206, 200, 188], coluna: [150, 58, 48], ouro: [206, 164, 78], detalhe: [70, 104, 128], cais: [212, 208, 196] },
   deserto: { muro: [206, 176, 130], parede: [214, 188, 144], telhado: [220, 198, 158], cumeeira: [238, 222, 190], nobre: [212, 184, 138], chao: [224, 206, 170], coluna: [236, 220, 188], ouro: [208, 160, 70], detalhe: [72, 142, 146], cais: [226, 206, 168] },
-}
-/** O chão da rua comum e o da avenida. */
-export const CHAO_DAS_RUAS: Readonly<Record<EstiloDoImperio, readonly [comum: ChaoDaRua, nobre: ChaoDaRua]>> = {
-  classico: ['paralelepipedo', 'lajotas'], oriental: ['cascalho', 'lajotas'], deserto: ['terra-batida', 'lajotas'],
 }
 
 /** Como cada classe mora: o aperto, o tamanho e a desordem das casas dela. */

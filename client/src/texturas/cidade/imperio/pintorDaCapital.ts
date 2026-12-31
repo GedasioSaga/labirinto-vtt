@@ -4,6 +4,7 @@
  */
 import { DIRECAO_DA_SOMBRA } from '../../../lib/sombra'
 import { Blocos, caixaDosPontos, comprimento, distanciaAoTrecho, entre, suave, type Caixa, type Ponto } from '../../../regras/cidade/contas'
+import type { Cor as CorDaTinta } from '../../../regras/cidade/estilo'
 import { doNumeros } from '../../../regras/cidade/imperio/corpos'
 import { TINTAS_DO_IMPERIO, type NomeDaTinta, type TintasDoEstilo } from '../../../regras/cidade/imperio/estilos'
 import { desbotada } from '../../../regras/cidade/imperio/obras'
@@ -331,7 +332,10 @@ function naRoda(u: number, v: number, a: number, b: number, eu: number, ev: numb
 }
 
 /** A pedra da muralha, na cor do estilo e da riqueza. */
-export const corDoMuro = ({ estilo, riqueza }: ImperioVisto): Cor => desbotada(TINTAS_DO_IMPERIO[estilo].muro, riqueza)
+export function corDoMuro({ estilo, riqueza }: ImperioVisto): CorDaTinta {
+  const [r, g, b] = desbotada(TINTAS_DO_IMPERIO[estilo].muro, riqueza)
+  return [r, g, b]
+}
 
 /** As torres e as casas de portão, no jeito de cada estilo. Saem do muro que está na cena: a jogadora só tem o que viu. */
 function corposDosMuros(muro: readonly PecaDoMuro[], { estilo, riqueza }: ImperioVisto): CorpoDoMonumento[] {

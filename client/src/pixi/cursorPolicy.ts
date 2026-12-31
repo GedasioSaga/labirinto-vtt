@@ -1,4 +1,5 @@
 import type { DrawingTool } from '../types/tools'
+import type { ModoDoBairro } from '../stores/ferramentaDoBairro'
 import type { ModoDaCaverna } from '../stores/ferramentaDaCaverna'
 import type { ModoDoRelevo } from '../stores/ferramentaDoRelevo'
 
@@ -188,7 +189,7 @@ export interface ResolveCursorInput {
    */
   spaceHeld: boolean
   /** O modo do cartão da ferramenta Bairro: Mover e Apagar não traçam nada. */
-  modoDoBairro?: 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar' | 'cais' | 'agua'
+  modoDoBairro?: ModoDoBairro
   /** O modo do cartão da ferramenta Caverna: o Mover não cava. */
   modoDaCaverna?: ModoDaCaverna
   /** O modo do cartão da ferramenta Relevo: o Mover não ergue nada, e o Apagar aponta. */

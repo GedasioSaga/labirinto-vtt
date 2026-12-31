@@ -77,7 +77,7 @@ function cacto(s: number, florido: boolean): Planta {
   const n = 2 + (s % 3)
   const colunas = [[0, 0, 0.44, 1.7], ...Array.from({ length: n }, (_, k) => { const a = ((k + sorte(s, k) * 0.5) / n) * VOLTA; const l = 0.56 + sorte(s, k, 1) * 0.2; return [Math.cos(a) * l, Math.sin(a) * l, 0.24 + sorte(s, k, 2) * 0.08, 1 + sorte(s, k, 3) * 0.4] })]
   const bracos = colunas.slice(1).map(([x, y, r]): Risco => [0, 0, x, y, r * 0.8, r * 0.8])
-  return peca(2.4, 2.4, porCima(feixe(bracos, () => 0.4, (t, k, x, y) => sujo([96, 124, 88], x, y, s)), (x, y) => {
+  return peca(2.4, 2.4, porCima(feixe(bracos, () => 0.4, (_t, _k, x, y) => sujo([96, 124, 88], x, y, s)), (x, y) => {
     let o = NADA
     colunas.forEach(([cx, cy, r, alto], k) => {
       const [dx, dy] = [x - cx, y - cy]
@@ -142,7 +142,7 @@ function acacia(s: number, seca: boolean): Planta {
     })
     return o
   }
-  return peca(4.8, 4.8, porCima(feixe(galhos, (t) => 0.7 + t * 0.5, (t, k, x, y) => sujo([142, 112, 84], x, y, s)), folha), 0.035, 0.8)
+  return peca(4.8, 4.8, porCima(feixe(galhos, (t) => 0.7 + t * 0.5, (_t, _k, x, y) => sujo([142, 112, 84], x, y, s)), folha), 0.035, 0.8)
 }
 
 /** Um tufo de gravetos: o arbusto seco que rola, e o espinheiro da areia de ferro. */
@@ -160,7 +160,7 @@ function gravetos(s: number, quantos: number, R: number, [fundo, ponta]: readonl
       riscos.push([...b, b[0] + Math.cos(a + torce + v * 1.1) * 0.17, b[1] + Math.sin(a + torce + v * 1.1) * 0.17, 0.032, 0.008])
     }
   }
-  return peca(R * 2 + 0.5, R * 2 + 0.5, feixe(riscos, (t, k) => 0.5 + sorte(s, k, 5) * 0.7 - t * 0.12, (t, k, x, y) => sujo(vidro(fundo, ponta, sorte(s, k, 6) * 0.5 + t * 0.5), x, y, s, 0.24)), 0.03, 0.9)
+  return peca(R * 2 + 0.5, R * 2 + 0.5, feixe(riscos, (t, k) => 0.5 + sorte(s, k, 5) * 0.7 - t * 0.12, (_t, _k, x, y) => sujo(vidro(fundo, ponta, sorte(s, k, 6) * 0.5 + t * 0.5), x, y, s, 0.24)), 0.03, 0.9)
 }
 
 /** Espinha, costelas e caveira na areia: de osso no deserto, de ferro torcido na areia negra. */
@@ -176,7 +176,7 @@ function costelas(s: number, [L, A]: Par, tinta: Cor, comCaveira: boolean): Plan
       riscos.push([x, 0, ...m, A * 0.03, A * 0.028], [...m, x + L * 0.085, v * abre * (0.85 + sorte(s, k, v + 9) * 0.35), A * 0.028, A * 0.012])
     }
   }
-  const corpo = feixe(riscos, (t, k) => (k > 0 ? 0.5 : 0.62) - (k % 2 === 1 ? 0 : 0.18) * t, (t, k, x, y) => sujo(tinta, x, y, s, 0.26))
+  const corpo = feixe(riscos, (t, k) => (k > 0 ? 0.5 : 0.62) - (k % 2 === 1 ? 0 : 0.18) * t, (_t, _k, x, y) => sujo(tinta, x, y, s, 0.26))
   if (!comCaveira) return peca(L, A, corpo, 0.045, 0.9)
   const [cx, r] = [L * 0.4, A * 0.13]
   return peca(L, A, porCima(corpo, (x, y) => {
@@ -188,7 +188,7 @@ function costelas(s: number, [L, A]: Par, tinta: Cor, comCaveira: boolean): Plan
   }), 0.045, 0.9)
 }
 
-const caveira = (): Planta => peca(1.6, 1.2, porCima(feixe([[-0.1, -0.12, -0.45, -0.42, 0.08, 0.05], [-0.45, -0.42, -0.3, -0.56, 0.05, 0.015], [-0.1, 0.12, -0.45, 0.42, 0.08, 0.05], [-0.45, 0.42, -0.3, 0.56, 0.05, 0.015]], () => 0.4, (t, k, x, y) => sujo([172, 150, 122], x, y, 4)), (x, y) => {
+const caveira = (): Planta => peca(1.6, 1.2, porCima(feixe([[-0.1, -0.12, -0.45, -0.42, 0.08, 0.05], [-0.45, -0.42, -0.3, -0.56, 0.05, 0.015], [-0.1, 0.12, -0.45, 0.42, 0.08, 0.05], [-0.45, 0.42, -0.3, 0.56, 0.05, 0.015]], () => 0.4, (_t, _k, x, y) => sujo([172, 150, 122], x, y, 4)), (x, y) => {
   const f = comprimento((x - 0.12) / 0.44, y / (x > 0.1 ? 0.15 : 0.23))
   if (f > 1) return NADA
   const olho = comprimento(x + 0.02, Math.abs(y) - 0.11) < 0.055 || (x > 0.42 && Math.abs(y) < 0.07 && Math.abs(y) > 0.02)
@@ -199,7 +199,7 @@ const caveira = (): Planta => peca(1.6, 1.2, porCima(feixe([[-0.1, -0.12, -0.45,
 function camelo(manta: Cor): Planta {
   const pelo: Cor = [190, 148, 102]
   return peca(3, 1.5, porCima(
-    feixe([[0.55, 0, 1.1, 0.05, 0.13, 0.1], [1.05, 0.05, 1.32, 0.05, 0.12, 0.07], [-0.75, 0, -1.1, 0.1, 0.04, 0.02]], (t, k) => (k === 1 ? 1.2 : 0.7), (t, k, x, y) => sujo(pelo, x, y, 5, 0.16)),
+    feixe([[0.55, 0, 1.1, 0.05, 0.13, 0.1], [1.05, 0.05, 1.32, 0.05, 0.12, 0.07], [-0.75, 0, -1.1, 0.1, 0.04, 0.02]], (t, k) => (k === 1 ? 1.2 : 0.7), (_t, _k, x, y) => sujo(pelo, x, y, 5, 0.16)),
     feixe([[0.45, 0.22, 0.6, 0.36, 0.08, 0.06], [0.45, -0.22, 0.6, -0.36, 0.08, 0.06], [-0.55, 0.22, -0.66, 0.36, 0.08, 0.06], [-0.55, -0.22, -0.66, -0.36, 0.08, 0.06]], () => 0.2, () => [150, 112, 76]),
     (x, y) => { const f = comprimento((x + 0.05) / 0.78, y / 0.32); return f > 1 ? NADA : { z: 0.8 + (1 - f * f) * 0.3 + Math.max(0, 1 - comprimento(x + 0.05, y) / 0.3) * 0.4, d: (f - 1) * 0.3, cor: sujo(pelo, x, y, 6, 0.16) } },
     (x, y) => { if (Math.abs(x + 0.05) > 0.34 || Math.abs(y) > 0.44) return NADA; const listra = Math.abs((Math.abs(y) * 8) % 1 - 0.5) < 0.2; return { z: 1.15 - Math.abs(y) * 0.6 + (Math.abs(y) > 0.24 ? 0.16 : 0), d: Math.max(Math.abs(x + 0.05) - 0.34, Math.abs(y) - 0.44), cor: sujo(listra ? [222, 196, 150] : manta, x, y, 7, 0.14) } },
@@ -365,7 +365,7 @@ const engrenagem = (): Planta => peca(3, 3, (x, y) => {
 const paraRaio = (): Planta => peca(3.4, 4.2, porCima(
   // A sombra comprida e fina é o que diz, visto do alto, que a haste é alta.
   feixe([[0, 0, 1.05, 1.63, 0.05, 0.03]], () => -0.6, () => [30, 26, 32]),
-  feixe([0, 1, 2].map((k): Risco => { const a = (k / 3) * VOLTA + 0.5; return [0, 0, Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.075, 0.05] }), (t) => 0.7 - t * 0.6, (t, k, x, y) => sujo([96, 92, 98], x, y, 2)),
+  feixe([0, 1, 2].map((k): Risco => { const a = (k / 3) * VOLTA + 0.5; return [0, 0, Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.075, 0.05] }), (t) => 0.7 - t * 0.6, (_t, _k, x, y) => sujo([96, 92, 98], x, y, 2)),
   (x, y) => { const f = comprimento(x, y) / 0.25; return f > 1 ? NADA : { z: 1.2 + Math.sqrt(1 - f * f) * 0.25, d: (f - 1) * 0.25, cor: sujo([196, 124, 78], x, y, 3, 0.2) } },
   feixe([0, 1, 2, 3].map((k): Risco => { const a = (k / 4) * VOLTA + 0.3; return [0, 0, Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.05, 0.01] }), (t) => 1.6 + t * 0.3, (t) => polido([60, 62, 72], [206, 210, 220], 0.4 + t * 0.6)),
 ), 0.03, 0.5)

@@ -51,7 +51,7 @@ async function assentar(): Promise<void> {
 }
 
 /** O que faz da cidade uma capital: nenhum ponto turístico mexe nisso. */
-const daCapital = ({ cidade }: Pick<MapData, 'cidade'>): unknown => ({ imperio: cidade?.imperio, monumentos: cidade?.monumentos, aquedutos: cidade?.aquedutos, obras: cidade?.obras })
+const daCapital = ({ cidade }: Pick<MapData, 'cidade'>): Record<string, unknown> => ({ imperio: cidade?.imperio, monumentos: cidade?.monumentos, aquedutos: cidade?.aquedutos, obras: cidade?.obras })
 
 /** Em que monumento ou aqueduto cai um lugar de `w` por `h` casas com este canto. */
 function naCapital({ cidade }: MapData, [x, y]: Ponto, [w, h]: Ponto): string[] {
