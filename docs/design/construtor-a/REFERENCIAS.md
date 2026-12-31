@@ -12,7 +12,7 @@ O que foi olhado antes de desenhar, e o que cada coisa ensinou. Nenhuma tela, í
 
 Os construtores de cidade em geral dividem o trabalho do mesmo jeito, e três ideias deles valeram aqui:
 
-- **A rua manda.** Quem constrói desenha a rua; o terreno dos lados se divide sozinho. É o que deixa uma pessoa fazer um bairro em um gesto.
+- **A rua manda no lote.** O terreno dos lados da rua se divide sozinho. Quem desenha só a forma do bairro ganha as ruas junto; quem puxa a rua ganha os lotes.
 - **A zona é uma promessa, não uma casa.** Pintar diz o que pode nascer; o tempo faz nascer. Isso permite pintar errado e pintar de novo sem perder nada.
 - **As cores no mapa respondem perguntas.** Uma vista de cada vez, com a legenda do lado.
 

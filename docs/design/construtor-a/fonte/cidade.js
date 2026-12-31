@@ -2,7 +2,7 @@
  * A CIDADE: o que se calcula em cima da mesa. Onde uma casa cabe, os lotes que cada rua faz, o que nasce em cada um e quem
  * cede lugar quando o chão muda. Nada daqui se grava: tudo sai das tabelas, e volta igual depois de um desfazer.
  */
-import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, distanciaAoTrecho, distanciaDoRetangulo, medirLinha, pontoMaisPerto, retangulosSeTocam, sorte, varrerLinha } from '../../cidades/fonte/contas.js'
+import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, curva, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, medirLinha, pontoMaisPerto, retangulosSeTocam, sorte, varrerLinha } from '../../cidades/fonte/contas.js'
 import { CAIS, FALESIA, aguaEm, beiraEm, campoPronto, lembrarCampo, tracoDaForma } from '../../cidades/fonte/agua.js'
 import { linhaDaRua, partesDaRua } from '../../cidades/fonte/ruas.js'
 import { Recusa } from './mesa.js'
@@ -20,9 +20,15 @@ const FOLGA_DO_MURO = 0.8
 const [NA_PRAIA, NA_PEDRA, NO_CAIS] = [-3.4, -1.2, -0.5]
 /** Um quarteirão maior que isto (em quadrados) é campo aberto. */
 const MAIOR_QUARTEIRAO = 9000
+/** Diferença, em parte do comprimento da rua, que ainda é o mesmo lugar nela. */
+const MESMO_LUGAR = 0.002
 /** O trecho de rua que ele deixou vazio de propósito. */
 export const VAGO = -1
 const LOTE_SEM_ZONA = { frentes: [[5, 6]], recuo: 0.6, vao: 0.5, fundo: 2 }
+/** O que muda numa zona e faz os lotes dela nascerem diferentes. O resto da ficha não mexe no chão. */
+const DO_LOTE = ['tipo', 'tamanho', 'aperto', 'quintal', 'torto', 'semente']
+/** Casa torta: quanto ela recua a mais e quanto gira, no máximo. */
+const [RECUO_TORTO, GIRO_TORTO] = [1, 0.26]
 
 export class Cidade {
   constructor(mesa) {
@@ -38,6 +44,10 @@ export class Cidade {
     /** `${rua}|${lado}` -> lista de lotes. */
     this.lotes = new Map()
     this.casasDaRua = new Map()
+    /** Os bairros com contorno: número da zona -> `{ zona, contorno, caixa }`. */
+    this.bairros = new Map()
+    /** Os bairros grandes demais para um quadro só: número da zona -> o gesto em que as ruas que faltam se juntam. */
+    this.porAbrir = new Map()
     this.semRua = new Set()
     /** Em que gesto cada faixa de lotes nasceu: a casa que cresce depois se desfaz junto com ele. */
     this.causa = new Map()
@@ -96,7 +106,31 @@ export class Cidade {
       this.areas.tirar(id)
       if (depois) this.areas.por(id, caixaDosPontos(depois.p, 0.5), depois)
       for (const a of [antes, depois]) if (a) this.sujar(caixaDosPontos(a.p, 0.5))
-    } else if (tabela === 'zonas') for (const [chave, lista] of this.lotes) if (lista.some((l) => l.zona === id)) this.faixasSujas.add(chave)
+    } else if (tabela === 'zonas') this.ouvirZona(id, antes, depois)
+  }
+
+  ouvirZona(id, antes, depois) {
+    if (depois && depois.p) {
+      const contorno = contornoDoBairro(depois)
+      this.bairros.set(id, { zona: depois, contorno, caixa: caixaDosPontos(contorno) })
+    } else this.bairros.delete(id)
+    if (!antes || !depois || DO_LOTE.some((k) => antes[k] !== depois[k]) || !antes.p !== !depois.p) {
+      for (const [chave, lista] of this.lotes) if (lista.some((l) => l.zona === id)) this.faixasSujas.add(chave)
+    } else if (depois.p && (antes.p !== depois.p || antes.curva !== depois.curva)) for (const caixa of caixasDaMudanca(contornoDoBairro(antes), contornoDoBairro(depois), 2)) this.sujar(caixa)
+  }
+
+  bairrosComForma() {
+    return this.bairros.values()
+  }
+
+  /** De que bairro é este chão: onde dois se cobrem, vale o que ele desenhou por último. */
+  donoDoChao(x, y) {
+    let dono = null
+    for (const { zona, contorno, caixa } of this.bairros.values()) {
+      if (x < caixa[0] || x > caixa[2] || y < caixa[1] || y > caixa[3] || (dono && dono.ordem > zona.ordem)) continue
+      if (dentroDoContorno(contorno, x, y)) dono = zona
+    }
+    return dono
   }
 
   ouvirCasa(id, antes, depois) {
@@ -305,7 +339,10 @@ export class Cidade {
     for (const [w, d] of ordem) {
       if (s + w > ate) continue
       for (const recuo of [jeito.recuo, jeito.recuo + 0.8, jeito.recuo + 1.8]) {
-        const lugar = naBeira(medida, rua, lado, s + w / 2, w, d, recuo)
+        const torto = zona ? zona.torto || 0 : 0
+        const lugar = naBeira(medida, rua, lado, s + w / 2, w, d, recuo + torto * q(6) * RECUO_TORTO)
+        lugar.giro += (q(7) - 0.5) * torto * GIRO_TORTO
+        if (zona && zona.p && !dentroDoContorno(contornoDoBairro(zona), lugar.x, lugar.y)) break
         let motivo = null
         // Primeiro só a casa: se nem ela cabe, o quintal não muda nada.
         const menor = terrenoDaCasa({ ...lugar, w, d, q: 0.3 })
@@ -499,7 +536,8 @@ export class Cidade {
   }
 
   endereco(casa, novo) {
-    if (Object.keys(novo).every((k) => casa[k] === novo[k])) return casa
+    // O lugar na rua medido de novo difere na sexta casa: isso não é mudança, e gravar todas as casas em volta custa caro.
+    if (Object.keys(novo).every((k) => casa[k] === novo[k] || (k === 't' && Math.abs(casa.t - novo.t) < MESMO_LUGAR))) return casa
     return this.mesa.troca('casas', casa.id, novo)
   }
 
@@ -542,6 +580,8 @@ export class Cidade {
     const campo = this.campo()
     const [i0, j0] = [Math.floor(x * 2), Math.floor(y * 2)]
     if (i0 < 0 || j0 < 0 || i0 >= M.L || j0 >= M.A || M.m[j0 * M.L + i0] || aguaEm(campo, x, y) > -0.2) return null
+    // Rua sem saída na beira do bairro não deixa o quarteirão aberto: a beira dele também fecha.
+    const { contorno } = this.bairros.get(this.donoDoChao(x, y)?.id) || {}
     const dentro = new Set([j0 * M.L + i0])
     const fila = [j0 * M.L + i0]
     const caixa = [i0, j0, i0, j0]
@@ -556,7 +596,8 @@ export class Cidade {
       if (i === 0 || j === 0 || i === M.L - 1 || j === M.A - 1 || dentro.size > MAIOR_QUARTEIRAO * 4) { aberto = true; break }
       for (const v of [q - 1, q + 1, q - M.L, q + M.L]) {
         if (dentro.has(v) || M.m[v]) continue
-        if (aguaEm(campo, ((v % M.L) + 0.5) / 2, (Math.floor(v / M.L) + 0.5) / 2) > -0.2) continue
+        const [vx, vy] = [((v % M.L) + 0.5) / 2, (Math.floor(v / M.L) + 0.5) / 2]
+        if ((contorno && !dentroDoContorno(contorno, vx, vy)) || aguaEm(campo, vx, vy) > -0.2) continue
         dentro.add(v)
         fila.push(v)
       }
@@ -585,6 +626,11 @@ export class Cidade {
       else if (c.caminho && !this.caminhoServe(c)) faltas.push(`casa ${c.id} com o caminho tapado`)
       if (!this.pega('zonas', c.zona)) faltas.push(`casa ${c.id} sem zona`)
     }
+    for (const r of this.mesa.t.ruas.values()) {
+      if (r.da && !this.bairros.has(r.da)) faltas.push(`rua ${r.id} de um bairro que não existe`)
+      for (const f of [...r.faixas.e, ...r.faixas.d]) if (f[2] > 0 && !this.pega('zonas', f[2])) faltas.push(`rua ${r.id} pintada com uma zona que não existe`)
+    }
+    for (const { zona, contorno } of this.bairros.values()) if (zona.p.length < 3 || contorno.some((v) => !Number.isFinite(v[0] + v[1]))) faltas.push(`bairro ${zona.id} com o contorno quebrado`)
     return faltas
   }
 }
@@ -596,6 +642,15 @@ export const cantosDaCasa = (c) => cantosDoRetangulo(c.x, c.y, c.giro, c.w, c.d)
 export const terrenoDaCasa = ({ x, y, giro, w, d, q }) => cantosDoRetangulo(x + (Math.sin(giro) * q) / 2, y - (Math.cos(giro) * q) / 2, giro, w, d + q)
 export const portaDaCasa = ({ x, y, giro, d }) => [x - Math.sin(giro) * (d / 2), y + Math.cos(giro) * (d / 2)]
 export const linhaDoMuro = (m) => (m.fechada ? [...m.p, m.p[0]] : m.p)
+
+const suaves = new WeakMap()
+/** O contorno de um bairro como ele se vê: os pontos dele, ou a curva que passa por eles. */
+export function contornoDoBairro({ p, curva: suave }) {
+  if (!suave) return p
+  let pronto = suaves.get(p)
+  if (!pronto) suaves.set(p, (pronto = curva([...p, p[0]], 1.5).slice(0, -1)))
+  return pronto
+}
 export const folgaDaAgua = (...formas) => Math.max(...formas.map((a) => (a ? a.raio || a.folga || 0 : 0))) + 7
 
 /** As caixas ao longo de uma linha: uma caixa só para uma rua comprida pegaria meia cidade. */

@@ -1,14 +1,17 @@
-/** A ABERTURA: faz o terreno, acende os pintores, monta a tela e liga o teclado. */
+/** A ABERTURA: abre a cidade guardada ou faz o terreno, acende os pintores, monta a tela e liga o teclado. */
+import { dosDados } from '../arquivo.js'
 import { criarPonte } from '../ponte.js'
 import { cidadeAosPoucos, terrenoAosPoucos, COMECO } from '../mundo.js'
 import { VISTAS, ZONAS, zonaDeLote } from '../catalogo.js'
 import { criarApp, CATEGORIAS } from './app.js'
 import { criarAzulejos, comFolego } from './azulejos.js'
 import { criarBarra } from './barra.js'
+import { criarBarrinha } from './barrinha.js'
 import { criarCamada } from './camada.js'
 import { criarExperimente } from './experimente.js'
 import { criarFerramentas } from './ferramentas.js'
 import { criarFichas } from './fichas.js'
+import { criarGuarda, lerGuardada, voltarATela } from './guardar.js'
 import { criarJogadora } from './jogadora.js'
 import { criarMapa } from './mapa.js'
 import { criarPasseio } from './passeio.js'
@@ -18,16 +21,21 @@ import { botao, el } from './dom.js'
 
 const O_BALAO_FICA = 3600
 const um = (s) => document.querySelector(s)
+/** O endereço com "#semente=…" pede uma cidade nova; sem ele, volta a que estava guardada. */
 const pedido = new URLSearchParams(location.hash.slice(1))
-const SEMENTE = Number(pedido.get('semente')) || 7
+const VISTAS_A_MAO = Object.entries(VISTAS)
 
 abrir()
 
 async function abrir() {
   const pecas = JSON.parse(um('#pecas').textContent)
   const respirar = comFolego()
-  const c = await aosPoucos(terrenoAosPoucos(SEMENTE), respirar)
+  const guardada = pedido.size ? null : await lerGuardada()
+  const c = await aosPoucos(guardada ? dosDados(guardada) : terrenoAosPoucos(Number(pedido.get('semente')) || 7), respirar)
   const app = criarApp(c)
+  if (guardada) voltarATela(app, guardada.tela)
+  // O pedido vale uma vez: recarregar a página depois traz a cidade como ela ficou.
+  if (pedido.size) esquecerOPedido()
   const [canvas, vistas, sobre] = ['#mapa', '#cores', '#sobre'].map((s) => um(s))
   let mapa = null
   const azulejos = criarAzulejos({ mapa: { largura: c.mesa.largura, altura: c.mesa.altura }, codigoDoMotor: um('#motor').textContent, aoMudar: () => mapa && mapa.pedir() })
@@ -44,26 +52,32 @@ async function abrir() {
   const desenhos = criarDesenhos({ app, sobre: sobre.getContext('2d'), camada, passeio, ferramentas })
   const fichas = criarFichas({ app, painel: um('#ficha'), minis: pecas.minis, mapa: () => mapa })
   criarBarra({ app, gaveta: um('#gaveta'), categorias: um('#categorias'), minis: pecas.minis })
-  const topo = criarTopo({ app, topo: um('#topo'), comecar, verComoJogadora })
-  mapa = criarMapa({ app, canvas, vistas: vistas.getContext('2d'), sobre: sobre.getContext('2d'), azulejos, ponte, ferramentas, desenhos, aoQuadro: (agora) => { fichas.quadro(agora); topo.quadro(agora) } })
+  const barrinha = criarBarrinha({ app, no: um('#barrinha'), mapa: () => mapa, ferramentas })
+  let topo = null
+  mapa = criarMapa({ app, canvas, vistas: vistas.getContext('2d'), sobre: sobre.getContext('2d'), azulejos, ponte, ferramentas, desenhos, aoQuadro: (agora) => { fichas.quadro(agora); barrinha.quadro(agora); if (topo) topo.quadro(agora) } })
   ferramentas.ligar(mapa)
+  if (guardada?.tela?.vista) mapa.voltar(guardada.tela.vista)
+  const guarda = await criarGuarda({ app, mapa, tudoNovo: !guardada })
+  topo = criarTopo({ app, topo: um('#topo'), faltas: um('#faltas'), comecar, verComoJogadora, guarda })
   app.irPara = mapa.irPara
   app.girar = ferramentas.girarNaMao
   criarExperimente({ app, cartao: um('#experimente') })
   balao()
   legenda()
+  convite()
+  vistasAMao()
   um('#perto').append(...[['mais', 'Chegar perto (+)', () => mapa.zoom(1.35)], ['menos', 'Afastar (-)', () => mapa.zoom(1 / 1.35)], ['inteira', 'Ver o mapa inteiro (0)', mapa.inteira]].map(([ic, titulo, ao]) => botao({ ic, titulo, ao })))
   for (const oQue of ['sel', 'vista', 'barra', 'pedido']) app.ouvir(oQue, desenhos.sujar)
   teclado()
   document.body.classList.add('pronta')
   if (pedido.get('cidade')) await fazerACidade(pedido.get('cidade'), pedido.get('estilo') || 'medieval')
   // Quem confere a página de fora precisa saber que ela abriu e olhar a cidade por dentro.
-  window.construtor = { app, c, mapa, azulejos, ponte, pronta: true }
+  window.construtor = { app, c, mapa, ferramentas, azulejos, ponte, guarda, pronta: true }
 
   // -------------------------------------------------------------- começar
 
   function comecar({ cidade, estilo, semente }) {
-    const limpo = !c.mesa.t.ruas.size && !c.mesa.feitos.length && semente === SEMENTE
+    const limpo = !guardada && !c.mesa.t.ruas.size && !c.mesa.feitos.length && semente === c.mesa.semente
     if (limpo && cidade) return void fazerACidade(cidade, estilo)
     location.hash = new URLSearchParams({ semente, ...(cidade ? { cidade, estilo } : {}) })
     location.reload()
@@ -72,7 +86,7 @@ async function abrir() {
     app.ocupada = 'Fazendo as ruas e os bairros'
     pintarEspera()
     app.op.estilo = estilo
-    await aosPoucos(cidadeAosPoucos(c, SEMENTE, tamanho, estilo), respirar)
+    await aosPoucos(cidadeAosPoucos(c, c.mesa.semente, tamanho, estilo), respirar)
     app.ocupada = ''
     app.ritmo = 'hora'
     mapa.irPara(COMECO[0], COMECO[1], tamanho === 'vila' ? 7 : tamanho === 'cidade' ? 4.6 : 2.4)
@@ -116,6 +130,24 @@ async function abrir() {
 
   // -------------------------------------------------------------- recados
 
+  /** O mapa vazio diz por onde se começa. Some no primeiro traço. */
+  function convite() {
+    const no = um('#convite')
+    no.append(el('h2', { texto: 'Desenhe o primeiro bairro' }), el('p', { texto: 'Arraste no mapa dando a volta num pedaço de terra e solte. As ruas, as casas e a gente nascem dentro dele.' }), botao({ texto: 'Começar com uma cidade pronta', ic: 'zonas', ao: () => topo.abrirComeco() }))
+    const pintar = () => { no.hidden = Boolean(c.mesa.t.zonas.size || c.mesa.t.ruas.size || app.ocupada || app.jogadora) }
+    c.mesa.avisados.push(pintar)
+    app.ouvir('largar', pintar)
+    // O primeiro traço passa por baixo dele: enquanto a mão desenha, ele sai da frente.
+    um('#sobre').addEventListener('pointerdown', () => { no.hidden = true })
+    addEventListener('pointerup', () => setTimeout(pintar, 0))
+    pintar()
+  }
+  /** As cinco vistas num clique só, em cima do zoom. */
+  function vistasAMao() {
+    const botoes = VISTAS_A_MAO.map(([id, v]) => botao({ ic: id, titulo: `Vista: ${v.nome.toLowerCase()}`, ligado: false, chave: `a-mao-${id}`, ao: () => { app.vistaCor = app.vistaCor === id ? null : id; app.mudou('vista', 'barra') } }))
+    um('#perto').append(...botoes, el('i', { class: 'perto__risco' }))
+    app.ouvir('vista', () => VISTAS_A_MAO.forEach(([id], k) => botoes[k].setAttribute('aria-pressed', String(app.vistaCor === id))))
+  }
   function balao() {
     const no = um('#balao')
     let some = 0
@@ -163,7 +195,7 @@ async function abrir() {
       const k = e.key.toLowerCase()
       const naBarra = e.target.matches('button, input, summary')
       if (ctrl) {
-        const faz = { z: () => (e.shiftKey ? app.refazer() : app.desfazer()), y: app.refazer, c: app.copiarSelecao, x: () => { app.copiarSelecao(); app.apagarSelecao() }, v: () => { if (app.guardado) { app.pedido = { tipo: 'colar', frase: 'Clique onde colar. Com Shift, cola mais de uma vez.' }; app.mudou('pedido') } } }[k]
+        const faz = { z: () => (e.shiftKey ? app.refazer() : app.desfazer()), y: app.refazer, d: app.duplicar, c: app.copiarSelecao, x: () => { app.copiarSelecao(); app.apagarSelecao() }, v: () => { if (app.guardado) { app.pedido = { tipo: 'colar', frase: 'Clique onde colar. Com Shift, cola mais de uma vez.' }; app.mudou('pedido') } } }[k]
         if (!faz || app.jogadora || app.ocupada) return
         e.preventDefault()
         faz()
@@ -178,12 +210,26 @@ async function abrir() {
       if (e.key === '-') return mapa.zoom(1 / 1.35)
       if (e.key === '0') return mapa.inteira()
       if (app.jogadora || app.ocupada) return
-      if (e.key === 'Delete' || e.key === 'Backspace') app.apagarSelecao()
-      else if (k === 'r') ferramentas.girarNaMao((e.shiftKey ? -1 : 1) * (Math.PI / 12))
-      else if (CATEGORIAS[Number(e.key) - 1]) app.trocarCategoria(CATEGORIAS[Number(e.key) - 1][0])
+      if (e.key === 'Backspace' && ferramentas.voltarUmPonto()) return
+      if (e.key === 'Delete' || e.key === 'Backspace') return void app.apagarSelecao()
+      if (k === 'r') return void ferramentas.girarNaMao((e.shiftKey ? -1 : 1) * (Math.PI / 12))
+      if (k === 'm') {
+        app.op.agua.peca = 'muro'
+        return void app.trocarCategoria('agua')
+      }
+      const gaveta = CATEGORIAS.find(([, , , tecla], n) => tecla.toLowerCase() === k || String(n + 1) === k)
+      if (gaveta) app.trocarCategoria(gaveta[0])
     })
     addEventListener('keyup', (e) => mapa.tecla(e, false))
     addEventListener('blur', mapa.soltarTeclas)
+  }
+}
+
+function esquecerOPedido() {
+  try {
+    history.replaceState(null, '', location.href.split('#')[0])
+  } catch {
+    location.hash = ''
   }
 }
 
