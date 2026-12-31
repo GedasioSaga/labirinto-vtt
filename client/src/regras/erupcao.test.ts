@@ -95,6 +95,11 @@ describe('a erupção no tempo', () => {
     // O dano nasce desligado e só pega quem está ao alcance.
     const ferido = vulcao({ dano: true, quantoDano: 4 }).map
     const [perto, longe] = [{ x: 60 * GRID, y: 40 * GRID }, { x: 2 * GRID, y: 2 * GRID }]
-    expect([danoQueCaiNaFicha(map, perto), danoQueCaiNaFicha(ferido, perto), danoQueCaiNaFicha(ferido, longe)]).toEqual([0, 4, 0])
+    expect([danoQueCaiNaFicha(map, perto).dano, danoQueCaiNaFicha(ferido, perto).dano, danoQueCaiNaFicha(ferido, longe).dano]).toEqual([0, 4, 0])
+    // A linha da luta diz de onde ele veio: só o vulcão, só a chuva ou os dois.
+    const chove = { chuvaDeFogo: { ligada: true, intensidade: 50, dano: { ligado: true, porTurno: 5 } } }
+    expect([ferido, { ...map, ambiente: chove }, { ...ferido, ambiente: chove }].map((m) => danoQueCaiNaFicha(m, perto))).toEqual([
+      { dano: 4, de: 'Pedras do vulcão' }, { dano: 5, de: 'Chuva de fogo' }, { dano: 9, de: 'Chuva de fogo e pedras do vulcão' },
+    ])
   })
 })

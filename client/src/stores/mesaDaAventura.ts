@@ -440,10 +440,10 @@ export const mesaDaAventura: MesaDaBatalha = {
     return map === null ? null : fichaNaLuz(map, tokenId, periodoDaSessao(useAdventureStore.getState()))
   },
 
-  // CHUVA DE FOGO (mecânica 7): o "Dano a céu aberto" da cena, para quem começa a vez fora de abrigo.
+  // A chuva de fogo (mecânica 7) e as pedras do vulcão: o "Dano a céu aberto" da cena, para quem começa a vez fora de abrigo.
   danoDoCeu: (sceneKey, tokenId) => {
     const map = mapaDaCena(sceneKey)
     const token = map?.tokens.find((candidato) => candidato.id === tokenId)
-    return map === null || token === undefined ? 0 : danoQueCaiNaFicha(map, token)
+    return map === null || token === undefined ? { dano: 0, de: '' } : danoQueCaiNaFicha(map, token)
   },
 }
