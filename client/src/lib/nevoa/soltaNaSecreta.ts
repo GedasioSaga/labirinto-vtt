@@ -93,10 +93,19 @@ export function lembradaForaDaSecreta(map: MapData, fechadas: readonly Region[],
   return fica
 }
 
-/** As paredes com as aparadas no lugar das inteiras, menos as em que ela esbarrou. Nenhuma: a mesma lista. */
-export function comAsAparadas(walls: Wall[], { aparadas }: SoltasDaSecreta, esbarradas?: ReadonlySet<string>): Wall[] {
+/** O que ela já conhece das paredes de lá, pelo id: as em que esbarrou e as portas que viu como porta. */
+export interface ParedesQueElaConhece {
+  readonly paredesEsbarradas?: ReadonlySet<string>
+  readonly portasVistas?: { readonly has: (id: string) => boolean }
+}
+
+/** A parede que na tela dela vai como está, sem o corte. */
+export const vaiComoEsta = (w: Wall, { paredesEsbarradas, portasVistas }: ParedesQueElaConhece): boolean => paredesEsbarradas?.has(w.id) === true || (w.door !== null && portasVistas?.has(w.id) === true)
+
+/** As paredes com as aparadas no lugar das inteiras, menos as que ela conhece. Nenhuma: a mesma lista. */
+export function comAsAparadas(walls: Wall[], { aparadas }: SoltasDaSecreta, dela: ParedesQueElaConhece = {}): Wall[] {
   if (aparadas.size === 0) return walls
-  return walls.map((w) => (w.regionId !== undefined || esbarradas?.has(w.id) === true ? w : (aparadas.get(w.id) ?? w)))
+  return walls.map((w) => (w.regionId !== undefined || vaiComoEsta(w, dela) ? w : (aparadas.get(w.id) ?? w)))
 }
 
 const NENHUMA: ReadonlySet<Wall> = new Set()

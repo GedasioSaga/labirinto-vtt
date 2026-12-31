@@ -39,7 +39,7 @@ import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import type { GroupViewer, OlharDeCima, PlayerOnlyView } from './tiposDaVista'
 import { semOsDaParedeEscondida, semOsPenduradosDaSecreta } from './penduradoNaSecreta'
 import { contornoAntesDaZona } from './salasForaDaZona'
-import { comAsAparadas, dentroDaSecretaFechada, lembradaForaDaSecreta, soltasDaSecreta, soltasNaTelaDela } from './soltaNaSecreta'
+import { comAsAparadas, dentroDaSecretaFechada, lembradaForaDaSecreta, soltasDaSecreta, soltasNaTelaDela, vaiComoEsta, type ParedesQueElaConhece } from './soltaNaSecreta'
 import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import { oQueCobreOPonto } from '../../regras/cidade/paredes'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
@@ -85,6 +85,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   /** As paredes do piso antes do corte da zona oculta, para o olho do guarda; `null` = sem zona ativa, as de sempre. */
   paredesDeVerdade: MapData['walls'] | null
   paredesEsbarradas: PlayerOnlyView['paredesEsbarradas']
+  portasVistas: ParedesQueElaConhece['portasVistas']
   playerRegions: ReturnType<typeof faseDasSalasSecretas>['playerRegions']
   radiusByToken: ReturnType<typeof faseDasCamadasEDosOlhos>['radiusByToken']
   radiusOf: ReturnType<typeof faseDasSalasSecretas>['radiusOf']
@@ -98,7 +99,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, deCima, emCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, luzesDeFora, map, naCamadaDoJogador, nadaOcultoDoJogador, noAr, noite, noMorro, olhoDeCima, olhosNoChao, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRooms, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, emCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, luzesDeFora, map, naCamadaDoJogador, nadaOcultoDoJogador, noAr, noite, noMorro, olhoDeCima, olhosNoChao, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, portasVistas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRooms, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -116,10 +117,10 @@ export function faseDasParedesTetosEVisao(ctx: {
   const naBeiraDaSecreta = (w: Wall): boolean => w.regionId === undefined && soltas.somem.has(w.id)
   const soltaLaDentro = (w: Wall): boolean => dentroDaSecretaFechada(secretRoomRings, w) || naBeiraDaSecreta(w)
   const comTodas = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions, paredesEsbarradas, soltaLaDentro)
-  const knownWalls = comAsAparadas(comTodas, soltas, paredesEsbarradas)
+  const knownWalls = comAsAparadas(comTodas, soltas, { paredesEsbarradas, portasVistas })
   const paredesAparadas: ReadonlySet<Wall> = new Set(soltas.aparadas.values())
-  /** A parede que ela lembra e que não é mais a do mapa, cortada como as de agora. A em que ela esbarrou vai como está. */
-  const paredeLembrada = (w: Wall): Wall | null => (paredesEsbarradas?.has(w.id) === true ? w : lembradaForaDaSecreta(map, secretRooms, playerRegions, w))
+  /** A parede que ela lembra e que não é mais a do mapa, cortada como as de agora. A em que ela esbarrou e a porta que ela viu vão como estão. */
+  const paredeLembrada = (w: Wall): Wall | null => (vaiComoEsta(w, { paredesEsbarradas, portasVistas }) ? w : lembradaForaDaSecreta(map, secretRooms, playerRegions, w))
   /** O lado de paredes soltas em que ela esbarrou: está na tela dela, e daqui para baixo é parede comum. */
   const soltasNaTela = soltasNaTelaDela(map.walls, knownWalls, paredesEsbarradas, soltaLaDentro)
 

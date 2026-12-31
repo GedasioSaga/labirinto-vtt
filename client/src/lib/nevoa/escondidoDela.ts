@@ -26,7 +26,7 @@ import { reguaDasParedes } from './paredesForaDaZona'
 import { penduradoNaSecreta } from './penduradoNaSecreta'
 import { alturasSemASecreta } from './relevoEscondido'
 import { isUsablePolygon } from './salaSecreta'
-import { comAsAparadas, dentroDaSecretaFechada, soltasDaSecreta, soltasNaTelaDela } from './soltaNaSecreta'
+import { comAsAparadas, dentroDaSecretaFechada, soltasDaSecreta, soltasNaTelaDela, type ParedesQueElaConhece } from './soltaNaSecreta'
 import { mapaSemOQueMoraNaZona } from './zonaComoChao'
 
 export interface OQueAbriuParaEla {
@@ -36,6 +36,8 @@ export interface OQueAbriuParaEla {
   reveladoAEla?: (id: string) => boolean
   /** As paredes em que ela esbarrou, no lugar de então (`esbarradasNoLugar`): o lado da sala secreta fechada já está na tela dela. */
   paredesEsbarradas?: ReadonlySet<string>
+  /** As portas que ela já viu (`SceneMemory.doors`): a solta na beira da sala secreta fechada segue porta. */
+  portasVistas?: ParedesQueElaConhece['portasVistas']
   /** As fichas dela: o túnel da caverna em que uma pisa está aberto na tela, mesmo dentro da zona oculta. */
   fichasDela?: ReadonlySet<string>
 }
@@ -80,12 +82,12 @@ export type SalasFechadas = ReturnType<typeof salasFechadasPara>
  * esbarrou. É a conta do recorte para as paredes, e serve ao que o mestre responde a ela sem ser o recorte: a parada da bala, o
  * passo que uma parede de lá segurou, a casa em que ela chega. Nenhuma sala secreta fechada: a mesma lista.
  */
-export function paredesComASecretaFechada(map: MapData, { salasDescobertas, paredesEsbarradas }: Pick<OQueAbriuParaEla, 'salasDescobertas' | 'paredesEsbarradas'>): Wall[] {
+export function paredesComASecretaFechada(map: MapData, { salasDescobertas, paredesEsbarradas, portasVistas }: Pick<OQueAbriuParaEla, 'salasDescobertas' | 'paredesEsbarradas' | 'portasVistas'>): Wall[] {
   const { secretRoomIds, playerRegions, soltas, soltaLaDentro, daSalaSecreta } = salasFechadasPara(map, salasDescobertas)
   if (secretRoomIds.size === 0) return map.walls
   const conhecidas = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions, paredesEsbarradas, soltaLaDentro)
   const naTela = soltasNaTelaDela(map.walls, conhecidas, paredesEsbarradas, soltaLaDentro)
-  return comAsAparadas(conhecidas.filter((w) => naTela.has(w) || !daSalaSecreta(w)), soltas, paredesEsbarradas)
+  return comAsAparadas(conhecidas.filter((w) => naTela.has(w) || !daSalaSecreta(w)), soltas, { paredesEsbarradas, portasVistas })
 }
 
 /** O lugar deste piso que está fechado a ela: a zona oculta, fora do pedaço pintado, e a sala secreta fechada. */

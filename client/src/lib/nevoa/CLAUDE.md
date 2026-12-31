@@ -61,7 +61,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   `esbarradas` (27/12/2026): o lado da sala secreta fechada em que ela esbarrou vai como parede inteira, lisa e sem porta;
   os outros lados seguem fora. Antes do esbarrão, a tela é a do campo vazio. Vale também para a sala feita só de paredes.
 - `soltaNaSecreta.ts` (27/12/2026): a parede de dentro da sala secreta fechada sem o `regionId` dela, a mesma régua no recorte e
-  em `escondidoDela.ts`.
+  em `escondidoDela.ts`. A porta solta que ela já viu segue porta, como ela a viu (`portasVistas`).
 - `formaNaSecreta.ts` (30/12/2026): para ela, a sala secreta fechada é chão aberto. O desenho, a linha, o pintado, o penhasco e o abismo contornado que atravessam a sala vão inteiros; o que acaba lá para na entrada (corte reto); o que mora lá não vai (a maior parte dentro e nada a mais de meia casa do lado de fora, a régua do Chão). O corte é só do que sai, e a lembrança guarda a peça inteira. Quem chama: `lib/fogFilter.ts`, `faseDaMemoria.ts` e `faseDoPacote.ts`. Tipo novo de peça entra aqui e na tabela.
 - A TABELA (30/12/2026): `net/hostSession.oQueElaViu.test.ts` junta cada tipo de peça com cada situação, e quarenta mesas sorteadas. A regra é uma só: a mensagem depende só do que ela viu, e o que ela viu fica como ela viu até ela voltar. Tipo novo de peça entra em `TIPOS`, na `oQueElaViu.fixture.ts`; situação nova, em `emVolta` ou nas linhas do teste. Pela tela da mesa passam as que não mexem em memória.
 - `esbarraoNaSecreta.ts` (27/12/2026): `aQueSegurou`, qual parede de sala secreta fechada segurou o passo, e
