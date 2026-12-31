@@ -160,7 +160,6 @@ export function criarNeblinaDoEditor(dep: {
   }
 }
 
-/**
 /** O chão de um piso mudou (peça, sala, desenho ou textura): o teto que ele faz embaixo precisa ser refeito. */
 function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
   if (antes === null || agora === null) return antes !== agora
@@ -175,17 +174,17 @@ function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
  */
 export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0): EntradaDoAmbiente | null {
   const corFumaca = corDaFumaca(map)
-  // A cinza de um vulcão em erupção cai com as folhas que o mestre pôs, se houver.
-  const cinzaDoVulcao = cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO
+  // A cinza de um vulcão em erupção vai à parte: a chave "Folhas e cinzas" do mestre, a intensidade e o tipo dela ficam como ele deixou.
+  const cinzaDaErupcao = cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO
   const inteira: Record<EfeitoDoAmbiente, number> = {
     chuva: intensidadeNoMapaInteiro(map, 'chuva'),
     brasas: semFogo ? intensidadeNoMapaInteiro(map, 'brasas') : 0,
     neve: intensidadeNoMapaInteiro(map, 'neve'),
-    folhas: Math.max(intensidadeNoMapaInteiro(map, 'folhas'), cinzaDoVulcao),
+    folhas: intensidadeNoMapaInteiro(map, 'folhas'),
     fumaca: semFogo || corFumaca !== undefined ? intensidadeNoMapaInteiro(map, 'fumaca') : 0,
   }
   const chuvaDeFogo = intensidadeDaChuvaDeFogo(map)
-  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0
+  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || cinzaDaErupcao > 0
   if (!temAlgo) return null
   return {
     largura: map.width * map.grid,
@@ -194,7 +193,8 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     inteira,
     corDaFumaca: corFumaca,
     pintada,
-    folhas: cinzaDoVulcao === 0 ? tipoDeFolhas(map) : intensidadeNoMapaInteiro(map, 'folhas') === 0 ? 'cinzas' : 'duas',
+    folhas: tipoDeFolhas(map),
+    cinzaDaErupcao,
     vento: vetorDoVento(ventoDoMapa(map)),
     animar,
     relampago: relampagoDoMapa(map),
