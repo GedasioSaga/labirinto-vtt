@@ -179,8 +179,7 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
   const doPiso = (item: { readonly piso?: number }): boolean => pisoDe(item) === piso
   const aparados = new WeakSet<readonly RegionPoint[]>()
   const cabe = (folga: number, pontos: readonly RegionPoint[]): boolean => pontos.every((p) => lugares.some((r) => pointInPolygonInclusive(p, r.points, folga)))
-  const moraAte = (folga: number, amostras: readonly RegionPoint[], pontos: readonly RegionPoint[]): boolean => mostly(amostras, dentro) && cabe(folga, pontos)
-  const mora: FormaNoLugar['mora'] = (amostras, pontos) => moraAte(grid * FOLGA_DE_FORA, amostras, pontos)
+  const mora: FormaNoLugar['mora'] = (amostras, pontos) => mostly(amostras, dentro) && cabe(grid * FOLGA_DE_FORA, pontos)
   const contorno = (pontos: RegionPoint[]): RegionPoint[] | null => {
     const entra = zonesRevealedByOutline(pontos, sondas, encosta)
     if (entra.length === 0) {
@@ -269,9 +268,11 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
     if (!doPiso(a)) return a
     const pontos = pontosDoFio(curvaGuardada(a, grid))
     if (!boxTouchesAny(pontos, sondas)) return a
-    // A água que enche a sala passa um pouco mais das paredes dela que o piso. A do tamanho do lugar tem a margem toda na borda
-    // dele: quem diz de quem ela é é o meio.
-    if (moraAte(grid, a.tipo === 'rio' ? pontos : interiorSamples(pontos, pontos), pontos)) return null
+    // A água que enche a sala passa um pouco mais das paredes dela que o piso, e a curva da margem, mais ainda: valem também os
+    // pontos do mestre. A do tamanho do lugar tem a margem toda na borda dele: quem diz de quem ela é é o meio.
+    const noMeio = (margem: RegionPoint[]): readonly RegionPoint[] => (a.tipo === 'rio' ? margem : interiorSamples(margem, margem))
+    if (a.pontos.length > 0 && mora(noMeio(a.pontos), a.pontos)) return null
+    if (mostly(noMeio(pontos), dentro) && cabe(grid, pontos)) return null
     if (a.tipo === 'rio' && a.anel === true) return a
     const ficam = a.tipo === 'rio' ? semAsPontas(pontos, dentro) : contorno(pontos)
     if (ficam === null || ficam.length < (a.tipo === 'rio' ? 2 : 3)) return null

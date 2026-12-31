@@ -543,7 +543,7 @@ function recorteDoGrupo(
     ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),
     ambienteSeco: temAmbiente(comCamadas) || temNeblina(comCamadas) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined ? salasSecasDoRecorte(map.regions, comCamadas.regions, telhadosDela.fechados) : undefined,
     ambienteCoberto: cobertas.length > 0 ? cobertas : undefined,
-    atmosferaSeca: salasDeParedesParaJogador(map, pisoDela, paredesEscondidasDele, conhecidoSemASalaSecreta),
+    atmosferaSeca: salasDeParedesParaJogador(map, pisoDela, paredesEscondidasDele, comCamadas.walls, conhecidoSemASalaSecreta),
   })
 
   /**
