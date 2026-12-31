@@ -28,8 +28,8 @@ export interface MudancaNoLivro {
   /** O que entrou (ou saiu) do caixa. */
   caixa: number
   amizade: number
-  /** O dia em que a amizade subiu por este motivo: uma vez por dia cada um. */
-  subiu?: { por: 'compra' | 'presente'; antes: number | null; depois: number | null }
+  /** O dia em que a amizade subiu por este motivo: uma vez por dia cada um. `volta`: é o mestre desfazendo, e ela pode ter comprado de novo depois. */
+  subiu?: { por: 'compra' | 'presente'; antes: number | null; depois: number | null; volta?: true }
   fiados: { antes: FiadoDaLoja | null; depois: FiadoDaLoja | null }[]
   encomenda?: { antes: EncomendaDaLoja | null; depois: EncomendaDaLoja | null }
 }
@@ -122,10 +122,11 @@ export function comMudanca(antes: LivroDaLoja | undefined, mudanca: MudancaNoLiv
   }
   if (fiados.length > FIADOS_POR_CONTA_MAX) return 'O caderno da loja está cheio. Pague uma parte antes.'
   const { subiu } = mudanca
-  if (subiu !== undefined && (conta.subiuEm?.[subiu.por] ?? null) !== subiu.antes) return MUDOU
+  const mesmoDia = subiu !== undefined && (conta.subiuEm?.[subiu.por] ?? null) === subiu.antes
+  if (subiu !== undefined && !mesmoDia && subiu.volta !== true) return MUDOU
   if (mudanca.amizade !== 0 || mudanca.fiados.length > 0 || subiu !== undefined) {
     const nova = comAConta(livro, {
-      ...conta, nome: mudanca.nome, amizade: Math.min(AMIZADE_MAX, Math.max(0, (conta.amizade ?? 0) + mudanca.amizade)), fiados, subiuEm: subiu === undefined ? conta.subiuEm : semDia(conta.subiuEm, subiu.por, subiu.depois),
+      ...conta, nome: mudanca.nome, amizade: Math.min(AMIZADE_MAX, Math.max(0, (conta.amizade ?? 0) + mudanca.amizade)), fiados, subiuEm: subiu !== undefined && mesmoDia ? semDia(conta.subiuEm, subiu.por, subiu.depois) : conta.subiuEm,
     })
     if ((nova.contas?.length ?? 0) > CONTAS_MAX) return 'O caderno da loja está cheio.'
     livro = nova
@@ -142,7 +143,7 @@ export function comMudanca(antes: LivroDaLoja | undefined, mudanca: MudancaNoLiv
 
 export const inversa = (m: MudancaNoLivro): MudancaNoLivro => ({
   de: m.de, nome: m.nome, caixa: -m.caixa, amizade: -m.amizade,
-  ...(m.subiu === undefined ? {} : { subiu: { por: m.subiu.por, antes: m.subiu.depois, depois: m.subiu.antes } }),
+  ...(m.subiu === undefined ? {} : { subiu: { por: m.subiu.por, antes: m.subiu.depois, depois: m.subiu.antes, volta: true as const } }),
   fiados: [...m.fiados].reverse().map(({ antes, depois }) => ({ antes: depois, depois: antes })),
   ...(m.encomenda === undefined ? {} : { encomenda: { antes: m.encomenda.depois, depois: m.encomenda.antes } }),
 })

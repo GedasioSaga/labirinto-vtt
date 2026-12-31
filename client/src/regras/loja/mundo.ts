@@ -9,7 +9,9 @@ import type { PechinchaAberta, Sentiu } from './pechincha'
  * vêm do pino e a mochila e a bolsa vêm da ficha a cada gesto (`doPino.ts`); o resto mora na memória da sala. Pura: sem tela e sem relógio.
  */
 
-/** Uma coisa como a loja a conhece. `id`: o do Acervo; a digitada tem um só dela, e nunca é igual a outra. */
+/** O começo do id da coisa digitada na mochila: sem o do Acervo ela não vira mercadoria inteira, e a loja não a recebe. */
+export const SOLTA = 'solta:'
+/** Uma coisa como a loja a conhece. `id`: o do Acervo; a digitada tem um só dela (`SOLTA`), e nunca é igual a outra. */
 export interface CoisaNaLoja {
   id: string
   nome: string

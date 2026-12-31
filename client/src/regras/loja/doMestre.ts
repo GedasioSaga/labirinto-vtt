@@ -8,9 +8,11 @@ import { cleanItemName } from '../../lib/items'
 import { ITEM_PRECO_MAX } from '../../lib/leituraDoItem'
 import { LOJA_DEFEITO_MAX, LOJA_ESTOQUE_MAX, LOJA_ITENS_MAX, LOJA_NOME_MAX, novaMercadoria, precoEmMoedas } from '../../lib/loja'
 import type { LojaItem, MapData, Pin } from '../../types/map'
-import type { LojaDoMestre, PrateleiraDaLoja, VitrineDaLoja } from '../../types/mapa/loja'
+import type { LojaDoMestre, PrateleiraDaLoja, RegrasDaCasa, VitrineDaLoja } from '../../types/mapa/loja'
+import { casaCompleta } from './casa'
 import { prateleiraDe, prateleirasDe } from './doPino'
 import { PRATELEIRAS_MAX, PRATELEIRA_NOME_MAX } from './leitura'
+import { faixaDos } from './mundo'
 import { contaOCostume, mercadoriasParaMexer, vitrineParaMexer } from './regrasDoPino'
 
 export const lojaDoMestre = (map: MapData, pin: Pin): LojaDoMestre => ({ nome: pin.nome ?? '', itens: mercadoriasParaMexer(pin), vitrine: vitrineParaMexer(map, pin) })
@@ -229,4 +231,21 @@ export function mudarVitrine(loja: LojaDoMestre, muda: { [K in keyof VitrineDaLo
   const vitrine: VitrineDaLoja = { ...loja.vitrine, ...muda }
   for (const chave of Object.keys(muda)) if (Reflect.get(vitrine, chave) === undefined) Reflect.deleteProperty(vitrine, chave)
   return { ...loja, vitrine }
+}
+
+/**
+ * Muda os valores das regras. A coisa guardada para uma faixa da amizade que saiu passa para a faixa logo abaixo, no mesmo passo: quem era dela
+ * continua vendo. Se a de baixo é a primeira, a coisa aparece para todo mundo. Sem isto ela sumiria da loja sem ninguém saber.
+ */
+export function mudarACasa(loja: LojaDoMestre, casa: RegrasDaCasa | undefined): LojaDoMestre {
+  const antes = casaCompleta(loja.vitrine.casa).amizade.faixas
+  const agora = casaCompleta(casa).amizade.faixas
+  const itens = loja.itens.map((item) => {
+    const era = antes.find(({ id }) => id === item.faixa)
+    if (era === undefined || agora.slice(1).some(({ id }) => id === era.id)) return item
+    const { faixa: _saiu, ...resto } = item
+    const abaixo = faixaDos(agora, era.de)
+    return abaixo === agora[0] ? resto : { ...resto, faixa: abaixo.id }
+  })
+  return mudarVitrine({ ...loja, itens }, { casa })
 }

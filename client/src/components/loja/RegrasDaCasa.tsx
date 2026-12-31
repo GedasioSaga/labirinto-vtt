@@ -115,7 +115,7 @@ const VALORES: Partial<Record<ChaveDaRegra, (props: PropsDosValores) => ReactNod
 
 export function RegrasDaCasa({ loja, regras, mudar, mudarRegra }: Props) {
   const casa = casaCompleta(loja.vitrine.casa)
-  const muda: PropsDosValores['muda'] = (nova, passo) => mudar((l) => M.mudarVitrine(l, { casa: comACasaMudada(l.vitrine.casa, nova) }), passo)
+  const muda: PropsDosValores['muda'] = (nova, passo) => mudar((l) => M.mudarACasa(l, comACasaMudada(l.vitrine.casa, nova)), passo)
   const deFabrica = soAsMudadas(regras) === undefined && loja.vitrine.casa === undefined
   // O leilão também dá o passo e o tempo da disputa por lance: os valores dele aparecem com qualquer uma das duas.
   const aberta = (chave: ChaveDaRegra): boolean => regras[chave].liga || (chave === 'leilao' && regras.disputa.liga && casa.disputa.modo === 'lance')
@@ -133,7 +133,7 @@ export function RegrasDaCasa({ loja, regras, mudar, mudarRegra }: Props) {
       <p className="gr-nota">De fábrica só vem ligado o simples. Ligue o que quiser e mude o valor.</p>
       <button type="button" className="gr-bt" disabled={deFabrica} onClick={() => {
         const fabrica = regrasDeFabrica()
-        mudar((l) => M.mudarVitrine(l, { regras: undefined, casa: undefined }), 'fabrica')
+        mudar((l) => M.mudarACasa(M.mudarVitrine(l, { regras: undefined }), undefined), 'fabrica')
         // Estas duas a loja da cidade guarda na casa dela.
         mudarRegra('vender', fabrica.vender, 'fabrica')
         mudarRegra('esperaVoce', fabrica.esperaVoce, 'fabrica')

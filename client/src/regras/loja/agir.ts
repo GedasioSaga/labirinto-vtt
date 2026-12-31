@@ -1,7 +1,7 @@
 import { bilhete, type QualBilhete } from './bilhetes'
-import { atendida, casaDe, completaEmTroca, comQuemEsta, faixaDela, liga, livreNaBolsa, livres, mercadoria, naBandeja, noCaixa, paraTodos, podeVer, valorDe, type CoisaNaLoja, type Mercadoria, type MundoDaLoja, type Negocio, type PessoaNaLoja } from './mundo'
+import { atendida, casaDe, completaEmTroca, comQuemEsta, disputada, faixaDela, liga, livreNaBolsa, livres, mercadoria, naBandeja, noCaixa, paraTodos, podeVer, valorDe, type CoisaNaLoja, type Mercadoria, type MundoDaLoja, type Negocio, type PessoaNaLoja } from './mundo'
 import { abrirPechincha, aceitarPedido, dizer, largar, oferecer, type Fala, type Sentiu } from './pechincha'
-import { contaDe, CORTE_MAX, corteDaLoja, fatorDaPessoa, mesmaCoisa, pagaPorUma, totalDaCompra, totalDaVenda } from './precos'
+import { contaDe, CORTE_MAX, corteDaLoja, fatorDaPessoa, mesmaCoisa, pagaPorUma, soDePresente, totalDaCompra, totalDaVenda } from './precos'
 import { semAcento } from './desenhoDaCategoria'
 import { desistir, encomendar, pagarSinal, retirar } from './encomenda'
 import { escrever, subida } from './escrita'
@@ -151,6 +151,7 @@ function abrirConversa({ mundo, p, quem }: Vez): string | undefined {
     }
     segredo = Math.max(etiqueta === 0 ? 0 : 1, Math.ceil(etiqueta * (1 - corteDaLoja(mundo, faixaDela(mundo, quem)?.folga))))
   } else {
+    if (temPresente(mundo, quem)) return SO_DE_PRESENTE
     for (const { v: id, n } of p.bandeja.entrega) {
       const v = p.mochila.find((x) => x.id === id)
       if (v === undefined || p.conversado[id] === mundo.dia) continue
@@ -199,10 +200,23 @@ function receber(mundo: MundoDaLoja, coisa: CoisaNaLoja, valor: number | null, n
 }
 
 const ACERTE_ANTES = 'A loja só volta a vender depois que você pagar o que deve.'
+const DISPUTE = 'Alguém mais quer esta peça. Dispute no lance.'
+const SO_DE_PRESENTE = 'A loja não compra isso. Dê de presente ou tire da bandeja.'
+
+/** Na bandeja dela há algo que a loja só aceita de presente: a conta não fecha com isso. */
+const temPresente = (mundo: MundoDaLoja, quem: string): boolean => {
+  const { bandeja, mochila } = mundo.pessoas[quem]
+  return bandeja.entrega.some(({ v: id }) => mochila.some((v) => v.id === id && soDePresente(mundo, quem, v)))
+}
+/** A última que outra também quer, com "Quem der mais": pagar a etiqueta passaria por cima do lance. */
+const vaiNoLance = (mundo: MundoDaLoja, quem: string): boolean =>
+  casaDe(mundo).disputa.modo === 'lance' && mundo.pessoas[quem].bandeja.leva.some(({ m: id }) => mundo.loja.estoque.some((m) => m.id === id && disputada(mundo, quem, m)))
 
 /** O que impede a conta de fechar agora; `null` = nada. A frase não conta quanto há no caixa. */
 function porQueNaoFecha({ mundo, p, quem, diz }: Vez, saldo: number, fiado: boolean): string | null {
   if (p.bandeja.leva.length > 0 && naoVendeAEla(mundo, quem)) return ACERTE_ANTES
+  if (vaiNoLance(mundo, quem)) return DISPUTE
+  if (temPresente(mundo, quem)) return SO_DE_PRESENTE
   if (fiado) return porQueNaoPendura(mundo, quem, saldo)
   if (saldo > livreNaBolsa(p)) {
     diz('semBolsa')
@@ -320,6 +334,7 @@ function por({ mundo, p, quem }: Vez, id: string): string | undefined {
   if (p.barrado[id] === mundo.dia) return 'Hoje isso não está à venda para você.'
   if (livres(mundo, m, quem) < 1) return mundo.loja.noMartelo === id ? 'Essa peça está no martelo agora.' : comQuemEsta(mundo, quem, m) === null ? 'Acabou.' : 'Está na bandeja de outra pessoa.'
   if (emConversa(p) !== null) return 'Termine a conversa antes.'
+  if (temPresente(mundo, quem)) return 'O que está na bandeja é só de presente. Dê ou tire antes de comprar.'
   if (!liga(mundo, 'troca') && p.bandeja.entrega.length > 0 && !completando(mundo, quem)) return 'Esvazie a bandeja para comprar. Trocar está desligado.'
   if (p.bandeja.leva.length + p.bandeja.entrega.length >= BANDEJA_MAX && naBandeja(p, id) === 0) return 'A bandeja está cheia.'
   const linha = p.bandeja.leva.find((l) => l.m === id)
@@ -342,18 +357,20 @@ function cabeNaLoja(mundo: MundoDaLoja, coisa: CoisaNaLoja, n: number): boolean 
 }
 
 function entregar({ mundo, p, quem, diz }: Vez, id: string): string | undefined {
-  if (!liga(mundo, 'vender')) return 'Esta loja não compra.'
   const v = p.mochila.find((x) => x.id === id)
+  const presente = v !== undefined && soDePresente(mundo, quem, v)
+  if (!liga(mundo, 'vender') && !presente) return 'Esta loja não compra.'
   if (v === undefined) return 'Isso não está na mochila.'
   if (v.usa) return 'Guarde antes de vender.'
   if (emConversa(p) !== null) return 'Termine a conversa antes.'
+  if (presente && p.bandeja.leva.length > 0) return 'Isso a loja só aceita de presente. Esvazie a bandeja antes.'
   if (!liga(mundo, 'troca') && p.bandeja.leva.length > 0 && !completando(mundo, quem)) return 'Esvazie a bandeja para vender. Trocar está desligado.'
   const linha = p.bandeja.entrega.find((e) => e.v === id)
   if (p.bandeja.leva.length + p.bandeja.entrega.length >= BANDEJA_MAX && linha === undefined) return 'A bandeja está cheia.'
   const n = (linha?.n ?? 0) + 1
   if (n > v.qtd) return 'Não há mais disso na mochila.'
   if (!cabeNaLoja(mundo, v.coisa, n)) return 'A loja não tem mais lugar para isso.'
-  if (pagaPorUma(mundo, quem, v, n).paga === 0) {
+  if (!presente && pagaPorUma(mundo, quem, v, n).paga === 0) {
     diz('naoQuero', { coisa: { v: id } })
     return 'A loja não compra isso.'
   }
@@ -652,7 +669,8 @@ export function acertar(antes: MundoDaLoja): MundoDaLoja {
     const entregava = somaDe(p.bandeja.entrega)
     p.bandeja.entrega = p.bandeja.entrega.flatMap(({ v: id, n }) => {
       const v = p.mochila.find((x) => x.id === id)
-      const vale = v !== undefined && !v.usa && liga(mundo, 'vender') && (liga(mundo, 'troca') || completaEmTroca(mundo) || p.bandeja.leva.length === 0) && pagaPorUma(mundo, quem, v, 1).paga > 0
+      const compra = v !== undefined && !v.usa && liga(mundo, 'vender') && (liga(mundo, 'troca') || completaEmTroca(mundo) || p.bandeja.leva.length === 0) && pagaPorUma(mundo, quem, v, 1).paga > 0
+      const vale = compra || (v !== undefined && p.bandeja.leva.length === 0 && soDePresente(mundo, quem, v))
       return vale && v.qtd > 0 ? [{ v: id, n: Math.min(n, v.qtd) }] : []
     })
     const perdeuAlgo = levava !== somaDe(p.bandeja.leva) || entregava !== somaDe(p.bandeja.entrega)

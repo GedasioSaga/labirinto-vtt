@@ -4,6 +4,7 @@
  */
 import type { GestoDoMestre } from '../../regras/loja/agir'
 import type { LojaAoVivo, PessoaAoVivo } from '../../regras/loja/aoVivo'
+import type { EscritaDoMestre } from '../../regras/loja/doMestreNoLivro'
 import type { ToastSink } from '../avisosDaPonte'
 import type { AppliedItems, HostResult, HostSession, HostWorld } from '../hostSession'
 import type { GestoDoLeilao } from '../sessao/leilaoNaLoja'
@@ -31,7 +32,7 @@ function pedidoDe(pessoa: PessoaAoVivo, loja: LojaAoVivo): string | null {
   return pagando.saldo >= 0 ? `${nome} quer fechar a conta em ${loja.nome}: ${emMoedas(pagando.saldo)}.` : `${nome} quer vender em ${loja.nome} por ${emMoedas(-pagando.saldo)}.`
 }
 
-export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dispatch, completeItems }: ContextoDaLojaNaPonte): { acertarLojas: () => void; metodosDaLoja: Pick<HostBridge, 'responderNaLoja' | 'bilheteNaLoja' | 'desfazerNaLoja' | 'leilaoNaLoja'> } {
+export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dispatch, completeItems }: ContextoDaLojaNaPonte): { acertarLojas: () => void; metodosDaLoja: Pick<HostBridge, 'responderNaLoja' | 'bilheteNaLoja' | 'desfazerNaLoja' | 'leilaoNaLoja' | 'livroNaLoja'> } {
   /** O pedido de cada jogadora na Caixa. */
   const avisos = new Map<string, { texto: string; toastId: string }>()
   let vista = -1
@@ -127,6 +128,10 @@ export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dis
       leilaoNaLoja(pinId, gesto: GestoDoLeilao) {
         const session = lerSessao()
         return session === null ? 'Abra a sala para levar uma peça ao martelo.' : concluir(session.leilaoNaLoja(pinId, gesto, world()))
+      },
+      livroNaLoja(pinId, gesto: EscritaDoMestre) {
+        const session = lerSessao()
+        return session === null ? 'A sala está fechada.' : concluir(session.livroNaLoja(pinId, gesto, world()))
       },
     },
   }

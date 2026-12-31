@@ -1,7 +1,7 @@
 import { maiorDesconto } from './escrita'
 import { subidaDoAtraso } from './fiado'
 import { JEITOS } from './jeitos'
-import { faixaDela, liga, livres, pct, podeVer, type CoisaNaLoja, type Mercadoria, type MundoDaLoja, type NaMochila } from './mundo'
+import { faixaDela, liga, livres, pct, podeVer, SOLTA, type CoisaNaLoja, type Mercadoria, type MundoDaLoja, type NaMochila } from './mundo'
 import { limitar } from './sorteio'
 
 /**
@@ -83,6 +83,10 @@ export function pagaPorUma(mundo: MundoDaLoja, quem: string, v: NaMochila, depoi
   })
   return contas.reduce((menor, conta) => (conta.paga < menor.paga ? conta : menor))
 }
+
+/** O que a loja não compra dela, mas aceita de presente, com a amizade ligada. O que ela mesma não conhece por inteiro fica de fora. */
+export const soDePresente = (mundo: MundoDaLoja, quem: string, v: NaMochila): boolean =>
+  liga(mundo, 'amizade') && !v.usa && v.coisa.oculta !== true && !v.coisa.id.startsWith(SOLTA) && pagaPorUma(mundo, quem, v).paga === 0
 
 export function totalDaVenda(mundo: MundoDaLoja, quem: string, v: NaMochila, n: number): { paga: number; teto: number } {
   let paga = 0

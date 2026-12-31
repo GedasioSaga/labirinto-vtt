@@ -124,7 +124,7 @@ describe('as regras da casa', () => {
     const vazio = abrirLeilao({ id: 'l', m: 'm-coroa', minimo: 100, passo: 10, silencioMs: 20_000, npcs: [{ nome: 'O colecionador', teto: 90 }] }, 0, 3)
     expect([vazio.npcEm, bater(lote, vazio)]).toEqual([null, 'Ninguém quis.'])
 
-    const amiga = lojaCom({ regras: { amizade: LIGADO, pechincha: { liga: false }, compraTudo: LIGADO } }, [coisa('corda', 100, 3), coisa('lona', 75, 3), coisa('sino', 45, 3)], [ficha('ana', 500, { mochila: [{ id: 'v', nome: 'Flor', itemId: 'flor', categoria: 'planta', preco: 4 }] })])
+    const amiga = lojaCom({ regras: { amizade: LIGADO, pechincha: { liga: false } } }, [coisa('corda', 100, 3), coisa('lona', 75, 3), coisa('sino', 45, 3)], [ficha('ana', 500, { mochila: [{ id: 'v', nome: 'Flor', itemId: 'flor', categoria: 'planta', preco: 4 }] })])
     amiga.faz('ana', { t: 'entrar' })
     const custa = (m: string): number => {
       const mundo = amiga.mundo()
@@ -138,8 +138,22 @@ describe('as regras da casa', () => {
     expect(custa('m-lona'), '75 com 6% são 70,5: cobra 71').toBe(71)
     amiga.mestre({ t: 'amizade', de: 'ana', nome: 'ana', pontos: 98 })
     const bolsa = moedasDe(amiga.token('ana'))
-    expect([amiga.faz('ana', { t: 'entregar', v: 'v' }), amiga.faz('ana', { t: 'presentear' })]).toEqual([null, null])
+    // A loja não compra flor: ela vale só de presente, e não fecha conta nenhuma.
+    expect(amiga.faz('ana', { t: 'entregar', v: 'v' })).toBeNull()
+    expect([amiga.faz('ana', { t: 'pagar', saldo: 0 }), amiga.faz('ana', { t: 'por', m: 'm-corda' })]).toEqual(['A loja não compra isso. Dê de presente ou tire da bandeja.', 'O que está na bandeja é só de presente. Dê ou tire antes de comprar.'])
+    expect(amiga.faz('ana', { t: 'presentear' })).toBeNull()
     expect([amiga.conta('ana').amizade, custa('m-sino'), moedasDe(amiga.token('ana'))]).toEqual([100, 41, bolsa])
+    expect(amiga.pino().loja?.find((x) => x.acervo?.itemId === 'flor')?.estoque, 'a flor ficou com a loja').toBe(1)
+    // Comprou ontem e hoje; o mestre desfaz a de ontem: os pontos dela saem, e o dia de hoje continua contado.
+    amiga.mestre({ t: 'amizade', de: 'ana', nome: 'ana', pontos: 0 })
+    for (const m of ['m-corda', 'm-sino']) {
+      amiga.passar(1)
+      expect(amiga.compra('ana', m)).toBeNull()
+    }
+    const [deOntem, deHoje] = amiga.vendas.slice(-2)
+    expect(amiga.conta('ana').amizade).toBe(6)
+    expect([amiga.desfazer(deOntem), amiga.conta('ana').amizade, amiga.conta('ana').subiuEm?.compra]).toEqual([null, 3, 12])
+    expect([amiga.desfazer(deHoje), amiga.conta('ana').amizade, amiga.token('ana').mochila?.length]).toEqual([null, 0, 1])
 
     const cofre = lojaCom({ regras: { caixa: LIGADO, encomenda: LIGADO } }, [coisa('corda', 45, 3)], [ficha('ana', 200)])
     cofre.faz('ana', { t: 'entrar' })

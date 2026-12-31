@@ -23,7 +23,7 @@ const LIGA = (...chaves: ChaveDaRegra[]): Partial<Record<ChaveDaRegra, RegraEsco
 function mapaDa(vitrine: VitrineDaLoja): MapData {
   return {
     ...createEmptyMap('mapa', 'Cais', 1000, 1000, 40), externa: true, regions: [sala('l', 'Cais', 40, 40, 600, 600)],
-    pins: [{ id: 'banca', x: 200, y: 200, kind: 'exclamacao', nome: 'Cais', description: 'Cais', image: null, vitrine, loja: [coisa('corda', 'Corda', 20, 5), coisa('lampiao', 'Lampião', 40, 2), coisa('elmo', 'Elmo antigo', 100, 1), coisa('coroa', 'Coroa dos amigos', 300, 1, { faixa: 'f3' })] }],
+    pins: [{ id: 'banca', x: 200, y: 200, kind: 'exclamacao', nome: 'Cais', description: 'Cais', image: null, vitrine, loja: [coisa('corda', 'Corda', 20, 5), coisa('lampiao', 'Lampião', 40, 2), coisa('elmo', 'Elmo antigo', 100, 1), coisa('coroa', 'Coroa dos amigos', 300, 1, { faixa: 'f3' }), { id: 'm-broche', nome: 'Broche', preco: '', estoque: 1 }] }],
     tokens: [ficha('ana', 200), ficha('bia', 240)],
   }
 }
@@ -155,12 +155,19 @@ describe('as regras da casa na sessão', () => {
 
     // A gravação recusada: ninguém paga, e a peça volta à vitrine.
     const u = mesa({ regras: { ...LIGA('leilao'), caixa: { liga: true, valor: 613 } } })
+    u.entrar('c1')
     u.aplicar(u.s.leilaoNaLoja('banca', { ...PECA, npcs: [] }, u.mundo()))
     u.fazer('c1', { t: 'lance', valor: 100 })
     u.recusar(true)
     u.andar(30_000)
     u.recusar(false)
     expect([u.leilao('c1')?.fim, u.moedas('ana'), u.estoque('m-elmo'), u.livro()]).toEqual(['ninguem', 200, 1, undefined])
+    const naVitrine = (): number | undefined => u.ultimo('c1', 'loja.vitrine')?.vitrine.itens.find((i) => i.id === 'm-elmo')?.resta
+    expect(naVitrine(), 'quem está na loja vê a peça de volta').toBe(1)
+    u.aplicar(u.s.leilaoNaLoja('banca', { ...PECA, npcs: [] }, u.mundo()))
+    expect(naVitrine()).toBe(0)
+    u.andar(30_000)
+    expect([u.leilao('c1')?.fim, naVitrine()], 'ninguém deu lance: a peça volta para quem está na loja').toEqual(['ninguem', 1])
     // Quem gastou a bolsa no meio perde a peça para a seguinte; e o desfazer do mestre devolve tudo.
     u.aplicar(u.s.leilaoNaLoja('banca', { ...PECA, npcs: [] }, u.mundo()))
     u.fazer('c2', { t: 'lance', valor: 100 })
@@ -171,6 +178,14 @@ describe('as regras da casa na sessão', () => {
     const venda = u.s.lojasAoVivo(u.mundo())[0].diario.find((l) => l.venda !== undefined)?.venda ?? ''
     u.aplicar(u.s.desfazerNaLoja(venda, u.mundo()))
     expect([u.moedas('bia'), u.mochila('bia'), u.estoque('m-elmo'), u.livro()?.caixa?.tem]).toEqual([200, [], 1, 613])
+    // A peça sem preço ("vale o que derem") não está na vitrine, mas vai a leilão: as duas a veem, e quem dá o maior lance leva.
+    expect(u.aplicar(u.s.leilaoNaLoja('banca', { ...PECA, m: 'm-broche', minimo: 30, npcs: [] }, u.mundo())).applyItems).toBeUndefined()
+    expect([u.leilao('c1')?.peca.nome, u.leilao('c2')?.peca.nome, u.leilao('c2')?.minimo]).toEqual(['Broche', 'Broche', 30])
+    u.fazer('c2', { t: 'lance', valor: 35, leilao: 'outro' })
+    expect(u.ultimo('c2', 'loja.nao')?.texto, 'o lance é da peça que ela via').toBe('O martelo já bateu.')
+    u.fazer('c2', { t: 'lance', valor: 35, leilao: u.leilao('c2')?.id })
+    u.andar(30_000)
+    expect([u.leilao('c2')?.fim, u.moedas('bia'), u.mochila('bia'), u.estoque('m-broche'), u.livro()?.caixa?.tem]).toEqual(['voce', 165, ['Broche'], 0, 648])
   })
 
   it('o livro: fiado, encomenda, amizade e a disputa pela última, cada uma lendo só o que é dela; a loja antiga não muda', () => {
@@ -195,12 +210,19 @@ describe('as regras da casa na sessão', () => {
     t.fazer('c1', { t: 'encomendar', texto: 'Uma flecha de prata' })
     const id = t.livro()?.encomendas?.[0].id ?? ''
     t.mestre({ t: 'propor', id, item: { id: 'x', nome: 'Flecha de prata', preco: '' }, preco: 120, sinal: 60, dias: 3 })
+    expect(t.dela('c1')?.encomendas?.[0].coisa?.nome, 'ela lê o que o mestre propôs').toBe('Flecha de prata')
     t.fazer('c1', { t: 'sinal', id })
     expect([t.moedas('ana'), t.dela('c1')?.encomendas?.[0].falta, t.dela('c2')?.encomendas]).toEqual([140, 3, []])
     expect(t.s.novidadesDasLojas(t.mundo())).toEqual([])
+    // A ficha dela está em outra cena quando a encomenda chega: o aviso acha a dona mesmo assim.
+    const [ana] = t.mapa().tokens
+    const semAna = (m: MapData): MapData => ({ ...m, tokens: m.tokens.filter((x) => x.id !== 'ana') })
+    t.trocarMundo((w) => ({ open: { ...w.open, map: semAna(w.open.map) }, background: [{ sceneId: 'outra', name: 'Outra', map: { ...createEmptyMap('outro', 'Outra', 400, 400, 40), tokens: [ana] } }] }))
     t.virarODia(3)
     expect(t.s.novidadesDasLojas(t.mundo()).map((x) => x.para.length)).toEqual([1])
     expect(t.s.novidadesDasLojas(t.mundo()), 'cada novidade se conta uma vez').toEqual([])
+    t.trocarMundo((w) => ({ open: { ...w.open, map: { ...w.open.map, tokens: [ana, ...w.open.map.tokens] } }, background: [] }))
+    t.entrar('c1')
     t.fazer('c1', { t: 'retirar', id })
     expect([t.moedas('ana'), t.mochila('ana')]).toEqual([80, ['Corda', 'Flecha de prata']])
     // O teste de perícia: quem rola é a mesa, à vista, e ela não lê a dificuldade.
@@ -210,6 +232,22 @@ describe('as regras da casa na sessão', () => {
     t.fazer('c2', { t: 'testar' })
     expect([t.dela('c2')?.negocio?.testar, t.recados.some(({ msg }) => msg.type.startsWith('dice'))]).toEqual([undefined, true])
     semSegredo(t, 'c1', 'c2', 'tv')
+
+    // "Quem der mais": com outra querendo a última, a etiqueta não fecha a conta nem pendura. Só o lance decide.
+    const q = mesa({ regras: LIGA('disputa', 'fiado'), casa: { disputa: { modo: 'lance' } } })
+    for (const c of ['c1', 'c2']) q.entrar(c)
+    q.fazer('c1', { t: 'por', m: 'm-elmo' })
+    q.fazer('c2', { t: 'olhar', m: 'm-elmo' })
+    expect([q.dela('c1')?.disputada, q.dela('c1')?.porLance]).toEqual([['m-elmo'], true])
+    for (const fiado of [undefined, true] as const) {
+      q.fazer('c1', { t: 'pagar', saldo: q.conta('c1'), ...(fiado === undefined ? {} : { fiado }) })
+      expect([q.ultimo('c1', 'loja.nao')?.texto, q.moedas('ana'), q.mochila('ana'), q.livro()]).toEqual(['Alguém mais quer esta peça. Dispute no lance.', 200, [], undefined])
+    }
+    q.fazer('c1', { t: 'disputar', m: 'm-elmo' })
+    q.fazer('c1', { t: 'lance', valor: 100 })
+    q.fazer('c2', { t: 'lance', valor: q.leilao('c2')?.minimo ?? 0 })
+    q.andar(120_000)
+    expect([q.leilao('c1')?.fim, q.leilao('c2')?.fim, q.moedas('ana'), q.mochila('bia'), q.estoque('m-elmo')]).toEqual(['outro', 'voce', 200, ['Elmo antigo'], 0])
 
     // Quem não liga nada: a mesa dela e o arquivo são os de sempre, sem uma chave a mais.
     const velha = mesa({})

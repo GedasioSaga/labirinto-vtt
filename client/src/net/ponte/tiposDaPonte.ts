@@ -11,6 +11,7 @@ import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
 import type { AutomacaoFeita, PreviaDaAutomacao, RodadaDaAutomacao } from './automacaoNaPonte'
 import type { PedidoDeEco } from './ecoNaPonte'
 import type { ToqueDaAutomacao } from '../sessao/automacaoNaSessao'
+import type { EscritaDoMestre } from '../../regras/loja/doMestreNoLivro'
 import type { GestoDoLeilao } from '../sessao/leilaoNaLoja'
 import type { PorqueNaoRodou } from '../sessao/pinosNaSessao'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
@@ -834,6 +835,8 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
   desfazerNaLoja(vendaId: string): string | null
   /** O leilão da loja do ponto: abrir, bater agora ou recolher a peça. Devolve a frase de por que não deu; `null` = feito. */
   leilaoNaLoja(pinId: string, gesto: GestoDoLeilao): string | null
+  /** O que o mestre escreve no livro da loja, gravado por esta sala (a de teste, na Visão de jogador). `null` = feito. */
+  livroNaLoja(pinId: string, gesto: EscritaDoMestre): string | null
   /** PINO NOVO: "eu mando". Roda as frases do mestre, ou só a `frase`; o que não é `feito` diz por que não rodou. */
   mandarNoPino(pinId: string, frase?: string): 'feito' | PorqueNaoRodou
   /** Cada pino com pesca, para o painel; `[]` = nenhuma, ou sala fechada. */

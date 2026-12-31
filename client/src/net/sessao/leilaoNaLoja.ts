@@ -1,4 +1,5 @@
 import { cleanItemName } from '../../lib/items'
+import { semPreco } from '../../lib/loja'
 import { pinMasterLabel } from '../../lib/pins'
 import { moedasDe } from '../../lib/troca'
 import type { LeilaoAoVivo } from '../../regras/loja/aoVivo'
@@ -7,7 +8,7 @@ import { abrirLeilao, batidaEm, bateu, comPausa, darLance, lanceMinimo, maiorLan
 import { misturar } from '../../regras/loja/sorteio'
 import type { LidaPorEla } from '../../regras/loja/vista'
 import { desenhoDaCategoria } from '../../regras/loja/desenhoDaCategoria'
-import type { MapData, Pin, Token } from '../../types/map'
+import type { LojaItem, MapData, Pin, Token } from '../../types/map'
 import type { LeilaoParaEla } from '../protocoloDaLoja'
 import type { HostScene, HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
@@ -61,13 +62,19 @@ export interface ContextoDoLeilao {
   /** A peça como ELA a lê. */
   comoElaLe: (playerId: string, scene: HostScene, pin: Pin, m: string) => { nomeDaLoja: string; coisa: LidaPorEla } | null
   /** A venda do martelo, gravada como toda venda. `depois` roda com ela já valendo. */
-  vender: (playerId: string, token: Token, scene: HostScene, pin: Pin, m: string, valor: number, world: HostWorld, depois: () => Outbound[], recusada: () => Outbound[]) => HostResult & { erro?: string }
+  vender: (playerId: string, token: Token, scene: HostScene, pin: Pin, lote: { m: string; minimo: number; valor: number }, world: HostWorld, depois: () => Outbound[], recusada: () => Outbound[]) => HostResult & { erro?: string }
   /** Uma linha no diário do mestre. `quem` nulo = foi a loja. */
   anotar: (mapId: string, pinId: string, quem: string | null, texto: string) => void
   mudou: () => void
 }
 
 const emMoedas = (valor: number): string => valor.toLocaleString('pt-BR')
+
+/** O ponto com a peça sem etiqueta ("vale o que derem") valendo o lance mínimo: sem um preço ela não apareceria a ninguém. Só para ler e vender; não se grava. */
+export function pinoNoMartelo(pin: Pin, m: string, minimo: number): Pin {
+  const comPreco = (item: LojaItem): LojaItem => (item.id === m && semPreco(item) ? { ...item, preco: String(minimo) } : item)
+  return pin.loja === undefined ? pin : { ...pin, loja: pin.loja.map(comPreco) }
+}
 
 export function criarLeilaoNaLoja(ctx: ContextoDoLeilao) {
   const abertos = new Map<string, NoMartelo>()
@@ -97,7 +104,7 @@ export function criarLeilaoNaLoja(ctx: ContextoDoLeilao) {
 
   function vistaDe(playerId: string, aberto: NoMartelo, scene: HostScene, pin: Pin): LeilaoParaEla | null {
     const { leilao } = aberto
-    const le = ctx.comoElaLe(playerId, scene, pin, leilao.m)
+    const le = ctx.comoElaLe(playerId, scene, pinoNoMartelo(pin, leilao.m, leilao.minimo), leilao.m)
     if (le === null) return null
     const agora = leilao.pausadoEm ?? ctx.now()
     const maior = maiorLance(leilao)
@@ -164,17 +171,20 @@ export function criarLeilaoNaLoja(ctx: ContextoDoLeilao) {
     if (!Number.isSafeInteger(minimo) || minimo < 1 || !Number.isSafeInteger(passo) || passo < 1) return 'O lance mínimo e o passo são moedas inteiras.'
     const leilao = abrirLeilao({ id: ctx.randomId(), m, minimo, passo, silencioMs: segundos * 1000, npcs, ...(so === undefined ? {} : { so }) }, ctx.now(), misturar(ctx.randomId(), chave))
     const aberto: NoMartelo = { chave, mapId: scene.map.id, pinId: pin.id, leilao: ctx.inPausedScene(scene) ? comPausa(leilao, true, ctx.now()) : leilao, enviadas: new Map() }
-    if (![...ctx.players].some(([playerId, { clientId }]) => clientId !== null && participa(playerId, aberto, world))) return 'Ninguém da mesa vê esta loja agora.'
+    const quemVe = [...ctx.players].flatMap(([playerId, { clientId }]) => (clientId !== null && participa(playerId, aberto, world) ? [playerId] : []))
+    if (quemVe.length === 0) return 'Ninguém da mesa vê esta loja agora.'
+    if (quemVe.every((playerId) => vistaDe(playerId, aberto, scene, pin) === null)) return 'Os jogadores não conseguem ler essa peça. Confira o nome dela antes.'
     abertos.set(chave, aberto)
     ctx.anotar(aberto.mapId, aberto.pinId, quem, so === undefined ? `${pecaDe(scene.map, aberto)} foi para o martelo, a partir de ${emMoedas(minimo)}.` : `Começou a disputa por ${pecaDe(scene.map, aberto)}, a partir de ${emMoedas(minimo)}.`)
     ctx.mudou()
     return null
   }
 
-  function lance(playerId: string, pinId: string, valor: number, world: HostWorld): string | null {
+  /** `qual`: o leilão que ela via. A peça já é outra, e o lance não vale nela. */
+  function lance(playerId: string, pinId: string, valor: number, world: HostWorld, qual?: string): string | null {
     const aberto = noPonto(pinId)
     const scene = aberto === undefined ? null : ctx.cenaDoMapa(aberto.mapId, world)
-    if (aberto === undefined || scene === null || !participa(playerId, aberto, world)) return 'O martelo já bateu.'
+    if (aberto === undefined || scene === null || (qual !== undefined && qual !== aberto.leilao.id) || !participa(playerId, aberto, world)) return 'O martelo já bateu.'
     const token = fichaDe(playerId, scene, aberto.chave)
     if (token === undefined) return 'Sua ficha não está nesta cena.'
     const agora = ctx.now()
@@ -220,7 +230,7 @@ export function criarLeilaoNaLoja(ctx: ContextoDoLeilao) {
     }
     const token = fichaDe(leva.quem, scene, aberto.chave)
     if (token === undefined) return semNinguem(`O martelo bateu. Ninguém quis ${nome}.`)
-    return ctx.vender(leva.quem, token, scene, pin, item.id, leva.valor, world, depois, naoGravou)
+    return ctx.vender(leva.quem, token, scene, pin, { m: item.id, minimo: aberto.leilao.minimo, valor: leva.valor }, world, depois, naoGravou)
   }
 
   return {

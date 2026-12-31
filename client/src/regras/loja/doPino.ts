@@ -6,7 +6,7 @@ import { casaCompleta } from './casa'
 import { LUGAR_DE_FABRICA } from './cenarios'
 import { HUMOR_DE_SEMPRE, JEITO_DE_FABRICA } from './jeitos'
 import type { RegraDoCaixa } from './livro'
-import type { MundoDaLoja, Mercadoria, NaMochila, PessoaNaLoja } from './mundo'
+import { SOLTA, type MundoDaLoja, type Mercadoria, type NaMochila, type PessoaNaLoja } from './mundo'
 import { regrasDaLoja } from './regrasDoPino'
 
 /**
@@ -52,7 +52,7 @@ export function vagaNaLoja(vaga: CarriedItem): NaMochila {
   const oculta = vaga.doVerbete?.guardado !== undefined || vaga.doVerbete?.aindaOculto !== undefined || vaga.doVerbete?.solto !== undefined
   return {
     id: vaga.id,
-    coisa: { id: itemId ?? `solta:${vaga.id}`, nome: vaga.nome, tipo: vaga.categoria ?? '', ...(oculta ? { oculta: true as const } : {}) },
+    coisa: { id: itemId ?? `${SOLTA}${vaga.id}`, nome: vaga.nome, tipo: vaga.categoria ?? '', ...(oculta ? { oculta: true as const } : {}) },
     qtd: quantidadeDe(vaga),
     usa: vaga.equipado === true,
     // Sem o id do Acervo não há como pôr a coisa na vitrine e devolvê-la inteira: a loja não a compra.

@@ -216,6 +216,7 @@ function UmaCoisa({ pinId, fotos, item, loja, regras, mudar, aoTirar, aoVivo, av
   const falta = semPreco(item)
   const preco = falta ? null : precoEmMoedas(item)
   const hoje = preco === null ? '' : precoDeHoje(item, preco, regras, loja)
+  const { faixas } = casaCompleta(loja.vitrine.casa).amizade
   return (
     <>
       <div className="coisa-aberta"><FotoDaCoisa fotos={fotos} coisa={coisa} lado={190} modo="livre" jeito={item.expor} /></div>
@@ -243,7 +244,8 @@ function UmaCoisa({ pinId, fotos, item, loja, regras, mudar, aoTirar, aoVivo, av
         <Campo rotulo="Aparece a partir de">
           <select className="gr-texto" value={item.faixa ?? ''} onChange={(e) => muda({ faixa: e.target.value === '' ? null : e.target.value })}>
             <option value="">Todo mundo vê</option>
-            {casaCompleta(loja.vitrine.casa).amizade.faixas.slice(1).map((faixa) => <option key={faixa.id} value={faixa.id}>{faixa.nome}</option>)}
+            {faixas.slice(1).map((faixa) => <option key={faixa.id} value={faixa.id}>{faixa.nome}</option>)}
+            {item.faixa !== undefined && faixas.every(({ id }) => id !== item.faixa) && <option value={item.faixa}>Faixa apagada: ninguém vê</option>}
           </select>
         </Campo>
       )}

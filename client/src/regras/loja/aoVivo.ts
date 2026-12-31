@@ -1,4 +1,4 @@
-import type { JeitoDaLoja } from '../../types/mapa/loja'
+import type { JeitoDaLoja, LivroDaLoja } from '../../types/mapa/loja'
 import type { LinhaDoDiario } from './diario'
 import { mercadoria, type MundoDaLoja, type PessoaNaLoja } from './mundo'
 import type { LadoDaPechincha, Sentiu } from './pechincha'
@@ -53,6 +53,8 @@ export interface LojaAoVivo {
   diario: LinhaDoDiario[]
   /** O leilão que corre agora, com o teto de cada um que o mestre pôs. */
   leilao?: LeilaoAoVivo
+  /** O livro desta sala. Com a Visão de jogador aberta é o do teste, e não o do mapa. */
+  livro?: LivroDaLoja
 }
 
 export interface LeilaoAoVivo {

@@ -11,6 +11,7 @@ import { acertar, agir, agirComODado, agirDoMestre, negocioDoMartelo, type Acont
 import { pessoaAoVivo, type LojaAoVivo } from '../../regras/loja/aoVivo'
 import { compararCom } from '../../regras/loja/comparar'
 import { diarioDe, LINHAS_DO_DIARIO, relatoDe, type LinhaDoDiario } from '../../regras/loja/diario'
+import { escritaDoMestre, type EscritaDoMestre } from '../../regras/loja/doMestreNoLivro'
 import { comoEscrever, maosVazias, memoriaDe, memoriaNova, mundoDoPino, vagaNaLoja, type FichaNaLoja, type MemoriaDaLoja } from '../../regras/loja/doPino'
 import { chaveDaEncomenda } from '../../regras/loja/encomenda'
 import { avisosDoLivro } from '../../regras/loja/avisosDoLivro'
@@ -36,7 +37,7 @@ import { toWorld } from './mundoDaSessao'
 import type { HostMessage } from '../protocol'
 import type { AcaoDaLoja, LojaPlayerMessage, MotivoDeSair } from '../protocoloDaLoja'
 import type { PinoAoAlcance } from './balcaoNaSessao'
-import { criarLeilaoNaLoja, type GestoDoLeilao } from './leilaoNaLoja'
+import { criarLeilaoNaLoja, pinoNoMartelo, type GestoDoLeilao } from './leilaoNaLoja'
 import type { DiceRequest, HostDiceRoll } from '../../lib/dice'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound } from './tiposDosPedidos'
@@ -59,6 +60,7 @@ const GESTOS_JANELA_MS = 3_000
 const SINETA_MS = 8_000
 const PEDIDOS_LEMBRADOS = 12
 const VENDAS_LEMBRADAS = 12
+const FORA_DO_MAPA = 'Esta loja já não está no mapa.'
 const TETOS = { estoque: LOJA_ESTOQUE_MAX, itens: LOJA_ITENS_MAX }
 
 export interface ContextoDaLoja {
@@ -96,6 +98,8 @@ export interface SessaoDaLoja {
   desfazerNaLoja(vendaId: string, source: HostMapSource): HostResult & { erro?: string }
   /** Abre, bate ou recolhe o leilão da loja do ponto. */
   leilaoNaLoja(pinId: string, gesto: GestoDoLeilao, source: HostMapSource): HostResult & { erro?: string }
+  /** O que o mestre escreve no livro da loja do ponto: a amizade, o fiado, o caixa e as encomendas. */
+  livroNaLoja(pinId: string, gesto: EscritaDoMestre, source: HostMapSource): HostResult & { erro?: string }
   /** Quando a loja pede atenção de novo: a bandeja de quem caiu volta à vitrine, ou o martelo anda. `null` = nada espera. */
   vencimentoDasLojas(): number | null
   /** Solta as bandejas que já esperaram demais e bate o martelo que venceu, uma gravação por vez. */
@@ -145,6 +149,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
   const chaveDe = (mapId: string, pinId: string): string => `${mapId}|${pinId}`
   const dia = (): number => ctx.diaDoMapa() ?? PRIMEIRO_DIA
   const cenaDoMapa = (mapId: string, world: HostWorld): HostScene | null => [world.open, ...world.background].find((s) => s.map.id === mapId) ?? null
+  const cenaDoPonto = (pinId: string, world: HostWorld): HostScene | undefined => [world.open, ...world.background].find((s) => s.map.pins.some((p) => p.id === pinId))
   const clienteDe = (playerId: string): string | null => ctx.players.get(playerId)?.clientId ?? null
   const como = (map: MapData, pin: Pin): ComoGravar => ({ paraElas: ctx.itemParaElas, acervo: ctx.acervo(), novoId: ctx.randomId, livro: comoEscrever(map, pin, dia()) })
   /** O que já se avisou de cada livro, enquanto a sala está aberta. */
@@ -159,10 +164,13 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
       const coisa = mercadorias.get(m)
       return coisa === undefined ? null : { nomeDaLoja, coisa }
     },
-    vender: (playerId, token, scene, pin, m, valor, world, depois, recusada) => {
-      const montada = montar(lojaDe(scene.map.id, pin.id), scene, { playerId, token })
-      const negocio = montada === null ? 'A peça já não está na loja.' : negocioDoMartelo(montada.mundo, playerId, m, valor)
-      if (montada === null || typeof negocio === 'string') return { outbound: recusada() }
+    vender: (playerId, token, scene, pin, { m, minimo, valor }, world, depois, recusada) => {
+      const naHora = { ...scene, map: { ...scene.map, pins: scene.map.pins.map((p) => (p.id === pin.id ? pinoNoMartelo(p, m, minimo) : p)) } }
+      const lida = montar(lojaDe(scene.map.id, pin.id), naHora, { playerId, token })
+      const negocio = lida === null ? 'A peça já não está na loja.' : negocioDoMartelo(lida.mundo, playerId, m, valor)
+      if (lida === null || typeof negocio === 'string') return { outbound: recusada() }
+      // Quem grava é o ponto de verdade: o preço da hora do martelo não vai para o arquivo.
+      const montada = { ...lida, scene, pin }
       const feito = gravar(montada, { mundo: montada.mundo, eventos: [], erro: null }, negocio, world, undefined, token)
       if (feito.applyItems === undefined) return { outbound: [...feito.outbound, ...recusada()] }
       return { ...feito, depoisDeGravar: () => [...(feito.depoisDeGravar?.() ?? []), ...depois()], seNaoGravar: () => [...(feito.seNaoGravar?.() ?? []), ...recusada()] }
@@ -213,8 +221,8 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     const dela = tela?.id === scene.map.id ? tela : undefined
     const la = naLoja.get(playerId)
     const token = scene.map.tokens.find((t) => t.id === la?.tokenId)
-    // A coisa encomendada não está na vitrine, e ela a lê pela mesma regra das outras.
-    const encomendadas = (pin.vitrine?.livro?.encomendas ?? []).flatMap(({ id, item }) => (item === undefined ? [] : [{ ...item, id: chaveDaEncomenda(id) }]))
+    // A coisa encomendada não está na vitrine, e ela a lê pela mesma regra das outras. O preço é o combinado: a coisa sem preço não sairia.
+    const encomendadas = (pin.vitrine?.livro?.encomendas ?? []).flatMap(({ id, item, preco = 0 }) => (item === undefined ? [] : [{ ...item, id: chaveDaEncomenda(id), preco: String(preco) }]))
     const lidas = pinoComoElaLe(encomendadas.length === 0 ? pin : { ...pin, loja: [...(pin.loja ?? []), ...encomendadas] }, leitor)
     const mercadorias = new Map((lidas.loja ?? []).map((item) => [item.id, { nome: item.nome, ...item.acervo }]))
     const vagas = new Map((token === undefined ? [] : carriedItemsOf(token)).map((vaga) => [vaga.id, vagaComoElaLe(vaga, leitor)]))
@@ -254,6 +262,12 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
       return saida
     })
     return [...nasLojas, ...leiloes.mudancas(world)]
+  }
+
+  /** O martelo sem venda não muda o mapa, e sem isto a peça continuaria "acabou" para quem está na loja. A venda gravada já difunde sozinha. */
+  function comAsTelas<R extends HostResult>(r: R, world: HostWorld): R {
+    const { applyItems, seNaoGravar } = r
+    return applyItems === undefined ? { ...r, outbound: [...r.outbound, ...mudancas(world)] } : { ...r, seNaoGravar: () => [...(seNaoGravar?.() ?? []), ...mudancas(world)] }
   }
 
   /** Sai da loja sem cobrar nada: a bandeja volta à vitrine. */
@@ -417,7 +431,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     const { pinId, pedido, acao } = msg
     const nao = (texto: string): Outbound => ({ clientId, msg: { type: 'loja.nao', pinId, texto, pedido } })
     // O lance vale de qualquer lugar da cena: quem o deu não precisa ter entrado na loja.
-    if (acao.t === 'lance') return darOLance(playerId, pinId, pedido, acao.valor, nao, world)
+    if (acao.t === 'lance') return darOLance(playerId, pinId, pedido, acao, nao, world)
     const la = naLoja.get(playerId)
     if (la === undefined || la.pinId !== pinId) return ctx.reply(clientId, { type: 'loja.fechou', pinId, motivo: 'indisponivel' })
     const repetido = atendidos.get(playerId)?.find((a) => a.pedido === pedido)
@@ -452,11 +466,11 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
 
   const mexeEmDinheiro = ({ t }: AcaoDaLoja): boolean => t === 'pagar' || t === 'pegarDeVolta' || t === 'pagarFiado' || t === 'presentear' || t === 'sinal' || t === 'retirar'
 
-  function darOLance(playerId: string, pinId: string, pedido: string, valor: number, nao: (texto: string) => Outbound, world: HostWorld): HostResult {
+  function darOLance(playerId: string, pinId: string, pedido: string, { valor, leilao }: Extract<AcaoDaLoja, { t: 'lance' }>, nao: (texto: string) => Outbound, world: HostWorld): HostResult {
     const repetido = atendidos.get(playerId)?.find((a) => a.pedido === pedido)
     if (repetido !== undefined) return { outbound: repetido.nao === null ? leiloes.mudancas(world) : [nao(repetido.nao)] }
     if (demais(playerId)) return { outbound: [nao('Devagar. Um gesto de cada vez.')] }
-    const erro = leiloes.lance(playerId, pinId, valor, world)
+    const erro = leiloes.lance(playerId, pinId, valor, world, leilao)
     guardarPedido(playerId, pedido, erro)
     return { outbound: [...mudancas(world), ...(erro === null ? [] : [nao(erro)])] }
   }
@@ -544,14 +558,14 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
         const scene = cenaDoMapa(loja.mapId, world)
         const montada = scene === null ? null : montar(loja, scene)
         const quem = montada === null ? [] : Object.keys(montada.mundo.pessoas)
-        if (montada === null || (quem.length === 0 && loja.gestos.length === 0)) return []
+        if (montada === null || (quem.length === 0 && loja.gestos.length === 0 && montada.pin.vitrine?.livro === undefined)) return []
         const { mundo, pin } = montada
         const noMartelo = leiloes.aoVivo(chaveDe(loja.mapId, loja.pinId), montada.scene.map)
         return [{
           mapId: loja.mapId, pinId: loja.pinId, nome: pinMasterLabel(pin), jeito: mundo.loja.jeito, humor: mundo.loja.humor,
           fila: mundo.regras.fila.liga ? mundo.fila : null,
           pessoas: quem.map((k) => pessoaAoVivo(mundo, k, { caiu: naLoja.get(k)?.caiuEm !== null, tela: naLoja.get(k)?.tela ?? null })),
-          diario: diarioDe(mundo, loja.gestos), ...(noMartelo === null ? {} : { leilao: noMartelo }),
+          diario: diarioDe(mundo, loja.gestos), ...(noMartelo === null ? {} : { leilao: noMartelo }), ...(pin.vitrine?.livro === undefined ? {} : { livro: pin.vitrine.livro }),
         }]
       })
     },
@@ -603,28 +617,47 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     },
     leilaoNaLoja(pinId, gesto, source) {
       const world = toWorld(source)
-      if (gesto.t === 'bater') return leiloes.baterAgora(pinId, world)
+      if (gesto.t === 'bater') return comAsTelas(leiloes.baterAgora(pinId, world), world)
       if (gesto.t === 'cancelar') {
         const feito = leiloes.cancelar(pinId, world)
         return { ...feito, outbound: [...feito.outbound, ...mudancas(world)] }
       }
-      const scene = [world.open, ...world.background].find((s) => s.map.pins.some((p) => p.id === pinId))
+      const scene = cenaDoPonto(pinId, world)
       const pin = scene?.map.pins.find((p) => p.id === pinId)
-      if (scene === undefined || pin === undefined || !temVitrine(pin)) return { outbound: [], erro: 'Esta loja já não está no mapa.' }
+      if (scene === undefined || pin === undefined || !temVitrine(pin)) return { outbound: [], erro: FORA_DO_MAPA }
       const { t: _t, ...pedido } = gesto
       const erro = leiloes.abrir(chaveDe(scene.map.id, pinId), scene, pin, pedido, null, world)
       return { outbound: mudancas(world), ...(erro === null ? {} : { erro }) }
     },
+    livroNaLoja(pinId, gesto, source) {
+      const world = toWorld(source)
+      const scene = cenaDoPonto(pinId, world)
+      const mudanca = scene === undefined ? FORA_DO_MAPA : escritaDoMestre(scene.map, pinId, dia(), gesto)
+      if (scene === undefined || typeof mudanca === 'string') return { outbound: [], erro: typeof mudanca === 'string' ? mudanca : FORA_DO_MAPA }
+      // A loja passa a constar ao vivo mesmo sem ninguém nela: é de lá que a tela do mestre lê o livro desta sala.
+      lojaDe(scene.map.id, pinId)
+      return {
+        outbound: [],
+        applyItems: { ...ctx.backgroundSceneId(scene, world), ...mudanca },
+        depoisDeGravar: () => {
+          versao++
+          return []
+        },
+        seNaoGravar: () => [],
+      }
+    },
     novidadesDasLojas(source) {
       const world = toWorld(source)
-      return [world.open, ...world.background].flatMap(({ map }) => map.pins.flatMap((pin) => {
+      const cenas = [world.open, ...world.background]
+      return cenas.flatMap(({ map }) => map.pins.flatMap((pin) => {
         if (pin.vitrine?.livro === undefined) return []
         const regras = regrasDaLoja(map, pin)
         return avisosDoLivro(pin.vitrine.livro, dia(), { fiado: regras.fiado.liga, encomenda: regras.encomenda.liga }).flatMap(({ chave, de, aviso, recado }) => {
           const qual = `${map.id}|${pin.id}|${chave}`
           const novo = !avisados.has(qual)
           avisados.add(qual)
-          const dela = map.tokens.filter((t) => t.characterId === de || t.id === de).map((t) => t.id)
+          // A ficha dela pode ter saído da cena da loja, e o recado a alcança onde estiver.
+          const dela = cenas.flatMap((cena) => cena.map.tokens).filter((t) => t.characterId === de || t.id === de).map((t) => t.id)
           // Quem estava fora lê o recado quando voltar: cada uma conta à parte do aviso do mestre.
           const para = recado === '' ? [] : [...ctx.players.keys()].filter((playerId) => clienteDe(playerId) !== null && !avisados.has(`${qual}|${playerId}`) && ctx.ownership[playerId]?.some((id) => dela.includes(id)) === true)
           for (const playerId of para) avisados.add(`${qual}|${playerId}`)
@@ -641,8 +674,7 @@ export function criarLojaNaSessao(ctx: ContextoDaLoja) {
     soltarQuemCaiu(source) {
       const world = toWorld(source)
       soltarVencidas(world)
-      const batida = leiloes.passarOTempo(world)
-      return batida ?? { outbound: mudancas(world) }
+      return comAsTelas(leiloes.passarOTempo(world) ?? { outbound: [] }, world)
     },
   }
 

@@ -12,7 +12,7 @@ import type { RegrasDaLoja } from '../../regras/loja/escolhas'
 import { caixaDeHoje, contaNoLivro, dividaDe, venceEm } from '../../regras/loja/livro'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import { applyItemsInScene, useAdventureStore } from '../../stores/adventureStore'
-import { ponteDaLoja } from '../../stores/lojaAoVivoStore'
+import { ponteDaLoja, useLojaAoVivoStore } from '../../stores/lojaAoVivoStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { ContaNaLoja, EncomendaDaLoja, LojaDoMestre } from '../../types/mapa/loja'
 import { Bloco, Campo, Faixa, Numero, Preco } from './campos'
@@ -26,10 +26,20 @@ const moedas = (n: number): string => `${n.toLocaleString('pt-BR')} ${n === 1 ? 
 
 const diaDeAgora = (): number => useAdventureStore.getState().adventure?.agenda?.agora.dia ?? PRIMEIRO_DIA
 
+const NAO_GRAVOU = 'Não deu para gravar. Nada mudou.'
+/** Com a Visão de jogador aberta o mestre mexe na sala de teste: o mapa de verdade fica como está. */
+function gravarNoTeste(pinId: string, gesto: EscritaDoMestre): string | null {
+  const ponte = ponteDaLoja()
+  return ponte === null ? NAO_GRAVOU : ponte.livroNaLoja(pinId, gesto)
+}
+function gravarNoMapa(pinId: string, gesto: EscritaDoMestre): string | null {
+  const mudanca = escritaDoMestre(useMapStore.getState().map, pinId, diaDeAgora(), gesto)
+  return typeof mudanca === 'string' ? mudanca : applyItemsInScene(mudanca) ? null : NAO_GRAVOU
+}
+
 /** O que o mestre muda no livro grava na hora e fora do Ctrl+Z, como uma venda: desfazer uma edição não pode trazer uma dívida de volta. */
 function gravarNoLivro(pinId: string, gesto: EscritaDoMestre, avisar: Avisar, feito?: string): boolean {
-  const mudanca = escritaDoMestre(useMapStore.getState().map, pinId, diaDeAgora(), gesto)
-  const erro = typeof mudanca === 'string' ? mudanca : applyItemsInScene(mudanca) ? null : 'Não deu para gravar. Nada mudou.'
+  const erro = (useLojaAoVivoStore.getState().doTeste === null ? gravarNoMapa : gravarNoTeste)(pinId, gesto)
   if (erro !== null) avisar(erro, true)
   else if (feito !== undefined) avisar(feito)
   return erro === null
@@ -130,7 +140,8 @@ export function Pessoas({ pinId, loja, regras, aoVivo, avisar }: { pinId: string
   const dia = useAdventureStore((s) => s.adventure?.agenda?.agora.dia) ?? PRIMEIRO_DIA
   const tokens = useMapStore((s) => s.map.tokens)
   const [abertas, setAbertas] = useState<readonly { de: string; nome: string }[]>([])
-  const { livro } = loja.vitrine
+  const noTeste = useLojaAoVivoStore((s) => s.doTeste !== null)
+  const livro = noTeste && aoVivo !== undefined ? aoVivo.livro : loja.vitrine.livro
   const casa = casaCompleta(loja.vitrine.casa)
   const naLoja = aoVivo?.pessoas ?? []
   const temConta = regras.amizade.liga || regras.fiado.liga

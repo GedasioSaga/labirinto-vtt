@@ -44,6 +44,8 @@ export interface NaBandeja extends CoisaNoPalco {
   n: number
   valor: number
   combinada?: boolean
+  /** Não vale moeda: a etiqueta diz "presente". */
+  presente?: boolean
 }
 export interface EtiquetaDaLoja {
   rotulo: string

@@ -20,8 +20,8 @@ export type AcaoDaLoja =
   | { t: 'sineta' }
   /** O teste de perícia: quem rola é o mestre. */
   | { t: 'testar' }
-  /** Vale também para quem está longe do balcão. */
-  | { t: 'lance'; valor: number }
+  /** Vale também para quem está longe do balcão. `leilao`: o que ela via; se a peça já é outra, o lance não vale. A página antiga não o manda. */
+  | { t: 'lance'; valor: number; leilao?: string }
   /** Chama ao martelo a última que outra também quer. */
   | { t: 'disputar'; m: string }
 
@@ -102,8 +102,9 @@ function lerAcao(v: unknown): AcaoDaLoja | null {
     case 'retirar':
       return id(v.id) ? { t: v.t, id: v.id } : null
     case 'lance':
+      return moeda(v.valor) ? { t: 'lance', valor: v.valor, ...(id(v.leilao) ? { leilao: v.leilao } : {}) } : null
     case 'pagarFiado':
-      return moeda(v.valor) ? { t: v.t, valor: v.valor } : null
+      return moeda(v.valor) ? { t: 'pagarFiado', valor: v.valor } : null
     case 'encomendar':
       return ehTextoAte(v.texto, 1, FRASE_MAX) ? { t: 'encomendar', texto: v.texto } : null
     case 'entregar':
@@ -178,12 +179,12 @@ function lerVitrine(v: unknown): VitrineParaEla | null {
 
 function vaga(v: unknown): VagaNaLoja | null {
   const cara = coisa(v)
-  return cara !== null && isRecord(v) && id(v.v) && moeda(v.qtd) && moeda(v.paga) ? { v: v.v, ...cara, qtd: v.qtd, paga: v.paga, ...(v.usa === true ? { usa: true } : {}) } : null
+  return cara !== null && isRecord(v) && id(v.v) && moeda(v.qtd) && moeda(v.paga) ? { v: v.v, ...cara, qtd: v.qtd, paga: v.paga, ...(v.usa === true ? { usa: true } : {}), ...(v.presente === true ? { presente: true } : {}) } : null
 }
 
 function linha(v: unknown): LinhaDaBandeja | null {
   const cara = coisa(v)
-  return cara !== null && isRecord(v) && id(v.id) && moeda(v.n) && moeda(v.valor) ? { id: v.id, ...cara, n: v.n, valor: v.valor, ...(v.combinada === true ? { combinada: true } : {}) } : null
+  return cara !== null && isRecord(v) && id(v.id) && moeda(v.n) && moeda(v.valor) ? { id: v.id, ...cara, n: v.n, valor: v.valor, ...(v.combinada === true ? { combinada: true } : {}), ...(v.presente === true ? { presente: true } : {}) } : null
 }
 
 const FINS: readonly FimDaPechincha[] = ['aceito', 'perdeu', 'largou']

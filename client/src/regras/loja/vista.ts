@@ -4,10 +4,10 @@ import { completando } from './agir'
 import { desenhoDaCategoria, type DesenhoDaCoisa } from './desenhoDaCategoria'
 import { chaveDaEncomenda, chegou, encomendasDe } from './encomenda'
 import { dividaDe, venceEm } from './livro'
-import { atendida, casaDe, comQuemEsta, contaDela, disputada, faixaDela, liga, livres, mercadoria, naBandeja, podeVer, type MundoDaLoja, type PessoaNaLoja } from './mundo'
+import { atendida, casaDe, comQuemEsta, contaDela, disputada, faixaDela, liga, livres, mercadoria, naBandeja, podeVer, type MundoDaLoja, type NaMochila, type PessoaNaLoja } from './mundo'
 import { animoDe, CONTA_ATE, type AnimoDaLoja, type Fala, type FimDaPechincha, type LadoDaPechincha } from './pechincha'
 import { porQueNaoTesta } from './pericia'
-import { contaDe, fatorDaPessoa, pagaPorUma, precoDaEtiqueta, totalDaCompra, totalDaVenda, type ContaDaBandeja } from './precos'
+import { contaDe, fatorDaPessoa, pagaPorUma, precoDaEtiqueta, soDePresente, totalDaCompra, totalDaVenda, type ContaDaBandeja } from './precos'
 
 /**
  * O QUE CADA PESSOA RECEBE DA LOJA. É uma lista do que VAI, campo por campo: o que o mestre guarda (até onde a loja desce, o humor exato, o
@@ -58,6 +58,8 @@ export interface VagaNaLoja {
   usa?: true
   /** Quanto a loja dá pela próxima; 0 = não compra. */
   paga: number
+  /** A loja não compra, mas aceita de presente. */
+  presente?: true
 }
 
 export interface LinhaDaBandeja {
@@ -68,6 +70,8 @@ export interface LinhaDaBandeja {
   n: number
   valor: number
   combinada?: true
+  /** Só vale de presente: com ela na bandeja a conta não fecha. */
+  presente?: true
 }
 
 export interface NegocioParaEla {
@@ -171,6 +175,7 @@ const ALGUEM = 'Alguém'
 const BILHETES_NA_TELA = 14
 
 const cara = ({ nome, imagem, categoria }: LidaPorEla): { nome: string; desenho: DesenhoDaCoisa; imagem?: string } => ({ nome, desenho: desenhoDaCategoria(categoria), ...comImagem(imagem) })
+const comPresente = (mundo: MundoDaLoja, quem: string, v: NaMochila): { presente?: true } => (soDePresente(mundo, quem, v) ? { presente: true } : {})
 const comImagem = (imagem: string | undefined): { imagem?: string } => (imagem === undefined ? {} : { imagem })
 
 function vistas(mundo: MundoDaLoja, quem: string, le: ComoElaLe): MundoDaLoja['loja']['estoque'] {
@@ -290,7 +295,7 @@ export function mesaDe(mundo: MundoDaLoja, quem: string, le: ComoElaLe): MesaDel
     mochila: p.mochila.flatMap((v) => {
       const lida = le.vagas.get(v.id)
       const entregue = p.bandeja.entrega.find((e) => e.v === v.id)?.n ?? 0
-      return lida === undefined ? [] : [{ v: v.id, ...cara(lida), qtd: v.qtd, ...(v.usa ? { usa: true as const } : {}), paga: pagaPorUma(mundo, quem, v, entregue + 1).paga }]
+      return lida === undefined ? [] : [{ v: v.id, ...cara(lida), qtd: v.qtd, ...(v.usa ? { usa: true as const } : {}), paga: pagaPorUma(mundo, quem, v, entregue + 1).paga, ...comPresente(mundo, quem, v) }]
     }),
     leva: p.bandeja.leva.flatMap((l) => {
       const m = mercadoria(mundo, l.m)
@@ -298,7 +303,7 @@ export function mesaDe(mundo: MundoDaLoja, quem: string, le: ComoElaLe): MesaDel
     }),
     entrega: p.bandeja.entrega.flatMap((e) => {
       const v = p.mochila.find((x) => x.id === e.v)
-      return v === undefined ? [] : daMochila(e.v, le).map((coisa) => ({ id: e.v, ...coisa, n: e.n, valor: totalDaVenda(mundo, quem, v, e.n).paga, ...(p.acordo?.lado === 'venda' && p.acordo.itens[e.v] !== undefined ? { combinada: true as const } : {}) }))
+      return v === undefined ? [] : daMochila(e.v, le).map((coisa) => ({ id: e.v, ...coisa, n: e.n, valor: totalDaVenda(mundo, quem, v, e.n).paga, ...(p.acordo?.lado === 'venda' && p.acordo.itens[e.v] !== undefined ? { combinada: true as const } : {}), ...comPresente(mundo, quem, v) }))
     }),
     conta: contaDe(mundo, quem),
     pagando: p.pagando !== null,

@@ -183,9 +183,9 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
     if (conversando || palco === null) return
     const nao = porQueNao(x, mesa, vende)
     if (nao === null) return entregar(x.v, no.querySelector('canvas'), lugarDe(no), voa)
-    if (!vende) return
+    if (!vende && x.presente !== true) return
     if (x.usa === true) avisar('Tire do corpo antes de vender.', true)
-    else if (x.paga === 0) avisar('A loja não quer isto.', true)
+    else if (x.paga === 0 && x.presente !== true) avisar('A loja não quer isto.', true)
     palco.movimento.recusar(no)
   }
 
@@ -350,7 +350,7 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
         const g = gestos.current
         if (!g.conversando) g.devolver(x, foto, palco?.movimento.lugarDe(foto) ?? null, e.detail > 0)
       },
-    }, foto, x.n > 1 && el('span', { class: 'posta__n', texto: `×${x.n}` }), el('span', { class: 'posta__preco', attr: { 'data-lado': x.lado, 'data-combinada': x.combinada === true }, texto: x.lado === 'leva' ? String(x.valor) : `+${x.valor}` }))
+    }, foto, x.n > 1 && el('span', { class: 'posta__n', texto: `×${x.n}` }), el('span', { class: 'posta__preco', attr: { 'data-lado': x.lado, 'data-combinada': x.combinada === true }, texto: x.lado === 'leva' ? String(x.valor) : x.presente === true ? 'presente' : `+${x.valor}` }))
     if (voando.current.has(x.id)) b.dataset.espera = ''
     return b
   }, [palco])
