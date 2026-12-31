@@ -12,7 +12,7 @@ const passos = (): number => useMapStore.getState().past.length
 
 function comParedes(quantas: number): void {
   const walls = [parede('w', 300), ...Array.from({ length: quantas - 1 }, (_, i) => parede(`outra-${i}`, 1000 + i * 10))]
-  useMapStore.getState().setMap({ ...createEmptyMap('m', 'Mapa', 40, 200, 64), walls })
+  useMapStore.setState({ map: { ...createEmptyMap('m', 'Mapa', 40, 200, 64), walls }, past: [], future: [] })
 }
 
 describe('a alça de curvar', () => {

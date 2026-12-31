@@ -18,7 +18,10 @@ import { alcasDaParede, linhaDaParede, pedacosDaParede, quantoCurva, quantoDasAl
 /** A que distância da reta, em px de tela, a parede volta a ser reta sozinha. */
 export const ENCAIXE_NA_RETA_PX_DE_TELA = 7
 const TREMOR_PX_DE_TELA = 3
-/** Até quantas paredes (cada pedaço de curva conta uma) a prévia é a parede de verdade. Medido: acima disto o quadro passa de 20 ms. */
+/**
+ * Até quantas paredes (cada pedaço de curva conta uma) a prévia é a parede de verdade. Conta tirada do perfil de um mapa de 3.581: redesenhar custa
+ * perto de 0,045 ms por parede a cada quadro, e 300 cabem num quadro com folga.
+ */
 const PAREDES_AO_VIVO = 300
 
 interface Arrasto {
