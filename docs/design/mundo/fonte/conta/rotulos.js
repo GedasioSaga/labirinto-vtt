@@ -92,7 +92,7 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
     for (const l of vivos) if (tipos.includes(l.tipo)) ocupado.por(l.caixa)
     for (const l of vivos) {
       if (!tipos.includes(l.tipo) || !jeito.nomes.lugar) continue
-      const t = jeito.tamanho[l.tipo] || 10.5, tam = Math.min(t, t * 0.86 + nivel * 1.4) / px * (nivel === 0 ? 1 : 1 + nivel * 0.06), f = jeito.letra[l.tipo] || jeito.letra.lugar, texto = caixa(l.tipo)(l.nome), w = medir(f, texto, tam)
+      const t = jeito.tamanho[l.tipo] || 10.5, tam = Math.min(t, t * 0.86 + nivel * 1.4) / px * (1 + nivel * 0.12), f = jeito.letra[l.tipo] || jeito.letra.lugar, texto = caixa(l.tipo)(l.nome), w = medir(f, texto, tam)
       const [x0, y0, x1, y1] = l.caixa, v = tam * 0.3, cx = l.x, folga = tam * 0.32 + 1
       const cantos = jeito.pontos ? [[x1 + folga + w / 2, l.y + v], [x0 - folga - w / 2, l.y + v], [cx, y0 - folga * 0.8], [cx, y1 + tam * 0.95]] : [[cx, y1 + tam * 0.92], [cx, y0 - folga * 0.9], [x1 + folga + w / 2, l.y - 2], [x0 - folga - w / 2, l.y - 2], [cx + w * 0.4, y1 + tam * 0.92], [cx - w * 0.4, y1 + tam * 0.92]]
       for (const [x, y] of cantos) if (tentar(reto(l.id, l.tipo, texto, x, y, f, tam, 0, { lugar: l.id }))) break
@@ -103,14 +103,12 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
   // 2. Mares e oceanos: no meio da água, em arco largo.
   if (jeito.nomes.mar) for (const g of geografia.mares) {
     const texto = caixa('mar')(g.nome), f = jeito.letra.mar, n = [...texto].length
-    let feito = false
-    for (const fator of [1, 0.72, 0.5]) {
+    procura: for (const fator of [1, 0.72, 0.5]) {
       const L = entre(g.folga * 2.5 * fator, 70, g.oceano ? 620 : 330), tam = Math.min(entre(L / (n * (g.oceano ? 1.3 : 0.95)), 9, g.oceano ? 30 : 20), 58 / px), espaco = entre((L / tam - medir(f, texto, 1)) / Math.max(1, n - 1), 0.05, 0.9)
       for (const ang of [g.ang, g.ang * 0.4, 0]) for (const curva of [0.5, -0.5]) for (const [ox, oy] of [[0, 0], [0, 36], [0, -36]]) {
         const c = curvo(g.id, 'mar', texto, arco(g.x + ox, g.y + oy, ang, L * 1.08, curva), f, tam, espaco)
-        if (c && c.letras.every((q) => amostra(mundo.nota, FINA, q.x, q.y) < -0.01) && tentar(c)) { feito = true; break }
+        if (c && c.letras.every((q) => amostra(mundo.nota, FINA, q.x, q.y) < -0.01) && tentar(c)) break procura
       }
-      if (feito) break
     }
   }
   dosLugares(['cidade', 'porto'])

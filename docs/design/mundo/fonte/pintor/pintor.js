@@ -33,13 +33,17 @@ export function criarPintor({ Caminho }) {
   const emCaminho = (listas, fechado) => { const c = new Caminho(); for (const a of listas) { c.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) c.lineTo(a[i], a[i + 1]); if (fechado) c.closePath() } return c }
   const fita = (pts, larg) => { const n = pts.length / 2, c = [], v = []; for (let i = 0; i < n; i += 1) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = pts[2 * b] - pts[2 * a], dy = pts[2 * b + 1] - pts[2 * a + 1], d = Math.hypot(dx, dy) || 1, l = larg(i) / 2; c.push(pts[2 * i] - dy / d * l, pts[2 * i + 1] + dx / d * l); v.push([pts[2 * i] + dy / d * l, pts[2 * i + 1] - dx / d * l]) } for (const [x, y] of v.reverse()) c.push(x, y); return c }
 
+  /** Traço comprido cortado em pedaços: cada azulejo só risca o que passa por ele. */
+  const emPedacos = (listas, fechado) => { const l = [], P = 48; for (const a of listas) { const n = a.length / 2; for (let i = 0; i < (fechado ? n : n - 1); i += P) { const q = []; for (let j = i; j <= Math.min(i + P, fechado ? n : n - 1); j += 1) q.push(a[2 * (j % n)], a[2 * (j % n) + 1]); l.push({ q, c: caixaDe(q, 0) }) } } return l }
+  const perto = (l, v, f) => { const c = new Caminho(); for (const { q, c: b } of l) if (b[0] < v[2] + f && b[2] > v[0] - f && b[1] < v[3] + f && b[3] > v[1] - f) { c.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]) } return c }
+
   function trocarMundo(novo) {
     mundo = novo; r = criarRuido(novo.semente ^ 0x99); pronto = prepararMundo(novo)
     const rios = novo.rios.map((q) => fita(q.pts, (i) => larguraEm(q, i))), rioB = novo.rios.map((q) => fita(q.pts, (i) => larguraEm(q, i) + 1.5))
     vetores = {
-      costa: emCaminho(novo.costa, true), linhas: pronto.linhas.map((l) => emCaminho(l, true)), rios: emCaminho(rios, true), rioBorda: emCaminho(rioB, true),
+      costa: emCaminho(novo.costa, true), beira: emPedacos(novo.costa, true), linhas: pronto.linhas.map((l) => emPedacos(l, true)), rios: emCaminho(rios, true), rioBorda: emCaminho(rioB, true),
       reais: emCaminho(novo.estradas.filter((e) => e.tipo === 'real').map((e) => e.pts)), trilhas: emCaminho(novo.estradas.filter((e) => e.tipo !== 'real').map((e) => e.pts)), rotas: emCaminho(novo.rotas.map((q) => q.pts)),
-      fronteiras: emCaminho(novo.reinos.linhas.map((l) => l.pts)), areas: new Map(novo.reinos.areas.map((a) => [a.id, emCaminho(a.aneis, true)])),
+      fronteiras: emCaminho(novo.reinos.linhas.map((l) => l.pts)), areas: new Map(novo.reinos.areas.map((a) => [a.id, emCaminho(a.aneis, true)])), caixas: new Map(novo.reinos.areas.map((a) => [a.id, a.aneis.map((p) => caixaDe(p, 12)).reduce((m, c) => [Math.min(m[0], c[0]), Math.min(m[1], c[1]), Math.max(m[2], c[2]), Math.max(m[3], c[3])], [1e9, 1e9, -1e9, -1e9])])),
     }
     for (const q of novo.reinos.lista) q.corTema = VISUAL_DO_TEMA[q.tema].chao[1]
     base = null
@@ -49,7 +53,7 @@ export function criarPintor({ Caminho }) {
     estilo = ESTILOS[id]; op = { ...LIGAS_DE_FABRICA, ...ligas }; imagens = fotos
     if (antes !== estilo || !base) base = pintarBase(mundo, pronto, estilo)
     if (estilo.degraus && !vetores.degraus) vetores.degraus = estilo.degraus.slice(1).map(([m]) => emCaminho(contornos(mundo.altura, GROSSA.w, GROSSA.h, m, GROSSA.passo).map((a) => cortarCantos(a, 2, true)), true))
-    enfeites = fazerEnfeites(mundo, estilo, op); rotulos = []
+    enfeites = fazerEnfeites(mundo, estilo, op); rotulos = []; vetores.cumes = null
   }
   const caixas = () => ['titulo', 'legenda', 'rosa', 'escala'].filter((id) => op[id] && (id !== 'rosa' || estilo.rosa)).map((id) => { const p = mundo.pecas[id]; return [p.x, p.y, p.x + p.w, p.y + p.h] })
   function rotulosDo(nivel) {
@@ -64,16 +68,51 @@ export function criarPintor({ Caminho }) {
     const tela = novaTela(L, A), g = tela.getContext('2d'), M = estilo.mar
     const noMundo = (q = g) => q.setTransform(escala, 0, 0, escala, -ox * escala, -oy * escala), naTela = (q = g) => q.setTransform(1, 0, 0, 1, 0, 0)
     const ver = [ox, oy, ox + L / escala, oy + A / escala], dentro = (x0, y0, x1, y1) => x0 < ver[2] && x1 > ver[0] && y0 < ver[3] && y1 > ver[1]
-    const encher = (t, q = g) => { naTela(q); q.save(); const p = q.createPattern(t, 'repeat'), dx = ((-ox * escala) % t.width), dy = ((-oy * escala) % t.height); q.translate(dx, dy); q.fillStyle = p; q.fillRect(-t.width, -t.height, L + 2 * t.width, A + 2 * t.height); q.restore() }
+    const encher = (t, q = g) => { naTela(q); q.save(); q.globalAlpha = estilo.bonito || estilo.base === 'papel' || estilo.natural ? 1 : 0.4; const p = q.createPattern(t, 'repeat'), dx = ((-ox * escala) % t.width), dy = ((-oy * escala) % t.height); q.translate(dx, dy); q.fillStyle = p; q.fillRect(-t.width, -t.height, L + 2 * t.width, A + 2 * t.height); q.restore() }
+    /** Deixa só o que está dentro da forma. */
+    const aparar = (q, forma) => { const m = novaTela(L, A), c = m.getContext('2d'); noMundo(c); c.fill(forma, 'evenodd'); naTela(q); q.globalCompositeOperation = 'destination-in'; q.drawImage(m, 0, 0); q.globalCompositeOperation = 'source-over' }
+    const costa = perto(vetores.beira, ver, 40), linhas = vetores.linhas.map((l) => perto(l, ver, 4))
+    // Recorte com costa comprida pesa a cada traço: o que é de cada reino vai solto numa folha à parte e é aparado uma vez.
+    const porReino = (alvo, f) => {
+      const folha = novaTela(L, A), c = folha.getContext('2d')
+      naTela(alvo)
+      for (const q of mundo.reinos.lista) {
+        if (!dentro(...vetores.caixas.get(q.id))) continue
+        const area = vetores.areas.get(q.id)
+        naTela(c); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, L, A); noMundo(c); f(c, q, area)
+        aparar(c, area); alvo.drawImage(folha, 0, 0)
+      }
+      noMundo(alvo)
+    }
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
+
+    const pintarTerra = (g) => {
+      noMundo(g); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
+      if (estilo.base === 'altitude') { g.fillStyle = estilo.degraus[0][1]; g.fillRect(ver[0], ver[1], ver[2] - ver[0], ver[3] - ver[1]); vetores.degraus.forEach((c, i) => { g.fillStyle = estilo.degraus[i + 1][1]; g.fill(c, 'evenodd'); g.strokeStyle = 'rgba(110,78,40,0.32)'; g.lineWidth = 0.45; g.stroke(c) }) }
+      else g.drawImage(base.terra, 0, 0, LARG, ALT)
+      if (estilo.base === 'reino') for (const q of mundo.reinos.lista) { g.fillStyle = q.cor; g.fill(vetores.areas.get(q.id), 'evenodd'); g.strokeStyle = q.cor; g.lineWidth = 1.4; g.stroke(vetores.areas.get(q.id)) }
+      if (base.reinos) porReino(g, (c, q) => { const t = base.reinos.get(q.id); if (t && dentro(t.x, t.y, t.x + t.w, t.y + t.h)) c.drawImage(t.tela, t.x, t.y, t.w, t.h) })
+      if (estilo.matas === 'mancha' && op.matas) manchasDeMata(g, ver, escala)
+      if (op.papel) { encher(grao(estilo.base === 'papel' ? 'papel' : 'tinta'), g); noMundo(g) }
+      if (op.serras && (estilo.relevo === 'sombra' || estilo.relevo === 'suave' || estilo.relevo === 'desenhado')) { const s = sombrear(mundo, r, ox, oy, L, A, escala, { sombra: estilo.natural ? 0.74 : 0.92, suave: 0.4, desenhado: 0.24 }[estilo.relevo]); naTela(g); g.drawImage(s, 0, 0, s.width * (escala > 2 ? 2 : 1), s.height * (escala > 2 ? 2 : 1)); noMundo(g) }
+      if (estilo.faixaDeReino) porReino(g, (c, q, area) => { c.strokeStyle = css(escurecer(rgb(q.cor), 0.32), 0.42); c.lineWidth = 11; c.stroke(area) })
+      if (estilo.bonito && op.rocas) plantacoes(g, dentro)
+      if (mundo.canion && dentro(...caixaDe(mundo.canion.pts, 30))) desenharCanion(g)
+      if (estilo.rioBorda) { g.fillStyle = estilo.rioBorda; g.globalAlpha = 0.8; g.fill(vetores.rioBorda); g.globalAlpha = 1 }
+      g.fillStyle = estilo.rio; g.fill(vetores.rios)
+      if (estilo.brilhoDeReino) porReino(g, (c, q, area) => { const cor = rgb(VISUAL_DO_TEMA[q.tema].borda); c.lineJoin = 'round'; for (const [l, a] of [[17, 0.13], [10, 0.22], [5, 0.5], [2.4, 0.95]]) { c.strokeStyle = css(cor, a); c.lineWidth = l; c.stroke(area); c.stroke(costa) } })
+      else if (op.fronteiras && estilo.fronteira) { g.lineCap = 'round'; g.lineJoin = 'round'; if (estilo.natural) { g.strokeStyle = estilo.fronteira; g.lineWidth = 2; g.stroke(vetores.fronteiras) } else if (estilo.base === 'altitude') { g.strokeStyle = css(rgb(estilo.fronteira), 0.35); g.lineWidth = 5.5; g.stroke(vetores.fronteiras); g.strokeStyle = estilo.fronteira; g.lineWidth = 1.3; g.setLineDash([7, 2.5, 1.5, 2.5]); g.stroke(vetores.fronteiras) } else if (estilo.base === 'reino') { g.strokeStyle = estilo.fronteira; g.lineWidth = 1.3; g.stroke(vetores.fronteiras) } else { g.strokeStyle = 'rgba(34,24,14,0.7)'; g.lineWidth = 2.9; g.setLineDash([3.4, 4]); g.stroke(vetores.fronteiras); g.strokeStyle = estilo.fronteira; g.lineWidth = 1.7; g.stroke(vetores.fronteiras) } g.setLineDash([]) }
+      if (op.estradas) { g.lineCap = 'round'; g.lineJoin = 'round'; if (estilo.estradaBorda) { g.strokeStyle = css(rgb(estilo.estradaBorda), 0.65); g.lineWidth = 2.5; g.stroke(vetores.reais) } g.strokeStyle = estilo.estrada; g.lineWidth = estilo.bonito ? 1.5 : 1.15; if (estilo.base === 'papel') g.setLineDash([4, 2.6]); g.stroke(vetores.reais); if (nivel > 0 || estilo.base === 'altitude') { g.lineWidth = 0.85; g.setLineDash([2.4, 2.2]); g.stroke(vetores.trilhas) } g.setLineDash([]) }
+      aparar(g, vetores.costa)
+    }
 
     // MAR
     noMundo(); g.drawImage(base.mar, 0, 0, LARG, ALT)
-    if (op.brilho && estilo.bonito) { g.lineJoin = 'round'; for (const [l, a] of [[34, 0.07], [20, 0.1], [11, 0.16], [5, 0.34]]) { g.strokeStyle = css(rgb(M.beira), a); g.lineWidth = l; g.stroke(vetores.costa) } }
+    if (op.brilho && estilo.bonito) { g.lineJoin = 'round'; for (const [l, a] of [[34, 0.07], [20, 0.1], [11, 0.16], [5, 0.34]]) { g.strokeStyle = css(rgb(M.beira), a); g.lineWidth = l; g.stroke(costa) } }
     if (op.papel) encher(grao(estilo.base === 'papel' ? 'papel' : 'tinta'))
     noMundo()
-    if (op.brilho && !estilo.linhasDaCosta) vetores.linhas.slice(0, 3).forEach((l, i) => { g.strokeStyle = css(rgb(M.beira), [0.42, 0.24, 0.13][i]); g.lineWidth = 0.9; g.stroke(l) })
-    if (estilo.linhasDaCosta && op.brilho) vetores.linhas.forEach((l, i) => { g.strokeStyle = css(rgb(estilo.costa), [0.62, 0.52, 0.44, 0.36, 0.28, 0.2][i]); g.lineWidth = Math.max(0.55, 0.9 / escala); g.setLineDash(i < 2 ? [] : [[5, 2.4], [3.4, 3], [2.2, 3.4], [1.2, 3.8]][i - 2]); g.stroke(l) })
+    if (op.brilho && !estilo.linhasDaCosta) linhas.slice(0, 3).forEach((l, i) => { g.strokeStyle = css(rgb(M.beira), [0.42, 0.24, 0.13][i]); g.lineWidth = 0.9; g.stroke(l) })
+    if (estilo.linhasDaCosta && op.brilho) linhas.forEach((l, i) => { g.strokeStyle = css(rgb(estilo.costa), [0.62, 0.52, 0.44, 0.36, 0.28, 0.2][i]); g.lineWidth = Math.max(0.55, 0.9 / escala); g.setLineDash(i < 2 ? [] : [[5, 2.4], [3.4, 3], [2.2, 3.4], [1.2, 3.8]][i - 2]); g.stroke(l) })
     g.setLineDash([])
     for (const c of mundo.crateras) if (dentro(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r)) { const b = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r); const f = estilo.base === 'papel' ? '60,38,20' : '2,10,20'; b.addColorStop(0, `rgba(${f},0.8)`); b.addColorStop(0.7, `rgba(${f},0.5)`); b.addColorStop(1, `rgba(${f},0)`); g.fillStyle = b; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 6.29); g.fill() }
     if (estilo.grade || op.grade) { g.strokeStyle = estilo.base === 'papel' ? 'rgba(90,58,32,0.35)' : estilo.bonito ? 'rgba(200,220,220,0.16)' : 'rgba(30,60,80,0.35)'; g.lineWidth = 0.9; g.beginPath(); for (const l of linhasDaGrade(mundo)) if (l.lat) { g.moveTo(0, l.y); g.lineTo(LARG, l.y) } else { g.moveTo(l.x, 0); g.lineTo(l.x, ALT) } g.stroke() }
@@ -88,32 +127,18 @@ export function criarPintor({ Caminho }) {
       let feito = 0
       while (feito < alto) { const d = Math.min(feito + 1, alto - feito), c = novaTela(L, H); c.getContext('2d').drawImage(m, 0, 0); q.drawImage(c, 0, d); feito += d }
       q.globalCompositeOperation = 'source-in'; q.fillStyle = '#5f5043'; q.fillRect(0, 0, L, H); q.globalCompositeOperation = 'source-atop'
-      q.save(); q.setTransform(escala * 0.55, 0, 0, alto / 64, 0, 0); q.fillStyle = q.createPattern(grao('riscos'), 'repeat'); const dx = (-ox / 0.55) % 256; q.translate(dx, 0); q.globalAlpha = 0.75; q.fillRect(-256, 0, L / (escala * 0.55) + 512, H * 64 / alto + 64); q.restore()
+      q.save(); q.setTransform(escala * 0.24, 0, 0, alto / 96, 0, 0); q.fillStyle = q.createPattern(grao('riscos'), 'repeat'); q.translate((-ox / 0.24) % 1024, 0); q.globalAlpha = 0.8; q.fillRect(-1024, 0, L / (escala * 0.24) + 2048, H * 96 / alto + 96); q.restore()
       // O pé mais escuro e molhado, e a espuma na linha da água.
-      noMundo(); g.lineJoin = 'round'; g.save(); g.translate(0, estilo.penhasco); g.strokeStyle = css(rgb(M.beira), 0.75); g.lineWidth = 2.6; g.stroke(vetores.costa); g.restore()
+      noMundo(); g.lineJoin = 'round'; g.save(); g.translate(0, estilo.penhasco); g.strokeStyle = css(rgb(M.beira), 0.75); g.lineWidth = 2.6; g.stroke(costa); g.restore()
       naTela(); g.drawImage(m, 0, 0, L, A, 0, 0, L, A); g.save(); noMundo(); g.translate(0, estilo.penhasco); g.strokeStyle = 'rgba(16,12,16,0.5)'; g.lineWidth = 2.2; g.restore()
     }
 
-    // TERRA
-    g.save(); noMundo(); g.beginPath(); g.clip(vetores.costa, 'evenodd')
-    if (estilo.base === 'altitude') { g.fillStyle = estilo.degraus[0][1]; g.fillRect(ver[0], ver[1], ver[2] - ver[0], ver[3] - ver[1]); vetores.degraus.forEach((c, i) => { g.fillStyle = estilo.degraus[i + 1][1]; g.fill(c, 'evenodd'); g.strokeStyle = 'rgba(110,78,40,0.32)'; g.lineWidth = 0.45; g.stroke(c) }) }
-    else g.drawImage(base.terra, 0, 0, LARG, ALT)
-    if (estilo.base === 'reino') for (const q of mundo.reinos.lista) { g.fillStyle = q.cor; g.fill(vetores.areas.get(q.id), 'evenodd'); g.strokeStyle = q.cor; g.lineWidth = 1.4; g.stroke(vetores.areas.get(q.id)) }
-    if (base.reinos) for (const q of mundo.reinos.lista) { const t = base.reinos.get(q.id); if (!t || !dentro(t.x, t.y, t.x + t.w, t.y + t.h)) continue; g.save(); g.clip(vetores.areas.get(q.id), 'evenodd'); g.drawImage(t.tela, t.x, t.y, t.w, t.h); g.restore() }
-    if (estilo.matas === 'mancha' && op.matas) manchasDeMata(g, ver, escala)
-    if (op.papel) { encher(grao(estilo.base === 'papel' ? 'papel' : 'tinta')); noMundo() }
-    if (op.serras && (estilo.relevo === 'sombra' || estilo.relevo === 'suave' || estilo.relevo === 'desenhado')) { const s = sombrear(mundo, r, ox, oy, L, A, escala, { sombra: estilo.natural ? 0.74 : 0.92, suave: 0.4, desenhado: 0.24 }[estilo.relevo]); naTela(); g.drawImage(s, 0, 0, s.width * (escala > 2 ? 2 : 1), s.height * (escala > 2 ? 2 : 1)); noMundo() }
-    if (estilo.faixaDeReino) for (const q of mundo.reinos.lista) { g.save(); g.clip(vetores.areas.get(q.id), 'evenodd'); g.strokeStyle = css(escurecer(rgb(q.cor), 0.32), 0.42); g.lineWidth = 11; g.stroke(vetores.areas.get(q.id)); g.restore() }
-    if (estilo.bonito && op.rocas) plantacoes(g, dentro)
-    if (mundo.canion && dentro(...caixaDe(mundo.canion.pts, 30))) desenharCanion(g)
-    if (estilo.rioBorda) { g.fillStyle = estilo.rioBorda; g.globalAlpha = 0.8; g.fill(vetores.rioBorda); g.globalAlpha = 1 }
-    g.fillStyle = estilo.rio; g.fill(vetores.rios)
-    if (estilo.brilhoDeReino) for (const q of mundo.reinos.lista) { const c = rgb(VISUAL_DO_TEMA[q.tema].borda); g.save(); g.clip(vetores.areas.get(q.id), 'evenodd'); g.lineJoin = 'round'; for (const [l, a] of [[17, 0.13], [10, 0.22], [5, 0.5], [2.4, 0.95]]) { g.strokeStyle = css(c, a); g.lineWidth = l; g.stroke(vetores.areas.get(q.id)); g.stroke(vetores.costa) } g.restore() }
-    else if (op.fronteiras && estilo.fronteira) { g.lineCap = 'round'; g.lineJoin = 'round'; if (estilo.natural) { g.strokeStyle = estilo.fronteira; g.lineWidth = 2; g.stroke(vetores.fronteiras) } else if (estilo.base === 'altitude') { g.strokeStyle = css(rgb(estilo.fronteira), 0.35); g.lineWidth = 5.5; g.stroke(vetores.fronteiras); g.strokeStyle = estilo.fronteira; g.lineWidth = 1.3; g.setLineDash([7, 2.5, 1.5, 2.5]); g.stroke(vetores.fronteiras) } else if (estilo.base === 'reino') { g.strokeStyle = estilo.fronteira; g.lineWidth = 1.3; g.stroke(vetores.fronteiras) } else { g.strokeStyle = 'rgba(34,24,14,0.7)'; g.lineWidth = 2.9; g.setLineDash([3.4, 4]); g.stroke(vetores.fronteiras); g.strokeStyle = estilo.fronteira; g.lineWidth = 1.7; g.stroke(vetores.fronteiras) } g.setLineDash([]) }
-    if (op.estradas) { g.lineCap = 'round'; g.lineJoin = 'round'; if (estilo.estradaBorda) { g.strokeStyle = css(rgb(estilo.estradaBorda), 0.65); g.lineWidth = 2.5; g.stroke(vetores.reais) } g.strokeStyle = estilo.estrada; g.lineWidth = estilo.bonito ? 1.5 : 1.15; if (estilo.base === 'papel') g.setLineDash([4, 2.6]); g.stroke(vetores.reais); if (nivel > 0 || estilo.base === 'altitude') { g.lineWidth = 0.85; g.setLineDash([2.4, 2.2]); g.stroke(vetores.trilhas) } g.setLineDash([]) }
-    g.restore()
+    // TERRA: tudo o que é do chão vai solto numa folha e a costa recorta uma vez só, no fim.
+    const chao = novaTela(L, A)
+    pintarTerra(chao.getContext('2d'))
+    naTela(); g.drawImage(chao, 0, 0)
     noMundo(); g.lineJoin = 'round'
-    if (estilo.costa) { g.strokeStyle = estilo.costa; g.lineWidth = estilo.base === 'papel' ? 1.7 : estilo.natural ? 0.7 : 1.15; g.stroke(vetores.costa) } else { g.strokeStyle = 'rgba(28,24,18,0.55)'; g.lineWidth = 1; g.stroke(vetores.costa); g.save(); g.translate(0, 0.7); g.clip(vetores.costa, 'evenodd'); g.strokeStyle = 'rgba(255,246,214,0.34)'; g.lineWidth = 1.5; g.stroke(vetores.costa); g.restore() }
+    if (estilo.costa) { g.strokeStyle = estilo.costa; g.lineWidth = estilo.base === 'papel' ? 1.7 : estilo.natural ? 0.7 : 1.15; g.stroke(costa) } else { g.strokeStyle = 'rgba(28,24,18,0.55)'; g.lineWidth = 1; g.stroke(costa); g.save(); g.translate(0, 0.7); g.clip(vetores.costa, 'evenodd'); g.strokeStyle = 'rgba(255,246,214,0.34)'; g.lineWidth = 1.5; g.stroke(costa); g.restore() }
     if (estilo.penhasco) quedas(g, dentro)
 
     // UM A UM
@@ -127,7 +152,7 @@ export function criarPintor({ Caminho }) {
     if (op.escala) pintarEscala(g, estilo, mundo)
     return tela
   }
-  const caixaDe = (p, f) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]) } return [a - f, b - f, c + f, d + f] }
+  function caixaDe(p, f) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]) } return [a - f, b - f, c + f, d + f] }
   const marco = (forma, v, larg, cor) => { const t = Math.max(6, Math.round(larg)); return carimbo(`m${forma}${v}${t}${cor}`, () => pintarMarco(forma, v + 1, Math.min(t, 640), cor)) }
 
   function pintarEnfeites(g, ver, ox, oy, escala, nivel) {
@@ -145,8 +170,9 @@ export function criarPintor({ Caminho }) {
         g.drawImage(c.tela, x - t / 2, y - t * 0.82, t, t)
       } else if (e.t === 'serra' || e.t === 'cone') {
         if (estilo.relevo === 'pena') { serraDePena(g, x, y, e.tam * escala * 0.72, e.v, e.forma, estilo); continue }
-        const T = e.forma === 'vulcao', larg = Math.max(12, Math.round(e.tam * escala / 4) * 4), real = Math.min(larg, 760)
-        const c = carimbo(`s${e.forma}${e.v}${real}${e.cor}`, () => pintarMontanha(e.forma, e.v, real, ROCHAS[e.cor], { lava: e.lava, alto: T ? 0.46 : e.forma === 'colina' ? 0.6 : 0.5 }))
+        if (e.forma === 'vulcao' && estilo.base === 'altitude') { g.fillStyle = '#b32a22'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y - 11); g.lineTo(x + 9, y + 4); g.lineTo(x - 9, y + 4); g.closePath(); g.fill(); g.stroke(); continue }
+        const papel = estilo.base === 'papel', T = e.forma === 'vulcao', larg = Math.max(12, Math.round(e.tam * escala / 4) * 4), real = Math.min(larg, 760)
+        const cor = papel ? 'papel' : e.cor, c = carimbo(`s${e.forma}${e.v}${real}${cor}`, () => pintarMontanha(e.forma, e.v, real, ROCHAS[cor], { lava: e.lava && !papel, alto: T ? 0.46 : e.forma === 'colina' ? 0.6 : 0.47 }))
         const z = larg / real; g.drawImage(c.tela, x - larg / 2, y - c.pe * z, c.w * z, c.h * z)
         if (T) fumaca(g, x + larg * 0.02, y - c.pe * z + larg * 0.14, larg)
       } else if (e.t === 'lugar') {
@@ -155,17 +181,22 @@ export function criarPintor({ Caminho }) {
         else { g.save(); g.translate(x, y); const z = Math.max(1, Math.min(escala * 1.12, 2.4)); simbolo(g, estilo, e.forma, 0, 0, { capital: 5.4, cidade: 3.7, porto: 3.7, fortaleza: 3.9, vila: 2.4 }[e.forma] * z || 3.4 * z); g.restore() }
       } else if (e.t === 'navio') { g.save(); if (!estilo.bonito && !estilo.natural) g.globalAlpha = 0.8; veleiro(g, x, y, e.tam * escala); g.restore() } else desenharMonstro(g, x, y, e.tam * escala, estilo)
     }
-    if (estilo.cotas && nivel > 0) for (const c of cumes()) { const x = (c.x - ox) * escala, y = (c.y - oy) * escala; if (x < -60 || y < -20 || x > (ver[2] - ver[0]) * escala + 60 || y > (ver[3] - ver[1]) * escala + 20) continue; g.fillStyle = '#33241c'; g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y + 2); g.lineTo(x - 4, y + 2); g.fill(); g.font = fonte('atlas', 10); g.textAlign = 'left'; g.fillText(c.nome, x + 7, y + 2.5) }
+    if (estilo.cotas) for (const c of cumes(nivel)) { const x = (c.x - ox) * escala, y = (c.y - oy) * escala; if (x < -60 || y < -20 || x > (ver[2] - ver[0]) * escala + 60 || y > (ver[3] - ver[1]) * escala + 20) continue; g.fillStyle = '#33241c'; g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y + 2); g.lineTo(x - 4, y + 2); g.fill(); g.font = fonte('atlas', 10); g.textAlign = 'left'; g.fillText(c.nome, x + 7, y + 2.5) }
   }
-  /** Os picos mais altos, um por serra e afastados entre si, com a altura em metros. */
-  function cumes() {
-    if (vetores.cumes) return vetores.cumes
-    const c = [], w = GROSSA.w
+  /** Os picos mais altos, afastados entre si e longe dos outros nomes, com a altura em metros. */
+  function cumes(nivel) {
+    vetores.cumes ||= []
+    if (vetores.cumes[nivel]) return vetores.cumes[nivel]
+    const c = [], w = GROSSA.w, larg = 46 / NIVEIS[nivel], nomes = rotulosDo(nivel).flatMap((q) => q.caixas).concat(caixas())
     for (let k = 0; k < mundo.altura.length; k += 1) if (mundo.serra[k] > 0.5) c.push([mundo.altura[k], k])
     c.sort((a, b) => b[0] - a[0])
     const l = []
-    for (const [m, k] of c) { const x = (k % w + 0.5) * 6, y = (Math.floor(k / w) + 0.5) * 6; if (l.length < 26 && l.every((q) => Math.hypot(q.x - x, q.y - y) > 95)) l.push({ x, y, nome: `${Math.round(m / 10) * 10} m` }) }
-    vetores.cumes = l
+    for (const [m, k] of c) {
+      const x = (k % w + 0.5) * 6, y = (Math.floor(k / w) + 0.5) * 6
+      if (l.length >= 26) break
+      if (l.every((q) => Math.hypot(q.x - x, q.y - y) > 95) && nomes.every((n) => n[2] < x - 6 || n[0] > x + larg + 8 || n[3] < y - 8 || n[1] > y + 6)) l.push({ x, y, nome: `${Math.round(m / 10) * 10} m` })
+    }
+    vetores.cumes[nivel] = l
     return l
   }
   function fumaca(g, x, y, t) {
@@ -177,7 +208,7 @@ export function criarPintor({ Caminho }) {
   /** Roças em volta das cidades: tiras de trigo e verde, viradas para lados diferentes. */
   function plantacoes(g, dentro) {
     for (const l of mundo.lugares) {
-      if (!['capital', 'cidade', 'vila', 'porto'].includes(l.tipo) || ![4, 5, 6].includes(l.bioma) || !dentro(l.x - 90, l.y - 70, l.x + 90, l.y + 70)) continue
+      if (!['capital', 'cidade', 'vila', 'porto'].includes(l.tipo) || ![4, 5, 6].includes(l.bioma) || (estilo.base === 'tema' && !['mata', 'luz', 'flor', 'lama'].includes(mundo.reinos.lista.find((q) => q.id === l.reino)?.tema)) || !dentro(l.x - 90, l.y - 70, l.x + 90, l.y + 70)) continue
       const R = TIPOS_DE_LUGAR[l.tipo].raio, n = { capital: 22, cidade: 14, porto: 7, vila: 4 }[l.tipo], w = GROSSA.w
       for (let i = 0; i < n; i += 1) {
         const a = acaso(l.semente, i, 1) * 6.28, d = R * (0.75 + acaso(l.semente, i, 2) * 0.85), x = l.x + Math.cos(a) * d * 1.2, y = l.y + Math.sin(a) * d * 0.75, k = Math.floor(y / 6) * w + Math.floor(x / 6)
@@ -188,22 +219,23 @@ export function criarPintor({ Caminho }) {
     }
   }
   function desenharCanion(g) {
-    const { pts, largura } = mundo.canion, n = pts.length / 2, forma = (f, dy, k) => { const c = fita(pts, (i) => { const u = i / (n - 1), p = Math.sin(Math.PI * entre(u, 0.02, 0.98)) ** 0.5; return largura * f * p * (0.8 + 0.55 * r.fbm(pts[2 * i] / 15 + k, pts[2 * i + 1] / 15, 3) * 1.6 + 0.25) }); g.beginPath(); for (let i = 0; i < c.length; i += 2) if (i) g.lineTo(c[i], c[i + 1] + dy); else g.moveTo(c[i], c[i + 1] + dy); g.closePath() }
-    const claro = estilo.base === 'papel' ? ['#b5976a', '#7d6242', '#4e3a26'] : ['#e3ab6c', '#a8622f', '#5b2f1c']
+    const { pts, largura } = mundo.canion, n = pts.length / 2, forma = (f, dy, k) => { const c = cortarCantos(fita(pts, (i) => { const u = i / (n - 1), p = Math.sin(Math.PI * entre(u, 0.02, 0.98)) ** 0.5; return largura * f * p * (0.8 + 0.55 * r.fbm(pts[2 * i] / 15 + k, pts[2 * i + 1] / 15, 3) * 1.6 + 0.25) }), 2, true); g.beginPath(); for (let i = 0; i < c.length; i += 2) if (i) g.lineTo(c[i], c[i + 1] + dy); else g.moveTo(c[i], c[i + 1] + dy); g.closePath() }
+    const claro = estilo.base === 'papel' ? ['#b5976a', '#7d6242', '#4e3a26'] : estilo.base === 'altitude' || estilo.base === 'reino' ? ['#e2cfa4', '#c9ab78', '#a07f52'] : ['#e3ab6c', '#a8622f', '#5b2f1c']
     g.lineJoin = 'round'
     forma(2.5, 0, 1); g.fillStyle = claro[0]; g.fill(); g.strokeStyle = css(rgb(claro[2]), 0.75); g.lineWidth = 0.9; g.stroke()
     forma(1.75, 2, 4); g.fillStyle = claro[1]; g.fill(); g.stroke(); forma(1, 3.2, 7); g.fillStyle = claro[2]; g.fill()
   }
   /** Mata vista do alto: massa escura de copas, com beira miúda e sombra embaixo à direita. */
   function manchasDeMata(g, ver, escala) {
-    const passo = 5.4, x0 = Math.floor(ver[0] / passo) - 2, y0 = Math.floor(ver[1] / passo) - 2, x1 = Math.ceil(ver[2] / passo) + 2, y1 = Math.ceil(ver[3] / passo) + 2, w = GROSSA.w, dens = [0, 0, 0.04, 0.66, 0.62, 0.1, 0.12, 0, 0.9, 0.42, 0.88, 0], grupos = new Map(), P = escala < 1 ? 1 : 1
-    for (let j = Math.max(0, y0); j < Math.min(ALT / passo, y1); j += P) for (let i = Math.max(0, x0); i < Math.min(LARG / passo, x1); i += P) {
+    const passo = 5.4, x0 = Math.floor(ver[0] / passo) - 2, y0 = Math.floor(ver[1] / passo) - 2, x1 = Math.ceil(ver[2] / passo) + 2, y1 = Math.ceil(ver[3] / passo) + 2, w = GROSSA.w, dens = [0, 0, 0.04, 0.66, 0.62, 0.1, 0.12, 0, 0.9, 0.42, 0.88, 0], grupos = new Map()
+    for (let j = Math.max(0, y0); j < Math.min(ALT / passo, y1); j += 1) for (let i = Math.max(0, x0); i < Math.min(LARG / passo, x1); i += 1) {
       const x = (i + acaso(mundo.semente, i, j) * 0.9) * passo, y = (j + acaso(mundo.semente, i + 5000, j) * 0.9) * passo, k = Math.floor(entre(y, 0, ALT - 1) / 6) * w + Math.floor(entre(x, 0, LARG - 1) / 6), b = mundo.bioma[k]
       if (!dens[b] || mundo.serra[k] > 0.55 || r.fbm(x / 74, y / 74, 4) * 0.95 + 0.5 < 1 - dens[b]) continue
       if (!grupos.has(b)) grupos.set(b, [])
       grupos.get(b).push(x, y, 2.9 + acaso(mundo.semente, i, j + 7000) * 2.1)
     }
-    for (const [b, l] of grupos) { const c = rgb(estilo.mata[b]); for (const [dx, dy, f, cor, al] of [[1.1, 1.3, 1.12, escurecer(c, 0.5), 0.5], [0, 0, 1, c, 1], [-0.8, -0.9, 0.5, clarear(c, 0.16), 0.55]]) { g.fillStyle = css(cor, al); g.beginPath(); for (let i = 0; i < l.length; i += 3) { g.moveTo(l[i] + dx + l[i + 2] * f, l[i + 1] + dy); g.arc(l[i] + dx, l[i + 1] + dy, l[i + 2] * f, 0, 6.29) } g.fill() } }
+    const T = 12, z = 3 * Math.max(1, Math.round(escala)), copa = (b) => carimbo(`c${b}${z}`, () => { const q = novaTela(T * z, T * z), c = q.getContext('2d'), k = rgb(estilo.mata[b]); c.scale(z, z); for (const [x, y, f, cor, al] of [[7, 7.2, 4.1, escurecer(k, 0.5), 0.5], [6, 6, 3.8, k, 1], [5.1, 5, 1.9, clarear(k, 0.16), 0.55]]) { c.fillStyle = css(cor, al); c.beginPath(); c.arc(x, y, f, 0, 6.29); c.fill() } return q })
+    for (const [b, l] of grupos) { const q = copa(b); for (let i = 0; i < l.length; i += 3) { const t = l[i + 2] * 3.1; g.drawImage(q, l[i] - t / 2, l[i + 1] - t / 2, t, t) } }
   }
   /** Rio que chega ao mar por cima do penhasco cai em cachoeira. */
   function quedas(g, dentro) {

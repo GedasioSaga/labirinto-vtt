@@ -55,14 +55,21 @@ export function desenharFuracao(g, c, estilo) {
   const s = sorte(41); for (let k = 0; k < 260; k += 1) { const u = s() ** 0.75, braco = Math.floor(s() * 3), t = braco * 2.094 + u * 4.4 + s.entre(-0.42, 0.42), d = c.r * (0.13 + u * 0.82), x = Math.cos(t) * d, y = Math.sin(t) * d, q = c.r * (0.05 + 0.1 * (1 - u) * s() + 0.03), b = g.createRadialGradient(x, y, 0, x, y, q); b.addColorStop(0, `rgba(248,252,255,${0.5 * (1 - u * 0.65)})`); b.addColorStop(1, 'rgba(220,234,246,0)'); g.fillStyle = b; g.beginPath(); g.arc(x, y, q, 0, 6.29); g.fill() }
   const b = g.createRadialGradient(0, 0, 0, 0, 0, c.r * 0.12); b.addColorStop(0, 'rgba(24,70,110,0.95)'); b.addColorStop(0.7, 'rgba(24,70,110,0.7)'); b.addColorStop(1, 'rgba(24,70,110,0)'); g.fillStyle = b; g.beginPath(); g.arc(0, 0, c.r * 0.12, 0, 6.29); g.fill(); g.restore()
 }
-/** Serpente do mar: três arcos do corpo saindo da água, cabeça e rabo. */
+/** Serpente do mar: a cabeça com crista, três voltas do corpo saindo da água e a ponta do rabo. */
 export function desenharMonstro(g, x, y, t, estilo) {
-  const papel = !estilo.bonito && !estilo.natural, corpo = papel ? css(rgb(estilo.costa || '#3a2c20'), 0.85) : '#3f7f72', luz = papel ? null : '#8ec4a6'
-  g.save(); g.translate(x, y); g.lineCap = 'round'
-  const arcoDe = (a, r, l) => { g.lineWidth = l; g.beginPath(); g.arc(a, 0, r, Math.PI, 0); g.stroke() }
-  g.strokeStyle = corpo; arcoDe(-t * 0.12, t * 0.13, t * 0.075); arcoDe(t * 0.2, t * 0.1, t * 0.06); g.lineWidth = t * 0.085; g.beginPath(); g.moveTo(-t * 0.42, 0); g.bezierCurveTo(-t * 0.44, -t * 0.36, -t * 0.3, -t * 0.42, -t * 0.42, -t * 0.46); g.stroke(); g.lineWidth = t * 0.04; g.beginPath(); g.moveTo(t * 0.4, 0); g.quadraticCurveTo(t * 0.4, -t * 0.16, t * 0.5, -t * 0.2); g.stroke()
-  g.fillStyle = corpo; g.beginPath(); g.ellipse(-t * 0.47, -t * 0.46, t * 0.095, t * 0.055, -0.2, 0, 6.29); g.fill(); g.beginPath(); g.moveTo(t * 0.44, -t * 0.2); g.lineTo(t * 0.6, -t * 0.28); g.lineTo(t * 0.55, -t * 0.12); g.fill()
-  if (luz) { g.strokeStyle = luz; g.lineWidth = t * 0.018; for (const [a, r] of [[-0.12, 0.15], [0.2, 0.115]]) { g.beginPath(); g.arc(t * a, 0, t * r, Math.PI * 1.05, Math.PI * 1.6); g.stroke() } }
-  g.strokeStyle = papel ? corpo : 'rgba(210,240,240,0.7)'; g.lineWidth = Math.max(0.6, t * 0.014); for (const a of [-0.42, -0.25, 0.01, 0.1, 0.3, 0.4]) { g.beginPath(); g.moveTo(t * (a - 0.06), t * 0.025); g.quadraticCurveTo(t * a, -t * 0.012, t * (a + 0.06), t * 0.025); g.stroke() }
+  const papel = !estilo.bonito && !estilo.natural, tinta = papel ? css(rgb(estilo.costa || '#3a2c20'), 0.9) : '#123a3a', corpo = papel ? css(rgb(estilo.mar.raso), 1) : '#4c9682', barriga = papel ? null : '#a9d8b4'
+  g.save(); g.translate(x, y); g.scale(t / 100, t / 100); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 2.6; g.strokeStyle = tinta
+  const volta = (cx, R, e) => {
+    g.fillStyle = corpo; g.beginPath(); g.arc(cx, 0, R, Math.PI, 0); g.lineTo(cx + R - e, 0); g.arc(cx, 0, R - e, 0, Math.PI, true); g.closePath(); g.fill()
+    if (barriga) { g.fillStyle = barriga; g.beginPath(); g.arc(cx, 0, R - e * 0.62, Math.PI, 0); g.lineTo(cx + R - e, 0); g.arc(cx, 0, R - e, 0, Math.PI, true); g.closePath(); g.fill() }
+    g.beginPath(); g.arc(cx, 0, R, Math.PI, 0); g.moveTo(cx - R + e, 0); g.arc(cx, 0, R - e, Math.PI, 0); g.stroke()
+    g.beginPath(); for (let i = 1; i < 6; i += 1) { const a = Math.PI + i * Math.PI / 6; g.moveTo(cx + Math.cos(a - 0.12) * R, Math.sin(a - 0.12) * R); g.lineTo(cx + Math.cos(a) * (R + 5), Math.sin(a) * (R + 5)); g.lineTo(cx + Math.cos(a + 0.12) * R, Math.sin(a + 0.12) * R) } g.fillStyle = tinta; g.fill()
+  }
+  volta(28, 12, 8); volta(2, 17, 11)
+  // Pescoço em S, cabeça virada para a esquerda e boca aberta.
+  g.fillStyle = corpo; g.beginPath(); g.moveTo(-40, 0); g.bezierCurveTo(-46, -22, -22, -28, -30, -42); g.bezierCurveTo(-34, -50, -48, -48, -60, -40); g.lineTo(-58, -36); g.lineTo(-46, -37); g.lineTo(-57, -31); g.bezierCurveTo(-48, -28, -42, -32, -40, -36); g.bezierCurveTo(-40, -26, -62, -18, -53, 0); g.closePath(); g.fill(); g.stroke()
+  g.fillStyle = tinta; g.beginPath(); g.moveTo(-32, -46); g.lineTo(-22, -54); g.lineTo(-26, -42); g.lineTo(-17, -44); g.lineTo(-26, -34); g.closePath(); g.fill(); g.beginPath(); g.arc(-43, -42, 1.9, 0, 6.29); g.fill()
+  g.fillStyle = corpo; g.beginPath(); g.moveTo(46, 0); g.quadraticCurveTo(46, -14, 58, -20); g.lineTo(54, -26); g.lineTo(70, -24); g.lineTo(64, -11); g.lineTo(61, -16); g.quadraticCurveTo(53, -10, 53, 0); g.closePath(); g.fill(); g.stroke()
+  g.strokeStyle = papel ? tinta : 'rgba(214,244,242,0.85)'; g.lineWidth = 1.8; for (const [a, l] of [[-46, 13], [-12, 8], [16, 6], [38, 7], [50, 9]]) { g.beginPath(); g.moveTo(a - l, 2.5); g.quadraticCurveTo(a, -1, a + l, 2.5); g.moveTo(a - l * 0.6, 6.5); g.quadraticCurveTo(a, 4, a + l * 0.6, 6.5); g.stroke() }
   g.restore()
 }

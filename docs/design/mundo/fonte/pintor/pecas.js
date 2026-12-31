@@ -67,7 +67,7 @@ function painel(g, estilo, p, redondo = 0) {
     for (const [ax, ay, bx, by] of [[x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]]) { const n = Math.round(Math.hypot(bx - ax, by - ay) / 7); for (let i = 0; i < n; i += 1) { const t = i / n, d = r.n(ax * 0.1 + i * 0.7, ay * 0.1) * 2.2; borda.push([ax + (bx - ax) * t + d, ay + (by - ay) * t + d]) } }
     const traco = () => { g.beginPath(); borda.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath() }
     g.save(); g.translate(3, 4); g.fillStyle = 'rgba(40,24,10,0.35)'; traco(); g.fill(); g.restore()
-    const b = g.createRadialGradient(x + w / 2, y + h / 2, 10, x + w / 2, y + h / 2, w * 0.62); b.addColorStop(0, '#f3dcb0'); b.addColorStop(0.75, '#e6c48f'); b.addColorStop(1, '#b98c56'); g.fillStyle = b; traco(); g.fill(); g.strokeStyle = 'rgba(70,42,20,0.75)'; g.lineWidth = 1.2; g.stroke()
+    const b = g.createRadialGradient(x + w / 2, y + h / 2, 10, x + w / 2, y + h / 2, Math.hypot(w, h) * 0.56); b.addColorStop(0, '#f3dcb0'); b.addColorStop(0.75, '#e6c48f'); b.addColorStop(1, '#b98c56'); g.fillStyle = b; traco(); g.fill(); g.strokeStyle = 'rgba(70,42,20,0.75)'; g.lineWidth = 1.2; g.stroke()
   } else { g.fillStyle = estilo.papel; g.fillRect(x, y, w, h); g.strokeStyle = estilo.texto; g.lineWidth = estilo.caixa === 'atlas' ? 2.2 : 1.6; g.strokeRect(x, y, w, h); g.lineWidth = 0.7; g.strokeRect(x + 4, y + 4, w - 8, h - 8) }
   return redondo
 }

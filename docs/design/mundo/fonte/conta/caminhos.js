@@ -2,7 +2,7 @@
  * OS CAMINHOS: estrada que contorna a serra e aproveita a que já existe, e rota de navio que se afasta das pedras. A mesma
  * busca serve ao grupo que viaja e à régua que mede dias.
  */
-import { Fila, GROSSA, comprimento, cortarCantos } from './base.js'
+import { Fila, GROSSA, celula, comprimento, cortarCantos, criarRuido } from './base.js'
 
 const VX = [1, -1, 0, 0, 1, 1, -1, -1], VY = [0, 0, 1, -1, 1, -1, 1, -1]
 export const MODOS = {
@@ -40,10 +40,17 @@ function buscar(de, para, custo, minimo, limite = 60000) {
   return null
 }
 
-const emTraco = (celulas, a, b) => {
-  const { w, passo } = GROSSA, pts = [a.x, a.y]
-  for (let i = 1; i < celulas.length - 1; i += celulas.length > 7 ? 2 : 1) pts.push((celulas[i] % w + 0.5) * passo, (Math.floor(celulas[i] / w) + 0.5) * passo)
-  pts.push(b.x, b.y)
+const PASSEIO = criarRuido(4077)
+/** Ninguém anda reto: cada ponto sai um pouco do lugar, sempre igual naquele lugar, então estradas que se juntam casam. */
+function torto(x, y, passa, quanto) {
+  for (const f of [1, 0.4]) { const a = x + PASSEIO.n(x / 38, y / 38) * quanto * f, b = y + PASSEIO.n(x / 38 + 70, y / 38) * quanto * f; if (passa(celula(GROSSA, a, b))) return [a, b] }
+  return [x, y]
+}
+const emTraco = (celulas, a, b, passa, presas = true) => {
+  const { w, passo } = GROSSA, pts = [], n = celulas.length
+  pts.push(...(presas ? [a.x, a.y] : torto(a.x, a.y, passa, 12)))
+  for (let i = 1; i < n - 1; i += n > 7 ? 2 : 1) pts.push(...torto((celulas[i] % w + 0.5) * passo, (Math.floor(celulas[i] / w) + 0.5) * passo, passa, presas ? 12 * Math.min(1, i / 6, (n - 1 - i) / 6) : 12))
+  pts.push(...(presas ? [b.x, b.y] : torto(b.x, b.y, passa, 12)))
   return cortarCantos(new Float32Array(pts), 2, false)
 }
 const daCelula = (l) => Math.floor(l.y / GROSSA.passo) * GROSSA.w + Math.floor(l.x / GROSSA.passo)
@@ -77,7 +84,7 @@ export function fazerCaminhos(e, m, lugares, km) {
       if (!c) return false
       // O trecho que já era estrada não é desenhado de novo: a nova começa onde se separa da velha.
       let trecho = []
-      const fechar = (fim) => { if (trecho.length > 2) { const p = emTraco(trecho, centro(trecho[0]), fim || centro(trecho[trecho.length - 1])); estradas.push({ a: a.id, b: b.id, tipo, pts: p, km: comprimento(p) * km }) } trecho = [] }
+      const fechar = (fim) => { if (trecho.length > 2) { const p = emTraco(trecho, centro(trecho[0]), fim || centro(trecho[trecho.length - 1]), custo, false); estradas.push({ a: a.id, b: b.id, tipo, pts: p, km: comprimento(p) * km }) } trecho = [] }
       const centro = (k) => ({ x: (k % GROSSA.w + 0.5) * GROSSA.passo, y: (Math.floor(k / GROSSA.w) + 0.5) * GROSSA.passo })
       for (let i = 0; i < c.length; i += 1) { trecho.push(c[i]); if (estrada[c[i]] && i > 0 && estrada[c[i - 1]]) { if (trecho.length > 2) { trecho.pop(); fechar() } trecho = [c[i]] } }
       if (!(estrada[c[c.length - 1]] && estrada[c[c.length - 2]])) fechar()
@@ -125,7 +132,7 @@ function navegar(m, custo, a, b) {
   const de = perto(daCelula(a), custo, 7), para = perto(daCelula(b), custo, 7)
   if (de < 0 || para < 0) return null
   const c = buscar(de, para, custo, 1, 60000)
-  return c && emTraco(c, a, b)
+  return c && emTraco(c, a, b, custo)
 }
 
 /** O caminho do grupo, ou o da régua: por terra ele usa as estradas, por mar sai do porto, e o dirigível vai reto. */
@@ -135,5 +142,5 @@ export function acharCaminho(m, caminhos, a, b, modo) {
   const custo = custoDeTerra(m, caminhos.estrada), de = perto(daCelula(a), custo), para = perto(daCelula(b), custo)
   if (de < 0 || para < 0) return null
   const c = buscar(de, para, custo, 0.4, 82000)
-  return c && emTraco(c, a, b)
+  return c && emTraco(c, a, b, custo)
 }

@@ -54,7 +54,8 @@ export function fazerReinos(semente, e, m, gestos) {
       for (const p of c) p.d = Math.min(p.d, Math.hypot(p.x - melhor.x, p.y - melhor.y))
     }
     crescer(m, sedes, de)
-    alisar(de, m)
+    alisar(de)
+    juntarPedacos(m, de)
   }
   let proximo = Math.max(e.reinos, sedes.length)
   for (const g of gestos) {
@@ -89,6 +90,24 @@ function alisar(de) {
       if (iguais < 5 && n > iguais) de[k] = outro
     }
   }
+}
+
+/** Pedaço pequeno que ficou do outro lado da baía passa para o vizinho de terra. Ilha sozinha continua com o seu dono. */
+function juntarPedacos(m, de) {
+  const { w, h } = GROSSA, visto = new Uint8Array(w * h), pedacos = [], maior = new Map()
+  for (let k0 = 0; k0 < de.length; k0 += 1) {
+    if (visto[k0] || de[k0] < 0 || !m.terra[k0]) continue
+    const pilha = [k0], cel = [], vizinhos = new Map()
+    visto[k0] = 1
+    while (pilha.length) {
+      const k = pilha.pop(), x = k % w
+      cel.push(k)
+      for (const q of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) { if (q < 0 || q >= w * h || !m.terra[q]) continue; if (de[q] === de[k0]) { if (!visto[q]) { visto[q] = 1; pilha.push(q) } } else if (de[q] >= 0) vizinhos.set(de[q], (vizinhos.get(de[q]) || 0) + 1) }
+    }
+    pedacos.push({ dono: de[k0], cel, vizinhos })
+    maior.set(de[k0], Math.max(maior.get(de[k0]) || 0, cel.length))
+  }
+  for (const p of pedacos) if (p.vizinhos.size && p.cel.length < maior.get(p.dono) * 0.2) { const novo = [...p.vizinhos].sort((a, b) => b[1] - a[1])[0][0]; for (const k of p.cel) de[k] = novo }
 }
 
 function contarReinos(semente, e, m, de) {

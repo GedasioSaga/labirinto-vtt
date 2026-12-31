@@ -44,7 +44,7 @@ function relevo(forma, semente) {
       alto = Math.max(alto, v * p.h)
     }
     const beira = suave(1, 0.8, Math.abs(x)) * suave(0.72, 0.56, Math.abs(y))
-    const miudo = forma === 'colina' ? r.fbm(x * 5, y * 5, 2) * 0.05 : (r.crista(x * 4.4 + 3, y * 5.4, 4) - 0.36) * 0.26
+    const miudo = forma === 'colina' ? r.fbm(x * 5, y * 5, 2) * 0.05 : (r.crista(x * 4.4 + 3, y * 5.4, 4) - 0.36) * 0.19
     h[j * RW + i] = Math.max(0, alto + miudo * suave(0.02, 0.35, alto)) * beira
   }
   const pronto = { h, r }
@@ -58,6 +58,7 @@ export const ROCHAS = {
   gelo: { sombra: rgb('#6d8bb0'), meio: rgb('#b9cfe0'), luz: rgb('#f3f9fc'), neve: rgb('#ffffff'), neveSombra: rgb('#a7c2da'), linha: rgb('#4a6488'), nevaEm: 0.05 },
   areia: { sombra: rgb('#7a4f33'), meio: rgb('#bd8c56'), luz: rgb('#f0cf94'), neve: rgb('#f6dcab'), neveSombra: rgb('#c08f5c'), linha: rgb('#53331f'), nevaEm: 0.9 },
   cinza: { sombra: rgb('#1d1719'), meio: rgb('#4a3d3c'), luz: rgb('#8d7a72'), neve: rgb('#93847c'), neveSombra: rgb('#4a3d3c'), linha: rgb('#110c0e'), nevaEm: 1.4 },
+  papel: { sombra: rgb('#3c3024'), meio: rgb('#7d6b50'), luz: rgb('#cdb68a'), neve: rgb('#dcc79c'), neveSombra: rgb('#7d6b50'), linha: rgb('#241a12'), nevaEm: 1.4 },
   verde: { sombra: rgb('#33472a'), meio: rgb('#6c8443'), luz: rgb('#b4c06e'), neve: rgb('#c6cd80'), neveSombra: rgb('#6c8443'), linha: rgb('#26351f'), nevaEm: 1.4 },
 }
 
@@ -88,7 +89,7 @@ export function pintarMontanha(forma, semente, larg, tinta, op = {}) {
       const n = 1 / Math.sqrt(hx * hx + hy * hy + 1)
       let luz = (hx * 0.86 + hy * 0.16 + 0.5) * n
       const grao = r.n(fx * 0.42, fy * 0.8 + alt * 9)
-      luz = entre(0.1 + luz * 0.84 + grao * 0.09, 0, 1)
+      luz = entre(0.14 + luz * 0.82 + grao * 0.09, 0, 1)
       const ehNeve = alt > nevaEm + grao * 0.13 + (r.n(fx * 0.13, fy * 0.13) * 0.1) - (hx > 0 ? 0.03 : -0.02)
       let c
       if (ehNeve) c = mistoCor(tinta.neveSombra, tinta.neve, suave(0.24, 0.6, luz))

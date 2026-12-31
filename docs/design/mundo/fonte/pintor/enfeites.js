@@ -39,6 +39,8 @@ export function fazerEnfeites(mundo, estilo, op) {
       const E = serra[k] * (tema ? 0.5 + tema.pico * 0.5 : 1) + (tema && tema.pico > 1 && mundo.terra[k] > 16 ? (tema.pico - 1) * 0.5 * Math.max(0, r.fbm(px / 80, py / 80, 2) + 0.42) : 0)
       if (E < 0.17 || !mundo.terra[k] || mundo.lago[k] || !livre(px, py, E > 0.55 ? 4 : 5)) continue
       const tam = Math.min((26 + E * 74) * (0.76 + acaso(S, px, py) * 0.5), 26 + mundo.terra[k] * 1.5)
+      // Serra na frente de castelo esconderia o castelo: ali o chão fica livre.
+      if (mundo.lugares.some((l) => { const q = TIPOS_DE_LUGAR[l.tipo].raio, d = py - l.y; return d > -4 && d < tam * 0.62 + q * 0.3 && Math.abs(px - l.x) < tam * 0.42 + q * 0.6 })) continue
       c.push({ x: px, y: py, tam, E, k, tema })
     }
     c.sort((a, b) => b.tam - a.tam)
@@ -94,7 +96,7 @@ export function fazerEnfeites(mundo, estilo, op) {
   if (op.navios && estilo.base !== 'altitude') {
     mundo.rotas.forEach((q, i) => { if (i % 2) return; const n = Math.floor(q.pts.length / 4) * 2; lista.push({ x: q.pts[n], y: q.pts[n + 1], t: 'navio', tam: estilo.bonito ? 26 : 24, v: i }) })
   }
-  if (op.monstros) mundo.geografia.mares.slice(0, 5).forEach((m, i) => { if (i % 2 === 0 && m.folga > 60) lista.push({ x: m.x + (i % 4 ? -1 : 1) * m.folga * 0.55, y: m.y + m.folga * 0.5, t: 'monstro', tam: 42, v: i }) })
+  if (op.monstros && estilo.base !== 'altitude') mundo.geografia.mares.slice(0, 5).forEach((m, i) => { if (i % 2 === 0 && m.folga > 60) lista.push({ x: m.x + (i % 4 ? -1 : 1) * m.folga * 0.4, y: m.y + m.folga * 0.52, t: 'monstro', tam: 62, v: i }) })
   lista.sort((a, b) => a.y - b.y)
   return lista
 }

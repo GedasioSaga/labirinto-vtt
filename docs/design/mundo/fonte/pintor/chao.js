@@ -93,12 +93,12 @@ export function fazerGrao(tipo) {
   g.putImageData(img, 0, 0)
   return tela
 }
-/** Pedra do penhasco: riscos que descem. */
+/** Pedra do penhasco: riscos que descem, com fendas fundas de vez em quando. */
 export function fazerRiscos() {
-  const L = 256, A = 64, tela = novaTela(L, A), g = tela.getContext('2d'), img = g.createImageData(L, A), r = criarRuido(21)
+  const L = 1024, A = 96, tela = novaTela(L, A), g = tela.getContext('2d'), img = g.createImageData(L, A), r = criarRuido(21)
   for (let y = 0; y < A; y += 1) for (let x = 0; x < L; x += 1) {
-    const f = (a) => r.n(a / 3.1, y / 46) * 0.7 + r.n(a / 8 + 40, y / 60) * 0.6, u = x / L, v = f(x) * (1 - u) + f(x - L) * u, j = (y * L + x) * 4
-    img.data[j] = v > 0 ? 246 : 14; img.data[j + 1] = v > 0 ? 226 : 10; img.data[j + 2] = v > 0 ? 190 : 16; img.data[j + 3] = Math.min(255, Math.abs(v) * 200)
+    const f = (a) => r.n(a / 8, y / 70) * 0.62 + r.n(a / 26 + 40, y / 90) * 0.55 + r.n(a / 3.4 + 9, y / 40) * 0.24 - Math.max(0, r.n(a / 11 + 80, y / 130) - 0.34) * 2.2, u = x / L, v = f(x) * (1 - u) + f(x - L) * u, j = (y * L + x) * 4
+    img.data[j] = v > 0 ? 250 : 14; img.data[j + 1] = v > 0 ? 228 : 9; img.data[j + 2] = v > 0 ? 190 : 14; img.data[j + 3] = Math.min(255, Math.abs(v) * 230)
   }
   g.putImageData(img, 0, 0)
   return tela

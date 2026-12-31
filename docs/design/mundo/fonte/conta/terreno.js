@@ -316,9 +316,16 @@ function lugaresEspeciais(semente, e, placas, nota, longe) {
   return { crateras, ...achados }
 }
 
+/** Lago de poucos pontos vira um risco solto no mapa: não vale desenhar. Ilhota pequena, sim. */
+function ehPoca(a, nota) {
+  if (a.length > 120) return false
+  let area = 0, x = 0, y = 0
+  for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) { area += a[j] * a[i + 1] - a[i] * a[j + 1]; x += a[i]; y += a[i + 1] }
+  return Math.abs(area / 2) < 420 && amostra(nota, FINA, x * 2 / a.length, y * 2 / a.length) < 0
+}
 /** A linha da costa, já recortada para olhar de perto: cada volta ganha pontos do meio com um desvio que vem do lugar. */
 export function costaDoCampo(nota, semente) {
-  return contornos(nota, FINA.w, FINA.h, 0, FINA.passo).filter((a) => a.length >= 16).map((anel) => {
+  return contornos(nota, FINA.w, FINA.h, 0, FINA.passo).filter((a) => a.length >= 16 && !ehPoca(a, nota)).map((anel) => {
     const liso = cortarCantos(anel, 1, true)
     const n = liso.length / 2, saida = new Float32Array(n * 4)
     for (let i = 0; i < n; i += 1) {

@@ -42,7 +42,7 @@ export const ESTILOS = {
   atlas: {
     nome: 'Atlas', dica: 'Cor pela altitude, grade, estradas e rotas com dias',
     base: 'altitude', relevo: 'suave', marcos: 'simbolo', grade: true, moldura: 'atlas', rosa: null, caixa: 'atlas', cotas: true,
-    degraus: [[0, '#a9c99a'], [120, '#bcd3a0'], [300, '#d4dcab'], [600, '#e8dfae'], [1100, '#e0c78e'], [1900, '#cda872'], [2900, '#b48a62'], [3900, '#cfc3b8'], [4800, '#f4f1ec']],
+    degraus: [[0, '#97c08c'], [45, '#a9ca97'], [85, '#bdd5a0'], [135, '#d2deac'], [210, '#e6e2b2'], [480, '#e6d199'], [1300, '#d8b67c'], [2100, '#c29766'], [3000, '#a9805c'], [3900, '#cbbfb4'], [4700, '#f4f1ec']],
     mar: { fundo: '#a5d6ea', meio: '#bfe3f0', raso: '#d5eef5', beira: '#e6f6f8', onda: '#a5d6ea' }, rio: '#3f86b0', rioBorda: null, estrada: '#8e3b34', estradaBorda: null, fronteira: '#7a5a86', rota: '#3d5f7c', costa: '#24414f',
     letra: { reino: 'atlas', capital: 'atlas', lugar: 'atlas', mar: 'atlasItalica', serra: 'atlasItalica', regiao: 'atlasItalica', rio: 'atlasItalica', ruina: 'atlasItalica', misterio: 'atlasItalica' }, maiusculas: { reino: 1, mar: 1, serra: 1, capital: 1 }, tamanho: { capital: 11.5, cidade: 11, porto: 11, vila: 9.6, fortaleza: 10, ruina: 10, misterio: 10, mina: 9.5, torre: 9.5, templo: 9.5 },
     tinta: { reino: ['rgba(60,46,48,0.72)', 'rgba(255,255,250,0.6)'], mar: ['#1f3d57', 'rgba(214,238,245,0.7)'], serra: ['#33241c', 'rgba(250,244,226,0.75)'], regiao: ['#41402e', 'rgba(244,246,226,0.75)'], rio: ['#1f5f8c', 'rgba(240,246,232,0.85)'], lugar: ['#221c1a', 'rgba(252,250,240,0.88)'] }, texto: '#1d1a1a', papel: 'rgba(252,251,244,0.95)',
