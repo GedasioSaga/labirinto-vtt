@@ -9,16 +9,15 @@ export interface Folha {
   pincel: Pincel
 }
 export function folhaDe(w: number, h: number): Folha {
-  const jeito = { willReadFrequently: true }
   if (typeof OffscreenCanvas !== 'undefined') {
     const tela = new OffscreenCanvas(w, h)
-    const pincel = tela.getContext('2d', jeito)
+    const pincel = tela.getContext('2d', { willReadFrequently: true })
     if (pincel !== null) return { tela, pincel }
   }
   const tela = document.createElement('canvas')
   tela.width = w
   tela.height = h
-  const pincel = tela.getContext('2d', jeito)
+  const pincel = tela.getContext('2d', { willReadFrequently: true })
   if (pincel === null) throw new Error('O navegador não abriu a folha de desenho.')
   return { tela, pincel }
 }

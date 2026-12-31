@@ -3,7 +3,7 @@ import { ASSA, TELA, PECA } from '../pintura/base'
 import { camera, cena, graos, letreiro, peca } from '../motor/encenar'
 import { andar, cair, corDe, estouro, gaveta, mistura, mola, prende, sair, sorteio, suave, trecho } from '../motor/curvas'
 import { infoDoLugar } from '../dados'
-import type { Bloco, Estilo, Passo, Quadro, Ret } from '../motor/tipos'
+import type { Bloco, Estilo, Quadro, Ret } from '../motor/tipos'
 import { sobe } from './deFora'
 
 const MUNDO = 'uniform vec3 uMundo; vec2 noMundo(vec2 p){ return (p-uTela*.5)/uMundo.x+uMundo.yz; }'

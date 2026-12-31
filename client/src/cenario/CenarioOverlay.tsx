@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useVolumeDoCanal } from '../stores/somStore'
 import type { CenarioDoPino } from './catalogo'
@@ -29,7 +29,12 @@ interface CenarioOverlayProps {
 }
 
 /** O motor das animações de lugar só baixa quando uma vai tocar. Não baixou (a rede caiu), a tela sai da frente e o cartão abre. */
-const RevelacaoDoLugar = lazy(() => import('./lugares/tela/RevelacaoDoLugar').then(({ RevelacaoDoLugar: Tela }) => ({ default: Tela })).catch(() => ({ default: SaiDaFrente })))
+const RevelacaoDoLugar = lazy<ComponentType<RevelacaoDoLugarProps>>(() =>
+  import('./lugares/tela/RevelacaoDoLugar').then(
+    ({ RevelacaoDoLugar: Tela }) => ({ default: Tela }),
+    () => ({ default: SaiDaFrente }),
+  ),
+)
 function SaiDaFrente({ onFechar }: RevelacaoDoLugarProps) {
   const fechar = useRef(onFechar)
   useEffect(() => fechar.current(), [])

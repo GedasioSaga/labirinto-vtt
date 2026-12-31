@@ -16,6 +16,7 @@ const TONS = { sombra: [0.1, 0.1, 0.12], luz: [0.8, 0.75, 0.6], vivo: [0.7, 0.4,
 const NOME = { nome: 'Vila do Vale Alto', linha: 'onde o rio faz a curva' }
 const INSTANTES = [0, 0.11, 0.27, 0.43, 0.61, 0.83, 1]
 const FORMATOS = [1.6, 0.63, null]
+const PALCOS: [number, number][] = [[1920, 1080], [1366, 768], [780, 1100]]
 const VERSOES: Record<'inteira' | 'curta' | 'calma', Partial<OpcoesDaCena>> = { inteira: {}, curta: { curta: true }, calma: { reduzirMovimento: true } }
 
 /** Números com 7 algarismos e campos em ordem: a diferença que não se vê não conta, a que se vê conta. */
@@ -70,7 +71,7 @@ describe('as animações de lugar', () => {
       expect(montar(e).duracaoS).toBeLessThanOrEqual(DURACAO_COMBINADA_S)
       expect(montar(e, { curta: true }).duracaoS).toBe(CURTA_S)
       expect(montar(e, { reduzirMovimento: true }).duracaoS).toBe(CALMA_S)
-      for (const palco of [[1920, 1080], [1366, 768], [780, 1100]]) {
+      for (const palco of PALCOS) {
         for (const proporcao of [0.4, 1, 1.6, 4, null]) {
           const c = montar(e, { comTexto: true }, proporcao, palco)
           const fim = visto(c, 1)

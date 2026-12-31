@@ -64,15 +64,19 @@ async function trabalhar(): Promise<void> {
   // Sem placa de vídeo a bandeja fica com o nome e o tipo de cada uma, que bastam para escolher.
   if (motor === null) return fila.clear()
   motor.segura()
-  let ultima: { imagem: string | null; foto: FotoDoLugar | null } | null = null
+  let ultimaImagem: string | null | undefined
+  let foto: FotoDoLugar | null = null
   try {
     while (fila.size > 0) {
       await folga()
       if (document.hidden || placaOcupada()) continue
       const [pedido] = fila
       if (pedido === undefined) break
-      if (ultima?.imagem !== pedido.imagem) ultima = { imagem: pedido.imagem, foto: await carregarFoto(pedido.imagem) }
-      const mini = await pintar(pedido, ultima?.foto ?? null, oficina).catch(() => null)
+      if (ultimaImagem !== pedido.imagem) {
+        foto = await carregarFoto(pedido.imagem)
+        ultimaImagem = pedido.imagem
+      }
+      const mini = await pintar(pedido, foto, oficina).catch(() => null)
       // A que a placa recusou sai da fila também: insistir prenderia as outras.
       fila.delete(pedido)
       if (mini === null) continue

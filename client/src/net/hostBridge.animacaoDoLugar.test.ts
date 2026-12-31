@@ -9,7 +9,7 @@ import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData, Pin } from '../types/map'
-import type { RegraDoPino } from '../types/mapa/pinosDeIntencao'
+import type { FraseDoPino, RegraDoPino } from '../types/mapa/pinosDeIntencao'
 import { createHostBridge } from './hostBridge'
 import type { HostWorld } from './hostSession'
 import { hostPlayerChanges } from './playerChanges'
@@ -24,7 +24,7 @@ const IMAGEM = 'data:image/png;base64,iVBORw0KGgo='
 
 const passagem = (id: string, regra: RegraDoPino = {}): Pin => {
   const molde = pinoDoMolde(moldeDaIntencao('passagem'), id, { x: 200, y: 200 })
-  const aMao = { id: 'mostrar', ligada: true, quando: { tipo: 'mestre' as const }, paraTodos: true, lista: listaDaFrase([{ ...FAZERES.cartao.novo }]) }
+  const aMao: FraseDoPino = { id: 'mostrar', ligada: true, quando: { tipo: 'mestre' }, paraTodos: true, lista: listaDaFrase([{ ...FAZERES.cartao.novo }]) }
   return {
     ...molde, nome: `Nome de ${id}`, description: `Texto de ${id}`, image: IMAGEM,
     cenario: { ...CENARIO_PADRAO, quando: 'sempre', lugar: { linha: `Linha de ${id}`, forca: 1.4 } },

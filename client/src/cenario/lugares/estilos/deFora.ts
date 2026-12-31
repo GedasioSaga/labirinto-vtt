@@ -100,7 +100,7 @@ void main(){ float L=vMais.x; float y=min(uv.y,.955); vec4 t=texture(uTex,vec2(u
     ceu: `${TELA} uniform float uBrumaDe; uniform vec3 uBruma;
 void main(){ vec2 uv=naImagem(px); float d=caixa(px,uR,0.); vec3 f=foto(comFundo(clamp(uv,0.,1.))); vec2 q=px/uTela; float n=texture(uRuido,q*vec2(1.2,.5)+vec2(uS*.02,0.)).r; f=mix(f,uBruma*(.86+.28*n),uBrumaDe*(.55+.45*smoothstep(.15,.9,q.y))); vec3 l=leito(px,.42)*(1.-.6*exp(-max(d,0.)/(28.*uPt))); cor=vec4(mix(f,l,fora(d)),1.); }`,
   },
-  assar(k, assar) { assar('telhados', 'assarTelhados', 2048, 1024) },
+  assar(_k, assar) { assar('telhados', 'assarTelhados', 2048, 1024) },
   quadro(k) {
     const { u, W, H, tons } = k
     const c = camera(k, { zoom: 1.42, fy: 0.12, de: 0.3, ate: 0.94, curva: andar, fundo: 50, dy: 1 })
@@ -187,7 +187,7 @@ void main(){ vec4 t=texture(uTex,uv,vMais.y); float a=t.a; vec3 c=t.rgb/max(a,.0
     folhinha: `${PECA}
 void main(){ vec2 q=canto*2.-1.; float w=.42*sqrt(max(0.,1.-q.x*q.x))*(1.-.25*q.x); float d=abs(q.y)-w; float a=smoothstep(.06,-.06,d); float ne=smoothstep(.07,.0,abs(q.y))*.35; cor=vec4(vCor.rgb*(.8+.35*step(0.,-q.y)+ne)*a,a)*vCor.a; }`,
   },
-  assar(k, assar) { assar('folhas', 'assarFolhas', 2048, 1024) },
+  assar(_k, assar) { assar('folhas', 'assarFolhas', 2048, 1024) },
   quadro(k) {
     const { u, s, W, H, pt } = k
     const c = camera(k, { zoom: 1.24, fy: 0.55, de: 0.36, ate: 0.94, curva: andar, fundo: 54 })

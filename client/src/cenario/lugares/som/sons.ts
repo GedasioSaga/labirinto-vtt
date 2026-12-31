@@ -23,7 +23,7 @@ const SONS: Record<string, Som> = {
   zumbido: function* (p, t, D) { corda(p, t, [120, 240.6, 361], D * 0.6, 0.05, { ataque: 0.3, brilho: 0.4 }); yield; corda(p, t + 0.05, [392, 494, 587], D * 0.55, 0.20, { ataque: 0.5, brilho: 0.1 }) },
   dobradica: (p, t) => rangido(p, t, 0.36, { forca: 0.32, ritmo: (x) => 46 + 60 * x, caixas: [620, 1510, 2680], semente: 7 }),
   trava: (p, t) => { batida(p, t, { grave: 180, corpo: 0.8, chiado: 0.3, queda: 0.022, forca: 0.36, semente: 8 }); sino(p, t, 1320, METAL, 0.09, 0.09) },
-  cinzel: (p, t, D, k) => { for (let i = 0; i < 4; i++) sino(p, t + i * 0.085 + (i % 2) * 0.012, 2300 + 190 * ((i * 3 + k) % 4), METAL, 0.05, 0.03) },
+  cinzel: (p, t, _D, k) => { for (let i = 0; i < 4; i++) sino(p, t + i * 0.085 + (i % 2) * 0.012, 2300 + 190 * ((i * 3 + k) % 4), METAL, 0.05, 0.03) },
   // o mapa
   pergaminho: (p, t) => { sopro(p, t, 0.95, { forca: 0.34, volume: (x) => sobeEDesce(x) * (0.55 + 0.45 * Math.sin(x * 60 + Math.sin(x * 23) * 3)), tom: (x) => 1500 + 1400 * x, largo: 0.9, semente: 12 }); estalos(p, t, 0.95, { n: 46, forca: 0.10, tom: [700, 3600], volume: sobeEDesce, semente: 13 }); batida(p, t + 0.9, { grave: 110, corpo: 0.7, chiado: 0.3, queda: 0.03, forca: 0.22, semente: 14 }) },
   pena: (p, t, D) => { for (let i = 0; i < 9; i++) { const d = 0.07 + 0.06 * ((i * 7) % 5) / 5; sopro(p, t + i * D * 0.034, d, { forca: 0.20, volume: sobeEDesce, tom: (x) => 3300 + 900 * Math.sin(i * 2.1) + 700 * x, largo: 0.5, semente: 20 + i }) } },
@@ -60,10 +60,10 @@ const SONS: Record<string, Som> = {
   areia: (p, t) => { for (let i = 0; i < 4; i++) sopro(p, t + i * 0.16, 0.14, { forca: 0.14, volume: sobeEDesce, tom: (x) => 1700 + 600 * x, largo: 0.8, semente: 95 + i }) },
   // a floresta
   mata: (p, t, D) => { sopro(p, t, D * 0.6, { forca: 0.14, volume: (x) => sobeEDesce(x) * (0.6 + 0.4 * Math.sin(x * 14)), tom: () => 3000, largo: 1.2, semente: 100 }); for (let i = 0; i < 3; i++) sino(p, t + 0.24 + i * 0.05, 3300 - i * 260, [[1, 0.6, 1]], 0.025, 0.02, 0.006) },
-  galhos: (p, t, D, k) => { sopro(p, t, 0.85, { forca: 0.36, volume: (x) => sobeEDesce(x ** 0.7) * (0.5 + 0.5 * Math.sin(x * 40 + k)), tom: (x) => 1900 + 1500 * x, largo: 1.2, semente: 104 + k }); estalos(p, t, 0.8, { n: 50, forca: 0.13, tom: [900, 4600], volume: sobeEDesce, semente: 106 + k }); rangido(p, t + 0.1, 0.5, { forca: 0.18, ritmo: (x) => 24 + 20 * x, caixas: [260, 610], semente: 108 + k }) },
+  galhos: (p, t, _D, k) => { sopro(p, t, 0.85, { forca: 0.36, volume: (x) => sobeEDesce(x ** 0.7) * (0.5 + 0.5 * Math.sin(x * 40 + k)), tom: (x) => 1900 + 1500 * x, largo: 1.2, semente: 104 + k }); estalos(p, t, 0.8, { n: 50, forca: 0.13, tom: [900, 4600], volume: sobeEDesce, semente: 106 + k }); rangido(p, t + 0.1, 0.5, { forca: 0.18, ritmo: (x) => 24 + 20 * x, caixas: [260, 610], semente: 108 + k }) },
   madeiraOca: (p, t) => { sino(p, t, 236, MADEIRA, 0.34, 0.07); batida(p, t, { grave: 118, corpo: 0.7, chiado: 0.2, queda: 0.03, forca: 0.22, semente: 110 }) },
   // a ruína
-  bloco: (p, t, D, k) => pedra(p, t, 0.42 + 0.09 * k, 120 + k * 3),
+  bloco: (p, t, _D, k) => pedra(p, t, 0.42 + 0.09 * k, 120 + k * 3),
   blocoMestre: (p, t) => { pedra(p, t, 1.35, 150); batida(p, t, { grave: 41, corpo: 1.2, chiado: 0.04, queda: 0.24, forca: 0.6, semente: 152 }); estalos(p, t + 0.12, 1.1, { n: 46, forca: 0.06, tom: [500, 3000], volume: (x) => (1 - x) ** 2, semente: 153 }) },
   // o vitral
   acorde1: (p, t) => corda(p, t, [196, 294], 3.6, 0.26, { ataque: 0.5, brilho: 0.12 }),
@@ -79,8 +79,8 @@ const SONS: Record<string, Som> = {
   baixo: (p, t) => { batida(p, t, { grave: 44, corpo: 1.3, chiado: 0.05, queda: 0.26, forca: 0.75, semente: 180, cai: 0.3 }); corda(p, t, [65.4, 69.3, 98], 1.5, 0.30, { ataque: 0.02, brilho: 0.5 }) },
   garraCurta: (p, t) => { for (let i = 0; i < 3; i++) sopro(p, t + i * 0.08, 0.11, { forca: 0.26, volume: morre(5), tom: (x) => 4200 - 1500 * x, largo: 0.4, semente: 182 + i }) },
   // a máquina
-  dente: (p, t, D, k) => { batida(p, t, { grave: 210 + (k % 2) * 40, corpo: 0.7, chiado: 0.35, queda: 0.018, forca: 0.34, semente: 190 + k }); sino(p, t, 760 + (k % 2) * 120, METAL, 0.09, 0.05) },
-  ferro: (p, t, D, k) => { batida(p, t, { grave: 120, corpo: 1, chiado: 0.24, queda: 0.035, forca: 0.5, semente: 200 + k }); sino(p, t, 430 + 30 * k, METAL, 0.17, 0.14) },
+  dente: (p, t, _D, k) => { batida(p, t, { grave: 210 + (k % 2) * 40, corpo: 0.7, chiado: 0.35, queda: 0.018, forca: 0.34, semente: 190 + k }); sino(p, t, 760 + (k % 2) * 120, METAL, 0.09, 0.05) },
+  ferro: (p, t, _D, k) => { batida(p, t, { grave: 120, corpo: 1, chiado: 0.24, queda: 0.035, forca: 0.5, semente: 200 + k }); sino(p, t, 430 + 30 * k, METAL, 0.17, 0.14) },
   vapor: (p, t) => sopro(p, t, 1.3, { forca: 0.42, volume: (x) => Math.min(1, x * 16) * Math.exp(-x * 3.4), tom: (x) => 4600 - 1300 * x, largo: 1.3, semente: 206 }),
   comporta: (p, t, D) => { rangido(p, t, D * 0.32, { forca: 0.42, ritmo: () => 58, caixas: [96, 210, 470], semente: 208, volume: (x) => Math.min(1, x * 6) * Math.min(1, (1 - x) * 5) }); sopro(p, t, D * 0.32, { forca: 0.20, volume: sobeEDesce, tom: () => 180, largo: 0.8, semente: 209 }); batida(p, t + D * 0.33, { grave: 58, corpo: 1.2, chiado: 0.1, queda: 0.1, forca: 0.5, semente: 210 }) },
   prensa: (p, t) => { for (let i = 0; i < 4; i++) { batida(p, t + i * 0.1, { grave: 160, corpo: 0.8, chiado: 0.3, queda: 0.018, forca: 0.24, semente: 214 + i }); sino(p, t + i * 0.1, 980, METAL, 0.05, 0.05) } },

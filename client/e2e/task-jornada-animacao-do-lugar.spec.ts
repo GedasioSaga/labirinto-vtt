@@ -157,8 +157,8 @@ interface Olhado {
 }
 
 /** Olha a página desde o primeiro instante dela, antes de qualquer código do programa. */
-const olharDesdeOComeco = (page: Page): Promise<void> =>
-  page.addInitScript(() => {
+async function olharDesdeOComeco(page: Page): Promise<void> {
+  await page.addInitScript(() => {
     const tarefas: Array<[number, number]> = []
     const placa: Array<[number, number]> = []
     const olhado = { tarefas, placa, mapa: null as number | null }
@@ -179,6 +179,7 @@ const olharDesdeOComeco = (page: Page): Promise<void> =>
     }
     requestAnimationFrame(espiar)
   })
+}
 
 const olhado = (page: Page): Promise<Olhado> =>
   page.evaluate((): Olhado => {
