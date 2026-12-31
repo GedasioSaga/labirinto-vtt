@@ -20,6 +20,8 @@ import { BORDA_DA_MASCARA, caixaDaMascara, pintarMascara, pintarMascaraDaCor, te
 import { PIXEL_DAS_PARTICULAS, VERTICE_DAS_PARTICULAS } from './ambiente/shaderDasParticulas'
 import { criarChuvaDeFogo } from './ambiente/chuvaDeFogo'
 import { VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from '../regras/chuvaDeFogo'
+import type { CelulasDoEscuro } from '../regras/caverna/escuro'
+import { CELULAS } from '../regras/caverna/malha'
 
 /**
  * AMBIENTE no palco (`lib/ambiente.ts`, pedido de 12/11/2026): chuva, neve,
@@ -45,14 +47,15 @@ import { VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from '../regras/chuvaDeFogo'
  * Movimento reduzido ou "Efeitos do mapa" desligado = partículas paradas.
  */
 
-export type TipoDeParticula = 'chuva' | 'neve' | 'brasas' | 'folhas' | 'cinzas' | 'fumaca'
-export const TIPOS_DE_PARTICULA: readonly TipoDeParticula[] = ['chuva', 'neve', 'folhas', 'cinzas', 'fumaca', 'brasas']
+/** `areia` só vem da atmosfera (`EntradaDoAmbiente.areia`): não tem chave nem pincel do mestre. */
+export type TipoDeParticula = 'chuva' | 'neve' | 'brasas' | 'folhas' | 'cinzas' | 'fumaca' | 'areia'
+export const TIPOS_DE_PARTICULA: readonly TipoDeParticula[] = ['chuva', 'neve', 'folhas', 'cinzas', 'fumaca', 'areia', 'brasas']
 
 /** OS NÚMEROS QUE SE AJUSTAM (os do protótipo aprovado em 12/11/2026). */
 export const AJUSTE_DO_AMBIENTE = {
   /** O ladrilho de mundo (casas) e quantas partículas moram nele na intensidade 100. */
   ladrilhoEmCasas: [32, 20],
-  porLadrilho: { chuva: 2600, neve: 1500, brasas: 320, folhas: 170, cinzas: 900, fumaca: 140 } satisfies Record<TipoDeParticula, number>,
+  porLadrilho: { chuva: 2600, neve: 1500, brasas: 320, folhas: 170, cinzas: 900, fumaca: 140, areia: 2200 } satisfies Record<TipoDeParticula, number>,
   /** O teto de instâncias por efeito na tela. */
   tetoNaTela: 6000,
   /** A casa do protótipo (px): os tamanhos e as distâncias do shader estão nessa régua. */
@@ -129,9 +132,9 @@ export function relampagoDaJanela(t: number, frequencia: Exclude<FrequenciaDoRel
   return { inicio: n * janela + sorteioDaJanela(n) * (janela - 1), forca: 0.4 + 0.6 * sorteioDaJanela(n + 7919) }
 }
 
-const NUMERO_DO_TIPO: Record<TipoDeParticula, number> = { chuva: 0, neve: 1, brasas: 2, folhas: 3, cinzas: 4, fumaca: 5 }
+const NUMERO_DO_TIPO: Record<TipoDeParticula, number> = { chuva: 0, neve: 1, brasas: 2, folhas: 3, cinzas: 4, fumaca: 5, areia: 6 }
 /** De qual efeito do mapa cada tipo de partícula lê a chave e o pincel (folhas e cinzas são um efeito só). */
-const EFEITO_DO_TIPO: Record<TipoDeParticula, EfeitoDoAmbiente> = { chuva: 'chuva', neve: 'neve', brasas: 'brasas', folhas: 'folhas', cinzas: 'folhas', fumaca: 'fumaca' }
+const EFEITO_DO_TIPO: Record<Exclude<TipoDeParticula, 'areia'>, EfeitoDoAmbiente> = { chuva: 'chuva', neve: 'neve', brasas: 'brasas', folhas: 'folhas', cinzas: 'folhas', fumaca: 'fumaca' }
 
 let programa: GlProgram | null = null
 function programaDoAmbiente(): GlProgram {
@@ -175,6 +178,17 @@ function preencherSalas(g: CanvasRenderingContext2D, secas: AbrigoDoAmbiente['se
   }
 }
 
+/** A caverna no seco, em PRETO: quem lê só a opacidade vê abrigo igual, e o céu da atmosfera distingue a caverna da casa pela cor. */
+function pintarCaverna(g: CanvasRenderingContext2D, { L, A, grade, dentro }: CelulasDoEscuro): void {
+  const tela = novaTela(L, A)
+  const c = tela.getContext('2d')
+  if (c === null) return
+  const pixels = c.createImageData(L, A)
+  for (let q = 0; q < dentro.length; q += 1) if (dentro[q] === 1) pixels.data[q * 4 + 3] = 255
+  c.putImageData(pixels, 0, 0)
+  g.drawImage(tela, 0, 0, (L * grade) / CELULAS, (A * grade) / CELULAS)
+}
+
 /** Pinta o seco e o ar do mapa nas duas telas (só quando o abrigo muda). */
 function pintarAbrigo(abrigo: AbrigoDoAmbiente, largura: number, altura: number, grid: number): { seco: HTMLCanvasElement; ar: HTMLCanvasElement } {
   const escala = Math.min(AJUSTE_DO_AMBIENTE.texelsDoAbrigoPorCasa / Math.max(1, grid), AJUSTE_DO_AMBIENTE.ladoMaximoDoAbrigo / Math.max(1, largura, altura))
@@ -191,6 +205,7 @@ function pintarAbrigo(abrigo: AbrigoDoAmbiente, largura: number, altura: number,
   preencherSalas(ga, abrigo.secas)
   // O teto do piso de cima só tapa o que cai: o ar (neblina, fumaça) passa por baixo dele.
   preencherSalas(gs, abrigo.cobertas ?? [])
+  if (abrigo.caverna !== undefined) pintarCaverna(gs, abrigo.caverna)
   // Porta aberta: brasas, fumaça e neblina entram, mais fortes perto dela, e param na parede (o ar só existe dentro da sala).
   const raio = AJUSTE_DO_AMBIENTE.portaEmCasas * grid
   ga.globalCompositeOperation = 'destination-out'
@@ -220,6 +235,9 @@ export interface EntradaDoAmbiente {
   folhas: TipoDeFolhas
   /** A cinza que um vulcão em erupção solta, 0 a 1: cai além da que o mestre ligou em "Folhas e cinzas". Ausente = nenhuma. */
   cinzaDaErupcao?: number
+  /** A areia deitada da atmosfera, 0 a 1, e a cor do grão. Ausente = nenhuma. */
+  areia?: number
+  corDaAreia?: string
   /** O vento, em px de tela por unidade (comprimento 0 a 1, `vetorDoVento`). */
   vento: readonly [number, number]
   /** `false` = partículas paradas ("Efeitos do mapa" desligado no jogador). */
@@ -279,6 +297,8 @@ export interface AmbienteRenderer {
   setAbrigo: (abrigo: AbrigoDoAmbiente, largura: number, altura: number, grid: number) => void
   /** A máscara do ar, para a neblina entrar só pela porta; `null` = nenhuma sala seca. */
   ar: () => TextureSource | null
+  /** A máscara do seco (opaca onde nada cai; preta na caverna), para o céu da atmosfera; `null` = tudo a céu aberto. */
+  seco: () => CanvasSource | null
   setPeriodo: (periodo: Periodo | null) => void
   destruir: () => void
 }
@@ -564,7 +584,8 @@ export function createAmbienteRenderer(
   }
 
   function avisar(): void {
-    const contagem = `${TIPOS_DE_PARTICULA.map((tipo) => `${tipo}:${malhas.get(tipo)?.geometria.instanceCount ?? 0}`).join(' ')} fogo:${fogo.contagem()}`
+    // A areia só entra na conta quando há: a medida de quem não usa atmosfera continua a mesma.
+    const contagem = `${TIPOS_DE_PARTICULA.filter((tipo) => tipo !== 'areia' || malhas.has(tipo)).map((tipo) => `${tipo}:${malhas.get(tipo)?.geometria.instanceCount ?? 0}`).join(' ')} fogo:${fogo.contagem()}`
     const estado: EstadoDoAmbiente = { ligado: camada.visible, movendo, instancias: contagem }
     const chave = `${estado.ligado}:${estado.movendo}:${contagem}`
     if (chave === avisado) return
@@ -774,18 +795,20 @@ export function createAmbienteRenderer(
     comum.uniforms.uNoite = AJUSTE_DO_AMBIENTE.noite[periodo]
     let algum = false
     for (const tipo of TIPOS_DE_PARTICULA) {
-      const efeito = EFEITO_DO_TIPO[tipo]
+      const efeito = tipo === 'areia' ? null : EFEITO_DO_TIPO[tipo]
       const queFolha = tipo === 'folhas' || tipo === 'cinzas'
       const vale = !queFolha || e.folhas === 'duas' || e.folhas === tipo
-      const lista = vale ? (e.pintada ?? []).filter((p) => p.efeito === efeito) : []
-      const inteira = Math.min(1, Math.max(0, vale ? e.inteira[efeito] : 0, tipo === 'cinzas' ? e.cinzaDaErupcao ?? 0 : 0))
+      const lista = vale && efeito !== null ? (e.pintada ?? []).filter((p) => p.efeito === efeito) : []
+      const doCeu = tipo === 'cinzas' ? e.cinzaDaErupcao : tipo === 'areia' ? e.areia : 0
+      const inteira = Math.min(1, Math.max(0, vale && efeito !== null ? e.inteira[efeito] : 0, doCeu ?? 0))
       const temPincel = lista.some((p) => p.tipo === 'pincel')
       const existente = malhas.get(tipo)
       if (inteira <= 0 && !temPincel && existente === undefined) continue
       const m = malha(tipo)
       refazerPincel(m, lista, e.grid)
       const gas = m.ajustes.uniforms.uGas as Float32Array
-      gas.set(tipo === 'fumaca' && e.corDaFumaca !== undefined ? [...fracoesDaCor(e.corDaFumaca), 1] : [0, 0, 0, 0])
+      const corDele = tipo === 'fumaca' ? e.corDaFumaca : tipo === 'areia' ? e.corDaAreia : undefined
+      gas.set(corDele !== undefined ? [...fracoesDaCor(corDele), 1] : [0, 0, 0, 0])
       m.alvoInteira = inteira
       m.alvoPincel = temPincel && m.caixa !== null ? 1 : 0
       if (m.alvoInteira > 0 || m.alvoPincel > 0) {
@@ -836,7 +859,7 @@ export function createAmbienteRenderer(
       chaveDoAbrigoAtual = chave
       fogo.setAbrigo(abrigo)
       const velhos = [seco, ar]
-      temAbrigo = abrigo.secas.length > 0 || (abrigo.cobertas?.length ?? 0) > 0
+      temAbrigo = abrigo.secas.length > 0 || (abrigo.cobertas?.length ?? 0) > 0 || abrigo.caverna !== undefined
       if (temAbrigo) {
         const telas = pintarAbrigo(abrigo, largura, altura, grid)
         seco = new CanvasSource({ resource: telas.seco, scaleMode: 'linear', addressMode: 'clamp-to-edge' })
@@ -862,6 +885,7 @@ export function createAmbienteRenderer(
       }, 0)
     },
     ar: () => (temAbrigo ? ar : null),
+    seco: () => (temAbrigo ? seco : null),
     setPeriodo(novo) {
       const proximo = novo ?? 'dia'
       if (proximo === periodo) return

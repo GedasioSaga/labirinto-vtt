@@ -57,7 +57,7 @@ void main() {
   uint semente = hsh(uint(lt.x + 4096) * 0x9E3779B1u ^ hsh(uint(lt.y + 4096) * 0x85EBCA77u));
   uint base = hsh(uint(indice) * 16u + uint(tipo) * 0x01000193u + 0x5bd1e995u + semente);
   float h1 = r01(base + 1u), h2 = r01(base + 2u), h3 = r01(base + 3u), h4 = r01(base + 4u), h5 = r01(base + 5u);
-  float periodo = tipo == 0 ? mix(0.5, 0.75, h2) : tipo == 1 ? mix(7.0, 11.0, h2) : tipo == 2 ? mix(2.8, 5.2, h2) : tipo == 3 ? mix(6.0, 10.0, h2) : tipo == 4 ? mix(8.0, 13.0, h2) : mix(6.0, 10.0, h2);
+  float periodo = tipo == 0 ? mix(0.5, 0.75, h2) : tipo == 1 ? mix(7.0, 11.0, h2) : tipo == 2 ? mix(2.8, 5.2, h2) : tipo == 3 ? mix(6.0, 10.0, h2) : tipo == 4 ? mix(8.0, 13.0, h2) : tipo == 6 ? mix(0.7, 1.5, h2) : mix(6.0, 10.0, h2);
   float tt = uTempo / periodo + h1;
   float k = floor(tt);
   float fase = tt - k;
@@ -69,8 +69,8 @@ void main() {
   float I = max(uInt.x, pin);
   float existe = smoothstep(h3, h3 + 0.05, I) * noMapa;
   vDoPincel = step(uInt.x, h3);
-  // Chuva, neve e cinza não pousam no seco (dentro de casa de teto fechado e de cômodo fechado).
-  if (tipo == 0 || tipo == 1 || tipo == 4) existe *= 1.0 - step(0.5, textureLod(uSeco, clamp(m, 0.0, 1.0), 0.0).a);
+  // Chuva, neve, cinza e areia não pousam no seco (dentro de casa de teto fechado e de cômodo fechado).
+  if (tipo == 0 || tipo == 1 || tipo == 4 || tipo == 6) existe *= 1.0 - step(0.5, textureLod(uSeco, clamp(m, 0.0, 1.0), 0.0).a);
   float forca = length(uVento);
   vec2 desl = vec2(0.0);
   vec2 meio = vec2(1.0);
@@ -163,6 +163,22 @@ void main() {
     float g = mix(0.52, 0.8, h3);
     cor = h5 > 0.94 ? vec3(0.7, 0.52, 0.42) : vec3(g, g * 0.97, g * 0.93);
     forma = 5;
+  } else if (tipo == 6) {
+    // Areia: o grão corre deitado no rumo do vento, rente ao chão, aos pulos; em cada passada, um tom do barro.
+    float t = fase;
+    vec2 dirV = forca > 0.04 ? uVento / forca : vec2(1.0, 0.0);
+    vec2 perp = vec2(-dirV.y, dirV.x);
+    float D = mix(90.0, 420.0, forca) * mix(0.75, 1.25, h4);
+    float pulo = abs(sin(t * 3.1416 * mix(1.0, 2.6, h5))) * mix(2.0, 9.0, h3);
+    desl = dirV * (t - 0.5) * D + perp * sin(t * 5.0 + h1 * 6.2832) * 4.0 - vec2(0.0, pulo);
+    float len = mix(2.0, 15.0, forca * h4);
+    ang = atan(dirV.y, dirV.x);
+    meio = vec2(len * 0.5 + 1.5, 0.5 + 1.0 + uPx);
+    par = vec4(len * 0.5, mix(0.35, 0.65, h5), 0.0, 0.0);
+    alfa = existe * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t)) * mix(0.35, 0.8, h2);
+    vec3 barro = uGas.w > 0.5 ? uGas.rgb : vec3(0.77, 0.6, 0.38);
+    cor = min(barro * mix(0.72, 1.22, h3), vec3(1.0));
+    forma = 7;
   } else {
     // Fumaça: um novelo escuro que sobe devagar, cresce e vai com o vento.
     float t = fase;
@@ -292,6 +308,10 @@ void main() {
     float c = 1.0 - smoothstep(-aa * 1.5, aa * 1.5, d);
     prem = vCor * c;
     al = c;
+  } else if (vForma == 7) {
+    float c = (1.0 - smoothstep(vParam.y - aa * 0.5, vParam.y + aa, abs(vLocal.y))) * smoothstep(-vParam.x - aa, vParam.x * 0.4, vLocal.x) * (1.0 - smoothstep(vParam.x - aa, vParam.x + aa, vLocal.x));
+    prem = vCor * c;
+    al = c;
   } else {
     float d = length(vLocal) / max(vParam.x, 0.001);
     float c = pow(max(0.0, 1.0 - d), 1.6);
@@ -306,7 +326,7 @@ void main() {
     al = c;
   }
   // À noite: chuva e neve pegam a pouca luz; folha escurece mais; cinza e fumaça ficam no meio.
-  if (vForma != 3) prem *= vForma <= 2 ? mix(1.0, 0.72, uNoite) : vForma == 5 || vForma == 6 ? mix(1.0, 0.78, uNoite) : mix(1.0, 0.5, uNoite);
+  if (vForma != 3) prem *= vForma <= 2 ? mix(1.0, 0.72, uNoite) : vForma >= 5 ? mix(1.0, 0.78, uNoite) : mix(1.0, 0.5, uNoite);
   finalColor = vec4(prem, al) * a;
 }
 `
