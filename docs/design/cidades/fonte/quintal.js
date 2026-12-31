@@ -10,10 +10,12 @@ import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, ra
 import { viradaPara } from './porto.js'
 import { marcarOAlto, vidaDoAlto } from './altas/vidaDoAlto.js'
 import { estiloDe } from './branca/estiloBranco.js'
+import { marcarNoQuintal } from './grandes/vistaDasGrandes.js'
 import { arvoreDoSul, vidaBranca } from './branca/vidaBranca.js'
 import { terrasDoEstado } from './ilhas/terras.js'
 import { marcarOImperio } from './imperio/obstaculos.js'
 import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio.js'
+import { plantador, semSebe } from './chao/chaoDaCena.js'
 import { campoDe, plantaDoCampo, vontadeDeMata } from './terreno/campos.js'
 import { terrenoDe } from './terreno/escolhasDoTerreno.js'
 import { plantaDoTerreno, vidaDoTerreno } from './terreno/vidaDoTerreno.js'
@@ -65,11 +67,15 @@ export function quintais(estado) {
   for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], raioDoMarco(m) + 0.4, marca(RESERVADO))
   for (const c of casasDoChao(estado)) varrerContorno(M, cantosDaCasa(c, 0.15), marca(CASA))
   if (estado.monumentos) marcarOImperio(estado, M)
+  if (estado.grandes) marcarNoQuintal(estado, M, RESERVADO)
   const enfeites = []
   const terreno = terrenoDe(estado)
   const doCampo = campoDe(estado)
+  const noSolo = plantador(estado)
   const por = (nome, x, y, giro = 0, tam = 1, daRua = false) => {
-    const outra = terreno ? plantaDoTerreno(estado, nome, x, y, tam, daRua) : doCampo && plantaDoCampo(doCampo, nome, x, y, tam)
+    const daqui = noSolo(nome, x, y, tam, daRua)
+    if (daqui === false) return
+    const outra = daqui !== undefined ? daqui : terreno ? plantaDoTerreno(estado, nome, x, y, tam, daRua) : doCampo && plantaDoCampo(doCampo, nome, x, y, tam)
     if (outra) [nome, tam] = outra
     enfeites.push({ tipo: 'objeto', peca: nome, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) })
   }
@@ -131,7 +137,7 @@ export function quintais(estado) {
     if (!terreno && !SEM_ROCA.includes(doCampo?.qual)) lavouras()
     arvores()
   }
-  return enfeites
+  return semSebe(estado, enfeites)
 
   /** Deserto ou areia de ferro: o campo é do terreno. O chão entre o muro e os bairros continua sendo da cidade. */
   function aoTerreno() {

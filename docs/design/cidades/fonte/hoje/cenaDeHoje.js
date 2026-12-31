@@ -4,6 +4,7 @@
  */
 import { ateOHorizonte } from '../terreno/cidadeDaCena.js'
 import { FORA, RESERVADO, caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from '../contas.js'
+import { soloDaCena } from '../chao/chaoDaCena.js'
 import { campoDaCena } from '../terreno/campos.js'
 import { terrenoDaCena, terrenoDe } from '../terreno/escolhasDoTerreno.js'
 import { vidaDoTerreno } from '../terreno/vidaDoTerreno.js'
@@ -207,6 +208,7 @@ export function cenaDeHoje(estado) {
     // O pintor das outras cidades conta os telhados para saber quanto guardar.
     telhados: [],
     chao: malhaDoChao(estado.bairros, [estado.largura], estado),
+    ...soloDaCena(estado),
     ruas: estado.ruas.map((r) => ({ linha: linhaDaVia(r), largura: r.largura, classe: r.classe })),
     aguas: [...estado.aguas.map((v) => (v.lago ? { p: v.p, ...(v.outros ? { outros: v.outros } : null), lago: true, mar: true } : { linha: linhaDaVia(v), largura: v.largura, ...(v.noMar ? { noMar: true } : null) })), ...lagos],
     trilhas,
