@@ -33,6 +33,7 @@ import type { HostBridge, RoomInfo } from '../net/hostBridge'
 import type { PlayerInfo } from '../net/hostSession'
 import type { PescaAoVivo } from '../net/pescaNoHost'
 import type { TiroAoVivo } from '../net/tiroNoHost'
+import { comALista, ehLoja } from '../regras/loja/regrasDoPino'
 import { testarSozinho } from '../net/visaoDeTeste/testarSozinho'
 import type { ControladorDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
 import { pinExitsTravelOf, pinTravelOptions, travelDestinationOptions, useAdventureStore, type hostWorldOf } from '../stores/adventureStore'
@@ -392,8 +393,9 @@ export function propsDoPino(ctx: ContextoDoPainelDoPino): PropsDoPainel['pin'] {
       selectedPin && (selectedPin.kind === 'exclamacao' || selectedPin.kind === 'interrogacao')
         ? {
             pinId: selectedPin.id,
-            loja: selectedPin.loja ?? null,
-            onChange: (loja) => useMapStore.getState().updatePin(selectedPin.id, { loja }),
+            loja: selectedPin.loja ?? (ehLoja(selectedPin) ? [] : null),
+            vitrine: selectedPin.vitrine,
+            onChange: (loja, guardada) => useMapStore.getState().updatePin(selectedPin.id, guardada === undefined ? comALista(map, selectedPin, loja) : { loja, vitrine: guardada.vitrine }),
           }
         : null,
     // PRESO À FICHA: só o pino de viagem (a prancha do navio, a porta da carroça).

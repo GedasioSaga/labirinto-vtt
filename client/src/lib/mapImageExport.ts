@@ -19,6 +19,8 @@ import { mapaAteABorda } from './nevoa/mapaAteABorda'
 import { penduradoNaSecreta } from './nevoa/penduradoNaSecreta'
 import { strictlyInside } from './nevoa/salaSecreta'
 import { mapaDaMesa } from '../regras/cidade/abertas'
+import { ehPortaDeObra } from '../regras/cidade/imperio/portasDasObras'
+import { dentroDoPredio, prediosDoMapa } from '../regras/cidade/imperio/tetosDasObras'
 import { emCimaDeEscondido } from '../regras/interior/oQueEstaEmCima'
 import { tunelDaFicha } from '../regras/ferrovia/quemVai'
 import { gasOndePassa } from '../regras/gas'
@@ -204,22 +206,28 @@ export function tetosDosJogadores(map: MapData): Region[] {
  * também, como no recorte), ficha, pino, luz, marcador e carimbo com o centro
  * lá, escada e linha com alguma ponta, desenho com a maioria dos pontos, a
  * parede de dentro (a do contorno fica) e as salas de dentro.
+ *
+ * O MONUMENTO DA CAPITAL (P57) também é casa de teto fechado: o telhado dele sai sempre cheio na imagem. A porta dele fica.
  */
 function semOInteriorDosTetos(map: MapData): MapData {
   const tetos = tetosDosJogadores(map)
-  if (tetos.length === 0) return map
-  const sobTeto = (p: RegionPoint): boolean => tetos.some((teto) => pointInPolygonInclusive(p, teto.points))
+  const predios = prediosDoMapa(map)
+  if (tetos.length === 0 && predios.length === 0) return map
+  const noPredio = (p: RegionPoint): boolean => predios.some((predio) => dentroDoPredio(predio, p))
+  const sobTeto = (p: RegionPoint): boolean => tetos.some((teto) => pointInPolygonInclusive(p, teto.points)) || noPredio(p)
   const algumSob = (pontos: readonly RegionPoint[]): boolean => pontos.some(sobTeto)
   const maioriaSob = (pontos: readonly RegionPoint[]): boolean => pontos.length > 0 && pontos.filter(sobTeto).length * 2 > pontos.length
   const tetoIds = new Set(tetos.map((t) => t.id))
   const deDentro = new Set(
     map.regions
-      .filter((r) => !tetoIds.has(r.id))
+      // A sala com teto dentro do monumento está debaixo do telhado dele.
+      .filter((r) => !tetoIds.has(r.id) || r.points.every(noPredio))
       .filter((r) => tetos.some((teto) => subtreeIds(map.regions, teto.id).has(r.id)) || (r.points.length > 0 && r.points.every(sobTeto)))
       .map((r) => r.id),
   )
   const paredeDeDentro = (w: Wall): boolean => {
     const pontos = wallPoints(w)
+    if (predios.length > 0 && !ehPortaDeObra(w.id) && pontos.every(noPredio)) return true
     return tetos.some((teto) => pontos.every((p) => pointInPolygonInclusive(p, teto.points)) && !pontos.every((p) => pointOnPolygonBorder(p, teto.points)))
   }
   return {
@@ -294,11 +302,12 @@ function withoutMasterOnly(shown: MapData, cru: MapData, piso: number, preludio:
   // O que está em cima da mesa que não sai na imagem (secreta, noutra camada) não sai sozinho no ar.
   const naImagem = new Set(map.props.filter(objetoFica).map((p) => p.id))
 
+  const chao = chaoDaImagem(map, cru, piso, naZona, naSalaSecreta, salas.secretRooms)
   const semSegredo: MapData = {
     ...map,
-    ...chaoDaImagem(map, cru, piso, naZona, naSalaSecreta, salas.secretRooms),
+    ...chao,
     regions: map.regions.filter((r) => !salas.secretRoomIds.has(r.id) && !salas.dentroDaSecreta(r)),
-    walls,
+    walls: paredesSemPortoes(walls, map.cidade, chao.cidade),
     // Quem vai no trem por dentro do túnel não está em cima do morro: o vagão também não sai ali (`lib/trensDaImagem.ts`).
     tokens: map.tokens.filter((t) => !t.secret && !algumNaSecreta([t]) && tunelDaFicha(cru, t) === undefined),
     props: map.props.filter((p) => naImagem.has(p.id) && !emCimaDeEscondido(p, inteiro.props, (m) => !naImagem.has(m.id))),

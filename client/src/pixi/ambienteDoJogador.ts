@@ -1,7 +1,8 @@
 import { Container } from 'pixi.js'
 import { definirVentoDaCena } from '../lib/ventoDaCena'
 import type { FloorPiece, MapData } from '../types/map'
-import { abrigoDoJogador, SEM_ABRIGO, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
+import { abrigoDoJogador, prediosDela, SEM_ABRIGO, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
+import type { PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
 import type { AmbienteRenderer } from './drawAmbiente'
 import type { NeblinaRenderer } from './drawNeblina'
 import { entradaDoAmbiente } from './neblinaNoEditor'
@@ -37,16 +38,17 @@ export function juntarNeblinaEAmbiente(neblina: NeblinaRenderer, ambiente: Ambie
 /** O último abrigo calculado: o recorte chega a cada passo de ficha, e salas e paredes quase nunca mudam. */
 const abrigoLembrado = new WeakMap<
   AmbienteRenderer,
-  { regions: MapData['regions']; walls: MapData['walls']; seco: string; coberto: MapData['ambienteCoberto']; abrigo: AbrigoDoAmbiente }
+  { regions: MapData['regions']; walls: MapData['walls']; seco: string; coberto: MapData['ambienteCoberto']; predios: readonly PredioDaObra[]; abrigo: AbrigoDoAmbiente }
 >()
 
 export function abrigoDoRecorte(ambiente: AmbienteRenderer, recorte: MapData): AbrigoDoAmbiente {
   const seco = (recorte.ambienteSeco ?? []).join(',')
   const coberto = recorte.ambienteCoberto
+  const predios = prediosDela(recorte)
   const lembrado = abrigoLembrado.get(ambiente)
-  if (lembrado !== undefined && lembrado.regions === recorte.regions && lembrado.walls === recorte.walls && lembrado.seco === seco && lembrado.coberto === coberto) return lembrado.abrigo
-  const abrigo = abrigoDoJogador(recorte)
-  abrigoLembrado.set(ambiente, { regions: recorte.regions, walls: recorte.walls, seco, coberto, abrigo })
+  if (lembrado !== undefined && lembrado.regions === recorte.regions && lembrado.walls === recorte.walls && lembrado.seco === seco && lembrado.coberto === coberto && lembrado.predios.length === predios.length && lembrado.predios.every((p, i) => p === predios[i])) return lembrado.abrigo
+  const abrigo = abrigoDoJogador(recorte, predios)
+  abrigoLembrado.set(ambiente, { regions: recorte.regions, walls: recorte.walls, seco, coberto, predios, abrigo })
   return abrigo
 }
 

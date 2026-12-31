@@ -8,6 +8,7 @@ import { limitarNaFaixa, type Faixa } from '../../faixa'
 import { entre } from '../contas'
 import { lerEscolhasDosMoinhos, lerEstilo, lerLuzes } from '../estilo'
 import { doTipoLido } from '../mar/escolhas'
+import { lerTerrenoDaCidade } from '../emVolta/escolhasDoTerreno'
 import { PALETAS } from '../modelos'
 
 export const CASAS_PARA_ENCHER: Faixa = { minimo: 1000, maximo: 10_000, padrao: 5000 }
@@ -40,6 +41,7 @@ export function escolhasLidas(valor: unknown): EscolhasDaCidade {
     ...(estilo === undefined ? {} : { estilo }),
     ...(moinhos === undefined ? {} : { moinhos }),
     ...lerLuzes(e.luzes),
+    ...lerTerrenoDaCidade(e.terreno),
     casas: inteiroNa(CASAS_PARA_ENCHER, e.casas),
     tamanhoDaPronta: inteiroNa(TAMANHO_DA_PRONTA, e.tamanhoDaPronta),
     bairros: ouAutomatico(QUANTOS_BAIRROS, e.bairros),

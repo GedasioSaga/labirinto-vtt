@@ -11,9 +11,9 @@ import type { LojaItem, MapData, Pin } from '../../types/map'
 import type { LojaDoMestre, PrateleiraDaLoja, VitrineDaLoja } from '../../types/mapa/loja'
 import { prateleiraDe, prateleirasDe } from './doPino'
 import { PRATELEIRAS_MAX, PRATELEIRA_NOME_MAX } from './leitura'
-import { contaOCostume, vitrineParaMexer } from './regrasDoPino'
+import { contaOCostume, mercadoriasParaMexer, vitrineParaMexer } from './regrasDoPino'
 
-export const lojaDoMestre = (map: MapData, pin: Pin): LojaDoMestre => ({ nome: pin.nome ?? '', itens: pin.loja ?? [], vitrine: vitrineParaMexer(map, pin) })
+export const lojaDoMestre = (map: MapData, pin: Pin): LojaDoMestre => ({ nome: pin.nome ?? '', itens: mercadoriasParaMexer(pin), vitrine: vitrineParaMexer(map, pin) })
 
 /** O mapa com a loja do pino trocada. O nome da loja é o do ponto: mora num lugar só. */
 export function comALoja(map: MapData, pinId: string, { nome, itens, vitrine }: LojaDoMestre): MapData {

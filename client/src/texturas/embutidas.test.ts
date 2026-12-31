@@ -98,6 +98,8 @@ describe('biblioteca inicial de texturas', () => {
       // A arte nova (22/12/2026, item 16): as areias com ondinhas, as quatro gramas, o folhiço, a terra batida e os pisos gastos, cada
       // cartão logo depois do parente de antes.
       'areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja',
+      // As areias em volta das cidades (30/12/2026).
+      'areia-do-deserto', 'areia-de-ferro',
       'grama', 'grama-amarela', 'grama-morta', 'grama-escura', 'grama-calma', 'grama-seca',
       'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-de-laminas-mata', 'grama-de-laminas-noite',
       'grama-com-folhagem-miuda', 'grama-com-folhagem', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite',

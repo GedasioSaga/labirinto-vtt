@@ -204,11 +204,11 @@ export function PlayerPinCard({
     onRead?.(pin.id)
   }, [pin.id, longeParaLer, onRead])
   // LOJA COM PREÇOS: relida aqui, porque o mapa da rede não é conferido campo a campo, e mercadoria torta não pode quebrar o cartão.
-  // `null` = sem banca. A loja da População é loja também sem nada à venda.
+  // `null` = sem banca. A loja da População e a que abre na vitrine são loja também sem nada à venda.
   const mercadorias = lojaParaJogador(pin)
   const comVitrine = pin.vitrineNaTela === true && onEntrarNaLoja !== undefined
   const podeEntrar = comVitrine && pin.balcao?.aberta !== false && balcao?.longe !== true
-  const ehLoja = mercadorias !== null || pin.balcao !== undefined
+  const ehLoja = mercadorias !== null || pin.balcao !== undefined || pin.vitrineNaTela === true
   // Só data URL vira foto: se um caminho de disco escapasse até aqui, o
   // `<img>` tentaria abrir o computador do mestre pelo navegador do jogador.
   const foto = isPlayerSafePinImage(pin.image) ? pin.image : null
