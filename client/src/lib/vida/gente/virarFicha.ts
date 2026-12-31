@@ -28,7 +28,7 @@ export function nomeDoFigurante(map: Pick<MapData, 'tokens'>): string {
 }
 
 export interface FiguranteQueViraFicha {
-  figurante: Pick<Figurante, 'x' | 'y' | 'area'>
+  figurante: Pick<Figurante, 'x' | 'y' | 'area' | 'ponte'>
   /** O id da ficha nova (quem chama sorteia). */
   tokenId: string
   /** A cor da roupa dele (`pixi/gente/desenhoDoBoneco.ts`, `ROUPAS_DO_LUGAR`): a ficha fica com a mesma cara. */
@@ -56,6 +56,8 @@ export function comFichaDoFigurante(map: MapData, e: FiguranteQueViraFicha): Map
     color: e.cor,
     npc: true,
     ...(piso === 0 ? {} : { piso }),
+    // No meio da ponte ela fica em cima, e não no chão de baixo.
+    ...(e.figurante.ponte?.nela === true ? { naPonte: e.figurante.ponte.id } : {}),
   }
   const { vida } = vidaComJeito(map, ficha, 'morador')
   return { ...map, tokens: [...map.tokens, { ...ficha, vida: { ...vida, sala: area.sala } }] }

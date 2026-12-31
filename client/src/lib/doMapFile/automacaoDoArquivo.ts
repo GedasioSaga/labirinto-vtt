@@ -31,6 +31,7 @@ import {
   VERBOS_DA_LUZ,
   VERBOS_DA_PORTA,
   VERBOS_DO_GAS,
+  VERBOS_DO_VULCAO,
   VERBOS_DO_RALO,
   VERBOS_DA_PASSAGEM,
   VERBOS_DO_NIVEL,
@@ -101,6 +102,8 @@ function efeitoComTipo(base: BaseDoEfeito, bruto: Record<string, unknown>): Efei
       return umDe(VERBOS_DO_GAS, valor) ? { ...base, tipo: 'gas', valor } : undefined
     case 'ralo':
       return umDe(VERBOS_DO_RALO, valor) ? { ...base, tipo: 'ralo', valor } : undefined
+    case 'vulcao':
+      return umDe(VERBOS_DO_VULCAO, valor) ? { ...base, tipo: 'vulcao', valor } : undefined
     case 'passagem':
       return GRADES_QUE_ABREM && umDe(VERBOS_DA_PASSAGEM, valor) ? { ...base, tipo: 'passagem', valor } : undefined
     case 'esteira':

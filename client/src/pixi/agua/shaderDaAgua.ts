@@ -1,3 +1,4 @@
+import { AGUA_VIVA_NO_SHADER } from './aguaViva'
 import { LAVA_NO_SHADER } from './lavaNoShader'
 import { ALCANCE_DA_AREIA, CASA_U, FORA, FUNDO, PASSO_DA_MEIA_U, VAGAS_DO_CAMPO } from '../../lib/agua/campo'
 
@@ -44,6 +45,8 @@ uniform sampler2D uF4;
 uniform sampler2D uRuido;
 // 08/12/2026: o peso do esgoto (vermelho), o da margem de pedra (verde) e a vaga da água + 1 (azul, lida sem filtro). 28/12: a areia pintada (alfa).
 uniform sampler2D uF5;
+// A ÁGUA VIVA: para onde ela corre (vermelho e verde), o fundo (azul) e os veios (alfa). A beira torta dela é o azul do uF4.
+uniform sampler2D uF6;
 // O traço do pincel de areia ainda na mão (uModo.w): a distância até a borda dele (vermelho fino, verde largo) e, tirando, onde a água volta (azul).
 uniform sampler2D uPincel;
 // A origem dele (u), 1 / largura e 1 / altura (u).
@@ -142,7 +145,7 @@ vec3 correnteza(float s, float n, float meiaLargura, float vel, float t, vec4 nl
   return vec3(rLuz, rRisco, rBrilho);
 }
 
-${LAVA_NO_SHADER}// ---------- A SUJEIRA DO ESGOTO (08/12/2026): a película e os pontinhos à deriva, só na Água de esgoto ----------
+${AGUA_VIVA_NO_SHADER}${LAVA_NO_SHADER}// ---------- A SUJEIRA DO ESGOTO (08/12/2026): a película e os pontinhos à deriva, só na Água de esgoto ----------
 
 // q: onde o ponto está na água que anda (u; no rio, x ao longo e y de través); volta: a do anel (0 = nenhum).
 // x = a película (manchas largas e foscas), y = pontinho escuro, z = pontinho claro.
@@ -315,6 +318,10 @@ void main() {
   // A beira da sala que inunda é a parede: fora da água, nem barro nem sombra (volta 3 do conselho, 15/12). O jogador
   // recebe a margem pelo recorte e pintava a faixa de barro além da parede; o mestre, sem margem ali, já não pintava.
   if (enche > 0.5 && d < 0.0) discard;
+  // A ÁGUA VIVA: as três medidas; tudo em zero = o desenho de sempre.
+  vec4 f6 = texture(uF6, uv);
+  float funda = f6.b, veios = f6.a, beiraTorta = f4.b * (1.0 - f3.a) * step(0.02, 1.0 - f3.a);
+  vec2 q = w / CASA;
   // O LAGO PARADO (alfa de f4), o ESGOTO e a MARGEM DE PEDRA (f5).
   float parada = f4.a, esgoto = f5.r, pedra = f5.g;
   float t = uAgua.y * (1.0 - parada);
@@ -342,7 +349,9 @@ void main() {
   // do leito, mais clara.
   float encharcado = 0.0;
   float rasa = 0.0;
-  if (rio > 0.01 && lava < 0.99 && vaga >= 0 && vaga < ${VAGAS_DO_CAMPO}) {
+  // A lava cortada pela comporta não seca: esfria e para.
+  float crosta = 0.0;
+  if (rio > 0.01 && vaga >= 0 && vaga < ${VAGAS_DO_CAMPO}) {
     vec4 sc = uSecos[vaga];
     float dd = sRio - sc.x;
     if (volta > 0.0) dd = mod(dd, volta);
@@ -352,7 +361,9 @@ void main() {
     float noFim = smoothstep(sc.w - 6.0, sc.w + 6.0, dt);
     // Rio acima da comporta (fora do anel), nada seca: a água fica represada nela.
     float abaixo = volta > 0.0 ? 1.0 : smoothstep(-14.0, -6.0, dd);
-    seco = clamp(max(noMeio, noFim), 0.0, 1.0) * abaixo * rio * (1.0 - lava);
+    float cortado = clamp(max(noMeio, noFim), 0.0, 1.0) * abaixo * rio;
+    seco = cortado * (1.0 - lava);
+    crosta = cortado * lava;
     encharcado = noMeio * (1.0 - smoothstep(0.0, 110.0, sc.z - dt)) * daVaga.w;
     float rasaAtras = sc.z > sc.y + 0.5 ? smoothstep(sc.z + 16.0, sc.z + 4.0, dt) * step(sc.z, dt) : 0.0;
     float rasaAFrente = sc.w < 1.0e5 ? smoothstep(sc.w - 16.0, sc.w - 4.0, dt) * step(dt, sc.w) : 0.0;
@@ -378,6 +389,9 @@ void main() {
   float irregular = (nm.r - 0.5) * 9.0 + (R(w / 9.0).g - 0.5) * 3.0;
   float lambida = sin(t * 1.3 + nl.g * 12.0) * 1.4 * (1.0 - parada);
   float de = d + (irregular + lambida * lago) * (1.0 - mar) - smoothstep(0.62, 0.8, tufo) * 3.5 * (1.0 - mar);
+
+  float naBeira = min(1.0, beiraTorta * 1.6);
+  if (beiraTorta > 0.004) de = mix(de, d + (beiraViva(q) * beiraTorta * 1.67 + lambida * lago) * (1.0 - mar), naBeira * (1.0 - mar));
 
   // Mar: a água sobe na areia e volta (sobe rápido, desce devagar), fora de fase ao longo da praia.
   float sobe = mix(7.0, 18.0, ondas);
@@ -421,8 +435,10 @@ void main() {
     acc = sobre(acc, vec3(0.0), molhadaDoMar * 0.2);
     float natural = (1.0 - mar) * (1.0 - pedra);
     float barro = natural * (1.0 - smoothstep(0.0, 9.0 + nm.b * 8.0, -de));
-    acc = sobre(acc, vec3(0.2, 0.15, 0.03), barro * 0.85 * 0.4);
-    acc = sobre(acc, fundo * 0.85, natural * (1.0 - smoothstep(0.0, 1.6, -de)) * 0.55);
+    acc = sobre(acc, vec3(0.2, 0.15, 0.03), barro * 0.85 * 0.4 * (1.0 - naBeira));
+    acc = sobre(acc, fundo * 0.85, natural * (1.0 - smoothstep(0.0, 1.6, -de)) * 0.55 * (1.0 - naBeira));
+    // A da ÁGUA VIVA: terra molhada, mais escura quanto mais perto.
+    acc = sobre(acc, vec3(62.0, 56.0, 42.0) / 255.0, natural * naBeira * (1.0 - smoothstep(1.6, 22.0, -de)) * 0.5);
   }
   // LAVA: a beira é rocha queimada (basalto) escura sobre uma fuligem rala, com um fio de brasa colado na lava.
   if (lava > 0.01) {
@@ -449,6 +465,7 @@ void main() {
   degrau = mix(degrau, 0.58 + 0.34 * smoothstep(0.0, 0.8, clamp(d / meiaLargura, 0.0, 1.0)), pedra);
   vec3 agua = mix(raso, base, smoothstep(0.0, 0.5, degrau));
   agua = mix(agua, fundo, smoothstep(0.5, 1.0, degrau));
+  if (funda > 0.004) agua = mix(agua, corViva(base, q, max(de, 0.0), funda), smoothstep(0.0, 0.2, funda) * (1.0 - pedra));
   float luz = 0.0, risco = 0.0, brilho = 0.0;
 
   // RIO: correnteza no rumo do traço, mais rápida no meio (dois tempos que se trocam, sem esticar); no anel, dá a volta.
@@ -491,10 +508,14 @@ void main() {
     float mBrilho = cintila(w + vec2(4.0, 2.0) * t, t) * smoothstep(0.42, 0.7, m1) * (0.3 + 0.7 * aoFundo);
     luz += mLuz * mar; risco += mRisco * mar * (0.4 + 0.6 * espuma); brilho += mBrilho * mar;
   }
+  // Os veios tomam o lugar dos riscos da correnteza, que mudavam de rumo num corte onde dois rios se juntam.
+  float semRisco = 1.0 - 0.9 * smoothstep(0.0, 0.3, veios) * (1.0 - mar);
+  luz *= semRisco; risco *= semRisco;
   // A água turva do esgoto quase não reflete o céu nem o sol.
   float ceu = smoothstep(0.55, 0.82, R((w + vec2(t * 4.0, t * 1.5)) / 260.0).b) * 0.07 * (1.0 - 0.5 * esgoto);
   agua = agua * (1.0 + luz) + ceu;
   agua = mix(agua, corDaEspuma, clamp(risco, 0.0, 1.0) * 0.55);
+  if (veios > 0.004 && parada < 0.99) agua = mix(agua, mix(vec3(0.84, 0.925, 0.91), base, 0.1), clamp(veiosDeLuz(q, max(de, 0.0), f6.rg * 2.0 - 1.0, vel, t, uPx) * veios * 1.54, 0.0, 0.92) * (1.0 - mar) * (1.0 - parada) * (noite > 0.5 ? 0.7 : 1.0));
   // O fio de espuma da beira natural; o canal de pedra não tem.
   float labio = (1.0 - smoothstep(0.0, 1.8, de)) * smoothstep(-0.5, 0.5, de) * (1.0 - mar) * (1.0 - pedra) * (0.12 + 0.28 * espuma);
   agua = mix(agua, corDaEspuma, labio);
@@ -546,7 +567,12 @@ void main() {
       // crosta virava um leque de riscos na ponta e um risco ao longo do meio (a grade é dividida pelo tamanho da
       // placa, e a coordenada dela cresce com o tempo de correnteza: o desvio crescia junto).
       float meiaDoRio = f4.b * ${(255 * PASSO_DA_MEIA_U).toFixed(1)};
-      corL += rio * corDaLava(qr, 1.35, clamp(meiaDoRio * 0.85, 14.0, 34.0), base, calorR, t, ondas, noite, uPx);
+      float placaDoRio = clamp(meiaDoRio * 0.85, 14.0, 34.0);
+      vec3 doRio = vec3(0.0);
+      if (crosta < 0.99) doRio = corDaLava(qr, 1.35, placaDoRio, base, calorR, t, ondas, noite, uPx);
+      // A mesma cor da "Lava fria" (lavaFria, acima), parada no lugar.
+      if (crosta > 0.01) doRio = mix(doRio, corDaLava(f1.yz, 1.35, placaDoRio, vec3(0.239, 0.196, 0.188), 0.0, 0.0, 0.0, noite, uPx), crosta);
+      corL += rio * doRio;
     }
     if (rio < 0.99) {
       vec2 qa = w + mix(vec2(2.2, 1.1), vec2(-1.3, 1.9), mar) * t;

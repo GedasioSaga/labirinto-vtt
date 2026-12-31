@@ -13,6 +13,7 @@ import type { EntornoDaAgua } from '../lib/agua/entorno'
 import { aquecerPrograma, programaPronto } from './aquecerPrograma'
 import { PIXEL_DA_AGUA, PONTES_NA_AGUA, VERTICE_DA_AGUA } from './agua/shaderDaAgua'
 import { criarEnchentesNoDesenho, SEM_ENCHENTE } from './agua/enchenteNoDesenho'
+import { fonteDaViva } from './agua/aguaViva'
 import { criarTracoNoDesenho, type TracoNoDesenho, type TracoNoMar } from './agua/tracoNoDesenho'
 
 /**
@@ -308,6 +309,8 @@ export function criarAguaDoMapa(dep: {
   let copiaParada: Copia | null = null
   let ruido: TextureSource | null = null
   let fontes: TextureSource[] = []
+  /** O `uF6` da água viva: um pixel vazio da página enquanto nenhuma água é viva. */
+  let daViva: TextureSource | null = null
   let campo: CampoComposto | null = null
   /** O traço do pincel de areia na mão (nasce no primeiro). */
   let traco: TracoNoDesenho | null = null
@@ -399,7 +402,7 @@ export function criarAguaDoMapa(dep: {
     const vazio = fontes[0] ?? ruido
     const shader = new Shader({
       glProgram: programaDaAgua(),
-      resources: { uRuido: ruido, uF1: fontes[0] ?? vazio, uF2: fontes[1] ?? vazio, uF3: fontes[2] ?? vazio, uF4: fontes[3] ?? vazio, uF5: fontes[4] ?? vazio, uPincel: traco?.fonte ?? ruido, agua: ajustes },
+      resources: { uRuido: ruido, uF1: fontes[0] ?? vazio, uF2: fontes[1] ?? vazio, uF3: fontes[2] ?? vazio, uF4: fontes[3] ?? vazio, uF5: fontes[4] ?? vazio, uF6: daViva ?? vazio, uPincel: traco?.fonte ?? ruido, agua: ajustes },
     })
     const geometria = new Geometry({
       attributes: { aPosition: { buffer: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), format: 'float32x2' } },
@@ -520,6 +523,9 @@ export function criarAguaDoMapa(dep: {
       bytes(c.f4, 'linear'),
       bytes(c.f5, 'linear'),
     ]
+    const viva = fonteDaViva(c, (dados) => bytes(dados, 'linear'))
+    if (viva.propria) fontes.push(viva.fonte)
+    daViva = viva.fonte
     for (const copia of copias) {
       const recursos = copia.mesh.shader?.resources
       if (recursos === undefined) continue
@@ -528,6 +534,7 @@ export function criarAguaDoMapa(dep: {
       recursos.uF3 = fontes[2]
       recursos.uF4 = fontes[3]
       recursos.uF5 = fontes[4]
+      recursos.uF6 = daViva
     }
     for (const f of velhas) f.destroy()
   }

@@ -14,6 +14,8 @@ export interface EscolhasDaErupcao {
   intervalo: number
   /** Quando começou a que o mestre soltou, no relógio (ms). As seguintes contam dela. */
   desde?: number
+  /** Só uma erupção por vez que o mestre solta: a pausa não conta. Ausente = de tempos em tempos. */
+  umaVez?: boolean
   fumaca: boolean
   /** `#rrggbb`. */
   corDaFumaca: string

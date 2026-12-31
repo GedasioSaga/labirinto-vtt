@@ -17,6 +17,9 @@ import { ehParedeDoBarranco, paredesParaAndar } from '../../barranco'
 import { novoAndarilho, tiqueDoAndarilho } from '../../caminhamento/andarilho'
 import type { ConsultaDeCaminho } from '../../caminhamento/busca'
 import { distanciaAoTraco, folgaDaParede, type MapaDoCaminho } from '../../caminhamento/malha'
+import { primeiraPonte, type PassagemNoCaminho } from '../../caminhamento/passagens'
+import { passoNaPonte, pontasLivres, type TravessiaDaPonte } from '../../caminhamento/travessia'
+import { passagensDoCaminho } from '../../../regras/relevo/paredes'
 import type { MotorDosNpcs, MudancaDePorta } from '../../caminhamento/tiqueDosNpcs'
 import { faixaDoBarranco } from '../../caminhamento/faixaDoBarranco'
 import { paredesDoNpc } from '../../obstaculosDeObjeto'
@@ -40,6 +43,7 @@ import type { EstadoDoMorador, LugarNaLoja, MetaDoMorador, MoradorPreso } from '
  * Os MÓVEIS E A ÁGUA (28/12/2026): ele contorna a mesa, o balcão, a banca e a água como a gente de fundo. Sem outro caminho (o
  * balcão de parede a parede, a cama cercada), passa por eles: indo à cama ou ao balcão, logo; passeando, só se o segundo ponto
  * sorteado também não serviu. O motivo de `preso` sai sempre da tentativa sem os móveis: ele diz porta trancada, e não mesa.
+ * A PONTE DO RELEVO (31/12/2026): sem caminho pelo chão, ele vai à ponta dela e atravessa (`caminhamento/travessia.ts`).
  *
  * Puro: entra a cena, saem as pessoas e as portas mexidas. Quem não chega à cama ou ao balcão guarda o motivo (`preso`).
  */
@@ -122,6 +126,7 @@ class Cena {
   private readonly mapas = new Map<number, MapaDoCaminho>()
   private readonly comMoveis = new Map<number, MapaDoCaminho>()
   private readonly moveis = new Map<number, readonly Prop[]>()
+  private readonly pontes = new Map<MapaDoCaminho, readonly PassagemNoCaminho[]>()
 
   /** Quanto o corpo guarda de toda parede, e da terra do barranco. */
   private readonly folga: number
@@ -164,6 +169,16 @@ class Cena {
       this.moveis.set(piso, moveis)
     }
     return !moveis.some((m) => emCimaDe(m, p))
+  }
+
+  /** As pontes do relevo que ligam dois chãos deste piso, com as pontas onde ele cabe. */
+  pontesDe(piso: number, mapa: MapaDoCaminho): readonly PassagemNoCaminho[] {
+    let pontes = this.pontes.get(mapa)
+    if (pontes === undefined) {
+      pontes = pontasLivres(passagensDoCaminho(this.e.map, piso), mapa.grid, (p) => this.livre(piso, p, mapa))
+      this.pontes.set(mapa, pontes)
+    }
+    return pontes
   }
 
   /** O ponto cabe um corpo: longe de toda parede e móvel que barra e da terra do barranco (a linha dele já vem com a folga). */
@@ -265,6 +280,11 @@ function andar(cena: Cena, parado: Figurante, m: EstadoDoMorador, destinar: Dest
   const { agora, dtMs, motor, map, sceneId } = cena.e
   const { agenda } = motor
   const chave = chaveDoFigurante(sceneId, parado.id)
+  const passo = (parado.vel * map.grid * dtMs) / 1000
+  if (parado.ponte?.nela === true) return { f: emCimaDaPonte(parado, parado.ponte, passo, dtMs), m, chegou: false }
+  const raio = CORPO_DO_FIGURANTE * map.grid
+  const desvia = (m.semCaminho ?? 0) < FALHAS_ATE_PASSAR[m.meta]
+  const mapa = desvia ? cena.mapaComMoveis(m.piso) : cena.mapaDoMotor(m.piso)
   let f = parado
   let atual = m
   if (atual.trecho === null) {
@@ -277,18 +297,19 @@ function andar(cena: Cena, parado: Figurante, m: EstadoDoMorador, destinar: Dest
       return { f: { ...f, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: { ...atual, ...(preso === undefined ? {} : { preso }) }, chegou: false }
     }
     const { escadaPara: _velha, deixou = [], ...resto } = atual
-    atual = { ...resto, trecho: novoAndarilho(escada?.ponto ?? destino.ponto, f, deixou), ...(escada === null ? {} : { escadaPara: escada.piso }) }
+    const para = escada?.ponto ?? destino.ponto
+    // Do outro lado da garganta: este trecho vai só até a ponta da ponte, e a escada fica para depois dela.
+    const ponte = primeiraPonte(agenda.cache.malhaPara(mapa, raio), mapa.walls, cena.pontesDe(atual.piso, mapa), f, para)
+    f = ponte === null ? semPonte(f) : { ...f, ponte: { id: ponte.id, sai: ponte.sai, nela: false } }
+    atual = { ...resto, trecho: novoAndarilho(ponte?.entra ?? para, f, deixou), ...(escada === null || ponte !== null ? {} : { escadaPara: escada.piso }) }
   }
   const trecho = atual.trecho
   if (trecho === null) return { f, m: atual, chegou: false }
   const falhas = atual.semCaminho ?? 0
-  const desvia = falhas < FALHAS_ATE_PASSAR[atual.meta]
   const agua = desvia ? aguaDoPiso(map, atual.piso) : null
-  const mapa = desvia ? cena.mapaComMoveis(atual.piso) : cena.mapaDoMotor(atual.piso)
   /** Pelo chão seco, enquanto ele desvia. */
   const seco = (pedido: ConsultaDeCaminho): ConsultaDeCaminho => (agua === null ? pedido : { ...pedido, mascara: (x, y) => !agua(Math.floor(x / map.grid), Math.floor(y / map.grid)) })
-  const raio = CORPO_DO_FIGURANTE * map.grid
-  const mundo = { aqui: { x: f.x, y: f.y }, agora, passo: (f.vel * map.grid * dtMs) / 1000, malha: agenda.cache.malhaPara(mapa, raio), paredes: mapa.walls, fichas: [] }
+  const mundo = { aqui: { x: f.x, y: f.y }, agora, passo, malha: agenda.cache.malhaPara(mapa, raio), paredes: mapa.walls, fichas: [] }
   let resposta = trecho.aguardando ? agenda.pegar(chave) : undefined
   const perdido = trecho.aguardando && resposta === undefined && !agenda.pendente(chave)
   let tique = tiqueDoAndarilho(perdido ? { ...trecho, aguardando: false } : trecho, mundo, resposta)
@@ -313,22 +334,39 @@ function andar(cena: Cena, parado: Figurante, m: EstadoDoMorador, destinar: Dest
   if (desvia && (fim?.tipo === 'desistiu' || (fim === null && tique.andarilho.falhas > 0))) {
     agenda.cancelar(chave)
     const { escadaPara: _escada, ...semEscada } = atual
-    return { f: andou, m: { ...semEscada, ...largarTrecho({ trecho: tique.andarilho }), semCaminho: falhas + 1 }, chegou: false }
+    return { f: semPonte(andou), m: { ...semEscada, ...largarTrecho({ trecho: tique.andarilho }), semCaminho: falhas + 1 }, chegou: false }
   }
   if (fim === null) return { f: andou, m: { ...atual, trecho: tique.andarilho }, chegou: false }
   if (fim.tipo === 'desistiu') {
     const semTrecho = { ...semFalhas(atual), ...largarTrecho({ trecho: tique.andarilho }) }
-    if (atual.meta === 'casa') return { f: { ...andou, esperaAte: agora + ESPERA_EM_CASA_MIN_MS }, m: semTrecho, chegou: false }
+    if (atual.meta === 'casa') return { f: { ...semPonte(andou), esperaAte: agora + ESPERA_EM_CASA_MIN_MS }, m: semTrecho, chegou: false }
     // Não chegar à festa não é problema para o mestre resolver: ele tenta de novo depois.
-    if (atual.meta === 'festa') return { f: { ...andou, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: semTrecho, chegou: false }
-    return { f: { ...andou, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: { ...semTrecho, preso: { meta: atual.meta, motivo: fim.motivo, portas: fim.portas } }, chegou: false }
+    if (atual.meta === 'festa') return { f: { ...semPonte(andou), esperaAte: agora + TENTAR_DE_NOVO_MS }, m: semTrecho, chegou: false }
+    return { f: { ...semPonte(andou), esperaAte: agora + TENTAR_DE_NOVO_MS }, m: { ...semTrecho, preso: { meta: atual.meta, motivo: fim.motivo, portas: fim.portas } }, chegou: false }
   }
+  // Está na ponta da ponte: o próximo tique já é em cima dela.
+  if (andou.ponte !== undefined) return { f: { ...andou, ponte: { ...andou.ponte, nela: true } }, m: { ...semFalhas(atual), ...largarTrecho({ trecho: tique.andarilho }) }, chegou: false }
   if (atual.escadaPara !== undefined) {
     // Subiu (ou desceu): no mesmo ponto, no outro piso, como a ficha. O trecho seguinte sai daqui.
     const { escadaPara, ...resto } = atual
     return { f: andou, m: { ...semFalhas(resto), piso: escadaPara, ...largarTrecho({ trecho: tique.andarilho }) }, chegou: false }
   }
   return { f: andou, m: { ...semFalhas(atual), ...largarTrecho({ trecho: tique.andarilho }) }, chegou: true }
+}
+
+function semPonte(f: Figurante): Figurante {
+  if (f.ponte === undefined) return f
+  const { ponte: _passou, ...resto } = f
+  return resto
+}
+
+/** Em cima da ponte ele vai reto até o outro lado: as paredes do piso são as de quem está embaixo. */
+function emCimaDaPonte(f: Figurante, { sai }: TravessiaDaPonte, passo: number, dtMs: number): Figurante {
+  const { para, chegou } = passoNaPonte(f, sai, passo)
+  const giro = (GIRO_POR_SEGUNDO * dtMs) / 1000
+  const ang = f.ang + Math.max(-giro, Math.min(giro, virar(f.ang, Math.atan2(sai.y - f.y, sai.x - f.x))))
+  const andou = { ...f, x: para.x, y: para.y, ang }
+  return chegou ? semPonte(andou) : andou
 }
 
 function semFalhas(m: EstadoDoMorador): EstadoDoMorador {

@@ -7,7 +7,7 @@ import type { Agua, MapData, Prop } from '../../types/map'
 import { lerSomDoObjeto } from '../brilhoESomDoObjeto'
 import { isRecord } from '../fio/validar'
 import type { Cortina } from './cachoeira'
-import { meioDaCortina } from './cachoeiraNoRelevo'
+import { lugarDoSom } from './cachoeiraNoRelevo'
 
 export type FonteDeSom = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'som' | 'hidden' | 'mobilia'>
 
@@ -25,7 +25,6 @@ export function fontesDasQuedas(quedas: readonly Cortina[], aguas: readonly Agua
   if (comSom.size === 0) return []
   return quedas.flatMap((queda, k) => {
     const som = comSom.get(queda.aguaId)
-    const [x, y] = meioDaCortina(queda)
-    return som === undefined ? [] : [{ id: `queda:${queda.aguaId}:${k}`, x, y, width: 0, height: 0, som }]
+    return som === undefined ? [] : [{ id: `queda:${queda.aguaId}:${k}`, ...lugarDoSom(queda), som }]
   })
 }

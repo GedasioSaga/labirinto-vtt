@@ -5,6 +5,8 @@ import { raioDaFicha } from '../../caminhamento/daFicha'
 import { folgaDaParede } from '../../caminhamento/malha'
 import type { MotorDosNpcs } from '../../caminhamento/tiqueDosNpcs'
 import { faixaDoBarranco } from '../../caminhamento/faixaDoBarranco'
+import { passoNaPonte, type TravessiaDaPonte } from '../../caminhamento/travessia'
+import { pontesDaRua } from '../../../regras/relevo/genteNaPonte'
 import { mapaDoPiso } from '../../pisos'
 import { PASSAGEM_DA_GENTE_PADRAO } from '../../../types/mapa/genteDeFundo'
 import { type ChaoDaGente, chaoDaGente, trechoDe } from '../assentosDaCena'
@@ -250,7 +252,8 @@ function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, quer:
     const someDaqui = viva?.sala.rua === undefined || f.vaiEmbora === 'sem-saida'
     const presoNaSala = viva !== undefined && viva.sala.rua === undefined && chegou && f.dePassagem === true
     const sobra = presoNaSala ? !(e.aVista?.(f, viva.sala.piso) ?? false) : demais && (podeSair || (someDaqui && !(e.aVista?.(f, viva.sala.piso) ?? false)))
-    const saiuDaRua = viva?.sala.rua !== undefined && ((f.dePassagem === true && podeSair) || !viva.sala.rua.dentro(f))
+    const naPonte = viva?.sala.rua !== undefined && f.ponte?.nela === true && pontesDaRua(e.map, viva.sala.rua, viva.sala.piso).some((p) => p.id === f.ponte?.id)
+    const saiuDaRua = viva?.sala.rua !== undefined && !naPonte && ((f.dePassagem === true && podeSair) || !viva.sala.rua.dentro(f))
     if (viva === undefined || sobra || saiuDaRua || lotacao.cheia(viva) || faixaDoBarranco(e.map, viva.sala.piso, 0)?.naTerra(f) === true) {
       e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
       continue
@@ -502,6 +505,15 @@ function pararNoPonto(e: EntradaDaGente, f: Figurante, assentos: AssentosNoPasso
     f.esperaAte = e.agora + TENTAR_OUTRA_BEIRA_MS
     return
   }
+  if (f.ponte !== undefined) {
+    // Na ponta da ponte ele segue sem parar; quem desistiu no caminho escolhe outro passeio.
+    const naPonta = f.alvo !== null && Math.hypot(f.alvo.x - f.x, f.alvo.y - f.y) < PERTO_DO_CANTO * 2 * e.map.grid
+    f.ponte = naPonta ? { ...f.ponte, nela: true } : undefined
+    f.alvo = null
+    f.caminho = null
+    f.proximo = 0
+    return
+  }
   f.alvo = null
   f.caminho = null
   f.proximo = 0
@@ -522,9 +534,38 @@ function decidirPassagem(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sal
   f.vaiEmbora = 'sai'
 }
 
+/** Quantos dos passeios de quem está na rua de uma ponte acabam do outro lado dela. */
+const CHANCE_DA_PONTE = 0.35
+
+/** PONTE DO RELEVO: a rua dos dois lados dela é uma só, e parte dos passeios atravessa. Rua sem ponte não gasta sorteio. */
+function decidirPonte(e: EntradaDaGente, f: Figurante, sala: SalaDaVida, trecho: AceitaPonto | undefined): void {
+  if (sala.rua === undefined || sala.pedaco !== undefined || f.vaiEmbora !== undefined || fugindo(e, f)) return
+  const idas = pontesDaRua(e.map, sala.rua, sala.piso)
+    .flatMap(({ id, a, b }) => [{ id, entra: a, sai: b }, { id, entra: b, sai: a }])
+    .filter(({ entra }) => trecho === undefined || trecho(entra))
+  if (idas.length === 0 || e.sorte() >= CHANCE_DA_PONTE) return
+  const { id, entra, sai } = idas[Math.floor(e.sorte() * idas.length)] ?? idas[0]
+  f.ponte = { id, sai, nela: false }
+  f.alvo = { x: entra.x, y: entra.y }
+  f.olhaNoAlvo = undefined
+  f.esperaNoAlvoMs = undefined
+  f.caminho = null
+}
+
+/** Em cima da ponte, reto até o outro lado: as paredes e as casas da rua são as de quem está embaixo. */
+function atravessar(e: EntradaDaGente, f: Figurante, { sai }: TravessiaDaPonte, dt: number): void {
+  const rumo = Math.atan2(sai.y - f.y, sai.x - f.x)
+  const { para, chegou } = passoNaPonte(f, sai, (fugindo(e, f) ? VELOCIDADE_DA_FUGA : f.vel) * e.map.grid * dt)
+  f.x = para.x
+  f.y = para.y
+  f.angAlvo = rumo
+  f.ang += Math.max(-GIRO_POR_SEGUNDO * dt, Math.min(GIRO_POR_SEGUNDO * dt, virar(f.ang, rumo)))
+  if (chegou) f.ponte = undefined
+}
+
 /** Está debaixo de algo: larga o caminho velho, que saía dali por dentro do móvel. Sem chão livre por perto, vai embora já. */
 function acharSaidaDeBaixo(e: EntradaDaGente, f: Figurante, viva: AreaViva | undefined): SaidaDeBaixo | null {
-  if (viva === undefined || noAssento(f)) return null
+  if (viva === undefined || noAssento(f) || f.ponte?.nela === true) return null
   const saida = saidaDeBaixo(e.map, viva.chao, f, CORPO_DO_FIGURANTE * e.map.grid, folgaDoFigurante(e.map.grid))
   if (viva.sala.rua === undefined && f.dePassagem === true && saida?.para !== null) {
     // Na Sala só o preso está "de passagem": tiraram o que o prendia, e ele volta a passear.
@@ -582,7 +623,9 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, { area, sala, chao }: Ar
     const trecho = trechoDe(chao.alcance, f)
     const fazer = fazerNoPasso(e, area)
     const trechoDoPedaco = trecho === undefined || sala.pedaco === undefined ? trecho : (p: Ponto): boolean => noPedaco(sala, p) && trecho(p)
+    f.ponte = undefined
     decidirPassagem(e, f, area, sala)
+    if (fazer === 'passeia') decidirPonte(e, f, sala, trecho)
     // C3: com o Senta, a escolha pode ser um assento (o alvo vira a chegada dele); quem foge não senta. O assento
     // "perto" é perto A PÉ (a busca só roda se ele chega a comparar assentos).
     const beira = f.vaiEmbora !== 'sai' ? null : saidaDaqui(e.map, chao.sala, folgaDoFigurante(g), e.sorte, trecho, (p) => e.aVista?.(p, sala.piso) ?? false, f.dePassagem === true ? f : undefined)
@@ -591,7 +634,9 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, { area, sala, chao }: Ar
       f.vaiEmbora = f.dePassagem === true ? undefined : 'sem-saida'
       f.dePassagem = undefined
     }
-    if (beira !== null) {
+    if (f.ponte !== undefined) {
+      // Já escolheu a ponte: vai até a ponta dela.
+    } else if (beira !== null) {
       f.alvo = beira
       f.olhaNoAlvo = undefined
       f.esperaNoAlvoMs = undefined
@@ -679,6 +724,11 @@ export function passoDaGente(e: EntradaDaGente): PassoDaGente {
       const viva = areas.get(f.area)
       const de = inicio[i]
       if (viva === undefined || de === undefined || travado[i]) return
+      if (f.ponte?.nela === true) {
+        atravessar(e, f, f.ponte, dt)
+        inicio[i] = { x: f.x, y: f.y }
+        return
+      }
       const saida = deBaixo[i] ?? null
       if (saida !== null) {
         // Sair de baixo cruza o contorno do que caiu nele: a reta do tique conta a partir dali.

@@ -1,3 +1,4 @@
+import type { TravessiaDaPonte } from '../caminhamento/travessia'
 import type { MapData } from '../../types/map'
 import type { EstadoDoMorador } from './moradores/estado'
 
@@ -100,6 +101,8 @@ export interface Figurante {
   vaiEmbora?: 'sai' | 'chegou' | 'sem-saida'
   /** Sobrou na rua: segue no que faz até este instante (ms), sorteado para cada um, e só então vai embora. */
   vaiEm?: number
+  /** PONTE DO RELEVO (31/12/2026): a que ele vai atravessar, ou atravessa agora. Da sessão, só do mestre. */
+  ponte?: TravessiaDaPonte
   /** Vai e vem na rua (B5): está só de passagem. Segue com o `vaiEmbora` até a beira do mapa ou uma porta e sai, mesmo sem sobrar ninguém. */
   dePassagem?: true
 }
