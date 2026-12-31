@@ -72,8 +72,9 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       const ids = versoesDoMovel(tipo)?.opcoes.map((opcao) => opcao.id) ?? []
       for (const versao of Object.keys(EFEITOS_DA_PECA[tipo] ?? {})) expect(ids, tipo).toContain(versao)
       for (const { nome, doEfeito, ligado, valor, aoContrario } of efeitosEmVigor(prop)) {
-        // O alcance do calor de fábrica é o de cada peça: o do gerador é maior do que o da torre (31/12/2026).
-        expect([ligado, valor, aoContrario], `${tipo}: ${nome}`).toEqual([true, doEfeito.forca ?? faixaDoEfeito(nome).padrao, false])
+        // O alcance do calor de fábrica é o de cada peça: o do gerador é maior do que o da torre. E o gigante de pedra dorme até o mestre querer:
+        // respirar, soltar bafo, abrir os olhos e tremer nascem desligados (31/12/2026).
+        expect([ligado, valor, aoContrario], `${tipo}: ${nome}`).toEqual([doEfeito.nasceDesligado !== true, doEfeito.forca ?? faixaDoEfeito(nome).padrao, false])
       }
     }
     expect(luzDoObjeto(peca('caldeiraDeFornalha'))).toBe(LUZ_DOS_OBJETOS.caldeiraDeFornalha)
@@ -148,6 +149,8 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       'geradorCentral/medio', 'geradorCentral/baixo', 'geradorCentral/alto', 'torreDeCalor/nova', 'torreDeCalor/gasta', 'portaoDeEngrenagem/fechado', 'portaoDeEngrenagem/aberto', 'portaoDeEngrenagem/congelado',
       'portaoDeEngrenagem/arrombado', 'serrariaAVapor/serrando', 'serrariaAVapor/gasta', 'trenoAVapor/novo', 'trenoAVapor/gasto', 'casaDeLata/nova', 'casaDeLata/gasta', 'casaDeLata/soterrada',
       'panelaoDoRefeitorio/cheio', 'automatoDeQuatroPatas/andando', 'automatoDeQuatroPatas/parado',
+      // As megaestruturas (31/12/2026): as janelas da cidade que anda.
+      'cidadeQueAnda/deEsteiras', 'cidadeQueAnda/dePernas',
     ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)
