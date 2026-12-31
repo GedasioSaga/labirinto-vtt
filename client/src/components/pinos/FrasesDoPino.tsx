@@ -229,9 +229,10 @@ function Frase({ pin, frase, map, nomes, lugares, aberta, aoAbrir, trocar, aoApa
                     {efeito.ligado && <Traco nome="certo" />}
                   </button>
                   {fazer !== null && <Glifo id={FAZERES[fazer].icone} />}
-                  <span className="pn-fazer__nome">{(fazer === null ? undefined : VERBO[fazer]) ?? nome}</span>
-                  <ValorDoFazer efeito={efeito} map={map} nomes={nomes} lugares={lugares} aoMudar={trocarEste} />
-                  <span className="pn-vao" />
+                  <span className="pn-fazer__frase">
+                    <span>{(fazer === null ? undefined : VERBO[fazer]) ?? nome}</span>
+                    <ValorDoFazer efeito={efeito} map={map} nomes={nomes} lugares={lugares} aoMudar={trocarEste} />
+                  </span>
                   <BotaoDeTraco mini nome="Tirar da frase" traco="fechar" onClick={() => comEfeitos(efeitos.filter((_, k) => k !== i))} />
                 </li>
               )
