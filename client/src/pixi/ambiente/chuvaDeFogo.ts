@@ -71,12 +71,13 @@ export const DESENHO_DA_CHUVA_DE_FOGO = {
 
 const VOLTA = Math.PI * 2
 
-const LADO = 64
+/** O lado de cada peça do atlas, em px. */
+export const LADO = 64
 const CELULAS = ['rastro', 'brilho', 'pedra', 'marca'] as const
-type Celula = (typeof CELULAS)[number]
+export type Celula = (typeof CELULAS)[number]
 
-/** Pinta as quatro peças numa tela só (o `ParticleContainer` pede uma fonte para todas). */
-function pintarAtlas(): Record<Celula, Texture> {
+/** Pinta as quatro peças numa tela só (o `ParticleContainer` pede uma fonte para todas). A erupção do vulcão usa as mesmas. */
+export function pintarAtlas(): Record<Celula, Texture> {
   const tela = document.createElement('canvas')
   tela.width = LADO * CELULAS.length
   tela.height = LADO

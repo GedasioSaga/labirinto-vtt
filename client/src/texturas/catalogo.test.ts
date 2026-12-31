@@ -77,13 +77,18 @@ describe('agruparPorForma', () => {
     // A base de transmissão (30/12/2026): um, com a laje lisa e as seis faixas.
     const daBase = ['laje-de-base']
     expect(grupos.filter((g) => daBase.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Laje de base', 7]])
-    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length + doSubsolo.length + daCasaDeMaquinas.length + doCeu.length + daBase.length)
+    // O vulcão (30/12/2026): três, no fim.
+    const doVulcao = ['crosta-com-brasa', 'cinza-funda', 'obsidiana']
+    expect(grupos.filter((g) => doVulcao.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Crosta rachada com brasa', 2], ['Cinza funda', 2], ['Obsidiana', 2]])
+    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length + doSubsolo.length + daCasaDeMaquinas.length + doCeu.length + daBase.length + doVulcao.length)
     // O Cascalho (CHÃO E CAMINHO, 12/11/2026) é cartão de uma forma, depois da Terra; os três de 14/11/2026 no fim;
     // depois deles, os do lote das referências: os Pisos de cerâmica, o Linóleo verde e a Rua de tijolos.
     // A primeira forma é a que o cartão escolhe na primeira vez: em Grama e folhas é a Miúda, a que o conselho da arte aprovou.
     expect(grupos.map((g) => g.formas[0].id)).toEqual(['areia', 'duna', 'areia-com-ondas', 'grama', 'grama-de-laminas', 'grama-com-folhagem-miuda', 'capim-de-outono', 'grama-gasta', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'folhico-da-mata', 'pantano', 'terra', 'terra-rachada', 'terra-batida', 'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'calcamento', 'chao-de-metal', 'assoalho-claro', 'assoalho-empenado', 'paralelepipedo', 'laje-gasta', 'laje-de-quina-clara', 'lajeado-miudo', 'blocos-misturados', 'caverna-lisa', 'caverna-de-lascas', 'caverna-com-cristais', 'caverna-umida', 'tunel-com-rodas', 'concreto', 'azulejo-verde', 'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal', 'tabuleiro-marmore', 'chao-de-mina', 'lajotas-do-esgoto', 'calcada-em-leque', 'terra-arada', 'neve-de-cacos', 'neve-com-cisco', 'neve-rala', 'cinzas', 'pedra-vulcanica', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'ferro-rebitado', 'grade-sobre-o-vao', 'piso-de-latao', 'madeira-com-friso', 'pedra-do-ceu', 'mosaico-do-ceu', 'grade-sobre-a-nuvem', 'laje-de-base', 'arenito-em-lajes', 'chapa-enferrujada', 'chao-manchado-de-composto', 'sombra-lisa', 'claro-de-sol',
       // A leva de 15/12/2026, cada uma num cartão próprio.
-      'grade-sobre-composto', 'placa-creme', 'faixa-de-perigo', 'mar-de-fumaca', 'mar-de-fumaca-escura'])
+      'grade-sobre-composto', 'placa-creme', 'faixa-de-perigo', 'mar-de-fumaca', 'mar-de-fumaca-escura',
+      // O vulcão (30/12/2026).
+      'crosta-com-brasa', 'cinza-funda', 'obsidiana'])
   })
 
   it('mantém a ordem da lista: o grupo fica onde a sua primeira forma aparece', () => {

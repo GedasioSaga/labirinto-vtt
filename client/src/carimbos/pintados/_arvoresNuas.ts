@@ -452,6 +452,8 @@ export interface CoresDoGalho {
   /** Da sombra ao fio de luz: cinco tons. */
   readonly escada: readonly Rgb[]
   readonly neve?: NeveNoGalho
+  /** A madeira que ainda queima por dentro: a beira da racha e o miolo dela. */
+  readonly brasa?: { readonly beira: Rgb; readonly miolo: Rgb }
 }
 
 /** O nó do tronco: ali os braços se misturam devagar, e a madeira é um domo. */
@@ -476,7 +478,7 @@ const DIVISA_DO_NO = 3.6
 const DIVISA_POR_RAIO = 0.26
 
 /** A casca: um cilindro deitado em cinco tons, com um ou dois veios no comprido, e a fita de neve no lado de cima. */
-export function texturaDoGalho({ forma, perto }: Madeira, { escada, neve }: CoresDoGalho, no?: No): Textura {
+export function texturaDoGalho({ forma, perto }: Madeira, { escada, neve, brasa }: CoresDoGalho, no?: No): Textura {
   const fundoDoVeio = no === undefined ? FUNDO_DO_VEIO : Math.max(FUNDO_DO_VEIO, no.raio * FUNDO_NO_NO_GORDO)
   // De cada galho perto do ponto, o trecho mais perto: a distância e quanto se andou nele. Reusado de ponto em ponto.
   const daVez: Trecho[] = []
@@ -592,6 +594,19 @@ export function texturaDoGalho({ forma, perto }: Madeira, { escada, neve }: Core
       r += (neve.neve[0] + (neve.sombra[0] - neve.neve[0]) * naBeira - r) * pousa
       g += (neve.neve[1] + (neve.sombra[1] - neve.neve[1]) * naBeira - g) * pousa
       b += (neve.neve[2] + (neve.sombra[2] - neve.neve[2]) * naBeira - b) * pousa
+    }
+    if (brasa !== undefined) {
+      // A brasa mora nas rachas e aos trechos: acesa por igual, a árvore lia como galho de néon.
+      const aceso = passoSuave(-0.16, 0.2, ruido(aoLongo * 0.022 + 7, 2.2))
+      const racha = Math.abs(ruido(aoLongo * 0.075 + 3.1, lado * 1.5 + p.sv)) * (1.1 - 0.3 * Math.min(1, raio / 9))
+      const beira = aceso * Math.max(0.9 * fundo, 1 - passoSuave(0.05, 0.17, racha))
+      const miolo = aceso * (1 - passoSuave(0.015, 0.075, racha))
+      r += (brasa.beira[0] - r) * beira
+      g += (brasa.beira[1] - g) * beira
+      b += (brasa.beira[2] - b) * beira
+      r += (brasa.miolo[0] - r) * miolo
+      g += (brasa.miolo[1] - g) * miolo
+      b += (brasa.miolo[2] - b) * miolo
     }
     s[0] = r
     s[1] = g

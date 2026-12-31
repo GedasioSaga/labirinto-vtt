@@ -151,7 +151,9 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
   // defeito que se veja (o buscador visual olhou as quatro na 3/4, achado V8: "sem defeito que se veja"). Só o
   // necessário: o chafariz e a cova têm o pixel mais escuro a 0,0428 e 0,0418 de luz linear (a régua pedia 0,043; o
   // protótipo aceita 0,03); o cata-vento de brinquedo e a ponte ganham ~1% de sombra embaixo na 3/4 (a régua pedia 2%).
-  const FOLGA_DO_PISO: Partial<Record<TipoMobilia, number>> = { chafariz: 0.004, cova: 0.004 }
+  const FOLGA_DO_PISO: Partial<Record<TipoMobilia, number>> = { chafariz: 0.004, cova: 0.004,
+    // O vulcão (30/12/2026): o vermelho mais fundo da lava, encostado na crosta, chega a 0,0417, como o da cova.
+    pocaDeLava: 0.004, canalDeLava: 0.004, altarDeLava: 0.004, forjaDeLava: 0.004 }
   // O arcossólio (24/11/2026) é um arco cavado na parede: a sombra de baixo cresce 1,6% na 3/4 (a régua pede 2%).
   const GANHO_DA_SOMBRA: Partial<Record<TipoMobilia, number>> = { cataVentoBrinquedo: 1.005, ponte: 1.005, arcossolio: 1.01,
     // O caixote aberto (22/12/2026) é baixo e a sombra dele já sai no desenho de cima: a de baixo cresce 0,7%. O
@@ -187,12 +189,16 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     // A cascata do céu (30/12/2026) é só a água, e ela brilha em azul de propósito.
     cascataDoCeu: 0.78,
     // A tinta azul da base de transmissão (30/12/2026) cobre boa parte destas quatro, e é a cor que o mestre troca.
-    guaritaDePedra: 0.66, antenaMastro: 0.66, posteDeAltoFalantes: 0.66, portaoDaBase: 0.66 }
+    guaritaDePedra: 0.66, antenaMastro: 0.66, posteDeAltoFalantes: 0.66, portaoDaBase: 0.66,
+    // O vulcão (30/12/2026): nestas a lava acesa é boa parte da peça, e é ela que diz o que a peça é.
+    pocaDeLava: 0.84, canalDeLava: 0.84, bombaVulcanica: 0.73, altarDeLava: 0.74, forjaDeLava: 0.74 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono
   // visto do alto), e a sombra de baixo é a do desenho de frente, não a de cima que sobe.
-  const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal']
+  // O gêiser (30/12/2026) é um cone de rocha: quem sobe é a boca, no meio dele, e a beira de trás fica rente no chão.
+  // A bomba vulcânica também: a pedra sobe no meio, e a beira da imagem é a cinza espalhada em volta do buraco, que é chão.
+  const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal', 'geiserDeVapor', 'bombaVulcanica']
   // O muro de fogo (15/11/2026) fica de fora como o fogo: só chão queimado, plano, sem contorno nem tampo. O móvel de
   // imagem (20/12/2026) também: o desenho é o PNG do estúdio, não o Meio-Termo.
   const pintados = TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo' && !ehMovelDeImagem(t))

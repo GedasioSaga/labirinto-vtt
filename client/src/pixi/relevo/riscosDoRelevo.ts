@@ -23,7 +23,10 @@ const BARRO: Readonly<Record<MaterialDoRelevo, readonly [number, number]>> = {
   neve: [0xeaf1f5, 0x7f8b97],
   vulcanica: [0x9a8d92, 0x4f454c],
   gelo: [0xcfe9f4, 0x6f9db4],
+  cinza: [0xb3aba7, 0x625b5a],
 }
+
+const LAVA = 0xd06a2e
 
 export interface PenaDoRelevo {
   readonly g: Graphics
@@ -59,22 +62,22 @@ interface AndarDaMaquete {
 }
 export interface Maquete {
   readonly andares: readonly AndarDaMaquete[]
+  /** A boca do vulcão, cheia de lava. Vazia = montanha comum. */
+  readonly boca: AndarDaMaquete['voltas']
 }
 
 /** A montanha que nasceria se ele soltasse agora, andar por andar. */
 export function moldarMontanha(m: Omit<MontanhaDoRelevo, 'id'>): Maquete {
   const d = degrausDaMontanha({ ...m, id: '' })
   const [dx, dy] = [d.i0 / 2, d.j0 / 2]
-  return {
-    andares: d.meios.map(({ altura }) => ({
-      altura,
-      voltas: voltasDasCelulas(d, (q) => d.degrau[q] >= altura, [0, 0, d.L / 2, d.A / 2]).map((volta) => volta.map(([x, y]): Ponto => [x + dx, y + dy])),
-    })),
-  }
+  const { boca } = d
+  const voltas = (dentro: (q: number) => boolean): Ponto[][] => voltasDasCelulas(d, dentro, [0, 0, d.L / 2, d.A / 2]).map((volta) => volta.map(([x, y]): Ponto => [x + dx, y + dy]))
+  // A boca é mais baixa que o andar dela, e a maquete mostra o andar inteiro com a lava por cima.
+  return { andares: d.meios.map(({ altura }) => ({ altura, voltas: voltas((q) => d.degrau[q] >= altura || boca?.[q] === 1) })), boca: boca === undefined ? [] : voltas((q) => boca[q] === 1) }
 }
 
 /** Visto de cima, a parede é um anel em volta do andar, com a sombra dele caindo para longe da luz. */
-export function riscarMontanha(pena: PenaDoRelevo, { andares }: Maquete, { x, y, material }: Pick<MontanhaDoRelevo, 'x' | 'y' | 'material'>): Placa[] {
+export function riscarMontanha(pena: PenaDoRelevo, { andares, boca }: Maquete, { x, y, material }: Pick<MontanhaDoRelevo, 'x' | 'y' | 'material'>): Placa[] {
   const { g, grade } = pena
   const [topo, parede] = BARRO[material ?? 'grama']
   let baixo = 0
@@ -90,6 +93,7 @@ export function riscarMontanha(pena: PenaDoRelevo, { andares }: Maquete, { x, y,
     }
     baixo = altura
   }
+  for (const volta of boca) g.poly(naTela(volta, grade), true).fill(LAVA).stroke({ width: 0.8 * grade, color: parede, join: 'round' })
   const texto = baixo === 0 ? 'pequena demais' : `${dizerAltura(baixo)}${andares.length > 1 ? `, ${andares.length} andares` : ''}`
   return [{ x: x * grade, y: y * grade, texto }]
 }

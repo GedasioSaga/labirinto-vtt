@@ -152,7 +152,8 @@ const CHAOS_DE_CADA_CLASSE: ReadonlyArray<readonly [ClasseDoChao, readonly strin
   ['neve', ['neve', 'neve-pisada', 'neve-de-cacos', 'neve-de-cacos-grandes', 'neve-de-cacos-manchas', 'neve-de-cacos-luar', 'neve-com-cisco', 'neve-com-cisco-rala', 'neve-com-cisco-cheia', 'neve-rala', 'neve-rala-cheia', 'neve-rala-terra']],
   ['pantano', ['pantano']],
   ['rocha', ['pedra', 'rocha-de-caverna', 'pedra-musgo', 'chao-de-mina', 'caverna-lisa', 'caverna-lisa-esverdeada', 'caverna-lisa-lilas', 'caverna-lisa-petroleo', 'caverna-lisa-quase-lisa', 'caverna-de-lascas', 'caverna-de-lascas-cinza', 'caverna-de-lascas-clara', 'caverna-de-lascas-laranja', 'caverna-de-lascas-terra', 'caverna-com-cristais', 'caverna-com-cristais-ambar', 'caverna-umida', 'caverna-umida-musgo', 'tunel-com-rodas', 'tunel-com-rodas-em-pe']],
-  ['cinzas', ['cinzas', 'basalto-com-brasa', 'pedra-vulcanica', 'pedra-vulcanica-calma', 'pedra-vulcanica-chocolate', 'pedra-vulcanica-quente']],
+  ['cinzas', ['cinzas', 'basalto-com-brasa', 'pedra-vulcanica', 'pedra-vulcanica-calma', 'pedra-vulcanica-chocolate', 'pedra-vulcanica-quente',
+    'crosta-com-brasa', 'crosta-com-brasa-viva', 'cinza-funda', 'cinza-funda-com-pedras', 'obsidiana', 'obsidiana-com-brasa']],
 ]
 
 const CLASSE_DO_CHAO: ReadonlyMap<string, ClasseDoChao> = new Map(CHAOS_DE_CADA_CLASSE.flatMap(([classe, ids]) => ids.map((id) => [id, classe] as const)))

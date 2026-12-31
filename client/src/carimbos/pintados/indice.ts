@@ -93,6 +93,7 @@ import * as touceiraDeCapim from './touceiraDeCapim'
 import * as trevinho from './trevinho'
 import * as tufoDeCapim from './tufoDeCapim'
 import * as vagaLumes from './vagaLumes'
+import * as veioDeLava from './veioDeLava'
 
 const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   copaRedonda,
@@ -180,6 +181,7 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   sujeiraDeCanto,
   teiaDeCanto,
   vagaLumes,
+  veioDeLava,
   fachoDeLuz,
   claroDeSol,
   sombraDeNuvem,

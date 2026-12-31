@@ -10,7 +10,7 @@ import { idDoBloco, janelaEmVolta, LADO_DO_BLOCO, lugarDoBloco, medidaDaMalha, t
 import { ligacaoNaMalha } from '../../regras/caverna/apoio'
 import type { Ponto } from '../../regras/cidade/contas'
 import { alturaDeQuemEsta, type FichaNoRelevo } from '../../regras/relevo/altura'
-import { gravarBlocoVisto, lerBlocoVisto, semAAgua, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
+import { DA_AGUA, gravarBlocoVisto, lerBlocoVisto, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
 import { relevosDoMapa, soORelevo, type MapaComAlturas, type RelevoDePe } from '../../regras/relevo/dePe'
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
@@ -255,7 +255,7 @@ function temRelevo(bloco: BlocoDoRelevo): boolean {
   const sabido = comRelevo.get(bloco)
   if (sabido !== undefined) return sabido
   const celulas = lerBlocoVisto(bloco)
-  const tem = celulas !== null && celulas.alturas.some((v, c) => v !== 0 && (semAAgua(v) !== SOMA_DA_ALTURA || celulas.resto[c] !== 0))
+  const tem = celulas !== null && celulas.alturas.some((v, c) => v !== 0 && ((v & ~DA_AGUA) !== SOMA_DA_ALTURA || celulas.resto[c] !== 0))
   comRelevo.set(bloco, tem)
   return tem
 }
