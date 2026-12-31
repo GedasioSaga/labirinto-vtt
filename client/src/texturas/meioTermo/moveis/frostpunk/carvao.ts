@@ -146,7 +146,7 @@ const serraria = (estado: DaSerra): Desenho => (o, a, b, { m, apagada }) => {
   // A caldeira deitada, a fornalha e a chaminé, à esquerda; a correia leva a força até a serra.
   porCorpoDeitado(o, [-122, -52], [-54, -52], 20, [7, 46], m.metal, 20, { camada: 3, bojo: 0.4, mais: juntos(sujo(uso, 20), comGeada(gela, 20)) })
   for (const u of [0.22, 0.74]) porCinta(o, [-122, -52], [-54, -52], u, 21, 47, COBRE, 26 + u * 10, 5, 4)
-  porFornalha(o, -122, -52, [6, 9], 40, m.metal, 30, { acesa: !gelada && estado !== 'quebrada' && apagada !== true, camada: 5 })
+  porFornalha(o, -122, -52, [8, 10], 47, m.metal, 30, { acesa: !gelada && estado !== 'quebrada' && apagada !== true, camada: 5 })
   o.sombra(roda(10, -84, -58), 16, 0.26, true)
   o.bloco(menos(roda(10, -84, -58), roda(6, -84, -58)), 46, 66, ACO_ESCURO, 40, { camada: 6, bisel: 1.8, contorno: 0.52, metal: 0.26 })
   o.chapa(roda(6.4, -84, -58), 50, FULIGEM, 41, { camada: 6, contorno: 0.5 })

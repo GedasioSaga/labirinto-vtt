@@ -37,9 +37,9 @@ const torre = (frio: Frio): Desenho => (o, _a, _b, { m, apagada }) => {
   o.bloco(roda(40), 10, 44, m.corpo, 40, { camada: 3, bisel: 2.6, contorno: 0.5, metal: 0.22, pincel: juntos(noConeAlto(40, 0.34), sujo(estado, 41), comGeada(gela, 41)) })
   porRebites(o, rebitesEmRoda(0, 0, 35, 16, 1.6), 44, m.corpo, 41, 3)
   o.chapa(roda(27), 44.4, acesa ? BRASA : FULIGEM, 42, { camada: 3, contorno: 0.6, pincel: (x, y, s) => { const d = Math.hypot(x, y) / 27; if (acesa) { puxar(s, BRASA_CLARA, 0.9 * passoSuave(0.9, 0.1, d)); s[4] = 0.7 } s[3] -= 0.2 * passoSuave(0.7, 1, d) } })
-  // O chapéu em cruz por cima da brasa, com a tampa pequena no meio.
-  for (const [i, a] of [0.3, 0.3 + Math.PI / 3, 0.3 + (2 * Math.PI) / 3].entries()) { const q = o.em(0, 0, a); q.bloco(barra(-29, 0, 29, 0, 5), 46, 50, m.friso, 50 + i, { camada: 4, bisel: 1.4, contorno: 0.5, metal: 0.3 }) }
-  o.bloco(roda(11), 48, 58, m.friso, 54, { camada: 5, bisel: 3, contorno: 0.5, metal: 0.36, pincel: noConeAlto(11, 0.4) })
+  // O chapéu de seis braços por cima da brasa, com o anel aberto no meio: a brasa aparece por ele.
+  for (let i = 0; i < 6; i += 1) o.em(0, 0, 0.3 + (i / 6) * VOLTA).bloco(barra(10, 0, 29, 0, 5), 46, 50, m.friso, 50 + (i % 3), { camada: 4, bisel: 1.4, contorno: 0.5, metal: 0.3 })
+  o.bloco(menos(roda(12), roda(6.5)), 48, 56, m.friso, 54, { camada: 5, bisel: 2, contorno: 0.5, metal: 0.36 })
   // O cano que a alimenta sai para baixo, com o registro.
   porCanoFino(o, [[-46, 46], [-66, 68]], 6, 8, COBRE, 60, { camada: 3 })
   porRegistro(o, -57, 57, 9, 18, 64, { camada: 4 })

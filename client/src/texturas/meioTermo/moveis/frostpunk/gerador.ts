@@ -49,7 +49,7 @@ function porBocas(o: Obra, r: number, tam: number, z: number, acesas: boolean, m
       camada, contorno: 0.5,
       pincel: (_x, _y, s) => { if (acesas) { puxar(s, BRASA_CLARA, 0.5); s[4] = 0.6 } },
     })
-    for (const t of [-0.5, 0, 0.5]) q.bloco(caixa(r - tam * 0.42, t * tam - 1.4, r + tam * 0.46, t * tam + 1.4, 0.6), z + 7.2, z + 9, m.corpo, 302 + i * 4, { camada, bisel: 0.7, contorno: 0.44 })
+    for (const t of [-0.36, 0.36]) q.bloco(caixa(r - tam * 0.42, t * tam - 1.4, r + tam * 0.46, t * tam + 1.4, 0.6), z + 7.2, z + 9, m.corpo, 302 + i * 4, { camada, bisel: 0.7, contorno: 0.44 })
   }
 }
 

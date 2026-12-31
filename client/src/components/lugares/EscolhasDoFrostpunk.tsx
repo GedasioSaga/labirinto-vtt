@@ -6,7 +6,7 @@ import { NOME_DA_HORA } from './EscolhasDaIndustria'
 
 /** O que só os lugares do frostpunk perguntam: o estado, quanta neve, a força do calor e as luzes. */
 
-export const NOME_DO_ESTADO_NO_FRIO: Readonly<Record<EstadoDoLugar, string>> = { funcionando: 'Funcionando', parada: 'Apagado e congelado', emRuina: 'Em ruína' }
+export const NOME_DO_ESTADO_NO_FRIO: Readonly<Record<EstadoDoLugar, string>> = { funcionando: 'Funcionando', parada: 'Congelado', emRuina: 'Em ruína' }
 export const NOME_DA_NEVE: Readonly<Record<NeveDoLugar, string>> = { nenhuma: 'Nenhuma', pouca: 'Pouca', media: 'Média', muita: 'Muita' }
 const ESTADOS = ESTADOS_DO_LUGAR.map((id) => ({ id, nome: NOME_DO_ESTADO_NO_FRIO[id] }))
 const NEVES = NEVES_DO_LUGAR.map((id) => ({ id, nome: NOME_DA_NEVE[id] }))
@@ -35,7 +35,7 @@ export function EscolhasDoFrostpunk({ escolhas, mudar }: Props) {
       <EstadoNeveELuz escolhas={escolhas} mudar={mudar} />
       <ReguaOuAutomatica id={id} rotulo="Força do calor" minimo={ALCANCE_DO_CALOR.minimo} maximo={ALCANCE_DO_CALOR.maximo} dizer={emQuadrados} valor={escolhas.calor ?? null} aoMudar={(n) => mudar({ calor: n ?? undefined })} />
       <p className="lb-field__hint">
-        O calor é até onde o gerador e as torres derretem a neve do chão. Depois de posto, ele muda na ficha de cada um. Apagado e congelado desliga as máquinas, o calor e as luzes. Em ruína quebra as máquinas e abre um teto.
+        O calor é até onde o gerador e as torres derretem a neve do chão. Depois de posto, ele muda na ficha de cada um. Congelado desliga as máquinas, o calor e as luzes. Em ruína quebra as máquinas e abre um teto.
       </p>
     </>
   )

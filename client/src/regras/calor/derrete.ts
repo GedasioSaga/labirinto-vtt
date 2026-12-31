@@ -65,12 +65,24 @@ function encosta(peca: FloorPiece, f: FonteDeCalor): boolean {
   return [0.55, 0.9].some((parte) => Array.from({ length: 12 }, (_nada, i) => (i * Math.PI) / 6).some((a) => pieceDistance(peca, f.x + Math.cos(a) * f.raio * parte, f.y + Math.sin(a) * f.raio * parte) <= 0))
 }
 
-/** A mancha de uma fonte: redonda e torta, sempre a mesma para o mesmo lugar. */
-function mancha(f: FonteDeCalor, embaixo: FloorPiece): FloorPiece {
+/** Até onde a neve vai neste rumo, saindo da fonte: a mancha não pinta lama na grama nem no vazio além da beira dela. */
+function ateANeve(f: FonteDeCalor, neves: readonly FloorPiece[], rumo: number, raio: number): number {
+  const passo = f.raio / PASSOS_ATE_A_NEVE
+  for (let r = raio; r > passo; r -= passo) {
+    const [x, y] = [f.x + Math.cos(rumo) * r, f.y + Math.sin(rumo) * r]
+    // Um passo para dentro: a beira da neve é roída, e a lama não pode passar dela.
+    if (neves.some((n) => pieceDistance(n, x, y) <= -passo)) return r
+  }
+  return passo
+}
+const PASSOS_ATE_A_NEVE = 24
+
+/** A mancha de uma fonte: redonda e torta, sempre a mesma para o mesmo lugar, e só onde há neve ou gelo (`neves`). */
+function mancha(f: FonteDeCalor, embaixo: FloorPiece, neves: readonly FloorPiece[]): FloorPiece {
   const fase = (f.x * 0.013 + f.y * 0.029) % (Math.PI * 2)
   const points = Array.from({ length: LADOS_DA_MANCHA }, (_nada, i) => {
     const a = (i * Math.PI * 2) / LADOS_DA_MANCHA
-    const r = f.raio * (0.94 + 0.05 * Math.sin(3 * a + fase) + 0.035 * Math.sin(7 * a - fase * 1.7) + 0.02 * Math.sin(13 * a + fase * 3))
+    const r = ateANeve(f, neves, a, f.raio * (0.94 + 0.05 * Math.sin(3 * a + fase) + 0.035 * Math.sin(7 * a - fase * 1.7) + 0.02 * Math.sin(13 * a + fase * 3)))
     return { x: f.x + Math.cos(a) * r, y: f.y + Math.sin(a) * r }
   })
   return { id: `calor-${f.id}`, shape: { kind: 'poly', points }, op: 'add', material: 'neve-derretida', borda: 1, soPintura: true, modifiers: embaixo.modifiers, piso: embaixo.piso, camada: embaixo.camada }
@@ -91,9 +103,9 @@ export function chaoComCalor(floor: FloorPiece[], props: readonly Peca[], grid: 
   if (pronta?.chave === chave) return pronta.lista
   const acimaDe = new Map<number, FloorPiece[]>()
   for (const f of fontes) {
-    let i = floor.length - 1
-    while (i >= 0 && !(ehNeveOuGelo(floor[i]) && encosta(floor[i], f))) i -= 1
-    if (i >= 0) acimaDe.set(i, [...(acimaDe.get(i) ?? []), mancha(f, floor[i])])
+    const neves = floor.filter((peca) => ehNeveOuGelo(peca) && encosta(peca, f))
+    const i = floor.lastIndexOf(neves[neves.length - 1])
+    if (i >= 0) acimaDe.set(i, [...(acimaDe.get(i) ?? []), mancha(f, floor[i], neves)])
   }
   const lista = acimaDe.size === 0 ? floor : floor.flatMap((peca, i) => [peca, ...(acimaDe.get(i) ?? [])])
   prontos.set(floor, { chave, lista })

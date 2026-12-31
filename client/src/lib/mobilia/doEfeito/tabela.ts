@@ -126,11 +126,11 @@ function doGerador(lado: number, casas: number): EfeitosDaVersao {
 const DA_TORRE_DE_CALOR: EfeitosDaVersao = { fornalha: { ...fornalha(ponto(0, 0, 62, 44)), nome: 'Brasa acesa' }, vapor: VAPOR, calor: calor(5) }
 /** As lanternas são azuis: o clarão laranja das outras não serve, e a luz delas é só a do escuro. */
 const LANTERNAS_FRIAS: EfeitosDaVersao = { janela: { nome: 'Lanternas azuis', ilumina: true, pintado: true } }
-const DA_SERRARIA: EfeitosDaVersao = { giro: { nome: 'Serra', barra: 'Velocidade da serra', semSentido: true }, fornalha: fornalha(ponto(-122, -52, 20, 42)), vapor: VAPOR }
+const DA_SERRARIA: EfeitosDaVersao = { giro: { nome: 'Serra', barra: 'Velocidade da serra', semSentido: true }, fornalha: fornalha(ponto(-120, -52, 20, 47)), vapor: VAPOR }
 const DO_TRENO: EfeitosDaVersao = { janela: vidroAceso('Farol aceso', ponto(87, 0, 28, 26)), vapor: VAPOR }
 const DA_CASA_DE_LATA: EfeitosDaVersao = { janela: vidroAceso('Janela acesa', ponto(24, 72, 26, 24), ponto(52, 72, 26, 24)), fumaca: FUMACA }
 const SINO_QUE_BATE: EfeitosDaVersao = { giro: { nome: 'Toca', barra: 'Rapidez do sino', semSentido: true } }
-const DO_AUTOMATO: EfeitosDaVersao = { fornalha: { ...fornalha(ponto(-30, 0, 20, 58), ponto(92, 0, 20, 50)), nome: 'Olho e fornalha acesos' }, vapor: VAPOR }
+const DO_AUTOMATO: EfeitosDaVersao = { fornalha: { ...fornalha(ponto(-29, 4, 20, 58), ponto(92, 0, 20, 50)), nome: 'Olho e fornalha acesos' }, vapor: VAPOR }
 const FUMACA_PRETA: DoEfeito = { ...FUMACA, cor: 'escura' }
 const CHAMINE_FUMEGANDO: EfeitosDaVersao = { fumaca: FUMACA_PRETA }
 const DO_DIESEL: EfeitosDaVersao = { giro: GIRA, fumaca: FUMACA_PRETA }
@@ -273,7 +273,7 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   serrariaAVapor: { serrando: DA_SERRARIA, gasta: DA_SERRARIA },
   trenoAVapor: { novo: DO_TRENO, gasto: DO_TRENO },
   casaDeLata: { nova: DA_CASA_DE_LATA, gasta: DA_CASA_DE_LATA, soterrada: DA_CASA_DE_LATA },
-  panelaoDoRefeitorio: { cheio: { fornalha: fornalha(ponto(-63, 0, 22, 28)), vapor: VAPOR } },
+  panelaoDoRefeitorio: { cheio: { fornalha: fornalha(ponto(-59, 0, 22, 28)), vapor: VAPOR } },
   sinoDeTurno: { tocando: SINO_QUE_BATE, gasto: SINO_QUE_BATE },
   automatoDeQuatroPatas: { andando: { giro: { nome: 'Anda no lugar', barra: 'Rapidez do passo', semSentido: true }, ...DO_AUTOMATO }, parado: DO_AUTOMATO },
 }
