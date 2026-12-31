@@ -39,6 +39,12 @@ export interface CamadaDoEscuro {
   readonly destruir: () => void
 }
 
+/** A cor `cor` com `forca` por cima do branco. */
+function comOBranco(cor: number, forca: number): number {
+  const canal = (desce: number): number => Math.round(255 + (((cor >> desce) & 0xff) - 255) * forca) << desce
+  return canal(16) | canal(8) | canal(0)
+}
+
 function textura({ L, A }: CelulasDoEscuro, alfa: (q: number) => number): Texture {
   const pixels = new Uint8Array(L * A * 4)
   // Branco já multiplicado pela opacidade: a cor vem do `tint`. Os quatro bytes de uma vez: no mapa de 1.000 casas de lado são 4 milhões de células.
@@ -109,8 +115,9 @@ export function criarEscuroDaCaverna(brilhos: Container): CamadaDoEscuro {
         for (const sprite of [escurece, ...deFora]) sprite.scale.set(celulas.grade / CELULAS)
         versao += 1
       }
-      escurece.tint = cor
-      escurece.alpha = forca
+      // O escuro já misturado com o branco do dia, e opaco: por cima da tinta da tarde ou da noite ele dá o mesmo que de dia. Transparente, a
+      // hora escurecia de novo o que já era escuro, e a caverna do editor virava um breu à noite.
+      escurece.tint = comOBranco(cor, forca)
       devolve.tint = rgb
       devolve.alpha = tira
       apagaOClaro.alpha = tira
