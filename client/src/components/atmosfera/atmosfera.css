@@ -3,6 +3,8 @@
 .lb-atm .lb-field__hint { margin: 0; }
 .lb-atm__onde { display: grid; gap: 8px; justify-items: start; }
 .lb-atm__onde > .gr-campo, .lb-atm__hora { width: 100%; }
+/* No Livro estreito, a opção comprida quebra em duas linhas em vez de perder as pontas, e cada uma tem a largura do que diz. */
+.lb-atm .gr-seg__op { flex: 1 1 auto; min-width: min-content; padding: 3px 4px; line-height: 1.2; text-align: center; white-space: normal; }
 
 /* A tela das miniaturas fica atrás da grade e desenha dentro de cada figura. */
 .lb-atm__galeria { position: relative; display: grid; gap: 10px; min-width: 0; }
