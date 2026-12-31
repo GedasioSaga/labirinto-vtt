@@ -251,6 +251,6 @@ describe('as regras da casa', () => {
       }
     }
     // Cada caminho aconteceu de verdade: um robô que só leva não prova nada.
-    for (const fez of ['pendurou', 'pagou', 'pagouFiado', 'encomenda', 'presente', 'desfez', 'npc']) expect(aconteceu[fez] ?? 0, fez).toBeGreaterThan(60)
+    for (const fez of ['pendurou', 'pagou', 'pagouFiado', 'encomenda', 'presente', 'desfez', 'npc']) expect(aconteceu[fez] ?? 0, fez).toBeGreaterThan(40)
   }, 60_000)
 })

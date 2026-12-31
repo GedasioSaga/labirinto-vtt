@@ -1076,7 +1076,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
 
     // A LOJA NA VITRINE (30/12/2026): o mestre a arruma, guarda como modelo e salva; as duas voltam inteiras.
-    const { renovouNoDia: _dia, ...vitrine } = LOJA_DO_CAIS.vitrine
+    // O livro (caixa, contas e encomendas) é desta loja: o modelo leva só as regras.
+    const { renovouNoDia: _dia, livro: _livro, ...vitrine } = LOJA_DO_CAIS.vitrine
     const modelo = { id: 'modelo-1', nome: 'A do cais', loja: { nome: LOJA_DO_CAIS.nome, itens: LOJA_DO_CAIS.loja, vitrine } }
     useMapStore.getState().applyPlayerChange((mapa) => ({ ...mapa, pins: [LOJA_DO_CAIS] }))
     await gravarModelos([modelo])
@@ -1084,7 +1085,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     await abrirComoOApp(`${PASTA_DA_CIDADE}/map.json`)
     expect(useMapStore.getState().map.pins, 'o lugar, as prateleiras, as regras e o que cada mercadoria tem').toEqual([LOJA_DO_CAIS])
-    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria a vitrine: ele abre só para leitura').toMatchObject({ versaoDoFormato: 62 })
+    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria as contas da loja: ele abre só para leitura').toMatchObject({ versaoDoFormato: 74 })
     expect((await lerModelos()).modelos, 'a loja guardada').toEqual([modelo])
   })
 
@@ -2031,17 +2032,28 @@ const QUADRO_DO_CAIS: Prop = {
 const EXTINTOR_DO_CAIS: Prop = { ...criarMovel('extintor', { x: 100, y: 100 }, 64, 'extintor_do_cais'), extintor: { cargas: 5, usadas: 2, alcance: 6 } }
 const GAVETEIRO_DO_CAIS: Prop = { ...criarMovel('gaveteiroDeArquivo', { x: 400, y: 100 }, 64, 'gaveteiro_do_cais'), conteudo: { itens: [], moedas: 7, armadilha: null, abreCom: 'Chave do cais' } }
 const PECAS_DO_CAIS: Prop[] = [PORTICO_DO_CAIS, QUADRO_DO_CAIS, EXTINTOR_DO_CAIS, GAVETEIRO_DO_CAIS]
-/** A LOJA NA VITRINE (30/12/2026, formato 62): o que o mestre muda nela, fora do padrão. */
+/** A LOJA NA VITRINE (30/12/2026, formato 62) com as regras da casa e o livro (31/12/2026, formato 74): o que o mestre muda nela, fora do padrão. */
 const LOJA_DO_CAIS = {
   id: 'pin_loja', x: 320, y: 320, kind: 'exclamacao', nome: 'Boticário do Cais', description: 'Sinos na porta.', image: null,
   loja: [
     { id: 'm_corda', nome: 'Corda', preco: '40', estoque: 3, prateleira: 'pr_2', destaque: true, expor: 'pe', novidade: true, defeito: 'Uma ponta desfiada.', comum: 5 },
-    { id: 'm_frasco', nome: 'Frasco azul', preco: '1200', escondida: true },
+    { id: 'm_frasco', nome: 'Frasco azul', preco: '1200', escondida: true, faixa: 'f_cais' },
   ],
   vitrine: {
     cenario: 'boticario', fundo: `midia:${MIDIA}`, quem: { nome: 'A dona do cais', imagem: `midia:${MIDIA}` }, jeito: 'orgulhoso', humor: 40, porPagina: 12,
     prateleiras: [{ id: 'pr_1', nome: 'Ervas' }, { id: 'pr_2', nome: 'Viagem' }],
-    regras: { pechincha: { liga: true, valor: 25 }, troca: { liga: true } },
+    regras: { pechincha: { liga: true, valor: 25 }, troca: { liga: true }, caixa: { liga: true, valor: 650 }, fiado: { liga: true, valor: 90 }, leilao: { liga: true, valor: 45 } },
+    casa: {
+      caixa: { volta: 30, quandoAcaba: 'troca' },
+      amizade: { faixas: [{ id: 'f_fora', nome: 'De fora', de: 0, desconto: 0, folga: 0 }, { id: 'f_cais', nome: 'Gente do cais', de: 30, desconto: 12, folga: 8 }] },
+      fiado: { prazo: 10, quemNaoPaga: 'sobe' },
+      leilao: { passo: 5 },
+    },
+    livro: {
+      caixa: { tem: 240, dia: 12 },
+      contas: [{ de: 'ficha_do_cais', nome: 'Aluna', amizade: 35, subiuEm: { compra: 12 }, limite: 80, fiados: [{ id: 'fi_1', valor: 45, dia: 12, vence: 22 }] }],
+      encomendas: [{ id: 'en_1', de: 'ficha_do_cais', nome: 'Aluna', texto: 'Um sino', estado: 'proposta', item: { id: 'en_1', nome: 'Sino rachado', preco: '' }, preco: 120, sinal: 60, dias: 3 }],
+    },
     noticias: [{ id: 'n_1', nome: 'Tempestade no mar', categoria: 'Viagem', pct: 30, ligada: true }],
     renovouNoDia: 12,
   },
