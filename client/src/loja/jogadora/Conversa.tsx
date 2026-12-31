@@ -102,9 +102,10 @@ interface PropsDasFalas {
   aoOferecer: () => void
   aoAceitar: () => void
   aoDizer: (fala: Fala) => void
+  aoTestar: () => void
   aoLargar: () => void
 }
-export function FazeresDaConversa({ negocio: n, oferta, bolsa, conversa, esperando, aoOferecer, aoAceitar, aoDizer, aoLargar }: PropsDasFalas) {
+export function FazeresDaConversa({ negocio: n, oferta, bolsa, conversa, esperando, aoOferecer, aoAceitar, aoDizer, aoTestar, aoLargar }: PropsDasFalas) {
   if (n.fim !== null) return null
   const preso = n.pensando || esperando
   const falas = conversa ? FALAS.filter(({ fala }) => (fala === 'blefe' || !n.usou.includes(fala)) && !(fala === 'defeito' && n.defeito === null && n.lado === 'venda')) : []
@@ -113,6 +114,7 @@ export function FazeresDaConversa({ negocio: n, oferta, bolsa, conversa, esperan
       <button type="button" className="bt bt--forte bt--alto" disabled={preso} onClick={aoOferecer}>Oferecer <Moedas valor={oferta} /></button>
       <button type="button" className="bt bt--alto" disabled={preso || (n.lado === 'compra' && n.pedido > bolsa)} onClick={aoAceitar}>Aceitar {n.pedido}</button>
       <div className="ditos">
+        {n.testar !== undefined && <button type="button" className="dito" disabled={preso} title="Uma vez por conversa. O dado rola na mesa." onClick={aoTestar}>Testar {n.testar}</button>}
         {falas.map(({ fala, nome, dica }) => (
           <button key={fala} type="button" className="dito" disabled={preso} title={fala === 'defeito' && n.defeito !== null ? n.defeito : dica} onClick={() => aoDizer(fala)}>{nome}{fala === 'defeito' && n.defeito !== null && <i className="dito__ponto" title="Você achou um defeito" />}</button>
         ))}

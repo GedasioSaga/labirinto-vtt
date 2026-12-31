@@ -96,8 +96,8 @@ export const FICHAS_DO_TRANSPORTE: Readonly<Record<IdDoTransporte, MovelDaArteNo
     tamanho: { largura: 3.2, altura: 1.8 },
     alturaDaSombra: 0.7,
     barra: true,
-    palavras: ['carro', 'batido', 'batida', 'acidente', 'colisão', 'capotado', 'amassado', 'destruído', 'ferro-velho', 'sucata', 'perícia', 'investigação'],
-    versoes: [{ id: 'deFrente', nome: 'Batido de frente' }, { id: 'deLado', nome: 'Batido de lado' }, { id: 'capotado', nome: 'Capotado' }],
+    palavras: ['carro', 'batido', 'batida', 'acidente', 'colisão', 'capotado', 'amassado', 'destruído', 'ferro-velho', 'sucata', 'perícia', 'investigação', 'frostpunk', 'neve'],
+    versoes: [{ id: 'deFrente', nome: 'Batido de frente' }, { id: 'deLado', nome: 'Batido de lado' }, { id: 'capotado', nome: 'Capotado' }, { id: 'soterrado', nome: 'Soterrado de neve' }],
     riscos: [linha(-0.94, -0.7, 0.84, -0.7, 0.6, 0.1, 0.84, 0.7, -0.94, 0.7, -0.94, -0.7), linha(-0.5, -0.5, -0.04, -0.5, -0.04, 0.5, -0.5, 0.5, -0.5, -0.5), linha(0.38, -0.62, 0.38, 0.62), linha(0.2, 0.1, 0.06, -0.3), linha(0.2, 0.1, 0.34, -0.36), linha(0.2, 0.1, 0.1, 0.46), linha(0.2, 0.1, 0.34, 0.4), linha(0.46, -0.5, 0.54, 0, 0.46, 0.5)],
   },
   foodTruck: {

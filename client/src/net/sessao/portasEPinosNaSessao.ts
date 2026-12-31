@@ -67,6 +67,9 @@ export interface ContextoDasPortasEPinos extends Pick<ContextoDoBalcao, 'periodo
   memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
   /** A AUTOMAÇÃO (fatia e): a lista decide o toque (`sessao/automacaoNaSessao.ts`). */
   tocarNaLista: (toque: ToqueParaALista) => ToqueNaLista
+  /** O teste de perícia da loja rola na mesa, como as outras rolagens. */
+  newDiceRoll: ContextoDaLoja['newDiceRoll']
+  diceOutbound: ContextoDaLoja['diceOutbound']
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   inPausedScene: (scene: HostScene | null) => boolean
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
@@ -580,17 +583,16 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
   }
 
   // O LOJISTA ATENDE (População, fatia 2): a loja que vende sozinha, a conversa e a compra da mochila (sessao/balcaoNaSessao.ts).
-  const { periodoAqui, acervo, itemParaElas } = ctx
+  const { periodoAqui, acervo, itemParaElas, leitorPara, telaDoJogador, diaDoMapa, newDiceRoll, diceOutbound } = ctx
   const balcao = criarBalcaoNaSessao({
-    now, randomId, byClient, sceneFor, inPausedScene, backgroundSceneId, reply, pinoAoAlcance, periodoAqui, acervo, itemParaElas,
+    now, randomId, byClient, sceneFor, inPausedScene, backgroundSceneId, reply, pinoAoAlcance, periodoAqui, acervo, itemParaElas, diaDoMapa,
     nomeDoJogador: (playerId) => players.get(playerId)?.name ?? '', jogando: (playerId) => players.has(playerId) && statusOf(playerId) === 'playing',
   })
-  const { handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao } = balcao
+  const { handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, noCaixaDaLoja, memoriaDoBalcao } = balcao
 
   // A LOJA (30/12/2026): a vitrine, a bandeja e a pechincha (sessao/lojaNaSessao.ts), com o mesmo alcance e o mesmo horário do balcão.
-  const { leitorPara, telaDoJogador, diaDoMapa } = ctx
   const loja = criarLojaNaSessao({
-    now, randomId, byClient, players, ownership, sceneFor, inPausedScene, backgroundSceneId, reply, pinoAoAlcance, acervo, itemParaElas, leitorPara, telaDoJogador, diaDoMapa,
+    now, randomId, byClient, players, ownership, sceneFor, inPausedScene, backgroundSceneId, reply, pinoAoAlcance, acervo, itemParaElas, leitorPara, telaDoJogador, diaDoMapa, newDiceRoll, diceOutbound,
     fechada: balcao.fechada, jogando: (playerId) => players.has(playerId) && statusOf(playerId) === 'playing',
   })
 
@@ -748,7 +750,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
   return {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
-    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao, loja,
+    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, noCaixaDaLoja, memoriaDoBalcao, loja,
     findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   }
 }

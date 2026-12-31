@@ -14,6 +14,8 @@ export interface RaioHostMessage {
   /** Onde, em px de mundo: só a quem vê o ponto. */
   readonly x?: number
   readonly y?: number
+  /** Só o clarão, sem trovão. */
+  readonly mudo?: true
 }
 
 const PONTO_MAX = 1_000_000
@@ -22,11 +24,11 @@ const ATRASO_MAX_S = 12
 const ehNumeroEntre = (valor: unknown, minimo: number, maximo: number): valor is number => typeof valor === 'number' && Number.isFinite(valor) && valor >= minimo && valor <= maximo
 
 /** Tudo ou nada: um número torto derruba a mensagem. */
-export function parseRaio({ numero, forca, atraso, x, y }: Record<string, unknown>): RaioHostMessage | null {
+export function parseRaio({ numero, forca, atraso, x, y, mudo }: Record<string, unknown>): RaioHostMessage | null {
   if (!ehNumeroEntre(forca, 0, 1) || !ehNumeroEntre(atraso, 0, ATRASO_MAX_S)) return null
   if (numero !== undefined && !(ehNumeroEntre(numero, 0, Number.MAX_SAFE_INTEGER) && Number.isInteger(numero))) return null
-  const doRelogio = numero === undefined ? {} : { numero }
-  if (x === undefined && y === undefined) return { type: 'raio', ...doRelogio, forca, atraso }
+  const extras: Pick<RaioHostMessage, 'numero' | 'mudo'> = { ...(numero === undefined ? {} : { numero }), ...(mudo === true ? { mudo: true } : {}) }
+  if (x === undefined && y === undefined) return { type: 'raio', ...extras, forca, atraso }
   if (!ehNumeroEntre(x, -PONTO_MAX, PONTO_MAX) || !ehNumeroEntre(y, -PONTO_MAX, PONTO_MAX)) return null
-  return { type: 'raio', ...doRelogio, forca, atraso, x, y }
+  return { type: 'raio', ...extras, forca, atraso, x, y }
 }

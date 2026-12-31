@@ -20,6 +20,7 @@ import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { asObras, cenaDoMapa } from '../../regras/cidade/noMapa'
 import type { AtmosferaPorHora } from '../../types/mapa/atmosfera'
+import type { AreaDeRaios } from '../../types/mapa/raiosNaArea'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
 import { moldeDaIntencao, pinoDoMolde } from '../../regras/pinos/molde'
@@ -28,6 +29,7 @@ import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import { linhaDaAgua } from '../../regras/relevo/noMapa'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
+import type { LugarNoMapa } from '../../types/mapa/lugares'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
 import type { Estacao } from '../../types/mapa/estacoes'
 import type { Trem } from '../../types/mapa/trens'
@@ -248,7 +250,7 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
   ],
   patamares: [{ h: 0, celulas: manchaDe(12, 9, 4, 4), sala: 'r_porao_da_vila' }, { h: 5, celulas: manchaDe(30, 26, 2, 2) }, { semRio: true, celulas: manchaDe(24, 26, 2, 2) }],
   base: 'terra',
-  cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
+  cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, arvores: 0, pedras: 0.7, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
 }
 /** Em cima, um vulcão em erupção, com tudo o que o mestre pode mudar nela. */
 const VULCAO_DO_ANDAR: MontanhaDoRelevo = {
@@ -411,7 +413,21 @@ const ATMOSFERA_DO_FAROL: AtmosferaPorHora = {
   sempre: { pronta: 'tempestadeRoxa', ajustes: { forca: 1.2, corDaNevoa: '#8090a0', alturaDaNevoa: 'acima', raiosPorMinuto: 11 }, onde: 'mestre', jogo: { visao: 0.6, escuro: true, passo: 2.5, raioFere: { dano: 9, casas: 2 } } },
   noite: { pronta: 'aurora' },
 }
+/** Os raios numa área (31/12/2026): as três formas, com cada escolha numa delas. */
+const AREAS_DO_FAROL: AreaDeRaios[] = [
+  { id: 'raios_no_mar', forma: { tipo: 'retangulo', x: 64, y: 64, largura: 320, altura: 192 }, porMinuto: 30, forca: 0.4, duraS: 90, soNosAltos: true },
+  { id: 'raios_no_farol', forma: { tipo: 'circulo', x: 640, y: 512, raio: 160 }, porMinuto: 6, forca: 1, fere: { dano: 12, casas: 2 }, semSom: true },
+  { id: 'raios_no_terraco', piso: 1, forma: { tipo: 'mao', pontos: [{ x: 0, y: 0 }, { x: 128, y: 32 }, { x: 64, y: 160 }] }, porMinuto: 12, forca: 0.9 },
+]
 export const NOME_DA_ATMOSFERA_GUARDADA = 'O dia em que o farol apagou'
+
+/** O frostpunk (31/12/2026): o gerador com o calor da ficha, a neve no telhado e o lugar pronto com a neve e o calor que o mestre pediu. */
+const GERADOR_DO_FRIO = movel('p_gerador_do_frio', 'geradorCentral', 14, 3, { mobiliaVersao: 'baixo', efeitos: { calor: { valor: 7 } } })
+const CASA_NEVADA = sala('r_casa_nevada', 'Casa nevada', retangulo(11, 6, 3, 3), { room: { shape: 'rect', name: 'Casa nevada', telhado: { forma: 'duasAguas', neve: 45 } } })
+const LUGAR_DO_FRIO: LugarNoMapa = {
+  id: 'lugar_do_frio', tipo: 'postoNaNevasca', tamanho: 'pequeno', cor: 'azul', entrada: 1, gente: 'pouca', semente: 77, estado: 'parada', hora: 'noite', neve: 'pouca', calor: 7,
+  x: 11 * CASA, y: 2 * CASA, largura: 6 * CASA, altura: 8 * CASA, pecas: [{ tipo: 'sala', id: 'r_casa_nevada' }, { tipo: 'objeto', id: 'p_gerador_do_frio' }],
+}
 
 export function cenaDoFarol(): MapData {
   return {
@@ -419,10 +435,13 @@ export function cenaDoFarol(): MapData {
     luzViva: { realce: { ligado: true, valor: 45 }, brilho: { ligado: false, valor: 35 }, janelas: { ligado: true, valor: 80 }, anoitecer: { ligado: true, valor: 8 } },
     tokens: [ficha('t_nara', 'Nara', 5, 8, { characterId: 'p_nara' })],
     atmosfera: ATMOSFERA_DO_FAROL,
+    areasDeRaios: AREAS_DO_FAROL,
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
-    props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO],
+    props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO, GERADOR_DO_FRIO],
+    regions: [CASA_NEVADA],
+    lugares: [LUGAR_DO_FRIO],
     pins: [ALAVANCA_SEM_AVISO, TESOURO_NO_FAROL],
     pinosDoMapa: { grupos: { segredos: { oculto: true }, comercio: { semEles: true } }, semMontes: true },
     trilhasDePinos: [{ id: 'trilha_do_farol', nome: 'As luzes do farol', cor: '#4d8a93', mostrar: 'conta', passos: [{ pinId: ALAVANCA_SEM_AVISO.id, n: 2 }, { pinId: TESOURO_NO_FAROL.id, n: 3 }] }],

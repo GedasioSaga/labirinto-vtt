@@ -238,6 +238,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'torreDeComando',
   // A 2ª parte (31/12/2026): os ponteiros da torre, a água e o vapor das termas, os bichos, as lanternas e a corrida.
   'torreDoRelogio', 'piscinaDeTermas', 'bichoDoZoologico', 'arcoDeLanternas', 'corridaDeAnimais',
+  // O frostpunk (31/12/2026): a engrenagem do gerador, a serra, o sino e as patas; o vapor da torre, do tubo e do trenó, e a chaminé da casa.
+  'geradorCentral', 'torreDeCalor', 'tuboGigante', 'serrariaAVapor', 'trenoAVapor', 'casaDeLata', 'panelaoDoRefeitorio', 'sinoDeTurno', 'automatoDeQuatroPatas',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -254,6 +256,7 @@ export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'motorDeAeronave',
   'geradorDeFora', 'canosDeParede', 'geiserDeVapor',
   'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'fornoDeFundicao', 'piscinaDeTermas',
+  'geradorCentral', 'torreDeCalor', 'tuboGigante', 'serrariaAVapor', 'trenoAVapor', 'casaDeLata', 'panelaoDoRefeitorio', 'automatoDeQuatroPatas',
 ]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {

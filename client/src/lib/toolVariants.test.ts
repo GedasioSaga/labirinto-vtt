@@ -514,6 +514,8 @@ describe('TOOL_VARIANTS', () => {
       ['Máquinas a vapor', 20],
       // O dieselpunk (31/12/2026), todas da arte nova.
       ['Dieselpunk', 16],
+      // O frostpunk (31/12/2026), todas da arte nova.
+      ['Frostpunk', 13],
       ['Canos e engrenagens', 9],
       // Os dirigíveis (30/12/2026): 6 que voam, a torre de atracar e 5 peças avulsas; e as 10 das bases no céu.
       ['Céu e dirigíveis', 22],
@@ -631,6 +633,7 @@ describe('TOOL_VARIANTS', () => {
       // O céu steampunk (29/12/2026): as máquinas são todas da arte nova, que esta conta tira.
       'Máquinas a vapor': [],
       'Dieselpunk': [],
+      Frostpunk: [],
       'Canos e engrenagens': ['engrenagem', 'mostradorDeRelogio', 'painelDeValvulas', 'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'respiroBlindado'],
       // Os dirigíveis (30/12/2026): também só da arte nova.
       'Céu e dirigíveis': [],
@@ -752,8 +755,8 @@ describe('DRAWING_SHAPE_GROUP e drawingClusterGroups (botão Desenho)', () => {
 describe('botões que agrupam ferramentas na barra (fatia 6: Sala e Objeto)', () => {
   it('Sala: Forma lista as quatro salas e a Região, na ordem do botão, com a letra de cada uma', () => {
     expect(SALA_SHAPE_GROUP.options.map((o) => o.value)).toEqual(TOOL_CLUSTERS.sala.tools)
-    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): o Bairro, depois dele, e a Caverna.
-    expect(SALA_SHAPE_GROUP.options.map((o) => o.label)).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Bairro', 'Caverna'])
+    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): a Caverna. A Cidade tem botão próprio desde 31/12/2026.
+    expect(SALA_SHAPE_GROUP.options.map((o) => o.label)).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Caverna'])
     for (const option of SALA_SHAPE_GROUP.options) {
       const letra = TOOL_SHORTCUTS[option.value]
       if (letra) expect(option.description, option.id).toContain(`(${letra})`)

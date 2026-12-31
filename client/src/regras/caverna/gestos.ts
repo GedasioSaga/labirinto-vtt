@@ -5,8 +5,9 @@
  * O que a cena reserva não some: a célula de uma Sala, de um cômodo de paredes ou de um chão pintado nunca é escrita, e a
  * rocha que o gesto põe sozinha (a casca em volta do que se cava, o mapa todo) desvia também de água, ficha, objeto e pino.
  */
+import type { BlocoDaCaverna } from '../../types/mapa/caverna'
 import { comprimento, dentroDoContorno, distanciaAoTrecho, caixaDosPontos, entre, enxugar, sorte, type Caixa, type Ponto } from '../cidade/contas'
-import { CELULAS, CHAO, ROCHA, SEM, cadaCelula, caixaDasMudancas, ehAberta, ehChaoDePe, manchas, type MedidaDaMalha } from './malha'
+import { CELULAS, CHAO, ROCHA, SEM, cadaCelula, caixaDasMudancas, ehAberta, ehChaoDePe, type MedidaDaMalha } from './malha'
 import { alargar, curva, ruido, tamanhoDaLinha } from './ruido'
 
 /** A célula é do que o mestre já tem ali: nenhum gesto escreve nela. */
@@ -52,6 +53,8 @@ export interface GestoFeito {
   /** `null` = nada mudou, e a cena é a mesma que entrou. */
   readonly caixa: Caixa | null
   readonly aviso?: string
+  /** A caverna de antes do gesto, quando ela ainda não está no mapa: a rocha que nasceu no mapa todo com ele. A caixa é só a do gesto. */
+  readonly nascida?: readonly BlocoDaCaverna[] | undefined
 }
 
 export const nada = (cena: CenaDaCaverna, aviso?: string): GestoFeito => ({ cena, caixa: null, ...(aviso === undefined ? {} : { aviso }) })
@@ -163,10 +166,11 @@ const AO_LADO: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1]
 
 /** A clareira que a caverna cercou vira chão: sem isto sobrava um buraco sem piso embaixo de cada ficha e de cada objeto. */
 function pisoNasClareiras({ L, A, reservas }: CenaDaCaverna, celulas: Uint8Array, dentro: Caixa): Caixa {
+  // Sem ficha, objeto, pino nem porta não há clareira: a pergunta é do próprio motor, e sai de graça num mapa enorme.
+  if (!reservas.includes(CLAREIRA)) return dentro
   let [x0, y0, x1, y1] = dentro
   const olhadas = new Set<number>()
-  cadaCelula({ L, A }, dentro, (comeco) => {
-    if (celulas[comeco] !== SEM || reservas[comeco] !== CLAREIRA || olhadas.has(comeco)) return
+  const encherSeCercada = (comeco: number): void => {
     const clareira = [comeco]
     olhadas.add(comeco)
     let [encosta, aberta] = [false, false]
@@ -190,7 +194,9 @@ function pisoNasClareiras({ L, A, reservas }: CenaDaCaverna, celulas: Uint8Array
       const [x, y] = [(q % L) / CELULAS, Math.floor(q / L) / CELULAS]
       ;[x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + 1 / CELULAS), Math.max(y1, y + 1 / CELULAS)]
     }
-  })
+  }
+  const [i0, i1, j1] = [Math.max(0, Math.floor(dentro[0] * CELULAS)), Math.min(L, Math.ceil(dentro[2] * CELULAS)), Math.min(A, Math.ceil(dentro[3] * CELULAS))]
+  for (let j = Math.max(0, Math.floor(dentro[1] * CELULAS)); j < j1; j += 1) for (let q = j * L + i0; q < j * L + i1; q += 1) if (celulas[q] === SEM && reservas[q] === CLAREIRA && !olhadas.has(q)) encherSeCercada(q)
   return [x0, y0, x1, y1]
 }
 
@@ -214,9 +220,15 @@ export function tirar(cena: CenaDaCaverna, pontos: readonly Ponto[], largura = 3
   return refazer(cena, (celulas) => pincelar(cena, pontos, largura, (q) => { celulas[q] = SEM }))
 }
 
+/** Um byte repetido nas quatro células de uma palavra. */
+const QUATRO = 0x01010101
+
 /** Rocha em tudo o que ainda não é caverna nem está reservado. */
 export function encherOResto(cena: CenaDaCaverna): GestoFeito {
   return refazer(cena, (celulas) => {
+    // De quatro em quatro: no mapa vazio são milhões de células iguais.
+    const [deQuatro, reservadas] = [new Uint32Array(celulas.buffer, celulas.byteOffset, celulas.length >> 2), new Uint32Array(cena.reservas.buffer, cena.reservas.byteOffset, celulas.length >> 2)]
+    for (let k = 0; k < deQuatro.length; k += 1) if (deQuatro[k] === SEM * QUATRO && reservadas[k] === 0) deQuatro[k] = ROCHA * QUATRO
     for (let q = 0; q < celulas.length; q += 1) if (celulas[q] === SEM && cena.reservas[q] === 0) celulas[q] = ROCHA
     return pisoNasClareiras(cena, celulas, [0, 0, cena.L / CELULAS, cena.A / CELULAS])
   })
@@ -305,12 +317,25 @@ export function porTunel(cena: CenaDaCaverna, pontos: readonly Ponto[], largura 
   return r.caixa === null ? nada(cena, 'Aqui já está tudo cavado.') : avisarSolto(cena, r)
 }
 
+const comAberta = new WeakMap<Uint8Array, boolean>()
+/** Já havia alguma coisa cavada? A prévia pergunta a cada quadro, sempre sobre a mesma malha. */
+function temAlgoAberto(celulas: Uint8Array): boolean {
+  let tem = comAberta.get(celulas)
+  if (tem === undefined) comAberta.set(celulas, (tem = celulas.some((c) => ehAberta(c))))
+  return tem
+}
+
 /** O que acabou de nascer encosta em alguma coisa que já existia? Solto, só avisa: pode ser um salão secreto. */
 function avisarSolto(antes: CenaDaCaverna, r: GestoFeito): GestoFeito {
-  const { celulas } = r.cena
-  const dono = manchas(r.cena, (q) => ehAberta(celulas[q]))
-  const novas = new Set<number>()
-  const velhas = new Set<number>()
-  for (let q = 0; q < celulas.length; q += 1) if (ehAberta(celulas[q])) (ehAberta(antes.celulas[q]) ? velhas : novas).add(dono[q])
-  return velhas.size === 0 || [...novas].some((n) => velhas.has(n)) ? r : { ...r, aviso: 'Não está ligado a nada. Puxe um túnel até ele.' }
+  if (r.caixa === null) return r
+  const { L, A, celulas } = r.cena
+  const jaHavia = (q: number): boolean => ehAberta(celulas[q]) && ehAberta(antes.celulas[q])
+  // Quem encosta no que já existia tem uma célula nova ao lado de uma velha: basta olhar o que abriu, e não o mapa todo.
+  let encosta = false
+  cadaCelula(r.cena, r.caixa, (q) => {
+    if (encosta || !ehAberta(celulas[q]) || ehAberta(antes.celulas[q])) return
+    const i = q % L
+    encosta = (i > 0 && jaHavia(q - 1)) || (i < L - 1 && jaHavia(q + 1)) || (q >= L && jaHavia(q - L)) || (q < L * (A - 1) && jaHavia(q + L))
+  })
+  return encosta || !temAlgoAberto(antes.celulas) ? r : { ...r, aviso: 'Não está ligado a nada. Puxe um túnel até ele.' }
 }

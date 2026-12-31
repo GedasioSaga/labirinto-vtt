@@ -1,4 +1,4 @@
-import type { ChaveNaTela, CoisaNaVitrine, MesaDela } from '../../regras/loja/vista'
+import type { CoisaNaVitrine, MesaDela } from '../../regras/loja/vista'
 import { CONTA_ATE } from '../../regras/loja/pechincha'
 import { FotoDaCoisa } from '../FotoDaCoisa'
 import { Icone, Moedas } from '../Icone'
@@ -25,13 +25,15 @@ interface PropsDaCarta {
   lado: 'esquerda' | 'direita' | 'lista'
   pechincha: boolean
   aoPor: (foto: HTMLCanvasElement | null, voa: boolean) => void
+  aoDisputar: () => void
   aoFechar: () => void
 }
-export function CartaDePerto({ fotos, coisa: m, mesa, lado, pechincha, aoPor, aoFechar }: PropsDaCarta) {
+export function CartaDePerto({ fotos, coisa: m, mesa, lado, pechincha, aoPor, aoDisputar, aoFechar }: PropsDaCarta) {
   // O texto e a comparação só vêm quando ela olha de perto.
   const perto = mesa.deperto?.id === m.id && mesa.deperto.daMochila !== true ? mesa.deperto : null
   const aviso = avisoDaCoisa(m, mesa)
   const compara = perto?.compara
+  const disputada = mesa.disputada?.includes(m.id) === true
   return (
     <div className="carta" role="dialog" aria-label={`Olhando de perto: ${m.nome}`} data-lado={lado}>
       <button type="button" className="carta__x" aria-label="Fechar" onClick={aoFechar}><Icone nome="fechar" /></button>
@@ -53,9 +55,11 @@ export function CartaDePerto({ fotos, coisa: m, mesa, lado, pechincha, aoPor, ao
           </div>
         )}
         {perto?.defeito != null && <p className="carta__defeito"><b>De perto: </b>{perto.defeito}.{pechincha && <span> Serve de argumento na pechincha.</span>}</p>}
+        {disputada && <p className="carta__disputa" role="status">Alguém mais está olhando. É a última.</p>}
       </div>
       <div className="carta__pe">
         {m.preco !== null && <Moedas valor={m.preco} grande />}
+        {disputada && mesa.porLance === true && <button type="button" className="bt" onClick={aoDisputar}>Disputar no lance</button>}
         {aviso === null
           ? <button type="button" className="bt bt--forte" autoFocus onClick={(e) => aoPor(e.currentTarget.closest('.carta')?.querySelector('canvas') ?? null, e.detail > 0)}>{mesa.leva.some((x) => x.id === m.id) ? 'Pôr mais uma' : 'Pôr na bandeja'}</button>
           : <span className="carta__nao">{aviso === 'hoje não' ? 'Hoje a loja não vende isto para você.' : aviso === 'acabou' ? 'Acabou.' : aviso === 'peça ao mestre' ? 'O preço, só com o mestre.' : `Está ${aviso}.`}</span>}
@@ -64,37 +68,6 @@ export function CartaDePerto({ fotos, coisa: m, mesa, lado, pechincha, aoPor, ao
   )
 }
 
-const SENHA_MAX = 40
-/** O que ela vendeu hoje e ainda pode pegar de volta, e onde dizer a palavra que abre o que está debaixo do balcão. */
-export function CadernoDela({ tem, mesa, aoPegar, aoDizer, aoFechar }: { tem: readonly ChaveNaTela[]; mesa: MesaDela; aoPegar: (r: string) => void; aoDizer: (palavra: string) => void; aoFechar: () => void }) {
-  return (
-    <div className="caderno" role="dialog" aria-label="Caderno da loja">
-      <button type="button" className="carta__x" aria-label="Fechar o caderno" onClick={aoFechar}><Icone nome="fechar" /></button>
-      <h2>Caderno da loja</h2>
-      {tem.includes('recompra') && (
-        <div className="caderno__parte">
-          <h3>Vendido hoje</h3>
-          {mesa.recompra.length === 0 && <p>O que você vender aqui pode voltar hoje, pelo mesmo valor.</p>}
-          {mesa.recompra.map((x) => (
-            <p key={x.r} className="caderno__linha"><span><b>{x.nome}</b>{x.n > 1 ? ` (${x.n})` : ''}</span><button type="button" className="bt bt--papel" disabled={mesa.bolsa < x.valor} onClick={() => aoPegar(x.r)}>Pegar de volta por {x.valor}</button></p>
-          ))}
-        </div>
-      )}
-      {tem.includes('balcao') && (
-        <form className="caderno__parte caderno__senha" onSubmit={(e) => {
-          e.preventDefault()
-          const palavra = String(new FormData(e.currentTarget).get('senha') ?? '').trim()
-          e.currentTarget.reset()
-          if (palavra !== '') aoDizer(palavra)
-        }}>
-          <label htmlFor="senha-da-loja">Dizer uma palavra baixinho</label>
-          <input id="senha-da-loja" name="senha" className="campo-papel" autoComplete="off" maxLength={SENHA_MAX} />
-          <button type="submit" className="bt bt--papel">Dizer</button>
-        </form>
-      )}
-    </div>
-  )
-}
 
 export function GenteNaLoja({ mesa }: { mesa: MesaDela }) {
   return (

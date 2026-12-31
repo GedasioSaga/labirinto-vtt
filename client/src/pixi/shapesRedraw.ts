@@ -14,6 +14,7 @@ import { chaoQueLimita } from '../lib/offFloor'
 import { luzesDosItensLembradas } from '../lib/luzDoItem'
 import { tokenPatrolOf } from '../lib/npcPatrol'
 import { rondaDaVidaDe, type PontoDaRotaAberto } from './drawNpcPatrol'
+import { chaoDoMapaComCalor } from '../regras/calor/derrete'
 import { pecasDaRocha } from '../regras/caverna/paredes'
 import { pecasDoRelevo } from '../regras/relevo/dePe'
 import { relevoLigado } from '../lib/relevo'
@@ -185,7 +186,8 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       // O tamanho entra nos dois modos: o chão é recortado na borda do mapa (`mapFloorClip`).
       return rasterMode
         ? ['raster', map.floor, map.lines, map.markers, map.floorStyle, hidden, map.width, map.height, map.grid]
-        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle, map.bordas, map.width, map.height, map.grid, assinaturaDasSalasNoTerreno(map)]
+        : // O gerador que mudou de lugar ou apagou muda a mancha de calor: a lista só é outra quando a mancha é outra.
+          ['vetor', floorHidden, floorHidden ? null : chaoDoMapaComCalor(map, map.floor), map.floorStyle, map.bordas, map.width, map.height, map.grid, assinaturaDasSalasNoTerreno(map)]
     case 'gridMask':
       // Lê os polígonos do chão, que o `floorStyle` também molda (amostragem). Da opacidade de Salas e de Chão, só
       // se é 0%: entre 1% e 100% a silhueta é a mesma, e arrastar o slider não a refaz.

@@ -1,21 +1,20 @@
 import { useEffect } from 'react'
 import { isEditableTarget } from '../lib/keymap'
 import { avisarRaio } from '../lib/raiosNaTela'
-import { pisoDe } from '../lib/pisoDaEntidade'
 import type { HostBridge } from '../net/hostBridge'
 import { pisoDoAlvo } from '../net/sessao/raiosNaSessao'
-import { lugarDoRaio, telhadoEmCima } from '../regras/atmosfera/altos'
+import { lugarDoRaio, oQueEstaEmbaixo } from '../regras/atmosfera/altos'
 import { quemORaioPega } from '../regras/atmosfera/jogo'
 import { raioDaJanela } from '../regras/atmosfera/raios'
 import { ondeCai } from '../regras/atmosfera/receitas'
-import { useAdventureStore } from '../stores/adventureStore'
 import { atmosferaQueValeAqui, comAtmosferaDaCampanha } from '../stores/atmosferaDaCampanha'
 import { useCanhaoStore } from '../stores/canhaoStore'
 import { linhasDaCarta } from '../stores/danoDoCanhao'
+import { mapasDeAgora } from '../stores/mapasDeAgora'
 import { useMapStore } from '../stores/mapStore'
 import { useRaioStore } from '../stores/raioStore'
 import { useToastStore } from '../stores/toastStore'
-import type { MapData, RegionPoint } from '../types/map'
+import type { RegionPoint } from '../types/map'
 
 /**
  * OS RAIOS DA ATMOSFERA NO APP DO MESTRE (31/12/2026). O relógio diz a hora de cada raio em toda tela; só daqui sai ONDE ele cai: um instante
@@ -31,13 +30,6 @@ const ANTES_S = 1.5
 const RAIO_DO_MESTRE = { forca: 1, atraso: 0.25 } as const
 const TITULO_DA_CARTA = 'Raio'
 const NINGUEM = 'O raio caiu e não pegou ninguém.'
-
-/** O mapa aberto e os das outras cenas já carregadas: o grupo dividido também tem tempestade. */
-function mapasDeAgora(): MapData[] {
-  const { map } = useMapStore.getState()
-  const outros = Object.values(useAdventureStore.getState().cache).flatMap((slot) => (slot.status === 'ok' && slot.map.id !== map.id ? [slot.map] : []))
-  return [map, ...outros]
-}
 
 /** Os lugares dos raios que caem no próximo instante. `ultimo` guarda o que já foi dito de cada cena. */
 function anunciar(ultimo: Map<string, number>, notificar: Notificar): void {
@@ -59,15 +51,10 @@ function anunciar(ultimo: Map<string, number>, notificar: Notificar): void {
   }
 }
 
-/** O objeto e o telhado embaixo do clique: o que está escondido de uma jogadora não chama raio na tela dela. */
-function oQueEstaEmbaixo(map: MapData, ponto: RegionPoint, piso: number): { alvo?: string; telhado?: readonly RegionPoint[] } {
-  const objeto = map.props.filter((p) => pisoDe(p) === piso && Math.abs(p.x - ponto.x) <= p.width / 2 && Math.abs(p.y - ponto.y) <= p.height / 2).at(-1)
-  const telhado = telhadoEmCima(map, ponto, piso)
-  return { ...(objeto === undefined ? {} : { alvo: objeto.id }), ...(telhado === undefined ? {} : { telhado }) }
-}
-
 function soltarRaio(ponto: RegionPoint, notificar: Notificar): void {
-  const { map, pisoAtivo } = useMapStore.getState()
+  const { map: doMestre, pisoAtivo } = useMapStore.getState()
+  // Com a atmosfera posta, a sala fechada só por paredes também é lugar coberto: quem está nela não se fere.
+  const map = comAtmosferaDaCampanha(doMestre)
   notificar((ponte) => ponte.cairRaio(map.id, { ...RAIO_DO_MESTRE, ponto, piso: pisoAtivo, ...oQueEstaEmbaixo(map, ponto, pisoAtivo) }))
   avisarRaio({ ...RAIO_DO_MESTRE, ponto })
   const fere = atmosferaQueValeAqui(map)?.escolha.jogo?.raioFere

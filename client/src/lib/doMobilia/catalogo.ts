@@ -515,6 +515,8 @@ const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'casamata', 'torreDeComando', 'estatuaDoAlmirante',
   // A 2ª parte (31/12/2026): a torre do relógio, a de luz, o quiosque e o abrigo do bicho.
   'torreDoRelogio', 'torreDeLuz', 'quiosqueDePalha', 'abrigoDoBicho',
+  // O frostpunk (31/12/2026). O tubo gigante, o sino e o gelo não: passa-se por eles.
+  'geradorCentral', 'torreDeCalor', 'siloComFaixa', 'portaoDeEngrenagem', 'postoDeCarvao', 'serrariaAVapor', 'trenoAVapor', 'casaDeLata', 'panelaoDoRefeitorio', 'automatoDeQuatroPatas',
 ])
 
 /**

@@ -18,7 +18,7 @@ const AVISO =
   'a barra de ferramentas mudou de largura: refaça os degraus "@container lb-base" do main.css (e a conta no comentário deles) e rode e2e/task-larguras-e-livros.spec.ts'
 
 /** Com quantos botões e grupos os degraus de hoje foram calculados. */
-const BOTOES_DA_CONTA = 22
+const BOTOES_DA_CONTA = 23
 const GRUPOS_DA_CONTA = 5
 /** Deste vão para cima a barra tem de caber numa fileira só; abaixo, quebra por grupo (a rede de segurança). */
 const VAO_DA_FILEIRA_UNICA_PX = 660
@@ -155,13 +155,13 @@ describe('os degraus da barra de ferramentas', () => {
     expect(estouram.slice(0, 3), `${AVISO} (${estouram.length} vãos estouram, de ${estouram[0]?.vao} a ${estouram.at(-1)?.vao} px)`).toEqual([])
   })
 
-  // 15/12/2026: com 22 botões o de 38 px não cabe mais a 1280 nem a 1530 (decisão do Claude: 32 px nos dois).
-  it('o lado do botão é o que o spec das larguras cobra: 32 px a 1280, a 1530 e a 1440, 28 a 1366', async () => {
+  // 31/12/2026: com 23 botões (a Cidade) o de 32 px não cabe mais a 1440 (decisão do Claude: 30 px lá).
+  it('o lado do botão é o que o spec das larguras cobra: 32 px a 1280 e a 1530, 30 a 1440, 28 a 1366', async () => {
     const medidasNoVao = await lerBarra()
     const VAO_POR_JANELA = { 1280: 858, 1366: 682, 1440: 756, 1530: 846 }
     expect(medidasNoVao(VAO_POR_JANELA[1280]).lado).toBe(32)
     expect(medidasNoVao(VAO_POR_JANELA[1530]).lado).toBe(32)
-    expect(medidasNoVao(VAO_POR_JANELA[1440]).lado).toBe(32)
+    expect(medidasNoVao(VAO_POR_JANELA[1440]).lado).toBe(30)
     expect(medidasNoVao(VAO_POR_JANELA[1366]).lado).toBe(28)
   })
 

@@ -9,13 +9,13 @@ function soAsCores(caverna: CavernaParaPintar): CavernaPintada {
   const chao = new Container()
   chao.scale.set(caverna.grade)
   const lisa = cavernaLisa(caverna)
-  chao.addChild(lisa)
+  chao.addChild(...lisa.nos)
   const rocha = new Container()
   return {
     chao,
     rocha,
     destruir: () => {
-      lisa.destroy({ texture: true, textureSource: true })
+      lisa.destruir()
       for (const no of [chao, rocha]) no.destroy({ children: true })
     },
   }

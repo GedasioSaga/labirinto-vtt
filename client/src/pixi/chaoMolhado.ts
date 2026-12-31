@@ -1,5 +1,6 @@
 import { CanvasSource, Container, Geometry, GlProgram, Mesh, Shader, UniformGroup, type Renderer, type TextureSource } from 'pixi.js'
 import { AJUSTE_DO_CHAO_MOLHADO, type NiveisDoChao, type PassoDaPoca } from '../lib/chaoMolhado'
+import { FONTES_NO_MAXIMO, type FonteDeCalor } from '../regras/calor/derrete'
 import { aquecerPrograma } from './aquecerPrograma'
 import { telaVazia } from './drawNeblina'
 
@@ -58,6 +59,8 @@ uniform vec4 uCaixaChuva;
 uniform vec4 uCaixaNeve;
 // casa / 40 (a régua do protótipo), tem poça (0 ou 1)
 uniform vec2 uRegua;
+// as fontes de calor: x, y e o alcance (0 = vaga livre)
+uniform vec4 uCalor[8];
 uniform sampler2D uSeco;
 uniform sampler2D uPincelChuva;
 uniform sampler2D uPincelNeve;
@@ -78,6 +81,13 @@ float ruido(vec2 p) {
 }
 float fbm(vec2 p) {
   return ruido(p) * 0.55 + ruido(p * 2.03 + 17.1) * 0.3 + ruido(p * 4.01 + 31.7) * 0.15;
+}
+
+// A neve que sobra em volta do calor: a mesma régua de 'neveQueSobra' (regras/calor/derrete.ts), com a beira torta.
+float longeDoCalor(vec2 p, float torto) {
+  float sobra = 1.0;
+  for (int i = 0; i < 8; i++) if (uCalor[i].z > 0.0) sobra = min(sobra, smoothstep(0.7, 1.0, distance(p, uCalor[i].xy) / uCalor[i].z + (torto - 0.5) * 0.3));
+  return sobra;
 }
 
 void main() {
@@ -105,6 +115,7 @@ void main() {
   // Neve em manchas que crescem com o nível, e uma poeira leve por igual.
   float cobre = smoothstep(1.0 - neve * 0.62, 1.2 - neve * 0.62, nz) * step(0.002, neve);
   float a = max(cobre * 0.74, neve * 0.22);
+  a *= longeDoCalor(vMundo, nz);
   float reflexo = poca * 0.2;
   vec3 cor = vec3(0.93, 0.95, 0.98) * a + vec3(0.55, 0.6, 0.68) * reflexo * (1.0 - a);
   finalColor = vec4(cor, a + reflexo * (1.0 - a));
@@ -146,6 +157,8 @@ export interface EntradaDoChaoMolhado {
   neve: PincelDoChao | null
   /** O seco (`drawAmbiente.ts`): vermelho dentro de casa fechada, opaco sem vermelho na caverna. */
   seco: TextureSource
+  /** As fontes de calor do andar, das mais largas às mais estreitas: a neve não junta em volta das oito primeiras. */
+  calor?: readonly FonteDeCalor[]
 }
 
 export interface ChaoMolhado {
@@ -210,6 +223,7 @@ export function criarChaoMolhado(): ChaoMolhado {
 
   const caixaChuva = new Float32Array([0, 0, 1, 1])
   const caixaNeve = new Float32Array([0, 0, 1, 1])
+  const calor = new Float32Array(FONTES_NO_MAXIMO * 4)
   const comum = new UniformGroup({
     uMundo: { value: new Float32Array([1, 1]), type: 'vec2<f32>' },
     uNivel: { value: new Float32Array(2), type: 'vec2<f32>' },
@@ -219,6 +233,7 @@ export function criarChaoMolhado(): ChaoMolhado {
     uCaixaChuva: { value: caixaChuva, type: 'vec4<f32>' },
     uCaixaNeve: { value: caixaNeve, type: 'vec4<f32>' },
     uRegua: { value: new Float32Array([1, 0]), type: 'vec2<f32>' },
+    uCalor: { value: calor, type: 'vec4<f32>', size: FONTES_NO_MAXIMO },
   })
   const vazia = telaVazia()
   let poca: CanvasSource = telaVazia()
@@ -269,6 +284,8 @@ export function criarChaoMolhado(): ChaoMolhado {
       caixaChuva.set(e.chuva?.caixa ?? [0, 0, 1, 1])
       caixaNeve.set(e.neve?.caixa ?? [0, 0, 1, 1])
       comum.uniforms.uRegua[0] = Math.max(0.01, e.grid / 40)
+      calor.fill(0)
+      e.calor?.slice(0, FONTES_NO_MAXIMO).forEach((f, i) => calor.set([f.x, f.y, f.raio, 0], i * 4))
       usar('uSeco', e.seco)
       usar('uPincelChuva', e.chuva?.fonte ?? vazia)
       usar('uPincelNeve', e.neve?.fonte ?? vazia)

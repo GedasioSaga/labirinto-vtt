@@ -141,6 +141,9 @@ export interface CaraDoRelevo {
   sombra: number
   beiraClara: number
   mato: number
+  /** As árvores e as pedras, cada uma com a régua dela. Ausente = o tanto do `mato`. */
+  arvores?: number
+  pedras?: number
   nevoa: number
   /** Desta altura para cima o chão é neve. Ausente = sem neve sozinha. */
   neveAcimaDe?: number
@@ -203,7 +206,7 @@ export interface TrechoDePassagem {
 
 export interface CaraDasAlturas {
   grade: number
-  cara: Pick<CaraDoRelevo, 'sombra' | 'beiraClara' | 'mato' | 'nevoa' | 'corDaPedra'>
+  cara: Pick<CaraDoRelevo, 'sombra' | 'beiraClara' | 'mato' | 'arvores' | 'pedras' | 'nevoa' | 'corDaPedra'>
   base?: MaterialDoRelevo
   /** De que altura a névoa conta, de 3 em 3. */
   nevoaDe: number
