@@ -17,6 +17,7 @@ import type { HostMapSource, HostResult, HostSession, ToqueDaAutomacao } from '.
 import type { PedidoDeSomAoVivo, RedeDosSons } from '../ponteDosSons'
 import type { ParteDosSons } from '../../lib/sons/biblioteca'
 import type { FonteDeSomNaRede } from '../protocol'
+import type { EfeitoDoPino } from '../../regras/automacao/doPino'
 import type { EcoNaPonte, PedidoDeEco } from './ecoNaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
@@ -46,6 +47,8 @@ export function pedidoDoSomDoAviso(som: SomDoAviso): PedidoDeSomAoVivo {
 /** O que uma rodada da lista (a de agora, um passo com atraso, uma volta da esteira) deixa para a sala. */
 export interface RodadaDaAutomacao {
   avisos: readonly AvisoDaAutomacao[]
+  /** O que a frase do pino novo pediu ao pino: mostrar, dar, guardar (`pinosNaPonte.ts`), com o som da biblioteca já achado. */
+  pinos?: readonly { efeito: EfeitoDoPino; som?: SomDoAviso }[]
   /** O ECO DO MECANISMO: o que esta rodada moveu faz barulho. Ausente = sem eco, ou nada mudou no mapa. */
   eco?: PedidoDeEco
 }
@@ -170,5 +173,5 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
     contarNoGrupo(chave, toque.playerId)
   }
 
-  return { pedirAutomacao }
+  return { pedirAutomacao, entregar, fichasDosJogadores }
 }

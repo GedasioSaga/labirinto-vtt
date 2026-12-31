@@ -10,6 +10,8 @@ import { particulasDoMestre } from '../../../lib/particulasDaCena'
 import { cenaInterior, luzAcesaNoPeriodo, periodoDaCena } from '../../../lib/periodo'
 import { mapaDoPiso } from '../../../lib/pisos'
 import { definirPeriodoDaSombra } from '../../../lib/sombra'
+import { horaQueSeMostra } from '../../../regras/relogio'
+import { definirHoraDaCena } from '../../horaDaCena'
 import { carregarBytesDoMestre } from '../../../lib/sons/aoVivo/carregadorDoMestre'
 import { temaDoPiso } from '../../../lib/temasDoAmbiente'
 import { pecasLisas } from '../../../lib/terrenoDoChao'
@@ -19,10 +21,12 @@ import { ceuDaCena } from '../../../regras/calendario/horaSolar'
 import { escuroDaCaverna } from '../../../regras/caverna/escuro'
 import { foraDaRocha } from '../../../regras/caverna/luzNaRocha'
 import { pecasDaRocha } from '../../../regras/caverna/paredes'
+import { corDaHoraDaCena } from '../../../regras/luz/corDaHora'
 import { lavaAcesa, luzesDaLava } from '../../../regras/luz/lavaQueClareia'
 import { quedasDoAndar } from '../../../lib/agua/cachoeiraNoRelevo'
 import { pecasDoRelevo, relevoDoAndar, soORelevo } from '../../../regras/relevo/dePe'
 import { periodoDaSessao, useAdventureStore } from '../../../stores/adventureStore'
+import { comAtmosferaDaCampanha } from '../../../stores/atmosferaDaCampanha'
 import type { MapStoreState } from '../../../stores/mapa/estado'
 import { useMapStore } from '../../../stores/mapStore'
 import { passagemDaCena } from '../../../stores/passagemDaLuz'
@@ -51,7 +55,7 @@ import { createEstrelasDosItens } from '../../estrelasDosItens'
 import { criarClarosDasJanelas } from '../../luz/clarosDasJanelas'
 import { porNoMundo } from '../../luz/noMundo'
 import { criarLuzesDaCena } from '../../cidade/luzesDaCena'
-import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena, type Vista } from '../../mapaDeLuz'
+import { criarMapaDeLuz, criarRevisao, alfaDaTintaNoEditor, tintaDaCena, type Vista } from '../../mapaDeLuz'
 import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
 import { criarFundoDaCena, luzDaTinta, mapaDoFundo } from '../../fundoDaCena'
@@ -62,7 +66,7 @@ import type { ContextoDoPiso } from '../../pisoDesenhado'
 import { criarSelosDosObjetos } from '../../selosDosObjetos'
 import type { SombrasNoEditor } from '../../sombra/noEditor'
 import { criarSonsDosObjetosDoEditor } from '../../sonsDosObjetosNoEditor'
-import { nivelDasJanelas } from '../../telhados/janelasAcesas'
+import { ATMOSFERA_NO_EDITOR, janelasComAtmosfera, tintaComAtmosfera } from '../../atmosfera/tinta'
 import { createTelhadosRenderer } from '../../telhadosRenderer'
 import { createVideosDosObjetos } from '../../videosDosObjetos'
 import type { Camera } from '../../world'
@@ -70,6 +74,7 @@ import { prefersReducedMotion, SEM_CHAO_DA_AGUA } from '../apoioDoCanvas'
 import { type Application, Container, Graphics } from 'pixi.js'
 import type { useRef } from 'react'
 import { criarAvisosNoEditor } from './avisosNoEditor'
+import { criarCamadaDePinos } from '../../pinos/camadaDePinos'
 
 /**
  * OS RENDERERS DO MAPA do editor (`PixiCanvas.tsx`, Fase 3 da arrumação): a
@@ -99,6 +104,7 @@ export interface ContextoDosRenderersDoMapa {
   readonly lightsContainer: Container
   readonly world: Container
   readonly chaoMolhadoContainer: Container
+  readonly nevoaBaixaContainer: Container
   readonly fantasmaDeTesteContainer: Container
   readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
   readonly areiaDoFundo: AreiaDoFundoNoMapa
@@ -196,6 +202,15 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     () => {},
   )
   ctx.aoDescartarNo.push((no) => pinosPorNo.soltar(no))
+  // OS PINOS NOVOS (`Pin.estilo`): uma camada só, por cima dos de antes, no mesmo nó.
+  const pinosNovos = criarCamadaDePinos({
+    ticker: ctx.desenho.relogio,
+    reducedMotion: prefersReducedMotion,
+    escala: () => ctx.world.scale.x,
+    aoMudar: (estado) => {
+      ctx.el.dataset.pinosNovos = `${estado.pinos} ${estado.montes} ${estado.leque} ${estado.pintando}`
+    },
+  })
   const marksGraphics = new Graphics()
   const documentosGraphics = new Graphics()
   documentosGraphics.eventMode = 'none'
@@ -227,6 +242,9 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     ticker: ctx.desenho.relogio,
     reducedMotion: prefersReducedMotion,
     mundo: ctx.world,
+    tela: ctx.app.canvas,
+    el: ctx.el,
+    nevoaBaixa: ctx.nevoaBaixaContainer,
     // CHÃO MOLHADO: a faixa logo acima do terreno; o chão secando pede quadro sozinho (sem desenhar todo quadro).
     chao: ctx.chaoMolhadoContainer,
     // TELHADO MOLHADO: o Ambiente veste a chuva e a neve nos telhados (o mesmo nível do chão).
@@ -305,14 +323,18 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     const sessao = periodoDaSessao(useAdventureStore.getState())
     const { comoJogador, previa } = useTintaNoEditor.getState()
     // PRÉVIA (Luz L4c, painel "Ambiente da cena"): a cena aberta vista noutro período, só aqui no editor.
-    const cena = previa === null ? map : { externa: map.externa, periodoFixo: previa, ambientePorPeriodo: map.ambientePorPeriodo }
+    const cena = previa === null ? map : { externa: map.externa, periodoFixo: previa, ambientePorPeriodo: map.ambientePorPeriodo, cidade: map.cidade }
     const pisoAtivo = useMapStore.getState().pisoAtivo
     avisosNoEditor.quadro(map, pisoAtivo)
     // TEMA DO AMBIENTE (17/11/2026): o do piso em edição (o dele, senão o do mapa), no mesmo sprite da tinta.
     // A troca de período em curso e o céu do calendário (22/12/2026, itens 13 e 44); a prévia de um período não segue nenhum dos dois.
     const passagem = previa === null ? passagemDaCena(map) : null
     const ceu = previa === null ? ceuDaCena(map, horaDoSolDaAventura(useAdventureStore.getState().adventure)) : null
-    const tinta = tintaDaCena(cena, sessao, comoJogador ? 1 : TINTA_NO_EDITOR, temaDoPiso(map, pisoAtivo), { passagem, ceu })
+    const tema = temaDoPiso(map, pisoAtivo)
+    const daHora = tintaDaCena(cena, sessao, comoJogador ? 1 : alfaDaTintaNoEditor(cena, periodoDaCena(cena, sessao), tema !== undefined && tema.id !== 'normal'), tema, { passagem, ceu })
+    // ATMOSFERA (31/12/2026): a luz dela por cima da hora; a tempestade também escurece o dia, e acende as janelas.
+    const { atmosfera } = neblinaDoEditor
+    const tinta = tintaComAtmosfera(daHora, periodoDaCena(cena, sessao), atmosfera, comoJogador ? 1 : ATMOSFERA_NO_EDITOR, corDaHoraDaCena(map))
     // As luzes, as paredes e os objetos do PISO em edição (em cache, `mapaDoPiso`): a tocha do térreo
     // não fura o escuro do 1º piso. Mapa de um piso só volta ele mesmo.
     const doPiso = mapaDoPiso(map, pisoAtivo)
@@ -320,11 +342,12 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     // A SOMBRA ÚNICA (Fase 6, `lib/sombra.ts`): mais fraca à tarde e à noite; sem tinta é dia.
     const periodo = tinta?.periodo ?? 'dia'
     definirPeriodoDaSombra(periodo)
+    definirHoraDaCena(horaQueSeMostra({ periodo, hora: ceu?.hora }))
     const vista: Vista = { x: ctx.world.position.x, y: ctx.world.position.y, escala: ctx.world.scale.x, largura: ctx.app.screen.width, altura: ctx.app.screen.height }
     ctx.sombrasNoEditor.quadro({ mapa: doPiso, piso: pisoAtivo, periodo, hora: ceu?.hora, comoJogador, vista })
     clarosDasJanelas.atualizar(doPiso, { periodo, hora: ceu?.hora })
     // A neblina fica logo abaixo do fantasma de teste, e a tinta logo abaixo dela.
-    const tetoDaTinta = neblinaDoEditor.quadro(map, pisoAtivo, ctx.fantasmaDeTesteContainer)
+    const tetoDaTinta = neblinaDoEditor.quadro(comAtmosferaDaCampanha(map), pisoAtivo, ctx.fantasmaDeTesteContainer)
     const periodoDaNeblina = tinta?.periodo ?? null
     lerFundo(map)
     lerViagem()
@@ -386,7 +409,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       ctx.paintLights()
     }
     // AS JANELAS DO TELHADO acendem com a hora da tinta; o telhado transparente não dá luz ao cômodo de baixo.
-    telhadosRenderer.acenderJanelas(nivelDasJanelas(tinta?.periodo))
+    telhadosRenderer.acenderJanelas(janelasComAtmosfera(tinta?.periodo, atmosfera))
     const janelas = telhadosRenderer.luzesDasJanelas()
     // A caverna é escura a qualquer hora: sem tinta, o mapa de luz liga só para dentro dela.
     const escuro = contextoDeCamadas(map).mestreVe('terreno') ? escuroDaCaverna(map, pisoAtivo) : null
@@ -446,5 +469,5 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     }
   }
   ctx.app.ticker.add(tickMapaDeLuz)
-  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, fundoDaCena, tickMapaDeLuz }
+  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, pinosNovos, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, fundoDaCena, tickMapaDeLuz }
 }

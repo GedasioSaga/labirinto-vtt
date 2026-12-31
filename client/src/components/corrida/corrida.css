@@ -1,0 +1,23 @@
+/* A corrida de animais na ficha do objeto. Os campos são os da casa; aqui só o que junta eles. */
+.lb-corrida {
+  display: grid;
+  gap: 10px;
+}
+
+.lb-corrida__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lb-corrida__dica,
+.lb-corrida__estado {
+  margin: 6px 0 0;
+  color: var(--lb-color-text-dim);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.lb-corrida__estado {
+  margin: 0;
+}

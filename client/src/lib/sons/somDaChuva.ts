@@ -18,6 +18,8 @@ export const AJUSTE_DO_SOM_DA_CHUVA = {
   /** O passa-baixa da chuva (Hz): da garoa à tempestade. */
   filtroHz: [900, 2600],
   duracaoDoLacoS: 3,
+  /** De dentro de casa ou da caverna: até onde o filtro desce (Hz) e quanto sobra do volume. */
+  abafado: { hz: 500, volume: 0.35 },
 } as const
 
 export interface SomDaChuva {
@@ -25,11 +27,13 @@ export interface SomDaChuva {
   atualizar: (intensidade: number, ligado: boolean) => void
   /** Um trovão (forca de 0 a 1), com o atraso de quem está longe. */
   trovao: (forca: number) => void
+  /** 0 = na rua; 1 = na caverna: a chuva de fora chega baixa e sem o chiado. */
+  abafar: (quanto: number) => void
   destruir: () => void
 }
 
 /** Ruído rosa (o filtro de Paul Kellet), em `segundos` de amostra. */
-function ruidoRosa(taxa: number, segundos: number): Float32Array {
+export function ruidoRosa(taxa: number, segundos: number): Float32Array {
   const amostras = new Float32Array(Math.floor(taxa * segundos))
   let b0 = 0
   let b1 = 0
@@ -66,12 +70,15 @@ export function criarSomDaChuva(): SomDaChuva {
   let filtro: BiquadFilterNode | null = null
   let intensidade = 0
   let ligado = false
+  let abafado = 0
   let destruido = false
 
   function volumeDaMesa(): number {
     const preferencia = preferenciaDoCanal('sala')
     return estaCalado(preferencia) ? 0 : preferencia.volume
   }
+
+  const volumeDeDentro = (): number => 1 + (AJUSTE_DO_SOM_DA_CHUVA.abafado.volume - 1) * abafado
 
   /** Monta o laço na primeira vez que há saída de som; antes do 1º gesto, `false`. */
   function montar(): boolean {
@@ -100,13 +107,14 @@ export function criarSomDaChuva(): SomDaChuva {
 
   function aplicar(): void {
     if (destruido) return
-    const alvo = ligado ? intensidade * AJUSTE_DO_SOM_DA_CHUVA.volumeMaximo * volumeDaMesa() : 0
+    const alvo = ligado ? intensidade * AJUSTE_DO_SOM_DA_CHUVA.volumeMaximo * volumeDaMesa() * volumeDeDentro() : 0
     if (alvo <= 0 && ganho === null) return
     if (!montar() || saida === null || ganho === null || filtro === null) return
     const agora = saida.ctx.currentTime
     ganho.gain.setTargetAtTime(alvo, agora, AJUSTE_DO_SOM_DA_CHUVA.rampaS / 3)
     const [baixo, alto] = AJUSTE_DO_SOM_DA_CHUVA.filtroHz
-    filtro.frequency.setTargetAtTime(baixo + (alto - baixo) * intensidade, agora, AJUSTE_DO_SOM_DA_CHUVA.rampaS / 3)
+    const aberto = baixo + (alto - baixo) * intensidade
+    filtro.frequency.setTargetAtTime(aberto + (AJUSTE_DO_SOM_DA_CHUVA.abafado.hz - aberto) * abafado, agora, AJUSTE_DO_SOM_DA_CHUVA.rampaS / 3)
   }
 
   const pararDeOuvirAMesa = useSomStore.subscribe(aplicar)
@@ -118,9 +126,14 @@ export function criarSomDaChuva(): SomDaChuva {
       ligado = liga
       aplicar()
     },
+    abafar(quanto) {
+      if (quanto === abafado) return
+      abafado = quanto
+      aplicar()
+    },
     trovao(forca) {
       if (!ligado || destruido || !montar() || saida === null) return
-      const volume = volumeDaMesa() * AJUSTE_DO_SOM_DA_CHUVA.volumeDoTrovao * Math.min(1, Math.max(0, forca))
+      const volume = volumeDaMesa() * AJUSTE_DO_SOM_DA_CHUVA.volumeDoTrovao * volumeDeDentro() * Math.min(1, Math.max(0, forca))
       if (volume <= 0) return
       const { ctx, mestre } = saida
       const duracao = 1.6 + forca * 1.4

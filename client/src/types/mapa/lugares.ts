@@ -1,12 +1,12 @@
 /**
- * LUGARES PRONTOS (30/12/2026): o parque de diversões, o circo, o jardim, os teatros e a arena que o mestre põe com um botão. O lugar é feito das
+ * LUGARES PRONTOS (30/12/2026; os oito últimos, 31/12/2026): o parque de diversões, o circo, o museu e os outros que o mestre põe com um botão. O lugar é feito das
  * peças de sempre (chão, parede, sala, objeto, árvore, água e gente); aqui fica só a lista do que ele pôs, para poder refazer e tirar.
  * É do mestre: nunca vai ao jogador (`lib/nevoa/pacoteDoRecorte.ts`).
  */
 import type { CasaLeve } from './cidade'
 import type { NoPiso } from './pisos'
 
-export const TIPOS_DE_LUGAR = ['parque', 'circo', 'jardim', 'teatroAberto', 'teatroFechado', 'arena'] as const
+export const TIPOS_DE_LUGAR = ['parque', 'circo', 'jardim', 'teatroAberto', 'teatroFechado', 'arena', 'mirante', 'termas', 'praia', 'zoologico', 'museu', 'feiraNoturna', 'estadio', 'pistaDeCorrida'] as const
 export type TipoDePasseio = (typeof TIPOS_DE_LUGAR)[number]
 /** Os do dieselpunk (31/12/2026), à parte: a cidade só sorteia os de passeio (`regras/lugares/naCidade.ts`). */
 export const TIPOS_DO_DIESELPUNK = ['fabricaDeMotores', 'usina', 'refinaria', 'estacaoDeManobra', 'arranhaCeu', 'bunker'] as const
@@ -110,6 +110,8 @@ export interface LugarNoMapa extends EscolhasDoLugar, NoPiso {
   readonly pecas: readonly PecaDoLugar[]
   /** Posto pela cidade ("Pontos turísticos"): sai e volta com ela. */
   readonly daCidade?: true
+  /** A praia que nasceu na beira de um mar que já existia: ela não traz a própria faixa de água. */
+  readonly noMar?: true
   /** As casas e os becos que abriram espaço. Ausente = ele nasceu em terreno livre. */
   readonly abriu?: QuarteiraoAberto
 }

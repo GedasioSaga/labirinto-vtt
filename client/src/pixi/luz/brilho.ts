@@ -41,6 +41,7 @@ const SEM_CHAMA_NO_MEIO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'pocaDeLava', 'bombaVulcanica', 'colunaDeBasalto', 'pedraEmCorda', 'altarDeLava', 'forjaDeLava', 'canalDeLava', 'estatuaDePedraNegra',
   'fornoDeFundicao', 'letreiroDeco', 'sirene', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra',
   'muralhaPortao', 'porticoDeEntrada', 'portaoDoMar', 'torreDeComando',
+  'torreDoRelogio', 'arcoDeLanternas', 'barracaDaFeira', 'torreDeLuz', 'placarDoEstadio', 'vitrineDeMuseu',
   'geradorCentral', 'torreDeCalor', 'portaoDeEngrenagem', 'serrariaAVapor', 'trenoAVapor', 'casaDeLata', 'panelaoDoRefeitorio', 'automatoDeQuatroPatas',
 ])
 

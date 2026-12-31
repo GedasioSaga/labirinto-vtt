@@ -7,6 +7,7 @@ import { rotuloDoArrastoDaFicha } from '../../../lib/tokenDragDistance'
 import { tokenSizeInSquares } from '../../../lib/tokenSize'
 import { medirRota, rotuloDaRota } from '../../../regras/movimento/rota'
 import { TERRENO_NEUTRO, terrenoDaCena } from '../../../regras/movimento/terreno'
+import { comAtmosferaDaCampanha } from '../../../stores/atmosferaDaCampanha'
 import { temCorpo } from '../../../regras/veiculo/corpo'
 import { puxarACorda } from '../../../regras/veiculo/passoDoCorpo'
 import { useAdventureStore } from '../../../stores/adventureStore'
@@ -123,7 +124,7 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     // Com o Ctrl, o mesmo rótulo diz "atravessando" (`rotuloDoArrastoDaFicha`).
     if (ctx.gesto.tokenDragOrigin) {
       const rotulo = rotuloDoArrastoDaFicha(
-        rotuloDaRota(medirRota(map, arrastada === undefined ? TERRENO_NEUTRO : terrenoDaCena(map, arrastada), [ctx.gesto.tokenDragOrigin, destino])),
+        rotuloDaRota(medirRota(map, arrastada === undefined ? TERRENO_NEUTRO : terrenoDaCena(comAtmosferaDaCampanha(map), arrastada), [ctx.gesto.tokenDragOrigin, destino])),
         atravessando,
       )
       // Sem mexer em Graphics/Text quando nada mudou: entre dois centros

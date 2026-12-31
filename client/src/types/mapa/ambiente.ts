@@ -106,6 +106,8 @@ export interface TempestadeDeFerro {
   readonly forca: number
   readonly velocidade: number
   readonly faiscas: number
+  /** Em que segundo do relógio do Ambiente ela foi ligada: a cortina conta dali, e quem a liga já a vê. Ausente = a hora cheia, como sempre foi. */
+  readonly desde?: number
 }
 
 /**

@@ -4,7 +4,7 @@ import { createEmptyMap } from '../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { efeitoEmVigor } from '../../lib/mobilia/efeitosDaPeca'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
-import type { Prop } from '../../types/map'
+import type { MapData, Prop } from '../../types/map'
 import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, ESTADOS_DO_LUGAR, NEVES_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DO_FROSTPUNK, type EscolhasDoLugar, type TipoDoFrostpunk } from '../../types/mapa/lugares'
 import { classeDoChao } from '../bordas/tabelas'
 import { chaoDoMapaComCalor, fontesDeCalor } from '../calor/derrete'
@@ -101,6 +101,8 @@ describe('os lugares do frostpunk', () => {
     const vazio = createEmptyMap('v', 'V', 20, 20, GRADE)
     expect(comANevascaDele(vazio, { tipo: 'postoNaNevasca', neve: 'nenhuma' }).map).toBe(vazio)
     expect(comANevascaDele(vazio, { tipo: 'postoNaNevasca', neve: 'media' }).map).not.toBe(vazio)
+    const naNevasca: MapData = { ...vazio, atmosfera: { sempre: { pronta: 'nevasca' } } }
+    expect(comANevascaDele(naNevasca, { tipo: 'postoNaNevasca', neve: 'media' }).map, 'a atmosfera já traz a neve').toBe(naNevasca)
   })
 
   it('no bairro, o calor só pinta por cima da neve, e trocar a neve, o estado e a luz de um lugar não cobre o chão dos outros', { timeout: 120_000 }, () => {

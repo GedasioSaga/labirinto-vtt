@@ -46,6 +46,15 @@ const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, TipoDoAlvo | null>> = {
   avisar: null,
   estado: null,
   relogio: null,
+  mostrar: null,
+  som: null,
+  darItem: null,
+  guardar: null,
+  aparecer: null,
+  batalha: null,
+  avisarMestre: null,
+  revelar: 'sala',
+  levar: null,
 }
 
 /** O nome do pino Alavanca: o que o mestre deu; sem nome, "Alavanca". */

@@ -16,7 +16,8 @@ import type { RenderizadorDoMapaDeLuz } from '../mapaDeLuz'
 import { ESCALA_DO_MAPA_DE_LUZ, type Vista } from './partePura'
 
 /** A máscara de cor do Pixi: escreve vermelho, verde e azul, e deixa a opacidade como está. */
-const SEM_OPACIDADE = 0b1110
+export const SEM_OPACIDADE = 0b1110
+const BRANCO = 0xffffff
 export const TRANSPARENTE: [number, number, number, number] = [0, 0, 0, 0]
 /** Abaixo disto não muda um nível de cor: o nó sai do mundo. */
 const FORCA_MINIMA = 1 / 255
@@ -65,6 +66,8 @@ function criarFolha(rotulo: string, blend: BLEND_MODES): Folha {
 export interface QuadroPorCima {
   /** De 0 a 1, já com a opacidade da tinta (o mestre vê os efeitos pela metade, como a tinta). */
   ganho: number
+  /** Quanto do ganho vai em cada canal, como tinta (`0xrrggbb`). Ausente = o mesmo nos três. */
+  corDoGanho?: number
   brilho: number
 }
 
@@ -123,6 +126,7 @@ export function criarPorCimaDaTinta(renderizador: RenderizadorDoMapaDeLuz): PorC
     mostrar(quadro, tinta) {
       const agora = quadro === null ? [] : ligadas(quadro)
       for (const { no } of [doGanho, doBrilho]) if (!agora.some(({ folha }) => folha.no === no)) no.removeFromParent()
+      doGanho.no.tint = quadro?.corDoGanho ?? BRANCO
       const mundo = tinta.parent
       agora.forEach(({ folha, forca }, i) => {
         folha.no.alpha = forca

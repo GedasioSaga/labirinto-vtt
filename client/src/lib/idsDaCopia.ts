@@ -12,6 +12,7 @@ import type { AutomacaoDoAcionavel, Desafio, EfeitoDaAutomacao, EstadoDoInterior
 import type { LugarDoDesafio } from '../types/mapa/desafios'
 import type { ArrumacaoGuardada, FestaNoLugar } from '../types/mapa/festaNoMapa'
 import type { LinhaDoDia } from '../types/mapa/diaDaFicha'
+import type { FraseDoPino, QuandoDoPino, RegraDoPino, TrilhaDePinos } from '../types/mapa/pinosDeIntencao'
 import type { LugarNoMapa, TipoDePecaDoLugar } from '../types/mapa/lugares'
 import type { BaseNoMapa, TipoDePecaDaBase } from '../types/mapa/marinha'
 import type { FormaDoRelevo } from '../types/mapa/relevo'
@@ -46,6 +47,15 @@ const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {
   gas: null,
   estado: null,
   relogio: null,
+  revelar: 'region',
+  mostrar: null,
+  som: null,
+  darItem: null,
+  guardar: null,
+  aparecer: null,
+  batalha: null,
+  avisarMestre: null,
+  levar: null,
 }
 
 /** A lista com cada item trocado; nenhum mudou: a própria lista. */
@@ -126,6 +136,22 @@ function naGaleria(minigame: Desafio['minigame'], id: Troca): Desafio['minigame'
   return { ...minigame, puzzle: { ...minigame.puzzle, futuro: { ...galeria, noMapa: { estatuas, marcas } } } }
 }
 
+/** AS FRASES DO PINO NOVO: a sala em que se entra, o pino que se usa antes, para quem é, e o alvo de cada bloco. */
+function naRegraDoPino(regra: RegraDoPino, id: Troca): RegraDoPino {
+  const frases = regra.frases === undefined ? undefined : cadaUm(regra.frases, (frase): FraseDoPino => {
+    const lista = naAutomacao(frase.lista, id)
+    const { quando } = frase
+    const novo: QuandoDoPino = quando.tipo === 'entrar' ? { tipo: 'entrar', area: id('region', quando.area) } : quando.tipo === 'depois' ? { tipo: 'depois', pino: id('pin', quando.pino) } : quando
+    const mesmoQuando = (quando.tipo === 'entrar' && novo.tipo === 'entrar' && novo.area === quando.area) || (quando.tipo === 'depois' && novo.tipo === 'depois' && novo.pino === quando.pino) || novo === quando
+    return lista === frase.lista && mesmoQuando ? frase : { ...frase, quando: novo, lista }
+  })
+  const soPara = regra.soPara === undefined ? undefined : cadaUm(regra.soPara, (ficha) => id('token', ficha))
+  if (frases === regra.frases && soPara === regra.soPara) return regra
+  return { ...regra, ...(frases === undefined ? {} : { frases }), ...(soPara === undefined ? {} : { soPara }) }
+}
+
+const naTrilha = (trilha: TrilhaDePinos, id: Troca): TrilhaDePinos => ({ ...trilha, passos: cadaUm(trilha.passos, (passo) => (id('pin', passo.pinId) === passo.pinId ? passo : { ...passo, pinId: id('pin', passo.pinId) })) })
+
 function noPino(pin: Pin, id: Troca): Pin {
   const novo: Pin = { ...pin }
   if (pin.portaLigada !== undefined) novo.portaLigada = id('wall', pin.portaLigada)
@@ -136,9 +162,10 @@ function noPino(pin: Pin, id: Troca): Pin {
   if (pin.passe?.fichas !== undefined) novo.passe = { ...pin.passe, fichas: pin.passe.fichas.map((ficha) => id('token', ficha)) }
   if (pin.automacao !== undefined) novo.automacao = naAutomacao(pin.automacao, id)
   if (pin.minigame !== undefined) novo.minigame = naGaleria(pin.minigame, id)
+  if (pin.regra !== undefined) novo.regra = naRegraDoPino(pin.regra, id)
   const igual =
     novo.portaLigada === pin.portaLigada && novo.aguaLigada === pin.aguaLigada && novo.presoA === pin.presoA && novo.cabineContinua === pin.cabineContinua &&
-    novo.segredo?.abrePorta === pin.segredo?.abrePorta && novo.automacao === pin.automacao && novo.minigame === pin.minigame && (novo.passe?.fichas ?? []).every((ficha, i) => ficha === pin.passe?.fichas?.[i])
+    novo.segredo?.abrePorta === pin.segredo?.abrePorta && novo.automacao === pin.automacao && novo.minigame === pin.minigame && novo.regra === pin.regra && (novo.passe?.fichas ?? []).every((ficha, i) => ficha === pin.passe?.fichas?.[i])
   return igual ? pin : novo
 }
 
@@ -197,6 +224,7 @@ export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
     regions: cadaUm(map.regions, (sala) => (sala.estadoDoInterior === undefined ? sala : { ...sala, estadoDoInterior: noEstado(sala.estadoDoInterior, id) })),
     props: cadaUm(map.props, (prop) => noObjeto(prop, id)),
     pins: cadaUm(map.pins, (pin) => noPino(pin, id)),
+    ...(map.trilhasDePinos === undefined ? {} : { trilhasDePinos: map.trilhasDePinos.map((trilha) => naTrilha(trilha, id)) }),
     tokens: cadaUm(map.tokens, (token) => naVida(token, id)),
     ...(map.texturas === undefined ? {} : { texturas: cadaUm(map.texturas, (passo) => naTextura(passo, id)) }),
     ...(map.hazards === undefined ? {} : { hazards: map.hazards.map((zona) => ({ ...zona, roomIds: salas(zona.roomIds) })) }),

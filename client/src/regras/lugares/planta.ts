@@ -13,6 +13,8 @@ import type { Vagao } from '../../types/mapa/trens'
 import { cantosDoRetangulo, distanciaAoTrecho, retangulosSeTocam, type Cantos, type Ponto } from '../cidade/contas'
 import { sorteioDaSemente } from '../interior/arranjo'
 
+export type TetoDoLugar = 'lona' | 'telhas' | 'cupula'
+
 export interface ChaoDaPlanta {
   readonly forma: FloorShape
   readonly material: string
@@ -24,7 +26,7 @@ export interface ChaoDaPlanta {
 export interface SalaDaPlanta {
   readonly pontos: readonly Ponto[]
   readonly redonda: boolean
-  readonly teto: 'lona' | 'telhas'
+  readonly teto: TetoDoLugar
   readonly parede: MaterialDaParede
   readonly espessura: number
   readonly chao: string
@@ -45,7 +47,7 @@ export interface MuroDaPlanta {
   readonly ate: Ponto
   readonly material: MaterialDaParede
   readonly espessura: number
-  /** Baixo, de grade ou de vidro: barra o passo e deixa ver do outro lado. */
+  /** Baixo, de grade ou de vidro: barra o passo e deixa ver do outro lado (a mureta do mirante, o cercado do bicho). */
   readonly vazado?: true
   readonly pintado?: true
 }
@@ -74,8 +76,10 @@ export interface ObjetoDaPlanta {
   readonly vezes: number
   /** O letreiro dele mostra o nome do lugar. */
   readonly placa?: true
-  /** O que a peça já traz mudado: o som, o texto, os efeitos ligados ou não. */
-  readonly mais?: Pick<Prop, 'som' | 'luminoso' | 'efeitos'>
+  /** O pano leva a cor que faz par com a do lugar: numa rua de barracas, nem toda lona é igual. */
+  readonly outraCor?: true
+  /** O que a peça já traz mudado: o som, o texto, os efeitos ligados ou não, o sorteio da corrida. */
+  readonly mais?: Pick<Prop, 'som' | 'luminoso' | 'efeitos' | 'corrida'>
 }
 
 export interface ArvoreDaPlanta {
@@ -154,7 +158,7 @@ export interface PlantaDoLugar {
 }
 
 /** O que é redondo ocupa um círculo, e não a caixa. */
-const REDONDOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['carrossel', 'coreto', 'fonteDancante', 'picadeiro', 'chafariz', 'mastroDeFitas', 'rodaDaFortuna'])
+const REDONDOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['carrossel', 'coreto', 'fonteDancante', 'picadeiro', 'chafariz', 'mastroDeFitas', 'rodaDaFortuna', 'quiosqueDePalha'])
 
 interface Ocupado {
   readonly em: Ponto
@@ -168,6 +172,7 @@ export interface JeitoDaPeca {
   readonly versao?: string
   readonly vezes?: number
   readonly placa?: true
+  readonly outraCor?: true
   /** Quanto de vão deixar em volta. Ausente = 0,3 casa. */
   readonly folga?: number
   readonly mais?: ObjetoDaPlanta['mais']
@@ -249,7 +254,8 @@ export function comecarObra(semente: number, largura: number, altura: number, ca
     ocupados.push(ocupar(tipo, em, jeito))
     objetos.push({
       tipo, em: [doisDecimais(em[0]), doisDecimais(em[1])], giro: Math.round(jeito.giro ?? 0), vezes: jeito.vezes ?? 1,
-      ...(jeito.versao === undefined ? {} : { versao: jeito.versao }), ...(jeito.placa === undefined ? {} : { placa: jeito.placa }), ...(jeito.mais === undefined ? {} : { mais: jeito.mais }),
+      ...(jeito.versao === undefined ? {} : { versao: jeito.versao }), ...(jeito.placa === undefined ? {} : { placa: jeito.placa }),
+      ...(jeito.outraCor === undefined ? {} : { outraCor: jeito.outraCor }), ...(jeito.mais === undefined ? {} : { mais: jeito.mais }),
     })
   }
   /** Põe a peça aqui ou no lugar livre mais perto, até `longe` casas; `null` = não coube. */
@@ -271,7 +277,7 @@ export function comecarObra(semente: number, largura: number, altura: number, ca
   const reservar = (em: Ponto, raio: number): void => {
     ocupados.push({ em, raio, redondo: true, cantos: cantosEmGraus(em, raio * 2, raio * 2, 0) })
   }
-  /** O mesmo para uma caixa: uma parede, o elevador, a escada. */
+  /** O mesmo para uma caixa: o prédio, o cercado, a arquibancada, o elevador, a escada. */
   const reservarCaixa = (em: Ponto, largura: number, altura: number, giro = 0): void => {
     ocupados.push({ em, raio: Math.hypot(largura, altura) / 2, redondo: false, cantos: cantosEmGraus(em, largura, altura, giro) })
   }
@@ -285,6 +291,11 @@ export function comecarObra(semente: number, largura: number, altura: number, ca
     const forma = buildCorridorShape(pontos.map(([x, y]) => ({ x, y })), meia * 2)
     if (forma !== null) chaos.push({ forma, material, borda })
     caminhos.push({ pontos, meia })
+  }
+  /** Só o chão em volta de um caminho, mais largo do que ele: a terra pisada. Não segura terreno. */
+  const pisado = (meia: number, material: string, pontos: readonly Ponto[], borda = 1): void => {
+    const forma = buildCorridorShape(pontos.map(([x, y]) => ({ x, y })), meia * 2)
+    if (forma !== null) chaos.push({ forma, material, borda })
   }
   const largo = (em: Ponto, raio: number, material: string, borda = 0.4): void => {
     chaos.push({ forma: { kind: 'ellipse', cx: em[0], cy: em[1], rx: raio, ry: raio }, material, borda })
@@ -387,7 +398,7 @@ export function comecarObra(semente: number, largura: number, altura: number, ca
   }
 
   return {
-    sorte, entre, escolhe, torto, dentro, cabe, peca, perto, reservar, reservarCaixa, cercar, medida, alameda, largo, passagem, terreno, canteiro, arvore, moitasSoltas, beiraDeArvores, bancos, casasDosCaminhos,
+    sorte, entre, escolhe, torto, dentro, cabe, peca, perto, reservar, reservarCaixa, cercar, medida, alameda, pisado, largo, passagem, terreno, canteiro, arvore, moitasSoltas, beiraDeArvores, bancos, casasDosCaminhos,
     sala: (s: SalaDaPlanta): number => salas.push(s) - 1,
     muro: (m: MuroDaPlanta): void => void muros.push(m),
     porta: (p: PortaDaPlanta): void => void portas.push(p),
@@ -400,6 +411,17 @@ export type Obra = ReturnType<typeof comecarObra>
 
 /** O que muda com o tamanho, em uma linha: o pequeno, o médio e o grande. */
 export const porTamanho = <T,>(tamanho: TamanhoDoLugar, pequeno: T, medio: T, grande: T): T => (tamanho === 'pequeno' ? pequeno : tamanho === 'medio' ? medio : grande)
+
+/** Quem atende: fica atrás da bilheteria, do lado de dentro. `null` = ela não coube, e não há bilheteiro. */
+export const bilheteiro = (bilheteria: Ponto | null): readonly GenteDaPlanta[] =>
+  bilheteria === null ? [] : [{ onde: { casas: [[Math.floor(bilheteria[0]), Math.floor(bilheteria[1] - 1.5)]] }, quantos: 1, fazer: 'trabalha', nome: 'Bilheteria' }]
+
+/** Os cantos de um círculo de `lados` lados com uma aresta reta em cada ponto cardeal: ali cabe a porta. A aresta 0 é a do sul, e elas seguem para o oeste. */
+export const redondoComPortas = ([cx, cy]: Ponto, raio: number, lados: number): Ponto[] =>
+  Array.from({ length: lados }, (_, i) => {
+    const a = Math.PI / 2 - Math.PI / lados + (i / lados) * Math.PI * 2
+    return [cx + Math.cos(a) * raio, cy + Math.sin(a) * raio]
+  })
 
 /** O giro que vira a frente (o sul da peça) para um ponto. */
 export const virarPara = ([x, y]: Ponto, [ax, ay]: Ponto): number => (Math.atan2(ay - y, ax - x) * 180) / Math.PI - 90

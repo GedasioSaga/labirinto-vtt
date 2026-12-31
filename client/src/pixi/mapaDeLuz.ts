@@ -45,7 +45,7 @@ import {
 import { TRANSPARENTE, criarPorCimaDaTinta, deitarNaVista, tamanhoDaFolha, type QuadroPorCima } from './luz/porCima'
 import { criarQuedaViva, matrizRedonda, texturaDaQueda, texturaDoBrilho } from './luz/quedas'
 import { criarQuedasDaForma } from './luz/quedasDaForma'
-import { corViva, ganhoDoRealce, opacidadeDoBrilho } from './luz/realce'
+import { corViva, ganhoDoRealce, ganhoPorCima, opacidadeDoBrilho } from './luz/realce'
 import { AJUSTE_DA_PENUMBRA, criarBorrao, type Borrao } from './mapaDePenumbra'
 
 /**
@@ -73,7 +73,7 @@ export { LUZ_POR_PERIODO } from '../lib/periodo'
 export { faseDoId, tremorDoFogo }
 export type { FogoQueIlumina }
 export { CONTORNO_DA_FICHA_PX, COR_DO_CONTORNO, ESCALA_DO_MAPA_DE_LUZ, alfaDoContorno, luzesDoMapa, luzesDosFogos, luzesDosPontosDeCarimbo, matrizDaVista, quedaDaLuz }
-export { QUEDA_DA_LUZ, TINTA_NO_EDITOR, corDaTinta, criarRevisao, mesmoConteudo, tintaDaCena, tintaDoAmbiente, tintaDoJogador, tintaDoPeriodo } from './luz/partePura'
+export { QUEDA_DA_LUZ, TINTA_NO_EDITOR, alfaDaTintaNoEditor, corDaTinta, criarRevisao, mesmoConteudo, tintaDaCena, tintaDoAmbiente, tintaDoJogador, tintaDoPeriodo } from './luz/partePura'
 export type { CacheDePoligonos, LuzDoFogo, LuzNoMapa, LuzQueTalvezTreme, Tinta, Vista }
 export type { Revisao } from './luz/partePura'
 
@@ -597,9 +597,9 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
    * máscara do conhecido vem DEPOIS: o claro macio não escorre para o nunca visto. Devolve a soma, ou `null` quando os
    * claros vão direto ao recorte, como sempre.
    */
-  function separarOsClaros(quadro: QuadroDoMapaDeLuz, largura: number, altura: number): Texture | null {
+  function separarOsClaros(quadro: QuadroDoMapaDeLuz, largura: number, altura: number, comGanho: boolean): Texture | null {
     const borrar = quadro.luzMacia === true ? borrao : null
-    if (borrar === null && realce === 0 && !escuro.apaga()) {
+    if (borrar === null && realce === 0 && !comGanho && !escuro.apaga()) {
       if (luzes.parent !== recorte) {
         claroAParte.removeFromParent()
         recorte.addChild(luzes)
@@ -634,7 +634,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     chaveDoDesenho = chave
     const { largura, altura } = tamanhoDaFolha(quadro.vista)
     if (textura.width !== largura || textura.height !== altura) textura.resize(largura, altura, 1)
-    const soma = separarOsClaros(quadro, largura, altura)
+    const soma = separarOsClaros(quadro, largura, altura, forcas.ganho > 0)
     renderizador.render({ container: palco, target: textura, clear: true, clearColor: BRANCO, transform: matrizDaVista(quadro.vista, transformacao) })
     porCima.desenhar(forcas, soma, quadro.vista, quadro.conhecido?.contexto ?? null, matrizDaVista(quadro.vista, transformacao))
     medidas.refeitos += 1
@@ -699,7 +699,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     refazerFundo(quadro, tinta)
     // Pela opacidade da tinta: o mestre, que vê a noite pela metade, vê o realce pela metade. O brilho cai menos (raiz):
     // no fundo mais claro dele a névoa pela metade sumia.
-    const forcas = { ganho: ganhoDoRealce(realce) * tinta.alfa, brilho: opacidadeDoBrilho(forcaDaLuzViva(quadro.luzViva, 'brilho')) * Math.sqrt(tinta.alfa) }
+    const forcas = { ...ganhoPorCima(ganhoDoRealce(realce), tinta, quadro.daCidade?.pintura ?? 0), brilho: opacidadeDoBrilho(forcaDaLuzViva(quadro.luzViva, 'brilho')) * Math.sqrt(tinta.alfa) }
     desenhar(quadro, forcas)
     deitarNaVista(sprite, quadro.vista)
     sprite.alpha = tinta.alfa

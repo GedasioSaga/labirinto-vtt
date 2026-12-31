@@ -51,6 +51,8 @@ uniform float uPasso;
 uniform vec2 uNivel;
 // chuva e neve do mapa inteiro (0 a 1)
 uniform vec2 uInteira;
+// o quanto dela cai também dentro da caverna: só a que o mestre ligou (1 = a mesma)
+uniform vec2 uNaCaverna;
 // chuva e neve pintadas à vista (0 a 1)
 uniform vec2 uPintada;
 uniform vec4 uCaixaChuva;
@@ -93,8 +95,10 @@ void main() {
   if (m.x < 0.0 || m.y < 0.0 || m.x > 1.0 || m.y > 1.0) discard;
   float E = uRegua.x;
   // Dentro de casa de teto fechado e de cômodo fechado não molha nem junta neve.
-  float aberto = 1.0 - texture(uSeco, m).a;
-  float chuva = max(uInteira.x, texture(uPincelChuva, (vMundo - uCaixaChuva.xy) * uCaixaChuva.zw).a * uPintada.x) * aberto;
+  vec4 seco = texture(uSeco, m);
+  float aberto = 1.0 - seco.r;
+  vec2 inteira = mix(uInteira, min(uInteira, uNaCaverna), clamp(seco.a - seco.r, 0.0, 1.0));
+  float chuva = max(inteira.x, texture(uPincelChuva, (vMundo - uCaixaChuva.xy) * uCaixaChuva.zw).a * uPintada.x) * aberto;
   float molhado = chuva * uNivel.x;
   float n = fbm(vMundo / (65.0 * E)) * 0.6 + fbm(vMundo / (24.0 * E) + 7.3) * 0.4;
   float poca = uRegua.y * smoothstep(0.6, 0.66, n) * texture(uPoca, m).a * smoothstep(0.45, 0.9, molhado);
@@ -106,7 +110,7 @@ void main() {
     finalColor = vec4(k - kMin, 1.0 - kMin);
     return;
   }
-  float neve = max(uInteira.y, texture(uPincelNeve, (vMundo - uCaixaNeve.xy) * uCaixaNeve.zw).a * uPintada.y) * aberto * uNivel.y;
+  float neve = max(inteira.y, texture(uPincelNeve, (vMundo - uCaixaNeve.xy) * uCaixaNeve.zw).a * uPintada.y) * aberto * uNivel.y;
   float nz = fbm(vMundo / (37.0 * E)) * 0.7 + fbm(vMundo / (10.0 * E) + 3.1) * 0.3;
   // Neve em manchas que crescem com o nível, e uma poeira leve por igual.
   float cobre = smoothstep(1.0 - neve * 0.62, 1.2 - neve * 0.62, nz) * step(0.002, neve);
@@ -147,9 +151,11 @@ export interface EntradaDoChaoMolhado {
   grid: number
   /** Chuva e neve do mapa inteiro, 0 a 1. */
   inteira: { chuva: number; neve: number }
+  /** O quanto dela cai também na caverna (a parte da atmosfera não cai); 1 = a mesma. */
+  naCaverna: { chuva: number; neve: number }
   chuva: PincelDoChao | null
   neve: PincelDoChao | null
-  /** O seco (`drawAmbiente.ts`): alfa 1 dentro de casa fechada. */
+  /** O seco (`drawAmbiente.ts`): vermelho dentro de casa fechada, opaco sem vermelho na caverna. */
   seco: TextureSource
   /** As fontes de calor do andar, das mais largas às mais estreitas: a neve não junta em volta das oito primeiras. */
   calor?: readonly FonteDeCalor[]
@@ -222,6 +228,7 @@ export function criarChaoMolhado(): ChaoMolhado {
     uMundo: { value: new Float32Array([1, 1]), type: 'vec2<f32>' },
     uNivel: { value: new Float32Array(2), type: 'vec2<f32>' },
     uInteira: { value: new Float32Array(2), type: 'vec2<f32>' },
+    uNaCaverna: { value: new Float32Array([1, 1]), type: 'vec2<f32>' },
     uPintada: { value: new Float32Array(2), type: 'vec2<f32>' },
     uCaixaChuva: { value: caixaChuva, type: 'vec4<f32>' },
     uCaixaNeve: { value: caixaNeve, type: 'vec4<f32>' },
@@ -272,6 +279,7 @@ export function criarChaoMolhado(): ChaoMolhado {
     definir(e) {
       comum.uniforms.uMundo.set([Math.max(1, e.largura), Math.max(1, e.altura)])
       comum.uniforms.uInteira.set([e.inteira.chuva, e.inteira.neve])
+      comum.uniforms.uNaCaverna.set([e.naCaverna.chuva, e.naCaverna.neve])
       comum.uniforms.uPintada.set([e.chuva?.aparecido ?? 0, e.neve?.aparecido ?? 0])
       caixaChuva.set(e.chuva?.caixa ?? [0, 0, 1, 1])
       caixaNeve.set(e.neve?.caixa ?? [0, 0, 1, 1])

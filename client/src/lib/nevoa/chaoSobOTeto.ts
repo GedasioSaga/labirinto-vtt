@@ -208,10 +208,12 @@ export interface OQueEsconde {
   readonly segredos: readonly { readonly ring: RegionPoint[] }[]
   readonly emSegredo: (p: RegionPoint) => boolean
   readonly grid: number
+  /** A peça que passa até isto do corte, em casas, só encosta no lugar e vai como é (`formaNoLugar.ts`). Ausente = meia casa. */
+  readonly encosta?: number
 }
 
-export function chaoSobOTeto({ tetos, sobTeto, segredos, emSegredo, grid }: OQueEsconde): ChaoSobOTeto {
-  const chaveDeTudo = `${chaveDe(tetos)}#${chaveDosObjetos(segredos.map(({ ring }) => ring))}`
+export function chaoSobOTeto({ tetos, sobTeto, segredos, emSegredo, grid, encosta = FOLGA_DE_FORA }: OQueEsconde): ChaoSobOTeto {
+  const chaveDeTudo = `${chaveDe(tetos)}#${encosta}#${chaveDosObjetos(segredos.map(({ ring }) => ring))}`
   const secretas = zoneProbes(segredos.map(({ ring }) => ring))
   const folga = grid * FOLGA_DE_FORA
   // O teto e a sala crescidos da folga: é fora deles que a peça passa para fora.
@@ -240,7 +242,7 @@ export function chaoSobOTeto({ tetos, sobTeto, segredos, emSegredo, grid }: OQue
   const foraDasSecretas = (peca: FloorPiece): readonly FloorPiece[] => {
     const caixa = pieceBounds(peca)
     const perto = secretas.filter((sala) => seEncostam(caixa, sala))
-    return perto.length === 0 ? [peca] : semSecretasGuardadas(peca, `${grid}#${chaveDosObjetos(perto.map(({ ring }) => ring))}`, () => semAsSecretas(peca, perto, folga))
+    return perto.length === 0 ? [peca] : semSecretasGuardadas(peca, `${grid}#${encosta}#${chaveDosObjetos(perto.map(({ ring }) => ring))}`, () => semAsSecretas(peca, perto, grid * encosta))
   }
   const foraDosTetos = (peca: FloorPiece): readonly FloorPiece[] => {
     const caixa = pieceBounds(peca)

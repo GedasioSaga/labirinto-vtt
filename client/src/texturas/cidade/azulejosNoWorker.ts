@@ -45,18 +45,18 @@ function listaEmTexto<T extends object>(itens: readonly T[], escrever: (item: T)
 const centesimo = (v: number): number => Math.round(v * 100) / 100
 const ruaEmTexto = (rua: CenaDoPintor['ruas'][number] | NonNullable<CenaDoPintor['obras']>[number]): string => JSON.stringify({ ...rua, linha: rua.linha.map(([x, y]) => [centesimo(x), centesimo(y)]) })
 
-/** A cena em texto, a mesma do `JSON.stringify`: na cidade de 10.000 casas, inteira a cada gesto, ela segurava a tela. */
-export function cenaEmTexto({ casas, quintal, muro, ruas, obras, tampas, estilo, imperio, pilhas, terreno, girando }: CenaDoPintor): string {
+/**
+ * A cena em texto, a mesma do `JSON.stringify`: na cidade de 10.000 casas, inteira a cada gesto, ela segurava a tela. As listas compridas vão
+ * à parte, para se guardar cada item; o resto vai inteiro, e campo novo da cena chega a quem pinta sem ninguém lembrar dele aqui.
+ */
+export function cenaEmTexto({ casas, quintal, muro, ruas, obras, tampas, pilhas, ...resto }: CenaDoPintor): string {
   const partes = [`"casas":${listaEmTexto(casas)}`, `"quintal":${listaEmTexto(quintal)}`]
   if (muro !== undefined) partes.push(`"muro":${listaEmTexto(muro)}`)
   partes.push(`"ruas":${listaEmTexto(ruas, ruaEmTexto)}`)
   if (obras !== undefined) partes.push(`"obras":${listaEmTexto(obras, ruaEmTexto)}`)
   if (tampas !== undefined) partes.push(`"tampas":{"grade":${tampas.grade},"pecas":${listaEmTexto(tampas.pecas)}}`)
-  if (estilo !== undefined) partes.push(`"estilo":${JSON.stringify(estilo)}`)
-  if (imperio !== undefined) partes.push(`"imperio":${JSON.stringify(imperio)}`)
   if (pilhas !== undefined) partes.push(`"pilhas":${listaEmTexto(pilhas)}`)
-  if (terreno !== undefined) partes.push(`"terreno":${JSON.stringify(terreno)}`)
-  if (girando !== undefined) partes.push('"girando":true')
+  for (const [campo, valor] of Object.entries(resto)) if (valor !== undefined) partes.push(`"${campo}":${JSON.stringify(valor)}`)
   return `{${partes.join()}}`
 }
 

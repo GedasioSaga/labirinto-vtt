@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { comAparenciaDoMovel } from '../lib/doMobilia/mudancasDoMovel'
 import { criarMovel } from '../lib/mobilia'
 import { efeitosDaVersao, temEfeitos, type MudancaDosEfeitos } from '../lib/mobilia/efeitosDaPeca'
+import { ehRelogioDaCena } from '../lib/mobilia/relogioECorrida'
 import { TIPOS_MOBILIA } from '../lib/mobilia/tipos'
 import { normalizarVersaoDoMovel, versoesDoMovel } from '../lib/mobilia/versoes'
 import { anguloDoFacho } from '../lib/fachoDoFarol'
@@ -132,7 +133,8 @@ describe('as máquinas a vapor andando (29/12/2026)', () => {
         const [versao, efeitos] = [normalizarVersaoDoMovel(tipo, id), efeitosDaVersao(tipo, id)]
         // O metal derretido do forno corre com a chave da fornalha: ela também clareia, e nem toda fornalha tem o que corra.
         const comMetal = efeitos?.fornalha !== undefined && movelQueMexe(tipo, versao)?.pecas.some(({ efeito }) => efeito === 'fornalha') === true
-        const comPeca = comMetal || efeitos?.giro !== undefined || efeitos?.bandeira !== undefined || (efeitos?.faisca !== undefined && efeitos.faisca.pontos === undefined)
+        // O ponteiro do relógio da cena (31/12/2026) não tem efeito: quem o para é a chave da hora, na ficha dele.
+        const comPeca = comMetal || ehRelogioDaCena(tipo) || efeitos?.giro !== undefined || efeitos?.bandeira !== undefined || (efeitos?.faisca !== undefined && efeitos.faisca.pontos === undefined)
         expect([movelQueMexe(tipo, versao) !== null, vaporDoMovel(tipo, versao) !== null], `${tipo}/${id}`).toEqual([comPeca, efeitos?.vapor !== undefined || efeitos?.fumaca !== undefined])
       }
     }

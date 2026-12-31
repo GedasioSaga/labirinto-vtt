@@ -30,7 +30,7 @@ import { varianteDaPilha } from '../lib/mobilia/pilhas'
 import { formaDoChafariz, varianteDaFormaDoChafariz } from '../lib/mobilia/chafariz'
 import { varianteDaPonte } from '../lib/mobilia/ponte'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
-import { movelEmTresQuartos, naOrdemDeDesenho } from '../lib/mobilia/vistaTresQuartos'
+import { naOrdemDeDesenho, vistaDoDesenho } from '../lib/mobilia/vistaTresQuartos'
 import { normalizarVersaoDoMovel, versoesParaPrePintar } from '../lib/mobilia/versoes'
 import { subidaDeCima } from '../regras/interior/alturaDoTampo'
 import { WALL_COLOR } from './drawWalls'
@@ -714,7 +714,7 @@ export function drawPropSilhouettes(
   const esperaOMotor = modulo === null && !desistiuDoRaster
   // A 3/4 só com a chave de obra: desligada, a vista do arquivo não muda nada na tela.
   // A vista é de cada móvel: a escolha dele ou, sem escolha, a da cena.
-  const vistaDe = (prop: PropSilhouette): 'tres-quartos' | undefined => (obraLigada && movelEmTresQuartos(prop, vistaDosMoveis) ? 'tres-quartos' : undefined)
+  const vistaDe = (prop: PropSilhouette): 'tres-quartos' | undefined => vistaDoDesenho(prop, vistaDosMoveis)
   const artes: ArtesDoDono = { antes: artesNaTela.get(graphics), agora: new Map() }
   raster?.abrirPassada(graphics, repintar)
   try {

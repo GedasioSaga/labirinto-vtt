@@ -8,11 +8,13 @@ import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { computeAlignedGridLines, correNaBeira, semLinhaNaBeira, type GridAlignResult } from '../../../lib/gridAlign'
 import { visibleRegions, visibleWalls } from '../../../lib/layers'
 import { fundoGrande } from '../../../regras/fundosGrandes'
-import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../../stores/adventureStore'
+import { equipesAtivas, periodoDaSessao, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../../stores/adventureStore'
+import { comAtmosferaDaCampanha } from '../../../stores/atmosferaDaCampanha'
 import { mirasParaDesenhar, useMiraNoMapa } from '../../../stores/batalha/miraNoMapa'
 import { useBatalhaStore } from '../../../stores/batalhaStore'
 import { fundoNoMapaDoMestre } from '../../../stores/fundoNoEditorStore'
 import { useCondicoesPropriasStore } from '../../../stores/condicoesPropriasStore'
+import { useMapStore } from '../../../stores/mapStore'
 import { useRpgStore } from '../../../stores/rpgStore'
 import type { MapStoreState } from '../../../stores/mapa/estado'
 import type { MapData } from '../../../types/map'
@@ -223,7 +225,8 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
       const doMapa = ctx.sceneState().map
       // L7 (MUR): a Muralha de pé da cena aberta fica fora do alcance, que dá a volta nela (como o host e a prévia).
       const zonas = useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? doMapa.id]?.turnos.zonas
-      ultimasCasas = ctx.calcularAlcance(doMapa, vez?.tokenId ?? null, vez?.sobra ?? null, muralhasDasZonas(zonas))
+      // Com a atmosfera: a neve que cobra o passo em dobro no arrasto encurta as casas aqui também.
+      ultimasCasas = ctx.calcularAlcance(comAtmosferaDaCampanha(doMapa), vez?.tokenId ?? null, vez?.sobra ?? null, muralhasDasZonas(zonas))
     }
     const { map } = ctx.sceneState()
     // Fase E: com golpe na mira, as casas dele no chão e o alcance de andar some (como no protótipo).
@@ -240,9 +243,19 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
     ctx.aurasDaBatalha.desenhar(ctx.exportScene !== null || map.gridShape === 'hex' ? [] : aurasNoMapa(selosDaCena, map.tokens, map.grid, useCondicoesPropriasStore.getState().catalogo), ctx.camera.scale)
     desenharZonasNaCamada(ctx.aurasDaBatalha.camada, ctx.exportScene !== null || map.gridShape === 'hex' ? [] : zonasNoMapa(useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.zonas, map.tokens, map.grid), ctx.camera.scale, { ticker: ctx.app.ticker, reducedMotion: prefersReducedMotion })
   }
-  const pararDeOuvirAMira = useMiraNoMapa.subscribe((estado, antes) => {
-    if (estado.local !== antes.local || estado.remotas !== antes.remotas || estado.foco !== antes.foco) redesenharAlcance(null)
-  })
+  const ouvindo = [
+    useMiraNoMapa.subscribe((estado, antes) => {
+      if (estado.local !== antes.local || estado.remotas !== antes.remotas || estado.foco !== antes.foco) redesenharAlcance(null)
+    }),
+    // A atmosfera muda o passo sem ficha nenhuma andar: as casas da vez saem de novo (iguais, o cálculo guardado as devolve).
+    useMapStore.subscribe((estado) => estado.map.atmosfera, () => redesenharAlcance(campoDaCena())),
+    useAdventureStore.subscribe((estado, antes) => {
+      if (estado.adventure?.atmosfera !== antes.adventure?.atmosfera || periodoDaSessao(estado) !== periodoDaSessao(antes)) redesenharAlcance(campoDaCena())
+    }),
+  ]
+  const pararDeOuvirAMira = (): void => {
+    for (const parar of ouvindo) parar()
+  }
   /** O campo do último desenho das fichas: o pan e o zoom refazem os fios com ele, sem reler a batalha. */
   let ultimoCampo: CampoDaBatalha = CAMPO_VAZIO
   const redesenharFios = (campo: CampoDaBatalha) => {

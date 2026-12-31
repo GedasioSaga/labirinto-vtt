@@ -3,6 +3,7 @@ import { SCENE_VISION_CELLS_MAX, readSceneVisionCells } from './sceneVision'
 import { ambienteComTema, temaDoPiso, type AmbienteComTema } from './temasDoAmbiente'
 import { agoraDosRitmos } from './ritmoDaLuz'
 import { misturarPelaHora } from '../regras/calendario/tintaDaHora'
+import { corDaHoraDaCena, corNaHora } from '../regras/luz/corDaHora'
 import type { PassagemDoPeriodo } from '../regras/luz/passagem'
 import type { CeuDaHora } from '../regras/calendario/tipos'
 
@@ -163,6 +164,9 @@ export const AMBIENTE_PADRAO: Readonly<Record<Periodo, Readonly<Ambiente>>> = {
   noite: { cor: '#465a92', forca: 0.85 },
 }
 
+/** O que da cena dá a tinta de cada período. */
+export type CenaComTinta = Pick<MapData, 'ambientePorPeriodo' | 'cidade' | 'estiloDasCasas'>
+
 const COR_HEX = /^#[0-9a-f]{6}$/i
 
 function corValida(valor: unknown): string | undefined {
@@ -178,15 +182,16 @@ function forcaGrampeada(valor: unknown): number | undefined {
 /**
  * A tinta desta cena no período: o campo da cena por cima do padrão. Força
  * fora de 0..1 é grampeada; cor que não é `#rrggbb` cai no padrão; o dia
- * devolve sempre o padrão dele (força 0).
+ * devolve sempre o padrão dele (força 0). A cor padrão é a da cidade da cena
+ * (`regras/luz/corDaHora.ts`); sem cidade, ou sem o campo, a aprovada.
  */
-export function ambienteDoPeriodo(map: Pick<MapData, 'ambientePorPeriodo'>, periodo: Periodo): Ambiente {
+export function ambienteDoPeriodo(map: CenaComTinta, periodo: Periodo): Ambiente {
   const padrao = AMBIENTE_PADRAO[periodo]
   if (periodo === 'dia') return { ...padrao }
   // `?.`: cena sem o campo, ou sem este período, é o caso comum — usa o padrão.
   const daCena: AmbienteDoPeriodo | undefined = map.ambientePorPeriodo?.[periodo]
   return {
-    cor: corValida(daCena?.cor) ?? padrao.cor,
+    cor: corValida(daCena?.cor) ?? corNaHora(periodo, padrao.cor, corDaHoraDaCena(map)),
     forca: forcaGrampeada(daCena?.forca) ?? padrao.forca,
   }
 }
@@ -242,7 +247,7 @@ export interface LuzDoJogador extends Ambiente {
 export const LUZ_POR_PERIODO: Readonly<Record<Periodo, number>> = { dia: 0, tarde: 0.3, noite: 1 }
 
 /** A luz desta cena na hora do calendário (item 44): entre o dia, a tarde e a noite DELA, com o claro da lua. */
-export function ambienteDaHora(map: Pick<MapData, 'ambientePorPeriodo'>, ceu: CeuDaHora): AmbienteComTema {
+export function ambienteDaHora(map: CenaComTinta, ceu: CeuDaHora): AmbienteComTema {
   return misturarPelaHora(ceu, { tarde: ambienteDoPeriodo(map, 'tarde'), noite: ambienteDoPeriodo(map, 'noite') }, LUZ_POR_PERIODO)
 }
 
@@ -256,7 +261,7 @@ export function ambienteDaHora(map: Pick<MapData, 'ambientePorPeriodo'>, ceu: Ce
  * é da frente A2 e ainda não muda nada.
  */
 export function luzParaJogador(
-  map: Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo' | 'tema' | 'temasDosPisos'>,
+  map: CenaComTinta & Pick<MapData, 'externa' | 'periodoFixo' | 'tema' | 'temasDosPisos'>,
   sessao: PeriodoLido | null,
   piso = 0,
   extras?: ExtrasDaLuz,
@@ -290,7 +295,7 @@ const SEM_TINTA: Readonly<Ambiente> = { cor: '#ffffff', forca: 0 }
  * Sem tinta embaixo e com tinta em cima: o branco (força 0).
  */
 export function luzDoPisoDeBaixo(
-  map: Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo' | 'tema' | 'temasDosPisos'>,
+  map: CenaComTinta & Pick<MapData, 'externa' | 'periodoFixo' | 'tema' | 'temasDosPisos'>,
   sessao: PeriodoLido | null,
   piso: number,
   ceu: CeuDaHora | null = null,
@@ -533,7 +538,7 @@ export function comAtalhoDaNoite(map: MapData, id: IdDoAtalhoDaNoite): MapData {
 }
 
 /** O atalho com que a noite da cena casa agora (tinta e visão), se algum. */
-export function atalhoDaNoiteAtual(map: Pick<MapData, 'ambientePorPeriodo' | 'visaoPorPeriodo'>): IdDoAtalhoDaNoite | undefined {
+export function atalhoDaNoiteAtual(map: CenaComTinta & Pick<MapData, 'visaoPorPeriodo'>): IdDoAtalhoDaNoite | undefined {
   const { cor, forca } = ambienteDoPeriodo(map, 'noite')
   const visao = visaoDoPeriodo(map, 'noite')
   return ATALHOS_DA_NOITE.find((a) => a.cor.toLowerCase() === cor.toLowerCase() && a.forca === forca && a.visao === visao)?.id

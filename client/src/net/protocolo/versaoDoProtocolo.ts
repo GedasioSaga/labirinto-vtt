@@ -544,5 +544,14 @@
  * 30/12/2026 (o jeito do veículo na mão), aditivo. A ficha de quem dirige leva `aBordo.movimento` (`jeito` e `altura` do veículo):
  * a tela dela sabe que o bote nada, e a água debaixo da ponte não o prende. Sem o campo (mestre antigo), fica como era; a
  * página antiga o ignora.
+ *
+ * 31/12/2026 (os pinos novos, `protocoloDosPinos.ts`), aditivo. No mapa recortado, o pino novo leva `estilo` e `naMesa` (como ELA está com
+ * ele), e `fiosVistos` traz os caminhos que ela já percorreu. Jogador -> mestre: `pino.tocar`, `pino.notar`, `pino.resolver` e `pino.guardar`;
+ * mestre -> jogador: `pino.acontece`, só a quem a frase alcança. A página antiga desenha o pino pelo tipo de sempre, e o `clue.read` dela conta
+ * como toque.
+ *
+ * 31/12/2026 (a atmosfera), tudo aditivo. Mestre -> jogador: `raio` (`protocoloDoRaio.ts`), com o lugar só a quem o vê. Campo novo no mapa do
+ * recorte: `atmosferaNaTela`, só os números que a tela desenha, e `atmosferaSeca`, onde ela não entra por ser sala só de paredes, nas casas que a
+ * jogadora conhece. A página antiga ignora os três: a cena fica como era sem atmosfera.
  */
 export const PROTOCOL_VERSION = 1

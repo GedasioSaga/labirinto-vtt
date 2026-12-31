@@ -1,5 +1,6 @@
 /** O estado imutável da tela do jogador (`PlayerState`). Saiu do `playerConnection.ts`, que o reexporta. */
 import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
+import type { AcontecimentoDoPino } from '../../net/protocoloDosPinos'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
@@ -399,6 +400,8 @@ export interface PlayerState {
    * datilografada abre por cima de tudo; `id` novo a cada `cenario.ler`.
    */
   cenarioLido?: { id: number; pinId: string; nome: string; texto: string }
+  /** PINO NOVO: a resposta do mestre ao toque; `vez` nova a cada uma (`pinos/doPinoNovo.ts`). */
+  pinoAconteceu?: { vez: number; dados: AcontecimentoDoPino }
   /** O QUE VOCÊ JÁ SABE (24/12/2026): os cartões do Prelúdio revelados a ele, o mais novo por último. */
   verbetes?: VerbeteNaTela[]
   /** Várias reveladas de uma vez, pelos ids: nenhuma abriu cartão, e a tela diz quantas são. `id` novo a cada vez. */

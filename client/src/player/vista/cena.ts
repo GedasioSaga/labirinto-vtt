@@ -17,6 +17,7 @@ import type { GasNaPenumbraMemo, NomesNoGas } from './gasNaCena'
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
 import type { Segment } from '../../lib/visibility'
 import { createPinsRenderer } from '../../pixi/drawPins'
+import type { CamadaDePinos } from '../../pixi/pinos/camadaDePinos'
 import type { SelosDosObjetos } from '../../pixi/selosDosObjetos'
 import { createDebouncedTask } from '../../pixi/textResolution'
 import type { Bounds, Camera, Point, Viewport } from '../../pixi/world'
@@ -37,6 +38,7 @@ import type { AreiaDoFundoNoMapa } from '../../pixi/areiaDoFundoNoMapa'
 import type { CachoeirasDaCena } from '../../pixi/cachoeiraDoMapa'
 import type { CarimbosComCopas } from '../../pixi/copas/carimbosComCopas'
 import type { PocasNaCena } from './pocasNaCena'
+import type { ClimaNaCena } from './climaNaCena'
 import type { PartesDoVisualNovo } from './visualNovoNaCena'
 import type { PlataformasNaCena } from './plataformasNaCena'
 import type { GasPintadoNaCena } from './gasPintadoNaCena'
@@ -396,6 +398,8 @@ export interface Scene extends PartesDoVisualNovo {
    * mesma camada da neblina (`juntarNeblinaEAmbiente`), logo acima dela.
    */
   ambiente: AmbienteRenderer
+  /** O CLIMA (`climaNaCena.ts`): liga a neblina, o Ambiente e a ATMOSFERA ao recorte, com o som deles. */
+  clima: ClimaNaCena
   /** PARTÍCULAS DA CENA (`pixi/particulasDoMapa.ts`): fumaça e brasas dos fogos, no palco logo acima do mundo. */
   particulas: ParticulasDoMapa
   /** As pílulas do último recorte, antes do filtro do conhecido: o pacote novo com a mesma assinatura reusa a lista. */
@@ -450,6 +454,8 @@ export interface Scene extends PartesDoVisualNovo {
   /** A PORTA DO VEÍCULO: os pinos com `doVeiculo`, por cima das fichas (o casco cobria o pino). O toque é por coordenada, como o dos outros. */
   portasDosVeiculos: Container
   pinsRenderer: ReturnType<typeof createPinsRenderer>
+  /** OS PINOS NOVOS (`Pin.estilo`), por cima dos de antes, no mesmo nó. */
+  pinosNovos: CamadaDePinos
   pinsKey: ContentKey
   /** BAÚ, CAIXA E BARRIL: o selo de latão nos que se abrem, na faixa dos pinos e só na visão de agora. */
   selosDosObjetos: SelosDosObjetos

@@ -15,7 +15,7 @@ import { chaveDasZonas, chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { reguaDaZona, type ZonasAtivas } from './moraNaZona'
 import { zonesRevealedByFloor } from './recorteNaZona'
-import { ruaForaDo } from './ruaEmTrechos'
+import { ruaForaDo, ruaSemAsPontas } from './ruaEmTrechos'
 import { reguaDasSalas } from './salasForaDaZona'
 
 const pontosDoAnel = (xy: readonly number[]): RegionPoint[] => {
@@ -99,6 +99,7 @@ export const ladoDaCasa = (map: Pick<MapData, 'cidade' | 'grid'>): number => map
 const aguasCortadas = cortesPorLista<Agua>()
 const obrasCortadas = cortesPorLista<FloorPiece>()
 
+const emLista = <T>(item: T | null): readonly T[] => (item === null ? [] : [item])
 const iguais = <T>(a: readonly T[], b: readonly T[]): boolean => a.length === b.length && a.every((v, i) => v === b[i])
 
 /** As águas do mapa com o mar sem as ilhas do escondido, na mesma lista quando nada saiu. `chave` = o estado do escondido; `casa` = o lado da casa da cidade. */
@@ -129,14 +130,17 @@ export function comOMarDela(map: MapData, piso: number, fechadas: (doPiso: MapDa
     ? map.floor
     : obrasCortadas(map.floor, `${chave}|${chaveDosObjetos(secretas)}|${chaveDosObjetos(escondidas)}`, (lista) => {
         const some = new Set(escondidas)
-        const naZona = comZona ? pecaNaZona(zonas) : null
-        const nova = lista.flatMap((peca): FloorPiece[] => {
+        const naPintada = comZona && reguaDaZona(zonas).pintada ? pecaNaZona(zonas) : null
+        const naSala = (p: RegionPoint): boolean => secretas.some((sala) => pointInRing(p, sala.points))
+        const foraDaZona = (peca: FloorPiece): readonly FloorPiece[] => {
+          if (naPintada === null) return comZona ? emLista(ruaSemAsPontas(peca, map.grid, zonas.inConcealZone)) : [peca]
+          const { mora, entrou } = naPintada(peca)
+          return mora || entrou.length > 0 ? ruaForaDo(peca, map.grid, zonas.inConcealZone) : [peca]
+        }
+        const nova = lista.flatMap((peca): readonly FloorPiece[] => {
           if (peca.obra === undefined || pisoDe(peca) !== piso) return [peca]
           if (some.has(peca)) return []
-          const { mora, entrou } = naZona?.(peca) ?? { mora: false, entrou: [] }
-          const daZona = mora || entrou.length > 0 ? ruaForaDo(peca, map.grid, zonas.inConcealZone) : [peca]
-          const naSala = (p: RegionPoint): boolean => secretas.some((sala) => pointInRing(p, sala.points))
-          return secretas.length === 0 ? daZona : daZona.flatMap((parte) => (floorPieceSamples(parte).some(naSala) ? ruaForaDo(parte, map.grid, naSala) : [parte]))
+          return secretas.length === 0 ? foraDaZona(peca) : foraDaZona(peca).flatMap((parte) => emLista(ruaSemAsPontas(parte, map.grid, naSala)))
         })
         return iguais(nova, lista) ? lista : nova
       })

@@ -5,6 +5,9 @@ import { intensidadeDaChuvaDeFogo } from '../lib/ambiente'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { editandoUmPiso, mapaDoPiso } from '../lib/pisos'
 import { pointInPolygonInclusive } from '../lib/roomNesting'
+import { sorteioDoFogo } from './sorteioDoFogo'
+
+export { sorteioDoFogo }
 
 /**
  * CHUVA DE FOGO: a REGRA (mecânica 7, 15/12/2026; veio de `lib/` na volta 2
@@ -27,7 +30,7 @@ import { pointInPolygonInclusive } from '../lib/roomNesting'
  * A volta do relógio do Ambiente (s): o desenho conta o tempo de parede módulo isto (a precisão do float no shader),
  * e quem procura uma pedra num instante (o vigia do "Acende") usa o mesmo número.
  */
-export const VOLTA_DO_RELOGIO_DO_AMBIENTE_S = 3600
+export { VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from './relogioDoAmbiente'
 
 export const AJUSTE_DA_CHUVA_DE_FOGO = {
   /** O ladrilho de mundo, em casas. */
@@ -98,17 +101,6 @@ export interface PedraDeFogo {
   tamanho: number
   /** Um sorteio próprio, de 0 a 1 (faíscas, giro da marca). */
   semente: number
-}
-
-/** Um sorteio de 0 a 1 de três inteiros (o mesmo em qualquer máquina). */
-export function sorteioDoFogo(a: number, b: number, c: number): number {
-  let h = Math.imul(a ^ 0x5bd1e995, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35) ^ Math.imul(c + 0x27d4eb2f, 0x165667b1)
-  h ^= h >>> 15
-  h = Math.imul(h, 0x2c1b3c6d)
-  h ^= h >>> 12
-  h = Math.imul(h, 0x297a2d39)
-  h ^= h >>> 15
-  return (h >>> 0) / 4294967296
 }
 
 function entre(faixa: readonly [number, number], s: number): number {

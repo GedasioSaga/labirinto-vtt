@@ -8,12 +8,13 @@ import { varianteDoDirigivel } from '../lib/mobilia/dirigivel'
 import { corMudadaDaFumaca, parteDoEfeito, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
-import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
+import { vistaDoDesenho } from '../lib/mobilia/vistaTresQuartos'
 import { faseDoId } from '../lib/ritmoDaLuz'
 import { saiComTextura } from '../lib/mobilia/desenhoDoMovel'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
 import type { ModuloDoRaster } from './drawPropSilhouettes'
+import { acertarACorrida, aindaCorre, aindaViaja, giroDoPonteiro, horaDaPeca, levarAHora, voltasNaTela, type CorridaNoPalco, type HoraNoMostrador } from './ponteirosECorredores'
 import { criarBafos, posarBafos, TONS_DA_FUMACA, type Bafos } from './maquinas/fumaca'
 import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
 import type { ImagemDoMovel, MovelParaImagem } from './rasterDosMoveis'
@@ -52,12 +53,15 @@ import type { PecaQueMexe } from '../texturas/meioTermo/moveis/pecasQueMexem'
  * hora: com a roda ao contrário ele não desce. Desligada, a peça não pede quadro. A peça que anda em linha reta (`vaiEVem`) e a haste do
  * motor (`biela`) levam o pivô junto, e a sombra anda igual. A cabeça do holofote gira pela conta do facho dele, e não pelo tempo andado.
  *
+ * O RELÓGIO DA TORRE e a CORRIDA (31/12/2026, `ponteirosECorredores.ts`): o ponteiro vai à hora da cena e para; o corredor segue a largada do
+ * mestre. Parados, não pedem quadro.
+ *
  * As peças de um objeto andam no mesmo relógio (`atrasoMs`, um só por objeto): as rodas do Par engrenam e os
  * ponteiros do mostrador guardam a razão de 12 para 1. Dois objetos, cada um no seu atraso, não mexem juntos.
  */
 
 /** O que o nó lê do objeto: o lugar, a vista e o que a imagem da peça precisa (o tamanho, os materiais, a versão). */
-export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho' | 'desgaste' | 'luminoso' | 'efeitos'> & MovelParaImagem
+export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho' | 'desgaste' | 'luminoso' | 'efeitos' | 'relogio' | 'corrida' | 'largada' | 'corridaNaTela'> & MovelParaImagem
 
 export { escreverPoseDoVapor, novaPoseDoVapor } from './maquinas/fumaca'
 
@@ -71,13 +75,13 @@ export interface TelaDasPecas {
 /**
  * O objeto pode ter peça que mexe ou vapor NESTA tela? Tipo que mexe em alguma versão, com textura (o desenho em
  * linhas não tem peça) e com tamanho e lugar desenháveis. Na 3/4 a imagem é a inteira, com as peças paradas nela: só
- * o tipo com vapor ganha o nó, e só o vapor (29/11/2026). A versão que mexe é o registro do raster quem diz.
+ * o tipo com vapor ganha o nó, e só o vapor (29/11/2026); o que sai igual nas duas vistas anda nas duas (`vistaDoDesenho`). A versão que mexe é o registro do raster quem diz.
  */
 export function podeMexer(prop: PropQueMexe, vistaDosMoveis: TelaDasPecas['vistaDosMoveis']): boolean {
   if (!ehMovelQueMexe(prop.mobilia)) return false
   if (!(prop.width > 0) || !(prop.height > 0) || !Number.isFinite(prop.x) || !Number.isFinite(prop.y)) return false
   if (!saiComTextura(prop, meioTermoLigado())) return false
-  return !tresQuartosAtivo(prop, vistaDosMoveis) || ehMovelComVapor(prop.mobilia)
+  return vistaDoDesenho(prop, vistaDosMoveis) === undefined || ehMovelComVapor(prop.mobilia)
 }
 
 // ---------- a pose (conta pura) ----------
@@ -184,6 +188,11 @@ export interface MovelQueMexeNoPalco {
   vezesAteAqui: number | null
   /** O facho do holofote: a cabeça gira pela conta dele. */
   facho: FachoQueGira | undefined
+  /** A hora do mostrador (`null` = não é relógio) e se os ponteiros ainda vão até ela. */
+  hora: HoraNoMostrador | null
+  /** A corrida da pista (`null` = não é pista) e se alguém ainda corre. */
+  corrida: CorridaNoPalco | null
+  viajando: boolean
   readonly tempo: TempoDaPeca
   prop: PropQueMexe
   tela: TelaDasPecas
@@ -197,7 +206,7 @@ export function criarMovelQueMexe(prop: PropQueMexe, tela: TelaDasPecas, fase: n
   const plano = new Container()
   plano.label = 'plano'
   no.addChild(plano)
-  return { no, plano, pecas: [], vapor: null, montado: '', fase, atrasoMs: 0, vezes: null, vezesAteAqui: null, facho: undefined, tempo: { andadoMs: 0, ateMs: null }, prop, tela }
+  return { no, plano, pecas: [], vapor: null, montado: '', fase, atrasoMs: 0, vezes: null, vezesAteAqui: null, facho: undefined, hora: null, corrida: null, viajando: false, tempo: { andadoMs: 0, ateMs: null }, prop, tela }
 }
 
 /** Tem algo que pede quadro (uma peça ou o vapor)? */
@@ -208,11 +217,14 @@ export function mexeAlgo(movel: MovelQueMexeNoPalco): boolean {
 /** A água e a nuvem somem pela chave delas e param pela do giro ("Correnteza", "Passa"). */
 const comAsDuasChaves = (efeito: PecaQueMexe['efeito']): boolean => efeito === 'agua' || efeito === 'nuvem'
 
+/** O ponteiro e o corredor só andam quando a hora muda ou a largada é dada. */
+const soQuandoMandam = ({ ponteiro, corredor }: AnimacaoDoMovel): boolean => ponteiro !== undefined || corredor !== undefined
+
 /** Tem algo andando agora? A peça desligada na ficha fica à vista, parada, e não segura o relógio. */
 export function andaAlgo(movel: MovelQueMexeNoPalco): boolean {
-  const { pecas, vapor, vezes } = movel
-  if (vapor !== null && vapor.parte > 0) return true
-  return pecas.some(({ efeito, aparece }) => (efeito === undefined ? vezes !== 0 : aparece > 0 && (!comAsDuasChaves(efeito) || vezes !== 0)))
+  const { pecas, vapor, vezes, viajando } = movel
+  if (viajando || (vapor !== null && vapor.parte > 0)) return true
+  return pecas.some(({ animacao, efeito, aparece }) => (soQuandoMandam(animacao) ? false : efeito === undefined ? vezes !== 0 : aparece > 0 && (!comAsDuasChaves(efeito) || vezes !== 0)))
 }
 
 function desmontar(movel: MovelQueMexeNoPalco): void {
@@ -238,7 +250,7 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster):
   movel.vezes = vezesDaPeca(prop)
   movel.facho = fachoDoObjeto(prop)
   // Na 3/4 as peças ficam paradas na imagem inteira: o nó só tem o vapor (`podeMexer`).
-  const tresQuartos = tresQuartosAtivo(prop, movel.tela.vistaDosMoveis)
+  const tresQuartos = vistaDoDesenho(prop, movel.tela.vistaDosMoveis) !== undefined
   // As escolhas do dirigível (as hélices, os gomos) mudam as peças, e não só a pintura delas.
   const variante = varianteDoDirigivel(prop)
   const chave = `${prop.mobilia}|${versao ?? ''}|${tresQuartos ? '3/4' : 'cima'}${variante === 0 ? '' : `|${variante}`}`
@@ -388,6 +400,26 @@ function colar(movel: MovelQueMexeNoPalco, camada: Camada, parte: `peca:${number
   }
 }
 
+/** A hora da cena e a largada, lidas no instante `tempoMs`: o que mudou nelas põe os ponteiros e os corredores para andar. */
+function acertarPelaMesa(movel: MovelQueMexeNoPalco, tempoMs: number, parada: boolean): void {
+  const { prop, pecas } = movel
+  if (pecas.some(({ animacao }) => animacao.ponteiro !== undefined)) movel.hora = levarAHora(movel.hora, horaDaPeca(prop), tempoMs)
+  if (pecas.some(({ animacao }) => animacao.corredor !== undefined)) movel.corrida = acertarACorrida(movel.corrida, prop, tempoMs, parada)
+  movel.viajando = !parada && ((movel.hora !== null && aindaViaja(movel.hora, tempoMs)) || (movel.corrida !== null && aindaCorre(movel.corrida, tempoMs)))
+}
+
+/** O corredor no ponto da pista em que a corrida o deixou; o que não foi inscrito não aparece. */
+function porOCorredor(peca: PecaNoPalco, i: number, corrida: CorridaNoPalco, tempoMs: number, parada: boolean): void {
+  const alpha = i < corrida.animais ? 1 : 0
+  peca.desenho.alpha = alpha
+  peca.sombra.desenho.alpha = alpha
+  const { giro, dx, dy } = lugarDaPeca(peca.animacao, 1, voltasNaTela(corrida, i, tempoMs, parada) * peca.animacao.periodoMs, false)
+  peca.pivo.rotation = giro
+  peca.sombra.pivo.rotation = giro
+  peca.pivo.position.set(peca.base.x + dx * peca.regua.x, peca.base.y + dy * peca.regua.y)
+  peca.sombra.pivo.position.set(peca.baseDaSombra.x + dx * peca.regua.x, peca.baseDaSombra.y + dy * peca.regua.y)
+}
+
 /** Só números: o giro de cada pivô, o alpha das peças que piscam e as nuvens do vapor, no instante `tempoMs`. */
 export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, parada: boolean): void {
   // Parada (o "menos movimento"), a peça vai para o repouso, e o tempo dela não anda.
@@ -395,7 +427,19 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
   // Até aqui ela veio na velocidade de antes: ligar, desligar e mudar a barra valem do lugar em que ela está.
   const t = movel.vezes === null || parada ? hora : movel.atrasoMs + andarAPeca(movel.tempo, tempoMs, movel.vezesAteAqui ?? movel.vezes)
   movel.vezesAteAqui = movel.vezes
+  acertarPelaMesa(movel, tempoMs, parada)
   for (const peca of movel.pecas) {
+    const { ponteiro, corredor } = peca.animacao
+    if (ponteiro !== undefined && movel.hora !== null) {
+      const giro = giroDoPonteiro(movel.hora, ponteiro, tempoMs, parada)
+      peca.pivo.rotation = giro
+      peca.sombra.pivo.rotation = giro
+      continue
+    }
+    if (corredor !== undefined && movel.corrida !== null) {
+      porOCorredor(peca, corredor, movel.corrida, tempoMs, parada)
+      continue
+    }
     // A sombra anda junto: o mesmo giro (em volta do pivô dela) e o mesmo aceso.
     if (peca.animacao.animador === 'piscar') {
       const alpha = alphaDaPeca(peca.animacao, t, parada) * Math.min(1, peca.aparece)

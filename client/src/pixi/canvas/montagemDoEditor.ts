@@ -15,6 +15,7 @@ import { criarDesenhoSobPedido } from '../desenhoSobPedido'
 import { createJudgeGesture } from '../judgeGesture'
 import { createLaserGesture } from '../laserGesture'
 import { createNoiseGesture } from '../noiseGesture'
+import { comORaioNaMao } from '../raioGesture'
 import { nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
 import { ligarSondaDoQuadro } from '../sondaDoQuadro'
 import { snapPointForTarget } from '../tokenInteraction'
@@ -104,7 +105,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
     gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, linhaDaBorda, floorGraphics, pisoDoChao, pisosNaVista,
     contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, desenhoDoAbismo,
-    desenhoDoBarranco, texturas, terreno, pinturaDeCima, chaoMolhadoContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
+    desenhoDoBarranco, texturas, terreno, pinturaDeCima, chaoMolhadoContainer, nevoaBaixaContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
@@ -152,7 +153,8 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     useLaserStore.getState().addPoint(point.x, point.y)
     onLaserMoveRef.current?.(point.x, point.y)
   })
-  const noiseGesture = createNoiseGesture((point) => onNoiseRef.current?.(point.x, point.y))
+  // O raio do mestre (31/12/2026) entra na frente do ruído, com o mesmo contrato.
+  const noiseGesture = comORaioNaMao(createNoiseGesture((point) => onNoiseRef.current?.(point.x, point.y)))
   /**
    * BATALHA F3: o mestre arrasta o Judge (`judgeGesture.ts`). No arrasto só
    * esta tela anda; ao soltar, encaixa no centro da casa (a regra da ficha,
@@ -357,6 +359,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     draftGraphics,
     pinosDaCena,
     get pinosPorNo() { return pinosPorNo },
+    get pinosNovos() { return pinosNovos },
     get marksGraphics() { return marksGraphics },
     pinsContainer,
     get documentosGraphics() { return documentosGraphics },
@@ -489,6 +492,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     lightsContainer,
     world,
     chaoMolhadoContainer,
+    nevoaBaixaContainer,
     fantasmaDeTesteContainer,
     aguaDoMapa,
     areiaDoFundo,
@@ -500,7 +504,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     sombrasNoEditor,
     redrawMapBounds,
   }
-  const { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, fundoDaCena, tickMapaDeLuz } = criarRenderersDoMapa(contextoDosRenderersDoMapa)
+  const { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, pinosNovos, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, fundoDaCena, tickMapaDeLuz } = criarRenderersDoMapa(contextoDosRenderersDoMapa)
   const contextoDaCenaDoMapa: ContextoDaCenaDoMapa = {
     mapRasterSprite,
     mapFrameContainer,
@@ -705,7 +709,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     guidesGraphics, hoverGraphics, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, marqueeHint,
     measurementIndicatorRenderer, montagemDaCena, neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens,
     objetoPrendeOCliqueDePor, onCanvasPointerLeave, onWindowBlur, papelEscolhidoNoPiso, papelGesture,
-    pararDeOuvirAMira, avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pinosDaCena, pinosNoToque, pisoDoChao, prediosNoEditor, propsRenderer,
+    pararDeOuvirAMira, avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pinosDaCena, pinosNoToque, pinosNovos, pisoDoChao, prediosNoEditor, propsRenderer,
     redrawEditHandles, redrawShapes, releaseLaserKey, relevo, resetZoom, roomRotateGesture, sceneState,
     seloEscolhidoNoPiso, seloGesture, selosDoPiso, soltarCameraDaBatalha, soltarImpactoDasFichas, sonsDosObjetos, fundoDaCena, stairHandleGesture,
     stopWatchingResolution, straightenGhost, syncTextResolution, telhadosRenderer, terreno, pinturaDeCima, textResolutionTask,

@@ -10,6 +10,7 @@ import type { MinigameCassino } from '../minigames/cassino/tipos'
 import type { MinigamePuzzle } from '../puzzles/tipos'
 import type { JogoDoMinigame, MinigameDoPino } from '../minigames/tipos'
 import { ehJogoDoRegistro, nomeDoJogo, padraoDoJogo } from '../minigames/registro'
+import { INTENCOES } from '../regras/pinos/intencoes'
 import { parseHexColor } from './tokenColor'
 
 /**
@@ -868,6 +869,8 @@ export const PINO_SEM_NOME = 'Pino sem nome'
 export function pinMasterLabel(pin: Pin): string {
   const nome = cleanPinName(pin.nome)
   if (nome !== '') return nome
+  // Pino novo sem nome: o lembrete do mestre ou o que ele é na bandeja.
+  if (pin.estilo !== undefined) return pin.regra?.lembrete?.trim() || INTENCOES[pin.estilo.intencao].nome
   const resumo = pinSummary(pin)
   const soOGlifo = pin.description.trim() === '' && resumo === `Ponto de interesse ${PIN_GLYPH[pin.kind]}`
   return soOGlifo ? PINO_SEM_NOME : resumo

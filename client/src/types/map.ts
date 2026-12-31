@@ -13,6 +13,7 @@ import type { RastrosDoMapa } from './mapa/rastros'
 import type { RegionPoint } from './mapa/salas'
 import type { AlturaDeUmPiso, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
 import type { Pin } from './mapa/pinos'
+import type { FioDePinos, PinosDoMapa, TrilhaDePinos } from './mapa/pinosDeIntencao'
 export type { ChaveDaRegra, JeitoDaLoja, LojaDoMestre, LugarDaLoja, NoticiaDaLoja, PrateleiraDaLoja, RegraEscolhida, VitrineDaLoja } from './mapa/loja'
 import type { AreaTrigger, ConcealZone, Conveyor, Hazard, Region } from './mapa/regioesEAreas'
 import type { Token } from './mapa/fichas'
@@ -23,6 +24,7 @@ import type { Agua, FloorPiece, FloorStyle } from './mapa/chaoEAgua'
 import type { MapFrame, MapLine, MapMarker, MarcaNoLugar } from './mapa/linhasEMarcas'
 import type { EncaixeNaGrade, GridSettings, GridShape, MapScale, MeasurementMode, MovementRules } from './mapa/gradeEMedida'
 import type { Desafio } from './mapa/desafios'
+import type { AtmosferaNaTela, AtmosferaPorHora } from './mapa/atmosfera'
 import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './mapa/terreno'
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
@@ -400,6 +402,11 @@ export interface MapData {
    */
   ambiente?: AmbienteDoMapa
   /**
+   * ATMOSFERA (31/12/2026, `types/mapa/atmosfera.ts`): o clima pronto que o mestre escolheu para a cena, com os ajustes dele. Ausente = nenhuma, ou
+   * a do grupo (`Adventure.atmosfera`). Nunca vai ao jogador: ele recebe os números em `atmosferaNaTela`. Grava o formato 68.
+   */
+  atmosfera?: AtmosferaPorHora
+  /**
    * AMBIENTE PINTADO (`lib/ambiente.ts`): as pinceladas do pincel do Ambiente
    * de cada efeito (menos a neblina, que segue em `neblinaPintada`), na ordem
    * em que o mestre as fez. Sai no recorte do jogador só o que encosta no que
@@ -659,6 +666,12 @@ export interface MapData {
   lugares?: LugarNoMapa[]
   /** AS BASES DA MARINHA (31/12/2026, `types/mapa/marinha.ts`): cada base com o que ela pôs. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 65. */
   basesDaMarinha?: BaseNoMapa[]
+  /** AS CAMADAS DOS PINOS (31/12/2026, `types/mapa/pinosDeIntencao.ts`): "eu vejo", "eles veem" e o monte. Ausente = tudo ligado. Nunca vai ao jogador. Grava o formato 67. */
+  pinosDoMapa?: PinosDoMapa
+  /** OS CAMINHOS DE PISTAS (31/12/2026). Ausente = nenhum. Nunca vai ao jogador. Grava o formato 67. */
+  trilhasDePinos?: TrilhaDePinos[]
+  /** SÓ NO RECORTE DO JOGADOR: os fios pelos pinos que ele já abriu. Nunca no arquivo. */
+  fiosVistos?: FioDePinos[]
   /** SÓ NO RECORTE DO JOGADOR: as casas leves que ele conhece. Nunca no arquivo. */
   casasVistas?: CasaVista[]
   /** SÓ NO RECORTE DO JOGADOR: os fundos dessas casas que ele conhece. Nunca no arquivo. */
@@ -681,6 +694,10 @@ export interface MapData {
   caraDasAlturas?: CaraDasAlturas
   /** SÓ NO RECORTE DO JOGADOR: o que ele vê e sente agora de cada vulcão vivo (`lib/nevoa/erupcaoParaJogador.ts`). Nunca no arquivo nem na lembrança. */
   erupcaoNaTela?: readonly ErupcaoNaTela[]
+  /** SÓ NA TELA: a atmosfera que vale agora, já em números (`regras/atmosfera/vale.ts`). No recorte do jogador e no mapa que o editor desenha. Nunca no arquivo. */
+  atmosferaNaTela?: AtmosferaNaTela
+  /** SÓ NO RECORTE DO JOGADOR: onde a atmosfera não entra por ser sala só de paredes, nas casas que ele conhece (`regras/atmosfera/salasDeParedes.ts`). Nunca no arquivo. */
+  atmosferaSeca?: RegionPoint[][]
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).

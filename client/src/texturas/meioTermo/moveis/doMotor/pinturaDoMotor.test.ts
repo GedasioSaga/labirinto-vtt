@@ -82,7 +82,9 @@ describe('caracterização do motor dos móveis', () => {
     // na 3/4: as que ganharam versão ou cor são as mesmas na de partida.
     // 31/12/2026: 819 -> 845, com as 26 da muralha com andar e das bases da Marinha. Medida à parte, a digital dos 819 de antes continua
     // 696373113 de cima e 1096404100 na 3/4: nenhum móvel de antes mudou.
-    // 31/12/2026: 845 -> 858, com as 13 do frostpunk. Medida à parte, a digital dos 845 de antes continua 503785644 de cima e 947554219
+    // 31/12/2026: 845 -> 862, com as 17 da 2ª parte dos pontos turísticos. Medida à parte, a digital dos 845 de antes continua 503785644 de cima e
+    // 947554219 na 3/4: nenhum móvel de antes mudou.
+    // 31/12/2026: 862 -> 875, com as 13 do frostpunk. Medida à parte, a digital dos 862 de antes continua 1141869069 de cima e 3212472169
     // na 3/4: as que ganharam versão gelada são as mesmas na de partida.
     expect({
       tipos: deCima.length,
@@ -90,9 +92,9 @@ describe('caracterização do motor dos móveis', () => {
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 1313754623,
-        "tipos": 858,
-        "tresQuartos": 1041031375,
+        "deCima": 1141869069,
+        "tipos": 875,
+        "tresQuartos": 3212472169,
       }
     `)
   }, 600_000)

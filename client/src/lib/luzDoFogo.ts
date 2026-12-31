@@ -271,6 +271,12 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   montanhaRussa: { alcanceEmCasas: 6, cor: 0xffe6b8, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['madeira', 'ferro'] },
   portalDoPasseio: { alcanceEmCasas: 4, cor: 0xffe6b8, forca: 0.75, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comLuzes'] },
   palcoDeTeatro: { alcanceEmCasas: 5, cor: 0xffe6b8, forca: 0.7, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['cortinaAberta', 'cortinaFechada'] },
+  // A 2ª parte (31/12/2026): curtas, para a rua da feira e o campo ficarem claros por partes, e não o chão inteiro.
+  torreDoRelogio: { alcanceEmCasas: 3, cor: 0xffe8c4, forca: 0.6, fumacaEBrasas: false, semTremer: true },
+  arcoDeLanternas: { alcanceEmCasas: 3.4, cor: 0xffd8a0, forca: 0.7, fumacaEBrasas: false, semTremer: true },
+  barracaDaFeira: { alcanceEmCasas: 2.4, cor: 0xffd8a0, forca: 0.7, fumacaEBrasas: false, semTremer: true },
+  torreDeLuz: { alcanceEmCasas: 18, cor: 0xfff6e0, forca: 0.8, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['quatro', 'aro'] },
+  placarDoEstadio: { alcanceEmCasas: 2.4, cor: 0xffe6b8, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['eletrico'] },
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },

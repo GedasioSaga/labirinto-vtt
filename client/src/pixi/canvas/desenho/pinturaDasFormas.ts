@@ -70,6 +70,8 @@ import { TRAVEL_CLICK_SLOP_PX } from '../ponteiro/folgas'
 import { luzesDaHora } from './luzesDaHora'
 import { type Application, Container, Graphics, type ContainerChild } from 'pixi.js'
 import type { MapStoreState } from '../../../stores/mapa/estado'
+import { temEstilo, vistaDaJogadora, vistaDoMestre } from '../../../regras/pinos/vista'
+import type { CamadaDePinos } from '../../pinos/camadaDePinos'
 
 /**
  * A PINTURA DAS FORMAS do editor (`PixiCanvas.tsx`, Fase 3 da arrumação):
@@ -105,6 +107,7 @@ export interface ContextoDaPinturaDasFormas {
   readonly draftGraphics: Graphics
   readonly pinosDaCena: (map: MapData) => ReadonlyMap<string, string>
   readonly pinosPorNo: ReturnType<typeof criarPorNo<Container, ReturnType<typeof createPinsRenderer>>>
+  readonly pinosNovos: CamadaDePinos
   readonly marksGraphics: Graphics
   readonly pinsContainer: Container
   readonly documentosGraphics: Graphics
@@ -385,10 +388,16 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     // CAMADAS (fatia 3b): o pino de camada escolhida desenha no nó dela, com renderer próprio.
     // DESAFIOS: o selo de cada desafio com lugar no mapa sai junto, com o nome do mestre (`lib/desafios.ts`).
     const pinos = visiblePins([...map.pins, ...selosDoPiso(map)], map).filter((pin) => !pin.hidden)
-    for (const { no, itens } of distribuir(pinos, ctx.pilha.nosDaFaixa('pinsContainer'), (p: Pin) => camadas.camadaDe('pino', p))) {
+    // PINO NOVO (`Pin.estilo`): sai pela camada dele, logo abaixo; o de antes segue por aqui.
+    const novos = pinos.filter(temEstilo)
+    const deAntes = novos.length === 0 ? pinos : pinos.filter((pin) => pin.estilo === undefined)
+    for (const { no, itens } of distribuir(deAntes, ctx.pilha.nosDaFaixa('pinsContainer'), (p: Pin) => camadas.camadaDe('pino', p))) {
       // O piso do pino reduzido segue o da assinatura (`shapesRedraw`): só com pino reduzido no mapa.
       ctx.pinosPorNo.de(no).draw(no, itens, selectedPinId ?? seloAberto(), semPar, pinSizeScale(ctx.camera.scale), pinSizeFloorFor(pinos, ctx.camera.scale), pinNameScale(ctx.camera.scale))
     }
+    if (ctx.pinosNovos.no.parent !== ctx.pinsContainer) ctx.pinsContainer.addChild(ctx.pinosNovos.no)
+    const paraEles = ctx.exportScene?.paraJogadores === true
+    ctx.pinosNovos.mostrar(paraEles ? vistaDaJogadora(map, novos) : vistaDoMestre(map, novos, selectedPinId), map.grid, ctx.exportScene !== null)
     // BILHETE NO LUGAR: o mestre vê toda marca que os jogadores deixaram,
     // por baixo dos pinos (índice 0 do mesmo container).
     if (ctx.marksGraphics.parent !== ctx.pinsContainer) ctx.pinsContainer.addChildAt(ctx.marksGraphics, 0)

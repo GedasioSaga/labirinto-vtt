@@ -1168,6 +1168,8 @@ describe('peças novas: registro', () => {
       'chamineDeFabrica', 'sirene',
       // E a torre da muralha, a mina, o periscópio e a boia de amarrar (31/12/2026).
       'muralhaTorre', 'minaMaritima', 'periscopio', 'boiaDeAmarrar',
+      // E o quiosque de palha da 2ª parte dos pontos turísticos (31/12/2026).
+      'quiosqueDePalha',
       // E o gerador, a torre de calor e o silo do frostpunk (31/12/2026).
       'geradorCentral', 'torreDeCalor', 'siloComFaixa'])
     expect(redondos).toEqual(['mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
@@ -1351,8 +1353,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // E as 10 da cena do crime (28/12/2026), depois da mesa de alquimia. E as 12 da delegacia (28/12/2026), depois dela.
     // E as 9 do transporte e os 10 aparelhos (28/12/2026), no fim das de código. E as 20 da loja, da lanchonete e da rua (28/12/2026).
     // E as 18 da casa de hoje e do hospital (28/12/2026), no fim. E as 16 do laboratório e da obra (28/12/2026), depois delas.
-    // E as 24 da sala de rádio (29/12/2026), depois delas; as 28 da mina e da caverna e as 22 da casa de máquinas, do mesmo dia; e as 12 do céu, as 10 das bases, as 16 da base de transmissão por fora, as 11 dos pontos turísticos e as 10 do vulcão (30/12/2026). E as 16 do dieselpunk, as 26 da Marinha e as 13 do frostpunk (31/12/2026).
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 16 + 24 + 133 + 18 + 23 + 28 + 22 + 12 + 10 + 16 + 11 + 10 + 16 + 26 + 13)
+    // E as 24 da sala de rádio (29/12/2026), depois delas; as 28 da mina e da caverna e as 22 da casa de máquinas, do mesmo dia; e as 12 do céu, as 10 das bases, as 16 da base de transmissão por fora, as 11 dos pontos turísticos e as 10 do vulcão (30/12/2026). E as 16 do dieselpunk e, no mesmo dia, as 26 da Marinha, as 17 da 2ª parte dos pontos turísticos e as 13 do frostpunk (31/12/2026).
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 16 + 24 + 133 + 18 + 23 + 28 + 22 + 12 + 10 + 16 + 11 + 10 + 16 + 26 + 17 + 13)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1473,7 +1475,7 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // (15/12/2026) e o parapeito de madeira (22/12/2026), pelas palavras da busca. A torre de hastes e o radar (o da torre de
     // controle) são da sala de rádio (29/12/2026). A de resfriamento e o relógio de engrenagens (o da torre do relógio), da casa de máquinas.
     // As da Marinha (31/12/2026): a torre da muralha e a de comando pelo nome, e o canhão de torre pelas palavras. E a torre de calor e o gerador do frostpunk, do mesmo jeito.
-    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'torreDeFichas', 'torreDeHastes', 'torreDeResfriamento', 'torreDeAtracar', 'torreFarol', 'torreaoComFaixa', 'muralhaTorre', 'torreDeComando', 'torreDeCalor', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira', 'radarDeParede', 'relogioDeEngrenagens', 'predioRedondo', 'campanario', 'antenaMastro', 'canhaoGiratorioDuplo', 'geradorCentral'])
+    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'torreDeFichas', 'torreDeHastes', 'torreDeResfriamento', 'torreDeAtracar', 'torreFarol', 'torreaoComFaixa', 'muralhaTorre', 'torreDeComando', 'torreDoRelogio', 'torreDeLuz', 'torreDeCalor', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira', 'radarDeParede', 'relogioDeEngrenagens', 'predioRedondo', 'campanario', 'antenaMastro', 'canhaoGiratorioDuplo', 'geradorCentral'])
     // As três torres de 14/11/2026 (a de cerco, a do sino e a de rádio) também pelo nome. A caixa d'água elevada, o
     // pombal e o silo moram nos grupos da lista do dia (base militar e vila e campo), não em "Torres e prédios".
     expect(acharObjetos(dasFichas(TIPOS_DA_CONSTRUCAO), 'torre').map((item) => item.tipo)).toEqual([
@@ -1481,7 +1483,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
       'barraca', 'moinho', 'mausoleu', 'galinheiro',
     ])
     expect(acharObjetos(itens, 'tocha').map((item) => item.tipo)).toEqual(['tochaDeParede', 'tochaDePe'])
-    expect(acharObjetos(itens, 'joia').map((item) => item.tipo)).toEqual(['joia', 'monteDeJoias'])
+    // A vitrine do museu (31/12/2026) também, pelo que guarda.
+    expect(acharObjetos(itens, 'joia').map((item) => item.tipo)).toEqual(['joia', 'monteDeJoias', 'vitrineDeMuseu'])
     expect(acharObjetos(itens, 'diamante').map((item) => item.tipo)).toEqual(['diamante', 'monteDeDiamantes'])
   })
 })

@@ -91,6 +91,7 @@ import { AvisoDaPuxadaNoMapa } from '../components/puxar/AvisoDaPuxadaNoMapa'
 import { PuxarTela } from '../components/puxar/PuxarTela'
 import { JanelasDaMesaNoEditor } from '../janelasDaMesa/JanelasDaMesaNoEditor'
 import { puxarNasPontes } from './puxarNasPontes'
+import { AcoesDosPinosNoEditor, BandejaNoEditor, CartaoNoEditor, type PonteDosPinos } from './pinosNoEditor'
 import { VigiaDasAreas } from './vigiaDasAreas'
 
 /** O menu do clique direito num token de jogador, em px da caixa do canvas. */
@@ -102,6 +103,7 @@ export interface MenuDoTokenAberto {
 
 /** O que a tela do editor lê do App: os dois livros, as cenas, a batalha da cena aberta e o resto da tela. */
 export type ContextoDaTelaDoEditor = ContextoDoLivroDoMestre &
+  Pick<PonteDosPinos, 'visaoDeTeste'> &
   Omit<ContextoDaSecaoDasCenas, 'consertarNaAventura'> &
   ContextoDaConfiguracaoDaCena &
   Pick<
@@ -356,6 +358,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {/* BARRA DE FERRAMENTAS (fatia 6 do design consolidado): no pé do mapa, entre os dois livros. */}
       <div className="lb-editor__base" ref={editorBaseRef}>
         {/* BARRA DE ATALHOS (22/12/2026, item 45): em cima da de ferramentas, na mesma coluna. */}
+        {/* BANDEJA DE PINOS: só com a ferramenta Pino na mão. */}
+        <BandejaNoEditor canvasRef={canvasHostRef} />
         <BarraDoMestre irACena={handleSelectScene} rolar={room === null ? null : (pedido, escondida) => hostBridgeRef.current?.rollDice(pedido, escondida)} />
         <Toolbar activeTool={activeTool} onSelectTool={armarPelaBarra} lastDrawingTool={lastDrawingTool} variantBindings={variantBindings} />
       </div>
@@ -371,7 +375,11 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {/* LIVRO DO MESTRE (fatia 2 do design consolidado): a lombada com
           Ficha, Cena, Aventura e Acervo e o topo com as ações do mapa (a
           antiga barra de ações). Grupo, Chat, Cenas e Mesa moram no livro da mesa. */}
-      {livroDoMestreNoEditor(ctx)}
+      <AcoesDosPinosNoEditor room={room} hostBridgeRef={hostBridgeRef} visaoDeTeste={ctx.visaoDeTeste}>
+        {livroDoMestreNoEditor(ctx)}
+      </AcoesDosPinosNoEditor>
+      {/* PINO NOVO ABERTO: o cartão de papel preso a ele, e a tira de quando há vários escolhidos. */}
+      <CartaoNoEditor canvasRef={canvasHostRef} obstaculos={canvasObstacles} aoEscolherImagem={(pinId) => void ctx.handleChoosePinImage(pinId)} />
 
       {/* LIVRO DA MESA (fatia 4 do design consolidado): a lombada com Grupo,
           Chat, Cenas e Mesa e o topo da Sala. Fora do Tauri não há sala

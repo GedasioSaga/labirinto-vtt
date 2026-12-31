@@ -58,10 +58,10 @@ const ACENDE_CEDO = 2.7
 /** Quanto as luzes acendem, de 0 a 1: `luzes` é o que o mestre escolheu, e `fatorDaLuz`, quanto a hora deixa uma luz aparecer. */
 export const forcaDasLuzes = (luzes: number | undefined, fatorDaLuz: number): number => Math.min(1, Math.max(0, luzes ?? 0)) * Math.min(1, Math.max(0, fatorDaLuz) * ACENDE_CEDO)
 
-const luz = (x: number, y: number, raio: number, cor: number, forca: number): LuzDaCidade => ({ x: curto(x), y: curto(y), raio, cor, forca })
+export const luz = (x: number, y: number, raio: number, cor: number, forca: number): LuzDaCidade => ({ x: curto(x), y: curto(y), raio, cor, forca })
 
 /** O que não mudou volta no mesmo objeto, e a luz dele também: mexer numa ilha não refaz as da cidade toda. */
-function guardando<T extends object>(conta: (de: T) => readonly LuzDaCidade[]): (de: T) => readonly LuzDaCidade[] {
+export function guardando<T extends object>(conta: (de: T) => readonly LuzDaCidade[]): (de: T) => readonly LuzDaCidade[] {
   const guardadas = new WeakMap<T, readonly LuzDaCidade[]>()
   return (de) => {
     const antes = guardadas.get(de)

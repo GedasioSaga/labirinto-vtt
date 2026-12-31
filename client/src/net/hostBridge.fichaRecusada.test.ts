@@ -25,6 +25,7 @@ import { LeituraDoDocumento } from '../player/PlayerDocumentos'
 import { createPlayerConnection, type PlayerConnection, type SocketLike } from '../player/playerConnection'
 import { ITENS_DE_FABRICA } from '../regras/alquimia/itens'
 import { INGREDIENTES, RECEITAS } from '../regras/alquimia/tabela'
+import type { SavedTable } from '../lib/savedTable'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData, Prop, Token } from '../types/map'
@@ -156,12 +157,16 @@ const ondeEsta = (mapa: MapData) => ({
   caidos: mapa.props.length,
 })
 
-/** `papel`: a ficha de personagem da Ana, encostada num papel que ela pode guardar. `arruma`: o que mais há na feira. */
-async function feiraNaMesa(papel = false, arruma = (mapa: MapData): MapData => mapa) {
+/**
+ * `papel`: a ficha de personagem da Ana, encostada num papel que ela pode guardar. `arruma`: o que mais há na feira. `deOntem`: a
+ * mesa guardada que se retoma, e se o Lobby recusa a primeira ficha.
+ */
+async function feiraNaMesa(papel = false, arruma = (mapa: MapData): MapData => mapa, deOntem: { mesa: SavedTable | null; recusa: boolean } = { mesa: null, recusa: false }) {
   let mapa = arruma(papel ? comOPapel(feira()) : feira())
   let agora = 0
   const tiros: TiroDaJogadora[] = []
-  const recusar = { proxima: false }
+  const recusar = { proxima: deOntem.recusa }
+  let guardada = deOntem.mesa
   const ouvintes = new Map<string, (evento: { payload: unknown }) => void>()
   const telas = new Map<string, (msg: unknown) => void>()
   const applyItems = vi.fn((change: AppliedItems): boolean => {
@@ -193,9 +198,13 @@ async function feiraNaMesa(papel = false, arruma = (mapa: MapData): MapData => m
     },
     canhao: { mestreEstaCom: () => false, mudouQuemUsa: () => undefined, tiroDaJogadora: (tiro) => void tiros.push(tiro), sorte: () => 0.5 },
     onPlayersChange: vi.fn(),
+    loadTable: () => guardada,
+    saveTable: (table) => {
+      guardada = table
+    },
     now: () => agora,
   })
-  await ponte.start()
+  await ponte.start({ resume: guardada !== null })
 
   /** A página de `nome`: o que ela manda chega à mesa, e o que a mesa manda chega a ela. */
   const senta = (clientId: string, nome: string, tokenId: string) => {
@@ -246,6 +255,7 @@ async function feiraNaMesa(papel = false, arruma = (mapa: MapData): MapData => m
     toque,
     lido,
     ondeEsta: () => ondeEsta(mapa),
+    guardada: () => guardada,
     /** Passa a janela de um pedido por vez. */
     espera: () => {
       agora += 60_000
@@ -468,5 +478,20 @@ describe('hostBridge: a ficha recusada no tiro, no preparo e na dança', () => {
     gesto(m)
     await umaVolta()
     expect(conta(m), 'uma vez só').toEqual(valeu)
+  })
+
+  it('o prêmio da dança que a ficha recusou continua de uma sessão para a outra, e entra uma vez só quando ela volta', async () => {
+    const [, danca] = JOGOS[2]
+    const ontem = await feiraNaMesa(false, danca.poe)
+    await danca.ate(ontem)
+    ontem.recusar.proxima = true
+    danca.gesto(ontem)
+    await umaVolta()
+    const recusada = await feiraNaMesa(false, danca.poe, { mesa: ontem.guardada(), recusa: true })
+    expect([recusada.recusar.proxima, mochilaDe(recusada, 'Ana')], 'a mesa tentou, e o Lobby recusou outra vez').toEqual([false, 'Ana: Faca e 50'])
+    const hoje = await feiraNaMesa(false, danca.poe, { mesa: recusada.guardada(), recusa: false })
+    expect(mochilaDe(hoje, 'Ana')).toBe('Ana: Faca, Chave de latão e 50')
+    const amanha = await feiraNaMesa(false, danca.poe, { mesa: hoje.guardada(), recusa: false })
+    expect(mochilaDe(amanha, 'Ana'), 'já entregue, nada mais entra').toBe('Ana: Faca e 50')
   })
 })

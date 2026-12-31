@@ -19,6 +19,8 @@ import { obstaculosDeObjeto, pontoNoObstaculo, type ObstaculoDeObjeto } from '..
 import { pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
 import type { CustoDoTerreno, JeitoDeAndar } from '../../types/mapa/movimento'
+import { comPassoDaAtmosfera } from '../atmosfera/passo'
+import { noAltoDaMuralha } from '../muralha/noAlto'
 import { sobrePonteDoRelevo } from '../relevo/altura'
 import { relevoDoAndar } from '../relevo/dePe'
 import { jeitoDe, type FichaQueAnda } from './jeito'
@@ -162,7 +164,12 @@ export function terrenoDaCena(map: MapData, ficha: FichaQueAnda & Pick<Token, 'a
   const ligado = lerCustoDoTerreno(map.movement?.terreno)
   const jeito = jeitoDe(ficha)
   // Quem voa não pisa em nada, e quem vai a bordo não anda: quem anda é o veículo.
-  if (ligado === undefined || jeito === 'voar' || ficha.aBordo !== undefined || !(map.grid > 0)) return TERRENO_NEUTRO
+  if (jeito === 'voar' || ficha.aBordo !== undefined || !(map.grid > 0)) return TERRENO_NEUTRO
+  return comPassoDaAtmosfera(terrenoDoPiso(map, ficha, jeito, ligado, conhecido), map, pisoDe(ficha), jeito)
+}
+
+function terrenoDoPiso(map: MapData, ficha: FichaQueAnda, jeito: JeitoDeAndar, ligado: CustoDoTerreno | undefined, conhecido: KnownArea | undefined): TerrenoDaCena {
+  if (ligado === undefined) return TERRENO_NEUTRO
   const custo: Required<CustoDoTerreno> = { ...CUSTO_PADRAO, ...ligado }
   const piso = pisoDe(ficha)
   const pesos = pesosDoPiso(map, piso)
@@ -170,8 +177,9 @@ export function terrenoDaCena(map: MapData, ficha: FichaQueAnda & Pick<Token, 'a
   const agora = Date.now()
   const aguas = pesos.aguas.filter(({ agua }) => jaCobre(agua, agora))
   const naPonteDoRelevo = aguas.length === 0 ? null : sobrePonteDoRelevo(map, ficha)
+  const noAlto = aguas.length === 0 ? null : noAltoDaMuralha(map, piso)
 
-  /** A água que molha o ponto; quem está na ponte está seco, menos na cheia, que cobre a ponte. */
+  /** A água que molha o ponto; quem está na ponte está seco, menos na cheia, que cobre a ponte. No alto da muralha, sempre. */
   const aguaEm = (p: Point): Agua | null => {
     if (naPonteDoRelevo?.(p) === true) return null
     const col = Math.floor(p.x / map.grid)
@@ -182,6 +190,7 @@ export function terrenoDaCena(map: MapData, ficha: FichaQueAnda & Pick<Token, 'a
       if (s === null || s >= secoDesde) continue
       const obra = pesos.obraEm?.(p) ?? null
       if (obra !== null && (agua.nivel !== 'alta' || ehSeca(obra))) continue
+      if (noAlto?.(p) === true) return null
       if (agua.nivel === 'alta' || !naPonteDoPiso(pesos.pontes, piso, p)) return agua
     }
     return null

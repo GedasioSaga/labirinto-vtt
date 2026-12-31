@@ -2,8 +2,9 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena, visaoDaTela, zonaAbertaA } from '../../lib/fogFilter'
 import { oDoTerreno } from '../../lib/nevoa/memoriaDaPlanta'
+import { semALojaDosFechados } from '../../lib/nevoa/pinoNovoParaJogador'
 import { signalColor } from '../../lib/signals'
-import { type FloorPiece, type MapData, type DoorState, type Pin, type RegionPoint, type TokenContract, type Token } from '../../types/map'
+import { type FloorPiece, type MapData, type DoorState, type RegionPoint, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type BarrasParaJogador, barrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis, formasVisiveisDoMapa } from '../../lib/mudarFicha'
@@ -25,18 +26,19 @@ import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
 import { type OlharParaBaixo, type TerrenoAlto, terrenoAltoDoJogador } from '../../lib/terrenoAlto'
 import { devolverMoveis } from './plantaLembradaNaSessao'
-import { guardarOlhar, lembrancaParaORecorte, lembrancaVazia, trazerPortasDeBaixo } from './lembrancaDeCima'
+import { devolverDaMesa, guardarOlhar, lembrancaParaORecorte, lembrancaVazia, soDaMesaGravada, trazerPortasDeBaixo } from './lembrancaDeCima'
 import { comBalcaoParaJogador, temBalcao } from '../../regras/populacao/loja/balcao'
 import { comVitrineNaTela } from '../../regras/loja/naTela'
 import { horaDaCena, luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
 import { type HostResult } from './resultadoDaSessao'
 import { type HostSessionOptions } from '../contratoDaSessao'
-import { type PlayerRecord } from './registrosDaSessao'
+import { type PinosQueElaTem, type PlayerRecord } from './registrosDaSessao'
 import { type PapeisDosDocumentos } from '../../documentos/recorte'
 import { type VidaNoFio } from '../protocoloDaVida'
 import type { RastrosNoFio } from '../../regras/rastrosNoFio'
 import { corpoParaOFio } from '../../regras/corpoNaTela'
+import { chaveDaAtmosfera, comAAtmosfera } from './atmosferaNaSessao'
 import { ceuDaCena } from '../../regras/calendario/horaSolar'
 import type { HoraDoSol } from '../../regras/calendario/tipos'
 import { efeitosDasFichasDoMapa, mapaComOsEfeitos } from '../../lib/condicoes/efeitosNaFicha'
@@ -66,7 +68,7 @@ export interface ContextoDoRecorte {
   peeks: Map<string, { sceneKey: string; wallId: string; until: number }>
   enteredRooms: Map<string, Map<string, Set<string>>>
   bitsAtLastCut: WeakMap<PlayerMemory, Uint8Array<ArrayBufferLike>>
-  seenPins: Map<string, { mapId: string; pins: Pin[]; caladas: ReadonlySet<string> }>
+  seenPins: Map<string, PinosQueElaTem>
   pinAudiences: Map<string, Set<string>>
   secretReveals: Map<string, Set<string>>
   pinReceived: Map<string, Set<string>>
@@ -285,7 +287,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const mapaComEfeitos = mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world))
     // MAPA PRONTO (item 27): a parede que a imagem desenha não é segredo. Vai antes da revelada, que lhe tiraria a marca.
     const esbarradas = esbarradasNoLugar(map.walls, memory.paredesReveladas)
-    const mapaDoRecorte = comParedesReveladas(comParedesDaImagem(mapaComEfeitos), esbarradas)
+    const mapaDoRecorte = comAAtmosfera(options, comParedesReveladas(comParedesDaImagem(mapaComEfeitos), esbarradas))
     const barras = barrasDoMapa(map, world, playerId)
     const formas = formasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
@@ -356,9 +358,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
     // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora"; o lembrado, só o horário.
     const pinosComCabine = comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world))
-    // A LOJA (30/12/2026): e o que abre na vitrine leva a marca.
+    // A LOJA (30/12/2026): e o que abre na vitrine leva a marca. O pino novo, só depois de aberto por ela.
     const aVista = new Set(cut.visiblePinIds)
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comVitrineNaTela(comBalcaoParaJogador(pinosComCabine, map, horaDaCena(map, sessionPeriod()), aVista, scene.lojasFechadas), map, aVista) } }
+    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: semALojaDosFechados(comVitrineNaTela(comBalcaoParaJogador(pinosComCabine, map, horaDaCena(map, sessionPeriod()), aVista, scene.lojasFechadas), map, aVista), pinosComCabine, map, ownership[playerId] ?? []) } }
     // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
     // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
     // desta cena, deste jogador.
@@ -398,7 +400,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     memory.plan = fromExplored ? { ...planOfSent(mapaDoRecorte, view.map), ...oDoTerreno(view.plan), construcoes: view.plan.construcoes } : view.plan
     bitsAtLastCut.set(memory, exp.bits.slice())
     memory.tokens = view.map.tokens
-    seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas) })
+    seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas), aVista: new Set(view.visiblePinIds), porAchar: new Map((view.pinosPorAchar ?? []).map(({ id, aVista }) => [id, aVista])) })
     const seenNow = new Set(view.visibleDoorIds)
     definirMemorySeq(lerMemorySeq() + 1)
     const seq = lerMemorySeq()
@@ -494,7 +496,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // O que ela já olhou daqui fica lembrado quando ela se afasta (`net/sessao/lembrancaDeCima.ts`).
     const deCima = pisoDele > 0 ? (memory.deCima ??= lembrancaVazia(map)) : undefined
     if (deCima !== undefined) trazerPortasDeBaixo(deCima, existingMemory(playerId, map, pisoDele - 1))
-    const olhar = (): { alto: TerrenoAlto | null; abaixo: OlharParaBaixo | null } => {
+    const olhar = (lembrada = deCima): { alto: TerrenoAlto | null; abaixo: OlharParaBaixo | null } => {
       let abaixo: OlharParaBaixo | null = null
       const alto = terrenoAltoDoJogador({
         mapaInteiro: mapaDoRecorte,
@@ -505,11 +507,12 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         recorte: view,
         only: { pinAudiences, playerId, secretReveals, discoveredSecretRooms: memory.secretRooms, oneWayExits: oneWay, barras, formas, pastilhas, ownership, companions: companionMarks() },
         aoOlharParaBaixo: (olhado) => (abaixo = olhado),
-        ...(deCima === undefined ? {} : { lembranca: lembrancaParaORecorte(deCima) }),
+        ...(lembrada === undefined ? {} : { lembranca: lembrancaParaORecorte(lembrada) }),
       })
       return { alto, abaixo }
     }
-    let olhado = olhar()
+    let olhado = olhar((deCima === undefined ? null : soDaMesaGravada(deCima)) ?? deCima)
+    if (deCima !== undefined && olhado.abaixo !== null && devolverDaMesa(deCima, map, olhado.abaixo.view)) olhado = olhar()
     // A SALA SECRETA QUE ABRE nasce preta também na lembrança de cima: o recorte já a leu, então sai de novo.
     if (deCima !== undefined && olhado.abaixo !== null) {
       if (esquecerSalasQueAbriram(map, deCima, olhado.abaixo.view)) olhado = olhar()
@@ -598,6 +601,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       equipe === null ? null : [...equipe].sort(),
       // O CORPO NA TELA: o mestre ligou ou mudou a força, e a tela sai de novo sem o mapa mudar.
       corpoParaOFio(options.getCorpoNaTela?.()),
+      // A ATMOSFERA: a do grupo e a da hora mudam sem o mapa mudar.
+      chaveDaAtmosfera(options, map),
     ])
   }
 
@@ -709,7 +714,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const extras = snapshot === null ? null : extrasOf(snapshot)
     const out = messageFor(clientId, last, snapshot, view, extras, force, esperaDoMundo(world))
     const memorySettled =
-      after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore && (after.deCima === undefined || (planDeBaixoAntes !== undefined && samePlan(planDeBaixoAntes, after.deCima.plan)))))
+      after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore && (after.deCima === undefined || (planDeBaixoAntes !== undefined && after.deCima.plan !== undefined && samePlan(planDeBaixoAntes, after.deCima.plan)))))
     // Nada saiu: a conexão continua com a tela (e o `rev`) de antes. Saiu: o `rev` é o que o `messageFor` carimbou.
     const sentRev = out === null && last !== undefined ? last.rev : revPorConexao.revDaConexao(clientId)
     const snapshotLength = snapshotLengthAfter(clientId, last, out)

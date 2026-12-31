@@ -3,8 +3,10 @@ import { viewportCenterWorld } from '../../pixi/world'
 import { corDaTinta, TINTAS_DA_INDUSTRIA } from '../../regras/dieselpunk/cores'
 import { corDoPano, CREME_DO_LUGAR, TINTAS_DO_LUGAR } from '../../regras/lugares/cores'
 import { LETRAS_DO_NOME, NOME_DO_TIPO } from '../../regras/lugares/nomes'
-import { nomeNaPlaca, SEM_ESPACO } from '../../regras/lugares/montar'
+import { oQuePrende } from '../../regras/lugares/cadeado'
+import { SEM_ESPACO } from '../../regras/lugares/montar'
 import { trensNele } from '../../regras/lugares/tirar'
+import { lugaresVivos, nomeEscrito } from '../../regras/lugares/vivos'
 import { cidadeDaCena } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
@@ -30,7 +32,6 @@ import './lugares.css'
 const TAMANHOS: readonly { readonly id: TamanhoDoLugar; readonly nome: string }[] = [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'medio', nome: 'Médio' }, { id: 'grande', nome: 'Grande' }]
 const ENTRADAS: readonly { readonly id: EntradaDoLugar; readonly nome: string }[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À esquerda' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À direita' }]
 const GENTES: readonly { readonly id: GenteDoLugar; readonly nome: string }[] = [{ id: 'nenhuma', nome: 'Ninguém' }, { id: 'pouca', nome: 'Pouca' }, { id: 'media', nome: 'Média' }, { id: 'cheia', nome: 'Cheio' }]
-const PRESO = 'Uma das camadas do lugar está presa pelo cadeado: Chão, Paredes, Salas, Escadas ou Objetos.'
 const COM_GENTE = 'O lugar ficou como estava: há jogadores no trem dele.'
 
 type Tema = 'passeio' | 'dieselpunk' | 'frostpunk'
@@ -57,8 +58,8 @@ const irAte = ({ x, y, largura, altura, piso = 0 }: LugarNoMapa): void => {
 }
 
 /** O recado de um gesto; o lugar que nasceu longe da tela é mostrado. */
-function contar(feito: LugarFeito | 'semEspaco' | 'comGente' | null, pronto: string): string {
-  if (feito === null) return PRESO
+function contar(feito: LugarFeito | 'semEspaco' | 'comGente' | null, tipo: TipoDeLugar, pronto: string): string {
+  if (feito === null) return oQuePrende(tipo)
   if (feito === 'comGente') return COM_GENTE
   if (feito === 'semEspaco') return SEM_ESPACO
   irAte(feito.lugar)
@@ -67,7 +68,7 @@ function contar(feito: LugarFeito | 'semEspaco' | 'comGente' | null, pronto: str
 
 export function LugaresProntos() {
   const { escolhas, nome, pedido, mudar, nomear, sortearOutra } = useFerramentaDosLugares()
-  const lugares = useMapStore((s) => s.map.lugares)
+  const lugares = useMapStore((s) => lugaresVivos(s.map))
   const [recado, setRecado] = useState('')
   const [idDaSemente, idDoNome] = [useId(), useId()]
   const tema = temaDoTipo(escolhas.tipo)
@@ -78,7 +79,7 @@ export function LugaresProntos() {
     const dados = { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) }
     contarEGravar(() => useMapStore.getState().adiantarLugar(escolhas, alvo, dados), () => {
       const feito = useMapStore.getState().porLugar(escolhas, alvo, dados)
-      setRecado(contar(feito, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`))
+      setRecado(contar(feito, escolhas.tipo, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`))
       // O próximo do mesmo tipo já sai diferente.
       if (feito !== null && feito !== 'semEspaco') {
         sortearOutra()
@@ -143,7 +144,7 @@ export function LugaresProntos() {
       <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={por}>Pôr aqui</button>
       <p className="lb-field__hint">Nasce no terreno livre mais perto do meio da tela. O que já está no mapa fica como está.</p>
       <p className="lb-field__hint" role="status">{recado}</p>
-      {lugares !== undefined && (
+      {lugares !== undefined && lugares.length > 0 && (
         <ul className="lb-lugares__lista" aria-label="Lugares neste mapa">
           {lugares.map((lugar) => <LugarDoMapa key={lugar.id} lugar={lugar} dizer={setRecado} />)}
         </ul>
@@ -158,14 +159,16 @@ interface Pedido {
 }
 
 function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly dizer: (recado: string) => void }) {
-  const nome = useMapStore((s) => nomeNaPlaca(s.map, lugar))
+  // Sem a placa no mapa não há nome para mudar: a linha diz que lugar é.
+  const escrito = useMapStore((s) => nomeEscrito(s.map, lugar))
+  const nome = escrito === null || escrito === '' ? NOME_DO_TIPO[lugar.tipo] : escrito
   const { adiantarRefazer, refazerLugar, tirarLugar, renomearLugar, lugarMexido } = useMapStore.getState()
   /** O que ele pediu e espera a resposta, porque refazer apaga o que ele mudou à mão. */
   const [pergunta, setPergunta] = useState<Pedido | null>(null)
   function fazer({ muda, pronto }: Pedido): void {
     setPergunta(null)
     const zona = zonaDoParque()
-    contarEGravar(() => adiantarRefazer(lugar.id, muda, zona), () => dizer(contar(refazerLugar(lugar.id, muda, zona), pronto)))
+    contarEGravar(() => adiantarRefazer(lugar.id, muda, zona), () => dizer(contar(refazerLugar(lugar.id, muda, zona), lugar.tipo, pronto)))
   }
   const pedir = (pedido: Pedido): void => (lugarMexido(lugar.id) ? setPergunta(pedido) : fazer(pedido))
   // Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. Trocar o estado, a neve ou a luz fica com o mesmo arranjo.
@@ -179,11 +182,15 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
   function tirar(): void {
     const trens = trensNele(useMapStore.getState().map, lugar).doMestre.length
     const comQue = trens === 0 ? '' : trens === 1 ? ', com o trem que você pôs na linha dele' : `, com os ${trens} trens que você pôs nas linhas dele`
-    dizer({ saiu: `${nome} saiu do mapa${comQue}. Ctrl+Z traz de volta.`, cadeado: PRESO, comGente: COM_GENTE }[tirarLugar(lugar.id)])
+    dizer({ saiu: `${nome} saiu do mapa${comQue}. Ctrl+Z traz de volta.`, cadeado: oQuePrende(lugar.tipo), comGente: COM_GENTE }[tirarLugar(lugar.id)])
   }
   return (
     <li className="lb-lugares__item">
-      <input className="lb-input" type="text" aria-label={`Nome de ${NOME_DO_TIPO[lugar.tipo]}`} maxLength={LETRAS_DO_NOME} value={nome} disabled={lugar.placa === undefined} onChange={(evento) => renomearLugar(lugar.id, evento.target.value)} />
+      {escrito === null ? (
+        <p className="lb-lugares__sem-placa">{nome}</p>
+      ) : (
+        <input className="lb-input" type="text" aria-label={`Nome de ${NOME_DO_TIPO[lugar.tipo]}`} maxLength={LETRAS_DO_NOME} value={escrito} onChange={(evento) => renomearLugar(lugar.id, evento.target.value)} />
+      )}
       {pergunta !== null ? (
         <div className="lb-lugares__pergunta" role="alertdialog" aria-label={`Refazer ${nome}`}>
           <p className="lb-field__hint">Você mudou algo neste lugar, e refazer apaga essas mudanças.</p>

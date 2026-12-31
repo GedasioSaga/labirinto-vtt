@@ -52,6 +52,7 @@ import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { criarLuzesQueAndam } from './luzesQueAndam'
 import { criarLuzesDasMaquinas } from './maquinas/luzesDaMaquina'
 import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado } from './drawPropSilhouettes'
+import { aoMudarAHora } from './horaDaCena'
 import { andaAlgo, aplicarPoseDoMovel, criarMovelQueMexe, mexeAlgo, montarPecas, podeMexer, type MovelQueMexeNoPalco, type PropQueMexe } from './pecasQueMexem'
 
 /**
@@ -740,6 +741,17 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
     }
   }
 
+  // A HORA DA CENA mudou (31/12/2026): os ponteiros dos relógios partem para ela.
+  const largarAHora = aoMudarAHora(() => {
+    let mudou = false
+    for (const movel of mexem.values()) {
+      if (movel.hora === null || movel.no.destroyed) continue
+      aplicarPoseDoMovel(movel, agora(), parada)
+      mudou = true
+    }
+    if (mudou) acertarRelogio()
+  })
+
   return {
     colocar(prop, tela) {
       // O mestre trocou o tipo de uma peça com luz (o radar virou antena, a luminária virou chafariz): a luz da peça de antes sai já. O objeto
@@ -860,6 +872,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
     },
     destruir() {
       destruidas = true
+      largarAHora()
       sairDoRelogio()
       maquinas.destruir()
       for (const id of [...mexem.keys()]) removerQueMexe(id)

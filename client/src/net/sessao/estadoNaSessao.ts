@@ -1,4 +1,4 @@
-import { type PlayerRecord, type PendingTravel, type PendingDoor, type PendingHide, type PendingItem, type PendingPurchase, type PendingTrade, type OpenCall, type PendingLetter, type SecretCheckRecord, type PendingTokenAction, type PlayerWait, type Ferrolho, type Barra, type PendingBarDispute } from './registrosDaSessao'
+import { type PinosQueElaTem, type PlayerRecord, type PendingTravel, type PendingDoor, type PendingHide, type PendingItem, type PendingPurchase, type PendingTrade, type OpenCall, type PendingLetter, type SecretCheckRecord, type PendingTokenAction, type PlayerWait, type Ferrolho, type Barra, type PendingBarDispute } from './registrosDaSessao'
 import { type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
 import { secureRollDie } from '../../lib/dice'
 import { type TrocaPlayerMessage } from '../protocoloDaTroca'
@@ -9,7 +9,7 @@ import { type PapeisDosDocumentos, papeisDaBiblioteca } from '../../documentos/r
 import { type SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { type Personagem } from '../../lib/personagem'
 import { type MarcaDaBase } from '../nuvem/emissor'
-import { type CondicaoPropria, type Pin, type TokenContract, type MapData } from '../../types/map'
+import { type CondicaoPropria, type TokenContract, type MapData } from '../../types/map'
 import { type NoteEntry, type ClueEntry, type ChatEntry } from '../protocol'
 import { type PecaDeColecao, type ColecoesDoJogador } from '../../lib/colecao'
 import { type PointActionKind } from '../../lib/pointActions'
@@ -272,7 +272,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   // `pinForPlayer`) e o mapa de onde vieram. É o que o jogador está vendo: só
   // pino daqui vira pista. `caladas`: os "?" que ele veria se tivesse entrada
   // para ele (`PlayerMapView.perguntasCaladas`), para o "Dizer agora" a todos.
-  const seenPins = porJogador.registrar('jogador', new Map<string, { mapId: string; pins: Pin[]; caladas: ReadonlySet<string> }>())
+  const seenPins = porJogador.registrar('jogador', new Map<string, PinosQueElaTem>())
   // Por playerId: quando a última pista mostrada chegou a um colega.
   const lastClueShowAt = porJogador.registrar('jogador', new Map<string, number>())
   // Por playerId: "Fator de visão" (vale em toda cena); ausente = x1,0. Só o kick apaga.

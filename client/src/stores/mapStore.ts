@@ -82,6 +82,7 @@ import { criarFatiaDasBordas } from './mapa/fatiaDasBordas'
 import { criarFatiaDasCoberturas } from './mapa/fatiaDasCoberturas'
 import { criarFatiaDosPredios } from './mapa/fatiaDosPredios'
 import { criarFatiaDaEpoca } from './mapa/fatiaDaEpoca'
+import { criarFatiaDaAtmosfera } from './mapa/fatiaDaAtmosfera'
 import { criarFatiaDasSombras } from './mapa/fatiaDasSombras'
 import { criarFatiaDoMovimento } from './mapa/fatiaDoMovimento'
 import { criarFatiaDosConjuntos } from './mapa/fatiaDosConjuntos'
@@ -492,6 +493,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoForaDoMapa(ctx),
     ...criarFatiaDoVisualNovo(ctx),
     ...criarFatiaDasSombras(ctx),
+    ...criarFatiaDaAtmosfera(ctx),
     ...criarFatiaDasBordas(ctx),
     ...criarFatiaDosConjuntos(ctx),
     ...criarFatiaDaLoja(ctx),

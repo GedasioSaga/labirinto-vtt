@@ -18,7 +18,7 @@
 
 export type Papel =
   | 'alertdialog' | 'button' | 'checkbox' | 'combobox' | 'dialog' | 'group' | 'heading' | 'img' | 'list' | 'menuitem' | 'radio' | 'radiogroup'
-  | 'region' | 'searchbox' | 'separator' | 'slider' | 'spinbutton' | 'switch' | 'tab' | 'textbox'
+  | 'region' | 'searchbox' | 'separator' | 'slider' | 'spinbutton' | 'switch' | 'tab' | 'textbox' | 'toolbar'
 
 /** [papel ARIA, nome acessível]. */
 export type Alvo = readonly [Papel, string]
@@ -33,7 +33,7 @@ export interface Linha {
   /** O controle em si: tem de estar visível (e focado, com `focado`). */
   readonly alvo: Alvo
   readonly focado?: boolean
-  /** O alvo mora num pop aberto pelo caminho (Som, Convidar, Rede do topo da Sala): procurado na tela inteira, e Esc fecha depois. */
+  /** O alvo mora num pop aberto pelo caminho (Som, Convidar, Rede do topo da Sala) ou na bandeja de pinos em cima do mapa: procurado na tela inteira, e Esc fecha depois. */
   readonly noPop?: boolean
   /** Destino no design consolidado, quando difere do destino do bloco. */
   readonly vai?: string
@@ -291,7 +291,8 @@ export const BLOCOS: readonly Bloco[] = [
     ['Objetos', [['heading', 'Ferramenta · Objeto'], rg('Colocar'), ['searchbox', 'Procurar objeto']]],
     ['Desenho', [['heading', 'Ferramenta · Pincel'], rg('Forma'), rg('Modo'), rg('Textura do traço'), ['textbox', 'Cor'], ['slider', 'Espessura'], rg('Ponta da linha')]],
     ['Texto', [['heading', 'Ferramenta · Texto'], ['textbox', 'Cor'], ['slider', 'Tamanho da fonte'], ['combobox', 'Fonte']]],
-    ['Pino', [['heading', 'Ferramenta · Pino'], rg('Tipo do pino'), rg('Ícone no mapa')]],
+    // Desde 31/12 o próximo pino se escolhe na bandeja de cima; a ficha fica com o que está aberto.
+    ['Pino', [['heading', 'Ferramenta · Pino'], ['toolbar', 'Pinos']]],
     ['Medir', [['heading', 'Ferramenta · Medir']]],
     ['Borracha', [['heading', 'Ferramenta · Borracha'], rg('Modo')]],
   ] as const).map(([nome, alvos]): Bloco => ({
@@ -303,7 +304,7 @@ export const BLOCOS: readonly Bloco[] = [
         // Desde 09/11 (dd3079608) o botão Luz da barra abre a "Luz da cena"; a ferramenta arma pela tecla H (lib/keymap.ts),
         // a mesma do "Pôr uma luz no mapa" de lá.
         ? todos(alvos).map((linha) => ({ ...linha, tecla: 'h' }))
-        : todos(alvos),
+        : todos(alvos).map((linha) => (linha.alvo[0] === 'toolbar' ? { ...linha, noPop: true } : linha)),
   })),
 
   // ─── Ficha da seleção ─────────────────────────────────────────────────

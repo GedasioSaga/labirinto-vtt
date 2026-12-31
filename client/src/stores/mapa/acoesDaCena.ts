@@ -212,6 +212,8 @@ export interface AcoesDaCena {
   removeDesafio: (id: string) => void
   /** PUZZLE DO BARCO: a melhoria que entra ou sai do barco do mapa, e a troca de barco. Um passo do Ctrl+Z (`puzzles/barco/noMapa.ts`). */
   mudarBarcoDoPuzzle: (mudar: (map: MapData) => MapData) => void
+  /** PINOS NOVOS: qualquer mudança deles, um passo do desfazer; a mesma `chave` seguida (digitar, arrastar) junta tudo num passo só. */
+  mudarPinosNoMapa: (mudar: (map: MapData) => MapData, chave?: string) => void
   /** DOCUMENTOS (o papel no chão, página Documentos): pôr, mudar e tirar, com Ctrl+Z (`documentos/noMapa.ts`). */
   addPapelNoMapa: (papel: DocumentoNoMapa) => void
   /** `chave`: mudanças seguidas com a mesma chave (o deslizante do "Tamanho") viram UM passo do Ctrl+Z. */
@@ -398,6 +400,8 @@ export interface AcoesDaCena {
   mostrarCasa: (n: number) => void
   /** CIDADE: quanto as janelas e as lanternas acendem, de 0 (apagadas) a 1. Com histórico. */
   porLuzesDaCidade: (luzes: number, juntar?: string) => void
+  /** CIDADE: quanto a tarde e a noite pintam a cena, de 0 (a tinta de sempre) a 1. Com histórico. */
+  porCorDaHora: (corDaHora: number, juntar?: string) => void
   /** CIDADE: o nome do bairro, que só o mestre vê. Vazio = sem nome. */
   nomearBairro: (id: number, nome: string, juntar?: string) => void
   /** A zona da População que mora no bairro (P32); `null` = ninguém. Com desfazer. */

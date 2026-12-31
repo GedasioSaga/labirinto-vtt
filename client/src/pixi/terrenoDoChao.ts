@@ -162,7 +162,8 @@ export function criarTerrenoDoChao(opcoes: OpcoesDoTerreno = {}): TerrenoDoChao 
     if (deBaixo !== null) return deBaixo
     deBaixo = criarFaixa('fundo', { ...daDeCima, aoGerar: undefined, aoMudarVisibilidade: aoMudarA('fundo') })
     if (vista !== null) deBaixo.ajustarAVista(vista)
-    fundo.addChild(deBaixo.camada)
+    // Logo acima das plataformas, e não no topo: esta faixa nasce tarde, e o que outro pôs aqui antes (as dunas da cidade) fica por cima dela.
+    fundo.addChildAt(deBaixo.camada, fundo.getChildIndex(noAr.baixo) + 1)
     return deBaixo
   }
   const naFaixa = (entrada: EntradaDoTerreno, faixa: FaixaDoTerreno): EntradaDoTerreno => ({ ...entrada, floor: chaoDaFaixa(semAGradeVazada(entrada.floor), faixa) })

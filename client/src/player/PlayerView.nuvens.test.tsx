@@ -57,6 +57,7 @@ vi.mock('../pixi/drawNuvens', async (importOriginal) => {
         camada: nuvens.camada,
         destruir: nuvens.destruir,
         setTela: nuvens.setTela,
+        semSombraEm: nuvens.semSombraEm,
         atualizar: (entrada: EntradaDasNuvens | null) => {
           registro.entradas.push(entrada === null ? null : { cena: entrada.cena, largura: entrada.mapa.width * entrada.mapa.grid })
           nuvens.atualizar(entrada)

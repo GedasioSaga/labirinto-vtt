@@ -87,6 +87,11 @@ const LUZ_DO_POCO: DoEfeito = vidroAceso('Luz da torre', ponto(-38, 14, 44, 10),
 const ANDA_NO_TRILHO: EfeitosDaVersao = { giro: { nome: 'Anda', barra: 'Velocidade', sentidos: ['Para a frente', 'Ao contrário'] } }
 const VAI_E_VEM: EfeitosDaVersao = { giro: { nome: 'Balança', barra: 'Rapidez', semSentido: true } }
 const JATOS: EfeitosDaVersao = { giro: { nome: 'Dança', barra: 'Rapidez', semSentido: true }, agua: { nome: 'Água', barra: 'Força da água' } }
+/** A 2ª parte (31/12/2026): a bandeira e o mostrador da torre, a água das termas, os bichos, as lanternas no vento e os refletores. */
+const DA_TORRE: EfeitosDaVersao = { bandeira: { nome: 'Bandeira tremula', barra: 'Força do vento' }, janela: luz('Mostrador aceso', ponto(0, 0, 58, 92)) }
+const DAS_TERMAS: EfeitosDaVersao = { agua: { nome: 'Luz na água', barra: 'Força da luz' }, giro: { nome: 'Ondula', barra: 'Rapidez', semSentido: true }, vapor: VAPOR }
+const ANDA_NO_RECINTO: EfeitosDaVersao = { giro: { nome: 'Anda', barra: 'Velocidade', sentidos: ['Para a frente', 'Ao contrário'] } }
+const NO_VENTO: EfeitosDaVersao = { giro: { nome: 'Balança', barra: 'Força do vento', semSentido: true } }
 const QUEDA: EfeitosDaVersao = { agua: { nome: 'Água', barra: 'Força da água', ilumina: true }, giro: { nome: 'Correnteza', semSentido: true } }
 const PASSA: EfeitosDaVersao = { nuvem: { nome: 'Nuvem' }, giro: { nome: 'Passa', sentidos: ['Para a direita', 'Para a esquerda'] } }
 const VOAM: EfeitosDaVersao = { giro: { nome: 'Voam em círculo', semSentido: true } }
@@ -265,6 +270,10 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   meiaLagarta: { aberta: DA_MEIA_LAGARTA, deLona: DA_MEIA_LAGARTA },
   tanqueDeGuerra: { medio: { giro: { nome: 'A torre procura', barra: 'Rapidez', semSentido: true }, janela: farois(113, 35) }, deDoisCanhoes: { giro: { nome: 'A torre procura', barra: 'Rapidez', semSentido: true } } },
   aviaoAHelice: { ligado: HELICES_NO_CHAO },
+  torreDoRelogio: { pedra: DA_TORRE, tijolo: DA_TORRE, gasta: { janela: { ...luz('Mostrador aceso', ponto(0, 0, 58, 92)), nasceDesligado: true } } },
+  piscinaDeTermas: { mosaico: DAS_TERMAS, redonda: DAS_TERMAS, dePedra: DAS_TERMAS },
+  bichoDoZoologico: { leao: ANDA_NO_RECINTO, elefante: ANDA_NO_RECINTO, girafa: ANDA_NO_RECINTO, pinguins: ANDA_NO_RECINTO, tartaruga: ANDA_NO_RECINTO, aves: ANDA_NO_RECINTO },
+  arcoDeLanternas: { redondas: NO_VENTO, compridas: NO_VENTO, estrelas: NO_VENTO },
   // ---------- o frostpunk ----------
   geradorCentral: { medio: doGerador(10, 11), baixo: doGerador(8, 8), alto: doGerador(12, 14) },
   torreDeCalor: { nova: DA_TORRE_DE_CALOR, gasta: DA_TORRE_DE_CALOR },

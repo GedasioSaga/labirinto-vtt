@@ -10,7 +10,7 @@ export function emptyPlanMemory(): PlanMemory {
 }
 
 /** O que a planta guarda do mapa inteiro, e não do que saiu: vai junto quando ela é refeita pelo que saiu. */
-export const oDoTerreno = ({ aguas, terreno, ruas, areia }: PlanMemory): OQueEDoTerreno => ({ ...(aguas === undefined ? {} : { aguas }), ...(terreno === undefined ? {} : { terreno }), ...(ruas === undefined ? {} : { ruas }), ...(areia === undefined ? {} : { areia }) })
+export const oDoTerreno = ({ aguas, terreno, ruas, estilo }: PlanMemory): OQueEDoTerreno => ({ ...(aguas === undefined ? {} : { aguas }), ...(terreno === undefined ? {} : { terreno }), ...(ruas === undefined ? {} : { ruas }), ...(estilo === undefined ? {} : { estilo }) })
 
 export function byId<T extends { id: string }>(items: readonly T[]): Map<string, T> {
   return new Map(items.map((item) => [item.id, item]))

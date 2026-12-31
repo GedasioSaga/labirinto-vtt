@@ -56,6 +56,7 @@ import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassag
 import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
 import { criarMetodosDosMinijogosNaPonte } from './ponte/metodosDosMinijogosNaPonte'
 import { criarLojaNaPonte } from './ponte/lojaNaPonte'
+import { criarPinosNaPonte } from './ponte/pinosNaPonte'
 import { criarMetodosDasFichasNaPonte } from './ponte/metodosDasFichasNaPonte'
 
 export type { HostBridge, HostBridgeDeps, InvokeFn, ListenFn, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
@@ -282,7 +283,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     world,
     dispatch: (result) => dispatch(result),
     broadcastNow: () => broadcastNow(),
-    completeItems: (result, change) => completeItems(result, change),
+    completeItems: (result, change) => completeItems(result, change), saveTableNow,
   })
   const { gravarDesafio, aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento } = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => broadcastNow() })
 
@@ -518,7 +519,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   // O MUNDO QUE MUDA (ideia 8): o gatilho acionado vira pedido ao mestre (ou muda na hora), pela store do app.
   const { pedirMudancaDoMundo } = criarMundoQueMudaNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, notifyPlayersIfChanged, world, dispatch, ecoDaPonte })
   // A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque do jogador roda a lista (ou pede o Deixar), pela store do app.
-  const { pedirAutomacao } = criarAutomacaoNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, notifyPlayersIfChanged, world, dispatch, tocarSom: redeDosSonsDestaPonte.tocarSomAoVivo, avisarCronometros, ecoDaPonte })
+  const { pedirAutomacao, entregar, fichasDosJogadores } = criarAutomacaoNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, notifyPlayersIfChanged, world, dispatch, tocarSom: redeDosSonsDestaPonte.tocarSomAoVivo, avisarCronometros, ecoDaPonte })
 
   /** Guarda o motivo no topo dos recentes: repetido sobe, e só os `TRAVEL_DENY_RECENTS_MAX` mais novos ficam. */
   const rememberDenyReason = (motivo: string) => {
@@ -563,10 +564,12 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     rememberDenyReason,
   })
   const { acertarLojas, metodosDaLoja } = criarLojaNaPonte({ deps, toastSink, lerSessao: () => session, world, clock, dispatch, completeItems })
-  /** O lugar pedido no volante e a oferta feita na loja: os dois esperam o mestre na Caixa. */
+  const { acertarPinos, rodarPinos, metodosDosPinos } = criarPinosNaPonte({ deps, toastSink, lerSessao: () => session, world, clock, dispatch, broadcastNow, entregar, fichasDosJogadores, tocarSom: redeDosSonsDestaPonte.tocarSomAoVivo })
+  /** O lugar pedido no volante e a oferta feita na loja, que esperam o mestre na Caixa, e o que o passo fez nos pinos. */
   const acertarPedidos = (): void => {
     acertarVolante()
     acertarLojas()
+    acertarPinos()
   }
   const { concluirVolante, acertarVolante, atualizarVolante, esquecerVolante } = criarVolanteNaPonte({
     deps, toastSink, lerSessao: () => session, world, clock, dispatch, broadcastNow, applyTransferAlong, pruneTravelToasts, notifyPlayersIfChanged,
@@ -663,7 +666,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     applyDoorAndBroadcast,
     applyNivelDaAguaAndBroadcast,
     pedirMudancaDoMundo,
-    pedirAutomacao,
+    pedirAutomacao, rodarPinos,
     ecoDaPonte,
     announceTranca,
     announceDoacao,
@@ -938,7 +941,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     }),
     mandarImagemDoMestre,
 
-    ...metodosDaLoja,
+    ...metodosDaLoja, ...metodosDosPinos,
     ...criarMetodosDosMinijogosNaPonte({
       lerSessao: () => session,
       world,

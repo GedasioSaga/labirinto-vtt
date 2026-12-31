@@ -40,6 +40,12 @@ const ZONE_CONTINUATION_CHORD_FRACTION = 0.1
 const ZONE_MIN_CORNER_ANGLE = Math.PI / 4
 /** Seno abaixo do qual as arestas de entrada e de saída são paralelas: não há canto, só reta. */
 const PARALLEL_SINE = 0.05
+/** Quanto vira, de uma aresta para a seguinte, o contorno redondo feito de arestas curtas: ele não aponta para canto nenhum. */
+const VIRADA_DO_ARCO = { min: Math.PI / 60, max: (Math.PI * 7) / 36 }
+/** Aresta mínima, em px de mundo, para a borda com ruído do Chão apontar um canto: a do ruído é mais curta. */
+const ARESTA_DO_CHAO = 48
+/** Partes de px do canto deduzido: o do desenho, em número redondo, tem de sair o mesmo número. */
+const PARTES_DO_CANTO = 1e6
 /** Passo mínimo, em px de mundo, da grade do chão amostrada em volta da zona. */
 const ZONE_FLOOR_STEP = 2
 /** Teto de colunas (e de linhas) dessa grade: zona enorme ganha passo maior, não amostra sem fim. */
@@ -80,13 +86,12 @@ interface OutlinePiece {
 /**
  * Trecho do contorno que corre ESTRITAMENTE dentro da zona: de `points[0]`
  * (onde entra) até o último ponto (onde sai), com os vértices de dentro no
- * meio. `entry` e `exit` são as arestas inteiras onde ele entra e sai — a
- * parte delas de fora da zona é o que o jogador vê.
+ * meio. `deFora` é o caminho que o lado de fora diz entre os dois: o canto
+ * onde as duas paredes de fora se encontram ou, sem canto, a corda.
  */
 interface ZoneRun {
   points: RegionPoint[]
-  entry: readonly [RegionPoint, RegionPoint]
-  exit: readonly [RegionPoint, RegionPoint]
+  deFora: RegionPoint[]
 }
 
 /**
@@ -127,8 +132,8 @@ function zoneRuns(outline: readonly RegionPoint[], ring: RegionPoint[]): ZoneRun
   const pieces = splitOutlineAtZone(outline, ring)
   const firstOutside = pieces.findIndex((p) => !p.inside)
   if (firstOutside < 0) return pieces.length > 0 ? null : []
-  const edgeAt = (edge: number): readonly [RegionPoint, RegionPoint] => [outline[edge], outline[(edge + 1) % outline.length]]
   const runs: ZoneRun[] = []
+  let antes = pieces[firstOutside]
   let current: OutlinePiece[] = []
   // Começa logo depois de um pedaço de fora e termina nele: todo trecho de dentro fecha no laço.
   for (let k = 1; k <= pieces.length; k += 1) {
@@ -137,15 +142,19 @@ function zoneRuns(outline: readonly RegionPoint[], ring: RegionPoint[]): ZoneRun
       current.push(piece)
       continue
     }
-    if (current.length === 0) continue
-    runs.push({
-      points: [current[0].from, ...current.map((p) => p.to)],
-      entry: edgeAt(current[0].edge),
-      exit: edgeAt(current[current.length - 1].edge),
-    })
+    if (current.length > 0) runs.push(runBetween(outline, ring, antes, current, piece))
+    antes = piece
     current = []
   }
   return runs
+}
+
+/** O trecho de dentro entre dois pedaços de fora. */
+function runBetween(outline: readonly RegionPoint[], ring: RegionPoint[], antes: OutlinePiece, inside: readonly OutlinePiece[], depois: OutlinePiece, arestaMinima = 0): ZoneRun {
+  const points = [inside[0].from, ...inside.map((p) => p.to)]
+  const [entra, sai] = [points[0], points[points.length - 1]]
+  const canto = cantoDeFora(outline, ring, antes.edge, depois.edge, entra, sai, arestaMinima)
+  return { points, deFora: canto === null ? [entra, sai] : [entra, canto, sai] }
 }
 
 /** O contorno e a zona: não entra nela, entra e sai, ou está inteiro lá dentro. Aqui o trecho que só continua reto também conta. */
@@ -153,6 +162,17 @@ export function contornoNaZona(outline: readonly RegionPoint[], ring: RegionPoin
   const runs = zoneRuns(outline, ring)
   if (runs === null) return 'dentro'
   return runs.length === 0 ? 'fora' : 'cruza'
+}
+
+/** O contorno passa por dentro da zona, a mais de `folga` da beira dela: não é a forma que só encosta. */
+export function passaPorDentro(outline: readonly RegionPoint[], zones: readonly ZoneProbe[], folga: number): boolean {
+  const box = zones.length === 0 ? null : boxOf(outline)
+  if (box === null) return false
+  return zones.some((zone) => {
+    if (!boxesOverlap(box, zone)) return false
+    const noFundo = (p: RegionPoint): boolean => zone.ring.every((a, i) => distanceToSegment(p, a, zone.ring[(i + 1) % zone.ring.length]) > folga)
+    return (zoneRuns(outline, zone.ring) ?? []).some(({ points }) => points.some((p, i) => noFundo(p) || (i > 0 && noFundo({ x: (p.x + points[i - 1].x) / 2, y: (p.y + points[i - 1].y) / 2 }))))
+  })
 }
 
 function distanceToSegment(p: RegionPoint, a: RegionPoint, b: RegionPoint): number {
@@ -163,23 +183,48 @@ function distanceToSegment(p: RegionPoint, a: RegionPoint, b: RegionPoint): numb
   return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t))
 }
 
+/** O vetor da aresta `edge` do contorno; o número dá a volta no anel. */
+function arestaDe(outline: readonly RegionPoint[], edge: number): RegionPoint {
+  const n = outline.length
+  const a = outline[((edge % n) + n) % n]
+  const b = outline[(((edge + 1) % n) + n) % n]
+  return { x: b.x - a.x, y: b.y - a.y }
+}
+
+/** A aresta de fora é parte de uma borda redonda: as duas seguintes, para longe da zona (`passo`), viram um pouco e para o mesmo lado. */
+function naBordaRedonda(outline: readonly RegionPoint[], edge: number, passo: 1 | -1): boolean {
+  const [a, b, c] = [0, 1, 2].map((k) => arestaDe(outline, edge + k * passo))
+  const vira = (p: RegionPoint, q: RegionPoint): number => Math.atan2(p.x * q.y - p.y * q.x, p.x * q.x + p.y * q.y)
+  const [primeira, segunda] = [vira(a, b), vira(b, c)]
+  const pouco = (v: number): boolean => Math.abs(v) >= VIRADA_DO_ARCO.min && Math.abs(v) <= VIRADA_DO_ARCO.max
+  return pouco(primeira) && pouco(segunda) && primeira > 0 === segunda > 0
+}
+
 /**
- * Canto onde as retas da aresta de entrada e da de saída se encontram — o que
- * o jogador deduz vendo as duas paredes de fora da zona. `null` quando são
- * paralelas ou quando o ângulo é de espinho, não de canto.
+ * Canto onde as duas arestas de FORA, a de antes da entrada e a de depois da
+ * saída, se encontram dentro da zona — o que o jogador deduz vendo as duas
+ * paredes. `null` quando não há canto a deduzir: são paralelas, o ângulo é de
+ * espinho, a borda é redonda, ou elas se encontram fora da zona. Só o lado de
+ * fora decide: o contorno que tem o canto e o que muda lá dentro saem iguais.
  */
-function continuationCorner(entry: ZoneRun['entry'], exit: ZoneRun['exit']): RegionPoint | null {
-  const d1 = { x: entry[1].x - entry[0].x, y: entry[1].y - entry[0].y }
-  const d2 = { x: exit[1].x - exit[0].x, y: exit[1].y - exit[0].y }
-  const lengths = Math.hypot(d1.x, d1.y) * Math.hypot(d2.x, d2.y)
-  if (lengths === 0) return null
+function cantoDeFora(outline: readonly RegionPoint[], ring: RegionPoint[], antes: number, depois: number, entra: RegionPoint, sai: RegionPoint, arestaMinima: number): RegionPoint | null {
+  const [d1, d2] = [arestaDe(outline, antes), arestaDe(outline, depois)]
+  const [l1, l2] = [Math.hypot(d1.x, d1.y), Math.hypot(d2.x, d2.y)]
+  if (l1 * l2 === 0 || Math.min(l1, l2) < arestaMinima) return null
   const cross = d1.x * d2.y - d1.y * d2.x
-  if (Math.abs(cross) / lengths < PARALLEL_SINE) return null
+  if (Math.abs(cross) / (l1 * l2) < PARALLEL_SINE) return null
   // Ângulo no canto entre "volta pela entrada" (-d1) e "segue pela saída" (d2).
-  const angle = Math.acos(Math.max(-1, Math.min(1, -(d1.x * d2.x + d1.y * d2.y) / lengths)))
+  const angle = Math.acos(Math.max(-1, Math.min(1, -(d1.x * d2.x + d1.y * d2.y) / (l1 * l2))))
   if (angle < ZONE_MIN_CORNER_ANGLE) return null
-  const t = ((exit[0].x - entry[0].x) * d2.y - (exit[0].y - entry[0].y) * d2.x) / cross
-  return { x: entry[0].x + d1.x * t, y: entry[0].y + d1.y * t }
+  const [dx, dy] = [sai.x - entra.x, sai.y - entra.y]
+  const daEntrada = (dx * d2.y - dy * d2.x) / cross
+  const daSaida = (dx * d1.y - dy * d1.x) / cross
+  // O encontro fica adiante da entrada e antes da saída.
+  if (daEntrada <= 0 || daSaida >= 0) return null
+  if (naBordaRedonda(outline, antes, -1) || naBordaRedonda(outline, depois, 1)) return null
+  const redondo = (v: number): number => Math.round(v * PARTES_DO_CANTO) / PARTES_DO_CANTO
+  const canto = { x: redondo(entra.x + d1.x * daEntrada), y: redondo(entra.y + d1.y * daEntrada) }
+  return pointInRing(canto, ring) || pointOnPolygonBorder(canto, ring, ZONE_BORDER_SLACK) ? canto : null
 }
 
 /**
@@ -187,18 +232,16 @@ function continuationCorner(entry: ZoneRun['entry'], exit: ZoneRun['exit']): Reg
  * que segue reta (ou quase: arco largo, borda com ruído) de um lado da zona ao
  * outro, ou o canto do quarto onde as duas paredes de fora se encontram. Não
  * mostra nada que o jogador já não veja. `slack` soma a imprecisão de quem
- * gerou o contorno (a grade do chão).
+ * gerou o contorno (a grade do chão); `ruidosa`, a borda do Chão, que pode
+ * seguir reto mesmo com o ruído de fora apontando um canto.
  */
-function runContinuesOutline(run: ZoneRun, slack: number): boolean {
-  const entry = run.points[0]
-  const exit = run.points[run.points.length - 1]
+function runContinuesOutline({ points, deFora }: ZoneRun, slack: number, ruidosa = false): boolean {
+  const [entry, exit] = [points[0], points[points.length - 1]]
   const chord = Math.hypot(exit.x - entry.x, exit.y - entry.y)
   const tolerance = Math.max(ZONE_CONTINUATION_TOLERANCE, ZONE_CONTINUATION_CHORD_FRACTION * chord) + slack
   const follows = (path: readonly RegionPoint[]): boolean =>
-    run.points.every((p) => path.some((a, i) => i + 1 < path.length && distanceToSegment(p, a, path[i + 1]) <= tolerance))
-  if (follows([entry, exit])) return true
-  const corner = continuationCorner(run.entry, run.exit)
-  return corner !== null && follows([entry, corner, exit])
+    points.every((p) => path.some((a, i) => i + 1 < path.length && distanceToSegment(p, a, path[i + 1]) <= tolerance))
+  return follows(deFora) || (ruidosa && follows([entry, exit]))
 }
 
 /**
@@ -206,9 +249,9 @@ function runContinuesOutline(run: ZoneRun, slack: number): boolean {
  * fora dela: a passagem ou o nicho que termina lá dentro, a ponta do círculo
  * que entra, o contorno inteiro lá dentro.
  */
-function outlineRevealsZone(outline: readonly RegionPoint[], zone: ZoneProbe, slack: number): boolean {
+function outlineRevealsZone(outline: readonly RegionPoint[], zone: ZoneProbe, slack: number, ruidosa = false): boolean {
   const runs = zoneRuns(outline, zone.ring)
-  return runs === null || runs.some((run) => !runContinuesOutline(run, slack))
+  return runs === null || runs.some((run) => !runContinuesOutline(run, slack, ruidosa))
 }
 
 /**
@@ -222,7 +265,7 @@ export function zonesRevealedByFloor(piece: FloorPiece, probes: readonly ZonePro
   return probes.filter((z) => {
     if (!boxesOverlap(box, z)) return false
     const { rings, step } = floorOutlinesAroundZone(piece, z)
-    return rings.some((ring) => outlineRevealsZone(ring, z, step + folga))
+    return rings.some((ring) => outlineRevealsZone(ring, z, step + folga, true))
   })
 }
 
@@ -268,8 +311,9 @@ interface ClippedPolygon {
 /**
  * O contorno RECORTADO na borda da zona: cada trecho de dentro que mostra o
  * que a zona esconde (`runContinuesOutline` falso — a passagem, o nicho, a
- * ponta) vira a CORDA entre o ponto onde o contorno entra na zona e o ponto
- * onde sai. O trecho que é só a parede continuando fica como está.
+ * ponta) vira o caminho que o lado de fora diz (`deFora`): o canto das duas
+ * paredes de fora ou a CORDA entre o ponto onde o contorno entra na zona e o
+ * ponto onde sai. O trecho que é só a parede continuando fica como está.
  *
  * Corda, e não a borda da zona: no corredor que entra pela borda reta os dois
  * são o mesmo corte; no quarto com um nicho dentro da zona, a borda abriria um
@@ -277,23 +321,22 @@ interface ClippedPolygon {
  * parede reta. Da forma de dentro não sai nada: nem vértice, nem medida.
  * `null` quando o contorno inteiro está dentro da zona.
  */
-function outlineWithoutZoneRuns(outline: readonly RegionPoint[], zone: ZoneProbe, slack: number): RegionPoint[] | null {
+function outlineWithoutZoneRuns(outline: readonly RegionPoint[], zone: ZoneProbe, slack: number, cortes: RegionPoint[][], ruidosa: boolean): RegionPoint[] | null {
   const pieces = splitOutlineAtZone(outline, zone.ring)
   const firstOutside = pieces.findIndex((p) => !p.inside)
   if (firstOutside < 0) return pieces.length > 0 ? null : [...outline]
-  const edgeAt = (edge: number): readonly [RegionPoint, RegionPoint] => [outline[edge], outline[(edge + 1) % outline.length]]
   const out: RegionPoint[] = []
+  let antes = pieces[firstOutside]
   let run: OutlinePiece[] = []
-  const closeRun = (): void => {
-    if (run.length === 0) return
-    const zoneRun: ZoneRun = {
-      points: [run[0].from, ...run.map((p) => p.to)],
-      entry: edgeAt(run[0].edge),
-      exit: edgeAt(run[run.length - 1].edge),
+  const closeRun = (depois: OutlinePiece): void => {
+    if (run.length > 0) {
+      const zoneRun = runBetween(outline, zone.ring, antes, run, depois, ruidosa ? ARESTA_DO_CHAO : 0)
+      const segue = runContinuesOutline(zoneRun, slack, ruidosa)
+      if (!segue) cortes.push(zoneRun.deFora)
+      // O último ponto do trecho é o `from` do pedaço de fora seguinte: entra depois.
+      out.push(...(segue ? zoneRun.points : zoneRun.deFora).slice(0, -1))
     }
-    // O último ponto do trecho é o `from` do pedaço de fora seguinte: entra depois.
-    if (runContinuesOutline(zoneRun, slack)) out.push(...zoneRun.points.slice(0, -1))
-    else out.push(zoneRun.points[0])
+    antes = depois
     run = []
   }
   for (let k = 1; k <= pieces.length; k += 1) {
@@ -302,14 +345,21 @@ function outlineWithoutZoneRuns(outline: readonly RegionPoint[], zone: ZoneProbe
       run.push(piece)
       continue
     }
-    closeRun()
+    closeRun(piece)
     out.push(piece.from)
   }
   const distinct = out.filter((p, i) => {
     const prev = out[(i + out.length - 1) % out.length]
     return out.length === 1 || p.x !== prev.x || p.y !== prev.y
   })
-  return withoutStraightCuts(distinct, outline)
+  return fromFirstVertex(withoutStraightCuts(distinct, outline), outline)
+}
+
+/** O anel começa no mesmo vértice do contorno original: a ordem dos pontos não conta que houve corte. */
+function fromFirstVertex(ring: RegionPoint[], outline: readonly RegionPoint[]): RegionPoint[] {
+  const lugar = new Map(ring.map((p, i) => [`${p.x},${p.y}`, i]))
+  const primeiro = outline.map((p) => lugar.get(`${p.x},${p.y}`)).find((i) => i !== undefined) ?? 0
+  return primeiro === 0 ? ring : [...ring.slice(primeiro), ...ring.slice(0, primeiro)]
 }
 
 /** Folga (px de mundo) para o ponto de corte contar como em cima da reta entre os vizinhos. */
@@ -343,14 +393,24 @@ function withoutStraightCuts(ring: readonly RegionPoint[], outline: readonly Reg
   return kept
 }
 
+const cortesFeitos = new WeakMap<readonly RegionPoint[], readonly RegionPoint[][]>()
+
+/** Por onde o contorno cortado (`regionOutsideZones`) fecha na zona: de onde entra a onde sai, com o canto no meio quando há um. */
+export function cortesDoContorno(points: readonly RegionPoint[]): readonly RegionPoint[][] {
+  return cortesFeitos.get(points) ?? []
+}
+
 /** O contorno recortado em todas as zonas em que ele entra; `null` se some em alguma. */
-function outlineWithoutZones(outline: readonly RegionPoint[], zones: readonly ZoneProbe[], slack: number): RegionPoint[] | null {
+function outlineWithoutZones(outline: readonly RegionPoint[], zones: readonly ZoneProbe[], slack: number, ruidosa = false): RegionPoint[] | null {
   let ring: RegionPoint[] | null = [...outline]
+  const cortes: RegionPoint[][] = []
   for (const zone of zones) {
     if (ring === null) return null
-    ring = outlineWithoutZoneRuns(ring, zone, slack)
+    ring = outlineWithoutZoneRuns(ring, zone, slack, cortes, ruidosa)
   }
-  return ring !== null && ring.length >= 3 ? ring : null
+  if (ring === null || ring.length < 3) return null
+  cortesFeitos.set(ring, cortes)
+  return ring
 }
 
 /** Agrupa anéis de marching squares em polígonos com buracos, maior primeiro (a regra de `buildFloorOutline`). */
@@ -428,9 +488,9 @@ export function floorOutsideZones(piece: FloorPiece, zones: readonly ZoneProbe[]
   if (cached !== undefined && cached.key === key) return cached.pieces
   const rings = extractFloorRings([{ ...piece, op: 'add' }], { step: FLOOR_CLIP_STEP })
   const polygons = polygonsOfRings(rings).flatMap((polygon): ClippedPolygon[] => {
-    const outer = outlineWithoutZones(polygon.outer, zones, FLOOR_CLIP_STEP)
+    const outer = outlineWithoutZones(polygon.outer, zones, FLOOR_CLIP_STEP, true)
     if (outer === null) return []
-    return [{ outer, holes: polygon.holes.map((hole) => outlineWithoutZones(hole, zones, FLOOR_CLIP_STEP)).filter(isRing) }]
+    return [{ outer, holes: polygon.holes.map((hole) => outlineWithoutZones(hole, zones, FLOOR_CLIP_STEP, true)).filter(isRing) }]
   })
   const pieces = polygons.map((polygon, k): FloorPiece => {
     // O giro também já está no contorno: com ele na peça, ela giraria duas vezes.

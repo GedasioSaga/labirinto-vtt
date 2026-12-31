@@ -107,14 +107,14 @@ describe('imagem para os jogadores pela silhueta', () => {
     expect(mapForImageExport(com, COM_MESTRE).props.map((p) => p.id)).toEqual(['estante-encostada', 'armario-ponta', 'barril-ponta', 'banco-ponta', 'cerca-curva'])
   })
 
-  it('desenho que mora na sala secreta ou encosta na zona oculta e luz presa em ficha que não sai também não saem; o resto fica', () => {
+  it('desenho que mora na sala secreta e luz presa em ficha que não sai também não saem; o que entra na zona oculta para na beira dela; o resto fica', () => {
     const desenho = (d: Drawing): Drawing => d
     // Fica: longe de tudo.
     const rua = desenho({ id: 'rua', kind: 'rect', x: 2 * G, y: 8 * G, w: 6 * G, h: G, color: '#776655', width: 1, filled: true, fillAlpha: 1 })
     // Fica (decisão 21, a régua da tela do jogador): retângulo com o centro no corredor e o canto nordeste meia casa
     // dentro do cofre. Só 2 das 5 amostras estão lá: ele não mora no cofre.
     const tapete = desenho({ id: 'tapete-canto', kind: 'rect', x: 8 * G, y: 4.5 * G, w: 2.5 * G, h: G, color: '#aa3333', width: 1, filled: true, fillAlpha: 1 })
-    // Círculo com o centro fora da zona e a borda leste 0,2 casa dentro dela: a zona leva o que encosta.
+    // Círculo com o centro fora da zona e a borda leste 0,2 casa dentro dela: fica o que está do lado de fora.
     const mancha = desenho({ id: 'mancha-zona', kind: 'circle', cx: 19 * G, cy: 4 * G, radius: 1.2 * G, color: '#335533', width: 1, filled: true, fillAlpha: 1 })
     // Fica: linha que atravessa o cofre, as duas pontas no corredor e o meio dentro.
     const trilha = desenho({ id: 'trilha', kind: 'line', x1: 9 * G, y1: 3 * G, x2: 15 * G, y2: 3 * G, color: '#000', width: 2 })
@@ -158,8 +158,10 @@ describe('imagem para os jogadores pela silhueta', () => {
       drawings: [rua, tapete, mancha, trilha, piso],
     })
     const imagem = mapForImageExport(com, SEM_MESTRE)
-    expect(imagem).toEqual(mapForImageExport(sem, SEM_MESTRE))
-    expect(imagem.drawings.map((d) => d.id)).toEqual(['rua', 'tapete-canto', 'trilha'])
+    expect({ ...imagem, drawings: imagem.drawings.filter((d) => d.id !== 'mancha-zona') }).toEqual(mapForImageExport(sem, SEM_MESTRE))
+    expect(imagem.drawings.map((d) => d.id)).toEqual(['rua', 'tapete-canto', 'mancha-zona', 'trilha'])
+    const deFora = imagem.drawings.find((d) => d.id === 'mancha-zona')
+    expect(deFora?.kind === 'polygon' ? Math.max(...deFora.points.map((p) => p.x)) : 21 * G, 'só até a beira, com a folga de um vértice').toBeLessThan(20.1 * G)
     expect(imagem.lights.map((l) => l.id)).toEqual(['lanterna-do-heroi', 'lampiao-solto', 'luz-orfa'])
     const doMestre = mapForImageExport(com, COM_MESTRE)
     expect(doMestre.drawings.map((d) => d.id)).toEqual(['rua', 'tapete-canto', 'mancha-zona', 'trilha', 'piso-do-cofre'])

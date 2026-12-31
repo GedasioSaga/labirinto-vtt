@@ -17,6 +17,7 @@ import type { MarcaDeRastro } from '../../types/mapa/rastros'
 import type { ViagemDaCena } from '../../regras/veiculo/viagem'
 import type { TremNaCena } from '../../regras/ferrovia/naCena'
 import { mapaDaMesa } from '../../regras/cidade/abertas'
+import { comQuemTem } from '../../regras/pinos/quemTem'
 
 // O MUNDO DA SESSÃO: as cenas que o host serve e as contas pequenas sobre elas.
 // Saiu de hostSession.ts (Fase 3); hostSession.ts reexporta o que era público.
@@ -124,14 +125,16 @@ export function singleSceneWorld(map: MapData): HostWorld {
 // `open` e não `background`: `MapData` já tem um campo `background` (a imagem de fundo).
 /**
  * A PORTA ÚNICA DA SESSÃO: a casa da cidade que o mestre abriu e a mesa ainda não viu por dentro entra aqui como telhado
- * (`mapaDaMesa`), então nenhuma conta da sessão, do eco ou do recorte chega a saber que há uma sala ali.
+ * (`mapaDaMesa`), então nenhuma conta da sessão, do eco ou do recorte chega a saber que há uma sala ali. O pino que pede uma perícia ou um
+ * item sai daqui já com as fichas que o têm (`comQuemTem`).
  */
 export function toWorld(source: HostMapSource): HostWorld {
-  if (!('open' in source)) return singleSceneWorld(mapaDaMesa(source))
-  if (allScenes(source).every(({ map }) => mapaDaMesa(map) === map)) return source
+  if (!('open' in source)) return singleSceneWorld(comQuemTem(mapaDaMesa(source)))
+  const servido = (map: MapData): MapData => comQuemTem(mapaDaMesa(map), source.rpg?.personagens)
+  if (allScenes(source).every(({ map }) => servido(map) === map)) return source
   const pronto = mundosDaMesa.get(source)
   if (pronto !== undefined) return pronto
-  const daMesa = (cena: HostScene): HostScene => ({ ...cena, map: mapaDaMesa(cena.map) })
+  const daMesa = (cena: HostScene): HostScene => ({ ...cena, map: servido(cena.map) })
   const mundo: HostWorld = { ...source, open: daMesa(source.open), background: source.background.map(daMesa) }
   mundosDaMesa.set(source, mundo)
   return mundo
