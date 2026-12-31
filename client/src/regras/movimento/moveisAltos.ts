@@ -25,6 +25,8 @@ const BAIXOS: readonly TipoMobilia[] = [
   'cancelaListrada',
   // A mureta e o poste com corrente da base (30/12/2026).
   'muretaDaBase', 'posteComCorrente',
+  // O altar de lava (30/12/2026): uma mesa de pedra na altura da cintura.
+  'altarDeLava',
   // Canhões que se carregam do chão.
   'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco', 'canhaoGiratorioDuplo',
   // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
@@ -65,6 +67,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
   // Os pontos turísticos (30/12/2026): o barco parado, a fonte com os jatos e o carroção das feras.
   'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
+  // O vulcão (30/12/2026): a forja com a coifa, como a fornalha, e a casa que a cinza enterrou até a beira do telhado.
+  'forjaDeLava', 'casaNaCinza',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]

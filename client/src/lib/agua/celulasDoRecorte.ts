@@ -10,6 +10,13 @@ export interface CelulasDoRecorte {
   readonly faixas?: readonly number[]
 }
 
+/** Pontos de prova por célula (o centro e quatro em volta): célula pequena com pouca água ainda entra. */
+export const PROVAS_DA_CELULA = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]] as const // as const: os cinco pares exatos
+/** Quanto a quina fica para dentro da célula, em partes dela: a quina exata é das quatro células em volta, e também da parede que passa entre elas. */
+const PARA_DENTRO = 0.02
+/** As quatro quinas, já dentro da célula: na beira da vista, dá para conhecer só uma. */
+export const QUINAS_DA_CELULA = [[PARA_DENTRO, PARA_DENTRO], [1 - PARA_DENTRO, PARA_DENTRO], [PARA_DENTRO, 1 - PARA_DENTRO], [1 - PARA_DENTRO, 1 - PARA_DENTRO]] as const // as const: os quatro pares exatos
+
 const DESLOCA = 16384
 const LARGO = 32768
 
