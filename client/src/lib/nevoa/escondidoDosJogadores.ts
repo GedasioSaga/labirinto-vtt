@@ -7,6 +7,7 @@ import { anelNaBorda, type BordaDoMapa, bordaDoMapa, dentroDaBorda } from '../..
 import { pontoNaPlataforma } from '../../regras/plataforma'
 import type { Abismo, Agua, BarrancoDoMapa, Carimbo, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
 import { abismoMoraEm, pontoNoAbismo } from '../abismo'
+import { formaNoLugar, type FormaNoLugar } from './formaNoLugar'
 import { abismosDoMapa } from '../abismoPintado'
 import { barrancoSemOQueMora } from '../barranco'
 import { contextoDeCamadas } from '../camadas/consulta'
@@ -23,13 +24,12 @@ import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { comOMarDela } from './marEscondido'
 import { mapaAteABorda } from './mapaAteABorda'
 import { aguaMoraNaZona, reguaDaZona } from './moraNaZona'
-import { paredesSemAZona } from './paredesForaDaZona'
+import { type ParedesSemAZona, paredesSemAZona } from './paredesForaDaZona'
 import { chaoNaBorda } from './pecasNaBorda'
 import { activeConcealZones, isUsablePolygon, playerHiddenRings, roofRoomsOf, salasSecretasPara, secretRoomsOf, semAsZonasAbertasA, withoutSecretMark, type QuemVe } from './salaSecreta'
 import { salasSemAZona } from './salasForaDaZona'
 import { interiorSamples, propSamplePoints } from './amostras'
 import { pointInRing } from '../floorContour'
-import { moraEm } from '../agua/recorte'
 import { ehCamadaId } from '../camadas/padrao'
 
 const NENHUMA: ReadonlySet<string> = new Set()
@@ -87,20 +87,53 @@ export function carimboEscondidoDosJogadores(map: MapData): (carimbo: Carimbo) =
   return (carimbo) => !camadas.jogadorVeItem('carimbo', carimbo) || (aneis.length > 0 && aneis.some((anel) => pointInRing(carimbo, anel)))
 }
 
+interface LugaresDoPiso {
+  /** As zonas ocultas ativas do piso; `null` com o pincel de revelar, em que vale a maioria (`naZona`). */
+  readonly zonas: FormaNoLugar | null
+  readonly naZona: (p: RegionPoint) => boolean
+  readonly secretas: FormaNoLugar
+}
+
+/** Os lugares fechados de um piso, na regra única do recorte (`formaNoLugar.ts`). `secretas`: as que seguem fechadas. */
+function lugaresDoPiso(doPiso: MapData, secretas: readonly Region[], zonaAberta: (id: string) => boolean = () => false): LugaresDoPiso {
+  const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: zonaAberta })
+  const aneis = secretas.map((r) => r.points)
+  return {
+    zonas: reguaDaZona(zonas).forma(doPiso.grid),
+    naZona: zonas.inConcealZone,
+    secretas: formaNoLugar(secretas, (p) => aneis.some((anel) => pointInRing(p, anel)), doPiso.grid),
+  }
+}
+
+/** Idem, com todas as salas secretas do mapa fechadas. A conta de cada piso só é montada se alguém perguntar. */
+function lugaresPorPiso(map: MapData): (piso: number) => LugaresDoPiso {
+  const porPiso = new Map<number, LugaresDoPiso>()
+  return (piso) => {
+    const doPiso = mapaDoPiso(map, piso)
+    const pronto = porPiso.get(piso) ?? lugaresDoPiso(doPiso, secretRoomsOf(doPiso))
+    porPiso.set(piso, pronto)
+    return pronto
+  }
+}
+
 /**
  * ABISMO (16/11/2026, `lib/abismo.ts`), no molde do carimbo acima: o abismo que
  * o host NÃO usa para segurar o passo do jogador, porque o recorte nunca o
  * entrega: todos, com a camada Terreno escondida dos jogadores; e o que MORA na
- * zona oculta ativa ou na sala secreta do piso dele (`abismoMoraEm`, a régua do
- * recorte, com o pincel de revelar). Pedir a boca inteira lá dentro deixava a
- * ponta de fora segurar o passo onde a tela só mostra chão (27/12/2026). O que
- * só passa por elas está inteiro na tela, e segura lá dentro como em volta.
+ * zona oculta ativa ou na sala secreta do piso dele, na regra única do recorte
+ * (`formaNoLugar.ts`). O que passa por elas, ou acaba nelas, segura onde está na
+ * tela: quem anda recebe o mapa já com ele assim (`mapaDoPasso`).
  */
 export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => boolean {
   if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return () => true
   if (playerHiddenRings(map).length === 0) return () => false
-  const lugarEscondido = lugarEscondidoNoPiso(map)
-  return (abismo) => abismoMoraEm(abismo, map.grid, lugarEscondido(pisoDe(abismo)))
+  const lugares = lugaresPorPiso(map)
+  return (abismo) => {
+    const { zonas, naZona, secretas } = lugares(pisoDe(abismo))
+    if (zonas === null && abismoMoraEm(abismo, map.grid, naZona)) return true
+    const deFora = zonas === null ? abismo : zonas.abismo(abismo)
+    return deFora === null || secretas.abismo(deFora) === null
+  }
 }
 
 /**
@@ -123,29 +156,33 @@ export function lugarEscondidoNoPiso(map: MapData, abertas: ReadonlySet<string> 
   }
 }
 
-/**
- * O barranco sem o que mora em lugar escondido, guardado por quais salas já abriram: a ficha andando não muda nenhuma das listas, e
- * as malhas guardam conta por ele. Por lista de salas, porque o mesmo pedido passa duas vezes: a segunda já com as abertas sem a
- * marca (`comAsSecretasAbertas`).
- */
-const barrancosDoPasso = new WeakMap<BarrancoDoMapa, { zonas: MapData['concealZones']; grid: number; porSalas: WeakMap<MapData['regions'], Map<string, BarrancoDoMapa>> }>()
+/** Com o pincel de revelar: o barranco sem o que mora na zona, guardado, porque as malhas guardam conta por ele. */
+const barrancosDaPintada = new WeakMap<BarrancoDoMapa, { readonly zonas: MapData['concealZones']; readonly grid: number; readonly pronto: BarrancoDoMapa }>()
 
-function barrancoDoPasso(map: MapData, barranco: BarrancoDoMapa, abertas: ReadonlySet<string>, lugarEscondido: ReturnType<typeof lugarEscondidoNoPiso>): BarrancoDoMapa {
-  let guardado = barrancosDoPasso.get(barranco)
-  if (guardado === undefined || guardado.zonas !== map.concealZones || guardado.grid !== map.grid) {
-    guardado = { zonas: map.concealZones, grid: map.grid, porSalas: new WeakMap() }
-    barrancosDoPasso.set(barranco, guardado)
-  }
-  const porAbertas = guardado.porSalas.get(map.regions) ?? new Map<string, BarrancoDoMapa>()
-  guardado.porSalas.set(map.regions, porAbertas)
-  const chave = [...abertas].sort().join()
-  const pronto = porAbertas.get(chave) ?? barrancoSemOQueMora(barranco, map.grid, lugarEscondido)
-  porAbertas.set(chave, pronto)
+function barrancoForaDaPintada({ concealZones: zonas, grid }: MapData, barranco: BarrancoDoMapa, naZona: (p: RegionPoint) => boolean): BarrancoDoMapa {
+  const guardado = barrancosDaPintada.get(barranco)
+  if (guardado?.zonas === zonas && guardado.grid === grid) return guardado.pronto
+  const pronto = barrancoSemOQueMora(barranco, grid, () => naZona)
+  barrancosDaPintada.set(barranco, { zonas, grid, pronto })
   return pronto
 }
 
+/**
+ * O QUE SEGURA O PASSO COMO ESTÁ NA TELA DELA (31/12/2026): a água, o barranco e os abismos que passam por um lugar fechado, ou acabam
+ * nele, na mesma forma que o recorte manda (`formaNoLugar.ts`). `fechadas`: as salas secretas que ela não abriu. Os abismos saem rentes
+ * às paredes de `map`, então as da zona já têm de ter saído. Nenhum lugar fechado: o mesmo mapa.
+ */
+function comAsFormasDela(map: MapData, piso: number, fechadas: (doPiso: MapData) => readonly Region[], zonaAberta?: (id: string) => boolean): MapData {
+  if (map.aguas === undefined && map.barranco === undefined && map.abismos === undefined && map.abismoPintado === undefined) return map
+  if (activeConcealZones(map).length === 0 && secretRoomsOf(map).length === 0) return map
+  const doPiso = mapaDoPiso(map, piso)
+  const { zonas, naZona, secretas } = lugaresDoPiso(doPiso, fechadas(doPiso), zonaAberta)
+  const semAZona = zonas !== null ? zonas.doPasso(map) : map.barranco === undefined ? map : { ...map, barranco: barrancoForaDaPintada(map, map.barranco, naZona) }
+  return secretas.doPasso(semAZona)
+}
+
 /** As paredes de cada piso sem a zona, guardadas pela lista do mapa: a ficha andando não a muda, e o passo é julgado muitas vezes. */
-const paredesDoPasso = new WeakMap<Wall[], { zonas: MapData['concealZones']; porSalas: WeakMap<MapData['regions'], Map<number, Wall[]>> }>()
+const paredesDoPasso = new WeakMap<Wall[], { zonas: MapData['concealZones']; porSalas: WeakMap<MapData['regions'], Map<number, ParedesSemAZona['para']>> }>()
 
 const paredesDaCamada = cortesPorLista<Wall>()
 
@@ -174,7 +211,7 @@ function cidadeForaDaZona(map: MapData, piso: number): MapData['cidade'] {
   if (map.cidade === undefined || piso !== 0) return map.cidade
   const zonas = faseDasZonasOcultas({ map: mapaDoPiso(map, piso), revealedToPlayer: () => false })
   if (zonas.zones.length === 0) return map.cidade
-  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone, bordaDoMapa(map))
+  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone, { borda: bordaDoMapa(map), pintada: reguaDaZona(zonas).pintada })
 }
 
 /** CIDADE (P30): sem as casas da sala secreta que continua fechada para `quem`. */
@@ -203,7 +240,7 @@ function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPis
   const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, secretas)
   const semOQueMoraNaZona = (): MapData => {
     const { aguaMora } = reguaDaZona(zonas)
-    return { ...doPiso, alturas: alturasSemAZona(doPiso, chave, zonas.inConcealZone, (agua) => aguaMora(agua, doPiso.grid)) }
+    return { ...doPiso, alturas: alturasSemAZona(doPiso, chave, zonas.inConcealZone, (agua) => aguaMora(agua, doPiso.grid), reguaDaZona(zonas).forma(doPiso.grid)) }
   }
   const alturas = alturasSemASecreta(zonas.zones.length === 0 ? doPiso : semOQueMoraNaZona(), secretas, camadas.jogadorVe('chao'))
   return cavernas === doPiso.cavernas && cavernas?.length === map.cavernas?.length && alturas === doPiso.alturas && alturas?.length === map.alturas?.length ? map : { ...map, cavernas, alturas }
@@ -212,9 +249,10 @@ function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPis
 /**
  * PAREDE, PORTA, JANELA E GRADE (27/12/2026): o mapa do `piso` com as paredes que a camada escondida e a zona oculta deixam na tela de
  * quem joga, cortadas pela mesma conta do recorte (`paredesForaDaZona.ts`). O que some lá não segura aqui; o que só passa pela zona
- * está lá inteiro, e segura. Com zona, só as do piso voltam: quem chama anda num piso só. Nada saiu: o mesmo mapa.
+ * está lá inteiro, e segura. Com zona, só as do piso voltam: quem chama anda num piso só. Nada saiu: o mesmo mapa. `olhos`: as fichas
+ * de quem anda, porque o fim da Sala cortada não segura quem está dentro dela.
  */
-export function semParedesDaZona(mapaInteiro: MapData, piso: number): MapData {
+export function semParedesDaZona(mapaInteiro: MapData, piso: number, olhos: readonly RegionPoint[]): MapData {
   const map = semParedesDaCamadaEscondida(mapaInteiro)
   if (activeConcealZones(map).length === 0) return map
   let guardado = paredesDoPasso.get(map.walls)
@@ -222,17 +260,21 @@ export function semParedesDaZona(mapaInteiro: MapData, piso: number): MapData {
     guardado = { zonas: map.concealZones, porSalas: new WeakMap() }
     paredesDoPasso.set(map.walls, guardado)
   }
-  const porPiso = guardado.porSalas.get(map.regions) ?? new Map<number, Wall[]>()
+  const porPiso = guardado.porSalas.get(map.regions) ?? new Map<number, ParedesSemAZona['para']>()
   guardado.porSalas.set(map.regions, porPiso)
-  let walls = porPiso.get(piso)
-  if (walls === undefined) {
+  let para = porPiso.get(piso)
+  if (para === undefined) {
     const doPiso = mapaDoPiso(comParedesDaImagem(map), piso)
     const cortadas = paredesSemAZona(doPiso, faseDasZonasOcultas({ map: doPiso, revealedToPlayer: () => false }))
-    walls = cortadas === doPiso.walls ? map.walls : cortadas
-    porPiso.set(piso, walls)
-    // O pedido passa por aqui mais de uma vez (a sessão e o passo): o que já foi cortado volta igual.
-    if (walls !== map.walls) paredesDoPasso.set(walls, { zonas: map.concealZones, porSalas: new WeakMap([[map.regions, new Map([[piso, walls]])]]) })
+    para = (deQuem) => {
+      const paredes = cortadas.para(deQuem)
+      return paredes === doPiso.walls ? map.walls : paredes
+    }
+    porPiso.set(piso, para)
   }
+  const walls = para(olhos)
+  // O pedido passa por aqui mais de uma vez (a sessão e o passo): o que já foi cortado volta igual.
+  if (walls !== map.walls && !paredesDoPasso.has(walls)) paredesDoPasso.set(walls, { zonas: map.concealZones, porSalas: new WeakMap([[map.regions, new Map([[piso, () => walls]])]]) })
   const cidade = cidadeForaDaZona(map, piso)
   if (cidade !== map.cidade) return { ...map, walls, cidade }
   return walls === map.walls ? map : { ...map, walls }
@@ -245,7 +287,7 @@ export function semParedesDaZona(mapaInteiro: MapData, piso: number): MapData {
  */
 export function semParedesDaZonaPara(map: MapData, piso: number, playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>, fichas: readonly LugarNoPiso[]): MapData {
   const semAsAbertas = semAsZonasAbertasA(map, playerId, secretReveals)
-  return semParedesDaZona(comACavernaDela(semAsAbertas, piso, fichas, secretRoomsOf), piso)
+  return comAsFormasDela(semParedesDaZona(comACavernaDela(semAsAbertas, piso, fichas, secretRoomsOf), piso, fichas.filter((t) => pisoDe(t) === piso)), piso, secretRoomsOf)
 }
 
 /**
@@ -330,15 +372,14 @@ function semOQueElaNaoVe(doMestre: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso
   }
   // O mar e as pontes entram aqui, e não em cada porta: o passo e o pouso respondem com a água da tela dela.
   const comARocha = comOMarDela(comACavernaDela(map, piso, quem.dela ?? quem.olhos, fechadas, quem.zonaAberta), piso, fechadas, contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)), quem.zonaAberta)
-  return semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(comARocha, piso, quem), piso, quem), piso)
+  return comAsFormasDela(semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(comARocha, piso, quem), piso, quem), piso, [ficha, ...(quem.dela ?? quem.olhos).filter((t) => pisoDe(t) === piso)]), piso, fechadas, quem.zonaAberta)
 }
 
 /**
  * BARRANCO E VÃO DA PLATAFORMA (27/12/2026), o par do abismo acima: o mapa em que quem joga anda no `piso`, sem os que o
- * recorte nunca entrega. São os da camada que ela não vê (o barranco mora em Terreno, a plataforma em Chão) e os que MORAM na zona oculta
- * ativa ou na sala secreta do piso: o barranco pela régua do recorte dele, a plataforma pelo meio. O que só passa por elas
- * segura lá dentro como em volta. A sala secreta que já abriu para `quem` está na tela dele, e o que há nela segura. Nada
- * saiu: o mesmo mapa.
+ * recorte nunca entrega. São os da camada que ela não vê (o barranco mora em Terreno, a plataforma em Chão) e a plataforma com o
+ * meio na zona oculta ativa ou na sala secreta do piso; o barranco delas é de `comAsFormasDela`. A sala secreta que já abriu
+ * para `quem` está na tela dele, e o que há nela segura. Nada saiu: o mesmo mapa.
  */
 function semORelevoEscondido(map: MapData, piso: number, quem: QuemVe): MapData {
   const { barranco, plataformas } = map
@@ -347,7 +388,7 @@ function semORelevoEscondido(map: MapData, piso: number, quem: QuemVe): MapData 
   const temEsconderijo = playerHiddenRings(map).length > 0
   const abertas = temEsconderijo ? new Set(salasSecretasPara(mapaDoPiso(map, piso), quem.olhos, quem.descobertas).abertas.map((sala) => sala.id)) : NENHUMA
   const lugarEscondido = lugarEscondidoNoPiso(map, abertas)
-  const doPasso = barranco === undefined || !camadas.jogadorVe('terreno') ? undefined : temEsconderijo ? barrancoDoPasso(map, barranco, abertas, lugarEscondido) : barranco
+  const doPasso = camadas.jogadorVe('terreno') ? barranco : undefined
   const ficam = !camadas.jogadorVe('chao')
     ? undefined
     : temEsconderijo
@@ -364,11 +405,9 @@ function semORelevoEscondido(map: MapData, piso: number, quem: QuemVe): MapData 
  * a passagem" contaria que ela existe:
  * - a água toda, com a camada Chão escondida dos jogadores ou apagada a 0% (a
  *   água mora em Chão: sem ela, nenhuma sai);
- * - a água toda que MORA numa sala secreta (a maioria da curva lá, `moraEm`); a
- *   que só passa por ela sai inteira (a sala fechada é chão aberto para ele) e
- *   barra também lá dentro;
- * - a água toda que mora numa zona oculta ativa (`aguaMoraNaZona`, a régua do recorte); a que só passa por ela está
- *   inteira na tela dele, e segura lá dentro como em volta (27/12/2026).
+ * - a água toda que MORA numa sala secreta ou numa zona oculta ativa, na regra única do recorte (`formaNoLugar.ts`); a que só
+ *   passa por elas está inteira na tela dele e barra também lá dentro, e a que acaba nelas barra até onde a tela a mostra: quem
+ *   anda recebe o mapa já com ela cortada (`mapaDoPasso`).
  * A secreta fica com `aguaQueBarra`. O teto fica de fora, como no objeto: a água
  * sob o teto fechado barra, e a recusa dela é a da parede que ele não vê
  * (`TokenMoveOptions.aguaAVista`). As contas do mapa são feitas uma vez.
@@ -376,16 +415,13 @@ function semORelevoEscondido(map: MapData, piso: number, quem: QuemVe): MapData 
 export function aguaEscondidaDosJogadores(map: MapData): (agua: Agua) => boolean {
   if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('chao')) return () => true
   const naZona = activeConcealZones(map).length === 0 ? null : aguaMoraNaZona(map)
-  const salas = secretRoomsOf(map)
-    .map((r) => r.points)
-    .filter((anel) => anel.length >= 3)
-  const naSala = (p: RegionPoint): boolean => salas.some((anel) => pointInRing(p, anel))
-  if (naZona === null && salas.length === 0) return () => false
+  if (naZona === null && secretRoomsOf(map).length === 0) return () => false
+  const lugares = lugaresPorPiso(map)
   const lembradas = new Map<string, boolean>()
   return (agua) => {
     const ja = lembradas.get(agua.id)
     if (ja !== undefined) return ja
-    const agora = naZona?.(agua) === true || (salas.length > 0 && moraEm(agua, map.grid, naSala))
+    const agora = naZona?.(agua) === true || lugares(pisoDe(agua)).secretas.agua(agua) === null
     lembradas.set(agua.id, agora)
     return agora
   }

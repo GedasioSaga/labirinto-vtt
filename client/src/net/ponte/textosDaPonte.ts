@@ -190,7 +190,7 @@ export function linhasDoDesfechoDaDanca(sinal: DancaDesfechoSinal, semFicha: rea
     if (sinal.consequencia.tipo === 'barulho') linhas.push('O barulho chamou atenção.')
   }
   if (semFicha.length > 0) linhas.push(`Não deu para entregar "${sinal.premio.texto}" a ${listaDeNomes(semFicha)}: a ficha não está numa cena aberta.`)
-  if (recusadas.length > 0) linhas.push(`O Lobby não guardou "${sinal.premio.texto}" na ficha de ${listaDeNomes(recusadas)}. Dá para tentar de novo na tela da dança; se ela fechar, dê o item pelo Acervo.`)
+  if (recusadas.length > 0) linhas.push(`O Lobby não guardou "${sinal.premio.texto}" na ficha de ${listaDeNomes(recusadas)}. Dá para tentar de novo na tela da dança; se a tela fechar, a mesa tenta outra vez quando a pessoa voltar.`)
   return linhas
 }
 

@@ -25,7 +25,7 @@ const entra = (a: CasaVista, b: CasaVista): boolean => retangulosSeTocam(cantosD
 function naTela(aVista: (p: RegionPoint) => boolean): readonly CasaVista[] {
   const nada = new Map<string, never>()
   const lembranca = { walls: nada, floor: nada, regions: nada, drawings: nada, markers: nada, lines: nada, stairs: nada, pins: nada, casas: antes }
-  const { noRecorte } = cidadeParaJogador({ map: sorteado, lembranca, rings: [], pintadas: [{ minX: 0, minY: 0, maxX: 64 * G, maxY: 60 * G }], aVista, explorado: () => false, onde: undefined, fichas: [], naSecreta: () => false, telhadosAVista: true, terrenoAVista: true })
+  const { noRecorte } = cidadeParaJogador({ map: sorteado, lembranca, rings: [], pintadas: [{ minX: 0, minY: 0, maxX: 64 * G, maxY: 60 * G }], aVista, aVistaComoChao: aVista, explorado: () => false, exploradoComoChao: () => false, onde: undefined, fichas: [], naSecreta: () => false, telhadosAVista: true, terrenoAVista: true })
   return noRecorte.casasVistas ?? []
 }
 

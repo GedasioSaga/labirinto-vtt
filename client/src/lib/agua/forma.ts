@@ -147,6 +147,50 @@ export function curvaGuardada(agua: Agua, grid: number): number[] {
   return xy
 }
 
+/** Os números do fio (x, y, x, y…) em pontos. */
+export const pontosDoFio = (xy: readonly number[]): RegionPoint[] => Array.from({ length: Math.floor(xy.length / 2) }, (_, i) => ({ x: xy[i * 2], y: xy[i * 2 + 1] }))
+
+/** O rio de que só vai um pedaço: o inteiro, quantos pontos da curva dele ficaram antes, e onde o pedaço começa e acaba nela, em px. */
+export interface PedacoDoRio {
+  readonly inteiro: Agua
+  readonly tirados: number
+  readonly de: number
+  readonly ate: number
+}
+const pedacos = new WeakMap<Agua, PedacoDoRio>()
+export const pedacoDoRio = (agua: Agua): PedacoDoRio | undefined => pedacos.get(agua)
+
+function comprimento(xy: readonly number[]): number {
+  let total = 0
+  for (let i = 2; i + 1 < xy.length; i += 2) total += Math.hypot(xy[i] - xy[i - 2], xy[i + 1] - xy[i - 1])
+  return total
+}
+
+/**
+ * A água com esta curva já pronta, ponto por ponto: a margem que sobra do corte (`lib/nevoa/formaNoLugar.ts`) é a mesma de antes. `corte`:
+ * de que água ela saiu, e quantos pontos da curva dela ficaram de fora no começo.
+ */
+export function aguaComEstaCurva(agua: Agua, xy: number[], grid: number, corte?: { readonly inteira: Agua; readonly tirados: number }): Agua {
+  const nova: Agua = corte === undefined ? { ...agua } : { ...agua, pontos: pontosDoFio(xy), ...(agua.tipo === 'rio' ? {} : { reto: true }) }
+  curvas.set(nova, { grid, xy })
+  if (corte !== undefined && agua.tipo === 'rio') {
+    const { inteira, tirados } = corte
+    const antes = curvaGuardada(inteira, grid).slice(0, (tirados + 1) * 2)
+    // O pedaço começa entre o último ponto tirado e o primeiro que ficou.
+    const de = tirados === 0 ? 0 : comprimento(antes) - Math.hypot(xy[2] - xy[0], xy[3] - xy[1])
+    pedacos.set(nova, { inteiro: inteira, tirados, de, ate: de + comprimento(xy) })
+  }
+  return nova
+}
+
+/** `nova` é a mesma água com outro campo: a curva e o pedaço de `agua` valem nela. */
+export function comACurvaDe<A extends Agua>(nova: A, agua: Agua): A {
+  const [curva, pedaco] = [curvas.get(agua), pedacos.get(agua)]
+  if (curva !== undefined) curvas.set(nova, curva)
+  if (pedaco !== undefined) pedacos.set(nova, pedaco)
+  return nova
+}
+
 /** O ponto (px de mundo) está na água? O rio pela largura; o lago e o mar pelo contorno, fora da terra (`Agua.ilhas`) e da areia pintada (`Agua.bancos`). */
 export function pontoNaAgua(agua: Agua, grid: number, x: number, y: number): boolean {
   const xy = curvaGuardada(agua, grid)
