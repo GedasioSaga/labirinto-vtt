@@ -87,6 +87,8 @@ export interface NegocioParaEla {
 
 /** O que só ela lê: a bandeja, a conta, a conversa e a coisa que está olhando. */
 export interface MesaDela {
+  /** O nome da ficha com que ela está na loja. O mestre de antes não o manda. */
+  ficha?: string
   bolsa: number
   animo: AnimoDaLoja
   mochila: VagaNaLoja[]
@@ -227,6 +229,7 @@ export function mesaDe(mundo: MundoDaLoja, quem: string, le: ComoElaLe): MesaDel
   const doDia = (dias: Record<string, number>): string[] => Object.keys(dias).filter((id) => dias[id] === mundo.dia && (visiveis.some((m) => m.id === id) || le.vagas.has(id)))
   const primeira = mundo.fila[0]
   return {
+    ficha: p.nome,
     bolsa: p.bolsa,
     animo: animoDe(n !== null && n.fim === null ? n.humor : mundo.loja.humor),
     mochila: p.mochila.flatMap((v) => {

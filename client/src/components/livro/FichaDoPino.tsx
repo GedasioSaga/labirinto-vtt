@@ -3,7 +3,6 @@ import type { Pin, PinItem, PinKind, PinLock } from '../../types/map'
 import { movimentoInfo, type CenarioDoPino } from '../../cenario/catalogo'
 import { CenarioSection } from '../../cenario/CenarioSection'
 import { useEstilosDeCenario, type EstiloDeCenario } from '../../cenario/estilosDeCenario'
-import { novaMercadoria } from '../../lib/loja'
 import { PIN_GLYPH, PIN_KIND_DO_NOVO_PINO, PIN_KIND_LABELS, PIN_NOME_MAX_LENGTH, isPlayerSafePinImage } from '../../lib/pins'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -32,7 +31,7 @@ import { MudaOMundoFicha } from './MudaOMundoFicha'
 import { PinIconControls, type PinIconControlsProps } from '../PinIconControls'
 import { PinImageDrop } from '../PinImageDrop'
 import { PinLockControls } from '../PinLockControls'
-import { PinLojaControls, idAleatorio } from '../PinLojaControls'
+import { PinLojaControls } from '../PinLojaControls'
 import { BancaDoMestre } from '../BancaDoMestre'
 import { useTelaDaLojaStore } from '../../stores/telaDaLojaStore'
 import { PinTravelControls } from '../PinTravelControls'
@@ -115,7 +114,7 @@ interface Guardados {
   item?: PinItem
   fechadura?: PinLock
   colecao?: ValorDaColecao
-  loja?: ValorDaLoja
+  loja?: { loja: ValorDaLoja; vitrine: Pin['vitrine'] }
   cabine?: string
 }
 
@@ -194,11 +193,12 @@ function interruptorDo(id: Recurso, props: FichaDoPinoProps, guardados: Guardado
     case 'loja': {
       const loja = props.loja
       if (!simples || loja === null || loja === undefined) return null
-      const novoId = loja.novoId ?? idAleatorio
+      // A loja volta com a vitrine que tinha: sem ela, a arrumada se perderia, e a antiga voltaria vendendo sozinha.
+      const religar = (guardada: NonNullable<Guardados['loja']>): void => loja.onChange(guardada.loja, { vitrine: guardada.vitrine })
       return {
         ligado: loja.loja !== null,
-        ligar: () => loja.onChange(guardados.loja ?? [novaMercadoria(novoId())]),
-        desligar: () => desligarGuardando(loja.loja, (valor) => (guardados.loja = valor), () => loja.onChange(undefined), loja.onChange),
+        ligar: () => (guardados.loja === undefined ? loja.onChange([]) : religar(guardados.loja)),
+        desligar: () => desligarGuardando(loja.loja === null ? null : { loja: loja.loja, vitrine: loja.vitrine }, (valor) => (guardados.loja = valor), () => loja.onChange(undefined), religar),
       }
     }
     case 'cabine': {
