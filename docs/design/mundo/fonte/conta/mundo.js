@@ -167,6 +167,7 @@ function arrumarPecas(mundo, ajustes) {
     let v = 0, n = 0
     for (let j = 0; j <= 10; j += 1) for (let i = 0; i <= 10; i += 1) { n += 1; if (amostra(nota, FINA, x + w * i / 10, y + h * j / 10) > 0) v += 1 }
     for (const [a, b, c, d] of usadas) if (x < c + 14 && x + w > a - 14 && y < d + 14 && y + h > b - 14) v += 1000
+    for (const c of [...mundo.redemoinho, ...mundo.furacao, ...mundo.crateras]) if (c.x + c.r > x && c.x - c.r < x + w && c.y + c.r > y && c.y - c.r < y + h) v += 40
     for (const g of geografia.mares) if (g.x > x && g.x < x + w && g.y > y && g.y < y + h) v += 4
     return v / n
   }

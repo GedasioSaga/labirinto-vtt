@@ -18,7 +18,7 @@ import { ESTILOS, VISUAL_DO_TEMA } from './estilos.js'
 import { desenharBrasao, desenharIcone } from './icones.js'
 import { escrever, fonte, linhasDaGrade, pintarEscala, pintarLegenda, pintarMoldura, pintarRosa, pintarTitulo } from './pecas.js'
 import { ROCHAS, pintarMontanha } from './serra.js'
-import { desenharFuracao, desenharMonstro, desenharRedemoinho, serraDePena, simbolo } from './soltos.js'
+import { desenharCratera, desenharFuracao, desenharMonstro, desenharRedemoinho, serraDePena, simbolo } from './soltos.js'
 
 /** O que ele liga e desliga na folha. */
 export const LIGAS = [
@@ -114,7 +114,7 @@ export function criarPintor({ Caminho }) {
     if (op.brilho && !estilo.linhasDaCosta) linhas.slice(0, 3).forEach((l, i) => { g.strokeStyle = css(rgb(M.beira), [0.42, 0.24, 0.13][i]); g.lineWidth = 0.9; g.stroke(l) })
     if (estilo.linhasDaCosta && op.brilho) linhas.forEach((l, i) => { g.strokeStyle = css(rgb(estilo.costa), [0.62, 0.52, 0.44, 0.36, 0.28, 0.2][i]); g.lineWidth = Math.max(0.55, 0.9 / escala); g.setLineDash(i < 2 ? [] : [[5, 2.4], [3.4, 3], [2.2, 3.4], [1.2, 3.8]][i - 2]); g.stroke(l) })
     g.setLineDash([])
-    for (const c of mundo.crateras) if (dentro(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r)) { const b = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r); const f = estilo.base === 'papel' ? '60,38,20' : '2,10,20'; b.addColorStop(0, `rgba(${f},0.8)`); b.addColorStop(0.7, `rgba(${f},0.5)`); b.addColorStop(1, `rgba(${f},0)`); g.fillStyle = b; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 6.29); g.fill() }
+    for (const c of mundo.crateras) if (dentro(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r)) desenharCratera(g, c, estilo)
     if (estilo.grade || op.grade) { g.strokeStyle = estilo.base === 'papel' ? 'rgba(90,58,32,0.35)' : estilo.bonito ? 'rgba(200,220,220,0.16)' : 'rgba(30,60,80,0.35)'; g.lineWidth = 0.9; g.beginPath(); for (const l of linhasDaGrade(mundo)) if (l.lat) { g.moveTo(0, l.y); g.lineTo(LARG, l.y) } else { g.moveTo(l.x, 0); g.lineTo(l.x, ALT) } g.stroke() }
     if (op.rotas && mundo.rotas.length) { g.strokeStyle = css(rgb(estilo.rota), 0.75); g.lineWidth = 1.15; g.setLineDash([5, 4]); g.stroke(vetores.rotas); g.setLineDash([]) }
     for (const c of mundo.redemoinho) if (dentro(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r)) desenharRedemoinho(g, c, estilo, mundo.semente)

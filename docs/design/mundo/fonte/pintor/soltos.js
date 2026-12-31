@@ -73,3 +73,14 @@ export function desenharMonstro(g, x, y, t, estilo) {
   g.strokeStyle = papel ? tinta : 'rgba(214,244,242,0.85)'; g.lineWidth = 1.8; for (const [a, l] of [[-46, 13], [-12, 8], [16, 6], [38, 7], [50, 9]]) { g.beginPath(); g.moveTo(a - l, 2.5); g.quadraticCurveTo(a, -1, a + l, 2.5); g.moveTo(a - l * 0.6, 6.5); g.quadraticCurveTo(a, 4, a + l * 0.6, 6.5); g.stroke() }
   g.restore()
 }
+/** Cratera de mar: paredões em degraus que descem até o escuro. */
+export function desenharCratera(g, c, estilo) {
+  const papel = estilo.base === 'papel' || estilo.base === 'reino', fundo = papel ? [52, 34, 20] : [3, 14, 28], traco = papel ? css(rgb(estilo.costa), 0.5) : css(rgb(estilo.mar.beira), 0.4)
+  g.save(); g.translate(c.x, c.y); g.lineJoin = 'round'
+  const volta = (f, k) => { g.beginPath(); for (let i = 0; i <= 60; i += 1) { const a = i / 60 * Math.PI * 2, d = c.r * f * (1 + Math.sin(a * 5 + k * 2.1) * 0.02 + Math.sin(a * 9 + k) * 0.024 + Math.sin(a * 17 + k * 3) * 0.012), x = Math.cos(a) * d, y = Math.sin(a) * d * 0.94 + k * c.r * 0.018; if (i) g.lineTo(x, y); else g.moveTo(x, y) } g.closePath() }
+  ;[[0.93, 0.26], [0.76, 0.34], [0.58, 0.44], [0.4, 0.6]].forEach(([f, a], k) => {
+    volta(f, k); g.fillStyle = css(fundo, a); g.fill(); g.strokeStyle = traco; g.lineWidth = 1.1; g.stroke()
+    g.strokeStyle = css(fundo, papel ? 0.32 : 0.5); g.lineWidth = 0.7; g.beginPath(); for (let i = 0; i < 64; i += 1) { const t = i / 64 * Math.PI * 2 + k, l = 0.045 + acaso(7, i, k) * 0.06; g.moveTo(Math.cos(t) * c.r * f, Math.sin(t) * c.r * f * 0.94 + k * c.r * 0.018); g.lineTo(Math.cos(t) * c.r * (f - l), Math.sin(t) * c.r * (f - l) * 0.94 + k * c.r * 0.018) } g.stroke()
+  })
+  g.restore()
+}

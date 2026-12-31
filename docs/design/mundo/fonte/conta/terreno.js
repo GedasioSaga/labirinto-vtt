@@ -179,6 +179,16 @@ export function fazerTerreno(semente, e, gestos = []) {
     if (d < 1) nota[i] = Math.max(nota[i], (1 - d) * 0.5)
   })
 
+  // No mundo inteiro, a calota do sul corre de ponta a ponta e a do norte vem em pedaços.
+  if (mundi) for (let y = 0; y < h; y += 1) {
+    const py = (y + 0.5) * passo, beira = Math.min(py, ALT - py)
+    if (beira > 190) continue
+    for (let x = 0; x < w; x += 1) {
+      const px = (x + 0.5) * passo, sul = py > ALT / 2, alto = (sul ? 96 : 70) + ruido.fbm(px / 210, sul ? 40 : 90, 4) * (sul ? 90 : 120) + ruidoB.fbm(px / 40, py / 40, 4, 0.55) * 34
+      if (beira < alto) nota[y * w + x] = Math.max(nota[y * w + x], Math.min(0.4, (alto - beira) * 0.012))
+    }
+  }
+
   // 5. Crateras de mar: um círculo de água com a borda erguida.
   const lugares = lugaresEspeciais(semente, e, placas, nota, longe)
   for (const c of lugares.crateras) noTraco([c.x, c.y], c.r * 1.45, FINA, (i, d) => {
