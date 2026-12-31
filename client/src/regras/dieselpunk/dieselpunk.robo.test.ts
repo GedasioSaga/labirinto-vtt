@@ -71,7 +71,7 @@ function faltas({ map, lugar }: NonNullable<ReturnType<typeof comOLugar>>, { tip
   if (estado !== 'funcionando') for (const p of props) if (luzDoObjeto(p) !== null) erros.push(`${p.mobilia} aceso`)
   const linha = lugar.pecas.find((p) => p.tipo === 'trilho')
   if (linha === undefined) return erros
-  const comTrem: MapData = { ...map, trens: [...(map.trens ?? []), { id: TREM_DO_MESTRE, trilho: linha.id, pos: 0.5, sentido: 1, vagoes: [{ tipo: 'diesel' }], velocidade: 4 }] }
+  const comTrem: MapData = { ...map, trens: [...(map.trens ?? []), { id: TREM_DO_MESTRE, trilho: linha.id, pos: 0.5, sentido: 1, vagoes: [{ id: 'locomotiva-do-mestre', tipo: 'diesel' }], velocidade: 4 }] }
   let n = 0
   const outraHora = refeito(comTrem, lugar.id, { hora: hora === 'dia' ? 'noite' : 'dia' }, () => `outra-${(n += 1)}`)?.map
   if (outraHora?.trens?.some((t) => t.id === TREM_DO_MESTRE && outraHora.trilhos?.some((l) => l.id === t.trilho)) !== true) erros.push('mudar a hora tirou o trem do mestre')

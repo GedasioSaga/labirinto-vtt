@@ -50,7 +50,7 @@ const turbina = (estado: Estado): Desenho => (o, a, b, { m, apagada }) => {
   porVidro(o, [41, -46, 55, -37], 26.3, 94, 6, estado === 'nova' && apagada !== true, LAMPADA_VERDE)
   porManometro(o, 64.5, -41.5, 6, 26, 96, estado === 'nova' ? -0.6 : -2.5, 6)
   porCanoFino(o, [[96, 26], [30, 44], [-52, 44]], 3.2, 9, COBRE, 98, { camada: 2, flanges: false })
-  porRegistro(o, -86, 30, 7.5, 24, 104, 6)
+  porRegistro(o, -86, 30, 7.5, 24, 104)
   if (estado === 'quebrada') { porRombo(o, 56, 6, 15, 44, 110, 7, m.corpo); porRachadura(o, [[-58, 14], [-48, 6], [-44, 16], [-34, 8]], 46, 114, { camada: 7 }) }
 }
 

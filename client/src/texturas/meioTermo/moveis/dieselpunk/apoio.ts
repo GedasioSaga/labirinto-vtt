@@ -178,7 +178,7 @@ export const corre = ([largura, altura]: Ponto, [x, y]: Ponto, segundos: number,
   animador: 'passa', pivo: { x: 0.5, y: 0.5 }, periodoMs: segundos * 1000, curso: { x: x / (largura * 56), y: y / (altura * 56), parte, inteira: true },
 })
 /** O reflexo que dá a volta no eixo que gira: nasce numa beira e some na outra. */
-export const reflexo = ([largura, altura]: Ponto, meia: number, segundos: number, parte: number): AnimacaoDoMovel => ({
+export const reflexo = ([, altura]: Ponto,meia: number, segundos: number, parte: number): AnimacaoDoMovel => ({
   animador: 'passa', pivo: { x: 0.5, y: 0.5 }, periodoMs: segundos * 1000, curso: { x: 0, y: (2 * meia) / (altura * 56), parte },
 })
 /** A pancada: desce de uma vez, segura e sobe devagar. */

@@ -3,7 +3,7 @@
  * carro lateral. Os três primeiros viram veículo pela regra de sempre (`regras/veiculo/corpo.ts`). Nenhum leva emblema: a chapa é lisa.
  */
 import { ACO, naRepeticao, sorteado, type Obra } from '../apoioDaLoja'
-import { dentro, puxar } from '../apoioDaTransmissao'
+import { dentro } from '../apoioDaTransmissao'
 import type { MateriaisDoMovel } from '../contexto'
 import { anel, barra, caixa, capsula, elipse, elipseGirada, menos, poligono, uniao, type Ponto } from '../formas'
 import { FULIGEM, juntos, naCupula, naMedida, noTubo, porCinta, porCorpoDeitado, porRebites, rebitesNaReta, usoDe, type Desenho, type Estado, type VersoesDaMaquina } from '../vapor/apoio'

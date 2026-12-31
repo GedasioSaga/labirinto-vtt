@@ -32,7 +32,7 @@ const baseDaBomba = (estado: Estado): Desenho => (o, a, b, { m }) => {
   porCanoFino(o, [[92, 0], [92, 34]], 5, 8, m.canos, 24, { camada: 2 })
   o.bloco(elipse(92, 0, 11, 11), 5, 18, m.canos, 30, { camada: 3, bisel: 2, contorno: 0.5, metal: 0.3 })
   porRebites(o, rebitesEmRoda(92, 0, 8.4, 6, 1.4), 18, ACO, 32, 3)
-  porRegistro(o, 92, 24, 6, 16, 34, 3)
+  porRegistro(o, 92, 24, 6, 16, 34)
   o.sombra(caixa(-74, -7, 96, 7, 3), 30, 0.24, true)
 }
 /** Os dois contrapesos, um de cada lado da caixa: de cima, a volta deles é ir e vir. */
@@ -122,7 +122,7 @@ const tanqueRebitado = (estado: Estado): Desenho => (o) => {
   for (let i = 0; i < 9; i += 1) o.em(0, 0, 2.2 + i * 0.09).bloco(caixa(R - 3, -3.4, R + 9, 3.4, 0.8), 6 + i * 4, 9 + i * 4, ACO_ESCURO, 20 + i, { camada: 4, bisel: 0.9, contorno: 0.48, metal: 0.3 })
   porCorrimao(o, [0.2, 0.55, 0.9, 1.25, 1.6].map((a): Ponto => [Math.cos(a + 1.1) * (R - 11), Math.sin(a + 1.1) * (R - 11)]), 54, 30, 5)
   porCanoFino(o, [[70, 70], [106, 104]], 7, 5, ACO_ESCURO, 60, { camada: 2 })
-  porRegistro(o, 92, 90, 8, 14, 66, 5)
+  porRegistro(o, 92, 90, 8, 14, 66)
   if (estado !== 'quebrada') return
   porRombo(o, -34, 26, 27, 48, 70, 6, chapaDoTanque)
   porRachadura(o, [[-62, -30], [-48, -22], [-54, -8], [-40, 0]], 48.6, 74, { camada: 6, r: 2 })
