@@ -4,7 +4,6 @@
  */
 import type { GestoDoMestre } from '../../regras/loja/agir'
 import type { LojaAoVivo, PessoaAoVivo } from '../../regras/loja/aoVivo'
-import type { EscritaDoMestre } from '../../regras/loja/doMestreNoLivro'
 import type { ToastSink } from '../avisosDaPonte'
 import type { AppliedItems, HostResult, HostSession, HostWorld } from '../hostSession'
 import type { GestoDoLeilao } from '../sessao/leilaoNaLoja'
@@ -129,7 +128,7 @@ export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dis
         const session = lerSessao()
         return session === null ? 'Abra a sala para levar uma peça ao martelo.' : concluir(session.leilaoNaLoja(pinId, gesto, world()))
       },
-      livroNaLoja(pinId, gesto: EscritaDoMestre) {
+      livroNaLoja(pinId, gesto) {
         const session = lerSessao()
         return session === null ? 'A sala está fechada.' : concluir(session.livroNaLoja(pinId, gesto, world()))
       },

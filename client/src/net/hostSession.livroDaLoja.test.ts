@@ -239,7 +239,7 @@ describe('as regras da casa na sessão', () => {
     q.fazer('c1', { t: 'por', m: 'm-elmo' })
     q.fazer('c2', { t: 'olhar', m: 'm-elmo' })
     expect([q.dela('c1')?.disputada, q.dela('c1')?.porLance]).toEqual([['m-elmo'], true])
-    for (const fiado of [undefined, true] as const) {
+    for (const fiado of [undefined, true] as const) { // as const: `fiado` na mensagem é só `true` ou ausente
       q.fazer('c1', { t: 'pagar', saldo: q.conta('c1'), ...(fiado === undefined ? {} : { fiado }) })
       expect([q.ultimo('c1', 'loja.nao')?.texto, q.moedas('ana'), q.mochila('ana'), q.livro()]).toEqual(['Alguém mais quer esta peça. Dispute no lance.', 200, [], undefined])
     }
