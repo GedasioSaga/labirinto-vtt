@@ -22,12 +22,12 @@ interface Recinto {
 }
 
 const DO_BICHO: Readonly<Record<Bicho, { readonly chao: string; readonly beira: string; readonly abrigo: 'toca' | 'casinha' | 'gelo'; readonly cerca: MaterialDaParede }>> = {
-  leao: { chao: 'areia', beira: 'terra-batida', abrigo: 'toca', cerca: 'pedra-rustica' },
-  elefante: { chao: 'terra-batida', beira: 'grama-escura', abrigo: 'casinha', cerca: 'troncos' },
-  girafa: { chao: 'grama-calma', beira: 'grama-escura', abrigo: 'casinha', cerca: 'troncos' },
+  leao: { chao: 'areia', beira: 'cascalho', abrigo: 'toca', cerca: 'pedra-rustica' },
+  elefante: { chao: 'grama-seca', beira: 'grama-escura', abrigo: 'casinha', cerca: 'troncos' },
+  girafa: { chao: 'grama-seca', beira: 'grama-escura', abrigo: 'casinha', cerca: 'troncos' },
   pinguins: { chao: 'neve', beira: 'cascalho', abrigo: 'gelo', cerca: 'pedra-rustica' },
-  tartaruga: { chao: 'grama-escura', beira: 'terra-batida', abrigo: 'toca', cerca: 'bambu' },
-  aves: { chao: 'grama-escura', beira: 'grama-calma', abrigo: 'casinha', cerca: 'bambu' },
+  tartaruga: { chao: 'areia', beira: 'grama-escura', abrigo: 'toca', cerca: 'bambu' },
+  aves: { chao: 'grama-seca', beira: 'grama-escura', abrigo: 'casinha', cerca: 'bambu' },
 }
 
 const TRACOS: Readonly<Record<TamanhoDoLugar, { readonly lados: Ponto; readonly praca: Ponto; readonly recintos: readonly Recinto[] }>> = {
@@ -98,10 +98,11 @@ export function plantaDoZoologico(tamanho: TamanhoDoLugar, semente: number): Pla
   }
   o.largo(praca, daPraca, 'lajeado-poligonal', 0.4)
 
+  // O mapa junta as peças do mesmo material numa camada só: todas as beiras antes de todos os chãos, e nenhum recinto usa o material da relva ou das alamedas.
+  for (const [i, { bicho }] of recintos.entries()) o.canteiro(contornos[i](0.5, 48), DO_BICHO[bicho].beira, 0.7)
+  for (const [i, { bicho }] of recintos.entries()) o.canteiro(contornos[i](-0.15, 48), DO_BICHO[bicho].chao, 0.4)
   for (const [i, { em, raios, bicho, portao: a }] of recintos.entries()) {
-    const { chao, beira, abrigo, cerca } = DO_BICHO[bicho]
-    o.canteiro(contornos[i](0.5, 48), beira, 0.7)
-    o.canteiro(contornos[i](-0.15, 48), chao, 0.4)
+    const { abrigo, cerca } = DO_BICHO[bicho]
     // Uma aresta do cercado olha para o portão.
     const lados = Math.round((raios[0] + raios[1]) * 1.25)
     const cantos = contornos[i](0, lados, a - Math.PI / lados)
