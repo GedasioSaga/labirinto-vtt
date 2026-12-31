@@ -19,7 +19,11 @@ const DA_CASA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['prensaHidraulic
 /** Onde o mapa guarda a primeira e a segunda cor de um objeto. */
 const CAMPOS = ['mobiliaCor', 'mobiliaCorDaLinha'] as const // as const: os nomes dos campos são os do `Prop`
 
+/** A fachada: o fundo do letreiro leva a tinta, e o nome, o tom claro dela. */
+const NA_FACHADA: TipoMobilia = 'letreiroDeco'
+
 export function tingirMaquina(tipo: TipoMobilia, cor: CorDoLugar): Pick<Prop, 'mobiliaCor' | 'mobiliaCorDaLinha'> {
-  const campo = DA_CASA.has(tipo) ? CAMPOS[(LUGARES_DE_MATERIAL[tipo] ?? []).findIndex(({ id }) => id === 'pintura')] : undefined
+  const pintado = tipo === NA_FACHADA ? 'corpo' : DA_CASA.has(tipo) ? 'pintura' : undefined
+  const campo = pintado === undefined ? undefined : CAMPOS[(LUGARES_DE_MATERIAL[tipo] ?? []).findIndex(({ id }) => id === pintado)]
   return campo === undefined ? {} : { [campo]: corDaTinta(cor) }
 }

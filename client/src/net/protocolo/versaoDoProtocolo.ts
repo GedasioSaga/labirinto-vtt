@@ -558,5 +558,9 @@
  * 31/12/2026 (a atmosfera), tudo aditivo. Mestre -> jogador: `raio` (`protocoloDoRaio.ts`), com o lugar só a quem o vê. Campo novo no mapa do
  * recorte: `atmosferaNaTela`, só os números que a tela desenha, e `atmosferaSeca`, onde ela não entra por ser sala só de paredes, nas casas que a
  * jogadora conhece. A página antiga ignora os três: a cena fica como era sem atmosfera.
+ *
+ * 31/12/2026 (o elevador na mão da jogadora, `protocoloDasPecasDeUso.ts`), aditivo. Em `plataformasVistas`, a que ela pode usar leva `chama`,
+ * as paradas, só com a ficha encostada. Jogador -> mestre: `plataforma.ir`. O pedido que não vale morre calado, como o da escada. A página
+ * antiga ignora o campo e segue sem o botão.
  */
 export const PROTOCOL_VERSION = 1
