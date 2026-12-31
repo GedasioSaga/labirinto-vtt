@@ -2,6 +2,7 @@
 import { naPegada } from '../apoioDaCasaEDoHospital'
 import { montarMesaSoComOMapa, porCoisasDeQuemPlaneja, porMesaComMapa } from '../mesaDeMapas'
 import type { VersoesDesenhadas } from '.'
+import { mesaDeGuerra } from './daMarinhaVersoes'
 
 export const versoesDaMesaDeMapas = {
   soOMapa: montarMesaSoComOMapa,
@@ -9,4 +10,5 @@ export const versoesDaMesaDeMapas = {
     porMesaComMapa(o, a, b, { classe: 'metal', rgb: [0x9e, 0xa8, 0xaa] }, [0xba, 0xbe, 0xbe])
     porCoisasDeQuemPlaneja(o, a, b)
   }),
+  deGuerra: mesaDeGuerra,
 } as const satisfies VersoesDesenhadas

@@ -33,6 +33,7 @@ import { FICHAS_DO_LABORATORIO } from './laboratorio'
 import { FICHAS_DA_LOJA_E_MERCADO } from './lojaEMercado'
 import { FICHAS_DA_OBRA } from './obra'
 import { FICHAS_DAS_MAQUINAS } from './maquinas'
+import { FICHAS_DA_MARINHA_DE_GUERRA } from './marinhaDeGuerra'
 import { FICHAS_DA_MINA } from './mina'
 import { anel, linha, type Risco } from './riscos'
 import { FICHAS_DA_RUA_MODERNA } from './ruaModerna'
@@ -827,6 +828,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DOS_PONTOS_TURISTICOS,
   ...FICHAS_DO_VULCAO,
   ...FICHAS_DO_DIESELPUNK,
+  ...FICHAS_DA_MARINHA_DE_GUERRA,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {

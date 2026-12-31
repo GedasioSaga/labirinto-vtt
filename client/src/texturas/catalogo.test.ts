@@ -80,10 +80,13 @@ describe('agruparPorForma', () => {
     // O vulcão (30/12/2026): três, no fim.
     const doVulcao = ['crosta-com-brasa', 'cinza-funda', 'obsidiana']
     expect(grupos.filter((g) => doVulcao.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Crosta rachada com brasa', 2], ['Cinza funda', 2], ['Obsidiana', 2]])
-    // O dieselpunk (31/12/2026): seis, no fim.
+    // O dieselpunk (31/12/2026): seis.
     const doDieselpunk = ['concreto-com-trilho', 'chapa-xadrez', 'grelha-sobre-vapor', 'ladrilho-de-fabrica', 'asfalto-com-oleo', 'patio-de-carvao']
     expect(grupos.filter((g) => doDieselpunk.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Concreto com trilho', 2], ['Chapa xadrez', 2], ['Grelha sobre vapor', 2], ['Ladrilho de fábrica', 2], ['Asfalto com óleo', 2], ['Pátio de carvão', 2]])
-    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length + doSubsolo.length + daCasaDeMaquinas.length + doCeu.length + daBase.length + doVulcao.length + doDieselpunk.length)
+    // A Marinha (31/12/2026): quatro, no fim.
+    const daMarinha = ['conves-de-navio', 'chapa-antiderrapante', 'patio-rosa-dos-ventos', 'concreto-do-cais']
+    expect(grupos.filter((g) => daMarinha.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Convés de navio', 2], ['Chapa antiderrapante', 2], ['Pátio com rosa dos ventos', 2], ['Concreto do cais', 2]])
+    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length + doSubsolo.length + daCasaDeMaquinas.length + doCeu.length + daBase.length + doVulcao.length + doDieselpunk.length + daMarinha.length)
     // O Cascalho (CHÃO E CAMINHO, 12/11/2026) é cartão de uma forma, depois da Terra; os três de 14/11/2026 no fim;
     // depois deles, os do lote das referências: os Pisos de cerâmica, o Linóleo verde e a Rua de tijolos.
     // A primeira forma é a que o cartão escolhe na primeira vez: em Grama e folhas é a Miúda, a que o conselho da arte aprovou.
@@ -96,7 +99,9 @@ describe('agruparPorForma', () => {
       // O vulcão (30/12/2026).
       'crosta-com-brasa', 'cinza-funda', 'obsidiana',
       // O dieselpunk (31/12/2026).
-      'concreto-com-trilho', 'chapa-xadrez', 'grelha-sobre-vapor', 'ladrilho-de-fabrica', 'asfalto-com-oleo', 'patio-de-carvao'])
+      'concreto-com-trilho', 'chapa-xadrez', 'grelha-sobre-vapor', 'ladrilho-de-fabrica', 'asfalto-com-oleo', 'patio-de-carvao',
+      // A Marinha (31/12/2026).
+      'conves-de-navio', 'chapa-antiderrapante', 'patio-rosa-dos-ventos', 'concreto-do-cais'])
   })
 
   it('mantém a ordem da lista: o grupo fica onde a sua primeira forma aparece', () => {

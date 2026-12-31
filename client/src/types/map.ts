@@ -3,6 +3,7 @@ import type { SelectionKind } from './tools'
 import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
 import type { LugarNoMapa } from './mapa/lugares'
+import type { BaseNoMapa } from './mapa/marinha'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
 import type { Plataforma, PlataformaVista } from './mapa/plataformas'
@@ -662,6 +663,8 @@ export interface MapData {
   cidade?: CidadeDoMapa
   /** LUGARES PRONTOS (30/12/2026, `types/mapa/lugares.ts`): o parque, o circo e os outros, com a lista do que cada um pôs. Ausente = nenhum. Nunca vai ao jogador. Grava o formato 61. */
   lugares?: LugarNoMapa[]
+  /** AS BASES DA MARINHA (31/12/2026, `types/mapa/marinha.ts`): cada base com o que ela pôs. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 65. */
+  basesDaMarinha?: BaseNoMapa[]
   /** SÓ NO RECORTE DO JOGADOR: as casas leves que ele conhece. Nunca no arquivo. */
   casasVistas?: CasaVista[]
   /** SÓ NO RECORTE DO JOGADOR: os fundos dessas casas que ele conhece. Nunca no arquivo. */

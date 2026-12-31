@@ -107,6 +107,7 @@ describe('a grade, a jaula e o portão', () => {
       { tipo: 'portaoComGradeLevadica', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 2.5), walls: paredeComVao(6, 4.1, 7.9) },
       { tipo: 'cancelaListrada', onde: casa(5.5, 6), de: casa(3.5, 8.5), para: casa(8.5, 3.5), walls: paredeComVao(6, 4, 7), pula: true },
       { tipo: 'portaoDaBase', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 3.5), walls: paredeComVao(6, 4, 8) },
+      { tipo: 'portaoDoMar', onde: casa(6, 6), de: casa(3.5, 9), para: casa(8.5, 2.5), walls: paredeComVao(6, 3.1, 8.9) },
       // Pela ponte se passa ao comprido: girada, ela atravessa a parede deitada.
       { tipo: 'ponteLevadica', onde: casa(6, 5.5), de: casa(3.5, 8.5), para: casa(8.5, 2.5), walls: paredeComVao(6, 5, 7), giro: 90 },
     ]

@@ -141,6 +141,15 @@ export const IDS_DO_DIESELPUNK = [
 ] as const
 export type IdDoDieselpunk = (typeof IDS_DO_DIESELPUNK)[number]
 
+/** A Marinha de guerra (31/12/2026): a muralha em que se anda por cima, a defesa, o porto e o quartel. */
+export const IDS_DA_MARINHA_DE_GUERRA = [
+  'muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao', 'porticoDeEntrada', 'bateriaEmArco', 'canhaoGiratorioDuplo', 'casamata', 'torreDeComando',
+  'docaSeca', 'guindasteDeCais', 'portaoDoMar', 'correnteDoPorto', 'estatuaDoAlmirante', 'obstaculosDeTreino', 'arquibancadaDeFormatura', 'armarioDeArmas',
+  'bancadaDeRancho', 'painelDeComando', 'minaMaritima', 'periscopio', 'quadroDePatentes', 'rampaDeBarcos', 'celaDoMar', 'sireneDeAlarme',
+  'boiaDeAmarrar',
+] as const
+export type IdDaMarinhaDeGuerra = (typeof IDS_DA_MARINHA_DE_GUERRA)[number]
+
 /** A peça é dos dirigíveis? */
 export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
 /** A peça é das bases no céu? */
@@ -185,6 +194,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DOS_PONTOS_TURISTICOS,
   ...IDS_DO_VULCAO,
   ...IDS_DO_DIESELPUNK,
+  ...IDS_DA_MARINHA_DE_GUERRA,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]
