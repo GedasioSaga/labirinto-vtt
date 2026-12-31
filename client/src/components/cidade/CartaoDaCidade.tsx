@@ -33,8 +33,9 @@ import { Regua } from './Regua'
 import { Semente } from './Semente'
 
 /**
- * O CARTÃO DA CIDADE INTEIRA (P35), com nada escolhido na ferramenta Bairro: a cidade pronta, o mapa sem cidade e o Encher. O tamanho a
- * que o mapa vai aparece antes do clique, em cada botão; enquanto os bairros nascem, a barra e o Parar ficam no lugar do Encher.
+ * O CARTÃO DA CIDADE INTEIRA (P35), o primeiro da ferramenta Cidade: o tipo, os botões que a fazem na hora e, só depois, as escolhas em detalhe
+ * (31/12/2026: os botões ficavam no fim da rolagem e ninguém os achava). O tamanho a que o mapa vai aparece antes do clique, em cada botão;
+ * enquanto os bairros nascem, a barra e o Parar ficam no lugar do Encher.
  */
 
 const milhar = (n: number): string => n.toLocaleString('pt-BR')
@@ -227,11 +228,28 @@ export function CartaoDaCidade() {
   return (
     <>
       <Cabeca titulo="A cidade">{quantas === 0 ? 'Nenhuma casa ainda' : `${casasEmTexto(quantas)} em ${bairrosEmTexto(cidade?.bairros.length ?? 0)}${cidade?.imperio === undefined ? '' : `, com ${monumentosEmTexto(cidade.monumentos?.length ?? 0)}`}`}</Cabeca>
-      <p className="lb-field__hint">Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa casa abrem e fecham o telhado.</p>
       <Escolha rotulo="Tipo de cidade" opcoes={TIPOS_DE_CIDADE} valor={escolhas.tipo ?? 'murada'} aoEscolher={mudarTipo} />
-      <EscolhasDoFormato ocupado={ocupado} />
       {tipo === 'imperio' && !ocupado && <ImperiosProntos />}
       {tipo !== undefined && tipo !== 'imperio' && !ocupado && <BotaoDaBranca tipo={tipo} escolhas={escolhas} />}
+      <CidadesProntas ocupado={ocupado} />
+      <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} aria-describedby="lb-cidade-pronta-vai" onClick={() => erguerACidade('pronta')}>Outra cidade pronta</button>
+      {!ocupado && <OQueVai id="lb-cidade-pronta-vai" botao="pronta" escolhas={escolhas} />}
+      {pronta !== undefined && (
+        <>
+          <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} aria-describedby="lb-cidade-refazer-vai" onClick={() => erguerACidade(pronta.botao, false, pronta.semente)}>Refazer esta cidade</button>
+          <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-refazer-vai">A mesma semente, com as escolhas de agora.</p>
+        </>
+      )}
+      {pergunta !== null ? <Pergunta {...pergunta} /> : obra !== null ? <Erguendo {...obra} /> : (
+        <>
+          <Regua id="lb-cidade-quantas" rotulo="Quantas casas" limites={[CASAS_PARA_ENCHER.minimo, CASAS_PARA_ENCHER.maximo]} passo={1000} dizer={milhar} valor={casas} aoMudar={(v) => mudarEscolhas({ casas: v })} />
+          <button ref={encher} type="button" className="lb-btn lb-btn--block" aria-describedby="lb-cidade-vai" onClick={() => erguerACidade('encher')}>{`Encher com ${casasEmTexto(casas)}`}</button>
+          <OQueVai id="lb-cidade-vai" botao="encher" escolhas={escolhas} depois=" Os bairros nascem aos poucos. Um Ctrl+Z traz a cidade de antes." />
+        </>
+      )}
+      <button type="button" className="lb-btn lb-btn--block" disabled={ocupado || cidade === undefined} onClick={comecarVazio}>Começar vazio</button>
+      <h3 className="lb-cidade-detalhes">Escolhas em detalhe</h3>
+      <EscolhasDoFormato ocupado={ocupado} />
       {tipo === 'costeira' && <EscolhasDaCosta />}
       {tipo === 'arquipelago' && <EscolhasDasIlhas />}
       {tipo === 'imperio' && <EscolhasDoImperio />}
@@ -250,23 +268,6 @@ export function CartaoDaCidade() {
           <EscolhasDasLuzes />
           <PontosTuristicos />
           <Semente />
-        </>
-      )}
-      <CidadesProntas ocupado={ocupado} />
-      <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} aria-describedby="lb-cidade-pronta-vai" onClick={() => erguerACidade('pronta')}>Outra cidade pronta</button>
-      {!ocupado && <OQueVai id="lb-cidade-pronta-vai" botao="pronta" escolhas={escolhas} />}
-      {pronta !== undefined && (
-        <>
-          <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} aria-describedby="lb-cidade-refazer-vai" onClick={() => erguerACidade(pronta.botao, false, pronta.semente)}>Refazer esta cidade</button>
-          <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-refazer-vai">A mesma semente, com as escolhas de agora.</p>
-        </>
-      )}
-      <button type="button" className="lb-btn lb-btn--block" disabled={ocupado || cidade === undefined} onClick={comecarVazio}>Começar vazio</button>
-      {pergunta !== null ? <Pergunta {...pergunta} /> : obra !== null ? <Erguendo {...obra} /> : (
-        <>
-          <Regua id="lb-cidade-quantas" rotulo="Quantas casas" limites={[CASAS_PARA_ENCHER.minimo, CASAS_PARA_ENCHER.maximo]} passo={1000} dizer={milhar} valor={casas} aoMudar={(v) => mudarEscolhas({ casas: v })} />
-          <button ref={encher} type="button" className="lb-btn lb-btn--block" aria-describedby="lb-cidade-vai" onClick={() => erguerACidade('encher')}>{`Encher com ${casasEmTexto(casas)}`}</button>
-          <OQueVai id="lb-cidade-vai" botao="encher" escolhas={escolhas} depois=" Os bairros nascem aos poucos. Um Ctrl+Z traz a cidade de antes." />
         </>
       )}
       {!ocupado && <EscolhasDaCidadeInteira />}

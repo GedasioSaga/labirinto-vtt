@@ -74,6 +74,7 @@ import { ligarSalaAEntrega } from './stores/entregaDoNpc'
 import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
 import { useTokenLibraryStore } from './stores/tokenLibraryStore'
 import { criarToken, type TamanhoDaVista } from './stores/criarToken'
+import { pegarACidade } from './stores/pegarACidade'
 import { comandosDaR1 } from './net/nuvem/comandosDaR1'
 import { criarSalaNoLobby, type SalaNoLobby } from './net/nuvem/salaNoLobby'
 import { chaveDaSelecao, useFichaAFrente } from './components/livro/useFichaAFrente'
@@ -630,7 +631,8 @@ function App() {
   )
   const armarPelaBarra = (tool: DrawingTool) => {
     armarPeloPonteiro(tool)
-    setActiveTool(tool)
+    if (tool === 'bairro') pegarACidade()
+    else setActiveTool(tool)
   }
   const selectedPin = map.pins.find((p) => p.id === selectedPinId) ?? null
   // "Objetos do mapa": a linha do objeto selecionado fica marcada na lista.

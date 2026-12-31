@@ -16,6 +16,7 @@ import { CartaoDaAguaEscolhida, CartaoDaAguaNova } from './CartaoDaAguaNoRelevo'
 import { CartaoDoVulcao, CartaoDoVulcaoNovo } from './CartaoDoVulcao'
 import { Beira, Chave, Material, Opcoes } from './EscolhasDoRelevo'
 import { ModosDoRelevo } from './ModosDoRelevo'
+import { ChaveDasArvores } from './PlantasDoRelevo'
 import './relevo.css'
 
 /**
@@ -290,6 +291,7 @@ export function FichaDoRelevo() {
     <section className="lb-section" aria-label="Relevo">
       <ModosDoRelevo />
       <p className={`lb-field__hint lb-cidade-recado${puxando?.ruim === true ? ' lb-relevo-recusa' : ''}`} role="status">{puxando?.texto ?? (recado === '' ? DICAS[modo] : recado)}</p>
+      <ChaveDasArvores modo={modo} />
       {forma !== undefined ? <CartaoDaForma forma={forma} /> : aguaTocada !== null ? <CartaoDaAguaEscolhida aguaId={aguaTocada} /> : <CartaoDoModo modo={modo} />}
       <details className="lb-relevo-cara" open={modo === 'mover' && forma === undefined}>
         <summary>O relevo deste piso</summary>

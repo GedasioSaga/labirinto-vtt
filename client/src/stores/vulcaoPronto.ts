@@ -2,11 +2,12 @@
  * FAZER O VULCÃO sem segurar a tela (31/12/2026): a conta corre no worker e entra no mapa num passo só do desfazer. Se o relevo, a água ou os
  * carimbos mudaram enquanto ela corria, é refeita sobre o de agora: o vulcão não apaga o que o mestre acabou de pôr.
  */
-import type { RelevoNoMapa } from '../regras/relevo/noMapa'
+import { alturasDoAndar, type RelevoNoMapa } from '../regras/relevo/noMapa'
 import type { VulcaoAoFio, VulcaoDoFio } from '../regras/relevo/vulcao.worker'
 import { porVulcao, type OndeNasce, type PedidoDoVulcao } from '../regras/relevo/vulcao'
 import type { MapData } from '../types/map'
 import { useMapStore } from './mapStore'
+import { plantasEmVigor, usePlantasDoRelevo } from './plantasDoRelevo'
 
 /** O que o vulcão muda no mapa, e só isso volta do worker. */
 const MUDA = ['alturas', 'aguas', 'carimbos'] as const // `as const`: cada nome é o de um campo do mapa, e não texto solto
@@ -88,12 +89,15 @@ function contar(map: MapData, piso: number, pedido: PedidoDoVulcao, onde: Onde):
   })
 }
 
+/** Com a chave das árvores desligada neste andar, o vulcão também nasce sem as queimadas. */
+const semArvoresAqui = (map: MapData, piso: number): boolean => plantasEmVigor(alturasDoAndar(map, piso)?.cara, usePlantasDoRelevo.getState().escolhidas).arvores === 0
+
 /** O vulcão no andar em edição. `null` = o cadeado segurou, o mestre trocou de cena ou o mapa não parou de mudar. */
 export async function fazerOVulcao(pedido: PedidoDoVulcao, onde: Onde): Promise<Omit<RelevoNoMapa, 'map'> | null> {
   const { map: noComeco, pisoAtivo: piso } = useMapStore.getState()
   for (let tenta = 0; tenta < TENTATIVAS; tenta += 1) {
     const { map } = useMapStore.getState()
-    const feito = await contar(map, piso, pedido, onde)
+    const feito = await contar(map, piso, semArvoresAqui(map, piso) ? { ...pedido, arvores: 0 } : pedido, onde)
     const agora = useMapStore.getState()
     if (agora.map.id !== noComeco.id || agora.pisoAtivo !== piso) return null
     if (MUDA.some((campo) => agora.map[campo] !== map[campo])) continue

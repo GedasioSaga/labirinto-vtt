@@ -1,15 +1,11 @@
-import { fracoesDaCor } from '../../lib/corDoAmbiente'
-import { novosNumerosDoCeu, numerosDoCeu } from '../../pixi/atmosfera/ceuEVeu'
-import { PIXEL_DO_CEU, PIXEL_DO_VEU, VERTICE_DO_CEU } from '../../pixi/atmosfera/glsl'
-import { pixelsDoRuido } from '../../pixi/drawNeblina'
-import { luzesComAtmosfera } from '../../regras/atmosfera/noClima'
-import { brilhoDoClarao } from '../../regras/atmosfera/raios'
 import type { NumerosDaAtmosfera } from '../../types/mapa/atmosfera'
-import { CIDADE, PIXEL_DA_CIDADE, PIXEL_DO_QUE_CAI, PIXEL_DOS_CANTOS, pintarCidade, VERTICE_DA_MINIATURA } from './desenhoDaMiniatura'
+import { criarPlacaDasMiniaturas, type PlacaDasMiniaturas, type Recorte } from './placaDasMiniaturas'
 
 /**
- * AS MINIATURAS VIVAS (31/12/2026): uma tela WebGL só, atrás da grade, desenha todas, cada uma no recorte do cartão dela, com o MESMO céu e o mesmo
- * véu do mapa. Doze quadros por segundo e só com o cartão à vista; com "menos movimento", um quadro parado. Sem WebGL, o cartão fica com a cor dele.
+ * AS MINIATURAS VIVAS (31/12/2026): atrás da grade fica uma tela comum, que só recebe a CÓPIA do que a placa desenha fora da página
+ * (`placaDasMiniaturas.ts`). Se a placa de vídeo cair, a última figura boa continua ali, e a placa tenta voltar. Doze quadros por segundo e só com o
+ * cartão à vista; com "menos movimento", um quadro parado. A última folha boa fica na memória: abrir o cartão de novo já mostra as doze desenhadas.
+ * Sem placa e sem memória, a figura fica com a cor do cartão.
  */
 export interface CelulaDaMiniatura {
   readonly figura: HTMLElement
@@ -23,185 +19,119 @@ export interface MiniaturasDaAtmosfera {
 }
 
 const QUADRO_MS = 1000 / 12
-const LADO_DO_RUIDO = 128
-const RAIO_DO_CANTO_PX = 6
-/** O instante da miniatura parada: a nuvem e a névoa já formadas. */
-const PARADA_S = 37
-/** Na miniatura a nuvem anda mais: no passo do mapa ela pareceria parada. */
-const NUVEM_POR_SEGUNDO = [0.006, 0.05] as const
-/** De quanto em quanto cada tempestade em miniatura solta o raio dela (s). */
-const ENTRE_RAIOS_S = 4.5
-const ALTURA_EM_NUMERO = { chao: 0, cintura: 1, acima: 2 } as const
-const OLHAR_O_PROGRAMA_MS = 60
+/** O tempo que a placa tem para voltar sozinha, e quantas telas novas valem depois disso. */
+const ESPERA_A_PLACA_MS = 2000
+const TELAS_NOVAS = 2
+/** Fora da vista por este tempo, a placa se solta: um contexto a menos para o mapa. */
+const SOLTA_FORA_DA_VISTA_MS = 4000
+const GUARDA_A_FOLHA_A_CADA_MS = 3000
 
-type Programas = Readonly<Record<'cidade' | 'ceu' | 'cai' | 'veu' | 'cantos', WebGLProgram>>
-const TEXTOS: Readonly<Record<keyof Programas, readonly [string, string]>> = {
-  cidade: [VERTICE_DA_MINIATURA, PIXEL_DA_CIDADE],
-  ceu: [VERTICE_DO_CEU, PIXEL_DO_CEU],
-  cai: [VERTICE_DA_MINIATURA, PIXEL_DO_QUE_CAI],
-  veu: [VERTICE_DO_CEU, PIXEL_DO_VEU],
-  cantos: [VERTICE_DA_MINIATURA, PIXEL_DOS_CANTOS],
+interface FolhaGuardada {
+  readonly folha: HTMLCanvasElement
+  readonly onde: ReadonlyMap<string, Recorte>
 }
+/** A última folha boa, do aplicativo inteiro. Mora na memória comum, não na da placa: sobrevive à queda dela. */
+let guardada: FolhaGuardada | null = null
 
-function comecarPrograma(gl: WebGL2RenderingContext, [vertice, pixel]: readonly [string, string]): WebGLProgram | null {
-  const programa = gl.createProgram()
-  for (const [tipo, texto] of [[gl.VERTEX_SHADER, vertice], [gl.FRAGMENT_SHADER, pixel]] as const) {
-    const shader = gl.createShader(tipo)
-    if (programa === null || shader === null) return null
-    gl.shaderSource(shader, texto)
-    gl.compileShader(shader)
-    gl.attachShader(programa, shader)
-    gl.deleteShader(shader)
-  }
-  gl.bindAttribLocation(programa, 0, 'aPosition')
-  gl.linkProgram(programa)
-  return programa
-}
-
-/** Os cinco programas, compilados em segundo plano quando a placa deixa: abrir o cartão não trava o app. */
-function aoCompilar(gl: WebGL2RenderingContext, vivo: () => boolean, pronto: (programas: Programas) => void): void {
-  const [cidade, ceu, cai, veu, cantos] = [TEXTOS.cidade, TEXTOS.ceu, TEXTOS.cai, TEXTOS.veu, TEXTOS.cantos].map((texto) => comecarPrograma(gl, texto))
-  if (cidade === null || ceu === null || cai === null || veu === null || cantos === null) return
-  const programas: Programas = { cidade, ceu, cai, veu, cantos }
-  const lista = Object.values(programas)
-  const emParalelo = gl.getExtension('KHR_parallel_shader_compile')
-  const olhar = (): void => {
-    if (!vivo()) return
-    if (emParalelo !== null && lista.some((p) => gl.getProgramParameter(p, emParalelo.COMPLETION_STATUS_KHR) !== true)) {
-      window.setTimeout(olhar, OLHAR_O_PROGRAMA_MS)
-      return
-    }
-    const ruim = lista.find((p) => gl.getProgramParameter(p, gl.LINK_STATUS) !== true)
-    if (ruim === undefined) pronto(programas)
-    else console.warn('[atmosfera] a miniatura não compilou nesta placa', gl.getProgramInfoLog(ruim))
-  }
-  olhar()
-}
-
-function textura(gl: WebGL2RenderingContext, lugar: number, repete: boolean, por: () => void): void {
-  gl.activeTexture(gl.TEXTURE0 + lugar)
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-  por()
-  gl.generateMipmap(gl.TEXTURE_2D)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-  const volta = repete ? gl.REPEAT : gl.CLAMP_TO_EDGE
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, volta)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, volta)
-}
-
-const LUGAR = { uRuido: 0, uCidade: 1, uAltos: 2, uSeco: 3 } as const
-
-function porTexturas(gl: WebGL2RenderingContext): boolean {
-  const cidade = pintarCidade()
-  if (cidade === null) return false
-  textura(gl, LUGAR.uRuido, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, LADO_DO_RUIDO, LADO_DO_RUIDO, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixelsDoRuido(LADO_DO_RUIDO)))
-  textura(gl, LUGAR.uCidade, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cidade.cor))
-  textura(gl, LUGAR.uAltos, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cidade.altos))
-  textura(gl, LUGAR.uSeco, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)))
-  return true
-}
-
-const resto = (v: number): number => v - Math.floor(v)
-/** Da vista da miniatura (y para baixo) para a tela. */
-const PROJECAO = new Float32Array([2 / CIDADE.largura, 0, 0, 0, -2 / CIDADE.altura, 0, -1, 1, 1])
-const IDENTIDADE = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1])
+const chaveDe = ({ n, vento }: CelulaDaMiniatura): string => JSON.stringify([n, vento])
 
 export function criarMiniaturas(caixa: HTMLElement, semMovimento: () => boolean): MiniaturasDaAtmosfera | null {
   const tela = document.createElement('canvas')
   tela.className = 'lb-atm__tela'
   tela.setAttribute('aria-hidden', 'true')
-  const gl = tela.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' })
-  if (gl === null || !porTexturas(gl)) return null
+  const copia = tela.getContext('2d')
+  if (copia === null) return null
   caixa.prepend(tela)
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW)
-  gl.enableVertexAttribArray(0)
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-  gl.enable(gl.BLEND)
-  gl.enable(gl.SCISSOR_TEST)
 
-  let vivo = true
-  let programas: Programas | null = null
+  let placa: PlacaDasMiniaturas | null = null
   let celulas: readonly CelulaDaMiniatura[] = []
-  let recortes: readonly { x: number; y: number; w: number; h: number }[] = []
+  let chaves: readonly string[] = []
+  let recortes: readonly Recorte[] = []
   let aVista = false
   let relogio = 0
-  const doCeu = novosNumerosDoCeu()
-  const onde = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>()
-  const lugarDe = (p: WebGLProgram, nome: string): WebGLUniformLocation | null => {
-    const dele = onde.get(p) ?? new Map<string, WebGLUniformLocation | null>()
-    onde.set(p, dele)
-    if (!dele.has(nome)) dele.set(nome, gl.getUniformLocation(p, nome))
-    return dele.get(nome) ?? null
+  let espera = 0
+  let saindo = 0
+  let telasNovas = 0
+  let guardadaEm = 0
+
+  /** A figura deixa de mostrar a cor chapada quando já tem desenho por baixo dela. */
+  const temDesenho = (indice: number): void => { celulas[indice]?.figura.setAttribute('data-viva', '') }
+
+  function guardar(): void {
+    // Cartão dobrado não tem tamanho: a folha boa de antes continua valendo.
+    if (recortes.some(({ w, h }) => w * h === 0)) return
+    guardadaEm = Date.now()
+    const folha = document.createElement('canvas')
+    folha.width = tela.width
+    folha.height = tela.height
+    const nela = folha.getContext('2d', { willReadFrequently: true })
+    if (nela === null) return
+    nela.drawImage(tela, 0, 0)
+    guardada = { folha, onde: new Map(chaves.map((chave, i) => [chave, recortes[i]])) }
   }
 
-  /** Desenha com `p`: os números pelo tamanho de cada um. */
-  function passar(p: WebGLProgram, numeros: Readonly<Record<string, number | Float32Array | number[]>>): void {
-    gl?.useProgram(p)
-    for (const [nome, lugar] of Object.entries(LUGAR)) gl?.uniform1i(lugarDe(p, nome), lugar)
-    for (const [nome, valor] of Object.entries(numeros)) {
-      const lugar = lugarDe(p, nome)
-      if (lugar === null) continue
-      if (typeof valor === 'number') gl?.uniform1f(lugar, valor)
-      else if (valor.length === 2) gl?.uniform2fv(lugar, valor)
-      else if (valor.length === 3) gl?.uniform3fv(lugar, valor)
-      else if (valor.length === 4) gl?.uniform4fv(lugar, valor)
-      else gl?.uniformMatrix3fv(lugar, false, valor)
+  /** Da folha guardada para a tela, cada miniatura no lugar de agora. */
+  function pintarDaMemoria(): void {
+    if (guardada === null) return
+    for (const [i, para] of recortes.entries()) {
+      const de = guardada.onde.get(chaves[i])
+      if (de === undefined || de.w * de.h * para.w * para.h === 0) continue
+      copia?.clearRect(para.x, para.y, para.w, para.h)
+      copia?.drawImage(guardada.folha, de.x, de.y, de.w, de.h, para.x, para.y, para.w, para.h)
+      temDesenho(i)
     }
-    gl?.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-  }
-
-  function desenharCelula(ps: Programas, { n, vento }: CelulaDaMiniatura, { x, y, w, h }: { x: number; y: number; w: number; h: number }, t: number, parada: boolean, indice: number): void {
-    if (gl === null) return
-    gl.viewport(x, y, w, h)
-    gl.scissor(x, y, w, h)
-    const desdeORaio = (t + indice * 1.7) % ENTRE_RAIOS_S
-    const temRaio = n.raiosPorMinuto > 0
-    // Parada, a tempestade mostra o raio já aceso, sem pulsar.
-    const brilho = !temRaio ? 0 : parada ? 0.5 : brilhoDoClarao(desdeORaio)
-    const anda = t * (NUVEM_POR_SEGUNDO[0] + (NUVEM_POR_SEGUNDO[1] - NUVEM_POR_SEGUNDO[0]) * n.velocidadeDaNuvem)
-    const forca = Math.hypot(...vento)
-    const [rx, ry] = forca > 0.04 ? [vento[0] / forca, vento[1] / forca] : [1, 0]
-    numerosDoCeu(doCeu, {
-      n, vento, tempo: t, clarao: brilho * n.clarao, foco: [0.6, 0.12], raio: null, casaProtege: 0, abafado: 0,
-      vista: { x: 0, y: 0, largura: CIDADE.largura, altura: CIDADE.altura }, mapa: { ...CIDADE, grid: 1 },
-      deriva: [resto(0.13 - rx * anda), resto(0.57 - ry * anda), resto(0.71 - (0.8 * rx - 0.6 * ry) * anda * 2.5), resto(0.29 - (0.6 * rx + 0.8 * ry) * anda * 2.5)],
-    })
-    const noCeu = { ...doCeu, uGrade: 1, uTempo: t, uProjectionMatrix: PROJECAO, uWorldTransformMatrix: IDENTIDADE, uTransformMatrix: IDENTIDADE }
-    const daNevoa = { uTempo: t, uNevoa: [...fracoesDaCor(n.corDaNevoa), n.nevoa * (0.6 + 0.4 * n.densidadeDaNevoa)], uBruma: [ALTURA_EM_NUMERO[n.alturaDaNevoa], luzesComAtmosfera(n), n.neve] }
-    gl.blendFunc(gl.ONE, gl.ZERO)
-    passar(ps.cidade, { ...daNevoa, uLuz: doCeu.uLuz })
-    // O mesmo "multiplicar" do mapa.
-    gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA)
-    passar(ps.ceu, noCeu)
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    passar(ps.cai, { ...daNevoa, uAspecto: w / h, uVento: [...vento], uCai: [n.chuva, n.neve, n.cinzas, n.areia], uMais: [n.brasas, brilho, resto(Math.floor((t + indice * 1.7) / ENTRE_RAIOS_S) * 0.37 + indice * 0.13)] })
-    passar(ps.veu, noCeu)
-    gl.blendFunc(gl.ZERO, gl.SRC_ALPHA)
-    passar(ps.cantos, { uCanto: [w, h, RAIO_DO_CANTO_PX * (window.devicePixelRatio || 1)] })
   }
 
   function desenhar(): void {
-    if (gl === null || programas === null || gl.isContextLost()) return
-    const parada = semMovimento()
-    const t = parada ? PARADA_S : (Date.now() / 1000) % 3600
-    for (const [i, celula] of celulas.entries()) {
-      const recorte = recortes[i]
-      if (recorte !== undefined) desenharCelula(programas, celula, recorte, t, parada, i)
-    }
-    caixa.dataset.viva = 'sim'
+    if (placa === null || recortes.length === 0) return
+    if (!placa.desenhar(celulas.map(({ n, vento }, i) => ({ n, vento, recorte: recortes[i] })), tela.width, tela.height, semMovimento())) return
+    copia?.clearRect(0, 0, tela.width, tela.height)
+    copia?.drawImage(placa.tela, 0, 0)
+    for (const i of celulas.keys()) temDesenho(i)
+    if (Date.now() - guardadaEm >= GUARDA_A_FOLHA_A_CADA_MS) guardar()
+  }
+
+  function ligarPlaca(): void {
+    placa = criarPlacaDasMiniaturas({
+      pronta() {
+        window.clearTimeout(espera)
+        desenhar()
+      },
+      caiu() {
+        // A tela comum também mora na placa em alguns computadores: a memória devolve a figura.
+        pintarDaMemoria()
+        esperarAPlaca()
+      },
+      voltou: () => window.clearTimeout(espera),
+    })
+    if (placa === null) esperarAPlaca()
+  }
+
+  function esperarAPlaca(): void {
+    window.clearTimeout(espera)
+    espera = window.setTimeout(() => {
+      soltarPlaca()
+      if (telasNovas >= TELAS_NOVAS) return
+      telasNovas += 1
+      ligarPlaca()
+    }, ESPERA_A_PLACA_MS)
+  }
+
+  function soltarPlaca(): void {
+    window.clearTimeout(espera)
+    placa?.soltar()
+    placa = null
   }
 
   function medir(): void {
-    if (gl === null) return
     const [dela, escala] = [caixa.getBoundingClientRect(), window.devicePixelRatio || 1]
-    tela.width = Math.max(1, Math.round(dela.width * escala))
-    tela.height = Math.max(1, Math.round(dela.height * escala))
+    const [largura, altura] = [Math.max(1, Math.round(dela.width * escala)), Math.max(1, Math.round(dela.height * escala))]
+    if (tela.width !== largura || tela.height !== altura) [tela.width, tela.height] = [largura, altura]
     recortes = celulas.map(({ figura }) => {
       const r = figura.getBoundingClientRect()
-      const [w, h] = [Math.round(r.width * escala), Math.round(r.height * escala)]
-      return { x: Math.round((r.left - dela.left) * escala), y: tela.height - Math.round((r.top - dela.top) * escala) - h, w, h }
+      return { x: Math.round((r.left - dela.left) * escala), y: Math.round((r.top - dela.top) * escala), w: Math.round(r.width * escala), h: Math.round(r.height * escala) }
     })
+    pintarDaMemoria()
     desenhar()
   }
 
@@ -210,31 +140,40 @@ export function criarMiniaturas(caixa: HTMLElement, semMovimento: () => boolean)
     if (aVista && !semMovimento()) relogio = window.setInterval(() => { if (!document.hidden) desenhar() }, QUADRO_MS)
   }
 
+  /** À vista, a placa liga (com as tentativas de novo inteiras); fora dela, espera um pouco e solta. */
+  function mudarVista(agora: boolean): void {
+    if (agora === aVista) return
+    aVista = agora
+    window.clearTimeout(saindo)
+    if (!agora) saindo = window.setTimeout(soltarPlaca, SOLTA_FORA_DA_VISTA_MS)
+    else if (placa === null) {
+      telasNovas = 0
+      ligarPlaca()
+    }
+    andar()
+  }
+
   const deTamanho = new ResizeObserver(medir)
   deTamanho.observe(caixa)
-  const deVista = new IntersectionObserver((entradas) => {
-    aVista = entradas.some((e) => e.isIntersecting)
-    andar()
-  })
+  const deVista = new IntersectionObserver((entradas) => mudarVista(entradas.some((e) => e.isIntersecting)))
   deVista.observe(caixa)
-  aoCompilar(gl, () => vivo, (prontos) => {
-    programas = prontos
-    desenhar()
-  })
+  tela.addEventListener('contextrestored', pintarDaMemoria)
 
   return {
     definir(novas) {
       celulas = novas
+      chaves = novas.map(chaveDe)
       medir()
     },
     destruir() {
-      vivo = false
+      if (celulas.length > 0 && celulas.every(({ figura }) => figura.dataset.viva !== undefined)) guardar()
       window.clearInterval(relogio)
+      window.clearTimeout(saindo)
+      soltarPlaca()
       deTamanho.disconnect()
       deVista.disconnect()
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
       tela.remove()
-      delete caixa.dataset.viva
+      for (const { figura } of celulas) delete figura.dataset.viva
     },
   }
 }
