@@ -2,7 +2,7 @@
   "_o_que_e": "Projetos do vitest (docs/planos/teste-em-niveis.md). Globs relativos a client/. 'rapido' é tudo que não está aqui: teste novo cai nele sozinho. 'lento' = arquivo que passa de ~20 s (varredura de sementes, folha de contato, benchmark). 'desempenho' = teste que mede tempo e mente sob carga: roda sozinho, em série, por último. 'pendente' = arquivo que ainda vem de outra branch; a guarda (vitest.projetos.test.mjs) reprova glob sem arquivo e reprova 'pendente' que já chegou.",
   "lento": [
     { "glob": "src/pixi/rasterDosMoveis.sementes*.test.ts", "porque": "varredura de sementes das peças: Mt4 692 s, Mt5 335 s, Mt3 312 s, base 23 s (24/10/2026, máquina disputada); 77% do tempo somado da suíte" },
-    { "glob": "src/regras/cidade/formatos/formatos.robo.test.ts", "porque": "os oito formatos da cidade: as 14 do prototipo e 60 sementes de cada um, mais as cheias (P66, 31/12/2026)" },
+    { "glob": "src/regras/cidade/formatos/formatos.robo.test.ts", "porque": "os oito formatos da cidade: as 14 do prototipo, seis sementes de cada um (60 com SEMENTES_DOS_FORMATOS=60) e as cheias (P66, 31/12/2026)" },
     { "glob": "src/regras/cidade/imperio/imperio.robo.test.ts", "porque": "100 capitais erguidas e conferidas, mais tres cheias de ate 10.000 casas: cerca de 6 minutos" },
     { "glob": "src/lib/caminhamento/robo*.test.ts", "porque": "robô que joga uma partida inteira num teste só: 17 s e 15 s (24/10/2026)" },
     { "glob": "src/regras/loja/loja.robo.test.ts", "porque": "os robôs da loja: 3.000 visitas com pechincha e 10.000 idas e voltas de compra e venda, ~55 s (E12, 30/12/2026)" },

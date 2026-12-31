@@ -1,7 +1,9 @@
 /**
  * OS OITO FORMATOS DA CIDADE (P66), erguidos como o worker ergue. As catorze do protótipo aprovado (`__fixtures__/prototipo.json`, tiradas dele com
- * a mesma semente e as mesmas escolhas) saem com as mesmas ruas, muros, castelo, cores e água; e 60 sementes de cada formato, com as escolhas
+ * a mesma semente e as mesmas escolhas) saem com as mesmas ruas, muros, castelo, cores e água; e as sementes de cada formato, com as escolhas
  * revezando, não deixam casa na água, casa sem rua, margem sem ponte nem pedaço sem caminho.
+ *
+ * No dia a dia são seis sementes de cada um. As sessenta levam uns 25 minutos, e rodam com `SEMENTES_DOS_FORMATOS=60` quando a planta muda.
  */
 import { describe, expect, it } from 'vitest'
 import { pontoNaAgua } from '../../../lib/agua/forma'
@@ -15,10 +17,10 @@ import prototipo from './__fixtures__/prototipo.json'
 import { FORMATOS, MARGENS, PONTES, formatosDoTipo } from './escolhas'
 import { erguerOFormato, faltasDoFormato } from './formatos.testkit'
 
-const SEMENTES = 60
+const SEMENTES = Number(process.env.SEMENTES_DOS_FORMATOS ?? 6)
 /** As primeiras saem no menor tamanho; as outras, no de sempre. */
-const PEQUENAS = 50
-const NA_CAPITAL = 20
+const PEQUENAS = Math.floor((SEMENTES * 5) / 6)
+const NA_CAPITAL = Math.ceil(SEMENTES / 3)
 /** O programa parte em dois o bairro que uma rua ou a água corta, e poda a casa espremida: mudam poucas. */
 const CASAS_DE_DIFERENCA = 0.05
 const NO_LUGAR = 0.05

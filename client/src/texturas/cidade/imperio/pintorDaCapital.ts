@@ -157,12 +157,13 @@ export function criarPintorDaCapital({ lado: S, sombra, cadaPixel, por, escurece
       const andar = TOPOS_NO_CHAO.has(c.topo) ? deBaixo : doAlto
       andar.por(pronto.caixa, pronto)
     }
-    if (imperio === undefined) return
-    cais = desbotada(TINTAS_DO_IMPERIO[imperio.estilo].cais, imperio.riqueza)
+    // A margem de cais existe também na cidade murada (os formatos): sem capital, a parede leva a pedra clara de fábrica.
+    cais = imperio === undefined ? TINTAS_DO_IMPERIO.classico.cais : desbotada(TINTAS_DO_IMPERIO[imperio.estilo].cais, imperio.riqueza)
     for (const { tipo, linha, mar = 1 } of cena.obras ?? []) {
       if (tipo !== 'canal') continue
       for (let i = 1; i < linha.length; i += 1) canal.por(caixaDosPontos([linha[i - 1], linha[i]], ATE_A_SOMBRA + 0.2), { a: linha[i - 1], b: linha[i], mar })
     }
+    if (imperio === undefined) return
     for (const r of cena.ruas) {
       if (r.largura < LARGURA_NOBRE || r.pintada !== 'lajotas') continue
       for (let i = 1; i < r.linha.length; i += 1) avenidas.por(caixaDosPontos([r.linha[i - 1], r.linha[i]], 3), { a: r.linha[i - 1], b: r.linha[i] })

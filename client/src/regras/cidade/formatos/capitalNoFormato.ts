@@ -119,7 +119,7 @@ export function capitalNoFormato(E: EscolhasCompletas, plano: PlanoDoFormato, je
     // Da porta do palácio para fora, reta até a moldura.
     avenida: { p: [em([0, d / 2 + largura / 2 + 0.3]), em([0, ate])], rua: { largura, chao: 'lajotas', reta: true } },
     monumentos, classes,
-    lote: ({ classe = 'povo', paleta, aperto, semCasas }, k) => ({ ...JEITO_DA_CLASSE[classe], paleta, classe, semCasas, ...(jeito.caras[k]?.aperto == null ? {} : { aperto }) }),
+    lote: ({ classe = 'povo', paleta, aperto, semCasas }, k) => ({ ...JEITO_DA_CLASSE[classe], paleta, classe, semCasas, ...((jeito.caras[k]?.aperto ?? null) === null ? {} : { aperto }) }),
     // As vilas e o bairro pobre: o povo, com o aperto de cada lugar.
     deFora: ({ aperto, torto }) => ({ ...JEITO_DA_CLASSE.povo, aperto, torto, classe: 'povo', paleta: paletaDaClasse(E.estilo, 'povo') }),
   }

@@ -314,7 +314,7 @@ function centro(c: Conversa): DesenhoDoFormato {
 const PLANOS: Readonly<Record<FormatoDaCidade, (c: Conversa) => DesenhoDoFormato>> = { centro, rio, volta: voltaDoRio, circulos, degraus, fortaleza, peninsula, separados }
 /** Quanto do lado do mapa cada formato pede em volta do raio dele. */
 const MAPAS: Readonly<Record<FormatoDaCidade, Ponto>> = { centro: [2.3, 2.2], rio: [2.62, 2.28], volta: [2.5, 2.35], circulos: [2.5, 2.3], degraus: [2.75, 2.6], fortaleza: [2.7, 2.5], peninsula: [2.75, 2.35], separados: [2.75, 2.5] }
-/** O que a cidade mesma ocupa, na mesma medida: o maior de 60 sementes. */
+/** O que a cidade mesma ocupa, na mesma medida e com folga: a moldura justa só entra quando o pedido não cabe na outra. */
 const JUSTAS: Readonly<Record<FormatoDaCidade, Ponto>> = { centro: [2.1, 2.1], rio: [2.3, 2.1], volta: [2.2, 2.2], circulos: [2.3, 2.1], degraus: [2.3, 2.3], fortaleza: [2.4, 2.3], peninsula: [2.4, 2.2], separados: [2.4, 2.3] }
 /** O campo em volta da moldura, em casas de cada lado, sem o que o mestre pede a mais. */
 const CAMPO = 14
