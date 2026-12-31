@@ -26,7 +26,13 @@ export function criarExperimente({ app, cartao }) {
     pintar(id)
   }
 
-  c.mesa.avisados.push((mudou) => { if (mudou.length < 400) conferirRua() })
+  /** Só contam as ruas que ele fez: a cidade pronta já vem cheia de ruas curvas. */
+  const dele = new Set()
+  c.mesa.avisados.push((mudou) => {
+    if (app.ocupada || feitos.has('rua')) return
+    for (const m of mudou) if (m.tabela === 'ruas' && m.depois && (!m.antes || m.antes.p !== m.depois.p)) dele.add(m.id)
+    conferirRua()
+  })
   app.ouvir('trocouZona', () => fez('zona'))
   app.ouvir('moveu', () => { meio.moveu = true; if (meio.girou) fez('casa'); else pintar() })
   app.ouvir('girou', () => { meio.girou = true; if (meio.moveu) fez('casa'); else pintar() })
@@ -37,9 +43,9 @@ export function criarExperimente({ app, cartao }) {
 
   /** Uma rua torta com casa dos dois lados, contada pelo lado em que cada casa cai. */
   function conferirRua() {
-    if (feitos.has('rua') || app.ocupada) return
-    for (const rua of c.mesa.t.ruas.values()) {
-      const casas = c.casasDaRua.get(rua.id)
+    for (const id of dele) {
+      const rua = c.pega('ruas', id)
+      const casas = rua && c.casasDaRua.get(id)
       if (!casas || casas.size < 4) continue
       const linha = linhaDaRua(rua)
       let l = 0
