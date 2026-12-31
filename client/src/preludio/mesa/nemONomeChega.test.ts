@@ -379,7 +379,8 @@ const comOsPinosNovos = (map: MapData): MapData => ({
   ...map,
   pins: [...map.pins, ...osQueViram().map((pin): Pin => {
     const novo = virarNovo({ ...pin, id: `novo-${pin.id}` })
-    const lista = listaDaFrase(TUDO_O_QUE_A_FRASE_PEDE)
+    // Sem o "levar": sem destino escolhido, a frase inteira não valeria.
+    const lista = listaDaFrase(TUDO_O_QUE_A_FRASE_PEDE.filter(({ tipo }) => tipo !== 'levar'))
     return { ...novo, regra: { ...novo.regra, lembrete: 'ISCA-LEMBRETE', frases: [{ id: 'toque', ligada: true, quando: { tipo: 'clicar' }, lista }, { id: 'mestre', ligada: true, quando: { tipo: 'mestre' }, paraTodos: true, lista }] } }
   })],
 })
@@ -779,8 +780,9 @@ it('a varredura enxerga o que chega: o revelado vai, a menção vai sem nome, e 
   const sala = abrirSala()
   const item = [...mapaPosto.pins, ...mapaPosto.props].find((um) => um.item !== undefined)
   sala.guardar(sala.s.handleMessage('c-ana', { type: 'pin.take', pinId: item?.id }, sala.mundo()))
+  for (const pinId of idsDosPinosNovos()) daAna(sala, { type: 'pino.tocar', pinId })
   const tudo = sala.acabar()
-  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer', 'trem.vista', '"casasVistas":[']) expect(tudo).toContain(chega)
+  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer', 'trem.vista', '"casasVistas":[', '"ganhou":["Item desconhecido"]']) expect(tudo).toContain(chega)
   // E a batida na casa que ela vê como telhado chega ao mestre: sem isso, a varredura dela não provaria nada.
   expect(sala.s.handleMessage('c-ana', { type: 'casa.bater', ...NA_PORTA }, sala.mundo()).batidaNaCasa?.casa).toBe(TELHADO[N])
 })

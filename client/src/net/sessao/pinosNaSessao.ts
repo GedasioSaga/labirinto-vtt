@@ -197,7 +197,7 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
   }
   const ids = (fichas: readonly Token[]): string[] => fichas.map(({ id }) => id)
   const cenas = (world: HostWorld): HostScene[] => [world.open, ...world.background]
-  const cenaDe = (sceneId: string | undefined, world: HostWorld): HostScene | undefined => (sceneId === undefined ? world.open : world.background.find((s) => s.sceneId === sceneId))
+  const cenaDe = (sceneId: string | undefined, world: HostWorld): HostScene | undefined => (sceneId === undefined || sceneId === world.open.sceneId ? world.open : world.background.find((s) => s.sceneId === sceneId))
   /** Quem joga, conectado e nesta cena. */
   const naCena = (scene: HostScene, world: HostWorld): string[] =>
     [...players.values()].filter(({ playerId, clientId }) => clientId !== null && jogando(playerId) && sceneFor(playerId, world)?.map.id === scene.map.id).map(({ playerId }) => playerId)
