@@ -35,6 +35,7 @@ import { vistaDosMoveisParaJogador } from './mobilia'
 import { roomHasRoof } from './roomOps'
 import { comPiso, editandoUmPiso, mapaDoPiso, pisoDe } from './pisos'
 import { cobertasDoPisoDeCima } from './abrigoDoAmbiente'
+import { salasDeParedesParaJogador } from '../regras/atmosfera/salasDeParedes'
 import { hazardRooms, hazardsOf, type PlayerHazard } from './hazards'
 import { perigosParaJogador } from './perigo'
 import { caravanMembers, caravanPoint, caravanTokenFor, isWorldMap } from './caravan'
@@ -520,10 +521,8 @@ function recorteDoGrupo(
   // CAMADAS DA TELA DO JOGADOR: depois do corte, para a camada livre só ir com item dela no pacote.
   const camadasDoJogador = camadasDoJogadorDoMapa(map, livresNoPacote(semCamadaTorta))
   const comCamadas: MapData = camadasDoJogador === undefined ? semCamadaTorta : { ...semCamadaTorta, camadasDoJogador }
-  // AMBIENTE: as salas DO RECORTE em que chuva, neve e folhas não caem (a casa de teto
-  // aberta para ele, o cômodo que ele já viu). Sala que ele não recebeu nunca entra: o
-  // seco dela desenharia a forma. Só com Ambiente ou neblina ligados; sempre presente,
-  // para nunca vir pelo `...map`.
+  // AMBIENTE: as salas DO RECORTE em que chuva, neve e folhas não caem. Sala que ele não recebeu nunca entra: o
+  // seco dela desenharia a forma. Só com Ambiente ou neblina ligados; sempre presente, para nunca vir pelo `...map`.
   // Nº 26 do levantamento: o teto do piso de cima tapa a chuva também para ele, só nas casas que conhece.
   const cobertas = (temAmbiente(comCamadas) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDela + 1), map, conhecidoSemASalaSecreta) : []
   const recorte: MapData = pinturaDeCimaParaJogador<MapData>({
@@ -544,6 +543,7 @@ function recorteDoGrupo(
     ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),
     ambienteSeco: temAmbiente(comCamadas) || temNeblina(comCamadas) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined ? salasSecasDoRecorte(map.regions, comCamadas.regions, telhadosDela.fechados) : undefined,
     ambienteCoberto: cobertas.length > 0 ? cobertas : undefined,
+    atmosferaSeca: salasDeParedesParaJogador(map, pisoDela, paredesEscondidasDele, conhecidoSemASalaSecreta),
   })
 
   /**

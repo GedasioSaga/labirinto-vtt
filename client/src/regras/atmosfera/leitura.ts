@@ -60,6 +60,8 @@ function lerJogo(valor: unknown): JogoDaAtmosfera | undefined {
     ...(valor.escuro === true ? { escuro: true } : {}),
     ...(ehNumero(valor.passo) ? { passo: entre(valor.passo, LIMITES_DO_JOGO.passo.minimo, LIMITES_DO_JOGO.passo.maximo) } : {}),
     ...(raioFere === undefined ? {} : { raioFere }),
+    ...(valor.nasSalas === true ? { nasSalas: true } : {}),
+    ...(ehNumero(valor.patio) ? { patio: Math.round(entre(valor.patio, LIMITES_DO_JOGO.patio.minimo, LIMITES_DO_JOGO.patio.maximo)) } : {}),
   }
   return Object.keys(jogo).length === 0 ? undefined : jogo
 }
