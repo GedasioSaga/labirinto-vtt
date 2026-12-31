@@ -94,9 +94,9 @@ test('o mestre arruma a vitrine com dez coisas; a jogadora pechincha, compra e v
   const noPonto = await naTela(mestre, PONTO.x, PONTO.y)
   await mestre.mouse.click(noPonto.x, noPonto.y)
   const abrirAVitrine = mestre.getByRole('button', { name: 'Abrir a vitrine' })
-  const secaoDaLoja = mestre.getByRole('button', { name: /^Loja/ })
-  await expect(abrirAVitrine.or(secaoDaLoja).first()).toBeVisible()
-  if (!(await abrirAVitrine.isVisible())) await secaoDaLoja.first().click()
+  // A seção fechada guarda o botão com altura zero: ele "existe", mas quem recebe o clique é o cabeçalho.
+  const secaoDaLoja = mestre.getByRole('button', { name: /^Loja com preços/ })
+  if ((await secaoDaLoja.getAttribute('aria-expanded')) !== 'true') await secaoDaLoja.click()
   await abrirAVitrine.click()
   const loja = mestre.getByRole('dialog', { name: /^Loja: Armazém do porto/ })
   await expect(loja.locator('.nicho')).toHaveCount(1, { timeout: 60_000 })
