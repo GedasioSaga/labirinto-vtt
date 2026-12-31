@@ -7,7 +7,7 @@ import type { MapData, Wall } from '../../types/map'
 import type { CasaVista, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha } from '../../types/mapa/cidade'
 import { comprimento, numeroDoTexto } from './contas'
 import { PORTAO } from './modelos'
-import { mesmasPecas, partesDaMuralha, pecasDaMuralha } from './muralha'
+import { mesmasPecas, partesDaMuralha, pecasDaMuralha, quedaDaMuralha } from './muralha'
 import type { CenaDaCidade, ParedeDoPortao } from './terreno'
 
 /** Até onde um portão pode ter andado e ainda ser o mesmo, em casas. */
@@ -64,7 +64,7 @@ export function comAsMuralhas(cena: CenaDaCidade): { readonly cena: CenaDaCidade
   const mudam: ParedeDoPortao[] = []
   const prontas = muralhas.map((m): MuralhaDoMapa => {
     const partes = partesDaMuralha(m, cena.ruas)
-    const pecas = mesmasPecas(m.pecas, pecasDaMuralha(partes, m.largura))
+    const pecas = mesmasPecas(m.pecas, pecasDaMuralha(partes, m.largura, quedaDaMuralha(m)))
     const vaos = pecas.filter(([tipo]) => tipo === PORTAO)
     const casados = casar(vaos, m.portoes)
     const portoes = vaos.map((vao, i): PortaoDaMuralha => {

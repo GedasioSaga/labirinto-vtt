@@ -82,6 +82,10 @@ export const LUZES_DE_FABRICA = 0.7
 /** A força das luzes, de 0 a 1. Torta, elas ficam apagadas. */
 export const lerLuzes = (v: unknown): { readonly luzes?: number } => (typeof v === 'number' && Number.isFinite(v) ? { luzes: entre(v, 0, 1) } : {})
 
+/** A força dos postes da rua quando o mestre os acende. */
+export const RUAS_ACESAS_DE_FABRICA = 0.7
+export const lerRuasAcesas = (v: unknown): { readonly ruasAcesas?: number } => (typeof v === 'number' && Number.isFinite(v) ? { ruasAcesas: entre(v, 0, 1) } : {})
+
 /** Onde as pás deste moinho partem, em radianos: as de cada um param num jeito diferente. */
 export const giroDoMoinho = (x: number, y: number): number => sorte(121, Math.round(x), Math.round(y), 0) * 1.5
 

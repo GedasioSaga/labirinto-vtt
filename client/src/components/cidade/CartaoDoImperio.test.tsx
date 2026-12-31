@@ -143,7 +143,7 @@ it('o tipo mostra os três prontos, o da areia de ferro nasce com a tempestade, 
   expect(caixa.textContent).toContain('Biblioteca')
 
   // Um mapa tem uma capital só: a segunda pergunta antes, e os monumentos desta ficam.
-  clicar('Mover')
+  clicar('A cidade')
   act(() => useFerramentaDoBairro.getState().escolher(null))
   const daqui = agora().map
   clicar('Capital imperial')

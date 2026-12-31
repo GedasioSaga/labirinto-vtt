@@ -37,6 +37,8 @@ export interface LetreiroDoTipo {
   /** Letras que a pessoa vê, no máximo. */
   readonly letras: number
   readonly deFabrica: string
+  /** A letra leva o tom claro da 1ª cor da peça, quando o mestre ou o lugar pronto a pintou. */
+  readonly naCorDaPeca?: true
   readonly lugares: Readonly<Record<string, LugarDoLetreiro>>
 }
 
@@ -144,6 +146,7 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
     estilo: 'pintada',
     letras: 24,
     deFabrica: '',
+    naCorDaPeca: true,
     lugares: { aceso: NO_PAINEL, gasto: NO_PAINEL, apagado: { ...NO_PAINEL, x: -0.45, largura: 2.7 } },
   },
 }

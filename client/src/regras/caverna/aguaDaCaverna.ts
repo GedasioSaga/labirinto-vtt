@@ -3,6 +3,8 @@
  * células: o chão pintado, mais um palmo por baixo da rocha, para a pedra cobrir a beira. Nenhum código novo na malha: a água lê o chão que
  * existe e se refaz a cada pincelada.
  *
+ * Chão seco cercado de água é ilha (`Agua.ilhas`, 31/12/2026); só o cisco vira água.
+ *
  * O contorno é preso às células (`CEDE`): lido de volta, dá as mesmas. Por isso repintar o mesmo lugar não encolhe nem estica a água.
  *
  * A água fica no nível em que o traço começou: para as contas daqui, só ele é chão (`cenaDoNivel`), e os outros níveis são lugar seco. No abismo
@@ -25,7 +27,7 @@ const SOB_A_ROCHA = 2
 const LONGE_DO_SECO = 3
 /** Quanto o contorno amaciado pode sair do lugar, em células. Abaixo de 0,35 nenhum meio de célula muda de lado. */
 const CEDE = 0.3
-/** Chão seco cercado por menos que isto, em células, não merece aviso: é um cisco, e não um lugar. */
+/** Chão seco cercado, até este tanto de células, vira água: é um cisco, e não uma ilha. */
 const CISCO = 9
 /** Quão perto da linha do meio do traço a célula já está nele, em quadrados. */
 const NA_LINHA = 0.75
@@ -109,18 +111,20 @@ const celulaDe = ({ L, A }: MedidaDaMalha, [x, y]: Ponto): number => {
   return i < 0 || j < 0 || i >= L || j >= A ? -1 : j * L + i
 }
 
-/** As células cujo meio cai dentro do lago, fileira por fileira. */
+/** As células cujo meio cai na água do lago, fileira por fileira. */
 export function celulasDoLago(agua: Agua, { L, A }: MedidaDaMalha, grade: number, grid: number): Uint8Array {
   const dentro = new Uint8Array(L * A)
-  const xy = curvaGuardada(agua, grid)
   const lado = grade / CELULAS
-  const n = xy.length / 2
   const fileiras: number[][] = []
-  for (let k = 0; k < n; k += 1) {
-    const u = ((k + 1) % n) * 2
-    const [ax, ay, bx, by] = [xy[k * 2] / lado - 0.5, xy[k * 2 + 1] / lado - 0.5, xy[u] / lado - 0.5, xy[u + 1] / lado - 0.5]
-    const [de, ate] = ay < by ? [ay, by] : [by, ay]
-    for (let j = Math.max(0, Math.ceil(de)); j < ate && j < A; j += 1) (fileiras[j] ??= []).push(ax + ((j - ay) / (by - ay)) * (bx - ax))
+  // Par ou ímpar: o anel da ilha (`Agua.ilhas`) tira o chão seco do meio do lago.
+  for (const xy of [curvaGuardada(agua, grid), ...(agua.ilhas ?? [])]) {
+    const n = xy.length / 2
+    for (let k = 0; k < n; k += 1) {
+      const u = ((k + 1) % n) * 2
+      const [ax, ay, bx, by] = [xy[k * 2] / lado - 0.5, xy[k * 2 + 1] / lado - 0.5, xy[u] / lado - 0.5, xy[u + 1] / lado - 0.5]
+      const [de, ate] = ay < by ? [ay, by] : [by, ay]
+      for (let j = Math.max(0, Math.ceil(de)); j < ate && j < A; j += 1) (fileiras[j] ??= []).push(ax + ((j - ay) / (by - ay)) * (bx - ax))
+    }
   }
   fileiras.forEach((xs, j) => {
     xs.sort((a, b) => a - b)
@@ -206,7 +210,7 @@ function amaciar(cantos: readonly Ponto[]): Ponto[] {
   return macios.filter((_, k) => !noLiso(k))
 }
 
-/** Os contornos de fora das células molhadas, em px de mundo, do maior para o menor. Buraco não vira contorno: a água o cobre. */
+/** Os contornos de fora das células molhadas, em px de mundo, do maior para o menor. O buraco é de quem chama: a pedra a água cobre, a ilha não. */
 export function contornos(medida: MedidaDaMalha, molhadas: Uint8Array, caixa: Caixa, grade: number): RegionPoint[][] {
   const lado = grade / CELULAS
   return voltasCruas(medida, (q) => molhadas[q] === 1, caixa)
@@ -226,7 +230,7 @@ interface Formado {
   readonly coberto: number
 }
 
-/** O lago com estas células abertas; em pedaços, o maior fica com o id. O chão cercado entra na conta como molhado: assim repintar dá o mesmo. */
+/** O lago com estas células abertas; em pedaços, o maior fica com o id. O cisco cercado entra na conta como molhado: assim repintar dá o mesmo. */
 function formar(c: CenaDaAgua, cena: CenaDaCaverna, abertas: Uint8Array, base: Agua, novoId: () => string): Formado {
   let coberto = 0
   for (;;) {
@@ -261,7 +265,52 @@ function contornar({ grade }: CenaDaAgua, cena: CenaDaCaverna, abertas: Uint8Arr
   }
   if (i1 < 0) return []
   const caixa = alargar([i0 / CELULAS, j0 / CELULAS, (i1 + 1) / CELULAS, (j1 + 1) / CELULAS], SOB_A_ROCHA)
-  return contornos(cena, comARocha(cena, abertas), caixa, grade).map((pontos, k) => semCamposVazios({ ...base, id: k === 0 ? base.id : novoId(), pontos, reto: true }))
+  const molhadas = comARocha(cena, abertas)
+  const lagos = contornos(cena, molhadas, caixa, grade)
+  const ilhas = lagos.map((): number[][] => [])
+  for (const anel of contornos(cena, ilhasDeChao(cena, molhadas, caixa), caixa, grade)) {
+    // Do menor lago que a cerca: a do laguinho de uma ilha não é do lago em volta dela.
+    const dono = lagos.reduce((achou, lago, k) => (pontoNoAnel(lago, anel[0]) ? k : achou), -1)
+    if (dono >= 0) ilhas[dono].push(anel.flatMap(({ x, y }) => [x, y]))
+  }
+  return lagos.map((pontos, k) => semCamposVazios({ ...base, id: k === 0 ? base.id : novoId(), pontos, reto: true, ilhas: ilhas[k] }))
+}
+
+const pontoNoAnel = (anel: readonly RegionPoint[], { x, y }: RegionPoint): boolean => {
+  let dentro = false
+  for (let k = 0, u = anel.length - 1; k < anel.length; u = k, k += 1) if (anel[k].y > y !== anel[u].y > y && x < anel[k].x + ((y - anel[k].y) * (anel[u].x - anel[k].x)) / (anel[u].y - anel[k].y)) dentro = !dentro
+  return dentro
+}
+
+/** O que a água cerca sem molhar e tem mais chão seco que um cisco. A pedra que está junto vai na ilha: a água não aparece no pé dela. */
+function ilhasDeChao(cena: CenaDaCaverna, molhadas: Uint8Array, caixa: Caixa): Uint8Array {
+  const { L, A, celulas } = cena
+  const [i0, j0, i1, j1] = [Math.max(0, Math.floor(caixa[0] * CELULAS)), Math.max(0, Math.floor(caixa[1] * CELULAS)), Math.min(L, Math.ceil(caixa[2] * CELULAS)) - 1, Math.min(A, Math.ceil(caixa[3] * CELULAS)) - 1]
+  const olhadas = molhadas.slice()
+  const ilhas = new Uint8Array(L * A)
+  for (let j = j0; j <= j1; j += 1) {
+    for (let i = i0; i <= i1; i += 1) {
+      if (olhadas[j * L + i] === 1) continue
+      const parte = [j * L + i]
+      olhadas[parte[0]] = 1
+      let [seco, solta] = [0, false]
+      for (let k = 0; k < parte.length; k += 1) {
+        const q = parte[k]
+        const u = q % L
+        const v = (q - u) / L
+        if (celulas[q] !== ROCHA) seco += 1
+        // Chegou à borda da caixa do lago: é o lado de fora.
+        if (u === i0 || u === i1 || v === j0 || v === j1) solta = true
+        for (const [r, cabe] of [[q - 1, u > i0], [q + 1, u < i1], [q - L, v > j0], [q + L, v < j1]] as const) {
+          if (!cabe || olhadas[r] === 1) continue
+          olhadas[r] = 1
+          parte.push(r)
+        }
+      }
+      if (!solta && seco > CISCO) for (const q of parte) ilhas[q] = 1
+    }
+  }
+  return ilhas
 }
 
 /** As células abertas de um lago, hoje. */
@@ -318,16 +367,16 @@ function pintarNoNivel(c: CenaDaAgua, inteira: CenaDaCaverna, cena: CenaDaCavern
     } else if (descontar(dele, pintadas)) por.set(lago.id, formar(c, cena, dele, lago, pincel.novoId).lagos)
   }
   const base = juntas[0] ?? nova(c.piso, 'lago', pincel)
-  const { lagos, coberto } = formar(c, cena, abertas, base, pincel.novoId)
+  const { lagos } = formar(c, cena, abertas, base, pincel.novoId)
   for (const lago of juntas) por.set(lago.id, lago === base ? lagos : [])
   // A mesma pincelada de novo: a forma volta idêntica, e o gesto não vira um passo do desfazer.
   if (caixa === null && por.size === 1 && juntas.length === 1 && lagos.length === 1 && mesmaForma(lagos[0], base)) return { ...nada(c), tocada: base.id }
   const aguas = trocar(c.aguas, por, juntas.length === 0 ? lagos : [])
   if (aguas.length > AGUAS_MAX) return nada(c, CHEIO)
-  return { cena: inteira, caixa, aguas, tocada: base.id, ...(coberto > CISCO ? { aviso: 'O chão cercado virou água também. Para uma ilha, encha de rocha.' } : {}) }
+  return { cena: inteira, caixa, aguas, tocada: base.id }
 }
 
-const mesmaForma = (a: Agua, b: Agua): boolean => a.pontos.length === b.pontos.length && a.pontos.every(({ x, y }, k) => x === b.pontos[k].x && y === b.pontos[k].y)
+const mesmaForma = (a: Agua, b: Agua): boolean => a.pontos.length === b.pontos.length && a.pontos.every(({ x, y }, k) => x === b.pontos[k].x && y === b.pontos[k].y) && JSON.stringify(a.ilhas ?? []) === JSON.stringify(b.ilhas ?? [])
 
 const nova = (piso: number, tipo: 'lago' | 'rio', { cara, novoId }: PincelDaAgua): Agua => ({ ...cara, id: novoId(), tipo, pontos: [], daCaverna: true, ...(piso === 0 ? {} : { piso }) })
 
@@ -411,10 +460,9 @@ export function tirarAgua(c: CenaDaAgua, pontos: readonly Ponto[], largura: numb
     const sobra = semOTrecho(c, rio, pontos, largura / 2, novoId)
     if (sobra !== null) por.set(rio.id, sobra)
   }
-  const aviso = fechou > CISCO ? 'No meio do lago a água fecha de novo. Tire a partir da beira, ou encha de rocha para fazer uma ilha.' : undefined
-  if (por.size === 0) return nada(c, aviso)
+  if (por.size === 0) return nada(c, fechou > 0 ? 'É pequeno demais para uma ilha, e a água fechou de novo. Use um pincel maior.' : undefined)
   const aguas = trocar(c.aguas, por)
-  return aguas.length > AGUAS_MAX ? nada(c, CHEIO) : { cena, caixa: null, aguas, ...(aviso === undefined ? {} : { aviso }) }
+  return aguas.length > AGUAS_MAX ? nada(c, CHEIO) : { cena, caixa: null, aguas }
 }
 
 /** O rio sem o trecho debaixo do pincel; `null` = o pincel não passou nele. */

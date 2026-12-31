@@ -59,6 +59,7 @@ describe('aguaDoMapa: o shader e as constantes de antes do corte', () => {
     // 15/12, volta 3 da sala que inunda: fora da água da enchente, nada (a faixa de barro da jogadora passava da parede).
     // 28/12/2026: a areia pintada no meio do mar (a ilha, a prévia do pincel e o mar do fundo) entrou no texto.
     // 30/12/2026: o bloco da lava foi para `agua/lavaNoShader.ts`, e a "Lava fria" (a do vulcão que dorme) entrou nele.
-    expect(await hash(programa.fragment)).toBe('8559fb70076fc25506b2a5f7f704460185c3340b256c0dce6ff5951430677e3e')
+    // 31/12/2026: a água viva (veios, fundura, beira torta, junção sem vinco) e a crosta do trecho de lava que a comporta cortou.
+    expect(await hash(programa.fragment)).toBe('8b43e5229086891be29bd6182d0e53ffdc690a9ef6d297a3dc4557587042ccb0')
   })
 })

@@ -44,8 +44,9 @@ describe('a ponta solta do rio no campo', () => {
     const largo = campoDe(rio({ lava: 1 }))
     const noCampo = [texelEm(largo, 102, 2), texelEm(largo, 102, 38), texelEm(largo, 230, 2), texelEm(largo, 222, 30), texelEm(largo, -30, 2)]
     expect(noCampo.map((p) => largo.f4[p + 2])).toEqual(noCampo.map(() => MEIA / PASSO_DA_MEIA_U))
-    // O rio fino (meia casa de largura) e o rio de água levam a deles.
-    const fino = campoDe(rio({ meia: 10 }))
+    // O rio fino (meia casa de largura) leva a dele; no de água este canal é a beira torta, e ele fica em 0 sem ela.
+    const fino = campoDe(rio({ lava: 1, meia: 10 }))
+    expect(campoDe(rio()).f4[texelEm(largo, 102, 2) + 2]).toBe(0)
     expect(fino.f4[texelEm(fino, 102, 2) + 2]).toBe(10 / PASSO_DA_MEIA_U)
   })
 })

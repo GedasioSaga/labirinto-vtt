@@ -341,7 +341,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
               selectedRegion?.room === undefined ? undefined : (
                 <PlataformaDaSalaControls
                   plataformas={map.plataformas}
-                  salaId={selectedRegion.id}
+                  sala={selectedRegion}
                   grid={map.grid}
                   onPor={() => useMapStore.getState().porPlataformaNaSala(selectedRegion.id, nomeForaDaPlataforma)}
                   onMudar={(id, mudanca, juntar) => useMapStore.getState().mudarPlataforma(id, mudanca, juntar)}

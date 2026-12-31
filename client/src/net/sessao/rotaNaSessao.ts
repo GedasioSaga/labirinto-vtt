@@ -409,6 +409,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'quadro.prender':
       case 'quadro.tirar':
       case 'extintor.usar':
+      case 'plataforma.ir':
         return handlePecaDeUso(clientId, msg, world)
       case 'volante.dirigir':
       case 'volante.pedir':

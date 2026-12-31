@@ -43,17 +43,18 @@ export interface Plataforma extends PlayerSecret {
   /** Quanto dura a viagem de uma parada à seguinte (1 a 5 s, padrão 3). */
   segundos: number
   aparencia: AparenciaDaPlataforma
-  /** O jogador pode chamar a plataforma (ausente = não pode). */
+  /** O jogador encostado nela a chama e escolhe o andar (ausente = não pode). */
   jogadorChama?: true
-  /** A sala em que o mestre a pôs: o painel da Sala a acha por aqui. */
+  /** A sala em que o mestre a pôs. Ausente = veio num lugar pronto: o painel a acha pela sala em que ela cai (`plataformaDaSala`). */
   sala?: string
   viagem?: ViagemDaPlataforma
 }
 
 /**
  * O que o jogador recebe (`MapData.plataformasVistas`): só a plataforma do
- * piso dele, ou o vão dela quando ela está noutro piso. Nunca vão as paradas,
- * o piso em que ela está, o id do mestre nem a sala.
+ * piso dele, ou o vão dela quando ela está noutro piso. Nunca vão o piso em que
+ * ela está, o id do mestre nem a sala. As paradas só vão a quem pode usá-la e
+ * está encostado nela (`chama`): são os botões dela.
  */
 export interface PlataformaVista {
   /** Id da ordem do envio, nunca o do mestre. */
@@ -68,6 +69,8 @@ export interface PlataformaVista {
   /** Só com `aqui`: há parada acima ou abaixo. */
   sobe?: true
   desce?: true
+  /** As paradas, só com o "Jogadores usam" ligado e uma ficha dele em cima dela ou encostada nela. */
+  chama?: number[]
   /** A viagem que chega ao piso dele ou sai dele, no relógio do mestre. */
   viagem?: { fase: 'chega' | 'sai'; sentido: SentidoDaPlataforma; inicio: number; ms: number }
 }

@@ -9,6 +9,7 @@ import { isRecord } from '../../../lib/fio/validar'
 import { comTerreno } from '../../../lib/terrenoDoChao'
 import type { FloorPiece, MapData, Wall } from '../../../types/map'
 import type { CidadeDoMapa, EscolhasDaCidade } from '../../../types/mapa/cidade'
+import { aguaNoFormato, formatoDe } from '../formatos/qualFormato'
 import { casasAbertas, semAsCasasAbertas } from '../abertas'
 import { LARGURA_DO_CAMPO, temCampo } from '../campo'
 import { CHAOS_EM_VOLTA, type ChaoEmVolta } from '../emVolta/chaoEmVolta'
@@ -36,7 +37,10 @@ const PASSO_DO_MAPA = 50
 const MAPA_PEQUENO = 300
 
 /** A cidade traz água com terra dentro: o mar, ou o canal da capital. */
-export const temMar = ({ tipo, imperio }: Pick<EscolhasDaCidade, 'tipo' | 'imperio'>): boolean => tipo !== undefined && (tipo !== 'imperio' || imperio?.canal === true)
+export const temMar = ({ tipo, imperio, formato }: Pick<EscolhasDaCidade, 'tipo' | 'imperio' | 'formato'>): boolean => {
+  const noFormato = formatoDe({ tipo, formato })
+  return noFormato === undefined ? tipo !== undefined && (tipo !== 'imperio' || imperio?.canal === true) : aguaNoFormato(noFormato)
+}
 
 export interface CidadeQueSai {
   /** Com as abertas. */
@@ -185,13 +189,15 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   const pedidas = casasNaCidade(escolhas, casasPedidas, semente)
   const comImagem = map.background.type === 'image'
   /** A cidade comum com mar tem um tamanho só, o da costa ou o das ilhas: ela nasce desse tamanho ou não nasce, por pequena que seja. */
-  const comum = escolhas.tipo !== undefined && ehDaComum(pedidas, escolhas)
+  const comum = (escolhas.tipo !== undefined || escolhas.formato !== undefined) && ehDaComum(pedidas, escolhas)
+  /** O rio da murada também cobriria o que é do mestre: com água por dentro ela passa ao lado, como a que tem mar. */
+  const comAgua = escolhas.tipo !== undefined || temMar(escolhas)
   // O mar cobriria o que o mestre fez: a cidade com mar nasce ao lado, como a que encontra uma imagem de fundo.
-  const semEla = escolhas.tipo === undefined || sai === 'nada' ? map : semACidade(map, sai)
-  const aoLadoDeTudo = comImagem || (escolhas.tipo !== undefined && temCoisaDoMestre(semEla))
+  const semEla = !comAgua || sai === 'nada' ? map : semACidade(map, sai)
+  const aoLadoDeTudo = comImagem || (comAgua && temCoisaDoMestre(semEla))
   const velha = sai === 'nada' ? undefined : cidade?.pronta
   const pronta = velha === undefined ? undefined : { origem: velha.origem.map((v) => v * daCidade), lados: velha.lados.map((v) => v * daCidade) }
-  const vao = escolhas.tipo === undefined ? undefined : vaoLivre(
+  const vao = !comAgua ? undefined : vaoLivre(
     [...caixasDoMestre(semEla, map.grid * quadros), ...(sai === 'nada' && cidade !== undefined ? [caixaDaCidade(cidade)] : [])],
     pronta === undefined ? undefined : [pronta.origem[0], pronta.origem[1], pronta.origem[0] + pronta.lados[0], pronta.origem[1] + pronta.lados[1]],
   )
@@ -224,7 +230,7 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
         return lugar === undefined ? undefined : nasce(lugar, lados, casas, [false, false])
       }
       const semLugar: LugarDaCidade = { tipo: 'semLugar', porCausaDe: comImagem ? 'imagem' : 'coisas' }
-      if (escolhas.tipo !== undefined) {
+      if (escolhas.tipo !== undefined && escolhas.formato === undefined) {
         const sobra = (casas: number): number => {
           const lados = terrenoDaPlanta(casas, escolhas, semente)
           return Math.max(...cantosLivres(lados).map(([x, y]) => Math.min((teto - x) / lados[0], (teto - y) / lados[1])))
@@ -232,7 +238,9 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
         // Nem a menor das grandes coube: sobra a comum, do tamanho dela.
         return comEstas(comum ? pedidas : maiorQueCabe(escolhas, pedidas, sobra) ?? casasDaComum(escolhas)) ?? semLugar
       }
-      for (let casas = pedidas; casas >= MENOS_QUE_ISTO_NAO_VALE; casas -= PASSO_DO_ENCOLHER) {
+      // A conta do chão de um formato é mais cara: ele encolhe em passos maiores.
+      const passo = (casas: number): number => (escolhas.formato === undefined ? PASSO_DO_ENCOLHER : Math.max(PASSO_DO_ENCOLHER, Math.round(casas * 0.08)))
+      for (let casas = pedidas; casas >= MENOS_QUE_ISTO_NAO_VALE; casas -= passo(casas)) {
         const lugar = comEstas(casas)
         if (lugar !== undefined) return lugar
       }
@@ -252,7 +260,7 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   const lados = terrenoDaPlanta(casas, escolhas, semente)
   const [x0, y0, x1, y1] = caixaDaCidade(cidade)
   // Além da cidade dele, o mapa tem parede, objeto ou rua à mão? O mar passa ao lado disso também.
-  const longeDeTudo = comImagem || (escolhas.tipo !== undefined && temCoisaDoMestre(semACidade(map, 'aDoBotao')))
+  const longeDeTudo = comImagem || (comAgua && temCoisaDoMestre(semACidade(map, 'aDoBotao')))
   const [direita, embaixo] = longeDeTudo ? [W, H] : [entre(x1 + ENTRE_AS_CIDADES, 0, teto), entre(y1 + ENTRE_AS_CIDADES, 0, teto)]
   const aoLado: Ponto = [Math.ceil(direita), Math.floor(entre((y0 + y1 - lados[1]) / 2, 0, Math.max(0, H - lados[1])))]
   const abaixo: Ponto = [Math.floor(entre((x0 + x1 - lados[0]) / 2, 0, Math.max(0, W - lados[0]))), Math.ceil(embaixo)]

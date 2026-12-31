@@ -1,0 +1,243 @@
+/* O formato da cidade (P66): os desenhos, as cidades prontas e a miniatura dos bairros. */
+.lb-formatos,
+.lb-formato-prontas,
+.lb-miniatura {
+  --lb-m-terra: #76904f;
+  --lb-m-agua: #4b8b8a;
+  --lb-m-casas: #b4664b;
+  --lb-m-muro: #e6dcc8;
+}
+
+.lb-formato-bloco {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lb-formato-bloco > legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.lb-formatos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.lb-formato-prontas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.lb-formato,
+.lb-formato-pronta {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 7px;
+  background: var(--lb-color-stone-sunken);
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.15;
+  cursor: pointer;
+  transition:
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-formato {
+  grid-template-rows: auto minmax(27px, auto);
+  gap: 2px;
+  text-align: center;
+}
+
+.lb-formato-pronta {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 7px;
+  min-height: 42px;
+  text-align: left;
+}
+
+.lb-formato:active:not(:disabled),
+.lb-formato-pronta:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lb-formato[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  box-shadow: 0 0 0 1px var(--lb-color-brass);
+  color: var(--lb-color-parchment);
+}
+
+.lb-formato:disabled,
+.lb-formato-pronta:disabled {
+  cursor: default;
+}
+
+.lb-formato__mapa {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.lb-m-terra {
+  fill: var(--lb-m-terra);
+}
+
+.lb-m-agua {
+  fill: var(--lb-m-agua);
+}
+
+.lb-m-casas {
+  fill: var(--lb-m-casas);
+}
+
+.lb-m-pedra {
+  fill: var(--lb-m-muro);
+}
+
+.lb-m-sombra {
+  fill: rgb(20 22 14 / 42%);
+}
+
+.lb-m-muro {
+  fill: none;
+  stroke: var(--lb-m-muro);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.lb-m-rua {
+  fill: none;
+  stroke: rgb(236 226 206 / 60%);
+  stroke-width: 0.8;
+}
+
+.lb-m-ponte {
+  fill: none;
+  stroke: var(--lb-m-muro);
+  stroke-width: 2;
+}
+
+.lb-m-traco {
+  fill: none;
+}
+
+.lb-m-agua.lb-m-traco {
+  stroke: var(--lb-m-agua);
+}
+
+.lb-m-casas.lb-m-traco {
+  stroke: var(--lb-m-casas);
+}
+
+.lb-miniatura {
+  --lb-m-terra: #55683c;
+  --lb-m-agua: #3d7573;
+
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 8px;
+  border-radius: 8px;
+}
+
+.lb-miniatura__mapa {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lb-miniatura__muro {
+  fill: none;
+  stroke: #e6dcc8;
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.lb-miniatura__numero {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 50%;
+  background: rgb(20 17 13 / 88%);
+  color: #f3ead8;
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--lb-font-weight-medium);
+  cursor: pointer;
+  transition: transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-miniatura__numero[aria-pressed='true'] {
+  border-color: rgb(0 0 0 / 40%);
+  background: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+}
+
+.lb-miniatura__numero:active {
+  transform: scale(0.94);
+}
+
+.lb-formato-bairro {
+  align-items: baseline;
+}
+
+.lb-formato-voltar {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--lb-color-brass);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lb-formato-voltar:disabled {
+  color: var(--lb-color-parchment-dim);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.lb-formato-cores {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.lb-formato-cor > i {
+  display: block;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.lb-formato-cor[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  box-shadow: 0 0 0 1px var(--lb-color-brass);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-formato[aria-checked='false']:hover:not(:disabled),
+  .lb-formato-pronta:hover:not(:disabled) {
+    border-color: var(--lb-color-brass);
+    color: var(--lb-color-parchment);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-formato,
+  .lb-formato-pronta,
+  .lb-miniatura__numero {
+    transition-duration: 0ms;
+  }
+}

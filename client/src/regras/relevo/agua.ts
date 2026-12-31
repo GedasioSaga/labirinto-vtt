@@ -128,14 +128,15 @@ export interface QuedaDoRio {
 /**
  * As quedas ao longo de uma linha (x, y, x, y..., em quadrados vezes `grade`): onde há água e pedra na mesma célula. A água e a pedra
  * vão no que a jogadora viu, e por isso a conta dela dá as mesmas quedas que a do mestre. Degraus colados são uma queda só.
+ * `corre`: em que células este rio corre; o da caverna não cava, e responde pelo chão aberto dela.
  */
-export function quedasNaLinha(M: MalhaDoRelevo, xy: readonly number[], grade = 1): QuedaDoRio[] {
+export function quedasNaLinha(M: MalhaDoRelevo, xy: readonly number[], grade = 1, corre: (q: number) => boolean = (q) => M.agua[q] === 1): QuedaDoRio[] {
   const n = xy.length / 2
   const em = (k: number): number => celula(M, xy[k * 2] / grade, xy[k * 2 + 1] / grade)
   const lugar = (k: number): Ponto => [xy[k * 2] / grade, xy[k * 2 + 1] / grade]
   const cai = (k: number): boolean => {
     const q = em(k)
-    return q >= 0 && M.agua[q] === 1 && M.face[q] === 1
+    return q >= 0 && M.face[q] === 1 && corre(q)
   }
   const o: QuedaDoRio[] = []
   for (let k = 0; k < n; k += 1) {

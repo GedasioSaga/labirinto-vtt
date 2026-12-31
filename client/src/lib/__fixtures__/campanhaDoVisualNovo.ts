@@ -8,6 +8,7 @@
  */
 import { conjuntoNovo, type ConjuntoSalvo } from '../../conjuntos/conjuntosSalvos'
 import { documentoNovo } from '../../documentos/biblioteca'
+import { VIVA_DE_FABRICA } from '../agua/viva'
 import type { Documento } from '../../documentos/tipos'
 import type { ChatEntry } from '../../net/protocol'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
@@ -228,8 +229,9 @@ function manchaDe(x: number, y: number, largura: number, altura: number): Mancha
 const RIO_QUE_DESCE: Agua = {
   id: 'agua_que_desce', tipo: 'rio', pontos: [{ x: 38 * CASA, y: 9 * CASA }, { x: 30 * CASA, y: 9 * CASA }, { x: 22 * CASA, y: 10 * CASA }], cor: '#4b87a8', largura: 2, barra: true,
   som: { fonte: 'pronto:agua', volume: 0.6, alcance: 12 },
+  ...VIVA_DE_FABRICA,
 }
-const RIO_SECRETO: Agua = { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true }
+const RIO_SECRETO: Agua = { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true, ...VIVA_DE_FABRICA }
 
 /** O RELEVO COM ALTURA: uma forma de cada, e o degrau que a Nara pisa. O resto fica longe dela. */
 const ALTURAS_DA_VILA: AlturasDoPiso = {
@@ -249,14 +251,14 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
   ],
   patamares: [{ h: 0, celulas: manchaDe(12, 9, 4, 4), sala: 'r_porao_da_vila' }, { h: 5, celulas: manchaDe(30, 26, 2, 2) }, { semRio: true, celulas: manchaDe(24, 26, 2, 2) }],
   base: 'terra',
-  cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
+  cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, arvores: 0, pedras: 0.7, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
 }
 /** Em cima, um vulcão em erupção, com tudo o que o mestre pode mudar nela. */
 const VULCAO_DO_ANDAR: MontanhaDoRelevo = {
   id: '2', tipo: 'montanha', x: 30, y: 20, raio: 7, altura: 6, andares: 3, irregular: 0.45, beira: 'rochosa', escadas: true, material: 'cinza', semente: 31,
   vulcao: {
     cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'],
-    erupcao: { forca: 80, duracao: 20, intervalo: 60, desde: 1_767_000_000_000, corDaFumaca: '#333333', tempoDaMarca: 12, longe: false, dano: true, quantoDano: 5 },
+    erupcao: { forca: 80, duracao: 20, intervalo: 60, desde: 1_767_000_000_000, corDaFumaca: '#333333', tempoDaMarca: 12, longe: false, dano: true, quantoDano: 5, umaVez: true },
   },
 }
 const ALTURAS_DO_ANDAR: AlturasDoPiso = {
@@ -307,7 +309,8 @@ export function cenaDaVilaNova(): MapData {
       { id: 'agua_rio', tipo: 'rio', pontos: [{ x: 0, y: 160 }, { x: 640, y: 192 }, { x: 1280, y: 160 }], cor: '#4a7f9a', largura: 1.5 },
       RIO_SECRETO,
       RIO_QUE_DESCE,
-      { id: 'agua_da_caverna', tipo: 'lago', pontos: [{ x: 128, y: 640 }, { x: 320, y: 640 }, { x: 320, y: 768 }], cor: '#c65a28', liquido: 'lava', barra: true, daCaverna: true, margemMolhada: 70, brilhoDaLava: 55 },
+      { id: 'agua_da_caverna', tipo: 'lago', pontos: [{ x: 128, y: 640 }, { x: 320, y: 640 }, { x: 320, y: 768 }], cor: '#c65a28', liquido: 'lava', barra: true, daCaverna: true, margemMolhada: 70, brilhoDaLava: 55, dano: { ligado: true, quanto: 7, aCadaS: 15 }, ilhas: [[200, 660, 240, 660, 240, 690, 200, 690]] },
+      { id: 'rio_da_caverna', tipo: 'rio', pontos: [{ x: 128, y: 900 }, { x: 420, y: 900 }], cor: '#2f6670', largura: 1, daCaverna: true, cai: true, veios: 50, beiraQuebrada: 40, nevoaDaQueda: 30, som: { fonte: 'pronto:cachoeira', volume: 0.6, alcance: 12 } },
     ],
     trilhos: [{ ...TRILHO_DA_VILA, nome: 'Linha do porto' }, TRILHO_SECRETO],
     trens: [TREM_DO_PORTO, METRO_DA_VILA],

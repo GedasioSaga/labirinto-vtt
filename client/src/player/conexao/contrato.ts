@@ -247,6 +247,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem, Pe
   tirarDoQuadro(itemId: string): boolean
   /** O extintor encostado: a resposta diz se apagou. */
   usarExtintor(propId: string): boolean
+  /** O elevador em `x`, `y` do mapa dela vai ao andar `piso`: o dela chama, outro a leva. A resposta é ele se mexer. */
+  mandarPlataforma(x: number, y: number, piso: number): boolean
   /** O QUE SE COLHE AQUI: pede a lista do objeto `propId`, encostada. A resposta chega em `PlayerState.colheita`. `false` = nada saiu. */
   abrirColheita(propId: string): boolean
   /** Colhe do objeto aberto: a `linha`, ou tudo. */

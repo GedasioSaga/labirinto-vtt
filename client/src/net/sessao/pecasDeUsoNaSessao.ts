@@ -8,6 +8,7 @@ import type { MapData, Prop, Token } from '../../types/map'
 import type { PecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
 import { criarDetectorNaSessao } from './detectorNaSessao'
 import { criarExtintorNaSessao } from './extintorNaSessao'
+import { criarPlataformaNaSessao } from './plataformaNaSessao'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
 import type { HostSessionOptions } from './opcoesDaSessao'
@@ -16,7 +17,8 @@ import type { HostResult } from './resultadoDaSessao'
 import type { Outbound } from './tiposDosPedidos'
 
 // AS PEÇAS QUE SE USAM NA SESSÃO (29/12/2026): o quadro de investigação, o extintor e o pórtico que só apita com metal. Aqui moram o
-// "ela alcança?" e o "está na tela dela?", iguais para os três; o resto é de cada um. A conta é a da grade (`passagemNaSessao.ts`):
+// "ela alcança?" e o "está na tela dela?", iguais para os três; o resto é de cada um. O elevador (`plataformaNaSessao.ts`) não é peça:
+// confere sozinho. A conta é a da grade (`passagemNaSessao.ts`):
 // refeita sobre o mapa de AGORA, e a peça que ela não vê responde como a que não existe.
 
 export type ContextoDasPecasDeUso = Pick<
@@ -91,6 +93,7 @@ export function criarPecasDeUsoNaSessao(ctx: ContextoDasPecasDeUso): {
 
   const { handleQuadro, syncQuadros } = criarQuadroNaSessao(ctx, mao)
   const handleExtintor = criarExtintorNaSessao(ctx, mao)
+  const handlePlataforma = criarPlataformaNaSessao(ctx)
   const syncDetectores = criarDetectorNaSessao(ctx)
 
   return {
@@ -98,6 +101,7 @@ export function criarPecasDeUsoNaSessao(ctx: ContextoDasPecasDeUso): {
       const playerId = byClient.get(clientId)
       if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
       if (statusOf(playerId) !== 'playing') return { outbound: [] }
+      if (msg.type === 'plataforma.ir') return handlePlataforma(playerId, msg, world)
       return msg.type === 'extintor.usar' ? handleExtintor(clientId, playerId, msg.propId, world) : handleQuadro(clientId, playerId, msg, world)
     },
     syncPecasDeUso: (world) => [...syncQuadros(world), ...syncDetectores(world)],

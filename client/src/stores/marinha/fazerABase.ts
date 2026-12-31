@@ -1,12 +1,14 @@
 /**
- * FAZER A BASE: a planta sai fora da tela (o worker) e as peças entram no mapa num passo só do desfazer. A planta não depende do mapa: se o mestre
- * mexeu enquanto ela era feita, a base se acerta ao mapa de agora. Trocou de cena, ela não entra.
+ * FAZER A BASE: a planta sai fora da tela (o worker) e as peças entram no mapa em levas, um quadro para cada uma, num passo só do desfazer. A planta
+ * não depende do mapa: se o mestre mexeu enquanto ela era feita, a base se acerta ao mapa de agora. Trocou de cena, ela não entra. O clique ou a
+ * tecla dele no meio das levas põe o resto na hora: gesto nenhum começa num mapa pela metade.
  */
 import type { PedidoDaBase, VoltaDaBase } from '../../regras/marinha/conta.worker'
 import type { PlantaDaBase } from '../../regras/marinha/obra'
 import { plantaDaBase } from '../../regras/marinha/planta'
 import type { EscolhasDaBase } from '../../types/mapa/marinha'
 import type { BaseFeita, RecusaDaBase } from '../mapa/fatiaDaMarinha'
+import { levarAoFim, umQuadro } from '../mapa/levasNaTela'
 import { useMapStore } from '../mapStore'
 
 let worker: Worker | null = null
@@ -54,12 +56,17 @@ export type VoltaDoPedido = BaseFeita | RecusaDaBase | 'cenaTrocada'
 async function naMesmaCena(escolhas: EscolhasDaBase, por: (planta: PlantaDaBase) => BaseFeita | RecusaDaBase): Promise<VoltaDoPedido> {
   const { map: { id: cena }, pisoAtivo } = useMapStore.getState()
   const planta = await planejar(escolhas)
+  // A planta acabou de chegar do worker: levantá-la é outra tarefa.
+  await umQuadro()
   const agora = useMapStore.getState()
-  return agora.map.id === cena && agora.pisoAtivo === pisoAtivo ? por(planta) : 'cenaTrocada'
+  if (agora.map.id !== cena || agora.pisoAtivo !== pisoAtivo) return 'cenaTrocada'
+  const volta = por(planta)
+  if (typeof volta !== 'string') await levarAoFim()
+  return volta
 }
 
 export const porABase = (escolhas: EscolhasDaBase, alvo: { readonly x: number; readonly y: number }, nome: string): Promise<VoltaDoPedido> =>
-  naMesmaCena(escolhas, (planta) => useMapStore.getState().porBase(escolhas, planta, alvo, nome))
+  naMesmaCena(escolhas, (planta) => useMapStore.getState().porBase(escolhas, planta, alvo, nome, true))
 
 export const refazerABase = (id: string, escolhas: EscolhasDaBase, nome?: string): Promise<VoltaDoPedido> =>
-  naMesmaCena(escolhas, (planta) => useMapStore.getState().refazerBase(id, escolhas, planta, nome))
+  naMesmaCena(escolhas, (planta) => useMapStore.getState().refazerBase(id, escolhas, planta, nome, true))

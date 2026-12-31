@@ -62,6 +62,8 @@ export interface Light extends NoPiso, NaCamada {
    *  com raio 0 e sem a ficha que a carrega (`lib/fogFilter.ts`), nunca o que
    *  ela ilumina. `undefined` === false (comportamento de antes), sem migração. */
   vistaDeLonge?: boolean
+  /** SÓ NO APP, nunca no arquivo nem no fio: a luz passa por cima da beira do relevo (a lava da cratera clareia a fumaça em volta). Parede, casa e rocha da caverna seguem segurando. */
+  porCimaDoRelevo?: true
   /**
    * ESTADO DO MUNDO — luz apagada ("energia desligada", apagão): o mestre vê
    * só o marcador vazado, sem halo, e o jogador não recebe a luz. `undefined`

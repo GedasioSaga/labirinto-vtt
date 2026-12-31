@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { quedasDoRelevo } from '../../lib/agua/cachoeiraNoRelevo'
+import { quedasDosRios } from '../../lib/agua/cachoeiraNoRelevo'
 import { CORES_DA_AGUA } from '../../lib/agua/dados'
 import { curvaGuardada } from '../../lib/agua/forma'
+import { VIVA_DE_FABRICA } from '../../lib/agua/viva'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { relevoInteiro } from '../../lib/nevoa/relevoParaJogador'
@@ -18,7 +19,7 @@ import { malhaVista } from './vista'
 const SEMENTES = 40
 const GRID = 64
 const [LARGURA, ALTURA] = [64, 48]
-const cara = { cor: CORES_DA_AGUA[0].cor, corPronta: CORES_DA_AGUA[0].id }
+const cara = { cor: CORES_DA_AGUA[0].cor, corPronta: CORES_DA_AGUA[0].id, ...VIVA_DE_FABRICA }
 const fazer = (map: MapData, ...gestos: ((c: CenaDoRelevo) => FeitoNoRelevo)[]): MapData => gestos.reduce((m, g) => comOGestoNoRelevo(m, 0, g(cenaDoRelevo(m, 0))).map, map)
 const malhaDe = (map: MapData): MalhaDoRelevo => {
   const { piso, medida } = cenaDoRelevo(map, 0)
@@ -67,7 +68,7 @@ describe('o rio e o lago do relevo', () => {
       expect(niveis.every((n, k) => k === 0 || n <= niveis[k - 1]), `semente ${semente}: o nível nunca sobe`).toBe(true)
 
       const aguas = map.aguas ?? []
-      const quedas = quedasDoRelevo(M, GRID, GRID, aguas)
+      const quedas = quedasDosRios(M, GRID, GRID, aguas)
       quedasAoTodo += quedas.length
       const degraus = niveis.filter((n, k) => k > 0 && n < niveis[k - 1]).length
       expect(quedas.length, `semente ${semente}: cortinas`).toBeLessThanOrEqual(degraus)
@@ -88,7 +89,7 @@ describe('o rio e o lago do relevo', () => {
 
       const { relevo } = relevoInteiro(map)
       if (relevo === undefined) throw new Error('a jogadora devia conhecer o relevo')
-      expect(quedasDoRelevo(malhaVista(relevo.blocos, relevo.cara, medidaDaMalha(map, GRID)), GRID, GRID, aguas), `semente ${semente}: as quedas dela`).toEqual(quedas)
+      expect(quedasDosRios(malhaVista(relevo.blocos, relevo.cara, medidaDaMalha(map, GRID)), GRID, GRID, aguas), `semente ${semente}: as quedas dela`).toEqual(quedas)
 
       const volta = deserializeMap(serializeMap(map))
       expect([volta.alturas, volta.aguas], `semente ${semente}: ida e volta do arquivo`).toEqual([map.alturas, map.aguas])

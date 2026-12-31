@@ -5,7 +5,7 @@
 import type { LigacaoDasIlhas, ObraDaRua, TipoDaObra, TravessiaDaRua } from '../../../../types/mapa/cidadeDoMar'
 import { travessiasDa } from '../travessias'
 
-const PONTES: readonly TipoDaObra[] = ['madeira', 'pedra', 'casas']
+const PONTES: readonly TipoDaObra[] = ['madeira', 'pedra', 'casas', 'torres']
 /** No modo de pontes, a mais curta que isto (e estreita) é de madeira; a mais comprida, de pedra. */
 const CURTA_PARA_MADEIRA = 14
 const LARGA_PARA_MADEIRA = 3
@@ -63,7 +63,7 @@ export function trocarALigacao<T>(todas: readonly Travessia<T>[], qual: LigacaoD
   }
   const daPonte = (l: Travessia<T>): TravessiaDaRua => {
     const { deAntes } = l.obra
-    if (deAntes === 'madeira' || deAntes === 'pedra' || deAntes === 'casas') return deAntes
+    if (deAntes === 'madeira' || deAntes === 'pedra' || deAntes === 'casas' || deAntes === 'torres') return deAntes
     return l.comprida <= CURTA_PARA_MADEIRA * grade && l.largura <= LARGA_PARA_MADEIRA ? 'madeira' : 'pedra'
   }
   if (qual === 'barco') return todas.map((l) => trocar(l, 'barco'))

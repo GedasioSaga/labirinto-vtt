@@ -3,6 +3,7 @@ import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import { moveCrossesWall } from '../lib/collision'
 import { danoQueCaiNaFicha } from '../regras/danoDoCeu'
+import { lavaNaFicha } from '../regras/lavaQueFere'
 import { dentroDoMapa } from '../regras/bordaDoMapa'
 import { fichaNaLuz } from '../lib/luzNaFicha'
 import { casasDeMetal as casasDosObjetosMetalicos } from '../lib/metalDoMapa'
@@ -98,12 +99,20 @@ interface VoltaDoDono {
 /**
  * A volta do dono, para o invocado colado e o companion: sempre dentro do mapa. A ficha de uma jogadora usa o mapa que a tela dela tem
  * (`chaoNaTelaDela`): a ficha e a parede que ela vê desviam, e a ficha que ela não vê não desvia, porque a casa pulada contaria que há
- * algo ali. Sem dona, ou sem sala, vale o mapa inteiro.
+ * algo ali. Sem dona, ou sem sala, vale o mapa inteiro, sem as paredes.
  */
 function voltaDoDono(mapa: MapData, dono: Token): VoltaDoDono {
   const piso = pisoDe(dono)
   const chao = chaoNaTelaDela(dono.id, mapa, { x: dono.x, y: dono.y, piso: dono.piso })
-  if (chao === null) return { ocupam: mapa.tokens.filter((token) => pisoDe(token) === piso), serve: (ponto) => dentroDoMapa(mapa, ponto) }
+  if (chao === null) {
+    // A parede do mapa não conta aqui, como sempre; a casa do bairro, a pedra e a beira do relevo, sim (31/12/2026).
+    const andar = mapaDoPiso(mapa, piso)
+    const pedra = comAsCasasDeParede([], andar, piso, dono)
+    return {
+      ocupam: mapa.tokens.filter((token) => pisoDe(token) === piso),
+      serve: (ponto) => dentroDoMapa(mapa, ponto) && !casaCobreOPonto(andar, ponto, piso) && !pedra.some((parede) => moveCrossesWall(dono, ponto, parede)),
+    }
+  }
   const dela = withPlayerVisibleTokens(mapaDoPiso(chao.mapa, piso))
   // A casa do bairro, a pedra do relevo e a rocha da caverna que a dona conhece: a invocação não nasce dentro delas nem do outro lado.
   const paredes = comAsCasasDeParede(dela.walls, dela, piso, dono)
@@ -445,5 +454,10 @@ export const mesaDaAventura: MesaDaBatalha = {
     const map = mapaDaCena(sceneKey)
     const token = map?.tokens.find((candidato) => candidato.id === tokenId)
     return map === null || token === undefined ? { dano: 0, de: '' } : danoQueCaiNaFicha(map, token)
+  },
+  danoDaLava: (sceneKey, tokenId) => {
+    const map = mapaDaCena(sceneKey)
+    const token = map?.tokens.find((candidato) => candidato.id === tokenId)
+    return map === null || token === undefined ? 0 : (lavaNaFicha(map, token)?.quanto ?? 0)
   },
 }

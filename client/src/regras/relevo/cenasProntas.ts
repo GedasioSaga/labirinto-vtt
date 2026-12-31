@@ -3,6 +3,7 @@
  * que existe e nada sai; o mapa só cresce, e só se for menor que ela. Pura.
  */
 import { corProntaDaAgua } from '../../lib/agua/dados'
+import { VIVA_DE_FABRICA } from '../../lib/agua/viva'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { comPiso } from '../../lib/pisos'
@@ -16,6 +17,7 @@ import { PEDRA_NO, podeTerEnfeite } from './lugarDosEnfeites'
 import { malhaDoPiso } from './malha'
 import { CARA_PADRAO } from './medidas'
 import { alturasDoAndar, celulasOcupadas, cenaDoRelevo, comABase, comACaraDoRelevo, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
+import { plantasDaCara, type PlantasDoRelevo } from './plantas'
 
 /** `novoId`: a água que nasce com o rio e o lago é do mapa, e duas cenas postas não podem ter a mesma. */
 type Gesto = (cena: CenaDoRelevo, novoId: () => string) => FeitoNoRelevo
@@ -45,7 +47,7 @@ export interface CenaPronta {
 }
 
 const estrada = (...p: Ponto[]): Gesto => (c) => pintar(c, p, { tamanho: 3, material: 'terra' })
-const CARA_DA_AGUA: CaraDaAgua = { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true }
+const CARA_DA_AGUA: CaraDaAgua = { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true, ...VIVA_DE_FABRICA }
 const aguaNova = (novoId: () => string): AguaDoGesto => ({ id: novoId(), cara: CARA_DA_AGUA })
 const rio = (...p: Ponto[]): Gesto => (c, novoId) => porRio(c, p, { largura: 4, agua: aguaNova(novoId) })
 /** Um alto de um andar só, sem escada: as mesas do desfiladeiro. */
@@ -189,7 +191,7 @@ function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena
     ...daqui(map.tokens).map((t) => ({ x: t.x, y: t.y, meio: (t.size * map.grid) / 2 })),
     ...daqui(map.pins).map((p) => ({ x: p.x, y: p.y, meio: map.grid / 2 })),
   ]
-  const { mato } = alturasDoAndar(map, piso)?.cara ?? CARA_PADRAO
+  const { mato, pedras } = plantasDaCara(alturasDoAndar(map, piso)?.cara ?? CARA_PADRAO)
   const malha = relevoDoAndar(map, piso)?.malha
   /** O nível do chão ali, em quadrados; `null` = a face em pé, ou fora do mapa. */
   const nivel = (x: number, y: number): number | null => {
@@ -223,7 +225,7 @@ function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena
     const [dx, dy] = DESVIOS.find(([u, v]) => {
       const ali = { ...lugar, x: lugar.x + u * grade, y: lugar.y + v * grade }
       const [x, y, meio] = [ali.x / grade, ali.y / grade, ali.meio / grade]
-      return nivel(x, y) === nivel(lugar.x / grade, lugar.y / grade) && emVolta(x, y, [meio]).every((h) => h === nivel(x, y)) && !podeTerEnfeite(x, y, meio, mato, pedraNo) && !daCena.some((outro) => seTocam(outro, ali)) && livre(ali)
+      return nivel(x, y) === nivel(lugar.x / grade, lugar.y / grade) && emVolta(x, y, [meio]).every((h) => h === nivel(x, y)) && !podeTerEnfeite(x, y, meio, Math.max(mato, pedras), pedraNo) && !daCena.some((outro) => seTocam(outro, ali)) && livre(ali)
     }) ?? [0, 0]
     lugares[k] = { ...lugar, x: lugar.x + dx * grade, y: lugar.y + dy * grade }
     novos.push({ ...movel, x: lugares[k].x, y: lugares[k].y })
@@ -258,8 +260,8 @@ function comOChaoAteABorda(antes: MapData, maior: MapData, piso: number): MapDat
   return { ...maior, floor: maior.floor.map(crescer) }
 }
 
-/** O mapa com a cena por cima. O gesto que não coube no que já existia fica de fora, com o recado dele. */
-export function comACenaPronta(map: MapData, piso: number, { largura, altura, gestos, base = 'grama', nevoa, objetos = [], recado }: CenaPronta, novoId: () => string = () => crypto.randomUUID()): RelevoNoMapa {
+/** O mapa com a cena por cima. O gesto que não coube no que já existia fica de fora, com o recado dele. `plantas` = as que o mestre escolheu para o relevo que nasce agora. */
+export function comACenaPronta(map: MapData, piso: number, { largura, altura, gestos, base = 'grama', nevoa, objetos = [], recado }: CenaPronta, novoId: () => string = () => crypto.randomUUID(), plantas: Partial<PlantasDoRelevo> = {}): RelevoNoMapa {
   const maior = map.width >= largura && map.height >= altura ? map : comOChaoAteABorda(map, { ...map, width: Math.max(map.width, largura), height: Math.max(map.height, altura) }, piso)
   const comChao = cenaDoRelevo(maior, piso).piso.base === undefined ? comABase(maior, piso, base) : maior
   const inicio = cenaDoRelevo(comChao, piso)
@@ -274,7 +276,7 @@ export function comACenaPronta(map: MapData, piso: number, { largura, altura, ge
   const comRelevo = comOGestoNoRelevo(comChao, piso, { piso: pronto.piso, id: null, avisos, aguas })
   // A névoa é a cara do piso inteiro: a de quem já tem relevo fica como o mestre deixou.
   const semRelevoAntes = (alturasDoAndar(map, piso)?.formas.length ?? 0) === 0
-  const comCara = nevoa !== undefined && semRelevoAntes ? comACaraDoRelevo(comRelevo.map, piso, { nevoa }) : comRelevo.map
+  const comCara = comACaraDoRelevo(comRelevo.map, piso, { ...(nevoa !== undefined && semRelevoAntes ? { nevoa } : {}), ...(alturasDoAndar(map, piso) === undefined ? plantas : {}) })
   const { map: feito, faltaram } = comOsObjetos(comCara, piso, objetos, novoId)
   const dosObjetos = faltaram === 0 ? [] : [faltaram === 1 ? '1 objeto da cena não achou lugar livre.' : `${faltaram} objetos da cena não acharam lugar livre.`]
   return { ...comRelevo, map: feito, avisos: [...comRelevo.avisos, ...dosObjetos, ...(recado === undefined ? [] : [recado])] }

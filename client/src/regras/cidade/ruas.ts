@@ -122,7 +122,7 @@ export function ruaDoMestre(peca: FloorPiece, grade: number): RuaDaCena | null {
   const medida = linhaDaPeca(peca, grade)
   return medida === null ? null : { id: peca.id, chave: numeroDoTexto(peca.id), ...medida, intacta: false, beco: false, ...comObra(peca) }
 }
-const comObra = ({ obra }: Pick<FloorPiece, 'obra'>): Pick<RuaDaCena, 'obra'> => (obra === undefined ? {} : { obra })
+const comObra = ({ obra, largo }: Pick<FloorPiece, 'obra' | 'largo'>): Pick<RuaDaCena, 'obra' | 'largo'> => ({ ...(obra === undefined ? {} : { obra }), ...(largo === undefined ? {} : { largo }) })
 
 /** O Caminho serve de rua: corredor do térreo que soma chão, com material e à vista. */
 export const serveDeRua = (peca: FloorPiece): boolean => peca.op === 'add' && !ehBeira(peca.obra?.feitio) && peca.material !== undefined && peca.hidden !== true && peca.shape.kind === 'corridor' && pisoDe(peca) === 0

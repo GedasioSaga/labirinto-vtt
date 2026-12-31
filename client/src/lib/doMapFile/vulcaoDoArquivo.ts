@@ -9,7 +9,7 @@ const ATIVIDADES: readonly AtividadeDoVulcao[] = ['dormindo', 'fumegando', 'erup
 const TETO_DE_PARTES = 20
 const COR = /^#[0-9a-f]{6}$/i
 const NUMEROS = ['forca', 'duracao', 'intervalo', 'quantasPedras', 'alcance', 'tempoDaMarca', 'quantoDano'] as const satisfies readonly (keyof EscolhasDaErupcao)[]
-const CHAVES = ['fumaca', 'pedras', 'marcas', 'cinza', 'tremor', 'clarao', 'longe', 'dano'] as const satisfies readonly (keyof EscolhasDaErupcao)[]
+const CHAVES = ['fumaca', 'pedras', 'marcas', 'cinza', 'tremor', 'clarao', 'longe', 'dano', 'umaVez'] as const satisfies readonly (keyof EscolhasDaErupcao)[]
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const dentroDe = (v: unknown, [min, max]: readonly [number, number], padrao: number): number => (numero(v) ? Math.min(max, Math.max(min, v)) : padrao)

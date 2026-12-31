@@ -20,8 +20,11 @@ export const LADO_DAS_CASAS = CASA_DA_PONTE + 0.7
 /** Até quanto a ponte com casas se afasta da reta e ainda se endireita. */
 const QUASE_RETA = 3
 
+/** O parapeito da ponte com torres é um muro baixo, com ameias. */
+export const LADO_DAS_AMEIAS = 0.9
+
 /** O que a obra soma à largura da rua, em casas. */
-export const aMaisNaLargura = (tipo: TipoDaObra): number => (tipo === 'casas' ? 2 * LADO_DAS_CASAS : 0)
+export const aMaisNaLargura = (tipo: TipoDaObra): number => (tipo === 'casas' ? 2 * LADO_DAS_CASAS : tipo === 'torres' ? 2 * LADO_DAS_AMEIAS : 0)
 
 /** A linha em que a obra se apoia, em casas. A ponte com casas é larga: na curva a ponta dela abriria em leque, e ela se endireita. */
 function linhaDaObra(tipo: TipoDaObra | null, linha: Ponto[]): Ponto[] {

@@ -8,6 +8,7 @@ import { MODELO_PADRAO_DO_TETO, corDoTetoOuPadrao, type ModeloDoTeto } from '../
 import { comecarTelhado, pintarTelhado, type ExtrasDoTelhado, type ImagemDoTelhado, type PinturaDoTelhado } from '../texturas/telhado'
 import { desenhadoLigado, meioTermoLigado } from '../lib/estiloDoMapa'
 import { assinarPeriodoDaSombra, COR_DA_SOMBRA, DIRECAO_DA_SOMBRA, FORCA_DA_SOMBRA, forcaDaSombraAgora, sombrasNovasLigadas } from '../lib/sombra'
+import { CREME_DA_LONA, gomosDaLona } from '../texturas/telhadoLona'
 import { assinarDesenhado, pedirItemDoTelhado } from '../texturas/desenhado/carregador'
 import { comecarTelhadoDesenhado, idDoTelhadoDoModelo, type DesenhoDoTelhado } from '../texturas/desenhado/telhado'
 import { rampaGuardada } from '../texturas/desenhado/tingir'
@@ -222,6 +223,7 @@ interface Telhado {
   id: string
   chave: string
   points: readonly RegionPoint[]
+  modelo: ModeloDoTeto
   cor: string
   camada: Container
   raiz: Container
@@ -415,6 +417,26 @@ function chapado(points: readonly RegionPoint[], cor: number): Graphics {
   return g
 }
 
+/** Os pedaços da beira de cada listra da lona chapada, em px: curtos, para a sala redonda não ganhar bicos. */
+const PEDACO_DA_LONA_PX = 10
+
+/** A lona chapada já tem as listras: sem elas a tenda abria lisa e as ganhava de repente quando a textura chegava. */
+function lonaChapada(points: readonly RegionPoint[], cor: number): Graphics {
+  const g = chapado(points, CREME_DA_LONA)
+  const { cx, cy, gomos } = gomosDaLona(points)
+  points.forEach((a, k) => {
+    const b = points[(k + 1) % points.length]
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / PEDACO_DA_LONA_PX))
+    for (let i = 0; i < n; i += 1) {
+      const [p, q] = [i / n, (i + 1) / n].map((t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }))
+      const ang = Math.atan2((p.y + q.y) / 2 - cy, (p.x + q.x) / 2 - cx)
+      if (Math.floor((ang / (Math.PI * 2)) * gomos + gomos) % 2 === 0) g.poly([{ x: cx, y: cy }, p, q], true)
+    }
+  })
+  g.fill({ color: cor, alpha: 1 })
+  return g
+}
+
 function spriteDa(textura: TexturaDoTelhado): Sprite {
   const sprite = semEvento(new Sprite(textura.texture))
   sprite.position.set(textura.origemX, textura.origemY)
@@ -601,7 +623,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
 
   /** Troca o chapado pela textura (ou fica no chapado, se a pintura deu vazio). */
   function vestir(t: Telhado, textura: TexturaDoTelhado | null | undefined): void {
-    const corpo = textura ? spriteDa(textura) : chapado(t.points, corNumerica(t.cor))
+    const corpo = textura ? spriteDa(textura) : t.modelo === 'lona' ? lonaChapada(t.points, corNumerica(t.cor)) : chapado(t.points, corNumerica(t.cor))
     // O chapado é desenhado em coordenadas do mundo; o sprite vai embrulhado (`sombraDa`): os dois andam só o deslocamento.
     const sombra = textura ? sombraDa(textura) : chapado(t.points, COR_DA_SOMBRA)
     // O clima sai junto (os pontos podem ter mudado) e volta por cima do corpo novo.
@@ -734,6 +756,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
       id: t.id,
       chave,
       points: t.points,
+      modelo: t.modelo,
       cor: t.cor,
       camada: t.camada,
       raiz,
@@ -898,6 +921,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
           const antiga = t.chave
           t.chave = chave
           t.points = item.points
+          t.modelo = item.modelo
           t.cor = cor
           const caixa = caixaDe(item.points)
           t.cx = caixa === null ? 0 : (caixa.minX + caixa.maxX) / 2
