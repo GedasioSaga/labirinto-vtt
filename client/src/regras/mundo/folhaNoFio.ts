@@ -27,8 +27,9 @@ const TETO = { texto: 80, traco: 12_000, tracos: 4_000, lugares: 2_000, reinos: 
 const COR = /^#[0-9a-f]{6}$/i
 const BRASAO = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/
 
-async function passar(bytes: Uint8Array, por: CompressionStream | DecompressionStream, teto: number): Promise<Uint8Array> {
-  const leitor = new Blob([bytes]).stream().pipeThrough(por).getReader(), partes: Uint8Array[] = []
+async function passar(bytes: Uint8Array<ArrayBuffer>, por: CompressionStream | DecompressionStream, teto: number): Promise<Uint8Array> {
+  const entrada = new ReadableStream<Uint8Array<ArrayBuffer>>({ start: (c) => { c.enqueue(bytes); c.close() } })
+  const leitor = entrada.pipeThrough(por).getReader(), partes: Uint8Array[] = []
   let total = 0
   for (let r = await leitor.read(); !r.done; r = await leitor.read()) {
     total += r.value.length

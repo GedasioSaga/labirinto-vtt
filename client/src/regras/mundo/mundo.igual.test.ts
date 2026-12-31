@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * O MUNDO DO PROGRAMA É O DO PROTÓTIPO APROVADO: `__fixtures__/prototipo.json` guarda a impressão digital de cada mundo feita
  * pelo código de lá (os oito prontos e dois com desenho à mão). Mudou um número daqui, mudou o mapa de quem já tem um.

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * NADA DO QUE A JOGADORA NÃO CONHECE CHEGA A ELA, nem de lado: o tamanho, a contagem e a ordem também contam. A prova é trocar
  * tudo o que é desconhecido num mundo e exigir a mesma mensagem, letra por letra.

@@ -50,6 +50,7 @@ export const TORRE = 's_torre'
 export const VILA_NOVA = 's_vila_nova'
 export const FAROL = 's_farol'
 export const ANTIGA = 's_antiga'
+export const MUNDO = 's_mundo'
 
 /** Os nomes que só o mestre lê: nenhum pode chegar à jogadora. */
 export const NOME_DA_NUVEM = 'Nuvem de veneno'
@@ -411,7 +412,7 @@ const ATMOSFERA_DO_FAROL: AtmosferaPorHora = {
   noite: { pronta: 'aurora' },
 }
 /** O mapa do mundo (31/12/2026): um planeta com tudo o que o mestre pode desenhar, trocar, esconder e andar. */
-const MUNDO_DO_FAROL: MundoDaCena = {
+const PLANETA: MundoDaCena = {
   semente: 1_884, estilo: 'atlas', pele: 777_001,
   escolhas: { ...deFabricaNoTamanho('mundi'), reinos: 9, borda: 'leste', marInterior: true, redemoinho: false, sotaque: 'norte', largura: 21_000 },
   ligas: { grade: true, navios: false },
@@ -434,7 +435,6 @@ export function cenaDoFarol(): MapData {
     luzViva: { realce: { ligado: true, valor: 45 }, brilho: { ligado: false, valor: 35 }, janelas: { ligado: true, valor: 80 }, anoitecer: { ligado: true, valor: 8 } },
     tokens: [ficha('t_nara', 'Nara', 5, 8, { characterId: 'p_nara' })],
     atmosfera: ATMOSFERA_DO_FAROL,
-    mundo: MUNDO_DO_FAROL,
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
@@ -450,6 +450,10 @@ export function cenaDoFarol(): MapData {
     floor: [PONTE_DO_FAROL, CAIS_DO_FAROL, { id: 'f_trilha', op: 'add', material: 'terra', borda: 0.4, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: [{ x: 0, y: 1216, width: 64 }, { x: 640, y: 1216, width: 64 }] }, mato: { ligado: true, valor: 85, pedras: false, semente: 909 } }],
     drawings: [{ id: 'd_caminho', kind: 'path', points: [{ x: 0, y: 1088 }, { x: 640, y: 1088 }], color: '#8a6a45', width: 48, mato: { ligado: true, valor: 20, capim: false, folhas: false } }],
   }
+}
+
+export function cenaDoMundo(): MapData {
+  return { ...createEmptyMap('map_mundo', 'Mapa do mundo', 57, 40, 36), mundo: PLANETA, tokens: [ficha('t_no_mundo', 'Caravana', 4, 4)] }
 }
 
 /** Nada de novo: a prova de que a cena de antes continua gravando o arquivo de antes. */
@@ -582,6 +586,7 @@ export function aventuraDoVisualNovo(): Adventure {
       { id: VILA_NOVA, name: 'Vila nova', file: sceneFileFor(VILA_NOVA) },
       { id: FAROL, name: 'Farol', file: sceneFileFor(FAROL) },
       { id: ANTIGA, name: 'Antiga', file: sceneFileFor(ANTIGA) },
+      { id: MUNDO, name: 'Mapa do mundo', file: sceneFileFor(MUNDO) },
     ],
     sistemaDeRpg: SISTEMA_ONE_PIECE.id,
     atmosfera: { sempre: { pronta: 'pantano', ajustes: { som: 0.4 } }, tarde: { pronta: 'entardecer' } },
@@ -614,6 +619,7 @@ export function cenasDoVisualNovo(): { file: string; map: MapData }[] {
     { file: sceneFileFor(VILA_NOVA), map: cenaDaVilaNova() },
     { file: sceneFileFor(FAROL), map: cenaDoFarol() },
     { file: sceneFileFor(ANTIGA), map: cenaAntiga() },
+    { file: sceneFileFor(MUNDO), map: cenaDoMundo() },
   ]
 }
 

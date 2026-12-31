@@ -12,7 +12,7 @@ import { folhaDaJogadora } from '../regras/mundo/folha'
 import { folhaDoFio, folhaParaOFio } from '../regras/mundo/folhaNoFio'
 import { fazerMundo } from '../regras/mundo/mundo'
 import type { Mundo } from '../regras/mundo/tipos'
-import { andarNoMundo } from '../regras/mundo/viagem'
+import { andarNoMundo, type PlanoDeViagem } from '../regras/mundo/viagem'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { pedidoDaFolha } from '../stores/mundo/pedidoDaFolha'
@@ -82,7 +82,7 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
   expect(folhas.map((f) => f.clientId)).toEqual(['c-ana'])
   expect(folhas[0].msg.grupo).toEqual({ x: capital.x, y: capital.y })
 
-  const plano = { alvo: { x: alvo.x, y: alvo.y }, caminhos: { cavalo: { pts: new Float32Array([capital.x, capital.y, alvo.x, alvo.y]), km: 1, dias: 1 } }, modo: 'cavalo' as const, feito: 0 }, andada = andarNoMundo(mundo, cru.km, plano, 1)
+  const plano: PlanoDeViagem = { alvo: { x: alvo.x, y: alvo.y }, caminhos: { cavalo: { pts: new Float32Array([capital.x, capital.y, alvo.x, alvo.y]), km: 1, dias: 1 } }, modo: 'cavalo', feito: 0 }, andada = andarNoMundo(mundo, cru.km, plano, 1)
   if (!andada) throw new Error('o grupo devia andar')
   useTelaDoMundo.setState({ passeio: { pts: andada.pts, modo: 'cavalo', dura: 900 } })
   useMapStore.getState().mudarMundo(() => andada.cena)
