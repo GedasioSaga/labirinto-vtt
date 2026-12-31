@@ -59,13 +59,64 @@ protótipo da cidade imperial: aqui eles nascem no programa.
 | Jardim público | 28 x 22 | lago com ponte, coreto, fonte, labirinto de sebe em que se anda |
 | Teatro ao ar livre | 22 x 20 | concha, degraus de pedra em arco, corredor no meio |
 | Teatro fechado | 18 x 24 | saguão, plateia e coxia com porta, palco com cortina |
-| Arena | 28 x 28 | muro redondo, quatro portões, arquibancada em anel, tribuna |
+| Arena | 33 x 34 | muro redondo, três portões e a tribuna no lugar do quarto, arquibancada em anel |
 
 ## Referências
 
 Só para medida e para saber o que o lugar tem. Wikipédia em inglês, texto sob CC BY-SA 4.0, lida em 30/12/2026: *Ferris wheel*, *Carousel*, *Side friction roller coaster*,
 *Pirate ship (ride)*, *Circus* (o anel de 42 pés, 13 m), *Bandstand*, *Hedge maze*, *Roman amphitheatre*, *Proscenium*. Nenhuma imagem foi copiada.
 
-## O que ficou para outro item
+# A 2ª parte: mais oito lugares (31/12/2026)
 
-Mirante, termas, zoológico, museu, feira noturna, praia de lazer, estádio e pista de corrida: cada um é um lugar inteiro, com planta própria.
+Entram no mesmo jeito dos seis: um clique, um Ctrl+Z, três tamanhos, cor, entrada, gente, nome e semente.
+
+## Os lugares da 2ª parte
+
+| Lugar | Pequeno, médio e grande (casas) | O que não pode faltar | O que se mexe ou muda |
+|---|---|---|---|
+| Mirante com torre do relógio | 17 x 16, 25 x 22, 33 x 29 | plataforma alta com mureta, escada, torre com mostrador, lunetas na beira | os ponteiros vão até a hora da cena; a bandeira tremula |
+| Termas | 21 x 18, 30 x 24, 39 x 31 | salão redondo com cúpula, piscina de mosaico, vestiário, piscina de pedra ao ar livre | vapor na água; a cúpula some com a ficha dentro |
+| Praia de lazer | 21 x 16, 33 x 22, 45 x 27 | beira do mar, guarda-sóis, quiosque, trampolim, quadra, píer, bote | fica sempre na beira do mar, virada para a água |
+| Zoológico | 25 x 21, 38 x 30, 50 x 38 | recintos de forma e chão diferentes, abrigo em cada um, praça com fonte | os bichos andam devagar dentro do recinto |
+| Museu | 22 x 20, 32 x 27, 43 x 34 | escadaria com colunas, saguão com o esqueleto, salões por assunto, vitrines, quadros | paredes e portas que se abrem |
+| Feira noturna | 22 x 19, 33 x 26, 45 x 34 | ruas tortas, barracas, lanternas de um lado a outro, braseiros, palco | luzes, fogo e a música de festa |
+| Estádio | 36 x 31, 43 x 36, 50 x 40 | campo, pista em volta, arquibancada nos quatro lados, torres de luz, placar | o texto do placar é do mestre |
+| Pista de corrida de animais | 31 x 29, 39 x 33, 49 x 39 | pista oval, box de largada, linha de chegada, arquibancada, baias | os animais correm quando o mestre dá a largada |
+
+## As peças da 2ª parte
+
+| # | Peça (`id`) | Medida real | Na mesa (casas) | Versões | O que já existe parecido |
+|---|---|---|---|---|---|
+| 12 | Torre do relógio (`torreDoRelogio`) | base de 6 m; a de praça tem de 15 a 30 m de alto | 4 x 4 | de pedra, de tijolo, gasta | `posteComRelogio`, `torreDoSino` |
+| 13 | Luneta de mirante (`lunetaDeMirante`) | 1,5 m | 1 x 1 | de latão, de moeda, coberta | `telescopio` |
+| 14 | Piscina de termas (`piscinaDeTermas`) | 9 x 6 m | 6 x 4 | de mosaico, oval, de pedra natural | `chafariz` |
+| 15 | Trampolim (`trampolim`) | tábua de 5 a 6 m por 0,5 a 2 m; plataformas de 1, 3 e 5 m | 2 x 5 | baixo, de torre, gasto | nada |
+| 16 | Quadra de areia (`quadraDeAreia`) | a de vôlei tem 16 x 8 m; aqui 13,5 x 7,5 m | 9 x 5 | com rede, com traves, gasta | `campinho` |
+| 17 | Quiosque de palha (`quiosqueDePalha`) | 4,5 m | 3 x 3 | de palha, listrado, fechado | `quiosque` |
+| 18 | Bicho do zoológico (`bichoDoZoologico`) | leão de 2 m, elefante de 5 a 6 m, girafa de 4 m | 4 x 3 | leões, elefantes, girafas, pinguins, jabutis, flamingos | nada |
+| 19 | Abrigo do bicho (`abrigoDoBicho`) | 4,5 x 3 m | 3 x 2 | toca de pedra, casinha, gruta de gelo | `casinhaDeCachorro` |
+| 20 | Esqueleto gigante (`esqueletoGigante`) | o de pescoço comprido tem de 24 a 26 m; aqui a metade, para caber na sala | 8 x 4 | de pescoço comprido, de chifres, desmontado | `ossoGigante` |
+| 21 | Vitrine de museu (`vitrineDeMuseu`) | 3 x 1,5 m | 2 x 1 | joias, elmos, vasos | `balcaoVitrine` |
+| 22 | Barraca da feira (`barracaDaFeira`) | 4,5 x 3 m | 3 x 2 | de comida, de tecidos, de brinquedos | `barracaDeEspetinho` |
+| 23 | Arco de lanternas (`arcoDeLanternas`) | vão de 9 m | 6 x 1 | redondas, compridas, estrelas | `varalDeLanternas` |
+| 24 | Arquibancada longa (`arquibancadaLonga`) | degraus de 45 cm | 8 x 3,5 | madeira pintada, pedra clara, com almofadas | `arquibancadaDePedra` |
+| 25 | Campo do estádio (`campoDoEstadio`) | o oficial tem 105 x 68 m; aqui um terço, na mesma proporção | 24 x 15 | gramado, de terra, gasto | `campinho` |
+| 26 | Torre de luz (`torreDeLuz`) | mastro de 3 m de base | 2 x 2 | quatro refletores, em aro, apagada | `holofoteDeVigia` |
+| 27 | Placar (`placarDoEstadio`) | 7,5 m | 5 x 1,5 | elétrico, de madeira, quebrado | nada |
+| 28 | Corrida de animais (`corridaDeAnimais`) | pista de 39 x 21 m, com raias | 26 x 14 | cavalos, avestruzes, lagartos | nada |
+
+Na 3/4 a piscina, a quadra, o campo, a pista, o bicho e a arquibancada longa ficam com o desenho de cima: são chão, ou quase.
+
+## Decisões da 2ª parte
+
+- O relógio marca a hora da luz da cena: 9 h de dia, 17 h de tarde e meia-noite de noite, ou a hora do calendário quando ele está ligado. O mestre pode parar o relógio numa hora.
+- A corrida é por semente. O mestre escolhe quantos animais, as voltas, o tempo e, se quiser, o vencedor. A jogadora vê a corrida, e a página dela não recebe quem ganha.
+- O recinto do zoológico e a mureta do mirante barram o passo e deixam ver.
+- Na cidade, a praia só entra se houver mar. No arquipélago e na costeira, os lugares do meio e os do mar podem abrir um quarteirão, e as casas voltam quando o lugar sai.
+
+## Referências da 2ª parte
+
+Só para medida e para saber o que o lugar tem. Wikipédia em inglês, texto sob CC BY-SA 4.0, lida em 31/12/2026: *Clock tower*, *Széchenyi thermal bath*, *Beach volleyball* (a quadra de
+16 x 8 m), *Diving platform* (as alturas e a plataforma de 6 x 2 m), *Zoo*, *Natural History Museum, London*, *Diplodocus* (24 a 26 m), *Football pitch* (105 x 68 m) e *Stadium*. Fotos aéreas
+olhadas no Wikimedia Commons, sem copiar nenhuma: *Szecskacivertanlegi2.JPG*, a 3 e a 5 (CC BY-SA 3.0); *Aerial view of the Rosenaustadion beside the Wertachkanal in Augsburg (2017).jpg*
+(CC BY-SA 4.0); *ChesterAerial.jpg* (OGL v1.0). O mirante, a feira noturna, a praia e o zoológico saíram da descrição e do conhecimento geral, sem foto.
