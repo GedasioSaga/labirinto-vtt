@@ -106,6 +106,9 @@ function igualNaCasa(uma: FloorPiece, outra: FloorPiece, casa: number, grid: num
   return [[uma, outra], [outra, uma]].every(([a, b]) => (casasDaRua(a, grid).get(casa)?.pontos ?? []).every((p) => passaIgual(b, p, grid)))
 }
 
+/** A mesma rua, ponto por ponto: o mestre que regrava o Chão sem mudar nada devolve outro objeto. */
+export const mesmaRua = (a: FloorPiece | null, b: FloorPiece | null): boolean => a === b || (a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b))
+
 type VaiAli = (p: PontoDaRua) => boolean
 const valeEm = (casas: ReadonlyMap<number, unknown>, grid: number): VaiAli => ({ x, y }) => VIZINHOS.some(([dx, dy]) => casas.has(casaDe(x + dx, y + dy, grid)))
 
@@ -139,7 +142,7 @@ export interface OlharNasRuas {
   /** `false` é certeza de que ela não conhece nada na caixa. */
   readonly talvez: OndeConhece | undefined
   readonly aVista: (p: RegionPoint) => boolean
-  /** Ela ainda guarda a peça que saiu do Chão. */
+  /** Ela guarda esta peça, também a que já saiu do Chão. */
   readonly lembra: (id: string) => boolean
   /** A lembrança das peças inteiras já tem a rua como ela é agora: só então a regra de sempre volta a responder por ela. */
   readonly emDia: (id: string, nova: FloorPiece | null) => boolean
@@ -162,7 +165,7 @@ function aoMudar(antes: RuaMexida | undefined, velha: FloorPiece | null, nova: F
   if (antigas.length === 0 && caladas.size === 0) return undefined
   // Desfeito: a de agora é, ponto por ponto, a única que ela lembra.
   const [unica] = antigas
-  if (antigas.length === 1 && nova !== null && [...caladas.values()].every((coberta) => coberta) && JSON.stringify(unica.peca) === JSON.stringify(nova)) return unica.n === 0 ? undefined : { antigas: [], n: unica.n, caladas: new Map() }
+  if (antigas.length === 1 && nova !== null && [...caladas.values()].every((coberta) => coberta) && mesmaRua(unica.peca, nova)) return unica.n === 0 ? undefined : { antigas: [], n: unica.n, caladas: new Map() }
   return { antigas, n: antigas.reduce((maior, v) => Math.max(maior, v.n + 1), 0), caladas }
 }
 
@@ -192,14 +195,15 @@ function aoOlhar(id: string, rua: RuaMexida, nova: FloorPiece | null, { grid, aV
   return viu ? { ...rua, antigas, caladas } : rua
 }
 
-/** Os ids de agora com os que saíram e ela lembra, cada um depois de quem vinha antes dele. */
+/** Os ids de agora com os que saíram e ela lembra, cada um depois da peça que ela conhece e vinha antes dele: a ordem só conta o que é dela. */
 function comOsQueSairam(antes: readonly string[], agora: readonly string[], lembra: (id: string) => boolean): readonly string[] | null {
   const ficaram = new Set(agora)
   const depoisDe = new Map<string | null, string[]>()
   let ancora: string | null = null
   for (const id of antes) {
+    if (!lembra(id)) continue
     if (ficaram.has(id)) ancora = id
-    else if (lembra(id)) depoisDe.set(ancora, [...(depoisDe.get(ancora) ?? []), id])
+    else depoisDe.set(ancora, [...(depoisDe.get(ancora) ?? []), id])
   }
   if (depoisDe.size === 0) return null
   return [...(depoisDe.get(null) ?? []), ...agora.flatMap((id) => [id, ...(depoisDe.get(id) ?? [])])]
@@ -217,6 +221,7 @@ export function ruasParaJogador(olhar: OlharNasRuas): RuasLembradas | undefined 
   const lembrado: RuasLembradas = olhar.lembrado ?? { ultimo: porId(floor.filter((p) => conhecidas?.has(p.id) === true)), mexidas: NENHUMA, ordem: null }
   const deAntes = lembrado.ultimo
   const mudou = deAntes.size !== floor.length || [...deAntes.values()].some((p, i) => p !== floor[i])
+  const outraOrdem = mudou && (deAntes.size !== floor.length || [...deAntes.keys()].some((id, i) => id !== floor[i].id))
   if (!mudou && lembrado.mexidas.size === 0) return lembrado
   const ruaDe = (p: FloorPiece | undefined): FloorPiece | null => (p !== undefined && emTrechos(p) ? p : null)
   const mexidas = new Map(lembrado.mexidas)
@@ -224,7 +229,7 @@ export function ruasParaJogador(olhar: OlharNasRuas): RuasLembradas | undefined 
     const longe = (peca: FloorPiece | null): boolean => peca === null || talvez?.(pieceBounds(peca)) === false
     for (const id of new Set([...deAntes.keys(), ...deAgora.keys()])) {
       const [velha, nova] = [ruaDe(deAntes.get(id)), ruaDe(deAgora.get(id))]
-      if (velha === nova || (longe(velha) && longe(nova) && !mexidas.has(id))) continue
+      if (velha === nova || (longe(velha) && longe(nova) && !mexidas.has(id)) || mesmaRua(velha, nova)) continue
       const rua = aoMudar(mexidas.get(id), velha, nova, olhar)
       if (rua === undefined) mexidas.delete(id)
       else mexidas.set(id, rua)
@@ -239,7 +244,7 @@ export function ruasParaJogador(olhar: OlharNasRuas): RuasLembradas | undefined 
     else mexidas.set(id, depois)
   }
   if (igual) return lembrado
-  const ordem = mudou ? comOsQueSairam(lembrado.ordem ?? [...deAntes.keys()], floor.map((p) => p.id), (id) => mexidas.has(id) || lembra(id)) : lembrado.ordem
+  const ordem = outraOrdem ? comOsQueSairam(lembrado.ordem ?? [...deAntes.keys()], floor.map((p) => p.id), (id) => (mexidas.get(id)?.antigas.length ?? 0) > 0 || lembra(id)) : lembrado.ordem
   return { ultimo: deAgora, mexidas: mexidas.size === 0 ? NENHUMA : mexidas, ordem }
 }
 
