@@ -516,6 +516,8 @@ describe('TOOL_VARIANTS', () => {
       ['Dieselpunk', 16],
       // O frostpunk (31/12/2026), todas da arte nova.
       ['Frostpunk', 13],
+      // As megaestruturas (31/12/2026), também todas da arte nova.
+      ['Peças de megaestrutura', 9],
       ['Canos e engrenagens', 9],
       // Os dirigíveis (30/12/2026): 6 que voam, a torre de atracar e 5 peças avulsas; e as 10 das bases no céu.
       ['Céu e dirigíveis', 22],
@@ -634,6 +636,7 @@ describe('TOOL_VARIANTS', () => {
       'Máquinas a vapor': [],
       'Dieselpunk': [],
       Frostpunk: [],
+      'Peças de megaestrutura': [],
       'Canos e engrenagens': ['engrenagem', 'mostradorDeRelogio', 'painelDeValvulas', 'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'respiroBlindado'],
       // Os dirigíveis (30/12/2026): também só da arte nova.
       'Céu e dirigíveis': [],

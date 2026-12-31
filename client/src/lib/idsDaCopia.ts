@@ -15,6 +15,7 @@ import type { LinhaDoDia } from '../types/mapa/diaDaFicha'
 import type { FraseDoPino, QuandoDoPino, RegraDoPino, TrilhaDePinos } from '../types/mapa/pinosDeIntencao'
 import type { LugarNoMapa, TipoDePecaDoLugar } from '../types/mapa/lugares'
 import type { BaseNoMapa, TipoDePecaDaBase } from '../types/mapa/marinha'
+import type { MegaNoMapa, TipoDePecaDaMega } from '../types/mapa/megaestruturas'
 import type { FormaDoRelevo } from '../types/mapa/relevo'
 import type { SelectionKind } from '../types/tools'
 import { comIdsDaMoradia } from '../regras/moradia/mudancas'
@@ -30,6 +31,8 @@ type Troca = (tipo: SelectionKind, id: string) => string
 const TIPO_DA_PECA: Readonly<Record<TipoDePecaDoLugar, SelectionKind | null>> = { chao: 'floor', sala: 'region', parede: 'wall', objeto: 'prop', arvore: 'carimbo', agua: 'agua', gente: null, escada: 'stair', plataforma: null, trilho: 'trilho', trem: null }
 /** O mesmo, das bases da Marinha: a altura do relevo guarda o id dela. */
 const TIPO_DA_PECA_DA_BASE: Readonly<Record<TipoDePecaDaBase, SelectionKind | null>> = { ...TIPO_DA_PECA, relevo: null }
+/** O mesmo, das megaestruturas: o abismo e o elevador guardam o id deles. */
+const TIPO_DA_PECA_DA_MEGA: Readonly<Record<TipoDePecaDaMega, SelectionKind | null>> = { ...TIPO_DA_PECA, abismo: null, ficha: 'token' }
 
 /** De que tipo é o alvo de cada efeito da automação. `null` = não mora no mapa, ou o mapa copiado guarda o mesmo id (o gás). */
 const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {
@@ -200,6 +203,15 @@ function noLugarPronto(lugar: LugarNoMapa, id: Troca): LugarNoMapa {
   return { ...lugar, pecas, ...(lugar.placa === undefined ? {} : { placa: id('prop', lugar.placa) }) }
 }
 
+/** A megaestrutura, do mesmo jeito. */
+function naMega(mega: MegaNoMapa, id: Troca): MegaNoMapa {
+  const pecas = mega.pecas.map((peca) => {
+    const tipo = TIPO_DA_PECA_DA_MEGA[peca.tipo]
+    return tipo === null ? peca : { ...peca, id: id(tipo, peca.id) }
+  })
+  return { ...mega, pecas, ...(mega.placa === undefined ? {} : { placa: id('prop', mega.placa) }) }
+}
+
 /** A base da Marinha, do mesmo jeito. */
 function naBase(base: BaseNoMapa, id: Troca): BaseNoMapa {
   const pecas = base.pecas.map((peca) => {
@@ -236,6 +248,7 @@ export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
     ...(map.gente === undefined ? {} : { gente: map.gente.map((area) => ({ ...area, sala: id('region', area.sala) })) }),
     ...(map.lugares === undefined ? {} : { lugares: map.lugares.map((lugar) => noLugarPronto(lugar, id)) }),
     ...(map.basesDaMarinha === undefined ? {} : { basesDaMarinha: map.basesDaMarinha.map((base) => naBase(base, id)) }),
+    ...(map.megaestruturas === undefined ? {} : { megaestruturas: map.megaestruturas.map((mega) => naMega(mega, id)) }),
     ...(map.alturas === undefined ? {} : { alturas: cadaUm(map.alturas, (andar) => {
       const formas = cadaUm(andar.formas, (forma) => naForma(forma, id))
       return formas === andar.formas ? andar : { ...andar, formas }

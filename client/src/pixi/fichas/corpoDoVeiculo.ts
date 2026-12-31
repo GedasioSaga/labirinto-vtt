@@ -3,7 +3,7 @@ import { versaoDoEstilo } from '../../lib/estiloDoMapa'
 import { versaoDaSombraPintada } from '../../lib/sombra'
 import { shortestTurn, stepTurns, syncTurn, type TokenTurns } from '../../player/tokenTurn'
 import { estaCaido } from '../../regras/veiculo/caido'
-import { cantosDoCorpo, objetoNoLugar, temCorpo, type FichaComCorpo } from '../../regras/veiculo/corpo'
+import { cantosDoCorpo, objetoNoLugar, pecaQueAnda, temCorpo, type FichaComCorpo } from '../../regras/veiculo/corpo'
 import { alturaDaFicha } from '../../regras/movimento/altura'
 import { cargaNoLugar } from '../../regras/veiculo/guindaste'
 import { estaNoAr, podeVoar } from '../../regras/veiculo/noAr'
@@ -64,10 +64,10 @@ function virar({ desenho, luzes, voo }: CorpoNaTela, giro: number): void {
   voo?.virar(giro)
 }
 
-/** O que só o veículo que voa tem. A peça trocada por uma que não voa leva tudo embora. */
+/** O que só tem o veículo que voa, ou o que anda com a fumaça e a engrenagem ligadas. A peça trocada por uma que não tem leva tudo embora. */
 function porVoo(vista: CorpoNaTela): void {
   const { token, grid, desenho, luzes, pintura } = vista
-  if (!podeVoar(token)) {
+  if (!podeVoar(token) && pecaQueAnda(token.corpo.objeto.mobilia)?.mexe !== true) {
     vista.voo?.destruir()
     vista.voo = null
     return
