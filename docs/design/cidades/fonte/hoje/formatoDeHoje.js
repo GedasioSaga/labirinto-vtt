@@ -86,7 +86,7 @@ export function planoDeHojeNoFormato({ tema, formato, semente, area, jeito, unic
   }
   aguas()
   const meios = plano.nucleos.filter((n) => n.praca && n.traca.rumo !== undefined).map((n) => daqui([n.praca])[0])
-  const novasVias = () => criarVias(() => e, por, { colada: 19, liga: 20, naAgua: (p) => -seco(...p) })
+  const novasVias = () => criarVias(() => e, por, { colada: 19, liga: 20, naAgua: (p) => -seco(...p), trocar })
   let vias = novasVias()
   asRuas()
   tirarSoltas()
@@ -105,6 +105,11 @@ export function planoDeHojeNoFormato({ tema, formato, semente, area, jeito, unic
       if (mar) guardar('aguas', mar)
     }
     for (const a of plano.aguas) if (a.eixo) for (const { p } of cortarLinha(daqui(a.eixo), (x, y) => noMapa(x, y, a.meia + 24), 6)) guardar('aguas', { p: enxugar(p, 0.4).map((v) => v.map(curto)), largura: curto(a.meia * 2), classe: 'rio', ...(plano.base === 'agua' ? { noMar: true } : null) })
+  }
+
+  function trocar(rua, pedacos) {
+    e = { ...e, ruas: e.ruas.filter((r) => r !== rua) }
+    for (const p of pedacos) por(rua, p)
   }
 
   function por({ largura, classe = largura >= 4.5 ? 'avenida' : 'rua' }, pontos) {

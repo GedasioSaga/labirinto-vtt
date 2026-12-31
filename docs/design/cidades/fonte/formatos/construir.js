@@ -136,8 +136,12 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
   const foraDasPracas = (x, y) => redondas.reduce((m, [px, py, r]) => Math.min(m, comprimento(px - x, py - y) - r * 0.9), capital ? capital.foraDele(x, y) : 999)
 
   // ------------------------------------------------ as ruas
-  const novasVias = () => criarVias(() => e, (rua, linha) => gesto(rua.reta ? porReta(rua, linha) : semEncostar(rua, linha)), capital ? { livre: (x, y) => capital.foraDele(x, y) > -1 } : {})
+  const novasVias = () => criarVias(() => e, (rua, linha) => gesto(rua.reta ? porReta(rua, linha) : semEncostar(rua, linha)), { trocar, ...(capital ? { livre: (x, y) => capital.foraDele(x, y) > -1 } : null) })
   let vias = novasVias()
+  function trocar(rua, pedacos) {
+    e = { ...e, ruas: e.ruas.filter((r) => r !== rua) }
+    for (const p of pedacos) gesto(porReta(rua, p))
+  }
   /** A curva de uma rua pode avançar na quina do palácio: aí ela vai de ponto a ponto, sem arredondar. */
   function semEncostar(rua, linha) {
     const r = porRua(e, linha, rua)
@@ -157,7 +161,10 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
   }
   for (const n of nucleos) {
     n.ronda = daRonda(n)
-    for (const v of voltasDe(n.ronda, 500)) vias.por([...v, v[0]], { ...RUA, largura: n.murado ? 2.5 : 3 }, { inteira: true })
+    const largura = n.murado ? 2.5 : 3
+    // Com a margem perto do palácio, a ronda abre no lugar em que encostaria nele.
+    const noPalacio = (x, y) => (capital ? capital.foraDele(x, y) - (largura / 2 - ATE_O_FIM + 0.2) : 99)
+    for (const v of voltasDe(n.ronda, 500)) vias.por([...v, v[0]], { ...RUA, largura }, { inteira: true, ...(amostrar(v, 1).every((p) => noPalacio(...p) > 0) ? null : { corte: noPalacio }) })
   }
   const noMapa = (x, y) => Math.min(x + 3, y + 3, L + 3 - x, A + 3 - y)
   if (capital) {
