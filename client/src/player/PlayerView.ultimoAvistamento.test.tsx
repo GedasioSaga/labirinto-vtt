@@ -194,9 +194,9 @@ describe('PlayerView — onde vi o colega pela última vez', () => {
     // Contada da ponta pela ordem das faixas: por cima das fichas vêm o selo das portas (FECHADURAS G3b, 7b03d9d8c) e
     // o Judge (BATALHA F3). Antes era `length - 3` fixo, e o selo o quebrou ("expected 62 to be 63").
     const daPonta = (id: string): number => FAIXAS_JOGADOR.findIndex((faixa) => faixa.id === id) - FAIXAS_JOGADOR.length
-    // Logo abaixo das fichas; entre os dois só a sombra delas (`sombrasDasFichas`, 22/12/2026).
-    expect(daPonta('lastSeen')).toBe(daPonta('sombrasDasFichas') - 1)
-    expect(daPonta('sombrasDasFichas')).toBe(daPonta('tokens') - 1)
+    // Logo abaixo das fichas; entre os dois só o que é do chão embaixo delas: a marca das pedras da erupção (30/12/2026) e a sombra delas (22/12/2026).
+    const entre = FAIXAS_JOGADOR.map((faixa) => faixa.id).slice(daPonta('lastSeen') + 1, daPonta('tokens'))
+    expect(entre).toEqual(['erupcaoNoChaoMask', 'erupcaoNoChao', 'sombrasDasFichas'])
     expect(camadas.indexOf(fantasmas)).toBe(camadas.length + daPonta('lastSeen'))
     expect(fantasmas.eventMode).toBe('none')
   })

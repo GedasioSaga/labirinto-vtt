@@ -22,7 +22,8 @@ const paredesSemEdicao = new WeakMap<Wall, Wall>()
  * A parede sem o que é do editor: de que desenho nasceu (`desenhoId`, que ligaria
  * a parede ao contorno que o jogador vê), o cadeado, o "escondida" e a marca da
  * planta da casa (`planta`: o id da sala e a assinatura; a parede chega como
- * qualquer parede). Mesma referência enquanto a parede não muda, e quando não há
+ * qualquer parede), e o lugar do pedaço na parede curva (`curva`: contaria que há
+ * mais parede do que a vista, e a jogadora recebe só pedaços retos). Mesma referência enquanto a parede não muda, e quando não há
  * o que tirar.
  *
  * A parede que "Deixa passar" sai como a que barra: o campo contaria que ela é
@@ -32,10 +33,10 @@ const paredesSemEdicao = new WeakMap<Wall, Wall>()
  */
 export function wallForPlayer(wall: Wall): Wall {
   const falsa = wall.door === null && !wall.blocksMove
-  if (!falsa && wall.desenhoId === undefined && wall.locked === undefined && wall.hidden === undefined && wall.planta === undefined) return wall
+  if (!falsa && wall.desenhoId === undefined && wall.locked === undefined && wall.hidden === undefined && wall.planta === undefined && wall.curva === undefined) return wall
   const pronta = paredesSemEdicao.get(wall)
   if (pronta !== undefined) return pronta
-  const { desenhoId: _desenho, locked: _cadeado, hidden: _escondida, planta: _planta, ...resto } = wall
+  const { desenhoId: _desenho, locked: _cadeado, hidden: _escondida, planta: _planta, curva: _curva, ...resto } = wall
   const nova: Wall = falsa ? { ...resto, blocksMove: true } : resto
   paredesSemEdicao.set(wall, nova)
   return nova

@@ -5,6 +5,7 @@ import { MOTIVO_PADRAO_DA_RECUSA, type TrocaPlayerMessage, type EstadoDaTroca, t
 import { TEXTO_DA_FICHA_RECUSADA } from '../protocolo/fichaRecusada'
 import { nomeOuAlguem } from './utilidadesDaSessao'
 import { mercadoriaParaEntregar } from '../../lib/loja'
+import { pinoComPrecosDeHoje } from '../../regras/loja/precosDeHoje'
 import { carriedItemsOf, type ItemChange, type ItemParaDar } from '../../lib/items'
 import type { criarBalcaoNaSessao } from './balcaoNaSessao'
 import { entregaDaVenda } from './vendaDaBanca'
@@ -245,7 +246,7 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
       const scene = allScenes(world).find((s) => sceneKey(s) === pending.mapId)
       const pin = scene?.map.pins.find((p) => p.id === pending.pinId)
       // O que o MESTRE tem agora: ele pode ter mexido no estoque ou tirado a mercadoria.
-      const item = pin === undefined ? null : mercadoriaParaEntregar(pin, pending.itemId)
+      const item = pin === undefined ? null : mercadoriaParaEntregar(pinoComPrecosDeHoje(pin), pending.itemId)
       const token = scene?.map.tokens.find((t) => t.id === pending.tokenId)
       // A ficha tem de continuar sendo dele: o mestre pode tê-la dado a outro.
       const stillHis = (ownership[pending.playerId] ?? []).includes(pending.tokenId)

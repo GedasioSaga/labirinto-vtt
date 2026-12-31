@@ -386,6 +386,8 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     else if (result.volante !== undefined) concluirVolante(result, result.volante)
     else {
       const sent = dispatch(result)
+      // A sineta da loja não grava nada, e o mestre tem de ouvi-la.
+      if (result.avisoDaLoja !== undefined) toastSink.push('info', result.avisoDaLoja)
       // Aba nova da mesma pessoa: a velha lê "session.replaced" e só depois cai.
       const replaced = result.replacedClientId
       if (replaced !== undefined) void sent.then(() => dropReplaced(replaced))

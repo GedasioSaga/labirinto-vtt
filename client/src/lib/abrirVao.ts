@@ -3,6 +3,7 @@ import { canInteractInLayer, visibleWalls, wallLayer } from './layers'
 import { pisoDe } from './pisos'
 import { findWallAt } from './selectionHitTest'
 import { ancestorsOf, subtreeIds } from './roomNesting'
+import { abrirVaoNaCurva, pedacosDaParede } from '../regras/paredeCurva/noMapa'
 
 /**
  * ABRIR VÃO / DESABAR NO MEIO DA SESSÃO — o gesto do mestre sobre a parede.
@@ -72,11 +73,13 @@ function cortar(parede: Wall, eixo: Eixo, de: number, ate: number): Wall[] | nul
   // Os pedaços seguem o sentido da parede original (x1→x2), para o vínculo
   // `regionEdgeIndex` continuar descrevendo a aresta no mesmo sentido.
   const sentido = b >= a ? 1 : -1
+  // O corte reto que pegou um pedaço de parede curva (uma linha que passa por ela) deixa a sobra como parede comum.
+  const { curva: _curva, ...jeito } = parede
   const pontoEm = (s: number) => ({ x: eixo.origem.x + eixo.ux * s, y: eixo.origem.y + eixo.uy * s })
   const pedaco = (s1: number, s2: number): Wall => {
     const p1 = pontoEm(s1)
     const p2 = pontoEm(s2)
-    return { ...parede, id: crypto.randomUUID(), x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, door: null }
+    return { ...jeito, id: crypto.randomUUID(), x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, door: null }
   }
   const sobras: Wall[] = []
   if (sentido === 1) {
@@ -172,6 +175,7 @@ function cortarNaLinha(map: MapData, eixo: Eixo, de: number, ate: number, piso: 
 export function abrirVaoDosDoisLados(map: MapData, wallId: string, ponto: { x: number; y: number }, comprimento: number): CorteNaParede {
   const parede = map.walls.find((w) => w.id === wallId)
   if (!parede) return { map, ...NADA_MUDOU }
+  if (parede.curva !== undefined) return naCurvaDestravada(map, parede, () => abrirVaoNaCurva(map, wallId, ponto, comprimento))
   const eixo = eixoDa(parede)
   if (eixo === null) return { map, ...NADA_MUDOU }
   const centro = Math.max(0, Math.min(eixo.comprimento, aoLongo(eixo, ponto)))
@@ -180,6 +184,11 @@ export function abrirVaoDosDoisLados(map: MapData, wallId: string, ponto: { x: n
   // mapFactory.ts). Sem isso, clique perto da quina cortaria a parede colinear
   // do prédio vizinho — que é a face externa dele, não o outro lado desta.
   return cortarNaLinha(map, eixo, Math.max(0, centro - metade), Math.min(eixo.comprimento, centro + metade), pisoDe(parede))
+}
+
+/** O gesto na parede CURVA: só ela muda (não há linha reta para achar a do outro lado), e a travada recusa, como na reta. */
+function naCurvaDestravada(map: MapData, parede: Wall, mudar: () => MapData): CorteNaParede {
+  return canInteractInLayer(parede, wallLayer(parede), map.lockedLayers) ? { map: mudar(), ...NADA_MUDOU } : { map, salaSecretaPoupada: false, travadaNoCaminho: true }
 }
 
 /**
@@ -217,6 +226,10 @@ export function paredeDoGesto(map: MapData, ponto: { x: number; y: number }, tol
 export function desabarParede(map: MapData, wallId: string): CorteNaParede {
   const parede = map.walls.find((w) => w.id === wallId)
   if (!parede) return { map, ...NADA_MUDOU }
+  if (parede.curva !== undefined) {
+    const caem = new Set(pedacosDaParede(map.walls, wallId).map((w) => w.id))
+    return naCurvaDestravada(map, parede, () => ({ ...map, walls: map.walls.filter((w) => !caem.has(w.id)) }))
+  }
   const eixo = eixoDa(parede)
   if (eixo === null) return { map, ...NADA_MUDOU }
   return cortarNaLinha(map, eixo, 0, eixo.comprimento, pisoDe(parede))

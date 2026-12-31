@@ -27,6 +27,7 @@ import { acharLugares, escolherLugar } from '../lugares/acharLugares'
 import { LugaresProntos } from '../lugares/LugaresProntos'
 import { MiniaturaDoLugar } from '../lugares/MiniaturaDoLugar'
 import { FrestasDoMapa } from './FrestasDoMapa'
+import { TracadoDaParede } from './TracadoDaParede'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
 import './fichaDaFerramenta.css'
 
@@ -294,6 +295,7 @@ export function FichaDaFerramenta({ ferramenta, variantes, children }: FichaDaFe
       />
       <div className="gr-ficha gr-ficha--plana">
         <div className="gr-ficha__dentro">
+          {ferramenta === 'wall' && <TracadoDaParede />}
           {variantes !== undefined && grupos.map((grupo) => <CampoDaVariante key={`${grupo.storeKey}:${grupo.label}`} grupo={grupo} variantes={variantes} />)}
           {children}
           {nota !== undefined && <Nota ir={IR_DA_NOTA[ferramenta]}>{nota}</Nota>}

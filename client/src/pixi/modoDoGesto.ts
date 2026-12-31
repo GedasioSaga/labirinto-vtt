@@ -38,6 +38,8 @@ export type ModoDoGesto =
   | 'resizing-stair'
   // Alça de curvar da cerca selecionada (pixi/cercaCurvaGesture.ts).
   | 'curving-fence'
+  // Alça de curvar da parede escolhida (pixi/paredeCurvaGesture.ts).
+  | 'curving-wall'
   // Alça de ponta da porta selecionada (pixi/doorEndGesture.ts).
   | 'resizing-door'
   | 'dragging-line-point'

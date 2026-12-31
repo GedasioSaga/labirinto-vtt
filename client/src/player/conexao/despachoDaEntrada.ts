@@ -244,6 +244,8 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           moveNotice: undefined,
           travel: undefined,
           volante: undefined,
+          loja: undefined,
+          avisoDaLoja: undefined,
           noise: undefined,
           ecos: undefined,
           secretCheck: undefined,

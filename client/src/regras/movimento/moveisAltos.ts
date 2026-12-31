@@ -25,6 +25,8 @@ const BAIXOS: readonly TipoMobilia[] = [
   'cancelaListrada',
   // A mureta e o poste com corrente da base (30/12/2026).
   'muretaDaBase', 'posteComCorrente',
+  // O altar de lava (30/12/2026): uma mesa de pedra na altura da cintura.
+  'altarDeLava',
   // Canhões que se carregam do chão.
   'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco',
   // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
@@ -67,8 +69,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
   // O dieselpunk (31/12/2026): a máquina de mais de uma pessoa, o veículo fechado e o avião no chão.
   'turbogerador', 'motorADiesel', 'prensaHidraulica', 'fornoDeFundicao', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
-  // O vulcão (30/12/2026): as duas pedras com lava, da altura de uma pessoa.
-  'altarDeLava', 'forjaDeLava',
+  // O vulcão (30/12/2026): a forja com a coifa, como a fornalha, e a casa que a cinza enterrou até a beira do telhado.
+  'forjaDeLava', 'casaNaCinza',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -90,7 +92,7 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   // Os pontos turísticos (30/12/2026).
   'montanhaRussa', 'bilheteria', 'portalDoPasseio',
   // O vulcão (30/12/2026).
-  'colunaDeBasalto', 'estatuaDePedraNegra', 'casaNaCinza',
+  'colunaDeBasalto', 'estatuaDePedraNegra',
   // O dieselpunk (31/12/2026).
   'chamineDeFabrica',
   // Construções: torres, casas e abrigos.
