@@ -74,7 +74,7 @@ it('a areia do vento não entra no piso do palácio nem no da sala, nem para que
   const inteiro = capitalEm('classico', 'ferro')
   const palacio = inteiro.cidade?.monumentos?.find((m) => m.tipo === 'palacio')
   if (inteiro.cidade === undefined || palacio === undefined) throw new Error('sem palácio')
-  const perto = ([, x, y]: readonly [unknown, number, number, ...unknown[]]): boolean => Math.hypot(x - palacio.x, y - palacio.y) < 45
+  const perto = ([, x, y]: readonly number[]): boolean => Math.hypot(x - palacio.x, y - palacio.y) < 45
   // Com pouco da cidade conhecido tudo é beira, e a areia vai até o meio dela.
   const map: MapData = {
     ...inteiro, floor: inteiro.floor.filter((p) => p.shape.kind !== 'corridor'),

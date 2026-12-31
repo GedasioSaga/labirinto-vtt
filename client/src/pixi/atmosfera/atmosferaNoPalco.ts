@@ -266,11 +266,14 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
       cena = nova
       estaEscuro = alvo?.escuro === true
       const agora = Date.now()
+      const nadaAntes = vazia() && !acordado
       noTempo.definir(alvo, agora)
       contadoEm = -Infinity
       contarNumeros(agora)
       if (mudouACena) nevoa.definir(vazia() ? null : mostrando, cena, cena.efeitos)
-      acordar()
+      // Cena sem atmosfera, que também não tinha antes: nada a apagar, e o relógio dela nem começa.
+      if (nadaAntes && vazia() && !noTempo.andando(agora)) el.dataset.atmosfera = 'nenhuma'
+      else acordar()
     },
     numeros: () => (vazia() ? null : mostrando),
     escuro: () => estaEscuro,
