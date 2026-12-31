@@ -14,17 +14,22 @@ import { ligasDe } from '../../regras/mundo/escolhas'
 import type { Mundo } from '../../regras/mundo/tipos'
 import { recorteDoCaminho } from '../../regras/mundo/viagem'
 import type { MundoRecebido } from '../conexao/despachoDoMundo'
+import { PANEL_SPACE_VAR } from '../PlayerPanel'
 
 const TETO_DE_AZULEJOS = 72
 const NADA = (): void => undefined
+/** Quanto a coluna aberta tapa da esquerda: a folha inteira cabe no que sobra. */
+const larguraDoPainel = (): number => Number.parseFloat(document.documentElement.style.getPropertyValue(PANEL_SPACE_VAR)) || 0
 const doMundo = (m: Mundo): Uint8Array => m.conhecido ?? new Uint8Array(m.terra.length)
 
 export function criarPalcoDaJogadora(canvas: HTMLCanvasElement, aoFalhar: (texto: string | null) => void): { mostrar: (m: MundoRecebido) => void; aproximar: (f: number) => void; fechar: () => void } {
   const pintores = abrirPintores(), falhou = (): void => { if (!fechado) aoFalhar('O mapa não abriu. Recarregue a página.') }
-  let fechado = false, correndo = false, pedido: MundoRecebido | null = null, atual: { fio: string; aberta: FolhaAberta } | null = null, virou: () => void = NADA
-  const vista = criarVista({ canvas, pintores, teto: TETO_DE_AZULEJOS, beirada: () => ({ esq: 0, dir: 0, cima: 0, baixo: 0 }), aoFalhar: falhou, aoMexer: NADA, aoVirar: () => { const f = virou; virou = NADA; f() } })
+  let fechado = false, correndo = false, pedido: MundoRecebido | null = null, painel = larguraDoPainel(), atual: { fio: string; aberta: FolhaAberta } | null = null, virou: () => void = NADA
+  const vista = criarVista({ canvas, pintores, teto: TETO_DE_AZULEJOS, beirada: () => ({ esq: painel, dir: 0, cima: 0, baixo: 0 }), aoFalhar: falhou, aoMexer: NADA, aoVirar: () => { const f = virou; virou = NADA; f() } })
   const grupo = criarGrupoNoMapa(vista.pedirQuadro)
   const mao = criarMao({ canvas, vista, mundo: () => null, opcoes: () => OPCOES_DE_FABRICA, ligas: () => ligasDe(), soOlhar: () => true, recado: NADA, aoGesto: NADA, aoRevelar: NADA, aoPorPeca: NADA, aoEscolher: NADA, aoEditar: NADA, aoMedir: NADA })
+  const vigia = new MutationObserver(() => { const agora = larguraDoPainel(); if (agora !== painel) { painel = agora; vista.medir() } })
+  vigia.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
   vista.camadas.push(grupo.camada)
   const nevoa = (chao: Uint8Array, pele: number): void => vista.trocarNevoa(beiraDoConhecido(chao, pele), 1)
 
@@ -58,6 +63,6 @@ export function criarPalcoDaJogadora(canvas: HTMLCanvasElement, aoFalhar: (texto
   return {
     mostrar: (m) => { pedido = m; void correr() },
     aproximar: (f) => vista.aproximar(f),
-    fechar: () => { fechado = true; mao.fechar(); vista.fechar(); pintores.fechar() },
+    fechar: () => { fechado = true; vigia.disconnect(); mao.fechar(); vista.fechar(); pintores.fechar() },
   }
 }

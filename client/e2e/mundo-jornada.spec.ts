@@ -10,7 +10,8 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { medir } from './helpers/medirNaJornada'
 
-test.use({ trace: 'off', video: 'off', screenshot: 'off' })
+// Cada gesto tem o seu teto: um botão que mudou de lugar reprova em meio minuto, e não na hora do teste inteiro.
+test.use({ trace: 'off', video: 'off', screenshot: 'off', actionTimeout: 30_000 })
 test.afterEach(async () => { await fecharAsJogadoras() })
 
 const AVENTURA = 'TESTE Mundo', G = 64, ESPERA = 30_000
@@ -23,6 +24,24 @@ const disco = (): Record<string, string> => ({
 })
 const mapa = (p: Page) => p.locator('canvas.lb-mundo-mapa')
 const pronto = async (p: Page): Promise<void> => { await expect(p.locator('canvas.lb-mundo-mapa[data-pronto]')).toBeVisible({ timeout: ESPERA }); await p.waitForTimeout(600) }
+
+/** O mapa em miniatura, para saber se o desenho mudou. */
+const cara = (p: Page): Promise<string> => mapa(p).evaluate((c) => {
+  const mini = document.createElement('canvas')
+  mini.width = 64; mini.height = 40
+  if (c instanceof HTMLCanvasElement) mini.getContext('2d')?.drawImage(c, 0, 0, 64, 40)
+  return mini.toDataURL()
+})
+/** O estilo novo entra por cima do velho quando fica pintado: espera ele chegar e parar de clarear. */
+async function esperarOEstilo(p: Page, antes: string): Promise<void> {
+  let ultima = antes
+  for (let volta = 0; volta < 40; volta += 1) {
+    await p.waitForTimeout(300)
+    const agora = await cara(p)
+    if (agora !== antes && agora === ultima) return
+    ultima = agora
+  }
+}
 
 const ABRIR_O_MAPA = /^Abrir o mapa des/, ABRIR_A_CIDADE = 'Abrir o mapa desta cidade'
 /** Anda com o mouse pelo mapa até o cursor virar mão em cima de um lugar, e clica nele. `pular`: quantos lugares deixar passar. */
@@ -51,7 +70,7 @@ test('o mestre faz um mundo e o grupo viaja nele, com a jogadora vendo só o que
   const bia = await jogadoraEntra(browser, baseURL ?? '', rede, { clientId: 'c-bia', nome: 'Bia', viewport: TELA, espera: ESPERA })
   await mestreAtribui(mestre, 'Bia', 'Lara')
 
-  await abrirPaginaDoLivro(mestre, 'Aventura')
+  await mestre.getByRole('tab', { name: 'Cenas', exact: true }).click()
   const aoCriar = await medir(mestre, 'mundo: o mestre cria o mundo', async () => { await mestre.getByRole('button', { name: '+ Mapa do mundo' }).click(); await pronto(mestre) })
   await fotoEm(FOTOS, mestre, '01-mundo-novo')
 
@@ -59,21 +78,23 @@ test('o mestre faz um mundo e o grupo viaja nele, com a jogadora vendo só o que
   await mestre.getByRole('button', { name: 'Reinos em paz' }).click()
   await pronto(mestre)
   for (const estilo of ['Pergaminho', 'Atlas', 'Político', 'Reinos temáticos', 'Satélite pintado', 'Ilustrado']) {
+    const antes = await cara(mestre)
     await mestre.getByRole('button', { name: estilo, exact: true }).click()
-    await pronto(mestre)
+    await esperarOEstilo(mestre, antes)
     await fotoEm(FOTOS, mestre, `02-estilo-${estilo.toLowerCase().replaceAll(' ', '-')}`)
   }
 
-  await mestre.getByRole('button', { name: 'Terra', exact: true }).click()
-  await mestre.mouse.move(220, 640)
+  const ferramentas = mestre.getByRole('toolbar', { name: 'Ferramentas do mundo' })
+  await ferramentas.getByRole('button', { name: 'Terra', exact: true }).click()
+  await mestre.mouse.move(430, 610)
   await mestre.mouse.down()
-  await mestre.mouse.move(330, 690, { steps: 14 })
+  await mestre.mouse.move(980, 640, { steps: 24 })
   await mestre.mouse.up()
   await pronto(mestre)
   await fotoEm(FOTOS, mestre, '03-terra-desenhada')
   await mestre.keyboard.press('Control+z')
   await pronto(mestre)
-  await mestre.getByRole('button', { name: 'Mover', exact: true }).click()
+  await ferramentas.getByRole('button', { name: 'Mover', exact: true }).click()
 
   const doMestre = await medir(mestre, 'mundo: mestre arrasta e aproxima', async () => {
     for (const x of [420, 700, 520]) { await mestre.mouse.move(600, 460); await mestre.mouse.down(); await mestre.mouse.move(x, 420, { steps: 30 }); await mestre.mouse.up() }
@@ -100,6 +121,8 @@ test('o mestre faz um mundo e o grupo viaja nele, com a jogadora vendo só o que
   await expect(mapa(bia)).toBeVisible({ timeout: ESPERA })
   await bia.waitForTimeout(4_000)
   await fotoEm(FOTOS, bia, '06-tela-da-jogadora')
+  // Ali ela só olha: o painel não oferece o que age no mapa da cena.
+  await expect(bia.getByRole('button', { name: 'Sinalizar' })).toHaveCount(0)
   // O mapa fica por baixo dos painéis dela, e o mouse chega nele.
   const arrastando = await medir(bia, 'mundo: a jogadora arrasta e aproxima', async () => {
     await bia.mouse.move(720, 450)

@@ -200,6 +200,8 @@ export function criarVista({ canvas, pintores, teto, beirada, aoVirar, aoFalhar,
       const c = canvas.getBoundingClientRect(), a = px === undefined ? L / 2 : px - c.left, b = py === undefined ? A / 2 : py - c.top, x = (a - L / 2) / z + cx, y = (b - A / 2) / z + cy
       voo = null; z = entre(z * f, minimo(), PERTO); cx = x - (a - L / 2) / z; cy = y - (b - A / 2) / z; mexeu()
     },
+    /** As beiradas mudaram sem a janela mudar: um painel abriu ou fechou. */
+    medir,
     folhaInteira(): void { irPara(LARG / 2, ALT / 2, minimo(), 300) },
     /** Sem beira, o papel em branco sai. */
     trocarNevoa(beira: BeiraDoConhecido | null, alfa = 1): void {
