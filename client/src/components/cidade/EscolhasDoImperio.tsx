@@ -33,7 +33,7 @@ export function ImperiosProntos() {
 }
 
 /** Quais monumentos entram. O palácio está sempre na cidade. */
-function QuaisMonumentos({ imperio, mudar }: { readonly imperio: Imperio; readonly mudar: (muda: Partial<Imperio>) => void }) {
+function QuaisMonumentos({ imperio, mudar, deSempre }: { readonly imperio: Imperio; readonly mudar: (muda: Partial<Imperio>) => void; readonly deSempre: boolean }) {
   const ligados = new Set(imperio.quais.split('+'))
   const trocar = (qual: TipoDoMonumento): void => mudar({ quais: QUAIS_MONUMENTOS.filter((m) => (m === qual ? !ligados.has(m) : ligados.has(m))).join('+') })
   return (
@@ -47,7 +47,7 @@ function QuaisMonumentos({ imperio, mudar }: { readonly imperio: Imperio; readon
           <button key={m} type="button" className="lb-cidade-opcao" aria-pressed={ligados.has(m) && (m !== 'porto' || imperio.canal)} disabled={m === 'porto' && !imperio.canal} onClick={() => trocar(m)}>{MONUMENTOS[m].nome}</button>
         ))}
       </div>
-      <p className="lb-field__hint lb-field__hint--fixa">{`O palácio está sempre na cidade.${imperio.canal ? '' : ' O porto de rio precisa do Canal ligado.'}`}</p>
+      <p className="lb-field__hint lb-field__hint--fixa">{`O palácio está sempre na cidade.${imperio.canal ? '' : deSempre ? ' O porto de rio precisa do Canal ligado.' : ' O porto de rio só cabe na capital de um centro, com o Canal ligado.'}`}</p>
     </div>
   )
 }
@@ -73,19 +73,25 @@ function CorDaBandeira({ imperio }: { readonly imperio: Imperio }) {
 export function EscolhasDoImperio() {
   const imperio = useObraDaCidade((s) => s.escolhas.imperio) ?? FABRICA_DO_IMPERIO
   const mudarEscolhas = useObraDaCidade((s) => s.mudarEscolhas)
+  // No formato, as muralhas e o tamanho são os dele, e a avenida, o canal e o aqueduto não existem.
+  const deSempre = useObraDaCidade((s) => s.escolhas.formato === undefined)
   const mudar = (muda: Partial<Imperio>): void => mudarEscolhas({ imperio: { ...imperio, ...muda } })
   const { mata, riqueza, bandeiras, bandeira } = FABRICA_DO_IMPERIO
   return (
     <>
       <Escolha rotulo="Estilo" opcoes={ESTILOS_DO_IMPERIO} valor={imperio.estilo} aoEscolher={(estilo) => mudar({ estilo })} />
-      <Escolha rotulo="Muralhas" opcoes={MURALHAS} valor={imperio.muralhas} aoEscolher={(muralhas) => mudar({ muralhas })} />
-      <Escolha rotulo="Avenida" opcoes={AVENIDAS} valor={imperio.avenida} aoEscolher={(avenida) => mudar({ avenida })} />
+      {deSempre && <Escolha rotulo="Muralhas" opcoes={MURALHAS} valor={imperio.muralhas} aoEscolher={(muralhas) => mudar({ muralhas })} />}
+      {deSempre && <Escolha rotulo="Avenida" opcoes={AVENIDAS} valor={imperio.avenida} aoEscolher={(avenida) => mudar({ avenida })} />}
       <Regua id="lb-imperio-monumentos" rotulo="Quantos monumentos" limites={[POR_CONTA_DELA, MAIS_MONUMENTOS]} passo={1} dizer={quantosEmTexto} valor={imperio.monumentos ?? POR_CONTA_DELA} aoMudar={(v) => mudar({ monumentos: v === POR_CONTA_DELA ? null : v })} />
       <CollapsibleSection id="cidade-imperio-mais" title="Mais escolhas" defaultOpen={false} headingLevel={3} lazy>
-        <QuaisMonumentos imperio={imperio} mudar={mudar} />
-        <Regua id="lb-imperio-tamanho" rotulo="Tamanho da cidade" limites={[MENOR_TAMANHO, MAIOR_TAMANHO]} passo={5} dizer={(v) => `${v}%`} valor={imperio.tamanho} aoMudar={(tamanho) => mudar({ tamanho })} />
-        <Chave nome="Aqueduto" ajuda="Passa por cima das ruas e acaba nas termas." valor={imperio.aqueduto} aoMudar={(aqueduto) => mudar({ aqueduto })} />
-        <Chave nome="Canal" ajuda="De pedra, com uma ponte em cada rua grande." valor={imperio.canal} aoMudar={(canal) => mudar({ canal })} />
+        <QuaisMonumentos imperio={deSempre ? imperio : { ...imperio, canal: false }} mudar={mudar} deSempre={deSempre} />
+        {deSempre && (
+          <>
+            <Regua id="lb-imperio-tamanho" rotulo="Tamanho da cidade" limites={[MENOR_TAMANHO, MAIOR_TAMANHO]} passo={5} dizer={(v) => `${v}%`} valor={imperio.tamanho} aoMudar={(tamanho) => mudar({ tamanho })} />
+            <Chave nome="Aqueduto" ajuda="Passa por cima das ruas e acaba nas termas." valor={imperio.aqueduto} aoMudar={(aqueduto) => mudar({ aqueduto })} />
+            <Chave nome="Canal" ajuda="De pedra, com uma ponte em cada rua grande." valor={imperio.canal} aoMudar={(canal) => mudar({ canal })} />
+          </>
+        )}
         <Regua id="lb-imperio-mata" rotulo="Verde" comTitulo menos="Pouco" mais="Muito" valor={imperio.mata} aoMudar={(v, juntar) => mudarImperio({ mata: v }, juntar)} />
         <Regua id="lb-imperio-riqueza" rotulo="Riqueza" comTitulo menos="Decadente" mais="Reluzente" valor={imperio.riqueza} aoMudar={(v, juntar) => mudarImperio({ riqueza: v }, juntar)} />
         <Regua id="lb-imperio-bandeiras" rotulo="Bandeiras" comTitulo menos="Nenhuma" mais="Muitas" valor={imperio.bandeiras} aoMudar={(v, juntar) => mudarImperio({ bandeiras: v }, juntar)} />

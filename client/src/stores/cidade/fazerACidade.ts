@@ -6,14 +6,14 @@
  */
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import { casasEmTexto as casas } from '../../regras/cidade/emTexto'
-import { ehChaoDeAreia } from '../../regras/cidade/emVolta/chaoEmVolta'
+import { ehChaoDoTerreno } from '../../regras/cidade/emVolta/chaoEmVolta'
 import { CLASSES, paletaDaClasse } from '../../regras/cidade/imperio/estilos'
 import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { GestoPedido } from '../../regras/cidade/gestos'
 import { fichasNaAgua, pintadoQueFica, pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import { depoisDaMudanca } from '../../regras/cidade/pecasDaPraca'
 import type { MapData } from '../../types/map'
-import type { BotaoDaCidade } from '../../types/mapa/cidade'
+import type { BotaoDaCidade, EscolhasDaCidade } from '../../types/mapa/cidade'
 import type { TipoComMar } from '../../types/mapa/cidadeDoMar'
 import type { ImperioPronto } from '../../regras/cidade/pronta/imperiosProntos'
 import type { ComoGuardar } from '../mapa/acoesDaCena'
@@ -173,8 +173,8 @@ function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
 const quantasAbertas = (map: MapData): number => map.cidade?.abertas?.length ?? 0
 
 const SEM_CAMPO = 'O campo só nasce em cima de grama. Pinte o chão em volta com Campo.'
-const SEM_AREIA = 'Não há chão em volta para virar areia. Pinte-o com Campo e escolha o terreno de novo.'
-const temAreia = ({ floor }: MapData): boolean => floor.some((p) => p.material !== undefined && ehChaoDeAreia(p.material))
+const SEM_CHAO_EM_VOLTA = 'Não há chão em volta para mudar. Pinte-o com Campo e escolha o terreno de novo.'
+const temOTerreno = ({ floor }: MapData): boolean => floor.some((p) => p.material !== undefined && ehChaoDoTerreno(p.material))
 
 /** Bairro apertado não tem onde pôr pátio: sem dizer isso, a chave parecia quebrada. */
 function contarPatios(ligou: boolean, patios: number, antes: number): string {
@@ -292,8 +292,8 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): 
   }
   // O cartão mostra quantos moinhos ficaram de pé, e não quantos foram pedidos. Com outro pedido na fila, é ele que vale.
   if (gesto.tipo === 'mudarMoinhos' && !fila.some((p) => p.gesto.tipo === 'mudarMoinhos' || p.gesto.tipo === 'mudarEstilo')) acertarACara()
-  const faltaChao = gesto.tipo === 'mudarTerreno' && gesto.terreno !== null && !resposta.igual && !temAreia(map)
-  const texto = faltaChao ? SEM_AREIA : `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
+  const faltaChao = gesto.tipo === 'mudarTerreno' && gesto.terreno !== null && !resposta.igual && !temOTerreno(map)
+  const texto = faltaChao ? SEM_CHAO_EM_VOLTA : `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
   // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.
   if (gesto.tipo !== 'arredoresMudaram') dizer(texto)
   // Com a Selecionar, ou com o pincel da Água, o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.
@@ -346,6 +346,23 @@ export function erguerOImperio(qual: ImperioPronto): void {
   depois.push(() => {
     useObraDaCidade.getState().usarOImperio(qual)
     erguer('pronta', false)
+  })
+  andar()
+}
+
+/**
+ * Um clique num desenho, numa pronta, no Sortear tudo ou na cara de um bairro: as escolhas vão para o cartão, e a cidade do botão que está
+ * no mapa se refaz com a mesma semente. Sem ela, só a pronta nasce (`semCidade`); o resto fica escolhido para a próxima.
+ */
+export function refazerCom(mudar: (escolhas: EscolhasDaCidade) => EscolhasDaCidade, semCidade: 'nasce' | 'espera' = 'espera'): void {
+  depois.push(() => {
+    const { escolhas, usarEstas } = useObraDaCidade.getState()
+    const novas = mudar(escolhas)
+    if (novas === escolhas) return
+    usarEstas(novas)
+    const pronta = useMapStore.getState().map.cidade?.pronta
+    if (pronta !== undefined) erguer(pronta.botao, false, pronta.semente)
+    else if (semCidade === 'nasce') erguer('pronta', false)
   })
   andar()
 }

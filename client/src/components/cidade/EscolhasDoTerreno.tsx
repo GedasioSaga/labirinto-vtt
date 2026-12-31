@@ -1,10 +1,10 @@
 import { ventoDoMapa } from '../../lib/ambiente'
-import { DESERTO_DE_FABRICA, FERRO_DE_FABRICA, REGUAS_DO_DESERTO, REGUAS_DO_FERRO, TERRENOS, terrenoDeFabrica, type ReguaDoTerreno } from '../../regras/cidade/emVolta/escolhasDoTerreno'
+import { REGUAS_DOS_CAMPOS, REGUAS_DO_DESERTO, REGUAS_DO_FERRO, TERRENOS, ehCampo, terrenoDeFabrica, type ReguaDoTerreno } from '../../regras/cidade/emVolta/escolhasDoTerreno'
 import { TEMPESTADE_DE_FABRICA, naAreiaDeFerro } from '../../regras/cidade/emVolta/tempestade'
 import { mudarTempestade, mudarTerreno } from '../../stores/cidade/aparencia'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { useMapStore } from '../../stores/mapStore'
-import type { DesertoDaCidade, FerroDaCidade } from '../../types/mapa/terrenoDaCidade'
+import type { CampoDaCidade, DesertoDaCidade, FerroDaCidade, TerrenoDaCidade } from '../../types/mapa/terrenoDaCidade'
 import { CollapsibleSection } from '../CollapsibleSection'
 import { RosaDoVento } from '../RosaDoVento'
 import { Chave, Escolha } from './Escolha'
@@ -68,21 +68,29 @@ const DoFerro = ({ terreno, aVista }: { readonly terreno: FerroDaCidade; readonl
   <Reguas reguas={REGUAS_DO_FERRO} aVista={aVista} valorDe={(id) => terreno[id]} mudar={(id, v, juntar) => mudarTerreno({ ...terreno, [id]: v }, juntar)} />
 )
 
+const DoCampo = ({ terreno, aVista }: { readonly terreno: CampoDaCidade; readonly aVista: boolean }) => (
+  <Reguas reguas={REGUAS_DOS_CAMPOS[terreno.qual]} aVista={aVista} valorDe={(id) => terreno[id] ?? 0} mudar={(id, v, juntar) => mudarTerreno({ ...terreno, [id]: v }, juntar)} />
+)
+
+function DoTerreno({ terreno, aVista }: { readonly terreno: TerrenoDaCidade; readonly aVista: boolean }) {
+  if (ehCampo(terreno)) return <DoCampo terreno={terreno} aVista={aVista} />
+  return terreno.qual === 'deserto' ? <DoDeserto terreno={terreno} aVista={aVista} /> : <DoFerro terreno={terreno} aVista={aVista} />
+}
+
 /** O chão em volta da cidade, em qualquer tipo dela. Muda na hora a que está no mapa, sem tirar nenhuma casa do lugar, e vale para a próxima. */
 export function EscolhasDoTerreno() {
   const terreno = useObraDaCidade((s) => s.escolhas.terreno)
-  const reguas = (aVista: boolean) => (terreno === undefined ? null : terreno.qual === 'deserto' ? <DoDeserto terreno={terreno} aVista={aVista} /> : <DoFerro terreno={terreno} aVista={aVista} />)
   return (
     <>
       <Escolha rotulo="Terreno em volta" opcoes={TERRENOS} valor={terreno?.qual ?? 'grama'} aoEscolher={(qual) => mudarTerreno(qual === 'grama' ? null : terrenoDeFabrica(qual))} />
       {terreno !== undefined && (
         <>
-          {reguas(true)}
+          <DoTerreno terreno={terreno} aVista />
           {terreno.qual === 'ferro' && <ATempestade />}
           <CollapsibleSection id="cidade-terreno-mais" title="Mais escolhas do terreno" defaultOpen={false} headingLevel={3} lazy>
-            {reguas(false)}
-            <OVento />
-            <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarTerreno(terreno.qual === 'deserto' ? DESERTO_DE_FABRICA : FERRO_DE_FABRICA)}>Voltar ao de fábrica</button>
+            <DoTerreno terreno={terreno} aVista={false} />
+            {!ehCampo(terreno) && <OVento />}
+            <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarTerreno(terrenoDeFabrica(terreno.qual))}>Voltar ao de fábrica</button>
           </CollapsibleSection>
         </>
       )}

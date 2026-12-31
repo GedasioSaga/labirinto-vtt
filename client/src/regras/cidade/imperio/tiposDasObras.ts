@@ -128,4 +128,5 @@ export interface Canteiro {
   colunas(u0: number, v0: number, u1: number, v1: number, z?: number, cada?: number, raio?: number): void
 }
 
-export type ObrasDoEstilo = Readonly<Record<TipoDoMonumento, (k: Canteiro) => void>>
+/** O castelo é da cidade murada, e o desenho dele não muda com o estilo (`formatos/castelo.ts`). */
+export type ObrasDoEstilo = Readonly<Record<Exclude<TipoDoMonumento, 'castelo'>, (k: Canteiro) => void>>

@@ -92,7 +92,7 @@ describe('agruparPorForma', () => {
     // A primeira forma é a que o cartão escolhe na primeira vez: em Grama e folhas é a Miúda, a que o conselho da arte aprovou.
     expect(grupos.map((g) => g.formas[0].id)).toEqual(['areia', 'duna', 'areia-com-ondas',
       // As duas areias em volta da cidade (31/12/2026).
-      'areia-do-deserto', 'areia-de-ferro',
+      'areia-do-deserto', 'areia-de-ferro', 'neve-em-volta', 'mata-em-volta', 'pantano-em-volta', 'terra-seca-em-volta',
       'grama', 'grama-de-laminas', 'grama-com-folhagem-miuda', 'capim-de-outono', 'grama-gasta', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'folhico-da-mata', 'pantano', 'terra', 'terra-rachada', 'terra-batida', 'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'calcamento', 'chao-de-metal', 'assoalho-claro', 'assoalho-empenado', 'paralelepipedo', 'laje-gasta', 'laje-de-quina-clara', 'lajeado-miudo', 'blocos-misturados', 'caverna-lisa', 'caverna-de-lascas', 'caverna-com-cristais', 'caverna-umida', 'tunel-com-rodas', 'concreto', 'azulejo-verde', 'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal', 'tabuleiro-marmore', 'chao-de-mina', 'lajotas-do-esgoto', 'calcada-em-leque', 'terra-arada', 'neve-de-cacos', 'neve-com-cisco', 'neve-rala', 'cinzas', 'pedra-vulcanica', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'ferro-rebitado', 'grade-sobre-o-vao', 'piso-de-latao', 'madeira-com-friso', 'pedra-do-ceu', 'mosaico-do-ceu', 'grade-sobre-a-nuvem', 'laje-de-base', 'arenito-em-lajes', 'chapa-enferrujada', 'chao-manchado-de-composto', 'sombra-lisa', 'claro-de-sol',
       // A leva de 15/12/2026, cada uma num cartão próprio.
       'grade-sobre-composto', 'placa-creme', 'faixa-de-perigo', 'mar-de-fumaca', 'mar-de-fumaca-escura',

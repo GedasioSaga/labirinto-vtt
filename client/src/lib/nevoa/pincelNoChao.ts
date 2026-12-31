@@ -90,12 +90,14 @@ export function floorInCells(piece: FloorPiece, cells: readonly string[]): Floor
  */
 const floorWithoutName = new WeakMap<FloorPiece, FloorPiece>()
 export function floorPieceForPlayer(piece: FloorPiece): FloorPiece {
-  if (piece.nome === undefined && piece.mato === undefined && piece.obra === undefined) return piece
+  if (piece.nome === undefined && piece.mato === undefined && piece.obra === undefined && piece.largo === undefined) return piece
   let out = floorWithoutName.get(piece)
   if (out === undefined) {
     out = { ...piece }
     delete out.nome
     delete out.mato
+    // Que a rua dá a volta num parque ou numa praça, só o mestre sabe: ela vê a rua e o gramado.
+    delete out.largo
     if (out.obra !== undefined) out.obra = obraQueSeVe(out.obra)
     floorWithoutName.set(piece, out)
   }
