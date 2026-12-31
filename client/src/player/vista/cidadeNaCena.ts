@@ -6,7 +6,7 @@ import { criarCidadeNoPalco, type CidadeNoPalco } from '../../pixi/cidade/cidade
 import { criarNomesDosMonumentos, nomesDaCidade } from '../../pixi/cidade/nomesDosMonumentos'
 import { criarPortoesNoPalco, type PortoesNoPalco } from '../../pixi/cidade/portoesNoPalco'
 import { criarTelhadosAbertos, type TelhadosAbertos } from '../../pixi/cidade/telhadosAbertos'
-import { prediosComGente, prediosDoMapa } from '../../regras/cidade/imperio/tetosDasObras'
+import { prediosComGente, prediosDoMapa, type PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
 import { portoesDePe } from '../../regras/cidade/portoes'
 import type { MapData, RegionPoint } from '../../types/map'
 import { portaAVistaAntesEDepois } from '../quandoTocarSom'
@@ -68,6 +68,7 @@ export function montarCidadeNaCena(
   let vista: Caixa | null = null
   let desenhado: readonly unknown[] = []
   let abertos: TelhadosAbertos | null = null
+  let comGente: readonly PredioDaObra[] = []
   const nomes = criarNomesDosMonumentos()
   // OS PORTÕES DA MURALHA (P32): por cima da passarela e embaixo do véu, com a porta como ela a conhece. Nascem com o palco:
   // antes dele ficariam debaixo dos telhados.
@@ -137,13 +138,14 @@ export function montarCidadeNaCena(
       atualizar(map, comRuas, portas) {
         mostrarCidade(map, comRuas)
         // Só as fichas que ela recebe: uma lá dentro que ela vê é a dela, ou a que está no cone da porta aberta.
-        const comGente = prediosComGente(prediosDoMapa(map), map.tokens)
+        const agora = prediosComGente(prediosDoMapa(map), map.tokens)
+        if (agora.length !== comGente.length || agora.some((p, i) => p !== comGente[i])) comGente = agora
         abertos?.abrir(comGente)
         nomes.mostrar(nomesDaCidade(map), comGente)
         mostrarPortoes(map, portas)
       },
       escurecer(map, visao, brilho) {
-        veu?.atualizar(map, visao, brilho)
+        veu?.atualizar(map, visao, brilho, comGente)
       },
       ajustarAVista(nova) {
         vista = nova

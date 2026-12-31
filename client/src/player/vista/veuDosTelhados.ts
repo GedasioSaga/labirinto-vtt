@@ -4,21 +4,24 @@ import { MODELOS, TORRE, contornoVisto, lugarDaVista } from '../../regras/cidade
 import { casasDoMapa } from '../../regras/cidade/paredes'
 import { roomHasRoof } from '../../lib/roomOps'
 import type { PortaDeFora } from '../../lib/telhado/portasDeFora'
+import type { PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { CasaVista } from '../../types/mapa/cidade'
 import { tintaDoLembrado } from '../../pixi/mapaDePenumbra'
 import { prefersReducedMotion } from './constantes'
+import { criarVeuDasObras } from './veuDasObras'
 
 /**
  * O TELHADO LEMBRADO (P45). Os telhados vão por cima da névoa, porque a casa vem inteira; sem isto a que ela só lembra
  * ficava tão clara quanto a que ela vê. Um véu por casa, na mesma tinta do chão lembrado, que sai de cima da que está à
  * vista. A conta é toda da tela dela, com o que o recorte já trouxe: a casa está à vista pela mesma régua do recorte
  * (`contornoVisto`). A MURALHA (P32) tem o véu dela peça por peça: o da torre é redondo, e o do trecho para na beira da torre.
+ * O dos monumentos (P57) é outro, `veuDasObras.ts`: eles têm o contorno deles, e ficam uns em cima dos outros.
  */
 export interface VeuDosTelhados {
   readonly no: Container
-  /** `brilho`: o do lembrado, das preferências dela. */
-  atualizar: (map: MapData, visao: RegionPoint[][], brilho: number) => void
+  /** `brilho`: o do lembrado, das preferências dela. `abertos`: os prédios de telhado aberto, sempre a mesma lista enquanto forem os mesmos. */
+  atualizar: (map: MapData, visao: RegionPoint[][], brilho: number, abertos: readonly PredioDaObra[]) => void
   destruir: () => void
 }
 
@@ -142,6 +145,8 @@ export const corDaTinta = (brilho: number): number => tintaDoLembrado(brilho).re
 
 export function criarVeuDosTelhados(pedir: () => void): VeuDosTelhados {
   const no = new Container({ label: 'veuDosTelhados' })
+  const obras = criarVeuDasObras(pedir)
+  no.addChild(obras.no)
   let lote: ParticleContainer | null = null
   let veus: VeuDaCasa[] = []
   let desenhado: readonly unknown[] = []
@@ -196,18 +201,23 @@ export function criarVeuDosTelhados(pedir: () => void): VeuDosTelhados {
 
   return {
     no,
-    atualizar(map, visao, brilho) {
+    atualizar(map, visao, brilho, abertos) {
+      const jaEsta = cena !== map.id || prefersReducedMotion()
+      no.scale.set(map.gradeDasCasas ?? map.grid)
+      obras.atualizar(map, visao, abertos, corDaTinta(brilho), jaEsta)
       const agora = [map.casasVistas, map.gradeDasCasas, map.grid, visao, brilho]
       if (agora.every((v, i) => v === desenhado[i])) return
       const mudouOLote = map.casasVistas !== desenhado[0] || brilho !== desenhado[4]
       desenhado = agora
       parar()
-      if (mudouOLote) refazer(map.casasVistas ?? [], corDaTinta(brilho))
-      no.scale.set(map.gradeDasCasas ?? map.grid)
+      if (mudouOLote) refazer((map.casasVistas ?? []).filter((c) => c.o === undefined), corDaTinta(brilho))
       // A cena que abre já nasce no tom certo.
-      levar(aVistaAgora(map, visao), cena !== map.id || prefersReducedMotion())
+      levar(aVistaAgora(map, visao), jaEsta)
       cena = map.id
     },
-    destruir: parar,
+    destruir() {
+      parar()
+      obras.destruir()
+    },
   }
 }

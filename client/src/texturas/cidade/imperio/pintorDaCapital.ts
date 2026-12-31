@@ -9,6 +9,7 @@ import { TINTAS_DO_IMPERIO, type NomeDaTinta, type TintasDoEstilo } from '../../
 import { desbotada } from '../../../regras/cidade/imperio/obras'
 import type { PisoNoQuintal } from '../../../regras/cidade/imperio/pecasEmBytes'
 import type { Cor, CorpoDoMonumento, TopoDoCorpo } from '../../../regras/cidade/imperio/tiposDasObras'
+import { TOPOS_NO_CHAO } from '../../../regras/cidade/imperio/vistoDeCima'
 import { ruido } from '../../../regras/cidade/mar/curvas'
 import { PORTAO, TORRE } from '../../../regras/cidade/modelos'
 import type { PecaDoMuro } from '../../../types/mapa/cidade'
@@ -25,8 +26,6 @@ const SOMBRA_POR_ALTURA = 0.32
 const FORCA = 0.44
 /** Quantas casas a borda da sombra leva para escurecer. */
 const MACIA = 0.4
-/** Quem está na areia, na arquibancada ou na escada fica por cima dela: estes se pintam no chão. */
-const NO_CHAO: ReadonlySet<TopoDoCorpo> = new Set<TopoDoCorpo>(['oval', 'pista', 'escada'])
 const LARGURA_NOBRE = 10
 /** A parede do canal: quanto ela entra na terra e até onde a sombra dela cai na água. */
 const LARGURA_DA_PEDRA = 1.05
@@ -120,7 +119,7 @@ function corpoPronto(c: CorpoDoMonumento, estica: number): CorpoNoPalco {
     ...lugar, f: c.f, x: c.x, y: c.y, w: c.w, d: c.d, topo: c.topo, z0: c.z0, z1: c.z1, tom: c.tom, cumeeira: c.cumeeira ?? c.tom, detalhe: c.detalhe ?? c.tom, areia: c.areia ?? c.tom, telhado: c.telhado ?? c.tom,
     aguas: c.aguas ?? 4, cai: c.cai ?? 0, gomos: c.gomos ?? 12, muro: c.muro ?? 0.42, sobe: c.sobe ?? 0, ameias: c.ameias, coberta: c.coberta,
     ...(c.anel === undefined ? {} : { anel: c.anel }), ...(c.listra === undefined ? {} : { listra: c.listra }), ...(c.sombra === undefined ? {} : { sombra: c.sombra }),
-    ...luzDe(co, si), eu: SX * co + SY * si, ev: SY * co - SX * si, ordem: NO_CHAO.has(c.topo) ? 0.5 : c.z1,
+    ...luzDe(co, si), eu: SX * co + SY * si, ev: SY * co - SX * si, ordem: TOPOS_NO_CHAO.has(c.topo) ? 0.5 : c.z1,
     caixa: [corpo[0], corpo[1], corpo[2] + SX * l + 0.3, corpo[3] + SY * l + 0.3],
   }
 }
@@ -154,7 +153,7 @@ export function criarPintorDaCapital({ lado: S, sombra, cadaPixel, por, escurece
     const corpos = (cena.pilhas ?? []).flatMap((pilha) => pilha.map(doNumeros))
     for (const c of [...corpos, ...(imperio === undefined ? [] : corposDosMuros(cena.muro ?? [], imperio))]) {
       const pronto = corpoPronto(c, SOMBRA_POR_ALTURA)
-      const andar = NO_CHAO.has(c.topo) ? deBaixo : doAlto
+      const andar = TOPOS_NO_CHAO.has(c.topo) ? deBaixo : doAlto
       andar.por(pronto.caixa, pronto)
     }
     if (imperio === undefined) return
