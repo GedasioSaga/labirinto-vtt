@@ -98,7 +98,7 @@ ul, ol { list-style: none; }
 .gr-bt--so-icone { width: 34px; padding: 0; }
 .gr-bt--primario, .gr-bt[aria-pressed='true'] { background: linear-gradient(180deg, var(--latao-1), var(--latao-2) 45%, var(--latao-3)); color: var(--brass-contrast); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.5), 0 1px 3px rgba(0, 0, 0, 0.5); }
 .gr-bt--perigo { color: var(--ember-claro); }
-.perto .gr-bt { background: none; box-shadow: none; }
+.perto .gr-bt:not([aria-pressed='true']) { background: none; box-shadow: none; }
 .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .campo__rot { color: var(--dim); font-size: 13px; line-height: 1.3; }
 .campo--linha { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
@@ -159,6 +159,7 @@ select.gr-campo option { background: var(--papel-alto); color: var(--parchment);
 .paleta__tons i { width: 8px; height: 16px; }
 .fichas { display: flex; flex-wrap: wrap; gap: 6px; }
 .linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.linha--junta { flex-wrap: nowrap; }
 .acoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .acoes .gr-bt { padding: 0 8px; }
 
@@ -244,7 +245,10 @@ select.gr-campo option { background: var(--papel-alto); color: var(--parchment);
 .dica-e-fica { display: flex; align-items: center; justify-content: space-between; gap: 26px; }
 .dica-e-fica .gr-liga { width: auto; flex: none; min-height: 24px; color: var(--dim); }
 .pecas { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--filete-forte) transparent; margin: 0 -6px; padding: 2px 6px; }
-.controles { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-start; }
+.controles { display: flex; flex-wrap: wrap; gap: 11px 20px; align-items: flex-start; }
+.controles > .campo--regua { width: 168px; }
+.controles > .gr-liga { width: auto; align-self: flex-end; gap: 12px; min-height: 34px; }
+.controles > .no-pe { align-self: flex-end; }
 .coluna { display: flex; flex-direction: column; gap: 11px; min-width: 210px; max-width: 640px; }
 .seguindo { display: flex; align-items: center; gap: 12px; color: var(--brass-bright); }
 .npcs, .vistas { display: flex; gap: 8px; }

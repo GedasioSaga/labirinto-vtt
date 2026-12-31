@@ -45,7 +45,7 @@ export function criarBarra({ app, gaveta, categorias, minis }) {
   const controles = (...filhos) => el('div', { class: 'controles' }, filhos)
   const formas = (ids, valor, ao) => escolha('Como fazer', ids.map((id) => [id, FORMAS[id][0], id]), valor, ao)
   /** O que se faz com a peça na mão e, à direita, se ela continua na mão depois. */
-  const linhaDeDica = (forma) => el('div', { class: 'dica-e-fica' }, dica(`${CATEGORIAS.find(([id]) => id === app.cat)[2]} ${forma ? FORMAS[forma][1] : ''}`), app.cat in app.op.fica && liga('Ficar na mão', app.op.fica[app.cat], (fica) => mexer(app.op.fica, { [app.cat]: fica })(), 'Ligado, a ferramenta continua na mão para o próximo traço. Desligado, volta para Selecionar.'))
+  const linhaDeDica = (forma, frase = CATEGORIAS.find(([id]) => id === app.cat)[2]) => el('div', { class: 'dica-e-fica' }, dica(`${frase} ${forma ? FORMAS[forma][1] : ''}`), app.cat in app.op.fica && liga('Ficar na mão', app.op.fica[app.cat], (fica) => mexer(app.op.fica, { [app.cat]: fica })(), 'Ligado, a ferramenta continua na mão para o próximo traço. Desligado, volta para Selecionar.'))
   const tamanhoDoPincel = (o, max = 40) => regua('Tamanho do pincel', { min: 1.5, max, passo: 0.5, valor: o.raio, mostra: emQuadrados, ao: naRegua(o, 'raio') })
 
   const selecionar = () => [dica(CATEGORIAS[0][2])]
@@ -65,7 +65,8 @@ export function criarBarra({ app, gaveta, categorias, minis }) {
     ]
   }
 
-  const doEstilo = () => coluna(escolha('Estilo do que nascer', Object.entries(ESTILOS).map(([id, e]) => [id, e.nome]), app.op.estilo, (estilo) => mexer(app.op, { estilo, cores: null })()), paletas('Cores', app.op.estilo, app.op.cores || Object.keys(ESTILOS[app.op.estilo].cores)[0], (cores) => mexer(app.op, { cores })()))
+  const oEstilo = () => [escolha('Estilo do que nascer', Object.entries(ESTILOS).map(([id, e]) => [id, e.nome]), app.op.estilo, (estilo) => mexer(app.op, { estilo, cores: null })()), paletas('Cores', app.op.estilo, app.op.cores || Object.keys(ESTILOS[app.op.estilo].cores)[0], (cores) => mexer(app.op, { cores })())]
+  const doEstilo = () => coluna(...oEstilo())
 
   /** Aumentando ou diminuindo um bairro, a gaveta vira só o pincel dele. */
   function daBeira() {
@@ -74,8 +75,10 @@ export function criarBarra({ app, gaveta, categorias, minis }) {
     return [
       dica(`${mais ? 'Pinte encostado na beira: o pedaço novo entra no bairro e se enche.' : 'Pinte por cima da beira: o pedaço sai do bairro.'} ${FORMAS[o.forma][1]}`),
       controles(
-        coluna(formas(DA_BEIRA, o.forma, (forma) => mexer(o, { forma })()), o.forma === 'pincel' && tamanhoDoPincel(o)),
-        coluna(escolha(`Mexendo em: ${tituloDaZona(c.pega('zonas', o.zona))}`, [['aumentar', 'Aumentar', 'mais'], ['diminuir', 'Diminuir', 'menos']], o.modo, (modo) => mexer(o, { modo })()), el('div', { class: 'linha' }, botao({ texto: 'Pronto', ic: 'certo', primario: true, titulo: 'Largar o pincel (Esc)', ao: () => { app.largarBairro(); app.mudou('barra', 'sel') } })))),
+        escolha(`Mexendo em: ${tituloDaZona(c.pega('zonas', o.zona))}`, [['aumentar', 'Aumentar', 'mais'], ['diminuir', 'Diminuir', 'menos']], o.modo, (modo) => mexer(o, { modo })()),
+        formas(DA_BEIRA, o.forma, (forma) => mexer(o, { forma })()),
+        o.forma === 'pincel' && tamanhoDoPincel(o),
+        el('div', { class: 'no-pe' }, botao({ texto: 'Pronto', ic: 'certo', primario: true, titulo: 'Largar o pincel (Esc)', ao: () => { app.largarBairro(); app.mudou('barra', 'sel') } }))),
     ]
   }
   function zonas() {
@@ -85,16 +88,25 @@ export function criarBarra({ app, gaveta, categorias, minis }) {
     const deChao = Boolean(ZONAS[o.tipo].chao)
     const novo = o.modo === 'por' && !deChao && o.forma !== 'quarteirao'
     const daForma = ['laco', 'poligono', 'pincel'].includes(o.forma)
+    // A frase de cima muda com o que o traço faz: assim a gaveta não precisa de mais linhas, e sobra mapa para desenhar.
+    const frase = {
+      por: deChao ? `Desenhe onde fica a ${ZONAS[o.tipo].nome.toLowerCase()}. Dentro de um bairro, as ruas dele abrem lugar.` : o.forma === 'quarteirao' ? 'Só as casas daquele quarteirão viram este tipo.' : undefined,
+      pintar: 'Pinta a beira das ruas que já existem. Num bairro, muda só aquele pedaço.',
+      tirar: 'As casas que nasceram sozinhas saem e o lugar fica vazio. As suas ficam.',
+      refazer: 'Outras casas no pedaço. O que você mexeu à mão fica.',
+    }[o.modo]
     return [
-      linhaDeDica(o.forma),
+      linhaDeDica(o.forma, frase),
       pecas(quadros('O que nasce no bairro', Object.keys(ZONAS).map((id) => [id, ZONAS[id].nome, id === 'vazio' ? MINI_VAZIO : minis[zonaDeLote(id) ? `zona:${id}:${app.op.estilo}` : `zona:${id}`]]), o.modo === 'por' || o.modo === 'pintar' ? o.tipo : null, (tipo) => mexer(o, { tipo, modo: o.modo === 'pintar' && !ZONAS[tipo].chao ? 'pintar' : 'por' })())),
       controles(
-        coluna(formas(o.modo === 'por' ? DO_BAIRRO : DE_MANCHA, o.forma, (forma) => mexer(o, { forma })()), o.forma === 'pincel' && tamanhoDoPincel(o)),
-        coluna(escolha('O que o traço faz', [['por', deChao ? 'Faz o lugar' : 'Faz o bairro', 'zonas'], ['pintar', 'Só pinta a beira da rua', 'pincel'], ['tirar', 'Esvazia', 'apagar'], ['refazer', 'Refaz as casas', 'refaz']].filter(([id]) => id !== 'pintar' || !deChao), o.modo, (modo) => mexer(o, { modo })()),
-          nota({ por: deChao ? 'Dentro de um bairro, as ruas dele abrem lugar.' : o.forma === 'quarteirao' ? 'Só as casas daquele quarteirão viram este tipo.' : 'Encheu demais ou de menos? Puxe as bolinhas da beira depois.', pintar: 'Usa as ruas que já existem. Num bairro, muda só aquele pedaço.', tirar: 'As casas que nasceram sozinhas saem e o lugar fica vazio. As suas ficam.', refazer: 'Outra semente para as casas do pedaço. O que você mexeu à mão fica.' }[o.modo])),
-        novo && o.tipo !== 'vazio' && coluna(escolha('Como as ruas nascem', TRACADOS, o.tracado, (tracado) => mexer(o, { tracado })()), regua('Casas tortas', { min: 0, max: 1, passo: 0.05, valor: o.torto, mostra: (v) => (v < 0.1 ? 'em linha' : v > 0.6 ? 'bem tortas' : 'um pouco'), ao: naRegua(o, 'torto') }), daForma && liga('Beira arredondada', o.curva, (curva) => mexer(o, { curva })())),
-        novo && o.tipo === 'vazio' && daForma && coluna(liga('Beira arredondada', o.curva, (curva) => mexer(o, { curva })())),
-        zonaDeLote(o.tipo) && (o.modo === 'por' || o.modo === 'pintar') && doEstilo()),
+        formas(o.modo === 'por' ? DO_BAIRRO : DE_MANCHA, o.forma, (forma) => mexer(o, { forma })()),
+        escolha('O que o traço faz', [['por', deChao ? 'Faz o lugar' : 'Faz o bairro', 'zonas'], ['pintar', 'Só pinta', 'pincel'], ['tirar', 'Esvazia', 'apagar'], ['refazer', 'Refaz as casas', 'refaz']].filter(([id]) => id !== 'pintar' || !deChao), o.modo, (modo) => mexer(o, { modo })()),
+        o.forma === 'pincel' && tamanhoDoPincel(o),
+        novo && daForma && liga('Beira arredondada', o.curva, (curva) => mexer(o, { curva })())),
+      (novo || o.modo === 'pintar') && zonaDeLote(o.tipo) && controles(
+        novo && escolha('Como as ruas nascem', TRACADOS, o.tracado, (tracado) => mexer(o, { tracado })()),
+        novo && regua('Casas tortas', { min: 0, max: 1, passo: 0.05, valor: o.torto, mostra: (v) => (v < 0.1 ? 'em linha' : v > 0.6 ? 'bem tortas' : 'um pouco'), ao: naRegua(o, 'torto') }),
+        ...oEstilo()),
     ]
   }
 
@@ -130,9 +142,9 @@ export function criarBarra({ app, gaveta, categorias, minis }) {
         return el('button', { type: 'button', class: 'npc', 'aria-pressed': String(o.npc === n.id), 'data-chave': `npc-${n.id}`, title: n.jeito, aoclick: mexer(o, { npc: o.npc === n.id ? 0 : n.id, modo: 'ver' }) }, icone('pessoa'), el('b', { texto: n.nome }), el('small', { texto: o.npc === n.id ? 'clique numa casa' : casa ? `${nomeDoOficio(n)}, mora aqui` : `${nomeDoOficio(n)}, sem casa` }))
       }))),
       controles(
-        coluna(el('div', { class: 'campo' }, el('span', { class: 'campo__rot', texto: 'Personagem novo' }), el('div', { class: 'linha' }, el('input', { type: 'text', class: 'gr-campo', placeholder: 'Nome', maxlength: 40, 'aria-label': 'Nome do personagem novo', aoinput: (e) => { nome = e.target.value }, aokeydown: (e) => { if (e.key === 'Enter') criar() } }), botao({ texto: 'Criar', ao: criar })))),
+        coluna(el('div', { class: 'campo' }, el('span', { class: 'campo__rot', texto: 'Personagem novo' }), el('div', { class: 'linha linha--junta' }, el('input', { type: 'text', class: 'gr-campo', placeholder: 'Nome', maxlength: 40, 'aria-label': 'Nome do personagem novo', aoinput: (e) => { nome = e.target.value }, aokeydown: (e) => { if (e.key === 'Enter') criar() } }), botao({ texto: 'Criar', ao: criar })))),
         coluna(regua('Gente andando na rua', { min: 0, max: 400, passo: 20, valor: app.quanta, mostra: (v) => (v ? `até ${v}` : 'ninguém'), ao: naRegua(app, 'quanta') })),
-        coluna(nota('Quantos moram em cada bairro, no que trabalham e a que horas saem ficam na ficha do bairro: clique no chão dele, ou na lista à esquerda.'))),
+        coluna(nota('Quantos moram, no que trabalham e a que horas saem ficam na ficha de cada bairro.'))),
     ]
   }
 

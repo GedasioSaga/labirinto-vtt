@@ -372,10 +372,11 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       }
     } else {
       caminho(m.contorno, true)
-      sobre.globalAlpha = 0.26
+      sobre.globalAlpha = 0.34
       sobre.fill()
       sobre.globalAlpha = 1
-      contornar(cor, 1.6)
+      // O verde das casas simples some em cima do capim: quem mostra a forma é a beira clara.
+      contornar(tirando ? RUIM : CREME, 2)
     }
     if (pegaCasas) {
       sobre.beginPath()

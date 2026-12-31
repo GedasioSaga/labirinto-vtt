@@ -22,13 +22,15 @@ const MOTIVOS = { rua: 'há uma rua aqui', casa: 'há outra casa que você mexeu
 export function fazer(c, nome, foco, f) {
   // Gesto dentro de outro: quem fecha é o de fora.
   if (c.mesa.aberto) return { ok: true, valor: f() }
+  const comecou = performance.now()
   const r = c.mesa.gesto(nome, () => {
     const valor = f()
     varrerZonas(c)
     return valor
   })
   for (const [id, gesto] of c.porAbrir) if (!gesto) c.porAbrir.set(id, c.mesa.feitos[c.mesa.feitos.length - 1])
-  c.atualizarLotes()
+  // O gesto pesado gasta o fôlego dele no próprio gesto: os lotes ficam para os quadros seguintes.
+  c.atualizarLotes(Math.max(performance.now() + 1, comecou + c.folego))
   if (foco && r.ok) c.foco = foco
   return r
 }

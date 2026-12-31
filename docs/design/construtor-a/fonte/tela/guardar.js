@@ -130,7 +130,7 @@ export async function criarGuarda({ app, mapa, tudoNovo }) {
   function fichaDeAgora() {
     const { tabelas, ...ficha } = emDados(c)
     const { x, y, escala } = mapa.vista
-    return { ...ficha, tela: { op: structuredClone(app.op), mostra: { ...app.mostra }, ritmo: app.ritmo, hora: app.hora, relogio: app.relogio, quanta: app.quanta, vista: { x, y, escala: escala / mapa.dpr() } } }
+    return { ...ficha, tela: { op: structuredClone(app.op), mostra: { ...app.mostra }, ritmo: app.ritmo, hora: app.hora, relogio: app.relogio, quanta: app.quanta, desafios: [...app.desafios], vista: { x, y, escala: escala / mapa.dpr() } } }
   }
 
   function salvarArquivo() {
@@ -171,7 +171,8 @@ export async function criarGuarda({ app, mapa, tudoNovo }) {
 export function voltarATela(app, tela) {
   if (!tela) return
   juntar(app.op, tela.op)
-  Object.assign(app.op.zonas, { zona: 0, modo: ['aumentar', 'diminuir'].includes(app.op.zonas.modo) ? 'por' : app.op.zonas.modo })
+  if (app.op.zonas.zona) Object.assign(app.op.zonas, { zona: 0, modo: 'por', forma: 'laco' })
+  if (Array.isArray(tela.desafios)) for (const id of tela.desafios) app.desafios.add(id)
   app.op.gente.npc = 0
   juntar(app.mostra, tela.mostra)
   for (const k of ['ritmo', 'hora', 'relogio', 'quanta']) if (typeof tela[k] === typeof app[k]) app[k] = tela[k]

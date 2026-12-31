@@ -137,6 +137,9 @@ async function abrir() {
     const pintar = () => { no.hidden = Boolean(c.mesa.t.zonas.size || c.mesa.t.ruas.size || app.ocupada || app.jogadora) }
     c.mesa.avisados.push(pintar)
     app.ouvir('largar', pintar)
+    // O primeiro traço passa por baixo dele: enquanto a mão desenha, ele sai da frente.
+    um('#sobre').addEventListener('pointerdown', () => { no.hidden = true })
+    addEventListener('pointerup', () => setTimeout(pintar, 0))
     pintar()
   }
   /** As cinco vistas num clique só, em cima do zoom. */

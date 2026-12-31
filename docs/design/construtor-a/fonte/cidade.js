@@ -20,6 +20,8 @@ const FOLGA_DO_MURO = 0.8
 const [NA_PRAIA, NA_PEDRA, NO_CAIS] = [-3.4, -1.2, -0.5]
 /** Um quarteirão maior que isto (em quadrados) é campo aberto. */
 const MAIOR_QUARTEIRAO = 9000
+/** Diferença, em parte do comprimento da rua, que ainda é o mesmo lugar nela. */
+const MESMO_LUGAR = 0.002
 /** O trecho de rua que ele deixou vazio de propósito. */
 export const VAGO = -1
 const LOTE_SEM_ZONA = { frentes: [[5, 6]], recuo: 0.6, vao: 0.5, fundo: 2 }
@@ -534,7 +536,8 @@ export class Cidade {
   }
 
   endereco(casa, novo) {
-    if (Object.keys(novo).every((k) => casa[k] === novo[k])) return casa
+    // O lugar na rua medido de novo difere na sexta casa: isso não é mudança, e gravar todas as casas em volta custa caro.
+    if (Object.keys(novo).every((k) => casa[k] === novo[k] || (k === 't' && Math.abs(casa.t - novo.t) < MESMO_LUGAR))) return casa
     return this.mesa.troca('casas', casa.id, novo)
   }
 

@@ -8,7 +8,7 @@ const TORTA = 1.035
 
 export function criarExperimente({ app, cartao }) {
   const { c } = app
-  const feitos = new Set()
+  const feitos = app.desafios
   const meio = { moveu: false, girou: false, tirou: false }
   const DESAFIOS = [
     ['bairro', 'Desenhe um bairro e veja ele se encher.', 'Arraste dando a volta num pedaço de terra e solte.', () => { Object.assign(app.op.zonas, { modo: 'por', forma: 'laco', tipo: 'simples', zona: 0 }); app.trocarCategoria('zonas') }],
@@ -31,7 +31,7 @@ export function criarExperimente({ app, cartao }) {
   const dele = new Set()
   c.mesa.avisados.push((mudou) => {
     if (app.ocupada || feitos.has('rua')) return
-    for (const m of mudou) if (m.tabela === 'ruas' && m.depois && (!m.antes || m.antes.p !== m.depois.p)) dele.add(m.id)
+    for (const m of mudou) if (m.tabela === 'ruas' && m.depois && !m.depois.da && (!m.antes || m.antes.p !== m.depois.p)) dele.add(m.id)
     conferirRua()
   })
   app.ouvir('fezBairro', () => fez('bairro'))

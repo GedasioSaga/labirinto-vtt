@@ -164,7 +164,8 @@ export function arruar(c, zona, por, ate = Infinity) {
   if (!jaTemRua && zona.tracado === 'anel') emAnel(M, contornoDoBairro(zona), limite, abrir)
   const desiste = []
   for (let volta = 0; volta < TETO_DE_RUAS; volta += 1) {
-    if (performance.now() > ate) return false
+    // Sem fôlego, para, mas só depois de abrir uma: num PC lento a conta de entrada já gasta o quadro, e o bairro nunca encheria.
+    if (abriu && performance.now() > ate) return false
     const G = piorLugar(M, limite, desiste)
     if (!G) break
     const p = melhorRua(M, G, zona, limite, sorteio, !jaTemRua && !abriu)

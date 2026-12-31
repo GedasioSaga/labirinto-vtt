@@ -64,6 +64,10 @@ export function criarApp(c) {
     quarteirao: null,
     /** Onde foi o último clique que escolheu alguma coisa: é ali que a rua se divide. */
     clicou: null,
+    /** A forma que estava na mão antes de aumentar ou diminuir um bairro: ela volta depois. */
+    formaDeAntes: 'laco',
+    /** O que ele já fez do cartão "Experimente". */
+    desafios: new Set(),
     /** O pedaço que se enche já, com todo o fôlego do quadro, seja qual for a pressa da cidade. */
     pressa: null,
     /** Um pedido da ficha que espera um clique no mapa: `{ tipo, frase, ... }`. */
@@ -156,15 +160,17 @@ export function criarApp(c) {
     /** O pincel que aumenta ou diminui um bairro: ele continua escolhido, com o contorno à vista. */
     mexerNaBeira(id, mais) {
       app.trocarCategoria('zonas')
-      Object.assign(app.op.zonas, { zona: id, modo: mais ? 'aumentar' : 'diminuir', forma: DA_BEIRA.includes(app.op.zonas.forma) ? app.op.zonas.forma : 'pincel' })
+      const z = c.pega('zonas', id)
+      app.formaDeAntes = app.op.zonas.forma
+      Object.assign(app.op.zonas, { zona: id, modo: mais ? 'aumentar' : 'diminuir', forma: 'pincel' })
       app.selecionar([{ tabela: 'zonas', id }])
       app.mudou('barra')
-      app.dizer(`${mais ? 'Pinte encostado na beira para aumentar' : 'Pinte por cima da beira para diminuir'}: ${tituloDaZona(c.pega('zonas', id)).toLowerCase()}. Esc termina.`)
+      app.dizer(`${mais ? 'Pinte encostado na beira para aumentar' : 'Pinte por cima da beira para diminuir'}: ${z.nome || tituloDaZona(z).toLowerCase()}. Esc termina.`)
     },
     largarBairro() {
       const o = app.op.zonas
       if (o.modo !== 'aumentar' && o.modo !== 'diminuir') return false
-      Object.assign(o, { modo: 'por', zona: 0 })
+      Object.assign(o, { modo: 'por', zona: 0, forma: app.formaDeAntes })
       return true
     },
     /** O que falta na cidade, na mão: a loja certa num prédio ou, sem loja, o bairro que traz esse ofício. */
