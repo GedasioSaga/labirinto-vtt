@@ -33,6 +33,7 @@ import {
   soAsDeDentro,
   texturasNaBorda,
 } from './pecasNaBorda'
+import { gradeDaCidade } from './estiloParaJogador'
 import type { PlanMemory } from './tiposDaVista'
 
 const NINGUEM: ReadonlySet<string> = new Set()
@@ -181,7 +182,7 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
   const chave = chaveDaBorda(borda)
   const comACasa = asQueSaemComACasa(map, borda, salasCortadas(map.regions, chave, (lista) => salasNaBorda(lista, borda)))
   const alem = (p: RegionPoint): boolean => !dentroDaBorda(borda, p)
-  const grade = map.cidade?.grade ?? map.grid
+  const grade = gradeDaCidade(map, plan)
   const corte: PlanMemory = {
     walls: paredesLembradas(plan.walls, comACasa.chave, (lista) => paredesNaBorda(lista, borda, comACasa)),
     floor: chaoLembrado(plan.floor, chave, (lista) => chaoNaBorda(lista, borda)),
@@ -212,7 +213,7 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
     ...(plan.terreno === undefined ? {} : { terreno: plan.terreno }),
     // CIDADE: a rua lembrada sai casa por casa do que ela conhece, e fora da borda não há casa conhecida.
     ...(plan.ruas === undefined ? {} : { ruas: plan.ruas }),
-    ...(plan.areia === undefined ? {} : { areia: plan.areia }),
+    ...(plan.estilo === undefined ? {} : { estilo: plan.estilo }),
   }
   const nadaSaiu =
     corte.walls === plan.walls &&

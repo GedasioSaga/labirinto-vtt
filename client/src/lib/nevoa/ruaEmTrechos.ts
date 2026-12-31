@@ -167,7 +167,46 @@ export function ruasLongeDoConhecido(floor: readonly FloorPiece[], candidata: (p
 export const trechosConhecidos = (peca: FloorPiece, grid: number, conhece: (p: RegionPoint) => boolean, talvez: OndeConhece = () => true): FloorPiece[] =>
   trechosDaRua(peca, grid).flatMap((t) => (t.caixa !== null && talvez(t.caixa) && t.amostras.some(conhece) ? [t.peca] : []))
 
-/** A rua que entra no lugar escondido acaba na entrada dele; do outro lado, se sair, é outra rua. */
+/** A obra do pedaço que vai de `de` a `ate` px da linha inteira. */
+const comAObra = (cortada: FloorPiece, { obra }: FloorPiece, de: number, ate: number): FloorPiece =>
+  obra === undefined
+    ? cortada
+    : { ...cortada, obra: { ...obra, trechos: obra.trechos.flatMap(([tipo, a, b]): TrechoDaObra[] => (Math.min(b, ate) > Math.max(a, de) ? [[tipo, Math.max(a, de) - de, Math.min(b, ate) - de]] : [])) } }
+
+/** Quantas vezes o passo é partido ao meio até a beira do lugar. */
+const VEZES = 16
+/** Entre um ponto de fora e um de dentro: até onde a rua ainda está do lado de fora. */
+function ateABeira(fora: PontoDaRua, dentro: PontoDaRua, escondido: (p: RegionPoint) => boolean): PontoDaRua {
+  let [a, b] = [0, 1]
+  for (let i = 0; i < VEZES; i += 1) {
+    const meio = (a + b) / 2
+    if (escondido(entrePontos(fora, dentro, meio))) b = meio
+    else a = meio
+  }
+  return entrePontos(fora, dentro, a)
+}
+
+/**
+ * A rua num lugar fechado para ela: a que acaba nele para na entrada, com o id que tem, porque outro contaria que ali houve corte; a que só
+ * passa por ele segue inteira, a mesma peça. `null` = nada dela fica do lado de fora.
+ */
+export function ruaSemAsPontas(peca: FloorPiece, grid: number, escondido: (p: RegionPoint) => boolean): FloorPiece | null {
+  const linha = linhaDaRua(peca, grid)
+  const de = linha.findIndex((p) => !escondido(p))
+  if (de < 0) return linha.length === 0 ? peca : null
+  let ate = linha.length - 1
+  while (escondido(linha[ate])) ate -= 1
+  if (de === 0 && ate === linha.length - 1) return peca
+  const pontos = [
+    ...(de === 0 ? [] : [ateABeira(linha[de], linha[de - 1], escondido)]),
+    ...linha.slice(de, ate + 1),
+    ...(ate === linha.length - 1 ? [] : [ateABeira(linha[ate], linha[ate + 1], escondido)]),
+  ]
+  const comeca = de === 0 ? 0 : medir(linha.slice(0, de + 1)) - medir(pontos.slice(0, 2))
+  return comAObra(pecaDosPontos(peca, pontos, peca.id), peca, comeca, comeca + medir(pontos))
+}
+
+/** Com o pincel de revelar: cada pedaço à mostra é uma rua, e nenhum passa pelo que segue escondido. */
 export function ruaForaDo(peca: FloorPiece, grid: number, escondido: (p: RegionPoint) => boolean): FloorPiece[] {
   const pedacos: { de: number; ate: number; readonly pontos: PontoDaRua[] }[] = [{ de: 0, ate: 0, pontos: [] }]
   let [andado, antes]: [number, PontoDaRua | null] = [0, null]
@@ -183,13 +222,7 @@ export function ruaForaDo(peca: FloorPiece, grid: number, escondido: (p: RegionP
     atual.ate = andado
     atual.pontos.push(p)
   }
-  const { obra } = peca
-  return pedacos.filter((p) => p.pontos.length > 1).map(({ pontos, de, ate }, i) => {
-    const cortada = pecaDosPontos(peca, pontos, clippedIslandId(`${peca.id}|fora`, i + 1))
-    if (obra === undefined) return cortada
-    const trechos = obra.trechos.flatMap(([tipo, a, b]): TrechoDaObra[] => (Math.min(b, ate) > Math.max(a, de) ? [[tipo, Math.max(a, de) - de, Math.min(b, ate) - de]] : []))
-    return { ...cortada, obra: { ...obra, trechos } }
-  })
+  return pedacos.filter((p) => p.pontos.length > 1).map(({ pontos, de, ate }, i) => comAObra(pecaDosPontos(peca, pontos, clippedIslandId(`${peca.id}|fora`, i + 1)), peca, de, ate))
 }
 
 /** As peças de `floor` que saíram em `enviadas`: pelo id delas ou por algum trecho. A lembrança guarda a peça, nunca o pedaço. */

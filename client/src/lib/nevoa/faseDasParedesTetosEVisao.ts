@@ -115,15 +115,15 @@ export function faseDasParedesTetosEVisao(ctx: {
    * para dentro — senão o que está lá sairia no pacote.
    */
   const soltas = soltasDaSecreta(map, secretRooms, playerRegions)
-  const naBeiraDaSecreta = (w: Wall): boolean => w.regionId === undefined && soltas.somem.has(w.id)
-  const soltaLaDentro = (w: Wall): boolean => dentroDaSecretaFechada(secretRoomRings, w) || naBeiraDaSecreta(w)
+  const naBeiraDaSecreta = (w: Wall): boolean => soltas.somem.has(w.id)
+  const soltaLaDentro = (w: Wall): boolean => (dentroDaSecretaFechada(secretRoomRings, w) && !soltas.passam.has(w.id)) || naBeiraDaSecreta(w)
   const comTodas = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions, paredesEsbarradas, soltaLaDentro)
   const knownWalls = comAsAparadas(comTodas, soltas, { paredesEsbarradas, portasVistas })
   const paredesAparadas: ReadonlySet<Wall> = new Set(soltas.aparadas.values())
   /** A parede que ela lembra e que não é mais a do mapa, cortada como as de agora. A em que ela esbarrou e a porta que ela viu vão como estão. */
   const paredeLembrada = (w: Wall): Wall | null => (vaiComoEsta(w, { paredesEsbarradas, portasVistas }) ? w : lembradaForaDaSecreta(map, secretRooms, playerRegions, w))
   /** O lado de paredes soltas em que ela esbarrou: está na tela dela, e daqui para baixo é parede comum. */
-  const soltasNaTela = soltasNaTelaDela(map.walls, knownWalls, paredesEsbarradas, soltaLaDentro)
+  const soltasNaTela = soltasNaTelaDela(map.walls, knownWalls, paredesEsbarradas, soltaLaDentro, soltas)
 
   /**
    * TETO DE CONSTRUÇÃO. Sala com `room.roof` esconde o INTERIOR com o mesmo

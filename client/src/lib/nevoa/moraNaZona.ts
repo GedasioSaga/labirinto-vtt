@@ -9,6 +9,7 @@ import { caminhoMoraEm } from '../penhasco'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { interiorSamples, mostly } from './amostras'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { formaNoLugar, type FormaNoLugar } from './formaNoLugar'
 import { hasHiddenStretch, type ShapeOutline } from './pincelNoChao'
 
 export type ZonasAtivas = ReturnType<typeof faseDasZonasOcultas>
@@ -22,9 +23,11 @@ export interface ReguaDaZona {
   mora: (amostras: readonly RegionPoint[], contorno: () => ShapeOutline) => boolean
   /** A água mora na zona. A que só passa por ela é a de fora: vai inteira para a tela, e segura o passo lá dentro também. */
   aguaMora: (agua: Agua, grid: number) => boolean
+  /** O que atravessa a zona ou acaba nela, na regra única dos lugares fechados. Com o pincel de revelar, quem corta é `mora`: `null`. */
+  forma: (grid: number) => FormaNoLugar | null
 }
 
-export function reguaDaZona({ zones, inConcealZone: escondido, anyInConcealZone: algumEscondido }: ZonasAtivas): ReguaDaZona {
+export function reguaDaZona({ playerConcealZones, zones, inConcealZone: escondido, anyInConcealZone: algumEscondido }: ZonasAtivas): ReguaDaZona {
   const pintada = zones.some((zona) => zona.unveiled.size > 0)
   const noAnel = (p: RegionPoint): boolean =>
     zones.some((zona) => p.x >= zona.minX && p.x <= zona.maxX && p.y >= zona.minY && p.y <= zona.maxY && pointInRing(p, zona.ring))
@@ -32,14 +35,18 @@ export function reguaDaZona({ zones, inConcealZone: escondido, anyInConcealZone:
     if (!pintada) return algumEscondido(amostras) && mostly(amostras, escondido)
     return mostly(amostras, noAnel) && hasHiddenStretch(contorno(), escondido)
   }
+  const forma: ReguaDaZona['forma'] = (grid) => (pintada ? null : formaNoLugar(playerConcealZones, escondido, grid, 0))
   return {
     pintada,
     noAnel,
     mora,
+    forma,
     aguaMora: (agua, grid) =>
-      agua.tipo === 'rio'
-        ? caminhoMoraEm({ id: agua.id, raio: agua.largura ?? grid, pontos: agua.pontos }, escondido)
-        : mora(interiorSamples(agua.pontos, agua.pontos), () => ({ points: agua.pontos, closed: true })),
+      !pintada
+        ? forma(grid)?.agua(agua) === null
+        : agua.tipo === 'rio'
+          ? caminhoMoraEm({ id: agua.id, raio: agua.largura ?? grid, pontos: agua.pontos }, escondido)
+          : mora(interiorSamples(agua.pontos, agua.pontos), () => ({ points: agua.pontos, closed: true })),
   }
 }
 

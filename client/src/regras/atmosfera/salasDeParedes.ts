@@ -5,7 +5,7 @@
  * do terraço, a grade, a amurada) não fecha: a janela e a porta, sim. Pura.
  *
  * CONTRA VAZAMENTO: a parede que a jogadora não pode receber (a invisível, a da sala secreta, a da camada escondida) não fecha nada para ela, e só as
- * casas que ela conhece vão no recorte (`MapData.atmosferaSeca`). A invisível também não fecha para o mestre: as duas telas mostram o mesmo.
+ * casas que ela conhece, com as paredes como ela as viu, vão no recorte (`MapData.atmosferaSeca`). A invisível também não fecha para o mestre: as duas telas mostram o mesmo.
  */
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { soNaImagem } from '../../lib/importarMapa/paredesDaImagem'
@@ -30,22 +30,43 @@ const salasAte = (map: Pick<MapData, 'atmosferaNaTela'>): number => (map.atmosfe
 const fechaASala = ({ blocksLight, janela, door }: Wall): boolean => blocksLight || janela === true || door !== null
 
 const contadas = new WeakMap<readonly Wall[], Map<string, CasinhasDeDentro | null>>()
+/** Contas lembradas por lista de paredes: a do mestre e a de cada jogadora. */
+const CONTAS = 12
 
-/** Guardada pela lista de paredes: a ficha que anda não refaz a conta. */
-function casinhasDeDentro(map: MapData, piso: number, escondidas: readonly Wall[]): CasinhasDeDentro | null {
+/** Guardada pela lista de paredes: a ficha que anda não refaz a conta. `lembradas`: as que ela ainda tem como eram. */
+function casinhasDeDentro(map: MapData, piso: number, escondidas: readonly Wall[], lembradas: readonly Wall[] = []): CasinhasDeDentro | null {
   const ate = salasAte(map)
-  if (ate <= 0 || map.walls.length === 0 || !(map.grid > 0)) return null
-  const chave = `${map.width}x${map.height}@${map.grid}:${piso}:${ate}:${escondidas.map((w) => w.id).join(',')}`
+  if (ate <= 0 || map.walls.length + lembradas.length === 0 || !(map.grid > 0)) return null
+  const chave = `${map.width}x${map.height}@${map.grid}:${piso}:${ate}:${escondidas.map((w) => w.id).join(',')}:${lembradas.map((w) => [w.id, w.x1, w.y1, w.x2, w.y2, fechaASala(w)].join(' ')).join(',')}`
   const doMapa = contadas.get(map.walls) ?? new Map<string, CasinhasDeDentro | null>()
   contadas.set(map.walls, doMapa)
   const antes = doMapa.get(chave)
   if (antes !== undefined) return antes
   const fora = new Set(escondidas)
-  const espaco = espacoDoPiso({ ...map, walls: map.walls.filter((w) => fechaASala(w) && !fora.has(w)) }, piso)
+  const espaco = espacoDoPiso({ ...map, walls: [...map.walls.filter((w) => !fora.has(w)), ...lembradas].filter(fechaASala) }, piso)
   const dentro = dentroDosFechados(espaco, ate)
   const nova = dentro.includes(1) ? { passo: espaco.passo, colunas: espaco.colunas, linhas: espaco.linhas, dentro } : null
+  if (doMapa.size >= CONTAS) doMapa.clear()
   doMapa.set(chave, nova)
   return nova
+}
+
+const fechaIgual = (a: Wall, b: Wall): boolean => a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2 && fechaASala(a) === fechaASala(b)
+
+/** O que muda da lista do mestre para a dela: a parede posta, movida ou tirada onde ela conhece e não está olhando vale como ela a viu. */
+function comoElaViu(map: MapData, escondidas: readonly Wall[], dela: readonly Wall[], conhecida: (ponto: RegionPoint) => boolean): { readonly saem: readonly Wall[]; readonly lembradas: readonly Wall[] } {
+  const porId = new Map(dela.map((w) => [w.id, w]))
+  const [jaFora, doMapa] = [new Set(escondidas), new Set(map.walls.map((w) => w.id))]
+  const saem = [...escondidas]
+  const lembradas = dela.filter((w) => !doMapa.has(w.id))
+  for (const w of map.walls) {
+    if (jaFora.has(w)) continue
+    const comEla = porId.get(w.id)
+    if (comEla === undefined ? !conhecida({ x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }) : fechaIgual(w, comEla)) continue
+    saem.push(w)
+    if (comEla !== undefined) lembradas.push(comEla)
+  }
+  return { saem, lembradas }
 }
 
 /** As casinhas viram retângulos: as seguidas de uma linha, e as linhas iguais uma embaixo da outra. */
@@ -86,10 +107,11 @@ export function salasDeParedes(map: MapData, piso: number): RegionPoint[][] {
   return prontas
 }
 
-/** O que vai no recorte: só as casas que ela conhece. `undefined` = a cena não tem atmosfera. */
-export function salasDeParedesParaJogador(map: MapData, piso: number, escondidas: readonly Wall[], conhecida: (centro: RegionPoint) => boolean): RegionPoint[][] | undefined {
+/** O que vai no recorte: só as casas que ela conhece, fechadas pelas paredes da tela dela (`dela`). `undefined` = a cena não tem atmosfera. */
+export function salasDeParedesParaJogador(map: MapData, piso: number, escondidas: readonly Wall[], dela: readonly Wall[], conhecida: (centro: RegionPoint) => boolean): RegionPoint[][] | undefined {
   if (map.atmosferaNaTela === undefined) return undefined
-  const casinhas = casinhasDeDentro(map, piso, escondidas)
+  const { saem, lembradas } = comoElaViu(map, escondidas, dela, conhecida)
+  const casinhas = casinhasDeDentro(map, piso, saem, lembradas)
   if (casinhas === null) return NENHUMA
   // Uma pergunta por quadrado, e não por casinha: ela conhece o chão de quadrado em quadrado.
   const { colunas, linhas, passo } = casinhas
