@@ -34,7 +34,7 @@ export function criarApp(c) {
     op: {
       estilo: 'medieval', cores: null,
       ruas: { forma: 'mao', tipo: 'pedra', largura: 0, nascem: 'simples', lados: 'ed', quarteirao: [44, 24], travessia: 'auto' },
-      zonas: { forma: 'pincel', tipo: 'simples', raio: 7, tirar: false, zona: 0 },
+      zonas: { forma: 'pincel', tipo: 'simples', raio: 7, modo: 'por', zona: 0 },
       predios: { peca: 'predio:casinha', giro: 0, girado: false },
       gente: { npc: 0 },
       agua: { peca: 'rio', forma: { rio: 'mao', quebramar: 'mao', pier: 'reta', cais: 'mao', lago: 'laco', mar: 'pincel', terra: 'pincel', muro: 'circulo' }, raio: { rio: 6, mar: 12, terra: 10 }, largura: { quebramar: 4, pier: 2.6, cais: 5, muro: 2.4 }, beira: 'praia' },
@@ -103,7 +103,7 @@ export function criarApp(c) {
     },
     /** Abre a gaveta de zonas com aquele tipo na mão; com `zona`, aumenta aquele bairro. */
     pegarZona(tipo, zona = null) {
-      Object.assign(app.op.zonas, { tipo, tirar: false, forma: 'pincel', zona: zona ? zona.id : 0 })
+      Object.assign(app.op.zonas, { tipo, modo: 'por', forma: 'pincel', zona: zona ? zona.id : 0 })
       if (zona) Object.assign(app.op, { estilo: zona.estilo, cores: zona.cores })
       app.trocarCategoria('zonas')
     },

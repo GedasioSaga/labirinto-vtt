@@ -102,18 +102,6 @@ function comPontos(c, tabela, id, p, nome) {
   return mudarLinha(c, tabela, id, { p }, nome)
 }
 
-/** Entre que pontos cai este lugar da forma: é onde o ponto novo entra. */
-export function ondeEntra(r, x, y, fechada) {
-  let melhor = { d: Infinity, k: 1 }
-  const n = r.p.length
-  for (let i = 0; i < (fechada ? n : n - 1); i += 1) {
-    const [a, b] = [r.p[i], r.p[(i + 1) % n]]
-    const d = distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1])
-    if (d < melhor.d) melhor = { d, k: i + 1 }
-  }
-  return melhor.k
-}
-
 // ---------------------------------------------------------------- praça e plantação
 
 /** `forma`: `{ contorno }`, `{ linha, raio }` (pincel) ou `{ quarteirao }`. O pincel que encosta numa do mesmo tipo a aumenta. */

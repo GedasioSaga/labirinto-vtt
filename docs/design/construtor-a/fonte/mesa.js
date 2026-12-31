@@ -3,7 +3,7 @@
  * essa anotação é o desfazer, é o que o pintor repinta e é o que o robô de teste confere. Registro nunca é mexido por
  * dentro: troca-se por outro.
  */
-export const TABELAS = ['ruas', 'zonas', 'casas', 'areas', 'aguas', 'obras', 'muros', 'plantas', 'npcs']
+const TABELAS = ['ruas', 'zonas', 'casas', 'areas', 'aguas', 'obras', 'muros', 'plantas', 'npcs']
 
 /** Um gesto que não pode acontecer: a frase é a que aparece na tela, e `onde` diz o que o segurou. */
 export class Recusa extends Error {

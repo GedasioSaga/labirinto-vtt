@@ -6,7 +6,7 @@ import * as g from '../gestos.js'
 import * as t from '../terreno.js'
 import { BEIRAS, ESTILOS, LAVOURAS, MEIOS_DE_PRACA, OBRAS, OFICIOS, PLANTAS, PONTES, RUAS, SOLTAS, TELHADOS, MATERIAIS, CORES_DE_TELHADO, ZONAS, zonaDeLote } from '../catalogo.js'
 import { fichaDaGente, mudarGenteDaZona, mudarNpc, mudarPessoa, nomeDoOficio, npcsDaCasa, numeros, porNpc, quantosMoram, rotina } from '../gente.js'
-import { tituloDaCasa } from '../vestir.js'
+import { tituloDaCasa, vestirCasa } from '../vestir.js'
 import { linhaDaRua } from '../cidade.js'
 import { botao, contador, cores, el, escolha, icone, liga, linha, lista, nota, quadros, regua, secao, texto } from './dom.js'
 
@@ -115,8 +115,8 @@ export function criarFichas({ app, painel, minis, mapa }) {
       texto('Nome do bairro', z.nome, (nome) => nome && mudar({ nome }, 'Mudar o nome do bairro')),
       secao('O que nasce aqui', quadros('O que nasce', TIPOS_DE_CASA.map((id) => [id, ZONAS[id].nome, minis[`zona:${id}:${z.estilo}`]]), z.tipo, (tipo) => { if (mudar({ tipo })) app.mudou('trocouZona') }, { pequenos: true })),
       secao('Quem mora aqui',
-        contador('Pessoas por casa, no mínimo', gente.porCasa[0], (v) => daGente({ porCasa: [v, Math.max(v, gente.porCasa[1])] }), { max: 30 }),
-        contador('Pessoas por casa, no máximo', gente.porCasa[1], (v) => daGente({ porCasa: [Math.min(v, gente.porCasa[0]), v] }), { max: 30 }),
+        regua('Pessoas por casa, no mínimo', { min: 0, max: 30, valor: gente.porCasa[0], solta: (v) => daGente({ porCasa: [v, Math.max(v, gente.porCasa[1])] }) }),
+        regua('Pessoas por casa, no máximo', { min: 0, max: 30, valor: gente.porCasa[1], solta: (v) => daGente({ porCasa: [Math.min(v, gente.porCasa[0]), v] }) }),
         el('p', { class: 'campo__rot', texto: 'No que trabalham' }),
         el('ul', { class: 'oficios' }, pesos.map(([o, p]) => el('li', {}, el('span', { texto: nomeComum(o) }), el('small', { texto: porCento(p / total) }), regua(nomeComum(o), { min: 0, max: 10, valor: p, mostra: () => '', solta: (v) => daGente({ oficios: trocarPeso(gente.oficios, o, v) }) })))),
         lista('Pôr outro ofício', [['', 'Escolher'], ...OFICIOS_EM_ORDEM.filter(([o]) => !(o in gente.oficios))], '', (o) => o && daGente({ oficios: { ...gente.oficios, [o]: 3 } })),
@@ -166,6 +166,7 @@ export function criarFichas({ app, painel, minis, mapa }) {
         botao({ ic: 'girar', titulo: 'Girar um quarto de volta (R gira aos poucos)', parado, ao: () => app.agir(g.girarCasa(c, o.id, o.giro + Math.PI / 2)) && app.mudou('girou') }),
         botao({ ic: 'menos', titulo: 'Casa menor', parado, ao: () => mudar(g.outraMedida(o, -1), 'Diminuir a casa') }),
         botao({ ic: 'mais', titulo: 'Casa maior', parado, ao: () => mudar(g.outraMedida(o, 1), 'Aumentar a casa') }),
+        botao({ ic: 'refaz', titulo: 'Trocar por outra casa do mesmo tamanho', parado, ao: () => mudar({ semente: o.semente + 1, ...vestirCasa(z, { w: o.w, d: o.d, semente: o.semente + 1 }) }, 'Trocar a casa') }),
         botao({ ic: 'copiar', titulo: 'Copiar (Ctrl+C)', ao: app.copiarSelecao }),
         botao({ ic: 'apagar', titulo: 'Apagar (Delete)', perigo: true, parado, ao: app.apagarSelecao }),
         el('span', { class: 'medida', texto: `${o.w} por ${o.d}` })),

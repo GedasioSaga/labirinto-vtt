@@ -265,7 +265,11 @@ export function criarFerramentas(app) {
   function fazerZona(m) {
     const o = app.op.zonas
     const daArea = m.quarteirao ? { quarteirao: m.quarteirao } : m.linha ? { linha: m.linha, raio: m.raio } : { contorno: m.contorno }
-    if (o.tirar) {
+    if (o.modo === 'refazer') {
+      if (app.agir(g.refazerPedaco(c, m))) app.dizer('Refeito com outra semente. O que você mexeu à mão ficou.')
+      return
+    }
+    if (o.modo === 'tirar') {
       // A borracha tira o que houver embaixo: zona de casa, praça ou plantação.
       const r = g.apagarZona(c, m)
       const s = m.linha ? t.comerArea(c, m.linha, m.raio) : { ok: false }

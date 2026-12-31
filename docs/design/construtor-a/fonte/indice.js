@@ -72,7 +72,6 @@ export class Indice {
   }
 }
 
-export const caixasSeTocam = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
 export const alargar = ([a, b, c, d], f) => [a - f, b - f, c + f, d + f]
 export const juntarCaixas = (caixas) => caixas.reduce((m, c) => [Math.min(m[0], c[0]), Math.min(m[1], c[1]), Math.max(m[2], c[2]), Math.max(m[3], c[3])], [Infinity, Infinity, -Infinity, -Infinity])
 
@@ -90,10 +89,6 @@ export function distanciaAoContorno(p, x, y) {
 }
 
 export const area = (p) => Math.abs(p.reduce((s, [x, y], i) => s + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0) / 2)
-export const centro = (p) => {
-  const [x0, y0, x1, y1] = caixaDosPontos(p)
-  return [(x0 + x1) / 2, (y0 + y1) / 2]
-}
 
 /** O maior contorno de uma mancha marcada em meios quadrados (`M`: { x0, y0, L, A, m }), já sem os dentes da malha. */
 export function contornoDaMancha(M, tolerancia = 0.45) {

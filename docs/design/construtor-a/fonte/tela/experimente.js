@@ -12,7 +12,7 @@ export function criarExperimente({ app, cartao }) {
   const meio = { moveu: false, girou: false, tirou: false }
   const DESAFIOS = [
     ['rua', 'Faça uma rua curva com casas dos dois lados.', 'Arraste no mapa fazendo uma curva e solte.', () => { Object.assign(app.op.ruas, { forma: 'mao', nascem: app.op.ruas.nascem || 'simples', lados: 'ed' }); app.trocarCategoria('ruas') }],
-    ['zona', 'Troque o que nasce num pedaço e veja a gente mudar.', 'Pinte por cima das casas e olhe a ficha da esquerda.', () => { Object.assign(app.op.zonas, { tipo: 'comercio', tirar: false, forma: 'pincel', zona: 0 }); app.trocarCategoria('zonas') }],
+    ['zona', 'Troque o que nasce num pedaço e veja a gente mudar.', 'Pinte por cima das casas e olhe a ficha da esquerda.', () => { Object.assign(app.op.zonas, { tipo: 'comercio', modo: 'por', forma: 'pincel', zona: 0 }); app.trocarCategoria('zonas') }],
     ['casa', 'Pegue uma casa, mova e gire.', 'Arraste uma casa; depois puxe a bolinha dourada dela, ou aperte R.', () => app.trocarCategoria('selecionar')],
     ['quebramar', 'Puxe o quebra-mar para outra forma.', 'Desenhe um da praia para o mar, depois arraste um dos pontos claros dele.', irAoMar],
     ['arvores', 'Tire as árvores de um lugar e ponha em outro.', 'Pinte sobre a mata para tirar. Depois troque para Planta e pinte num lugar limpo.', () => { Object.assign(app.op.verde, { tirar: !meio.tirou, grupo: 'arvore', forma: 'pincel', todas: false }); app.trocarCategoria('verde') }],

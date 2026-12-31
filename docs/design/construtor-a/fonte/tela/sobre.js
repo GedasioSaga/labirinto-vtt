@@ -15,6 +15,8 @@ const AZUL = 'rgba(74, 150, 178, 0.6)'
 /** Quanto dura a marca de uma casa que acabou de nascer, em ms. */
 const NASCENDO = 620
 const O_AVISO_FICA = 2600
+/** Com menos movimento pedido no sistema, a casa nova só acende e apaga. */
+const CRESCE = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.06
 /** Enquanto o que ele puxou se repinta, a forma nova fica na tela este tempo, em ms. */
 const RESTO = 420
 
@@ -88,7 +90,7 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       if (!casa) continue
       const t = (agora - n.desde) / NASCENDO
       sobre.globalAlpha = 1 - t * t
-      caminho(cantosDaCasa({ ...casa, w: casa.w * (0.94 + t * 0.06), d: casa.d * (0.94 + t * 0.06) }), true)
+      caminho(cantosDaCasa({ ...casa, w: casa.w * (1 - CRESCE * (1 - t)), d: casa.d * (1 - CRESCE * (1 - t)) }), true)
       sobre.fillStyle = 'rgba(214, 180, 128, 0.55)'
       if (t < 0.5) sobre.fill()
       sobre.strokeStyle = CREME
@@ -305,8 +307,8 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
   /** A mancha do pincel ou da forma, e o que ela pega: lotes na zona, árvores na borracha. */
   function mostrarMancha(m) {
     const { cat, op } = app
-    const tirando = (cat === 'zonas' && op.zonas.tirar) || (cat === 'verde' && op.verde.tirar)
-    const cor = tirando ? RUIM : cat === 'zonas' ? ZONAS[op.zonas.tipo].cor : cat === 'verde' ? BOM : '#7cc4dc'
+    const tirando = (cat === 'zonas' && op.zonas.modo === 'tirar') || (cat === 'verde' && op.verde.tirar)
+    const cor = tirando ? RUIM : cat === 'zonas' ? (op.zonas.modo === 'refazer' ? CREME : ZONAS[op.zonas.tipo].cor) : cat === 'verde' ? BOM : '#7cc4dc'
     sobre.fillStyle = cor
     if (m.linha || m.contorno === undefined) {
       const linha = m.linha || [m.comeco]
@@ -326,7 +328,7 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       sobre.globalAlpha = 1
       contornar(cor, 1.6)
     }
-    if (cat === 'zonas' && !ZONAS[op.zonas.tipo].chao) {
+    if (cat === 'zonas' && (op.zonas.modo !== 'por' || !ZONAS[op.zonas.tipo].chao)) {
       sobre.beginPath()
       for (const l of c.lotesDaCaixa(m.caixa)) if (m.dentro(l.x, l.y)) l.P.forEach(([x, y], k) => (k ? sobre.lineTo(x, y) : sobre.moveTo(x, y)))
       for (const { P, casa } of c.casas.perto(m.caixa)) if (m.dentro(casa.x, casa.y) && !casa.mao) P.forEach(([x, y], k) => (k ? sobre.lineTo(x, y) : sobre.moveTo(x, y)))
@@ -539,7 +541,7 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
 }
 
 /** `quanto` de 0 (dia claro) a 0,5 (madrugada). */
-export function luzDaHora(h) {
+function luzDaHora(h) {
   const noite = Math.max(0, Math.min(1, h < 12 ? (6.6 - h) / 1.8 : (h - 18.4) / 1.8))
   const tarde = Math.max(0, 1 - Math.abs(h - 18.1) / 1.5) + Math.max(0, 1 - Math.abs(h - 6.4) / 1.1) * 0.7
   return noite > 0.02 && noite >= tarde * 0.4 ? { cor: '#0c1838', quanto: noite * 0.5 } : { cor: '#d9762c', quanto: tarde * 0.15 }

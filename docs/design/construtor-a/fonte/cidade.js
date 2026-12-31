@@ -15,7 +15,7 @@ import { campoSeco, remendarCampo } from './campo.js'
 /** Do eixo da rua para fora, até onde um lote pode ir: o que muda além disto não mexe nos lotes dela. */
 const ALCANCE_DO_LOTE = 34
 const FOLGA_DA_RUA = 0.12
-export const FOLGA_DO_MURO = 0.8
+const FOLGA_DO_MURO = 0.8
 /** Quanto a casa que nasce sozinha fica longe de cada beira; à mão ele chega mais perto. */
 const [NA_PRAIA, NA_PEDRA, NO_CAIS] = [-3.4, -1.2, -0.5]
 /** Um quarteirão maior que isto (em quadrados) é campo aberto. */
@@ -622,7 +622,7 @@ export function naBeira(medida, rua, lado, s, w, d, recuo) {
 }
 
 /** De que lado da linha o ponto está e em que fração do comprimento. */
-export function ladoELugar(linha, x, y) {
+function ladoELugar(linha, x, y) {
   let melhor = { d: Infinity, s: 0, lado: 'e' }
   let ate = 0
   for (let i = 1; i < linha.length; i += 1) {
@@ -650,7 +650,7 @@ export function faixasCheias(faixas) {
 }
 
 /** O que ele mexeu na zona muda a medida das casas: tamanho, distância e quintal. */
-export function medidasDaZona({ tipo, tamanho = 0.5, aperto = 0.5, quintal = 0.5 }) {
+function medidasDaZona({ tipo, tamanho = 0.5, aperto = 0.5, quintal = 0.5 }) {
   const { frentes, vao, fundo } = ZONAS[tipo]
   const porArea = [...frentes].sort((a, b) => a[0] * a[1] - b[0] * b[1])
   const n = porArea.length

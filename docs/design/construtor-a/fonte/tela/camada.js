@@ -12,7 +12,7 @@ const RUA_CHEIA = 26
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 /** A cor da rampa em `t` de 0 a 1. */
-export function daRampa(rampa, t) {
+function daRampa(rampa, t) {
   const u = entre(t, 0, 1) * (rampa.length - 1)
   const i = Math.min(rampa.length - 2, Math.floor(u))
   const [a, b] = [rgb(rampa[i]), rgb(rampa[i + 1])]
@@ -20,7 +20,7 @@ export function daRampa(rampa, t) {
 }
 
 /** O valor de uma casa numa vista, de 0 a 1. É o que a cor mostra e o que a ficha escreve. */
-export function valorDaCasa(app, casa, qual) {
+function valorDaCasa(app, casa, qual) {
   if (qual === 'moradores') return app.moradores(casa).length / CHEIA
   const zona = app.c.pega('zonas', casa.zona)
   const ficha = zona && zona.tipo === casa.uso ? fichaDaGente(zona) : ZONAS[casa.uso].gente

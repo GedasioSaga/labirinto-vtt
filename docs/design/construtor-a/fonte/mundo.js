@@ -9,7 +9,7 @@ import { Cidade } from './cidade.js'
 import { fazerAosPoucos, manchaDoContorno, pintarZona, porRua } from './gestos.js'
 import { porArea, porMuro, porObra, semearMata } from './terreno.js'
 
-export const TAMANHO = [720, 540]
+const TAMANHO = [720, 540]
 /** Onde a tela abre: a clareira entre a costa e o rio. */
 export const COMECO = [196, 262]
 export const TAMANHOS_DE_CIDADE = [['vila', 'Vila', 'umas 130 casas'], ['cidade', 'Cidade murada', 'umas 450 casas'], ['enorme', 'Capital', 'umas 3.000 casas']]

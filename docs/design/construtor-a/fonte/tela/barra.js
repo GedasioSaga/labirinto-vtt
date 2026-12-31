@@ -64,12 +64,12 @@ export function criarBarra({ app, gaveta, categorias, minis }) {
     const seguindo = o.zona && c.pega('zonas', o.zona)
     return [
       linhaDeDica(o.forma),
-      pecas(quadros('Tipo de zona', Object.keys(ZONAS).map((id) => [id, ZONAS[id].nome, minis[zonaDeLote(id) ? `zona:${id}:${app.op.estilo}` : `zona:${id}`]]), o.tirar ? null : o.tipo, (tipo) => mexer(o, { tipo, tirar: false, zona: 0 })())),
+      pecas(quadros('Tipo de zona', Object.keys(ZONAS).map((id) => [id, ZONAS[id].nome, minis[zonaDeLote(id) ? `zona:${id}:${app.op.estilo}` : `zona:${id}`]]), o.modo === 'por' ? o.tipo : null, (tipo) => mexer(o, { tipo, modo: 'por', zona: 0 })())),
       controles(
         coluna(formas(DE_MANCHA, o.forma, (forma) => mexer(o, { forma })()), o.forma === 'pincel' && regua('Tamanho do pincel', { min: 2, max: 40, valor: o.raio, mostra: emQuadrados, ao: naRegua(o, 'raio') })),
-        coluna(escolha('O pincel', [['por', 'Põe', 'pincel'], ['tirar', 'Tira a zona', 'apagar']], o.tirar ? 'tirar' : 'por', (v) => mexer(o, { tirar: v === 'tirar' })()),
-          seguindo ? el('div', { class: 'seguindo' }, el('span', { texto: `Aumentando: ${seguindo.nome}` }), botao({ texto: 'Largar', titulo: 'Voltar a criar bairros novos', ao: mexer(o, { zona: 0 }) })) : nota('Encostou num bairro igual, a zona se junta a ele.')),
-        zonaDeLote(o.tipo) && !o.tirar && doEstilo()),
+        coluna(escolha('O que o traço faz', [['por', 'Põe', 'pincel'], ['tirar', 'Tira', 'apagar'], ['refazer', 'Refaz as casas', 'refaz']], o.modo, (modo) => mexer(o, { modo })()),
+          seguindo ? el('div', { class: 'seguindo' }, el('span', { texto: `Aumentando: ${seguindo.nome}` }), botao({ texto: 'Largar', titulo: 'Voltar a criar bairros novos', ao: mexer(o, { zona: 0 }) })) : nota({ por: 'Encostou num bairro igual, a zona se junta a ele.', tirar: 'Tira a zona e as casas que nasceram sozinhas. As suas ficam.', refazer: 'Outra semente para as casas do pedaço. O que você mexeu à mão fica.' }[o.modo])),
+        zonaDeLote(o.tipo) && o.modo === 'por' && doEstilo()),
     ]
   }
 

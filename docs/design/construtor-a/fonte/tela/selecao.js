@@ -6,7 +6,7 @@ import { distanciaAoContorno } from '../indice.js'
 
 const FECHADAS = { areas: () => true, aguas: (r) => !r.raio, muros: (r) => r.fechada }
 export const ehFechada = (tabela, r) => Boolean(FECHADAS[tabela] && FECHADAS[tabela](r))
-export const temPontos = (tabela) => ['ruas', 'aguas', 'obras', 'muros', 'areas'].includes(tabela)
+const temPontos = (tabela) => ['ruas', 'aguas', 'obras', 'muros', 'areas'].includes(tabela)
 /** O traço que se vê: a rua passa curva pelos pontos dela. */
 export const tracoDe = (tabela, r) => (tabela === 'aguas' ? tracoDaForma(r) : tabela === 'muros' ? linhaDoMuro(r) : tabela === 'areas' ? [...r.p, r.p[0]] : linhaDaRua(r))
 

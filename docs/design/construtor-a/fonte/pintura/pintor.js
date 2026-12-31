@@ -426,6 +426,4 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 /** O que ainda se vê com a cidade inteira na tela. */
 const GRANDES = /^(copa|pinheiro|chafariz|palmeira|navio|farol|torre|guindaste|rochedo)/
 const COPAS = /^(copa|moita|palmeira|pinheiro)/
-export const ehCopa = (nome) => COPAS.test(nome)
-/** Um número por lugar, igual em todo azulejo. */
-export const acasoDoLugar = (x, y, k) => sorte(k, Math.round(x * 8), Math.round(y * 8))
+const ehCopa = (nome) => COPAS.test(nome)

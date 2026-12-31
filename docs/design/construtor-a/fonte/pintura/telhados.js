@@ -23,7 +23,7 @@ const BRANCOS = { cubo: 'reto', cupula: 'cupula', cone: 'cone', abobada: 'abobad
 /** O número que o telhado do império lê: 1 = duas águas, 2 = meia, 0 = quatro. */
 const AGUAS = { quatro: 0, duas: 1, meia: 2, curvo: 1, terraco: 0, patio: 0 }
 
-export const corDoTexto = (cor) => [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16))
+const corDoTexto = (cor) => [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16))
 
 export function criarPintorDeTelhados({ cor, plantas, escurecer, desenharPeca }) {
   const prontos = new Map()

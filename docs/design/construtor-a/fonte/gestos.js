@@ -55,7 +55,7 @@ function varrerZonas(c) {
 // ---------------------------------------------------------------- zonas
 
 /** `jeito`: `{ tipo, estilo, cores, zona }`; com `zona` válida do mesmo tipo, é ela que cresce. */
-export function zonaPara(c, jeito, perto) {
+function zonaPara(c, jeito, perto) {
   const escolhida = jeito.zona && c.pega('zonas', jeito.zona)
   if (escolhida && escolhida.tipo === jeito.tipo) return escolhida
   const vizinha = perto && zonaEncostada(c, jeito, perto)
@@ -75,7 +75,7 @@ function zonaEncostada(c, { tipo, estilo }, [x, y]) {
 }
 
 /** O pedaço de faixa vira outro valor. `valor(antiga)` recebe `[t0, t1, zona, vez]` e devolve `[zona, vez]`. */
-export function pintarFaixa(faixas, t0, t1, valor) {
+function pintarFaixa(faixas, t0, t1, valor) {
   const o = []
   for (const f of faixasCheias(faixas)) {
     const [a, b] = [Math.max(f[0], t0), Math.min(f[1], t1)]
@@ -228,7 +228,7 @@ export function apagarZonaInteira(c, id) {
 // ---------------------------------------------------------------- ruas
 
 /** A ponta que chegou perto de outra rua encosta nela. */
-export function grudar(c, [x, y], menos = 0) {
+function grudar(c, [x, y], menos = 0) {
   let melhor = null
   for (const s of c.ruas.perto([x - 6, y - 6, x + 6, y + 6])) {
     if (s.id === menos) continue
@@ -535,7 +535,7 @@ const COM_PONTOS = ['aguas', 'ruas', 'obras', 'muros', 'areas']
 const semAsTrancadas = (c, selecao) => selecao.map((s) => ({ ...s, r: c.pega(s.tabela, s.id) })).filter((s) => s.r && !s.r.trancada)
 
 /** Leva a seleção inteira: `leva([x, y])` é o novo lugar de um ponto e `vira` o giro a mais. */
-export function levarVarios(c, selecao, leva, vira, nome) {
+function levarVarios(c, selecao, leva, vira, nome) {
   return fazer(c, nome, null, () => {
     const itens = semAsTrancadas(c, selecao)
     if (!itens.length) throw new Recusa('O que está selecionado está trancado. Destranque na ficha para mexer.')
