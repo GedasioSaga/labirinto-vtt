@@ -80,9 +80,11 @@ export function criarPintor({ Caminho }) {
       naTela(alvo)
       for (const q of mundo.reinos.lista) {
         if (!dentro(...vetores.caixas.get(q.id))) continue
-        const area = vetores.areas.get(q.id)
-        naTela(c); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, L, A); noMundo(c); f(c, q, area)
-        aparar(c, area); alvo.drawImage(folha, 0, 0)
+        // Só o pedaço do azulejo que o reino toca é limpo, aparado e copiado.
+        const area = vetores.areas.get(q.id), b = vetores.caixas.get(q.id), x = Math.max(0, Math.floor((b[0] - ox) * escala)), y = Math.max(0, Math.floor((b[1] - oy) * escala)), w = Math.min(L, Math.ceil((b[2] - ox) * escala)) - x, h = Math.min(A, Math.ceil((b[3] - oy) * escala)) - y
+        if (w <= 0 || h <= 0) continue
+        c.save(); naTela(c); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.clearRect(x, y, w, h); noMundo(c); f(c, q, area)
+        aparar(c, area); c.restore(); alvo.drawImage(folha, x, y, w, h, x, y, w, h)
       }
       noMundo(alvo)
     }

@@ -19,6 +19,16 @@ export function prepararMundo(mundo) {
   return { doMar, dentro, linhas, bioma }
 }
 
+/** Ruído largo calculado de `salto` em `salto` e ligado por reta: a olho é o mesmo, e a troca de estilo sai na metade do tempo. */
+function naGrade(w, h, salto, f) {
+  const W = Math.ceil(w / salto) + 2, H = Math.ceil(h / salto) + 2, n = new Float32Array(W * H), saida = new Float32Array(w * h)
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) n[y * W + x] = f(x * salto, y * salto)
+  for (let y = 0; y < h; y += 1) {
+    const b = Math.floor(y / salto), v = y / salto - b
+    for (let x = 0; x < w; x += 1) { const a = Math.floor(x / salto), u = x / salto - a, k = b * W + a; saida[y * w + x] = (n[k] * (1 - u) + n[k + 1] * u) * (1 - v) + (n[k + W] * (1 - u) + n[k + W + 1] * u) * v }
+  }
+  return saida
+}
 export function pintarBase(mundo, pronto, estilo) {
   const { w, h, passo } = FINA, r = criarRuido(mundo.semente ^ 0x77), N = w * h, terra = novaTela(w, h), mar = novaTela(w, h)
   const papel = estilo.base === 'papel'
@@ -37,12 +47,13 @@ export function pintarBase(mundo, pronto, estilo) {
   }
   const gt = terra.getContext('2d'), it = gt.createImageData(w, h), gm = mar.getContext('2d'), im = gm.createImageData(w, h)
   const fundo = rgb(estilo.mar.fundo), meio = rgb(estilo.mar.meio), raso = rgb(estilo.mar.raso), beira = rgb(estilo.mar.beira), escuro = [58, 42, 24]
+  const ondas = naGrade(w, h, 8, (x, y) => r.fbm(x * passo / 230, y * passo / 230, 3)), manchas = papel ? naGrade(w, h, 4, (x, y) => r.fbm(x * passo / 120, y * passo / 120 + 33, 4)) : null
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
     const i = y * w + x, j = i * 4, px = x * passo, py = y * passo
-    const n = r.fbm(px / 230, py / 230, 3)
+    const n = ondas[i]
     // Papel velho: manchas largas, e a borda queimada que come a folha.
     let velho = 0
-    if (papel) { const b = Math.min(px, py, LARG - px, ALT - py) + n * 46; velho = suave(66, 6, b) * 0.85 + suave(0.1, 0.55, r.fbm(px / 120, py / 120 + 33, 4)) * 0.1 }
+    if (papel) { const b = Math.min(px, py, LARG - px, ALT - py) + n * 46; velho = suave(66, 6, b) * 0.85 + suave(0.1, 0.55, manchas[i]) * 0.1 }
     if (cores.length) {
       const d = pronto.dentro[i] * passo, beiraEscura = papel ? 0.8 + 0.2 * suave(0, 34, d) : 0.8 + 0.2 * suave(0, 26, d)
       const c = [canais[0][i] * beiraEscura, canais[1][i] * beiraEscura, canais[2][i] * beiraEscura], f = velho ? mistoCor(c, escuro, velho * 0.6) : c
@@ -58,15 +69,18 @@ export function pintarBase(mundo, pronto, estilo) {
   return { terra, mar, reinos: estilo.base === 'tema' ? pintarTemas(mundo, r) : null }
 }
 
-/** No estilo temático cada reino é uma pintura só dele: clara no meio, onde ficam o ícone e o nome, e escura na divisa. */
+/**
+ * No estilo temático cada reino é uma pintura só dele: clara no meio, onde ficam o ícone e o nome, e escura na divisa. Cada
+ * uma é feita na primeira vez que um azulejo precisa dela, porque nenhum trabalhador pinta a folha inteira.
+ */
 function pintarTemas(mundo, r) {
   const { w, h, passo } = GROSSA, { de, lista } = mundo.reinos, fora = new Uint8Array(w * h)
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const k = y * w + x; fora[k] = !mundo.terra[k] || (x > 0 && de[k - 1] !== de[k]) || (y > 0 && de[k - w] !== de[k]) ? 1 : 0 }
-  const folga = distancias(fora, w, h), saida = new Map()
-  for (const q of lista) {
+  const folga = distancias(fora, w, h), feitos = new Map()
+  const pintar = (q) => {
     let x0 = w, y0 = h, x1 = 0, y1 = 0
     for (let k = 0; k < de.length; k += 1) if (de[k] === q.id && mundo.terra[k]) { const x = k % w, y = (k - x) / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
-    if (x1 < x0) continue
+    if (x1 < x0) return null
     x0 = Math.max(0, x0 - 4); y0 = Math.max(0, y0 - 4); x1 = Math.min(w - 1, x1 + 4); y1 = Math.min(h - 1, y1 + 4)
     const L = (x1 - x0 + 1) * 2, A = (y1 - y0 + 1) * 2, tela = novaTela(L, A), g = tela.getContext('2d'), img = g.createImageData(L, A), v = VISUAL_DO_TEMA[q.tema], claro = rgb(v.chao[0]), beira = rgb(v.chao[1]), R = Math.max(46, q.folga)
     for (let y = 0; y < A; y += 1) for (let x = 0; x < L; x += 1) {
@@ -76,9 +90,9 @@ function pintarTemas(mundo, r) {
       img.data[j] = c[0]; img.data[j + 1] = c[1]; img.data[j + 2] = c[2]; img.data[j + 3] = 255
     }
     g.putImageData(img, 0, 0)
-    saida.set(q.id, { tela, x: x0 * passo, y: y0 * passo, w: L * passo / 2, h: A * passo / 2 })
+    return { tela, x: x0 * passo, y: y0 * passo, w: L * passo / 2, h: A * passo / 2 }
   }
-  return saida
+  return { get(id) { if (!feitos.has(id)) feitos.set(id, pintar(lista.find((q) => q.id === id))); return feitos.get(id) } }
 }
 
 /** Grão do papel e da tinta, em ladrilho: nítido em qualquer aproximação porque não estica junto com o mapa. */

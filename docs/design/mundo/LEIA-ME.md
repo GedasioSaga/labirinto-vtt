@@ -6,7 +6,7 @@ Abra `index.html` com dois cliques. Funciona sem internet e sem instalar nada. �
 
 - **Nascer um mundo.** "Sortear mundo" faz outro com as mesmas escolhas. O tamanho troca entre um continente e o mapa-múndi com polos. Quanto de mar e quantos reinos ficam à vista; o resto está em "Mais escolhas": continentes, recorte da costa, ilhas, montanhas, calor, umidade, rios, lagos, vulcões, crateras, cânion, redemoinho, furacão, cidades, sotaque dos nomes, largura em quilômetros.
 - **Trocar o estilo num clique**, com o mesmo mundo: Ilustrado, Pergaminho, Reinos temáticos, Satélite pintado, Atlas e Político. Cada peça da folha liga e desliga em "O que aparece na folha".
-- **Desenhar à mão.** Terra, mar, serra, aplainar, rio, lago, clima, ilha, vulcão, fronteira e lugar ficam na barra de baixo, cada um com o seu atalho. Tudo volta com Ctrl+Z. O que já existia continua onde estava, com o mesmo nome.
+- **Desenhar à mão.** Terra, mar, serra, aplainar, rio, lago, clima, ilha, vulcão, fronteira e lugar ficam na barra da esquerda, cada um com o seu atalho. Tudo volta com Ctrl+Z. O que já existia continua onde estava, com o mesmo nome.
 - **Mexer nos reinos.** Clique no nome ou no brasão: nome, tema, cor, brasão com a sua imagem, unir com outro, separar em dois.
 - **Mexer nos lugares.** Clique na cidade para abrir o cartão, arraste para mudar de lugar, dois cliques no nome para trocar o nome em cima do mapa.
 - **Viajar.** No cartão da cidade, "Levar o grupo": a pé, a cavalo, de navio ou de dirigível, um dia por vez ou até o fim. "Medir" dá a distância e os dias entre dois pontos.
