@@ -14,6 +14,7 @@ import type { MapData, Pin, Token } from '../src/types/map'
 import { naTela } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 import { medir } from './helpers/medirNaJornada'
+import { pickTool } from './helpers/tools'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -89,9 +90,14 @@ test('o mestre arruma a vitrine com dez coisas; a jogadora pechincha, compra e v
   }
 
   // 1. O mestre: a ficha do ponto, "Abrir a vitrine", a pasta de dez coisas e um preço na plaqueta.
+  await pickTool(mestre, 'Selecionar')
   const noPonto = await naTela(mestre, PONTO.x, PONTO.y)
   await mestre.mouse.click(noPonto.x, noPonto.y)
-  await mestre.getByRole('button', { name: 'Abrir a vitrine' }).click()
+  const abrirAVitrine = mestre.getByRole('button', { name: 'Abrir a vitrine' })
+  const secaoDaLoja = mestre.getByRole('button', { name: /^Loja/ })
+  await expect(abrirAVitrine.or(secaoDaLoja).first()).toBeVisible()
+  if (!(await abrirAVitrine.isVisible())) await secaoDaLoja.first().click()
+  await abrirAVitrine.click()
   const loja = mestre.getByRole('dialog', { name: /^Loja: Armazém do porto/ })
   await expect(loja.locator('.nicho')).toHaveCount(1, { timeout: 60_000 })
   await loja.getByRole('button', { name: 'Pôr todas de Do porto' }).click()
