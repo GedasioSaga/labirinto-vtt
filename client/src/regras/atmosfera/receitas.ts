@@ -34,53 +34,53 @@ const receita = (nome: string, frase: string, vento: VentoDaCena | null, mudanca
 /** Na ordem dos cartões. */
 export const RECEITAS: Readonly<Record<IdDaAtmosfera, ReceitaDaAtmosfera>> = {
   tempestadeRoxa: receita('Tempestade roxa', 'Nuvens pesadas, névoa lilás e raios no que é alto', { direcao: 'SE', forca: 55 }, {
-    corDaLuz: '#7a63b8', luz: 0.62, nuvens: 0.75, tamanhoDaNuvem: 0.7, velocidadeDaNuvem: 0.45,
-    nevoa: 0.45, densidadeDaNevoa: 0.6, alturaDaNevoa: 'cintura', corDaNevoa: '#8f84a6',
+    corDaLuz: '#7044bc', luz: 0.95, nuvens: 0.75, tamanhoDaNuvem: 0.7, velocidadeDaNuvem: 0.45,
+    nevoa: 0.6, densidadeDaNevoa: 0.7, alturaDaNevoa: 'cintura', corDaNevoa: '#8078a0',
     chuva: 0.45, raiosPorMinuto: 7, clarao: 0.8, tremor: 0.35, vinheta: 0.45, corDaVinheta: '#1a1230', som: 0.8,
   }),
   ceuDeFabrica: receita('Céu de fábrica', 'Luz ocre, fumaça preta no alto e fuligem caindo', { direcao: 'L', forca: 30 }, {
-    corDaLuz: '#c79a4a', luz: 0.6, nuvens: 0.6, tamanhoDaNuvem: 0.55, velocidadeDaNuvem: 0.25,
-    nevoa: 0.25, densidadeDaNevoa: 0.4, alturaDaNevoa: 'chao', corDaNevoa: '#6f6a3c',
+    corDaLuz: '#b27224', luz: 0.95, nuvens: 0.6, tamanhoDaNuvem: 0.55, velocidadeDaNuvem: 0.25,
+    nevoa: 0.4, densidadeDaNevoa: 0.6, alturaDaNevoa: 'chao', corDaNevoa: '#7a6430',
     fumacaAlta: 0.7, cinzas: 0.45, vinheta: 0.4, corDaVinheta: '#1c150a', som: 0.6,
   }),
   ceuVermelho: receita('Céu vermelho', 'Tudo rubro e parado, com poeira no ar', { direcao: 'O', forca: 25 }, {
-    corDaLuz: '#b3262a', luz: 0.7, nuvens: 0.45, tamanhoDaNuvem: 0.8, velocidadeDaNuvem: 0.12,
+    corDaLuz: '#c4181c', luz: 0.95, nuvens: 0.45, tamanhoDaNuvem: 0.8, velocidadeDaNuvem: 0.12,
     nevoa: 0.6, densidadeDaNevoa: 0.75, alturaDaNevoa: 'chao', corDaNevoa: '#8e2a26',
     areia: 0.22, vinheta: 0.5, corDaVinheta: '#1d0506', som: 0.15,
   }),
   holofotes: receita('Noite de holofotes', 'Noite azul varrida por fachos de luz', { direcao: 'S', forca: 15 }, {
-    corDaLuz: '#2f4a7c', luz: 0.82, nuvens: 0.35, tamanhoDaNuvem: 0.6, velocidadeDaNuvem: 0.15,
+    corDaLuz: '#2c4690', luz: 0.95, nuvens: 0.35, tamanhoDaNuvem: 0.6, velocidadeDaNuvem: 0.15,
     nevoa: 0.2, densidadeDaNevoa: 0.35, alturaDaNevoa: 'cintura', corDaNevoa: '#5f7da0',
     chuva: 0.18, fachos: 0.7, vinheta: 0.45, corDaVinheta: '#0a1222', som: 0.4,
   }),
   nevasca: receita('Nevasca', 'Neve deitada pelo vento e quase nada à vista', { direcao: 'L', forca: 95 }, {
-    corDaLuz: '#9fb4cf', luz: 0.38, nuvens: 0.25, tamanhoDaNuvem: 0.6, velocidadeDaNuvem: 0.7,
-    nevoa: 0.55, densidadeDaNevoa: 0.85, alturaDaNevoa: 'acima', corDaNevoa: '#e6edf5',
-    neve: 0.95, brancura: 0.7, corDaBrancura: '#e6edf5', geada: 0.6, som: 0.9,
+    corDaLuz: '#a3a6dc', luz: 0.75, nuvens: 0.25, tamanhoDaNuvem: 0.6, velocidadeDaNuvem: 0.7,
+    nevoa: 0.7, densidadeDaNevoa: 0.9, alturaDaNevoa: 'acima', corDaNevoa: '#dfe7f1',
+    neve: 0.95, brancura: 0.85, corDaBrancura: '#e6edf5', geada: 0.6, som: 0.9,
   }),
   aurora: receita('Noite de aurora', 'Cortinas verdes e violetas sobre a noite fria', { direcao: 'N', forca: 5 }, {
-    corDaLuz: '#35508a', luz: 0.78, aurora: 0.75, nuvens: 0.08, tamanhoDaNuvem: 0.8, velocidadeDaNuvem: 0.1,
+    corDaLuz: '#304790', luz: 0.92, aurora: 0.75, nuvens: 0.08, tamanhoDaNuvem: 0.8, velocidadeDaNuvem: 0.1,
     neve: 0.1, vinheta: 0.25, corDaVinheta: '#070d1f', som: 0.2,
   }),
   pantano: receita('Neblina do pântano', 'Névoa verde e baixa; só os telhados saem dela', { direcao: 'L', forca: 8 }, {
-    corDaLuz: '#7f9169', luz: 0.4, nuvens: 0.2, tamanhoDaNuvem: 0.7, velocidadeDaNuvem: 0.1,
+    corDaLuz: '#747a58', luz: 0.78, nuvens: 0.2, tamanhoDaNuvem: 0.7, velocidadeDaNuvem: 0.1,
     nevoa: 0.8, densidadeDaNevoa: 0.85, alturaDaNevoa: 'cintura', corDaNevoa: '#93a184',
     vinheta: 0.2, corDaVinheta: '#141a10', som: 0.25,
   }),
   areia: receita('Tempestade de areia', 'Areia deitada em ondas e o ar cor de barro', { direcao: 'L', forca: 90 }, {
-    corDaLuz: '#c98f4a', luz: 0.5, areia: 0.9, brancura: 0.65, corDaBrancura: '#c49a62', nuvens: 0.2, tamanhoDaNuvem: 0.5, velocidadeDaNuvem: 0.8,
-    nevoa: 0.4, densidadeDaNevoa: 0.8, alturaDaNevoa: 'acima', corDaNevoa: '#c49a62', vinheta: 0.4, corDaVinheta: '#2a1a0a', som: 0.9,
+    corDaLuz: '#c9803a', luz: 0.7, areia: 0.9, brancura: 0.8, corDaBrancura: '#c49a62', nuvens: 0.2, tamanhoDaNuvem: 0.5, velocidadeDaNuvem: 0.8,
+    nevoa: 0.6, densidadeDaNevoa: 0.85, alturaDaNevoa: 'acima', corDaNevoa: '#c0925c', vinheta: 0.4, corDaVinheta: '#2a1a0a', som: 0.9,
   }),
   cinzas: receita('Cinzas do vulcão', 'Cinza caindo sem parar e brasas soltas', { direcao: 'SE', forca: 35 }, {
-    corDaLuz: '#7a5a50', luz: 0.55, nuvens: 0.65, tamanhoDaNuvem: 0.75, velocidadeDaNuvem: 0.2,
-    nevoa: 0.25, densidadeDaNevoa: 0.5, alturaDaNevoa: 'chao', corDaNevoa: '#5a4a44',
+    corDaLuz: '#8a4f44', luz: 0.85, nuvens: 0.65, tamanhoDaNuvem: 0.75, velocidadeDaNuvem: 0.2,
+    nevoa: 0.5, densidadeDaNevoa: 0.7, alturaDaNevoa: 'chao', corDaNevoa: '#5e4f4a',
     cinzas: 0.7, brasas: 0.25, vinheta: 0.35, corDaVinheta: '#170d0a', som: 0.45,
   }),
   entardecer: receita('Entardecer dourado', 'Raios de sol baixos e luz de fim de tarde', { direcao: 'L', forca: 15 }, {
-    corDaLuz: '#f0a54e', luz: 0.45, nuvens: 0.35, tamanhoDaNuvem: 0.6, velocidadeDaNuvem: 0.12, sol: 0.65, som: 0.15,
+    corDaLuz: '#f28a3c', luz: 0.65, nuvens: 0.35, tamanhoDaNuvem: 0.6, velocidadeDaNuvem: 0.12, sol: 0.5, som: 0.15,
   }),
   eclipse: receita('Eclipse', 'O sol tapado: penumbra e luzes em meia-lua', { direcao: 'SE', forca: 0 }, {
-    corDaLuz: '#2a2440', luz: 0.8, eclipse: 0.8, vinheta: 0.55, corDaVinheta: '#b5602a', som: 0,
+    corDaLuz: '#3a2a4e', luz: 0.92, eclipse: 0.8, vinheta: 0.5, corDaVinheta: '#a3501f', som: 0,
   }),
   limpo: receita('Limpo', 'Sem atmosfera: a cena como ela é', null, {}),
 }

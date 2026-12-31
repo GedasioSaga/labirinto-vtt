@@ -18,6 +18,10 @@ const TEXELS_POR_CASA = 4
 const LADO_MAXIMO = 1024
 /** No chão a névoa é rala: a mesma força, com mais buraco. */
 const DENSIDADE_NO_CHAO = 0.6
+/** A neblina do mestre para antes da metade, para a ficha ficar legível. Esta fica embaixo das fichas e dos telhados: pode fechar bem mais. */
+const FORCA_EMBAIXO = 1.75
+/** Por cima de tudo (nevasca, areia) ela só passa um pouco do teto: a ficha continua legível. */
+const FORCA_EM_CIMA = 1.25
 
 export interface AltoNaNevoa {
   readonly x: number
@@ -90,6 +94,7 @@ export function criarNevoaDaAtmosfera(renderer: Renderer, dep: { ticker: Pick<Ti
       neblina.atualizar({
         largura, altura, grid, animar,
         inteira: n.nevoa,
+        reforco: acima ? FORCA_EM_CIMA : FORCA_EMBAIXO,
         densidade: n.densidadeDaNevoa * (n.alturaDaNevoa === 'chao' ? DENSIDADE_NO_CHAO : 1),
         cor: acima ? n.corDaNevoa : corSobATinta(n, alfaDaTinta),
         pintada: undefined,

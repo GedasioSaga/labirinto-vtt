@@ -125,7 +125,7 @@ void main() {
     vec2 rumo = vec2(0.86, 0.51);
     float u = dot(casa, vec2(-rumo.y, rumo.x)) / (58.0 * passo.x);
     float faixa = texture(uRuido, vec2(u + uTempo * 0.0011, dot(casa, rumo) / (460.0 * passo.x) + 0.31)).r;
-    F *= 1.0 + uLuzes.z * fora * smoothstep(0.42, 0.74, faixa) * vec3(0.92, 0.6, 0.24);
+    F *= 1.0 + uLuzes.z * fora * smoothstep(0.42, 0.74, faixa) * vec3(0.95, 0.5, 0.16);
   }
   if (uLuzes.w > 0.0) {
     // As meias-luas que o sol tapado projeta no chão, em cardumes.
@@ -147,10 +147,10 @@ void main() {
     float n = texture(uRuido, casa / (90.0 * passo.x) + uTempo * vec2(0.0021, 0.0013)).r;
     F += uLuzes.y * fora * 0.55 * smoothstep(0.3, 0.75, n) * mix(vec3(0.18, 0.95, 0.55), vec3(0.55, 0.35, 1.0), smoothstep(0.45, 0.85, n));
   }
-  if (uNuvens.w > 0.0) F += uNuvens.w * (0.55 + 1.25 * remendo(tela)) * mix(1.0, 0.25, abrigo.x) * (1.0 - abrigo.y) * vec3(0.94, 0.86, 1.12);
+  if (uNuvens.w > 0.0) F += uNuvens.w * (0.3 + 0.8 * remendo(tela)) * mix(1.0, 0.25, abrigo.x) * (1.0 - abrigo.y) * vec3(0.94, 0.86, 1.12);
   if (uRaio.w > 0.0) {
     float d = length(vPos - uRaio.xy) / uRaio.z;
-    F += uRaio.w * exp(-d * d * 2.4) * 1.5 * mix(1.0, 0.3, abrigo.x) * vec3(1.0, 0.9, 1.15);
+    F += uRaio.w * exp(-d * d * 2.4) * 0.95 * mix(1.0, 0.3, abrigo.x) * vec3(1.0, 0.9, 1.15);
   }
   // Até 1 escurece com opacidade; acima de 1 clareia com a opacidade que falta (o dobro é o teto da placa).
   float topo = clamp(max(F.r, max(F.g, F.b)) - 1.0, 0.0, 1.0);
@@ -196,9 +196,11 @@ void main() {
     vec2 q = casa * 0.92 + 41.0;
     float n = massa(q, tam) * 0.72 + texture(uRuido, girado(q) / tam * 4.3 + uDeriva.zw).r * 0.28;
     float m = massa(q - vec2(-0.05, -0.08) * tam, tam) * 0.72 + texture(uRuido, girado(q - vec2(-0.05, -0.08) * tam) / tam * 4.3 + uDeriva.zw).r * 0.28;
-    float corpo = smoothstep(0.42, 0.66, n + (peso - 0.74) * 0.62);
-    float relevo = clamp(0.5 + (n - m) * 3.4, 0.0, 1.0);
-    vec3 tom = mix(uLuz.rgb * 0.17, uLuz.rgb * 0.74 + 0.03, relevo * relevo * 0.85);
+    float corpo = smoothstep(0.36, 0.74, n + (peso - 0.74) * 0.66);
+    float relevo = clamp(0.5 + (n - m) * 2.3 + (n - 0.54) * 1.1, 0.0, 1.0);
+    // Nuvem é cinza com um banho da cor da luz: na cor cheia ela vira copa de árvore roxa.
+    vec3 cinza = mix(vec3(dot(uLuz.rgb, vec3(0.3, 0.45, 0.25)) + 0.12), uLuz.rgb, 0.34);
+    vec3 tom = mix(cinza * 0.18, cinza * 0.74, relevo * relevo);
     tom += uNuvens.w * remendo(tela) * vec3(0.66, 0.55, 0.98) * (0.45 + 0.75 * relevo);
     float a = corpo * uNuvens.z * 0.92 * fora;
     cor = sobre(vec4(tom * a, a), cor);
@@ -229,7 +231,7 @@ void main() {
     cor.rgb += uLuzes.x * fora * (luz.x * 0.13 + luz.y * 0.16) * COR_DO_FACHO;
   }
   if (uLuzes.y > 0.0) cor.rgb += uLuzes.y * 0.46 * cortinas(vec2(tela.x * aspecto, tela.y)) * fora;
-  if (uNuvens.w > 0.0) cor.rgb += uNuvens.w * (0.06 + 0.2 * remendo(tela)) * vec3(0.72, 0.6, 1.0) * (1.0 - abrigo.y) * mix(1.0, 0.25, abrigo.x);
+  if (uNuvens.w > 0.0) cor.rgb += uNuvens.w * (0.03 + 0.12 * remendo(tela)) * vec3(0.72, 0.6, 1.0) * (1.0 - abrigo.y) * mix(1.0, 0.25, abrigo.x);
   cor *= 1.0 - uResto.w;
 
   if (uVinheta.a > 0.0) {
