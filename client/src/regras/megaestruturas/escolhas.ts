@@ -5,6 +5,7 @@ import type {
 
 export const NOMES_DAS_MEGAS: Readonly<Record<TipoDeMega, { readonly nome: string; readonly oQueE: string }>> = {
   torreFabrica: { nome: 'Torre-fábrica no buraco', oQueE: 'Um poço enorme com vapor no fundo, a cidade em volta da beira e quatro pontes até a torre: fundição embaixo, máquinas, comando e pouso no alto.' },
+  casteloGigante: { nome: 'Castelo-gigante', oQueE: 'Um colosso de pedra deitado no vale, e cada parte dele é um pedaço de castelo: salas nas costelas, a fornalha no coração, torres nos ombros, pátios nas palmas das mãos e o comando atrás dos olhos.' },
   barragem: { nome: 'Muralha-barragem', oQueE: 'Uma parede colossal: água alta de um lado, o vale do outro. A estrada e os canhões em cima, a galeria com as turbinas por dentro, e comportas que abrem pela alavanca.' },
 }
 export const NOMES_DOS_TAMANHOS_DA_MEGA: Readonly<Record<TamanhoDaMega, string>> = { pequena: 'Menor', media: 'Normal', grande: 'Maior' }
@@ -15,7 +16,7 @@ export const NOMES_DOS_BRILHOS: Readonly<Record<BrilhoDoPoco, string>> = { brasa
 
 /** As cores prontas da faixa e da tinta das paredes. */
 export const CORES_DA_MEGA = [
-  { cor: '#8a5a3c', nome: 'Cobre' }, { cor: '#59646c', nome: 'Chumbo' }, { cor: '#8c3a34', nome: 'Vermelho' }, { cor: '#4d6b46', nome: 'Verde' }, { cor: '#bb9a4d', nome: 'Dourado' }, { cor: '#35618f', nome: 'Azul' },
+  { cor: '#8a5a3c', nome: 'Cobre' }, { cor: '#59646c', nome: 'Chumbo' }, { cor: '#8c3a34', nome: 'Vermelho' }, { cor: '#4d6b46', nome: 'Verde' }, { cor: '#bb9a4d', nome: 'Dourado' }, { cor: '#35618f', nome: 'Azul' }, { cor: '#6b5478', nome: 'Roxo' },
 ] as const // as const: a lista é fixa
 
 /** De quanto a quanto vai cada número, por tipo. `null` = ela não tem. */
@@ -27,6 +28,7 @@ export interface LimitesDaMega {
 export const LIMITES_DA_MEGA: Readonly<Record<TipoDeMega, LimitesDaMega>> = {
   torreFabrica: { andares: [3, 5], canhoes: [0, 4], chamines: [0, 8] },
   barragem: { andares: [2, 3], canhoes: [0, 3], chamines: null },
+  casteloGigante: { andares: [2, 4], canhoes: [0, 4], chamines: null },
 }
 export const TETO_DA_GENTE_DA_MEGA = 60
 /** Quantas comportas a barragem pode ter. */
@@ -38,6 +40,7 @@ export const MEXE_DE_FABRICA: OQueSeMexe = { ligado: true, forca: 1, velocidade:
 const DE_FABRICA: Readonly<Record<TipoDeMega, Pick<EscolhasDaMega, 'andares' | 'material' | 'cor' | 'canhoes' | 'chamines' | 'gente' | 'brilho' | 'comportas'>>> = {
   torreFabrica: { andares: 4, material: 'ferro', cor: CORES_DA_MEGA[0].cor, canhoes: 2, chamines: 5, gente: 24, brilho: 'brasa' },
   barragem: { andares: 3, material: 'pedra', cor: CORES_DA_MEGA[2].cor, canhoes: 2, chamines: 0, gente: 18, comportas: 3 },
+  casteloGigante: { andares: 4, material: 'pedra', cor: CORES_DA_MEGA[6].cor, canhoes: 2, chamines: 0, gente: 24 },
 }
 
 export const MEGA_DE_FABRICA: EscolhasDaMega = {
@@ -52,10 +55,12 @@ export function comOTipoDeMega({ tamanho, estado, mexe, canhoesDeQuem, hora, ent
 const NOMES: Readonly<Record<TipoDeMega, readonly [string, string, string]>> = {
   torreFabrica: ['Torre', 'Fornalha', 'Coluna'],
   barragem: ['Barragem', 'Represa', 'Muralha'],
+  casteloGigante: ['Colosso', 'Gigante', 'Castelo'],
 }
 const COMPLEMENTOS: Readonly<Record<TipoDeMega, readonly string[]>> = {
   torreFabrica: ['do Poço Fundo', 'da Brasa', 'do Último Turno', 'dos Mil Degraus', 'da Névoa Quente', 'de Ferro Velho', 'do Sino Rouco', 'da Fuligem', 'das Pontes', 'do Vento Preto', 'do Fim do Mundo', 'dos Fundidores', 'da Lua de Cobre', 'do Inverno'],
   barragem: ['da Água Alta', 'do Vale Seco', 'das Turbinas', 'da Fenda', 'da Garganta', 'do Rio Preso', 'dos Dois Canos', 'da Névoa Fria', 'do Velho Muro', 'da Sentinela', 'do Eco', 'da Enchente', 'do Lago Parado'],
+  casteloGigante: ['Adormecido', 'da Coroa Partida', 'do Vale Mudo', 'de Pedra Velha', 'dos Cem Salões', 'da Mão Erguida', 'do Rei Esquecido', 'das Costelas', 'do Olho Fechado', 'da Vigília', 'do Trovão Lento', 'da Brasa Viva', 'da Montanha', 'do Sono Longo'],
 }
 
 /** O nome que ela ganha sozinha. */

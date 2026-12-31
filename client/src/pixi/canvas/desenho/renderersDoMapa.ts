@@ -147,7 +147,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
   // e movimento normal; por quadro mudam só escala, posição e alpha.
   const propsRenderer = createPropsRenderer(
     {
-      movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion },
+      movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion, tela: ctx.app.canvas },
       aoMudar: (estado) => {
         ctx.el.dataset.chamas = String(estado.chamas)
         ctx.el.dataset.chamasAnimando = String(estado.animando)

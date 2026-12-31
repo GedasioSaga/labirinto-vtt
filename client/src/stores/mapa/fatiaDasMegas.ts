@@ -5,7 +5,7 @@ import { megaMexida } from '../../regras/megaestruturas/marca'
 import { comAMega, comAMegaRefeita, comONome, comOMovimento } from '../../regras/megaestruturas/montar'
 import type { PlantaDaMega } from '../../regras/megaestruturas/obra'
 import { semAMega } from '../../regras/megaestruturas/tirar'
-import type { EscolhasDaMega, MegaNoMapa, OQueSeMexe } from '../../types/mapa/megaestruturas'
+import type { EscolhasDaMega, MegaNoMapa, MudancaNaMega } from '../../types/mapa/megaestruturas'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
 
@@ -30,7 +30,7 @@ export interface AcoesDasMegas {
   tirarMega: (id: string) => boolean
   renomearMega: (id: string, nome: string) => void
   /** O que se mexe nela, de uma vez. `juntar` = o arrasto da régua é um passo só. */
-  mexerMega: (id: string, mexe: OQueSeMexe, juntar?: string) => void
+  mexerMega: (id: string, muda: MudancaNaMega, juntar?: string) => void
 }
 
 export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPelaCamada, proximaLeva, acabarAsLevas }: ContextoDaStore) {
@@ -75,9 +75,9 @@ export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPe
       if (mega === undefined || mega.nome === nome || barrado()) return
       withHistory((map) => comONome(map, id, nome.slice(0, TETO_DO_NOME_DA_MEGA)), `mega-nome-${id}`)
     },
-    mexerMega: (id, mexe, juntar) => {
+    mexerMega: (id, muda, juntar) => {
       if (achar(id) === undefined || barrado()) return
-      withHistory((map) => comOMovimento(map, id, mexe), juntar)
+      withHistory((map) => comOMovimento(map, id, muda), juntar)
     },
   } satisfies Partial<MapStoreState>
 }

@@ -6,7 +6,7 @@
 import type { CrescimentoDoMapa } from './marinha'
 import type { NoPiso } from './pisos'
 
-export const TIPOS_DE_MEGA = ['torreFabrica', 'barragem'] as const
+export const TIPOS_DE_MEGA = ['torreFabrica', 'barragem', 'casteloGigante'] as const
 export type TipoDeMega = (typeof TIPOS_DE_MEGA)[number]
 
 export const TAMANHOS_DA_MEGA = ['pequena', 'media', 'grande'] as const
@@ -34,6 +34,13 @@ export interface OQueSeMexe {
   readonly velocidade: number
 }
 
+/** O que muda nela sem refazer nada. `false` = desliga. */
+export interface MudancaNaMega {
+  readonly mexe?: OQueSeMexe
+  readonly respira?: boolean
+  readonly acordado?: boolean
+}
+
 /** O que o mestre escolhe antes de pôr. */
 export interface EscolhasDaMega {
   readonly tipo: TipoDeMega
@@ -56,6 +63,10 @@ export interface EscolhasDaMega {
   readonly brilho?: BrilhoDoPoco
   /** Só na muralha-barragem: quantas comportas se abrem. */
   readonly comportas?: number
+  /** Só no castelo-gigante: o rosto respira e solta o bafo. */
+  readonly respira?: true
+  /** Só no castelo-gigante: os olhos acendem, e o chão treme de tempo em tempo. */
+  readonly acordado?: true
 }
 
 export const PECAS_DA_MEGA = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agua', 'gente', 'escada', 'abismo', 'plataforma', 'ficha'] as const

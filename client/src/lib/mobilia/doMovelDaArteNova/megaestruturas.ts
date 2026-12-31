@@ -15,6 +15,7 @@ const DO_TEMA = ['megaestrutura', 'colosso', 'colossal', 'gigante', 'enorme'] as
 const trelica = (y0: number, y1: number) => linha(...Array.from({ length: 13 }, (_, i) => [-0.96 + i * 0.16, i % 2 === 0 ? y0 : y1]).flat())
 
 const DA_BARRAGEM = ['barragem', 'represa', 'dique', 'muralha', 'concreto', 'água', ...DO_TEMA] as const // as const: a lista é fixa
+const DO_GIGANTE = ['castelo', 'fortaleza', 'pedra', ...DO_TEMA] as const // as const: a lista é fixa
 /** O contorno de uma peça retangular, quase na beira. */
 const QUADRO = linha(-0.96, -0.94, 0.96, -0.94, 0.96, 0.94, -0.96, 0.94, -0.96, -0.94)
 
@@ -84,5 +85,28 @@ export const FICHAS_DAS_MEGAS: Readonly<Record<IdDaMega, MovelDaArteNova>> = {
     palavras: ['canhão', 'canhões', 'dois canos', 'artilharia', 'defesa', 'torreta', 'lona', ...DA_BARRAGEM],
     versoes: [{ id: 'pronto', nome: 'Pronto' }, { id: 'coberto', nome: 'Coberto' }, { id: 'quebrado', nome: 'Quebrado' }],
     riscos: [linha(-0.92, -0.5, -0.74, -0.9, -0.14, -0.9, 0.08, -0.6, 0.08, 0.6, -0.14, 0.9, -0.74, 0.9, -0.92, 0.5, -0.92, -0.5), linha(0.08, -0.42, 0.96, -0.42), linha(0.08, -0.22, 0.96, -0.22), linha(0.08, 0.22, 0.96, 0.22), linha(0.08, 0.42, 0.96, 0.42)],
+  },
+  rostoDoColosso: {
+    ...DAS_MEGAS,
+    barra: true,
+    rotulo: 'Rosto de colosso',
+    artigo: 'um rosto de colosso',
+    tamanho: { largura: 11, altura: 11 },
+    alturaDaSombra: 1.4,
+    palavras: ['rosto', 'cabeça', 'coroa', 'estátua', 'titã', 'golem', ...DO_GIGANTE],
+    versoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'gasto', nome: 'Gasto' }, { id: 'partido', nome: 'Partido' }],
+    riscos: [linha(-0.54, -0.48, 0.54, -0.48, 0.72, 0.04, 0.36, 0.8, -0.36, 0.8, -0.72, 0.04, -0.54, -0.48), linha(-0.48, -0.12, -0.12, -0.04, -0.24, 0.1, -0.48, -0.12), linha(0.48, -0.12, 0.12, -0.04, 0.24, 0.1, 0.48, -0.12), linha(-0.26, 0.46, 0.26, 0.46), linha(-0.5, -0.5, -0.44, -0.8, -0.3, -0.5, -0.16, -0.86, 0, -0.96, 0.16, -0.86, 0.3, -0.5, 0.44, -0.8, 0.5, -0.5)],
+  },
+  // A mão não barra: a palma é um pátio, e quem segura a ficha nos dedos é o muro que o castelo põe ali.
+  maoDoColosso: {
+    ...DAS_MEGAS,
+    rotulo: 'Mão de colosso',
+    artigo: 'uma mão de colosso',
+    tamanho: { largura: 10, altura: 9 },
+    alturaDaSombra: 0.6,
+    mora: 'chao',
+    palavras: ['mão', 'luva', 'punho', 'dedos', 'palma', 'pátio', 'titã', 'golem', ...DO_GIGANTE],
+    versoes: [{ id: 'aberta', nome: 'Aberta, polegar à direita' }, { id: 'abertaEsquerda', nome: 'Aberta, polegar à esquerda' }, { id: 'fechada', nome: 'Fechada' }, { id: 'partida', nome: 'Partida' }],
+    riscos: [linha(-0.4, -0.96, 0.4, -0.96, 0.5, 0.1, -0.5, 0.1, -0.4, -0.96), anel(0, -0.34, 0.32, 0.36), ...[-0.38, -0.13, 0.13, 0.38].map((x) => linha(x - 0.09, 0.1, x - 0.09, 0.9, x + 0.09, 0.9, x + 0.09, 0.1)), linha(0.48, -0.5, 0.94, -0.16, 0.84, 0, 0.5, -0.16)],
   },
 }

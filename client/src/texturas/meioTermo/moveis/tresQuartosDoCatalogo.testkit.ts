@@ -122,7 +122,7 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     // E as da 2ª parte deles (31/12/2026): de 4 a 20 casas de comprido.
     'torreDoRelogio', 'piscinaDeTermas', 'quadraDeAreia', 'esqueletoGigante', 'arquibancadaLonga', 'campoDoEstadio', 'corridaDeAnimais', 'torreDeLuz',
     // As das megaestruturas (31/12/2026): de 6 a 16 casas.
-    'ponteDeTrelica', 'sombraDeColosso', 'barragemReta', 'barragemTorre', 'paramentoDaBarragem', 'canhaoDeBarragem',
+    'ponteDeTrelica', 'sombraDeColosso', 'barragemReta', 'barragemTorre', 'paramentoDaBarragem', 'canhaoDeBarragem', 'rostoDoColosso', 'maoDoColosso',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai

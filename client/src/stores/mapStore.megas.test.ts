@@ -54,7 +54,7 @@ describe('as megaestruturas no mapa do mestre', () => {
     const { mega } = por(TORRE)
     const girando = (): number => mapa().props.filter((p) => mega.pecas.some((q) => q.id === p.id) && p.efeitos?.giro?.desligado === true).length
     expect(girando()).toBe(0)
-    store().mexerMega(mega.id, { ...mega.mexe, ligado: false })
+    store().mexerMega(mega.id, { mexe: { ...mega.mexe, ligado: false } })
     expect(girando(), 'as máquinas paradas pela chave').toBeGreaterThan(1)
     expect(store().megaMexida(mega.id), 'a chave dela não é mexer nela').toBe(false)
 

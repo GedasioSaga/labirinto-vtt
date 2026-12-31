@@ -16,7 +16,7 @@ import type { TipoMobilia } from './tipos'
 import { versaoEmVigor } from './versoes'
 
 /** A ordem deles na ficha. */
-export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela', 'fogo', 'bandeira', 'balanco', 'agua', 'nuvem']
+export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela', 'fogo', 'bandeira', 'balanco', 'agua', 'nuvem', 'tremor']
 
 export interface FaixaDoEfeito {
   readonly minimo: number

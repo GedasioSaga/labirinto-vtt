@@ -185,7 +185,7 @@ export function levantarAMega(map: MapData, { piso, escolhas, planta, origem: [o
   props.push(...postas.flatMap(({ prop, embaixo }) => (embaixo ? [] : [prop])))
   // O fogão e a forja não têm versão apagada: neles, apagado é um estado do próprio móvel.
   const semFogo = (p: Prop): Prop => (escolhas.estado !== 'funcionando' && ehMovelQueAcende(p.mobilia) ? { ...p, mobiliaForma: 'apagado' } : p)
-  const vivos = props.map((p) => semFogo(comOQueSeMexe(p, escolhas.mexe, escolhas.estado)))
+  const vivos = props.map((p) => semFogo(comOQueSeMexe(p, escolhas)))
 
   const carimbos = planta.arvores.map(({ tipo, em, casas }): Carimbo => ({ id: novoId(), tipo, ...no(em), tamanho: Math.round(casas * grid), giro: 0, ...doAndar() }))
   const abismos = planta.abismos.map(({ pontos, brilho }): Abismo => ({ id: novoId(), pontos: pontos.map(no), ...(brilho === undefined ? {} : { brilho }), ...doAndar() }))

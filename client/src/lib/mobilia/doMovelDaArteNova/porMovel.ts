@@ -351,5 +351,7 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     barragemTorre: valor(m.barragemTorre),
     paramentoDaBarragem: valor(m.paramentoDaBarragem),
     canhaoDeBarragem: valor(m.canhaoDeBarragem),
+    rostoDoColosso: valor(m.rostoDoColosso),
+    maoDoColosso: valor(m.maoDoColosso),
   }
 }

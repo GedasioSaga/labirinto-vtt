@@ -8,19 +8,16 @@ import type { TipoMobilia } from '../../types/map'
 import type { Ponto } from '../cidade/contas'
 import { comodo, type Comodo } from '../dieselpunk/obra'
 import type { AndarDaPlanta, GenteDaPlanta } from '../lugares/planta'
-import { daMateria, LAJE_LISA, paredeDeDentro, paredeGrossa, peitoril } from './cara'
+import { daMateria, LAJE_LISA, paredeDeDentro, paredeGrossa, peitoril, telhadoDeChapa } from './cara'
 import { espalharCasas, type Rua } from './casario'
 import { emPedacos } from './estado'
+import { MEIO_MIOLO, mioloDaMega } from './miolo'
 import { chanfrado, obraDaMega, porTamanhoDaMega, semExtras, type AbismoDaPlanta, type FazerAPlanta, type ObraDaMega } from './obra'
 
 /** Meia ponte livre, em casas. */
 const MEIA_PONTE = 1.3
 /** A largura da peça que cobre a ponte, com a treliça dos dois lados. */
 const LARGURA_DA_PONTE = 5
-/** O miolo do elevador e das escadas. */
-const MIOLO = { largura: 6.8, fundo: 6.2 } as const // as const: as medidas são fixas
-const LANCE = 2.8
-const LADO_DO_ELEVADOR = 2
 const QUARTO = Math.PI / 2
 
 /** As oito paredes de um salão chanfrado, do norte no sentido do relógio: a de cada peça, com as costas dela. */
@@ -45,25 +42,14 @@ export const plantaDaTorre: FazerAPlanta = (pedido) => {
   const la = (x: number, y: number): Ponto => [cx + x, cy + y]
 
   // ---------- o miolo, igual em todos os andares ----------
-  const yn = -H2
-  const ys = yn + MIOLO.fundo
-  const miolo = comodo(cx - MIOLO.largura / 2, cy + yn, cx + MIOLO.largura / 2, cy + ys)
-  const elevador = la(-2.15, yn + 1.6)
-  const pista = (q: number): number => 1.66 + (((q % 2) + 2) % 2) * 1.08
-  const subida = (q: number): { readonly de: Ponto; readonly ate: Ponto } => ({ de: la(pista(q), yn + 1.15 + LANCE), ate: la(pista(q), yn + 1.15) })
-  const naFrente = la(1.4, ys - 1)
+  const miolo = mioloDaMega({ cx, y: cy - H2, material, quebrada })
+  /** O pé do miolo, a partir do meio da torre. */
+  const ys = miolo.caixa.y1 - cy
   const corredor = Math.max(0, ys + 1.25)
-  const oMiolo = (o: ObraDaMega, desnivel: number, telhado: boolean): void => {
-    // O lado de cima é a parede do salão em volta, menos onde o miolo está sozinho.
-    const pontos: readonly Ponto[] = [[miolo.x0, miolo.y0], [miolo.x1, miolo.y0], [miolo.x1, miolo.y1], [miolo.x0, miolo.y1]]
-    o.salao({ ...paredeDeDentro(material, telhado ? { forma: 'piramide', cumeeiraEnfeitada: true, lucarnas: 2 } : LAJE_LISA, telhado ? cara.alto : undefined), pontos, redonda: false, teto: 'telhas', chao: cara.chao, ...(desnivel >= 0 && desnivel < andares - 2 ? { semParede: [0] } : {}) })
-    o.reservarCaixa(elevador, LADO_DO_ELEVADOR + 0.2, LADO_DO_ELEVADOR + 0.2)
-    o.reservarCaixa(la(2.2, yn + 1.15 + LANCE / 2), 2.2, LANCE)
-    o.porta(la(0, ys), 2, 'double', 'deitada')
-    o.passagem(0.6, [la(-2.2, ys - 1), la(2.2, ys - 1)])
-    o.passagem(0.7, [la(0, ys - 1), la(0, ys + 1.25)])
-    if (quebrada) o.peca('vigaCaida', elevador, { giro: o.entre(0, 180), folga: 0 })
-  }
+  /** Onde o miolo encosta no salão, a parede do norte é a dele. */
+  const oMiolo = (o: ObraDaMega, desnivel: number, telhado: boolean): void => miolo.erguer(o, {
+    ...(telhado ? { telhado: telhadoDeChapa({ forma: 'piramide', cumeeiraEnfeitada: true, lucarnas: 2 }, cara.alto) } : {}), ...(desnivel >= 0 && desnivel < andares - 2 ? { semParede: [0] } : {}),
+  })
   /** Do miolo às três portas do salão. */
   const osCaminhos = (o: ObraDaMega, meia: number): void => {
     o.passagem(0.75, [la(0, ys + 1.25), la(0, meia + 1)])
@@ -243,7 +229,7 @@ export const plantaDaTorre: FazerAPlanta = (pedido) => {
 
   // ---------- os outros andares ----------
   const doAndar: AndarDaPlanta[] = []
-  const noMiolo: readonly Ponto[] = [naFrente, la(-1.6, ys - 1)]
+  const noMiolo = miolo.visitas
 
   // A fundição: um salão só, com o miolo solto no meio dele.
   const f = obraDaMega(semente + 11, N, N, extras, -1)
@@ -350,7 +336,7 @@ export const plantaDaTorre: FazerAPlanta = (pedido) => {
     comeca = ys + 3.4
     naCabine = t.quarto(cabine, { ...paredeDeDentro(material, { forma: 'terraco', semNoTerraco: ['varal', 'horta'] }), chao: cara.deGala, semParede: [0] })
     // Os dois lados da parede de cima que o miolo não cobre.
-    for (const lado of [-1, 1]) t.muro({ de: la(lado * (MIOLO.largura / 2), ys), ate: la(lado * meia, ys), material: cara.parede, espessura: 16, pintado: true })
+    for (const lado of [-1, 1]) t.muro({ de: la(lado * (MEIO_MIOLO), ys), ate: la(lado * meia, ys), material: cara.parede, espessura: 16, pintado: true })
     t.porta(la(0, comeca), 2, 'double', 'deitada')
     t.passagem(0.7, [la(0, ys), la(0, comeca + 1.4)])
     t.naParede(cabine, 'oeste', 'consoleDeControle', 0.5, { versao: 'ligado' })
@@ -363,9 +349,9 @@ export const plantaDaTorre: FazerAPlanta = (pedido) => {
   t.peca('circuloDePouso', pouso, { versao: 'lisa', vezes: cabeNoPouso / 6, folga: 0 })
   if (!destruida) t.peca('dirigivelPequeno', [pouso[0], pouso[1] - 0.2], { versao: 'novo', giro: 0, vezes: Math.min(1.5, (Ht * 1.5) / 7), folga: 0 })
   const lateral = comodo(cx - Ht, cy - Ht + ct, cx + Ht, cy + Ht - ct * 0.7)
-  const largo = Ht - MIOLO.largura / 2
-  t.marcante([lateral], 'torreDeAtracar', la(-(Ht + MIOLO.largura / 2) / 2, -Ht * 0.1), { versao: 'deFerro', vezes: Math.min(1, (largo - 0.9) / 3), folga: 0.15 })
-  t.marcante([lateral], 'antenaMastro', la((Ht + MIOLO.largura / 2) / 2, -Ht * 0.1), { versao: 'comPratos', vezes: Math.min(0.9, (largo - 0.9) / 5), folga: 0.1 })
+  const largo = Ht - MEIO_MIOLO
+  t.marcante([lateral], 'torreDeAtracar', la(-(Ht + MEIO_MIOLO) / 2, -Ht * 0.1), { versao: 'deFerro', vezes: Math.min(1, (largo - 0.9) / 3), folga: 0.15 })
+  t.marcante([lateral], 'antenaMastro', la((Ht + MEIO_MIOLO) / 2, -Ht * 0.1), { versao: 'comPratos', vezes: Math.min(0.9, (largo - 0.9) / 5), folga: 0.1 })
   t.passagem(0.6, [la(0, ys), pouso])
   if (quebrada) t.entulhar(lateral, 3)
   doAndar.push(t.andar(topo, naCabine === null ? [] : [{ onde: { sala: naCabine }, parte: 0.08, fazer: 'trabalha', nome: 'Comando' }], [...noMiolo, pouso]))
@@ -381,7 +367,6 @@ export const plantaDaTorre: FazerAPlanta = (pedido) => {
   )
   return {
     ...pronta, andares: doAndar, ...extras,
-    escadas: Array.from({ length: andares - 1 }, (_, i) => ({ ...subida(i - 1), largura: 1, noAndar: i - 1, leva: i })),
-    elevadores: [{ em: elevador, largura: LADO_DO_ELEVADOR, altura: LADO_DO_ELEVADOR, paradas: Array.from({ length: andares }, (_, i) => i - 1) }],
+    ...miolo.ligar(-1, andares),
   }
 }

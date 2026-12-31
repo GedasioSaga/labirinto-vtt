@@ -119,7 +119,7 @@ export function andarNaMega(antes: MapData, escolhas: EscolhasDaMega, comDisco: 
         return [-meia, 0, meia].some((f) => Array.from({ length: passos + 1 }, (_, k) => ({ x: w.x1 + ((w.x2 - w.x1) * k) / passos + nx * f, y: w.y1 + ((w.y2 - w.y1) * k) / passos + ny * f })).some((p) => dentro(s.contorno, p)))
       })
       if (naParede !== undefined) erros.push(`andar ${desnivel}: ${s.prop.mobilia} dentro de uma parede em ${onde(s.prop)}`)
-      for (const outro of solidos.slice(i + 1)) if (s.contorno.some((p) => dentro(outro.contorno, p)) || outro.contorno.some((p) => dentro(s.contorno, p))) erros.push(`andar ${desnivel}: ${s.prop.mobilia} em cima de ${outro.prop.mobilia} em ${onde(s.prop)}`)
+      for (const outro of solidos.slice(i + 1)) if (outro.prop.id !== s.prop.id && (s.contorno.some((p) => dentro(outro.contorno, p)) || outro.contorno.some((p) => dentro(s.contorno, p)))) erros.push(`andar ${desnivel}: ${s.prop.mobilia} em cima de ${outro.prop.mobilia} em ${onde(s.prop)}`)
     })
     for (const p of delas) if (!NO_VAO.has(p.mobilia ?? '') && (daqui.abismos ?? []).some((a) => dentro(a.pontos, p))) erros.push(`andar ${desnivel}: ${p.mobilia} no vão em ${onde(p)}`)
     const fechado = new Uint8Array(L * A)

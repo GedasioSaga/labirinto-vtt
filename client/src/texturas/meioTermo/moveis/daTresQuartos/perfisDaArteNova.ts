@@ -350,6 +350,8 @@ export const PERFIS_DA_ARTE_NOVA = {
   barragemTorre: DE_MESA,
   paramentoDaBarragem: DE_MESA,
   canhaoDeBarragem: DE_MESA,
+  rostoDoColosso: DE_MESA,
+  maoDoColosso: DE_MESA,
   torreDoRelogio: DE_MESA,
   lunetaDeMirante: DE_MESA,
   piscinaDeTermas: DE_MESA,

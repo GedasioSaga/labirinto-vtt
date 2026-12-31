@@ -30,7 +30,7 @@ const BAIXOS: readonly TipoMobilia[] = [
   // O altar de lava (30/12/2026): uma mesa de pedra na altura da cintura.
   'altarDeLava',
   // Canhões que se carregam do chão.
-  'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco', 'canhaoGiratorioDuplo', 'canhaoDeBarragem', 'paramentoDaBarragem',
+  'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco', 'canhaoGiratorioDuplo', 'canhaoDeBarragem', 'paramentoDaBarragem', 'rostoDoColosso',
   // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
   'poco', 'pocoDeSangue', 'chafariz', 'fossoDeBrasas', 'fossoDoSalao', 'fossoDeArena', 'tanqueComBorda', 'plataformaDeRitual', 'estradoEmMeiaLua', 'arquibancadaDePedra', 'chiqueiroCercado',
   // Pontes e calçadas, que só barram se o mestre ligar.

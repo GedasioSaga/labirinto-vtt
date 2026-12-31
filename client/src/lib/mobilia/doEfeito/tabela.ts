@@ -148,6 +148,14 @@ const quemVoa = (efeitos: EfeitosDaVersao, ...fogo: readonly PontoDoEfeito[]): R
 }
 const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => luz('Lanternas', ...pontos)
 
+/** As megaestruturas (31/12/2026): o gigante de pedra é um castelo, e só vira outra coisa se o mestre ligar. Nada disto nasce ligado. */
+const DO_COLOSSO: EfeitosDaVersao = {
+  giro: { nome: 'Respira', barra: 'Rapidez', semSentido: true, nasceDesligado: true },
+  vapor: { ...VAPOR, nome: 'Bafo', nasceDesligado: true },
+  janela: { ...luz('Olhos acesos', ponto(-92, -1, 42, 46, { achata: 0.7 }), ponto(92, -1, 42, 46, { achata: 0.7 })), nasceDesligado: true },
+  tremor: { nome: 'O chão treme', nasceDesligado: true },
+}
+
 export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Record<string, EfeitosDaVersao>>>>> = {
   // ---------- as de antes, só com a chave ----------
   engrenagem: { simples: GIRO_SO, par: GIRO_SO, catraca: GIRO_SO, pequena: GIRO_SO, grande: GIRO_SO, gigante: GIRO_SO },
@@ -253,4 +261,6 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   piscinaDeTermas: { mosaico: DAS_TERMAS, redonda: DAS_TERMAS, dePedra: DAS_TERMAS },
   bichoDoZoologico: { leao: ANDA_NO_RECINTO, elefante: ANDA_NO_RECINTO, girafa: ANDA_NO_RECINTO, pinguins: ANDA_NO_RECINTO, tartaruga: ANDA_NO_RECINTO, aves: ANDA_NO_RECINTO },
   arcoDeLanternas: { redondas: NO_VENTO, compridas: NO_VENTO, estrelas: NO_VENTO },
+  // ---------- as megaestruturas ----------
+  rostoDoColosso: { inteiro: DO_COLOSSO },
 }

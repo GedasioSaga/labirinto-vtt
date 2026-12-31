@@ -4,7 +4,7 @@
  */
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData } from '../../types/map'
-import type { EscolhasDaMega, MegaNoMapa, OQueSeMexe } from '../../types/mapa/megaestruturas'
+import type { EscolhasDaMega, MegaNoMapa, MudancaNaMega } from '../../types/mapa/megaestruturas'
 import type { Ponto } from '../cidade/contas'
 import { nomeDaMega } from './escolhas'
 import { comOQueSeMexe } from './estado'
@@ -100,10 +100,12 @@ export function comONome(map: MapData, id: string, nome: string): MapData {
   return comAEscolha(map, mega, novo, { nome })
 }
 
-/** O que se mexe nela, sem refazer nada: a chave, a força e a velocidade de todas as peças dela de uma vez. */
-export function comOMovimento(map: MapData, id: string, mexe: OQueSeMexe): MapData {
+/** O que se mexe nela, sem refazer nada: a chave, a força e a velocidade de todas as peças dela de uma vez, e o gigante que respira ou acorda. */
+export function comOMovimento(map: MapData, id: string, muda: MudancaNaMega): MapData {
   const mega = map.megaestruturas?.find((m) => m.id === id)
   if (mega === undefined) return map
   const dela = new Set(mega.pecas.filter((p) => p.tipo === 'objeto').map((p) => p.id))
-  return comAEscolha(map, mega, { ...map, props: map.props.map((p) => (dela.has(p.id) ? comOQueSeMexe(p, mexe, mega.estado) : p)) }, { mexe })
+  const ligada = (pedida: boolean | undefined, antes: true | undefined): true | undefined => ((pedida ?? antes) === true ? true : undefined)
+  const escolhas = { mexe: muda.mexe ?? mega.mexe, respira: ligada(muda.respira, mega.respira), acordado: ligada(muda.acordado, mega.acordado) }
+  return comAEscolha(map, mega, { ...map, props: map.props.map((p) => (dela.has(p.id) ? comOQueSeMexe(p, { estado: mega.estado, ...escolhas }) : p)) }, escolhas)
 }

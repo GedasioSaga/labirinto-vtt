@@ -63,7 +63,8 @@ function lerMega(v: unknown): MegaNoMapa[] {
   return [{
     id, nome: nome.trim() === '' ? nomeDaMega({ tipo, semente }) : nome.slice(0, TETO_DO_NOME_DA_MEGA), tipo, tamanho, andares: entre(Math.floor(andares), limites.andares), material, cor: v.cor, estado,
     mexe: lerOQueSeMexe(v.mexe), canhoes: contagem(canhoes, limites.canhoes), canhoesDeQuem, chamines: contagem(chamines, limites.chamines), hora, gente: entre(Math.floor(gente), [0, TETO_DA_GENTE_DA_MEGA]),
-    entrada, semente: Math.floor(semente), ...(brilho === undefined ? {} : { brilho }), ...(tipo === 'barragem' && numero(comportas) ? { comportas: entre(Math.floor(comportas), LIMITES_DAS_COMPORTAS) } : {}), x, y, largura, altura, marca, ...(texto(placa) ? { placa } : {}),
+    entrada, semente: Math.floor(semente), ...(brilho === undefined ? {} : { brilho }), ...(tipo === 'barragem' && numero(comportas) ? { comportas: entre(Math.floor(comportas), LIMITES_DAS_COMPORTAS) } : {}),
+    ...(tipo === 'casteloGigante' && v.respira === true ? { respira: true } : {}), ...(tipo === 'casteloGigante' && v.acordado === true ? { acordado: true } : {}), x, y, largura, altura, marca, ...(texto(placa) ? { placa } : {}),
     pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca), ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}), ...lerCrescimento(v.cresceu),
   }]
 }

@@ -12,7 +12,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { porAMega, refazerAMega, type VoltaDoPedidoDaMega } from '../../stores/megaestruturas/fazerAMega'
 import {
   BRILHOS_DO_POCO, ESTADOS_DA_MEGA, HORAS_DA_MEGA, MATERIAIS_DA_MEGA, TAMANHOS_DA_MEGA, TIPOS_DE_MEGA,
-  type DonoDoCanhaoDaMega, type EntradaDaMega, type MegaNoMapa, type OQueSeMexe,
+  type DonoDoCanhaoDaMega, type EntradaDaMega, type EscolhasDaMega, type MegaNoMapa, type MudancaNaMega,
 } from '../../types/mapa/megaestruturas'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
 import { Chave, Escolha } from '../cidade/Escolha'
@@ -139,7 +139,7 @@ export function Megaestruturas() {
       </div>
       <Escolha rotulo="Estado" opcoes={comNome(ESTADOS_DA_MEGA, NOMES_DOS_ESTADOS_DA_MEGA)} valor={escolhas.estado} aoEscolher={(estado) => mudar({ estado })} />
       {escolhas.brilho !== undefined && <Escolha rotulo="Fundo do poço" opcoes={comNome(BRILHOS_DO_POCO, NOMES_DOS_BRILHOS)} valor={escolhas.brilho} aoEscolher={(brilho) => mudar({ brilho })} />}
-      <OQueSeMexeNela mexe={escolhas.mexe} estado={escolhas.estado} aoMudar={(mexe) => mudar({ mexe })} />
+      <OQueSeMexeNela escolhas={escolhas} aoMudar={({ mexe = escolhas.mexe, respira = escolhas.respira, acordado = escolhas.acordado }) => mudar({ mexe, respira: respira === true ? true : undefined, acordado: acordado === true ? true : undefined })} />
       {limites.chamines !== null && <Regua id={idDasChamines} rotulo="Chaminés grandes" limites={limites.chamines} passo={1} dizer={(n) => (n === 0 ? 'Nenhuma' : String(n))} valor={escolhas.chamines} aoMudar={(chamines) => mudar({ chamines })} />}
       {escolhas.comportas !== undefined && <Regua id={idDasComportas} rotulo="Comportas" limites={LIMITES_DAS_COMPORTAS} passo={1} dizer={String} valor={escolhas.comportas} aoMudar={(comportas) => mudar({ comportas })} />}
       {limites.canhoes !== null && <Regua id={idDosCanhoes} rotulo="Canhões" limites={limites.canhoes} passo={1} dizer={(n) => (n === 0 ? 'Nenhum' : String(n))} valor={escolhas.canhoes} aoMudar={(canhoes) => mudar({ canhoes })} />}
@@ -186,14 +186,21 @@ export function Megaestruturas() {
 }
 
 /** A chave, a força e a velocidade de tudo que se mexe nela. Fora de funcionamento nada se mexe, e as réguas dizem o porquê. */
-function OQueSeMexeNela({ mexe, estado, aoMudar }: { readonly mexe: OQueSeMexe; readonly estado: MegaNoMapa['estado']; readonly aoMudar: (mexe: OQueSeMexe, juntar?: string) => void }) {
+function OQueSeMexeNela({ escolhas, aoMudar }: { readonly escolhas: EscolhasDaMega; readonly aoMudar: (muda: MudancaNaMega, juntar?: string) => void }) {
   const [idDaForca, idDaVelocidade] = [useId(), useId()]
+  const { tipo, mexe, estado, respira, acordado } = escolhas
   if (estado !== 'funcionando') return <p className="lb-field__hint">Nela nada se mexe nem acende: só no estado Funcionando.</p>
   return (
     <div className="lb-megas__mexe">
-      <Chave nome="O que se mexe" ajuda="As máquinas, o vapor e a fumaça de todas as peças dela." valor={mexe.ligado} aoMudar={(ligado) => aoMudar({ ...mexe, ligado })} />
-      {mexe.ligado && <Regua id={idDaVelocidade} rotulo="Velocidade" limites={LIMITES_DO_QUE_SE_MEXE.velocidade} passo={0.25} dizer={porCento} valor={mexe.velocidade} aoMudar={(velocidade, juntar) => aoMudar({ ...mexe, velocidade }, juntar)} />}
-      <Regua id={idDaForca} rotulo="Força do vapor e das luzes" limites={LIMITES_DO_QUE_SE_MEXE.forca} passo={0.1} dizer={porCento} valor={mexe.forca} aoMudar={(forca, juntar) => aoMudar({ ...mexe, forca }, juntar)} />
+      <Chave nome="O que se mexe" ajuda="As máquinas, o vapor e a fumaça de todas as peças dela." valor={mexe.ligado} aoMudar={(ligado) => aoMudar({ mexe: { ...mexe, ligado } })} />
+      {mexe.ligado && <Regua id={idDaVelocidade} rotulo="Velocidade" limites={LIMITES_DO_QUE_SE_MEXE.velocidade} passo={0.25} dizer={porCento} valor={mexe.velocidade} aoMudar={(velocidade, juntar) => aoMudar({ mexe: { ...mexe, velocidade } }, juntar)} />}
+      <Regua id={idDaForca} rotulo="Força do vapor e das luzes" limites={LIMITES_DO_QUE_SE_MEXE.forca} passo={0.1} dizer={porCento} valor={mexe.forca} aoMudar={(forca, juntar) => aoMudar({ mexe: { ...mexe, forca } }, juntar)} />
+      {tipo === 'casteloGigante' && (
+        <>
+          <Chave nome="O gigante respira" ajuda="A boca do rosto mexe devagar e solta um bafo." valor={respira === true} aoMudar={(ligado) => aoMudar({ respira: ligado })} />
+          <Chave nome="O gigante está acordado" ajuda="Os olhos acendem, e o chão treme de tempo em tempo para quem vê o rosto. Com menos movimento, a tela não treme." valor={acordado === true} aoMudar={(ligado) => aoMudar({ acordado: ligado })} />
+        </>
+      )}
     </div>
   )
 }
@@ -244,7 +251,7 @@ function MegaDoMapa({ mega, ocupada, fazer, dizer }: { readonly mega: MegaNoMapa
       )}
       <details className="lb-megas__mexe">
         <summary>O que se mexe nela</summary>
-        <OQueSeMexeNela mexe={mega.mexe} estado={mega.estado} aoMudar={(mexe, juntar) => mexerMega(mega.id, mexe, juntar)} />
+        <OQueSeMexeNela escolhas={mega} aoMudar={(muda, juntar) => mexerMega(mega.id, muda, juntar)} />
       </details>
     </li>
   )
