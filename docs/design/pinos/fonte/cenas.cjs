@@ -158,7 +158,7 @@ async function vila() {
 }
 
 // ---------------------------------------------------------------- a caverna
-async function caverna() {
+async function caverna(fechada = false) {
   const { pecas } = require(path.join(CAVERNAS, 'montar.cjs'))
   const trazer = (nome) => import(pathToFileURL(path.join(CAVERNAS, nome)).href)
   const [{ criarEstado }, g, { cenaDoMestre }, { criarPintor }] = await Promise.all(['caverna.js', 'gestos.js', 'cena.js', 'pintor.js'].map(trazer))
@@ -166,10 +166,10 @@ async function caverna() {
   const faz = (r) => { e = r.estado }
   const roda = (cx, cy, rx, ry) => Array.from({ length: 14 }, (_, k) => [cx + Math.cos((k / 14) * 6.283) * rx, cy + Math.sin((k / 14) * 6.283) * ry])
   faz(g.mudarAparencia(e, { rocha: 'cinza', pedras: 0.5, plantas: 0.6, umidade: 0.35 }))
-  for (const [x, y, rx, ry] of [[7.4, 17.8, 5.4, 4.6], [20.4, 12, 7.2, 5.6], [33, 6.4, 5, 3.9], [32.6, 18.8, 5.2, 4], [8, 5, 4.2, 2.9]]) faz(g.porSalao(e, roda(x, y, rx, ry), { colunas: 'nenhuma' }))
+  for (const [x, y, rx, ry] of [[7.4, 17.8, 5.4, 4.6], [20.4, 12, 7.2, 5.6], [33, 6.4, 5, 3.9], [32.6, 18.8, 5.2, 4], ...(fechada ? [] : [[8, 5, 4.2, 2.9]])]) faz(g.porSalao(e, roda(x, y, rx, ry), { colunas: 'nenhuma' }))
   for (const [pontos, larg] of [[[[-1, 19], [4, 18.6]], 3], [[[11, 16.4], [14.6, 14.4]], 3], [[[26, 10], [29.6, 8]], 2.8], [[[25, 15.6], [28.8, 17.8]], 2.8], [[[33, 9.6], [34, 15.4]], 2.4]]) faz(g.porTunel(e, pontos, larg))
   faz(g.porLiquido(e, [[17.6, 14.4], [20, 15.4], [23, 14.6]], 3.4))
-  for (const [t, x, y] of [['tocha', 5.4, 14.6], ['tocha', 26.4, 11.4], ['lampiao', 12.6, 15], ['tocha', 31, 16.4], ['cristal', 35.4, 5.2], ['cristal', 30.4, 4.4], ['cristal', 6.2, 4.2], ['cristal', 15.8, 9.6], ['tocha', 20.4, 7.4]]) {
+  for (const [t, x, y] of [['tocha', 5.4, 14.6], ['tocha', 26.4, 11.4], ['lampiao', 12.6, 15], ['tocha', 31, 16.4], ['cristal', 35.4, 5.2], ['cristal', 30.4, 4.4], ...(fechada ? [] : [['cristal', 6.2, 4.2]]), ['cristal', 15.8, 9.6], ['tocha', 20.4, 7.4]]) {
     const r = g.porLuz(e, t, x, y)
     if (r.avisos?.length) console.log(t, x, y, r.avisos)
     else faz(r)
@@ -189,18 +189,19 @@ async function caverna() {
   // Um pouco mais clara que no programa: aqui ela é o fundo dos pinos, sem luz de ficha.
   const fundo = await sharp(inteiro).resize(L, A, { kernel: 'lanczos3' }).modulate({ brightness: 1.12, saturation: 1.05 }).png().toBuffer()
   const camadas = []
-  for (const m of [['barril', 10.4, 20.6, 0.9, 0.9], ['caixa', 11.2, 19.8, 1, 1, { giro: 8 }], ['bauDeFerro', 33.2, 4.6, 1.4, 1], ['ossos', 23.6, 9.4, 1.2, 1], ['altarRedondo', 8, 5, 1.8, 1.8], ['monteDeOuro', 34.6, 7.4, 1.4, 1.2], ['tenda', 6.6, 19.8, 2.4, 2], ['fogueira', 8.8, 18, 1.2, 1.2], ['carrinhoDeMina', 30.6, 19.6, 1, 1.7, { giro: 90 }], ['escoraDeMina', 27.2, 16.6, 2.6, 0.9, { giro: 38 }], ['pilhaDeMinerio', 34.8, 20, 1.7, 1.5]]) camadas.push(await movel(...m))
+  for (const m of [['barril', 10.4, 20.6, 0.9, 0.9], ['caixa', 11.2, 19.8, 1, 1, { giro: 8 }], ['bauDeFerro', 33.2, 4.6, 1.4, 1], ['ossos', 23.6, 9.4, 1.2, 1], ...(fechada ? [] : [['altarRedondo', 8, 5, 1.8, 1.8]]), ['monteDeOuro', 34.6, 7.4, 1.4, 1.2], ['tenda', 6.6, 19.8, 2.4, 2], ['fogueira', 8.8, 18, 1.2, 1.2], ['carrinhoDeMina', 30.6, 19.6, 1, 1.7, { giro: 90 }], ['escoraDeMina', 27.2, 16.6, 2.6, 0.9, { giro: 38 }], ['pilhaDeMinerio', 34.8, 20, 1.7, 1.5]]) camadas.push(await movel(...m))
   return { fundo, camadas }
 }
 
 // ---------------------------------------------------------------- o salão
-async function salao() {
+async function salao(fechada = false) {
   const P = 0.62
   const SALAS = [[12, 5, 16, 14.4, 'marmore'], [3, 5, 7.4, 6.6, 'taco-espinha'], [3, 13.2, 7.4, 6.2, 'piso-de-masmorra'], [29.6, 5, 7.4, 6.6, 'laje-de-templo'], [29.6, 13.2, 7.4, 6.2, 'piso-de-masmorra'], [17, 21, 6, 2.9, 'piso-de-masmorra']]
   const VAOS = [[10.36, 7.4, 1.68, 1.7], [10.36, 15.4, 1.68, 1.7], [27.96, 7.4, 1.68, 1.7], [18.9, 19.36, 2.2, 1.68]]
   const ret = ([x, y, w, h], f = 0) => `<rect x="${(x - f) * PX}" y="${(y - f) * PX}" width="${(w + 2 * f) * PX}" height="${(h + 2 * f) * PX}"/>`
   // O prédio é um bloco só, mais a cripta pendurada embaixo: entre as salas há parede, não grama.
   const BLOCOS = [[3, 5, 34, 14.4], [17, 19, 6, 4.9]]
+  if (fechada) { SALAS.splice(4); VAOS.pop(); BLOCOS.pop() }
   const parede = BLOCOS.map((s) => ret(s, P)).join('')
   const camadas = [
     { input: await doSvg(`<defs><filter id="b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="12"/></filter></defs><g filter="url(#b)" fill="#0d0f0c" opacity="0.6" transform="translate(16 20)">${parede}</g>`) },
@@ -221,19 +222,23 @@ async function salao() {
     ['sarcofagoEntreaberto', 32, 16.4, 1.4, 2.6], ['sarcofagoDeBronze', 34.8, 16.4, 1.4, 2.6], ['teiaDeAranha', 36.3, 13.9, 1.4, 1.4], ['braseiro', 30.5, 18.6, 1, 1],
     ['bauDeFerro', 20, 22.9, 1.4, 1], ['cranio', 17.9, 22, 0.6, 0.6], ['ossos', 22, 22.9, 1.1, 0.9],
   ]
-  for (const m of MOVEIS) camadas.push(await movel(...m))
+  const escondido = ([, x, y]) => y > 20.5 || (x > 29.5 && y > 13)
+  for (const m of MOVEIS) if (!fechada || !escondido(m)) camadas.push(await movel(...m))
   return { fundo: await chao('grama-calma', { claro: 0.86, cor: 0.85 }), camadas }
 }
 
 const CENAS = { vila, caverna, salao }
+/** O que a jogadora vê no lugar de uma área ainda fechada: a mesma cena, pintada sem ela. Mancha escura ali entregaria o segredo. */
+const TAMPAS = { caverna: { camara: [2, 0.6, 10.8, 8.4] }, salao: { cripta: [16, 19.4, 8.4, 5.6], tumulos: [29.2, 12.7, 8.2, 7.1] } }
 async function main() {
   fs.mkdirSync(PASTA, { recursive: true })
   for (const nome of process.argv[2] ? [process.argv[2]] : Object.keys(CENAS)) {
-    const { fundo, camadas } = await CENAS[nome]()
-    const saida = path.join(PASTA, `${nome}.webp`)
-    const inteira = await sharp(fundo).composite(camadas.filter(Boolean)).removeAlpha().png().toBuffer()
-    await sharp(inteira).modulate({ saturation: 0.9 }).webp({ quality: QUALIDADE, effort: 6 }).toFile(saida)
-    console.log(`${nome}: ${(fs.statSync(saida).size / 1024).toFixed(0)} KB`)
+    const pintar = async (fechada) => { const { fundo, camadas } = await CENAS[nome](fechada); return sharp(await sharp(fundo).composite(camadas.filter(Boolean)).removeAlpha().png().toBuffer()).modulate({ saturation: 0.9 }).png().toBuffer() }
+    const gravar = async (imagem, arquivo) => { const saida = path.join(PASTA, `${arquivo}.webp`); await imagem.webp({ quality: QUALIDADE, effort: 6 }).toFile(saida); console.log(`${arquivo}: ${(fs.statSync(saida).size / 1024).toFixed(0)} KB`) }
+    await gravar(sharp(await pintar(false)), nome)
+    if (!TAMPAS[nome]) continue
+    const semSegredo = await pintar(true)
+    for (const [area, [x, y, w, h]] of Object.entries(TAMPAS[nome])) await gravar(sharp(semSegredo).extract({ left: Math.round(x * PX), top: Math.round(y * PX), width: Math.round(w * PX), height: Math.round(h * PX) }), `${nome}-${area}`)
   }
 }
 main().catch((e) => { console.error(e); process.exit(1) })

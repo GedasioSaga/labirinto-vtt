@@ -63,7 +63,9 @@ export function recorte(mundo, pessoa) {
     outros: Object.entries(jogo.pessoas).filter(([id, p]) => id !== pessoa && p.cena === cena).map(([, p]) => ({ x: p.x, y: p.y, cor: p.cor, nome: p.nome })),
     pinos: vistos, fios,
     portas: CENAS[cena].portas.filter((d) => !areaFechada(jogo, cena, d.x, d.y)).map((d) => ({ x: d.x, y: d.y, emPe: d.emPe, aberta: d.aberta || Boolean(jogo.portas[`${cena}.${d.id}`]) })),
-    escuro: CENAS[cena].areas.filter((a) => a.escondida && !jogo.areas[`${cena}.${a.id}`]).map((a) => a.caixa),
+    // Só o protótipo precisa disto: a cena é uma imagem pronta, e a página troca o pedaço fechado pela pintura sem o segredo. No programa, o que está
+    // fechado simplesmente não é mandado.
+    fechadas: CENAS[cena].areas.filter((a) => a.escondida && !jogo.areas[`${cena}.${a.id}`]).map((a) => a.id),
     diario: (jogo.diario[pessoa] ?? []).filter((id) => mapa.pinos[id]).map((id) => { const p = mapa.pinos[id]; return { nome: p.nome, texto: p.texto, icone: p.icone, cor: p.cor, cena: CENAS[p.cena].nome, resolvido: (jogo.resolvidos[id] ?? []).length > 0 } }),
   }
 }

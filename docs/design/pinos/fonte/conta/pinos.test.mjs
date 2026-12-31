@@ -30,7 +30,7 @@ test('juntar em monte: ninguém some, a ordem não muda nada e o leque não enca
     antes = grupos.length
   }
   assert.ok(juntar(pinos, ESPACO / 16).length < 130, 'de longe viram montes')
-  const solto = pinos[40].id
+  const solto = juntar(pinos, ESPACO / 16).find((g) => g.ids.length > 2).ids[1]
   assert.ok(juntar(pinos, ESPACO / 16, new Set([solto])).some((g) => g.ids.length === 1 && g.ids[0] === solto), 'o pino aberto não entra em monte')
   for (const n of [2, 5, 9, 14, 30]) { const l = leque(n); l.forEach((a, i) => l.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 36, `leque de ${n}`))) }
 })
@@ -52,6 +52,11 @@ test('os blocos: disparam quando algo muda, uma vez só quando pedido, em corren
   assert.deepEqual(tipos(r.efeitos), ['aparecer', 'som', 'cartao', 'batalha', 'aviso'])
   assert.deepEqual(r.efeitos.find((e) => e.tipo === 'aviso').para, [], 'o aviso é só do mestre')
   assert.deepEqual(acontecer(r.mundo, { tipo: 'andar', quem: 'verde', x: 5.2, y: 5 }).efeitos, [])
+  // Sem o "só uma vez", ficar perto não repete; sair e voltar repete.
+  const sino = mundoCom(['som', 5, 5]).mundo
+  let volta = { mundo: sino }
+  const passos = [6, 5.5, 5, 12, 6].map((x) => { volta = acontecer(volta.mundo, { tipo: 'andar', quem: 'azul', x, y: 5 }); return volta.efeitos.length })
+  assert.deepEqual(passos, [1, 0, 0, 0, 1])
   // Tempo: dispara ao passar da hora, nunca duas vezes.
   const alarme = mundoCom(['algo', 10, 10, { regras: [{ ...novaRegra('minutos', [novoFazer('aviso')]), quando: { tipo: 'minutos', minutos: 10 } }] }]).mundo
   r = acontecer(alarme, { tipo: 'tempo', minutos: 9 })
