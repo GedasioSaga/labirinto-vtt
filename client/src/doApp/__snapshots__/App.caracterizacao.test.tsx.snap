@@ -40160,7 +40160,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h3 class="lb-label" id="lb-pin-ao-acionar">Ao acionar</h3>
 <section class="lb-section lb-ao-acionar">
 <p class="lb-ao-acionar__frase" aria-live="polite">Ao puxar: nada ainda.</p>
-<p class="lb-ao-acionar__dica">Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.</p>
+<p class="lb-ao-acionar__dica">Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala, o gás ou a cratera do vulcão.</p>
 <div class="lb-ao-acionar__principais">
 <button type="button" data-ligar-evento="" class="gr-bt">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
