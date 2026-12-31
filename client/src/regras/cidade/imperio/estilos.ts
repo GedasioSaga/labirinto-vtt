@@ -1,6 +1,7 @@
 /**
  * OS TRÊS ESTILOS DE IMPÉRIO: o que cada um tem de seu (pedra do muro, telhado, cor das casas) e o que o mestre escolhe para a
- * capital inteira. Os números são os do protótipo aprovado (`docs/design/cidades/fonte/imperio`). Puro.
+ * capital inteira. Os números são os do protótipo aprovado (`docs/design/cidades/fonte/imperio`). Puro, e leve: o site
+ * do Lobby o carrega por `modelos.ts`, então aqui não entra `ruas.ts` nem nada do editor (`lib/nuvem/pureza.test.ts` confere).
  */
 import type { AvenidaDoImperio, ClasseDoBairro, CorDaBandeira, EscolhasDoImperio, EstiloDoImperio, PaletaDoImperio, TipoDoMonumento } from '../../../types/mapa/imperio'
 import type { EscolhasDoBairro } from '../../../types/mapa/cidade'
