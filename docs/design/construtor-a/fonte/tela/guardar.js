@@ -75,7 +75,7 @@ export async function criarGuarda({ app, mapa, tudoNovo }) {
   const { c } = app
   const banco = await abrirBanco()
   const sujos = new Set()
-  let [limpar, falta, gravando, relogio] = [tudoNovo, false, false, 0]
+  let [limpar, gravando, relogio] = [tudoNovo, false, 0]
   const guarda = { estado: banco ? 'pronta' : 'sem-lugar', quando: null, salvarArquivo, abrirArquivo }
   if (!banco) return guarda
   c.mesa.avisados.push((mudou) => {
@@ -83,13 +83,12 @@ export async function criarGuarda({ app, mapa, tudoNovo }) {
     marcar()
   })
   for (const oQue of ['barra', 'vista']) app.ouvir(oQue, marcar)
-  // Quem fecha a página logo depois de mexer não perde a última mudança.
-  addEventListener('visibilitychange', () => { if (document.hidden && falta) gravar() })
+  // Quem fecha a página logo depois de mexer não perde a última mudança, e a câmera volta para onde estava.
+  addEventListener('visibilitychange', () => { if (document.hidden) gravar() })
   if (tudoNovo && c.mesa.feitos.length) marcar()
   return guarda
 
   function marcar() {
-    falta = true
     clearTimeout(relogio)
     relogio = setTimeout(gravar, ESPERA)
   }
@@ -103,7 +102,7 @@ export async function criarGuarda({ app, mapa, tudoNovo }) {
     const limpou = limpar
     sujos.clear()
     Object.assign(guarda, { estado: 'guardando' })
-    ;[falta, limpar, gravando] = [false, false, true]
+    ;[limpar, gravando] = [false, true]
     app.mudou('guardou')
     const deu = await gravarLista(banco, lista, limpou)
     gravando = false

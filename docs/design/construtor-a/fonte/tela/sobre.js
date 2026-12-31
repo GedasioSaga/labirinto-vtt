@@ -363,10 +363,18 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       const linha = m.linha || [m.comeco]
       if (m.quarteirao || m.aberto) manchaDoQuarteirao(m, cor)
       else {
-        sobre.globalAlpha = 0.26
-        sobre.strokeStyle = cor
-        sobre.lineWidth = (m.raio || (m.caixa[2] - m.caixa[0]) / 2) * 2
+        const largo = (m.raio || (m.caixa[2] - m.caixa[0]) / 2) * 2
         caminho(linha.length > 1 ? linha : [linha[0], linha[0]])
+        if (cat === 'zonas' && !tirando) {
+          // Um véu claro por baixo: sem ele o verde das casas simples some em cima do capim.
+          sobre.globalAlpha = 0.3
+          sobre.strokeStyle = CREME
+          sobre.lineWidth = largo + 5 * px
+          sobre.stroke()
+        }
+        sobre.globalAlpha = 0.3
+        sobre.strokeStyle = cor
+        sobre.lineWidth = largo
         sobre.stroke()
         sobre.globalAlpha = 1
       }

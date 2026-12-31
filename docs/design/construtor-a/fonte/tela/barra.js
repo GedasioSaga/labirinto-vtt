@@ -46,7 +46,7 @@ export function criarBarra({ app, gaveta, categorias, minis }) {
   const formas = (ids, valor, ao) => escolha('Como fazer', ids.map((id) => [id, FORMAS[id][0], id]), valor, ao)
   /** O que se faz com a peça na mão e, à direita, se ela continua na mão depois. */
   const linhaDeDica = (forma, frase = CATEGORIAS.find(([id]) => id === app.cat)[2]) => el('div', { class: 'dica-e-fica' }, dica(`${frase} ${forma ? FORMAS[forma][1] : ''}`), app.cat in app.op.fica && liga('Ficar na mão', app.op.fica[app.cat], (fica) => mexer(app.op.fica, { [app.cat]: fica })(), 'Ligado, a ferramenta continua na mão para o próximo traço. Desligado, volta para Selecionar.'))
-  const tamanhoDoPincel = (o, max = 40) => regua('Tamanho do pincel', { min: 1.5, max, passo: 0.5, valor: o.raio, mostra: emQuadrados, ao: naRegua(o, 'raio') })
+  const tamanhoDoPincel = (o, max = 40) => regua('Tamanho', { min: 1.5, max, passo: 0.5, valor: o.raio, mostra: emQuadrados, ao: naRegua(o, 'raio') })
 
   const selecionar = () => [dica(CATEGORIAS[0][2])]
 
