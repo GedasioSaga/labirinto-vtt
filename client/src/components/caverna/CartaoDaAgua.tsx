@@ -15,7 +15,7 @@ import { ReguaDeMedida } from './ReguaDeMedida'
 /** O CARTÃO DA ÁGUA DA CAVERNA (tecla 9): o que o pincel vai pintar, ou a água da Caverna que o clique escolheu. */
 
 const FORMAS: readonly { readonly valor: PincelDaAgua['tipo']; readonly nome: string }[] = [{ valor: 'lago', nome: 'Lago' }, { valor: 'rio', nome: 'Rio' }]
-const LIQUIDOS: readonly { readonly valor: Liquido; readonly nome: string }[] = [{ valor: 'agua', nome: 'Água' }, { valor: 'lava', nome: 'Lava' }]
+export const LIQUIDOS: readonly { readonly valor: Liquido; readonly nome: string }[] = [{ valor: 'agua', nome: 'Água' }, { valor: 'lava', nome: 'Lava' }]
 
 const emPorcento = (v: number): string => `${Math.round(v)}%`
 const emCasas = (v: number): string => `${v.toLocaleString('pt-BR')} ${v === 1 ? 'casa' : 'casas'}`

@@ -25,6 +25,7 @@ import { numeroDaCor } from '../lib/corDoAmbiente'
 import { corDoMapaInteiro, densidadeDoMapaInteiro, intensidadeDoMapaInteiro, PINCELADAS_MAX, type ResultadoDaNeblina } from '../lib/neblina'
 import { editandoUmPiso, mapaDoPiso } from '../lib/pisos'
 import { unidadeDoRelevo } from '../lib/relevo'
+import { cinzaDasErupcoes, erupcoesDoAndar } from '../regras/erupcao'
 import { raioDoPincelDeTextura } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
@@ -50,6 +51,9 @@ const NOME_PINTADO: Record<EfeitoDoAmbiente, string> = {
   folhas: 'folha nem cinza',
   fumaca: 'fumaça',
 }
+
+/** Quanto a cinza da erupção mais forte enche o ar, na régua de 0 a 1 do Ambiente. */
+const CINZA_NO_MAXIMO = 0.6
 
 /** O raio do pincel de Neblina neste mapa (a mesma régua do pincel de Texturas). */
 export function raioDoPincelDeNeblina(map: Pick<MapData, 'width' | 'height' | 'grid'>, tamanho: number): number {
@@ -132,9 +136,9 @@ export function criarNeblinaDoEditor(dep: {
         ambiente.setAbrigo(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso), abertos), largura, altura, map.grid)
         neblina.setAbrigo(ambiente.ar(), largura, altura)
       }
-      if (antes === null || antes.ambiente !== doPiso.ambiente || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
+      if (antes === null || antes.ambiente !== doPiso.ambiente || antes.alturas !== doPiso.alturas || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
         definirVentoDaCena(map.ambiente?.vento ?? null)
-        ambiente.atualizar(entradaDoAmbiente(map, doPiso.ambientePintado, !cenaTemFogo(map.props), true))
+        ambiente.atualizar(entradaDoAmbiente(map, doPiso.ambientePintado, !cenaTemFogo(map.props), true, piso))
       }
       // AS POÇAS saem das Texturas e do terreno do piso à vista: a MESMA lista de peças que o terreno desenha (`sceneState`).
       ambiente.setPocas({ mapa: doPiso, texturas: doPiso.texturas, floor: doPiso.floor })
@@ -161,7 +165,6 @@ export function criarNeblinaDoEditor(dep: {
   }
 }
 
-/**
 /** O chão de um piso mudou (peça, sala, desenho ou textura): o teto que ele faz embaixo precisa ser refeito. */
 function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
   if (antes === null || agora === null) return antes !== agora
@@ -174,8 +177,10 @@ function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
  * saem daqui; com fogo, elas nascem dos fogos (`particulasDoMapa.ts`). A
  * fumaça TINGIDA é um gás da cena e sai sempre daqui. O pincel vale sempre.
  */
-export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean): EntradaDoAmbiente | null {
+export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0): EntradaDoAmbiente | null {
   const corFumaca = corDaFumaca(map)
+  // A cinza de um vulcão em erupção vai à parte: a chave "Folhas e cinzas" do mestre, a intensidade e o tipo dela ficam como ele deixou.
+  const cinzaDaErupcao = cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO
   const inteira: Record<EfeitoDoAmbiente, number> = {
     chuva: intensidadeNoMapaInteiro(map, 'chuva'),
     brasas: semFogo ? intensidadeNoMapaInteiro(map, 'brasas') : 0,
@@ -185,7 +190,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
   }
   const chuvaDeFogo = intensidadeDaChuvaDeFogo(map)
   const tempestade = map.ambiente?.tempestadeDeFerro
-  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || tempestade?.ligada === true
+  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || tempestade?.ligada === true || cinzaDaErupcao > 0
   if (!temAlgo) return null
   return {
     largura: map.width * map.grid,
@@ -195,6 +200,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     corDaFumaca: corFumaca,
     pintada,
     folhas: tipoDeFolhas(map),
+    cinzaDaErupcao,
     vento: vetorDoVento(ventoDoMapa(map)),
     animar,
     relampago: relampagoDoMapa(map),

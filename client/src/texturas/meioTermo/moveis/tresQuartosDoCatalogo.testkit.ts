@@ -64,8 +64,20 @@ function alfaNoPonto(p: Pintura, x: number, y: number): number {
   return p.pixels[(j * p.limites.W + i) * 4 + 3]
 }
 
-describe('vista 3/4: o catálogo inteiro', () => {
-  it('todo tipo do catálogo tem perfil e chave 3/4 (falha se um tipo novo entrar sem ela)', () => {
+/** Em quantos arquivos o catálogo é pintado: `tresQuartosPorPartes/parteNN.test.ts`. */
+export const PARTES_DO_CATALOGO = 10
+
+/**
+ * O catálogo passou de 800 tipos e, num arquivo só, estourava o tempo do teste curto do GitHub (31/12/2026). Cada arquivo de
+ * `tresQuartosPorPartes/` pinta um pedaço: de 1 a `PARTES_DO_CATALOGO`; a parte 0 fica com as regras que não são por tipo.
+ * As listas de exceção continuam aqui, num lugar só. O recuo de fora ficou como era, para a história do arquivo se ler.
+ */
+export function provarATresQuartos(parte: number): void {
+/** O teste de uma regra só: roda na parte 0. */
+const regra: typeof it = parte === 0 ? it : (((): void => undefined) as unknown as typeof it)
+
+describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
+  regra('todo tipo do catálogo tem perfil e chave 3/4 (falha se um tipo novo entrar sem ela)', () => {
     for (const tipo of TIPOS_MOBILIA) {
       expect(PERFIS[tipo], tipo).toBeDefined()
       // O móvel de imagem (20/12/2026) não tem chave do Atual: o PNG do estúdio vai pela chave dele.
@@ -139,7 +151,9 @@ describe('vista 3/4: o catálogo inteiro', () => {
   // defeito que se veja (o buscador visual olhou as quatro na 3/4, achado V8: "sem defeito que se veja"). Só o
   // necessário: o chafariz e a cova têm o pixel mais escuro a 0,0428 e 0,0418 de luz linear (a régua pedia 0,043; o
   // protótipo aceita 0,03); o cata-vento de brinquedo e a ponte ganham ~1% de sombra embaixo na 3/4 (a régua pedia 2%).
-  const FOLGA_DO_PISO: Partial<Record<TipoMobilia, number>> = { chafariz: 0.004, cova: 0.004 }
+  const FOLGA_DO_PISO: Partial<Record<TipoMobilia, number>> = { chafariz: 0.004, cova: 0.004,
+    // O vulcão (30/12/2026): o vermelho mais fundo da lava, encostado na crosta, chega a 0,0417, como o da cova.
+    pocaDeLava: 0.004, canalDeLava: 0.004, altarDeLava: 0.004, forjaDeLava: 0.004 }
   // O arcossólio (24/11/2026) é um arco cavado na parede: a sombra de baixo cresce 1,6% na 3/4 (a régua pede 2%).
   const GANHO_DA_SOMBRA: Partial<Record<TipoMobilia, number>> = { cataVentoBrinquedo: 1.005, ponte: 1.005, arcossolio: 1.01,
     // O caixote aberto (22/12/2026) é baixo e a sombra dele já sai no desenho de cima: a de baixo cresce 0,7%. O
@@ -175,15 +189,22 @@ describe('vista 3/4: o catálogo inteiro', () => {
     // A cascata do céu (30/12/2026) é só a água, e ela brilha em azul de propósito.
     cascataDoCeu: 0.78,
     // A tinta azul da base de transmissão (30/12/2026) cobre boa parte destas quatro, e é a cor que o mestre troca.
-    guaritaDePedra: 0.66, antenaMastro: 0.66, posteDeAltoFalantes: 0.66, portaoDaBase: 0.66 }
+    guaritaDePedra: 0.66, antenaMastro: 0.66, posteDeAltoFalantes: 0.66, portaoDaBase: 0.66,
+    // O vulcão (30/12/2026): nestas a lava acesa é boa parte da peça, e é ela que diz o que a peça é.
+    pocaDeLava: 0.84, canalDeLava: 0.84, bombaVulcanica: 0.73, altarDeLava: 0.74, forjaDeLava: 0.74 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono
   // visto do alto), e a sombra de baixo é a do desenho de frente, não a de cima que sobe.
-  const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal']
+  // O gêiser (30/12/2026) é um cone de rocha: quem sobe é a boca, no meio dele, e a beira de trás fica rente no chão.
+  // A bomba vulcânica também: a pedra sobe no meio, e a beira da imagem é a cinza espalhada em volta do buraco, que é chão.
+  const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal', 'geiserDeVapor', 'bombaVulcanica']
   // O muro de fogo (15/11/2026) fica de fora como o fogo: só chão queimado, plano, sem contorno nem tampo. O móvel de
   // imagem (20/12/2026) também: o desenho é o PNG do estúdio, não o Meio-Termo.
-  for (const tipo of TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo' && !ehMovelDeImagem(t))) {
+  const pintados = TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo' && !ehMovelDeImagem(t))
+  // Os lentos primeiro, para cada parte levar a mesma quantidade deles.
+  const emOrdem = [...pintados.filter((t) => LENTOS.includes(t)), ...pintados.filter((t) => !LENTOS.includes(t))]
+  for (const tipo of emOrdem.filter((_, i) => i % PARTES_DO_CATALOGO === parte - 1)) {
     const rente = RENTES.includes(tipo) || IGUAIS_NA_TRES_QUARTOS.includes(tipo)
     // A torre de pedra (12/11/2026) pinta em 2,3 s com a máquina livre e 4,8 s ocupada: o teto do campinho, para falhar por imagem e não por tempo.
     // A cama de dossel (14/11/2026) também: o portão da folha mediu 1,7 s por pintura da 3/4, e o teste pinta mais de uma.
@@ -222,14 +243,14 @@ describe('vista 3/4: o catálogo inteiro', () => {
     })
   }
 
-  it('fogo: o chão queimado é plano, então a 3/4 sai igual à vista de cima', () => {
+  regra('fogo: o chão queimado é plano, então a 3/4 sai igual à vista de cima', () => {
     const prop = movel('fogo')
     for (const nivel of [1, 3]) {
       expect(digitalDosPixels(pintar(desenho(prop, 'tres-quartos'), nivel).pixels), `nível ${nivel}`).toBe(digitalDosPixels(pintar(desenho(prop), nivel).pixels))
     }
   })
 
-  it('campinho: o gramado e a rede ficam no chão, e os 4 postes e os 2 travessões sobem a altura da trave', () => {
+  regra('campinho: o gramado e a rede ficam no chão, e os 4 postes e os 2 travessões sobem a altura da trave', () => {
     const prop = movel('campinho')
     expect(montarCena(desenho(prop)).partes.every((p) => p.dy === 0)).toBe(true)
     const tres = montarCena(desenho(prop, 'tres-quartos'))
@@ -242,11 +263,13 @@ describe('vista 3/4: o catálogo inteiro', () => {
     expect(tres.partes.filter((p) => p.dy < -subida - 1e-9)).toEqual([])
   })
 
-  it('a fogueira sobe a lenha o mesmo que a chama sobe na tela', () => {
+  regra('a fogueira sobe a lenha o mesmo que a chama sobe na tela', () => {
     expect(PERFIS.fogueira.alturaSolta).toBe(ALTURA_DA_LENHA_EM_TRES_QUARTOS)
     expect(DESLOCAMENTO_DA_CHAMA_EM_TRES_QUARTOS).toBeCloseTo(-(ALTURA_DA_LENHA_EM_TRES_QUARTOS * GRADE_DE_REFERENCIA) / G, 10)
   })
 })
+
+if (parte !== 0) return
 
 describe('vista 3/4: as mesas', () => {
   const MADEIRAS = ['carvalho', 'nogueira', 'velha'] as const
@@ -319,3 +342,4 @@ describe('vista 3/4: o giro e a chave', () => {
     expect([0, 90, 180, 270].map(contatos)).toEqual([0, 0, 1, 0])
   })
 })
+}

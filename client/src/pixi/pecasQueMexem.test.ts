@@ -224,7 +224,8 @@ describe('o registro dos móveis que mexem', () => {
     // novas das peças de antes. Os dirigíveis (30/12/2026) somam 24: as três versões dos cinco com máquina e do
     // motor avulso, e os seis destruídos, que soltam fumaça (o balão de cesto só solta nela). A base de transmissão (30/12/2026), 3: os dois
     // geradores de fora e o cano que vaza.
-    expect(conferidos).toBe(59)
+    // E o gêiser (30/12/2026), nas duas versões com vapor.
+    expect(conferidos).toBe(62)
   })
 })
 

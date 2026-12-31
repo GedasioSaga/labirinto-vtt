@@ -81,3 +81,6 @@ export const FAIXAS_DA_SESSAO = ['genteDaVida', 'marcasDaVida', 'rastrosDoMapa',
 
 /** Os trens do palco andam e levam os do mestre: na imagem entram os parados, gerados à parte (`pixi/ferrovia/trensNaImagem.ts`). */
 export const FAIXAS_DOS_TRENS = ['trensDoMapa', 'fumacaDosTrens'] as const
+
+/** A erupção é do instante: a imagem do mapa sai com o vulcão e a lava, sem a pedra que passava. */
+export const FAIXAS_DA_ERUPCAO = ['erupcaoNoChao', 'erupcaoNoAr', 'claraoDaErupcao'] as const

@@ -102,6 +102,17 @@ const naBeira = (queimadas = false): EfeitosDaVersao => ({
 const NA_BEIRA = naBeira()
 const DA_CHAPA: EfeitosDaVersao = { janela: vidroAceso('Painel aceso', ponto(0, 0, 30, 6, { achata: 0.8 })) }
 
+/** O vulcão (30/12/2026): a lava acesa, que apaga o desenho e a luz juntos, e a correnteza da crosta no canal. */
+const lava = (nome: string, ...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome, barra: 'Força do calor', pontos, ilumina: true, pintado: true })
+/** Os pontos do clarão caem em cima do fundido de cada desenho, e não numa placa da crosta. */
+const naPoca = (x: number, y: number): EfeitosDaVersao => ({ fornalha: lava('Lava acesa', ponto(x, y, 44, 4, { achata: 1.3 })) })
+const NO_ALTAR: EfeitosDaVersao = { fornalha: lava('Lava acesa', ponto(-1, 12, 26, 26, { achata: 1.3 })) }
+const naForja = (x: number): EfeitosDaVersao => ({ fornalha: lava('Lava acesa', ponto(x, 6, 34, 24, { achata: 1.2 })) })
+const NO_CANAL: DoEfeito = { nome: 'Correnteza', semSentido: true }
+/** No respiradouro e na ponte, como nas caldeiras de antes, o fogo é o do desenho, sem clarão por cima, e a força só aparece no escuro. */
+const LAVA_DE_ANTES: DoEfeito = { ...FORNALHA_DE_ANTES, nome: 'Lava acesa' }
+const FUMACA_DA_TERRA: EfeitosDaVersao = { vapor: { nome: 'Fumaça', cor: 'cinza' } }
+
 /**
  * Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. O
  * destruído não tem mais nada disso: só a fumaça fraca e o fogo, que nasce apagado, nos lugares em que o desenho dele queimou (`fogo`).
@@ -165,7 +176,7 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   predioRedondo: { baixo: NO_DOMO, comTorre: { janela: vidroAceso('Janelas acesas', ponto(32, 13.4, 34, 60), ponto(-32, -13.4, 34, 60)) }, gasto: NO_DOMO },
   campanario: { comSino: { giro: { nome: 'O sino toca', barra: 'Rapidez', semSentido: true }, janela: LUZ_DO_POCO }, gasto: { janela: LUZ_DO_POCO } },
   turbinaDeSustentacao: { aberta: GIRO_SO, comGrade: GIRO_SO },
-  cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA },
+  cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA, deLava: { ...QUEDA, agua: { nome: 'Lava', barra: 'Força do calor', ilumina: true } } },
   nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
   passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
   // ---------- a base de transmissão por fora ----------
@@ -185,4 +196,17 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   montanhaRussa: { madeira: ANDA_NO_TRILHO, ferro: ANDA_NO_TRILHO },
   barcoQueBalanca: { dragao: VAI_E_VEM, listrado: VAI_E_VEM },
   fonteDancante: { redonda: JATOS, estrela: JATOS },
+  // ---------- o vulcão ----------
+  respiradouroVulcanico: { ativo: { fornalha: LAVA_DE_ANTES, ...FUMACA_DA_TERRA }, soFumaca: FUMACA_DA_TERRA },
+  ponteDeCorrente: { emBrasa: { fornalha: { ...FORNALHA_DE_ANTES, nome: 'Brasa' } } },
+  ossadaGigante: { emBrasa: { fornalha: lava('Brasa', ponto(-79, 10, 16, 12), ponto(-79, -10, 16, 12), ponto(-10, 2, 26, 8), ponto(41, 0, 20, 8)) } },
+  geiserDeVapor: { vapor: VAPOR_SO, enxofre: VAPOR_SO },
+  pocaDeLava: { viva: naPoca(9, -4), crosta: naPoca(-1, 6) },
+  bombaVulcanica: { emBrasa: { fornalha: lava('Brasa', ponto(0, 2, 24, 20)) }, partida: { fornalha: lava('Brasa', ponto(3, 4, 24, 14)) } },
+  colunaDeBasalto: { comBrasa: { fornalha: lava('Brasa na junta', ponto(-1, -6, 34, 24)) } },
+  pedraEmCorda: { comBrasa: { fornalha: lava('Brasa', ponto(52, -13, 34, 6)) } },
+  altarDeLava: { aceso: NO_ALTAR, rachado: NO_ALTAR },
+  forjaDeLava: { acesa: naForja(-1), emBrasa: naForja(-12) },
+  canalDeLava: { correndo: { fornalha: lava('Lava acesa', ponto(-70, 10, 30, 2), ponto(-12, 18, 30, 2), ponto(39, -12, 30, 2)), giro: NO_CANAL }, comComporta: { fornalha: lava('Lava acesa', ponto(-54, -12, 30, 2), ponto(-12, 18, 30, 2)), giro: NO_CANAL } },
+  estatuaDePedraNegra: { olhosAcesos: { fornalha: lava('Olhos acesos', ponto(3.4, 0.4, 10, 62)) } },
 }

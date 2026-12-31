@@ -93,6 +93,9 @@ export type MaterialDaParede =
   | 'ferro-com-vitral-ambar'
   | 'parapeito-de-latao'
   | 'pedra-branca-com-faixa'
+  // O vulcão (30/12/2026).
+  | 'basalto-em-colunas-com-brasa'
+  | 'obsidiana-com-brasa'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'

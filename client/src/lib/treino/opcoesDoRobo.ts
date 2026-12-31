@@ -103,11 +103,11 @@ export interface OpcoesDoRobo {
    */
   readonly pisaNaArmadilha: boolean
   /**
-   * CHUVA DE FOGO (mecânica 7, 15/12/2026): a arena é toda a céu aberto. Ligada, quem começa a vez perde o "Dano a céu
+   * O DANO A CÉU ABERTO (a chuva de fogo da mecânica 7, 15/12/2026, e as pedras do vulcão, 30/12/2026): a arena é toda a céu aberto. Ligada, quem começa a vez perde o "Dano a céu
    * aberto" da cena aberta (`PedidoDeLuta.danoDoCeu`, o mesmo `condicoesDaVez` da mesa). Sem dano no pedido, nada muda.
    */
   readonly chuvaDeFogo: boolean
-  /** O valor da opção `chuvaDeFogo`: o "Dano a céu aberto" da cena aberta (`danoDaChuvaDeFogo`). Ausente ou 0 = sem chuva. */
+  /** O valor da opção `chuvaDeFogo`: o "Dano a céu aberto" da cena aberta (`danoQueCaiDoCeu`). Ausente ou 0 = nada cai. */
   readonly danoDoCeu?: number
   /**
    * O CANHÃO (25/12/2026): ligada, cada lado usa o canhão dele na cena aberta (`canhaoNaLuta.ts`), um tiro por rodada, na
@@ -260,7 +260,7 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'pisaNaArmadilha', rotulo: 'Pisa na armadilha à vista', frase: 'com o mapa, pisa na armadilha que vê quando nenhum golpe sai sem pisar e o disparo não o derruba' },
   // Bloco 18: o robô parado no mapa ("Para o bloco 18" do balanceador).
   // Mecânica 7 (15/12): a chuva de fogo da cena aberta.
-  { chave: 'chuvaDeFogo', rotulo: 'Chuva de fogo', frase: 'com o "Dano a céu aberto" ligado na cena aberta, todo mundo perde esse dano no começo da vez (a arena não tem teto)' },
+  { chave: 'chuvaDeFogo', rotulo: 'Chuva de fogo e vulcão', frase: 'com o "Dano a céu aberto" da chuva de fogo ou o dano das pedras do vulcão ligado na cena aberta, todo mundo perde esse dano no começo da vez (a arena não tem teto)' },
   { chave: 'canhao', rotulo: 'Canhão', frase: 'com um canhão ligado na cena aberta, cada lado atira com o dele uma vez por rodada, quando o tiro tira mais que o golpe (gasta a ação simples)' },
   { chave: 'quedaDoVeiculo', rotulo: 'Queda do dirigível', frase: 'com um veículo no ar na cena aberta e o dano da queda ligado nele, todo mundo começa a luta tendo caído uma vez' },
   { chave: 'contornar', rotulo: 'Dá a volta', frase: 'com o mapa, quando quem está no caminho (o caído também) tapa as casas mais perto do alvo, anda dando a volta em vez de passar a vez' },

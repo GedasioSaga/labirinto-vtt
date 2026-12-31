@@ -98,6 +98,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['gradeDaBatalha', []],
   ['nomesDosLugaresContainer', ['salas']],
   ['sombrasDasFichas', []],
+  // 30/12/2026: o que a erupção deixa no chão, embaixo das fichas, faixa fixa.
+  ['erupcaoNoChao', []],
   ['tokensContainer', ['tokens']],
   ['relevoPontesPorCima', ['terreno']],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
@@ -114,6 +116,9 @@ const EDITOR_HOJE: [string, string[]][] = [
   // BATALHA F3 (Q7): o Judge por cima das fichas, dos telhados e dos fogos, abaixo das alças do editor.
   // QUEM ESTÁ NO AR (30/12/2026): o veículo que voa e quem vai nele, por cima dos telhados e do fogo.
   ['fichasNoAr', []],
+  // 30/12/2026: a coluna, as pedras e o clarão do vulcão, por cima de tudo o que é do mapa, faixas fixas.
+  ['erupcaoNoAr', []],
+  ['claraoDaErupcao', []],
   ['judgeContainer', []],
   ['fantasmaDeTesteContainer', []],
   ['straightenGhostGraphics', []],
@@ -265,6 +270,9 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['marks', []],
   ['pins', ['anotacoes']],
   ['lastSeen', ['tokens']],
+  // 30/12/2026: o que a erupção deixa no chão, embaixo das fichas, faixas fixas.
+  ['erupcaoNoChaoMask', []],
+  ['erupcaoNoChao', []],
   // 22/12/2026 (item 4): a sombra das fichas, logo embaixo delas.
   ['sombrasDasFichas', []],
   ['tokens', ['tokens']],
@@ -278,6 +286,10 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // 28/12/2026: a fumaça do trem, por cima das fichas que vão nele.
   ['fumacaMask', []],
   ['fumacaDosTrens', []],
+  // 30/12/2026: a coluna, as pedras e o clarão do vulcão, por cima das fichas, faixas fixas.
+  ['erupcaoNoArMask', []],
+  ['erupcaoNoAr', []],
+  ['claraoDaErupcao', []],
   // A PORTA DO VEÍCULO (26/12/2026): por cima do casco, faixa fixa.
   ['portasDosVeiculos', []],
   // FECHADURAS G3b: o selo da porta trancada acima da névoa e das fichas, faixa fixa.
@@ -311,7 +323,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'relevoPontesPorCimaMask', 'relevoPontesPorCima', 'barrasDasJaulas', 'marcasDaVida', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'erupcaoNoChaoMask', 'erupcaoNoChao', 'sombrasDasFichas', 'tokens', 'relevoPontesPorCimaMask', 'relevoPontesPorCima', 'barrasDasJaulas', 'marcasDaVida', 'fumacaMask', 'fumacaDosTrens', 'erupcaoNoArMask', 'erupcaoNoAr', 'claraoDaErupcao', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')
