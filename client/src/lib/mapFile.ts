@@ -8,6 +8,7 @@ import { alturasDoArquivo } from './doMapFile/alturasDoArquivo'
 import { cavernaDoArquivo } from './doMapFile/cavernaDoArquivo'
 import { cidadeDoArquivo } from './doMapFile/cidadeDoArquivo'
 import { lugaresDoArquivo } from './doMapFile/lugaresDoArquivo'
+import { pinosDoMapaDoArquivo } from './doMapFile/pinosDeIntencaoDoArquivo'
 import { basesDoArquivo } from './doMapFile/marinhaDoArquivo'
 import { lerAlturaDaMuralha } from '../regras/muralha/altura'
 import { estacoesDoArquivo } from './doMapFile/estacoesDoArquivo'
@@ -809,7 +810,7 @@ function deserializeMapFields(json: string): MapData {
     ...linhas,
     ...trens,
     ...estacoesDoArquivo(parsed.estacoes, linhas.trilhos),
-    ...cidadeDoArquivo(parsed.cidade), ...lugaresDoArquivo(parsed.lugares), ...basesDoArquivo(parsed.basesDaMarinha), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
+    ...cidadeDoArquivo(parsed.cidade), ...lugaresDoArquivo(parsed.lugares), ...basesDoArquivo(parsed.basesDaMarinha), ...pinosDoMapaDoArquivo(parsed.pinosDoMapa, parsed.trilhasDePinos), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).
@@ -819,8 +820,7 @@ function deserializeMapFields(json: string): MapData {
     ...comOSomDoArquivo(aguasDoArquivo(parsed.aguas), parsed.aguas),
     // GUARDA DO FORMATO (08/12/2026): só o número maior que o conhecido fica, para o aviso ao abrir (`lib/versaoDoFormato.ts`).
     ...versaoDoFormatoDoArquivo(parsed.versaoDoFormato),
-    // TEXTO DE CHEGADA: campo NOVO e OPCIONAL. Texto vazio ou o que não é
-    // texto (editado à mão) abre sem o campo — ver `readArrivalText`.
+    // TEXTO DE CHEGADA: campo NOVO e OPCIONAL. Texto vazio ou o que não é texto (editado à mão) abre sem o campo — ver `readArrivalText`.
     ...arrivalTextField(parsed.textoChegada),
     // RELÓGIO DA CAMPANHA: campo NOVO e OPCIONAL, mesmo padrão de `worldMap`.
     ...(parsed.externa === true ? { externa: true } : {}),

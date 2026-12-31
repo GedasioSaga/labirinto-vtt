@@ -1,3 +1,4 @@
+import type { AcoesDoPinoNovo } from '../pinos/PapelDoPino'
 import type { Pin, Stair } from '../../types/map'
 import type { CompraNotice, LockAnswerPhase } from '../playerConnection'
 import type { PinTravelChoice } from '../../lib/pinTravelers'
@@ -158,4 +159,8 @@ export interface PlayerPinCardProps {
    * cartão só diz que há um mecanismo ali.
    */
   onExaminar?: () => void
+  /** PINO NOVO: o jeito de mostrar e os gestos do pé do papel. Ausente = só lê (o "Mostrar agora a…"). */
+  pinoNovo?: AcoesDoPinoNovo
+  /** O jeito de mostrar do cartão que chegou inteiro, sem o pino na tela. */
+  jeito?: AcoesDoPinoNovo['jeito']
 }

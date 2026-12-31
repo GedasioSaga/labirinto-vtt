@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import { FichaDaPagina } from './livro/FichaDaPagina'
 import { SearchIcon } from './icons'
+import { FiltrosDaLista, ListaDePinos, SEM_FILTRO, filtrarEntradas } from './pinos/ListaDePinos'
 import { searchPins, type PinDirectoryEntry } from '../lib/pinDirectory'
 
 export interface PinsSectionProps {
@@ -48,7 +49,8 @@ export function PinsSection({ entries, onGo }: PinsSectionProps) {
   const scenes = scenesOf(entries)
   // Cena que sumiu da lista (renomeada, sem pinos) não prende o filtro vazio.
   const activeFilter = scenes.some((scene) => scene.id === sceneFilter) ? sceneFilter : ALL_SCENES
-  const results = searchPins(entries, query, activeFilter === ALL_SCENES ? null : activeFilter)
+  const [filtro, setFiltro] = useState(SEM_FILTRO)
+  const results = filtrarEntradas(searchPins(entries, query, activeFilter === ALL_SCENES ? null : activeFilter), filtro)
 
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
@@ -102,18 +104,10 @@ export function PinsSection({ entries, onGo }: PinsSectionProps) {
           </select>
         </div>
       )}
-      <ul className="lb-cenas lb-pinos" aria-label="Pinos da aventura">
-        {results.map((entry) => (
-          <li key={`${entry.sceneId ?? ''}/${entry.pinId}`} className="lb-cenas__item">
-            <button type="button" className="lb-cenas__nome lb-pinos__linha" title={entry.description || undefined} onClick={() => onGo(entry)}>
-              <span className="lb-pinos__nome">{entry.label}</span>
-              <span className="lb-pinos__cena">{entry.sceneName}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {entries.some(({ pin }) => pin.estilo !== undefined) && <FiltrosDaLista filtro={filtro} aoMudar={setFiltro} />}
+      <ListaDePinos entradas={results} onGo={onGo} />
       {entries.length === 0 && <p className="lb-label">Nenhum pino no mapa ainda.</p>}
-      {entries.length > 0 && results.length === 0 && <p className="lb-label">{`Nenhum pino com “${query.trim()}”.`}</p>}
+      {entries.length > 0 && results.length === 0 && <p className="lb-label">{query.trim() === '' ? 'Nenhum pino assim.' : `Nenhum pino com “${query.trim()}”.`}</p>}
     </FichaDaPagina>
   )
 }

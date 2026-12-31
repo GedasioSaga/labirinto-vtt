@@ -16,6 +16,7 @@ import type { DancaDesfechoSinal } from '../dancaNoHost'
 import type { AppliedDocumento } from '../documentoNoHost'
 import type { PortaDasContas, VeredictoDaConta } from '../entradaComConta'
 import type { PassoDoVolante } from '../sessao/tiposDosPedidos'
+import type { PassoDosPinos } from '../sessao/pinosNaSessao'
 import type { AppliedDoor, AppliedItems, AppliedMark, AppliedNivelDaAgua, AppliedTransfer, BarDispute, ChamadaParaMestre, ContaEntrou, Doacao, DoorRequest, FichasPeloNome, HideRequest, HostPeek, HostResult, HostSession, HostWorld, ItemRequest, LetterRequest, LockAttempt, MasterCall, PartesDoBroadcast, PedidoAoNpc, PedidoDoMundo, PersonagemSemToken, ToqueDaAutomacao, PlayerInfo, PointActionRequest, PurchaseRequest, ReclaimedSeat, ReturnCandidate, SeatClaim, TokenActionRequest, TradeUpdate, TrancaAviso, TravelCancelled, TravelRequest } from '../hostSession'
 import type { AppliedObjetoAberto } from '../objetoNoHost'
 import { lerCutsceneCarregando, lerCutscenePronta, lerCutsceneVideoDoJogador, parsePlayerMessage, parseSomFalhou, type CutsceneVideoDoJogador, type SomFalhouMessage } from '../protocol'
@@ -99,6 +100,8 @@ export interface ContextoDasMensagens {
   pedirMudancaDoMundo: (pedido: PedidoDoMundo) => void
   /** A AUTOMAÇÃO (fatia e): o toque que a lista deixou seguir, para rodar na hora ou pedir o Deixar. */
   pedirAutomacao: (toque: ToqueDaAutomacao) => void
+  /** OS PINOS NOVOS: o passo que o toque dela abriu (`pinosNaPonte.ts`). */
+  rodarPinos: (passos: readonly PassoDosPinos[]) => void
   /** O ECO DO MECANISMO: o da alavanca ligada direto na porta ou na água, e a frase de quem puxou. */
   ecoDaPonte: Pick<EcoNaPonte, 'pedidoDe' | 'frase'>
   announceTranca: (aviso: TrancaAviso) => void
@@ -186,6 +189,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     applyNivelDaAguaAndBroadcast,
     pedirMudancaDoMundo,
     pedirAutomacao,
+    rodarPinos,
     ecoDaPonte,
     announceTranca,
     announceDoacao,
@@ -460,6 +464,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     if (result.mudarOMundo !== undefined) pedirMudancaDoMundo(result.mudarOMundo)
     // A lista roda depois da ligação antiga (plano §3: "o antigo roda primeiro e a lista depois").
     if (result.automacao !== undefined) pedirAutomacao(result.automacao)
+    if (result.pinos !== undefined) rodarPinos(result.pinos)
     if (result.trancaAviso !== undefined) {
       announceTranca(result.trancaAviso)
       // Ferrolho sem porta a mexer, ou barra de pino: só a sessão mudou, e a

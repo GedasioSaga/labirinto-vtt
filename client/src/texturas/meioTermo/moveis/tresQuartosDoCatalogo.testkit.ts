@@ -197,7 +197,9 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     // A tinta azul da base de transmissão (30/12/2026) cobre boa parte destas quatro, e é a cor que o mestre troca.
     guaritaDePedra: 0.66, antenaMastro: 0.66, posteDeAltoFalantes: 0.66, portaoDaBase: 0.66,
     // O vulcão (30/12/2026): nestas a lava acesa é boa parte da peça, e é ela que diz o que a peça é.
-    pocaDeLava: 0.84, canalDeLava: 0.84, bombaVulcanica: 0.73, altarDeLava: 0.74, forjaDeLava: 0.74 }
+    pocaDeLava: 0.84, canalDeLava: 0.84, bombaVulcanica: 0.73, altarDeLava: 0.74, forjaDeLava: 0.74,
+    // A sirene (31/12/2026): a lâmpada vermelha acesa é o que ela tem de maior, e é o aviso.
+    sirene: 0.65 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono

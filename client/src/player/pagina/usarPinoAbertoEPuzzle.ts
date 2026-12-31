@@ -73,7 +73,8 @@ export function usarPinoAbertoEPuzzle(ctx: EntradaDeUsarPinoAbertoEPuzzle) {
   const itemAberto = useMemo(() => {
     if (!map) return null
     if (openItemNoChaoId !== null) return acharItemNoMapa(map, openItemNoChaoId)
-    return openPin !== null && openPin.icon === 'item' ? acharItemNoMapa(map, openPin.id) : null
+    // O pino novo com item abre em papel, com o "Pegar" no meio.
+    return openPin !== null && openPin.estilo === undefined && openPin.icon === 'item' ? acharItemNoMapa(map, openPin.id) : null
   }, [map, openItemNoChaoId, openPin])
   // O item no chão que saiu do recorte esquece o cartão: largado de volta mais
   // tarde (com o mesmo id), ele não pode reabrir sozinho na tela de quem olhava.

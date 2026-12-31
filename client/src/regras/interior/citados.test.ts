@@ -125,7 +125,7 @@ describe('Trocar seguro: o que o mestre deu ao objeto o segura', () => {
 })
 
 // O ALVO DA AUTOMAÇÃO (24/12/2026, segunda conferência): a manivela, o baú e o ralo que outra alavanca move não têm campo
-// nenhum do mestre, e o Trocar os apagava sem aviso. A tabela tem os 14 tipos: efeito novo não compila sem entrar aqui.
+// nenhum do mestre, e o Trocar os apagava sem aviso. A tabela tem os 23 tipos: efeito novo não compila sem entrar aqui.
 describe('Trocar seguro: o que outro acionável move fica', () => {
   it('o alvo de cada tipo de efeito, de objeto e de pino, ligado ou não, fica e o aviso diz quem usa', () => {
     const base = { ligado: false, alvo: 'alvo' }
@@ -144,6 +144,15 @@ describe('Trocar seguro: o que outro acionável move fica', () => {
       versao: { ...base, tipo: 'versao', valor: 'aberto' },
       ralo: { ...base, tipo: 'ralo', valor: 'sugar' },
       passagem: { ...base, tipo: 'passagem', valor: 'abrir' },
+      mostrar: { ...base, tipo: 'mostrar', valor: 'cartao' },
+      som: { ...base, tipo: 'som', valor: 'sino' },
+      darItem: { ...base, tipo: 'darItem', valor: 'Chave' },
+      guardar: { ...base, tipo: 'guardar', valor: 'diario' },
+      aparecer: { ...base, tipo: 'aparecer', valor: 'aparecer' },
+      batalha: { ...base, tipo: 'batalha', valor: 'comecar' },
+      avisarMestre: { ...base, tipo: 'avisarMestre', valor: 'avisar' },
+      revelar: { ...base, tipo: 'revelar', valor: 'revelar' },
+      levar: { ...base, tipo: 'levar', valor: 'levar' },
     }
     const doFuturo = Object.assign({ ...base, tipo: 'versao' as const, valor: 'aberto' }, { alvo: 'outro', tipoQueAindaVaiNascer: { alvos: ['alvo'] } })
     const lista = (efeito: EfeitoDaAutomacao): AutomacaoDoAcionavel => ({ quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 0, efeitos: [efeito] })

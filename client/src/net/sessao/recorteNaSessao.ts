@@ -2,8 +2,9 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena, visaoDaTela, zonaAbertaA } from '../../lib/fogFilter'
 import { oDoTerreno } from '../../lib/nevoa/memoriaDaPlanta'
+import { semALojaDosFechados } from '../../lib/nevoa/pinoNovoParaJogador'
 import { signalColor } from '../../lib/signals'
-import { type FloorPiece, type MapData, type DoorState, type Pin, type RegionPoint, type TokenContract, type Token } from '../../types/map'
+import { type FloorPiece, type MapData, type DoorState, type RegionPoint, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type BarrasParaJogador, barrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis, formasVisiveisDoMapa } from '../../lib/mudarFicha'
@@ -32,7 +33,7 @@ import { horaDaCena, luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type Perio
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
 import { type HostResult } from './resultadoDaSessao'
 import { type HostSessionOptions } from '../contratoDaSessao'
-import { type PlayerRecord } from './registrosDaSessao'
+import { type PinosQueElaTem, type PlayerRecord } from './registrosDaSessao'
 import { type PapeisDosDocumentos } from '../../documentos/recorte'
 import { type VidaNoFio } from '../protocoloDaVida'
 import type { RastrosNoFio } from '../../regras/rastrosNoFio'
@@ -67,7 +68,7 @@ export interface ContextoDoRecorte {
   peeks: Map<string, { sceneKey: string; wallId: string; until: number }>
   enteredRooms: Map<string, Map<string, Set<string>>>
   bitsAtLastCut: WeakMap<PlayerMemory, Uint8Array<ArrayBufferLike>>
-  seenPins: Map<string, { mapId: string; pins: Pin[]; caladas: ReadonlySet<string> }>
+  seenPins: Map<string, PinosQueElaTem>
   pinAudiences: Map<string, Set<string>>
   secretReveals: Map<string, Set<string>>
   pinReceived: Map<string, Set<string>>
@@ -357,9 +358,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
     // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora"; o lembrado, só o horário.
     const pinosComCabine = comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world))
-    // A LOJA (30/12/2026): e o que abre na vitrine leva a marca.
+    // A LOJA (30/12/2026): e o que abre na vitrine leva a marca. O pino novo, só depois de aberto por ela.
     const aVista = new Set(cut.visiblePinIds)
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comVitrineNaTela(comBalcaoParaJogador(pinosComCabine, map, horaDaCena(map, sessionPeriod()), aVista, scene.lojasFechadas), map, aVista) } }
+    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: semALojaDosFechados(comVitrineNaTela(comBalcaoParaJogador(pinosComCabine, map, horaDaCena(map, sessionPeriod()), aVista, scene.lojasFechadas), map, aVista), pinosComCabine, map, ownership[playerId] ?? []) } }
     // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
     // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
     // desta cena, deste jogador.
@@ -399,7 +400,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     memory.plan = fromExplored ? { ...planOfSent(mapaDoRecorte, view.map), ...oDoTerreno(view.plan), construcoes: view.plan.construcoes } : view.plan
     bitsAtLastCut.set(memory, exp.bits.slice())
     memory.tokens = view.map.tokens
-    seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas) })
+    seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas), aVista: new Set(view.visiblePinIds), porAchar: new Map((view.pinosPorAchar ?? []).map(({ id, aVista }) => [id, aVista])) })
     const seenNow = new Set(view.visibleDoorIds)
     definirMemorySeq(lerMemorySeq() + 1)
     const seq = lerMemorySeq()

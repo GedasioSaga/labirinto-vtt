@@ -42,6 +42,7 @@ import type { VistoPelosJogadores } from '../regras/salaSecretaApagada'
 import type { PedidoDeFundo } from './sessao/fundoNaSessao'
 import type { SessaoDoVolante } from './sessao/volanteNaSessao'
 import type { SessaoDaLoja } from './sessao/lojaNaSessao'
+import type { SessaoDosPinos } from './sessao/pinosNaSessao'
 import type { SessaoDasRodadas } from './sessao/rodadaNaSessao'
 import type { SessaoDosAcontecimentos } from './sessao/acontecimentosNaSessao'
 import type { SessaoDoTrem } from './sessao/trensNaSessao'
@@ -62,7 +63,6 @@ export interface OpcoesDaFalaNaSessao extends ComNarracao {
   /** IMAGEM (23/12/2026): já guardada na mídia. Com ela, o texto é a legenda e pode vir vazio. */
   imagem?: ImagemDoChat
 }
-
 /** A imagem de um jogador, já desenhada de novo e guardada pela ponte. `sceneKey` = a cena dele quando começou a mandar. */
 export interface ImagemDoJogador {
   destino: DestinoDaImagem
@@ -71,7 +71,7 @@ export interface ImagemDoJogador {
   imagem: ImagemDoChat
 }
 
-export interface HostSession extends SessaoDoVolante, SessaoDaLoja, SessaoDasRodadas, SessaoDosAcontecimentos, SessaoDoTrem, SessaoDoCanhao {
+export interface HostSession extends SessaoDoVolante, SessaoDaLoja, SessaoDosPinos, SessaoDasRodadas, SessaoDosAcontecimentos, SessaoDoTrem, SessaoDoCanhao {
   handleMessage(clientId: string, raw: unknown, source: HostMapSource): HostResult
   /**
    * CONTAS DOS JOGADORES: a entrada de quem a ponte JÁ conferiu (nome + PIN ou

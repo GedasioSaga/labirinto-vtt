@@ -76,7 +76,15 @@ export function cenaQueApontaParaTudo(): MapData {
     pins: [
       { ...pino('velho-alavanca'), automacao, portaLigada: 'velho-porta', presoA: 'velho-guarda' },
       { ...pino('velho-catraca'), kind: 'exclamacao', cabineContinua: 'velho-alavanca', segredo: { resposta: '123', forma: 'teclado', abrePorta: 'velho-porta' }, passe: { fichas: ['velho-guarda'] }, minigame: galeria },
+      // O PINO DE INTENÇÃO: a sala em que se entra, o pino usado antes, para quem é e o alvo de um bloco.
+      {
+        ...pino('velho-placa'),
+        kind: 'exclamacao',
+        estilo: { intencao: 'algo', forma: 'alfinete', material: 'esmalte', icone: 'exclamacao' },
+        regra: { soPara: ['velho-guarda'], frases: [{ id: 'f1', ligada: true, quando: { tipo: 'entrar', area: 'velho-quarto' }, lista: automacao }, { id: 'f2', ligada: true, quando: { tipo: 'depois', pino: 'velho-catraca' }, lista: { ...automacao, efeitos: [{ ligado: true, alvo: 'velho-sala', tipo: 'revelar', valor: 'revelar' }] } }] },
+      },
     ],
+    trilhasDePinos: [{ id: 'trilha', nome: 'Pistas', cor: '#b4473d', mostrar: 'fio', passos: [{ pinId: 'velho-placa', n: 1 }] }],
     texturas: [
       { id: 't1', tipo: 'sala', regiao: 'velho-sala' },
       { id: 't2', tipo: 'balde', textura: 'pedra', forca: 1, alvo: { tipo: 'regiao', id: 'velho-sala' } },

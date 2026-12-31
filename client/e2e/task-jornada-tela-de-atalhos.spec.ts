@@ -58,6 +58,7 @@
 // pela rede. Fluidez não se aplica: não há gesto contínuo sob teste.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { abrirOsRecursosDoPino } from './helpers/pinoNovo'
 import { pickTool } from './helpers/tools'
 import { TOOL_SHORTCUTS, hiddenTools } from '../src/lib/keymap'
 import { TOOL_LABELS } from '../src/components/labels'
@@ -143,6 +144,7 @@ async function cravarESelecionarPino(page: Page): Promise<void> {
   await clicarNoMapa(page, ONDE_CRAVAR_O_PINO)
   await pickTool(page, 'Selecionar')
   await clicarNoMapa(page, ONDE_CRAVAR_O_PINO)
+  await abrirOsRecursosDoPino(page)
   await expect(tipoDoPino(page), 'tocar o pino com Selecionar não abriu o painel dele').toBeVisible({ timeout: TELA_MS })
   await expect(
     tipoDoPino(page).getByRole('radio', { name: 'Exclamação (!)' }),

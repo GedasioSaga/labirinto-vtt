@@ -21,6 +21,7 @@ import { itemGuardadoParaElas, type ItemParaElas } from '../regras/itemDoAcervoP
 import { colocarPecaDoAcervo, extrasDoTokenParaOAcervo, type TamanhoDaVista } from '../stores/criarToken'
 import { levarFichasDaPastaApagada } from '../stores/fichasNoAcervo'
 import { useMapStore } from '../stores/mapStore'
+import { cravarItemComoPino } from './pinosNoEditor'
 import { cravarPinoPeloGesto } from '../stores/pinoPeloGesto'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useToastStore } from '../stores/toastStore'
@@ -194,6 +195,7 @@ export function acoesDoAcervo(ctx: ContextoDoAcervo): AcoesDoAcervo {
     const id = crypto.randomUUID()
     const store = useMapStore.getState()
     // Pelo item de verdade: a imagem que ainda está guardada volta ao chão sozinha quando o mestre revela.
+    if (store.activeTool === 'pin') return cravarItemComoPino(noMapa, item, ponto)
     const forma = formaAoSoltar(deVerdade, comoPino)
     if (forma === 'pino') {
       // Anotações travada: o pino não nasce, nada fica selecionado e o soltar não pegou (o aviso diz por quê).
