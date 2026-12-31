@@ -71,8 +71,9 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       // Toda versão da tabela existe no catálogo: um id errado deixaria a máquina sem chave.
       const ids = versoesDoMovel(tipo)?.opcoes.map((opcao) => opcao.id) ?? []
       for (const versao of Object.keys(EFEITOS_DA_PECA[tipo] ?? {})) expect(ids, tipo).toContain(versao)
-      for (const { nome, ligado, valor, aoContrario } of efeitosEmVigor(prop)) {
-        expect([ligado, valor, aoContrario], `${tipo}: ${nome}`).toEqual([true, faixaDoEfeito(nome).padrao, false])
+      for (const { nome, doEfeito, ligado, valor, aoContrario } of efeitosEmVigor(prop)) {
+        // O alcance do calor de fábrica é o de cada peça: o do gerador é maior do que o da torre (31/12/2026).
+        expect([ligado, valor, aoContrario], `${tipo}: ${nome}`).toEqual([true, doEfeito.forca ?? faixaDoEfeito(nome).padrao, false])
       }
     }
     expect(luzDoObjeto(peca('caldeiraDeFornalha'))).toBe(LUZ_DOS_OBJETOS.caldeiraDeFornalha)
@@ -143,13 +144,17 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       'turbogerador/girando', 'motorADiesel/girando', 'prensaHidraulica/batendo', 'prensaHidraulica/gasta', 'fornoDeFundicao/aceso', 'fornoDeFundicao/gasto', 'letreiroDeco/aceso', 'letreiroDeco/gasto',
       'sirene/tocando', 'bombaDeGasolina/nova', 'bombaDeGasolina/gasta', 'caminhaoAntigo/deLona', 'caminhaoAntigo/deCarga', 'caminhaoAntigo/deTanque', 'meiaLagarta/aberta', 'meiaLagarta/deLona',
       'tanqueDeGuerra/medio', 'mesaDeComando/deUsina', 'holofoteDeVigia/deBusca',
+      // O frostpunk (31/12/2026): as fornalhas, as janelas e as lanternas do portão.
+      'geradorCentral/medio', 'geradorCentral/baixo', 'geradorCentral/alto', 'torreDeCalor/nova', 'torreDeCalor/gasta', 'portaoDeEngrenagem/fechado', 'portaoDeEngrenagem/aberto', 'portaoDeEngrenagem/congelado',
+      'portaoDeEngrenagem/arrombado', 'serrariaAVapor/serrando', 'serrariaAVapor/gasta', 'trenoAVapor/novo', 'trenoAVapor/gasto', 'casaDeLata/nova', 'casaDeLata/gasta', 'casaDeLata/soterrada',
+      'panelaoDoRefeitorio/cheio', 'automatoDeQuatroPatas/andando', 'automatoDeQuatroPatas/parado',
     ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)
       expect(iguais(acesa.pixels, apagada.pixels), `${tipo}/${versao}`).toBe(false)
       for (const { x, y } of pontos) {
-        // O painel da radiografia acende branco e a lâmpada das máquinas a diesel, verde: neles conta o claro, e não o quente.
-        const medida = tipo === 'radiografia' || tipo === 'turbogerador' || tipo === 'motorADiesel' ? claro : calor
+        // O painel da radiografia acende branco, a lâmpada das máquinas a diesel, verde, e a lanterna do portão, azul: neles conta o claro, e não o quente.
+        const medida = tipo === 'radiografia' || tipo === 'turbogerador' || tipo === 'motorADiesel' || tipo === 'portaoDeEngrenagem' ? claro : calor
         const maisQuente = NO_PONTO_OU_AO_LADO.map((dx) => medida(acesa.corEm(x + dx, y)) - medida(apagada.corEm(x + dx, y)))
         expect(Math.max(...maisQuente), `${tipo}/${versao} em ${x}, ${y}`).toBeGreaterThan(40)
       }

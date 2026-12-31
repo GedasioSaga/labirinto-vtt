@@ -1,0 +1,28 @@
+# ATUALIZAR OS RETRATOS DE TELA fora do PC do dono (31/12/2026). Empurre o ramo para retratos/<nome>: os retratos em RETRATOS são
+# regravados e a diferença sai como artefato (retratos.patch), para quem conduz ler, aplicar e gravar. Nada é enviado de volta.
+name: Retratos
+
+on:
+  push:
+    branches: ['retratos/**']
+
+permissions:
+  contents: read
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Regravar
+        run: npx vitest run $RETRATOS -u --testTimeout=120000
+        working-directory: client
+        env:
+          RETRATOS: src/lib/treino/daCobertura/caracterizacao.test.ts src/components/painelDePropriedades/caracterizacao.test.tsx src/doApp/App.caracterizacao.test.tsx
+      - run: git diff > retratos.patch; wc -l retratos.patch
+      - uses: actions/upload-artifact@v4
+        with: { name: retratos, path: retratos.patch }

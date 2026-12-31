@@ -7614,6 +7614,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-field__hint" role="status">
 </p>
 </div>
+<div class="lb-field">
+<span class="lb-label" id="lb-frostpunk-cena">Bairro do gerador pronto</span>
+<div class="ceu-exemplo" role="group" aria-labelledby="lb-frostpunk-cena">
+<button type="button" class="lb-btn lb-btn--block">De dia</button>
+<button type="button" class="lb-btn lb-btn--block">De noite</button>
+</div>
+<p class="lb-field__hint">O gerador numa cratera de neve com as casas em volta, as caldeiras, a estufa, os silos e a muralha com o portão. Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
+<p class="lb-field__hint" role="status">
+</p>
+</div>
 </section>
 <p class="gr-nota">Cor do chão, contorno e moldura do mapa ficam no marcador Cena. <button type="button" class="gr-link">Ir para Cena</button>
 </p>
@@ -40144,7 +40154,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h3 class="lb-label" id="lb-pin-ao-acionar">Ao acionar</h3>
 <section class="lb-section lb-ao-acionar">
 <p class="lb-ao-acionar__frase" aria-live="polite">Ao puxar: nada ainda.</p>
-<p class="lb-ao-acionar__dica">Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.</p>
+<p class="lb-ao-acionar__dica">Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala, o gás ou a cratera do vulcão.</p>
 <div class="lb-ao-acionar__principais">
 <button type="button" data-ligar-evento="" class="gr-bt">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

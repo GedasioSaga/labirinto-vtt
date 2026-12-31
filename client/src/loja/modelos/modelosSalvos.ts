@@ -37,12 +37,12 @@ export interface ModelosLidos {
 const AVISO = 'Não foi possível ler as suas lojas guardadas'
 export const MODELOS_NAO_LIDOS = `${AVISO}, então nada foi gravado para não apagar o que está lá. Feche e abra o app de novo.`
 
-/** Passa pelos mesmos leitores do mapa: a loja guardada é a que o mapa aceitaria. O dia em que o estoque renovou é de cada loja, e não vai junto. */
+/** Passa pelos mesmos leitores do mapa: a loja guardada é a que o mapa aceitaria. O dia em que o estoque renovou e o livro (dívidas, amizade, caixa) são de cada loja, e não vão junto. */
 export function modeloLido(valor: unknown): ModeloDeLoja | null {
   if (!isRecord(valor) || !isRecord(valor.loja) || typeof valor.id !== 'string' || !FORMA_DO_ID.test(valor.id) || typeof valor.nome !== 'string') return null
   const nome = valor.nome.trim().slice(0, NOME_DO_MODELO_MAX)
   if (nome === '') return null
-  const { renovouNoDia: _dia, ...vitrine } = lerVitrineDoArquivo(valor.loja.vitrine) ?? {}
+  const { renovouNoDia: _dia, livro: _livro, ...vitrine } = lerVitrineDoArquivo(valor.loja.vitrine) ?? {}
   return { id: valor.id, nome, loja: { nome: typeof valor.loja.nome === 'string' ? valor.loja.nome : '', itens: lerLojaDoArquivo(valor.loja.itens) ?? [], vitrine } }
 }
 

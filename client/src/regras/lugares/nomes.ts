@@ -2,6 +2,7 @@
 import type { TipoDeLugar } from '../../types/mapa/lugares'
 import { sorte } from '../cidade/contas'
 import { NOME_DA_INDUSTRIA, NOMES_DA_INDUSTRIA } from '../dieselpunk/nomes'
+import { NOME_DO_FRIO, NOMES_DO_FRIO } from '../frostpunk/nomes'
 
 export const NOME_DO_TIPO: Readonly<Record<TipoDeLugar, string>> = {
   parque: 'Parque de diversões',
@@ -19,6 +20,7 @@ export const NOME_DO_TIPO: Readonly<Record<TipoDeLugar, string>> = {
   feiraNoturna: 'Feira noturna',
   estadio: 'Estádio',
   pistaDeCorrida: 'Pista de corrida',
+  ...NOME_DO_FRIO,
 }
 
 /** O que o letreiro mostra. */
@@ -40,6 +42,7 @@ const NOMES: Readonly<Record<TipoDeLugar, readonly string[]>> = {
   feiraNoturna: ['Feira das Lanternas', 'Feira da Lua', 'Feira das Mil Luzes', 'Mercado da Noite', 'Feira do Luar', 'Feira das Estrelas'],
   estadio: ['Estádio da Cidade', 'Estádio do Sol', 'Grande Estádio', 'Estádio das Torres', 'Estádio da Praça', 'Estádio dos Campeões'],
   pistaDeCorrida: ['Pista do Galope', 'Pista Dourada', 'Pista da Poeira', 'Grande Prêmio', 'Pista dos Velozes', 'Pista da Chegada'],
+  ...NOMES_DO_FRIO,
 }
 
 export function nomeDoLugar(tipo: TipoDeLugar, semente: number): string {

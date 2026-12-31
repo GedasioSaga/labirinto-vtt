@@ -17,8 +17,7 @@ export function visaoComAtmosfera(raio: number, jogo: JogoDaAtmosfera | undefine
 }
 
 /** Quem o raio pega: a até `casas` do ponto, no mesmo piso e a céu aberto. */
-export function quemORaioPega(map: MapData, ponto: RegionPoint, piso: number, { casas }: Pick<RaioQueFere, 'casas'>): Token[] {
-  const aberto = criarTesteDoCeuAberto(map, piso)
+export function quemORaioPega(map: MapData, ponto: RegionPoint, piso: number, { casas }: Pick<RaioQueFere, 'casas'>, aberto = criarTesteDoCeuAberto(map, piso)): Token[] {
   const perto = (casas + 0.5) * map.grid
   return map.tokens.filter((t) => pisoDe(t) === piso && Math.max(Math.abs(t.x - ponto.x), Math.abs(t.y - ponto.y)) <= perto && aberto(t))
 }

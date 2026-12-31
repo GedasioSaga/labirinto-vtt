@@ -75,6 +75,8 @@ export interface PecaQueAbre extends ParDeVersoes {
  */
 const VAO_DE_UMA_CASA = 0.46
 const VAO_DE_DUAS_CASAS = 0.92
+/** Entre os dois maciços do portão de engrenagem passam três fichas lado a lado (`MEIA_FOLHA`, em `frostpunk/portao.ts`). */
+const VAO_DA_ENGRENAGEM = 1.5
 const VAO_DO_PORTAO_DO_MAR = 2
 
 /** A jaula e a gaiola, de uma casa: três lados de barras rentes à beira, e a porta no sul. */
@@ -226,6 +228,25 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     palavras: { aberta: 'Aberto', fechada: 'Fechado', abrir: 'Abrir', fechar: 'Fechar', abriu: 'abriu', fechou: 'fechou', abre: 'abre', fecha: 'fecha' },
     nome: 'o portão',
     segundos: 3,
+  },
+  portaoDeEngrenagem: {
+    aberta: 'aberto',
+    fechada: 'fechado',
+    outrasFechadas: ['congelado'],
+    quebradas: ['arrombado'],
+    largura: 6,
+    altura: 2.4,
+    // Os dois maciços vão até a beira da pegada, onde a muralha acaba; aberta, a folha some dentro do da esquerda.
+    fixas: [
+      { x0: -3, y0: -1.1, x1: -VAO_DA_ENGRENAGEM, y1: 1.1 },
+      { x0: VAO_DA_ENGRENAGEM, y0: -1.1, x1: 3, y1: 1.1 },
+    ],
+    folha: { x0: -VAO_DA_ENGRENAGEM, x1: VAO_DA_ENGRENAGEM, y0: -0.25, y1: 0.25 },
+    eixo: 'y',
+    macica: true,
+    palavras: { aberta: 'Aberto', fechada: 'Fechado', abrir: 'Abrir', fechar: 'Fechar', abriu: 'abriu', fechou: 'fechou', abre: 'abre', fecha: 'fecha' },
+    nome: 'o portão',
+    segundos: 3.4,
   },
   // O portão do mar da Marinha (31/12/2026): entre os dois pilares passa barco. As duas folhas giram para fora, e a troca é na hora.
   portaoDoMar: {

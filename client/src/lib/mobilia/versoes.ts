@@ -112,7 +112,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   estandarteDePe: { rotulo: 'Brasão', opcoes: brasoesDepoisDe({ id: 'asna', nome: 'Asna' }) },
   lustreDeVelas: { rotulo: 'Versão', opcoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'apagado', nome: 'Apagado', semLuz: true }, { id: 'caido', nome: 'Caído', semLuz: true }] },
   lareira: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'salao', nome: 'De salão' }] },
-  estatua: { rotulo: 'Figura', opcoes: [{ id: 'heroi', nome: 'Herói' }, { id: 'cavaleiro', nome: 'Cavaleiro' }, { id: 'rei', nome: 'Rei' }, { id: 'dama', nome: 'Dama' }, { id: 'deco', nome: 'Déco, de asas', tamanho: { largura: 3, altura: 3 } }] },
+  estatua: { rotulo: 'Figura', opcoes: [{ id: 'heroi', nome: 'Herói' }, { id: 'cavaleiro', nome: 'Cavaleiro' }, { id: 'rei', nome: 'Rei' }, { id: 'dama', nome: 'Dama' }, { id: 'deco', nome: 'Déco, de asas', tamanho: { largura: 3, altura: 3 } }, { id: 'congelada', nome: 'Congelada' }] },
   pecaDeXadrez: {
     rotulo: 'Peça',
     opcoes: [
@@ -124,7 +124,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   carrinhoDeMina: { rotulo: 'Versão', opcoes: [{ id: 'vazio', nome: 'Vazio' }, { id: 'comMinerio', nome: 'Com minério' }, { id: 'comOuro', nome: 'Com ouro' }, { id: 'comCarvao', nome: 'Com carvão' }] },
   trilhoDeMina: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'curva', nome: 'Curva' }, { id: 'batente', nome: 'Batente' }] },
   escoraDeMina: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'quebrada', nome: 'Quebrada' }, { id: 'dupla', nome: 'Dupla', tamanho: { largura: 2, altura: 1.4 } }] },
-  pilhaDeMinerio: { rotulo: 'Minério', opcoes: [{ id: 'ferro', nome: 'Ferro' }, { id: 'ouro', nome: 'Ouro' }, { id: 'cristal', nome: 'Cristal' }, { id: 'prata', nome: 'Prata' }, { id: 'cobre', nome: 'Cobre' }, { id: 'carvao', nome: 'Carvão' }] },
+  pilhaDeMinerio: { rotulo: 'Minério', opcoes: [{ id: 'ferro', nome: 'Ferro' }, { id: 'ouro', nome: 'Ouro' }, { id: 'cristal', nome: 'Cristal' }, { id: 'prata', nome: 'Prata' }, { id: 'cobre', nome: 'Cobre' }, { id: 'carvao', nome: 'Carvão' }, { id: 'carvaoComNeve', nome: 'Carvão com neve' }] },
   // A mina do dono (29/12/2026): a de forja é o desenho de sempre.
   bigorna: { rotulo: 'Versão', opcoes: [{ id: 'deForja', nome: 'De forja' }, { id: 'deCampo', nome: 'De campo' }] },
   // Lote L05: o esgoto. A saída Escorrendo tem o fio de água do animador (`pixi/fioDeAgua.ts`).
@@ -163,7 +163,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   },
   carroca: { rotulo: 'Versão', opcoes: [{ id: 'vazia', nome: 'Vazia' }, { id: 'comFeno', nome: 'Com feno' }, { id: 'comBarris', nome: 'Com barris' }, { id: 'coberta', nome: 'Coberta' }] },
   barraca: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'tecidos', nome: 'Tecidos' }, { id: 'ceramica', nome: 'Cerâmica' }, { id: 'peixe', nome: 'Peixe' }] },
-  lampiao: { rotulo: 'Versão', opcoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'posteDeRua', nome: 'Poste de rua' }, { id: 'posteAGas', nome: 'Poste a gás' }, { id: 'posteApagado', nome: 'Poste de rua, apagado', semLuz: true }] },
+  lampiao: { rotulo: 'Versão', opcoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'posteDeRua', nome: 'Poste de rua' }, { id: 'posteAGas', nome: 'Poste a gás' }, { id: 'posteApagado', nome: 'Poste de rua, apagado', semLuz: true }, { id: 'gasComNeve', nome: 'Poste a gás, com neve' }, { id: 'gasApagado', nome: 'Poste a gás, congelado', semLuz: true }] },
   poco: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'comTelhado', nome: 'Com telhado' }, { id: 'comManivela', nome: 'Com manivela' }] },
   fonteDeParede: { rotulo: 'Versão', opcoes: [{ id: 'correndo', nome: 'Correndo' }, { id: 'seca', nome: 'Seca' }] },
   // A onda 3 (28/11/2026). Lote L07: a vila e a fazenda. As quatro cercas seguem a curva e o esticar.
@@ -178,7 +178,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   bancoDePraca: { rotulo: 'Versão', opcoes: [{ id: 'semNeve', nome: 'Sem neve' }, { id: 'comNeve', nome: 'Com neve' }] },
   bonecoDeNeve: { rotulo: 'Versão', opcoes: [{ id: 'classico', nome: 'Clássico' }, { id: 'derretendo', nome: 'Derretendo' }] },
   iglu: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'emRuina', nome: 'Em ruína', semLuz: true }] },
-  treno: { rotulo: 'Versão', opcoes: [{ id: 'deCarga', nome: 'De carga' }, { id: 'pequeno', nome: 'Pequeno' }] },
+  treno: { rotulo: 'Versão', opcoes: [{ id: 'deCarga', nome: 'De carga' }, { id: 'pequeno', nome: 'Pequeno' }, { id: 'deCacadores', nome: 'De caçadores' }] },
   // Lote L09: a lava e o inferno. O portal apagado e o respiradouro adormecido não acendem; o caldeirão só acende no
   // Verde borbulhando (a luz verde é a da chama colorida, `corDaChama.ts`: o id da versão é a cor).
   portalMagico: { rotulo: 'Versão', opcoes: [{ id: 'infernal', nome: 'Infernal' }, { id: 'arcano', nome: 'Arcano' }, { id: 'gelo', nome: 'Gelo' }, { id: 'apagado', nome: 'Apagado', semLuz: true }] },
@@ -246,7 +246,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   lanceDeDegraus: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'gasto', nome: 'Gasto' }] },
   frontaoDeTemplo: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'remendado', nome: 'Remendado' }] },
   predioDeJanelas: { rotulo: 'Versão', opcoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'apagado', nome: 'Apagado' }, { id: 'comCupula', nome: 'Com cúpula' }] },
-  estufaDeVidro: { rotulo: 'Versão', opcoes: [{ id: 'acesa', nome: 'Acesa' }, { id: 'quebrada', nome: 'Quebrada', semLuz: true }] },
+  estufaDeVidro: { rotulo: 'Versão', opcoes: [{ id: 'acesa', nome: 'Acesa' }, { id: 'quebrada', nome: 'Quebrada', semLuz: true }, { id: 'comHorta', nome: 'Com horta, no frio' }, { id: 'congelada', nome: 'Congelada', semLuz: true }] },
   // A leva de 15/12/2026. A versão apagada do cadinho, da coluna de descarga, da bússola de pedestal e do tanque não
   // ilumina (`semLuz`); o canhão órgão e a mesa de calibragem têm uma versão só.
   bombaDePistao: { rotulo: 'Versão', opcoes: [{ id: 'batendo', nome: 'Batendo' }, { id: 'parada', nome: 'Parada' }, { id: 'vazando', nome: 'Vazando' }] },
@@ -283,6 +283,10 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   carrossel: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 6, altura: 6 } }, { id: 'doisAndares', nome: 'De dois andares', tamanho: { largura: 6, altura: 6 } }, { id: 'enferrujado', nome: 'Enferrujado, parado', tamanho: { largura: 6, altura: 6 } }] },
   coreto: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 5, altura: 5 } }, { id: 'deFerro', nome: 'De ferro', tamanho: { largura: 5, altura: 5 } }] },
   barracaDeJogosDaFeira: { rotulo: 'Versão', opcoes: [{ id: 'pequena', nome: 'Pequena' }, { id: 'tiroAoAlvo', nome: 'Tiro ao alvo', tamanho: { largura: 3, altura: 2 } }, { id: 'argolas', nome: 'Argolas', tamanho: { largura: 3, altura: 2 } }, { id: 'pescaria', nome: 'Pescaria', tamanho: { largura: 3, altura: 2 } }] },
+  // O frostpunk (31/12/2026): a 1ª de cada uma é a de antes, igual.
+  tendaMilitar: { rotulo: 'Versão', opcoes: [{ id: 'deCampanha', nome: 'De campanha' }, { id: 'comNeve', nome: 'Com neve' }, { id: 'enfermaria', nome: 'Enfermaria, com neve' }] },
+  torreDeVigia: { rotulo: 'Versão', opcoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'comNeve', nome: 'Com neve' }, { id: 'caida', nome: 'Caída' }] },
+  arvoreSeca: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'comGelo', nome: 'Com gelo' }] },
   // O dieselpunk (31/12/2026): a 1ª de cada uma é a de antes, igual.
   tanqueDeCombustivel: { rotulo: 'Versão', opcoes: [{ id: 'deitado', nome: 'Deitado' }, { id: 'rebitado', nome: 'Redondo, rebitado', tamanho: { largura: 4, altura: 4 } }, { id: 'estourado', nome: 'Redondo, estourado', tamanho: { largura: 4, altura: 4 } }] },
   siloDeGraos: { rotulo: 'Versão', opcoes: [{ id: 'deTijolo', nome: 'De tijolo' }, { id: 'deAco', nome: 'De aço' }, { id: 'bateria', nome: 'Três em fila', tamanho: { largura: 6, altura: 2.4 } }] },

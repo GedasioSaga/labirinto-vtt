@@ -102,8 +102,8 @@ export const FICHAS_DA_BASE_POR_FORA: Readonly<Record<IdDaBasePorFora, MovelDaAr
     artigo: 'um poste de alto-falantes',
     tamanho: { largura: 1.4, altura: 1.4 },
     alturaDaSombra: 1.6,
-    palavras: ['alto-falante', 'alto falante', 'poste de alto-falante', 'corneta', 'megafone', 'som', 'sirene', 'aviso', 'poste', ...DE_FORA],
-    versoes: [{ id: 'quatro', nome: 'Quatro cornetas' }, { id: 'dois', nome: 'Duas cornetas' }, { id: 'torto', nome: 'Torto' }],
+    palavras: ['alto-falante', 'alto falante', 'poste de alto-falante', 'corneta', 'megafone', 'som', 'sirene', 'aviso', 'poste', 'frostpunk', 'gelo', ...DE_FORA],
+    versoes: [{ id: 'quatro', nome: 'Quatro cornetas' }, { id: 'dois', nome: 'Duas cornetas' }, { id: 'torto', nome: 'Torto' }, { id: 'comGelo', nome: 'Quatro cornetas, com gelo' }],
     riscos: [anel(0, 0, 0.2, 0.2), ...[0.35, 1.92, 3.49, 5.06].map((a) => linha(Math.cos(a) * 0.3, Math.sin(a) * 0.3, Math.cos(a - 0.45) * 0.9, Math.sin(a - 0.45) * 0.9, Math.cos(a + 0.45) * 0.9, Math.sin(a + 0.45) * 0.9, Math.cos(a) * 0.3, Math.sin(a) * 0.3))],
   },
   holofoteDeVigia: {
