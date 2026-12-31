@@ -109,7 +109,8 @@ function passeiosNaAgua(estado, linhaDaRua, fundoEm, { amostrar, comprimento }) 
       // Um passo só é o arredondamento da beira.
       if (anda > 1 && ((i === 0 && !naBorda(p[0])) || (ate === p.length && !naBorda(p[ate - 1])))) faltas.push(`rua ${rua.id} acaba na água ${onde}`)
       else if (anda > comprimento(p[ate - 1][0] - p[i][0], p[ate - 1][1] - p[i][1]) * 1.12 + 3) faltas.push(`rua ${rua.id} dá volta por cima da água ${onde}`)
-      else if (anda > fundo * 4 + 6) faltas.push(`rua ${rua.id} sai da margem e volta para a mesma ${onde}`)
+      // A ponte reta e enviesada chega à outra margem; quem volta para a mesma faz curva.
+      else if (anda > (anda < comprimento(p[ate - 1][0] - p[i][0], p[ate - 1][1] - p[i][1]) * 1.03 + 1 ? fundo * 5.5 + 8 : fundo * 4 + 6)) faltas.push(`rua ${rua.id} sai da margem e volta para a mesma ${onde}`)
       i = ate
     }
   }

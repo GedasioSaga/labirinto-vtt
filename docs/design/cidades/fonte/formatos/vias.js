@@ -17,6 +17,8 @@ const PONTE_NO_MAXIMO = 2.6
 const [PONTE_RETA, SOBRA_DA_PONTE] = [1.08, 2]
 /** E a que sai de uma margem e volta para a mesma não chega ao fundo: por quadrado de fundo, ela anda no máximo isto. */
 const [ANDA_POR_FUNDO, SOBRA_DO_FUNDO] = [3.8, 4]
+/** A reta não faz laço: mesmo enviesada ela chega à outra margem, e pode ser mais comprida. */
+const [ENVIESADA_POR_FUNDO, SOBRA_DA_ENVIESADA] = [5.2, 6]
 /** O pedaço cortado para a esta distância da água. */
 const ANTES_DA_AGUA = 2
 /** A emenda entre duas ruas tem pelo menos este tamanho, e a cidade recebe no máximo tantas. */
@@ -114,7 +116,8 @@ export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naA
       const fundo = pontos.slice(i, ate).reduce((m, p) => Math.max(m, quantoDentro(p)), 0)
       // A linha da rua já vem em pontos miúdos: o comprimento se mede, não se conta por eles.
       const anda = pontos.slice(i + 1, ate).reduce((s, p, k) => s + comprimento(p[0] - pontos[i + k][0], p[1] - pontos[i + k][1]), 0)
-      if (naPonta || anda > vao * PONTE_RETA + SOBRA_DA_PONTE || anda > fundo * ANDA_POR_FUNDO + SOBRA_DO_FUNDO) fora.fill(true, i, ate)
+      const cabe = anda < vao * 1.02 + 0.5 ? fundo * ENVIESADA_POR_FUNDO + SOBRA_DA_ENVIESADA : fundo * ANDA_POR_FUNDO + SOBRA_DO_FUNDO
+      if (naPonta || anda > vao * PONTE_RETA + SOBRA_DA_PONTE || anda > cabe) fora.fill(true, i, ate)
       i = ate
     }
     if (!fora.includes(true)) return null
@@ -140,8 +143,8 @@ export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naA
     return [...juntas.values()].sort((a, b) => pontos(b) - pontos(a))
   }
   return {
-    /** Põe uma rua, recortada e sem o que corre colado noutra. `inteira`: como veio. Devolve se algo nasceu. */
-    por(linha, rua, { corte = null, inteira = false, nasAguas = false, ponte } = {}) {
+    /** Põe uma rua, recortada e sem o que corre colado noutra. `inteira`: como veio. `ouNada`: se a água cortar um pedaço dela, ela não nasce. Devolve se algo nasceu. */
+    por(linha, rua, { corte = null, inteira = false, nasAguas = false, ponte, ouNada = false } = {}) {
       let pedacos = corte ? cortarLinha(linha, corte).map((v) => v.p) : [linha]
       if (nasAguas) pedacos = pedacos.flatMap(soTravessias)
       if (!inteira) pedacos = pedacos.flatMap(semColadas)
@@ -163,7 +166,7 @@ export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naA
         const e = estado()
         if (e.ruas.length === antes) continue
         const semLaco = trocar && semPasseios(e.ruas[e.ruas.length - 1])
-        if (semLaco) trocar(e.ruas[e.ruas.length - 1], semLaco)
+        if (semLaco) trocar(e.ruas[e.ruas.length - 1], ouNada ? [] : semLaco)
         for (const posta of estado().ruas.slice(antes)) {
           if (ponte) posta.travessia = ponte
           guardar(posta)
@@ -203,7 +206,7 @@ export function ligarGrupos(vias, { serve, livre, rua }) {
     const { a, b, d } = melhor
     const f = Math.max(0, EMENDA - d) / 2 / (d || 1)
     const [dx, dy] = d ? [(b[0] - a[0]) * f, (b[1] - a[1]) * f] : [EMENDA / 2, 0]
-    if (!vias.por([[a[0] - dx, a[1] - dy], [b[0] + dx, b[1] + dy]], rua(a, b), { inteira: true })) semPonte.push(a)
+    if (!vias.por([[a[0] - dx, a[1] - dy], [b[0] + dx, b[1] + dy]], rua(a, b), { inteira: true, ouNada: true })) semPonte.push(a)
   }
 }
 

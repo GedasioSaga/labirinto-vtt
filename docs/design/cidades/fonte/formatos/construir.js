@@ -231,8 +231,8 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
   }
   for (const [k, { p, cara: { paleta, classe, ...escolhas } }] of [...lotes, ...deFora].entries()) {
     const r = porBairro(e, enxugar(p, 0.5), { semente: semente + k, paleta, classe, escolhas })
-    // O bairro sem rua nenhuma abre uma só dele; se ela não chega às outras, ninguém chegaria naquelas casas.
-    if (r.estado.ruas.every((rua) => rua.bairro !== r.id || !rua.fixa || vias.encosta(rua))) gesto(r)
+    // O bairro sem rua nenhuma abre uma só dele; se ela cai na água ou não chega às outras, ninguém chegaria naquelas casas.
+    if (r.estado.ruas.every((rua) => rua.bairro !== r.id || !rua.fixa || (vias.encosta(rua) && amostrar(linhaDaRua(rua), 1).every((v) => seco(...v) > 0)))) gesto(r)
     yield { estado: e, parte: 0.06 + (0.93 * (k + 1)) / (lotes.length + deFora.length) }
   }
   // O muro que ficou em volta de um pedaço de terra sem casa não guarda ninguém.
