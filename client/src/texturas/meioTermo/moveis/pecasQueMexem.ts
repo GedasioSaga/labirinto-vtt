@@ -146,8 +146,12 @@ const COR_DO_GAS_DO_RESPIRO = 0x84708f
 const VAPORES: Readonly<Partial<Record<TipoMobilia, PelaVersao<VaporDoMovel>>>> = {
   // A Ligada (a 1ª); a Fria não solta vapor.
   caldeiraAVapor: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_CALDEIRA_A_VAPOR, escala: 'pegada', cor: COR_DO_VAPOR_DA_CALDEIRA, efeito: 'vapor' } : null),
-  // O Ativo (o 1º); o Adormecido não respira.
-  respiradouroVulcanico: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_RESPIRADOURO_VULCANICO, escala: 'quadrada', cor: COR_DO_VAPOR_DO_RESPIRADOURO } : null),
+  // O Ativo (o 1º) solta um fio, e o Só fumaça, uma coluna; o Adormecido não respira.
+  respiradouroVulcanico: (versao) => {
+    if (versao === 'adormecido') return null
+    const vapor: VaporDoMovel = { animacao: ANIMACAO_DO_RESPIRADOURO_VULCANICO, escala: 'quadrada', cor: COR_DO_VAPOR_DO_RESPIRADOURO, efeito: 'vapor' }
+    return versao === 'soFumaca' ? { ...vapor, coluna: true } : vapor
+  },
   // Só o Verde borbulhando; o de hoje (o 1º) é o caldeirão parado.
   caldeirao: (versao) => (versao === 'verde' ? { animacao: ANIMACAO_DO_CALDEIRAO_VERDE, escala: 'quadrada', cor: COR_DO_VAPOR_DO_CALDEIRAO } : null),
   // A leva de 14/12/2026. A chaminé de aço e a de tijolo fumegam; a Apagada, não.

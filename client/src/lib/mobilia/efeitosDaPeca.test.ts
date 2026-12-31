@@ -56,6 +56,7 @@ const NO_PONTO_OU_AO_LADO = [0, 0.05]
 /** As de antes: o desenho da peça desligada é o desta outra versão dela. */
 const COMO_A_DESLIGADA: readonly (readonly [TipoMobilia, string, NomeDoEfeito, string])[] = [
   ['caldeiraAVapor', 'ligada', 'fornalha', 'fria'], ['caldeiraColossal', 'acesa', 'fornalha', 'fria'], ['respiroBlindado', 'soltandoGas', 'vapor', 'persiana'],
+  ['respiradouroVulcanico', 'ativo', 'fornalha', 'soFumaca'],
 ]
 const voltou = (prop: unknown): Prop => deserializeMap(JSON.stringify({ ...JSON.parse(serializeMap(casa([]))), props: [prop] })).props[0]
 
@@ -133,6 +134,7 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       // O vulcão (30/12/2026): a lava acesa de cada peça.
       'pocaDeLava/viva', 'pocaDeLava/crosta', 'bombaVulcanica/emBrasa', 'bombaVulcanica/partida', 'colunaDeBasalto/comBrasa', 'pedraEmCorda/comBrasa', 'altarDeLava/aceso', 'altarDeLava/rachado',
       'forjaDeLava/acesa', 'forjaDeLava/emBrasa', 'canalDeLava/correndo', 'canalDeLava/comComporta', 'estatuaDePedraNegra/olhosAcesos',
+      'respiradouroVulcanico/ativo', 'ponteDeCorrente/emBrasa', 'ossadaGigante/emBrasa',
     ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)

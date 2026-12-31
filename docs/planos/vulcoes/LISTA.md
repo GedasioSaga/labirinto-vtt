@@ -42,12 +42,14 @@ Um Ctrl+Z tira tudo. O vulcão procura o lugar mais livre e contorna o que já e
 | 10 | Casa na cinza (`casaNaCinza`) | casa de 4 x 3 m soterrada até o telhado | 4 x 3 | soterrada, queimada, só as vigas | `ruina` é parede de pedra |
 
 Peças antigas que ganham versão, sem mudar a de partida: respiradouro vulcânico (só fumaça), ponte de rochas (sobre a lava), ponte de
-corrente (em brasa e partida), cristais que brilham (brasa e fogo), ossada gigante (petrificada e em brasa), árvore seca (carbonizada e
-em brasa) e Cascata do céu (de lava).
+corrente (em brasa e partida), cristais que brilham (brasa e fogo), ossada gigante (petrificada e em brasa) e Cascata do céu (de lava). A
+árvore seca mora no carimbo desde 11/2026: a carbonizada e a em brasa são carimbos também.
 
 ## Carimbos, chãos e paredes
 
-- Carimbos: **Árvore carbonizada** e **Árvore em brasa** (acende em volta). São eles que nascem em volta do vulcão.
+- Carimbos: **Árvore carbonizada** e **Árvore em brasa** (acende em volta, e a brasa dela pulsa). São eles que nascem em volta do vulcão.
+- Carimbos **Veio de lava**, **Veio de lava largo** e **Nó do veio de lava**: a brasa que pulsa na racha do chão. Riscado, o veio segue a
+  mão, emenda um no outro e põe um nó em cada quina.
 - Material do Relevo: **Cinza**, que também pinta o chão à mão.
 - Chãos, no fim do catálogo: **Crosta rachada com brasa**, **Cinza funda** e **Obsidiana**.
 - Paredes, no fim do catálogo: **Basalto em colunas com brasa** e **Obsidiana com brasa**.
@@ -58,10 +60,12 @@ em brasa) e Cascata do céu (de lava).
   nasce desligado.
 - **Peças:** as dez, cada uma com 3 ou 4 versões, no grupo 'Vulcão e lava'. A luz delas liga, desliga e muda de força na ficha
   ('Lava acesa' ou 'Brasa'). Só a coluna de basalto e a casa na cinza nascem barrando a passagem; nenhuma machuca sozinha.
-- **Peças antigas com versão nova:** Cristais que brilham ('Em brasa') e Cascata do céu ('De lava'). A ponte de rochas já tinha a versão em
-  brasa. Ficaram para depois: respiradouro só com fumaça, ponte de corrente em brasa e partida, ossada petrificada e em brasa e árvore
-  seca carbonizada e em brasa. A receita é a do cristal: uma cor nova no desenho, uma linha na ficha
-  (`lib/mobilia/doMovelDaArteNova/`), uma no efeito (`lib/mobilia/doEfeito/tabela.ts`) e, se acende, uma em `lib/luzDoFogo.ts`.
+- **Peças antigas com versão nova:** Cristais que brilham ('Em brasa'), Cascata do céu ('De lava'), Respiradouro vulcânico ('Só fumaça'),
+  Ponte de corrente ('Em brasa' e 'Partida') e Ossada gigante ('Petrificada' e 'Em brasa'). A ponte de rochas já tinha a versão em brasa.
+  A ponte partida não segura mais ninguém em cima da lava nem da água. A receita de uma versão nova: a cor no desenho, uma linha em
+  `lib/mobilia/versoes.ts`, uma no efeito (`lib/mobilia/doEfeito/tabela.ts`) e, se acende, uma em `lib/luzDoFogo.ts`.
+- **O vulcão que sai do lugar:** arrastado, ele para com a cratera na borda do mapa, e o lago e a cinza são refeitos no lugar novo. As
+  pedras e as árvores são do mestre e ficam.
 - **Chãos:** três cartões de duas formas (Crosta rachada: Quase fechada e Viva; Cinza funda: Lisa e Com pedra-pomes; Obsidiana: Lascada e
   Com brasa), em `texturas/chaos/doVulcao.ts`.
 - **Paredes:** Basalto em colunas com brasa (corrida, como a rocha enrugada) e Obsidiana com brasa (em blocos, como a Obsidiana).

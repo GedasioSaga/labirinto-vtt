@@ -92,6 +92,9 @@ const naPoca = (x: number, y: number): EfeitosDaVersao => ({ fornalha: lava('Lav
 const NO_ALTAR: EfeitosDaVersao = { fornalha: lava('Lava acesa', ponto(-1, 12, 26, 26, { achata: 1.3 })) }
 const naForja = (x: number): EfeitosDaVersao => ({ fornalha: lava('Lava acesa', ponto(x, 6, 34, 24, { achata: 1.2 })) })
 const NO_CANAL: DoEfeito = { nome: 'Correnteza', semSentido: true }
+/** No respiradouro e na ponte, como nas caldeiras de antes, o fogo é o do desenho, sem clarão por cima, e a força só aparece no escuro. */
+const LAVA_DE_ANTES: DoEfeito = { ...FORNALHA_DE_ANTES, nome: 'Lava acesa' }
+const FUMACA_DA_TERRA: EfeitosDaVersao = { vapor: { nome: 'Fumaça', cor: 'cinza' } }
 
 /**
  * Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. O
@@ -160,6 +163,9 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
   passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
   // ---------- o vulcão ----------
+  respiradouroVulcanico: { ativo: { fornalha: LAVA_DE_ANTES, ...FUMACA_DA_TERRA }, soFumaca: FUMACA_DA_TERRA },
+  ponteDeCorrente: { emBrasa: { fornalha: { ...FORNALHA_DE_ANTES, nome: 'Brasa' } } },
+  ossadaGigante: { emBrasa: { fornalha: lava('Brasa', ponto(-79, 10, 16, 12), ponto(-79, -10, 16, 12), ponto(-10, 2, 26, 8), ponto(41, 0, 20, 8)) } },
   geiserDeVapor: { vapor: VAPOR_SO, enxofre: VAPOR_SO },
   pocaDeLava: { viva: naPoca(9, -4), crosta: naPoca(-1, 6) },
   bombaVulcanica: { emBrasa: { fornalha: lava('Brasa', ponto(0, 2, 24, 20)) }, partida: { fornalha: lava('Brasa', ponto(3, 4, 24, 14)) } },

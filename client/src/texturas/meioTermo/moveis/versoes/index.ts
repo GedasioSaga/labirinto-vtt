@@ -70,6 +70,8 @@ import { versoesDoIglu } from './igluVersoes'
 import { versoesDoTreno } from './trenoVersoes'
 import { versoesDoPortalMagico } from './portalMagicoVersoes'
 import { versoesDoRespiradouroVulcanico } from './respiradouroVulcanicoVersoes'
+import { versoesDaPonteDeCorrente } from './ponteDeCorrenteVersoes'
+import { versoesDaOssadaGigante } from './ossadaGiganteVersoes'
 import { versoesDoEstacaComCranio } from './estacaComCranioVersoes'
 import { versoesDaCadeiraGiratoria } from './cadeiraGiratoriaVersoes'
 import { versoesDoCaldeirao } from './caldeiraoVersoes'
@@ -211,6 +213,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   // animadores `girar` e `vapor` na tela: até lá a imagem é a inteira, em repouso.
   portalMagico: versoesDoPortalMagico,
   respiradouroVulcanico: versoesDoRespiradouroVulcanico,
+  ponteDeCorrente: versoesDaPonteDeCorrente,
+  ossadaGigante: versoesDaOssadaGigante,
   estacaComCranio: versoesDoEstacaComCranio,
   caldeirao: versoesDoCaldeirao,
   // L10 (os mecanismos), cada versão inteira e em repouso, como as do portal.

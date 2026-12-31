@@ -180,7 +180,10 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   // Lote L09: a lava e o inferno. O portal apagado e o respiradouro adormecido não acendem; o caldeirão só acende no
   // Verde borbulhando (a luz verde é a da chama colorida, `corDaChama.ts`: o id da versão é a cor).
   portalMagico: { rotulo: 'Versão', opcoes: [{ id: 'infernal', nome: 'Infernal' }, { id: 'arcano', nome: 'Arcano' }, { id: 'gelo', nome: 'Gelo' }, { id: 'apagado', nome: 'Apagado', semLuz: true }] },
-  respiradouroVulcanico: { rotulo: 'Versão', opcoes: [{ id: 'ativo', nome: 'Ativo' }, { id: 'adormecido', nome: 'Adormecido', semLuz: true }] },
+  respiradouroVulcanico: { rotulo: 'Versão', opcoes: [{ id: 'ativo', nome: 'Ativo' }, { id: 'adormecido', nome: 'Adormecido', semLuz: true }, { id: 'soFumaca', nome: 'Só fumaça', semLuz: true }] },
+  // As versões do vulcão das peças de antes (30/12/2026): a 1ª de cada uma é a que já existia.
+  ponteDeCorrente: { rotulo: 'Versão', opcoes: [{ id: 'firme', nome: 'Firme' }, { id: 'emBrasa', nome: 'Em brasa' }, { id: 'partida', nome: 'Partida' }] },
+  ossadaGigante: { rotulo: 'Versão', opcoes: [{ id: 'naAreia', nome: 'Na areia' }, { id: 'petrificada', nome: 'Petrificada' }, { id: 'emBrasa', nome: 'Em brasa' }] },
   estacaComCranio: { rotulo: 'Versão', opcoes: [{ id: 'uma', nome: 'Uma' }, { id: 'tres', nome: 'Três' }] },
   caldeirao: { rotulo: 'Versão', opcoes: [{ id: 'caldo', nome: 'Caldo' }, { id: 'verde', nome: 'Verde borbulhando' }] },
   // Lote L10: os mecanismos. A caldeira fria não tem o fogo da fornalha.
