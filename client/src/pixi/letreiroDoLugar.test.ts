@@ -1,5 +1,5 @@
-import { Color, Text, type Container } from 'pixi.js'
-import { describe, expect, it } from 'vitest'
+import { CanvasTextMetrics, Color, Text, type Container } from 'pixi.js'
+import { describe, expect, it, vi } from 'vitest'
 import { comAparenciaDoMovel } from '../lib/doMobilia/mudancasDoMovel'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -32,6 +32,9 @@ const daPlaca = (map: MapData): Prop => {
   if (placa === undefined) throw new Error('o lugar nasceu sem a placa')
   return placa
 }
+
+// O teste não tem tela de pintar, e a letra só precisa de uma medida para caber na placa; o tamanho que se lê sai de `tamanhoDaLetra`.
+vi.spyOn(CanvasTextMetrics, 'measureText').mockReturnValue({ width: 400, height: 80 } as CanvasTextMetrics) // as: o resto da medida não é lido
 
 const textosDe = (no: Container | null): Text[] => (no === null ? [] : [...(no instanceof Text ? [no] : []), ...no.children.flatMap(textosDe)])
 
