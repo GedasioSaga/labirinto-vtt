@@ -1950,7 +1950,7 @@ const BANCAS_DO_CAIS: NonNullable<MapData['bancasDaFeira']> = [
 ]
 /** A FESTA NA RUA e a feira de outro lugar, que saiu e guarda a arrumação do mestre (30/12/2026, formato 53). */
 const FESTA_DO_CAIS: NonNullable<MapData['festaNoMapa']> = [
-  { sala: 'rua-1', pecas: [{ papel: 'palco', id: 'palco-1' }, { papel: 'lanternas', id: 'luz-1' }], pedidas: { palco: true, roda: 'mastro', bandeirinhas: 3, lanternas: 2, musicos: 2 }, cor: '#7fb8ff', musica: { fonte: 'pronto:radio', volume: 0.8, alcance: 9, desligado: true }, vez: 1 },
+  { sala: 'rua-1', pecas: [{ papel: 'palco', id: 'palco-1' }, { papel: 'lanternas', id: 'luz-1' }], pedidas: { palco: true, roda: 'mastro', bandeirinhas: 3, lanternas: 2, musicos: 2 }, cor: '#7fb8ff', musica: { fonte: 'pronto:radio', volume: 0.8, alcance: 9, desligado: true }, vez: 1, sairam: [{ papel: 'bandeirinhas', x: 320.5, y: 210, giro: 33.4, largura: 256 }] },
 ]
 const guardadasDoCais = (): NonNullable<MapData['arrumacoesGuardadas']> => [
   { evento: 'feira', sala: 'r_antiga', props: [{ ...criarMovel('barraca', { x: 320, y: 200 }, 64, 'banca-guardada'), rotation: 90 }], feira: { sala: 'r_antiga', pedidas: 2, ids: ['banca-guardada', 'banca-apagada'] } },
