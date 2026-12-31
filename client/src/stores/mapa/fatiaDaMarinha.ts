@@ -39,7 +39,7 @@ export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoP
       const { map, pisoAtivo } = get()
       const posta = comABase(map, pisoAtivo, escolhas, planta, alvo, novoId, nome.slice(0, TETO_DO_NOME_DA_BASE))
       if (posta === null) return 'semEspaco'
-      withHistory(() => posta.map, undefined, 'oDaPeca')
+      withHistory(() => posta.map, undefined, 'cadaUmNoSeu')
       return { base: posta.base, avisos: posta.avisos }
     },
     refazerBase: (id, escolhas, planta, nome) => {
@@ -48,7 +48,7 @@ export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoP
       if (barrado()) return 'presa'
       const posta = comABaseRefeita(get().map, base, escolhas, planta, novoId, nome?.slice(0, TETO_DO_NOME_DA_BASE))
       if (posta === null) return 'semEspaco'
-      withHistory(() => posta.map, undefined, 'oDaPeca')
+      withHistory(() => posta.map, undefined, 'cadaUmNoSeu')
       return { base: posta.base, avisos: posta.avisos }
     },
     baseMexida: (id) => {
