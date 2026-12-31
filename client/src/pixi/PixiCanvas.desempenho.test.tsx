@@ -248,9 +248,10 @@ describe('PixiCanvas — o mundo fora da árvore de eventos e em grupos de rende
     expect(vagoes.map((no) => doPisoDeBaixo.includes(no))).toEqual([true, false])
     const fumaca = descendentes(mundo()).find((no) => no.label === 'fumaca') ?? null
     expect(fumaca).not.toBeNull()
-    // O CÉU da atmosfera (31/12, `atmosfera/atmosferaNoPalco.ts`) anda a cada quadro com o mapa parado: um grupo só dele, vazio sem atmosfera.
-    const ceu = descendentes(mundo()).find((no) => no.label === 'ceu') ?? null
-    expect(ceu).not.toBeNull()
+    // A NÉVOA BAIXA da atmosfera (31/12, `atmosfera/nevoaBaixa.ts`) corre no chão a cada quadro com o mapa parado: um grupo só dela,
+    // vazio sem atmosfera. O céu e o véu só entram no mundo quando há o que mostrar.
+    const nevoaBaixa = descendentes(mundo()).find((no) => no.label === 'nevoaBaixa')?.children.flatMap((no) => descendentes(no).concat(no)).find((no) => no.isRenderGroup) ?? null
+    expect(nevoaBaixa).not.toBeNull()
 
     expect(mundo().eventMode).toBe('none')
     expect(mundo().isRenderGroup).toBe(true)
@@ -260,7 +261,7 @@ describe('PixiCanvas — o mundo fora da árvore de eventos e em grupos de rende
     const paredesTortas = rotulo?.children.find((no) => no instanceof Graphics && no.isRenderGroup) ?? null
     expect(paredesTortas).not.toBeNull()
     expect(grupos).toHaveLength(18)
-    for (const proprio of [hover, rascunho, guia, rotulo, paredesTortas, fantasma, camadaDoTeste, ...previasDosCarimbos, nuvens, telhados, fogos, predios, ...vagoes, fumaca, ceu]) expect(grupos).toContain(proprio)
+    for (const proprio of [hover, rascunho, guia, rotulo, paredesTortas, fantasma, camadaDoTeste, ...previasDosCarimbos, nuvens, telhados, fogos, predios, ...vagoes, fumaca, nevoaBaixa]) expect(grupos).toContain(proprio)
   })
 
   it('os ouvintes continuam no stage: o hover segue o ponteiro e o arrasto move a ficha', async () => {
