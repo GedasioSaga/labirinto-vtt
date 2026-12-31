@@ -9,6 +9,7 @@ import type { RuaViva } from '../populacao/rua/ruaViva'
 import { alturaNoPonto } from './altura'
 import { FOLGA_EMBAIXO } from './medidas'
 import { relevoDoAndar, type MapaComAlturas } from './dePe'
+import type { PonteNaMalha } from './malha'
 import { passagensDoCaminho } from './paredes'
 import { pisoDaPonte } from './passagens'
 
@@ -25,10 +26,17 @@ export function pontesDaRua(map: MapaComAlturas & Pick<MapData, 'grid'>, rua: Ru
   return prontas
 }
 
-/** Quem está debaixo do piso de uma ponte agora. `null` = andar sem ponte. */
-export function debaixoDaPonte(map: MapaComAlturas, piso: number): ((quem: RegionPoint & { readonly ponte?: TravessiaDaPonte }) => boolean) | null {
+type PonteAVista = (ponte: PonteNaMalha, x: number, y: number) => boolean
+const TODAS: PonteAVista = () => true
+
+/** Quem está debaixo do piso de uma ponte agora. `null` = andar sem ponte. `conhece`: a ponte que quem olha conhece neste ponto, em quadrados do relevo; ausente = todas. */
+export function debaixoDaPonte(map: MapaComAlturas, piso: number, conhece: (grade: number) => PonteAVista = () => TODAS): ((quem: RegionPoint & { readonly ponte?: TravessiaDaPonte }) => boolean) | null {
   const r = relevoDoAndar(map, piso)
   if (r === undefined || r.malha.pontes.length === 0) return null
-  return (quem) =>
-    quem.ponte?.nela !== true && r.malha.pontes.some((p) => (pisoDaPonte(p, quem.x / r.grade, quem.y / r.grade) ?? Number.NEGATIVE_INFINITY) - alturaNoPonto(map, quem, piso) >= FOLGA_EMBAIXO)
+  const aVista = conhece(r.grade)
+  return (quem) => {
+    if (quem.ponte?.nela === true) return false
+    const [x, y] = [quem.x / r.grade, quem.y / r.grade]
+    return r.malha.pontes.some((p) => (pisoDaPonte(p, x, y) ?? Number.NEGATIVE_INFINITY) - alturaNoPonto(map, quem, piso) >= FOLGA_EMBAIXO && aVista(p, x, y))
+  }
 }

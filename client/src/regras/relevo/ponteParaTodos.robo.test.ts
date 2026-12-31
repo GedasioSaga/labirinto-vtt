@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest'
 import { motorImediato } from '../../lib/caminhamento/tiqueDosNpcs'
 import { mulberry32 } from '../../lib/dados3d/acaso'
+import { filterMapForPlayer } from '../../lib/fogFilter'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { genteParaJogador, SEM_NUMEROS } from '../../lib/nevoa/genteParaJogador'
 import { sala } from '../../lib/perigoPlanta.fixture'
 import { passoDaGente } from '../../lib/vida/gente/passo'
 import { passoDosMoradores } from '../../lib/vida/moradores/passo'
@@ -17,6 +19,7 @@ import { comRuaPintada } from '../populacao/rua/mancha'
 import { objetoViraVeiculo } from '../veiculo/conversao'
 import { temCorpo } from '../veiculo/corpo'
 import { estradaDoVeiculo, noTrechoInteiro, type Pose } from '../veiculo/estrada'
+import { camadaNoFimDoCaminho } from './altura'
 import { celula, gravarMancha } from './celulas'
 import { debaixoDaPonte } from './genteNaPonte'
 import { malhaDoPiso } from './malha'
@@ -104,6 +107,16 @@ describe('a ponte do relevo para todos', () => {
     expect([escondido?.(meio), escondido?.({ ...meio, ponte: { id: 'r3', sai: meio, nela: true } }), escondido?.({ ...meio, y: 3 * G }), escondido?.({ x: 10 * G, y: LINHA * G })]).toEqual([true, false, false, false])
   })
 
+  it('para a jogadora, só a ponte que ela conhece esconde quem passa embaixo: a que mora na zona oculta não faz ninguém sumir', () => {
+    const [ponta, livre] = [{ x: (OESTE + 1.2) * G, y: LINHA * G }, { x: (OESTE + 1.2) * G, y: (LINHA + 3) * G }]
+    const base: MapData = { ...garganta(), tokens: [{ id: 'ficha-ana', characterId: null, name: 'Ana', x: ponta.x, y: (LINHA + 5) * G, size: 1, image: null }] }
+    const comZona: MapData = { ...base, concealZones: [{ id: 'z', name: 'Zona', points: [[OESTE + 2, 9], [LESTE + 3, 9], [LESTE + 3, 15], [OESTE + 2, 15]].map(([x, y]) => ({ x: x * G, y: y * G })), revealed: false }] }
+    const parado = (id: number, p: { x: number; y: number }): Figurante => ({ id, area: 'casa:x', ...p, ang: 0, angAlvo: null, vel: 1, alvo: null, caminho: null, proximo: 0, aguardando: false, esperaAte: 0, desisteEm: 0, morador: { casa: 'x', n: id, piso: 0, cama: 'c#0', meta: 'cama', fase: 'anda', desde: 0, trecho: null } })
+    const naTela = (mapa: MapData): number => genteParaJogador({ gente: [parado(1, ponta), parado(2, livre)], mapa, vista: filterMapForPlayer(mapa, 'ana', { ana: ['ficha-ana'] }, 500), zonaReveladaAEla: () => false, numeros: SEM_NUMEROS, sortear: () => 0.3 }).lista.length
+    expect(naTela(base)).toBe(1)
+    expect(naTela(comZona)).toBe(2)
+  })
+
   it('o carro atravessa pela ponte e não pelo ar, o largo demais não entra, e quem está embaixo segue por baixo', () => {
     /** Um carro de 2 casas de comprimento, com a frente para a direita. */
     const comCarro = (map: MapData, [x, y]: readonly [number, number], largura: number) => {
@@ -130,5 +143,9 @@ describe('a ponte do relevo para todos', () => {
     expect(vai(1, [20, 4], [46, 4])).toBe('wall')
     expect(vai(6, [20, LINHA], [46, LINHA])).toBe('wall')
     expect(vai(1, [33, 3], [33, 21])).toBeNull()
+    // Do chão de fora, pela ponta da ponte e até o meio dela, num gesto só: a altura é contada passo a passo.
+    const { noMapa, veiculo } = comCarro(garganta(), [33, 20], 1)
+    const [noVale, naPonte] = [[{ x: 33 * G, y: LINHA * G }], [{ x: 20 * G, y: LINHA * G }, { x: 27 * G, y: LINHA * G }, { x: 33 * G, y: LINHA * G }]]
+    expect([camadaNoFimDoCaminho(noMapa, veiculo, noVale), camadaNoFimDoCaminho(noMapa, veiculo, naPonte)]).toEqual(['baixo', 'cima'])
   })
 })

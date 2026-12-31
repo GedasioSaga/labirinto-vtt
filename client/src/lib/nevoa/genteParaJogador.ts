@@ -24,6 +24,7 @@ import { cellKeyAt, unveiledCellsOf } from '../concealBrush'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { comCamadaApagadaOcultaDoJogador, objetoEscondidoDosJogadores } from './escondidoDosJogadores'
 import { idOpaco } from './idOpaco'
+import { ponteQueConhece } from './relevoParaJogador'
 import { activeConcealZones } from './salaSecreta'
 import type { PlayerMapView } from './tiposDaVista'
 import type { ZonasDaCampanha } from '../../regras/populacao/efetivo'
@@ -66,8 +67,8 @@ export interface EntradaDaGenteParaJogador {
   mapa: MapData
   /** O piso em que ela está: o morador de outro andar não aparece. Ausente = o térreo. */
   piso?: number
-  /** O recorte dela agora: a visão, os tetos fechados e as salas secretas fechadas para ela. */
-  vista: Pick<PlayerMapView, 'vision' | 'roofs' | 'closedSecretRooms'>
+  /** O recorte dela agora: a visão, os tetos fechados, as salas secretas fechadas para ela e, em `map`, as pontes que ela conhece (ausente = nenhuma). */
+  vista: Pick<PlayerMapView, 'vision' | 'roofs' | 'closedSecretRooms'> & Partial<Pick<PlayerMapView, 'map'>>
   /** A zona oculta que o mestre revelou só a ela ("Revelar para…") não esconde nada dela. */
   zonaReveladaAEla: (zoneId: string) => boolean
   numeros: NumerosDaGente
@@ -136,8 +137,12 @@ function figuranteAVista(e: EntradaDaGenteParaJogador): (f: Figurante) => boolea
     .map((zona) => ({ points: zona.points, reveladas: unveiledCellsOf(zona) }))
   // A rua pintada não tem Sala nem camada: vale o piso dela, e o resto (visão, teto, sala secreta, zona oculta) é igual.
   const areaNoLugar = (area: AreaDeGente | undefined): boolean => area !== undefined && (area.mancha === undefined ? salasVistas.has(area.sala) : pisoDe(area.mancha) === piso)
-  // Debaixo do piso da ponte ninguém é visto de cima; quem atravessa por ela aparece.
-  const embaixo = debaixoDaPonte(mapa, piso)
+  // Debaixo do piso da ponte ninguém é visto de cima; quem atravessa por ela aparece. Só a ponte que ela conhece tapa: gente sumindo num chão
+  // vazio contaria que ali há uma.
+  const embaixo = debaixoDaPonte(mapa, piso, (grade) => {
+    const conhece = ponteQueConhece(grade, vista.map ?? {})
+    return (ponte, x, y) => conhece(ponte, x, y) !== undefined
+  })
   // O portal que ela não vê não esconde ninguém: o buraco no meio da gente contaria que ele está ali.
   const naPlaca = debaixoDaPlaca(mapa, piso, (portal) => portal.hidden !== true && portal.secret !== true && !objetoEscondidoDosJogadores(mapa)(portal))
   return (f) => {
