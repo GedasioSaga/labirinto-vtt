@@ -1166,10 +1166,10 @@ describe('peças novas: registro', () => {
       'geiserDeVapor',
       // E a chaminé e a sirene do dieselpunk (31/12/2026).
       'chamineDeFabrica', 'sirene',
-      // E o quiosque de palha da 2ª parte dos pontos turísticos (31/12/2026).
-      'quiosqueDePalha',
       // E a torre da muralha, a mina, o periscópio e a boia de amarrar (31/12/2026).
-      'muralhaTorre', 'minaMaritima', 'periscopio', 'boiaDeAmarrar'])
+      'muralhaTorre', 'minaMaritima', 'periscopio', 'boiaDeAmarrar',
+      // E o quiosque de palha da 2ª parte dos pontos turísticos (31/12/2026).
+      'quiosqueDePalha'])
     expect(redondos).toEqual(['mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
       'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
