@@ -86,7 +86,7 @@ function barracaDe(jeito: JeitoDaBarraca): VersaoDaMaquina {
     for (const [i, x] of [-72, 72].entries()) {
       // As duas lanternas de papel penduradas nas pontas do toldo.
       porClaro(o, x, 17, 24, 56.6, LAMPADA, 90 + i * 6, 6, 0.44)
-      o.bloco(elipse(x, 17, 10, 11), 44, 58, i === 0 ? [0xe2, 0x90, 0x64] : [0xf0, 0xb8, 0x60], 91 + i * 6, { camada: 6, bisel: 4, contorno: 0.52, pincel: juntos((px, py, s, _z, topo) => { if (topo) s[3] -= 0.12 * dentro(1.9 - Math.abs(naRepeticao(py, 5) - 2.5), 0.8) }, naCupula(x, 17, 12, 13, undefined, 0.24, 60)) })
+      o.bloco(elipse(x, 17, 10, 11), 44, 58, i === 0 ? [0xe2, 0x90, 0x64] : [0xf0, 0xb8, 0x60], 91 + i * 6, { camada: 6, bisel: 4, contorno: 0.52, pincel: juntos((_px, py, s, _z, topo) => { if (topo) s[3] -= 0.12 * dentro(1.9 - Math.abs(naRepeticao(py, 5) - 2.5), 0.8) }, naCupula(x, 17, 12, 13, undefined, 0.24, 60)) })
       o.bloco(elipse(x, 8, 4.4, 3), 58, 60, MADEIRA_ESCURA, 92 + i * 6, { camada: 6, bisel: 1.2, contorno: 0.48 })
     }
   })

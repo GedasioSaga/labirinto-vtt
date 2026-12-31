@@ -173,7 +173,6 @@ export interface JeitoDaPeca {
   readonly vezes?: number
   readonly placa?: true
   readonly outraCor?: true
-  readonly mais?: ObjetoDaPlanta['mais']
   /** Quanto de vão deixar em volta. Ausente = 0,3 casa. */
   readonly folga?: number
   readonly mais?: ObjetoDaPlanta['mais']

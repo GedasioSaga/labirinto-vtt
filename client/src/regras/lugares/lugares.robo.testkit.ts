@@ -150,7 +150,7 @@ const MAO_DO_MESTRE: Readonly<Record<string, (map: MapData, dele: (id: string) =
 /** O mapa salvo e aberto de novo, como o do dono no dia seguinte. */
 const doDisco = (map: MapData): MapData => deserializeMap(serializeMap(map))
 
-export const provarOsLugares = (nome: string, TIPOS: readonly TipoDeLugar[]): void => describe(nome, () => {
+export const provarOsLugares = (nome: string, TIPOS: readonly TipoDeLugar[]): void => { describe(nome, () => {
   it('cabem em volta do que é do mestre, sem peça dentro de peça, e uma ficha chega a cada visita', { timeout: 120_000 }, () => {
     const ocupado = mapaOcupado()
     const ruins: string[] = []
@@ -206,4 +206,4 @@ export const provarOsLugares = (nome: string, TIPOS: readonly TipoDeLugar[]): vo
     expect(noParque, 'ninguém passeia pelo Parque da cidade').toBeGreaterThan(0)
     expect([...quantas.keys()].sort(), 'alguma mudança não foi provada em lugar nenhum').toEqual(Object.keys(MAO_DO_MESTRE).sort())
   })
-})
+}) }
