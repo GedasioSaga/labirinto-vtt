@@ -130,7 +130,7 @@ export function* cidadeAosPoucos(c, semente, tamanho, estilo = 'medieval') {
       }
       fechar()
     }
-    if (receita.leste) for (const p of grade(cx + 214, cy - 236, cx + 508, cy + 268)) {
+    if (receita.leste) for (const p of grade(cx + GRADE[0], cy + GRADE[1], cx + GRADE[2], cy + GRADE[3])) {
       rua(p, 'pedra', null, { reta: true })
       yield
     }
@@ -160,7 +160,7 @@ export function* cidadeAosPoucos(c, semente, tamanho, estilo = 'medieval') {
         const meio = (a + b) / 2
         const r = (dentro + porAnel[i]) / 2
         const v = [cx + Math.cos(meio) * r, cy + Math.sin(meio) * r * 0.92]
-        const tipo = i === 0 ? 'comercio' : aguaEm(c.campo(), v[0] - 26, v[1]) > 0 && i > 1 ? 'porto' : i > 0 && i < 4 && perto(meio, nobre) < 0.5 ? 'nobre' : i === 1 && k === Math.floor(q(7) * saidas.length) ? 'templo' : i > 1 && perto(meio, oficina) < 0.45 ? 'oficina' : i < (tamanho === 'enorme' ? 5 : 3) ? 'densas' : 'simples'
+        const tipo = i === 0 ? 'comercio' : aguaEm(c.campo(), v[0] - 26, v[1]) > 0 && i > 1 ? 'porto' : i > 0 && i < 4 && perto(meio, nobre) < 0.5 ? 'nobre' : i === 1 && k === Math.floor(q(7) * saidas.length) ? 'templo' : i > 1 && perto(meio, oficina) < 0.45 ? 'oficina' : i < (tamanho === 'enorme' ? 9 : 3) ? 'densas' : 'simples'
         const gomo = []
         for (let s = 0; s <= 8; s += 1) gomo.push([cx + Math.cos(a + ((b - a) * s) / 8) * (porAnel[i] + 1), cy + Math.sin(a + ((b - a) * s) / 8) * (porAnel[i] + 1) * 0.92])
         for (let s = 8; s >= 0; s -= 1) gomo.push([cx + Math.cos(a + ((b - a) * s) / 8) * (dentro - 1), cy + Math.sin(a + ((b - a) * s) / 8) * (dentro - 1) * 0.92])
@@ -168,7 +168,12 @@ export function* cidadeAosPoucos(c, semente, tamanho, estilo = 'medieval') {
         yield
       }
     }
-    if (receita.leste) tentar(() => pintarZona(c, manchaDoContorno([[cx + 206, cy - 250], [cx + 518, cy - 250], [cx + 518, cy + 282], [cx + 206, cy + 282]]), jeito('densas')))
+    if (receita.leste) for (const { tipo, contorno, praca } of bairrosDaGrade(q)) {
+      const noMapa = (p) => p.map(([x, y]) => [cx + x, cy + y])
+      if (praca) tentar(() => porArea(c, 'praca', { contorno: noMapa(praca) }, { barracas: tipo === 'comercio', arvores: true, meio: tipo === 'nobre' ? 'estatua' : 'poco' }))
+      tentar(() => pintarZona(c, manchaDoContorno(noMapa(contorno)), jeito(tipo)))
+      yield
+    }
     yield
     if (receita.muro) {
       // A muralha corre no meio do caminho entre dois anéis de rua: assim ela só cruza as saídas.
@@ -183,9 +188,28 @@ export function* cidadeAosPoucos(c, semente, tamanho, estilo = 'medieval') {
   }
 }
 
+/** A cidade nova da capital, a leste: onde ela fica (contado do meio da cidade) e o tamanho do quarteirão. */
+const GRADE = [214, -236, 508, 268]
+const [QUARTEIRAO_X, QUARTEIRAO_Y] = [42, 21]
 function* grade(x0, y0, x1, y1) {
-  for (let x = x0; x <= x1; x += 42) yield [[x, y0], [x, y1]]
-  for (let y = y0; y <= y1; y += 21) yield [[x0, y], [x1, y]]
+  for (let x = x0; x <= x1; x += QUARTEIRAO_X) yield [[x, y0], [x, y1]]
+  for (let y = y0; y <= y1; y += QUARTEIRAO_Y) yield [[x0, y], [x1, y]]
+}
+/** Bairros de dois quarteirões por quatro. O limite passa no meio do quarteirão: os dois lados da rua são do mesmo. */
+function* bairrosDaGrade(q) {
+  const [colunas, linhas] = [4, 6]
+  const corte = (k, n, de, ate, passo, meio) => (k === 0 ? de - 10 : k === n ? ate + 14 : de + passo * k - meio)
+  for (let i = 0; i < colunas; i += 1) {
+    for (let j = 0; j < linhas; j += 1) {
+      const [x0, x1] = [i, i + 1].map((k) => corte(k, colunas, GRADE[0], GRADE[2], QUARTEIRAO_X * 2, QUARTEIRAO_X / 2))
+      const [y0, y1] = [j, j + 1].map((k) => corte(k, linhas, GRADE[1], GRADE[3], QUARTEIRAO_Y * 4, QUARTEIRAO_Y / 2))
+      const v = q(13, i, j)
+      const tipo = i === 1 && j === 2 ? 'comercio' : v < 0.84 ? 'densas' : v < 0.9 ? 'simples' : v < 0.95 ? 'nobre' : 'oficina'
+      const [px, py] = [GRADE[0] + QUARTEIRAO_X * 2 * i + 4, GRADE[1] + QUARTEIRAO_Y * (4 * j + 1) + 3.5]
+      const temPraca = tipo === 'comercio' || tipo === 'nobre' || q(14, i, j) < 0.12
+      yield { tipo, contorno: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], praca: temPraca ? [[px, py], [px + QUARTEIRAO_X - 8, py], [px + QUARTEIRAO_X - 8, py + QUARTEIRAO_Y - 7], [px, py + QUARTEIRAO_Y - 7]] : null }
+    }
+  }
 }
 
 function lavouras(c, cx, cy, receita, q) {

@@ -2,8 +2,8 @@
  * O CAMPO DA ÁGUA AOS PEDAÇOS: a mesma conta de `fazerCampo` das cidades, só na janela que mudou. O mapa inteiro leva
  * perto de 100 ms; puxar um lago não pode custar isso.
  */
-import { caixaDosPontos, entre, enxugar, ruido, varrerContorno, varrerLinha } from '../../cidades/fonte/contas.js'
-import { CAIS, FALESIA, PRAIA, medidorDaForma, tracoDaForma } from '../../cidades/fonte/agua.js'
+import { caixaDosPontos, comprimento, entre, enxugar, medirLinha, pontoMaisPerto, ruido, varrerContorno, varrerLinha } from '../../cidades/fonte/contas.js'
+import { CAIS, FALESIA, PRAIA, ladoDaAgua, medidorDaForma, tracoDaForma } from '../../cidades/fonte/agua.js'
 
 const ESCALA = 256
 const LONGE = 120
@@ -15,18 +15,17 @@ const VOLTA = 16
 export const campoSeco = ({ largura, altura }) => ({ passo: 1, L: largura, A: altura, d: new Int16Array(largura * altura).fill(-LONGE * ESCALA), beira: new Uint8Array(largura * altura) })
 
 /** O campo novo a partir do velho, refeito em volta de `caixa`; `null` se vale mais refazer tudo. */
-export function remendarCampo(velho, agua, caixa) {
+export function remendarCampo(velho, agua, caixa, cais = []) {
   const { passo, L, A } = velho
-  if (passo !== 1) return null
   const cola = [Math.max(0, Math.floor(caixa[0] - VOLTA)), Math.max(0, Math.floor(caixa[1] - VOLTA)), Math.min(L, Math.ceil(caixa[2] + VOLTA)), Math.min(A, Math.ceil(caixa[3] + VOLTA))]
   const jan = [Math.max(0, cola[0] - ALCANCE), Math.max(0, cola[1] - ALCANCE), Math.min(L, cola[2] + ALCANCE), Math.min(A, cola[3] + ALCANCE)]
   const [w, h] = [jan[2] - jan[0], jan[3] - jan[1]]
-  if (w <= 0 || h <= 0 || w * h > L * A * 0.45) return null
+  if (w <= 0 || h <= 0) return velho
 
   // As contas de varrer andam em meio quadrado: na malha de 1, os pontos vão pela metade.
   const M = { x0: jan[0] / 2, y0: jan[1] / 2, L: w, A: h }
   const molhada = new Uint8Array(w * h).fill(agua.base === 'agua' ? 1 : 0)
-  const formas = agua.formas.map((f) => {
+  const formas = [...agua.formas, ...cais.flatMap((o) => formasDoCais(agua, o))].map((f) => {
     const linha = tracoDaForma(f)
     return { ...f, linha, medir: medidorDaForma(f), caixa: caixaDosPontos(linha, (f.raio || f.folga || 0) + 3), qual: f.beira === 'falesia' ? FALESIA : f.beira === 'cais' ? CAIS : PRAIA }
   }).filter((f) => f.caixa[0] < jan[2] && f.caixa[2] > jan[0] && f.caixa[1] < jan[3] && f.caixa[3] > jan[1])
@@ -61,9 +60,12 @@ export function remendarCampo(velho, agua, caixa) {
         if (novo !== d) qual = f.qual
         d = novo
       }
-      // A margem à mão nunca é régua: o mesmo tremor da conta inteira, contado do lugar no mapa.
+      // A margem à mão nunca é régua (a do cais é): o mesmo tremor da conta inteira, contado do lugar no mapa.
+      let doCais = Infinity
+      for (const o of cais) doCais = Math.min(doCais, pontoMaisPerto(o.p, x, y).d - o.largura / 2)
+      if (doCais < 1.6) qual = CAIS
       const treme = qual === FALESIA ? ruido(x * 0.8, y * 0.8) * 0.75 + ruido(x * 0.3, y * 0.3) * 0.25 : ruido(x * 0.28, y * 0.28) * 0.7 + ruido(x * 0.9 + 7, y * 0.9) * 0.25
-      longe[q] = d + (qual === CAIS ? 0 : treme)
+      longe[q] = d + (qual === CAIS && doCais >= 1.6 ? 0 : treme * entre((doCais - 1) / 3, 0, 1))
       beira[q] = qual
     }
   }
@@ -78,6 +80,21 @@ export function remendarCampo(velho, agua, caixa) {
     }
   }
   return novo
+}
+
+/** A mesma conta das cidades: a faixa do cais é terra firme e, na frente, a água encosta direto na pedra. */
+function formasDoCais(agua, cais) {
+  const lado = ladoDaAgua(agua, cais.p, cais.largura)
+  const medida = medirLinha(cais.p)
+  const frente = []
+  for (let s = 1.6; s <= medida.total - 1.6; s += 1) {
+    const [a, b] = [medida.em(s - 0.5), medida.em(s + 0.5)]
+    const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+    const f = lado * (cais.largura / 2 + 1.3)
+    frente.push([(a[0] + b[0]) / 2 - ((b[1] - a[1]) / l) * f, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / l) * f])
+  }
+  const faixa = { faz: 'terra', reta: true, p: cais.p, raio: cais.largura / 2 - 0.1, beira: 'praia' }
+  return frente.length > 1 ? [{ faz: 'agua', reta: true, p: frente, raio: 1.5, beira: 'praia' }, faixa] : [faixa]
 }
 
 const VIZINHOS = [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.4142], [1, -1, 1.4142], [-2, -1, 2.2361], [2, -1, 2.2361], [-1, -2, 2.2361], [1, -2, 2.2361]]

@@ -255,7 +255,7 @@ export function criarFerramentas(app) {
 
   function fazerRua(qual, pontos) {
     const o = app.op.ruas
-    const jeito = { tipo: o.tipo, largura: o.largura || tipoDeRua(o.tipo).largura, reta: qual === 'reta' || qual === 'grade', travessia: o.travessia, nascem: o.nascem ? app.jeito(o.nascem) : null, lados: o.lados }
+    const jeito = { tipo: o.tipo, largura: o.largura || tipoDeRua(o.tipo).largura, reta: qual === 'reta' || qual === 'grade', mao: qual === 'mao', travessia: o.travessia, nascem: o.nascem ? app.jeito(o.nascem) : null, lados: o.lados }
     const [a] = pontos
     const b = pontos[pontos.length - 1]
     if (qual === 'grade') app.agir(g.porRuas(c, g.linhasDaGrade(a, b, o.quarteirao), jeito))

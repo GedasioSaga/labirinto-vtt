@@ -243,7 +243,10 @@ function grudar(c, [x, y], menos = 0) {
 }
 
 /** `jeito`: `{ tipo, largura, chao, reta, travessia, nascem: jeito de zona ou null, lados: 'ed' | 'e' | 'd' }`. */
-export function porRua(c, pontos, jeito) {
+/** O traço à mão guarda só os pontos que fazem a curva: alça demais atrapalha quem vai puxar depois. */
+const TOLERANCIA_DA_RUA = 0.9
+export function porRua(c, traco, jeito) {
+  const pontos = jeito.mao ? enxugar(traco, TOLERANCIA_DA_RUA) : traco
   const nome = 'Puxar a rua'
   return fazer(c, nome, pontos[pontos.length - 1], () => c.mesa.pega('ruas', criarRua(c, pontos, jeito).id).id)
 }

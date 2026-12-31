@@ -3,7 +3,7 @@
  * cede lugar quando o chão muda. Nada daqui se grava: tudo sai das tabelas, e volta igual depois de um desfazer.
  */
 import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, distanciaAoTrecho, distanciaDoRetangulo, medirLinha, pontoMaisPerto, retangulosSeTocam, sorte, varrerLinha } from '../../cidades/fonte/contas.js'
-import { CAIS, FALESIA, aguaEm, beiraEm, campoDoEstado, campoPronto, lembrarCampo, tracoDaForma } from '../../cidades/fonte/agua.js'
+import { CAIS, FALESIA, aguaEm, beiraEm, campoPronto, lembrarCampo, tracoDaForma } from '../../cidades/fonte/agua.js'
 import { linhaDaRua, partesDaRua } from '../../cidades/fonte/ruas.js'
 import { Recusa } from './mesa.js'
 import { Indice, alargar, distanciaAoContorno, juntarCaixas, retanguloNoContorno } from './indice.js'
@@ -51,7 +51,6 @@ export class Cidade {
     /** O último campo da água e as janelas que mudaram desde ele. */
     this.ultimoCampo = null
     this.aguaMudou = []
-    this.caisMudou = false
     this.quieto = false
     /** De onde a cidade cresce: o lugar do último gesto. */
     this.foco = [mesa.largura / 2, mesa.altura / 2]
@@ -86,7 +85,7 @@ export class Cidade {
       this.malha = null
       if (tabela === 'obras') {
         this.ruasDaFachada = null
-        if ([antes, depois].some((o) => o && o.feitio === 'cais')) this.caisMudou = true
+        for (const o of [antes, depois]) if (o && o.feitio === 'cais') this.aguaMudou.push(caixaDosPontos(o.p, o.largura / 2 + 6))
       }
       if (depois) {
         const linha = tabela === 'obras' ? linhaDaRua(depois) : linhaDoMuro(depois)
@@ -157,21 +156,24 @@ export class Cidade {
     return this.guardada
   }
 
-  /** Só a janela que mudou se refaz; com um cais por perto, o mapa inteiro, que é ele quem muda a beira. */
+  /** Só a janela que mudou se refaz. Cada cais que ela toca entra inteiro: é ele quem muda a beira. */
   campo() {
     const estado = this.fachada()
     if (!estado.agua.formas.length && this.ultimoCampo && !this.aguaMudou.length) return this.ultimoCampo
     let campo = campoPronto(estado)
-    if (!campo && this.ultimoCampo && this.aguaMudou.length && ![...this.mesa.t.obras.values()].some((o) => o.feitio === 'cais') && !this.caisMudou) {
-      campo = remendarCampo(this.ultimoCampo, estado.agua, juntarCaixas(this.aguaMudou))
-      if (campo) lembrarCampo(estado, campo)
+    if (!campo) {
+      const cais = estado.ruas.filter((o) => o.feitio === 'cais')
+      let caixa = this.ultimoCampo && this.aguaMudou.length ? juntarCaixas(this.aguaMudou) : [0, 0, estado.largura, estado.altura]
+      for (const o of cais) {
+        const dele = caixaDosPontos(o.p, o.largura / 2 + 6)
+        if (dele[0] < caixa[2] && dele[2] > caixa[0] && dele[1] < caixa[3] && dele[3] > caixa[1]) caixa = juntarCaixas([caixa, dele])
+      }
+      campo = remendarCampo(this.ultimoCampo || campoSeco(estado), estado.agua, caixa, cais)
+      lembrarCampo(estado, campo)
     }
-    if (!campo || campo !== this.ultimoCampo || this.aguaMudou.length) {
-      this.ultimoCampo = campo || campoDoEstado(estado) || campoSeco(estado)
-      this.aguaMudou = []
-      this.caisMudou = false
-    }
-    return this.ultimoCampo
+    this.ultimoCampo = campo
+    this.aguaMudou = []
+    return campo
   }
 
   partes(rua) {
