@@ -69,10 +69,10 @@ export function plantaDoFormato(casas: number, escolhas: EscolhasDaCidade, jeito
 
   // ------------------------------------------------ a água
   const doisDigitos = (v: number): number => Math.round(v * 100) / 100
-  const formas = plano.aguas.map(({ faz = 'agua', p, reta, beira }): FormaDoMar => {
+  const formas = plano.aguas.map(({ faz, p, reta, beira }): FormaDoMar => {
     const pontos = p.map(([x, y]): Ponto => [doisDigitos(x), doisDigitos(y)])
     // O traço reto não se fecha sozinho.
-    return { faz, beira, ...(reta === true ? { reta, p: [...pontos, pontos[0]] } : { p: pontos }) }
+    return { faz: faz ?? 'agua', beira, ...(reta === true ? { reta, p: [...pontos, pontos[0]] } : { p: pontos }) }
   })
   const base = plano.base ?? 'terra'
   const campo = formas.length === 0 ? null : fazerCampo({ base, formas }, L, A)

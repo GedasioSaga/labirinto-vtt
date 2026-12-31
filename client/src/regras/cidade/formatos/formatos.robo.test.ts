@@ -16,7 +16,9 @@ import prototipo from './__fixtures__/prototipo.json'
 import { FORMATOS, MARGENS, PONTES, formatosDoTipo } from './escolhas'
 import { arvoresNoCampo, bairrosSemEfeito, erguerOFormato, faltasDoFormato, type CidadeComFormato } from './formatos.testkit'
 
-const SEMENTES = Number(process.env.SEMENTES_DOS_FORMATOS ?? 6)
+/** O vitest põe as variáveis do processo no `import.meta.env` (o projeto não tem `@types/node`). */
+const SEMENTES_PEDIDAS: unknown = import.meta.env.SEMENTES_DOS_FORMATOS
+const SEMENTES = Number(SEMENTES_PEDIDAS ?? 6)
 /** As primeiras saem no menor tamanho; as outras, no de sempre. */
 const PEQUENAS = Math.floor((SEMENTES * 5) / 6)
 const NA_CAPITAL = Math.ceil(SEMENTES / 3)

@@ -26,7 +26,8 @@ export const ehCapital = (tipo: TipoDaCidade | undefined): boolean => tipo === '
 const SEMPRE_COM_AGUA: readonly FormatoDaCidade[] = ['rio', 'volta', 'fortaleza', 'peninsula', 'separados']
 /** Há rio, lago, canal, abismo ou mar nesta planta? */
 export function aguaNoFormato({ qual, rios, anel, lago, abismo }: EscolhasDoFormato): boolean {
+  const quantosRios = rios ?? (qual === 'circulos' ? 1 : 0)
   if (SEMPRE_COM_AGUA.includes(qual) || (anel ?? qual === 'circulos')) return true
   if (qual === 'degraus') return abismo
-  return lago || (rios ?? (qual === 'circulos' ? 1 : 0)) > 0
+  return lago || quantosRios > 0
 }
