@@ -9,7 +9,7 @@ import type { MedidaDaMalha } from '../caverna/malha'
 import { tamanhoDaLinha } from '../caverna/ruido'
 import { curto, distanciaAoTrecho, enxugar, entre, sorte, type Ponto } from '../cidade/contas'
 import { fioDoRio, preverQuedas, quedasNaLinha, type QuedaDoRio } from './agua'
-import { celula, colunaDe, gravarMancha, lerMancha, linhaDe } from './celulas'
+import { celula, colunaDe, gravarMancha, lerMancha, linhaDe, temCelula } from './celulas'
 import { cadaUma, celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { dizerAltura, FUNDO, MONTANHA_PADRAO, numeroDoMaterial, PENHASCO_PADRAO, PONTES, RAIO_DA_MONTANHA, TETO } from './medidas'
 import { alturasDosAndares, comOSorteioNovo, degrausDaMontanha, degrausDoPenhasco } from './montanha'
@@ -304,13 +304,13 @@ export const LAGO_SEM_CHAO = 'O lago não coube: falta chão plano aqui.'
 function molhadaNoPonto(formas: readonly FormaDoRelevo[], c: number, x: number, y: number): FormaDoRelevo | null {
   for (let k = formas.length - 1; k >= 0; k -= 1) {
     const f = formas[k]
-    if (f.tipo === 'lago' && (lerMancha(f.celulas)?.includes(c) ?? false)) return f
+    if (f.tipo === 'lago' && temCelula(f.celulas, c)) return f
     if (f.tipo === 'rio' && distanciaAoTraco(fioDoRio(f.linha), x, y) <= f.largura / 2 + 0.25) return f
   }
   return null
 }
 
-/** A forma num ponto (em quadrados), da mais solta à mais presa: ponte, passagem, água, montanha ou penhasco, pincelada. */
+/** A forma num ponto (em quadrados), da mais solta à mais presa: ponte, passagem, água, montanha ou penhasco, pincelada, pintura. */
 export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: number): FormaDoRelevo | null {
   const M: MalhaDoRelevo = malhaDoPiso(piso, medida)
   const q = celulaEm(M, x, y)
@@ -328,13 +328,15 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
   const [i, j] = [onde % M.L, Math.floor(onde / M.L)]
   for (let k = piso.formas.length - 1; k >= 0; k -= 1) {
     const f = piso.formas[k]
-    if (f.tipo === 'pincel' && (lerMancha(f.celulas)?.includes(celula(i, j)) ?? false)) return f
+    if (f.tipo === 'pincel' && temCelula(f.celulas, celula(i, j))) return f
     if (f.tipo !== 'montanha' && f.tipo !== 'penhasco') continue
     const d = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
     const [a, b] = [i - d.i0, j - d.j0]
     if (a >= 0 && b >= 0 && a < d.L && b < d.A && d.degrau[b * d.L + a] !== 0) return f
   }
-  return null
+  // A pintura fica por último: é o chão de todo o resto.
+  const pinturas = piso.formas.filter((f) => f.tipo === 'tinta' && temCelula(f.celulas, celula(q % M.L, Math.floor(q / M.L))))
+  return pinturas.at(-1) ?? null
 }
 
 /** Semente que ainda não saiu neste andar. */

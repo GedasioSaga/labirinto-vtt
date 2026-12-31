@@ -1,0 +1,91 @@
+/* A barrinha da forma do relevo escolhida, por cima do mapa do mestre. */
+.lb-forma {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lb-forma__barra {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: 11px;
+  background: rgba(19, 19, 23, 0.94);
+  box-shadow: var(--lb-shadow-float);
+  pointer-events: auto;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Enquanto ele puxa a forma pelas alças, a barrinha sai da frente do que está mudando. */
+.lb-forma[data-some] .lb-forma__barra {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lb-forma__botao {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--lb-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-forma__botao--puxa {
+  cursor: grab;
+  touch-action: none;
+}
+
+.lb-forma__botao--puxa:active {
+  cursor: grabbing;
+}
+
+.lb-forma__botao:active {
+  transform: scale(0.97);
+}
+
+.lb-forma__botao[aria-pressed='true'] {
+  background: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+}
+
+.lb-forma__botao[aria-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lb-forma__botao:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-forma__botao:not([aria-pressed='true'], [aria-disabled]):hover {
+    background: rgba(255, 255, 255, 0.09);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-forma__barra,
+  .lb-forma__botao {
+    transition-duration: 0ms;
+  }
+}

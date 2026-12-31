@@ -17,7 +17,7 @@ import { mover } from './aMao/editar'
 import { fioDoRio } from './agua'
 import { montanhaDe, mudarMesmoTrancada, type AguaDoGesto, type CenaDoRelevo } from './gestos'
 import { celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
-import { RAIO_DA_MONTANHA } from './medidas'
+import { LIMITES_DO_VULCAO, RAIO_DA_MONTANHA } from './medidas'
 import { comOSorteioNovo, degrausDaMontanha } from './montanha'
 import { celulasOcupadas, cenaDoRelevo, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
 import { aguasDoVulcao, bocaEmCelulas, campoDeCinza, daMaoNoVulcao, estaTrancada, partesNoAndar, passoDoVulcao, RECADO_DO_CADEADO } from './partesDoVulcao'
@@ -355,6 +355,27 @@ export function mudarVulcao(map: MapData, piso: number, id: string, { vulcao: mu
   // Quem mexe na régua do tamanho da boca quer a boca da régua, e não a que puxou à mão.
   if (muda?.cratera !== undefined) delete vulcao.bocaDaMao
   return assentar(map, piso, m, vulcao, antes, novoId)
+}
+
+/** Mais um rio de lava. Os de antes ficam onde estão: só o novo procura caminho. */
+export function rioDeLavaAMais(map: MapData, piso: number, id: string, novoId?: () => string): RelevoNoMapa {
+  const m = vulcaoNoAndar(map, piso, id)
+  if (m?.vulcao === undefined) return nada(map)
+  const cena = cenaDoRelevo(map, piso)
+  const { partesDaMao = [] } = m.vulcao
+  const rios = partesNoAndar(cena.piso, m).flatMap((f) => (f.tipo === 'rio' ? [f.id] : []))
+  if (rios.length >= LIMITES_DO_VULCAO.rios[1]) return { ...nada(map), avisos: [`O vulcão já tem ${rios.length} rios de lava, que é o máximo.`] }
+  const comOsRios = (daMao: readonly string[]) => (f: FormaDoRelevo): FormaDoRelevo => {
+    if (f.id !== id || f.tipo !== 'montanha' || f.vulcao === undefined) return f
+    const { partesDaMao: _antes, ...vulcao } = f.vulcao
+    return { ...f, vulcao: daMao.length === 0 ? vulcao : { ...vulcao, partesDaMao: [...daMao] } }
+  }
+  const noAndar = (m2: MapData, muda: (f: FormaDoRelevo) => FormaDoRelevo): MapData => ({ ...m2, alturas: m2.alturas?.map((a) => (pisoDe(a) === piso ? { ...a, formas: a.formas.map(muda) } : a)) })
+  const feito = mudarVulcao(noAndar(map, comOsRios([...new Set([...partesDaMao, ...rios])])), piso, id, { vulcao: { rios: rios.length + 1 } }, novoId)
+  const agora = vulcaoNoAndar(feito.map, piso, id)
+  const cabem = agora === null ? 0 : partesNoAndar(cenaDoRelevo(feito.map, piso).piso, agora).filter((f) => f.tipo === 'rio').length
+  if (cabem <= rios.length) return { ...nada(map), avisos: ['Não coube mais um rio de lava: falta caminho livre em volta.'] }
+  return { ...feito, map: noAndar(feito.map, comOsRios(partesDaMao)), avisos: [] }
 }
 
 /** Acorda ou adormece: a lava dele troca de cor, de brilho, de correnteza e de barrar ou não. A montanha não muda. */

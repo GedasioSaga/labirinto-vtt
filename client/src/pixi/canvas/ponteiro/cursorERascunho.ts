@@ -148,6 +148,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       modoDoBairro: useFerramentaDoBairro.getState().modo,
       modoDaCaverna: useFerramentaDaCaverna.getState().modo,
       modoDoRelevo: useFerramentaDoRelevo.getState().modo,
+      cursorDaAlcaDoRelevo: useFerramentaDoRelevo.getState().cursorDaAlca,
     })
   }
   updateCursor()
@@ -172,7 +173,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     if (state.modo !== previous.modo) updateCursor()
   })
   const unsubscribeModoDoRelevo = useFerramentaDoRelevo.subscribe((state, previous) => {
-    if (state.modo !== previous.modo) updateCursor()
+    if (state.modo !== previous.modo || state.cursorDaAlca !== previous.cursorDaAlca) updateCursor()
   })
   // O anel de hover sai também por isto: ele é desenhado no stage e a
   // pipeta leria a cor dele em vez da do mapa.

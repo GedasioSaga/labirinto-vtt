@@ -153,7 +153,7 @@ export interface ContextoDoTeclado {
   readonly gestoDaCaverna: Pick<GestoDaCavernaNoEditor, 'pontosDoTracado'>
   readonly gestoDoMuroDeFogo: Pick<ReturnType<typeof criarGestoDoMuroDeFogo>, 'pontosDoTracado'>
   readonly gestoDoBarranco: Pick<ReturnType<typeof criarGestoDoBarranco>, 'virarEscolhido'>
-  readonly escolhaNoCanvas: Pick<ReturnType<typeof criarEscolhaNoCanvas>, 'soltarTerrenoNoEsc' | 'soltarPainelNoEsc' | 'apagar'>
+  readonly escolhaNoCanvas: Pick<ReturnType<typeof criarEscolhaNoCanvas>, 'soltarTerrenoNoEsc' | 'soltarPainelNoEsc' | 'apagar' | 'copiar'>
   readonly dimensionLabelRenderer: Pick<ReturnType<typeof createDimensionLabelRenderer>, 'show' | 'hide'>
   readonly marqueeHint: Pick<ReturnType<typeof createMarqueeHintRenderer>, 'hide'>
   readonly areaMarqueeGraphics: Graphics
@@ -568,6 +568,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       // (duplicateSelected já clona+insere+seleciona a cópia, com
       // histórico — ver mapStore.ts).
       case 'duplicate':
+        // RELEVO: a forma escolhida é escolha exclusiva, como no Delete.
+        if (escolhaNoCanvas.copiar()) break
         // Token de NPC duplicado ganha ficha própria no mesmo passo do Ctrl+Z (`comFichaPropriaNasCopias`).
         comFichaPropriaNasCopias(() => useMapStore.getState().duplicateSelected())
         break

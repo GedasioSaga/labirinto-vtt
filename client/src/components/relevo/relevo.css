@@ -93,3 +93,36 @@
     transition-duration: 0ms;
   }
 }
+
+/* O cartão da forma recebe o foco de quem vem do "Mais escolhas" da barrinha. */
+.lb-relevo-cartao {
+  display: grid;
+  gap: 14px;
+  scroll-margin-top: 12px;
+}
+
+.lb-relevo-cartao:focus {
+  outline: none;
+}
+
+.lb-relevo-dupla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lb-relevo-dupla .lb-btn {
+  min-width: 0;
+  white-space: normal;
+}
+
+.lb-relevo-partes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lb-relevo-partes .lb-btn[aria-pressed='true'] {
+  background: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+}

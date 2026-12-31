@@ -59,6 +59,19 @@ export function lerMancha(mancha: ManchaDeCelulas): readonly number[] | null {
   return celulas
 }
 
+/** Esta célula está na mancha? A lista sai em ordem: procurar pela metade não pesa nem na pintura do mapa inteiro. */
+export function temCelula(mancha: ManchaDeCelulas, c: number): boolean {
+  const lista = lerMancha(mancha) ?? []
+  let [de, ate] = [0, lista.length - 1]
+  while (de <= ate) {
+    const meio = (de + ate) >> 1
+    if (lista[meio] === c) return true
+    if (lista[meio] < c) de = meio + 1
+    else ate = meio - 1
+  }
+  return false
+}
+
 function decifrarMancha({ i, j, w, p }: ManchaDeCelulas): number[] | null {
   let texto: string
   try {

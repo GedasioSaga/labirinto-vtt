@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
-import { mudarForma, outraSemente, apagarForma, type MudancaDaForma, type QuePassagem } from '../../regras/relevo/gestos'
+import { mudarForma, outraSemente, type MudancaDaForma, type QuePassagem } from '../../regras/relevo/gestos'
 import { ANDARES_MAX, dizerAltura, ESTREITA, FUNDO_DO_PENHASCO, LARGA, metrosDe, PONTES, RAIO_DA_MONTANHA, TETO } from '../../regras/relevo/medidas'
 import { degrausDaMontanha } from '../../regras/relevo/montanha'
 import { alturasDoAndar, cenaDoRelevo, comOGestoNoRelevo } from '../../regras/relevo/noMapa'
+import { estaTrancada, vulcaoDaParte } from '../../regras/relevo/partesDoVulcao'
 import { PINCEL_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo, type MontanhaNova, type PenhascoNovo } from '../../stores/ferramentaDoRelevo'
+import { apagarEscolhidas, copiarEscolhidas, trancarEscolhidas } from '../../stores/formaEscolhida'
 import { useMapStore } from '../../stores/mapStore'
 import type { FormaDoRelevo, MaterialDoRelevo, MontanhaDoRelevo, PenhascoDoRelevo } from '../../types/mapa/relevo'
 import { BarrancoControls } from '../BarrancoControls'
@@ -15,7 +17,11 @@ import { AparenciaDoRelevo } from './AparenciaDoRelevo'
 import { CartaoDaAguaEscolhida, CartaoDaAguaNova } from './CartaoDaAguaNoRelevo'
 import { CartaoDoVulcao, CartaoDoVulcaoNovo } from './CartaoDoVulcao'
 import { Beira, Chave, Material, Opcoes } from './EscolhasDoRelevo'
+import { ID_DO_CARTAO_DA_FORMA } from './BarrinhaDaForma'
+import { AndaresDaMontanha } from './AndaresDaMontanha'
+import { FormaTrancada, MexerNaForma } from './MexerNaForma'
 import { ModosDoRelevo } from './ModosDoRelevo'
+import { PartesDoVulcao } from './PartesDoVulcao'
 import { ChaveDasArvores } from './PlantasDoRelevo'
 import './relevo.css'
 
@@ -25,18 +31,19 @@ import './relevo.css'
  */
 
 const DICAS: Readonly<Record<ModoDoRelevo, string>> = {
-  mover: 'Arraste para andar no mapa e use a roda para chegar perto. Clique numa montanha, penhasco, escada ou ponte para escolher; arraste a montanha ou o penhasco já escolhido para mudar de lugar.',
-  montanha: 'Aperte no meio e puxe até o tamanho que quiser. Um clique põe a montanha do cartão.',
+  mover: 'Clique numa forma para escolher e arraste para levar. Shift e clique soma outra.',
+  montanha: 'Aperte no meio e puxe até o tamanho que quiser. Um clique no vazio põe a do cartão; numa forma que já existe, escolhe para mudar.',
   altura: 'Pinte para subir um andar por passada. Segure Alt para descer.',
-  penhasco: 'Puxe a beira. O lado de cima nasce alto; F troca o lado.',
-  passagem: 'Puxe de um andar até o outro. É só por aqui que a ficha muda de andar.',
+  penhasco: 'Puxe a beira. O lado de cima nasce alto; F troca o lado. Clique numa forma que já existe para mudar.',
+  passagem: 'Puxe de um andar até o outro. É só por aqui que a ficha muda de andar. Clique numa que já existe para mudar.',
   material: 'Pinte o chão. A parede de baixo pega a cor da rocha do material.',
-  apagar: 'Clique numa montanha, penhasco, passagem, ponte, rio, lago ou pincelada.',
+  apagar: 'Clique numa montanha, penhasco, passagem, ponte, rio, lago, pincelada ou pintura.',
   agua: 'Puxe o rio pelo caminho dele: ele corta a garganta e cai em cachoeira em cada degrau. Clique num rio que já existe para escolher.',
   vulcao: 'Clique para pôr, ou aperte no meio e puxe até o tamanho. A lava e a cinza dão a volta no que já está no mapa.',
 }
 const DICA_DO_AUTOMATICO = 'O chão fica com o que o mapa já tem, e o relevo só ganha a pedra em volta.'
 const CONTORNOS = { menos: 'Redondo', mais: 'Irregular' }
+const NO_VAZIO = [{ valor: 'andar', nome: 'Anda no mapa' }, { valor: 'caixa', nome: 'Caixa de seleção' }] as const // `as const`: os valores são os da ferramenta, e não texto solto
 const LADOS = [{ valor: 'sobe', nome: 'Subir' }, { valor: 'desce', nome: 'Descer' }] as const
 const PASSAGENS: readonly { readonly valor: QuePassagem; readonly nome: string }[] = [{ valor: 'escada', nome: 'Escada' }, { valor: 'rampa', nome: 'Rampa' }, { valor: 'pedra', nome: 'Ponte de pedra' }, { valor: 'corda', nome: 'Ponte de corda' }]
 
@@ -51,14 +58,7 @@ function useMudarForma(): (id: string, muda: MudancaDaForma, juntar?: string) =>
   return (id, muda, juntar) => dizer(noRelevo((map, piso) => comOGestoNoRelevo(map, piso, mudarForma(cenaDoRelevo(map, piso), id, muda)), juntar)?.avisos.join(' ') ?? '')
 }
 
-function ApagarAForma({ id, children }: { readonly id: string; readonly children: string }) {
-  const noRelevo = useMapStore((s) => s.noRelevo)
-  const escolher = useFerramentaDoRelevo((s) => s.escolher)
-  const apagar = (): void => {
-    if (noRelevo((map, piso) => comOGestoNoRelevo(map, piso, apagarForma(cenaDoRelevo(map, piso), id))) !== null) escolher(null)
-  }
-  return <ApagarNoFim onClick={apagar}>{children}</ApagarNoFim>
-}
+const ApagarAForma = ({ children }: { readonly children: string }) => <ApagarNoFim onClick={apagarEscolhidas}>{children}</ApagarNoFim>
 
 const Largura = ({ valor, aoMudar }: { readonly valor: number; readonly aoMudar: (v: number, juntar: string) => void }) => <Regua id="lb-relevo-largura" rotulo="Largura" limites={[ESTREITA, LARGA]} passo={0.5} dizer={quadrados} valor={valor} aoMudar={aoMudar} />
 
@@ -69,11 +69,14 @@ function tituloDaMontanha(forma: MontanhaDoRelevo): string {
   return `${meios.length < forma.andares ? `${meios.length} de ${pedidos}` : pedidos}, ${metrosDe(meios.at(-1)?.altura ?? 0)} de altura`
 }
 
-function CartaoDaMontanha({ forma }: { readonly forma?: MontanhaDoRelevo }) {
+function CartaoDaMontanha({ forma, desenho }: { readonly forma?: MontanhaDoRelevo; readonly desenho?: ReactNode }) {
   const nova = useFerramentaDoRelevo((s) => s.novo.montanha)
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
   const mudarEsta = useMudarForma()
   const valor = forma ?? nova
+  // Com contorno próprio, a altura e a conta dos andares são deles; o que ainda sai do sorteio é só o andar em que ele não mexeu.
+  const daMao = forma?.andaresDaMao !== undefined
+  const sorteia = forma?.andaresDaMao?.some((a) => a.daMao !== true) ?? true
   const mudar = (muda: Partial<MontanhaNova> & { readonly material?: MaterialDoRelevo }, juntar?: string): void => {
     mudarNovo('montanha', muda)
     if (forma !== undefined) mudarEsta(forma.id, muda, juntar)
@@ -87,13 +90,22 @@ function CartaoDaMontanha({ forma }: { readonly forma?: MontanhaDoRelevo }) {
   return (
     <>
       {forma === undefined ? <Cabeca titulo="Montanha nova">Vale para a próxima que você puxar</Cabeca> : <Cabeca titulo="Montanha">{tituloDaMontanha(forma)}</Cabeca>}
-      <Regua id="lb-relevo-altura" rotulo="Altura" limites={[1, TETO]} passo={1} dizer={altura} valor={valor.altura} aoMudar={(v, juntar) => mudar({ altura: v }, juntar)} />
-      <Regua id="lb-relevo-andares" rotulo="Andares" limites={[1, ANDARES_MAX]} passo={1} dizer={String} valor={valor.andares} aoMudar={(v, juntar) => mudar({ andares: v }, juntar)} />
-      <Regua id="lb-relevo-raio" rotulo="Tamanho" limites={RAIO_DA_MONTANHA} passo={0.5} dizer={(r) => `${(r * 2).toLocaleString('pt-BR')} de ponta a ponta`} valor={valor.raio} aoMudar={(v, juntar) => mudar({ raio: v }, juntar)} />
-      <div>
-        <p className="lb-label lb-relevo-rotulo" aria-hidden="true">Contorno</p>
-        <Regua id="lb-relevo-contorno" rotulo="Contorno" {...CONTORNOS} valor={valor.irregular} aoMudar={(v, juntar) => mudar({ irregular: v }, juntar)} />
-      </div>
+      {desenho}
+      {!daMao && (
+        <>
+          <Regua id="lb-relevo-altura" rotulo="Altura" limites={[1, TETO]} passo={1} dizer={altura} valor={valor.altura} aoMudar={(v, juntar) => mudar({ altura: v }, juntar)} />
+          <Regua id="lb-relevo-andares" rotulo="Andares" limites={[1, ANDARES_MAX]} passo={1} dizer={String} valor={valor.andares} aoMudar={(v, juntar) => mudar({ andares: v }, juntar)} />
+        </>
+      )}
+      {sorteia && (
+        <>
+          <Regua id="lb-relevo-raio" rotulo="Tamanho" limites={RAIO_DA_MONTANHA} passo={0.5} dizer={(r) => `${(r * 2).toLocaleString('pt-BR')} de ponta a ponta`} valor={valor.raio} aoMudar={(v, juntar) => mudar({ raio: v }, juntar)} />
+          <div>
+            <p className="lb-label lb-relevo-rotulo" aria-hidden="true">Contorno</p>
+            <Regua id="lb-relevo-contorno" rotulo="Contorno" {...CONTORNOS} valor={valor.irregular} aoMudar={(v, juntar) => mudar({ irregular: v }, juntar)} />
+          </div>
+        </>
+      )}
       <Beira valor={valor.beira} aoEscolher={(beira) => mudar({ beira })} />
       <Material semNenhum="Automático" valor={valor.material} aoEscolher={(material) => mudar({ material })}>
         {valor.material === undefined && <p className="lb-field__hint">{DICA_DO_AUTOMATICO}</p>}
@@ -101,22 +113,25 @@ function CartaoDaMontanha({ forma }: { readonly forma?: MontanhaDoRelevo }) {
       <Chave ligada={valor.escadas} aoMudar={(escadas) => mudar({ escadas })} dica="Uma escada talhada em cada andar.">Escadas até o topo</Chave>
       {forma !== undefined && (
         <>
-          <div className="lb-field">
-            <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={sortear}>Sorteio novo</button>
-            <p className="lb-field__hint">Muda só o contorno e as escadas desta montanha. As outras ficam como estão.</p>
-          </div>
-          <ApagarAForma id={forma.id}>Apagar a montanha</ApagarAForma>
+          {sorteia && (
+            <div className="lb-field">
+              <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={sortear}>Sorteio novo</button>
+              <p className="lb-field__hint">{daMao ? 'Muda só os andares em que você não mexeu.' : 'Muda só o contorno e as escadas desta montanha. As outras ficam como estão.'}</p>
+            </div>
+          )}
+          <ApagarAForma>Apagar a montanha</ApagarAForma>
         </>
       )}
     </>
   )
 }
 
-function CartaoDoPenhasco({ forma }: { readonly forma?: PenhascoDoRelevo }) {
+function CartaoDoPenhasco({ forma, desenho }: { readonly forma?: PenhascoDoRelevo; readonly desenho?: ReactNode }) {
   const novo = useFerramentaDoRelevo((s) => s.novo.penhasco)
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
   const mudarEste = useMudarForma()
   const valor = forma ?? novo
+  const daMao = forma?.area !== undefined
   const mudar = (muda: Partial<PenhascoNovo>, juntar?: string): void => {
     mudarNovo('penhasco', muda)
     if (forma !== undefined) mudarEste(forma.id, muda, juntar)
@@ -124,16 +139,17 @@ function CartaoDoPenhasco({ forma }: { readonly forma?: PenhascoDoRelevo }) {
   return (
     <>
       {forma === undefined ? <Cabeca titulo="Penhasco novo">Vale para o próximo que você puxar</Cabeca> : <Cabeca titulo="Penhasco">{`${metrosDe(forma.altura)} de queda`}</Cabeca>}
+      {desenho}
       <Regua id="lb-relevo-altura" rotulo="Altura" limites={[1, TETO]} passo={1} dizer={altura} valor={valor.altura} aoMudar={(v, juntar) => mudar({ altura: v }, juntar)} />
-      <Regua id="lb-relevo-fundo" rotulo="Largura do alto" limites={FUNDO_DO_PENHASCO} passo={1} dizer={quadrados} valor={valor.fundo} aoMudar={(v, juntar) => mudar({ fundo: v }, juntar)} />
+      {!daMao && <Regua id="lb-relevo-fundo" rotulo="Largura do alto" limites={FUNDO_DO_PENHASCO} passo={1} dizer={quadrados} valor={valor.fundo} aoMudar={(v, juntar) => mudar({ fundo: v }, juntar)} />}
       <Beira valor={valor.beira} aoEscolher={(beira) => mudar({ beira })} />
       <Material semNenhum="Automático" valor={valor.material} aoEscolher={(material) => mudar({ material })}>
         {valor.material === undefined && <p className="lb-field__hint">{DICA_DO_AUTOMATICO}</p>}
       </Material>
       {forma !== undefined && (
         <>
-          <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarEste(forma.id, { lado: forma.lado === 1 ? -1 : 1 })}>Virar o lado alto (F)</button>
-          <ApagarAForma id={forma.id}>Apagar o penhasco</ApagarAForma>
+          {!daMao && <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarEste(forma.id, { lado: forma.lado === 1 ? -1 : 1 })}>Virar o lado alto (F)</button>}
+          <ApagarAForma>Apagar o penhasco</ApagarAForma>
         </>
       )}
     </>
@@ -197,20 +213,61 @@ function CartaoDoMaterial() {
   )
 }
 
-/** O cartão da forma escolhida no mapa. */
-function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
+/** Com mais de uma: o que vale para todas juntas. */
+function CartaoDasFormas({ quantas }: { readonly quantas: number }) {
+  return (
+    <>
+      <Cabeca titulo={`${quantas} formas escolhidas`}>Arraste uma delas para levar todas</Cabeca>
+      <p className="lb-field__hint">Shift e clique soma uma forma ou tira a que já estava. Esc solta.</p>
+      <button type="button" className="lb-btn lb-btn--block" onClick={copiarEscolhidas}>Copiar (Ctrl+D)</button>
+      <button type="button" className="lb-btn lb-btn--block" onClick={() => trancarEscolhidas(true)}>Trancar todas</button>
+      <ApagarAForma>Apagar todas</ApagarAForma>
+    </>
+  )
+}
+
+/** O cartão da forma escolhida no mapa, com o caminho de volta quando ela é só uma parte do vulcão. */
+function CartaoDaEscolha({ forma }: { readonly forma: FormaDoRelevo }) {
+  const junto = useFerramentaDoRelevo((s) => s.junto)
+  const { escolher } = useFerramentaDoRelevo.getState()
+  const andar = useMapStore((s) => alturasDoAndar(s.map, s.pisoAtivo))
+  const dono = andar === undefined ? undefined : vulcaoDaParte(andar, forma.id)
+  return (
+    <div id={ID_DO_CARTAO_DA_FORMA} className="lb-relevo-cartao" tabIndex={-1}>
+      {dono !== undefined && junto.length === 0 && <button type="button" className="lb-btn lb-btn--block" onClick={() => escolher(dono.id)}>Voltar ao vulcão</button>}
+      {junto.length > 0 ? <CartaoDasFormas quantas={junto.length + 1} /> : <CartaoDaForma forma={forma} desenho={andar !== undefined && estaTrancada(andar, forma.id) ? <FormaTrancada /> : <Desenho forma={forma} />} />}
+    </div>
+  )
+}
+
+/** O que muda o desenho dela. Com a Selecionar na mão os pontos não aparecem: o cartão leva à ferramenta que os tem. */
+function Desenho({ forma }: { readonly forma: FormaDoRelevo }) {
+  const noRelevo = useMapStore((s) => s.activeTool === 'relevo')
+  const setActiveTool = useMapStore((s) => s.setActiveTool)
+  if (!noRelevo) return <button type="button" className="lb-btn lb-btn--block" onClick={() => setActiveTool('relevo')}>Mudar o desenho no mapa</button>
+  return (
+    <>
+      <MexerNaForma tipo={forma.tipo} />
+      {forma.tipo === 'montanha' && <AndaresDaMontanha forma={forma} />}
+      {forma.tipo === 'montanha' && forma.vulcao !== undefined && <PartesDoVulcao forma={forma} />}
+    </>
+  )
+}
+
+function CartaoDaForma({ forma, desenho }: { readonly forma: FormaDoRelevo; readonly desenho: ReactNode }) {
   const mudar = useMudarForma()
   const noModo = useFerramentaDoRelevo((s) => s.modo === 'passagem')
   const noRelevo = useMapStore((s) => s.activeTool === 'relevo')
-  if (forma.tipo === 'montanha') return forma.vulcao === undefined ? <CartaoDaMontanha key={forma.id} forma={forma} /> : <CartaoDoVulcao key={forma.id} forma={forma} vulcao={forma.vulcao} apagar={<ApagarAForma id={forma.id}>Apagar o vulcão</ApagarAForma>} />
-  if (forma.tipo === 'penhasco') return <CartaoDoPenhasco key={forma.id} forma={forma} />
-  if (forma.tipo === 'rio' || forma.tipo === 'lago') return <CartaoDaAguaEscolhida aguaId={forma.agua} forma={forma} apagar={<ApagarAForma id={forma.id}>{forma.tipo === 'rio' ? 'Apagar o rio' : 'Apagar o lago'}</ApagarAForma>} />
+  if (forma.tipo === 'montanha') return forma.vulcao === undefined ? <CartaoDaMontanha key={forma.id} forma={forma} desenho={desenho} /> : <CartaoDoVulcao key={forma.id} forma={forma} vulcao={forma.vulcao} desenho={desenho} apagar={<ApagarAForma>Apagar o vulcão</ApagarAForma>} />
+  if (forma.tipo === 'penhasco') return <CartaoDoPenhasco key={forma.id} forma={forma} desenho={desenho} />
+  if (forma.tipo === 'rio' || forma.tipo === 'lago') return <CartaoDaAguaEscolhida aguaId={forma.agua} forma={forma} desenho={desenho} apagar={<ApagarAForma>{forma.tipo === 'rio' ? 'Apagar o rio' : 'Apagar o lago'}</ApagarAForma>} />
   if (forma.tipo === 'pincel' || forma.tipo === 'tinta') {
     const pintura = forma.tipo === 'tinta'
     return (
       <>
         <Cabeca titulo={pintura ? 'Pintura' : 'Pincelada'}>{pintura ? 'O material de um pedaço do chão' : `${forma.sobe > 0 ? 'Subiu' : 'Desceu'} o chão em ${Math.abs(forma.sobe)}`}</Cabeca>
-        <ApagarAForma id={forma.id}>{pintura ? 'Apagar a pintura' : 'Apagar a pincelada'}</ApagarAForma>
+        {desenho}
+        <ApagarAForma>{pintura ? 'Apagar a pintura' : 'Apagar a pincelada'}</ApagarAForma>
       </>
     )
   }
@@ -222,10 +279,11 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
     return (
       <>
         <Cabeca titulo={forma.que === 'pedra' ? 'Ponte de pedra' : 'Ponte de corda'}>{`${quadrados(Math.round(Math.hypot(forma.b[0] - forma.a[0], forma.b[1] - forma.a[1])))} de vão`}</Cabeca>
+        {desenho}
         {largura}
         <p className="lb-field__hint">A ficha passa por cima ou por baixo conforme o andar de onde vem. Solte com Ctrl para ela ficar em cima, e com Ctrl e Shift para ficar embaixo. Os moradores e os personagens com rotina atravessam sozinhos. A gente da rua atravessa quando há rua pintada nas duas pontas.</p>
         {proxima}
-        <ApagarAForma id={forma.id}>Apagar a ponte</ApagarAForma>
+        <ApagarAForma>Apagar a ponte</ApagarAForma>
       </>
     )
   }
@@ -233,12 +291,20 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
   return (
     <>
       <Cabeca titulo={escada ? 'Escada' : 'Rampa'}>{`Do andar ${dizerAltura(forma.de)} ao ${dizerAltura(forma.para)}`}</Cabeca>
+      {desenho}
       {largura}
       <p className="lb-field__hint">Se um dos dois andares sair do lugar, ela sai junto e o recado avisa.</p>
       {proxima}
-      <ApagarAForma id={forma.id}>{escada ? 'Apagar a escada' : 'Apagar a rampa'}</ApagarAForma>
+      <ApagarAForma>{escada ? 'Apagar a escada' : 'Apagar a rampa'}</ApagarAForma>
     </>
   )
+}
+
+/** O que o arrasto no vazio faz: a caixa também abre com Shift, mas a tecla sozinha ninguém acharia. */
+function CartaoDoEscolher() {
+  const faz = useFerramentaDoRelevo((s) => s.arrastoNoVazio)
+  const setFaz = useFerramentaDoRelevo((s) => s.setArrastoNoVazio)
+  return <Opcoes rotulo="Arrastar no vazio" opcoes={NO_VAZIO} valor={faz} aoEscolher={setFaz} />
 }
 
 function CartaoDoModo({ modo }: { readonly modo: ModoDoRelevo }) {
@@ -248,6 +314,7 @@ function CartaoDoModo({ modo }: { readonly modo: ModoDoRelevo }) {
   if (modo === 'passagem') return <CartaoDaPassagem />
   if (modo === 'agua') return <CartaoDaAguaNova />
   if (modo === 'vulcao') return <CartaoDoVulcaoNovo />
+  if (modo === 'mover') return <CartaoDoEscolher />
   return modo === 'material' ? <CartaoDoMaterial /> : null
 }
 
@@ -264,7 +331,7 @@ export function CartaoDaSetaNoRelevo({ senao }: { readonly senao: ReactNode }) {
   return (
     <section className="lb-section" aria-label="Relevo">
       {recado !== '' && <p className="lb-field__hint lb-cidade-recado" role="status">{recado}</p>}
-      <CartaoDaForma forma={forma} />
+      <CartaoDaEscolha forma={forma} />
     </section>
   )
 }
@@ -292,7 +359,7 @@ export function FichaDoRelevo() {
       <ModosDoRelevo />
       <p className={`lb-field__hint lb-cidade-recado${puxando?.ruim === true ? ' lb-relevo-recusa' : ''}`} role="status">{puxando?.texto ?? (recado === '' ? DICAS[modo] : recado)}</p>
       <ChaveDasArvores modo={modo} />
-      {forma !== undefined ? <CartaoDaForma forma={forma} /> : aguaTocada !== null ? <CartaoDaAguaEscolhida aguaId={aguaTocada} /> : <CartaoDoModo modo={modo} />}
+      {forma !== undefined ? <CartaoDaEscolha forma={forma} /> : aguaTocada !== null ? <CartaoDaAguaEscolhida aguaId={aguaTocada} /> : <CartaoDoModo modo={modo} />}
       <details className="lb-relevo-cara" open={modo === 'mover' && forma === undefined}>
         <summary>O relevo deste piso</summary>
         <div className="lb-relevo-cara__dentro">

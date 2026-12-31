@@ -176,6 +176,8 @@ export interface EscolhaNoCanvas {
    * aviso do que sumiu.
    */
   apagar: () => void
+  /** Ctrl+D na forma do relevo escolhida. `false` = não há: a tecla é da seleção. */
+  copiar: () => boolean
 }
 
 export function criarEscolhaNoCanvas(dep: {
@@ -185,7 +187,7 @@ export function criarEscolhaNoCanvas(dep: {
   trilhos: Pick<GestoDosTrilhos, 'apagarEscolhido' | 'soltarEscolhido'>
   bairro: Pick<GestoDoBairroNoEditor, 'apagarEscolhido' | 'soltarEscolhido'>
   caverna: Pick<GestoDaCavernaNoEditor, 'apagarEscolhida' | 'soltarEscolhida'>
-  relevo: Pick<GestoDoRelevoNoEditor, 'apagarEscolhido' | 'soltarEscolhido'>
+  relevo: Pick<GestoDoRelevoNoEditor, 'apagarEscolhido' | 'copiarEscolhido' | 'soltarEscolhido'>
   poca: Pick<PocasNoEditor, 'apagarEscolhida'>
 }): EscolhaNoCanvas {
   return {
@@ -221,6 +223,10 @@ export function criarEscolhaNoCanvas(dep: {
       }
       // O papel no chão escolhido (20/11/2026) também mora fora de `selection`: o Esc o solta igual.
       useDocumentosDoMestreStore.getState().selecionarPapel(null)
+    },
+    copiar() {
+      const { activeTool } = useMapStore.getState()
+      return (activeTool === 'relevo' || activeTool === 'select') && !barradoPeloGesto() && dep.relevo.copiarEscolhido()
     },
     apagar() {
       // No meio de um arrasto, nada some (nem o pino, a zona ou o risco abertos) e o aviso do que sumiu não sai: a store diz por quê.

@@ -6,7 +6,7 @@ import type { MedidaDaMalha } from '../../caverna/malha'
 import type { Caixa, Ponto } from '../../cidade/contas'
 import type { AguaDoGesto, FeitoNoRelevo } from '../gestos'
 import { cenaDoRelevo } from '../noMapa'
-import { estaTrancada, partesNoAndar } from '../partesDoVulcao'
+import { partesNoAndar } from '../partesDoVulcao'
 import { caixaDaForma } from './contorno'
 import { mover, nadaMudou, semRepetir } from './editar'
 
@@ -64,6 +64,3 @@ export function copiar(map: MapData, numero: number, ids: readonly string[], nov
   // Não coube ao lado, ou perderia o apoio: nada nasce, e o recado diz por quê.
   return feito.piso === comAsDuas ? { ...nadaMudou(cena, ...feito.avisos), ids: [] } : { ...feito, aguas, ids: nascem }
 }
-
-/** Alguma das escolhidas está trancada? A barrinha pergunta. */
-export const algumaTrancada = (map: MapData, numero: number, ids: readonly string[]): boolean => ids.some((id) => estaTrancada(cenaDoRelevo(map, numero).piso, id))

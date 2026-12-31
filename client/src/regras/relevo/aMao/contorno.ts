@@ -14,6 +14,13 @@ import { degrausDaMontanha, degrausDoPenhasco, emContorno } from '../montanha'
 /** O que da forma está na mão: um andar da montanha (0 = o pé), a boca do vulcão, ou `null` = a forma inteira. */
 export type ParteDaForma = number | 'cratera' | null
 
+/** A parte que está mesmo na mão: a montanha tem sempre um andar escolhido (o pé, se ele não disse outro), e o andar que saiu passa a vez ao de baixo. */
+export function parteQueVale(f: FormaDoRelevo, parte: ParteDaForma): ParteDaForma {
+  if (f.tipo !== 'montanha') return null
+  if (parte === 'cratera') return f.vulcao === undefined || degrausDaMontanha(f).boca === undefined ? 0 : parte
+  return Math.min(parte ?? 0, Math.max(0, (emContorno(f).andaresDaMao?.length ?? 1) - 1))
+}
+
 /** Menor que isto, em células, a parte sumiria. */
 export const MENOR_FORMA = 12
 

@@ -1,0 +1,251 @@
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
+import { createEmptyMap } from '../lib/mapFactory'
+import { andaresDa } from '../regras/relevo/aMao/andares'
+import { relevoDoAndar } from '../regras/relevo/dePe'
+import { celulaEm } from '../regras/relevo/malha'
+import { idsEscolhidos, useFerramentaDoRelevo } from '../stores/ferramentaDoRelevo'
+import { trancarEscolhidas } from '../stores/formaEscolhida'
+import { useMapStore } from '../stores/mapStore'
+import { useToastStore } from '../stores/toastStore'
+import type { MapData } from '../types/map'
+import type { FormaDoRelevo, MontanhaDoRelevo } from '../types/mapa/relevo'
+import { PixiCanvas } from './PixiCanvas'
+import { alcasDaForma, lugaresDasAlcas, type Alca } from './relevo/edicao/alcasDaForma'
+
+/**
+ * MEXER NO RELEVO PRONTO, com o PixiCanvas montado e só por gesto: o clique que escolhe em qualquer modo, o ponto que se puxa, os dois cliques
+ * que o tiram, o pincel que soma e tira, a cópia, o cadeado e a caixa. Um Ctrl+Z por gesto. Mesmo arranjo de `PixiCanvas.relevo.test.tsx`.
+ */
+
+const tela = vi.hoisted(() => {
+  const palcos: Container[] = []
+  return { palcos, largura: 1200, altura: 800 }
+})
+
+/**
+ * Sem GPU não há quadro para esperar: a espera da abertura do editor (`esperarAGpuSossegar`, e71ef058d, 01/12/2026)
+ * resolve pelos quadros do jsdom ou, com a máquina carregada, só no teto de 2 s; o `monta` não espera o `init` e a
+ * ficha ainda não está no palco. Aqui ela resolve na hora, como antes de e71ef058d; o resto do módulo é o real.
+ */
+vi.mock('./aberturaDoEditor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./aberturaDoEditor')>()),
+  esperarAGpuSossegar: async (): Promise<void> => {},
+}))
+
+vi.mock('pixi.js', async (importOriginal) => {
+  const pixi = await importOriginal<typeof import('pixi.js')>()
+  class ApplicationSemGpu {
+    readonly stage = new pixi.Container()
+    readonly screen = new pixi.Rectangle(0, 0, tela.largura, tela.altura)
+    // O canvas escuta o `resize` do renderer para redesenhar grade e fundo.
+    readonly renderer = Object.assign(new pixi.EventEmitter(), { resolution: 1 })
+    readonly ticker = { add: () => {}, remove: () => {} }
+    readonly canvas = document.createElement('canvas')
+    constructor() {
+      tela.palcos.push(this.stage)
+    }
+    async init(): Promise<void> {}
+    resize(): void {}
+    destroy(): void {
+      this.canvas.remove()
+    }
+  }
+  class TextSemMedida extends pixi.Text {
+    protected override updateBounds(): void {
+      this._bounds.set(0, 0, 40, 14)
+    }
+  }
+  return { ...pixi, Application: ApplicationSemGpu, Text: TextSemMedida }
+})
+
+const GRADE = 64
+const BOTAO_ESQUERDO = 0
+/** O pintor é grande: na máquina carregada, carregá-lo passa dos 10 s que o vitest dá a um `afterEach`. */
+const ESPERA_DO_PINTOR_MS = 60_000
+
+/** Ponto de mundo em px do contêiner, pela câmera que o canvas aplicou no enquadramento de abertura. */
+function naTela(mundo: { x: number; y: number }): { x: number; y: number } {
+  const camera = useMapStore.getState().camera
+  return { x: camera.x + mundo.x * camera.scale, y: camera.y + mundo.y * camera.scale }
+}
+
+let raiz: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+  // O jsdom não tem ResizeObserver, e o canvas acompanha o tamanho do contêiner com ele.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  )
+  tela.palcos.length = 0
+  raiz = document.createElement('div')
+  document.body.appendChild(raiz)
+  root = createRoot(raiz)
+})
+
+afterEach(async () => {
+  act(() => root.unmount())
+  raiz.remove()
+  // Sem worker, a página carrega o pintor do relevo por conta própria: acabar antes de ele chegar deixa um erro solto na rodada inteira.
+  await vi.dynamicImportSettled()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+}, ESPERA_DO_PINTOR_MS)
+
+/** Monta o canvas e espera o `setup` assíncrono chegar até o fim (o canvas anexado ao contêiner). */
+async function monta(): Promise<void> {
+  const exportador = vi.fn()
+  await act(async () => {
+    root.render(<PixiCanvas onImageExporterChange={exportador} />)
+  })
+  // `onImageExporterChange` é das últimas coisas do setup: com ele chamado, os ouvintes estão todos ligados.
+  await vi.waitFor(() => expect(exportador).toHaveBeenCalled())
+  // O enquadramento de abertura zera o rastro de avisos de antes do gesto.
+  useToastStore.setState({ toasts: [] })
+}
+
+function palco(): Container {
+  const p = tela.palcos.at(-1)
+  if (p === undefined) throw new Error('o PixiCanvas não criou o Application')
+  return p
+}
+
+function ponteiro(tipo: 'pointerdown' | 'pointermove' | 'pointerup', mundo: { x: number; y: number }, { alt = false, shift = false } = {}): void {
+  const p = naTela(mundo)
+  const e = new FederatedPointerEvent(new EventBoundary())
+  e.pointerType = 'mouse'
+  e.pointerId = 1
+  e.isPrimary = true
+  e.button = BOTAO_ESQUERDO
+  e.altKey = alt
+  e.shiftKey = shift
+  e.global.set(p.x, p.y)
+  act(() => {
+    palco().emit(tipo, e)
+  })
+}
+
+type Lugar = readonly [number, number]
+const em = ([x, y]: Lugar): { x: number; y: number } => ({ x: x * GRADE, y: y * GRADE })
+
+function arrasta(pontos: readonly Lugar[], { solta = true, ...teclas }: { solta?: boolean; alt?: boolean; shift?: boolean } = {}): void {
+  ponteiro('pointerdown', em(pontos[0]), teclas)
+  for (const p of pontos) ponteiro('pointermove', em(p), teclas)
+  if (solta) ponteiro('pointerup', em(pontos[pontos.length - 1]), teclas)
+}
+const clica = (lugar: Lugar, teclas = {}): void => arrasta([lugar], teclas)
+
+function tecla(key: string, code = key, com: KeyboardEventInit = {}): void {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, ...com }))
+  })
+}
+
+const agora = (): MapData => useMapStore.getState().map
+const passos = (): number => useMapStore.getState().past.length
+const desfaz = (): void => act(() => useMapStore.getState().undo())
+function altura([x, y]: Lugar): number {
+  const r = relevoDoAndar(agora(), 0)
+  return r === undefined ? 0 : r.malha.H[celulaEm(r.malha, x, y)]
+}
+
+const formas = (): readonly FormaDoRelevo[] => agora().alturas?.[0]?.formas ?? []
+const escolhidas = (): readonly string[] => idsEscolhidos(useFerramentaDoRelevo.getState())
+function montanha(): MontanhaDoRelevo {
+  const f = formas()[0]
+  if (f?.tipo !== 'montanha') throw new Error('esperava a montanha')
+  return f
+}
+/** Onde estão as alças de um tipo, na forma que ele tem na mão. */
+function alcas(f: FormaDoRelevo, andar: number, tipo: Alca['tipo']): Lugar[] {
+  const px = GRADE * useMapStore.getState().camera.scale
+  return lugaresDasAlcas(alcasDaForma(f, andar, px), px).filter((l) => l.alca.tipo === tipo).map((l) => l.onde)
+}
+const maisADireita = (lugares: readonly Lugar[]): Lugar => lugares.reduce((a, b) => (b[0] > a[0] ? b : a))
+
+async function abre(map: MapData): Promise<void> {
+  useFerramentaDoRelevo.setState({ ...useFerramentaDoRelevo.getInitialState() })
+  useMapStore.setState({ map, selection: [], selectedPinId: null, past: [], future: [], pisoAtivo: 0, activeTool: 'relevo', camera: { x: 0, y: 0, scale: 1 } })
+  await monta()
+}
+
+it('em qualquer modo o clique escolhe a montanha; o ponto puxado muda só o contorno, dois cliques o tiram, Esc desiste, e cada gesto é um Ctrl+Z', async () => {
+  await abre(createEmptyMap('m_editar', 'Relevo', 90, 64, GRADE))
+  act(() => useFerramentaDoRelevo.getState().mudarNovo('montanha', { andares: 2, altura: 6, escadas: false }))
+  arrasta([[30, 30], [36, 30], [44, 30]])
+  tecla('3', 'Digit3')
+  expect(escolhidas()).toEqual([])
+
+  // No modo Subir e descer, o clique não pinta por cima dela: põe na mão o andar debaixo do dedo.
+  const pronta = agora()
+  const beiraDoPe = maisADireita(alcas(montanha(), 0, 'ponto'))
+  clica([beiraDoPe[0] - 0.75, beiraDoPe[1]])
+  expect([escolhidas(), useFerramentaDoRelevo.getState().parte, agora()]).toEqual([[montanha().id], 0, pronta])
+
+  const longe: Lugar = [beiraDoPe[0] + 6, beiraDoPe[1]]
+  const ali: Lugar = [beiraDoPe[0] + 3, beiraDoPe[1]]
+  const alto = andaresDa(montanha())[1].voltas
+  arrasta([beiraDoPe, longe], { solta: false })
+  expect(agora()).toBe(pronta)
+  tecla('Escape')
+  ponteiro('pointerup', em(longe))
+  expect([agora(), escolhidas()]).toEqual([pronta, [montanha().id]])
+
+  arrasta([beiraDoPe, longe])
+  expect([altura(ali), passos()]).toEqual([andaresDa(montanha())[0].altura, 2])
+  expect(andaresDa(montanha())[1].voltas).toEqual(alto)
+  const puxada = maisADireita(alcas(montanha(), 0, 'ponto'))
+  expect(puxada[0]).toBeGreaterThan(beiraDoPe[0] + 4)
+  clica(puxada)
+  clica(puxada)
+  expect([altura(ali), passos()]).toEqual([0, 3])
+  desfaz()
+  desfaz()
+  expect(agora()).toEqual(pronta)
+
+  // O canto estica, e a forma continua na mão. O traço no vazio volta a ser do modo.
+  const canto = maisADireita(alcas(montanha(), 0, 'canto').filter(([, y]) => y > 30))
+  arrasta([canto, [canto[0] + 8, canto[1]]])
+  expect(altura(ali)).toBeGreaterThan(0)
+  arrasta([[4, 4], [8, 4]])
+  expect([altura([6, 4]), escolhidas(), passos()]).toEqual([2, [], 3])
+})
+
+it('o pincel soma e tira na escolhida sem criar outra; a cópia nasce ao lado, a trancada não sai do lugar, e a caixa escolhe as duas', async () => {
+  await abre(createEmptyMap('m_editar', 'Relevo', 90, 64, GRADE))
+  act(() => useFerramentaDoRelevo.getState().mudarNovo('montanha', { andares: 1, altura: 4, escadas: false }))
+  arrasta([[24, 30], [28, 30], [34, 30]])
+  const [x] = maisADireita(alcas(montanha(), 0, 'ponto'))
+  act(() => useFerramentaDoRelevo.getState().setMexer('somar'))
+  arrasta([[x - 2, 30], [x + 4, 30]])
+  expect([altura([x + 3, 30]), formas().length, passos()]).toEqual([4, 1, 2])
+  arrasta([[x + 2, 30], [x + 6, 30]], { alt: true })
+  expect([altura([x + 3, 30]), altura([x - 2, 30]), passos()]).toEqual([0, 4, 3])
+
+  const original = montanha()
+  tecla('d', 'KeyD', { ctrlKey: true })
+  expect([formas().length, escolhidas()]).toEqual([2, [formas()[1].id]])
+  expect(formas()[0]).toEqual(original)
+  act(() => trancarEscolhidas(true))
+  const trancada = agora()
+  tecla('Delete')
+  expect(agora().alturas).toEqual(trancada.alturas)
+
+  // A caixa pega quem tem o meio dentro; com uma trancada no meio, nenhuma anda.
+  tecla('1', 'Digit1')
+  arrasta([[2, 2], [60, 40], [88, 62]], { shift: true })
+  expect([...escolhidas()].sort()).toEqual(formas().map((f) => f.id).sort())
+  clica([24, 30], { shift: true })
+  expect(escolhidas()).toEqual([formas()[1].id])
+  arrasta([[24, 30], [30, 30], [30, 40]])
+  expect(agora().alturas).toEqual(trancada.alturas)
+})

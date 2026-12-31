@@ -65,7 +65,7 @@ export function CartaoDaAguaNova() {
 }
 
 /** `forma` ausente = a água é do mapa, mas não do relevo. */
-export function CartaoDaAguaEscolhida({ aguaId, forma, apagar }: { readonly aguaId: string; readonly forma?: RioDoRelevo | LagoDoRelevo; readonly apagar?: ReactNode }) {
+export function CartaoDaAguaEscolhida({ aguaId, forma, desenho, apagar }: { readonly aguaId: string; readonly forma?: RioDoRelevo | LagoDoRelevo; readonly desenho?: ReactNode; readonly apagar?: ReactNode }) {
   const aguas = useMapStore((s) => s.map.aguas)
   const mudarAgua = useMapStore((s) => s.mudarAgua)
   const noRelevo = useMapStore((s) => s.noRelevo)
@@ -95,7 +95,8 @@ export function CartaoDaAguaEscolhida({ aguaId, forma, apagar }: { readonly agua
 
   return (
     <>
-      <Cabeca titulo={nomeDaAgua(agua, aguas ?? [])}>{forma === undefined ? 'Desenhado na ferramenta Água' : agua.tipo === 'rio' ? 'Para mudar o caminho, use a ferramenta Água' : 'Fica no andar em que foi pintado'}</Cabeca>
+      <Cabeca titulo={nomeDaAgua(agua, aguas ?? [])}>{forma === undefined ? 'Desenhado na ferramenta Água' : agua.tipo === 'rio' ? 'Corta o relevo e cai em cada beira' : 'Fica no andar em que foi pintado'}</Cabeca>
+      {desenho}
       <Opcoes rotulo="Líquido" opcoes={LIQUIDOS} valor={liquidoDa(agua)} aoEscolher={trocarOLiquido} />
       {agua.tipo === 'rio' && agua.anel !== true && (
         <Chave ligada={forma !== undefined} aoMudar={descer} dica={forma === undefined ? 'Ligada, o rio corta a montanha e cai em cada degrau.' : 'Desligada, a garganta fecha e o rio passa por cima, como era antes.'}>Desce pelo relevo</Chave>

@@ -5,7 +5,7 @@ import { encherVoltas, quantasCelulas, voltasExatas } from '../../formaDoTraco/v
 import type { CenaDoRelevo, FeitoNoRelevo } from '../gestos'
 import { ANDARES_MAX, TETO } from '../medidas'
 import { emContorno, paraDentro, recuoDoAndar } from '../montanha'
-import { comAndares, semCratera } from './contorno'
+import { celulasDaParte, comAndares, semCratera } from './contorno'
 import { formaDoId, nadaMudou, porAMudada, semOAndar } from './editar'
 
 const SEM_BOCA = 'Assim a cratera não caberia mais no topo.'
@@ -54,6 +54,17 @@ export function andarEmCima(cena: CenaDoRelevo, id: string): FeitoNoRelevo {
   const cima = { ...chao, dentro: chao.dentro.map((_, q) => (longe[q] >= recuo ? 1 : 0)) }
   if (quantasCelulas(cima) < MENOR_TOPO) return nadaMudou(cena, 'O topo é pequeno demais para mais um andar: puxe o contorno dele para fora.')
   return porAndares(cena, m, [...lista, { voltas: voltasExatas(cima), altura: topo.altura + sobe, daMao: true }])
+}
+
+/** O andar mais alto que cobre este ponto: é ele que o clique põe na mão. Na pedra em pé, é o de baixo dela. */
+export function andarNoPonto(m: MontanhaDoRelevo, x: number, y: number): number {
+  const lista = andaresDa(m)
+  for (let n = lista.length - 1; n > 0; n -= 1) {
+    const { i0, j0, L, A, dentro } = celulasDaParte(m, n) ?? { i0: 0, j0: 0, L: 0, A: 0, dentro: new Uint8Array(0) }
+    const [i, j] = [Math.floor(x * 2) - i0, Math.floor(y * 2) - j0]
+    if (i >= 0 && j >= 0 && i < L && j < A && dentro[j * L + i] === 1) return n
+  }
+  return 0
 }
 
 export function tirarAndar(cena: CenaDoRelevo, id: string, n: number): FeitoNoRelevo {

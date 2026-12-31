@@ -2,7 +2,7 @@ import { TECLA_DO_MODO_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo } fro
 import { useMapStore } from '../../stores/mapStore'
 
 const MODOS: readonly { readonly id: ModoDoRelevo; readonly nome: string; readonly traco: string }[] = [
-  { id: 'mover', nome: 'Mover', traco: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6c-3 0-4.4-1.6-5.7-4L4.6 13.7a1.5 1.5 0 0 1 2.6-1.5L9 14.5V8' },
+  { id: 'mover', nome: 'Escolher', traco: 'M6 3.5v15l4-3.6 2.7 6 2.6-1.2-2.7-5.8 5.4-.4z' },
   { id: 'montanha', nome: 'Montanha', traco: 'M2.5 20 9 7l4 7 2.5-4 6 10zM7 11l2 2 2-2.5' },
   { id: 'altura', nome: 'Altura', traco: 'M7 20V6m0 0L3.5 9.5M7 6l3.5 3.5M17 4v14m0 0 3.5-3.5M17 18l-3.5-3.5' },
   { id: 'penhasco', nome: 'Penhasco', traco: 'M3 6h9v5l-1.5 3L12 17v3h9M6 9v2M9 9v3M7 14v3' },
