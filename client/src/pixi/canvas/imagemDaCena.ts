@@ -314,6 +314,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // E a CHUVA, a NEVE e o resto do Ambiente, pelo mesmo motivo; e o pincel do Ambiente que mora na sala
       // secreta, na zona oculta ou na casa de teto fechado sairia desenhado na imagem dos jogadores (FX-NEVOA2-062).
       ctx.neblinaDoEditor.ambiente,
+      // E a ATMOSFERA: a tempestade é do instante, não do mapa.
+      ctx.neblinaDoEditor.atmosfera.ceu,
+      ctx.neblinaDoEditor.atmosfera.ar,
+      ctx.neblinaDoEditor.atmosfera.nevoaBaixa,
       // A gente, as pegadas e as áreas presas são da sessão, também as de dentro da sala secreta.
       ...(trocaAsDaStore ? FAIXAS_DA_SESSAO.map(ctx.baseDaFaixa) : []),
       ...pedido.esconderTambem,

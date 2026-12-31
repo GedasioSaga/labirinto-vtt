@@ -39,7 +39,6 @@ import type { PointNotice } from '../../lib/pointActions'
 import type { VisitedPlace } from '../playerPlaces'
 import type { NoiseDirection } from '../../lib/noise'
 import type { EcoNaTela } from '../../lib/eco/desenhoDoEco'
-import type { RaioNaPagina } from './raioNaConexao'
 import type { TokenAction } from '../../lib/tokenActions'
 import type { PersonalNote } from '../../lib/minhasNotas'
 import type { TokenActionNotice } from '../tokenCard'
@@ -608,8 +607,6 @@ export interface PlayerState {
   noise?: { id: string; dir: NoiseDirection; oQue?: string; som?: number }
   /** O ECO DO MECANISMO: o que ela viu se mexer há pouco, até `ECOS_NA_TELA`; a tela desenha e deixa morrer (`ecoNaConexao.ts`). */
   ecos?: readonly EcoNaTela[]
-  /** RAIO DA ATMOSFERA: o último que o mestre mandou (`raioNaConexao.ts`); o clima da cena lê cada um uma vez. */
-  raio?: RaioNaPagina
   /** TREM: os vagões que ela vê, num objeto que se atualiza por dentro (`tremNaConexao.ts`). Ausente = nenhum à vista. */
   trens?: TrensNaPagina
   /** Os que ela vê do alto, no piso de baixo (`alto.abaixo`): só desenho, sem som e sem subir. */
