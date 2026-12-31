@@ -56,6 +56,7 @@ function aguasQueSaem({ alturas = [], aguas = [] }: MapaDoAndar, escondida: (agu
 function lugaresDe(f: Exclude<FormaDoRelevo, FormaComAgua>): Ponto[] {
   if (f.tipo === 'pincel' || f.tipo === 'tinta') return espalhadas(f.celulas)
   if (f.tipo === 'passagem' || f.tipo === 'ponte') return lugaresDaLinha(f)
+  if (f.tipo === 'muralha') return f.altos.flat()
   const { i0, j0, L, A, degrau } = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
   const passo = Math.max(1, Math.ceil(Math.sqrt((L * A) / AMOSTRAS)))
   const o: Ponto[] = []

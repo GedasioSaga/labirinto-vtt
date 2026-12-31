@@ -7,7 +7,7 @@ import { caixaDaFicha, caixaDaPeca } from '../../lib/canhao/caixaDoAlcance'
 import { distanciaAoObjeto } from '../../lib/itemNoMapa'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { bocaDoCanhao, bocaNoDesenho, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
-import { paredesDoTiro } from '../../regras/paradaDoTiro'
+import { origemDoTiro, paredesDoTiro } from '../../regras/paradaDoTiro'
 import { encostadaNoCanhao } from '../../regras/pegaDoCanhao'
 import { acharCanhao, naveDoCanhao } from '../../regras/veiculo/canhoesDeBordo'
 import type { Bounds } from '../../pixi/world'
@@ -94,7 +94,7 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection, 
   const lerPeca = (id: string): PecaNaMao | null => {
     const p = map === null ? undefined : acharCanhao(map, id)
     if (map === null || p === undefined || resolvido === null) return null
-    return { canhao: resolvido, origem: bocaDoCanhao(p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map.vistaDosMoveis)), frente: frenteDaPeca(p), paredes: paredesDoTiro(map, p) }
+    return { canhao: resolvido, origem: origemDoTiro(map, p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map.vistaDosMoveis)), frente: frenteDaPeca(p), paredes: paredesDoTiro(map, p) }
   }
   const pega = naMao === undefined || map === null ? undefined : acharCanhao(map, naMao.peca)
   const aBordo = map !== null && naMao !== undefined && naveDoCanhao(map, naMao.peca) !== null

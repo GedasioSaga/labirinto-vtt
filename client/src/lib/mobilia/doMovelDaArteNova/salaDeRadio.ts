@@ -29,7 +29,7 @@ export const FICHAS_DA_SALA_DE_RADIO: Readonly<Record<IdDaSalaDeRadio, MovelDaAr
     tamanho: { largura: 3.6, altura: 2 },
     alturaDaSombra: 0.75,
     palavras: ['mesa', 'mesa de mapas', 'mapa', 'plano', 'estratégia', 'navegação', 'compasso', 'régua', 'reunião', 'general', 'capitão', 'quartel', 'escritório'],
-    versoes: [{ id: 'completa', nome: 'Completa' }, { id: 'soOMapa', nome: 'Só o mapa' }, { id: 'deMetal', nome: 'De metal' }],
+    versoes: [{ id: 'completa', nome: 'Completa' }, { id: 'soOMapa', nome: 'Só o mapa' }, { id: 'deMetal', nome: 'De metal' }, { id: 'deGuerra', nome: 'De guerra, com navios' }],
     riscos: [linha(-0.98, -0.96, 0.98, -0.96, 0.98, 0.96, -0.98, 0.96, -0.98, -0.96), linha(-0.7, -0.66, 0.72, -0.7, 0.7, 0.68, -0.72, 0.66, -0.7, -0.66), linha(-0.4, -0.2, -0.1, -0.4, 0.1, 0, -0.2, 0.3, -0.4, -0.2), anel(0.46, 0.3, 0.12, 0.22)],
   },
   estanteDeRolos: {

@@ -8,6 +8,7 @@
 import type { AlturasDoPiso, FormaDoRelevo, PassagemDoRelevo, PenhascoDoRelevo, PonteDoRelevo } from '../../types/mapa/relevo'
 import type { MedidaDaMalha } from '../caverna/malha'
 import { comprimento, entre, type Ponto } from '../cidade/contas'
+import { celulasDoAlto } from '../muralha/geometria'
 import { riscarLago, riscarRio } from './agua'
 import { lerMancha, linhaDe, colunaDe } from './celulas'
 import { BEIRAS, FUNDO, larguraDaFace, numeroDoMaterial, perfil, TETO } from './medidas'
@@ -143,6 +144,7 @@ function fazerMalha(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDoRelevo {
   const M = malhaVazia(medida, numeroDoMaterial(piso.base))
   const salas = salasDoPiso(M, piso)
   erguerTudo(M, piso.formas, salas)
+  erguerMuralhas(M, piso.formas, salas)
   const neve = numeroDoMaterial('neve')
   const acimaDe = piso.cara.neveAcimaDe
   if (acimaDe !== undefined) for (let q = 0; q < M.H.length; q += 1) if (M.H[q] >= acimaDe) M.mat[q] = neve
@@ -153,6 +155,7 @@ function fazerMalha(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDoRelevo {
     const base = M.coube.get(f.id)?.base ?? 0
     for (const p of acharEscadasDaMontanha(M, f, base, n + 1)) marcarPassagem(M, { ...p, id: f.id, daMontanha: true })
   })
+  for (const f of piso.formas) if (f.tipo === 'muralha') abrirMuralha(M, f)
   for (const f of piso.formas) {
     if (f.tipo !== 'passagem') continue
     if (conferirPassagem(M, f)) marcarPassagem(M, { id: f.id, que: f.que, a: f.a, b: f.b, largura: f.largura, za: f.de, zb: f.para })
@@ -216,6 +219,43 @@ function erguerTudo(M: MalhaDoRelevo, formas: readonly FormaDoRelevo[], { lista 
     // A sala vizinha que ela só encosta continua plana.
     for (const { celulas, dentro } of planas) if (!dentro.has(n + 1)) for (const q of celulas) M.H[q] = antes[q]
   })
+}
+
+/**
+ * As muralhas vêm depois de tudo, e cada uma sobe do chão mais alto em que pisa, medido antes de erguer qualquer outra: a torre encostada na reta
+ * fica rente a ela, e a que nasce na rocha não ganha um degrau no meio. A sala que ficou inteira noutra altura não sobe junto.
+ */
+function erguerMuralhas(M: MalhaDoRelevo, formas: readonly FormaDoRelevo[], { de, lista }: SalasNaMalha): void {
+  const beira = BEIRAS.indexOf('aPique')
+  const chao = M.H.slice()
+  formas.forEach((f, n) => {
+    if (f.tipo !== 'muralha') return
+    const livre = (q: number): boolean => lista.length === 0 || de[q] === 0 || lista[de[q] - 1].h === undefined || lista[de[q] - 1].dentro.has(n + 1)
+    const celulas = f.altos.flatMap((alto) => celulasDoAlto(M.L, M.A, alto)).filter(livre)
+    const alto = Math.min(TETO, celulas.reduce((h, q) => Math.max(h, chao[q]), FUNDO) + f.altura)
+    for (const q of celulas) {
+      if (alto < M.H[q]) continue
+      M.H[q] = alto
+      M.beira[q] = beira
+      M.dona[q] = n + 1
+    }
+  })
+}
+
+/** A cor da passarela: a mesma pedra branca da arte. */
+const PEDRA_DA_PASSARELA = '#d9d6cb'
+
+/** A escada da torre e a passarela do portão. A que não liga mais nada (a peça encostada em outra) só não existe: quem a guarda é a peça. */
+function abrirMuralha(M: MalhaDoRelevo, { id, escadas = [], passarela }: Extract<FormaDoRelevo, { tipo: 'muralha' }>): void {
+  for (const { a, b, largura } of escadas) {
+    const [pe, topo] = [celulaEm(M, a[0], a[1]), celulaEm(M, b[0], b[1])]
+    if (pe < 0 || topo < 0 || M.H[topo] <= M.H[pe] || M.face[topo] === 1) continue
+    marcarPassagem(M, { id, que: 'escada', a, b, largura, za: M.H[pe], zb: M.H[topo], daMontanha: true })
+  }
+  if (passarela === undefined) return
+  const ponte = { que: 'pedra', ...passarela } as const // as const: a passarela é sempre de pedra
+  const apoio = conferirPonte(M, ponte)
+  if (typeof apoio !== 'string') marcarPonte(M, { id, ...ponte, ...apoio, cor: PEDRA_DA_PASSARELA })
 }
 
 /** O rio vale sempre por último: a montanha erguida depois dele também ganha a garganta. A sala que fica inteira, não. */

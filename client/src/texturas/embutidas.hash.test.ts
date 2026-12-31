@@ -272,6 +272,15 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'asfalto-com-oleo-remendado': '435f3c5c8b58e2214ba0ae8e725ae5cfc5009c05fe57f1582c5b0fc61aaee84a',
   'patio-de-carvao': '053ad08d9eae9d199d4bf67537611566c63fe40d74d26fb4063ca9ae3094b4e3',
   'patio-de-carvao-com-trilha': 'b87f51b6c7c6f013b0d05142c1cdd77e6c915e5e41c3bb29a588f4d63629bb7e',
+  // A Marinha (31/12/2026).
+  'conves-de-navio': '2f57deadbe59f17e03489efa0a6b43cfeb405a3ad89e33f929dbf0654ed4d70b',
+  'conves-de-navio-cinzento': 'ea2bb85fa6c7c3c0bbc591e6927254766359ddd1ca9488752866540a60642179',
+  'chapa-antiderrapante': 'c68d7d357c9b4fca900ec7a57a9e79f20bf1919a9aaa42bd55cde67e39b3f796',
+  'chapa-antiderrapante-azul': '4038aae5a1ec0f53f20cb495c38b05a865d186ec1a6f0a469239f9039693c724',
+  'patio-rosa-dos-ventos': '167fa5a95066bf12417d499eba5e40fc9cc024dde5ab13897be6dd0efd75535d',
+  'patio-rosa-dos-ventos-gasto': '749e321463ad8f13b9192c1a25aa0dc93ea5a17be60e33203bde9b54b8d03e72',
+  'concreto-do-cais': 'ba76242079f050f60109cc6f29a3aa0d08856bbd4435e1f62a2a4c133dae6d07',
+  'concreto-do-cais-molhado': '8cde6f68aecab01889cb3cb7660a57ffcc27d092118bc3f90fe4617a893a6841',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {
