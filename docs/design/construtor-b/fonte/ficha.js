@@ -46,7 +46,8 @@ export function criarFicha({ casa, barra, mesa, tela, cartao, aoPegarForma }) {
     const prende = (v, de, ate) => Math.max(de, Math.min(ate, v))
     const { width: bw, height: bh } = barra.getBoundingClientRect()
     const c = cartao.getBoundingClientRect()
-    const [esq, topo, pe] = [ESQUERDA, TOPO, window.innerHeight - 74]
+    // Embaixo fica livre a altura do recado: ele nunca aparece em cima da ficha.
+    const [esq, topo, pe] = [ESQUERDA, TOPO, window.innerHeight - 124]
     const dir = window.innerWidth - 12
     const dirDaFicha = c.width && c.height > 60 ? c.left - 12 : dir
     let bx = prende((a[0] + a[2]) / 2 - bw / 2, esq, dir - bw)

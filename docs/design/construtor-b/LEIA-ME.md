@@ -38,7 +38,8 @@ sozinho; a ficha do bairro oferece "Encher os vazios".
 2. **Bairro, Muro e Água soltam o pincel depois do traço**, e o que nasceu já vem escolhido. Rua, Casa, Árvore, Gente e Apagar
    ficam na mão. A chave "Ficar na mão" muda isso em cada um.
 3. **A rua feita fora de bairro já nasce com casas dos dois lados.** Uma chave na gaveta desliga.
-4. **Casa longe da rua ganha um caminho de terra** até a rua mais perto, em vez de ser recusada.
+4. **Casa longe da rua ganha um caminho de terra** até a rua mais perto, em vez de ser recusada. Se casas que nasceram sozinhas
+   fecham a passagem, saem só as que estão no caminho.
 5. **A gente é calculada da casa e do bairro**, e só o que você escreve fica guardado. Os cinco personagens são exemplos: no
    programa viriam da sua lista.
 6. **Numa cidade enorme o desenho espera o dedo parar um instante.** O contorno segue o dedo sempre; as casas em volta se

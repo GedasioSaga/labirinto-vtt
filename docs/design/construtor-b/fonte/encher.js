@@ -6,7 +6,7 @@ import { comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDoRet
 import { linhaDaRua } from '../../cidades/fonte/ruas.js'
 import { apararRuas, arruar, limiteDaArea } from './arruar.js'
 import { desviarDasTrancadas } from './desvio.js'
-import { alargar, cantosDe, casaDaMalha, centroDoPoligono, eixoDoPoligono, juntarCaixas, longeDoRetangulo, naVolta, novaMalha1, pintarPoligono, portaDe, tocam } from './geometria.js'
+import { alargar, cantosDe, casaDaMalha, centroDoPoligono, eixoDoPoligono, girarPonto, juntarCaixas, longeDoRetangulo, naVolta, novaMalha1, pintarPoligono, portaDe, tocam } from './geometria.js'
 import { USOS, areaPeloId, caixaDaArea, contornoDaArea, naArea, raioDoObjeto, tipoDaPeca } from './modelo.js'
 import { FOLGA_DA_RUA, Obra, caixaDaLinha, ehNaAgua } from './obra.js'
 
@@ -91,6 +91,7 @@ function ajeitar(obra, caixa) {
     const casa = { ...c, x: curto(novo.x), y: curto(novo.y), giro: novo.giro }
     obra.porCasa(casa)
     afastar(obra, casa)
+    levarPuxados(obra, c, casa)
   }
   for (const o of estado.objetos) {
     if (!o.mao || !obra.viva(o) || o.peca === 'patio' || o.naAgua || !naCaixa(o, caixa)) continue
@@ -98,6 +99,16 @@ function ajeitar(obra, caixa) {
     if (o.w ? obra.cabe(o, { menos, sobre: true, folga: -0.1, seco: 0.2 }) : obra.cabeRoda(o.x, o.y, raioDoObjeto(o), { alta: Boolean(tipoDaPeca(o.peca)), menos, sobre: true, naPraca: naPraca(obra, o) })) continue
     const novo = o.w ? obra.lugarPerto(o, { menos, sobre: true, folga: -0.1, seco: 0.2 }) : obra.lugarDaRodaPerto(o, raioDoObjeto(o), { alta: true, menos, sobre: true })
     if (novo) obra.trocar(o, { ...o, x: curto(novo.x), y: curto(novo.y) }, 'objeto')
+  }
+}
+/** O puxado é parede da casa: ela deu um passo, ele vai junto. Se no lugar novo ele não cabe, a casa fica sem. */
+function levarPuxados(obra, velha, nova) {
+  for (const o of obra.estado.objetos) {
+    if (o.peca !== 'puxado' || o.casa !== velha.id || !obra.viva(o)) continue
+    const [x, y] = girarPonto([o.x, o.y], [velha.x, velha.y], nova.giro - velha.giro)
+    const levado = { ...o, x: curto(x + nova.x - velha.x), y: curto(y + nova.y - velha.y), giro: naVolta(o.giro + nova.giro - velha.giro) }
+    obra.tirar(o)
+    if (obra.cabe(levado, { menos: new Set([o.id, velha.id]), folga: -0.1, seco: 0.2 })) obra.porObjeto(levado)
   }
 }
 /** Tudo o que nasceu sozinho e ficou debaixo de uma casa dele sai. */
@@ -326,7 +337,7 @@ function praca(obra, area, semente) {
   const q = (v) => sorte(area.semente, semente, v)
   const por = (peca, x, y, giro = 0, tam = 1, alta = false) => {
     const o = { id: 0, peca, x: curto(x), y: curto(y), giro: naVolta(giro), tam, area: area.id }
-    if (!dentroDoContorno(contornoDaArea(area), x, y) || !obra.cabeRoda(x, y, raioDoObjeto(o), { alta, naPraca: true })) return false
+    if (!obra.sabe(x, y) || !dentroDoContorno(contornoDaArea(area), x, y) || !obra.cabeRoda(x, y, raioDoObjeto(o), { alta, naPraca: true })) return false
     obra.porObjeto({ ...o, id: obra.id() })
     return true
   }
@@ -420,7 +431,9 @@ function caminhos(antes, caixa) {
   for (const rua of velhos) {
     if (rua.dona === undefined) continue
     const casa = donas.get(rua.dona)
-    if (casa && longeDoRetangulo(...rua.p[0], casa) < 0.4 && !naCaixa(casa, caixa) && !tocam(caixaDaLinha(linhaDaRua(rua)), caixa)) continue
+    // Longe do gesto o caminho fica, a menos que uma casa que deu um passo para o lado tenha caído em cima dele.
+    const livre = casa && passagemLivre(obra, casa)
+    if (casa && longeDoRetangulo(...rua.p[0], casa) < 0.4 && !naCaixa(casa, caixa) && !tocam(caixaDaLinha(linhaDaRua(rua)), caixa) && rua.p.every((b, i) => i === 0 || livre(rua.p[i - 1], b))) continue
     obra.tirar(rua)
     if (casa && !obra.temRua(casa)) caminho(obra, casa)
   }

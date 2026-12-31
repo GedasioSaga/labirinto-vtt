@@ -62,8 +62,8 @@ export function quarteiraoEm(estado, x, y) {
   for (const m of estado.muros) pintarTraco(M, m.fechada ? [...m.p, m.p[0]] : m.p, m.largura / 2, (q) => { M.m[q] = 0 })
   const campo = campoDoEstado(estado)
   if (campo) for (let q = 0; q < M.m.length; q += 1) if (M.m[q] && aguaEm(campo, M.x0 + (q % M.L) + 0.5, M.y0 + Math.floor(q / M.L) + 0.5) > -1) M.m[q] = 0
-  const inicio = casaDaMalha(M, x, y)
-  if (inicio < 0 || M.m[inicio] !== 2) return null
+  const inicio = chaoMaisPerto(M, x, y)
+  if (inicio < 0) return null
   const pilha = [inicio]
   M.m[inicio] = 1
   while (pilha.length) {
@@ -73,14 +73,25 @@ export function quarteiraoEm(estado, x, y) {
   }
   const contorno = contornoDaMalha(M, 0.8)
   if (!contorno) return null
-  return { area, contorno, caixa: caixaDosPontos(contorno), tem: (u, v) => { const q = casaDaMalha(M, u, v); return q >= 0 && M.m[q] === 1 } }
+  return { area, contorno, chao: [M.x0 + (inicio % M.L) + 0.5, M.y0 + Math.floor(inicio / M.L) + 0.5], caixa: caixaDosPontos(contorno), tem: (u, v) => { const q = casaDaMalha(M, u, v); return q >= 0 && M.m[q] === 1 } }
+}
+
+/** A casa da malha com chão de quarteirão debaixo do dedo. Rente à beira ou à rua, vale o chão que está a um passo. */
+function chaoMaisPerto(M, x, y) {
+  let melhor = { q: -1, d: Infinity }
+  for (let j = -2; j <= 2; j += 1) for (let i = -2; i <= 2; i += 1) {
+    const q = casaDaMalha(M, x + i, y + j)
+    const d = i * i + j * j
+    if (q >= 0 && M.m[q] === 2 && d < melhor.d) melhor = { q, d }
+  }
+  return melhor.q
 }
 
 export function encherQuarteirao(estado, x, y, opcoes) {
   const q = quarteiraoEm(estado, x, y)
   if (!q) return null
   // O pedaço que já é exatamente este quarteirão só troca de uso: não se empilha um em cima do outro.
-  const igual = pedacosDe(estado, q.area.id).find((a) => a.quarteirao && naArea(a, x, y))
+  const igual = pedacosDe(estado, q.area.id).find((a) => a.quarteirao && naArea(a, ...q.chao))
   if (igual) return mudarArea(estado, igual.id, { uso: opcoes.uso })
   const r = desenharArea(estado, q.contorno, { ...opcoes, pai: q.area.id })
   return r && { ...r, estado: trocarCoisa(r.estado, 'area', r.refs[0].id, (a) => ({ ...a, quarteirao: true })) }
