@@ -17,13 +17,12 @@ const AJUDA = {
 }
 
 export function criarPainelDasGrandes({ mesa, aoAcertar, el, cabeca, corpo, opcoes, medida, liga, fim, bloco }) {
-  return { naCidade, nasMuralhas, naMuralha, oCartao }
-
   const quais = () => (mesa.estado.grandes ? mesa.estado.grandes.quais : {})
+  return { naCidade, nasMuralhas, naMuralha, oCartao }
 
   function naCidade() {
     const { id } = mesa.tipo()
-    return [...(COM_NIVEL.includes(id) ? [oNivel()] : []), ...(COM_GRANDES.includes(id) ? Object.keys(GRANDES).map(aObra) : [])]
+    return [...(COM_NIVEL.includes(id) ? [oNivel()] : []), ...(COM_GRANDES.includes(id) ? [asObras(), ...Object.keys(GRANDES).map(aObra)] : [])]
   }
 
   /** A régua e os quatro nomes dela: o botão leva direto, a alça para no meio do caminho. */
@@ -41,16 +40,20 @@ export function criarPainelDasGrandes({ mesa, aoAcertar, el, cabeca, corpo, opco
       el('p', { className: 'gr-nota' }, 'Seca mostra o leito; inundada deixa só telhados e morros de fora.'))
   }
 
+  const asObras = () => el('section', { className: 'bloco', 'aria-label': 'Obras grandes' },
+    el('h3', { className: 'bloco__nome' }, 'Obras grandes'),
+    el('p', { className: 'gr-nota' }, 'Ligue uma e ela acha o lugar. Clique nela no mapa para mudar só ela.'))
+
   function aObra(id) {
     const { nome } = GRANDES[id]
     const chave = liga(nome, AJUDA[id], () => Boolean(quais()[id]), (ligada) => mesa.mudar('cidade', 0, { grandes: { [id]: { ligada } } }))
-    return asEscolhas(id, [chave])
+    return asEscolhas(id, [chave], false)
   }
 
-  function asEscolhas(id, antes) {
+  function asEscolhas(id, antes, titulo = true) {
     const muda = (v) => ({ grandes: { [id]: v } })
     return bloco({
-      id: `grande-${id}`, nome: GRANDES[id].nome, itens: GRANDES[id].escolhas, antes, vale: () => Boolean(quais()[id]),
+      id: `grande-${id}`, nome: GRANDES[id].nome, titulo, itens: GRANDES[id].escolhas, antes, vale: () => Boolean(quais()[id]),
       gestos: (item) => {
         const valor = (v) => muda({ [item.id]: v })
         return {

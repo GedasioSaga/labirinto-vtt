@@ -55,7 +55,7 @@ test('cem sementes: toda obra grande cabe, some sem rastro, vai na receita, e a 
       const faltas = Object.entries(conferir(estado)).filter(([k, v]) => v && k !== 'casas' && v > (conferir(antes)[k] || 0))
       if (faltas.length) errar(`ficou com ${faltas.map(String)}`)
       const solidos = solidosDoEstado(estado)
-      if (!solidos.length && (estado.agua?.formas.length || 0) === (antes.agua?.formas.length || 0)) errar('sem peça nem água nova')
+      if (!solidos.length && (estado.agua?.formas.length || 0) === (antes.agua?.formas.length || 0) && estado.muralhas.length === antes.muralhas.length) errar('sem peça, muro nem água nova')
       if (solidos.some((o) => [o.x, o.y, o.a, o.b, o.z0, o.z1].some((v) => v !== undefined && !Number.isFinite(v)) || (o.p && o.p.flat().some((v) => !Number.isFinite(v))))) errar('peça com número quebrado')
       const altas = solidos.filter((o) => o.z1 > 2 && !o.chao && o.f !== 'mancha')
       const embaixo = estado.casas.filter((c) => { const P = cantosDaCasa(c); const m = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2]; return altas.some((o) => medir(o, ...m).d < -0.5) })

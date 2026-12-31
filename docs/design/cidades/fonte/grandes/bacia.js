@@ -64,6 +64,8 @@ function montar(e, R, { x, y, nx, ny, longe, c }) {
   return {
     posta: { x: curto(c[0]), y: curto(c[1]), g: curto(g), r: curto(R), porta: [curto(x), curto(y)] },
     formas: [{ faz: 'agua', p, beira: 'cais' }, { faz: 'agua', p: canal, raio: MEIO_CANAL, beira: 'cais' }, ...(e.ilha ? [{ faz: 'terra', p: ilha, beira: 'cais' }] : [])],
+    // A ilhota nasce seca: sem isto a casa que já estava ali ficava embaixo da torre.
+    chao: [p],
     linhas: [[[[x, y], [x + nx, y + ny]], MEIO_CANAL + 4]],
   }
 }

@@ -34,13 +34,14 @@ export const GRANDES = {
 const tipoDe = (estado) => estado.tipo || 'murada'
 
 /** As casas que saíram e ainda cabem onde estavam voltam, na ordem de sempre. */
-function devolver(estado, tirou) {
+function devolver(estado, tirou, certas = []) {
   const campo = campoDoEstado(estado)
   const muros = estado.muralhas.map((m) => [m.fechada ? [...m.p, m.p[0]] : m.p, m.largura / 2])
   const ruas = [...estado.ruas.map((r) => [linhaDaRua(r), r.largura / 2]), ...muros]
   const jaTem = new Set(estado.casas.map((c) => c[N]))
   const cabem = tirou.filter((c) => {
     if (jaTem.has(c[N])) return false
+    if (certas.includes(c[N])) return true
     const P = cantosDaCasa(c)
     const { x, y } = lugarDaCasa(c)
     if (campo && [...P, [x, y]].some((p) => molhaACasa(campo, ...p, 0.4))) return false
@@ -67,7 +68,7 @@ function semGrandes(estado) {
   }
   for (const [quais, eram] of Object.entries(grandes.eram || {})) base = { ...base, [quais]: comoEram(base[quais], eram) }
   if (base.muralhas.some((m) => m.obra)) base = { ...base, muralhas: base.muralhas.filter((m) => !m.obra) }
-  return devolver(base, grandes.tirou)
+  return devolver(base, grandes.tirou, grandes.certas)
 }
 
 /** Põe na cidade as obras de `quais`; devolve `{ estado, avisos }`. */
@@ -113,8 +114,12 @@ export function comGrandes(estado, quais) {
     }
   }
   if (!Object.keys(postas).length) return { estado: devolver(e, tirou), avisos }
+  // A casa que já nasceu rente à água ou à rua não passaria na conferência da volta: o número dela fica anotado.
+  const foram = new Set(tirou.map((c) => c[N]))
+  const voltam = new Set(devolver({ ...base, casas: base.casas.filter((c) => !foram.has(c[N])) }, tirou).casas.map((c) => c[N]))
+  const certas = [...foram].filter((n) => !voltam.has(n))
   const ficaram = Object.fromEntries(Object.keys(postas).map((k) => [k, quais[k]]))
-  return { estado: { ...e, grandes: { quais: ficaram, postas, tirou, ...oQueEra(base, e), ...(semAgua ? { semAgua } : null) } }, avisos }
+  return { estado: { ...e, grandes: { quais: ficaram, postas, tirou, ...(certas.length ? { certas } : null), ...oQueEra(base, e), ...(semAgua ? { semAgua } : null) } }, avisos }
 }
 /** As ruas, praças e muralhas que a água nova recortou ou tirou, como eram antes e em que lugar da lista: `{ eram? }`. */
 function oQueEra(antes, depois) {

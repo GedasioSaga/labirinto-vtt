@@ -397,7 +397,20 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     ctx.drawImage(nova.canvas, 0, 0)
     if (onda.t < 1) ctx.drawImage(onda.mapas[1].canvas, ...lugar)
     else terminarOnda()
+    if (espera) respingar(ctx, [(onda.x - x) * escala, (onda.y - y) * escala], escala, agora - onda.nasceu)
   }
+}
+
+/** Enquanto a cidade alagada se pinta, o muro já espirra: o clique tem resposta na hora. */
+function respingar(ctx, [x, y], escala, idade) {
+  const r = Math.max(14, escala * (7 + 3 * Math.sin(idade / 90))) * Math.min(1, idade / 250)
+  if (!r) return
+  const nuvem = ctx.createRadialGradient(x, y, 0, x, y, r)
+  nuvem.addColorStop(0, 'rgba(255, 255, 255, 0.9)')
+  nuvem.addColorStop(0.5, 'rgba(255, 255, 255, 0.55)')
+  nuvem.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = nuvem
+  ctx.fillRect(x - r, y - r, r * 2, r * 2)
 }
 
 const distanciaDaCaixa = ([x0, y0, x1, y1], { x, y }) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1))

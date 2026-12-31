@@ -4,7 +4,8 @@
  * altura: por ela a água das comportas abertas escorre em lâmina até a espuma do pé.
  */
 import { campoDoEstado } from '../agua.js'
-import { comprimento, curto, entre, medirLinha, sorte } from '../contas.js'
+import { comprimento, curto, distanciaDoRetangulo, entre, medirLinha, sorte } from '../contas.js'
+import { cantosDoMonumento } from '../imperio/obstaculos.js'
 import { linhaDaRua } from '../ruas.js'
 import { deFabrica, faixa, intocaveis, liga, medida, quadrados } from './controles.js'
 import { lugarNoRio, meiaNoPonto, riachoDoCampo, riosDaCidade } from './rios.js'
@@ -54,7 +55,13 @@ export function assentar(estado, escolhas) {
   const lugar = rios.map((rio) => ondeNoRio(estado, campo, rio, e, escolhas.onde !== undefined)).filter(Boolean).sort((a, b) => a.nota - b.nota)[0]
   if (!lugar) return null
   const { rio, s, x, y, g, meia, lado } = lugar
-  const larga = Math.max(e.largura, Math.ceil(meia * 2 + 14))
+  const em = daqui(x, y, g)
+  // As pontas do muro param antes do monumento mais perto; o rio é o mínimo que ele fecha.
+  const minima = Math.ceil(meia * 2 + 14)
+  const monumentos = (estado.monumentos || []).map((m) => cantosDoMonumento(m))
+  const bate = (l) => [-1, 1].some((d) => monumentos.some((P) => distanciaDoRetangulo(P, em(0, d * meia), em(0, (d * l) / 2)) < 9))
+  let larga = Math.max(e.largura, minima)
+  while (larga - 2 >= minima && bate(larga)) larga -= 2
   const posta = { x: curto(x), y: curto(y), g: curto(g), meia: curto(meia), larga }
 
   // O lago: sai do muro com a largura dele e se espalha rio acima, com enseadas.
@@ -73,9 +80,10 @@ export function assentar(estado, escolhas) {
     const meiaDe = (n) => Math.max(meia + 1.5, (larga / 2 - 3.2) * (junto + (1 - junto) * cheia * (0.72 + e.lago * 0.75 + (q(n * 40 + Math.floor(k / 2)) - 0.5) * 0.34)))
     // O lago não alaga monumento, castelo nem praça: ali a margem encolhe até o rio de sempre.
     const encolher = (c, rumo, m, paraLa) => {
-      let v = m
-      while (v > meia && paradas.some(([a, b, r]) => comprimento(c[0] - Math.sin(rumo) * v * paraLa - a, c[1] + Math.cos(rumo) * v * paraLa - b) < r + 3)) v -= 1
-      return Math.max(v, meia)
+      const para = (v) => paradas.some(([a, b, r]) => comprimento(c[0] - Math.sin(rumo) * v * paraLa - a, c[1] + Math.cos(rumo) * v * paraLa - b) < r + 3)
+      let v = meia
+      while (v + 1 < m && !para(v + 1)) v += 1
+      return v + 1 < m ? v : m
     }
     const c = junto > 0 ? [x - Math.cos(g) * u, y - Math.sin(g) * u] : [l.x, l.y]
     const rumo = junto > 0 ? g : gl
@@ -83,7 +91,11 @@ export function assentar(estado, escolhas) {
     de.push([c[0] - Math.sin(rumo) * m1, c[1] + Math.cos(rumo) * m1])
     ate.push([c[0] + Math.sin(rumo) * m2, c[1] - Math.cos(rumo) * m2])
   }
-  const lago = { faz: 'agua', p: [...de, ...ate.reverse()].map((v) => v.map(curto)), beira: 'praia' }
+  // No pé do muro a margem leva pontos juntos: num trecho comprido o recorte da praia passaria para o outro lado dele.
+  const [a, b] = [ate[0], de[0]]
+  const n = Math.ceil(comprimento(b[0] - a[0], b[1] - a[1]) / 4)
+  const noMuro = Array.from({ length: Math.max(0, n - 1) }, (_, k) => [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n])
+  const lago = { faz: 'agua', p: [...de, ...ate.reverse(), ...noMuro].map((v) => v.map(curto)), beira: 'praia' }
   // O rio baixo: pontos dele daqui para baixo, com quanto a água recua em cada um. Fechadas as comportas, quase seca.
   const baixos = []
   for (let u = 1; u < RIO_BAIXO; u += PASSO_DO_RIO) {
@@ -91,7 +103,6 @@ export function assentar(estado, escolhas) {
     if (no < 0 || no > rio.total) break
     baixos.push([...rio.em(no).map(curto), curto(u / RIO_BAIXO)])
   }
-  const em = daqui(x, y, g)
   const face = faceDe(e.altura)
   const cantos = (u0, u1, v0, v1) => [em(u0, v0), em(u1, v0), em(u1, v1), em(u0, v1)]
   const maquinas = maquinasDe(posta, e)

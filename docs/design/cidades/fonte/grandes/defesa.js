@@ -1,5 +1,6 @@
 /** A DEFESA DE FORA: uma segunda muralha em volta da primeira (lisa, em dentes ou em estrela), com a vala e o barranco. */
-import { comprimento, curto, pontoMaisPerto } from '../contas.js'
+import { comprimento, curto, dentroDoContorno, distanciaDoRetangulo, pontoMaisPerto } from '../contas.js'
+import { cantosDoMonumento } from '../imperio/obstaculos.js'
 import { deFabrica, faixa, intocaveis, liga, medida, opcoes, quadrados } from './controles.js'
 import { afastar, aoRedor, voltaDaCidade } from './muros.js'
 
@@ -22,23 +23,30 @@ export function assentar(estado, escolhas) {
   const anel = voltaDaCidade(estado)
   if (!anel) return null
   const { largura: L, altura: A } = estado
-  const volta = aoRedor(anel.p, L, A)
-  // Perto da beira do mapa a obra inteira encolhe: primeiro sai o barranco, depois a vala, e a segunda muralha chega mais perto.
+  // O cemitério e o acampamento ficam do lado de fora: a obra passa por dentro deles, nunca por cima.
+  const deFora = (estado.monumentos || []).filter((m) => !dentroDoContorno(anel.p, m.x, m.y)).map((m) => cantosDoMonumento(m))
+  const livre = ({ linhas }) => !linhas.some(([p, r]) => deFora.some((P) => p.some((b, i) => i && distanciaDoRetangulo(P, p[i - 1], b) < r + 1)))
+  // Onde não há espaço a obra inteira encolhe: primeiro sai o barranco, depois a vala, e a segunda muralha chega mais perto.
   const folga = Math.min(...anel.p.map(([x, y]) => Math.min(x, y, L - x, A - y))) - 5
-  const cabe = (comVala, comDique) => folga - e.largura / 2 - (comVala ? valaDe(e) * 2 + 2 : 0) - (comDique ? 4.6 : 0)
-  const comDique = e.dique && cabe(e.vala !== 'nao', true) >= MENOR_DISTANCIA
-  const comVala = e.vala !== 'nao' && cabe(true, comDique) >= MENOR_DISTANCIA
-  const teto = cabe(comVala, comDique)
-  if (teto < MENOR_DISTANCIA) return e.feitio === 'dupla' && !anel.varias ? porDentro(estado, anel, e) : null
-  e.longe = Math.min(e.longe, e.feitio === 'dupla' ? teto : teto - 3)
-  if (e.feitio === 'estrela') e.teto = teto
+  const temVala = e.vala !== 'nao'
+  for (const aperto of deFora.length ? [1, 0.7, 0.5] : [1]) for (const [comVala, comDique] of [[temVala, e.dique], [temVala, false], [false, false]]) {
+    const teto = folga * aperto - e.largura / 2 - (comVala ? valaDe(e) * 2 + 2 : 0) - (comDique ? 4.6 : 0)
+    const r = teto < MENOR_DISTANCIA ? null : porFora(estado, anel, e, { teto, comVala, comDique })
+    if (r && livre(r)) return r
+  }
+  return e.feitio === 'dupla' && !anel.varias ? porDentro(estado, anel, e) : null
+}
+
+function porFora({ largura: L, altura: A }, anel, escolhas, { teto, comVala, comDique }) {
+  const e = { ...escolhas, teto, longe: Math.min(escolhas.longe, escolhas.feitio === 'dupla' ? teto : teto - 3) }
+  const volta = aoRedor(anel.p, L, A)
   const p = e.feitio === 'dupla' ? afastar(anel.p, e.longe, L, A) : e.feitio === 'dentes' ? dentes(volta, e) : estrela(volta, e)
   if (!p) return null
   const muro = { p, fechada: true, largura: e.largura, cadaTorre: e.feitio === 'dupla' ? 24 : 999, quina: { dupla: 28, dentes: 40, estrela: 178 }[e.feitio] }
-  const fora = e.feitio === 'dupla' ? e.longe : e.longe + 1
   // A vala acompanha as pontas de longe, sem entrar em cada dente.
-  const daVala = !comVala ? null : afastar(e.feitio === 'estrela' ? p : anel.p, (e.feitio === 'estrela' ? 0 : fora) + (e.feitio === 'dentes' ? 5 : 0) + e.largura / 2 + valaDe(e) + 1.2, L, A)
-  const doDique = !comDique ? null : afastar(e.feitio === 'estrela' ? p : anel.p, (e.feitio === 'estrela' ? 0 : fora) + (e.feitio === 'dentes' ? 5 : 0) + e.largura / 2 + (daVala ? valaDe(e) * 2 + 1.2 : 0) + 3, L, A)
+  const [deQuem, fora] = { dupla: [anel.p, e.longe], dentes: [anel.p, e.longe + 6], estrela: [p, 0] }[e.feitio]
+  const daVala = !comVala ? null : afastar(deQuem, fora + e.largura / 2 + valaDe(e) + 1.2, L, A)
+  const doDique = !comDique ? null : afastar(deQuem, fora + e.largura / 2 + (daVala ? valaDe(e) * 2 + 1.2 : 0) + 3, L, A)
   const fechar = (v) => [...v, v[0]]
   return {
     posta: { x: p[0][0], y: p[0][1], r: 0, p, vala: daVala, dique: doDique },

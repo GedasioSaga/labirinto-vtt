@@ -81,11 +81,17 @@ export function criarPintorDoNivel({ cor, prof, parada, escurecer }) {
     const raso = (demais.raso || tom.map((v) => v * 1.2)).map((v, k) => mistura(v, LEITOSA[k], 0.55))
     const fundo = (demais.fundo || tom).map((v, k) => mistura(v, LEITOSA[k] * 0.8, 0.42))
     let algo = false
+    const funda = (x, y) => contas.fundura(x, y, agua ? aguaEm(agua.campo, x, y) : -20)
+    // A linha de cima e o ponto da esquerda dizem quanto o chão desce ali: é o que dá a largura da espuma.
+    const deCima = Float32Array.from({ length: S }, (_, px) => funda(T.x0 + (px + 0.5) * passo, T.y0 - 0.5 * passo))
     for (let py = 0, q = 0; py < S; py += 1) {
       const y = T.y0 + (py + 0.5) * passo
+      let daEsquerda = funda(T.x0 - 0.5 * passo, y)
       for (let px = 0; px < S; px += 1, q += 1) {
         const x = T.x0 + (px + 0.5) * passo
-        const f = contas.fundura(x, y, agua ? aguaEm(agua.campo, x, y) : -20)
+        const f = funda(x, y)
+        const desce = comprimento(f - daEsquerda, f - deCima[px]) / passo
+        daEsquerda = deCima[px] = f
         if (f < -0.03) continue
         algo = true
         const c = q * 3
@@ -99,7 +105,7 @@ export function criarPintorDoNivel({ cor, prof, parada, escurecer }) {
         // A correnteza escorre em fios compridos; a beira tem espuma e lixo miúdo.
         const torce = ruido(x * 0.16, y * 0.16) * 3
         const fio = suave(0.86, 1, 1 - Math.abs(ruido(x * 0.34 + torce, y * 0.9 + torce)) * 2) * suave(-0.12, 0.2, ruido(x * 0.12, y * 0.12)) * fina
-        const beira = (1 - suave(0.004, 0.016 + passo * 0.004, Math.abs(f - 0.008 - ruido(x * 0.8, y * 0.8) * 0.01))) * suave(-0.2, 0.15, ruido(x * 0.6, y * 0.6))
+        const beira = (1 - suave(0.2, 0.75 + passo * 0.8, Math.abs(f - 0.008 - ruido(x * 0.8, y * 0.8) * 0.01) / Math.max(desce, 0.005))) * suave(-0.2, 0.15, ruido(x * 0.6, y * 0.6))
         const luz = 1 + ruido(x * 0.07 + 5, y * 0.07) * 0.12 + ruido(x * 0.5, y * 0.8) * 0.05 + fio * 0.1
         for (let k = 0; k < 3; k += 1) {
           cor[c + k] = mistura(mistura(cor[c + k], mistura(raso[k], fundo[k], t) * luz, cobre), ESPUMA[k], beira * 0.75)

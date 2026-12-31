@@ -150,9 +150,9 @@ export function criarCorreio({ aosPintores }) {
     const igual = !querCampo && naPagina.campo === agua.campo && naPagina.obras === texto && naPagina.doNivel === doNivel
     naPagina = { campo: agua.campo, obras: texto, doNivel }
     if (igual) return { cor: agua.cor, ondas: agua.ondas }
-    // O véu ondula na água de hoje; quem pergunta onde é mar para pôr rua e casa continua com a costa de sempre.
+    // Na cheia as pontes estão embaixo da água: não há pé delas em que a espuma bata. O véu ondula na água de hoje; quem pergunta onde é mar para pôr rua e casa continua com a costa de sempre.
     const campo = nivel ? campoDoNivel(agua.campo, nivel) : agua.campo
-    return { cor: agua.cor, ondas: agua.ondas, campo: agua.campo, doVeu: nivel ? campo : null, espuma: espumaDasObras(campo, obras) }
+    return { cor: agua.cor, ondas: agua.ondas, campo: agua.campo, doVeu: nivel ? campo : null, espuma: nivel && nivel.n > 0 ? new Uint8Array(campo.d.length) : espumaDasObras(campo, obras) }
   }
 
   /** As pás giram na página: ela recebe os moinhos da cena, e o pintor deixa de desenhar as pás paradas. */

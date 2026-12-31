@@ -43,12 +43,14 @@ export function contasDoNivel({ n = 0, semente, baixos: doRioBaixo = [], muro = 
   }
 
   /** O chão sobe para longe do rio e tem morros; o castelo e a cidadela ficam sempre num alto. */
-  function fundura(x, y, d) {
+  function fundura(px, py, d) {
     if (n <= 0) return -1
     const longe = temCampo ? entre(-d / 80, 0, 1) : 0.45
+    // Torcido antes da conta: sem isto a beira da água sairia reta onde a malha do sorteio é reta.
+    const [x, y] = [px * 0.8 + py * 0.6 + ruido(px / 27 + sx, py / 27) * 13, py * 0.8 - px * 0.6 + ruido(px / 27, py / 27 + sy) * 13]
     const morro = suave(0.2, 0.4, ruido(x / 44 + sx, y / 44 + sy))
     let alto = 0.05 + longe * (0.3 + ladeira) + ruido(x / 66 + sy, y / 66 + sx) * 0.5 + ruido(x / 19, y / 19 + sx) * 0.12 + ruido(x / 5, y / 5) * 0.02 + morro * 0.8
-    for (const [mx, my, r] of morros) alto = Math.max(alto, 1.3 * (1 - suave(r * 0.8, r * 1.5, Math.hypot(x - mx, y - my))))
+    for (const [mx, my, r] of morros) alto = Math.max(alto, 1.3 * (1 - suave(r * 0.8, r * 1.5, Math.hypot(px - mx, py - my))))
     // O leito é fundo, e a margem desce para ele.
     if (d > -4) alto = d > 0 ? -entre(d / 9, 0.05, 0.6) : alto * entre(-d / 4, 0, 1)
     return nivel - alto
@@ -59,14 +61,44 @@ export function contasDoNivel({ n = 0, semente, baixos: doRioBaixo = [], muro = 
 export function campoDoNivel(campo, nivel) {
   const contas = contasDoNivel(nivel, true)
   const { L, A, passo } = campo
-  const d = new Int16Array(campo.d)
+  const d = new Float32Array(L * A)
   for (let j = 0, q = 0; j < A; j += 1) for (let i = 0; i < L; i += 1, q += 1) {
     const [x, y] = [(i + 0.5) * passo, (j + 0.5) * passo]
     const dentro = campo.d[q] / 256
     const v = contas.cheia ? Math.max(dentro, contas.fundura(x, y, dentro) * 14) : dentro - (dentro > 0 ? contas.recuo(x, y) : 0)
-    d[q] = Math.round(entre(v, -120, 120) * 256)
+    d[q] = v
   }
-  return { ...campo, d }
+  return { ...campo, d: Int16Array.from(contas.cheia ? ateAMargem(d, L, A, passo) : d, (v) => Math.round(entre(v, -120, 120) * 256)) }
+}
+/**
+ * Quantos quadrados até a margem, com o sinal de `d`. O véu põe as ondas pela distância: num chão quase plano a água é rasa
+ * até longe, e pela fundura a espuma tomaria o lugar inteiro.
+ */
+function ateAMargem(d, L, A, passo) {
+  const longe = new Float32Array(L * A).fill(1e3)
+  for (let j = 0, q = 0; j < A; j += 1) for (let i = 0; i < L; i += 1, q += 1) {
+    for (const v of [i < L - 1 ? q + 1 : q, j < A - 1 ? q + L : q]) {
+      if (d[q] > 0 === d[v] > 0) continue
+      const parte = Math.abs(d[q]) / (Math.abs(d[q]) + Math.abs(d[v]))
+      longe[q] = Math.min(longe[q], parte * passo)
+      longe[v] = Math.min(longe[v], (1 - parte) * passo)
+    }
+  }
+  const [reto, torto] = [passo, passo * Math.SQRT2]
+  const olhar = (q, i, j, para) => {
+    const [cima, lado] = [j + para >= 0 && j + para < A, i + para >= 0 && i + para < L]
+    let m = longe[q]
+    if (lado) m = Math.min(m, longe[q + para] + reto)
+    if (cima) {
+      m = Math.min(m, longe[q + para * L] + reto)
+      if (i > 0) m = Math.min(m, longe[q + para * L - 1] + torto)
+      if (i < L - 1) m = Math.min(m, longe[q + para * L + 1] + torto)
+    }
+    longe[q] = m
+  }
+  for (let j = 0, q = 0; j < A; j += 1) for (let i = 0; i < L; i += 1, q += 1) olhar(q, i, j, -1)
+  for (let j = A - 1, q = L * A - 1; j >= 0; j -= 1) for (let i = L - 1; i >= 0; i -= 1, q -= 1) olhar(q, i, j, 1)
+  return longe.map((v, q) => (d[q] > 0 ? v : -v))
 }
 
 /** Lado de cada casa do mapa da onda, em quadrados. */

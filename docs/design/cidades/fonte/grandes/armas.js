@@ -11,7 +11,7 @@ export const TIPOS_DE_ARMA = [['nenhuma', 'Nada'], ['pequeno', 'Canhão pequeno'
 export const ESCOLHAS_DAS_ARMAS = [
   { id: 'tipo', nome: 'O que vai em cima', controle: 'opcoes', itens: TIPOS_DE_ARMA, fabrica: 'nenhuma', aVista: true },
   { id: 'quantos', nome: 'Quantos por muralha', controle: 'medida', min: 1, max: 60, passo: 1, dizer: String, fabrica: 12, aVista: true },
-  { id: 'onde', nome: 'Onde', controle: 'opcoes', itens: [['torres', 'Só nas torres'], ['tudo', 'Torres e muro'], ['muro', 'Só no muro']], fabrica: 'tudo', aVista: true },
+  { id: 'onde', nome: 'Onde', controle: 'opcoes', itens: [['torres', 'Nas torres'], ['tudo', 'Nos dois'], ['muro', 'No muro']], fabrica: 'tudo', aVista: true },
   { id: 'tam', nome: 'Tamanho', controle: 'medida', min: 0.7, max: 2.2, passo: 0.1, dizer: (v) => `${v.toLocaleString('pt-BR')} vezes`, fabrica: 1.2 },
   { id: 'dentro', nome: 'Virar para dentro', controle: 'liga', ajuda: 'As bocas apontam para a cidade', fabrica: false },
   { id: 'andar', nome: 'Andar em cima', controle: 'liga', ajuda: 'Piso, ameias altas e escada nas torres', fabrica: false, aVista: true },
@@ -79,7 +79,7 @@ export function armasPostas(estado, m) {
   if (e.tipo === 'nenhuma' && !postos.length) return []
   const todos = lugaresNoMuro(estado, m)
   const servem = todos.filter((l) => (e.onde === 'torres' ? l.raio : e.onde === 'muro' ? !l.raio : true))
-  // Em "Torres e muro" as torres vão primeiro, e o que sobra se espalha pelo muro.
+  // Em "Nos dois" as torres vão primeiro, e o que sobra se espalha pelo muro.
   const grupos = e.onde === 'tudo' ? [servem.filter((l) => l.raio), servem.filter((l) => !l.raio)] : [servem]
   let faltam = e.tipo === 'nenhuma' ? 0 : e.quantos
   const escolhidos = grupos.flatMap((g) => {
