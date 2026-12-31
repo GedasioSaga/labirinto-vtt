@@ -527,6 +527,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'quadro.prender':
     case 'quadro.tirar':
     case 'extintor.usar':
+    case 'plataforma.ir':
       return parsePecaDeUsoPlayerMessage(value)
     case 'volante.dirigir':
     case 'volante.pedir':

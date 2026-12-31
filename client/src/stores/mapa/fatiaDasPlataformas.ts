@@ -1,13 +1,13 @@
 /**
  * Fatia da store do mapa: pôr, mudar, acionar e tirar PLATAFORMAS (mecânica 3b, `types/mapa/plataformas.ts`), cada
  * passo com desfazer. O "Subir"/"Descer" é um passo só: a plataforma vai à parada seguinte e as fichas com o centro
- * em cima trocam de piso com ela, na mesma casa (`comFichaNoPiso` leva junto a tocha, o pino preso e quem é levado).
+ * em cima trocam de piso com ela, na mesma casa (`comViagem`; vai junto a tocha, o pino preso e quem é levado).
  * A viagem (o relógio da animação) fica na plataforma só para a sessão; a leitura do arquivo a descarta.
  */
 import type { MapData, Region } from '../../types/map'
 import type { AparenciaDaPlataforma, Plataforma, SentidoDaPlataforma } from '../../types/mapa/plataformas'
 import { LADO_DA_PLATAFORMA_CASAS, paradasValidas, planejarViagem, segundosDaPlataforma, SEGUNDOS_DA_PLATAFORMA, TETO_DE_PLATAFORMAS } from '../../regras/plataforma'
-import { comFichaNoPiso } from '../../lib/pisos'
+import { comViagem } from '../../regras/usoDaPlataforma'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { ContextoDaStore } from './contexto'
 
@@ -129,10 +129,7 @@ export function criarFatiaDasPlataformas(ctx: ContextoDaStore): AcoesDasPlatafor
       if (p === undefined) return false
       const plano = planejarViagem(p, sentido, get().map.tokens, Date.now())
       if (plano === null) return false
-      withHistory((m) => {
-        const comFichas = plano.vaoJunto.reduce((acc, fichaId) => comFichaNoPiso(acc, fichaId, plano.para), m)
-        return comPlataformas(comFichas, (comFichas.plataformas ?? []).map((q) => (q.id === id ? { ...q, atual: plano.para, viagem: plano.viagem } : q)))
-      })
+      withHistory((m) => comViagem(m, id, plano))
       return true
     },
     tirarPlataforma: (id) => {

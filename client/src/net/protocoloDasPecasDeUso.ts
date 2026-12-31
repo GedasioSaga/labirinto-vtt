@@ -1,11 +1,12 @@
 /**
- * AS PEÇAS QUE SE USAM (29/12/2026): o quadro de investigação, o extintor e o pórtico que só apita com metal. A página só sabe que a
- * peça se olha ou se usa (`Prop.quadroNaTela`, `Prop.extintorNaTela`) e pede; o mestre confere tudo de novo (`sessao/`). O quadro vai
- * montado para quem olha (`regras/quadro/vista.ts`), e a novidade diz só que há uma. Página antiga ignora; o mestre antigo não manda
+ * AS PEÇAS QUE SE USAM (29/12/2026): o quadro de investigação, o extintor, o pórtico que só apita com metal e, desde 31/12/2026, o
+ * elevador. A página só sabe que a peça se olha ou se usa (`Prop.quadroNaTela`, `Prop.extintorNaTela`, `PlataformaVista.chama`) e pede; o
+ * mestre confere tudo de novo (`sessao/`). O quadro vai montado para quem olha (`regras/quadro/vista.ts`), e a novidade diz só que há uma. Página antiga ignora; o mestre antigo não manda
  * as marcas, e a nova não pede.
  */
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 import { ehRefDeMidia } from '../lib/midia'
+import { ehPiso } from '../lib/pisoDaEntidade'
 import { MARCA_TEXTO_MAX } from '../lib/marcas'
 import { COISAS_NO_QUADRO_MAX, FIOS_NO_QUADRO_MAX, ID_DO_QUADRO_MAX, LADO_DA_CORTICA, TEXTO_DO_BILHETE_MAX } from '../regras/quadro/leitura'
 import { RECUSAS_DO_QUADRO, RESPOSTAS_DO_EXTINTOR, type RecusaNoQuadro, type RespostaDoExtintor } from '../regras/quadro/textos'
@@ -22,6 +23,8 @@ export type PecaDeUsoPlayerMessage =
   | { type: 'quadro.prender'; propId: string; texto: string }
   | { type: 'quadro.tirar'; propId: string; itemId: string }
   | { type: 'extintor.usar'; propId: string }
+  /** O elevador que na tela dela está em `x`, `y` (ela não recebe o id dele) vai ao andar `piso`: o dela chama, outro a leva. */
+  | { type: 'plataforma.ir'; x: number; y: number; piso: number }
 
 export type PecaDeUsoHostMessage =
   /** `podePrender`: o mestre deixa as jogadoras prenderem bilhete neste quadro. */
@@ -33,7 +36,8 @@ export type PecaDeUsoHostMessage =
   /** O pórtico acende e apita: só a quem tem na tela ele e a ficha que passou. */
   | { type: 'detector.apitou'; propId: string }
 
-export function parsePecaDeUsoPlayerMessage({ type, propId, texto, itemId }: Record<string, unknown>): PecaDeUsoPlayerMessage | null {
+export function parsePecaDeUsoPlayerMessage({ type, propId, texto, itemId, x, y, piso }: Record<string, unknown>): PecaDeUsoPlayerMessage | null {
+  if (type === 'plataforma.ir') return ehNumeroFinito(x) && ehNumeroFinito(y) && ehPiso(piso) ? { type, x, y, piso } : null
   if (!ehTextoAte(propId, 1, ID_MAX)) return null
   if (type === 'quadro.olhar' || type === 'quadro.fechar' || type === 'extintor.usar') return { type, propId }
   if (type === 'quadro.prender') return ehTextoAte(texto, 1, MARCA_TEXTO_MAX) ? { type, propId, texto } : null
