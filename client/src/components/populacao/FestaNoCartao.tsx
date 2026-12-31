@@ -51,7 +51,7 @@ export function FestaNoCartao({ festa, mudar }: FestaNoCartaoProps) {
 }
 
 function EscolhasDosEnfeites({ enfeites, mudar }: { enfeites: EnfeitesDaFesta; mudar: FestaNoCartaoProps['mudar'] }) {
-  const { palco, musicos, roda, bandeirinhas, lanternas, cor, musica } = enfeites
+  const { palco, musicos, roda, bandeirinhas, lanternas, cor, musica, limpa = false } = enfeites
   const { varais } = LIMITES_DOS_ENFEITES
   const toca = musica.desligado !== true
   const tocar = (liga: boolean): void => {
@@ -63,6 +63,7 @@ function EscolhasDosEnfeites({ enfeites, mudar }: { enfeites: EnfeitesDaFesta; m
       <CampoLiga rotulo={E.PALCO} ligado={palco} onChange={(liga) => mudar({ palco: liga })} />
       {palco && <CampoNum rotulo={E.MUSICOS} valor={musicos} min={0} max={LIMITES_DOS_ENFEITES.musicos} onChange={(n) => mudar({ musicos: n }, 'musicos')} />}
       <CampoSeg rotulo={E.NO_MEIO_DA_RODA} opcoes={RODAS} valor={roda} onChange={(qual) => mudar({ roda: qual })} />
+      {(palco || roda !== 'nada') && <CampoLiga rotulo={E.LIMPA} ajuda={E.AJUDA_DA_LIMPA} ligado={limpa} onChange={(liga) => mudar({ limpa: liga })} />}
       <CampoNum rotulo={E.BANDEIRINHAS} valor={bandeirinhas} min={0} max={varais} onChange={(n) => mudar({ bandeirinhas: n }, 'bandeirinhas')} />
       <CampoNum rotulo={E.LUZES} valor={lanternas} min={0} max={varais} onChange={(n) => mudar({ lanternas: n }, 'lanternas')} />
       {lanternas > 0 && <CampoCor rotulo={E.COR_DAS_LUZES} opcoes={CORES} valor={cor} onChange={(nova) => mudar({ cor: nova })} />}

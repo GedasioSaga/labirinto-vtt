@@ -1,6 +1,9 @@
+import { horaDaCena } from '../lib/periodo'
 import { bancasArrumadasDeNovo, bancasQueFaltam, comMudancaDasBancas } from '../regras/populacao/bancasDaFeira'
 import { zonasDaCampanha } from '../regras/populacao/efetivo'
+import { chaoLimpoDaFesta } from '../regras/populacao/enfeites/chaoLimpo'
 import { comMudancaDosEnfeites, enfeitesQueFaltam, festasArrumadasDeNovo } from '../regras/populacao/enfeites/enfeitesDaFesta'
+import { comAPracaDaFesta } from '../regras/populacao/enfeites/pracaDaFesta'
 import { type EnfeitesNaCena, enfeitesDaCena } from '../regras/populacao/eventosNaCena'
 import type { MapData } from '../types/map'
 import type { ArrumacaoGuardada } from '../types/mapa/festaNoMapa'
@@ -17,14 +20,14 @@ import { cenaAbertaDaVida, cenasDaVida, mudarNaCena } from './vidaStore'
  * A arrumação que volta com outro número de bancas se acerta na conferida seguinte: a mudança em `bancasDaFeira` já chama o vigia.
  *
  * OS ENFEITES DA FESTA (30/12/2026, `regras/populacao/enfeites/`) seguem o mesmo caminho, depois das bancas, para não caírem em cima delas. A
- * festa tem hora: por isso o vigia olha também o Dia, a Tarde e a Noite da sessão.
+ * festa tem hora: por isso o vigia olha também o Período do Grupo e o da cena presa (`horaDaCena`).
  */
 const novoId = (): string => crypto.randomUUID()
 
 /** O que a festa quer nesta cena agora. */
 function festaDaqui(sceneId: string, map: MapData): EnfeitesNaCena | null {
   const aventura = useAdventureStore.getState()
-  return enfeitesDaCena(aventura.adventure?.populacao, sceneId, map, periodoDaSessao(aventura))
+  return enfeitesDaCena(aventura.adventure?.populacao, sceneId, map, horaDaCena(map, periodoDaSessao(aventura)))
 }
 
 export function acertarAsBancas(): void {
@@ -39,6 +42,7 @@ export function acertarAsBancas(): void {
     const querem = festaDaqui(sceneId, map)
     const mudanca = enfeitesQueFaltam(map, querem, novoId)
     if (mudanca !== null) mudarNaCena(sceneId, (m) => comMudancaDosEnfeites(m, mudanca, querem?.zona ?? null))
+    else if (map.festaNoMapa?.some((f) => f.limpa === true) === true) mudarNaCena(sceneId, comAPracaDaFesta)
   }
 }
 
@@ -47,6 +51,9 @@ export function arrumarDeNovo(evento: ArrumacaoGuardada['evento']): void {
   const [sceneId, zonas] = [cenaAbertaDaVida(), zonasDaCampanha(useAdventureStore.getState().adventure?.populacao)]
   useMapStore.getState().arrumarOEvento((map) => (evento === 'feira' ? bancasArrumadasDeNovo(map, zonas, novoId) : festasArrumadasDeNovo(map, festaDaqui(sceneId, map), novoId)))
 }
+
+/** O mestre levou o palco ou a roda: a praça abre no lugar novo e volta no velho. */
+const mudouOChaoDaFesta = (map: MapData, antes: MapData): boolean => map.props !== antes.props && map.festaNoMapa !== undefined && JSON.stringify(chaoLimpoDaFesta(map)) !== JSON.stringify(chaoLimpoDaFesta(antes))
 
 /**
  * Liga o vigia: a população, a hora, as cenas carregadas, as zonas pintadas e as Salas mudaram. A conta espera o fim da tarefa de agora: na troca de
@@ -64,7 +71,7 @@ export function vigiarAsBancas(): () => void {
     if (agora.adventure?.populacao !== antes.adventure?.populacao || periodoDaSessao(agora) !== periodoDaSessao(antes) || agora.cache !== antes.cache || agora.activeSceneId !== antes.activeSceneId) marcar()
   })
   const soltarMapa = useMapStore.subscribe(({ map }, { map: antes }) => {
-    if (map.id !== antes.id || map.gente !== antes.gente || map.moradia !== antes.moradia || map.regions !== antes.regions || map.bancasDaFeira !== antes.bancasDaFeira || map.festaNoMapa !== antes.festaNoMapa) marcar()
+    if (map.id !== antes.id || map.gente !== antes.gente || map.moradia !== antes.moradia || map.regions !== antes.regions || map.bancasDaFeira !== antes.bancasDaFeira || map.festaNoMapa !== antes.festaNoMapa || map.periodoFixo !== antes.periodoFixo || mudouOChaoDaFesta(map, antes)) marcar()
   })
   marcar()
   return () => {

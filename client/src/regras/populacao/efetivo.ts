@@ -93,7 +93,7 @@ const fonte = (valorDaZona: unknown): FonteDoEfetivo => (valorDaZona === undefin
 const guardadas = new WeakMap<PopulacaoDaCampanha, ZonasDaCampanha>()
 
 /**
- * As zonas de todas as cidades da campanha, por id; a primeira ganha se um id se repetir. Guardado por população. `periodo`: a hora da sessão,
+ * As zonas de todas as cidades da campanha, por id; a primeira ganha se um id se repetir. Guardado por população. `periodo`: a hora da cena,
  * para a festa que só acontece em algumas; ausente = sem olhar a hora (quem só lê o nome ou o uso da zona).
  */
 export function zonasDaCampanha(deSempre: PopulacaoDaCampanha | undefined, periodo?: Periodo): ZonasDaCampanha {

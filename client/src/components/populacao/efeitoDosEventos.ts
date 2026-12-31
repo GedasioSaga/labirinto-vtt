@@ -16,7 +16,7 @@ import { nomeDoLugar } from '../../regras/populacao/rua/nome'
 import type { MapData, Periodo } from '../../types/map'
 import type { Cidade, PopulacaoDaCampanha, Zona } from '../../types/populacao'
 
-/** A cena aberta, na hora da sessão. */
+/** A cena aberta, na hora dela. */
 export interface CenaDaqui {
   readonly sceneId: string
   readonly map: MapData

@@ -9,6 +9,9 @@ export function emptyPlanMemory(): PlanMemory {
   return { walls: new Map(), floor: new Map(), regions: new Map(), drawings: new Map(), markers: new Map(), lines: new Map(), stairs: new Map(), pins: new Map() }
 }
 
+/** O que a planta guarda do mapa inteiro, e não do que saiu: vai junto quando ela é refeita pelo que saiu. */
+export const oDoTerreno = ({ mar, ruas }: PlanMemory): Pick<PlanMemory, 'mar' | 'ruas'> => ({ ...(mar === undefined ? {} : { mar }), ...(ruas === undefined ? {} : { ruas }) })
+
 export function byId<T extends { id: string }>(items: readonly T[]): Map<string, T> {
   return new Map(items.map((item) => [item.id, item]))
 }

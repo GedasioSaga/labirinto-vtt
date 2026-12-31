@@ -3,6 +3,7 @@ import type { BlocoDoQuintal } from '../../../types/mapa/cidade'
 import { lerBlocoDoQuintal, type NomeDaPecaDoQuintal } from '../../cidade/blocoDoQuintal'
 import type { Ponto } from '../../cidade/contas'
 import { cantosDoLugar, voltaDoCirculo } from '../../cidade/modelos'
+import { PEGADA_DA_PECA } from '../../cidade/pecasDaPraca'
 
 /*
  * O QUE A GENTE CONTORNA NA CIDADE DE TELHADOS (30/12/2026): o chafariz, as barracas, a carroça, o poço e a estátua que a cidade pinta no
@@ -15,16 +16,8 @@ export interface PecaQueSegura {
   readonly paredes: readonly Wall[]
 }
 
-/** A pegada em casas da grade da cidade, a do desenho (`texturas/cidade/pecasDoQuintal.ts`); `redonda` = pelo diâmetro. */
-const PEGADAS: Partial<Record<NomeDaPecaDoQuintal, { readonly medida: readonly [number, number]; readonly redonda?: true }>> = {
-  chafariz: { medida: [4, 4], redonda: true },
-  poco: { medida: [2, 2], redonda: true },
-  estatua: { medida: [2, 2] },
-  barraca0: { medida: [2, 2] },
-  barraca1: { medida: [2, 2] },
-  banca: { medida: [2, 1] },
-  carroca: { medida: [2, 3] },
-}
+/** O que a gente contorna. O banco, o canteiro e o barril ela passa rente, e a copa fica no alto. */
+const SEGURAM: ReadonlySet<NomeDaPecaDoQuintal> = new Set<NomeDaPecaDoQuintal>(['chafariz', 'poco', 'estatua', 'barraca0', 'barraca1', 'banca', 'carroca'])
 /** O desenho não enche a caixa dele: a folga da gente até a parede já conta o resto. */
 const PARTE_CHEIA = 0.9
 const LADOS_DO_REDONDO = 8
@@ -39,7 +32,7 @@ const guardadas = new WeakMap<readonly BlocoDoQuintal[], { readonly grade: numbe
 function pecasDoQuintal(quintal: readonly BlocoDoQuintal[], grade: number): readonly PecaQueSegura[] {
   const pecas: PecaQueSegura[] = []
   for (const peca of quintal.flatMap(lerBlocoDoQuintal)) {
-    const pegada = peca.tipo === 'objeto' ? PEGADAS[peca.peca] : undefined
+    const pegada = peca.tipo === 'objeto' && SEGURAM.has(peca.peca) ? PEGADA_DA_PECA[peca.peca] : undefined
     if (peca.tipo !== 'objeto' || pegada === undefined) continue
     const [largura, altura] = [pegada.medida[0] * peca.tam * PARTE_CHEIA, pegada.medida[1] * peca.tam * PARTE_CHEIA]
     const forma = pegada.redonda === true ? voltaDoCirculo(peca.x, peca.y, largura / 2, LADOS_DO_REDONDO) : cantosDoLugar({ x: peca.x, y: peca.y, giro: peca.giro, modelo: 0, medida: [largura, altura] })

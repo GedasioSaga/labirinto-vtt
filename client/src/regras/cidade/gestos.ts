@@ -19,6 +19,7 @@ import { fazerGestoNoMar, type GestoNoMar, type PedidoNoMar } from './mar/acomod
 import { comAsObras } from './mar/travessias'
 import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
+import { mexerNaPraca, type GestoNaPraca } from './pecasDaPraca'
 import { acertarAPraca, acertarAsPracas } from './praca'
 import { AVISO_DO_TETO, semMudar, type ResultadoDoGesto } from './resultado'
 import { MATERIAL_DA_RUA, MATERIAL_DO_BECO, assinaturaDaRua, idDaRuaDoBairro, pecaDaRua, ruaDoBairro } from './ruas'
@@ -43,6 +44,7 @@ export type GestoDoBairro =
   /** `muralhas` = as que a borracha pegou na mesma passada. */
   | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[]; readonly muralhas?: readonly number[] }
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
+  | GestoNaPraca
 
 /** As casas todas com outro estilo. `null` = de volta às telhas. Só a pintura e os enfeites mudam. */
 export interface GestoDoEstilo {
@@ -227,5 +229,7 @@ function noBairro(cena: CenaDaCidade, gesto: Exclude<GestoDoBairro, { tipo: 'con
     case 'sortear': return refazerComAPraca(cena, { ...bairro, semente: gesto.semente })
     case 'encher': return encherVazios(cena, bairro)
     case 'apagarBairro': return apagarBairro(cena, bairro)
+    case 'mexerNaPraca':
+    case 'limparAPraca': return mexerNaPraca(cena, bairro, gesto)
   }
 }

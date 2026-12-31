@@ -118,13 +118,17 @@ export interface ResumoDaHora {
   readonly eventos: readonly ('feira' | 'festa' | 'recolher')[]
 }
 
-export function resumoDaHora({ pessoas, gente }: OndeCadaUm, cidade: Cidade, populacao: PopulacaoDaCampanha, cenas: readonly Cena[], periodo: Periodo): ResumoDaHora {
+/** `periodo`: a hora da lista. `horaDe`: a de cada cena, que na lista de agora pode ser outra (a cena presa); sem ela, todas na da lista. */
+export function resumoDaHora({ pessoas, gente }: OndeCadaUm, cidade: Cidade, populacao: PopulacaoDaCampanha, cenas: readonly Cena[], periodo: Periodo, horaDe: (map: MapData) => Periodo = () => periodo): ResumoDaHora {
   const naHora = populacaoNaHora(populacao, periodo).cidades.find((c) => c.id === cidade.id) ?? cidade
-  const toque = horaDoToque(periodo) && eventoLigado(naHora, 'recolher') !== null
-  const lojasDe = (map: MapData): number => moradiaDaCena(map).lojas.filter((l) => l.falta === null && l.abre.includes(periodo)).length
+  const haToque = (hora: Periodo): boolean => horaDoToque(hora) && eventoLigado(naHora, 'recolher') !== null
+  const lojasDe = (map: MapData): number => {
+    const hora = horaDe(map)
+    return haToque(hora) ? 0 : moradiaDaCena(map).lojas.filter((l) => l.falta === null && l.abre.includes(hora)).length
+  }
   return {
     pessoas: pessoas.filter((p) => p.onde !== null && p.faz !== 'vive').length + gente.reduce((soma, g) => soma + g.quantos, 0),
-    lojas: toque ? 0 : cenas.reduce((soma, c) => soma + (cidadeDosEventos(populacao, c.sceneId, c.map)?.id === cidade.id ? lojasDe(c.map) : 0), 0),
-    eventos: [...(['feira', 'festa'] as const).filter((nome) => eventoLigado(naHora, nome) !== null), ...(toque ? (['recolher'] as const) : [])],
+    lojas: cenas.reduce((soma, c) => soma + (cidadeDosEventos(populacao, c.sceneId, c.map)?.id === cidade.id ? lojasDe(c.map) : 0), 0),
+    eventos: [...(['feira', 'festa'] as const).filter((nome) => eventoLigado(naHora, nome) !== null), ...(haToque(periodo) ? (['recolher'] as const) : [])],
   }
 }

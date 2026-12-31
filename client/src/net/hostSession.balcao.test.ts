@@ -223,12 +223,17 @@ describe('o boato', () => {
     expect(pino()?.balcao).toEqual({ aberta: false })
   })
 
-  it.each<[string, Partial<MapData>]>([
-    ['interior', { externa: undefined }],
-    ['presa no dia', { periodoFixo: 'dia' }],
-    ['presa na noite', { periodoFixo: 'noite' }],
-  ])('a cena %s segue a hora da sessão na loja: de dia vende; à noite a tela dela muda, e a compra não sai', (_cena, extra) => {
-    const t = mesa({ ...armazem(), ...extra })
+  it('a loja da cena presa numa hora vive nela, com o Grupo em outra', () => {
+    const [deDia, deNoite] = (['dia', 'noite'] as const).map((periodoFixo) => mesa({ ...armazem(), periodoFixo })) // as const: as duas horas exatas
+    deDia.virar('noite')
+    expect(deDia.tela().map.pins[0]?.balcao).toEqual({ aberta: true })
+    expect(resposta(deDia.comprar('corda'))).toMatchObject({ answer: 'sold' })
+    expect(deNoite.tela().map.pins[0]?.balcao).toEqual({ aberta: false })
+    expect(resposta(deNoite.comprar('corda'))).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable' })
+  })
+
+  it('a loja da cena interior segue o Período do Grupo: de dia vende; à noite a tela dela muda, e a compra não sai', () => {
+    const t = mesa({ ...armazem(), externa: undefined })
     expect(t.tela().map.pins[0]?.balcao).toEqual({ aberta: true })
     expect(resposta(t.comprar('corda'))).toMatchObject({ answer: 'sold' })
     t.virar('noite')

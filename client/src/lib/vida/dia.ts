@@ -4,14 +4,15 @@ import { linhaDoPeriodo, mudaNaHora, RONDA_DE_FABRICA } from '../../regras/vida/
 import { longeDosMoveis } from '../../regras/populacao/rua/paredesDaRua'
 import { raioDaFicha } from '../caminhamento/daFicha'
 import { folgaDaParede } from '../caminhamento/malha'
+import { horaDaCena } from '../periodo'
 import { pisoDe } from '../pisos'
 import { pisoDaLinha } from './escadas'
 import { lugarOnde, type SalaDaVida, salaDaVida, sortearPontoNaSala } from './sala'
 import type { CenaDaVida, Ponto, Sorte } from './tipos'
 
 /**
- * O DIA DE CADA UM (R2.3 da rotina de NPC): para onde a ficha com jeito vai agora, pela hora da sessão
- * (`periodoDaSessao`: Dia, Tarde, Noite). A linha da hora diz o que ela faz e onde (`types/mapa/diaDaFicha.ts`); quando
+ * O DIA DE CADA UM (R2.3 da rotina de NPC): para onde a ficha com jeito vai agora, pela hora da cena
+ * (`horaDaCena`: Dia, Tarde, Noite). A linha da hora diz o que ela faz e onde (`types/mapa/diaDaFicha.ts`); quando
  * a hora troca e a linha muda, ela larga o que fazia e vai andando ("Ir andando") ou aparece lá ("Já estar lá",
  * `lugarDaHora`). Puro: o mapa, a hora e a sorte entram por parâmetro; quem anda é `fichas.ts`.
  */
@@ -96,10 +97,13 @@ export function lugarDaHora(map: MapData, token: Token, linha: LinhaDoDia, sorte
 /** A espera em cada ponto da ronda (o `esp` do protótipo). */
 export const ESPERA_NA_RONDA_MS = RONDA_DE_FABRICA.esperaMs
 
-/** Quantas fichas com dia, nas cenas carregadas, mudam de lugar se a hora for de `de` para `para` (a pergunta da hora). */
+/** Quantas fichas com dia, nas cenas carregadas, mudam de lugar se o Período do Grupo for de `de` para `para`. A cena presa numa hora não muda. */
 export function quantosMudamNaHora(cenas: readonly CenaDaVida[], de: Periodo, para: Periodo): number {
   if (de === para) return 0
   let n = 0
-  for (const cena of cenas) for (const token of cena.map.tokens) if (token.vida?.dia !== undefined && mudaNaHora(token.vida.dia, de, para)) n += 1
+  for (const { map } of cenas) {
+    const [antes, depois] = [horaDaCena(map, de), horaDaCena(map, para)]
+    if (antes !== depois) for (const token of map.tokens) if (token.vida?.dia !== undefined && mudaNaHora(token.vida.dia, antes, depois)) n += 1
+  }
   return n
 }

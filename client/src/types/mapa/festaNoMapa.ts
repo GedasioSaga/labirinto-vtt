@@ -34,6 +34,8 @@ export interface FestaNoLugar {
   /** A cor das luzes e a música do cartão que as peças têm: mudar no cartão as troca; o que o mestre mudou na ficha da peça fica até lá. */
   cor?: string
   musica?: SomDoObjeto
+  /** A festa tira da praça da cidade o que está onde o palco e a roda ficam (`EnfeitesDaFesta.limpa`), e devolve quando acaba. */
+  limpa?: true
   /** Quantas vezes o mestre pediu "Arrumar de novo": cada vez é outro sorteio. Ausente = 0. */
   vez?: number
 }

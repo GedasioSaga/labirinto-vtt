@@ -9,6 +9,7 @@ import { comGuardadas, guardadaDe, temOLugar } from '../arrumacaoGuardada'
 import type { EnfeitesNaCena } from '../eventosNaCena'
 import { pontoNaPintura } from '../rua/mancha'
 import { areaDaRua, ruaViva } from '../rua/ruaViva'
+import { comAPracaDaFesta } from './pracaDaFesta'
 import { type EnfeitesQueFaltam, type PecaDaFesta, pecasNovas } from './lugaresDosEnfeites'
 import { comAMusicaPassada, pecaDaMusica } from './musicaDaFesta'
 
@@ -59,6 +60,8 @@ interface Acerto {
   readonly pedidas: EnfeitesPedidos
   readonly cor: string
   readonly musica: SomDoObjeto
+  /** A chave de limpar o lugar foi ligada no meio da festa. Desligada, ela vale para a próxima. */
+  readonly limpa?: true
 }
 
 /** O que muda nos enfeites de uma cena. */
@@ -79,8 +82,8 @@ const ondeEla = (map: MapData, sala: string, zona: string): SalaDaVida | null =>
 /** A festa nova do lugar, com tudo o que couber. */
 function festaNova(map: MapData, sala: string, { enfeites, zona }: EnfeitesNaCena, vez: number, novoId: () => string): { festa: FestaNoLugar; props: Prop[] } {
   const [lugar, pedidas] = [ondeEla(map, sala, zona), pedidosDe(enfeites)]
-  const pecas = lugar === null ? [] : pecasNovas(map, lugar, pedidas, [], sorteDo({ sala, vez }, 0), novoId)
-  const festa: FestaNoLugar = { sala, pecas: pecas.map(({ papel, prop }) => ({ papel, id: prop.id })), pedidas, cor: enfeites.cor, musica: enfeites.musica, ...(vez === 0 ? {} : { vez }) }
+  const pecas = lugar === null ? [] : pecasNovas(map, lugar, pedidas, [], sorteDo({ sala, vez }, 0), novoId, enfeites.limpa)
+  const festa: FestaNoLugar = { sala, pecas: pecas.map(({ papel, prop }) => ({ papel, id: prop.id })), pedidas, cor: enfeites.cor, musica: enfeites.musica, ...(enfeites.limpa === true ? { limpa: true as const } : {}), ...(vez === 0 ? {} : { vez }) } // as const: a marca só existe ligada
   const comMusica = pecaDaMusica(festa, pecas.map((p) => p.prop))?.id
   return { festa, props: pecas.map((p) => vestida(p, enfeites, p.prop.id === comMusica).prop) }
 }
@@ -98,7 +101,8 @@ function pecasDe(map: MapData, festa: FestaNoLugar): PecaDaFesta[] {
 function acertoDe(map: MapData, festa: FestaNoLugar, { enfeites, zona }: EnfeitesNaCena, novoId: () => string): Acerto | null {
   const [antes, pedidas] = [festa.pedidas, pedidosDe(enfeites)]
   const mesmos = mesmosPedidos(antes, pedidas)
-  if (mesmos && festa.cor === enfeites.cor && mesmaMusica(festa.musica, enfeites.musica)) return null
+  const passaALimpar = enfeites.limpa === true && festa.limpa !== true
+  if (mesmos && !passaALimpar && festa.cor === enfeites.cor && mesmaMusica(festa.musica, enfeites.musica)) return null
   const com = (papel: PapelNaFesta): string[] => festa.pecas.filter((p) => p.papel === papel).map((p) => p.id)
   const trocaARoda = antes.roda !== pedidas.roda
   const saem = [
@@ -107,16 +111,18 @@ function acertoDe(map: MapData, festa: FestaNoLugar, { enfeites, zona }: Enfeite
     // O que sobra são os últimos. O apagado à mão conta: 3 com um apagado, pedindo 2, deixa os dois primeiros.
     ...(['bandeirinhas', 'lanternas'] as const).flatMap((papel) => (pedidas[papel] < antes[papel] ? com(papel).slice(pedidas[papel]) : [])),
   ]
-  const faltam: EnfeitesQueFaltam = mesmos ? NADA_FALTA : {
-    palco: pedidas.palco && !antes.palco,
-    roda: trocaARoda ? pedidas.roda : 'nada',
+  // O palco e a roda que não couberam tentam de novo com a praça aberta.
+  const naoCoube = (papel: PapelNaFesta): boolean => passaALimpar && com(papel).length === 0
+  const faltam: EnfeitesQueFaltam = mesmos && !passaALimpar ? NADA_FALTA : {
+    palco: pedidas.palco && (!antes.palco || naoCoube('palco')),
+    roda: trocaARoda || naoCoube('roda') ? pedidas.roda : 'nada',
     bandeirinhas: Math.max(0, pedidas.bandeirinhas - antes.bandeirinhas),
     lanternas: Math.max(0, pedidas.lanternas - antes.lanternas),
   }
   const semEles = saem.length === 0 ? map : { ...map, props: map.props.filter((p) => !saem.includes(p.id)) }
   const lugar = ondeEla(map, festa.sala, zona)
-  const entram = lugar === null ? [] : pecasNovas(semEles, lugar, faltam, pecasDe(semEles, festa), sorteDo(festa, festa.pecas.length + saem.length), novoId)
-  return { sala: festa.sala, saem, entram: entram.map((p) => vestida(p, enfeites, false)), pedidas, cor: enfeites.cor, musica: enfeites.musica }
+  const entram = lugar === null ? [] : pecasNovas(semEles, lugar, faltam, pecasDe(semEles, festa), sorteDo(festa, festa.pecas.length + saem.length), novoId, passaALimpar || festa.limpa)
+  return { sala: festa.sala, saem, entram: entram.map((p) => vestida(p, enfeites, false)), pedidas, cor: enfeites.cor, musica: enfeites.musica, ...(passaALimpar ? { limpa: true as const } : {}) } // as const: a marca só existe ligada
 }
 
 /** A arrumação guardada, pronta para voltar: a peça que ficou fora do lugar (a parede mudou) dá a vez a uma nova, onde couber. */
@@ -129,7 +135,7 @@ function festaQueVolta(map: MapData, { festa, props }: Extract<ArrumacaoGuardada
   const semElas = { ...festa, pecas: festa.pecas.filter((p) => !fora.has(p.id)) }
   const comElas = { ...map, props: [...map.props, ...ficam] }
   const faltam: EnfeitesQueFaltam = { palco: quantas('palco') > 0, roda: quantas('roda') > 0 ? festa.pedidas.roda : 'nada', bandeirinhas: quantas('bandeirinhas'), lanternas: quantas('lanternas') }
-  const novas = pecasNovas(comElas, lugar, faltam, pecasDe(comElas, semElas), sorteDo(festa, fora.size), novoId)
+  const novas = pecasNovas(comElas, lugar, faltam, pecasDe(comElas, semElas), sorteDo(festa, fora.size), novoId, festa.limpa)
   const chegam = novas.map(({ papel, prop }) => ({ papel, id: prop.id }))
   const agora = { ...semElas, pecas: [...semElas.pecas, ...chegam] }
   const comMusica = pecaDaMusica(agora, [...ficam, ...novas.map((p) => p.prop)])?.id
@@ -163,10 +169,10 @@ function semAsFestasDe(map: MapData, salas: ReadonlySet<string>): MapData {
 }
 
 /** O mapa com um lugar acertado: as peças que saem e entram, a cor e a música que mudaram no cartão. */
-function comAcerto(map: MapData, festa: FestaNoLugar, { saem, entram, pedidas, cor, musica }: Acerto): { festa: FestaNoLugar; props: Prop[] } {
+function comAcerto(map: MapData, festa: FestaNoLugar, { saem, entram, pedidas, cor, musica, limpa }: Acerto): { festa: FestaNoLugar; props: Prop[] } {
   const tem = new Set(festa.pecas.map((p) => p.id))
   const chegam = entram.filter((p) => !tem.has(p.prop.id))
-  const agora: FestaNoLugar = { ...festa, pecas: [...festa.pecas.filter((p) => !saem.includes(p.id)), ...chegam.map(({ papel, prop }) => ({ papel, id: prop.id }))], pedidas, cor, musica }
+  const agora: FestaNoLugar = { ...festa, pecas: [...festa.pecas.filter((p) => !saem.includes(p.id)), ...chegam.map(({ papel, prop }) => ({ papel, id: prop.id }))], pedidas, cor, musica, ...(limpa === undefined ? {} : { limpa }) }
   const todas = [...map.props.filter((p) => !saem.includes(p.id)), ...chegam.map((p) => p.prop)]
   const [tocava, toca] = [pecaDaMusica(festa, map.props)?.id, pecaDaMusica(agora, todas)?.id]
   const mudouACor = festa.cor !== cor
@@ -181,6 +187,8 @@ function comAcerto(map: MapData, festa: FestaNoLugar, { saem, entram, pedidas, c
   })
   return { festa: agora, props }
 }
+
+const limpaAPraca = ({ festaNoMapa = [] }: Pick<MapData, 'festaNoMapa'>): boolean => festaNoMapa.some((f) => f.limpa === true)
 
 /**
  * O mapa com a mudança. Serve também aos mapas do Ctrl+Z: o que ainda tem a festa naquele lugar guarda as peças dele, onde estavam; o que não
@@ -208,7 +216,8 @@ export function comMudancaDosEnfeites(map: MapData, { tira, poe, acerta }: Mudan
     agora = { ...agora, props: [...agora.props, ...cabem], festaNoMapa: [...(agora.festaNoMapa ?? []), dele?.festa ?? festa] }
     voltaram.add(sala)
   }
-  return voltaram.size === 0 ? agora : comGuardadas(agora, 'festa', [], voltaram)
+  const pronta = voltaram.size === 0 ? agora : comGuardadas(agora, 'festa', [], voltaram)
+  return limpaAPraca(map) || limpaAPraca(pronta) ? comAPracaDaFesta(pronta) : pronta
 }
 
 /** "Arrumar de novo": as festas desta cena com tudo sorteado outra vez, sem o que o mestre mexeu. Sem festa aqui, o MESMO mapa. */
@@ -220,7 +229,7 @@ export function festasArrumadasDeNovo(map: MapData, querem: EnfeitesNaCena | nul
     const { festa, props } = festaNova(agora, sala, querem, vez + 1, novoId)
     agora = { ...agora, props: [...agora.props, ...props], festaNoMapa: [...(agora.festaNoMapa ?? []), festa] }
   }
-  return agora
+  return limpaAPraca(map) || limpaAPraca(agora) ? comAPracaDaFesta(agora) : agora
 }
 
 /** O que o mestre pediu e não coube num lugar, em número de peças. */

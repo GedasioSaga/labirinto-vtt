@@ -83,7 +83,7 @@ export interface EntradaDaGente {
   dtMs: number
   sorte: Sorte
   motor: MotorDosNpcs
-  /** R1.1: a hora da sessão (`periodoDaSessao`); a área quer o % dela. Ausente = Dia. */
+  /** R1.1: a hora da cena (`horaDaCena`); a área quer o % dela. Ausente = Dia. */
   periodo?: Periodo
   /**
    * R1.1, NINGUÉM NASCE À VISTA: o ponto (px, no piso) está à vista de algum jogador? Ninguém nasce nele, e quem sobra
