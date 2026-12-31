@@ -1083,6 +1083,20 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       torreDeLuz: ['pano:vinho', 'estrutura:inox'],
       placarDoEstadio: ['pano:vinho', 'estrutura:nogueira'],
       corridaDeAnimais: ['pano:vinho', 'estrutura:pinho'],
+      // O frostpunk (31/12/2026).
+      geradorCentral: ['corpo:ferroNegro', 'friso:ferro'],
+      torreDeCalor: ['corpo:ferroNegro', 'friso:ferro'],
+      siloComFaixa: ['corpo:ferro', 'faixa:vinho'],
+      tuboGigante: ['corpo:ferro', 'friso:ferroNegro'],
+      portaoDeEngrenagem: ['corpo:ferroNegro', 'folha:ferro', 'friso:cobre'],
+      postoDeCarvao: ['madeira:velha', 'metal:ferro'],
+      serrariaAVapor: ['madeira:velha', 'metal:ferro'],
+      trenoAVapor: ['pintura:vinho', 'metal:ferro'],
+      casaDeLata: ['corpo:ferro', 'friso:ferroNegro', 'madeira:velha'],
+      panelaoDoRefeitorio: ['metal:ferro', 'madeira:velha'],
+      sinoDeTurno: ['metal:latao', 'madeira:velha'],
+      geloPendurado: ['madeira:velha'],
+      automatoDeQuatroPatas: ['corpo:ferroNegro', 'friso:cobre'],
     })
   })
 

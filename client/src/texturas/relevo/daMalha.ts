@@ -5,8 +5,9 @@
 import { consultaDoChaoPintado } from '../../lib/chaoPintado'
 import { classeDoChao } from '../../regras/bordas/tabelas'
 import { DE_OUTRO } from '../../regras/caverna/gestos'
-import type { MalhaDoRelevo, PonteNaMalha } from '../../regras/relevo/malha'
+import { vivosDe, type MalhaDoRelevo, type PonteNaMalha } from '../../regras/relevo/malha'
 import { AUTOMATICO, numeroDoMaterial } from '../../regras/relevo/medidas'
+import { LADO_VIVO, cadaPedaco, type BlocosVivos } from '../../regras/relevo/vivos'
 import type { MapData } from '../../types/map'
 import type { AlturasDoPiso, MaterialDoRelevo, TrechoDePassagem } from '../../types/mapa/relevo'
 import { NA_SALA, PAROU_AQUI, type LanceParaPintar, type PonteParaPintar, type RelevoParaPintar } from './cenaDaPintura'
@@ -45,8 +46,6 @@ export interface EmVoltaDaMalha {
 
 export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe, reservas, chaoPintado, trechos }: EmVoltaDaMalha): RelevoParaPintar {
   const { L, A, H, mat, beira, face, pass, agua, conhecido = null } = M
-  // A sala em que o relevo do mestre entra tem pedra dela mesma: ali a do vizinho não some.
-  const parada = M.parada.includes(1) ? M.parada.map((v, q) => (face[q] === 1 ? 0 : v === 1 ? PAROU_AQUI : reservas[q] === DE_OUTRO ? NA_SALA : 0)) : M.parada
   const daBase = numeroDoMaterial(base)
   const n = L * A
   const [tinta, rocha, mato] = [new Uint8Array(n), new Uint8Array(n), new Uint8Array(n)]
@@ -60,27 +59,40 @@ export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe,
     automatica.set(chave, material)
     return material
   }
-  const perto = pertoDaPedra(M)
-  for (let q = 0; q < n; q += 1) {
+  const daMalha = vivosDe(M)
+  // A sala em que o relevo do mestre entra tem pedra dela mesma: ali a do vizinho não some. Longe de toda pedra ninguém pergunta.
+  let parada = M.parada
+  if (parada.includes(1)) {
+    const marcada = new Uint8Array(n)
+    cadaPedaco(daMalha, (de, ate) => {
+      for (let q = de; q < ate; q += 1) marcada[q] = face[q] === 1 ? 0 : M.parada[q] === 1 ? PAROU_AQUI : reservas[q] === DE_OUTRO ? NA_SALA : 0
+    })
+    parada = marcada
+  }
+  const perto = pertoDaPedra(M, daMalha)
+  const pintar = (q: number): void => {
     const m = mat[q]
     const deOutro = reservas[q] === DE_OUTRO
     if (m !== AUTOMATICO) tinta[q] = m === daBase ? tintaDe(NA_BASE, m) : deOutro ? 0 : tintaDe(NO_CHAO, m)
-    if (m === AUTOMATICO && H[q] === 0 && perto[q] === 0) continue
+    if (m === AUTOMATICO && H[q] === 0 && perto[q] === 0) return
     const material = m === AUTOMATICO ? pedraDoLugar(q % L, Math.floor(q / L)) : m
     rocha[q] = material
     if (reservas[q] === 0 && agua[q] === 0) mato[q] = material
   }
+  cadaPedaco(daMalha, (de, ate) => {
+    for (let q = de; q < ate; q += 1) pintar(q)
+  })
   const inteiras = (t: PonteNaMalha | TrechoDePassagem): { comeca: boolean; acaba: boolean } => ('comeca' in t ? { comeca: t.comeca, acaba: t.acaba } : { comeca: true, acaba: true })
   const lances = (trechos?.filter((t) => t.que === 'escada' || t.que === 'rampa') ?? M.passagens).map(({ que, a, b, largura, za, zb }): LanceParaPintar => ({ que: que === 'rampa' ? 'rampa' : 'escada', a, b, largura, za, zb }))
   const pontes = (trechos?.filter((t) => t.que === 'pedra' || t.que === 'corda') ?? M.pontes).map((p): PonteParaPintar => ({ id: p.id, que: p.que === 'corda' ? 'corda' : 'pedra', a: p.a, b: p.b, largura: p.largura, za: p.za, zb: p.zb, ...inteiras(p) }))
-  return { L, A, grade, H, tinta, rocha, beira, face, agua, parada, pass, mato, conhecido, lances, pontes, cara, nevoaDe }
+  return { L, A, grade, H, tinta, rocha, beira, face, agua, parada, pass, mato, conhecido, lances, pontes, cara, nevoaDe, vivos: daMalha }
 }
 
 /** Até onde da pedra em pé a cor dela ainda se vê no chão, em células. */
 const DA_PEDRA = 8
 
 /** As células com face por perto: é só nelas, e no que tem altura, que a cor da rocha aparece. */
-function pertoDaPedra({ L, A, face }: MalhaDoRelevo): Uint8Array {
+function pertoDaPedra({ L, A, face }: MalhaDoRelevo, vivos: BlocosVivos): Uint8Array {
   const [linha, tudo] = [new Uint8Array(L * A), new Uint8Array(L * A)]
   const espalhar = (de: Uint8Array, para: Uint8Array, inicio: number, passo: number, n: number): void => {
     let ultima = -Infinity
@@ -94,7 +106,17 @@ function pertoDaPedra({ L, A, face }: MalhaDoRelevo): Uint8Array {
       if (ultima - k <= DA_PEDRA) para[inicio + k * passo] = 1
     }
   }
-  for (let j = 0; j < A; j += 1) espalhar(face, linha, j * L, 1, L)
-  for (let i = 0; i < L; i += 1) espalhar(linha, tudo, i, L, A)
+  cadaPedaco(vivos, (de, ate) => espalhar(face, linha, de, 1, ate - de))
+  // De cima para baixo, coluna por coluna de cada bloco vivo com os que emendam embaixo dele.
+  const { colunas, linhas, vivo } = vivos
+  for (let c = 0; c < colunas; c += 1) {
+    for (let l = 0; l < linhas; l += 1) {
+      if (vivo[l * colunas + c] === 0) continue
+      const comeco = l
+      while (l + 1 < linhas && vivo[(l + 1) * colunas + c] === 1) l += 1
+      const [j0, j1] = [comeco * LADO_VIVO, Math.min(A, (l + 1) * LADO_VIVO)]
+      for (let i = c * LADO_VIVO; i < Math.min(L, (c + 1) * LADO_VIVO); i += 1) espalhar(linha, tudo, j0 * L + i, L, j1 - j0)
+    }
+  }
   return tudo
 }

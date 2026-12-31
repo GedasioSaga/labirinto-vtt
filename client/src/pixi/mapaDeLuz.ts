@@ -337,8 +337,10 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     if (chave === chaveDaGeometria) return
     chaveDaGeometria = chave
     medidas.geometrias += 1
-    const obstaculos = quadro.obstaculos()
-    const luzes = luzesDoMapa(quadro.luzes().filter(escuro.aparece), obstaculos, escuro.fatorDaLuz, poligonos)
+    const acesas = quadro.luzes().filter(escuro.aparece)
+    // Sem luz acesa ninguém pergunta o que tapa: num mapa grande com relevo, montar essa lista pesava mais que o gesto.
+    const obstaculos = acesas.length === 0 ? [] : quadro.obstaculos()
+    const luzes = luzesDoMapa(acesas, obstaculos, escuro.fatorDaLuz, poligonos)
     // O cache só guarda as poses de agora: luz que andou não deixa o raycast velho para trás.
     const vivas = new Set(luzes.map((l) => `${l.id}|${l.x}|${l.y}|${l.raio}`))
     for (const chaveDaLuz of poligonos.keys()) if (!vivas.has(chaveDaLuz)) poligonos.delete(chaveDaLuz)

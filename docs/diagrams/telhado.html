@@ -211,6 +211,7 @@
       <li>Porta de fora (20/10/2026): a porta na borda de uma Sala com teto, com o outro lado fora de qualquer Sala com teto, é desenhada de novo na camada <code>portasNoTelhado</code>, acima do telhado, só se o jogador vê ou já viu o ponto meia casa para fora dela. O telhado que ainda está sumindo (<code>idsVisiveis</code>) segura a porta por cima até o fim do fade.</li>
       <li>Selo da fechadura (01/12/2026, fechaduras G3b): o selo da porta trancada sobe para a faixa <code>selosDasPortas</code>, acima da névoa e das fichas, repintada junto com <code>portasNoTelhado</code>. Não fura telhado: a porta com o meio dentro ou na borda de um telhado à vista fica só com o selo de baixo, menos a porta de fora (<code>portasSemTelhadoPorCima</code>).</li>
       <li>Forma do telhado (30/12/2026): <code>RoomMeta.telhado</code> guarda a forma, as medidas e os enfeites (<code>components/telhado/</code>, <code>mudarTelhado</code>). Sem ele, o caminho é o de sempre, byte a byte. Com ele, o mesmo renderer pede a pintura a <code>texturas/formasDoTelhado/pintor.ts</code>, em fatias, sobre a geometria pura de <code>regras/telhado/</code>; a fumaça, o cata-vento e a janela acesa ficam por cima, em <code>pixi/telhados/</code>. Vai para o jogador pela mesma regra do modelo e da cor.</li>
+      <li>Neve no telhado (31/12/2026): <code>telhado.neve</code>, de 5 a 100, entra na mesma pintura em fatias e sobe da beira para o meio. É do telhado: vale sem a neve do Ambiente, e vai para o jogador pela mesma regra da forma. Grava o formato 71.</li>
     </ul>
   </div>
 </body>

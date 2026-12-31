@@ -11,21 +11,22 @@ import { cidadeDaCena } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
 import type { LugarFeito } from '../../stores/mapa/fatiaDosLugares'
-import { levarAoFim } from '../../stores/mapa/levasNaTela'
+import { contarEGravar } from '../../stores/mapa/levasNaTela'
 import { useMapStore } from '../../stores/mapStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
-import { CORES_DO_LUGAR, ehDoDieselpunk, TIPOS_DE_LUGAR, TIPOS_DO_DIESELPUNK, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type TamanhoDoLugar, type TipoDeLugar } from '../../types/mapa/lugares'
+import { CORES_DO_LUGAR, ehDoDieselpunk, ehDoFrostpunk, temEstado, TIPOS_DE_LUGAR, TIPOS_DO_DIESELPUNK, TIPOS_DO_FROSTPUNK, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type TamanhoDoLugar, type TipoDeLugar } from '../../types/mapa/lugares'
 import { Escolha } from '../cidade/Escolha'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { CollapsibleSection } from '../CollapsibleSection'
 import { EscolhasDaIndustria, EstadoELuz, NOME_DA_HORA, NOME_DO_ESTADO } from './EscolhasDaIndustria'
+import { EscolhasDoFrostpunk, EstadoNeveELuz, NOME_DA_NEVE, NOME_DO_ESTADO_NO_FRIO } from './EscolhasDoFrostpunk'
 import { MiniaturaDoLugar } from './MiniaturaDoLugar'
 import '../cidade/cidade.css'
 import './lugares.css'
 
 /**
- * LUGARES PRONTOS (P61): um lugar inteiro num clique, de passeio ou do dieselpunk, no terreno livre mais perto do meio da tela. Um Ctrl+Z tira
- * tudo. Embaixo, os que já estão no mapa: o nome da placa, ir até lá, refazer e tirar; os do dieselpunk também trocam o estado e a luz.
+ * LUGARES PRONTOS (P61): um lugar inteiro num clique, de passeio, do dieselpunk ou do frostpunk, no terreno livre mais perto do meio da tela. Um Ctrl+Z tira
+ * tudo. Embaixo, os que já estão no mapa: o nome da placa, ir até lá, refazer e tirar; os dos outros temas também trocam o estado e a luz.
  */
 
 const TAMANHOS: readonly { readonly id: TamanhoDoLugar; readonly nome: string }[] = [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'medio', nome: 'Médio' }, { id: 'grande', nome: 'Grande' }]
@@ -33,11 +34,12 @@ const ENTRADAS: readonly { readonly id: EntradaDoLugar; readonly nome: string }[
 const GENTES: readonly { readonly id: GenteDoLugar; readonly nome: string }[] = [{ id: 'nenhuma', nome: 'Ninguém' }, { id: 'pouca', nome: 'Pouca' }, { id: 'media', nome: 'Média' }, { id: 'cheia', nome: 'Cheio' }]
 const COM_GENTE = 'O lugar ficou como estava: há jogadores no trem dele.'
 
-type Tema = 'passeio' | 'dieselpunk'
-const TEMAS: readonly { readonly id: Tema; readonly nome: string }[] = [{ id: 'passeio', nome: 'Passeio' }, { id: 'dieselpunk', nome: 'Dieselpunk' }]
-const TIPOS_DO_TEMA: Readonly<Record<Tema, readonly TipoDeLugar[]>> = { passeio: TIPOS_DE_LUGAR, dieselpunk: TIPOS_DO_DIESELPUNK }
-/** O concreto que fica do lado da cor na faixa da parede. */
-const CONCRETO = '#8f8c80'
+type Tema = 'passeio' | 'dieselpunk' | 'frostpunk'
+const TEMAS: readonly { readonly id: Tema; readonly nome: string }[] = [{ id: 'passeio', nome: 'Passeio' }, { id: 'dieselpunk', nome: 'Dieselpunk' }, { id: 'frostpunk', nome: 'Frostpunk' }]
+const TIPOS_DO_TEMA: Readonly<Record<Tema, readonly TipoDeLugar[]>> = { passeio: TIPOS_DE_LUGAR, dieselpunk: TIPOS_DO_DIESELPUNK, frostpunk: TIPOS_DO_FROSTPUNK }
+const temaDoTipo = (tipo: TipoDeLugar): Tema => (ehDoDieselpunk(tipo) ? 'dieselpunk' : ehDoFrostpunk(tipo) ? 'frostpunk' : 'passeio')
+/** O que fica do lado da cor na amostra: o creme da lona, o concreto da faixa ou a neve. */
+const AO_LADO_DA_COR: Readonly<Record<Tema, string>> = { passeio: CREME_DO_LUGAR, dieselpunk: '#8f8c80', frostpunk: '#dce5ec' }
 
 /** O meio do que o mestre está vendo, em px de mundo. */
 function meioDaTela(): { x: number; y: number } {
@@ -69,19 +71,21 @@ export function LugaresProntos() {
   const lugares = useMapStore((s) => lugaresVivos(s.map))
   const [recado, setRecado] = useState('')
   const [idDaSemente, idDoNome] = [useId(), useId()]
-  const industria = ehDoDieselpunk(escolhas.tipo)
-  const tema: Tema = industria ? 'dieselpunk' : 'passeio'
+  const tema = temaDoTipo(escolhas.tipo)
+  const industria = temEstado(escolhas.tipo)
   const tintas = industria ? TINTAS_DA_INDUSTRIA : TINTAS_DO_LUGAR
   function por(): void {
-    const zona = zonaDoParque()
-    const feito = useMapStore.getState().porLugar(escolhas, meioDaTela(), { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) }, true)
-    void levarAoFim()
-    setRecado(contar(feito, escolhas.tipo, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`))
-    // O próximo do mesmo tipo já sai diferente.
-    if (feito !== null && feito !== 'semEspaco') {
-      sortearOutra()
-      nomear('')
-    }
+    const [zona, alvo] = [zonaDoParque(), meioDaTela()]
+    const dados = { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) }
+    void contarEGravar(() => useMapStore.getState().adiantarLugar(escolhas, alvo, dados), () => {
+      const feito = useMapStore.getState().porLugar(escolhas, alvo, dados, true)
+      setRecado(contar(feito, escolhas.tipo, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`))
+      // O próximo do mesmo tipo já sai diferente.
+      if (feito !== null && feito !== 'semEspaco') {
+        sortearOutra()
+        nomear('')
+      }
+    })
   }
   return (
     <CollapsibleSection id="lugares-prontos" title="Lugares prontos" defaultOpen={false} headingLevel={3} lazy openRequest={pedido} contagem={lugares?.length}>
@@ -110,12 +114,13 @@ export function LugaresProntos() {
           opcoes={CORES_DO_LUGAR.map((cor) => ({ valor: cor, nome: tintas[cor].nome }))}
           valor={escolhas.cor}
           aoEscolher={(cor) => mudar({ cor })}
-          desenhar={(cor) => <span className="lb-cidade-cor__tons"><span style={{ background: industria ? corDaTinta(cor) : corDoPano(cor) }} /><span style={{ background: industria ? CONCRETO : CREME_DO_LUGAR }} /></span>}
+          desenhar={(cor) => <span className="lb-cidade-cor__tons"><span style={{ background: industria ? corDaTinta(cor) : corDoPano(cor) }} /><span style={{ background: AO_LADO_DA_COR[tema] }} /></span>}
         />
       </div>
       <Escolha rotulo="Entrada" opcoes={ENTRADAS} valor={escolhas.entrada} aoEscolher={(entrada) => mudar({ entrada })} />
       <Escolha rotulo={industria ? 'Gente de fundo' : 'Gente visitando'} opcoes={GENTES} valor={escolhas.gente} aoEscolher={(gente) => mudar({ gente })} />
-      {industria && <EscolhasDaIndustria escolhas={escolhas} mudar={mudar} />}
+      {tema === 'dieselpunk' && <EscolhasDaIndustria escolhas={escolhas} mudar={mudar} />}
+      {tema === 'frostpunk' && <EscolhasDoFrostpunk escolhas={escolhas} mudar={mudar} />}
       <div className="lb-field">
         <label className="lb-label" htmlFor={idDoNome}>Nome na placa</label>
         <input id={idDoNome} className="lb-input" type="text" autoComplete="off" maxLength={LETRAS_DO_NOME} placeholder="Sorteado com a semente" value={nome} onChange={(evento) => nomear(evento.target.value)} />
@@ -157,19 +162,23 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
   // Sem a placa no mapa não há nome para mudar: a linha diz que lugar é.
   const escrito = useMapStore((s) => nomeEscrito(s.map, lugar))
   const nome = escrito === null || escrito === '' ? NOME_DO_TIPO[lugar.tipo] : escrito
-  const { refazerLugar, tirarLugar, renomearLugar, lugarMexido } = useMapStore.getState()
+  const { adiantarRefazer, refazerLugar, tirarLugar, renomearLugar, lugarMexido } = useMapStore.getState()
   /** O que ele pediu e espera a resposta, porque refazer apaga o que ele mudou à mão. */
   const [pergunta, setPergunta] = useState<Pedido | null>(null)
   function fazer({ muda, pronto }: Pedido): void {
     setPergunta(null)
-    dizer(contar(refazerLugar(lugar.id, muda, zonaDoParque(), true), lugar.tipo, pronto))
-    void levarAoFim()
+    const zona = zonaDoParque()
+    void contarEGravar(() => adiantarRefazer(lugar.id, muda, zona), () => dizer(contar(refazerLugar(lugar.id, muda, zona, true), lugar.tipo, pronto)))
   }
   const pedir = (pedido: Pedido): void => (lugarMexido(lugar.id) ? setPergunta(pedido) : fazer(pedido))
-  // Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. Trocar o estado ou a luz fica com o mesmo arranjo.
+  // Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. Trocar o estado, a neve ou a luz fica com o mesmo arranjo.
   const outroArranjo = (): void => pedir({ muda: { semente: Math.floor(Math.random() * TETO_DA_SEMENTE_DO_LUGAR) }, pronto: `${nome} de novo, com outro arranjo.` })
-  const trocar = (muda: Partial<EscolhasDoLugar>): void =>
-    pedir({ muda, pronto: `${nome}: ${[muda.estado === undefined ? '' : NOME_DO_ESTADO[muda.estado], muda.hora === undefined ? '' : NOME_DA_HORA[muda.hora]].join('')}, com o mesmo arranjo.` })
+  const gelado = ehDoFrostpunk(lugar.tipo)
+  const trocar = ({ estado, hora, neve }: Partial<EscolhasDoLugar>): void => {
+    const muda = { ...(estado === undefined ? {} : { estado }), ...(hora === undefined ? {} : { hora }), ...(neve === undefined ? {} : { neve }) }
+    const oQue = estado !== undefined ? (gelado ? NOME_DO_ESTADO_NO_FRIO : NOME_DO_ESTADO)[estado] : hora !== undefined ? NOME_DA_HORA[hora] : neve !== undefined ? `Neve: ${NOME_DA_NEVE[neve]}` : ''
+    pedir({ muda, pronto: `${nome}: ${oQue}, com o mesmo arranjo.` })
+  }
   function tirar(): void {
     const trens = trensNele(useMapStore.getState().map, lugar).doMestre.length
     const comQue = trens === 0 ? '' : trens === 1 ? ', com o trem que você pôs na linha dele' : `, com os ${trens} trens que você pôs nas linhas dele`
@@ -197,9 +206,9 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} onClick={tirar}>Tirar</button>
         </div>
       )}
-      {ehDoDieselpunk(lugar.tipo) && pergunta === null && (
-        <div role="group" aria-label={`Estado e luz de ${nome}`}>
-          <EstadoELuz escolhas={lugar} mudar={trocar} />
+      {temEstado(lugar.tipo) && pergunta === null && (
+        <div role="group" aria-label={gelado ? `Estado, neve e luz de ${nome}` : `Estado e luz de ${nome}`}>
+          {gelado ? <EstadoNeveELuz escolhas={lugar} mudar={trocar} /> : <EstadoELuz escolhas={lugar} mudar={trocar} />}
         </div>
       )}
     </li>

@@ -53,6 +53,10 @@ export function claroDaFornalha(tempoMs: number, fase: number): number {
   return 0.86 + 0.09 * Math.sin(volta * (tempoMs / 1900 + fase)) + 0.05 * Math.sin(volta * (tempoMs / 830 + fase * 3))
 }
 
+/** O PULSO do gerador central: o clarão inteiro sobe e desce, da metade ao cheio, uma vez a cada tanto. Sem degrau: é uma onda só. */
+const PULSO_MS = 3200
+export const claroDoPulso = (tempoMs: number, fase: number): number => 0.75 - 0.25 * Math.cos(2 * Math.PI * (tempoMs / PULSO_MS + fase))
+
 /** A faísca da ponta `i` no instante: qual ela é (o sorteio do desenho) e o claro dela, de 0 a 1. `forca` de 0 a 1 = de quanto em quanto ela salta. */
 export function faiscaDaPonta(i: number, quantas: number, tempoMs: number, fase: number, forca: number): { qual: number; claro: number } {
   const periodo = ENTRE_FAISCAS_MS / Math.max(0.1, forca)
@@ -91,6 +95,8 @@ interface LuzDaMaquina {
   chave: string
   partes: Readonly<Record<QueAcende, number>>
   forcaDaFaisca: number
+  /** A fornalha desta versão pulsa, em vez de respirar. */
+  pulsa: boolean
   readonly fase: number
   giro: GiroDaCabeca | null
   rotacao: number
@@ -189,7 +195,7 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
       let claro = 1
       // Cada labareda no compasso dela: juntas, pareciam uma só.
       const fase = luz.fase + (labareda === null ? 0 : i * 0.29)
-      if ((efeito === 'fornalha' || efeito === 'fogo') && !parada) claro = claroDaFornalha(tempoMs, fase)
+      if ((efeito === 'fornalha' || efeito === 'fogo') && !parada) claro = luz.pulsa && efeito === 'fornalha' ? claroDoPulso(tempoMs, fase) : claroDaFornalha(tempoMs, fase)
       labareda?.posar(altura, Math.min(1, parte), parada ? null : tempoMs, fase)
       if (efeito === 'faisca') {
         const { qual, claro: doSalto } = parada ? { qual: 0, claro: 0 } : faiscaDaPonta(daFaisca, faiscas, tempoMs, luz.fase, luz.forcaDaFaisca)
@@ -232,7 +238,7 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
         no.eventMode = 'none'
         const chamas = new Container({ label: 'chamasDaMaquina' })
         no.addChild(luzes, chamas)
-        luz = { no, luzes, chamas, acesos: [], chave: '', partes, forcaDaFaisca: 0, fase: faseDe(prop.id), giro: null, rotacao: 0 }
+        luz = { no, luzes, chamas, acesos: [], chave: '', partes, forcaDaFaisca: 0, pulsa: false, fase: faseDe(prop.id), giro: null, rotacao: 0 }
         nos.set(prop.id, luz)
       }
       for (const filho of [...luz.no.children]) if (filho !== luz.luzes && filho !== luz.chamas && filho !== pecas) luz.no.removeChild(filho)
@@ -245,6 +251,7 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
       }
       luz.partes = partes
       luz.forcaDaFaisca = efeitoEmVigor(prop, 'faisca')?.valor ?? 0
+      luz.pulsa = efeitoEmVigor(prop, 'fornalha')?.doEfeito.pulsa === true
       const deFabrica = pegadaDeFabrica(prop.mobilia, versao, 1, 'frente', 'retangular')
       // A máquina cresce por igual dentro da pegada, e a luz vai com ela.
       const casa = Math.min(prop.width / deFabrica.width, prop.height / deFabrica.height)
