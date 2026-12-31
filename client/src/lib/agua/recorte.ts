@@ -187,24 +187,27 @@ function secoNoRecorte(corte: CorteDoRio, marcado: readonly boolean[], fase: rea
 
 /**
  * A maioria dos pontos da curva cai em `lugar`: a água MORA lá. A que entra por um lado e sai por outro só PASSA, por mais que tenha lá
- * dentro. A água que barra usa a mesma conta (`aguaEscondidaDosJogadores`).
+ * dentro. A ponta de menos de uma casa para fora não conta: o lago que enche a sala e encosta nas paredes mora nela. A água que barra usa a
+ * mesma conta (`aguaEscondidaDosJogadores`).
  */
 export function moraEm(agua: Agua, grid: number, lugar: (p: RegionPoint) => boolean): boolean {
   const xy = curvaGuardada(agua, grid)
   const total = Math.floor(xy.length / 2)
   if (total === 0) return false
   const noLugar = (i: number): boolean => lugar({ x: xy[i * 2], y: xy[i * 2 + 1] })
-  const [comeca, volta] = [noLugar(0), agua.tipo !== 'rio' || agua.anel === true]
-  let [antes, dentro, trechosFora] = [comeca, 0, comeca ? 0 : 1]
+  /** O comprimento de cada trecho de fora. */
+  const fora: number[] = []
+  let [antes, dentro] = [true, 0]
   for (let i = 0; i < total; i += 1) {
     const agora = noLugar(i)
     if (agora) dentro += 1
-    else if (antes) trechosFora += 1
+    else if (antes) fora.push(0)
+    else fora[fora.length - 1] += Math.hypot(xy[i * 2] - xy[i * 2 - 2], xy[i * 2 + 1] - xy[i * 2 - 1])
     antes = agora
   }
   // Na curva fechada, o último trecho de fora e o primeiro são um só.
-  if (volta && !antes && !comeca && trechosFora > 1) trechosFora -= 1
-  return trechosFora < 2 && dentro * 2 > total
+  if ((agua.tipo !== 'rio' || agua.anel === true) && !antes && fora.length > 1 && !noLugar(0)) fora[0] += fora.pop() ?? 0
+  return dentro * 2 > total && fora.filter((px) => px >= grid).length < 2
 }
 
 /**
