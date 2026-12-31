@@ -17,5 +17,5 @@ Procurei também um texto que explicasse, com números, as telas de "chegou a um
 ## O que evitar
 
 - **Tudo aparecer do mesmo jeito.** Na revisão, onze das catorze começavam saindo do preto. Seis perderam isso e agora começam do que elas são: a porta escura, a névoa já fechada, o primeiro vidro aceso.
-- **Efeito que fica por cima da imagem.** No fim, o recado é a sua imagem. Conferi ponto por ponto: em doze delas a imagem parada é igual à original. As outras duas estão no LEIA-ME.
+- **Efeito que fica por cima da imagem.** No fim, o recado é a sua imagem. Conferi ponto por ponto: em treze delas a imagem parada é igual à original. No quadro na parede, a moldura faz uma sombra fina na beira.
 - **Fazer esperar quem já viu.** Daí a versão de um segundo.
