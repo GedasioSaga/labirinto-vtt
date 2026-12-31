@@ -3,7 +3,8 @@
  * pintou. Numa cidade de 10.000 casas são duas mil ruas, e perguntar ponto a ponto por todas custava 370 ms por passo da ficha;
  * aqui a rua longe de tudo sai numa conta só. A resposta `false` é certeza; `true` é "pergunte ponto a ponto". Pura.
  */
-import type { MapData } from '../../types/map'
+import type { MapData, RegionPoint } from '../../types/map'
+import { cellCenter } from '../concealBrush'
 import type { Exploration } from '../exploration'
 import type { Box } from './caixas'
 
@@ -12,6 +13,16 @@ const BITS_DO_BYTE = 8
 
 /** Para saber até onde vai o que ela conhece de uma peça, a conta é mais fina. */
 const CASAS_DA_QUADRA_FINA = 4
+
+const centros = new WeakMap<ReadonlySet<string>, readonly RegionPoint[]>()
+/** O meio de cada casa pintada, contado uma vez por lista. */
+function centrosDe(casas: ReadonlySet<string>): readonly RegionPoint[] {
+  const antes = centros.get(casas)
+  if (antes !== undefined) return antes
+  const agora = [...casas].flatMap((casa) => cellCenter(casa) ?? [])
+  centros.set(casas, agora)
+  return agora
+}
 
 export type OndeConhece = (caixa: Box) => boolean
 /** A menor caixa, em quadras de quatro casas, com tudo o que ela conhece dentro desta; `null` = nada. */
@@ -52,9 +63,21 @@ export function ondeConhece(map: Cena, explored: Exploration | undefined, caixas
   }
 }
 
-/** Idem, para a pergunta "até onde ela conhece esta peça?". */
-export function caixaDoConhecido(map: Cena, explored: Exploration | undefined, caixas: readonly Box[]): CaixaDoConhecido {
+/** O pincel de revelar: as casas pintadas de cada zona, e se o ponto pintado aparece para ela. */
+interface Pintado {
+  readonly zonas: readonly { readonly unveiled: ReadonlySet<string> }[]
+  readonly aVista: (p: RegionPoint) => boolean
+}
+
+/** Idem, para a pergunta "até onde ela conhece esta peça?". Aqui a resposta vai para a tela: `caixas` são só as do que ela vê e lembra, e o pintado responde casa por casa. */
+export function caixaDoConhecido(map: Cena, explored: Exploration | undefined, caixas: readonly Box[], { zonas, aVista }: Pintado): CaixaDoConhecido {
   const { lado, colunas, marcadas, toca } = quadrasMarcadas(map, explored, caixas, CASAS_DA_QUADRA_FINA)
+  for (const { unveiled } of zonas) {
+    for (const p of centrosDe(unveiled)) {
+      const [i, , j] = toca({ minX: p.x, maxX: p.x, minY: p.y, maxY: p.y })
+      if (marcadas[j * colunas + i] === 0 && aVista(p)) marcadas[j * colunas + i] = 1
+    }
+  }
   return (b) => {
     const [i0, i1, j0, j1] = toca(b)
     let [minI, maxI, minJ, maxJ] = [Infinity, -Infinity, Infinity, -Infinity]

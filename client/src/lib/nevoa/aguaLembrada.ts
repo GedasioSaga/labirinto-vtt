@@ -93,7 +93,7 @@ function ondeMudou(antes: Agua | null, agora: Agua | null, grid: number): Box[] 
 }
 
 export interface OlharNaAgua {
-  /** As águas do piso, também as que a zona oculta tapa. */
+  /** As águas do piso, já sem as da zona oculta. */
   readonly aguas: readonly Agua[] | undefined
   /** Os objetos do mapa do mestre: a comporta que ele fecha seca o rio, e isso também é a água mudar. */
   readonly props: readonly Prop[]
