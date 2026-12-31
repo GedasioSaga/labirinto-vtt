@@ -249,3 +249,43 @@ it('o pincel soma e tira na escolhida sem criar outra; a cópia nasce ao lado, a
   arrasta([[24, 30], [30, 30], [30, 40]])
   expect(agora().alturas).toEqual(trancada.alturas)
 })
+
+it('o retângulo vira o pé da montanha, o polígono fecha no Enter e perde o último canto no Backspace, e o círculo põe o lago num andar só', async () => {
+  await abre(createEmptyMap('m_editar', 'Relevo', 90, 64, GRADE))
+  const { mudarNovo, setFormaPara } = useFerramentaDoRelevo.getState()
+  act(() => {
+    mudarNovo('montanha', { andares: 3, altura: 9, escadas: false })
+    setFormaPara('montanha', 'retangulo')
+    setFormaPara('penhasco', 'poligono')
+    setFormaPara('altura', 'retangulo')
+    setFormaPara('lago', 'circulo')
+  })
+  clica([20, 20])
+  expect(passos()).toBe(0)
+  arrasta([[10, 10], [20, 10], [42, 38]])
+  expect([[11, 11], [26, 24], [43, 24], [11, 37]].map(([x, y]) => altura([x, y]))).toEqual([3, 9, 0, 3])
+
+  tecla('4', 'Digit4')
+  for (const canto of [[50, 10], [62, 10], [62, 22], [80, 40]] satisfies Lugar[]) clica(canto)
+  tecla('Backspace')
+  clica([50, 22])
+  expect(passos()).toBe(1)
+  tecla('Enter')
+  expect([altura([56, 16]), altura([66, 28]), passos()]).toEqual([5, 0, 2])
+
+  // Com Shift, os lados ficam iguais: a área desce além de onde a mão soltou.
+  tecla('3', 'Digit3')
+  arrasta([[50, 40], [60, 44]], { shift: true })
+  expect([altura([55, 49]), altura([55, 51])]).toEqual([2, 0])
+
+  // Metade do círculo cai na montanha: a água fica no chão, que é o que ocupa mais dele.
+  tecla('8', 'Digit8')
+  act(() => mudarNovo('agua', { tipo: 'lago' }))
+  arrasta([[30, 34], [50, 60]])
+  const lago = formas().at(-1)
+  const { agua, L } = relevoDoAndar(agora(), 0)?.malha ?? { agua: new Uint8Array(0), L: 1 }
+  const molhadas = [...agua.keys()].filter((q) => agua[q] === 1)
+  expect([lago?.tipo, passos()]).toEqual(['lago', 4])
+  expect(molhadas.length).toBeGreaterThan(400)
+  expect(new Set(molhadas.map((q) => altura([((q % L) + 0.5) / 2, (Math.floor(q / L) + 0.5) / 2])))).toEqual(new Set([0]))
+})

@@ -43,6 +43,7 @@ export function CartaoDaAguaNova() {
   const { tipo, largura, tamanho, liquido, caras } = useFerramentaDoRelevo((s) => s.novo.agua)
   const cara = caras[liquido]
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
+  const comPincel = useFerramentaDoRelevo((s) => s.formaPara.lago === 'pincel')
   const mudar: Mudar = (muda) => mudarNovo('agua', { caras: { ...caras, [liquido]: { ...cara, ...muda } } })
   const rio = tipo === 'rio'
   const deLava = liquido === 'lava' ? ' de lava' : ''
@@ -53,10 +54,10 @@ export function CartaoDaAguaNova() {
       <Opcoes rotulo="O que é" opcoes={FORMAS} valor={tipo} aoEscolher={(t) => mudarNovo('agua', { tipo: t })} />
       {rio ? (
         <LarguraDoRio valor={largura} aoMudar={(v) => mudarNovo('agua', { largura: v })} />
-      ) : (
+      ) : comPincel && (
         <Regua id="lb-relevo-pincel" rotulo="Tamanho do pincel" limites={[PINCEL_DO_RELEVO.min, PINCEL_DO_RELEVO.max]} passo={PINCEL_DO_RELEVO.passo} dizer={quadrados} valor={tamanho} aoMudar={(v) => mudarNovo('agua', { tamanho: v })} />
       )}
-      {!rio && <p className="lb-field__hint">O lago fica no andar em que você começa: não sobe a parede nem cai na beira.</p>}
+      {!rio && <p className="lb-field__hint">{`O lago fica no andar ${comPincel ? 'em que você começa' : 'que ocupa mais da área'}: não sobe a parede nem cai na beira.`}</p>}
       <CorDaAguaNoCartao cara={cara} mudar={mudar} />
       <BarraNoCartao cara={cara} mudar={mudar} />
       <MaisDaAgua cara={cara} tipo={tipo} mudar={mudar} />

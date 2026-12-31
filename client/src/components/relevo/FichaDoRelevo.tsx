@@ -19,6 +19,7 @@ import { CartaoDoVulcao, CartaoDoVulcaoNovo } from './CartaoDoVulcao'
 import { Beira, Chave, Material, Opcoes } from './EscolhasDoRelevo'
 import { ID_DO_CARTAO_DA_FORMA } from './BarrinhaDaForma'
 import { AndaresDaMontanha } from './AndaresDaMontanha'
+import { FormaParaCriar } from './FormaParaCriar'
 import { FormaTrancada, MexerNaForma } from './MexerNaForma'
 import { ModosDoRelevo } from './ModosDoRelevo'
 import { PartesDoVulcao } from './PartesDoVulcao'
@@ -32,9 +33,9 @@ import './relevo.css'
 
 const DICAS: Readonly<Record<ModoDoRelevo, string>> = {
   mover: 'Clique numa forma para escolher e arraste para levar. Shift e clique soma outra.',
-  montanha: 'Aperte no meio e puxe até o tamanho que quiser. Um clique no vazio põe a do cartão; numa forma que já existe, escolhe para mudar.',
+  montanha: 'No vazio nasce uma montanha nova. Clique numa que já existe para mudar.',
   altura: 'Pinte para subir um andar por passada. Segure Alt para descer.',
-  penhasco: 'Puxe a beira. O lado de cima nasce alto; F troca o lado. Clique numa forma que já existe para mudar.',
+  penhasco: 'No vazio nasce um penhasco novo. Clique num que já existe para mudar.',
   passagem: 'Puxe de um andar até o outro. É só por aqui que a ficha muda de andar. Clique numa que já existe para mudar.',
   material: 'Pinte o chão. A parede de baixo pega a cor da rocha do material.',
   apagar: 'Clique numa montanha, penhasco, passagem, ponte, rio, lago, pincelada ou pintura.',
@@ -74,9 +75,10 @@ function CartaoDaMontanha({ forma, desenho }: { readonly forma?: MontanhaDoRelev
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
   const mudarEsta = useMudarForma()
   const valor = forma ?? nova
+  const criaPorArea = useFerramentaDoRelevo((s) => s.formaPara.montanha !== 'sorteada')
   // Com contorno próprio, a altura e a conta dos andares são deles; o que ainda sai do sorteio é só o andar em que ele não mexeu.
   const daMao = forma?.andaresDaMao !== undefined
-  const sorteia = forma?.andaresDaMao?.some((a) => a.daMao !== true) ?? true
+  const sorteia = forma === undefined ? !criaPorArea : (forma.andaresDaMao?.some((a) => a.daMao !== true) ?? true)
   const mudar = (muda: Partial<MontanhaNova> & { readonly material?: MaterialDoRelevo }, juntar?: string): void => {
     mudarNovo('montanha', muda)
     if (forma !== undefined) mudarEsta(forma.id, muda, juntar)
@@ -131,7 +133,8 @@ function CartaoDoPenhasco({ forma, desenho }: { readonly forma?: PenhascoDoRelev
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
   const mudarEste = useMudarForma()
   const valor = forma ?? novo
-  const daMao = forma?.area !== undefined
+  const criaPorArea = useFerramentaDoRelevo((s) => s.formaPara.penhasco !== 'beira')
+  const daMao = forma === undefined ? criaPorArea : forma.area !== undefined
   const mudar = (muda: Partial<PenhascoNovo>, juntar?: string): void => {
     mudarNovo('penhasco', muda)
     if (forma !== undefined) mudarEste(forma.id, muda, juntar)
@@ -158,12 +161,13 @@ function CartaoDoPenhasco({ forma, desenho }: { readonly forma?: PenhascoDoRelev
 
 function CartaoDaAltura() {
   const { desce, tamanho, degrau } = useFerramentaDoRelevo((s) => s.novo.altura)
+  const comPincel = useFerramentaDoRelevo((s) => s.formaPara.altura === 'pincel')
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
   return (
     <>
-      <Cabeca titulo="Subir e descer">{desce ? 'O pincel cava' : 'O pincel ergue'}</Cabeca>
-      <Opcoes rotulo="Pincel" opcoes={LADOS} valor={desce ? 'desce' : 'sobe'} aoEscolher={(lado) => mudarNovo('altura', { desce: lado === 'desce' })} />
-      <Regua id="lb-relevo-pincel" rotulo="Tamanho do pincel" limites={[PINCEL_DO_RELEVO.min, PINCEL_DO_RELEVO.max]} passo={PINCEL_DO_RELEVO.passo} dizer={quadrados} valor={tamanho} aoMudar={(v) => mudarNovo('altura', { tamanho: v })} />
+      <Cabeca titulo="Subir e descer">{desce ? 'Cava o chão' : 'Ergue o chão'}</Cabeca>
+      <Opcoes rotulo="O que faz" opcoes={LADOS} valor={desce ? 'desce' : 'sobe'} aoEscolher={(lado) => mudarNovo('altura', { desce: lado === 'desce' })} />
+      {comPincel && <Regua id="lb-relevo-pincel" rotulo="Tamanho do pincel" limites={[PINCEL_DO_RELEVO.min, PINCEL_DO_RELEVO.max]} passo={PINCEL_DO_RELEVO.passo} dizer={quadrados} valor={tamanho} aoMudar={(v) => mudarNovo('altura', { tamanho: v })} />}
       <Regua id="lb-relevo-degrau" rotulo="Tamanho do andar" limites={[1, 6]} passo={1} dizer={(n) => `${n} (${metrosDe(n)})`} valor={degrau} aoMudar={(v) => mudarNovo('altura', { degrau: v })} />
       <p className="lb-field__hint">Uma passada muda cada lugar uma vez só. O chão vai de -5 a +20.</p>
     </>
@@ -201,6 +205,7 @@ function CartaoDaPassagem() {
 
 function CartaoDoMaterial() {
   const { material, tamanho } = useFerramentaDoRelevo((s) => s.novo.material)
+  const comPincel = useFerramentaDoRelevo((s) => s.formaPara.material === 'pincel')
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
   return (
     <>
@@ -208,7 +213,7 @@ function CartaoDoMaterial() {
       <Material semNenhum="Automático" valor={material} aoEscolher={(m) => mudarNovo('material', { material: m })}>
         {material === undefined && <p className="lb-field__hint">Devolve ao chão o que o mapa já tem ali.</p>}
       </Material>
-      <Regua id="lb-relevo-pincel" rotulo="Tamanho do pincel" limites={[PINCEL_DO_RELEVO.min, PINCEL_DO_RELEVO.max]} passo={PINCEL_DO_RELEVO.passo} dizer={quadrados} valor={tamanho} aoMudar={(v) => mudarNovo('material', { tamanho: v })} />
+      {comPincel && <Regua id="lb-relevo-pincel" rotulo="Tamanho do pincel" limites={[PINCEL_DO_RELEVO.min, PINCEL_DO_RELEVO.max]} passo={PINCEL_DO_RELEVO.passo} dizer={quadrados} valor={tamanho} aoMudar={(v) => mudarNovo('material', { tamanho: v })} />}
     </>
   )
 }
@@ -358,6 +363,7 @@ export function FichaDoRelevo() {
     <section className="lb-section" aria-label="Relevo">
       <ModosDoRelevo />
       <p className={`lb-field__hint lb-cidade-recado${puxando?.ruim === true ? ' lb-relevo-recusa' : ''}`} role="status">{puxando?.texto ?? (recado === '' ? DICAS[modo] : recado)}</p>
+      <FormaParaCriar modo={modo} />
       <ChaveDasArvores modo={modo} />
       {forma !== undefined ? <CartaoDaEscolha forma={forma} /> : aguaTocada !== null ? <CartaoDaAguaEscolhida aguaId={aguaTocada} /> : <CartaoDoModo modo={modo} />}
       <details className="lb-relevo-cara" open={modo === 'mover' && forma === undefined}>

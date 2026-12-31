@@ -3,6 +3,7 @@ import { AJUSTE_PADRAO, COR_PRONTA_DA_LAVA, corProntaDaAgua, corProntaDaLava, LA
 import { LAVA_VIVA_DE_FABRICA, VIVA_DE_FABRICA } from '../lib/agua/viva'
 import type { CaraDaAgua } from '../regras/caverna/aguaDaCaverna'
 import type { Ponto } from '../regras/cidade/contas'
+import type { FormaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
 import type { Volta } from '../regras/formaDoTraco/voltas'
 import type { ParteDaForma } from '../regras/relevo/aMao/contorno'
 import type { EscolhasDaMontanha, EscolhasDoPenhasco, QuePassagem } from '../regras/relevo/gestos'
@@ -52,6 +53,30 @@ export interface NovoNoRelevo {
   readonly vulcao: VulcaoNovo
 }
 
+/** Com que forma a mão cria em cada modo. `sorteada` e `beira` são os jeitos de sempre: a montanha que se puxa do meio e o penhasco que se puxa pela beira. */
+export interface FormaPara {
+  readonly montanha: FormaDoTraco | 'sorteada'
+  readonly penhasco: FormaDoTraco | 'beira'
+  readonly altura: FormaDoTraco
+  readonly material: FormaDoTraco
+  readonly lago: FormaDoTraco
+}
+
+/** De qual das formas de criar este modo usa; `null` = nenhuma: ele cria de um jeito só. */
+export function ondeAFormaVale(modo: ModoDoRelevo, { agua }: Pick<NovoNoRelevo, 'agua'>): keyof FormaPara | null {
+  if (modo === 'agua') return agua.tipo === 'lago' ? 'lago' : null
+  return modo === 'montanha' || modo === 'penhasco' || modo === 'altura' || modo === 'material' ? modo : null
+}
+
+/** A área que a mão vai traçar agora. `null` = o modo cria do jeito dele, e o pincel da altura, do material e do lago é o de sempre. */
+export function formaDeCriar({ modo, novo, formaPara }: { readonly modo: ModoDoRelevo; readonly novo: NovoNoRelevo; readonly formaPara: FormaPara }): FormaDoTraco | null {
+  const onde = ondeAFormaVale(modo, novo)
+  if (onde === null) return null
+  const forma = formaPara[onde]
+  if (forma === 'sorteada' || forma === 'beira' || (forma === 'pincel' && onde !== 'montanha' && onde !== 'penhasco')) return null
+  return forma
+}
+
 /** A cara do próximo rio ou lago. */
 export const caraDaProxima = ({ caras, liquido }: Pick<NovoNoRelevo['agua'], 'caras' | 'liquido'>): CaraDaAgua => caras[liquido]
 
@@ -78,7 +103,9 @@ interface FerramentaDoRelevo {
   /** O andar da montanha, ou a boca do vulcão, que os pontos e o pincel mudam. `null` = o pé. */
   parte: ParteDaForma
   mexer: ModoDeMexer
+  /** O tamanho do pincel que soma e tira, e do que cria montanha e penhasco. */
   pincelDaForma: number
+  formaPara: FormaPara
   /** No modo Escolher, o que o arrasto no vazio faz. */
   arrastoNoVazio: 'andar' | 'caixa'
   naMao: NaMao | null
@@ -100,6 +127,7 @@ interface FerramentaDoRelevo {
   setParte: (parte: ParteDaForma) => void
   setMexer: (mexer: ModoDeMexer) => void
   setPincelDaForma: (tamanho: number) => void
+  setFormaPara: <K extends keyof FormaPara>(onde: K, forma: FormaPara[K]) => void
   setArrastoNoVazio: (faz: 'andar' | 'caixa') => void
   setNaMao: (naMao: NaMao | null) => void
   setCursorDaAlca: (cursor: string | null) => void
@@ -130,6 +158,7 @@ export const useFerramentaDoRelevo = create<FerramentaDoRelevo>((set) => ({
   escolhido: null,
   ...DO_ZERO,
   pincelDaForma: 4,
+  formaPara: { montanha: 'sorteada', penhasco: 'beira', altura: 'pincel', material: 'pincel', lago: 'pincel' },
   arrastoNoVazio: 'andar',
   aguaTocada: null,
   recado: '',
@@ -148,6 +177,7 @@ export const useFerramentaDoRelevo = create<FerramentaDoRelevo>((set) => ({
   setParte: (parte) => set({ parte }),
   setMexer: (mexer) => set({ mexer, recado: '' }),
   setPincelDaForma: (pincelDaForma) => set({ pincelDaForma }),
+  setFormaPara: (onde, forma) => set((s) => ({ formaPara: { ...s.formaPara, [onde]: forma } })),
   setArrastoNoVazio: (arrastoNoVazio) => set({ arrastoNoVazio }),
   setNaMao: (naMao) => set((s) => (s.naMao === naMao ? s : { naMao })),
   setCursorDaAlca: (cursorDaAlca) => set((s) => (s.cursorDaAlca === cursorDaAlca ? s : { cursorDaAlca })),

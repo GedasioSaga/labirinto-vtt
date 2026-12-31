@@ -24,6 +24,7 @@ import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
+import type { GestoDoRelevoNoEditor } from '../relevoNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
 import type { createCarimboAlcaGesture } from '../carimboAlcaGesture'
 import { tracadoDaTecla, useTracadoDaParede } from '../../stores/tracadoDaParede'
@@ -151,6 +152,7 @@ export interface ContextoDoTeclado {
   readonly gestoDosTrilhos: Pick<GestoDosTrilhos, 'pontosDoTracado'>
   readonly gestoDoBairro: Pick<GestoDoBairroNoEditor, 'quinasDoTracado'>
   readonly gestoDaCaverna: Pick<GestoDaCavernaNoEditor, 'pontosDoTracado'>
+  readonly gestoDoRelevo: Pick<GestoDoRelevoNoEditor, 'pontosDoTracado'>
   readonly gestoDoMuroDeFogo: Pick<ReturnType<typeof criarGestoDoMuroDeFogo>, 'pontosDoTracado'>
   readonly gestoDoBarranco: Pick<ReturnType<typeof criarGestoDoBarranco>, 'virarEscolhido'>
   readonly escolhaNoCanvas: Pick<ReturnType<typeof criarEscolhaNoCanvas>, 'soltarTerrenoNoEsc' | 'soltarPainelNoEsc' | 'apagar' | 'copiar'>
@@ -422,6 +424,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
         else if (ctx.gestoDosTrilhos.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('trilhos')
         else if (ctx.gestoDoBairro.quinasDoTracado() > 0) ctx.fecharTracadoPontoAPonto('bairro')
         else if (ctx.gestoDaCaverna.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('caverna')
+        else if (ctx.gestoDoRelevo.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('relevo')
         // Muro de fogo: pela saída única do traçado (com 1 canto só, avisa o que faltou e descarta).
         else if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('mobilia')
         else if (ctx.gesto.polygonDraftPoints.length > 0) ctx.finishPolygon()
