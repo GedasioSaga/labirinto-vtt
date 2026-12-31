@@ -16,13 +16,13 @@ export function terraDaMalha(nota) {
   const marFino = new Uint8Array(nota.length)
   for (let i = 0; i < nota.length; i += 1) marFino[i] = ehMar[de[i]] ? 1 : 0
   const d = distancias(marFino, FINA.w, FINA.h)
-  const terra = new Float32Array(w * h), lago = new Uint8Array(w * h), ilha = new Int32Array(w * h).fill(-1)
+  const terra = new Float32Array(w * h), lago = new Uint8Array(w * h)
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
     const f = (y * 3 + 1) * FINA.w + x * 3 + 1, k = y * w + x
     if (ehMar[de[f]]) continue
-    terra[k] = Math.max(1, d[f] * FINA.passo); lago[k] = ehLago[de[f]] ? 1 : 0; ilha[k] = lago[k] ? -1 : de[f]
+    terra[k] = Math.max(1, d[f] * FINA.passo); lago[k] = ehLago[de[f]] ? 1 : 0
   }
-  return { terra, lago, ilha, distMar: d, pedacos: lista }
+  return { terra, lago, distMar: d, pedacos: lista }
 }
 
 /** A altura em metros: planície que sobe devagar para dentro, com calombos, e as serras por cima. `serra` vai de 0 a 1. */

@@ -158,8 +158,8 @@ export function criarPintor({ Caminho }) {
     if (op.rosa && estilo.rosa) pintarRosa(g, estilo, mundo)
     if (op.escala) pintarEscala(g, estilo, mundo)
   }
-  /** `noPapel`: as peças da folha da jogadora, a tinta, porque lá o que sobra é papel em branco. */
-  function folhaDasPecas(escala, noPapel) { const t = novaTela(Math.round(LARG * escala), Math.round(ALT * escala)), g = t.getContext('2d'), antes = estilo; g.scale(escala, escala); if (noPapel) estilo = ESTILOS.pergaminho; pintarPecas(g, escala); estilo = antes; return t }
+  /** `noPapel`: as peças da folha da jogadora, a tinta, porque lá o que sobra é papel em branco. Os sinais continuam os do mapa. */
+  function folhaDasPecas(escala, noPapel) { const t = novaTela(Math.round(LARG * escala), Math.round(ALT * escala)), g = t.getContext('2d'), antes = estilo; g.scale(escala, escala); if (noPapel) estilo = { ...ESTILOS.pergaminho, marcos: antes.marcos, icones: antes.icones }; pintarPecas(g, escala); estilo = antes; return t }
   function caixaDe(p, f) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]) } return [a - f, b - f, c + f, d + f] }
   const marco = (forma, v, larg, cor) => { const t = Math.max(6, Math.round(larg)); return carimbo(`m${forma}${v}${t}${cor}`, () => pintarMarco(forma, v + 1, Math.min(t, 640), cor)) }
 

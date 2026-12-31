@@ -64,13 +64,13 @@ button:disabled { cursor: not-allowed; }
 .mapa { cursor: grab; }
 
 /* ---------------------------------------------------------------- por cima do mapa */
-.embaixo { position: absolute; left: 0; right: 0; bottom: 10px; display: grid; justify-items: center; gap: 8px; pointer-events: none; padding: 0 58px 0 10px; }
+.embaixo { position: absolute; left: 0; right: 0; bottom: 10px; display: grid; justify-items: center; gap: 8px; pointer-events: none; padding: 0 58px 0 70px; }
 .embaixo > * { pointer-events: auto; }
 .ferramentas, .opcoes, .perto, .viagem, .modo { background: linear-gradient(180deg, var(--couro-3), var(--couro-1)); border: 1px solid var(--filete-forte); box-shadow: var(--float); border-radius: 12px; }
-.ferramentas { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; padding: 4px; max-width: 100%; }
-.ferr { min-width: 54px; min-height: 46px; padding: 3px 5px; border-radius: 8px; display: grid; justify-items: center; align-content: center; gap: 2px; color: var(--gravado); font: 500 11px/1.1 var(--utility); white-space: nowrap; transition: color var(--fast) ease, background-color var(--fast) ease, transform var(--fast) var(--ease-out); }
-.ferr--grupo { margin-left: 9px; position: relative; }
-.ferr--grupo::before { content: ''; position: absolute; left: -6px; top: 9px; bottom: 9px; width: 1px; background: var(--filete-forte); }
+.ferramentas { position: absolute; left: 6px; top: 50%; translate: 0 -50%; display: grid; gap: 1px; padding: 3px; max-height: calc(100% - 12px); }
+.ferr { width: 54px; min-height: 44px; padding: 3px 2px; border-radius: 8px; display: grid; justify-items: center; align-content: center; gap: 2px; color: var(--gravado); font: 500 11px/1.1 var(--utility); white-space: nowrap; transition: color var(--fast) ease, background-color var(--fast) ease, transform var(--fast) var(--ease-out); }
+.ferr--grupo { margin-top: 9px; position: relative; }
+.ferr--grupo::before { content: ''; position: absolute; top: -6px; left: 9px; right: 9px; height: 1px; background: var(--filete-forte); }
 .ferr:active { transform: scale(0.96); }
 .ferr[aria-pressed='true'] { color: var(--brass-contrast); background: linear-gradient(180deg, var(--latao-1), var(--latao-2) 55%, var(--latao-3)); }
 .opcoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; padding: 7px 14px; max-width: min(100%, 860px); transform-origin: 50% 100%; transition: opacity 140ms ease, transform 140ms var(--ease-out); }
@@ -85,7 +85,7 @@ button:disabled { cursor: not-allowed; }
 .perto { position: absolute; right: 10px; bottom: 10px; display: grid; padding: 3px; gap: 1px; color: var(--gravado); }
 .perto button, .fechar { width: 34px; height: 34px; border-radius: 7px; display: grid; place-items: center; flex: none; transition: background-color var(--fast) ease, transform var(--fast) var(--ease-out); }
 .perto button:active, .fechar:active { transform: scale(0.94); }
-.espera { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 18px; background: #17130e; border: 1px solid var(--filete-latao); color: var(--brass-bright); font-size: 13px; box-shadow: var(--float); pointer-events: none; opacity: 0; transition: opacity 160ms ease; }
+.espera { position: absolute; right: 62px; top: 14px; display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 18px; background: #17130e; border: 1px solid var(--filete-latao); color: var(--brass-bright); font-size: 13px; box-shadow: var(--float); pointer-events: none; opacity: 0; transition: opacity 160ms ease; }
 .espera.visivel { opacity: 1; }
 .espera i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--filete-latao); border-top-color: var(--brass-bright); }
 .espera.visivel i { animation: girar 620ms linear infinite; }
@@ -98,7 +98,7 @@ button:disabled { cursor: not-allowed; }
 .e-a-jogadora { grid-template-rows: 0 minmax(0, 1fr); }
 .e-a-jogadora .topo { visibility: hidden; padding: 0; overflow: hidden; min-height: 0; }
 .e-a-jogadora .palco { grid-template-columns: minmax(0, 1fr); }
-.e-a-jogadora .lado, .e-a-jogadora .embaixo { display: none; }
+.e-a-jogadora .lado, .e-a-jogadora .embaixo, .e-a-jogadora .ferramentas { display: none; }
 .e-a-jogadora .modo { display: flex; }
 
 /* ---------------------------------------------------------------- peças do programa */
@@ -201,5 +201,7 @@ details[open] > summary .ic { transform: rotate(180deg); }
   .gr-bt--primario:hover:not(:disabled) { filter: brightness(1.06); }
   .quadro:hover { color: var(--parchment); }
 }
-@media (max-width: 1100px) { .palco { grid-template-columns: minmax(0, 1fr) 262px; } .ferr { min-width: 48px; } }
+@media (max-width: 1100px) { .palco { grid-template-columns: minmax(0, 1fr) 262px; } }
+/* Janela baixa: as ferramentas ficam só com o desenho; o nome continua na dica e para quem usa leitor de tela. */
+@media (max-height: 790px) { .ferr { min-height: 36px; font-size: 0; gap: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; } .espera.visivel i { animation-duration: 2.4s; } }

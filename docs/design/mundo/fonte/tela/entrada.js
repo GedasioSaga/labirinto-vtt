@@ -30,7 +30,9 @@ let relogio = 0
 function recado(texto, tom = '') { const r = $('recado'); r.textContent = texto; r.dataset.tom = tom; clearTimeout(relogio); if (tom === 'ruim') relogio = setTimeout(() => { recado(dicaAtual()) }, 5200) }
 const dicaAtual = () => FERRAMENTAS.find((f) => f.id === mao.qual()).dica
 
-const vista = criarVista({ canvas: $('mapa'), operarios, aoVirar: ({ erro }) => { if (erro) { recado(`O desenho parou: ${erro.message.split('\n')[0]}. Recarregue a página.`, 'ruim'); return } mao.guardarRastro(false); document.body.dataset.pronto = 'sim'; espera(false) }, aoMexer: () => { if (editor) editor.fechar() } })
+/** Largura das ferramentas à esquerda e dos botões de aproximar à direita. A tela da jogadora não tem as ferramentas. */
+const BEIRADA = [66, 50], BEIRADA_DELA = [0, 0]
+const vista = criarVista({ canvas: $('mapa'), operarios, beirada: () => (jogadora ? BEIRADA_DELA : BEIRADA), aoVirar: ({ erro }) => { if (erro) { recado(`O desenho parou: ${erro.message.split('\n')[0]}. Recarregue a página.`, 'ruim'); return } mao.guardarRastro(false); document.body.dataset.pronto = 'sim'; espera(false) }, aoMexer: () => { if (editor) editor.fechar() } })
 const estado = criarEstado({ ...estadoNovo(PRONTOS[0].semente) }, aoMudar)
 const viagem = criarViagem({ vista, operarios, estado, mundo: () => mundo, recado, aoMudar: barraDaViagem, aoAndar: (pts) => { andou.push({ tipo: 'andou', pts, raio: 64 }); if (nevoaLigada()) vestirNevoa() } })
 const mao = criarFerramentas({ canvas: $('mapa'), vista, estado, opcoes: () => opcoes, mundo: () => mundo, jogadora: () => jogadora, recado, aoEscolher: (q) => { if (q) cartao.abrir(q); else if (cartao.aberto()) cartao.fechar() }, aoEditar: editarNome, aoMedir: viagem.medir, aoRevelar: (g) => estado.mudar((s) => ({ conhecido: [...s.conhecido, g] })), aoPedido: (id) => { abrirDepois = id } })
@@ -155,14 +157,22 @@ async function exportar() {
   const c = vista.cenaAtual()
   if (!c || vista.esperando()) { recado('Espere o mapa terminar de ser pintado e tente de novo.', 'ruim'); return }
   recado('Pintando a imagem grande...')
-  const e = LARGURA_DA_IMAGEM / LARG, L = LARGURA_DA_IMAGEM, A = Math.round(ALT * e), folha = el('canvas', { width: L, height: A }), g = folha.getContext('2d'), partes = [], lado = 512
+  const e = LARGURA_DA_IMAGEM / LARG, L = LARGURA_DA_IMAGEM, A = Math.round(ALT * e), partes = [], prontas = [], lado = 512
   for (let j = 0; j < A; j += lado) for (let i = 0; i < L; i += lado) partes.push([i, j])
-  let feitas = 0
-  await Promise.all(operarios.pintores.map(async (p) => { while (partes.length) { const [i, j] = partes.shift(), r = await p.pedir('azulejo', { cena: c.numero, x: i / e, y: j / e, lado, nivel: nivelPara(1.6), escala: e }); if (!r) throw new Error('o mapa mudou no meio'); g.drawImage(r.imagem, i, j); r.imagem.close(); feitas += 1; recado(`Pintando a imagem grande: ${Math.round(feitas / (feitas + partes.length) * 100)}%`) } })).catch((erro) => { recado(`A imagem parou: ${erro.message}. Tente de novo.`, 'ruim'); feitas = -1 })
-  if (feitas < 0) return
-  const b = await new Promise((f) => folha.toBlob(f, 'image/png')), a = el('a', { href: URL.createObjectURL(b), download: `${mundo.titulo.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${estado.ver().estilo}.png` })
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000)
-  recado(`Imagem pronta: ${L} por ${A} pixels, ${(b.size / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB.`)
+  const total = partes.length
+  try {
+    await Promise.all(operarios.pintores.map(async (p) => {
+      while (partes.length) {
+        const [x, y] = partes.shift(), r = await p.pedir('azulejo', { cena: c.numero, x: x / e, y: y / e, lado, nivel: nivelPara(1.6), escala: e })
+        if (!r) throw new Error('o mapa mudou no meio')
+        prontas.push({ x, y, imagem: r.imagem }); recado(`Pintando a imagem grande: ${Math.round(prontas.length / total * 100)}%`)
+      }
+    }))
+    recado('Gravando a imagem grande...')
+    const { arquivo } = await operarios.conta.pedir('juntar', { largura: L, altura: A, partes: prontas }, prontas.map((p) => p.imagem)), a = el('a', { href: URL.createObjectURL(arquivo), download: `${mundo.titulo.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${estado.ver().estilo}.png` })
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000)
+    recado(`Imagem pronta: ${L} por ${A} pixels, ${(arquivo.size / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB.`)
+  } catch (erro) { recado(`A imagem parou: ${erro.message}. Tente de novo.`, 'ruim') }
 }
 
 /* ---------------------------------------------------------------- botões e teclado */

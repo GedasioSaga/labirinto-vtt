@@ -10,15 +10,16 @@ import { fazerGrao } from '../pintor/chao.js'
 const LADO = 512, TETO = 170, VIRADA = 180, PERTO = 6.5
 const PARADO = matchMedia('(prefers-reduced-motion: reduce)')
 
-export function criarVista({ canvas, operarios, aoVirar, aoMexer }) {
+export function criarVista({ canvas, operarios, aoVirar, aoMexer, beirada }) {
   const g = canvas.getContext('2d', { alpha: false }), camadas = []
-  let dpr = 1, L = 1, A = 1, z = 0.5, cx = LARG / 2, cy = ALT / 2, cena = null, nova = null, antiga = null, virou = 0, quadro = 0, numero = 0, voo = null, nevoa = null, folhaDaNevoa = null, papel = null, falha = null
-  const minimo = () => Math.min(L / (LARG + 30), A / (ALT + 30)) || 0.3
+  let dpr = 1, L = 1, A = 1, z = 0.5, cx = LARG / 2, cy = ALT / 2, cena = null, nova = null, antiga = null, virou = 0, quadro = 0, numero = 0, voo = null, nevoa = null, folhaDaNevoa = null, papel = null, falha = null, inteira = true
+  // `beirada`: quanto as barras tomam de cada lado. A folha inteira cabe entre elas, sem nada por cima.
+  const minimo = () => { const [esq, dir] = beirada(); return Math.min((L - esq - dir) / (LARG + 8), A / (ALT + 30)) || 0.3 }
   const nivelAtual = () => nivelPara(z * dpr)
 
   const pedirQuadro = () => { if (!quadro) quadro = requestAnimationFrame(desenhar) }
-  function medir() { const c = canvas.getBoundingClientRect(), cheio = Math.abs(z - minimo()) < 0.002; dpr = Math.min(2, devicePixelRatio || 1); L = Math.max(50, c.width); A = Math.max(50, c.height); canvas.width = Math.round(L * dpr); canvas.height = Math.round(A * dpr); if (cheio) z = minimo(); prender(); pedirQuadro(); bombear() }
-  function prender() { z = entre(z, minimo(), PERTO); const w = L / z / 2, h = A / z / 2; cx = w * 2 >= LARG ? LARG / 2 : entre(cx, w - 30, LARG - w + 30); cy = h * 2 >= ALT ? ALT / 2 : entre(cy, h - 30, ALT - h + 30) }
+  function medir() { const c = canvas.getBoundingClientRect(), estava = inteira; dpr = Math.min(2, devicePixelRatio || 1); L = Math.max(50, c.width); A = Math.max(50, c.height); canvas.width = Math.round(L * dpr); canvas.height = Math.round(A * dpr); if (estava) z = minimo(); prender(); pedirQuadro(); bombear() }
+  function prender() { z = entre(z, minimo(), PERTO); inteira = z <= minimo() * 1.002; const w = L / z / 2, h = A / z / 2, [esq, dir] = beirada().map((v) => v / z); cx = w * 2 - esq - dir >= LARG ? LARG / 2 + (dir - esq) / 2 : entre(cx, w - 30 - esq, LARG - w + 30 + dir); cy = h * 2 >= ALT ? ALT / 2 : entre(cy, h - 30, ALT - h + 30) }
   const paraTela = (x, y) => [(x - cx) * z + L / 2, (y - cy) * z + A / 2]
   const paraMundo = (px, py) => { const c = canvas.getBoundingClientRect(); return [(px - c.left - L / 2) / z + cx, (py - c.top - A / 2) / z + cy] }
 

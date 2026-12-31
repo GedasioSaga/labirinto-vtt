@@ -9,7 +9,8 @@ import { criarPintor } from './pintor/pintor.js'
 
 const pintor = criarPintor({ Caminho: Path2D }), erguidos = []
 let cena = -1, atual = null, antes = { chave: '', mundo: null }
-usarTela((w, h) => new OffscreenCanvas(w, h))
+// Pintar na memória, e não na placa de vídeo: com vários trabalhadores a fila da placa enchia e a tela parava segundos ao aproximar.
+usarTela((w, h) => { const t = new OffscreenCanvas(w, h); t.getContext('2d', { willReadFrequently: true }); return t })
 
 /** Os últimos mundos ficam guardados: desfazer e refazer voltam na hora. */
 function mundoPronto(receita) {
@@ -30,6 +31,12 @@ const TAREFAS = {
   cena(c) { if (c.mundo) pintor.trocarMundo(c.mundo, c.soNomes); pintor.trocarEstilo(c.estilo, c.ligas, c.fotos); cena = c.cena },
   azulejo({ cena: qual, x, y, lado, nivel, escala }) { if (qual !== cena) return null; const b = pintor.pintar(x, y, lado, lado, nivel, escala).transferToImageBitmap(); return { imagem: b, leva: [b] } },
   pecas({ cena: qual, escala, noPapel }) { if (qual !== cena) return null; const b = pintor.folhaDasPecas(escala, noPapel).transferToImageBitmap(); return { imagem: b, leva: [b] } },
+  /** Junta os azulejos da imagem grande e a grava aqui: na página, gravar o PNG segurava a tela por dois segundos. */
+  async juntar({ largura, altura, partes }) {
+    const t = new OffscreenCanvas(largura, altura), g = t.getContext('2d', { willReadFrequently: true })
+    for (const p of partes) { g.drawImage(p.imagem, p.x, p.y); p.imagem.close() }
+    return { arquivo: await t.convertToBlob({ type: 'image/png' }) }
+  },
   rotulos({ cena: qual, nivel }) { return qual === cena ? { lista: pintor.rotulosDo(nivel) } : null },
 }
 self.onmessage = async ({ data }) => {

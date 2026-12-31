@@ -35,6 +35,7 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }, antes = null)
   q = terraDaMalha(nota)
   // O lago novo não muda para onde a água corre: a árvore dos rios é a mesma, com um pedaço dela debaixo do lago.
   for (let k = 0; k < semLagos.length; k += 1) if (semLagos[k] && !q.terra[k]) { q.terra[k] = semLagos[k]; q.lago[k] = 1 }
+  q.ilha = terrasFirmes(q.terra, q.lago)
   const m = { ...q, nota, altura, serra, ...clima, vazao: agua.vazao, corte: agua.corte }
   m.mar = distancias(q.terra.map((v) => (v ? 1 : 0)), GROSSA.w, GROSSA.h).map((d) => d * GROSSA.passo)
   m.vulcoes = fazerVulcoes(semente, e, m, gestos, antes)
@@ -60,6 +61,18 @@ export function vestirMundo(mundo, ajustes = {}) {
   return mundo
 }
 
+/** De que pedaço de terra é cada célula: dois lugares do mesmo pedaço têm caminho a pé entre eles. */
+function terrasFirmes(terra, lago) {
+  const { w } = GROSSA, ilha = new Int32Array(terra.length).fill(-1), pilha = []
+  let n = 0
+  for (let k0 = 0; k0 < terra.length; k0 += 1) {
+    if (!terra[k0] || lago[k0] || ilha[k0] >= 0) continue
+    ilha[k0] = n; pilha.push(k0)
+    while (pilha.length) { const k = pilha.pop(), x = k % w; for (const v of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (v >= 0 && v < terra.length && terra[v] && !lago[v] && ilha[v] < 0) { ilha[v] = n; pilha.push(v) } }
+    n += 1
+  }
+  return ilha
+}
 /** Vulcão mora na serra alta ou na ilha do arco. */
 function fazerVulcoes(semente, e, m, gestos, antes) {
   const { w, h, passo } = GROSSA, lista = [], c = []

@@ -19,7 +19,7 @@ export function criarPainel({ caixa, estado, fotos, recado, exportar }) {
     return c
   }
   const quadro = (id, nome, dica, foto, aoClicar) => el('button', { type: 'button', classe: 'quadro', title: dica, 'data-id': id, onclick: aoClicar }, el('img', { src: foto, alt: '', width: 96, height: 60, draggable: false }), el('span', {}, nome))
-  const gaveta = (nome, ...dentro) => el('details', { classe: 'gaveta' }, el('summary', {}, nome, el('span', { html: icone('seta') })), el('div', { classe: 'gaveta__corpo' }, dentro))
+  const gaveta = (nome, dentro) => el('details', { classe: 'gaveta' }, el('summary', {}, nome, el('span', { html: icone('seta') })), el('div', { classe: 'gaveta__corpo' }, dentro))
   const novo = (m) => estado.mudar({ ...EM_BRANCO, ...m })
   const sortear = () => { novo({ semente: Math.floor(Math.random() * 999999) + 1 }); recado('Mundo novo com as mesmas escolhas. Ctrl+Z traz o anterior de volta.') }
 
