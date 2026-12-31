@@ -246,7 +246,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           volante: undefined,
           loja: undefined,
           avisoDaLoja: undefined,
-          leilao: undefined,
+          leiloes: undefined,
           noise: undefined,
           ecos: undefined,
           secretCheck: undefined,

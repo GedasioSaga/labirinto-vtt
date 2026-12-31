@@ -546,8 +546,8 @@ export interface PlayerState {
   /** A LOJA em que ela está (`lojaNaConexao.ts`), e por que ela saiu de uma sem pedir. */
   loja?: LojaDaPagina
   avisoDaLoja?: AvisoDaLoja
-  /** O leilão que corre numa loja desta cena, ou a disputa em que ela está. */
-  leilao?: LeilaoDaPagina
+  /** Os leilões que correm nas lojas desta cena, um por loja, e a disputa em que ela está. Ausente = nenhum. */
+  leiloes?: readonly LeilaoDaPagina[]
   /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o fundo da cena e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */
   vistaDoPredio?: VistaDoPredioHostMessage
   /** A VIAGEM (27/12/2026): o veículo em que ela está anda agora. Ausente = parado, ou ela está fora dele. */

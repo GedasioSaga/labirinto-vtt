@@ -20,7 +20,7 @@ export interface AvisoDaLoja {
   pinId: string
   motivo: Exclude<MotivoDeSair, 'saiu'>
 }
-/** O leilão que ela acompanha, dentro ou fora da loja. */
+/** Um leilão que ela acompanha, dentro ou fora da loja: um por loja da cena. */
 export interface LeilaoDaPagina {
   pinId: string
   leilao: LeilaoParaEla
@@ -35,10 +35,10 @@ export interface PedidosDaLoja {
   sairDaLoja(): void
   /** Manda um gesto e devolve o nome do pedido, que volta na resposta; `null` = nada saiu. */
   fazerNaLoja(acao: AcaoDaLoja): string | null
-  /** O lance dela no leilão. `false` = nada saiu. */
-  darLance(valor: number): boolean
-  /** Tira da tela o leilão que acabou. */
-  fecharOLeilao(): void
+  /** O lance dela no leilão da loja do ponto. `false` = nada saiu. */
+  darLance(pinId: string, valor: number): boolean
+  /** Tira da tela o leilão que acabou nessa loja. */
+  fecharOLeilao(pinId: string): void
 }
 
 const RESPOSTAS_LEMBRADAS = 12
@@ -55,10 +55,18 @@ export function criarLojaNaConexao(ctx: ContextoDaLoja) {
   let pedidos = 0
   /** Ela já saiu deste ponto: a mesa que ainda vinha no caminho não reabre a tela. */
   let saiuDe: string | null = null
-  let ultimoLance: string | null = null
+  let ultimoLance: { pedido: string; pinId: string } | null = null
   // Outra página dela, recarregada, não pode repetir o nome de um pedido já atendido.
   const daPagina = Math.random().toString(36).slice(2, 8)
   const mandar = (msg: LojaPlayerMessage): boolean => ctx.state.status === 'playing' && ctx.send(msg)
+
+  /** Os leilões da tela com o desta loja trocado, cada um no lugar em que apareceu; `null` = tira o dela, e os das outras lojas ficam. */
+  const comOLeilao = (pinId: string, novo: LeilaoDaPagina | null): Pick<PlayerState, 'leiloes'> => {
+    const antes = ctx.state.leiloes ?? []
+    const novos = novo === null ? [] : [novo]
+    const depois = antes.some((l) => l.pinId === pinId) ? antes.flatMap((l) => (l.pinId === pinId ? novos : [l])) : [...antes, ...novos]
+    return { leiloes: depois.length === 0 ? undefined : depois }
+  }
 
   const pedidosDaLoja: PedidosDaLoja = {
     entrarNaLoja(pinId) {
@@ -78,14 +86,15 @@ export function criarLojaNaConexao(ctx: ContextoDaLoja) {
       const pedido = `${daPagina}-${(pedidos += 1)}`
       return mandar({ type: 'loja.fazer', pinId: loja.pinId, pedido, acao }) ? pedido : null
     },
-    darLance(valor) {
-      const { leilao } = ctx.state
-      if (leilao === undefined) return false
-      ultimoLance = `${daPagina}-${(pedidos += 1)}`
-      return mandar({ type: 'loja.fazer', pinId: leilao.pinId, pedido: ultimoLance, acao: { t: 'lance', valor } })
+    darLance(pinId, valor) {
+      const dela = ctx.state.leiloes?.find((l) => l.pinId === pinId)
+      if (dela === undefined) return false
+      const pedido = `${daPagina}-${(pedidos += 1)}`
+      ultimoLance = { pedido, pinId }
+      return mandar({ type: 'loja.fazer', pinId, pedido, acao: { t: 'lance', valor, leilao: dela.leilao.id } })
     },
-    fecharOLeilao() {
-      if (ctx.state.leilao !== undefined) ctx.setState({ leilao: undefined })
+    fecharOLeilao(pinId) {
+      if (ctx.state.leiloes?.some((l) => l.pinId === pinId) === true) ctx.setState(comOLeilao(pinId, null))
     },
   }
   /** Ela saiu sem ligação, e o mestre ainda a tem lá dentro: a despedida vai de novo. */
@@ -96,10 +105,12 @@ export function criarLojaNaConexao(ctx: ContextoDaLoja) {
     despacharLoja(data: Record<string, unknown>): void {
       const msg = parseLojaHostMessage(data)
       if (msg === null) return
-      if (msg.type === 'loja.leilao') return ctx.setState({ leilao: msg.leilao === null ? undefined : { pinId: msg.pinId, leilao: msg.leilao, chegouEm: performance.now() } })
-      const { leilao } = ctx.state
-      if (msg.type === 'loja.nao' && msg.pedido !== undefined && msg.pedido === ultimoLance) {
-        if (leilao !== undefined) ctx.setState({ leilao: { ...leilao, recusa: { n: (vez += 1), texto: msg.texto } } })
+      if (msg.type === 'loja.leilao') return ctx.setState(comOLeilao(msg.pinId, msg.leilao === null ? null : { pinId: msg.pinId, leilao: msg.leilao, chegouEm: performance.now() }))
+      const lance = ultimoLance
+      if (msg.type === 'loja.nao' && lance !== null && msg.pedido === lance.pedido) {
+        const { pinId } = lance
+        const dela = ctx.state.leiloes?.find((l) => l.pinId === pinId)
+        if (dela !== undefined) ctx.setState(comOLeilao(pinId, { ...dela, recusa: { n: (vez += 1), texto: msg.texto } }))
         return
       }
       const antes = ctx.state.loja?.pinId === msg.pinId ? ctx.state.loja : undefined

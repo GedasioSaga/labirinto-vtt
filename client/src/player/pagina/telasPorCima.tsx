@@ -84,10 +84,10 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
           <LojaNaPagina loja={state.loja} nome={state.selfName ?? 'você'} connection={connection} />
         </Suspense>
       )}
-      {/* O LEILÃO: por cima da loja ou do mapa, para todas as que veem a loja. */}
-      {state.leilao && (
+      {/* OS LEILÕES: por cima da loja ou do mapa, para todas as que veem cada loja. */}
+      {state.leiloes && (
         <Suspense fallback={null}>
-          <LeilaoNaPagina leilao={state.leilao} connection={connection} />
+          <LeilaoNaPagina leiloes={state.leiloes} connection={connection} />
         </Suspense>
       )}
       {state.avisoDaLoja && <p key={state.avisoDaLoja.n} className="pp-notice" role="status" aria-live="polite">{PORQUE_A_LOJA_FECHOU[state.avisoDaLoja.motivo]}</p>}
