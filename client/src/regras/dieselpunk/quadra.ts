@@ -22,7 +22,7 @@ const LINHA_Y = 41.4
 
 const LUGARES: readonly { readonly escolhas: EscolhasDoLugar; readonly em: Ponto; readonly nome: string }[] = [
   { escolhas: { tipo: 'fabricaDeMotores', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: 41, chamines: 4 }, em: [1, 1], nome: 'MOTORES' },
-  { escolhas: { tipo: 'arranhaCeu', tamanho: 'medio', cor: 'ocre', entrada: 0, gente: 'media', semente: 12 }, em: [44, 3], nome: 'A TORRE' },
+  { escolhas: { tipo: 'arranhaCeu', tamanho: 'medio', cor: 'ocre', entrada: 0, gente: 'media', semente: 12 }, em: [44, 2], nome: 'A TORRE' },
 ]
 
 const rua = (largura: number, ...pontos: readonly Ponto[]): FloorShape | null => buildCorridorShape(pontos.map(xy), largura)

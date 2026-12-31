@@ -73,8 +73,16 @@ interface Feito {
   readonly lugar: LugarNoMapa
 }
 
+/** O que o lugar novo herda do que estava ali. */
+interface Herdado {
+  readonly nome?: string
+  readonly zona?: string
+  /** Os ids das linhas de trem, na ordem da planta. */
+  readonly linhas?: readonly string[]
+}
+
 /** As peças do lugar com o canto em `origem` (em casas), por cima do mapa dado. */
-function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta: PlantaDoLugar, origem: Ponto, dados: { readonly id: string; readonly nome: string; readonly zona?: string }, novoId: () => string): Feito {
+function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta: PlantaDoLugar, origem: Ponto, dados: Herdado & { readonly id: string; readonly nome: string }, novoId: () => string): Feito {
   const { grid } = map
   const { entrada, cor } = escolhas
   const quartos = entrada * 90
@@ -157,7 +165,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
   const aguas = planta.aguas.map(({ pontos, tipo, passa, cor: propria }): Agua => ({
     id: novoId(), tipo, ...(propria === undefined ? { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa' as const } : { cor: propria }), ...(passa === true ? {} : { barra: true }), pontos: pontos.map(no), ...doPiso,
   }))
-  const { stairs, plataformas, trilhos, trens } = ligacoesDaPlanta(map, planta, { piso, no, novoId })
+  const { stairs, plataformas, trilhos, trens } = ligacoesDaPlanta(map, planta, { piso, no, novoId, ...(dados.linhas === undefined ? {} : { linhas: dados.linhas }) })
 
   const de = (tipo: TipoDePecaDoLugar, lista: readonly { readonly id: string }[]): PecaDoLugar[] => lista.map(({ id }) => ({ tipo, id }))
   const [largura, altura] = ladosDoLugar(planta, entrada)
@@ -217,6 +225,16 @@ export interface LugarPosto {
 
 export const SEM_ESPACO = 'Não há espaço para este lugar neste mapa, e ele já está do maior tamanho.'
 export const O_MAPA_CRESCEU = 'Não havia terreno livre deste tamanho, então o mapa cresceu para caber.'
+export const O_TREM_NAO_COUBE = 'O trem do lugar ficou de fora: a linha dele já está ocupada.'
+
+/** O que o mestre pediu e a planta não conseguiu cumprir. */
+function oQueNaoCoube({ chamines }: EscolhasDoLugar, planta: PlantaDoLugar, lugar: LugarNoMapa): string[] {
+  const postas = planta.objetos.filter((o) => o.tipo === 'chamineDeFabrica').length
+  return [
+    ...(chamines === undefined || postas >= chamines ? [] : [`Couberam ${postas} de ${chamines} chaminés.`]),
+    ...(planta.trem === undefined || lugar.pecas.some((p) => p.tipo === 'trem') ? [] : [O_TREM_NAO_COUBE]),
+  ]
+}
 
 /** Onde o lugar cai: no livre mais perto; sem ele, no lado novo do mapa, à direita ou embaixo. */
 function ondeCai(map: MapData, piso: number, lados: Ponto, alvo: Ponto, outrosPisos: readonly number[]): { readonly em: Ponto; readonly cresceu: boolean } | null {
@@ -229,12 +247,12 @@ function ondeCai(map: MapData, piso: number, lados: Ponto, alvo: Ponto, outrosPi
 }
 
 /** O mapa com o lugar no terreno livre mais perto de `alvo` (px de mundo), ou exatamente em `em` (casas); `null` = não cabe em mapa nenhum. */
-export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar, onde: { readonly alvo: { readonly x: number; readonly y: number } } | { readonly em: Ponto }, novoId: () => string, { nome, zona }: { readonly nome?: string; readonly zona?: string } = {}): LugarPosto | null {
+export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar, onde: { readonly alvo: { readonly x: number; readonly y: number } } | { readonly em: Ponto }, novoId: () => string, { nome, ...herdado }: Herdado = {}): LugarPosto | null {
   const planta = plantaDoLugar(escolhas)
   const cai = 'em' in onde ? { em: onde.em, cresceu: false } : ondeCai(map, piso, ladosDoLugar(planta, escolhas.entrada), [onde.alvo.x / map.grid, onde.alvo.y / map.grid], (planta.andares ?? []).map((a) => piso + a.desnivel))
   if (cai === null) return null
-  const feito = levantar(map, piso, escolhas, planta, cai.em, { id: novoId(), nome: nome ?? nomeDoLugar(escolhas.tipo, escolhas.semente), ...(zona === undefined ? {} : { zona }) }, novoId)
-  return { ...feito, avisos: cai.cresceu ? [O_MAPA_CRESCEU] : [] }
+  const feito = levantar(map, piso, escolhas, planta, cai.em, { id: novoId(), nome: nome ?? nomeDoLugar(escolhas.tipo, escolhas.semente), ...herdado }, novoId)
+  return { ...feito, avisos: [...(cai.cresceu ? [O_MAPA_CRESCEU] : []), ...oQueNaoCoube(escolhas, planta, feito.lugar)] }
 }
 
 /** O nome que está no letreiro agora: é ele que manda, porque o mestre também o muda na ficha do objeto. */
@@ -287,7 +305,8 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
   if (antes === undefined) return null
   const escolhas = soAsEscolhas({ ...antes, ...muda })
   const nome = nomeNaPlaca(map, antes)
-  const dados = { ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }) }
+  const linhas = antes.pecas.filter((p) => p.tipo === 'trilho').map((p) => p.id)
+  const dados: Herdado = { ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }), ...(linhas.length === 0 ? {} : { linhas }) }
   const [largura, altura] = ladosDoLugar(plantaDoLugar(escolhas), escolhas.entrada).map((lado) => lado * map.grid)
   const noMesmo = largura <= antes.largura && altura <= antes.altura
   // Cabendo no terreno que já é dele, fica ali, ainda que o mestre tenha posto algo por cima; o quarteirão aberto continua dele.

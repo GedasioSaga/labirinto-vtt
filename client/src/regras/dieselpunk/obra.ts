@@ -27,11 +27,17 @@ const GIRO_DO_LADO: Readonly<Record<LadoDoComodo, number>> = { norte: 0, leste: 
 
 const ENTULHO: readonly TipoMobilia[] = ['escombrosDePedra', 'monteDeEntulho', 'vigaCaida', 'sucataChapas', 'caixaQuebrada', 'monteDeEntulho']
 const MEDIDAS_DO_PASSO = 0.35
+/** A laje da indústria é quase um retângulo: o canto também serve de pátio. */
+const CANTO_DA_LAJE = 9
+/** De quanto em quanto se procura chão para uma chaminé, em casas. */
+const PASSO_DA_CHAMINE = 0.4
 
 export const comodo = (x0: number, y0: number, x1: number, y1: number): Comodo => ({ x0, y0, x1, y1 })
 
 export function obraDaIndustria(semente: number, largura: number, altura: number) {
-  const o = comecarObra(semente, largura, altura)
+  const o = comecarObra(semente, largura, altura, CANTO_DA_LAJE)
+  /** O que é redondo vira de quarto em quarto: em outro giro a caixa dele cresce, e o que cabe na medida sumiria. */
+  const deQuarto = (): number => o.escolhe([0, 90, 180, 270])
 
   const reservarParede = ([ax, ay]: Ponto, [bx, by]: Ponto): void => o.reservarCaixa([(ax + bx) / 2, (ay + by) / 2], Math.hypot(bx - ax, by - ay) + GROSSURA, GROSSURA, (Math.atan2(by - ay, bx - ax) * 180) / Math.PI)
 
@@ -76,8 +82,16 @@ export function obraDaIndustria(semente: number, largura: number, altura: number
     }
     return null
   }
-  /** Encostada na parede de um lado, com a frente para dentro, no livre mais perto da fração `t` dela. */
-  const naParede = (c: Comodo, lado: LadoDoComodo, tipo: TipoMobilia, t: number, jeito: JeitoDaPeca = {}): Ponto | null => {
+  /** Encostada numa parede, com a frente para dentro, no livre mais perto da fração `t` dela. Numa lista de lados, o primeiro em que ela cabe. */
+  const naParede = (c: Comodo, lados: LadoDoComodo | readonly LadoDoComodo[], tipo: TipoMobilia, t: number, jeito: JeitoDaPeca = {}): Ponto | null => {
+    if (typeof lados === 'string') return noLado(c, lados, tipo, t, jeito)
+    for (const lado of lados) {
+      const em = noLado(c, lado, tipo, t, jeito)
+      if (em !== null) return em
+    }
+    return null
+  }
+  const noLado = (c: Comodo, lado: LadoDoComodo, tipo: TipoMobilia, t: number, jeito: JeitoDaPeca): Ponto | null => {
     const deitada = lado === 'norte' || lado === 'sul'
     const [, h] = o.medida(tipo, jeito)
     const [de, ate] = deitada ? [c.x0, c.x1] : [c.y0, c.y1]
@@ -93,6 +107,12 @@ export function obraDaIndustria(semente: number, largura: number, altura: number
     }
     return null
   }
+  /** A peça que faz a cara do lugar: no chão livre mais perto do alvo, em qualquer das áreas, procurando nelas inteiras. */
+  const marcante = (areas: readonly Comodo[], tipo: TipoMobilia, alvo: Ponto, jeito: JeitoDaPeca = {}): void => {
+    const comFolga: JeitoDaPeca = { folga: 0.2, ...jeito }
+    const em = maisPerto(areas, tipo, alvo, comFolga)
+    if (em !== null) o.peca(tipo, em, comFolga)
+  }
   /** Uma mesa e a cadeira de quem trabalha nela, no lado da frente ou no de trás. */
   const mesaComCadeira = (c: Comodo, tipo: TipoMobilia, em: Ponto, jeito: JeitoDaPeca, cadeira: TipoMobilia, versao?: string): void => {
     const la = solto(c, tipo, em, { folga: 0.75, ...jeito })
@@ -104,9 +124,37 @@ export function obraDaIndustria(semente: number, largura: number, altura: number
   const entulhar = (c: Comodo, quantos: number): void => {
     for (let i = 0; i < quantos; i += 1) solto(c, o.escolhe(ENTULHO), [o.entre(c.x0 + 1, c.x1 - 1), o.entre(c.y0 + 1, c.y1 - 1)], { giro: o.entre(0, 360), folga: 0.12 })
   }
-  /** As chaminés, uma por lugar da lista, com alturas diferentes. */
-  const chamines = (c: Comodo, quantas: number, onde: readonly Ponto[]): void => {
-    for (let i = 0; i < quantas; i += 1) solto(c, 'chamineDeFabrica', onde[i % onde.length], { giro: o.entre(0, 360), versao: o.escolhe(['media', 'alta', 'baixa', 'media']), folga: 0.35 }, 7)
+  /**
+   * As chaminés, no número que o mestre pediu: cada uma perto da sua fatia das áreas, com a altura sorteada. Sem chão para ela, tenta a baixa.
+   * Entram antes da carga solta, que é quem cede o lugar.
+   */
+  const chamines = (areas: readonly Comodo[], quantas: number): void => {
+    const larga = areas.reduce((soma, c) => soma + c.x1 - c.x0, 0)
+    for (let i = 0; i < quantas; i += 1) {
+      let x = ((i + o.entre(0.35, 0.65)) / quantas) * larga
+      const c = areas.find((area) => (x -= area.x1 - area.x0) <= 0) ?? areas[areas.length - 1]
+      const alvo: Ponto = [c.x1 + x, o.entre(c.y0 + 1, c.y1 - 1)]
+      for (const versao of [o.escolhe(['media', 'alta', 'baixa', 'media']), 'media', 'baixa']) {
+        const jeito: JeitoDaPeca = { giro: deQuarto(), versao, folga: 0.3 }
+        const em = maisPerto(areas, 'chamineDeFabrica', alvo, jeito)
+        if (em === null) continue
+        o.peca('chamineDeFabrica', em, jeito)
+        break
+      }
+    }
+  }
+  /** O chão livre mais perto do alvo, em qualquer das áreas: procura casa por casa, sem desistir. */
+  const maisPerto = (areas: readonly Comodo[], tipo: TipoMobilia, [ax, ay]: Ponto, jeito: JeitoDaPeca): Ponto | null => {
+    let melhor: { readonly em: Ponto; readonly d: number } | null = null
+    for (const c of areas) {
+      for (let y = c.y0 + PASSO_DA_CHAMINE / 2; y < c.y1; y += PASSO_DA_CHAMINE) {
+        for (let x = c.x0 + PASSO_DA_CHAMINE / 2; x < c.x1; x += PASSO_DA_CHAMINE) {
+          const d = Math.hypot(x - ax, y - ay)
+          if ((melhor === null || d < melhor.d) && cabeNo(c, tipo, [x, y], jeito)) melhor = { em: [x, y], d }
+        }
+      }
+    }
+    return melhor?.em ?? null
   }
   /** Um retângulo de chão; `dentro` = por cima do chão do cômodo. */
   const chao = (c: Comodo, material: string, borda = 0.35, dentro = false): void => o.canteiro([[c.x0, c.y0], [c.x1, c.y0], [c.x1, c.y1], [c.x0, c.y1]], material, borda, dentro)
@@ -115,7 +163,7 @@ export function obraDaIndustria(semente: number, largura: number, altura: number
     const { chaos, salas, muros, portas, objetos } = o.pronta(gente, [0, 0], visitas)
     return { desnivel, chaos, salas, muros, portas, objetos, gente, visitas }
   }
-  return { ...o, quarto, muro, porta, solto, naParede, mesaComCadeira, entulhar, chamines, chao, andar }
+  return { ...o, deQuarto, quarto, muro, porta, solto, marcante, naParede, mesaComCadeira, entulhar, chamines, chao, andar }
 }
 
 export type ObraDaIndustria = ReturnType<typeof obraDaIndustria>

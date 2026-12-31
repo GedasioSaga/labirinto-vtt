@@ -163,7 +163,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   },
   carroca: { rotulo: 'Versão', opcoes: [{ id: 'vazia', nome: 'Vazia' }, { id: 'comFeno', nome: 'Com feno' }, { id: 'comBarris', nome: 'Com barris' }, { id: 'coberta', nome: 'Coberta' }] },
   barraca: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'tecidos', nome: 'Tecidos' }, { id: 'ceramica', nome: 'Cerâmica' }, { id: 'peixe', nome: 'Peixe' }] },
-  lampiao: { rotulo: 'Versão', opcoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'posteDeRua', nome: 'Poste de rua' }, { id: 'posteAGas', nome: 'Poste a gás' }] },
+  lampiao: { rotulo: 'Versão', opcoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'posteDeRua', nome: 'Poste de rua' }, { id: 'posteAGas', nome: 'Poste a gás' }, { id: 'posteApagado', nome: 'Poste de rua, apagado', semLuz: true }] },
   poco: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'comTelhado', nome: 'Com telhado' }, { id: 'comManivela', nome: 'Com manivela' }] },
   fonteDeParede: { rotulo: 'Versão', opcoes: [{ id: 'correndo', nome: 'Correndo' }, { id: 'seca', nome: 'Seca' }] },
   // A onda 3 (28/11/2026). Lote L07: a vila e a fazenda. As quatro cercas seguem a curva e o esticar.

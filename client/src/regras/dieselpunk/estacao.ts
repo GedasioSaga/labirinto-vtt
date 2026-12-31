@@ -8,10 +8,10 @@ import { comodo, obraDaIndustria, type Industria } from './obra'
 const MEIA_LINHA = 1.45
 
 export const plantaDaEstacao: Industria = ({ tamanho, semente, chamines, estado }) => {
-  const [w, h] = porTamanho(tamanho, [38, 28], [46, 30], [56, 34])
+  const [w, h] = porTamanho(tamanho, [42, 30], [46, 32], [56, 36])
   const o = obraDaIndustria(semente, w, h)
-  const [linhaA, linhaB, linhaC] = [5, 9, 12.8]
-  const [cais, frente, y1] = [14.8, 17, h - 5]
+  const [linhaA, linhaB, linhaC] = [7, 11, 14.8]
+  const [cais, frente, y1] = [16.8, 19, h - 5]
   const [saguao, chefe, oficina] = [comodo(4, frente, 17, y1), comodo(17, frente, 23, y1), comodo(w - 16, frente, w - 4, y1)]
   o.terreno('patio-de-carvao', 0.7)
   o.chao(comodo(2.2, cais, w - 2.2, h - 1), 'concreto', 0.6)
@@ -64,25 +64,27 @@ export const plantaDaEstacao: Industria = ({ tamanho, semente, chamines, estado 
   o.solto(oficina, 'guinchoDeMotor', [oficina.x0 + 9.2, frente + 1.9], { giro: o.entre(-16, 16) }, 1.4)
   o.naParede(oficina, 'norte', 'bancadaDeFerramentas', 0.62)
   o.naParede(oficina, 'oeste', 'tornoDeVolante', 0.3)
-  o.naParede(oficina, 'leste', 'estanteDePneus', 0.2)
-  o.naParede(oficina, 'leste', 'furadeiraDeColuna', 0.5)
+  o.naParede(oficina, ['leste', 'norte'], 'estanteDePneus', 0.2)
+  if (tamanho !== 'pequeno') o.naParede(oficina, ['leste', 'sul', 'norte'], 'furadeiraDeColuna', 0.5)
   o.naParede(oficina, 'sul', 'tamborQuimico', 0.24)
   o.naParede(oficina, 'sul', 'tamborQuimico', 0.34, { versao: 'aberto' })
   o.naParede(oficina, 'norte', 'armarioDeFerro', 0.94)
 
   // O pátio: os postes atrás das linhas, a guarita, o carvão e a carga no cais.
-  const [norte, noCais, rua] = [comodo(2, 0.6, w - 2, linhaA - MEIA_LINHA), comodo(2.6, cais, w - 2.6, frente - 0.2), comodo(1.6, y1 + 0.3, w - 1.6, h - 0.5)]
+  const [norte, rua] = [comodo(1.2, 0.6, w - 1.2, linhaA - MEIA_LINHA), comodo(1.6, y1 + 0.3, w - 1.6, h - 0.5)]
+  o.solto(norte, 'conteiner', [w * 0.61, 2.3], { giro: o.entre(-6, 6) })
+  o.chamines([norte], chamines ?? 1)
   for (const f of [0.22, 0.47, 0.75]) o.solto(norte, 'posteDeFio', [w * f + o.entre(-0.8, 0.8), 2.2], { giro: 90, vezes: 1.2 })
   o.solto(norte, 'pilhaDeMinerio', [w * 0.35, 2.5], { versao: 'carvao', vezes: 1.7 })
-  o.solto(norte, 'conteiner', [w * 0.61, 2.3], { giro: o.entre(-6, 6) })
-  o.solto(comodo(23.4, frente - 0.4, oficina.x0 - 2.4, y1), 'guaritaDePedra', [(23 + oficina.x0) / 2 - 0.8, frente + 1.4], { versao: 'comAmeias' }, 3)
-  o.solto(comodo(23.4, frente, oficina.x0 - 2.4, h - 1), 'holofoteDeVigia', [(23 + oficina.x0) / 2 - 0.8, y1 - 0.4], { giro: 180, versao: 'deBusca' }, 3)
-  o.solto(noCais, 'paletesDeMadeira', [5, cais + 0.3], { giro: 8, folga: 0.05 }, 1)
+  // Entre o chefe e a oficina, se houver vão; na estação pequena, no pátio da frente.
+  const vao = comodo(23.4, frente - 0.4, oficina.x0 - 2.4, h - 1)
+  o.marcante([vao, rua], 'guaritaDePedra', [(23 + oficina.x0) / 2 - 0.8, frente + 1.4], { versao: 'comAmeias' })
+  o.marcante([vao, rua], 'holofoteDeVigia', [(23 + oficina.x0) / 2 - 0.8, y1 - 0.4], { giro: 180, versao: 'deBusca' })
+  o.solto(rua, 'paletesDeMadeira', [oficina.x0 + 6.6, y1 + 1.4], { giro: 8 }, 4)
   o.peca('letreiroDeco', [gx + 5.2, y1 + 0.78], { folga: 0, placa: true })
   o.solto(rua, 'caminhaoAntigo', [w - 13, h - 2.6], { versao: 'deCarga', giro: o.entre(-5, 5), folga: 0.2 }, 3)
   o.solto(rua, 'lampiao', [gx - 2.4, h - 2.8], { versao: 'posteDeRua', vezes: 1.4 })
   o.solto(rua, 'lampiao', [gx + 9.4, h - 2.4], { versao: 'posteDeRua', vezes: 1.4 })
-  o.chamines(comodo(23.4, frente, w - 1.6, h - 0.8), chamines ?? 1, [[oficina.x0 - 4.4, y1 - 2.4], [w - 6.6, h - 2.6], [oficina.x0 - 5.4, h - 2.4], [oficina.x0 + 1.4, h - 2.4], [25.4, frente + 2], [w - 10, h - 2.2]])
   if (estado === 'emRuina') {
     o.entulhar(saguao, 3)
     o.entulhar(oficina, 3)

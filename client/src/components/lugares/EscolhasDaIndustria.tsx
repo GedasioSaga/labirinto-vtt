@@ -29,7 +29,7 @@ export function EscolhasDaIndustria({ escolhas, mudar }: Props) {
     <>
       <ReguaOuAutomatica id={id} rotulo="Chaminés" minimo={0} maximo={TETO_DE_CHAMINES} dizer={(n) => (n === 0 ? 'Nenhuma' : String(n))} valor={escolhas.chamines ?? null} aoMudar={(n) => mudar({ chamines: n ?? undefined })} />
       <EstadoELuz escolhas={escolhas} mudar={mudar} />
-      <p className="lb-field__hint">Parada desliga as máquinas e as luzes. Em ruína quebra as máquinas, abre um teto e tira o elevador. De noite acende letreiro, faróis e holofote.</p>
+      <p className="lb-field__hint">Parada desliga as máquinas e as luzes. Em ruína quebra as máquinas, abre um teto e tira o elevador. De noite acende letreiro, postes, faróis e holofote.</p>
     </>
   )
 }

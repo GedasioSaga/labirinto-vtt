@@ -11,8 +11,8 @@ const LADO_DO_ELEVADOR = 2
 const LANCE = 2.8
 
 export const plantaDoArranhaCeu: Industria = ({ tamanho, semente, chamines, estado }) => {
-  const [w, h] = porTamanho(tamanho, [23, 23], [27, 26], [34, 31])
-  const [x0, x1, y0, y1] = [3, w - 3, 3, h - 6]
+  const [w, h] = porTamanho(tamanho, [24, 24], [27, 27], [34, 32])
+  const [x0, x1, y0, y1] = [3, w - 3, 4, h - 6]
   const yc = y0 + porTamanho(tamanho, 5, 5.8, 7)
   const gx = (x0 + x1) / 2 - 1.4
   const [fundos, salao] = [comodo(x0, y0, x1, yc), comodo(x0, yc, x1, y1)]
@@ -47,9 +47,9 @@ export const plantaDoArranhaCeu: Industria = ({ tamanho, semente, chamines, esta
   o.passagem(0.8, [[gx, h - 0.7], [gx, yc + LANCE + 1.6], naFrente])
   o.passagem(0.6, [[gx, yc + LANCE + 1.6], [gx - 2.4, yc + 1.5], [gx - 2.4, yc - 1.8]])
   oPoco(o)
-  o.solto(salao, 'estatua', [x0 + 2.6, y1 - 2.4], { versao: 'deco', vezes: 1.7, folga: 0.3 }, 1.6)
+  o.solto(salao, 'estatua', [x0 + 2.6, y1 - 2.4], { versao: 'deco', vezes: porTamanho(tamanho, 1.1, 1.5, 1.7), folga: 0.3 }, 3)
   o.naParede(salao, 'oeste', 'balcaoDeAtendimento', 0.3, { versao: 'aberto', vezes: 1.2 })
-  o.naParede(salao, 'leste', 'sofaModerno', 0.72)
+  o.naParede(salao, ['leste', 'sul', 'oeste', 'norte'], 'sofaModerno', 0.72)
   o.solto(salao, 'mesaRedonda', [x1 - 2.8, y1 - 2.6], { vezes: 0.8 }, 1.4)
   o.naParede(salao, 'sul', 'vaso', 0.24, { vezes: 1.5 })
   o.naParede(salao, 'sul', 'vaso', 0.68, { vezes: 1.5 })
@@ -68,7 +68,7 @@ export const plantaDoArranhaCeu: Industria = ({ tamanho, semente, chamines, esta
   o.solto(rua, 'lampiao', [gx - 3, h - 2.5], { versao: 'posteDeRua', vezes: 1.4 })
   o.solto(rua, 'bancoDePraca', [x0 + 2.2, y1 + 1.5], { giro: 0 })
   o.solto(rua, 'hidrante', [x1 - 0.8, h - 3])
-  o.chamines(comodo(0.6, 0.4, w - 0.6, y0 - 0.1), chamines ?? 0, [[w * 0.3, 1.6], [w * 0.7, 1.6], [w * 0.5, 1.6]])
+  o.chamines([comodo(0.6, 0.4, w - 0.6, y0 - 0.1)], chamines ?? 0)
 
   // ---------- os escritórios ----------
   const p = obraDaIndustria(semente + 1, w, h)

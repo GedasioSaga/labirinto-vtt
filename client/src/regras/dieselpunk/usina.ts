@@ -5,7 +5,7 @@ import { ANEXO, SALA_DAS_MAQUINAS, VIDRO } from './cara'
 import { comodo, obraDaIndustria, type Industria } from './obra'
 
 export const plantaDaUsina: Industria = ({ tamanho, semente, chamines, estado }) => {
-  const [w, h] = porTamanho(tamanho, [32, 27], [38, 31], [48, 38])
+  const [w, h] = porTamanho(tamanho, [33, 28], [38, 31], [48, 38])
   const o = obraDaIndustria(semente, w, h)
   const [x0, y0, y1] = [3.4, 8.6, h - 6.4]
   const xs = w - 12.6
@@ -37,12 +37,13 @@ export const plantaDaUsina: Industria = ({ tamanho, semente, chamines, estado })
     const y = y0 + 1.9 + ((y1 - y0 - 3.4) * i) / Math.max(1, maiores - 1)
     o.solto(esquerda, 'turbogerador', [(x0 + gx) / 2 - 0.3 + o.entre(-0.5, 0.5), y], { giro: i % 2 === 0 ? 0 : 180, folga: 0.2, versao: o.escolhe(['girando', 'girando', 'gasto']) }, 1.6)
   }
-  o.solto(direita, 'dinamoGigante', [(gx + xs) / 2 + 0.6, y0 + 2.5], { folga: 0.25 }, 2.4)
+  // A sala pequena não tem chão para o dínamo gigante.
+  if (tamanho !== 'pequeno') o.solto(direita, 'dinamoGigante', [(gx + xs) / 2 + 0.6, y0 + 2.5], { folga: 0.25 }, 2.4)
   o.solto(direita, 'turbogerador', [(gx + xs) / 2 + 0.5, (daCaldeira + doComando) / 2], { folga: 0.15 }, 1.4)
-  o.naParede(esquerda, 'norte', 'quadroDeDisjuntores', 0.14)
+  o.naParede(tamanho === 'grande' ? esquerda : direita, ['norte', 'sul'], 'quadroDeDisjuntores', 0.14)
   o.naParede(esquerda, 'oeste', 'painelDeValvulas', 0.32)
   o.naParede(esquerda, 'oeste', 'carrinhoDeFerramentas', 0.7)
-  o.naParede(direita, 'norte', 'caixaDeForca', 0.94)
+  o.naParede(caldeira, ['norte', 'sul'], 'caixaDeForca', 0.94)
   o.naParede(direita, 'sul', 'extintor', 0.86)
   o.naParede(direita, 'sul', 'relogioDePonto', 0.3)
 
@@ -53,17 +54,16 @@ export const plantaDaUsina: Industria = ({ tamanho, semente, chamines, estado })
   o.solto(caldeira, 'carrinhoDeMina', [xs + 2.2, y0 + 3.6], { versao: 'comCarvao', giro: o.entre(60, 110) })
 
   // O comando olha as máquinas pelo vidro.
-  o.solto(comando, 'mesaDeComando', [xs + 2.3, ym + 2.2], { giro: 270, versao: 'deUsina', folga: 0.1 }, 1)
-  o.solto(comando, 'cadeiraGiratoria', [xs + 3.5, ym + 2.2], { giro: 90 + o.entre(-15, 15), versao: 'deCouro', folga: 0.05 }, 0.6)
+  o.mesaComCadeira(comando, 'mesaDeComando', [xs + 2.3, ym + 2.2], { giro: 270, versao: 'deUsina', folga: 0.1 }, 'cadeiraGiratoria', 'deCouro')
   o.naParede(comando, 'norte', 'consoleDeControle', 0.72, { versao: 'deMetal' })
   o.naParede(comando, 'leste', 'gaveteiroDeArquivo', 0.36)
   o.naParede(comando, 'leste', 'radioDeMesa', 0.6)
   o.naParede(comando, 'sul', 'armarioDeFerro', 0.8)
 
   // Fora: as torres de concreto, os postes com o fio esticado, e as chaminés.
-  o.solto(torres, 'torreDeResfriamento', [x0 + 5.4, 4.6], { versao: 'deConcreto', folga: 0.2, giro: o.entre(0, 360) }, 3)
-  if (tamanho !== 'pequeno') o.solto(torres, 'torreDeResfriamento', [x0 + 12.4, 4.2], { versao: 'deConcreto', vezes: 0.9, folga: 0.2, giro: o.entre(0, 360) }, 3)
-  o.chamines(torres, chamines ?? porTamanho(tamanho, 1, 2, 3), [[w - 9.6, 4.6], [w - 13.4, 3.4], [w * 0.56, 5.4], [w * 0.5, 2.6], [w - 6.6, 5.6], [w - 16.4, 5.6]])
+  o.marcante([torres], 'torreDeResfriamento', [x0 + 5.4, 4.6], { versao: 'deConcreto', giro: o.deQuarto() })
+  if (tamanho !== 'pequeno') o.marcante([torres], 'torreDeResfriamento', [x0 + 12.4, 4.2], { versao: 'deConcreto', vezes: 0.9, giro: o.deQuarto() })
+  o.chamines([torres], chamines ?? porTamanho(tamanho, 1, 2, 3))
   o.peca('letreiroDeco', [gx + 5.4, y1 + 0.78], { folga: 0, placa: true })
   for (const [x, y] of [[x0 + 1.4, h - 3.4], [x0 + 6.8, h - 2.8], [w - 6, h - 3.2]] satisfies Ponto[]) o.solto(patio, 'posteDeFio', [x, y], { giro: 90, vezes: 1.2 })
   o.solto(patio, 'geradorDeFora', [w - 9.6, y1 + 2.3], { giro: o.entre(-5, 5), versao: 'enferrujado' })

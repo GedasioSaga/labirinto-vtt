@@ -2,11 +2,13 @@
 import { isLayerLocked } from '../../lib/layers'
 import { comOLugar, foiMexido, nomeNaPlaca, refeito, type LugarPosto } from '../../regras/lugares/montar'
 import { tirados } from '../../regras/lugares/quarteirao'
+import { trensNele } from '../../regras/lugares/tirar'
 import { naHoraDoLugar } from '../../regras/dieselpunk/noite'
 import { ehDoDieselpunk, type EscolhasDoLugar, type LugarNoMapa, type TipoDeLugar } from '../../types/mapa/lugares'
 import type { LayerId } from '../../types/map'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
+import { seguraPorGenteNoTrem } from './genteNoTrem'
 
 const CAMADAS_DO_LUGAR: readonly LayerId[] = ['paredes', 'salas', 'objetos']
 /** Só a indústria tem escada: o cadeado das escadas não segura um lugar de passeio. */
@@ -36,15 +38,20 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
       return lugar !== undefined && foiMexido(get().map, lugar)
     },
     refazerLugar: (id, muda, zona) => {
-      if (barrado(achar(id)?.tipo)) return null
+      const lugar = achar(id)
+      if (barrado(lugar?.tipo)) return null
+      // O trem dele nasce outro: quem está dentro ficaria sem saída. O do mestre continua na linha.
+      if (lugar !== undefined && seguraPorGenteNoTrem(trensNele(get().map, lugar).dele)) return 'comGente'
       const posto = refeito(get().map, id, muda, novoId, zona)
       return posto === null ? 'semEspaco' : gravar(posto, muda.hora)
     },
     tirarLugar: (id) => {
       const lugar = achar(id)
-      if (lugar === undefined || barrado(lugar.tipo)) return false
+      if (lugar === undefined || barrado(lugar.tipo)) return 'cadeado'
+      const { dele, doMestre } = trensNele(get().map, lugar)
+      if (seguraPorGenteNoTrem([...dele, ...doMestre])) return 'comGente'
       withHistory((map) => tirados(map, [lugar]))
-      return true
+      return 'saiu'
     },
     renomearLugar: (id, nome) => {
       const lugar = achar(id)
@@ -72,7 +79,9 @@ export interface AcoesDosLugares {
   porLugar: (escolhas: EscolhasDoLugar, alvo: { readonly x: number; readonly y: number }, dados?: { readonly nome?: string; readonly zona?: string }) => LugarFeito | 'semEspaco' | null
   /** O mestre mudou ou apagou algo do que este lugar pôs? Refazer apagaria essas mudanças. */
   lugarMexido: (id: string) => boolean
-  refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string) => LugarFeito | 'semEspaco' | null
-  tirarLugar: (id: string) => boolean
+  /** `comGente` = há jogador num trem das linhas dele: nada muda, e o aviso da tela oferece tirá-los. */
+  refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string) => LugarFeito | 'semEspaco' | 'comGente' | null
+  /** `cadeado` = uma camada presa segurou. */
+  tirarLugar: (id: string) => 'saiu' | 'cadeado' | 'comGente'
   renomearLugar: (id: string, nome: string) => void
 }

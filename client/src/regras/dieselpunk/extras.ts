@@ -18,6 +18,8 @@ interface OndeCai {
   /** Da casa da planta ao px do mapa, com a entrada já virada. */
   readonly no: (p: Ponto) => { readonly x: number; readonly y: number }
   readonly novoId: () => string
+  /** Os ids das linhas de antes, na mesma ordem: refeita, a linha é a mesma, e o trem e a estação que o mestre pôs nela continuam ali. */
+  readonly linhas?: readonly string[]
 }
 
 export interface LigacoesDoLugar {
@@ -29,7 +31,7 @@ export interface LigacoesDoLugar {
 
 const noPiso = (piso: number): { piso?: number } => (piso === 0 ? {} : { piso })
 
-export function ligacoesDaPlanta(map: MapData, { escadas = [], elevadores = [], trilhos = [], trem }: Pick<PlantaDoLugar, 'escadas' | 'elevadores' | 'trilhos' | 'trem'>, { piso, no, novoId }: OndeCai): LigacoesDoLugar {
+export function ligacoesDaPlanta(map: MapData, { escadas = [], elevadores = [], trilhos = [], trem }: Pick<PlantaDoLugar, 'escadas' | 'elevadores' | 'trilhos' | 'trem'>, { piso, no, novoId, linhas: deAntes = [] }: OndeCai): LigacoesDoLugar {
   const { grid } = map
   const stairs = escadas.map(({ de, ate, largura, noAndar, leva }): Stair => {
     const [a, b] = [no(de), no(ate)]
@@ -43,7 +45,7 @@ export function ligacoesDaPlanta(map: MapData, { escadas = [], elevadores = [], 
       paradas: pisos, atual: piso, segundos: SEGUNDOS_DA_PLATAFORMA.padrao, aparencia: 'gaiola', jogadorChama: true,
     }
   })
-  const linhas = trilhos.map(({ pontos, tipo }): Trilho => ({ id: novoId(), pontos: pontos.map(no), tipo, bitola: BITOLA_DE_FABRICA[tipo], ...noPiso(piso) }))
+  const linhas = trilhos.map(({ pontos, tipo }, i): Trilho => ({ id: deAntes[i] ?? novoId(), pontos: pontos.map(no), tipo, bitola: BITOLA_DE_FABRICA[tipo], ...noPiso(piso) }))
   const linha = trem === undefined ? undefined : linhas[trem.trilho]
   if (trem === undefined || linha === undefined) return { stairs, plataformas, trilhos: linhas, trens: [] }
   const vagoes = trem.vagoes.map((v) => ({ ...v, id: novoId() }))

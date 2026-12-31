@@ -1,8 +1,10 @@
 /**
- * O ESTADO DE UM LUGAR DO DIESELPUNK, posto por cima da planta pronta: parada desliga os efeitos e as luzes de cada peça; em ruína troca cada
- * máquina pela versão quebrada; de dia o letreiro, os faróis e o holofote nascem apagados. A planta embaixo é a mesma. Puro.
+ * O ESTADO DE UM LUGAR DO DIESELPUNK, posto por cima da planta pronta: parada desliga os efeitos e todas as luzes; em ruína troca cada máquina
+ * pela versão quebrada; de dia o letreiro, os postes, os faróis e o holofote nascem apagados. A planta embaixo é a mesma. Puro.
  */
+import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
 import { efeitosDaVersao, NOMES_DOS_EFEITOS } from '../../lib/mobilia/efeitosDaPeca'
+import { versaoAcesa } from '../../lib/mobilia/luminosos'
 import type { TipoMobilia } from '../../types/map'
 import type { NomeDoEfeito } from '../../types/mapa/objetos'
 import type { AndarDaPlanta, ObjetoDaPlanta, PlantaDoLugar } from '../lugares/planta'
@@ -15,6 +17,10 @@ const QUEBRADA: Readonly<Partial<Record<TipoMobilia, string>>> = {
   mesaDeComando: 'quebrada', holofoteDeVigia: 'quebrado', tubulao: 'rompido', gaveteiroDeArquivo: 'arrombado', sofaModerno: 'rasgado', painelDeValvulas: 'estourado', radarDeParede: 'quebrado', caixaDeForca: 'queimada',
   consoleDeControle: 'desligado', bancadaDeRadio: 'desligada', capelaDeExaustao: 'derramada', estanteDeReagentes: 'revirada', guaritaDePedra: 'gasta', luminariaDeLatao: 'tombada', geradorDeFora: 'enferrujado',
 }
+/** A versão sem luz do que não tem chave na ficha. A que tem chave fica com a versão dela, desligada. */
+const APAGADA: Readonly<Partial<Record<TipoMobilia, string>>> = {
+  lampiao: 'posteApagado', cadinhoDeFundicao: 'vazio', dinamoGigante: 'parado', colunaDeDescarga: 'apagada', caldeiraAVapor: 'fria', caldeiraColossal: 'fria',
+}
 /** O que só faz sentido aceso de noite. */
 const DE_NOITE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['letreiroDeco', 'holofoteDeVigia', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'bombaDeGasolina'])
 
@@ -25,11 +31,22 @@ function semOsEfeitos(objeto: ObjetoDaPlanta, quais: (nome: NomeDoEfeito) => boo
   return { ...objeto, mais: { ...objeto.mais, efeitos: { ...objeto.mais?.efeitos, ...Object.fromEntries(nomes.map((nome) => [nome, { desligado: true as const }])) } } }
 }
 
+/** A peça noutra versão, nunca maior que a de antes: o chão que ela tem foi medido para aquela. */
+function naVersao(objeto: ObjetoDaPlanta, versao: string | undefined): ObjetoDaPlanta {
+  if (versao === undefined || versao === objeto.versao) return objeto
+  const [era, fica] = [objeto.versao, versao].map((v) => pegadaDeFabrica(objeto.tipo, v, 1, 'frente', 'retangular'))
+  return { ...objeto, versao, vezes: objeto.vezes * Math.min(1, era.width / fica.width, era.height / fica.height) }
+}
+
+const semALampada = (objeto: ObjetoDaPlanta): ObjetoDaPlanta =>
+  versaoAcesa(objeto.tipo, objeto.versao) ? { ...objeto, mais: { ...objeto.mais, luminoso: { ...objeto.mais?.luminoso, desligado: true } } } : objeto
+
 function noEstado(objeto: ObjetoDaPlanta, { estado, hora }: PedidoDaIndustria): ObjetoDaPlanta {
-  const versao = estado === 'emRuina' ? (QUEBRADA[objeto.tipo] ?? objeto.versao) : objeto.versao
-  const esta: ObjetoDaPlanta = versao === undefined ? objeto : { ...objeto, versao }
-  if (estado === 'parada' || estado === 'emRuina') return semOsEfeitos(esta, () => true)
-  return hora !== 'noite' && DE_NOITE.has(objeto.tipo) ? semOsEfeitos(esta, (nome) => nome === 'janela') : esta
+  const { tipo } = objeto
+  if (estado === 'parada' || estado === 'emRuina') return semALampada(semOsEfeitos(naVersao(objeto, (estado === 'emRuina' ? QUEBRADA[tipo] : undefined) ?? APAGADA[tipo]), () => true))
+  if (hora === 'noite') return objeto
+  if (tipo === 'lampiao') return naVersao(objeto, APAGADA.lampiao)
+  return DE_NOITE.has(tipo) ? semOsEfeitos(objeto, (nome) => nome === 'janela') : objeto
 }
 
 /** Parada, só passa gente; em ruína, ninguém. */

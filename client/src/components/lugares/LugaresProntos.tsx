@@ -4,6 +4,7 @@ import { corDaTinta, TINTAS_DA_INDUSTRIA } from '../../regras/dieselpunk/cores'
 import { corDoPano, CREME_DO_LUGAR, TINTAS_DO_LUGAR } from '../../regras/lugares/cores'
 import { LETRAS_DO_NOME, NOME_DO_TIPO } from '../../regras/lugares/nomes'
 import { nomeNaPlaca, SEM_ESPACO } from '../../regras/lugares/montar'
+import { trensNele } from '../../regras/lugares/tirar'
 import { cidadeDaCena } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
@@ -28,6 +29,7 @@ const TAMANHOS: readonly { readonly id: TamanhoDoLugar; readonly nome: string }[
 const ENTRADAS: readonly { readonly id: EntradaDoLugar; readonly nome: string }[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À esquerda' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À direita' }]
 const GENTES: readonly { readonly id: GenteDoLugar; readonly nome: string }[] = [{ id: 'nenhuma', nome: 'Ninguém' }, { id: 'pouca', nome: 'Pouca' }, { id: 'media', nome: 'Média' }, { id: 'cheia', nome: 'Cheio' }]
 const PRESO = 'Uma das camadas do lugar está presa pelo cadeado: Chão, Paredes, Salas, Escadas ou Objetos.'
+const COM_GENTE = 'O lugar ficou como estava: há jogadores no trem dele.'
 
 type Tema = 'passeio' | 'dieselpunk'
 const TEMAS: readonly { readonly id: Tema; readonly nome: string }[] = [{ id: 'passeio', nome: 'Passeio' }, { id: 'dieselpunk', nome: 'Dieselpunk' }]
@@ -52,8 +54,9 @@ const irAte = ({ x, y, largura, altura, piso = 0 }: LugarNoMapa): void => {
 }
 
 /** O recado de um gesto; o lugar que nasceu longe da tela é mostrado. */
-function contar(feito: LugarFeito | 'semEspaco' | null, pronto: string): string {
+function contar(feito: LugarFeito | 'semEspaco' | 'comGente' | null, pronto: string): string {
   if (feito === null) return PRESO
+  if (feito === 'comGente') return COM_GENTE
   if (feito === 'semEspaco') return SEM_ESPACO
   irAte(feito.lugar)
   return [pronto, ...feito.avisos].join(' ')
@@ -161,6 +164,11 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
   const outroArranjo = (): void => pedir({ muda: { semente: Math.floor(Math.random() * TETO_DA_SEMENTE_DO_LUGAR) }, pronto: `${nome} de novo, com outro arranjo.` })
   const trocar = (muda: Partial<EscolhasDoLugar>): void =>
     pedir({ muda, pronto: `${nome}: ${[muda.estado === undefined ? '' : NOME_DO_ESTADO[muda.estado], muda.hora === undefined ? '' : NOME_DA_HORA[muda.hora]].join('')}, com o mesmo arranjo.` })
+  function tirar(): void {
+    const trens = trensNele(useMapStore.getState().map, lugar).doMestre.length
+    const comQue = trens === 0 ? '' : trens === 1 ? ', com o trem que você pôs na linha dele' : `, com os ${trens} trens que você pôs nas linhas dele`
+    dizer({ saiu: `${nome} saiu do mapa${comQue}. Ctrl+Z traz de volta.`, cadeado: PRESO, comGente: COM_GENTE }[tirarLugar(lugar.id)])
+  }
   return (
     <li className="lb-lugares__item">
       <input className="lb-input" type="text" aria-label={`Nome de ${NOME_DO_TIPO[lugar.tipo]}`} maxLength={LETRAS_DO_NOME} value={nome} disabled={lugar.placa === undefined} onChange={(evento) => renomearLugar(lugar.id, evento.target.value)} />
@@ -176,7 +184,7 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
         <div className="lb-lugares__botoes">
           <button type="button" className="lb-btn" aria-label={`Ir até ${nome}`} onClick={() => irAte(lugar)}>Ir</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} onClick={outroArranjo}>Refazer</button>
-          <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} onClick={() => dizer(tirarLugar(lugar.id) ? `${nome} saiu do mapa. Ctrl+Z traz de volta.` : PRESO)}>Tirar</button>
+          <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} onClick={tirar}>Tirar</button>
         </div>
       )}
       {ehDoDieselpunk(lugar.tipo) && pergunta === null && (

@@ -179,8 +179,11 @@ const cantosEmGraus = ([x, y]: Ponto, largura: number, altura: number, graus: nu
 const doisDecimais = (v: number): number => Math.round(v * 100) / 100
 const CONTORNO = 72
 
+/** O canto do terreno: o do passeio é bem redondo. Número maior = canto mais reto. */
+const CANTO_DO_PASSEIO = 3.4
+
 /** A obra de uma planta: anota o que entra, sabe o que está livre e sorteia pela semente. */
-export function comecarObra(semente: number, largura: number, altura: number) {
+export function comecarObra(semente: number, largura: number, altura: number, canto = CANTO_DO_PASSEIO) {
   const sorte = sorteioDaSemente(semente)
   const chaos: ChaoDaPlanta[] = []
   /** O mato debaixo das moitas: entra logo acima do terreno, embaixo das alamedas. */
@@ -200,7 +203,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   const torto = (v: number, quanto = 0.35): number => v + entre(-quanto, quanto)
 
   /** De 0 (no meio) a 1 (na beira do terreno): o canto é arredondado. */
-  const naBeira = (x: number, y: number): number => (Math.abs((x - mx) / mx) ** 3.4 + Math.abs((y - my) / my) ** 3.4) ** (1 / 3.4)
+  const naBeira = (x: number, y: number): number => (Math.abs((x - mx) / mx) ** canto + Math.abs((y - my) / my) ** canto) ** (1 / canto)
   const dentro = (x: number, y: number, folga = 0): boolean => naBeira(mx + Math.sign(x - mx) * (Math.abs(x - mx) + folga), my + Math.sign(y - my) * (Math.abs(y - my) + folga)) <= 0.97
 
   const doCaminho = (x: number, y: number): number => {
@@ -290,13 +293,13 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   /** Só a faixa livre, sem chão próprio. */
   const passagem = (meia: number, pontos: readonly Ponto[]): void => void caminhos.push({ pontos, meia })
 
-  /** O terreno: um contorno torto, sem canto reto. */
+  /** O terreno: um contorno torto, com o canto da obra. */
   const terreno = (material: string, borda = 0.7): void => {
     const ondas = [entre(0, 6), entre(0, 6), entre(0, 6)]
     const pontos = Array.from({ length: CONTORNO }, (_, i) => {
       const a = (i / CONTORNO) * Math.PI * 2
       const [c, s] = [Math.cos(a), Math.sin(a)]
-      const ate = 1 / (Math.abs(c) ** 3.4 + Math.abs(s) ** 3.4) ** (1 / 3.4)
+      const ate = 1 / (Math.abs(c) ** canto + Math.abs(s) ** canto) ** (1 / canto)
       const onda = 0.985 + 0.011 * Math.sin(a * 3 + ondas[0]) + 0.008 * Math.sin(a * 5 + ondas[1]) + 0.006 * Math.sin(a * 8 + ondas[2])
       return { x: mx + c * ate * mx * Math.min(1, onda), y: my + s * ate * my * Math.min(1, onda) }
     })
@@ -346,7 +349,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
     for (let i = 0; i < quantas; i += 1) {
       a += ((Math.PI * 2) / quantas) * entre(0.6, 1.4)
       const [c, s] = [Math.cos(a), Math.sin(a)]
-      const ate = 1 / (Math.abs(c) ** 3.4 + Math.abs(s) ** 3.4) ** (1 / 3.4)
+      const ate = 1 / (Math.abs(c) ** canto + Math.abs(s) ** canto) ** (1 / canto)
       // A que não cabe na beira tenta mais para dentro.
       for (const fundo of [entre(0.88, 0.94), entre(0.8, 0.86), entre(0.68, 0.76)]) if (moita([mx + c * ate * fundo * mx, my + s * ate * fundo * my], 2 + Math.floor(sorte() * 3), maior)) break
     }

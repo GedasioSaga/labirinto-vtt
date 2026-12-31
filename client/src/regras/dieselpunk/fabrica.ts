@@ -5,7 +5,7 @@ import { ANEXO, GALPAO, VIDRO } from './cara'
 import { comodo, obraDaIndustria, type Industria } from './obra'
 
 export const plantaDaFabrica: Industria = ({ tamanho, semente, chamines, estado }) => {
-  const [w, h] = porTamanho(tamanho, [30, 24], [35, 28], [44, 34])
+  const [w, h] = porTamanho(tamanho, [31, 26], [36, 29], [44, 34])
   const o = obraDaIndustria(semente, w, h)
   const [x0, y0, y1] = [3, 5.5, h - 7]
   const xs = w - 12
@@ -28,10 +28,10 @@ export const plantaDaFabrica: Industria = ({ tamanho, semente, chamines, estado 
   o.porta([w - 4.6, y1], 1, 'normal', 'deitada')
 
   // Os corredores: do portão ao fundo, e dele à casa de força e ao escritório.
-  o.passagem(0.7, [[gx, h - 0.6], [gx, daForca], [xs + 2, daForca]])
+  o.passagem(0.7, [[gx, h - 0.6], [gx, daForca], [xs + 1.5, daForca]])
   o.passagem(0.65, [[gx, y1 - 1.7], [xs + 1.4, y1 - 1.7]])
-  o.passagem(0.6, [[w - 4.6, h - 2.2], [w - 4.6, y1 - 1.6]])
-  o.passagem(0.6, [[gx, h - 2.2], [w - 4.6, h - 2.2]])
+  o.passagem(0.6, [[w - 4.6, h - 1.7], [w - 4.6, y1 - 1.6]])
+  o.passagem(0.6, [[gx, h - 1.7], [w - 4.6, h - 1.7]])
   o.chao(comodo(gx + 1.1, daForca + 0.95, xs - 0.6, y1 - 2.5), 'chapa-xadrez-com-oleo', 0.3, true)
 
   // As linhas de montagem: a carga entra por uma ponta, passa pela prensa e sai do outro lado.
@@ -59,8 +59,8 @@ export const plantaDaFabrica: Industria = ({ tamanho, semente, chamines, estado 
   o.solto(salao, 'fornoDeFundicao', [x0 + 7, y0 + 1.9], { folga: 0.15, versao: o.escolhe(['aceso', 'gasto']) })
   o.solto(salao, 'cadinhoDeFundicao', [x0 + 11, y0 + 1.8], { folga: 0.2 })
   o.naParede(salao, 'norte', 'pilhaDeLingotes', 0.68)
-  o.naParede(salao, 'norte', 'bancadaDeFerramentas', 0.8)
-  o.naParede(salao, 'norte', 'eixoDeTransmissao', 0.94)
+  o.naParede(salao, ['norte', 'sul', 'oeste'], 'bancadaDeFerramentas', 0.8)
+  if (tamanho !== 'pequeno') o.naParede(salao, ['norte', 'oeste', 'sul'], 'eixoDeTransmissao', 0.94)
   o.naParede(salao, 'oeste', 'prateleiraDeDeposito', 0.45)
   o.naParede(salao, 'oeste', 'carrinhoDeFerramentas', 0.62)
   o.naParede(salao, 'oeste', 'tamborQuimico', 0.3)
@@ -72,7 +72,7 @@ export const plantaDaFabrica: Industria = ({ tamanho, semente, chamines, estado 
   o.peca('sirene', [xs - 1, y0 + 0.95], { folga: 0 })
 
   // A casa de força.
-  o.solto(forca, 'motorADiesel', [xs + 5, (daForca + ym) / 2 + 0.6], { folga: 0.2, versao: o.escolhe(['girando', 'gasto']) })
+  o.marcante([forca], 'motorADiesel', [xs + 5, (daForca + ym) / 2 + 0.6], { folga: 0.15, versao: o.escolhe(['girando', 'gasto']), vezes: porTamanho(tamanho, 0.85, 1, 1) })
   o.naParede(forca, 'norte', 'quadroDeDisjuntores', 0.24)
   o.naParede(forca, 'norte', 'caldeiraAVapor', 0.62)
   o.naParede(forca, 'leste', 'tamborQuimico', 0.32)
@@ -89,14 +89,14 @@ export const plantaDaFabrica: Industria = ({ tamanho, semente, chamines, estado 
 
   // A doca e o pátio da frente.
   o.peca('letreiroDeco', [(gx + xs) / 2 + 1.2, y1 + 0.78], { folga: 0, placa: true })
-  o.solto(doca, 'caminhaoAntigo', [gx + 6.4, h - 4.4], { giro: o.entre(-4, 4), versao: o.escolhe(['deLona', 'deCarga']), folga: 0.2 }, 3)
-  o.solto(doca, 'paletesDeMadeira', [xs - 4.6, y1 + 2.3], { giro: o.entre(-12, 12) })
+  o.marcante([doca], 'caminhaoAntigo', [gx + 6.4, h - 4.2], { giro: o.entre(-3, 3), versao: o.escolhe(['deLona', 'deCarga']), folga: 0.2 })
+  o.solto(doca, 'paletesDeMadeira', [xs - 4.6, y1 + 2.3], { giro: o.entre(-12, 12) }, 5)
   o.solto(doca, 'pilhaTortaDeCaixotes', [xs - 2.8, y1 + 2.4], { giro: o.entre(-16, 16), versao: 'trio' })
   o.solto(doca, 'bombaDeGasolina', [xs + 1.8, y1 + 2.2], { giro: 0 })
   o.solto(doca, 'tamborQuimico', [xs + 3.4, y1 + 1.6], { giro: 40, versao: 'tombado' })
   for (const [x, y] of [[gx - 2.1, y1 + 1.5], [xs + 0.2, h - 1.4], [w - 3, y1 + 2.1]] satisfies Ponto[]) o.solto(doca, 'lampiao', [x, y], { versao: 'posteDeRua', vezes: 1.4 })
   const fundos = comodo(1, 0.4, w - 1, y0 - 0.2)
-  o.chamines(fundos, chamines ?? porTamanho(tamanho, 2, 3, 4), [[x0 + 5.2, 2.9], [w - 8.4, 3], [w * 0.52, 2.7], [x0 + 9, 3.4], [w - 12, 2.6], [w * 0.4, 3.1]])
+  o.chamines([fundos], chamines ?? porTamanho(tamanho, 2, 3, 4))
   o.solto(fundos, 'pilhaDeMinerio', [w * 0.62, 3.8], { versao: 'carvao', vezes: 1.3 })
   if (estado === 'emRuina') {
     o.entulhar(salao, 5)
@@ -111,6 +111,6 @@ export const plantaDaFabrica: Industria = ({ tamanho, semente, chamines, estado 
       { onde: { casas: o.casasDosCaminhos().filter(([, l]) => l > y1) }, parte: 0.25, fazer: 'passeia', nome: 'Pátio da fábrica' },
     ],
     [gx, h - 0.8],
-    [[gx, y1 - 1.7], [xs - 2, y1 - 1.7], [xs - 2, daForca], [xs + 1.7, daForca], [xs + 1.3, y1 - 1.7], [w - 4.6, y1 - 1.6]],
+    [[gx, y1 - 1.7], [xs - 2, y1 - 1.7], [xs - 2, daForca], [xs + 1.4, daForca], [xs + 1.3, y1 - 1.7], [w - 4.6, y1 - 1.6]],
   )
 }

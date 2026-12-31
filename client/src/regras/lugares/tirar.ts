@@ -1,6 +1,14 @@
 /** Tirar um lugar pronto. À parte de `montar.ts`: a conta da cidade também tira os dela, e não precisa das plantas. Puro. */
 import type { MapData } from '../../types/map'
 import type { LugarNoMapa } from '../../types/mapa/lugares'
+import type { Trem } from '../../types/mapa/trens'
+
+/** Os trens nas linhas deste lugar: o que nasceu com ele e os que o mestre pôs. Apagada a linha, saem todos no mesmo passo, como na ferramenta Trilhos. */
+export function trensNele(map: MapData, lugar: LugarNoMapa): { readonly dele: readonly Trem[]; readonly doMestre: readonly Trem[] } {
+  const ids = new Set(lugar.pecas.map((p) => p.id))
+  const nasLinhas = (map.trens ?? []).filter((trem) => ids.has(trem.trilho))
+  return { dele: nasLinhas.filter((trem) => ids.has(trem.id)), doMestre: nasLinhas.filter((trem) => !ids.has(trem.id)) }
+}
 
 /** O mapa sem o que estes lugares puseram. O que o mestre acrescentou por cima fica. */
 export function semOsLugares(map: MapData, saem: readonly LugarNoMapa[]): MapData {
