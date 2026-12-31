@@ -8,6 +8,7 @@ import { Mesa, Recusa } from './mesa.js'
 import { Cidade } from './cidade.js'
 import { fazerAosPoucos, manchaDoContorno, pintarZona, porRua } from './gestos.js'
 import { porArea, porMuro, porObra, semearMata } from './terreno.js'
+import { darForma } from './bairro.js'
 
 const TAMANHO = [720, 540]
 /** Onde a tela abre: a clareira entre a costa e o rio. */
@@ -153,25 +154,36 @@ export function* cidadeAosPoucos(c, semente, tamanho, estilo = 'medieval') {
     const oficina = nobre + Math.PI * (0.8 + q(6) * 0.4)
     const perto = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
     const porAnel = [...receita.raios, receita.longe + 14]
+    /** `[zona, contorno]`: cada bairro ganha a forma do gomo dele depois de a cidade toda estar de pé. */
+    const formas = []
     for (let i = 0; i < porAnel.length; i += 1) {
       const dentro = i ? porAnel[i - 1] : 17
-      for (let k = 0; k < saidas.length; k += 1) {
-        const [a, b] = [saidas[k], saidas[(k + 1) % saidas.length] + (k + 1 === saidas.length ? Math.PI * 2 : 0)]
+      const r = (dentro + porAnel[i]) / 2
+      const lados = saidas.map((a, k) => [a, saidas[(k + 1) % saidas.length] + (k + 1 === saidas.length ? Math.PI * 2 : 0)])
+      const tipos = lados.map(([a, b], k) => {
         const meio = (a + b) / 2
-        const r = (dentro + porAnel[i]) / 2
         const v = [cx + Math.cos(meio) * r, cy + Math.sin(meio) * r * 0.92]
-        const tipo = i === 0 ? 'comercio' : aguaEm(c.campo(), v[0] - 26, v[1]) > 0 && i > 1 ? 'porto' : i > 0 && i < 4 && perto(meio, nobre) < 0.5 ? 'nobre' : i === 1 && k === Math.floor(q(7) * saidas.length) ? 'templo' : i > 1 && perto(meio, oficina) < 0.45 ? 'oficina' : i < (tamanho === 'enorme' ? 9 : 3) ? 'densas' : 'simples'
-        const gomo = []
-        for (let s = 0; s <= 8; s += 1) gomo.push([cx + Math.cos(a + ((b - a) * s) / 8) * (porAnel[i] + 1), cy + Math.sin(a + ((b - a) * s) / 8) * (porAnel[i] + 1) * 0.92])
-        for (let s = 8; s >= 0; s -= 1) gomo.push([cx + Math.cos(a + ((b - a) * s) / 8) * (dentro - 1), cy + Math.sin(a + ((b - a) * s) / 8) * (dentro - 1) * 0.92])
-        tentar(() => pintarZona(c, manchaDoContorno(gomo), jeito(tipo)))
+        return i === 0 ? 'comercio' : aguaEm(c.campo(), v[0] - 26, v[1]) > 0 && i > 1 ? 'porto' : i > 0 && i < 4 && perto(meio, nobre) < 0.5 ? 'nobre' : i === 1 && k === Math.floor(q(7) * saidas.length) ? 'templo' : i > 1 && perto(meio, oficina) < 0.45 ? 'oficina' : i < (tamanho === 'enorme' ? 9 : 3) ? 'densas' : 'simples'
+      })
+      // Vizinhos do mesmo tipo são um bairro só: sozinho, um gomo tem meia dúzia de casas.
+      for (let k = 0; k < tipos.length; k += 1) {
+        const [a] = lados[k]
+        const de = k
+        while (k + 1 < tipos.length && k - de < 2 && tipos[k + 1] === tipos[de]) k += 1
+        const [, b] = lados[k]
+        const passos = 8 * (k - de + 1)
+        const arco = (raio) => Array.from({ length: passos + 1 }, (_, s) => [cx + Math.cos(a + ((b - a) * s) / passos) * raio, cy + Math.sin(a + ((b - a) * s) / passos) * raio * 0.92])
+        const gomo = [...arco(porAnel[i] + 1), ...arco(dentro - 1).reverse()]
+        const feita = tentar(() => pintarZona(c, manchaDoContorno(gomo), jeito(tipos[de])))
+        if (feita) formas.push([feita.valor, gomo])
         yield
       }
     }
     if (receita.leste) for (const { tipo, contorno, praca } of bairrosDaGrade(q)) {
       const noMapa = (p) => p.map(([x, y]) => [cx + x, cy + y])
       if (praca) tentar(() => porArea(c, 'praca', { contorno: noMapa(praca) }, { barracas: tipo === 'comercio', arvores: true, meio: tipo === 'nobre' ? 'estatua' : 'poco' }))
-      tentar(() => pintarZona(c, manchaDoContorno(noMapa(contorno)), jeito(tipo)))
+      const feita = tentar(() => pintarZona(c, manchaDoContorno(noMapa(contorno)), jeito(tipo)))
+      if (feita) formas.push([feita.valor, noMapa(contorno)])
       yield
     }
     yield
@@ -182,6 +194,11 @@ export function* cidadeAosPoucos(c, semente, tamanho, estilo = 'medieval') {
       tentar(() => porMuro(c, volta, { fechada: true, largura: 2.4 }))
     }
     yield
+    // Todo bairro da cidade pronta já nasce com contorno: puxar, mover e refazer valem nele como num desenhado à mão.
+    for (const [id, contorno] of formas) {
+      tentar(() => darForma(c, id, { contorno, comAsRuas: true }))
+      yield
+    }
     lavouras(c, cx, cy, receita, q)
     yield
     porto(c, cy)

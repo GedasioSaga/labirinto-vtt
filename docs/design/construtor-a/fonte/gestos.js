@@ -8,10 +8,9 @@ import { VAGO, caixasDaLinha, caixasDaMudanca, cantosDaCasa, faixasCheias, linha
 import { alargar, giraEmVolta } from './indice.js'
 import { FRENTES, PREDIOS, ZONAS, paletaPadrao, tipoDeRua, zonaDeLote } from './catalogo.js'
 import { nomeDaCasa, telhadoDe, trocarTelhado, vestirCasa } from './vestir.js'
-import { nomeParaZona } from './nomes.js'
 
 /** Até onde, dos lados da rua, uma mudança dela mexe em casa. */
-const EM_VOLTA_DA_RUA = 20
+export const EM_VOLTA_DA_RUA = 20
 /** A que distância do meio-fio se pergunta se o pincel pegou aquele lado. */
 const [LOTE_PERTO, LOTE_LONGE] = [1.6, 5]
 /** Quanto a ponta de uma rua anda sozinha para encostar noutra. */
@@ -28,6 +27,7 @@ export function fazer(c, nome, foco, f) {
     varrerZonas(c)
     return valor
   })
+  for (const [id, gesto] of c.porAbrir) if (!gesto) c.porAbrir.set(id, c.mesa.feitos[c.mesa.feitos.length - 1])
   c.atualizarLotes()
   if (foco && r.ok) c.foco = foco
   return r
@@ -44,32 +44,38 @@ export function* fazerAosPoucos(c, nome, foco, passos) {
   c.foco = foco
 }
 
-/** A zona que não tem mais nenhum lado de rua nem casa deixa de existir. */
+/** A zona sem contorno que não tem mais nenhum lado de rua nem casa deixa de existir. */
 function varrerZonas(c) {
   const usadas = new Set()
   for (const r of c.mesa.t.ruas.values()) for (const lado of ['e', 'd']) for (const f of r.faixas[lado]) usadas.add(f[2])
   for (const casa of c.mesa.t.casas.values()) usadas.add(casa.zona)
-  for (const id of [...c.mesa.t.zonas.keys()]) if (!usadas.has(id)) c.mesa.tira('zonas', id)
+  for (const z of [...c.mesa.t.zonas.values()]) if (!z.p && !usadas.has(z.id)) c.mesa.tira('zonas', z.id)
 }
 
 // ---------------------------------------------------------------- zonas
 
-/** `jeito`: `{ tipo, estilo, cores, zona }`; com `zona` válida do mesmo tipo, é ela que cresce. */
+/** `jeito`: `{ tipo, estilo, cores, zona }`; com `zona` válida do mesmo tipo, é ela que cresce. Quem tem contorno cresce por ele. */
 function zonaPara(c, jeito, perto) {
   const escolhida = jeito.zona && c.pega('zonas', jeito.zona)
-  if (escolhida && escolhida.tipo === jeito.tipo) return escolhida
+  if (escolhida && escolhida.tipo === jeito.tipo && !escolhida.p) return escolhida
   const vizinha = perto && zonaEncostada(c, jeito, perto)
   if (vizinha) return vizinha
-  const usados = new Set([...c.mesa.t.zonas.values()].map((z) => z.nome))
-  return c.mesa.poe('zonas', { tipo: jeito.tipo, nome: nomeParaZona(jeito.tipo, usados), estilo: jeito.estilo, cores: jeito.cores || paletaPadrao(jeito.estilo), andares: null, tamanho: 0.5, aperto: 0.5, quintal: 0.5, semente: c.mesa.semente * 1000 + c.mesa.proximo, gente: null })
+  return c.mesa.poe('zonas', novaZona(c, jeito))
 }
+/** A zona de uma casa posta à mão: dentro de um bairro, é a dele. */
+function zonaDaCasa(c, jeito, [x, y]) {
+  const dono = c.donoDoChao(x, y)
+  return dono && !ZONAS[dono.tipo].vazia ? dono : zonaPara(c, jeito, [x, y])
+}
+/** O registro de uma zona nova. Ela nasce sem nome: quem dá nome é ele. */
+export const novaZona = (c, jeito, resto = {}) => ({ tipo: jeito.tipo, nome: '', estilo: jeito.estilo, cores: jeito.cores || paletaPadrao(jeito.estilo), andares: null, tamanho: 0.5, aperto: 0.5, quintal: 0.5, semente: c.mesa.semente * 1000 + c.mesa.proximo, gente: null, ...resto })
 
 function zonaEncostada(c, { tipo, estilo }, [x, y]) {
   let melhor = null
   for (const o of c.casas.perto([x - 14, y - 14, x + 14, y + 14])) {
     const z = c.pega('zonas', o.casa.zona)
     const d = comprimento(o.casa.x - x, o.casa.y - y)
-    if (z && z.tipo === tipo && (!estilo || z.estilo === estilo) && d < 14 && (!melhor || d < melhor.d)) melhor = { d, z }
+    if (z && !z.p && z.tipo === tipo && (!estilo || z.estilo === estilo) && d < 14 && (!melhor || d < melhor.d)) melhor = { d, z }
   }
   return melhor && melhor.z
 }
@@ -96,9 +102,9 @@ function pintarFaixa(faixas, t0, t1, valor) {
   return juntas.filter((f) => f[2])
 }
 
-/** Pinta os lados de rua que a mancha pega: `dentro(x, y)`. Devolve quantos quadrados de beira mudaram. */
-function pintarLados(c, dentro, caixa, valor) {
-  const ruas = new Set(c.ruas.perto(alargar(caixa, 9)).map((s) => s.id))
+/** Pinta os lados de rua que a mancha pega: `dentro(x, y)`. Devolve quantos quadrados de beira mudaram. `so`: só nestas ruas. */
+export function pintarLados(c, dentro, caixa, valor, so = null) {
+  const ruas = so || new Set(c.ruas.perto(alargar(caixa, 9)).map((s) => s.id))
   let pintou = 0
   for (const id of ruas) {
     const rua = c.pega('ruas', id)
@@ -144,7 +150,7 @@ function trocarMoradores(c, dentro, caixa, zona) {
 /** Uma mancha: `{ dentro(x, y), caixa, meio }`. */
 export const manchaDoTraco = (linha, raio) => {
   const p = enxugar(linha, 0.3)
-  return { caixa: caixaDosPontos(p, raio), meio: p[p.length - 1], comeco: p[0], dentro: (x, y) => p.some((b, i) => distanciaAoTrecho(x, y, p[Math.max(0, i - 1)][0], p[Math.max(0, i - 1)][1], b[0], b[1]) <= raio) }
+  return { linha: p, raio, caixa: caixaDosPontos(p, raio), meio: p[p.length - 1], comeco: p[0], dentro: (x, y) => p.some((b, i) => distanciaAoTrecho(x, y, p[Math.max(0, i - 1)][0], p[Math.max(0, i - 1)][1], b[0], b[1]) <= raio) }
 }
 export const manchaDoContorno = (p) => {
   const caixa = caixaDosPontos(p)
@@ -170,7 +176,9 @@ export function pintarZona(c, mancha, jeito) {
 
 export function apagarZona(c, mancha) {
   return fazer(c, 'Apagar zona', mancha.meio, () => {
-    pintarLados(c, mancha.dentro, mancha.caixa, () => [0, 0])
+    // Dentro de um bairro o pedaço fica vazio de propósito: sem isso ele se encheria de novo.
+    const doBairro = (id) => id === VAGO || (id > 0 && c.bairros.has(id))
+    pintarLados(c, mancha.dentro, mancha.caixa, (f) => [doBairro(f[2]) ? VAGO : 0, 0])
     trocarMoradores(c, mancha.dentro, mancha.caixa, null)
   })
 }
@@ -192,7 +200,8 @@ export function refazerPedaco(c, mancha) {
 }
 
 const DE_ROUPA = ['estilo', 'cores', 'andares']
-const DE_CHAO = ['tipo', 'tamanho', 'aperto', 'quintal']
+const DE_CHAO = ['tipo', 'tamanho', 'aperto', 'quintal', 'torto']
+const DE_ENFEITE = ['verde']
 /** Muda a ficha da zona. Cor e estilo vestem as casas no lugar; tipo, tamanho e aperto fazem nascer outras. */
 export function mudarZona(c, id, partes, nome = 'Mudar a zona') {
   return fazer(c, nome, null, () => {
@@ -206,7 +215,7 @@ export function mudarZona(c, id, partes, nome = 'Mudar a zona') {
     const zona = c.mesa.troca('zonas', id, novas)
     const muda = (chaves) => chaves.some((k) => k in novas && JSON.stringify(novas[k]) !== JSON.stringify(antes[k]))
     const doChao = muda(DE_CHAO)
-    if (!doChao && !muda(DE_ROUPA)) return
+    if (!doChao && !muda(DE_ROUPA) && !muda(DE_ENFEITE)) return
     for (const casa of [...c.mesa.t.casas.values()]) {
       if (casa.zona !== id || casa.mao || casa.trancada) continue
       if (doChao) c.mesa.tira('casas', casa.id)
@@ -304,7 +313,9 @@ export function anelDaRua([x, y], r) {
   return [...p, p[0]]
 }
 
-function trocarARua(c, rua, partes) {
+/** A rua que ele mexe deixa de ser do bairro que a abriu: refazer o bairro não a leva mais. */
+const DELE = { da: 0 }
+export function trocarARua(c, rua, partes) {
   const nova = c.mesa.troca('ruas', rua.id, partes)
   const folga = Math.max(rua.largura, nova.largura) / 2 + EM_VOLTA_DA_RUA
   c.acomodar(rua.p === nova.p ? caixasDaLinha(linhaDaRua(nova), folga) : [...caixasDaMudanca(linhaDaRua(rua), linhaDaRua(nova), folga)])
@@ -312,7 +323,9 @@ function trocarARua(c, rua, partes) {
 }
 
 /** Largura, chão, reta ou curva, ponte. */
-export const mudarRua = (c, id, partes, nome = 'Mudar a rua') => fazer(c, nome, null, () => trocarARua(c, c.pega('ruas', id), partes).id)
+export const mudarRua = (c, id, partes, nome = 'Mudar a rua') => fazer(c, nome, null, () => trocarARua(c, c.pega('ruas', id), { ...partes, ...DELE }).id)
+/** O nome da rua, de uma obra, de uma praça: só a ficha muda. */
+export const darNome = (c, tabela, id, nome) => fazer(c, 'Dar nome', null, () => c.mesa.troca(tabela, id, { nome }).id)
 
 export function moverPontoDaRua(c, id, k, [x, y]) {
   return fazer(c, 'Puxar a rua', [x, y], () => {
@@ -323,7 +336,7 @@ export function moverPontoDaRua(c, id, k, [x, y]) {
     const alvo = (g ? g.p : [x, y]).map(curto)
     const p = rua.p.map((v, i) => (i === k || (anel && k % (n - 1) === 0 && i % (n - 1) === 0) ? alvo : v))
     if (medirLinha(p).total < 3) throw new Recusa('A rua ficou curta demais.')
-    return trocarARua(c, rua, { p }).id
+    return trocarARua(c, rua, { p, ...DELE }).id
   })
 }
 
@@ -331,14 +344,14 @@ export function porPontoNaRua(c, id, [x, y]) {
   return fazer(c, 'Pôr um ponto na rua', null, () => {
     const rua = c.pega('ruas', id)
     const { k, p } = cortarOsPontos(rua, x, y)
-    return c.mesa.troca('ruas', id, { p: [...rua.p.slice(0, k), p, ...rua.p.slice(k)] }) && k
+    return c.mesa.troca('ruas', id, { p: [...rua.p.slice(0, k), p, ...rua.p.slice(k)], ...DELE }) && k
   })
 }
 export function tirarPontoDaRua(c, id, k) {
   return fazer(c, 'Tirar um ponto da rua', null, () => {
     const rua = c.pega('ruas', id)
     if (rua.p.length < 3) throw new Recusa('Uma rua precisa de dois pontos. Para tirar tudo, apague a rua.')
-    return trocarARua(c, rua, { p: rua.p.filter((_, i) => i !== k) }).id
+    return trocarARua(c, rua, { p: rua.p.filter((_, i) => i !== k), ...DELE }).id
   })
 }
 
@@ -366,7 +379,7 @@ function cortarOsPontos(rua, x, y) {
 const doPedaco = (faixas, t0, t1) => faixas.filter((f) => f[1] > t0 + 1e-6 && f[0] < t1 - 1e-6).map((f) => [Math.max(0, (f[0] - t0) / (t1 - t0)), Math.min(1, (f[1] - t0) / (t1 - t0)), f[2], f[3]])
 
 /** Corta a rua num ponto. Devolve as duas metades. */
-function partir(c, rua, x, y) {
+export function partir(c, rua, x, y) {
   const { k, p, t } = cortarOsPontos(rua, x, y)
   if (t < 0.02 || t > 0.98) return [rua, null]
   const metade = (t0, t1) => ({ e: doPedaco(rua.faixas.e, t0, t1), d: doPedaco(rua.faixas.d, t0, t1) })
@@ -384,6 +397,7 @@ export function dividirRua(c, id, [x, y]) {
   return fazer(c, 'Dividir a rua', null, () => {
     const [a, b] = partir(c, c.pega('ruas', id), x, y)
     if (!b) throw new Recusa('Clique mais para o meio da rua para dividir.')
+    for (const r of [a, b]) c.mesa.troca('ruas', r.id, DELE)
     c.acomodar([...caixasDaLinha(linhaDaRua(a), EM_VOLTA_DA_RUA), ...caixasDaLinha(linhaDaRua(b), EM_VOLTA_DA_RUA)])
     return [a.id, b.id]
   })
@@ -404,7 +418,7 @@ export function juntarRuas(c, idA, idB) {
     const p = [...A.p, ...B.p.slice(longe < 0.5 ? 1 : 0)]
     const casas = [...(c.casasDaRua.get(idA) || []), ...(c.casasDaRua.get(idB) || [])]
     c.mesa.tira('ruas', idB)
-    const nova = c.mesa.troca('ruas', idA, { p, faixas: { e: mistura('e'), d: mistura('d') } })
+    const nova = c.mesa.troca('ruas', idA, { p, faixas: { e: mistura('e'), d: mistura('d') }, ...DELE })
     for (const id of casas) c.mesa.troca('casas', id, c.enderecoNaRua(idA, c.pega('casas', id).x, c.pega('casas', id).y))
     c.acomodar([...caixasDaLinha(linhaDaRua(a), EM_VOLTA_DA_RUA), ...caixasDaLinha(linhaDaRua(b), EM_VOLTA_DA_RUA), ...caixasDaLinha(linhaDaRua(nova), EM_VOLTA_DA_RUA)])
     return idA
@@ -414,7 +428,7 @@ export function juntarRuas(c, idA, idB) {
 export function apagarRua(c, id) {
   return fazer(c, 'Apagar a rua', null, () => tirarRua(c, c.pega('ruas', id)))
 }
-function tirarRua(c, rua) {
+export function tirarRua(c, rua) {
   c.mesa.tira('ruas', rua.id)
   c.acomodar(caixasDaLinha(linhaDaRua(rua), rua.largura / 2 + EM_VOLTA_DA_RUA))
 }
@@ -455,7 +469,7 @@ export function porQueNaoCabe(c, casa) {
   return motivo && (MOTIVOS[motivo] || 'está ocupado')
 }
 
-function assentar(c, casa) {
+export function assentar(c, casa) {
   const motivo = porQueNaoCabe(c, casa)
   if (motivo) throw new Recusa(`Não cabe: ${motivo}.`)
   const q = [casa.q, casa.q / 2, 0].find((v) => !c.oQueSegura(terrenoDaCasa({ ...casa, q: v }), { casa: casa.id || 0, porCima: true, naAreia: true, respeita: v > 0 }))
@@ -469,20 +483,28 @@ function soltaDaTranca(casa) {
 export function porPredio(c, idDoPredio, { x, y, giro }, jeito) {
   const predio = PREDIOS.find((p) => p.id === idDoPredio)
   return fazer(c, `Pôr ${predio.nome.toLowerCase()}`, [x, y], () => {
-    const { w, d, uso, andares, telhado, nome } = predio.casa
-    const zona = zonaPara(c, { tipo: uso, estilo: predio.casa.estilo || jeito.estilo, cores: predio.casa.estilo ? null : jeito.cores }, [x, y])
+    const { w, d, uso, andares, telhado } = predio.casa
+    const loja = jeito.loja === undefined ? predio.casa.loja : jeito.loja
+    const zona = zonaDaCasa(c, { tipo: uso, estilo: predio.casa.estilo || jeito.estilo, cores: predio.casa.estilo ? null : jeito.cores }, [x, y])
     const semente = 1 + Math.floor(((c.mesa.proximo * 0.6180339887) % 1) * 1e8)
     const estilo = predio.casa.estilo || jeito.estilo
-    const roupa = vestirCasa({ ...zona, estilo, cores: jeito.cores && !predio.casa.estilo ? jeito.cores : zona.cores }, { w, d, semente, andares, telhado: estilo === 'medieval' || estilo === 'imperio' ? telhado : undefined })
-    return assentar(c, { id: 0, rua: 0, lado: 'e', t: 0, x, y, giro, w, d, q: 0, zona: zona.id, uso, semente, mao: true, trancada: false, aberta: false, ...roupa, ...(nome ? { nome } : null) }).id
+    const roupa = vestirCasa({ ...zona, tipo: uso, estilo, cores: jeito.cores && !predio.casa.estilo ? jeito.cores : zona.cores }, { w, d, semente, andares, telhado: estilo === 'medieval' || estilo === 'imperio' ? telhado : undefined })
+    return assentar(c, { id: 0, rua: 0, lado: 'e', t: 0, x, y, giro, w, d, q: 0, zona: zona.id, uso, semente, mao: true, trancada: false, aberta: false, ...roupa, ...(loja === undefined ? null : { loja }) }).id
   })
+}
+
+/** Onde a casa ficou agora: quem entra num bairro passa a ser dele. */
+function zonaDoLugar(c, casa, { x, y }) {
+  const dono = c.donoDoChao(x, y)
+  if (dono && !ZONAS[dono.tipo].vazia) return dono.id
+  return c.bairros.has(casa.zona) ? zonaPara(c, { tipo: casa.uso, estilo: c.pega('zonas', casa.zona).estilo }, [x, y]).id : casa.zona
 }
 
 export function moverCasa(c, id, lugar) {
   return fazer(c, 'Mover a casa', [lugar.x, lugar.y], () => {
     const casa = c.pega('casas', id)
     soltaDaTranca(casa)
-    return assentar(c, { ...casa, ...lugar }).id
+    return assentar(c, { ...casa, ...lugar, zona: zonaDoLugar(c, casa, lugar) }).id
   })
 }
 export const girarCasa = (c, id, giro) => moverCasa(c, id, { x: c.pega('casas', id).x, y: c.pega('casas', id).y, giro })
@@ -497,12 +519,12 @@ export function mudarCasa(c, id, partes, nome = 'Mudar a casa') {
     if ('aberta' in partes) return c.mesa.troca('casas', id, partes).id
     const nova = { ...casa, ...partes, mao: true }
     if (partes.telhado) nova.telhado = trocarTelhado(casa, partes.telhado)
-    if (partes.uso && partes.uso !== casa.uso) nova.zona = zonaPara(c, { tipo: partes.uso, estilo: c.pega('zonas', casa.zona).estilo }, [casa.x, casa.y]).id
+    if (partes.uso && partes.uso !== casa.uso) nova.zona = zonaDaCasa(c, { tipo: partes.uso, estilo: c.pega('zonas', casa.zona).estilo }, [casa.x, casa.y]).id
     if ((partes.w && partes.w !== casa.w) || (partes.d && partes.d !== casa.d)) {
       // A frente continua no lugar: o que cresce, cresce para o fundo.
       const cresce = (nova.d - casa.d) / 2
       const mudada = { ...nova, x: casa.x + Math.sin(casa.giro) * cresce, y: casa.y - Math.cos(casa.giro) * cresce, telhado: telhadoDe(nova.telhado.forma, { ...nova.telhado, w: nova.w, d: nova.d }) }
-      return assentar(c, mudada).id
+      return assentar(c, partes.x === undefined ? mudada : { ...mudada, x: partes.x, y: partes.y }).id
     }
     return c.mesa.troca('casas', id, { ...nova }).id
   })
@@ -538,7 +560,7 @@ const COM_PONTOS = ['aguas', 'ruas', 'obras', 'muros', 'areas']
 const semAsTrancadas = (c, selecao) => selecao.map((s) => ({ ...s, r: c.pega(s.tabela, s.id) })).filter((s) => s.r && !s.r.trancada)
 
 /** Leva a seleção inteira: `leva([x, y])` é o novo lugar de um ponto e `vira` o giro a mais. */
-function levarVarios(c, selecao, leva, vira, nome) {
+export function levarVarios(c, selecao, leva, vira, nome) {
   return fazer(c, nome, null, () => {
     const itens = semAsTrancadas(c, selecao)
     if (!itens.length) throw new Recusa('O que está selecionado está trancado. Destranque na ficha para mexer.')
@@ -547,7 +569,7 @@ function levarVarios(c, selecao, leva, vira, nome) {
     const caixas = []
     for (const { tabela, id, r } of itens) {
       if (!COM_PONTOS.includes(tabela)) continue
-      const novo = c.mesa.troca(tabela, id, { p: r.p.map((v) => leva(v).map(curto)) })
+      const novo = c.mesa.troca(tabela, id, { p: r.p.map((v) => leva(v).map(curto)), ...(tabela === 'ruas' ? DELE : null) })
       for (const o of [r, novo]) caixas.push(...caixasDaLinha(tabela === 'ruas' || tabela === 'obras' ? linhaDaRua(o) : [...o.p, o.p[0]], (o.largura || o.raio || 2) / 2 + EM_VOLTA_DA_RUA))
       if (tabela === 'aguas' || tabela === 'areas') caixas.push(caixaDosPontos(novo.p, 2))
     }
@@ -596,14 +618,14 @@ export function copiar(c, selecao) {
 export function colar(c, { itens, meio, zonas }, [x, y]) {
   return fazer(c, 'Colar', [x, y], () => {
     const leva = ([u, v]) => [curto(u + x - meio[0]), curto(v + y - meio[1])]
-    const daZona = new Map(zonas.map((z) => [z.id, (c.pega('zonas', z.id) || c.mesa.poe('zonas', { ...z, id: 0 })).id]))
+    const daZona = new Map(zonas.map((z) => [z.id, (c.pega('zonas', z.id) || c.mesa.poe('zonas', { ...z, id: 0, p: undefined })).id]))
     const nova = (id) => daZona.get(id) || (c.pega('zonas', id) ? id : 0)
     const postos = []
     const caixas = []
     for (const { tabela, r } of itens) {
       if (!COM_PONTOS.includes(tabela)) continue
       const faixas = r.faixas && { e: r.faixas.e.map((f) => [f[0], f[1], f[2] > 0 ? nova(f[2]) : f[2], f[3]]).filter((f) => f[2]), d: r.faixas.d.map((f) => [f[0], f[1], f[2] > 0 ? nova(f[2]) : f[2], f[3]]).filter((f) => f[2]) }
-      const posto = c.mesa.poe(tabela, { ...r, id: 0, p: r.p.map(leva), ...(faixas ? { faixas } : null), ...(r.ordem ? { ordem: c.mesa.proximo } : null) })
+      const posto = c.mesa.poe(tabela, { ...r, id: 0, p: r.p.map(leva), ...(faixas ? { faixas, ...DELE } : null), ...(r.ordem ? { ordem: c.mesa.proximo } : null) })
       caixas.push(...caixasDaLinha(tabela === 'ruas' || tabela === 'obras' ? linhaDaRua(posto) : [...posto.p, posto.p[0]], (posto.largura || 2) / 2 + 3))
       postos.push({ tabela, id: posto.id })
     }
