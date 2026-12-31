@@ -8,6 +8,7 @@ import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { criarMovel } from '../lib/mobilia'
 import { efeitoDeComporta } from '../regras/automacao/efeitos/comporta'
+import { novoMundo } from '../regras/automacao/mundo'
 import { comOTipoDeMega, MEGA_DE_FABRICA } from '../regras/megaestruturas/escolhas'
 import { plantaDaMega } from '../regras/megaestruturas/planta'
 import type { MapData } from '../types/map'
@@ -46,7 +47,7 @@ describe('as megaestruturas no mapa do mestre', () => {
     expect(store().megaMexida(mega.id), 'reaberta do arquivo').toBe(false)
     const maquina = mapa().props.find((p) => p.mobilia === 'turbogerador')
     if (maquina === undefined) throw new Error('a torre não tem turbina')
-    store().updateProp(maquina.id, { x: maquina.x + 10 })
+    store().moveProp(maquina.id, maquina.x + 10, maquina.y)
     expect(store().megaMexida(mega.id), 'com a turbina fora do lugar').toBe(true)
   })
 
@@ -75,7 +76,7 @@ describe('as megaestruturas no mapa do mestre', () => {
     expect(alavanca.piso).toBe(-1)
     const naCalha = { x: fechada.x, y: fechada.y + 3 * G }
     expect(aguaQueBarraNoPonto(mapa(), 0)(naCalha), 'a calha seca').toBeNull()
-    const mundo = efeitoDeComporta.aplicar({ efeito: alavanca.automacao.efeitos[0], sentido: 'ida', antes: 'fechada' }, { mapa: mapa() })
+    const mundo = efeitoDeComporta.aplicar({ efeito: alavanca.automacao.efeitos[0], sentido: 'ida', indice: 0, atrasoS: 0 }, novoMundo(mapa(), 0))
     expect(aguaQueBarraNoPonto(mundo.mapa, 0)(naCalha), 'a água de volta').not.toBeNull()
   })
 })

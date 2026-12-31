@@ -19,7 +19,7 @@ const iguais = (a: CrescimentoDoMapa['de'], b: CrescimentoDoMapa['de']): boolean
 const buracoAlem = ({ abismos = [], grid }: MapData, [largura, altura]: CrescimentoDoMapa['de']): boolean => abismos.some(({ pontos }) => pontos.some((p) => p.x > largura * grid || p.y > altura * grid))
 
 /** Quem fica guarda o tamanho de antes da que saiu: tirada a última, o mapa volta até o começo. `null` = nenhuma delas mora na parte nova. */
-function comAHeranca<T extends Construcao>(ficam: readonly T[] | undefined, saiu: CrescimentoDoMapa, grade: number): readonly T[] | null {
+function comAHeranca<T extends Construcao>(ficam: readonly T[] | undefined, saiu: CrescimentoDoMapa, grade: number): T[] | null {
   const herda = ficam?.find((b) => b.cresceu !== undefined && iguais(b.cresceu.de, saiu.para)) ?? ficam?.find((b) => b.cresceu === undefined && (b.x + b.largura > saiu.de[0] * grade || b.y + b.altura > saiu.de[1] * grade))
   return herda === undefined || ficam === undefined ? null : ficam.map((b) => (b === herda ? { ...b, cresceu: { de: saiu.de, para: b.cresceu?.para ?? saiu.para } } : b))
 }

@@ -166,7 +166,7 @@ function porAmeiasDaTestada(o: Obra, { corpo, gasto }: Tintas, falta: (f: Forma)
 }
 
 /** A boca é a grade de um portão, e o queixo desce com ela: é o que se mexe quando ele respira. */
-function porBoca(o: Obra, { corpo, faixa, gasto }: Tintas): void {
+function porBoca(o: Obra, { corpo, gasto }: Tintas): void {
   o.bloco(poligono([[-94, 128], [94, 128], [84, 202], [-84, 202]]), 44, 52, mais(corpo, FULIGEM, 0.1), 200, { camada: 5, bisel: 2.4, contorno: 0.56, pincel: comTempo(0.1 + gasto * 0.5, 200) })
   o.chapa(poligono([[-82, 138], [82, 138], [74, 194], [-74, 194]]), 52.3, [0x1c, 0x19, 0x1b], 201, { camada: 5, contorno: 0.6 })
 }
