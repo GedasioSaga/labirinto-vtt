@@ -36,6 +36,7 @@ import { ConsoleDoTrem } from '../components/ferrovia/ConsoleDoTrem'
 import { VigiaDosTrens } from './vigiaDosTrens'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
+import { LojaNoEditor } from './lojaNoEditor'
 import { DetectorNoEditor } from './detectorNoEditor'
 import { AlcaDaAlturaNoEditor } from './alcaDaAlturaNoEditor'
 import { EcoNoEditor } from './ecoNoEditor'
@@ -553,6 +554,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}
       <CassinoNoEditor />
+      {/* A LOJA: a vitrine do ponto aberto, por cima do mapa; fechar volta a ele. */}
+      <LojaNoEditor />
       {/* O ECO DO MECANISMO: a poeira onde a alavanca moveu algo pesado. */}
       <EcoNoEditor />
       {/* O PÓRTICO DETECTOR: a luz e o apito quando uma ficha passa entre os postes. */}

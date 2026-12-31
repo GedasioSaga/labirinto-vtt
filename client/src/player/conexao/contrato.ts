@@ -1,5 +1,6 @@
 /** O contrato da conexão do jogador (`PlayerConnection`): tudo o que a tela pode ler e pedir. Saiu do `playerConnection.ts`, que o reexporta. */
 import type { RegionPoint } from '../../types/map'
+import type { PedidosDaLoja } from './lojaNaConexao'
 import type { PedidoDaMochila } from '../../net/protocoloDaMochila'
 import type { Ajuste } from '../../lib/ajusteDaFicha'
 import type { Personagem } from '../../lib/personagem'
@@ -53,7 +54,7 @@ import type { PedidoDeTrecho } from '../../net/protocoloDoPachinko'
 import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import type { PlayerState } from './estado'
 
-export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
+export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem, PedidosDaLoja {
   getState(): PlayerState
   subscribe(listener: () => void): () => void
   /**

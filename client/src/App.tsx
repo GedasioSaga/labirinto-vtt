@@ -6,7 +6,6 @@ import { andarDoNome } from './lib/stairTravel'
 import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
 import type { PincelNasCamadas } from './components/FloorLayersList'
-import { useAvisosDeSoLeitura } from './components/avisosDeSoLeitura'
 import { useImagemAosJogadoresNoApp } from './doApp/useImagemAosJogadoresNoApp'
 import { ligarSoLeituraDaMesa } from './stores/soLeituraDaMesa'
 import { useToastStore } from './stores/toastStore'
@@ -143,7 +142,6 @@ function App() {
     setFloorCamada, camadaDoPincelId, setCamadaDoPincel, mobiliaTipo, setMobiliaTipo, construcaoTipo, setConstrucaoTipo, regionFillEnabled,
   } = useLeiturasDoMapa()
   // Onda 2, item 12 (Frente A) — pilha de avisos (erro/info).
-  const toasts = useToastStore((state) => state.toasts)
 
   // Acervo de tokens prontos: global do app, lido do disco uma vez por
   // execução e reler só depois de gravar (salvar/apagar). Ver `stores/tokenLibraryStore.ts`.
@@ -304,11 +302,6 @@ function App() {
       handleStopRoom, laserToggled, tableKey, tableScene, tableScreens, setTableScene, noiseArmed, noiseRangeCells,
       garantirAventuraDoMapa, canvasHostRef, vistaDoCanvas,
     })
-  const dismissToast = useToastStore((state) => state.dismiss)
-  // ABERTO SÓ PARA LEITURA (Fase 2, item 3): as marcas de `useSoLeituraStore` entram na pilha de avisos.
-  const pilhaDeAvisos = useAvisosDeSoLeitura(toasts, dismissToast)
-  const pausarAvisos = useToastStore((state) => state.pausar)
-  const retomarAvisos = useToastStore((state) => state.retomar)
   // Cenas da aventura (`stores/adventureStore.ts`). O Voltar do chip da cena leva à
   // cena de onde se veio na última troca. A mudança que é só da população não refaz a tela no clique (`useAventuraDaTela.ts`).
   const adventure = useAventuraDaTela()
@@ -758,7 +751,7 @@ function App() {
   // por Início e um erro ao abrir um mapa da lista aparecem no menu. A
   // pergunta de trabalho não salvo anda junto pelo mesmo motivo — ela também
   // dispara da lista "Carregar Mapa", fora do editor.
-  const toastStack = pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos, unsavedDialog, screen, ofertaDaBatalha, batalhaSalvaRef })
+  const toastStack = pilhaDeAvisosDoApp({ unsavedDialog, screen, ofertaDaBatalha, batalhaSalvaRef })
 
   const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, aoApagarDoDisco, mapaEmJogo, aoRenomearNoDisco, handleVoltarNoTempo })
   if (telaDeFora !== null) return telaDeFora

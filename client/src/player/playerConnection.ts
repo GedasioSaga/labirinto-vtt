@@ -44,6 +44,7 @@ import { criarCanhaoNaConexao } from './conexao/canhaoNaConexao'
 import { criarColheitaNaConexao } from './conexao/colheitaNaConexao'
 import { criarPassagemNaConexao } from './conexao/passagemNaConexao'
 import { criarPecasDeUsoNaConexao } from './conexao/pecasDeUsoNaConexao'
+import { criarLojaNaConexao } from './conexao/lojaNaConexao'
 import { criarVolanteNaConexao } from './conexao/volanteNaConexao'
 import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
@@ -491,6 +492,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharPassagem, pedidosDaPassagem } = criarPassagemNaConexao(ctx)
   const { despacharPecaDeUso, pedidosDasPecasDeUso } = criarPecasDeUsoNaConexao(ctx)
   const { despacharVolante, pedidosDoVolante } = criarVolanteNaConexao(ctx)
+  const { despacharLoja, pedidosDaLoja } = criarLojaNaConexao(ctx)
   const { despacharVista } = criarDespachoDaVista(ctx)
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
   const { despacharFundo } = criarDespachoDoFundo(ctx)
@@ -570,6 +572,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'passagem.recusado':
         despacharPassagem(data)
+        return
+      case 'loja.vitrine':
+      case 'loja.mesa':
+      case 'loja.selo':
+      case 'loja.nao':
+      case 'loja.fechou':
+        despacharLoja(data)
         return
       case 'volante.estado':
       case 'volante.nao':
@@ -879,6 +888,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ...pedidosDaPassagem,
     ...pedidosDasPecasDeUso,
     ...pedidosDoVolante,
+    ...pedidosDaLoja,
     ...pedidosDoTrem,
     reconnect: restart,
     wake() {
