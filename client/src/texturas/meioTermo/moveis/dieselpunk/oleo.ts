@@ -1,6 +1,6 @@
 /**
- * O ÓLEO E O QUE SE GUARDA (31/12/2026): a bomba de balancim, a bomba de gasolina, e as versões novas do tanque de combustível, do silo, do cano
- * grosso e da mesa de comando.
+ * O ÓLEO E O QUE SE GUARDA (31/12/2026): a bomba de balancim, a bomba de gasolina, e as versões novas do tanque de combustível, do silo e
+ * da mesa de comando.
  */
 import { ACO, naRepeticao } from '../apoioDaLoja'
 import { dentro } from '../apoioDaTransmissao'
@@ -8,10 +8,10 @@ import { VOLTA } from '../basesNoCeu/apoio'
 import type { Cor } from '../dirigiveis/apoio'
 import { anel, barra, caixa, capsula, elipse, menos, poligono, uniao, type Ponto } from '../formas'
 import {
-  FULIGEM, juntos, naCupula, naMedida, porCanoFino, porCinta, porCorpoDeitado, porManometro, porRachadura, porRebites, porRegistro, rebitesEmRoda, rebitesNaReta, usoDe,
+  FULIGEM, juntos, naCupula, naMedida, porCanoFino, porCorpoDeitado, porManometro, porRachadura, porRebites, porRegistro, rebitesEmRoda, rebitesNaReta, usoDe,
   type Desenho, type Estado, type PecaDaVersao, type VersoesDaMaquina,
 } from '../vapor/apoio'
-import { ACO_ESCURO, BORRACHA, CONCRETO_SUJO, encardido, LAMPADA, LAMPADA_VERDE, noConcreto, noConeAlto, OLEO_GROSSO, pisca, porCacos, porCorrimao, porFrestas, porPocaDeOleo, porRombo, porSapata, porVidro, sujo } from './apoio'
+import { ACO_ESCURO, BORRACHA, CONCRETO_SUJO, encardido, LAMPADA, LAMPADA_VERDE, noConcreto, noConeAlto, pisca, porCacos, porCorrimao, porFrestas, porPocaDeOleo, porRombo, porSapata, porVidro, sujo } from './apoio'
 
 // ---------- a bomba de petróleo ----------
 
@@ -158,17 +158,7 @@ export const silosDeAco: VersoesDaMaquina = {
   }),
 }
 
-// ---------- o cano que vaza óleo e a mesa da usina ----------
-
-export const canoComOleo: VersoesDaMaquina = {
-  vazandoOleo: naMedida(1, 1).versao((o, a, _b, { m }) => {
-    porPocaDeOleo(o, 5, 17, 16, 1)
-    o.sombra(caixa(-a, -14, a, 14, 0), 12)
-    porCorpoDeitado(o, [-a, 0], [a, 0], 14, [2, 28], m.cano, 6, { camada: 2, mais: encardido(0.6, 3) })
-    porCinta(o, [-a, 0], [a, 0], 0.5, 17, 29, m.cano, 10, 9, 3)
-    o.chapa(uniao(capsula(3, 3, 3, 17, 3.2), elipse(4, 4, 8, 5)), 29.6, OLEO_GROSSO, 16, { camada: 4, contorno: 0.3, pincel: (x, _y, s) => { s[3] += 0.3 * dentro(Math.abs(x - 1.6) - 0.6, 0.6) } })
-  }),
-}
+// ---------- a mesa da usina ----------
 
 const M_MESA: Ponto = [3.6, 1.2]
 const MESA = naMedida(...M_MESA)

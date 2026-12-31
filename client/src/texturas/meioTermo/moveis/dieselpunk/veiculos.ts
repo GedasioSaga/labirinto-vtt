@@ -40,14 +40,14 @@ function porCabine(o: Obra, [x0, x1]: Ponto, meia: number, z: number, m: Materia
 const CAMINHAO = naMedida(5, 2.2)
 type NaCacamba = 'lona' | 'carga' | 'tanque' | 'nada'
 
-const caminhao = (leva: NaCacamba, estado: Estado): Desenho => (o, a, b, { m }) => {
+const caminhao = (leva: NaCacamba, estado: Estado): Desenho => (o, a, b, { m, apagada }) => {
   const queimado = estado === 'quebrada'
   o.sombra(caixa(-a + 6, -b + 8, a - 8, b - 6, 10), 14)
   for (const [i, x] of [-104, -66, 88].entries()) for (const lado of [-1, 1]) if (!(queimado && x === 88 && lado === 1)) porPneu(o, x, lado * 45, [17, 9], 0, 2 + i * 2, 1, queimado)
   o.bloco(caixa(-130, -20, 122, 20, 2), 6, 14, ACO_ESCURO, 10, { camada: 2, bisel: 1.2, contorno: 0.46, metal: 0.2 })
   for (const lado of [-1, 1]) porParalama(o, 88, lado * 43, [27, 13], 10, m, 12 + lado, 3, estado)
   o.bloco(caixa(8, -52, 58, 52, 3), 8, 13, m.pintura, 16, { camada: 3, bisel: 1.4, contorno: 0.46, pincel: usado(estado, 7) })
-  porBico(o, [52, 124], 24, 14, m, 20, estado, !queimado)
+  porBico(o, [52, 124], 24, 14, m, 20, estado, !queimado && apagada !== true)
   porCabine(o, [16, 56], 40, 14, m, 40, estado)
   // A caçamba: o assoalho de tábua com as guardas.
   o.sombra(caixa(-132, -48, 10, 48, 3), 24, 0.22, true)
@@ -96,7 +96,7 @@ export const caminhaoAntigo: VersoesDaMaquina = {
 // ---------- a meia-lagarta ----------
 
 const MEIA = naMedida(5, 2.2)
-const meia = (comLona: boolean, estado: Estado): Desenho => (o, a, b, { m }) => {
+const meia = (comLona: boolean, estado: Estado): Desenho => (o, a, b, { m, apagada }) => {
   const queimada = estado === 'quebrada'
   const uso = usado(estado, 21)
   o.sombra(caixa(-a + 6, -b + 6, a - 8, b - 4, 10), 14)
@@ -106,7 +106,7 @@ const meia = (comLona: boolean, estado: Estado): Desenho => (o, a, b, { m }) => 
     porParalama(o, 90, lado * 44, [27, 13], 10, m, 10 + lado, 3, estado)
     o.bloco(caixa(-128, lado * 44 - 13, 22, lado * 44 + 13, 5), 12, 17, m.pintura, 14 + lado, { camada: 2, bisel: 1.8, contorno: 0.48, pincel: uso })
   }
-  porBico(o, [48, 124], 27, 14, m, 20, estado, !queimada)
+  porBico(o, [48, 124], 27, 14, m, 20, estado, !queimada && apagada !== true)
   // O capô blindado: a chapa por cima do bico, rebitada, com as duas viseiras.
   o.bloco(poligono([[26, -38], [58, -34], [66, -26], [66, 26], [58, 34], [26, 38]]), 22, 38, m.pintura, 40, { camada: 5, bisel: 2.4, contorno: 0.5, pincel: uso })
   for (const y of [-15, 15]) o.chapa(caixa(57, y - 9, 61, y + 9, 1), 38.3, FULIGEM, 42, { camada: 5, contorno: 0.44 })
@@ -137,7 +137,7 @@ const TANQUE = naMedida(...M_TANQUE)
 /** O eixo da torre: um pouco à frente do meio. */
 const DA_TORRE: Ponto = [2, 0]
 
-const cascoDoTanque = (estado: Estado): Desenho => (o, a, b, { m }) => {
+const cascoDoTanque = (estado: Estado): Desenho => (o, a, b, { m, apagada }) => {
   const uso = usado(estado, 31)
   o.sombra(caixa(-a + 6, -b + 6, a - 14, b - 4, 12), 16)
   for (const lado of [-1, 1]) {
@@ -156,7 +156,7 @@ const cascoDoTanque = (estado: Estado): Desenho => (o, a, b, { m }) => {
   o.bloco(caixa(82, 6, 104, 30, 3), 24, 30, m.pintura, 36, { camada: 5, bisel: 1.6, contorno: 0.5, pincel: uso })
   o.bloco(elipse(94, -20, 8, 8), 23, 31, m.pintura, 38, { camada: 5, bisel: 2.2, contorno: 0.5, pincel: naCupula(94, -20, 8, 8) })
   o.bloco(barra(98, -20, 118, -20, 3), 26, 29, ACO_ESCURO, 40, { camada: 5, bisel: 0.9, contorno: 0.48, metal: 0.3 })
-  for (const y of [-34, 34]) porFarol(o, 114, y, 5, 22, 42, 5, estado === 'nova')
+  for (const y of [-34, 34]) porFarol(o, 114, y, 5, 22, 42, 5, estado === 'nova' && apagada !== true)
   o.sombra(elipse(...DA_TORRE, 44, 42), 14, 0.3, true)
 }
 const torreDoTanque = (canos: readonly number[], estado: Estado): Desenho => (o, _a, _b, { m }) => {

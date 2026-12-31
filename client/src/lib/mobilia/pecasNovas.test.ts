@@ -1163,7 +1163,9 @@ describe('peças novas: registro', () => {
       // E as dos pontos turísticos (30/12/2026).
       'picadeiro', 'fonteDancante',
       // E o gêiser do vulcão (30/12/2026).
-      'geiserDeVapor'])
+      'geiserDeVapor',
+      // E a chaminé e a sirene do dieselpunk (31/12/2026).
+      'chamineDeFabrica', 'sirene'])
     expect(redondos).toEqual(['mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
       'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
@@ -1345,8 +1347,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // E as 10 da cena do crime (28/12/2026), depois da mesa de alquimia. E as 12 da delegacia (28/12/2026), depois dela.
     // E as 9 do transporte e os 10 aparelhos (28/12/2026), no fim das de código. E as 20 da loja, da lanchonete e da rua (28/12/2026).
     // E as 18 da casa de hoje e do hospital (28/12/2026), no fim. E as 16 do laboratório e da obra (28/12/2026), depois delas.
-    // E as 24 da sala de rádio (29/12/2026), depois delas; as 28 da mina e da caverna e as 22 da casa de máquinas, do mesmo dia; e as 12 do céu, as 10 das bases, as 16 da base de transmissão por fora, as 11 dos pontos turísticos e as 10 do vulcão (30/12/2026).
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 16 + 24 + 133 + 18 + 23 + 28 + 22 + 12 + 10 + 16 + 11 + 10)
+    // E as 24 da sala de rádio (29/12/2026), depois delas; as 28 da mina e da caverna e as 22 da casa de máquinas, do mesmo dia; e as 12 do céu, as 10 das bases, as 16 da base de transmissão por fora, as 11 dos pontos turísticos e as 10 do vulcão (30/12/2026). E as 16 do dieselpunk (31/12/2026).
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 16 + 24 + 133 + 18 + 23 + 28 + 22 + 12 + 10 + 16 + 11 + 10 + 16)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)

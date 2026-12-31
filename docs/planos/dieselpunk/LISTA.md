@@ -23,7 +23,7 @@ A medida real é a ordem de grandeza da peça de verdade, arredondada: serve par
 | 1 | Chaminé de fábrica (`chamineDeFabrica`) | boca de 2 a 4 m, 30 a 90 m de altura | 2,6 x 2,6 (2 a 3,4) | média, baixa, alta, quebrada | `chamineIndustrial` é de metal e pequena; esta é de tijolo com cintas, e a fumaça é uma coluna escura |
 | 2 | Turbogerador (`turbogerador`) | 12 a 20 m de comprido, 3 a 4 m de largo | 5 x 2 | girando, gasto, queimado | `turbinaAVapor` é uma roda só; este é o conjunto deitado da casa de força |
 | 3 | Motor a diesel (`motorADiesel`) | 8 a 15 m, seis cilindros em linha | 6 x 2,4 | girando, gasto, partido | nada parecido: seis cilindros em fila e o volante na ponta |
-| 4 | Esteira de carga (`esteiraDeCarga`) | 60 a 100 cm de largo | 4 x 1,2, e estica | caixas, carvão, peças, parada | a Esteira da Sala arrasta ficha; esta é o desenho da linha de montagem |
+| 4 | Esteira de carga (`esteiraDeCarga`) | 60 a 100 cm de largo | 4 x 1,2 | caixas, carvão, peças, parada | a Esteira da Sala arrasta ficha; esta é o desenho da linha de montagem |
 | 5 | Prensa hidráulica (`prensaHidraulica`) | 2 a 3 m de lado | 2,4 x 2,4 | batendo, gasta, travada | `prensaAVapor` é de parafuso e gira; esta desce, bate e sobe |
 | 6 | Forno de fundição (`fornoDeFundicao`) | 5 a 8 m | 4 x 3 | aceso, gasto, apagado | `cadinhoDeFundicao` é só o balde; este é o forno com a boca e a calha |
 | 7 | Ponte rolante (`ponteRolante`) | vão de 10 a 20 m | 8 x 3, no ar | andando, com carga, parada | os guindastes ficam no chão; esta anda no alto, por cima das máquinas |

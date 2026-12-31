@@ -26,7 +26,7 @@ const DAS_FAMILIAS: Readonly<Record<FamiliaDoMovel, readonly TipoMobilia[]>> = {
     'chuveiroColetivo', 'banheira', 'banheiraModerna', 'banheiraDePes', 'banheiraEmbutida', 'tinaComDossel', 'piaDeColuna', 'piaDupla', 'gabineteDeBanheiro',
   ],
   oficina: ['fornalha', 'bigorna', 'fole', 'tornoDeVolante', 'bancaDeCarpinteiro', 'bancaDeCarpinteiroB', 'morsaDePoste', 'cadinhoDeFundicao'],
-  veiculo: ['carroAntigo', 'carroModerno', 'viaturaDePolicia', 'ambulancia', 'moto', 'bicicleta', 'onibus', 'furgao', 'caminhao', 'carroBatido', 'foodTruck'],
+  veiculo: ['carroAntigo', 'carroModerno', 'viaturaDePolicia', 'ambulancia', 'moto', 'bicicleta', 'onibus', 'furgao', 'caminhao', 'carroBatido', 'foodTruck', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice'],
   culto: ['altar', 'altarRedondo', 'lajeDeSacrificio', 'pocoDeSangue', 'circuloMagico', 'caixao'],
   animal: ['baiaDeCavalo', 'cocho', 'galinheiro'],
   quintal: ['poco', 'horta', 'canteiroDeFlores', 'varalDeRoupa'],

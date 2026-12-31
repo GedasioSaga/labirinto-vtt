@@ -227,6 +227,9 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'rodaGigante', 'carrossel', 'barcoQueBalanca', 'montanhaRussa', 'fonteDancante',
   // O vulcão (30/12/2026): o vapor do gêiser e a crosta que desce o canal.
   'geiserDeVapor', 'canalDeLava',
+  // O dieselpunk (31/12/2026): o que gira, bate, anda e bombeia, e a fumaça preta. A mesa da usina e a torre de concreto são versões das de antes.
+  'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'esteiraDeCarga', 'prensaHidraulica', 'fornoDeFundicao', 'ponteRolante', 'sirene', 'relogioDePonto', 'bombaDePetroleo',
+  'tanqueDeGuerra', 'aviaoAHelice', 'mesaDeComando',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -242,6 +245,7 @@ export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
   'caldeiraDeFornalha', 'motorAVapor', 'turbinaAVapor', 'compressorDeAr', 'prensaAVapor', 'pistoesEmFila', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'motorDeAeronave',
   'geradorDeFora', 'canosDeParede', 'geiserDeVapor',
+  'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'fornoDeFundicao',
 ]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {

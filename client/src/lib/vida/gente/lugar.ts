@@ -60,6 +60,7 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   vulcao: 'campo',
   fabricaEUsina: 'oficina',
   maquinasAVapor: 'oficina',
+  dieselpunk: 'oficina',
   canosEEngrenagens: 'oficina',
   ceu: 'porto',
   fazenda: 'campo',

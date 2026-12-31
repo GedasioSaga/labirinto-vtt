@@ -139,13 +139,17 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       'pocaDeLava/viva', 'pocaDeLava/crosta', 'bombaVulcanica/emBrasa', 'bombaVulcanica/partida', 'colunaDeBasalto/comBrasa', 'pedraEmCorda/comBrasa', 'altarDeLava/aceso', 'altarDeLava/rachado',
       'forjaDeLava/acesa', 'forjaDeLava/emBrasa', 'canalDeLava/correndo', 'canalDeLava/comComporta', 'estatuaDePedraNegra/olhosAcesos',
       'respiradouroVulcanico/ativo', 'ponteDeCorrente/emBrasa', 'ossadaGigante/emBrasa',
+      // O dieselpunk (31/12/2026): o metal derretido, a peça quente, os vidros, os faróis, o letreiro e a sirene.
+      'turbogerador/girando', 'motorADiesel/girando', 'prensaHidraulica/batendo', 'prensaHidraulica/gasta', 'fornoDeFundicao/aceso', 'fornoDeFundicao/gasto', 'letreiroDeco/aceso', 'letreiroDeco/gasto',
+      'sirene/tocando', 'bombaDeGasolina/nova', 'bombaDeGasolina/gasta', 'caminhaoAntigo/deLona', 'caminhaoAntigo/deCarga', 'caminhaoAntigo/deTanque', 'meiaLagarta/aberta', 'meiaLagarta/deLona',
+      'tanqueDeGuerra/medio', 'mesaDeComando/deUsina', 'holofoteDeVigia/deBusca',
     ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)
       expect(iguais(acesa.pixels, apagada.pixels), `${tipo}/${versao}`).toBe(false)
       for (const { x, y } of pontos) {
-        // O painel da radiografia acende branco: nele conta o claro, e não o quente.
-        const medida = tipo === 'radiografia' ? claro : calor
+        // O painel da radiografia acende branco e a lâmpada das máquinas a diesel, verde: neles conta o claro, e não o quente.
+        const medida = tipo === 'radiografia' || tipo === 'turbogerador' || tipo === 'motorADiesel' ? claro : calor
         const maisQuente = NO_PONTO_OU_AO_LADO.map((dx) => medida(acesa.corEm(x + dx, y)) - medida(apagada.corEm(x + dx, y)))
         expect(Math.max(...maisQuente), `${tipo}/${versao} em ${x}, ${y}`).toBeGreaterThan(40)
       }

@@ -112,7 +112,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   estandarteDePe: { rotulo: 'Brasão', opcoes: brasoesDepoisDe({ id: 'asna', nome: 'Asna' }) },
   lustreDeVelas: { rotulo: 'Versão', opcoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'apagado', nome: 'Apagado', semLuz: true }, { id: 'caido', nome: 'Caído', semLuz: true }] },
   lareira: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'salao', nome: 'De salão' }] },
-  estatua: { rotulo: 'Figura', opcoes: [{ id: 'heroi', nome: 'Herói' }, { id: 'cavaleiro', nome: 'Cavaleiro' }, { id: 'rei', nome: 'Rei' }, { id: 'dama', nome: 'Dama' }] },
+  estatua: { rotulo: 'Figura', opcoes: [{ id: 'heroi', nome: 'Herói' }, { id: 'cavaleiro', nome: 'Cavaleiro' }, { id: 'rei', nome: 'Rei' }, { id: 'dama', nome: 'Dama' }, { id: 'deco', nome: 'Déco, de asas', tamanho: { largura: 3, altura: 3 } }] },
   pecaDeXadrez: {
     rotulo: 'Peça',
     opcoes: [
@@ -283,6 +283,11 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   carrossel: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 6, altura: 6 } }, { id: 'doisAndares', nome: 'De dois andares', tamanho: { largura: 6, altura: 6 } }, { id: 'enferrujado', nome: 'Enferrujado, parado', tamanho: { largura: 6, altura: 6 } }] },
   coreto: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 5, altura: 5 } }, { id: 'deFerro', nome: 'De ferro', tamanho: { largura: 5, altura: 5 } }] },
   barracaDeJogosDaFeira: { rotulo: 'Versão', opcoes: [{ id: 'pequena', nome: 'Pequena' }, { id: 'tiroAoAlvo', nome: 'Tiro ao alvo', tamanho: { largura: 3, altura: 2 } }, { id: 'argolas', nome: 'Argolas', tamanho: { largura: 3, altura: 2 } }, { id: 'pescaria', nome: 'Pescaria', tamanho: { largura: 3, altura: 2 } }] },
+  // O dieselpunk (31/12/2026): a 1ª de cada uma é a de antes, igual.
+  tanqueDeCombustivel: { rotulo: 'Versão', opcoes: [{ id: 'deitado', nome: 'Deitado' }, { id: 'rebitado', nome: 'Redondo, rebitado', tamanho: { largura: 4, altura: 4 } }, { id: 'estourado', nome: 'Redondo, estourado', tamanho: { largura: 4, altura: 4 } }] },
+  siloDeGraos: { rotulo: 'Versão', opcoes: [{ id: 'deTijolo', nome: 'De tijolo' }, { id: 'deAco', nome: 'De aço' }, { id: 'bateria', nome: 'Três em fila', tamanho: { largura: 6, altura: 2.4 } }] },
+  bunkerDeConcreto: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'comSeteiras', nome: 'Com seteiras' }, { id: 'arrombado', nome: 'Arrombado' }] },
+  barreiraDeConcreto: { rotulo: 'Versão', opcoes: [{ id: 'comprida', nome: 'Comprida' }, { id: 'dentes', nome: 'Dentes de concreto', tamanho: { largura: 4, altura: 1.4 } }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.

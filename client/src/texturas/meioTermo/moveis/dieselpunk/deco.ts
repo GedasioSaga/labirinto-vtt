@@ -2,8 +2,9 @@
  * O DÉCO E O QUE AVISA (31/12/2026): o letreiro em degraus com o texto do mestre, a estátua lisa de asas dobradas, o relógio de ponto, a sirene e o
  * holofote de busca. O déco daqui é só geometria: degrau, canelura, leque e losango. Nenhum emblema.
  */
-import { ACO, naRepeticao, type Obra } from '../apoioDaLoja'
-import { dentro } from '../apoioDaTransmissao'
+import { ACO, naRepeticao } from '../apoioDaLoja'
+import { dentro, LATAO } from '../apoioDaTransmissao'
+import { VARRE_GRAUS, VARRE_S } from '../basePorFora/energia'
 import type { MateriaisDoMovel } from '../contexto'
 import { anel, barra, caixa, capsula, elipse, menos, poligono, uniao, type Forma, type Ponto } from '../formas'
 import { FULIGEM, juntos, naCupula, naMedida, porCorpoDeitado, porRachadura, porRebites, rebitesEmRoda, rebitesNaReta, usoDe, type Desenho, type Estado, type VersoesDaMaquina } from '../vapor/apoio'
@@ -66,7 +67,7 @@ export const estatuaDeco: VersoesDaMaquina = {
     o.bloco(poligono([[-17, -4], [17, -4], [23, 34], [14, 42], [-14, 42], [-23, 34]]), 34, 56, m.pedra, 30, { camada: 12, bisel: 3, contorno: 0.52, pincel: (x, y, s, _z, topo) => { if (topo) s[3] += 0.2 * Math.sin((x / (13 + y * 0.16)) * 9) - 0.05 } })
     o.bloco(uniao(capsula(-17, -4, 17, -4, 9), elipse(0, -2, 16, 11)), 50, 66, m.pedra, 34, { camada: 13, bisel: 3.4, contorno: 0.52 })
     for (const lado of [-1, 1]) o.bloco(uniao(capsula(lado * 18, -2, lado * 13, 17, 5), capsula(lado * 13, 17, 0, 23, 4.4)), 56, 68, m.pedra, 36 + lado, { camada: 14, bisel: 2.6, contorno: 0.52 })
-    o.bloco(elipse(0, 24, 8, 8), 62, 76, m.friso, 40, { camada: 15, bisel: 3, contorno: 0.5, metal: 0.34, pincel: naCupula(0, 24, 8, 8) })
+    o.bloco(elipse(0, 24, 8, 8), 62, 76, LATAO, 40, { camada: 15, bisel: 3, contorno: 0.5, metal: 0.34, pincel: naCupula(0, 24, 8, 8) })
     o.bloco(elipse(0, -6, 10, 11.4), 64, 84, m.pedra, 42, { camada: 15, bisel: 3.8, contorno: 0.54, pincel: naCupula(0, -6, 10, 11.4, undefined, 0.24) })
   }),
 }
@@ -133,17 +134,19 @@ const baseDaBusca: Desenho = (o) => {
   porRebites(o, rebitesEmRoda(0, 0, 45.5, 20, 1.6), 11, ACO, 6, 2)
   o.sombra(elipse(0, 0, 38, 38), 26, 0.3, true)
 }
-const canhaoDaBusca: Desenho = (o: Obra, _a, _b, { m, apagada }) => {
+const canhaoDaBusca: Desenho = (inteira, _a, _b, { apagada }) => {
+  // Sem giro ele olha para baixo, como o de vigia: o facho e a peça andam pela mesma conta (`LUZ_DOS_OBJETOS.holofoteDeVigia`).
+  const o = inteira.em(0, 0, Math.PI / 2)
   const aceso = apagada !== true
   if (aceso) o.chapa(poligono([[30, -24], [66, -34], [66, 34], [30, 24]]), 12, LAMPADA, 9, { camada: 3, alfa: 0.3, contorno: 0, bisel: 0, suave: 5, pincel: (x, _y, s) => { s[4] = 0.7 * (1 - (x - 30) / 44) } })
   // O garfo, o tambor grosso com as aletas e o vidro na frente.
-  for (const y of [-34, 34]) o.bloco(caixa(-22, y - 5, 16, y + 5, 3), 11, 38, m.corpo, 10, { camada: 3, bisel: 1.8, contorno: 0.5, metal: 0.24 })
-  porCorpoDeitado(o, [-26, 0], [22, 0], 29, [14, 48], m.corpo, 14, { camada: 4, bojo: 0.3, mais: (x, _y, s, _z, topo) => { if (topo && x < -4) s[3] -= 0.26 * dentro(naRepeticao(x, 6) - 1.6, 0.8) } })
-  o.bloco(caixa(20, -32, 31, 32, 5), 12, 50, m.friso, 20, { camada: 5, bisel: 2.2, contorno: 0.5, metal: 0.34, pincel: (_x, y, s) => { s[3] -= 0.3 * (y / 32) ** 2 - 0.08 } })
+  for (const y of [-34, 34]) o.bloco(caixa(-22, y - 5, 16, y + 5, 3), 11, 38, ACO_ESCURO, 10, { camada: 3, bisel: 1.8, contorno: 0.5, metal: 0.24 })
+  porCorpoDeitado(o, [-26, 0], [22, 0], 29, [14, 48], ACO_ESCURO, 14, { camada: 4, bojo: 0.3, mais: (x, _y, s, _z, topo) => { if (topo && x < -4) s[3] -= 0.26 * dentro(naRepeticao(x, 6) - 1.6, 0.8) } })
+  o.bloco(caixa(20, -32, 31, 32, 5), 12, 50, ACO, 20, { camada: 5, bisel: 2.2, contorno: 0.5, metal: 0.34, pincel: (_x, y, s) => { s[3] -= 0.3 * (y / 32) ** 2 - 0.08 } })
   porVidro(o, [30, -26, 36, 26], 40, 24, 5, aceso)
   porFrestas(o, [-14, -8, 12, 8], 4, 48.3, 26, 5)
   o.bloco(capsula(-36, -12, -36, 12, 2.4), 30, 34, ACO, 30, { camada: 5, bisel: 1, contorno: 0.48, metal: 0.4 })
-  porRebites(o, rebitesNaReta([25.5, -26], [25.5, 26], 7, 1.4), 50, m.corpo, 32, 5)
+  porRebites(o, rebitesNaReta([25.5, -26], [25.5, 26], 7, 1.4), 50, ACO_ESCURO, 32, 5)
 }
 /** A versão que o holofote de antes ganhou: o grande, de achar avião e barco. Varre de lado a lado. */
-export const holofoteDeBusca: VersoesDaMaquina = { deBusca: BUSCA.versao(baseDaBusca, { pecas: [{ desenhar: canhaoDaBusca, animacao: BUSCA.tremula(0, 0, 14, 48) }] }) }
+export const holofoteDeBusca: VersoesDaMaquina = { deBusca: BUSCA.versao(baseDaBusca, { pecas: [{ desenhar: canhaoDaBusca, animacao: BUSCA.tremula(0, 0, VARRE_S, VARRE_GRAUS) }] }) }

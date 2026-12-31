@@ -34,7 +34,7 @@ const AS_DE_ANTES: readonly TipoMobilia[] = ['engrenagem', 'cano', 'caldeiraAVap
 const TETO_DO_GRUPO = 30
 
 /** De que lados cada cano sai da casa. */
-const SAI_POR: Readonly<Record<string, string>> = { reto: 'oeste leste', cotovelo: 'oeste sul', juncaoEmT: 'oeste leste sul', cruz: 'oeste leste norte sul', comValvula: 'oeste leste', comRegistro: 'oeste leste', juntaVazando: 'oeste leste', bocaAberta: 'oeste' }
+const SAI_POR: Readonly<Record<string, string>> = { reto: 'oeste leste', cotovelo: 'oeste sul', juncaoEmT: 'oeste leste sul', cruz: 'oeste leste norte sul', comValvula: 'oeste leste', comRegistro: 'oeste leste', juntaVazando: 'oeste leste', vazandoOleo: 'oeste leste', bocaAberta: 'oeste' }
 /** O tubo tem 0,72 de casa: a faixa que se compara, do meio para cada lado, em px do desenho. */
 const MEIA_FAIXA = 19
 

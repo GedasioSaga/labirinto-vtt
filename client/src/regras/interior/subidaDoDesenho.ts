@@ -190,6 +190,19 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   bilheteria: [43, 41, 26, 41], 'bilheteria/pedra': [50, 49, 33, 49], portalDoPasseio: [54, 61, 54, 62], jaulaDoCirco: [32, 34, 31, 34], fonteDancante: 4, poltronasDeTeatro: [14, 22, 26, 22],
   'barracaDeJogosDaFeira/tiroAoAlvo': [36, 32, 12, 33], 'barracaDeJogosDaFeira/argolas': [36, 32, 12, 33], 'barracaDeJogosDaFeira/pescaria': [36, 32, 12, 33],
   'coreto/grande': [23, 23, 9, 23], 'coreto/deFerro': [35, 35, 22, 35], 'carrossel/grande': 0, 'carrossel/doisAndares': 0, 'carrossel/enferrujado': [0, 37, 38, 21],
+  // O dieselpunk (31/12/2026): as dezesseis peças novas e as versões novas das de antes.
+  chamineDeFabrica: 33, 'chamineDeFabrica/baixa': [25, 24, 24, 24], 'chamineDeFabrica/alta': [52, 53, 51, 53], 'chamineDeFabrica/quebrada': [22, 38, 21, 17],
+  turbogerador: [29, 13, 28, 16], motorADiesel: [24, 16, 20, 21], esteiraDeCarga: [26, 29, 25, 29], prensaHidraulica: [50, 31, 3, 31],
+  'prensaHidraulica/travada': [50, 31, 8, 31], fornoDeFundicao: [36, 38, 27, 11], ponteRolante: [55, 67, 54, 67], letreiroDeco: [18, 10, 17, 10],
+  sirene: [12, 12, 7, 12], relogioDePonto: [11, 10, 10, 10], 'relogioDePonto/parado': [11, 10, 11, 10], bombaDePetroleo: [14, 20, 14, 35],
+  'bombaDePetroleo/parada': [16, 20, 24, 38], bombaDeGasolina: [31, 20, 30, 20], caminhaoAntigo: [37, 41, 36, 13], 'caminhaoAntigo/deCarga': [18, 22, 21, 13],
+  'caminhaoAntigo/deTanque': [36, 44, 35, 13], 'caminhaoAntigo/queimado': [18, 21, 18, 13], meiaLagarta: [16, 27, 16, 13], 'meiaLagarta/deLona': [36, 45, 36, 13],
+  tanqueDeGuerra: [8, 13, 8, 34], 'tanqueDeGuerra/deDoisCanhoes': [9, 13, 9, 34], 'tanqueDeGuerra/queimado': [8, 13, 37, 15], aviaoAHelice: [21, 42, 21, 0],
+  'aviaoAHelice/caido': [21, 42, 48, 0], 'torreDeResfriamento/deConcreto': [27, 26, 26, 26], 'torreDeResfriamento/rachada': [27, 26, 38, 26],
+  'tanqueDeCombustivel/rebitado': [17, 17, 17, 11], 'tanqueDeCombustivel/estourado': [17, 17, 17, 11], 'siloDeGraos/deAco': [45, 44, 37, 44],
+  'siloDeGraos/bateria': [30, 63, 17, 63], 'canoGrosso/vazandoOleo': [29, 30, 28, 30], 'mesaDeComando/deUsina': [30, 26, 21, 26],
+  'elevadorDeGrade/deCarga': [44, 43, 43, 43], 'holofoteDeVigia/deBusca': [13, 13, 11, 13], 'bunkerDeConcreto/comSeteiras': [0, 6, 2, 14],
+  'bunkerDeConcreto/arrombado': [0, 6, 2, 5], 'barreiraDeConcreto/dentes': [11, 0, 12, 0], 'moto/comCarroLateral': [22, 14, 9, 14], 'estatua/deco': [16, 14, 21, 14],
 }
 
 /** A casa em que as tabelas foram medidas, em px. */
