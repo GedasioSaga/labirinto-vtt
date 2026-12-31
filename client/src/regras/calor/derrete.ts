@@ -1,7 +1,7 @@
 import { pieceDistance } from '../../lib/floorSdf'
 import { efeitoEmVigor } from '../../lib/mobilia/efeitosDaPeca'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import type { FloorPiece, FloorShape, MapData, PropPiece } from '../../types/map'
+import type { FloorPiece, FloorShape, MapData, Prop } from '../../types/map'
 import { classeDoChao } from '../bordas/tabelas'
 
 /**
@@ -24,7 +24,7 @@ export const FONTES_NO_MAXIMO = 8
 /** A peça redonda ocupa o meio do quadrado dela: o calor sai da beira do desenho, não do canto. */
 const DO_MEIO_A_BEIRA = 0.46
 
-type Peca = Pick<PropPiece, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaVersao' | 'efeitos' | 'hidden' | 'piso'>
+type Peca = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaVersao' | 'efeitos' | 'hidden' | 'piso'>
 
 const guardadas = new WeakMap<readonly Peca[], { readonly grid: number; readonly fontes: readonly FonteDeCalor[] }>()
 

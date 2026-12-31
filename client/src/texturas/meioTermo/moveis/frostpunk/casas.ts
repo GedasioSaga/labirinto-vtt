@@ -21,7 +21,7 @@ type DaCasa = Estado | 'soterrada'
 const RASGO: Forma = poligono([[10, -66], [58, -58], [84, -20], [70, 22], [30, 14], [18, -14], [-4, -34]])
 
 /** A folha ondulada: a onda corre para a beira do telhado, e cada chapa tem a emenda dela. */
-const ondulada = (n: number) => (x: number, y: number, s: Float32Array, _z: number, topo: boolean): void => {
+const ondulada = (n: number) => (x: number, _y: number, s: Float32Array, _z: number, topo: boolean): void => {
   if (!topo) return
   s[3] += 0.11 * Math.sin((naRepeticao(x, 7) / 7) * Math.PI * 2)
   s[3] -= 0.2 * dentro(Math.abs(naRepeticao(x + n * 11, 43) - 21) - 0.8, 0.6)
