@@ -15,7 +15,7 @@
 //    cena, zoom);
 //  - a 1280, 1366, 1440 e 1530 com os DOIS livros abertos (o da mesa pelo
 //    marcador quando nasce recolhido), o lado do botão é o degrau do vão entre
-//    os livros (de 842 px para cima, 38; de 720 a 841, 32; até 719, 28), a barra
+//    os livros (de 918 px para cima, 38; de 780 a 917, 32; de 734 a 779, 30; até 733, 28), a barra
 //    fica a 4 px de cada livro, cabe no vão e só quebra em fileiras no degrau
 //    de 28, e sempre por grupo inteiro.
 // Prints (um por largura) só com LAB_EVIDENCIA apontando uma pasta.
@@ -37,14 +37,16 @@ const BOTAO_DO_PROTOTIPO_PX = 38
 /** Folga mínima entre a barra e a borda de um livro. */
 const FOLGA_DA_BARRA_PX = 4
 /**
- * Os degraus de `@container lb-base` (main.css), o vão a partir do qual cada lado vale. São a largura da barra de 22
+ * Os degraus de `@container lb-base` (main.css), o vão a partir do qual cada lado vale. São a largura da barra de 23
  * botões encostados: a conta é travada em `src/components/barraDeFerramentas.degraus.test.ts`.
  */
-const VAO_DO_BOTAO_38_PX = 880
-const VAO_DO_BOTAO_32_PX = 748
+const VAO_DO_BOTAO_38_PX = 918
+const VAO_DO_BOTAO_32_PX = 780
+const VAO_DO_BOTAO_30_PX = 734
 
 function ladoDoDegrau(vao: number): number {
-  if (vao < VAO_DO_BOTAO_32_PX) return 28
+  if (vao < VAO_DO_BOTAO_30_PX) return 28
+  if (vao < VAO_DO_BOTAO_32_PX) return 30
   return vao < VAO_DO_BOTAO_38_PX ? 32 : BOTAO_DO_PROTOTIPO_PX
 }
 
@@ -163,7 +165,7 @@ for (const largura of [1280, 1366, 1920] as const) {
     expect(m.fileiras, relato).toBe(1)
     expect(m.direitoRecolhido, `livro da mesa recolhido a ${largura}: ${relato}`).toBe(largura < 1366)
     expect(m.esquerdoRecolhido, relato).toBe(false)
-    // 15/12/2026: com 22 botões, a 1280 o vão (858 px) fica abaixo dos 880 do botão de 38: vale o degrau do vão (32).
+    // 15/12/2026: com 23 botões, a 1280 o vão (858 px) fica abaixo dos 918 do botão de 38: vale o degrau do vão (32).
     if (largura === 1280) expect(m.ladoDoBotao, relato).toBe(ladoDoDegrau(m.vao))
     if (largura === 1920) expect(m.ladoDoBotao, relato).toBe(BOTAO_DO_PROTOTIPO_PX)
     expect(m.barra.left - m.esquerdo.right, relato).toBeGreaterThanOrEqual(FOLGA_DA_BARRA_PX)
@@ -190,14 +192,14 @@ async function medirParado(page: Page): Promise<Medida> {
 
 /**
  * Uma largura por degrau, com os dois livros abertos (cada um tapa 342 px com a
- * folga): 1280 e 1366 caem no de 28 (vão de 596 e 682 px), 1440 no de 32 com os
- * botões encostados (756, a barra mede 748) e 1530 no de 32 (846; com 22 botões o
- * de 38 pede 880 px, 15/12/2026).
+ * folga): 1280 e 1366 caem no de 28 (vão de 596 e 682 px), 1440 no de 30 com os
+ * botões encostados (756, a barra mede 734) e 1530 no de 32 (846; com 23 botões o
+ * de 38 pede 918 px, 31/12/2026).
  */
 const DOIS_LIVROS: readonly { largura: number; degrau: number }[] = [
   { largura: 1280, degrau: 28 },
   { largura: 1366, degrau: 28 },
-  { largura: 1440, degrau: 32 },
+  { largura: 1440, degrau: 30 },
   { largura: 1530, degrau: 32 },
 ]
 
