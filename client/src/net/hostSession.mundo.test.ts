@@ -2,7 +2,8 @@
  * O QUE SAI DA MESA NUM MAPA DO MUNDO. A Ana está na cena do mundo e o Beto, numa estalagem. O mundo leva iscas em tudo o que é só do
  * mestre: o nome do lugar secreto e o do reino longe, a nota, o pino do lugar, um objeto, um texto do desenho, o nome da cena e a
  * semente. Nenhuma mensagem leva isca, nem a de sempre nem a folha. Andar um dia abre a faixa e passa o dia na agenda; o Ctrl+Z fecha a
- * faixa e devolve o dia. Mutações que deixam vermelho: `semOMundo` devolver a cena como veio; `mundoNaPonte.ts` cortar com `tudo`.
+ * faixa e devolve o dia. A TV da mesa mostra a mesma folha, e a larga quando o mestre a põe em outra cena. Mutações que deixam vermelho:
+ * `semOMundo` devolver a cena como veio; `mundoNaPonte.ts` cortar com `tudo`; `quemVeOMundo` sem as telas da mesa.
  */
 import { afterEach, expect, it } from 'vitest'
 import { buildPin, createEmptyMap } from '../lib/mapFactory'
@@ -68,11 +69,14 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
     guardar(entrou)
     s.assignToken(msg.playerId, nome)
   }
+  guardar(s.handleMessage('c-tv', { type: 'join', code: CODE, name: 'TV', role: 'table', tableKey: s.tableKey() }, world()))
+  s.setTableScene('s-mundo')
   guardar(s.broadcast(world()))
 
+  const naTv: MundoHostMessage[] = [], telasDaTv = () => mandadas.flatMap(({ clientId, msg }) => (clientId === 'c-tv' && msg.type === 'snapshot' ? [msg.place] : []))
   const folhas: { clientId: string; msg: MundoHostMessage }[] = []
   const { passoDoMundo } = criarMundoNaPonte(
-    { lerSessao: () => s, world, reportError: (_, e) => { throw e }, dispatch: async (r) => { guardar(r); for (const { clientId, msg } of r.outbound) if (msg.type === 'mundo.folha') folhas.push({ clientId, msg }) } },
+    { lerSessao: () => s, world, reportError: (_, e) => { throw e }, dispatch: async (r) => { guardar(r); for (const { clientId, msg } of r.outbound) if (msg.type === 'mundo.folha') { if (clientId === 'c-tv') naTv.push(msg); else folhas.push({ clientId, msg }) } } },
     { erguer: async (m) => erguerDireto(m), folha: async (m) => { const { receita, conhecido, ...vai } = pedidoDaFolha(m), feito = fazerMundo(receita); return folhaParaOFio(folhaDaJogadora(feito, { ...vai, chao: chaoDoGrupo(feito, { conhecido }) })) } },
   )
   const chegou = async (i: number) => folhaDoFio(folhas[i].msg.folha)
@@ -97,6 +101,13 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
   await passoDoMundo()
   expect(useAdventureStore.getState().adventure?.agenda?.agora.dia).toBe(1)
   expect(folhas[2].msg).toEqual(folhas[0].msg)
+
+  expect(naTv.map((m) => [m.folha, m.grupo, m.andou])).toEqual(folhas.map(({ msg: m }) => [m.folha, m.grupo, m.andou]))
+  expect(naTv[0].lugar).toBe(telasDaTv().at(-1))
+  s.setTableScene('s-estalagem')
+  guardar(s.broadcast(world()))
+  await passoDoMundo()
+  expect([naTv.length, telasDaTv().at(-1)]).toEqual([3, undefined])
 
   expect(folhas.map((f) => parseMundoFolha({ ...f.msg }))).toEqual(folhas.map((f) => f.msg))
   // As malhas ficam de fora da busca: a posição de uma casa pode ser igual à semente por acaso.
