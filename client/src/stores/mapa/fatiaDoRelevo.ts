@@ -1,11 +1,16 @@
 /** Fatia da store do mapa: o relevo do andar em edição. A conta mora em `regras/relevo/noMapa.ts`; aqui entra o resultado, num passo só do desfazer. */
 import { isLayerLocked } from '../../lib/layers'
 import { naPonteEscolhida } from '../../regras/relevo/altura'
-import { comABase, comACaraDoRelevo, type RelevoNoMapa } from '../../regras/relevo/noMapa'
+import { alturasDoAndar, comABase, comACaraDoRelevo, type RelevoNoMapa } from '../../regras/relevo/noMapa'
 import type { MapData } from '../../types/map'
 import type { CaraDoRelevo, MaterialDoRelevo } from '../../types/mapa/relevo'
+import { usePlantasDoRelevo } from '../plantasDoRelevo'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
+
+/** O primeiro relevo de um andar nasce com as árvores, o mato e as pedras da última escolha do mestre. */
+const comAUltimaEscolha = (antes: MapData, feito: MapData, piso: number): MapData =>
+  alturasDoAndar(antes, piso) === undefined ? comACaraDoRelevo(feito, piso, usePlantasDoRelevo.getState().escolhidas) : feito
 
 export function criarFatiaDoRelevo({ get, set, withHistory, passoSeMudou, terrenoBarrado, aguaBarrada, barradoPelaCamada }: ContextoDaStore) {
   /** O gesto mexeu também no que mora em outra camada: a água e o piso, em Chão; os móveis da cena pronta, em Objetos. O cadeado delas segura o gesto inteiro. */
@@ -18,14 +23,14 @@ export function criarFatiaDoRelevo({ get, set, withHistory, passoSeMudou, terren
       if (terrenoBarrado()) return null
       const { map: feito, id, avisos } = conta(map, pisoAtivo)
       if (outraCamadaBarrada(map, feito)) return null
-      if (feito !== map) withHistory(() => feito, juntar)
+      if (feito !== map) withHistory(() => comAUltimaEscolha(map, feito, pisoAtivo), juntar)
       return { id, avisos }
     },
     mudarACaraDoRelevo: (muda, juntar) => {
       if (!terrenoBarrado()) passoSeMudou((m) => comACaraDoRelevo(m, get().pisoAtivo, muda), juntar)
     },
     mudarABaseDoRelevo: (base) => {
-      if (!terrenoBarrado()) passoSeMudou((m) => comABase(m, get().pisoAtivo, base))
+      if (!terrenoBarrado()) passoSeMudou((m) => comAUltimaEscolha(m, comABase(m, get().pisoAtivo, base), get().pisoAtivo))
     },
     porNaPonteLive: (tokenId, camada) => {
       const { map } = get()

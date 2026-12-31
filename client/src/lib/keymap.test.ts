@@ -71,7 +71,7 @@ describe('resolveShortcut — letras de ferramenta', () => {
     // E o 16º, Zona (Cidade viva, B4, 19/12/2026), no fim do Terreno, também sem letra: sem letra ficam onze.
     // E o 17º, Conjunto (22/12/2026), ainda fora da barra e também sem letra: sem letra ficam doze.
     // E o 18º, Trilhos (28/12/2026), no botão Objeto, também sem letra: sem letra ficam treze.
-    // E o 19º, Bairro (P30, 28/12/2026), no botão Sala, também sem letra: sem letra ficam catorze.
+    // E o 19º, Bairro (P30, 28/12/2026), o botão Cidade, também sem letra: sem letra ficam catorze.
     // E o 20º, Caverna (29/12/2026), no botão Sala, também sem letra: sem letra ficam quinze.
     // E o 21º, Relevo (29/12/2026), no botão Desnível, também sem letra: sem letra ficam dezesseis.
     expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 21)

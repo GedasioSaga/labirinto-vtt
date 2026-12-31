@@ -578,12 +578,7 @@ function comAtalho(frase: string, tool: DrawingTool): string {
  * Desenho, escolher a forma ATIVA a ferramenta (o binding é a ferramenta ativa
  * + `onSelectTool`), e a troca já deixa rastro no ícone e na dica.
  */
-/** O Bairro só entra no menu com a chave dele ligada. */
-const OPCAO_DO_BAIRRO: ToolVariantOption<DrawingTool>[] = FEATURES.bairro
-  ? [{ id: 'bairro', label: 'Bairro', value: 'bairro', description: comAtalho('Contorne e as casas nascem de frente para as ruas', 'bairro') }]
-  : []
-
-/** A Caverna, depois do Bairro. */
+/** A Caverna só entra no menu com a chave dela ligada. A Cidade (`bairro`) tem botão próprio na barra desde 31/12/2026. */
 const OPCAO_DA_CAVERNA: ToolVariantOption<DrawingTool>[] = FEATURES.caverna
   ? [{ id: 'caverna', label: 'Caverna', value: 'caverna', description: comAtalho('Cave com o mouse: a rocha abre na hora. Tem água, lava e luz', 'caverna') }]
   : []
@@ -599,7 +594,6 @@ export const SALA_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape'
     { id: 'region', label: 'Região', value: 'region', description: comAtalho('Área pintada, sem parede', 'region') },
     // Cidade viva, B4 e B5: o pincel que leva uma zona da cidade às salas e às ruas (`pixi/canvas/ponteiro/pincelDaZona.ts`).
     { id: 'zona', label: 'Zona', value: 'zona', description: comAtalho('Põe a gente de uma zona nas salas e nas ruas', 'zona') },
-    ...OPCAO_DO_BAIRRO,
     ...OPCAO_DA_CAVERNA,
   ],
 }

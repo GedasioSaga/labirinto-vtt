@@ -453,6 +453,14 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </button>
 </div>
 <div class="lb-toolvariant-anchor">
+<button type="button" class="lb-ferr" aria-label="Cidade" aria-pressed="false">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M3 20V11l4.5-4L12 11v9M12 20v-7l4.5-4L21 13v7M3 20h18M6.5 20v-4h2v4M15.5 20v-3h2v3">
+</path>
+</svg>
+</button>
+</div>
+<div class="lb-toolvariant-anchor">
 <button type="button" class="lb-ferr" aria-label="Chão" aria-pressed="false">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4.5 9L9 4.5h10.5v10L15 19.5H4.5z">
@@ -15985,13 +15993,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Zona</span>
 </button>
-<button type="button" role="radio" data-valor="bairro" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M3 20V11l4.5-4L12 11v9M12 20v-7l4.5-4L21 13v7M3 20h18M6.5 20v-4h2v4M15.5 20v-3h2v3">
-</path>
-</svg>
-<span>Bairro</span>
-</button>
 <button type="button" role="radio" data-valor="caverna" class="gr-seg__op" aria-checked="false" tabindex="-1">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M2.500 20 4 12.500l3-5.500 5-3.500 5.500 3L20.500 13l1 7M7.500 20v-4.500l1.500-4 2-1.200 1 3.200 1.200-3.400 2 1.400 1.300 4V20M2.500 20h19">
@@ -18150,13 +18151,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>Zona</span>
-</button>
-<button type="button" role="radio" data-valor="bairro" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M3 20V11l4.5-4L12 11v9M12 20v-7l4.5-4L21 13v7M3 20h18M6.5 20v-4h2v4M15.5 20v-3h2v3">
-</path>
-</svg>
-<span>Bairro</span>
 </button>
 <button type="button" role="radio" data-valor="caverna" class="gr-seg__op" aria-checked="false" tabindex="-1">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -40150,7 +40144,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <h3 class="lb-label" id="lb-pin-ao-acionar">Ao acionar</h3>
 <section class="lb-section lb-ao-acionar">
 <p class="lb-ao-acionar__frase" aria-live="polite">Ao puxar: nada ainda.</p>
-<p class="lb-ao-acionar__dica">Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.</p>
+<p class="lb-ao-acionar__dica">Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala, o gás ou a cratera do vulcão.</p>
 <div class="lb-ao-acionar__principais">
 <button type="button" data-ligar-evento="" class="gr-bt">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
