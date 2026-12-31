@@ -238,6 +238,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'torreDeComando',
   // A 2ª parte (31/12/2026): os ponteiros da torre, a água e o vapor das termas, os bichos, as lanternas e a corrida.
   'torreDoRelogio', 'piscinaDeTermas', 'bichoDoZoologico', 'arcoDeLanternas', 'corridaDeAnimais',
+  // As megaestruturas (31/12/2026): a boca do rosto de colosso, que respira, e a engrenagem e a chaminé da cidade que anda.
+  'rostoDoColosso', 'cidadeQueAnda',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -254,6 +256,7 @@ export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'motorDeAeronave',
   'geradorDeFora', 'canosDeParede', 'geiserDeVapor',
   'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'fornoDeFundicao', 'piscinaDeTermas',
+  'rostoDoColosso', 'cidadeQueAnda',
 ]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {
