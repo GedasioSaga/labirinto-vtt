@@ -2,7 +2,7 @@
  * A CONFERÊNCIA DA ÁGUA, por uma conta à parte da que põe as coisas: olha os traços do mestre direto, sem o campo que as
  * casas leram.
  */
-import { Blocos, caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, medirLinha } from './contas.js'
+import { Blocos, amostrar, caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, medirLinha } from './contas.js'
 import { aguaNoPonto, tracoDaForma } from './agua.js'
 import { linhaDaRua, partesDaRua } from './ruas.js'
 
@@ -106,7 +106,8 @@ function ilhasSoltas(estado, cantos) {
     // A rua anda por cima de tudo: quem ela toca, a pé ou de balsa, fica ligado.
     const { travessias } = partesDaRua(estado, rua)
     if (!travessias.some((t) => t.tipo !== 'nada')) continue
-    const tocadas = linhaDaRua(rua).map(([x, y]) => daIlha(x, y, 0)).filter(Boolean)
+    // A avenida reta tem só as duas pontas guardadas: quem conta é a linha inteira, não os pontos dela.
+    const tocadas = amostrar(linhaDaRua(rua), 1).map(([x, y]) => daIlha(x, y, 0)).filter(Boolean)
     for (const i of tocadas) chefe[quem(i)] = quem(tocadas[0])
   }
   const maior = [...moradores].sort((a, b) => b[1] - a[1])[0]
