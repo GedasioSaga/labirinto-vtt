@@ -553,5 +553,9 @@
  * 31/12/2026 (a atmosfera), tudo aditivo. Mestre -> jogador: `raio` (`protocoloDoRaio.ts`), com o lugar só a quem o vê. Campo novo no mapa do
  * recorte: `atmosferaNaTela`, só os números que a tela desenha, e `atmosferaSeca`, onde ela não entra por ser sala só de paredes, nas casas que a
  * jogadora conhece. A página antiga ignora os três: a cena fica como era sem atmosfera.
+ *
+ * 31/12/2026 (as animações de lugar), aditivo. O `cenario` do pino pode levar `lugar`, com a animação já escolhida pelo nome; em `pino.acontece`, o
+ * cartão do pino que ela não tem na tela leva o mesmo `cenario`, e a tela da mesa recebe a cena sem o texto. A página antiga ignora `lugar` e toca a
+ * moldura no "!"; nos outros pinos, abre o cartão como sempre.
  */
 export const PROTOCOL_VERSION = 1
