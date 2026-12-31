@@ -17,7 +17,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../pixi/world'
 import type { MapData, RegionPoint } from '../types/map'
-import { lentidaoEntre, msDaReferencia } from './caminhamento/relogio.fixture'
+import { lentidaoEntre, msDaReferencia, RODADAS_DE_RELOGIO } from './caminhamento/relogio.fixture'
 import { gerarMapaDoRobo, percentil, sorteador } from './caminhamento/robo.fixture'
 import { createExploration, markAll } from './exploration'
 import { caminhoConhecido, type KnownArea, prepararCaminhoConhecido } from './knownPath'
@@ -27,7 +27,8 @@ const GRID = 64
 const LADO = 300
 const CONSULTAS = 200
 const PASSADAS = 3
-const PASSADAS_MAX = 6
+/** Acima da meta, mede de novo: três rodadas, como as outras medidas de relógio. A meta é a mesma. */
+const PASSADAS_MAX = PASSADAS * RODADAS_DE_RELOGIO
 const P95_DA_CONSULTA_MS = 5
 const LADOS_DA_VISAO = 64
 const RAIO_DA_VISAO_CASAS = 12
