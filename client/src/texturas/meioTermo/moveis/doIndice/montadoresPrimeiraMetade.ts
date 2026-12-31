@@ -197,18 +197,14 @@ import { montarPilhaDeBalasDeCanhao } from '../pilhaDeBalasDeCanhao'
 import { montarTachoDeOleoQuente } from '../tachoDeOleoQuente'
 import { montarSacosDeAreia } from '../sacosDeAreia'
 import { montarCaixasDeMunicao } from '../caixasDeMunicao'
-import { montarOuricoAntitanque } from '../ouricoAntitanque'
-import { montarArameFarpado } from '../arameFarpado'
-import { montarBarreiraDeConcreto } from '../barreiraDeConcreto'
+import { DE_ANTES_COM_COR } from '../dieselpunk/deAntes'
 import { montarCancelaListrada } from '../cancelaListrada'
 import { montarBeliche } from '../beliche'
-import { montarArmarioDeFerro } from '../armarioDeFerro'
 import { montarRadioDeCampanha } from '../radioDeCampanha'
 import { montarHolofote } from '../holofote'
 import { montarRedeDeCamuflagem } from '../redeDeCamuflagem'
 import { montarMetralhadoraNoTripe } from '../metralhadoraNoTripe'
 import { montarPaletesDeMadeira } from '../paletesDeMadeira'
-import { montarGerador } from '../gerador'
 import { montarMastroComBandeira } from '../mastroComBandeira'
 import { montarCaracolTelefone } from '../caracolTelefone'
 import { montarCaracolTelefoneCamera } from '../caracolTelefoneCamera'
@@ -552,18 +548,14 @@ export const MONTADORES_DA_PRIMEIRA_METADE = {
   tachoDeOleoQuente: montarTachoDeOleoQuente,
   sacosDeAreia: montarSacosDeAreia,
   caixasDeMunicao: montarCaixasDeMunicao,
-  ouricoAntitanque: montarOuricoAntitanque,
-  arameFarpado: montarArameFarpado,
-  barreiraDeConcreto: montarBarreiraDeConcreto,
   cancelaListrada: montarCancelaListrada,
   beliche: montarBeliche,
-  armarioDeFerro: montarArmarioDeFerro,
   radioDeCampanha: montarRadioDeCampanha,
   holofote: montarHolofote,
   redeDeCamuflagem: montarRedeDeCamuflagem,
   metralhadoraNoTripe: montarMetralhadoraNoTripe,
   paletesDeMadeira: montarPaletesDeMadeira,
-  gerador: montarGerador,
+  ...DE_ANTES_COM_COR,
   mastroComBandeira: montarMastroComBandeira,
   caracolTelefone: montarCaracolTelefone,
   caracolTelefoneCamera: montarCaracolTelefoneCamera,

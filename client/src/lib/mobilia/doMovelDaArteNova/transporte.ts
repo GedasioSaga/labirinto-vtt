@@ -42,8 +42,8 @@ export const FICHAS_DO_TRANSPORTE: Readonly<Record<IdDoTransporte, MovelDaArteNo
     artigo: 'uma moto',
     tamanho: { largura: 1.5, altura: 0.7 },
     alturaDaSombra: 0.4,
-    palavras: ['moto', 'motocicleta', 'motoca', 'entrega', 'entregador', 'motoqueiro', 'motoboy', 'baú', 'acidente', 'fuga'],
-    versoes: [{ id: 'parada', nome: 'Parada' }, { id: 'entrega', nome: 'Com baú de entrega' }, { id: 'tombada', nome: 'Tombada', tamanho: { largura: 1.5, altura: 1.1 } }],
+    palavras: ['dieselpunk', 'carro lateral', 'fábrica', 'usina', 'sidecar', 'moto', 'motocicleta', 'motoca', 'entrega', 'entregador', 'motoqueiro', 'motoboy', 'baú', 'acidente', 'fuga'],
+    versoes: [{ id: 'parada', nome: 'Parada' }, { id: 'entrega', nome: 'Com baú de entrega' }, { id: 'tombada', nome: 'Tombada', tamanho: { largura: 1.5, altura: 1.1 } }, { id: 'comCarroLateral', nome: 'Com carro lateral', tamanho: { largura: 1.9, altura: 1.3 } }],
     riscos: [linha(-0.96, -0.16, -0.4, -0.16, -0.4, 0.16, -0.96, 0.16, -0.96, -0.16), linha(0.56, -0.14, 0.96, -0.14, 0.96, 0.14, 0.56, 0.14, 0.56, -0.14), anel(0.18, 0, 0.26, 0.4), linha(-0.74, -0.22, -0.08, -0.34, -0.08, 0.34, -0.74, 0.22, -0.74, -0.22), linha(0.3, -0.9, 0.46, -0.4, 0.48, 0, 0.46, 0.4, 0.3, 0.9)],
   },
   bicicleta: {

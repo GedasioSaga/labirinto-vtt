@@ -134,6 +134,12 @@ export const IDS_DO_VULCAO = [
   'estatuaDePedraNegra', 'casaNaCinza',
 ] as const
 export type IdDoVulcao = (typeof IDS_DO_VULCAO)[number]
+/** O dieselpunk (31/12/2026): a fábrica, a usina, o óleo, o déco e os veículos. */
+export const IDS_DO_DIESELPUNK = [
+  'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'esteiraDeCarga', 'prensaHidraulica', 'fornoDeFundicao', 'ponteRolante', 'letreiroDeco',
+  'sirene', 'relogioDePonto', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
+] as const
+export type IdDoDieselpunk = (typeof IDS_DO_DIESELPUNK)[number]
 
 /** A peça é dos dirigíveis? */
 export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
@@ -141,6 +147,8 @@ export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU
 export const ehDaBaseNoCeu = (tipo: string | undefined): tipo is IdDaBaseNoCeu => IDS_DAS_BASES_NO_CEU.some((id) => id === tipo)
 /** A peça é dos pontos turísticos? */
 export const ehDoPontoTuristico = (tipo: string | undefined): tipo is IdDoPontoTuristico => IDS_DOS_PONTOS_TURISTICOS.some((id) => id === tipo)
+/** A peça é do dieselpunk? */
+export const ehPecaDoDieselpunk = (tipo: string | undefined): tipo is IdDoDieselpunk => IDS_DO_DIESELPUNK.some((id) => id === tipo)
 /** Só o que é do céu, além das camas, guarda quatro cores (no dirigível, o balão, o casco, os detalhes e a gôndola). */
 export const temQuatroCores = (tipo: string | undefined): tipo is IdDoCeu | IdDaBaseNoCeu => ehDoCeu(tipo) || ehDaBaseNoCeu(tipo)
 
@@ -176,6 +184,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DA_BASE_POR_FORA,
   ...IDS_DOS_PONTOS_TURISTICOS,
   ...IDS_DO_VULCAO,
+  ...IDS_DO_DIESELPUNK,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

@@ -206,6 +206,10 @@ const METAIS: readonly OpcaoDeMaterial[] = ['ferro', 'latao', 'inox', 'cobre']
 const METAIS_DO_VAPOR: readonly OpcaoDeMaterial[] = [...METAIS, 'ferroNegro', 'cobreVerde']
 const TECIDOS: readonly OpcaoDeMaterial[] = ['linho', 'vinho', 'azul', 'musgo', 'ocre']
 const TECIDOS_DE_TAPETE: readonly OpcaoDeMaterial[] = [...TECIDOS, 'roxo', 'cinza']
+/** A tinta da lataria, a mesma lista da moto e do caminhão de hoje, mais o cinza de guerra. */
+const TINTAS_DE_LATARIA: readonly OpcaoDeMaterial[] = ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho', 'cinza']
+/** A máquina a diesel sai pintada ou no metal. */
+const DA_MAQUINA_A_DIESEL: readonly OpcaoDeMaterial[] = [...METAIS_DO_VAPOR, 'vinho', 'azul', 'musgo', 'ocre', 'cinza']
 const PEDRAS: readonly OpcaoDeMaterial[] = ['granito', 'arenito', 'ardosia', 'marmore', 'obsidiana', 'gelo', 'osso']
 /** As seis cores da rocha da caverna, na ordem do painel: cinza, parda, vulcânica, de gelo, de deserto e de cristal. */
 const ROCHAS: readonly OpcaoDeMaterial[] = ['granito', 'rochaParda', 'rochaVulcanica', 'gelo', 'arenito', 'rochaCristal']
@@ -609,22 +613,22 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   // Lote L04 de 14/11/2026. Fixos: a casca das estacas, as pontas cruas e as cintas do cavalo de frisa; as balas e as
   // cantoneiras da pilha; o óleo, as bolhas e a fumaça do tacho; a amarra, a poeira e a costura dos sacos. Os sacos
   // de areia só vêm nos tecidos de saco (vinho e azul não fazem sentido). As caixas de munição (o verde-oliva que o
-  // mestre pediu, como os sacos de grão) e o ouriço (o aço) não trocam nada.
+  // mestre pediu, como os sacos de grão) não trocam nada. O ouriço troca o aço desde 31/12/2026.
   cavaloDeFrisa: [lugar('madeira', 'Viga', MADEIRAS, 'carvalho')],
   pilhaDeBalasDeCanhao: [lugar('madeira', 'Quadro', MADEIRAS, 'carvalho')],
   tachoDeOleoQuente: [lugar('metal', 'Tacho', METAIS, 'ferro'), lugar('madeira', 'Postes', MADEIRAS, 'carvalho')],
   sacosDeAreia: [lugar('pano', 'Sacos', ['ocre', 'musgo', 'linho'], 'ocre')],
   caixasDeMunicao: [],
-  ouricoAntitanque: [],
-  // Lote L05 de 14/11/2026. O arame, a barreira, a cancela e o armário têm as cores fixas do aço, do concreto, da
-  // vara vermelha e branca e da tinta oliva. O beliche troca a estrutura (metal ou madeira: com metal, tubos; com
+  ouricoAntitanque: [lugar('corpo', 'Aço', METAIS_DO_VAPOR, 'ferro')],
+  // Lote L05 de 14/11/2026. A cancela tem as cores fixas da vara vermelha e branca. O arame, a barreira e o armário trocam a cor desde
+  // 31/12/2026 (`moveis/dieselpunk/deAntes.ts`): sem escolha, seguem com a tinta deles, que não é de nenhum material da tabela. O beliche troca a estrutura (metal ou madeira: com metal, tubos; com
   // madeira, postes), o cobertor e o travesseiro, como a cama; o lençol é fixo. O rádio de campanha só troca o tampo da
   // mesa; o rádio, os fones, o papel e a caneca são fixos.
-  arameFarpado: [],
-  barreiraDeConcreto: [],
+  arameFarpado: [lugar('corpo', 'Arame', METAIS_DO_VAPOR, 'inox')],
+  barreiraDeConcreto: [lugar('corpo', 'Concreto', PEDRAS, 'granito')],
   cancelaListrada: [],
   beliche: [lugar('estrutura', 'Estrutura', [...METAIS, ...MADEIRAS], 'ferro'), lugar('cobertor', 'Cobertor', TECIDOS, 'musgo'), lugar('travesseiro', 'Travesseiro', TECIDOS, 'linho')],
-  armarioDeFerro: [],
+  armarioDeFerro: [lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'musgo')],
   radioDeCampanha: [lugar('madeira', 'Tampo', MADEIRAS, 'pinho')],
   // Lote L06 de 14/11/2026. O holofote, a metralhadora e o gerador têm as cores fixas da tinta oliva, do aço e da
   // borracha. A rede de camuflagem e os paletes só trocam a madeira (as varas e as estacas; as tábuas); a rede tem
@@ -634,7 +638,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   redeDeCamuflagem: [lugar('madeira', 'Varas e estacas', MADEIRAS, 'pinho')],
   metralhadoraNoTripe: [],
   paletesDeMadeira: [lugar('madeira', 'Madeira', MADEIRAS, 'pinho')],
-  gerador: [],
+  gerador: [lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'musgo')],
   mastroComBandeira: [lugar('bandeira', 'Bandeira', TECIDOS, 'vinho'), lugar('mastro', 'Mastro', [...MADEIRAS, ...METAIS], 'carvalho'), lugar('pedra', 'Pedra', PEDRAS, 'granito')],
   // Lote L07 de 14/11/2026, o mar e os piratas. Os três caracóis não trocam nada: a casca, a pele e o fone são as
   // cores que dizem qual versão é. A fruta de espirais troca a cor da casca (qualquer tecido; o cabo e a folha são
@@ -1327,6 +1331,23 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   canalDeLava: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica'), lugar('metal', 'Comporta', METAIS_DO_VAPOR, 'ferroNegro')],
   estatuaDePedraNegra: [lugar('pedra', 'Pedra', PEDRAS, 'obsidiana'), lugar('metal', 'Espada', METAIS_DO_VAPOR, 'ferro')],
   casaNaCinza: [lugar('telha', 'Telhado', ['barro', 'ardosia', ...MADEIRAS], 'barro'), lugar('madeira', 'Vigas', MADEIRAS, 'nogueira'), lugar('pedra', 'Pedra', ROCHAS, 'granito')],
+  // O dieselpunk (31/12/2026).
+  chamineDeFabrica: [lugar('corpo', 'Tijolo', ['barro', ...PEDRAS], 'barro'), lugar('friso', 'Cintas', METAIS_DO_VAPOR, 'ferroNegro')],
+  turbogerador: [lugar('corpo', 'Corpo', DA_MAQUINA_A_DIESEL, 'cobreVerde'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'inox'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'ferro')],
+  motorADiesel: [lugar('corpo', 'Corpo', DA_MAQUINA_A_DIESEL, 'musgo'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'inox'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'ferro')],
+  esteiraDeCarga: [lugar('corpo', 'Armação', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Roletes', METAIS_DO_VAPOR, 'inox'), lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'ocre')],
+  prensaHidraulica: [lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'vinho'), lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Colunas', METAIS_DO_VAPOR, 'inox')],
+  fornoDeFundicao: [lugar('tijolo', 'Tijolo', ['barro', ...PEDRAS], 'barro'), lugar('corpo', 'Cintas e calha', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'ferro')],
+  ponteRolante: [lugar('pintura', 'Vigas', TINTAS_DE_LATARIA, 'ocre'), lugar('corpo', 'Trilhos', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Gancho', METAIS_DO_VAPOR, 'inox')],
+  letreiroDeco: [lugar('corpo', 'Fundo', [...PEDRAS, ...METAIS_DO_VAPOR], 'arenito'), lugar('friso', 'Moldura', METAIS_DO_VAPOR, 'latao')],
+  sirene: [lugar('pintura', 'Cornetas', TINTAS_DE_LATARIA, 'vinho'), lugar('corpo', 'Motor', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Rebites', METAIS_DO_VAPOR, 'inox')],
+  relogioDePonto: [lugar('corpo', 'Caixa de aço', DA_MAQUINA_A_DIESEL, 'ferro'), lugar('madeira', 'Caixa de madeira', MADEIRAS, 'nogueira'), lugar('friso', 'Aro', METAIS_DO_VAPOR, 'latao')],
+  bombaDePetroleo: [lugar('pintura', 'Viga', TINTAS_DE_LATARIA, 'ocre'), lugar('corpo', 'Cavalete', METAIS_DO_VAPOR, 'ferro'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Mancal', METAIS_DO_VAPOR, 'inox')],
+  bombaDeGasolina: [lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'vinho'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'inox')],
+  caminhaoAntigo: [lugar('pintura', 'Lataria', TINTAS_DE_LATARIA, 'ardosia'), lugar('lona', 'Lona', TECIDOS_DE_TAPETE, 'ocre'), lugar('madeira', 'Carroceria', MADEIRAS, 'carvalho'), lugar('friso', 'Grade', METAIS_DO_VAPOR, 'inox')],
+  meiaLagarta: [lugar('pintura', 'Blindagem', TINTAS_DE_LATARIA, 'cinza'), lugar('lona', 'Lona', TECIDOS_DE_TAPETE, 'musgo'), lugar('madeira', 'Bancos', MADEIRAS, 'carvalho'), lugar('friso', 'Grade', METAIS_DO_VAPOR, 'ferro')],
+  tanqueDeGuerra: [lugar('pintura', 'Blindagem', TINTAS_DE_LATARIA, 'musgo'), lugar('friso', 'Ferragens', METAIS_DO_VAPOR, 'ferro')],
+  aviaoAHelice: [lugar('pintura', 'Fuselagem', TINTAS_DE_LATARIA, 'inox'), lugar('friso', 'Detalhes', METAIS_DO_VAPOR, 'latao')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

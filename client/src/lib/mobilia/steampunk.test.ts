@@ -34,7 +34,7 @@ const AS_DE_ANTES: readonly TipoMobilia[] = ['engrenagem', 'cano', 'caldeiraAVap
 const TETO_DO_GRUPO = 30
 
 /** De que lados cada cano sai da casa. */
-const SAI_POR: Readonly<Record<string, string>> = { reto: 'oeste leste', cotovelo: 'oeste sul', juncaoEmT: 'oeste leste sul', cruz: 'oeste leste norte sul', comValvula: 'oeste leste', comRegistro: 'oeste leste', juntaVazando: 'oeste leste', bocaAberta: 'oeste' }
+const SAI_POR: Readonly<Record<string, string>> = { reto: 'oeste leste', cotovelo: 'oeste sul', juncaoEmT: 'oeste leste sul', cruz: 'oeste leste norte sul', comValvula: 'oeste leste', comRegistro: 'oeste leste', juntaVazando: 'oeste leste', vazandoOleo: 'oeste leste', bocaAberta: 'oeste' }
 /** O tubo tem 0,72 de casa: a faixa que se compara, do meio para cada lado, em px do desenho. */
 const MEIA_FAIXA = 19
 
@@ -62,8 +62,8 @@ describe('o céu steampunk, 1º lote (29/12/2026)', () => {
     const partes = new Map(partesDaEscolha(TIPOS_DO_OBJETO).map((parte) => [parte.titulo, parte.tipos.length]))
     expect([partes.get('Máquinas a vapor'), partes.get('Canos e engrenagens')]).toEqual([30, 10])
     for (const titulo of ['Máquinas a vapor', 'Canos e engrenagens']) expect(partes.get(titulo) ?? Infinity).toBeLessThanOrEqual(TETO_DO_GRUPO)
-    // As paredes, com imagem e amostra, na mesma posição de sempre: ela entra na semente das juntas. Depois delas, as seis com a pedra da caverna.
-    const paredes = MATERIAIS_DA_PAREDE.slice(-14, -11).map(({ id }) => id)
+    // As paredes, com imagem e amostra, na mesma posição de sempre: ela entra na semente das juntas. Depois delas, as seis com a pedra da caverna e as cinco do dieselpunk.
+    const paredes = MATERIAIS_DA_PAREDE.slice(-19, -16).map(({ id }) => id)
     expect(paredes).toEqual(['ferro-com-friso', 'ferro-com-canos', 'vitral-de-engrenagem'])
     for (const id of paredes) expect([urlDoMaterial(id), urlDaAmostra(id)].every((url) => typeof url === 'string' && url.length > 0), id).toBe(true)
     // A cabeça desenhada e o facho de luz do holofote dão a volta no mesmo tempo.

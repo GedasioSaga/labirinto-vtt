@@ -10,6 +10,7 @@ import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
 import type { MontarMovel } from '../contexto'
 import { soOsDesenhos, VERSOES_NOVAS_DE_ANTES } from '../vapor/indice'
 import { DESENHOS_NOVOS_DAS_DE_ANTES } from '../pontosTuristicos/indice'
+import { comAsDoDieselpunk } from '../dieselpunk/indice'
 import { versoesDoNichoFunerario } from './nichoFunerarioVersoes'
 import { versoesDoPiramideEmDegraus } from './piramideEmDegrausVersoes'
 import { versoesDoBau } from './bauVersoes'
@@ -143,7 +144,7 @@ import { VERSOES_DA_ARTE_NOVA } from '../doIndice/desenhosDaArteNova'
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
 export type VersoesDesenhadas = Readonly<Record<string, MontarMovel>>
 
-export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDesenhadas>>> = {
+export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDesenhadas>>> = comAsDoDieselpunk({
   nichoFunerario: versoesDoNichoFunerario,
   piramideEmDegraus: versoesDoPiramideEmDegraus,
   // Lote L01 do plano de arte por tema (28/11/2026).
@@ -296,7 +297,7 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   // As versões grandes da roda-gigante, do carrossel, do coreto e da barraca de jogos (30/12/2026, os pontos turísticos).
   ...DESENHOS_NOVOS_DAS_DE_ANTES,
   ...VERSOES_DA_ARTE_NOVA,
-}
+})
 
 /** O montador da versão (`undefined` = a 1ª, versão sem desenho ou tipo sem versão: vale o de `MONTADORES`). */
 export function montadorDaVersao(tipo: TipoMobilia, versao: string | undefined): MontarMovel | undefined {

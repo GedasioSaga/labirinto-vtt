@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { TipoDeLugar } from '../../types/mapa/lugares'
+import { ehDoDieselpunk, type TipoDeLugar } from '../../types/mapa/lugares'
 
 /** O que cada lugar tem de mais fácil de reconhecer, visto de cima. As cores são de mapa (relva, areia, lona), não da interface. */
 const DESENHO: Readonly<Record<TipoDeLugar, ReactNode>> = {
@@ -55,12 +55,67 @@ const DESENHO: Readonly<Record<TipoDeLugar, ReactNode>> = {
       <path d="M22 2.5h4v5h-4z" fill="#a8323a" />
     </>
   ),
+  fabricaDeMotores: (
+    <>
+      <path d="M5 11h29v18H5z" fill="#7a4a3a" />
+      {[6.5, 13.4, 20.3, 27.2].map((x) => <path key={x} d={`M${x} 12.5h2.4v15h-2.4z`} fill="#b9c6c4" />)}
+      {[9.6, 16.5, 23.4, 30.3].map((x) => <path key={x} d={`M${x - 0.7} 12.5h3v15h-3z`} fill="#4d5156" />)}
+      <circle cx="40" cy="12" r="3.6" fill="#8a5140" />
+      <circle cx="40" cy="12" r="1.7" fill="#241f1c" />
+      <circle cx="40" cy="22" r="3.6" fill="#8a5140" />
+      <circle cx="40" cy="22" r="1.7" fill="#241f1c" />
+    </>
+  ),
+  usina: (
+    <>
+      <circle cx="12" cy="11" r="7.6" fill="#a7a498" />
+      <circle cx="12" cy="11" r="5" fill="#e6e8e2" />
+      <circle cx="29" cy="9.6" r="6.4" fill="#a7a498" />
+      <circle cx="29" cy="9.6" r="4.1" fill="#e6e8e2" />
+      <path d="M8 21h32v10H8z" fill="#6f757a" />
+      <path d="M8 25h32v2.2H8z" fill="#848f94" />
+      {[13, 23, 33].map((x) => <path key={x} d={`M${x} 23.4h3.4v5.4h-3.4z`} fill="#e3c45a" />)}
+    </>
+  ),
+  refinaria: (
+    <>
+      <path d="M0 2c8 3 14-1 24 1s16 1 24-1v6c-8 3-14 0-24 1S8 9 0 11z" fill="#8a9a35" />
+      {[[11, 19], [25, 17], [38, 20]].map(([x, y]) => <g key={x}><circle cx={x} cy={y} r="5.4" fill="#7a5242" /><circle cx={x} cy={y} r="3.6" fill="#94695a" /><circle cx={x} cy={y} r="0.9" fill="#3c2f2a" /></g>)}
+      <path d="M11 19v9h27v-8M25 17v11" fill="none" stroke="#b5883f" strokeWidth="1.8" />
+    </>
+  ),
+  estacaoDeManobra: (
+    <>
+      {[7, 14].map((y) => <g key={y}><path d={`M0 ${y}h48`} stroke="#5b4636" strokeWidth="5.4" strokeDasharray="1.6 1.8" /><path d={`M0 ${y - 1.6}h48M0 ${y + 1.6}h48`} stroke="#b4b8b6" strokeWidth="0.9" /></g>)}
+      <path d="M8 4.6h11v4.8H8zM20.4 4.6h9v4.8h-9z" fill="#3d454a" />
+      <path d="M9 5.6h3.4v2.8H9z" fill="#d6a63a" />
+      <path d="M12 21h24v9H12z" fill="#7a4a3a" />
+      <path d="M12 21h24v3.4H12z" fill="#565b5f" />
+    </>
+  ),
+  arranhaCeu: (
+    <>
+      <path d="M11 4h26v27H11z" fill="#8f8775" />
+      <path d="M14 7h20v21H14z" fill="#a89d85" />
+      <path d="M18 11h12v13H18z" fill="#c3b592" />
+      <path d="M24 12.5v10M19.6 17.5h8.8M20.8 14.2l6.4 6.6M27.2 14.2l-6.4 6.6" stroke="#c8963c" strokeWidth="1.2" />
+    </>
+  ),
+  bunker: (
+    <>
+      <path d="M12 9h24l4 7-4 8H12l-4-8z" fill="#8d8b80" />
+      <path d="M16 12h16v8H16z" fill="#a5a295" />
+      <path d="M22.6 2h2.8v11h-2.8z" fill="#3a3d3b" />
+      <path d="M20 17h8v3.6h-8z" fill="#23211d" />
+      {[6, 15, 24, 33, 42].map((x) => <path key={x} d={`M${x - 2} 31l2-4 2 4z`} fill="#c0bcab" />)}
+    </>
+  ),
 }
 
 /** O retrato de um lugar no cartão da escolha. O nome vem ao lado: o desenho é só para o olho. */
 export const MiniaturaDoLugar = ({ tipo }: { readonly tipo: TipoDeLugar }) => (
   <svg className="lb-lugares__retrato" viewBox="0 0 48 34" aria-hidden="true" focusable="false">
-    <rect width="48" height="34" rx="4" fill="#7fa45c" />
+    <rect width="48" height="34" rx="4" fill={ehDoDieselpunk(tipo) ? '#57544c' : '#7fa45c'} />
     {DESENHO[tipo]}
   </svg>
 )

@@ -96,6 +96,12 @@ export type MaterialDaParede =
   // O vulcão (30/12/2026).
   | 'basalto-em-colunas-com-brasa'
   | 'obsidiana-com-brasa'
+  // O dieselpunk (31/12/2026).
+  | 'concreto-rebitado'
+  | 'aco-rebitado'
+  | 'tijolo-com-fuligem'
+  | 'vidro-aramado'
+  | 'fachada-deco'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'

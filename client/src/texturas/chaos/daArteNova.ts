@@ -92,6 +92,9 @@ export const CHAOS_DO_VULCAO: readonly DefinicaoDeTextura[] = [
   doVulcao.crostaComBrasa, doVulcao.crostaViva, doVulcao.cinzaFunda, doVulcao.cinzaFundaComPedras, doVulcao.obsidianaPolida, doVulcao.obsidianaComBrasa,
 ]
 
+/** O dieselpunk (31/12/2026): seis cartões de duas formas. No fim da lista. */
+export { CHAOS_DO_DIESELPUNK } from './doDieselpunk'
+
 export const NEVES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
   neveDeCacos.textura, neveDeCacos.grandes, neveDeCacos.manchas, neveDeCacos.luar,
   neveComCisco.textura, neveComCisco.rala, neveComCisco.cheia,

@@ -71,6 +71,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'fabricaEUsina', titulo: 'Fábrica e usina' },
   // Entraram em 29/12/2026 (pedido do dono, o céu steampunk). As peças de vapor de antes aparecem também aqui (`TAMBEM_NO_GRUPO`).
   { id: 'maquinasAVapor', titulo: 'Máquinas a vapor' },
+  // Entrou em 31/12/2026 (pedido do dono, os outros punks). A fábrica, a usina, o óleo e a guerra de antes aparecem também aqui (`TAMBEM_NO_GRUPO`).
+  { id: 'dieselpunk', titulo: 'Dieselpunk' },
   { id: 'canosEEngrenagens', titulo: 'Canos e engrenagens' },
   // Entrou em 30/12/2026 (pedido do dono): os dirigíveis, o balão, o planador e as peças deles.
   { id: 'ceu', titulo: 'Céu e dirigíveis' },
