@@ -20,6 +20,7 @@ import { assinaturaDaRua, ruasDosBairros } from '../ruas'
 import { marComTerra } from '../obstaculos'
 import { caixasDoMestre, vaoLivre } from './coisasDoMestre'
 import { type Terreno } from './plano'
+import { semOsLugares } from '../../lugares/tirar'
 import { casasDaComum, casasNaCidade, ehDaComum, maiorQueCabe, terrenoDaPlanta } from './planta'
 
 /** Entre a cidade do mestre e a que nasce ao lado, em casas. */
@@ -45,6 +46,8 @@ export interface CidadeQueSai {
   readonly abertas: number
   /** As ruas que ele puxou à mão. */
   readonly ruasDele: number
+  /** Os pontos turísticos que vieram com ela. */
+  readonly pontos: number
 }
 
 /** O que dá lugar à cidade nova: nada, só a que nasceu do botão, ou toda a cidade, com as ruas que o mestre puxou. */
@@ -77,9 +80,9 @@ export function ficaNoLugarDela({ cidade, grid }: MapData, { origem: [x, y], lad
 }
 
 /** O que a cidade do mapa tem. */
-export function contarACidade({ cidade, floor }: Pick<MapData, 'cidade' | 'floor'>): CidadeQueSai {
+export function contarACidade({ cidade, floor, lugares = [] }: Pick<MapData, 'cidade' | 'floor' | 'lugares'>): CidadeQueSai {
   const abertas = cidade?.abertas?.length ?? 0
-  return { casas: (cidade?.casas.length ?? 0) + abertas, bairros: cidade?.bairros.length ?? 0, abertas, ruasDele: ruasDaObra({ cidade, floor }, new Set(cidade?.pronta?.ruas)).length }
+  return { casas: (cidade?.casas.length ?? 0) + abertas, bairros: cidade?.bairros.length ?? 0, abertas, ruasDele: ruasDaObra({ cidade, floor }, new Set(cidade?.pronta?.ruas)).length, pontos: lugares.filter((l) => l.daCidade === true).length }
 }
 
 type MapaComCidade = Pick<MapData, 'cidade' | 'floor' | 'walls'> & Partial<Pick<MapData, 'aguas' | 'props'>>
@@ -264,7 +267,8 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
 export const semACidade = (antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapData => tempestadeSoNoFerro(tirarACidade(antes, qual))
 
 function tirarACidade(antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapData {
-  const map = semAsCasasAbertas(antes, casasAbertas(antes))
+  const comPontos = semAsCasasAbertas(antes, casasAbertas(antes))
+  const map = semOsLugares(comPontos, (comPontos.lugares ?? []).filter((l) => l.daCidade === true))
   const { cidade, ...resto } = map
   if (cidade === undefined) return map
   const portoes = new Set(idsDosPortoes(cidade))

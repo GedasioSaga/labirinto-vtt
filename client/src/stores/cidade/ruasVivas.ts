@@ -5,7 +5,7 @@
  */
 import { mesmosArredores, ondeMudou } from '../../regras/cidade/arredores'
 import type { GestoPedido } from '../../regras/cidade/gestos'
-import { ruaDoMestre, serveDeRua } from '../../regras/cidade/ruas'
+import { chaoDosLugares, ruaDoMestre, serveDeRua } from '../../regras/cidade/ruas'
 import type { RuaDaCena } from '../../regras/cidade/terreno'
 import type { FloorPiece, MapData } from '../../types/map'
 import { gestoEmCurso } from '../mapa/gesto'
@@ -19,10 +19,13 @@ const OLHAR_DE_NOVO_MS = 60
 const mesmoTraco = (a: RuaDaCena | null, b: RuaDaCena | null): boolean =>
   a === b || (a !== null && b !== null && a.largura === b.largura && a.linha.length === b.linha.length && a.linha.every(([x, y], i) => x === b.linha[i][0] && y === b.linha[i][1]))
 
-/** O que mudou de lugar ou de largura entre dois chãos. Trocar só o material não mexe em casa. */
-function ruasQueMudaram(antes: readonly FloorPiece[], agora: readonly FloorPiece[], grade: number): { readonly sairam: RuaDaCena[]; readonly entraram: string[] } {
-  const deAntes = new Map(antes.map((p) => [p.id, p]))
-  const deAgora = new Map(agora.map((p) => [p.id, p]))
+/** O que mudou de lugar ou de largura entre dois chãos. Trocar só o material não mexe em casa, e a alameda de um lugar pronto não é rua. */
+function ruasQueMudaram(antes: MapData, agora: MapData, grade: number): { readonly sairam: RuaDaCena[]; readonly entraram: string[] } {
+  const semAlamedas = (map: MapData): ReadonlyMap<string, FloorPiece> => {
+    const doLugar = chaoDosLugares(map)
+    return new Map(map.floor.filter((p) => !doLugar.has(p.id)).map((p) => [p.id, p]))
+  }
+  const [deAntes, deAgora] = [semAlamedas(antes), semAlamedas(agora)]
   const rua = (p: FloorPiece | undefined): RuaDaCena | null => (p === undefined || !serveDeRua(p) ? null : ruaDoMestre(p, grade))
   const sairam: RuaDaCena[] = []
   const entraram: string[] = []
@@ -56,7 +59,7 @@ export function ligarRuasVivas(): () => void {
       relogio = setTimeout(olhar, OLHAR_DE_NOVO_MS)
       return
     }
-    const { sairam, entraram } = ruasQueMudaram(antesDeTudo.floor, map.floor, map.cidade.grade)
+    const { sairam, entraram } = ruasQueMudaram(antesDeTudo, map, map.cidade.grade)
     const onde = ondeMudou(antesDeTudo, map)
     const gestos: GestoPedido[] = [
       ...(sairam.length + entraram.length === 0 ? [] : [{ tipo: 'ruasMudaram' as const, antes: sairam.map(({ linha, largura }) => ({ linha, largura })), agora: entraram }]), // as const: o nome do gesto

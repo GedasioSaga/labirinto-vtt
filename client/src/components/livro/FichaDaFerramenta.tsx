@@ -22,6 +22,9 @@ import { CampoSeg } from '../grimorio/CampoSeg'
 import { Nota, type NotaProps } from '../grimorio/Nota'
 import { EscolhaDoObjeto, acharNasOpcoes, type AchadoDeOutraFerramenta, type DaOutraFerramenta } from './EscolhaDoObjeto'
 import { ehObjetoTracado, jeitoDoFio } from '../../lib/mobilia/fio'
+import { acharLugares, escolherLugar } from '../lugares/acharLugares'
+import { LugaresProntos } from '../lugares/LugaresProntos'
+import { MiniaturaDoLugar } from '../lugares/MiniaturaDoLugar'
 import { FrestasDoMapa } from './FrestasDoMapa'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
 import './fichaDaFerramenta.css'
@@ -154,10 +157,16 @@ function acharCarimbos(consulta: string): AchadoDeOutraFerramenta[] {
  * à ferramenta Construção com ela escolhida, para quem procura "torre" onde sempre procurou não achar que sumiu. Os
  * carimbos entraram em 29/12/2026, pela mesma razão: a pedra solta, a raiz e a estalagmite são carimbo. A plataforma no
  * ar (30/12/2026) é uma peça de Chão: quem procura "ilha" ou "passarela" sai com o Chão armado para desenhar uma.
+ * O lugar pronto (30/12/2026) abre a seção dele, com o lugar já escolhido.
  */
 function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] {
   const construcoes = eixoDaVariante(CONSTRUCAO_TIPO_GROUP, variantes, iconeDaOpcao)
   return [
+    {
+      nome: 'Lugares prontos',
+      achar: (consulta) => acharLugares(consulta).map(({ tipo, nome }) => ({ id: tipo, label: nome, icon: <MiniaturaDoLugar tipo={tipo} /> })),
+      escolher: escolherLugar,
+    },
     {
       nome: NOME_DA_FERRAMENTA_CONSTRUCAO,
       achar: (consulta) => acharNasOpcoes(construcoes.opcoes, consulta),
@@ -200,6 +209,7 @@ function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; varian
   if (grupo.storeKey === 'mobiliaTipo') {
     return (
       <>
+        <LugaresProntos />
         {/* O muro de fogo (15/11/2026) é traçado, não posto: o jeito de traçar fica em cima da lista, à vista sem rolar. */}
         {marcada !== null && ehObjetoTracado(marcada) && <TracadoDoMuroDeFogo fio={jeitoDoFio(marcada)} />}
         <EscolhaDoObjeto
@@ -212,7 +222,14 @@ function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; varian
       </>
     )
   }
-  if (grupo.storeKey === 'construcaoTipo') return <EscolhaDoObjeto rotulo={grupo.label} opcoes={opcoes} marcada={marcada} escolher={escolher} />
+  if (grupo.storeKey === 'construcaoTipo') {
+    return (
+      <>
+        <LugaresProntos />
+        <EscolhaDoObjeto rotulo={grupo.label} opcoes={opcoes} marcada={marcada} escolher={escolher} />
+      </>
+    )
+  }
 
   const comIcone = opcoes.map((opcao) => ({ ...opcao, icon: opcao.icon ?? iconeDaFicha(grupo, opcao.id) }))
   // Com ícone, três opções já pedem a grade (ícone em cima do nome, como as formas do protótipo).

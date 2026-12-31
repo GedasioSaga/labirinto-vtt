@@ -115,6 +115,10 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   mesinhaDeCela: { papel: 'mesa', frente: SUL, lugares: 1 },
   // Balcões (27 e 28): o freguês fica embaixo.
   balcao: { papel: 'balcao', frente: SUL },
+  // O guichê (30/12/2026, os pontos turísticos): o freguês fica embaixo, na janelinha.
+  bilheteria: { papel: 'balcao', frente: SUL },
+  // A fila de três da plateia: o encosto embaixo, e todos olham para o palco, em cima.
+  poltronasDeTeatro: { papel: 'assento', lugares: 3, frente: ['norte'] },
   // As banquetas altas na frente, uma por casa.
   balcaoDeTaverna: { papel: 'balcao', frente: SUL, lugares: 3 },
   // Os móveis de imagem da taverna, lote 1 (20/12/2026). O banco encosta na parede em cima e olha para o sul.

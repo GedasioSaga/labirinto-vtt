@@ -9,7 +9,7 @@
  * A PEÇA QUE ANDA: `versao` monta de uma vez a imagem inteira, a parte parada e as peças de cima (`../pecasQueMexem.ts`). A sombra de quem
  * gira fica sempre na parte parada, e a tampa (o cilindro que esconde a haste) é uma peça que não anda.
  */
-import type { AnimacaoDoMovel } from '../../../../lib/mobilia/animadores'
+import { noPercurso, type AnimacaoDoMovel } from '../../../../lib/mobilia/animadores'
 import { misturar, type Rgb } from '../../../ruido'
 import { naPegada } from '../apoioDaCasaEDoHospital'
 import { naRepeticao, type Obra, type Pincel } from '../apoioDaLoja'
@@ -346,6 +346,12 @@ export function naMedida(largura: number, altura: number) {
     gira: (x: number, y: number, segundos: number): AnimacaoDoMovel => ({ animador: 'girar', pivo: pivo(x, y), periodoMs: segundos * 1000 }),
     tremula: (x: number, y: number, segundos: number, graus: number): AnimacaoDoMovel => ({ animador: 'oscilar', pivo: pivo(x, y), periodoMs: segundos * 1000, amplitudeGraus: graus }),
     anda: (x: number, y: number, segundos: number, parte = 0): AnimacaoDoMovel => ({ animador: 'vaiEVem', pivo: { x: 0.5, y: 0.5 }, periodoMs: segundos * 1000, curso: { x: x / (largura * G), y: y / (altura * G), parte } }),
+    /** A volta fechada pelos pontos (px do desenho, à mesma distância um do outro): a peça é desenhada no ponto `parte` (0 a 1) dela. */
+    percorre: (pontos: readonly Ponto[], segundos: number, parte: number, vira: boolean): AnimacaoDoMovel => {
+      const daVolta = pontos.map(([x, y]) => pivo(x, y))
+      const { x, y } = noPercurso(daVolta, parte)
+      return { animador: 'percurso', pivo: { x, y }, periodoMs: segundos * 1000, percurso: { pontos: daVolta, parte, vira } }
+    },
     /** A haste do motor: o eixo da roda, o raio do pino e o comprimento dela. */
     biela: (eixo: Ponto, raio: number, haste: number, segundos: number, peca: 'haste' | 'cruzeta'): AnimacaoDoMovel => ({
       animador: 'biela', pivo: pivo(eixo[0] + raio + (peca === 'haste' ? 0 : haste), eixo[1]), periodoMs: segundos * 1000, biela: { raio: raio / (largura * G), haste: haste / (largura * G), peca },

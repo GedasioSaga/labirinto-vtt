@@ -103,7 +103,7 @@ export const FICHAS_DA_RUA_MODERNA: Readonly<Record<IdDaRuaModerna, MovelDaArteN
     tamanho: { largura: 2.4, altura: 2.4 },
     alturaDaSombra: 1.2,
     barra: true,
-    palavras: ['quiosque', 'lanche', 'cachorro-quente', 'flores', 'floricultura', 'sorvete', 'praça', 'ambulante', 'toldo', 'rua', 'cidade'],
+    palavras: ['quiosque', 'lanche', 'cachorro-quente', 'flores', 'floricultura', 'sorvete', 'praça', 'ambulante', 'toldo', 'rua', 'cidade', 'diversão', 'passeio', 'ponto turístico'],
     versoes: [{ id: 'lanche', nome: 'De lanche' }, { id: 'flores', nome: 'De flores' }, { id: 'fechado', nome: 'Fechado' }],
     riscos: [linha(-0.95, -0.95, 0.95, -0.95, 0.95, 0.82, -0.95, 0.82, -0.95, -0.95), linha(-0.95, -0.95, 0.95, 0.82), linha(0.95, -0.95, -0.95, 0.82), linha(-0.66, 0.82, -0.66, 0.98, 0.66, 0.98, 0.66, 0.82), linha(-0.26, 0.02, 0.26, -0.14)],
   },

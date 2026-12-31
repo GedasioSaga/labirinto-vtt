@@ -10,7 +10,7 @@ import type { CasaLeve, CidadeDoMapa, EscolhasDaCidade } from '../../types/mapa/
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import { casasAbertas, comAsCasasFechadas, semAsCasasAbertas } from './abertas'
 import { ehDaPraca } from './becos'
-import { gravarQuintal } from './blocoDoQuintal'
+import { gravarQuintal, type PecaDoQuintal } from './blocoDoQuintal'
 import { blocosDepoisDoGesto, zonaDoQuintal } from './blocosDoGesto'
 import type { Caixa } from './contas'
 import { fazerGesto, type GestoDaCidade, type GestoPedido } from './gestos'
@@ -166,6 +166,12 @@ function contarAMuralha(cena: CenaDaCidade, id: number | undefined): Pick<Respos
   return { muralha: { id: muralha.id, torres: quantas(TORRE), portoes: quantas(PORTAO) } }
 }
 
+/** A cidade desta cena, com este quintal, pronta para entrar no mapa. Quem mexe na cena grava por aqui: a capital não perde os monumentos, nem o porto o farol. */
+export function cidadeComQuintal(cena: CenaDaCidade, pecas: readonly PecaDoQuintal[]): CidadeDoMapa {
+  const { grade, proximo, bairros, casas, muralhas = [] } = cena
+  return { grade, proximo, bairros, casas, quintal: gravarQuintal(pecas), ...(muralhas.length === 0 ? {} : { muralhas }), ...aparenciaDe(cena), ...capitalDe(cena), ...asObras(cena) }
+}
+
 const SO_APARENCIA: ReadonlySet<GestoDaCidade['tipo']> = new Set(['mudarEstilo', 'mudarMoinhos', 'mudarImperio', 'mudarTerreno'])
 
 /** O gesto inteiro: as casas, as ruas, a muralha com os portões e o quintal. */
@@ -178,13 +184,13 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
     ruasNovas, ruasTrocadas, ...(obras.length === 0 ? {} : { obras }), ruasQueSaem, nasceram, sairam, avisos, ...(bairro === undefined ? {} : { bairro }), ...(mexida === undefined ? {} : { mexida }), ...(r.ilha === undefined ? {} : { ilha: r.ilha }), ...(r.marcos === undefined ? {} : { marcos: r.marcos }),
     ...contarAMuralha(cena, r.muralha), ...(portas === undefined ? {} : { portas }), igual: cena === antes && portas === undefined,
   }
-  const { grade, proximo, bairros, casas, muralhas = [] } = cena
+  const { bairros, casas, muralhas = [] } = cena
   // A ilha com anotação segura a cidade: a única ilha, virada em mata, ainda é dela.
   if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (cena.monumentos ?? []).length === 0 && (comum.ilha?.terras ?? cena.mar?.enfeites?.terras ?? []).length === 0) return { ...comum, cidade: null, patios: 0 }
   const quintal = quintalDaCidade(cena, mexida === undefined ? undefined : zonaDoQuintal(mexida))
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
   const ligouOCampo = (gesto.tipo === 'escolhas' && gesto.muda.campo === true) || (gesto.tipo === 'contornar' && gesto.escolhas.campo === true)
-  return { ...comum, ...(ligouOCampo && quintal.noCampo === 0 ? { semCampo: true } : {}), ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(SO_APARENCIA.has(gesto.tipo) ? { soAparencia: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }), ...aparenciaDe(cena), ...capitalDe(cena), ...asObras(cena) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
+  return { ...comum, ...(ligouOCampo && quintal.noCampo === 0 ? { semCampo: true } : {}), ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(SO_APARENCIA.has(gesto.tipo) ? { soAparencia: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: cidadeComQuintal(cena, quintal.pecas), patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
 }
 
 /** A casa que não mudou continua a MESMA tupla: a resposta do worker chega em cópia, e o desenho só refaz o que é outro. */

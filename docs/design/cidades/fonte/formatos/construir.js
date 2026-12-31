@@ -5,12 +5,13 @@
  */
 import { AGUA_PADRAO, aguaEm, beiraEm, campoDoEstado } from '../agua.js'
 import { comARua, criarEstado, porBairro, porMuralha, porPraca, porRua } from '../cidade.js'
-import { amostrar, comprimento, curto, dentroDoContorno, enxugar } from '../contas.js'
+import { amostrar, comprimento, curto, dentroDoContorno, distanciaDoRetangulo, enxugar } from '../contas.js'
 import { porCais, porMarco } from '../gestosDaAgua.js'
 import { jeitoCompleto } from '../imperio/estilos.js'
+import { cantosDoMonumento } from '../imperio/obstaculos.js'
 import { linhaDaRua, partesDaRua } from '../ruas.js'
 import { arredores } from './arredores.js'
-import { CHAO_DO_MONUMENTO, criarCapitalNoFormato } from './capitalNoFormato.js'
+import { ATE_O_FIM, CHAO_DO_MONUMENTO, criarCapitalNoFormato } from './capitalNoFormato.js'
 import { RAIO_DO_CASTELO } from './castelo.js'
 import { amaciar, areaDaVolta, malhaDe, recortar, voltasDaMalha } from './contorno.js'
 import { SEMPRE_MURADOS } from './escolhasDoFormato.js'
@@ -19,7 +20,7 @@ import { planoDoFormato, secoNoPlano } from './planos.js'
 import { podar } from './podar.js'
 import { sorteioDe } from './sorteio.js'
 import { AVENIDA, RUA, espalhar } from './tracados.js'
-import { criarVias, vestirPontes } from './vias.js'
+import { criarVias, ligarGrupos, vestirPontes } from './vias.js'
 
 const VOLTA = Math.PI * 2
 /** Da água, por tipo de beira (praia, falésia, cais): até a muralha, até a rua da margem e até a primeira casa. */
@@ -38,8 +39,6 @@ const [DA_CAPITAL_CHEIA, FOLGA_DAS_CHEIAS] = [0.3, [[1700, 0], [3000, 0.13], [10
 /** Quanto a volta de dentro fica para dentro da de fora, quando ele pede duas muralhas. */
 const SEGUNDA_VOLTA = 0.42
 const COM_SEGUNDA_VOLTA = ['centro', 'rio', 'circulos', 'peninsula']
-/** A emenda entre duas ruas tem pelo menos este tamanho. */
-const EMENDA = 8
 /** De quantos quadrados é o degrau da muralha: a sombra dela tem este tamanho. */
 const degrauDe = (jeito) => curto(4 + 17 * (jeito.alturaDegrau ?? 0.5))
 
@@ -137,12 +136,17 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
   const foraDasPracas = (x, y) => redondas.reduce((m, [px, py, r]) => Math.min(m, comprimento(px - x, py - y) - r * 0.9), capital ? capital.foraDele(x, y) : 999)
 
   // ------------------------------------------------ as ruas
-  const vias = criarVias(() => e, (rua, linha) => gesto(rua.reta ? porReta(rua, linha) : semEncostar(rua, linha)), capital ? { livre: (x, y) => capital.foraDele(x, y) > -1 } : {})
+  const novasVias = () => criarVias(() => e, (rua, linha) => gesto(rua.reta ? porReta(rua, linha) : semEncostar(rua, linha)), { trocar, ...(capital ? { livre: (x, y) => capital.foraDele(x, y) > -1 } : null) })
+  let vias = novasVias()
+  function trocar(rua, pedacos) {
+    e = { ...e, ruas: e.ruas.filter((r) => r !== rua) }
+    for (const p of pedacos) gesto(porReta(rua, p))
+  }
   /** A curva de uma rua pode avançar na quina do palácio: aí ela vai de ponto a ponto, sem arredondar. */
   function semEncostar(rua, linha) {
     const r = porRua(e, linha, rua)
     const posta = r.estado.ruas[r.estado.ruas.length - 1]
-    return capital && r.estado.ruas.length > e.ruas.length && amostrar(linhaDaRua(posta), 1).some(([x, y]) => capital.foraDele(x, y) < -1.2) ? porReta(rua, linha) : r
+    return capital && r.estado.ruas.length > e.ruas.length && amostrar(linhaDaRua(posta), 1).some(([x, y]) => capital.foraDele(x, y) < Math.max(-1.2, rua.largura / 2 - ATE_O_FIM + 0.1)) ? porReta(rua, linha) : r
   }
   /** A rua que não faz curva: a avenida da capital e a que dá a volta no palácio, que arredondada encostaria nele. */
   function porReta({ largura, chao, avenida }, linha) {
@@ -157,7 +161,10 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
   }
   for (const n of nucleos) {
     n.ronda = daRonda(n)
-    for (const v of voltasDe(n.ronda, 500)) vias.por([...v, v[0]], { ...RUA, largura: n.murado ? 2.5 : 3 }, { inteira: true })
+    const largura = n.murado ? 2.5 : 3
+    // Com a margem perto do palácio, a ronda abre no lugar em que encostaria nele.
+    const noPalacio = (x, y) => (capital ? capital.foraDele(x, y) - (largura / 2 - ATE_O_FIM + 0.2) : 99)
+    for (const v of voltasDe(n.ronda, 500)) vias.por([...v, v[0]], { ...RUA, largura }, { inteira: true, ...(amostrar(v, 1).every((p) => noPalacio(...p) > 0) ? null : { corte: noPalacio }) })
   }
   const noMapa = (x, y) => Math.min(x + 3, y + 3, L + 3 - x, A + 3 - y)
   if (capital) {
@@ -224,13 +231,14 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
   }
   for (const [k, { p, cara: { paleta, classe, ...escolhas } }] of [...lotes, ...deFora].entries()) {
     const r = porBairro(e, enxugar(p, 0.5), { semente: semente + k, paleta, classe, escolhas })
-    // O bairro sem rua nenhuma abre uma só dele; se ela não chega às outras, ninguém chegaria naquelas casas.
-    if (r.estado.ruas.every((rua) => rua.bairro !== r.id || !rua.fixa || vias.encosta(rua))) gesto(r)
+    // O bairro sem rua nenhuma abre uma só dele; se ela cai na água ou não chega às outras, ninguém chegaria naquelas casas.
+    if (r.estado.ruas.every((rua) => rua.bairro !== r.id || !rua.fixa || (vias.encosta(rua) && amostrar(linhaDaRua(rua), 1).every((v) => seco(...v) > 0)))) gesto(r)
     yield { estado: e, parte: 0.06 + (0.93 * (k + 1)) / (lotes.length + deFora.length) }
   }
   // O muro que ficou em volta de um pedaço de terra sem casa não guarda ninguém.
   if (e.muralhas.length > 1) e = { ...e, muralhas: e.muralhas.filter((m) => !m.fechada || e.casas.filter((c) => dentroDoContorno(m.p, c[1], c[2])).length > POUCAS_CASAS) }
   e = podar(e)
+  if (capital) estreitarBecos()
   yield { estado: { ...e, travessias: e.ruas.reduce((n, r) => n + (r.feitio ? 0 : partesDaRua(e, r).travessias.length), 0) }, parte: 1 }
 
   function caraDoLote(p, n) {
@@ -272,25 +280,25 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
     }
   }
 
-  /** Junta com pontes e ruas curtas os pedaços da cidade que nenhuma avenida ligou. */
+  /** O que nenhuma avenida ligou ganha ponte ou rua curta. */
   function ligarOQueSobrou() {
-    for (let volta = 0; volta < 24; volta += 1) {
-      // Do meio de uma ponte não sai rua.
-      const grupos = vias.grupos().map((g) => g.filter(([x, y]) => seco(x, y) > 4)).filter((g) => g.length)
-      if (grupos.length < 2) return
-      const [maior, ...outros] = grupos
-      let melhor = null
-      for (const g of outros) for (const a of g) for (const b of maior) {
-        const d = comprimento(a[0] - b[0], a[1] - b[1])
-        // Nem por cima do castelo, nem por dentro de uma praça.
-        if ((!melhor || d < melhor.d) && amostrar([a, b], 3).every((p) => foraDasPracas(...p) > -1)) melhor = { d, a, b }
-      }
-      if (!melhor) return
-      // Rua muito curta não nasce: a emenda pequena entra um pouco em cada uma das duas.
-      const { a, b, d } = melhor
-      const f = Math.max(0, EMENDA - d) / 2 / (d || 1)
-      const [dx, dy] = d ? [(b[0] - a[0]) * f, (b[1] - a[1]) * f] : [EMENDA / 2, 0]
-      if (!vias.por([[a[0] - dx, a[1] - dy], [b[0] + dx, b[1] + dy]], { ...RUA }, { inteira: true })) return
-    }
+    // Do meio de uma ponte não sai rua; e nenhuma passa por cima do castelo nem por dentro de uma praça.
+    ligarGrupos(vias, { serve: (x, y) => seco(x, y) > 4, livre: (x, y) => foraDasPracas(x, y) > -1, rua: () => RUA })
+    // O pedaço de avenida que a curva do rio deixou sozinho num canto do mapa não leva a lugar nenhum.
+    const soltas = vias.soltas()
+    if (!soltas.size) return
+    e = { ...e, ruas: e.ruas.filter((r) => !soltas.has(r.id)) }
+    vias = novasVias()
+  }
+
+  /** O beco que raspa na parede de um monumento fica mais estreito. */
+  function estreitarBecos() {
+    const obras = e.monumentos.map((m) => cantosDoMonumento(m))
+    e = { ...e, ruas: e.ruas.map((r) => {
+      if (!r.beco) return r
+      const linha = linhaDaRua(r)
+      const falta = obras.reduce((m, P) => linha.slice(1).reduce((d, b, i) => Math.min(d, distanciaDoRetangulo(P, linha[i], b)), m), 99) - r.largura / 2
+      return falta < 0 && falta > -0.3 ? { ...r, largura: curto(r.largura + falta * 2 - 0.1) } : r
+    }) }
   }
 }

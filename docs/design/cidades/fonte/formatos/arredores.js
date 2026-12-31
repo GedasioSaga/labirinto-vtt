@@ -48,8 +48,14 @@ export function arredores({ plano, jeito, q, h, dentro, seco, vias, ruas }) {
 
   // ---------------------------------------------------- as aldeias
   const passo = 13
-  const campo = []
-  for (let y = 24; y < A - 24; y += passo) for (let x = 24; x < L - 24; x += passo) if (livre(x, y) > 38) campo.push([x + q(x + y) * 8, y + q(x - y) * 8])
+  const comFolga = (folga, moldura) => {
+    const campo = []
+    for (let y = moldura; y < A - moldura; y += passo) for (let x = moldura; x < L - moldura; x += passo) if (livre(x, y) > folga) campo.push([x + q(x + y) * 8, y + q(x - y) * 8])
+    return campo
+  }
+  // Na península sobra pouco chão fora dos muros: a aldeia chega mais perto deles.
+  const longe = comFolga(38, 24)
+  const campo = longe.length ? longe : comFolga(22, 15)
   const jaPostos = [...plano.vilas.map((v) => [v.x, v.y])]
   for (const [k, [x, y]] of espalhar(campo, jeito.aldeias ?? plano.aldeias ?? 3, () => true, jaPostos).entries()) {
     const caminho = estradaAte(x, y, k)

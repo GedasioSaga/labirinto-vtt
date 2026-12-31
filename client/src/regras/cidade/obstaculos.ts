@@ -30,7 +30,7 @@ const EM_VOLTA_DA_PLACA = 1.5
 /** Largura do rio sem largura guardada, em casas (a mesma de `lib/agua`). */
 const LARGURA_DO_RIO = 2
 
-type MapaDosObstaculos = Pick<MapData, 'grid' | 'walls' | 'regions' | 'props' | 'tokens' | 'pins' | 'stairs' | 'aguas' | 'abismos' | 'abismoPintado' | 'trilhos'> & Partial<Pick<MapData, 'cidade'>>
+type MapaDosObstaculos = Pick<MapData, 'grid' | 'walls' | 'regions' | 'props' | 'tokens' | 'pins' | 'stairs' | 'aguas' | 'abismos' | 'abismoPintado' | 'trilhos'> & Partial<Pick<MapData, 'cidade' | 'lugares'>>
 
 function pares(xy: readonly number[], grade: number): Ponto[] {
   const pontos: Ponto[] = []
@@ -71,6 +71,8 @@ export function obstaculosDoMapa(map: MapaDosObstaculos, grade: number): Barrado
   }
   for (const abismo of abismosDoMapa(map) ?? []) if (pisoDe(abismo) === 0) areas.push({ p: contorno(abismo.pontos) })
   for (const obstaculo of obstaculosDeObjeto(map.props, map.grid, 0)) areas.push({ p: contorno(obstaculo.contorno) })
+  // O terreno inteiro do lugar pronto (P61), e não só o que barra: casa e campo não nascem no meio do gramado dele.
+  for (const l of map.lugares ?? []) if (pisoDe(l) === 0) areas.push({ p: [p(l.x, l.y), p(l.x + l.largura, l.y), p(l.x + l.largura, l.y + l.altura), p(l.x, l.y + l.altura)] })
   for (const t of map.tokens) if (pisoDe(t) === 0) linhas.push({ p: [p(t.x, t.y)], r: (tokenSizeInSquares(t) / 2 + EM_VOLTA_DE_GENTE) * terreo, passageiro: true })
   for (const pino of map.pins) if (pisoDe(pino) === 0) linhas.push({ p: [p(pino.x, pino.y)], r: (0.5 + EM_VOLTA_DE_GENTE) * terreo, passageiro: true })
   for (const escada of map.stairs) {
