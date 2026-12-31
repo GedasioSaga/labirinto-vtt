@@ -1,17 +1,22 @@
 /** O CHÃO EM VOLTA DA CIDADE (P57): o material da peça que o botão põe embaixo dela, em cada terreno. Trocar de terreno troca só ele, e a grama volta a ser a que era. Pura. */
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { FloorPiece } from '../../../types/map'
+import type { QualCampo } from '../../../types/mapa/terrenoDaCidade'
+import { ehCampo } from './escolhasDoTerreno'
 import type { ChaoDeAntes, CidadeDoMapa, EscolhasDaCidade } from '../../../types/mapa/cidade'
 
-export type ChaoEmVolta = 'grama-calma' | 'grama-seca' | 'areia-do-deserto' | 'areia-de-ferro'
-export const CHAOS_EM_VOLTA: readonly ChaoEmVolta[] = ['grama-calma', 'grama-seca', 'areia-do-deserto', 'areia-de-ferro']
-export const ehChaoDeAreia = (material: string): boolean => material === 'areia-do-deserto' || material === 'areia-de-ferro'
+type ChaoDoCampo = 'neve-em-volta' | 'mata-em-volta' | 'pantano-em-volta' | 'terra-seca-em-volta'
+const CHAO_DO_CAMPO: Readonly<Record<QualCampo, ChaoDoCampo>> = { neve: 'neve-em-volta', mata: 'mata-em-volta', pantano: 'pantano-em-volta', seca: 'terra-seca-em-volta' }
+export type ChaoEmVolta = 'grama-calma' | 'grama-seca' | 'areia-do-deserto' | 'areia-de-ferro' | ChaoDoCampo
+export const CHAOS_EM_VOLTA: readonly ChaoEmVolta[] = ['grama-calma', 'grama-seca', 'areia-do-deserto', 'areia-de-ferro', ...Object.values(CHAO_DO_CAMPO)]
+/** O chão que não é a grama: por cima dele há pintura do terreno. */
+export const ehChaoDoTerreno = (material: string): boolean => CHAOS_EM_VOLTA.some((m) => m === material) && !material.startsWith('grama')
 const ehChaoEmVolta = (material: string | undefined): boolean => CHAOS_EM_VOLTA.some((m) => m === material)
 
 type Cara = Pick<EscolhasDaCidade, 'terreno' | 'estilo'>
 /** A cidade branca pede a grama seca do sul. */
 export const chaoEmVolta = ({ terreno, estilo }: Cara): ChaoEmVolta =>
-  terreno === undefined ? (estilo === undefined ? 'grama-calma' : 'grama-seca') : terreno.qual === 'ferro' ? 'areia-de-ferro' : 'areia-do-deserto'
+  terreno === undefined ? (estilo === undefined ? 'grama-calma' : 'grama-seca') : ehCampo(terreno) ? CHAO_DO_CAMPO[terreno.qual] : terreno.qual === 'ferro' ? 'areia-de-ferro' : 'areia-do-deserto'
 
 /** O que veio do arquivo: só peça e chão que ele conhece. */
 export function lerChaoDeAntes(valor: unknown): Pick<CidadeDoMapa, 'chaoDeAntes'> {
@@ -28,7 +33,7 @@ export function comOChaoEmVolta(floor: FloorPiece[], { chaoDeAntes = [], ...ante
   if (antes.terreno?.qual === agora.terreno?.qual) return { floor, chaoDeAntes }
   const [daCidade, material, eram] = [antes.pronta?.grama, chaoEmVolta(agora), new Map(chaoDeAntes)]
   const muda = (p: FloorPiece): boolean => pisoDe(p) === 0 && p.op === 'add' && p.shape.kind !== 'corridor' && p.material !== undefined && (daCidade === undefined || p.id === daCidade)
-    && (antes.terreno === undefined ? ehChaoEmVolta(p.material) : ehChaoDeAreia(p.material))
+    && (antes.terreno === undefined ? ehChaoEmVolta(p.material) : ehChaoDoTerreno(p.material))
   if (agora.terreno === undefined) return { floor: floor.map((p) => (muda(p) ? { ...p, material: eram.get(p.id) ?? (p.id === daCidade ? material : p.material) } : p)), chaoDeAntes: [] }
   const novas = floor.flatMap((p): ChaoDeAntes[number][] => (muda(p) && p.material !== undefined && !eram.has(p.id) ? [[p.id, p.material]] : []))
   return { floor: floor.map((p) => (muda(p) ? { ...p, material } : p)), chaoDeAntes: [...chaoDeAntes, ...novas] }

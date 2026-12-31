@@ -7,6 +7,7 @@ import type { EscolhasDaCidade, EscolhasDoBairro, PaletaDoBairro } from '../../.
 import { entre, mistura, sorte, type Ponto } from '../contas'
 import { ESCOLHAS_PADRAO } from '../gestos'
 import { MURALHA_PADRAO, type MedidasDaMuralha } from '../muralha'
+import type { LargoDaCidade, ManchaDaCidade } from '../../../types/mapa/formatoDaCidade'
 import type { FeitioDoMestre, TerraDoMar, TravessiaDaRua } from '../../../types/mapa/cidadeDoMar'
 import type { AquedutoDoMapa, ClasseDoBairro } from '../../../types/mapa/imperio'
 import type { LugarDoMonumento } from '../imperio/capital'
@@ -21,6 +22,9 @@ export interface RuaDaPlanta {
   readonly feitio?: FeitioDoMestre
   /** Como ela cruza a água, quando não é a largura que decide. */
   readonly travessia?: TravessiaDaRua
+  /** De ponto a ponto, sem curva. */
+  readonly reta?: true
+  readonly largo?: LargoDaCidade
 }
 
 /** Um farol, uma ruína ou um barco naufragado, no lugar dele. */
@@ -33,6 +37,8 @@ export interface MarcoDaPlanta {
 export interface MarDaPlanta extends MarDoPlano {
   /** É o canal da capital: a beira toda é parede de pedra, sem areia, e nada nela treme. */
   readonly deCais?: true
+  /** De que é a água. Ausente = o mar. */
+  readonly agua?: 'rio' | 'abismo'
   readonly marcos: readonly MarcoDaPlanta[]
   /** Quantos armazéns o mestre pediu atrás do cais. Ausente = os que couberem. */
   readonly armazens?: number
@@ -53,6 +59,8 @@ export interface MuroDaPlanta {
   /** Dá a volta: a primeira quina se repete no fim. */
   readonly traco: readonly Ponto[]
   readonly medidas: MedidasDaMuralha
+  /** Quanto o chão de dentro fica acima do de fora, em casas. */
+  readonly degrau?: number
 }
 
 /** Os lados do terreno em que a planta se desenha, em casas. A cidade fica no meio dele. */
@@ -75,6 +83,9 @@ export interface PlantaDaCidade {
   readonly avisos?: readonly string[]
   /** Das casas que couberem, no máximo estas nascem, divididas pelos bairros. Ausente = só o teto da cena segura. */
   readonly teto?: number
+  /** Nasceu de um formato: a casa que a quina de duas ruas espremeu sai no fim, e o muro que não guarda ninguém também. */
+  readonly doFormato?: true
+  readonly manchas?: readonly ManchaDaCidade[]
 }
 
 export const VOLTA = Math.PI * 2

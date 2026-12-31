@@ -10,7 +10,8 @@ import { campoDaCena } from '../mar/campoDaCena'
 import { linhaDaMuralha, type CenaDaCidade, type RuaDaCena } from '../terreno'
 import { LARGURA_DO_AQUEDUTO, lancesDoAqueduto, pilaresDoAqueduto } from './aqueduto'
 import { empilhar, type PilhaDeCorpos } from './corpos'
-import { TINTAS_DO_IMPERIO, escolhasCompletas, type EscolhasCompletas } from './estilos'
+import { FABRICA_DO_IMPERIO, TINTAS_DO_IMPERIO, escolhasCompletas, type EscolhasCompletas } from './estilos'
+import { monumentosDePe } from './monumentos'
 import { criarCanteiro, desbotada, partesDoMonumento, type ObraDoCanteiro } from './obras'
 import { arcoDoTriunfo } from './obrasClassicas'
 import { portalDeHonra } from './obrasOrientais'
@@ -94,16 +95,21 @@ function lugaresDaAvenida(cena: CenaComObras): LugaresDaAvenida {
 
 const completas = (cena: Pick<CenaDaCidade, 'imperio'>): EscolhasCompletas | null => (cena.imperio === undefined ? null : escolhasCompletas(cena.imperio))
 
+/** O castelo da cidade murada não tem império que lhe dê estilo nem riqueza: a pedra dele sai na cor em que foi escrita. */
+const DO_CASTELO = escolhasCompletas({ ...FABRICA_DO_IMPERIO, riqueza: 0.8 })
+const comoSeErguem = (cena: Pick<CenaDaCidade, 'imperio' | 'monumentos'>): EscolhasCompletas | null => completas(cena) ?? (monumentosDePe(cena).length === 0 ? null : DO_CASTELO)
+
 /** O que vai com o quintal: os pisos e as peças de cada monumento, e a árvore e a estátua da avenida. */
 export function vidaDoImperio(cena: CenaComObras, pecas: PecaDoQuintal[]): void {
-  const E = completas(cena)
+  const E = comoSeErguem(cena)
   if (E === null) return
   const por = (peca: NomeDaPecaDoQuintal, x: number, y: number, giro: number, tam: number): void => { pecas.push({ tipo: 'objeto', peca, x: curto(x), y: curto(y), giro, tam: curto(tam) }) }
-  for (const m of cena.monumentos ?? []) {
+  for (const m of monumentosDePe(cena)) {
     const partes = partesDoMonumento(m, E)
     for (const p of partes.pisos) pecas.push({ ...p, tipo: 'piso' })
     for (const p of partes.pecas) por(p.peca, p.x, p.y, p.giro, p.tam)
   }
+  if (cena.imperio === undefined) return
   const [daRua, tam] = ARVORE_DA_AVENIDA[E.estilo]
   for (const { x, y, k, larga } of lugaresDaAvenida(cena).beira) {
     const q = sorte(433, Math.round(x), Math.round(y))
@@ -151,9 +157,9 @@ function corposDaCidade(cena: CenaComObras, E: EscolhasCompletas): CorpoDoMonume
   return corpos
 }
 
-/** Tudo o que está de pé na capital e não é casa nem muro, em pilhas. */
+/** Tudo o que está de pé na capital, ou no castelo, e não é casa nem muro, em pilhas. */
 export function pilhasDaCapital(cena: CenaComObras): PilhaDeCorpos[] {
-  const E = completas(cena)
+  const E = comoSeErguem(cena)
   if (E === null) return []
-  return empilhar([...(cena.monumentos ?? []).flatMap((m) => partesDoMonumento(m, E).corpos), ...corposDaCidade(cena, E)])
+  return empilhar([...monumentosDePe(cena).flatMap((m) => partesDoMonumento(m, E).corpos), ...(cena.imperio === undefined ? [] : corposDaCidade(cena, E))])
 }

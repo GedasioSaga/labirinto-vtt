@@ -9,6 +9,8 @@ export type ClasseDoBairro = 'nobres' | 'comerciantes' | 'artesaos' | 'povo' | '
 export type AvenidaDoImperio = 'uma' | 'cruz' | 'estrela'
 export type TipoDoMonumento =
   | 'palacio' | 'forum' | 'templo' | 'termas' | 'arena' | 'circo' | 'mercado' | 'quartel' | 'biblioteca' | 'jardim' | 'porto' | 'cemiterio' | 'acampamento'
+  /** O da cidade murada: fora da capital, e por isso nunca entre os que o mestre escolhe para ela. */
+  | 'castelo'
 /** Uma das prontas, ou a cor que o mestre escolheu, em `#rrggbb`. */
 export type CorDaBandeira = 'vermelha' | 'azul' | 'verde' | 'ouro' | 'roxa' | 'branca' | `#${string}`
 

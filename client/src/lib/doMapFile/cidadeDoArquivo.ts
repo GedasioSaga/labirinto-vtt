@@ -1,7 +1,7 @@
 /** A leitura tolerante da CIDADE (`types/mapa/cidade.ts`) do `map.json`: a casa ou o bairro torto sai, e o resto fica. */
 import { lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { TETO_DE_CASAS } from '../../regras/cidade/encher'
-import { lerEstilo, lerLuzes, lerMoinhos } from '../../regras/cidade/estilo'
+import { lerEstilo, lerLuzes, lerMoinhos, lerRuasAcesas } from '../../regras/cidade/estilo'
 import { lerCorDaHora } from '../../regras/luz/corDaHora'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { lerChaoDeAntes } from '../../regras/cidade/emVolta/chaoEmVolta'
@@ -15,7 +15,8 @@ import { lerMar, lerTerras } from '../../regras/cidade/mar/escolhas'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
 import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
 import type { MapData } from '../../types/map'
-import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, CidadeDoMapa, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, CidadeDoMapa, CidadePronta, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import type { ManchaDaCidade } from '../../types/mapa/formatoDaCidade'
 import { TETO_DE_MORADORES_POR_CASA } from '../../types/populacao'
 import { isRecord } from '../fio/validar'
 
@@ -27,8 +28,11 @@ const TETO_DO_BLOCO = 8192
 const TETO_DO_QUE_JA_ESTAVA = 1000
 const TETO_DE_MURALHAS = 200
 const TETO_DE_PECAS = 5000
+const TETO_DE_MANCHAS = 60
 /** Maior lado de uma peça de muralha e maior raio de praça, em casas: o portão mais largo não chega perto disto. */
 const TETO_DA_MEDIDA = 100
+/** O degrau mais alto dos formatos fica perto da metade disto, em casas. */
+const MAIOR_DEGRAU = 40
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const inteiro = (v: unknown, teto = Number.MAX_SAFE_INTEGER): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < teto
@@ -91,13 +95,17 @@ function lerMuralha(v: unknown): MuralhaDoMapa | null {
     const valor = v[qual]
     return numero(valor) ? Math.min(maximo, Math.max(minimo, valor)) : MURALHA_PADRAO[qual]
   }
-  const pecas = lista(v.pecas).slice(0, TETO_DE_PECAS).flatMap((q): PecaDoMuro[] => (numeros(q, 6) && inteiro(q[0], PORTAO + 1) && medida(q[4]) && medida(q[5]) ? [[q[0], q[1], q[2], q[3], q[4], q[5]]] : []))
+  const pecas = lista(v.pecas).slice(0, TETO_DE_PECAS).flatMap((q): PecaDoMuro[] => {
+    // A do muro que divide um terraço traz um número a mais: quanto o chão cai do lado de fora.
+    if (numeros(q, 7) && inteiro(q[0], PORTAO + 1) && medida(q[4]) && medida(q[5]) && Math.abs(q[6]) <= MAIOR_DEGRAU) return [[q[0], q[1], q[2], q[3], q[4], q[5], q[6]]]
+    return numeros(q, 6) && inteiro(q[0], PORTAO + 1) && medida(q[4]) && medida(q[5]) ? [[q[0], q[1], q[2], q[3], q[4], q[5]]] : []
+  })
   const portoes = lista(v.portoes).slice(0, TETO_DE_PECAS).flatMap((q): PortaoDaMuralha[] => {
     if (!Array.isArray(q) || q.length !== 5) return []
     const [parede, x, y, s, vao]: unknown[] = q
     return typeof parede === 'string' && parede !== '' && numero(x) && numero(y) && numero(s) && numero(vao) ? [[parede, x, y, s, vao]] : []
   })
-  return { id: v.id, p, fechada, largura: daRegua('largura'), cadaTorre: daRegua('cadaTorre'), quina: daRegua('quina'), pecas, portoes }
+  return { id: v.id, p, fechada, largura: daRegua('largura'), cadaTorre: daRegua('cadaTorre'), quina: daRegua('quina'), ...(numero(v.degrau) && v.degrau > 0 ? { degrau: Math.min(MAIOR_DEGRAU, v.degrau) } : {}), pecas, portoes }
 }
 
 function lerBairro(v: unknown): BairroDoMapa | null {
@@ -137,6 +145,17 @@ function lerBloco(v: unknown): BlocoDoQuintal | null {
   return { id: v.id, p: v.p }
 }
 
+/** O meio e a cor de cada bairro do formato. */
+function lerManchas(v: unknown): Pick<CidadePronta, 'manchas'> {
+  const manchas = lista(v).slice(0, TETO_DE_MANCHAS).flatMap((m): ManchaDaCidade[] => {
+    if (!Array.isArray(m) || m.length !== 3) return []
+    const [x, y, cor]: unknown[] = m
+    const paleta = [...PALETAS, ...PALETAS_DO_IMPERIO].find((p) => p.id === cor)?.id
+    return numero(x) && numero(y) && paleta !== undefined ? [[x, y, paleta]] : []
+  })
+  return manchas.length === 0 ? {} : { manchas }
+}
+
 /** De que botão a cidade nasceu; torto, ela conta como feita à mão. */
 function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
   if (!isRecord(v) || !inteiro(v.semente) || typeof v.marca !== 'string' || !numeros(v.origem, 2) || !numeros(v.lados, 2)) return {}
@@ -151,6 +170,7 @@ function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
       origem: [v.origem[0], v.origem[1]], lados: [v.lados[0], v.lados[1]],
       grama: typeof v.grama === 'string' ? v.grama : '',
       ...(objetos.length === 0 ? {} : { objetos }),
+      ...lerManchas(v.manchas),
       // Sem as ruas dela, trocar a cidade levaria as do mestre junto: ela passa a ser dele.
       marca: Array.isArray(v.ruas) ? v.marca : '',
     },
@@ -158,18 +178,21 @@ function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
 }
 
 /** O mar da cidade. Sem a água dele no mapa, ele não vale: quem usa confere o id. */
-const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true, ...lerTerras(v.terras), ...(v.canal === true ? { canal: v.canal } : {}) } } : {})
+const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true, ...lerTerras(v.terras), ...(v.canal === true ? { canal: v.canal } : {}), ...(v.doce === true ? { doce: v.doce } : {}), ...(v.abismo === true ? { abismo: v.abismo } : {}) } } : {})
 
 /** O estilo das casas, os moinhos, as luzes e a cor da hora. O torto sai: as casas voltam às telhas, as luzes se apagam, e a tinta é a de sempre. */
-function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes' | 'corDaHora'> {
+function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes' | 'ruasAcesas' | 'corDaHora'> {
   const [estilo, moinhos] = [lerEstilo(v.estilo), lerMoinhos(v.moinhos)]
-  return { ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }), ...lerLuzes(v.luzes), ...lerCorDaHora(v.corDaHora) }
+  return { ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }), ...lerLuzes(v.luzes), ...lerRuasAcesas(v.ruasAcesas), ...lerCorDaHora(v.corDaHora) }
 }
 
-/** A capital: as escolhas dela, os monumentos, o que está de pé neles e os aquedutos. */
+/** A capital: as escolhas dela, os monumentos, o que está de pé neles e os aquedutos. Fora dela só há o castelo. */
 function lerCapital(v: Record<string, unknown>): Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'obras' | 'aquedutos'> {
-  if (!isRecord(v.imperio)) return {}
   const [monumentos, aquedutos, obras] = [lerMonumentos(v.monumentos), lerAquedutos(v.aquedutos), lerObras(v.obras)]
+  if (!isRecord(v.imperio)) {
+    const castelos = monumentos.filter((m) => m.tipo === 'castelo')
+    return castelos.length === 0 ? {} : { monumentos: castelos, ...(obras.length === 0 ? {} : { obras }) }
+  }
   return { imperio: lerImperio(v.imperio), ...(monumentos.length === 0 ? {} : { monumentos }), ...(obras.length === 0 ? {} : { obras }), ...(aquedutos.length === 0 ? {} : { aquedutos }) }
 }
 

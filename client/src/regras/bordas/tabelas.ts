@@ -145,12 +145,12 @@ export const PESO_NA_AGUA: Readonly<Record<FamiliaDaBeira, number>> = { capim: 1
 /** As texturas de chão da natureza (`texturas/embutidas.ts` e `texturas/chaos/`). Fora daqui = chão feito, nada nasce. */
 const CHAOS_DE_CADA_CLASSE: ReadonlyArray<readonly [ClasseDoChao, readonly string[]]> = [
   ['grama', ['grama', 'grama-calma', 'grama-seca', 'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-com-folhagem', 'grama-com-folhagem-miuda', 'grama-gasta', 'grama-gasta-umida', 'laje-gasta-mato']],
-  ['mata', ['grama-escura', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'grama-de-laminas-mata', 'grama-de-laminas-noite', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite', 'folhico-da-mata', 'folhico-da-mata-ralo', 'folhico-da-mata-molhado', 'folhico-da-mata-noite']],
+  ['mata', ['grama-escura', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'grama-de-laminas-mata', 'grama-de-laminas-noite', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite', 'folhico-da-mata', 'folhico-da-mata-ralo', 'folhico-da-mata-molhado', 'folhico-da-mata-noite', 'mata-em-volta']],
   ['seca', ['grama-amarela', 'grama-morta', 'grama-gasta-cinza', 'grama-gasta-terra', 'capim-de-outono', 'capim-de-outono-ferrugem', 'capim-de-outono-seco']],
-  ['terra', ['terra', 'terra-rachada', 'terra-arada', 'terra-batida', 'terra-batida-lisa', 'terra-batida-ocre', 'terra-batida-escura', 'terra-batida-fria', 'pedras-com-lama', 'laje-gasta-terra']],
+  ['terra', ['terra', 'terra-rachada', 'terra-arada', 'terra-batida', 'terra-batida-lisa', 'terra-batida-ocre', 'terra-batida-escura', 'terra-batida-fria', 'pedras-com-lama', 'laje-gasta-terra', 'terra-seca-em-volta']],
   ['areia', ['areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja', 'laje-gasta-areia', 'areia-do-deserto', 'areia-de-ferro']],
-  ['neve', ['neve', 'neve-pisada', 'neve-de-cacos', 'neve-de-cacos-grandes', 'neve-de-cacos-manchas', 'neve-de-cacos-luar', 'neve-com-cisco', 'neve-com-cisco-rala', 'neve-com-cisco-cheia', 'neve-rala', 'neve-rala-cheia', 'neve-rala-terra']],
-  ['pantano', ['pantano']],
+  ['neve', ['neve', 'neve-pisada', 'neve-de-cacos', 'neve-de-cacos-grandes', 'neve-de-cacos-manchas', 'neve-de-cacos-luar', 'neve-com-cisco', 'neve-com-cisco-rala', 'neve-com-cisco-cheia', 'neve-rala', 'neve-rala-cheia', 'neve-rala-terra', 'neve-em-volta']],
+  ['pantano', ['pantano', 'pantano-em-volta']],
   ['rocha', ['pedra', 'rocha-de-caverna', 'pedra-musgo', 'chao-de-mina', 'caverna-lisa', 'caverna-lisa-esverdeada', 'caverna-lisa-lilas', 'caverna-lisa-petroleo', 'caverna-lisa-quase-lisa', 'caverna-de-lascas', 'caverna-de-lascas-cinza', 'caverna-de-lascas-clara', 'caverna-de-lascas-laranja', 'caverna-de-lascas-terra', 'caverna-com-cristais', 'caverna-com-cristais-ambar', 'caverna-umida', 'caverna-umida-musgo', 'tunel-com-rodas', 'tunel-com-rodas-em-pe']],
   ['cinzas', ['cinzas', 'basalto-com-brasa', 'pedra-vulcanica', 'pedra-vulcanica-calma', 'pedra-vulcanica-chocolate', 'pedra-vulcanica-quente',
     'crosta-com-brasa', 'crosta-com-brasa-viva', 'cinza-funda', 'cinza-funda-com-pedras', 'obsidiana', 'obsidiana-com-brasa']],

@@ -12,9 +12,10 @@ import { encher } from '../regras/caverna/gestos'
 import { terrenoDeFabrica } from '../regras/cidade/emVolta/escolhasDoTerreno'
 import { ESTILO_DE_FABRICA } from '../regras/cidade/estilo'
 import { FABRICA_DO_IMPERIO } from '../regras/cidade/imperio/estilos'
+import { MURALHA_PADRAO, partesDaMuralha, pecasDaMuralha, quedaDaMuralha } from '../regras/cidade/muralha'
 import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa } from '../regras/cidade/noMapa'
+import { MATERIAL_DA_RUA, pecaDaRua } from '../regras/cidade/ruas'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
-import { MURALHA_PADRAO } from '../regras/cidade/muralha'
 import { curvarParede } from '../regras/paredeCurva/noMapa'
 import type { AbismoPintado, BarrancoDoMapa, FloorPiece, FloorShape, MapData, Periodo, RegionPoint, Token, Wall } from '../types/map'
 import type { QuadradoAlto } from '../types/mapa/terreno'
@@ -111,6 +112,8 @@ const sala = (molde: Molde, teto: boolean): Pecas => {
   return { regions: [{ ...region, room: { shape: 'rect', name: `Sala ${molde.id}`, ...(teto ? { roof: true } : {}) } }], walls }
 }
 
+/** A força das ruas acesas da mesa que as tem. */
+const RUAS_ACESAS = 0.7
 /** A casa da cidade, em px: com ela o templo tem duas casas do mapa por três. */
 const CASA_DA_CIDADE = 4
 const cidadeDe = ({ cidade }: MapData, grade = CASA_DA_CIDADE): NonNullable<MapData['cidade']> =>
@@ -125,8 +128,17 @@ export function temploGrande(em: Lugar): { com: MapData; sem: MapData } {
   const sem: MapData = { ...vazio, cidade: cidadeDe(vazio, 20) }
   return { com: comMonumento(sem, 'templo', em), sem }
 }
-/** A mesma cidade com outras cores, outras luzes e outro império. */
-export const comOutraCara = (map: MapData): MapData => ({ ...map, cidade: { ...cidadeDe(map), estilo: ESTILO_DE_FABRICA, luzes: 0.8, imperio: { ...FABRICA_DO_IMPERIO, estilo: 'deserto' } } })
+/** A mesma cidade com outras cores, outras luzes, nas janelas e nas ruas, e outro império. */
+export const comOutraCara = (map: MapData): MapData => ({ ...map, cidade: { ...cidadeDe(map), estilo: ESTILO_DE_FABRICA, luzes: 0.8, ruasAcesas: 0.3, imperio: { ...FABRICA_DO_IMPERIO, estilo: 'deserto' } } })
+
+/** Uma rua da cidade de uma ponta à outra, com o que mais ela tiver. */
+function comRua(map: MapData, m: Molde, extra: Pick<FloorPiece, 'largo' | 'obra'>): MapData {
+  const naCidade = risco(m).map(({ x, y }): readonly [number, number] => [x / CASA_DA_CIDADE, y / CASA_DA_CIDADE])
+  const rua = pecaDaRua(m.id, naCidade, 8, MATERIAL_DA_RUA, CASA_DA_CIDADE)
+  if (rua === null) throw new Error('esperava a rua')
+  const cidade = cidadeDe(map)
+  return { ...comPecas(map, { floor: [{ ...rua, rua: true, ...extra }] }), cidade: { ...cidade, proximo: cidade.proximo + 1 } }
+}
 
 export const TIPOS = {
   'chão': peca((m) => ({ floor: [{ id: m.id, op: 'add', modifiers: {}, shape: retangulo(m), fillColor: '#884400' }] })),
@@ -172,6 +184,25 @@ export const TIPOS = {
     ...comPecas(map, { floor: [{ id: m.id, op: 'add', modifiers: {}, shape: retangulo({ ...m, outra: false }), material: m.outra ? 'areia-do-deserto' : 'areia-de-ferro' }] }),
     cidade: { ...cidadeDe(map), terreno: terrenoDeFabrica(m.outra ? 'deserto' : 'ferro') },
   }),
+  'campo da cidade': (map, m) => ({
+    ...comPecas(map, { floor: [{ id: m.id, op: 'add', modifiers: {}, shape: retangulo({ ...m, outra: false }), material: m.outra ? 'pantano-em-volta' : 'neve-em-volta' }] }),
+    cidade: { ...cidadeDe(map), terreno: terrenoDeFabrica(m.outra ? 'pantano' : 'neve') },
+  }),
+  'muralha em degrau': (map, m) => {
+    const cidade = cidadeDe(map)
+    const naCidade = ([x, y]: Lugar): Lugar => [(x * G) / CASA_DA_CIDADE, (y * G) / CASA_DA_CIDADE]
+    const [x, y] = m.em
+    // De uma coluna a outra é a divisa entre dois degraus; sozinha, a volta do de cima.
+    const p: Lugar[] = m.vao === undefined ? [[x - 1, y - 1], [x + 1, y - 1], [x + 1, y + 1], [x - 1, y + 1]] : m.vao.map((coluna): Lugar => [coluna, y])
+    const traco = { id: cidade.proximo, p: p.map(naCidade), fechada: m.vao === undefined, ...MURALHA_PADRAO, degrau: m.outra ? 4 : 9 }
+    return { ...map, cidade: { ...cidade, proximo: cidade.proximo + 1, muralhas: [...(cidade.muralhas ?? []), { ...traco, portoes: [], pecas: pecasDaMuralha(partesDaMuralha(traco, []), traco.largura, quedaDaMuralha(traco)) }] } }
+  },
+  'parque da cidade': (map, m) => comRua(map, m, { largo: m.outra ? 'praca' : 'parque' }),
+  'ponte com torres': (map, m) => comRua(map, m, { obra: { trechos: [[m.outra ? 'pedra' : 'torres', 0, 200]] } }),
+  'rua acesa': (map, m) => {
+    const acesa = comRua(map, m, {})
+    return { ...acesa, cidade: { ...cidadeDe(acesa), ruasAcesas: RUAS_ACESAS } }
+  },
   'chão girado': piso((m) => ({ shape: retangulo(m), rotation: 10 })),
   'chão redondo': piso((m) => ({ shape: { kind: 'ellipse', cx: redondo(m).cx, cy: redondo(m).cy, rx: redondo(m).meia, ry: G } })),
   'chão torto': piso((m) => {
@@ -210,15 +241,15 @@ export const TIPOS = {
 export type Tipo = keyof typeof TIPOS
 /** As que vão de uma coluna a outra. */
 export const COMPRIDAS: ReadonlySet<Tipo> = new Set<Tipo>([
-  'chão', 'plataforma', 'ponte', 'tinta', 'balde', 'lago', 'lago recolorido', 'rio', 'lava', 'sala', 'parede', 'desenho', 'curva', 'linha', 'relevo', 'telhado', 'neblina', 'ambiente', 'penhasco', 'gás', 'trilho', 'abismo', 'terreno da cidade',
-  'chão girado', 'chão redondo', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'parede curva', 'barranco', 'barranco pintado', 'abismo pintado', 'muralha', 'rua da cidade',
+  'chão', 'plataforma', 'ponte', 'tinta', 'balde', 'lago', 'lago recolorido', 'rio', 'lava', 'sala', 'parede', 'desenho', 'curva', 'linha', 'relevo', 'telhado', 'neblina', 'ambiente', 'penhasco', 'gás', 'trilho', 'abismo', 'terreno da cidade', 'campo da cidade',
+  'chão girado', 'chão redondo', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'parede curva', 'barranco', 'barranco pintado', 'abismo pintado', 'muralha', 'muralha em degrau', 'rua da cidade', 'parque da cidade', 'ponte com torres', 'rua acesa',
 ])
 /** Mais curta, a peça é outra também na ponta de cá: a inclinação, a curva e o passo das torres saem do tamanho dela. */
-export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão redondo', 'chão torto', 'desenho redondo', 'parede curva', 'muralha'])
+export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão redondo', 'chão torto', 'desenho redondo', 'parede curva', 'muralha', 'muralha em degrau'])
 /** As que o mestre desenha ponto a ponto. */
 export const DE_PONTOS: ReadonlySet<Tipo> = new Set<Tipo>(['balde', 'desenho', 'abismo', 'chão torto'])
 /** A cidade é sempre do térreo. */
-export const SO_NO_TERREO: ReadonlySet<Tipo> = new Set<Tipo>(['monumento', 'muralha'])
+export const SO_NO_TERREO: ReadonlySet<Tipo> = new Set<Tipo>(['monumento', 'muralha', 'muralha em degrau'])
 export const NOMES_DOS_TIPOS = Object.keys(TIPOS).filter((nome): nome is Tipo => nome in TIPOS)
 export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = false, vao?: Molde['vao']): MapData => TIPOS[tipo](map, { id, em, outra, vao })
 
@@ -245,8 +276,12 @@ export const comDente = (map: MapData): MapData => ({
   ...(map.texturas === undefined ? {} : { texturas: map.texturas.map((x) => (x.tipo === 'balde' && x.alvo.tipo === 'area' ? { ...x, alvo: { ...x.alvo, pontos: dentado(x.alvo.pontos) } } : x)) }),
 })
 
-/** O mapa sem peça nenhuma. O do monumento já tem a cidade em que ele fica. */
-export const semNada = (tipo: Tipo): MapData => (tipo === 'monumento' ? { ...vazio, cidade: cidadeDe(vazio) } : tipo === 'muralha' || tipo === 'rua da cidade' ? cidadeLisa(vazio) : vazio)
+/** O mapa sem peça nenhuma. O das peças da cidade já tem a cidade em que elas ficam. */
+export function semNada(tipo: Tipo): MapData {
+  if (tipo === 'muralha' || tipo === 'rua da cidade') return cidadeLisa(vazio)
+  if (tipo === 'rua acesa') return { ...vazio, cidade: { ...cidadeDe(vazio), ruasAcesas: RUAS_ACESAS } }
+  return tipo === 'monumento' || tipo === 'muralha em degrau' || tipo === 'parque da cidade' || tipo === 'ponte com torres' ? { ...vazio, cidade: cidadeDe(vazio) } : vazio
+}
 
 /** Os lugares do chão, dos desenhos e do muro desta tela que ficam nesta caixa, em casas. */
 export function lugaresNaCaixa({ floor, drawings, casasVistas }: MapData, x0: number, y0: number, x1: number, y1: number): Lugar[] {

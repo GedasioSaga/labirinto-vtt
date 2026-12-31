@@ -30,13 +30,16 @@ export interface CampoDoMar {
   readonly beira: Uint8Array
 }
 
+/** A beira que o traço deixa: areia, penhasco ou cais de pedra. */
+export type BeiraDaForma = 'praia' | 'falesia' | 'cais'
+
 /** Um traço que faz água ou terra. Com `raio` é linha grossa; sem ele, contorno fechado, que `folga` alarga. A última vence. */
 export interface FormaDoMar {
   readonly faz: 'agua' | 'terra'
   readonly p: readonly Ponto[]
   readonly raio?: number
   readonly folga?: number
-  readonly beira: 'praia' | 'falesia'
+  readonly beira: BeiraDaForma
   readonly reta?: true
   /** É a margem que já está no mapa: onde é ela que manda, nada treme, e a beira é a que está lá. */
   readonly pronta?: true
@@ -164,7 +167,7 @@ export function fazerCampo(mar: MarDoPlano, largura: number, altura: number, cai
   const molhada = new Uint8Array(L * A).fill(mar.base === 'agua' ? 1 : 0)
   const formas = [...mar.formas, ...(semTremer === true ? [] : cais.flatMap((c) => formasDoCais(mar, c)))].map((f) => {
     const linha = tracoDaForma(f)
-    return { faz: f.faz, raio: f.raio, larga: alargada(f), linha, medir: medidorDaForma(f), caixa: caixaDosPontos(linha, alargada(f) + 3), qual: f.beira === 'falesia' ? FALESIA : PRAIA, pronta: semTremer === true || f.pronta === true }
+    return { faz: f.faz, raio: f.raio, larga: alargada(f), linha, medir: medidorDaForma(f), caixa: caixaDosPontos(linha, alargada(f) + 3), qual: f.beira === 'falesia' ? FALESIA : f.beira === 'cais' ? CAIS : PRAIA, pronta: semTremer === true || f.pronta === true }
   })
   for (const f of formas) {
     const vale = f.faz === 'agua' ? 1 : 0
@@ -204,7 +207,7 @@ export function fazerCampo(mar: MarDoPlano, largura: number, altura: number, cai
     for (const c of cais) doCais = Math.min(doCais, pontoMaisPerto(c.p, x, y).d - c.largura / 2)
     if (doCais < JUNTO_DO_CAIS) qual = CAIS
     const [u, v] = [x + ox, y + oy]
-    const treme = pronta ? 0 : qual === FALESIA ? ruido(u * 0.8, v * 0.8) * 0.75 + ruido(u * 0.3, v * 0.3) * 0.25 : ruido(u * 0.28, v * 0.28) * 0.7 + ruido(u * 0.9 + 7, v * 0.9) * 0.25
+    const treme = pronta || (qual === CAIS && doCais >= JUNTO_DO_CAIS) ? 0 : qual === FALESIA ? ruido(u * 0.8, v * 0.8) * 0.75 + ruido(u * 0.3, v * 0.3) * 0.25 : ruido(u * 0.28, v * 0.28) * 0.7 + ruido(u * 0.9 + 7, v * 0.9) * 0.25
     longe[q] = d + treme * entre((doCais - 1) / 3, 0, 1)
     beira[q] = qual
   }
