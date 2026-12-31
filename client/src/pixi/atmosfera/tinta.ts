@@ -13,6 +13,8 @@ const LUMA = [0.299, 0.587, 0.114] as const
 const CLARIDADE_MINIMA = 0.16
 /** "Está escuro como à noite" na luz do dia: a tela escurece junto com a visão. */
 const TINTA_DO_ESCURO = [0.42, 0.46, 0.62] as const
+/** Na cidade de cor forte as luzes são centenas, e acendem na medida do escuro que se vê: isto dá a força da tarde ao escuro da tarde. */
+const LUZ_POR_ESCURO = 1.2
 /** O brilho das janelas anda em degraus: cada mudança refaz as luzes dos telhados. */
 const DEGRAU_DA_JANELA = 0.1
 
@@ -35,8 +37,10 @@ export function tintaComAtmosfera(tinta: Tinta | null, periodo: Periodo, atmosfe
   const juntas = daHora.map((v, i) => (v * daLuz[i] * (1 - corDaHora) + Math.min(v, daLuz[i]) * corDaHora) * doEscuro[i])
   const clara = juntas.reduce((soma, v, i) => soma + v * LUMA[i], 0)
   const sobe = clara >= CLARIDADE_MINIMA ? 1 : CLARIDADE_MINIMA / Math.max(0.02, clara)
+  const acende = luzesDoEscuro(n, escurece)
+  const naCidade = Math.min(acende, (1 - Math.min(1, clara)) * LUZ_POR_ESCURO)
   const [r, g, b] = juntas.map((v) => Math.round(Math.min(1, v * sobe) * 255))
-  return { periodo: tinta?.periodo ?? periodo, rgb: (r << 16) | (g << 8) | b, alfa: 1, fatorDaLuz: Math.max(tinta?.fatorDaLuz ?? 0, luzesDoEscuro(n, escurece)) }
+  return { periodo: tinta?.periodo ?? periodo, rgb: (r << 16) | (g << 8) | b, alfa: 1, fatorDaLuz: Math.max(tinta?.fatorDaLuz ?? 0, acende + (naCidade - acende) * corDaHora) }
 }
 
 const luzesDoEscuro = (n: OQueATintaLe | null, escurece: boolean): number => (escurece ? 1 : n === null ? 0 : luzesComAtmosfera(n))
