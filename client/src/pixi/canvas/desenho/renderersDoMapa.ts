@@ -21,6 +21,7 @@ import { ceuDaCena } from '../../../regras/calendario/horaSolar'
 import { escuroDaCaverna } from '../../../regras/caverna/escuro'
 import { foraDaRocha } from '../../../regras/caverna/luzNaRocha'
 import { pecasDaRocha } from '../../../regras/caverna/paredes'
+import { corDaHoraDaCena } from '../../../regras/luz/corDaHora'
 import { lavaAcesa, luzesDaLava } from '../../../regras/luz/lavaQueClareia'
 import { quedasDoAndar } from '../../../lib/agua/cachoeiraNoRelevo'
 import { pecasDoRelevo, relevoDoAndar, soORelevo } from '../../../regras/relevo/dePe'
@@ -54,7 +55,7 @@ import { createEstrelasDosItens } from '../../estrelasDosItens'
 import { criarClarosDasJanelas } from '../../luz/clarosDasJanelas'
 import { porNoMundo } from '../../luz/noMundo'
 import { criarLuzesDaCena } from '../../cidade/luzesDaCena'
-import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena, type Vista } from '../../mapaDeLuz'
+import { criarMapaDeLuz, criarRevisao, alfaDaTintaNoEditor, tintaDaCena, type Vista } from '../../mapaDeLuz'
 import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
 import { criarFundoDaCena, luzDaTinta, mapaDoFundo } from '../../fundoDaCena'
@@ -322,16 +323,18 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     const sessao = periodoDaSessao(useAdventureStore.getState())
     const { comoJogador, previa } = useTintaNoEditor.getState()
     // PRÉVIA (Luz L4c, painel "Ambiente da cena"): a cena aberta vista noutro período, só aqui no editor.
-    const cena = previa === null ? map : { externa: map.externa, periodoFixo: previa, ambientePorPeriodo: map.ambientePorPeriodo }
+    const cena = previa === null ? map : { externa: map.externa, periodoFixo: previa, ambientePorPeriodo: map.ambientePorPeriodo, cidade: map.cidade }
     const pisoAtivo = useMapStore.getState().pisoAtivo
     avisosNoEditor.quadro(map, pisoAtivo)
     // TEMA DO AMBIENTE (17/11/2026): o do piso em edição (o dele, senão o do mapa), no mesmo sprite da tinta.
     // A troca de período em curso e o céu do calendário (22/12/2026, itens 13 e 44); a prévia de um período não segue nenhum dos dois.
     const passagem = previa === null ? passagemDaCena(map) : null
     const ceu = previa === null ? ceuDaCena(map, horaDoSolDaAventura(useAdventureStore.getState().adventure)) : null
+    const tema = temaDoPiso(map, pisoAtivo)
+    const daHora = tintaDaCena(cena, sessao, comoJogador ? 1 : alfaDaTintaNoEditor(cena, periodoDaCena(cena, sessao), tema !== undefined && tema.id !== 'normal'), tema, { passagem, ceu })
     // ATMOSFERA (31/12/2026): a luz dela por cima da hora; a tempestade também escurece o dia, e acende as janelas.
     const { atmosfera } = neblinaDoEditor
-    const tinta = tintaComAtmosfera(tintaDaCena(cena, sessao, comoJogador ? 1 : TINTA_NO_EDITOR, temaDoPiso(map, pisoAtivo), { passagem, ceu }), periodoDaCena(cena, sessao), atmosfera, comoJogador ? 1 : ATMOSFERA_NO_EDITOR)
+    const tinta = tintaComAtmosfera(daHora, periodoDaCena(cena, sessao), atmosfera, comoJogador ? 1 : ATMOSFERA_NO_EDITOR, corDaHoraDaCena(map))
     // As luzes, as paredes e os objetos do PISO em edição (em cache, `mapaDoPiso`): a tocha do térreo
     // não fura o escuro do 1º piso. Mapa de um piso só volta ele mesmo.
     const doPiso = mapaDoPiso(map, pisoAtivo)

@@ -274,7 +274,7 @@ export function criarRedesenho(
     // O brilho é o da névoa: o telhado lembrado do piso de baixo também escurece uma vez só.
     const brilhoLembrado = brilhoDoLembrado(scene, currentSettings.exploredBrightness, latestRef.current.vistaDeBaixo !== undefined)
     naCamada('cidade', () => {
-      scene.cidade.atualizar(currentMap, comTerreno && planta.salas, { visao: currentVision, porAtravessar: latestRef.current.porAtravessar })
+      scene.cidade.atualizar(currentMap, comTerreno && planta.salas, { visao: currentVision, porAtravessar: latestRef.current.porAtravessar }, latestRef.current.luz?.periodo)
       scene.cidade.escurecer(currentMap, currentVision, brilhoLembrado)
     })
     // CAVERNA: idem, as células que ela conhece.
@@ -310,6 +310,7 @@ export function criarRedesenho(
     // (sem "Efeitos do mapa", ou o WebGL já caiu uma vez): nenhuma, e nada roda por quadro.
     naCamada('nuvens', () => {
       scene.nuvens.setTela(scene.camera.scale, scene.app.screen.width)
+      scene.nuvens.semSombraEm(scene.cidade.abertos())
       scene.nuvens.atualizar(
         nuvensLigadas(currentMap) && efeitosDoMapaLigados(currentSettings) && !modoLeve ? { cena: currentMap.id, mapa: currentMap } : null,
       )

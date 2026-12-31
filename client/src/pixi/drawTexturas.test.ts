@@ -114,6 +114,7 @@ describe('texturas no palco', () => {
       comTerreno({ id, shape: { kind: 'rect', cx, cy: 300, w: 200, h: 200 }, op: 'add', modifiers: {} }, { material: 'cascalho', larguraEmCasas: 1, borda: 0, contaComoChao: false })
     const pintadas = (no: Container): number => no.children.reduce((n, c) => n + (c instanceof TilingSprite ? 1 : pintadas(c)), 0)
     const terreno = criarTerrenoDoChao(falsos())
+    const dunas = terreno.fundo.addChild(new Container())
     const comChao = async (floor: FloorPiece[]) => {
       terreno.atualizar({ cena: 'a', mapa: MAPA, floor, importadas: undefined })
       await vi.advanceTimersByTimeAsync(1000)
@@ -126,6 +127,7 @@ describe('texturas no palco', () => {
     expect(floor.map((p) => p.id)).toEqual(['embaixo', 'de cima'])
     expect(reorderFloorPiece(marcado, 'embaixo', 1), 'Subir na lista do Chão não a tira de lá').toBe(marcado)
     expect(await comChao(floor)).toEqual([1, 1])
+    expect(terreno.fundo.children.at(-1), 'as dunas da cidade ficam por cima da areia lisa').toBe(dunas)
     expect(await comChao(floor.slice(0, 1))).toEqual([1, 0])
     expect(await comChao([])).toEqual([0, 0])
     terreno.destruir()

@@ -8,11 +8,12 @@ import {
   type LuzDosCarimbosNaCelula,
 } from '../../lib/luzDoFogo'
 import type { FachoQueGira } from '../../lib/fachoDoFarol'
-import { LUZ_POR_PERIODO, ambienteDaHora, ambienteDoPeriodo, periodoDaCena, type Ambiente, type ExtrasDaLuz, type LuzDoJogador, type PeriodoLido } from '../../lib/periodo'
+import { LUZ_POR_PERIODO, ambienteDaHora, ambienteDoPeriodo, periodoDaCena, type Ambiente, type CenaComTinta, type ExtrasDaLuz, type LuzDoJogador, type PeriodoLido } from '../../lib/periodo'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { faseDoId } from '../../lib/ritmoDaLuz'
 import { ambienteComTema, type AmbienteComTema, type EscolhaDoTema } from '../../lib/temasDoAmbiente'
 import { computeVisibility, type Segment } from '../../lib/visibility'
+import { corDaHoraDaCena } from '../../regras/luz/corDaHora'
 import { areaDaLuz } from '../../regras/luz/formaDaLuz'
 import type { FormaDaLuz } from '../../types/mapa/luzViva'
 
@@ -27,6 +28,21 @@ import type { FormaDaLuz } from '../../types/mapa/luzViva'
 
 /** O mestre vê a tinta a 50% (D5): enxerga o mapa todo e ainda sabe que é noite. */
 export const TINTA_NO_EDITOR = 0.5
+
+/** A tinta tira do mestre até esta parte da luz do mapa. A noite forte da cidade cabe inteira; a escuridão total não apaga a tela dele. */
+const MAIS_ESCURO_NO_EDITOR = 0.75
+
+/**
+ * A opacidade da tinta para o mestre. Na cidade com a cor da hora ele vê a tarde e a noite como a mesa, na medida da régua dela: pela metade,
+ * saíam pálidas. Sem a cor da hora, e com o tema, segue pela metade.
+ */
+export function alfaDaTintaNoEditor(cena: CenaComTinta, periodo: Periodo, temTema: boolean): number {
+  const quanto = periodo === 'dia' || temTema ? 0 : corDaHoraDaCena(cena)
+  if (quanto === 0) return TINTA_NO_EDITOR
+  const escurece = 1 - luminancia(canais(corDaTinta(ambienteDoPeriodo(cena, periodo))))
+  const inteira = Math.min(1, MAIS_ESCURO_NO_EDITOR / Math.max(escurece, MAIS_ESCURO_NO_EDITOR))
+  return TINTA_NO_EDITOR + (inteira - TINTA_NO_EDITOR) * quanto
+}
 
 /** Contorno creme da PRÓPRIA ficha do jogador, em px de tela (D2). */
 export const CONTORNO_DA_FICHA_PX = 2.5
@@ -81,6 +97,9 @@ export function canais(cor: number): [number, number, number] {
   return [(cor >> 16) & 255, (cor >> 8) & 255, cor & 255]
 }
 
+/** De 0 (preto) a 1 (branco), dos três canais de 0 a 255. */
+const luminancia = ([r, g, b]: readonly number[]): number => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+
 /** `#rrggbb` (já validado por `ambienteDoPeriodo`/`lerLuzDoJogador`) em número; torto vira branco. */
 export function corDoHex(hex: string): number {
   const valor = /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : BRANCO
@@ -121,7 +140,7 @@ export function tintaDoPeriodo(periodo: Periodo, ambiente: Ambiente, alfa: numbe
  * frente A2 e ainda não muda nada.
  */
 export function tintaDaCena(
-  cena: Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo'>,
+  cena: CenaComTinta & Pick<MapData, 'externa' | 'periodoFixo'>,
   sessao: PeriodoLido | null | undefined,
   alfa: number,
   tema?: EscolhaDoTema | null,
@@ -150,9 +169,8 @@ export function tintaDoJogador(luz: LuzDoJogador | null | undefined): Tinta | nu
  */
 export function alfaDoContorno(tinta: Tinta | null): number {
   if (tinta === null) return 0
-  const [r, g, b] = canais(tinta.rgb).map((canal) => 255 + (canal - 255) * tinta.alfa)
-  const luminancia = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-  return grampear01((LUMINANCIA_SEM_CONTORNO - luminancia) / FAIXA_DO_CONTORNO)
+  const naTela = luminancia(canais(tinta.rgb).map((canal) => 255 + (canal - 255) * tinta.alfa))
+  return grampear01((LUMINANCIA_SEM_CONTORNO - naTela) / FAIXA_DO_CONTORNO)
 }
 
 // ───────────────────────────────────────────────────────────────────────────
