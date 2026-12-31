@@ -133,7 +133,8 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
       }, null)
       if (perto !== null) casa = addDoorOnWall(casa, perto.id, em, porta.vao * grid, porta.tipo)
     }
-    floor.push(...andar.chaos.map((c) => chao(c.forma, c.material, c.borda)), ...dasSalas)
+    const daPlanta = (dentro: boolean): FloorPiece[] => andar.chaos.filter((c) => (c.dentro === true) === dentro).map((c) => chao(c.forma, c.material, c.borda))
+    floor.push(...daPlanta(false), ...dasSalas, ...daPlanta(true))
     regions.push(...casa.regions)
     walls.push(...casa.walls)
     props.push(...andar.objetos.map(({ tipo, em, giro, versao, vezes, placa: ehPlaca, mais }): Prop => {

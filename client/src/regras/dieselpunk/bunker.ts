@@ -72,7 +72,8 @@ export const plantaDoBunker: Industria = ({ tamanho, semente, chamines, estado }
   s.naParede(gerador, 'oeste', 'tamborQuimico', 0.2)
   s.naParede(gerador, 'sul', 'quadroDeDisjuntores', 0.8)
   for (const [x, y] of [[xc + 5.6, cb + 2.6], [xc + 8.4, cb + 3]] satisfies Ponto[]) {
-    s.solto(refeitorio, 'mesa', [x, y], { giro: s.entre(-4, 4), folga: 0.6 }, 1.4)
+    const mesa = s.solto(refeitorio, 'mesa', [x, y], { giro: s.entre(-4, 4), folga: 0.7 }, 1.4)
+    if (mesa !== null) for (const [dx, dy, giro] of [[-0.5, -0.95, 0], [0.5, 0.95, 180], [-0.4, 0.95, 180]] as const) s.solto(refeitorio, 'banqueta', [mesa[0] + dx, mesa[1] + dy], { giro: giro + s.entre(-12, 12), folga: 0.02 }, 0.4)
   }
   s.naParede(refeitorio, 'sul', 'fogaoAGas', 0.5)
   s.naParede(refeitorio, 'sul', 'pia', 0.62)

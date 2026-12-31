@@ -17,6 +17,8 @@ export interface ChaoDaPlanta {
   readonly forma: FloorShape
   readonly material: string
   readonly borda: number
+  /** Pintado por cima do chão das salas: a grelha, a poça de óleo e o tapete de chapa que ficam dentro delas. */
+  readonly dentro?: true
 }
 
 export interface SalaDaPlanta {
@@ -301,9 +303,9 @@ export function comecarObra(semente: number, largura: number, altura: number) {
     const forma = buildFormaLivre(pontos)
     if (forma !== null) chaos.push({ forma, material, borda })
   }
-  const canteiro = (pontos: readonly Ponto[], material: string, borda = 0.5): void => {
+  const canteiro = (pontos: readonly Ponto[], material: string, borda = 0.5, dentro = false): void => {
     const forma = buildFormaLivre(pontos.map(([x, y]) => ({ x, y })))
-    if (forma !== null) chaos.push({ forma, material, borda })
+    if (forma !== null) chaos.push({ forma, material, borda, ...(dentro ? { dentro: true } : {}) })
   }
 
   const COPAS = ['copa-redonda', 'copa-redonda-oliva', 'copa-redonda-meia-luz'] as const

@@ -16,7 +16,10 @@ export const plantaDaRefinaria: Industria = ({ tamanho, semente, chamines, estad
   const passos = Array.from({ length: Math.round(w - 2.4) + 1 }, (_, i) => 1.2 + i)
   const volta = [...passos].reverse()
   o.canteiro([[1.4, 1], [w - 1.4, 1], ...volta.map((x): Ponto => [x, beira(x) + 1.1])], 'terra-batida-escura', 0.8)
-  o.agua([...passos.map((x): Ponto => [x, 0.6 + 0.25 * Math.sin(x * 0.7)]), ...volta.map((x): Ponto => [x, beira(x)])], { tipo: 'lago', cor: RIO_VERDE })
+  // As duas pontas do rio fecham em curva: o lugar também fica bem no meio de um campo.
+  const ponta = (x: number): number => Math.min(1, Math.sqrt(Math.min(x - 1.2, passos[passos.length - 1] - x) / 2.4))
+  const noRio = (x: number, y: number): Ponto => [x, 3 + (y - 3) * ponta(x)]
+  o.agua([...passos.map((x) => noRio(x, 0.6 + 0.25 * Math.sin(x * 0.7))), ...volta.slice(1, -1).map((x) => noRio(x, beira(x)))], { tipo: 'lago', cor: RIO_VERDE })
   o.reservarCaixa([w / 2, 2.9], w, 6.4)
 
   const y1 = h - 5.6
@@ -53,10 +56,11 @@ export const plantaDaRefinaria: Industria = ({ tamanho, semente, chamines, estad
 
   // O pátio: os tanques desencontrados, a coluna, os silos e a bomba de balancim, com os canos até a margem.
   const deTanques = comodo(2.4, margem + 1.3, w - 2.4, bombas.y0 - 0.3)
-  const tanques = porTamanho(tamanho, 2, 3, 5)
+  const tanques = porTamanho(tamanho, 3, 4, 6)
   for (let i = 0; i < tanques; i += 1) {
-    const x = 5.4 + ((w - 12) * i) / Math.max(1, tanques - 1)
-    o.solto(deTanques, 'tanqueDeCombustivel', [x, margem + (i % 2 === 0 ? 3.2 : 4.2)], { versao: 'rebitado', vezes: o.entre(1.35, 1.6), giro: o.entre(-7, 7), folga: 0.25 }, 3)
+    // Vão nas duas metades do pátio: o meio é da rua que desce até o rio.
+    const x = 5 + ((w - 10) * i) / (tanques - 1) + (i === 0 || i === tanques - 1 ? 0 : i < tanques / 2 ? -1.2 : 1.2)
+    o.solto(deTanques, 'tanqueDeCombustivel', [x, margem + (i % 2 === 0 ? 3.2 : 4.2)], { versao: 'rebitado', vezes: o.entre(0.82, 1.15), giro: o.entre(0, 360), folga: 0.25 }, 3.4)
   }
   o.solto(patio, 'destiladorIndustrial', [gx + 3.4, bombas.y0 + 0.6], { folga: 0.25, giro: o.entre(-6, 6) }, 3)
   o.solto(patio, 'siloDeGraos', [gx - 3, y1 - 6.4], { versao: 'bateria', vezes: 1.3, folga: 0.25 }, 3)

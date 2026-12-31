@@ -35,13 +35,13 @@ export const plantaDaEstacao: Industria = ({ tamanho, semente, chamines, estado 
   o.porta([gx, y1], 2, 'double', 'deitada')
   o.porta([gx, frente], 2, 'double', 'deitada')
   o.porta([17, y1 - 1.8], 1, 'normal', 'emPe')
-  o.porta([oficina.x0 + 6, frente], 3, 'gate', 'deitada')
+  o.porta([oficina.x0 + 4, frente], 3, 'gate', 'deitada')
   o.porta([oficina.x0, y1 - 1.8], 1, 'normal', 'emPe')
   o.passagem(0.75, [[gx, h - 0.7], [gx, cais + 0.9]])
   o.passagem(0.65, [[4, cais + 0.9], [w - 5, cais + 0.9]])
   o.passagem(0.6, [[gx, y1 - 1.8], [18.6, y1 - 1.8]])
   o.passagem(0.6, [[oficina.x0 - 1.6, cais + 0.9], [oficina.x0 - 1.6, y1 - 1.8], [oficina.x0 + 1.6, y1 - 1.8]])
-  o.passagem(0.6, [[oficina.x0 + 6, frente], [oficina.x0 + 6, y1 - 1.4]])
+  o.passagem(0.6, [[oficina.x0 + 4, frente], [oficina.x0 + 4, y1 - 1.4]])
 
   // O saguão: a bilheteria, os bancos de quem espera, a banca e o relógio.
   o.naParede(saguao, 'oeste', 'balcaoDeAtendimento', 0.42, { versao: 'comVidro' })
@@ -62,7 +62,7 @@ export const plantaDaEstacao: Industria = ({ tamanho, semente, chamines, estado 
   // A oficina: o motor aberto no chão e as máquinas em volta.
   o.solto(oficina, 'motorADiesel', [oficina.x0 + 9.2, y1 - 2.2], { versao: 'partido', giro: o.entre(-5, 5), vezes: 0.8, folga: 0.2 }, 1.6)
   o.solto(oficina, 'guinchoDeMotor', [oficina.x0 + 9.2, frente + 1.9], { giro: o.entre(-16, 16) }, 1.4)
-  o.naParede(oficina, 'norte', 'bancadaDeFerramentas', 0.16)
+  o.naParede(oficina, 'norte', 'bancadaDeFerramentas', 0.62)
   o.naParede(oficina, 'oeste', 'tornoDeVolante', 0.3)
   o.naParede(oficina, 'leste', 'estanteDePneus', 0.2)
   o.naParede(oficina, 'leste', 'furadeiraDeColuna', 0.5)
@@ -96,7 +96,7 @@ export const plantaDaEstacao: Industria = ({ tamanho, semente, chamines, estado 
       { onde: { casas: o.casasDosCaminhos().filter(([, l]) => l >= Math.floor(cais)) }, parte: 0.45, fazer: 'passeia', nome: 'Cais da estação' },
     ],
     [gx, h - 0.8],
-    [[gx, y1 - 1.8], [18.4, y1 - 1.8], [gx, cais + 0.9], [w - 6, cais + 0.9], [oficina.x0 + 1.4, y1 - 1.8], [oficina.x0 + 6, y1 - 1.6]] satisfies Ponto[],
+    [[gx, y1 - 1.8], [18.4, y1 - 1.8], [gx, cais + 0.9], [w - 6, cais + 0.9], [oficina.x0 + 1.4, y1 - 1.8], [oficina.x0 + 4, y1 - 1.6]] satisfies Ponto[],
   )
   return { ...pronta, trilhos, trem: { trilho: 0, em: [w * 0.72, linhaA], vagoes: [{ tipo: 'diesel' }, { tipo: 'minerio' }, ...(tamanho === 'pequeno' ? [] : [{ tipo: 'tanque' } as const]), { tipo: 'fechado' }], sozinho: true } }
 }

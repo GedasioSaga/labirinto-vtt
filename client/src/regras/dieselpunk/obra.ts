@@ -108,7 +108,8 @@ export function obraDaIndustria(semente: number, largura: number, altura: number
   const chamines = (c: Comodo, quantas: number, onde: readonly Ponto[]): void => {
     for (let i = 0; i < quantas; i += 1) solto(c, 'chamineDeFabrica', onde[i % onde.length], { giro: o.entre(0, 360), versao: o.escolhe(['media', 'alta', 'baixa', 'media']), folga: 0.35 }, 7)
   }
-  const chao = (c: Comodo, material: string, borda = 0.35): void => o.canteiro([[c.x0, c.y0], [c.x1, c.y0], [c.x1, c.y1], [c.x0, c.y1]], material, borda)
+  /** Um retângulo de chão; `dentro` = por cima do chão do cômodo. */
+  const chao = (c: Comodo, material: string, borda = 0.35, dentro = false): void => o.canteiro([[c.x0, c.y0], [c.x1, c.y0], [c.x1, c.y1], [c.x0, c.y1]], material, borda, dentro)
 
   const andar = (desnivel: number, gente: readonly GenteDaPlanta[], visitas: readonly Ponto[]): AndarDaPlanta => {
     const { chaos, salas, muros, portas, objetos } = o.pronta(gente, [0, 0], visitas)

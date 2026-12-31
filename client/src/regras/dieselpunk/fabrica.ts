@@ -32,19 +32,22 @@ export const plantaDaFabrica: Industria = ({ tamanho, semente, chamines, estado 
   o.passagem(0.65, [[gx, y1 - 1.7], [xs + 1.4, y1 - 1.7]])
   o.passagem(0.6, [[w - 4.6, h - 2.2], [w - 4.6, y1 - 1.6]])
   o.passagem(0.6, [[gx, h - 2.2], [w - 4.6, h - 2.2]])
-  o.chao(comodo(gx + 1.1, daForca + 0.95, xs - 0.6, y1 - 2.5), 'chapa-xadrez-com-oleo', 0.3)
+  o.chao(comodo(gx + 1.1, daForca + 0.95, xs - 0.6, y1 - 2.5), 'chapa-xadrez-com-oleo', 0.3, true)
 
   // As linhas de montagem: a carga entra por uma ponta, passa pela prensa e sai do outro lado.
   const linhas = porTamanho(tamanho, 1, 2, 3)
   const vaoDasLinhas = (y1 - 2.5 - (daForca + 0.9)) / linhas
   const comeco = gx + 1.5
   const cabem = Math.floor((xs - 0.9 - comeco - 2.5) / 4)
+  const folga = xs - 0.9 - comeco - 2.4 - cabem * 4.02
+  const cargas = o.escolhe([['pecas', 'caixas', 'pecas'], ['caixas', 'pecas', 'carvao'], ['pecas', 'carvao', 'caixas']])
   for (let l = 0; l < linhas; l += 1) {
     const y = daForca + 0.9 + vaoDasLinhas * (l + 0.5)
-    const daPrensa = 1 + Math.floor(o.sorte() * Math.max(1, cabem - 1))
-    const carga = o.escolhe(['caixas', 'pecas', 'pecas'])
+    // Nenhuma linha repete a de cima: a prensa muda de lugar, a carga é outra e o começo recua.
+    const daPrensa = 1 + ((l + Math.floor(o.sorte() * 2)) % Math.max(1, cabem - 1))
+    const carga = cargas[l]
     const giro = l % 2 === 0 ? 0 : 180
-    let x = comeco
+    let x = comeco + (l % 2 === 0 ? 0 : folga)
     for (let i = 0; i <= cabem; i += 1) {
       const largo = i === daPrensa ? 2.4 : 4
       if (i === daPrensa) o.peca('prensaHidraulica', [x + 1.2, y], { folga: 0, versao: o.escolhe(['batendo', 'batendo', 'gasta']) })

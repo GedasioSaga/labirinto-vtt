@@ -28,7 +28,7 @@ export const plantaDaUsina: Industria = ({ tamanho, semente, chamines, estado })
   o.passagem(0.75, [[gx, h - 0.7], [gx, y0 + 2]])
   o.passagem(0.65, [[gx, daCaldeira], [xs + 2, daCaldeira]])
   o.passagem(0.6, [[gx, doComando], [xs + 1.6, doComando]])
-  o.chao(comodo(gx - 1, y0 + 0.5, gx + 1, y1 - 0.5), 'grelha-sobre-vapor-verde', 0.2)
+  o.chao(comodo(gx - 1, y0 + 0.5, gx + 1, y1 - 0.5), 'grelha-sobre-vapor-verde', 0.2, true)
 
   // As máquinas dos dois lados do corredor, cada uma um pouco fora da linha da outra.
   const [esquerda, direita] = [comodo(x0, y0, gx - 0.9, y1), comodo(gx + 0.9, y0, xs, y1)]
