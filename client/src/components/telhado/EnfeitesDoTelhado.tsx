@@ -134,6 +134,16 @@ export function EnfeitesDoTelhado({ salaId }: { salaId: string }) {
       <Toggle label={R.CATA_VENTO} checked={telhado.cataVento === true} onChange={(ligado) => mudar({ cataVento: ligado ? true : null })} />
       {temCumeeira(forma) && <Toggle label={R.CUMEEIRA_ENFEITADA} checked={telhado.cumeeiraEnfeitada === true} onChange={(ligada) => mudar({ cumeeiraEnfeitada: ligada ? true : null })} />}
       {inclinado && <Toggle label={R.CALHA} checked={telhado.calha === true} onChange={(ligada) => mudar({ calha: ligada ? true : null })} />}
+      <CampoFaixa
+        rotulo={R.NEVE}
+        valor={telhado.neve ?? 0}
+        min={0}
+        max={LIMITES_DO_TELHADO.neve.max}
+        passo={LIMITES_DO_TELHADO.neve.passo}
+        formatar={(quanta) => (quanta === 0 ? R.SEM_NEVE : `${quanta}%`)}
+        falar={(quanta) => (quanta === 0 ? R.SEM_NEVE : `${quanta} por cento`)}
+        onChange={(quanta) => mudar({ neve: quanta === 0 ? null : quanta })}
+      />
       <Enfeite rotulo={R.TORRINHA} ligado={telhado.torrinha !== undefined} aoLigar={(ligada) => mudar({ torrinha: ligada ? 1 : null })}>
         <CampoSeg<Quarto>
           rotulo={R.QUAL_CANTO}

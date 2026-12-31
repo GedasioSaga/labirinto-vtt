@@ -86,7 +86,10 @@ describe('agruparPorForma', () => {
     // A Marinha (31/12/2026): quatro, no fim.
     const daMarinha = ['conves-de-navio', 'chapa-antiderrapante', 'patio-rosa-dos-ventos', 'concreto-do-cais']
     expect(grupos.filter((g) => daMarinha.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Convés de navio', 2], ['Chapa antiderrapante', 2], ['Pátio com rosa dos ventos', 2], ['Concreto do cais', 2]])
-    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length + doSubsolo.length + daCasaDeMaquinas.length + doCeu.length + daBase.length + doVulcao.length + doDieselpunk.length + daMarinha.length)
+    // O frostpunk (31/12/2026): seis, no fim. A Neve derretida é cartão de uma forma.
+    const doFrostpunk = ['neve-de-rua', 'gelo-rachado', 'passarela-com-neve', 'chapa-aquecida', 'grelha-com-gelo', 'terra-congelada']
+    expect(grupos.filter((g) => doFrostpunk.includes(g.grupo)).map((g) => [g.nome, g.formas.length])).toEqual([['Neve pisada de rua', 2], ['Gelo rachado', 2], ['Passarela com neve', 2], ['Chapa aquecida', 2], ['Grelha com gelo', 2], ['Terra congelada', 2]])
+    expect(grupos.filter((g) => g.formas.length > 1)).toHaveLength(12 + daArteNova.length + doSubsolo.length + daCasaDeMaquinas.length + doCeu.length + daBase.length + doVulcao.length + doDieselpunk.length + daMarinha.length + doFrostpunk.length)
     // O Cascalho (CHÃO E CAMINHO, 12/11/2026) é cartão de uma forma, depois da Terra; os três de 14/11/2026 no fim;
     // depois deles, os do lote das referências: os Pisos de cerâmica, o Linóleo verde e a Rua de tijolos.
     // A primeira forma é a que o cartão escolhe na primeira vez: em Grama e folhas é a Miúda, a que o conselho da arte aprovou.
@@ -101,7 +104,9 @@ describe('agruparPorForma', () => {
       // O dieselpunk (31/12/2026).
       'concreto-com-trilho', 'chapa-xadrez', 'grelha-sobre-vapor', 'ladrilho-de-fabrica', 'asfalto-com-oleo', 'patio-de-carvao',
       // A Marinha (31/12/2026).
-      'conves-de-navio', 'chapa-antiderrapante', 'patio-rosa-dos-ventos', 'concreto-do-cais'])
+      'conves-de-navio', 'chapa-antiderrapante', 'patio-rosa-dos-ventos', 'concreto-do-cais',
+      // O frostpunk (31/12/2026).
+      'neve-de-rua', 'gelo-rachado', 'passarela-com-neve', 'chapa-aquecida', 'grelha-com-gelo', 'terra-congelada', 'neve-derretida'])
   })
 
   it('mantém a ordem da lista: o grupo fica onde a sua primeira forma aparece', () => {

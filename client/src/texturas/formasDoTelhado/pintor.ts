@@ -18,7 +18,7 @@ import { montarTelhado, TESTEIRA_PX, type TelhadoMontado } from '../../regras/te
 import type { TelhadoDaSala } from '../../types/mapa/telhados'
 import { PALETA_MEIO_TERMO } from '../meioTermo/paleta'
 import { pintarChamineNaLinha } from '../meioTermo/chamine'
-import { misturar, passoSuave, rgb, type Rgb } from '../ruido'
+import { fbm, misturar, passoSuave, rgb, type Rgb } from '../ruido'
 import { escalaDoTelhado, type ImagemDoTelhado, type PinturaDoTelhado } from '../telhado'
 import { BRILHO_DA_AGUA_DO_METAL, SAIDA_DO_MATERIAL, S_PARA_O_NEUTRO } from '../telhadoMateriais'
 import { ALCANCE_DA_EMENDA_PX, luzDaEmenda, luzDasContas } from './emendas'
@@ -45,6 +45,15 @@ const FLORES: readonly Rgb[] = [rgb(PALETA_MEIO_TERMO.rosa.base), rgb(PALETA_MEI
 /** O vidro de dia: azul-acinzentado, com o céu mais claro numa ponta. */
 export const VIDRO: Rgb = [108, 137, 146]
 export const VIDRO_CLARO: Rgb = [168, 192, 196]
+
+/** A neve do telhado: a mesma da peça nevada, e o azul da sombra dela. */
+const NEVE = rgb('#dce5ec')
+const NEVE_SOMBRA = rgb('#a9b9c9')
+/** O lado do ladrilho do ruído dela, em px do mapa, e até onde a beira e o rincão seguram mais neve. */
+const NEVE_NO_LADRILHO_PX = 640
+const NEVE_NA_BEIRA_PX = 26
+/** A que distância se compara a altura do monte, para a luz de cima à esquerda. */
+const NEVE_RELEVO_PX = 9
 
 /** O que o pintor precisa saber além da sala: a escolha do mestre e se há chaminé (que tem campo próprio). */
 export interface EscolhaParaPintar {
@@ -77,6 +86,37 @@ function corDoPonto(t: TelhadoMontado, escolha: TelhadoDaSala, modelo: ModeloDoT
   // A luz nos eixos da laje, para a moita do canteiro.
   const luzU = LUZ_X * cos + LUZ_Y * sen
   const luzV = LUZ_Y * cos - LUZ_X * sen
+
+  const neve = (escolha.neve ?? 0) / 100
+  /** O que `comNeve` devolve: um só, reusado a cada ponto. */
+  const nevado: { cor: Rgb; luz: number } = { cor: base, luz: 0 }
+
+  /**
+   * A NEVE no ponto: escorrega e junta na beira e no rincão, e some primeiro da cumeeira e do espigão, onde o vento bate. Com 100% não sobra telha à
+   * vista. A resposta fica em `nevado`.
+   */
+  const comNeve = (cor: Rgb, luz: number, x: number, y: number): void => {
+    nevado.cor = cor
+    nevado.luz = luz
+    if (neve === 0) return
+    const [u, v] = [x / NEVE_NO_LADRILHO_PX, y / NEVE_NO_LADRILHO_PX]
+    const mancha = fbm(u, v, 9, 4, 8800)
+    const naBeira = passoSuave(NEVE_NA_BEIRA_PX, 0, a.ponta) * 0.2
+    const naEmenda = a.emenda === 'rincao' ? passoSuave(NEVE_NA_BEIRA_PX, 0, a.ate) * 0.12 : a.emenda === 'espigao' || a.emenda === 'cumeeira' ? -passoSuave(12, 0, a.ate) * 0.16 : 0
+    const falta = 0.44 - neve * 1.02
+    const altura = mancha + naBeira + naEmenda - falta
+    const cobre = passoSuave(0, 0.1, altura)
+    if (cobre <= 0) {
+      nevado.luz = luz - 0.12 * passoSuave(-0.07, 0, altura)
+      return
+    }
+    // A borda do monte é azul do lado que desce; o miolo é claro, com a cova macia do próprio ruído.
+    const doMonte = mancha - fbm((x - NEVE_RELEVO_PX) / NEVE_NO_LADRILHO_PX, (y - NEVE_RELEVO_PX) / NEVE_NO_LADRILHO_PX, 9, 4, 8800)
+    const naSombra = passoSuave(0.12, 0.02, altura) * 0.4 + passoSuave(0.03, -0.12, doMonte) * 0.75
+    nevado.cor = misturar(cor, misturar(NEVE, NEVE_SOMBRA, Math.min(1, naSombra)), cobre)
+    // Clara demais ela vira papel branco: a luz da água e o risco da telha quase somem embaixo.
+    nevado.luz = luz + (Math.max(-0.2, Math.min(0.05, luz * 0.36)) - luz) * cobre
+  }
 
   const por = (cor: Rgb, luz: number, cobre: number): void => {
     const s = LUZ_SOMADA * luz
@@ -112,7 +152,8 @@ function corDoPonto(t: TelhadoMontado, escolha: TelhadoDaSala, modelo: ModeloDoT
         const v = a.v
         const dentro = Math.max(0, 1 - Math.abs(v - 1.2) / 1.6) * naLuz * 0.2
         const junta = Math.abs(((a.u % 22) + 22) % 22 - 11) < 0.5 ? -0.16 : 0
-        por(mureta, 0.08 + dentro + junta + (v < 1 ? -0.16 : 0) + grao, cobre)
+        comNeve(mureta, 0.08 + dentro + junta + (v < 1 ? -0.16 : 0) + grao, x, y)
+        por(nevado.cor, nevado.luz, cobre)
         return 0.9
       }
       case 'verde': {
@@ -124,7 +165,8 @@ function corDoPonto(t: TelhadoMontado, escolha: TelhadoDaSala, modelo: ModeloDoT
       case 'laje': {
         const luz = noPiso(a.v, a.u, luzU) + 0.06 + a.luzExtra + grao
         const lavado = SAIDA_DO_MATERIAL[S_PARA_O_NEUTRO]
-        por(lavado > 0 ? misturar(base, [neutro, neutro, neutro], lavado) : base, luz, cobre)
+        comNeve(lavado > 0 ? misturar(base, [neutro, neutro, neutro], lavado) : base, luz, x, y)
+        por(nevado.cor, nevado.luz, cobre)
         return 9
       }
       case 'agua': {
@@ -150,8 +192,12 @@ function corDoPonto(t: TelhadoMontado, escolha: TelhadoDaSala, modelo: ModeloDoT
         if (palha && luz > 0) {
           // O claro da palha vai para o neutro (ponta queimada de sol), como no telhado de fábrica.
           const d = luz * (neutro + LUZ_SOMADA)
-          por([base[0] + d, base[1] + d, base[2] + d], 0, cobre)
-        } else por(lavado > 0 ? misturar(base, [neutro, neutro, neutro], lavado) : base, luz, cobre)
+          comNeve([base[0] + d, base[1] + d, base[2] + d], 0, x, y)
+          por(nevado.cor, nevado.luz, cobre)
+        } else {
+          comNeve(lavado > 0 ? misturar(base, [neutro, neutro, neutro], lavado) : base, luz, x, y)
+          por(nevado.cor, nevado.luz, cobre)
+        }
         // Longe de emenda, e no meio da tábua da ponta, um ponto basta.
         return Math.min(a.ate < ALCANCE_DA_EMENDA_PX ? a.ate : 9, a.testeira - TESTEIRA_PX < 0.5 ? 0 : 9)
       }

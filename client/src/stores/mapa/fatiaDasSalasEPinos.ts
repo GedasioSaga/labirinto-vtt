@@ -53,7 +53,7 @@ export function criarFatiaDasSalasEPinos(ctx: ContextoDaStore) {
     mudarTelhado: (id, mudanca) => {
       if (mudarTelhado(get().map, id, mudanca) === get().map) return
       // Só o que se arrasta junta os passos: duas formas escolhidas em seguida são dois Ctrl+Z.
-      const arrasta = (['inclinacao', 'beiral'] as const).find((campo) => mudanca[campo] !== undefined)
+      const arrasta = (['inclinacao', 'beiral', 'neve'] as const).find((campo) => mudanca[campo] !== undefined)
       withHistory((map) => mudarTelhado(map, id, mudanca), arrasta === undefined ? undefined : `telhado:${id}:${arrasta}`)
     },
     vestirTelhado: (id, pronto) => {
