@@ -9,6 +9,7 @@ import { alturasDoArquivo } from './doMapFile/alturasDoArquivo'
 import { cavernaDoArquivo } from './doMapFile/cavernaDoArquivo'
 import { cidadeDoArquivo } from './doMapFile/cidadeDoArquivo'
 import { lugaresDoArquivo } from './doMapFile/lugaresDoArquivo'
+import { pinosDoMapaDoArquivo } from './doMapFile/pinosDeIntencaoDoArquivo'
 import { estacoesDoArquivo } from './doMapFile/estacoesDoArquivo'
 import { semMarcaDeOutroTrem, trensDoArquivo } from './doMapFile/trensDoArquivo'
 import { trilhosDoArquivo } from './doMapFile/trilhosDoArquivo'
@@ -812,7 +813,7 @@ function deserializeMapFields(json: string): MapData {
     ...linhas,
     ...trens,
     ...estacoesDoArquivo(parsed.estacoes, linhas.trilhos),
-    ...cidadeDoArquivo(parsed.cidade), ...lugaresDoArquivo(parsed.lugares), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
+    ...cidadeDoArquivo(parsed.cidade), ...lugaresDoArquivo(parsed.lugares), ...pinosDoMapaDoArquivo(parsed.pinosDoMapa, parsed.trilhasDePinos), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

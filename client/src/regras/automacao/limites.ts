@@ -28,7 +28,7 @@ export const ID_DA_AUTOMACAO_MAX = 200
 /** O verbo (ou o valor) que cada tipo aceita. */
 export type ValorDoEfeito<T extends TipoDeEfeito> = Extract<EfeitoDaAutomacao, { tipo: T }>['valor']
 
-export const TIPOS_DE_EFEITO: readonly TipoDeEfeito[] = ['estado', 'nivel', 'enchente', 'comporta', 'porta', 'luz', 'perigo', 'gas', 'esteira', 'relogio', 'avisar', 'versao', 'ralo', 'passagem']
+export const TIPOS_DE_EFEITO: readonly TipoDeEfeito[] = ['estado', 'nivel', 'enchente', 'comporta', 'porta', 'luz', 'perigo', 'gas', 'esteira', 'relogio', 'avisar', 'versao', 'ralo', 'passagem', 'mostrar', 'som', 'darItem', 'guardar', 'aparecer', 'batalha', 'avisarMestre', 'revelar', 'levar']
 export const QUEM_ACIONA: readonly QuemAciona[] = ['sozinho', 'aprova', 'mestre']
 export const DE_NOVO_DA_LISTA: readonly DeNovoDaLista[] = ['volta', 'repete', 'nada']
 export const VERBOS_DO_NIVEL: readonly ValorDoEfeito<'nivel'>[] = ['baixa', 'alta', 'inverter']
@@ -45,6 +45,10 @@ export const PARA_QUEM_AVISAR: readonly ValorDoEfeito<'avisar'>[] = ['quemTocou'
 export const VERBOS_DO_RALO: readonly ValorDoEfeito<'ralo'>[] = ['sugar', 'parar']
 /** A grade, a jaula e o portão (26/12/2026, `regras/abreEFecha/`). */
 export const VERBOS_DA_PASSAGEM: readonly ValorDoEfeito<'passagem'>[] = ['abrir', 'fechar']
+
+/** Os seis sons de fábrica do pino, como a frase os diz (`player/pinos/som.ts` os toca). */
+export const SONS_DO_PINO: Readonly<Record<string, string>> = { sino: 'o sino', porta: 'a porta rangendo', moeda: 'moedas', sussurro: 'um sussurro', trovao: 'um trovão', achou: 'a descoberta' }
+export const VALORES_DE_MOSTRAR: readonly ValorDoEfeito<'mostrar'>[] = ['cartao', 'partes', 'foto']
 
 /** O acionável novo, pelas decisões 1 e 2 do dono (19/12): o jogador sozinho, só de perto, puxar de novo volta tudo. */
 export function novaAutomacao(): AutomacaoDoAcionavel {

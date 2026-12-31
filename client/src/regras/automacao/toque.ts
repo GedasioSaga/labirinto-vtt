@@ -7,7 +7,7 @@
  * Puro. Os passos com atraso não esperam aqui: saem em `depois`, e quem roda o mundo (o app do mestre) agenda cada um e
  * o roda com `rodarPassoAtrasado` sobre o mundo DAQUELA hora.
  */
-import type { AutomacaoDoAcionavel, MapData } from '../../types/map'
+import type { AutomacaoDoAcionavel, MapData, Pin } from '../../types/map'
 import { comecarPlano, rodarPasso, rodarPassos, type AplicadorDeEfeitos } from './aplicador'
 import { aplicadorDaAutomacao } from './efeitos/indice'
 import { comMapa, type MundoDaAutomacao } from './mundo'
@@ -17,17 +17,26 @@ import { passosDaVolta, type PassoDoPlano, type PlanoDoToque } from './plano'
 export interface AcionavelNoMapa {
   tipo: 'objeto' | 'pino'
   id: string
+  /** Uma das frases do pino novo (`Pin.regra.frases`), pelo id: a lista é a dela. Ausente = a lista do pino Alavanca. */
+  frase?: string
 }
 
 /** A lista do acionável no mapa; ausente = sem lista (ou o acionável sumiu). */
 export function automacaoNoMapa(mapa: MapData, acionavel: AcionavelNoMapa): AutomacaoDoAcionavel | undefined {
+  if (acionavel.frase !== undefined) return mapa.pins.find((p) => p.id === acionavel.id)?.regra?.frases?.find(({ id }) => id === acionavel.frase)?.lista
   if (acionavel.tipo === 'pino') return mapa.pins.find((p) => p.id === acionavel.id && p.kind === 'alavanca')?.automacao
   return mapa.props.find((p) => p.id === acionavel.id)?.automacao
+}
+
+function comListaDaFrase(pin: Pin, frase: string | undefined, lista: AutomacaoDoAcionavel): Pin {
+  const { regra } = pin
+  return regra?.frases === undefined ? pin : { ...pin, regra: { ...regra, frases: regra.frases.map((f) => (f.id === frase ? { ...f, lista } : f)) } }
 }
 
 /** O mapa com a lista do acionável trocada; o resto do objeto (a versão que um efeito girou) fica como está. */
 export function comAutomacaoNoMapa(mapa: MapData, acionavel: AcionavelNoMapa, automacao: AutomacaoDoAcionavel): MapData {
   if (automacaoNoMapa(mapa, acionavel) === automacao) return mapa
+  if (acionavel.frase !== undefined) return { ...mapa, pins: mapa.pins.map((p) => (p.id === acionavel.id ? comListaDaFrase(p, acionavel.frase, automacao) : p)) }
   if (acionavel.tipo === 'pino') return { ...mapa, pins: mapa.pins.map((p) => (p.id === acionavel.id && p.automacao !== undefined ? { ...p, automacao } : p)) }
   return { ...mapa, props: mapa.props.map((p) => (p.id === acionavel.id && p.automacao !== undefined ? { ...p, automacao } : p)) }
 }
