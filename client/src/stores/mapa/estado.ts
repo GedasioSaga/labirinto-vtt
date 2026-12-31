@@ -33,6 +33,7 @@ import type { AcoesDasCoberturas } from './fatiaDasCoberturas'
 import type { AcoesDosPredios } from './fatiaDosPredios'
 import type { AcoesDaEpoca } from './fatiaDaEpoca'
 import type { AcoesDaAtmosfera } from './fatiaDaAtmosfera'
+import type { AcoesDoMundo } from './fatiaDoMundo'
 import type { AcoesDasSombras } from './fatiaDasSombras'
 import type { AcoesDoAvisoDeUso } from './fatiaDoAvisoDeUso'
 import type { AcoesDoEco } from './fatiaDoEco'
@@ -52,4 +53,4 @@ type AcoesDoGoal2212 = AcoesDoVisualNovo & AcoesDaLoja & AcoesDasSombras & Acoes
  * três partes por assunto: o editor (mapa, desfazer, seleção, ferramentas), as
  * ações dos objetos e as ações da cena.
  */
-export interface MapStoreState extends EstadoDoEditor, AcoesDaPlaca, AcoesDaParedeCurva, AcoesDosObjetos, AcoesDaCena, AcoesDaCaverna, AcoesDoRelevo, AcoesDoCeu, AcoesDaTransmissao, AcoesDoDieselpunk, AcoesDosLugares, AcoesDaMarinha, AcoesDasPocas, AcoesDosRastros, AcoesDaEnchente, AcoesDaVida, AcoesDaGente, AcoesDoGas, AcoesDoCanhao, AcoesDoRalo, AcoesDoAbreEFecha, AcoesDoExtintor, AcoesDasPlataformas, AcoesDaVista, AcoesDoInterior, AcoesDaAutomacao, AcoesDosTrens, AcoesDoForaDoMapa, AcoesDaAtmosfera, AcoesDoGoal2212 {}
+export interface MapStoreState extends EstadoDoEditor, AcoesDaPlaca, AcoesDaParedeCurva, AcoesDosObjetos, AcoesDaCena, AcoesDaCaverna, AcoesDoRelevo, AcoesDoCeu, AcoesDaTransmissao, AcoesDoDieselpunk, AcoesDosLugares, AcoesDaMarinha, AcoesDasPocas, AcoesDosRastros, AcoesDaEnchente, AcoesDaVida, AcoesDaGente, AcoesDoGas, AcoesDoCanhao, AcoesDoRalo, AcoesDoAbreEFecha, AcoesDoExtintor, AcoesDasPlataformas, AcoesDaVista, AcoesDoInterior, AcoesDaAutomacao, AcoesDosTrens, AcoesDoForaDoMapa, AcoesDaAtmosfera, AcoesDoMundo, AcoesDoGoal2212 {}
