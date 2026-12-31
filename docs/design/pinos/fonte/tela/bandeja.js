@@ -68,7 +68,7 @@ export function criarBandeja({ q, pegar, soltarNoMapa }) {
     const { mao, sel } = app
     const texto = app.ligando ? 'Clique nos pinos na ordem do caminho. Clicar de novo num pino tira ele do fio. Esc termina.'
       : mao ? (mao.serie ? 'Um atrás do outro: cada clique crava mais um. Esc larga.' : 'Clique no mapa para cravar. Com Shift, crava vários seguidos. Esc larga.')
-        : sel.size > 1 ? '' : sobre ?? (app.mundo.mapa.ultimo ? '' : 'Pegue um pino e clique no mapa. As teclas de 1 a 9 também pegam.')
+        : sel.size > 1 ? '' : sobre ?? (app.mundo.mapa.ultimo || app.aberto ? '' : 'Pegue um pino e clique no mapa. As teclas de 1 a 9 também pegam.')
     dica.textContent = texto
     dica.dataset.visivel = String(texto !== '')
   }

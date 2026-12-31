@@ -62,10 +62,10 @@ Um robô com ritmo de gente (250 ms de atraso e mão que erra um pouco) usou a p
 
 | Medida | Meta | Deu |
 |---|---|---|
-| Cravar um pino e escrever o nome | até 6 s | MEDIDA_CRAVAR |
-| Achar um pino entre 100 | até 5 s | MEDIDA_ACHAR |
-| 300 pinos: tempo de cada quadro (95% deles) | até 20 ms | MEDIDA_QUADRO |
-| Tarefa mais longa | menos de 200 ms | MEDIDA_TAREFA |
+| Cravar um pino e escrever o nome | até 6 s | 3,0 a 3,4 s |
+| Achar um pino entre 100 | até 5 s | 1,8 a 2,0 s |
+| 300 pinos: tempo de cada quadro (95% deles) | até 20 ms | 16,8 ms |
+| Tarefa mais longa | menos de 200 ms | nenhuma passou de 50 ms |
 
 Os sons foram medidos (volume, pico, estalo), mas medir não é ouvir. Quem decide se um deles cansa é você.
 

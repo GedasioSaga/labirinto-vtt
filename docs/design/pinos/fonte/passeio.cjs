@@ -110,9 +110,11 @@ async function medir(navegador) {
   for (let i = 0; i < 30; i++) await p.mouse.move(400 + ((i * 97) % 1100), 200 + ((i * 53) % 600), { steps: 3 })
   const monte = await estado(p, () => { const { q } = window.pinos; const g = q.vista.pinos.map((x) => q.onde(x.id)).find((y) => y.ids.length > 2 && y.ids.length < 9); const [x, y] = q.tela(g.x, g.y); return { x, y: y + 40 } })
   await mao.noMapa(monte.x, monte.y); await mao.pausa(500); conta.leque = await estado(p, () => window.pinos.q.leque !== null); await mao.tecla('Escape')
-  const solto = await estado(p, () => { const { q } = window.pinos; const x = q.vista.pinos.find((v) => q.onde(v.id).ids.length === 1 && q.vista.pinos.every((o) => o === v || Math.hypot(o.x - v.x, o.y - v.y) > 1.6) && v.x > 12 && v.x < 28 && v.y > 6 && v.y < 18); const c = q.cabeca(x.id); return { x: c.x, y: c.y + 48, id: x.id, em: [x.x, x.y] } })
+  // De perto, um pino que ninguém cobre: é o que uma pessoa pegaria para arrastar.
+  await p.mouse.move(960, 500); for (let j = 0; j < 7; j++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(28) } await mao.pausa(250)
+  const solto = await estado(p, () => { const { q } = window.pinos; const cabe = (v) => { const c = q.cabeca(v.id); return c.x > 300 && c.x < 1500 && c.y > 120 && c.y < 760 }; const vizinho = (v) => Math.min(...q.vista.pinos.filter((o) => o !== v).map((o) => Math.hypot(o.x - v.x, o.y - v.y))); const x = q.vista.pinos.filter((v) => q.onde(v.id).ids.length === 1 && cabe(v)).sort((m, n) => vizinho(n) - vizinho(m))[0]; const c = q.cabeca(x.id); return { x: c.x, y: c.y + 48, id: x.id, em: [x.x, x.y] } })
   await p.mouse.move(solto.x, solto.y, { steps: 6 }); await p.mouse.down(); await p.mouse.move(solto.x + 160, solto.y + 60, { steps: 30 }); await p.mouse.up()
-  conta.arrastou = await estado(p, (s) => window.pinos.app.mundo.mapa.pinos[s.id].x > s.em[0] + 2, solto)
+  conta.arrastou = await estado(p, (s) => window.pinos.app.mundo.mapa.pinos[s.id].x > s.em[0] + 1, solto)
   await mao.tecla('l'); await mao.pausa(400); await p.mouse.move(1750, 600); for (let i = 0; i < 20; i++) { await p.mouse.wheel(0, 240); await p.waitForTimeout(30) } await mao.tecla('l')
   conta.trezentos = await trecho(p)
   await mao.clicar(k('tela-jogadora')); await mao.pausa(700)

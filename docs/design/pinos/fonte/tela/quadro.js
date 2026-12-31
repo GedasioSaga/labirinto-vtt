@@ -27,6 +27,8 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
   const ctx = canvas.getContext('2d', { alpha: false })
   const q = { vista: null, cam: { x: LARGURA / 2, y: ALTURA / 2, e: 40 }, calmo: false, mao: null, laco: null, sel: new Set(), leque: null, sobre: null, folga: { cima: 0, baixo: 0, lado: 0, esquerda: 0 } }
   let [W, H, pedido, degrau, grupos, onde, alvo] = [1, 1, 0, 0, [], new Map(), null]
+  /** O espelho cabe num cantinho: lá os montes são menores e os nomes não entram. */
+  const miudo = vivo ? 1 : 0.5
   let desenhados = []
   let rato = null
   let foco = { id: null, k: 0, t: 0 }
@@ -73,7 +75,7 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
     degrau = degrauDoZoom(q.cam.e)
     // O aberto, os escolhidos e o que está na mão nunca somem dentro de um monte.
     const soltos = new Set([...q.sel, ...(q.arrastando ?? []), ...q.vista.pinos.filter((p) => p.aberto).map((p) => p.id)])
-    grupos = juntar(q.vista.pinos, raioDoMonte(degrau, q.vista.pinos.length), soltos)
+    grupos = juntar(q.vista.pinos, raioDoMonte(degrau, q.vista.pinos.length) * miudo, soltos)
     onde = new Map()
     const t = performance.now()
     for (const g of grupos) {
@@ -206,10 +208,10 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
     ctx.globalAlpha = aberto ? 0.4 : 1
     amostra.forEach((p, i) => { const l = i - (amostra.length - 1) / 2; const e = k * 0.72; ctx.save(); ctx.translate(x + l * 11, y + 6 - Math.abs(l) * 2); ctx.rotate(l * 0.24); if (!FORMAS[p.forma].emPe) ctx.translate(0, -24 * e); colar(ctx, imagemDoPino(p, e), e); ctx.restore() })
     ctx.globalAlpha = 1
-    const [bx, by, r] = [x + 1, y + 9, g.ids.length > 99 ? 14 : 12]
+    const [bx, by, r] = [x + 1, y + 9 * miudo, (g.ids.length > 99 ? 14 : 12) * Math.max(0.66, miudo)]
     ctx.beginPath(); ctx.arc(bx + 1, by + 2, r, 0, 7); ctx.fillStyle = 'rgba(20,12,8,0.5)'; ctx.fill()
     ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fillStyle = '#2f2216'; ctx.fill(); ctx.strokeStyle = foco.id === g.ids[0] ? '#ffe3ab' : '#e0a44a'; ctx.lineWidth = 2; ctx.stroke()
-    ctx.fillStyle = '#fbf1dc'; ctx.font = "600 13px 'Bahnschrift', 'Segoe UI', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(g.ids.length), bx, by + 0.8)
+    ctx.fillStyle = '#fbf1dc'; ctx.font = `600 ${vivo ? 13 : 10}px 'Bahnschrift', 'Segoe UI', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(g.ids.length), bx, by + 0.8)
     if (g.ids.some((id) => q.vista.porId.get(id).novo)) { ctx.beginPath(); ctx.arc(bx + r, by - r + 1, 5, 0, 7); ctx.fillStyle = '#ffd27a'; ctx.fill(); ctx.strokeStyle = '#5a3d1c'; ctx.lineWidth = 1.6; ctx.stroke() }
     desenhados.push({ tipo: 'monte', id: g.ids[0], ids: g.ids, x, y: y - 8, r: 27, grupo: g })
   }
@@ -272,7 +274,7 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
     const emPe = [...soltos.filter(pe).map((p) => [p.y, () => pino(p, t, k)]), ...grupos.filter((g) => g.ids.length > 1).map((g) => [g.y, () => monte(g, k)])].sort((a, b) => a[0] - b[0])
     for (const [, fn] of emPe) fn()
     for (const p of abertos) pino(p, t, k)
-    nomes(k)
+    if (vivo) nomes(k)
     for (const [f, pontos] of fios) for (const { x, y, passo } of pontos) if (passo) { ctx.beginPath(); ctx.arc(x - 21 * k / PINO, y + 2, 8.5, 0, 7); ctx.fillStyle = passo.feito ? f.cor : '#2a1e14'; ctx.fill(); ctx.strokeStyle = passo.feito ? '#fff0cf' : f.cor; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = '#fff6e2'; ctx.font = "600 11px 'Bahnschrift', 'Segoe UI', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(passo.n), x - 21 * k / PINO, y + 2.6) }
     ondas = ondas.filter((o) => t - o.t0 < o.dura)
     for (const o of ondas) { const u = (t - o.t0) / o.dura; if (u < 0) continue; const [x, y] = tela(o.x, o.y); ctx.globalAlpha = (1 - u) * 0.85; ctx.beginPath(); ctx.ellipse(x, y, 8 + o.raio * suave(u), (8 + o.raio * suave(u)) * 0.62, 0, 0, 7); ctx.strokeStyle = o.cor; ctx.lineWidth = 3.4 * (1 - u) + 0.8; ctx.stroke(); ctx.globalAlpha = 1 }
