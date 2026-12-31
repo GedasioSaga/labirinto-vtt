@@ -29,6 +29,11 @@ const NOME_MAX = 60
 /** "Esconder até acharem" começa assim: quem passa a duas casas acha. */
 const CASAS_PARA_ACHAR = 2
 
+/** O aperto no mapa tira o foco de quem acabou de ganhar (o `mousedown` vem depois do `pointerdown`): o cursor vai no nome depois dele. */
+const focarDepoisDoToque = (campo: HTMLElement | null): void => {
+  setTimeout(() => campo?.focus({ preventScroll: true }), 0)
+}
+
 export interface CartaoDoPinoProps {
   /** A caixa do canvas: o lugar do pino na tela é medido nela. */
   canvasRef: RefObject<HTMLElement | null>
@@ -100,7 +105,7 @@ function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoPro
   }, [canvasRef])
   useEffect(() => {
     if (cravado === null) return
-    campoDoNome.current?.focus({ preventScroll: true })
+    focarDepoisDoToque(campoDoNome.current)
     campoDoNome.current?.select()
   }, [cravado])
 

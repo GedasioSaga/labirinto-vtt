@@ -2706,6 +2706,8 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <div class="gr-borda-da-pagina gr-borda-da-pagina--esq" role="separator" aria-orientation="vertical" aria-label="Largura da página do livro do mestre" aria-valuemin="262" aria-valuemax="262" aria-valuenow="262" tabindex="0" title="Arraste para mudar a largura. Clique duplo volta ao padrão.">
 </div>
 </aside>
+<div class="pn pn-palco">
+</div>
 <aside class="gr-livro gr-livro--dir gr-e-recolhido" aria-label="Livro da mesa">
 <div class="gr-lombada">
 <span class="gr-lombada__selo" aria-hidden="true">
@@ -39505,6 +39507,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="pn pn-faixa">
+<span>Este é um pino de antes. Ele continua funcionando igual.</span>
+<button type="button" class="pn-gr-bt pn-gr-bt--mini">
+<svg class="pn-ic" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7Z">
+</path>
+</svg>Virar um dos novos</button>
+</div>
 <section class="lb-ficha-do-pino" aria-labelledby="<id>">
 <h2 id="<id>" class="gr-sr">Alavanca</h2>
 <div class="gr-ficha gr-ficha--plana gr-essencial">
@@ -41800,6 +41810,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="pn pn-faixa">
+<span>Este é um pino de antes. Ele continua funcionando igual.</span>
+<button type="button" class="pn-gr-bt pn-gr-bt--mini">
+<svg class="pn-ic" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7Z">
+</path>
+</svg>Virar um dos novos</button>
+</div>
 <section class="lb-ficha-do-pino" aria-labelledby="<id>">
 <h2 id="<id>" class="gr-sr">Pino</h2>
 <div class="gr-ficha gr-ficha--plana gr-essencial">
@@ -44060,6 +44078,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </div>
+<div class="pn pn-faixa">
+<span>Este é um pino de antes. Ele continua funcionando igual.</span>
+<button type="button" class="pn-gr-bt pn-gr-bt--mini">
+<svg class="pn-ic" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7Z">
+</path>
+</svg>Virar um dos novos</button>
+</div>
 <section class="lb-ficha-do-pino" aria-labelledby="<id>">
 <h2 id="<id>" class="gr-sr">Minigame</h2>
 <div class="gr-ficha gr-ficha--plana gr-essencial">
@@ -46302,6 +46328,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </button>
 </div>
 </div>
+</div>
+<div class="pn pn-faixa">
+<span>Este é um pino de antes. Ele continua funcionando igual.</span>
+<button type="button" class="pn-gr-bt pn-gr-bt--mini">
+<svg class="pn-ic" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7Z">
+</path>
+</svg>Virar um dos novos</button>
 </div>
 <section class="lb-ficha-do-pino" aria-labelledby="<id>">
 <h2 id="<id>" class="gr-sr">Pino de viagem</h2>
@@ -48606,6 +48640,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </button>
 </div>
 </div>
+</div>
+<div class="pn pn-faixa">
+<span>Este é um pino de antes. Ele continua funcionando igual.</span>
+<button type="button" class="pn-gr-bt pn-gr-bt--mini">
+<svg class="pn-ic" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7Z">
+</path>
+</svg>Virar um dos novos</button>
 </div>
 <section class="lb-ficha-do-pino" aria-labelledby="<id>">
 <h2 id="<id>" class="gr-sr">Pino</h2>
