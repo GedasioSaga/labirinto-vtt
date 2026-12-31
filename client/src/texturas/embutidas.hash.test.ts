@@ -256,6 +256,19 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'cinza-funda-com-pedras': 'e922efbc98c919ff953d0fec9b23adcefdb2d756250871673a1f03e1bcf4e610',
   obsidiana: 'a0fd4f0a2f2058bb1f3cdaa7d762fcc77910ffe152f7db5ad3caf039e2ad5e0c',
   'obsidiana-com-brasa': 'bdc3d22008740a50f4e3d88dc0086b548aaf25238a1b653b176de824f26df265',
+  // O dieselpunk (31/12/2026).
+  'concreto-com-trilho': 'b676f6173bdf217dcb78ef340f2c1b51be12f44c82c862ce838b5ffc08819ede',
+  'concreto-com-trilho-em-pe': 'fa688624facf8e60ef8773892bd4a6c9e584a39660a5b35d779ce8426d728bfe',
+  'chapa-xadrez': 'b851004f7611ef6747b6b29d07f9cbeeb9e95ec584b374901874094e46a5d9cc',
+  'chapa-xadrez-com-oleo': '5a507fb09b367380cce259467aebfb9e66f8d4f3e5f6a9a78d161c02956252df',
+  'grelha-sobre-vapor': '481d94dc461f374e9ff9f00451519cb1473a7d26500ba57d8d37d7d3860aea79',
+  'grelha-sobre-vapor-verde': 'fc0a575852f694e72448b2076234ba611d07547f75af6b73ce57b2c631e77e21',
+  'ladrilho-de-fabrica': '1ac4e821a03296b2c60c08986ad92af7b7f44dea6344a3f14098b82fc278c8ef',
+  'ladrilho-de-fabrica-gasto': '39e358899da9035edb8efab7dbf142c90298f26d5d9b2ae82180f4fd6801faed',
+  'asfalto-com-oleo': '2175bef514d8fc11be3d6b1e4cfaf72e7c70d4da30b99af6c40db64687cd3788',
+  'asfalto-com-oleo-remendado': '83439ea014d8f868bcc4484ef074e0e1007df8b8551742d854c2af91077909a7',
+  'patio-de-carvao': '053ad08d9eae9d199d4bf67537611566c63fe40d74d26fb4063ca9ae3094b4e3',
+  'patio-de-carvao-com-trilha': 'b87f51b6c7c6f013b0d05142c1cdd77e6c915e5e41c3bb29a588f4d63629bb7e',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {
