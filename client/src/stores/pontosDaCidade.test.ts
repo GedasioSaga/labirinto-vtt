@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
-import { aguaQueBarraNoPonto } from '../lib/agua/regra'
+import { aguaNoPiso, aguaQueBarraNoPonto } from '../lib/agua/regra'
 import { caixasSeTocam, dentroDoContorno, distanciaAoTrecho, type Caixa, type Ponto } from '../regras/cidade/contas'
 import { casasDoMapa } from '../regras/cidade/paredes'
 import { aindaEComoNasceu } from '../regras/cidade/pronta/lugar'
@@ -83,6 +83,8 @@ describe('os pontos turísticos da cidade', () => {
       for (const l of lugares) expect(l.abriu?.casas.length ?? 0).toBeLessThanOrEqual(40)
     }
     expect(lugares.length).toBeGreaterThanOrEqual(tipo === 'arquipelago' ? 1 : 3)
+    // A orla da costeira tem casa até a areia: a praia pisa na areia e abre as da frente.
+    if (tipo === 'costeira' && semente === 1) expect(lugares.map((l) => l.tipo)).toContain('praia')
 
     const casa = (v: number): number => v / G
     const naAgua = aguaQueBarraNoPonto({ ...com, aguas: com.aguas?.filter((a) => !lugares.some((l) => l.pecas.some((p) => p.id === a.id))) }, 0)
@@ -100,6 +102,11 @@ describe('os pontos turísticos da cidade', () => {
       }
       // A praia é a única que entra no mar, e só na beira dele.
       expect(l.noMar === true, l.tipo).toBe(l.tipo === 'praia')
+      // A areia da ilha não é mar: quem salta do trampolim cai na água.
+      if (l.tipo === 'praia') {
+        const salto = com.props.find((p) => p.mobilia === 'trampolim' && l.pecas.some((q) => q.id === p.id))
+        expect(salto !== undefined && aguaNoPiso(com, 0)?.(salto), 'o trampolim na areia').toBe(true)
+      }
       if (l.tipo !== 'praia') for (let x = caixa[0] + 25; x < caixa[2]; x += G) for (let y = caixa[1] + 25; y < caixa[3]; y += G) if (naAgua({ x, y }) !== null) throw new Error(`${l.tipo} na água, em ${casa(x)}, ${casa(y)}`)
       const [mx, my] = [l.x + l.largura / 2, l.y + l.altura / 2]
       for (const muro of muros) {

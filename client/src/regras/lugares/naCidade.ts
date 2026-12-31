@@ -176,7 +176,7 @@ export function comOsPontosNaCidade(antes: MapData, { quantos, quais, semente, z
   const naBeira: Busca = (_tipo, planta, daVez, tamanho) => {
     if (seco === null) return null
     const cabe = leitorDaBeira(seco, agua, tamanho)
-    const custo = miolo !== null && abreCasas('praia') ? miolo.custo() : null
+    const custo = miolo !== null && abreCasas('praia') ? miolo.custo(true) : null
     const livre = procurar(planta, daVez, daRua, (canto, lados, [x, y], entrada) => (cabe(entrada, canto, lados)?.livre === true ? Math.hypot(x - mx, y - my) * 0.45 : null))
     if (livre !== null || custo === null) return livre
     return procurar(planta, daVez, daRuaDoMiolo, (canto, lados, [x, y], entrada) => {
