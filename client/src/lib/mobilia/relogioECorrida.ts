@@ -4,7 +4,7 @@
  */
 import { CORRIDA_DE_FABRICA, corridaDoObjeto, corridaNaTela } from '../../regras/corrida/corrida'
 import { faseDoId } from '../../regras/luz/compasso'
-import type { Prop, TipoMobilia } from '../../types/map'
+import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import { TETO_DE_ANIMAIS, type CorridaDeAnimais, type CorridaNaTela } from '../../types/mapa/corrida'
 import { isRecord } from '../fio/validar'
 
@@ -40,14 +40,17 @@ export function comRelogioECorridaLidos(prop: Prop): Prop {
   return { ...resto, ...(lido === undefined ? {} : { relogio: lido }), ...(corre === undefined ? {} : { corrida: corre }) }
 }
 
-/** Os objetos como vão ao arquivo: a largada só existe com o app aberto. Nenhuma corrida andando: a mesma lista. */
-export function semLargadas(props: readonly Prop[]): Prop[] | null {
-  if (!props.some((p) => p.largada !== undefined)) return null
-  return props.map((p) => {
-    if (p.largada === undefined) return p
-    const { largada: _largada, ...resto } = p
-    return resto
-  })
+/** O mapa como vai ao arquivo: a largada só existe com o app aberto, e no disco os animais estão no box. Nenhuma corrida andando: o mesmo mapa. */
+export function semLargadas(map: MapData): MapData {
+  if (!map.props.some((p) => p.largada !== undefined)) return map
+  return {
+    ...map,
+    props: map.props.map((p) => {
+      if (p.largada === undefined) return p
+      const { largada: _largada, ...resto } = p
+      return resto
+    }),
+  }
 }
 
 /** O que a ficha da pista muda. `vencedor: null` = volta ao sorteio. */
