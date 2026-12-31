@@ -170,11 +170,13 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
       const estado = connection.getState()
       const pino = estado.map?.pins.find((p) => p.id === pinId)
       const mapaId = estado.map?.id
-      const dados = pino === undefined ? null : revelacaoDoPino(pino)
+      // PINO NOVO (31/12/2026): o papel dele já é o que se lê; a tela cheia só toca com a animação do lugar que o mestre pôs, e o papel vem depois.
+      const novo = pino?.estilo !== undefined
+      const dados = pino === undefined || (novo && pino.cenario === undefined) ? null : revelacaoDoPino(pino)
       if (pino !== undefined && dados !== null && mapaId !== undefined && deveTocarCenario(dados, mapaId, pinId)) {
         marcarCenarioVisto(mapaId, pinId)
         setOpenPinId(null)
-        cartaoDepoisDaRevelacaoRef.current = cartaoTemOQueFazer(pino) ? pinId : null
+        cartaoDepoisDaRevelacaoRef.current = novo || cartaoTemOQueFazer(pino) ? pinId : null
         abrirRevelacao({ ...dados, pinId })
         return
       }
