@@ -134,7 +134,8 @@ function portal(jeito: JeitoDoPortal): VersaoDaMaquina {
     const tabua = { b: [-TABUA.x - 8, TABUA.y0 - 18, TABUA.x + 8, TABUA.y1 + 7] as const, d: (x: number, y: number) => Math.max(Math.abs(x) - TABUA.x - 6, TABUA.y0 - 6 - curva(x) - y, y - TABUA.y1 - 6) }
     o.bloco(tabua, 46, 52, rustico ? mais(m.estrutura, MADEIRA_ESCURA, 0.2) : m.pano, 12, { camada: 3, bisel: 3, contorno: 0.58 })
     o.bloco({ b: tabua.b, d: (x, y) => Math.max(tabua.d(x, y) + 4, -(tabua.d(x, y) + 7)) }, 52, 54, OURO, 14, { camada: 3, bisel: 1.4, contorno: 0.5, metal: 0.32 })
-    o.chapa({ b: tabua.b, d: (x, y) => tabua.d(x, y) + 8 }, 52.6, rustico ? mais(m.estrutura, CREME, 0.24) : mais(m.pano, MADEIRA_ESCURA, 0.3), 16, { camada: 3, contorno: 0.4, pincel: rustico ? emTabuas(12, 11, false, 90) : undefined })
+    // Escura também na de madeira: a letra do nome é branca, e no pinho claro ela sumia de longe.
+    o.chapa({ b: tabua.b, d: (x, y) => tabua.d(x, y) + 8 }, 52.6, rustico ? mais(m.estrutura, MADEIRA_ESCURA, 0.62) : mais(m.pano, MADEIRA_ESCURA, 0.3), 16, { camada: 3, contorno: 0.4, pincel: rustico ? emTabuas(12, 11, false, 90) : undefined })
     if (jeito === 'comLuzes') {
       const luzes: Ponto[] = [...Array.from({ length: 11 }, (_, i): Ponto => { const x = -100 + i * 20; return [x, TABUA.y0 - 1.6 - curva(x)] }), ...Array.from({ length: 11 }, (_, i): Ponto => [100 - i * 20, TABUA.y1 + 1.6])]
       porLampadas(o, luzes, 3.6, 54, 60, 4)
