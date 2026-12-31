@@ -6,7 +6,7 @@
 import { caixasSeTocam, entre, mistura, type Caixa } from '../../regras/cidade/contas'
 import { alargar } from '../../regras/caverna/ruido'
 import { larguraDaFace, naFaixa, perfil } from '../../regras/relevo/medidas'
-import { NA_SALA, PAROU_AQUI, type RelevoParaPintar } from './cenaDaPintura'
+import { NA_SALA, PAROU_AQUI, type CenaDoPintor } from './cenaDaPintura'
 import { SOMBRA_COMPRIDA, SX, SY } from './medidas'
 
 /** Pontos por quadrado. */
@@ -69,7 +69,7 @@ const RODA = Array.from({ length: 8 }, (_, k): readonly [number, number] => [Mat
 
 export interface CampoDasAlturas {
   /** `sujas`: os lugares que mudaram, em quadrados; `null` = tudo. */
-  trocar: (cena: RelevoParaPintar, sujas: readonly Caixa[] | null) => void
+  trocar: (cena: CenaDoPintor, sujas: readonly Caixa[] | null) => void
   pedaco: (ci: number, cj: number) => PedacoDoCampo
   comSombra: (ci: number, cj: number) => PedacoComSombra
   /** A altura do chão da sala, onde a parede dela segurou a pedra do vizinho; `null` no resto do mapa. */
@@ -79,15 +79,15 @@ export interface CampoDasAlturas {
 }
 
 export function criarCampo(): CampoDasAlturas {
-  let cena: RelevoParaPintar | null = null
+  let cena: CenaDoPintor | null = null
   const pedacos = new Map<number, PedacoDoCampo>()
 
-  function deAgora(): RelevoParaPintar {
+  function deAgora(): CenaDoPintor {
     if (cena === null) throw new Error('o campo do relevo ainda não tem cena')
     return cena
   }
 
-  function trocar(nova: RelevoParaPintar, sujas: readonly Caixa[] | null): void {
+  function trocar(nova: CenaDoPintor, sujas: readonly Caixa[] | null): void {
     cena = nova
     if (sujas === null) {
       pedacos.clear()

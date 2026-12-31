@@ -209,7 +209,7 @@ function oQueConhece(vistas: Uint8Array, pedaco: Pedaco, blocos: readonly BlocoP
         if (beira[q] === 0) continue
         const i = q % M.L
         const j = (q - i) / M.L
-        const de = M.origem[q]
+        const de = M.origem[q] - 1
         if (de >= 0) marcar(de % M.L, Math.floor(de / M.L))
         const [x0, x1] = [Math.max(i - 1, 0, di), Math.min(i + 1, M.L - 1, di + L - 1)]
         const [y0, y1] = [Math.max(j - 1, 0, dj), Math.min(j + 1, M.A - 1, dj + A - 1)]

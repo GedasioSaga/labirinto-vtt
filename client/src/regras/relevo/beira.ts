@@ -8,8 +8,9 @@
 import type { Wall } from '../../types/map'
 import type { Segment } from '../../lib/linhaDeVisao'
 import { entre } from '../cidade/contas'
-import type { CavernaNaMalha, MalhaDoRelevo } from './malha'
+import { vivosDe, type CavernaNaMalha, type MalhaDoRelevo } from './malha'
 import { DEGRAU_DE_ANDAR, tortoDaBeira } from './medidas'
+import { cadaPedaco } from './vivos'
 
 export interface LinhasDoRelevo {
   /** Segura quem está em cima e o lado da escada. */
@@ -25,7 +26,9 @@ const BEIRA = 1
 const PE = 2
 /** O limite do lugar baixo demais debaixo da ponte: segura quem vem de fora, e quem ficou lá dentro sai por ele. */
 const PE_DA_PONTE = 3
-const SEM_TOPO = -100
+/** Nas listas o topo vai somado disto: zero é não ter, e a lista nasce em zeros. */
+const SOMA_DO_TOPO = 100
+const SEM_TOPO = 0
 
 const PASSADAS = 3
 const ANDA_NO_MAXIMO = 0.19
@@ -43,7 +46,8 @@ export const ehPeDaPonte = (id: string): boolean => id.split(':').at(-2) === Str
 export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olhoEm: (p: { readonly x: number; readonly y: number }) => number): LinhasDoRelevo {
   const arestas = acharArestas(M)
   if (arestas.ativas.length === 0) return { beiras: [], pes: [], olhar: [] }
-  const { x, y, aresta, grau, canto, lugar } = cantosAlisados(M, arestas)
+  const { x, y, aresta, grau, canto: cantoMais1, lugar } = cantosAlisados(M, arestas)
+  const cantoEm = (v: number): number => cantoMais1[v] - 1
   const beiras: Wall[] = []
   const pes: Wall[] = []
   const olhar: Segment[] = []
@@ -54,7 +58,7 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
   const por = (e: number, a: number, b: number): void => {
     const trecho = { x1: x[a] * grade, y1: y[a] * grade, x2: x[b] * grade, y2: y[b] * grade }
     const topo = arestas.topo[e]
-    if (topo !== SEM_TOPO) olhar.push({ ...trecho, topo, olhoEm })
+    if (topo !== SEM_TOPO) olhar.push({ ...trecho, topo: topo - SOMA_DO_TOPO, olhoEm })
     const passo = arestas.passo[e]
     if (passo === NADA) return
     const lista = passo === BEIRA ? beiras : pes
@@ -81,8 +85,8 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
     let n = de
     for (;;) {
       vista[e] = 1
-      const a = canto[e >> 1]
-      n = a === n ? canto[noFim(e)] : a
+      const a = cantoEm(e >> 1)
+      n = a === n ? cantoEm(noFim(e)) : a
       linha.push(n)
       if (grau[n] !== 2) break
       const outra = aresta[n * 4] === e ? aresta[n * 4 + 1] : aresta[n * 4]
@@ -97,10 +101,10 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
   }
   const comeca = (n: number, e: number): boolean => grau[n] !== 2 || !igual(e, aresta[n * 4] === e ? aresta[n * 4 + 1] : aresta[n * 4])
   for (const e of arestas.ativas) {
-    if (vista[e] === 0 && comeca(canto[e >> 1], e)) seguir(e, canto[e >> 1])
-    if (vista[e] === 0 && comeca(canto[noFim(e)], e)) seguir(e, canto[noFim(e)])
+    if (vista[e] === 0 && comeca(cantoEm(e >> 1), e)) seguir(e, cantoEm(e >> 1))
+    if (vista[e] === 0 && comeca(cantoEm(noFim(e)), e)) seguir(e, cantoEm(noFim(e)))
   }
-  for (const e of arestas.ativas) if (vista[e] === 0) seguir(e, canto[e >> 1])
+  for (const e of arestas.ativas) if (vista[e] === 0) seguir(e, cantoEm(e >> 1))
   return { beiras, pes, olhar }
 }
 
@@ -117,7 +121,7 @@ interface Arestas {
   /** `canto * 2` = a que vai para a direita; `canto * 2 + 1`, a que desce. */
   readonly ativas: readonly number[]
   readonly passo: Uint8Array
-  readonly topo: Int8Array
+  readonly topo: Uint8Array
   readonly abismo: Uint8Array
 }
 
@@ -126,15 +130,15 @@ function acharArestas(M: MalhaDoRelevo): Arestas {
   const W = L + 1
   const abismo = new Uint8Array(caverna === undefined ? 0 : W * (A + 1) * 2)
   const passo = new Uint8Array(W * (A + 1) * 2)
-  const topo = new Int8Array(W * (A + 1) * 2).fill(SEM_TOPO)
+  const topo = new Uint8Array(W * (A + 1) * 2)
   const ativas: number[] = []
   const olhar = (a: number, b: number): number => {
     const [pa, pb] = [pass[a] !== 0, pass[b] !== 0]
-    if (!pa && !pb) return H[a] === H[b] ? SEM_TOPO : Math.max(H[a], H[b])
+    if (!pa && !pb) return H[a] === H[b] ? SEM_TOPO : Math.max(H[a], H[b]) + SOMA_DO_TOPO
     if (pa && pb) return SEM_TOPO
     // A cabeça da escada tapa o alto para quem ainda está no começo dela.
     const [escada, chao] = pa ? [a, b] : [b, a]
-    return face[chao] === 0 && H[chao] > Z[escada] ? H[chao] : SEM_TOPO
+    return face[chao] === 0 && H[chao] > Z[escada] ? H[chao] + SOMA_DO_TOPO : SEM_TOPO
   }
   const segura = (a: number, b: number): number => {
     const [ra, rb] = [face[a] === 1 || sob[a] === 1, face[b] === 1 || sob[b] === 1]
@@ -157,14 +161,16 @@ function acharArestas(M: MalhaDoRelevo): Arestas {
     topo[e] = olhar(a, b)
     if (passo[e] !== NADA || topo[e] !== SEM_TOPO) ativas.push(e)
   }
-  for (let j = 0; j < A; j += 1) {
-    for (let i = 0; i < L; i += 1) {
-      const q = j * L + i
+  // Entre dois blocos sem nada não há linha.
+  cadaPedaco(vivosDe(M), (de, ate) => {
+    const j = Math.floor(de / L)
+    for (let q = de; q < ate; q += 1) {
+      const i = q - j * L
       const canto = j * W + i
       if (j > 0) ver(canto * 2, q - L, q)
       if (i > 0) ver(canto * 2 + 1, q - 1, q)
     }
-  }
+  })
   return { ativas, passo, topo, abismo }
 }
 
@@ -191,7 +197,7 @@ interface Cantos {
   /** Até quatro arestas por canto. */
   readonly aresta: Int32Array
   readonly grau: Uint8Array
-  /** Do canto da malha para o número dele nas listas acima. */
+  /** Do canto da malha para o número dele nas listas acima, mais 1; 0 = por ele não passa linha. */
   readonly canto: Int32Array
   /** E a volta. */
   readonly lugar: readonly number[]
@@ -199,14 +205,14 @@ interface Cantos {
 
 function cantosAlisados(M: MalhaDoRelevo, { ativas }: Arestas): Cantos {
   const W = M.L + 1
-  const canto = new Int32Array(W * (M.A + 1)).fill(-1)
+  const canto = new Int32Array(W * (M.A + 1))
   const lugar: number[] = []
   const numero = (v: number): number => {
-    if (canto[v] < 0) {
-      canto[v] = lugar.length
+    if (canto[v] === 0) {
       lugar.push(v)
+      canto[v] = lugar.length
     }
-    return canto[v]
+    return canto[v] - 1
   }
   const pontas = new Int32Array(ativas.length * 2)
   for (let k = 0; k < ativas.length; k += 1) {

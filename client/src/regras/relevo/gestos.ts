@@ -311,7 +311,7 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
   const molhada = M.agua[q] === 0 ? null : molhadaNoPonto(piso.formas, celula(q % M.L, Math.floor(q / M.L)), x, y)
   if (molhada !== null) return molhada
   // A face é da montanha de quem ela desce: vale a célula alta de onde ela saiu.
-  const onde = M.face[q] === 1 ? M.origem[q] : q
+  const onde = M.face[q] === 1 ? M.origem[q] - 1 : q
   if (M.dona[onde] !== 0 && piso.formas[M.dona[onde] - 1]?.tipo === 'muralha') return null
   const [i, j] = [onde % M.L, Math.floor(onde / M.L)]
   for (let k = piso.formas.length - 1; k >= 0; k -= 1) {

@@ -5,6 +5,7 @@
 import type { MedidaDaMalha } from '../../regras/caverna/malha'
 import { alargar, juntar } from '../../regras/caverna/ruido'
 import type { Caixa, Ponto } from '../../regras/cidade/contas'
+import { LADO_VIVO, cadaPedaco, juntos, todosVivos, type BlocosVivos } from '../../regras/relevo/vivos'
 import type { CaraDoRelevo } from '../../types/mapa/relevo'
 
 /** Escada ou rampa. */
@@ -62,7 +63,20 @@ export interface RelevoParaPintar extends MedidaDaMalha {
   readonly cara: CaraDaPintura
   /** De que altura a névoa conta. */
   readonly nevoaDe: number
+  /** Os blocos em que alguma destas listas tem algum valor; ausente = todos. Fora deles tudo é zero. */
+  readonly vivos?: BlocosVivos
 }
+
+/** O que o pintor lê: a cena sem o que só serve para saber o que mandar a ele. */
+export type CenaDoPintor = Omit<RelevoParaPintar, 'vivos'>
+
+const DO_FIO = ['H', 'tinta', 'rocha', 'beira', 'face', 'agua', 'parada', 'pass', 'mato', 'conhecido'] as const // as const: os nomes são os das listas da cena
+/** As listas de uma célula cada, que vão ao worker em blocos. */
+export type ListaDoFio = (typeof DO_FIO)[number]
+export const listasDoFio = ({ conhecido }: Pick<RelevoParaPintar, 'conhecido'>): readonly ListaDoFio[] => (conhecido === null ? DO_FIO.slice(0, -1) : DO_FIO)
+
+/** Os números dos blocos em que pode haver alguma coisa, fileira por fileira. */
+export const blocosDaCena = (cena: RelevoParaPintar): number[] => [...(cena.vivos ?? todosVivos(cena)).vivo].flatMap((v, b) => (v === 1 ? [b] : []))
 
 /** Quanto a pintura passa de onde o chão muda de altura, em quadrados: a sombra mais comprida e a copa da árvore. */
 export const ALCANCE_DA_PINTURA = 16
@@ -73,17 +87,20 @@ const LISTAS: readonly Lista[] = ['H', 'tinta', 'rocha', 'beira', 'mato', 'parad
 const emCaixa = ({ a, b, largura }: Pick<LanceParaPintar, 'a' | 'b' | 'largura'>): Caixa => alargar([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])], largura / 2 + 1)
 
 /** Onde há o que pintar, em quadrados; `null` = em lugar nenhum. */
-export function caixaDoRelevo({ L, A, H, tinta, pontes }: RelevoParaPintar): Caixa | null {
+export function caixaDoRelevo(cena: RelevoParaPintar): Caixa | null {
+  const { L, A, H, tinta, pontes } = cena
   let [i0, j0, i1, j1] = [L, A, -1, -1]
-  for (let j = 0, q = 0; j < A; j += 1) {
-    for (let i = 0; i < L; i += 1, q += 1) {
+  cadaPedaco(cena.vivos ?? todosVivos(cena), (de, ate) => {
+    const j = Math.floor(de / L)
+    for (let q = de; q < ate; q += 1) {
       if (H[q] === 0 && tinta[q] === 0) continue
+      const i = q - j * L
       if (i < i0) i0 = i
       if (i > i1) i1 = i
       if (j < j0) j0 = j
       j1 = j
     }
-  }
+  })
   const caixa: Caixa | null = i1 < 0 ? null : alargar([i0 / 2, j0 / 2, (i1 + 1) / 2, (j1 + 1) / 2], ALCANCE_DA_PINTURA)
   return pontes.reduce((soma, p) => juntar(soma, emCaixa(p)), caixa)
 }
@@ -93,6 +110,8 @@ export interface MudouNoRelevo {
   readonly sujas: readonly Caixa[]
   /** Mudou a aparência: a altura é a mesma, e a pintura inteira é outra. */
   readonly cara: boolean
+  /** Os blocos em que alguma lista mudou, também a pedra e a passagem que passam um pouco do lugar da mudança: são os que vão ao pintor. */
+  readonly blocos: readonly number[]
 }
 
 function difere(a: ArrayLike<number>, b: ArrayLike<number>, L: number, i0: number, j0: number, i1: number, j1: number): boolean {
@@ -109,8 +128,17 @@ export function oQueMudou(antes: RelevoParaPintar, depois: RelevoParaPintar): Mu
   const sujas: Caixa[] = []
   const { L, A } = depois
   const [sabia, sabe] = [antes.conhecido ?? VAZIA, depois.conhecido ?? VAZIA]
+  const { colunas, vivo } = antes.vivos === undefined || depois.vivos === undefined ? todosVivos(depois) : juntos(antes.vivos, depois.vivos)
+  const mudou = new Uint8Array(vivo.length)
+  for (let b = 0; b < vivo.length; b += 1) {
+    if (vivo[b] === 0) continue
+    const [i, j] = [(b % colunas) * LADO_VIVO, Math.floor(b / colunas) * LADO_VIVO]
+    const [i1, j1] = [Math.min(L, i + LADO_VIVO), Math.min(A, j + LADO_VIVO)]
+    if (LISTAS.some((k) => difere(antes[k], depois[k], L, i, j, i1, j1)) || difere(antes.face, depois.face, L, i, j, i1, j1) || difere(antes.pass, depois.pass, L, i, j, i1, j1) || difere(sabia, sabe, L, i, j, i1, j1)) mudou[b] = 1
+  }
   for (let j = 0; j < A; j += BLOCO) {
     for (let i = 0; i < L; i += BLOCO) {
+      if (mudou[Math.floor(j / LADO_VIVO) * colunas + Math.floor(i / LADO_VIVO)] === 0) continue
       const [i1, j1] = [Math.min(L, i + BLOCO), Math.min(A, j + BLOCO)]
       if (LISTAS.some((k) => difere(antes[k], depois[k], L, i, j, i1, j1)) || difere(sabia, sabe, L, i, j, i1, j1)) sujas.push([i / 2, j / 2, i1 / 2, j1 / 2])
     }
@@ -119,7 +147,7 @@ export function oQueMudou(antes: RelevoParaPintar, depois: RelevoParaPintar): Mu
   const [doVelho, doNovo] = [new Set(velhos.map((f) => JSON.stringify(f))), new Set(novos.map((f) => JSON.stringify(f)))]
   sujas.push(...velhos.filter((f) => !doNovo.has(JSON.stringify(f))).map(emCaixa), ...novos.filter((f) => !doVelho.has(JSON.stringify(f))).map(emCaixa))
   const cara = JSON.stringify(antes.cara) !== JSON.stringify(depois.cara) || (depois.cara.nevoa > 0 && antes.nevoaDe !== depois.nevoaDe)
-  return { sujas, cara }
+  return { sujas, cara, blocos: [...mudou].flatMap((v, b) => (v === 1 ? [b] : [])) }
 }
 
-export const nadaMudou = ({ sujas, cara }: MudouNoRelevo): boolean => !cara && sujas.length === 0
+export const nadaMudou = ({ sujas, cara, blocos }: MudouNoRelevo): boolean => !cara && sujas.length === 0 && blocos.length === 0

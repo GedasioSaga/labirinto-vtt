@@ -9,7 +9,7 @@ import { caixasSeTocam, entre, mistura, sorte, suave, type Caixa } from '../../r
 import { alargar, ruido } from '../../regras/caverna/ruido'
 import { larguraDaFace, naFaixa, perfil, tortoDaBeira } from '../../regras/relevo/medidas'
 import { FOLGA, N, PEDACO, RES, criarCampo, type PedacoComSombra } from './campoDasAlturas'
-import type { LanceParaPintar, PonteParaPintar, RelevoParaPintar } from './cenaDaPintura'
+import type { LanceParaPintar, PonteParaPintar, CenaDoPintor } from './cenaDaPintura'
 import { corDoChao, esquecerOChao } from './chao'
 import { ALCANCE_DO_ENFEITE, BLOCO_DE_ENFEITES, enfeitesDoBloco, type Enfeite } from './enfeites'
 import { ladoEmQuadrados, LADO_DO_AZULEJO as S, materialDaTinta, NA_BASE, NO_CHAO, planoDaTinta, PX, SOMBRA_COMPRIDA, SX, SY, type Rgb } from './medidas'
@@ -46,7 +46,7 @@ export interface AzulejoDoRelevo {
 
 export interface PintorDoRelevo {
   /** `sujas` = onde mudou, em quadrados; `null` = tudo. */
-  trocarCena: (cena: RelevoParaPintar, sujas: readonly Caixa[] | null) => void
+  trocarCena: (cena: CenaDoPintor, sujas: readonly Caixa[] | null) => void
   pintarAzulejo: (nivel: number, i: number, j: number) => AzulejoDoRelevo
 }
 
@@ -63,7 +63,7 @@ interface Azulejo {
 export function criarPintor(): PintorDoRelevo {
   const campo = criarCampo()
   const enfeites = new Map<number, Enfeite[]>()
-  let cena: RelevoParaPintar | null = null
+  let cena: CenaDoPintor | null = null
   let T: Azulejo = { nivel: 0, passo: 1, x0: 0, y0: 0, lado: 4, lances: [], vaos: [] }
 
   // Os mesmos rascunhos para todos os azulejos: alocar a cada um seria o trabalho do coletor de lixo.
@@ -403,7 +403,7 @@ export function criarPintor(): PintorDoRelevo {
 
   // -------------------------------------------------------------- mato e pedras
 
-  function enfeitesPerto(daCena: RelevoParaPintar, [x0, y0, x1, y1]: Caixa): Enfeite[] {
+  function enfeitesPerto(daCena: CenaDoPintor, [x0, y0, x1, y1]: Caixa): Enfeite[] {
     const lista: Enfeite[] = []
     for (let j = Math.max(0, Math.floor(y0 / BLOCO_DE_ENFEITES)); j * BLOCO_DE_ENFEITES < Math.min(y1, daCena.A / 2); j += 1) {
       for (let i = Math.max(0, Math.floor(x0 / BLOCO_DE_ENFEITES)); i * BLOCO_DE_ENFEITES < Math.min(x1, daCena.L / 2); i += 1) {
@@ -496,7 +496,7 @@ export function criarPintor(): PintorDoRelevo {
   }
 
   /** A sombra, os fundos e a névoa: na pedra vão na cor; no chão de baixo, como uma demão transparente. Devolve se sobrou alguma coisa. */
-  function iluminar({ cara, nevoaDe }: RelevoParaPintar): boolean {
+  function iluminar({ cara, nevoaDe }: CenaDoPintor): boolean {
     let tem = false
     for (let o = 0, py = 0; py < S; py += 1) {
       const y = T.y0 + (py + 0.5) * T.passo
@@ -538,12 +538,12 @@ export function criarPintor(): PintorDoRelevo {
   // -------------------------------------------------------------- os planos em bytes
 
   /** O azulejo não acaba onde o mapa acaba: dali para fora não há chão. */
-  function noMapa(daCena: RelevoParaPintar): readonly [number, number] {
+  function noMapa(daCena: CenaDoPintor): readonly [number, number] {
     const ate = (celulas: number, comeco: number): number => entre(Math.round((celulas / 2 - comeco) / T.passo), 0, S)
     return [ate(daCena.L, T.x0), ate(daCena.A, T.y0)]
   }
 
-  function emBytes(daCena: RelevoParaPintar, ler: (o: number, bytes: Uint8Array) => void): Uint8Array {
+  function emBytes(daCena: CenaDoPintor, ler: (o: number, bytes: Uint8Array) => void): Uint8Array {
     const [ateI, ateJ] = noMapa(daCena)
     const bytes = new Uint8Array(S * S * 4)
     for (let j = 0; j < ateJ; j += 1) for (let i = 0; i < ateI; i += 1) ler(j * S + i, bytes)

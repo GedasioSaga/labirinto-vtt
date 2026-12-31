@@ -226,7 +226,7 @@ function passaLivre(M: MalhaDoRelevo, numero: number, base: number, linha: reado
         if (q < 0) continue
         if (cheio[q] === 1 || M.agua[q] === 1) return false
         if (M.pass[q] !== 0 && M.passagens[M.pass[q] - 1].id !== id) return false
-        const dona = M.face[q] === 1 && M.origem[q] >= 0 ? M.dona[M.origem[q]] : M.dona[q]
+        const dona = M.face[q] === 1 && M.origem[q] > 0 ? M.dona[M.origem[q] - 1] : M.dona[q]
         if (dona !== numero && (M.H[q] !== base || M.face[q] === 1)) return false
       }
     }

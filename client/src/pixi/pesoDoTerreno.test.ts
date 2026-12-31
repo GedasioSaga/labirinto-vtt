@@ -7,9 +7,15 @@ import { CELULAS, CHAO, LADO_DO_BLOCO, celulaEm, ehDaCaverna, lerBlocos } from '
 import { aparenciaNova, cavernaDoPiso, cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { rochasDoMapa } from '../regras/caverna/paredes'
 import { coresPorCodigo, tintaDaCaverna } from '../texturas/caverna/cores'
+import { malhaDoPiso, vivosDe } from '../regras/relevo/malha'
+import { passarPincel, porMontanha } from '../regras/relevo/gestos'
+import { cenaDoRelevo, comOGestoNoRelevo } from '../regras/relevo/noMapa'
+import { comOsPedacos, empacotar } from '../texturas/relevo/cenaAoFio'
+import { blocosDaCena, listasDoFio, oQueMudou } from '../texturas/relevo/cenaDaPintura'
 import type { MapData } from '../types/map'
 import { cavernaDoMapa } from './caverna/cavernaDoMapa'
 import { cavernaLisa } from './caverna/cavernaNoPalco'
+import { relevoDoMapa } from './relevo/relevoDoMapa'
 import { LADO_DA_TELHA, criarManchaDeCelulas, type TintaDasCelulas } from './manchaDeCelulas'
 
 /**
@@ -33,6 +39,13 @@ const blocosDe = (map: MapData) => cavernaDoPiso(map, 0)?.blocos ?? []
 const outros = <T>(antes: Iterable<T>, depois: Iterable<T>): number => {
   const havia = new Set(antes)
   return [...depois].filter((v) => !havia.has(v)).length
+}
+
+/** Onde as duas listas deixam de ser iguais; -1 = em lugar nenhum. */
+function primeiraDiferente(a: ArrayLike<number> | null, b: ArrayLike<number> | null): number {
+  if (a === null || b === null || a.length !== b.length) return 0
+  for (let q = 0; q < a.length; q += 1) if (a[q] !== b[q]) return q
+  return -1
 }
 
 /** A cor da célula que a mancha mostra; 0 = nada. */
@@ -99,4 +112,23 @@ it('a mancha lisa mostra a cor de cada célula, uma telha lisa pesa um pixel, e 
   pintadas = 0
   mancha.pintar(medida, 1, [[1030, 1030, 1060, 1040]], tinta)
   expect(pintadas).toBe(1)
+})
+
+it('pintar altura num mapa de 1.000 lê só os blocos do relevo e manda ao pintor só os que mudaram, e a cena dele fica igual', () => {
+  const vazio = createEmptyMap('r', 'Enorme', LADO, LADO, 50)
+  const antes = comOGestoNoRelevo(vazio, 0, porMontanha(cenaDoRelevo(vazio, 0), { x: 500, y: 500, raio: 18, semente: 7 })).map
+  const depois = comOGestoNoRelevo(antes, 0, passarPincel(cenaDoRelevo(antes, 0), [[530, 500], [545, 503]], { tamanho: 4, sobe: 2 })).map
+  const { piso, medida } = cenaDoRelevo(depois, 0)
+  const { vivo } = vivosDe(malhaDoPiso(piso, medida))
+  expect(vivo.length).toBe(3969)
+  expect(vivo.filter((v) => v === 1).length).toBeLessThanOrEqual(60)
+
+  const [velha, nova] = [relevoDoMapa(antes, 0), relevoDoMapa(depois, 0)]
+  if (velha === null || nova === null) throw new Error('não há relevo')
+  const mudou = oQueMudou(velha, nova)
+  if (mudou === null) throw new Error('é o mesmo mapa')
+  expect(mudou.blocos.length).toBeGreaterThan(0)
+  expect(mudou.blocos.length).toBeLessThanOrEqual(12)
+  const doPintor = comOsPedacos(comOsPedacos(null, empacotar(velha, blocosDaCena(velha))), empacotar(nova, mudou.blocos))
+  for (const lista of listasDoFio(nova)) expect(primeiraDiferente(doPintor[lista], nova[lista]), lista).toBe(-1)
 })

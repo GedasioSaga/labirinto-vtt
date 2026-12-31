@@ -1,5 +1,6 @@
 import { entre } from '../../regras/cidade/contas'
-import type { PonteParaPintar, RelevoParaPintar } from './cenaDaPintura'
+import { empacotar } from './cenaAoFio'
+import { blocosDaCena, type MudouNoRelevo, type PonteParaPintar, type RelevoParaPintar } from './cenaDaPintura'
 import type { DoPintor, MudancaDaCena, PedidoAoPintor, PedidoDeAzulejo } from './maoDoPintor'
 import { ladoEmQuadrados } from './medidas'
 
@@ -8,8 +9,8 @@ import { ladoEmQuadrados } from './medidas'
  * calculada. Sem worker, o mesmo pintor corre aqui, um azulejo por vez.
  */
 export interface MaosDoRelevo {
-  /** `sujas` null = outro relevo. */
-  trocarCena: (versao: number, cena: RelevoParaPintar, sujas: MudancaDaCena['sujas']) => void
+  /** `mudou` null = outro relevo. */
+  trocarCena: (versao: number, cena: RelevoParaPintar, mudou: Pick<MudouNoRelevo, 'sujas' | 'blocos'> | null) => void
   /** Entrega os pedidos a quem está livre, na ordem da fila, e devolve os que saíram. */
   repartir: (fila: readonly PedidoDeAzulejo[]) => PedidoDeAzulejo[]
   pintarPonte: (chave: string, ponte: PonteParaPintar) => void
@@ -27,10 +28,12 @@ interface Mao {
   fechar: () => void
 }
 
+const cenaInteira = (versao: number, cena: RelevoParaPintar): MudancaDaCena => ({ tipo: 'cena', versao, doZero: true, pedacos: empacotar(cena, blocosDaCena(cena)), sujas: null })
+
 /** `aoChegar(null)` = as mãos quebraram e a página assumiu: o que estava no ar se pede de novo. */
 export function abrirMaosDoRelevo(aoChegar: (pintado: DoPintor | null) => void): MaosDoRelevo {
   let viva = true
-  let atual: MudancaDaCena | null = null
+  let atual: { readonly versao: number; readonly cena: RelevoParaPintar } | null = null
   let maos: Mao[] = []
   let vezDaPonte = 0
 
@@ -66,7 +69,7 @@ export function abrirMaosDoRelevo(aoChegar: (pintado: DoPintor | null) => void):
     if (!viva) return
     for (const mao of maos) mao.fechar()
     maos = [maoDaPagina()]
-    if (atual !== null) maos[0].mandar({ ...atual, sujas: null })
+    if (atual !== null) maos[0].mandar(cenaInteira(atual.versao, atual.cena))
     aoChegar(null)
   }
 
@@ -90,9 +93,10 @@ export function abrirMaosDoRelevo(aoChegar: (pintado: DoPintor | null) => void):
   }
 
   return {
-    trocarCena(versao, cena, sujas) {
-      atual = { tipo: 'cena', versao, cena, sujas }
-      for (const mao of maos) mao.mandar(atual)
+    trocarCena(versao, cena, mudou) {
+      atual = { versao, cena }
+      const pedido: MudancaDaCena = mudou === null ? cenaInteira(versao, cena) : { tipo: 'cena', versao, doZero: false, pedacos: empacotar(cena, mudou.blocos), sujas: mudou.sujas }
+      for (const mao of maos) mao.mandar(pedido)
     },
     repartir(fila) {
       const resta = [...fila]
