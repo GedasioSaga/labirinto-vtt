@@ -39,9 +39,9 @@ const LADO_DO_GRANDE = 200
 const MEDE_MS = 2800
 
 /** Um vale ao entardecer desenhado aqui mesmo: a imagem do pino, sem arquivo de ninguém. */
-const VALE = `data:image/svg+xml;base64,${Buffer.from(
+const VALE = `data:image/svg+xml;base64,${btoa(
   '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800"><defs><linearGradient id="c" x2="0" y2="1"><stop offset="0" stop-color="#355c7d"/><stop offset=".55" stop-color="#f2b277"/><stop offset="1" stop-color="#f8e2b0"/></linearGradient></defs><rect width="1280" height="800" fill="url(#c)"/><circle cx="900" cy="330" r="64" fill="#fff3cf"/><path d="M0 470 220 280 430 450 690 240 930 460 1100 340 1280 470V800H0Z" fill="#5b5470"/><path d="M0 600Q320 480 640 590T1280 560V800H0Z" fill="#3c5a4a"/><path d="M560 800Q600 660 700 610T760 560" stroke="#e8d3a0" stroke-width="26" fill="none"/><path d="M180 560h120v90H180zM170 560l70-56 70 56zM330 580h80v70h-80zM322 580l48-40 48 40z" fill="#8a5a44"/></svg>',
-).toString('base64')}`
+)}`
 
 interface Lugar {
   mapa: MapData
