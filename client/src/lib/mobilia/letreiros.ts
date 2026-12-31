@@ -49,6 +49,9 @@ const NA_PLACA_DO_PORTICO: LugarDoLetreiro = { x: 0, y: 0.18, largura: 2.86, alt
 /** A tábua do portal do passeio, por dentro das lâmpadas. */
 const NA_TABUA: LugarDoLetreiro = { x: 0, y: -0.04, largura: 3.5, altura: 0.6, alto: 0.93, giro: 0 }
 
+/** O painel liso do letreiro déco (`texturas/meioTermo/moveis/dieselpunk/deco.ts`, `PAINEL`). */
+const NO_PAINEL: LugarDoLetreiro = { x: 0, y: 0, largura: 3.7, altura: 0.56, alto: 0.4, giro: 0 }
+
 const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
   placaDeRua: {
     rotulo: 'Nome da rua',
@@ -120,6 +123,14 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
     letras: 24,
     deFabrica: '',
     lugares: { comLuzes: NA_TABUA, comBandeiras: NA_TABUA, madeira: NA_TABUA },
+  },
+  // O nome na fachada dos lugares do dieselpunk (31/12/2026). No quebrado, o pedaço à esquerda do rombo.
+  letreiroDeco: {
+    rotulo: 'Texto do letreiro',
+    estilo: 'pintada',
+    letras: 24,
+    deFabrica: '',
+    lugares: { aceso: NO_PAINEL, gasto: NO_PAINEL, apagado: { ...NO_PAINEL, x: -0.45, largura: 2.7 } },
   },
 }
 

@@ -512,6 +512,8 @@ describe('TOOL_VARIANTS', () => {
       ['Fábrica e usina', 20],
       // O céu steampunk (29/12/2026): 20 máquinas; e 7 que eram da ferraria e da fábrica com 2 novas.
       ['Máquinas a vapor', 20],
+      // O dieselpunk (31/12/2026), todas da arte nova.
+      ['Dieselpunk', 16],
       ['Canos e engrenagens', 9],
       // Os dirigíveis (30/12/2026): 6 que voam, a torre de atracar e 5 peças avulsas; e as 10 das bases no céu.
       ['Céu e dirigíveis', 22],
@@ -628,6 +630,7 @@ describe('TOOL_VARIANTS', () => {
       ],
       // O céu steampunk (29/12/2026): as máquinas são todas da arte nova, que esta conta tira.
       'Máquinas a vapor': [],
+      'Dieselpunk': [],
       'Canos e engrenagens': ['engrenagem', 'mostradorDeRelogio', 'painelDeValvulas', 'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'respiroBlindado'],
       // Os dirigíveis (30/12/2026): também só da arte nova.
       'Céu e dirigíveis': [],

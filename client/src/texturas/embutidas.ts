@@ -8,8 +8,8 @@ import { texturaBolinhasPretas } from './chaos/bolinhas'
 import { texturaChapaDePouso } from './chaos/chapaDePouso'
 import { texturaConcreto } from './chaos/concreto'
 import {
-  AREIAS_DA_ARTE_NOVA, AREIAS_EM_VOLTA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CHAOS_DA_BASE, CHAOS_DA_CASA_DE_MAQUINAS, CHAOS_DA_MARINHA, CHAOS_DO_CEU, CHAOS_DO_SUBSOLO, CHAOS_DO_VULCAO, CLAROS_DA_ARTE_NOVA,
-  FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, NEVES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA, VULCANICAS_DA_ARTE_NOVA,
+  AREIAS_DA_ARTE_NOVA, AREIAS_EM_VOLTA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CHAOS_DA_BASE, CHAOS_DA_CASA_DE_MAQUINAS, CHAOS_DA_MARINHA, CHAOS_DO_CEU, CHAOS_DO_DIESELPUNK, CHAOS_DO_SUBSOLO, CHAOS_DO_VULCAO,
+  CLAROS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, NEVES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA, VULCANICAS_DA_ARTE_NOVA,
 } from './chaos/daArteNova'
 import { texturaEscamasCinza } from './chaos/escamas'
 import { texturaEstrelinhas } from './chaos/estrelinhas'
@@ -1621,6 +1621,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'mar-de-fumaca', nome: 'Mar de fumaça', escala: 64, casas: 16, lado: LADO_MAIOR, cor: texturaMarDeFumaca },
   { id: 'mar-de-fumaca-escura', nome: 'Mar de fumaça escura', escala: 64, casas: 16, lado: LADO_MAIOR, cor: texturaMarDeFumacaEscura },
   ...CHAOS_DO_VULCAO,
+  ...CHAOS_DO_DIESELPUNK,
   ...CHAOS_DA_MARINHA,
 ]
 

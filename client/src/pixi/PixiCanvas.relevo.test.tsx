@@ -62,6 +62,8 @@ vi.mock('pixi.js', async (importOriginal) => {
 
 const GRADE = 64
 const BOTAO_ESQUERDO = 0
+/** O pintor é grande: na máquina carregada, carregá-lo passa dos 10 s que o vitest dá a um `afterEach`. */
+const ESPERA_DO_PINTOR_MS = 60_000
 
 /** Ponto de mundo em px do contêiner, pela câmera que o canvas aplicou no enquadramento de abertura. */
 function naTela(mundo: { x: number; y: number }): { x: number; y: number } {
@@ -89,12 +91,14 @@ beforeEach(() => {
   root = createRoot(raiz)
 })
 
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount())
   raiz.remove()
+  // Sem worker, a página carrega o pintor do relevo por conta própria: acabar antes de ele chegar deixa um erro solto na rodada inteira.
+  await vi.dynamicImportSettled()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-})
+}, ESPERA_DO_PINTOR_MS)
 
 /** Monta o canvas e espera o `setup` assíncrono chegar até o fim (o canvas anexado ao contêiner). */
 async function monta(): Promise<void> {

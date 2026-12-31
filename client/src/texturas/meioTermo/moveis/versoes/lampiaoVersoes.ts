@@ -8,6 +8,7 @@
  * - POSTE A GÁS: a coluna de ferro alta da rua vitoriana, a lanterna de quatro vidros no topo (o vidro abre para cima,
  *   então de cima ele aparece em volta do telhado), o telhado em pirâmide com a coroa e o pináculo, e a TRAVESSA de
  *   apoio da escada saindo para os dois lados. A luz do gás é mais branca que a do óleo: creme, não âmbar.
+ * - POSTE DE RUA APAGADO (31/12/2026): o mesmo poste, com o vidro escuro que reflete o céu, sem clarão no chão.
  *
  * Como o de hoje: o vidro aceso é em parte emissão (a cor própria vale mais que a luz), o halo quente no chão é fraco e
  * a sombra do poste vai pintada no chão, desgirada pelo quarto de volta (`desgirado`), sempre para baixo à direita. A
@@ -32,6 +33,8 @@ interface Chama {
 const OLEO: Chama = { vidro: [0xd9, 0xa8, 0x5a], miolo: [0xef, 0xd0, 0x8a], halo: [226, 170, 96] }
 /** O gás: creme claro, mais branco que o óleo, sem passar de 245. */
 const GAS: Chama = { vidro: [0xdc, 0xcf, 0x9e], miolo: [0xf2, 0xe9, 0xc6], halo: [232, 206, 150] }
+/** O vidro apagado: o cinza-azulado do céu nele, sem luz própria. */
+const VIDRO_APAGADO: MaterialDaPeca = { classe: 'liso', rgb: [0x66, 0x72, 0x74] }
 const EMISSAO_DO_VIDRO = 0.55
 const ALFA_DO_HALO = 0.1
 /** O halo vai até `HALO_EM_RAIOS` vezes o meio lado da pegada (o de hoje). */
@@ -100,8 +103,8 @@ function regular(cx: number, cy: number, r: number, lados: number, a0: number): 
   return poligono(pontos)
 }
 
-/** POSTE DE RUA: o poste no meio da pegada, o braço para a direita e a lanterna pendurada na ponta. */
-const posteDeRua: MontarMovel = (c, cena) => {
+/** POSTE DE RUA: o poste no meio da pegada, o braço para a direita e a lanterna pendurada na ponta. `null` = apagado. */
+const posteDeRua = (chama: Chama | null): MontarMovel => (c, cena) => {
   const { hw, hh, g, peca: P } = c
   const R = Math.min(hw, hh)
   const k = R / 6.6
@@ -115,11 +118,11 @@ const posteDeRua: MontarMovel = (c, cena) => {
   const [bx, by] = naSombra(c, lx, 0, hBraco)
   cena.sombras.push({ forma: capsula(px, py, bx, by, 0.55 * k), z: 0, suave: 1.3, forca: 0.24 })
   cena.sombras.push({ forma: regular(lx, ly, 3.6 * k, 6, Math.PI / 6), z: hLanterna, solta: true, forca: 0.22 })
-  halo(c, cena, OLEO, lx, ly)
+  if (chama !== null) halo(c, cena, chama, lx, ly)
   // O pé do poste: a base quadrada larga, de ferro, por baixo do resto.
   L.push(P(caixa(-1.9 * k, -1.9 * k, 1.9 * k, 1.9 * k, 0.5 * k), metal, { bisel: 0.8 * k, tom: 0.9, contorno: 0.3, semente: 6501 }))
-  // A lanterna: o vidro sextavado aceso e, por cima, o telhado de seis águas com a argola.
-  L.push(P(regular(lx, ly, 3.7 * k, 6, Math.PI / 6), vidroDe(OLEO), { bisel: 0.6 * k, contorno: 0.14, textura: texVidro(OLEO, lx, ly, 2.2 * k), semente: 6502 }))
+  // A lanterna: o vidro sextavado e, por cima, o telhado de seis águas com a argola.
+  L.push(P(regular(lx, ly, 3.7 * k, 6, Math.PI / 6), chama === null ? VIDRO_APAGADO : vidroDe(chama), { bisel: 0.6 * k, contorno: 0.14, semente: 6502, ...(chama === null ? {} : { textura: texVidro(chama, lx, ly, 2.2 * k) }) }))
   L.push(P(regular(lx, ly, 2.5 * k, 6, Math.PI / 6), metal, { bisel: 1.7 * k, contorno: 0.3, semente: 6503 }))
   // O braço de ferro, do topo do poste até em cima da lanterna, com a argola de onde ela pende.
   L.push(P(capsula(0, 0, lx, ly, 0.62 * k), metal, { bisel: 0.6 * k, tom: 1.05, contorno: 0.3, metal: 0.35, semente: 6504 }))
@@ -167,5 +170,5 @@ const posteAGas: MontarMovel = (c, cena) => {
   L.push(P(elipse(-0.15 * k, oy - 0.15 * k, 0.6 * k, 0.6 * k), metal, { bisel: 0.45 * k, tom: 1.3, contorno: 0.15, metal: 0.5, semente: 6516 }))
 }
 
-/** Ids na ordem do painel, depois da 1ª ("De pé", a de hoje): posteDeRua, posteAGas. */
-export const versoesDoLampiao: VersoesDesenhadas = { posteDeRua, posteAGas }
+/** Ids na ordem do painel, depois da 1ª ("De pé", a de hoje). */
+export const versoesDoLampiao: VersoesDesenhadas = { posteDeRua: posteDeRua(OLEO), posteAGas, posteApagado: posteDeRua(null) }

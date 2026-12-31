@@ -145,6 +145,9 @@ describe('biblioteca inicial de texturas', () => {
       'mar-de-fumaca-escura',
       // O vulcão (30/12/2026): três cartões de duas formas, no fim.
       'crosta-com-brasa', 'crosta-com-brasa-viva', 'cinza-funda', 'cinza-funda-com-pedras', 'obsidiana', 'obsidiana-com-brasa',
+      // O dieselpunk (31/12/2026): seis cartões de duas formas.
+      'concreto-com-trilho', 'concreto-com-trilho-em-pe', 'chapa-xadrez', 'chapa-xadrez-com-oleo', 'grelha-sobre-vapor', 'grelha-sobre-vapor-verde',
+      'ladrilho-de-fabrica', 'ladrilho-de-fabrica-gasto', 'asfalto-com-oleo', 'asfalto-com-oleo-remendado', 'patio-de-carvao', 'patio-de-carvao-com-trilha',
       // A Marinha (31/12/2026): quatro cartões de duas formas.
       'conves-de-navio', 'conves-de-navio-cinzento', 'chapa-antiderrapante', 'chapa-antiderrapante-azul', 'patio-rosa-dos-ventos', 'patio-rosa-dos-ventos-gasto', 'concreto-do-cais', 'concreto-do-cais-molhado',
     ])

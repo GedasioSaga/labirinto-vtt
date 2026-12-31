@@ -69,6 +69,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
   // Os pontos turísticos (30/12/2026): o barco parado, a fonte com os jatos e o carroção das feras.
   'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
+  // O dieselpunk (31/12/2026): a máquina de mais de uma pessoa, o veículo fechado e o avião no chão.
+  'turbogerador', 'motorADiesel', 'prensaHidraulica', 'fornoDeFundicao', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
   // O vulcão (30/12/2026): a forja com a coifa, como a fornalha, e a casa que a cinza enterrou até a beira do telhado.
   'forjaDeLava', 'casaNaCinza',
   // O periscópio e a sirene no poste, da Marinha (31/12/2026).
@@ -95,6 +97,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'montanhaRussa', 'bilheteria', 'portalDoPasseio',
   // O vulcão (30/12/2026).
   'colunaDeBasalto', 'estatuaDePedraNegra',
+  // O dieselpunk (31/12/2026).
+  'chamineDeFabrica',
   // A Marinha de guerra (31/12/2026). O portão do mar fechado é da altura do muro: ninguém pula nem voa baixo por cima.
   'portaoDoMar',
   'torreDeComando', 'casamata', 'estatuaDoAlmirante',
