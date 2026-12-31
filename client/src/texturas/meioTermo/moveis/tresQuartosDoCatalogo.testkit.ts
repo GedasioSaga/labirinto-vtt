@@ -64,8 +64,20 @@ function alfaNoPonto(p: Pintura, x: number, y: number): number {
   return p.pixels[(j * p.limites.W + i) * 4 + 3]
 }
 
-describe('vista 3/4: o catálogo inteiro', () => {
-  it('todo tipo do catálogo tem perfil e chave 3/4 (falha se um tipo novo entrar sem ela)', () => {
+/** Em quantos arquivos o catálogo é pintado: `tresQuartosPorPartes/parteNN.test.ts`. */
+export const PARTES_DO_CATALOGO = 10
+
+/**
+ * O catálogo passou de 800 tipos e, num arquivo só, estourava o tempo do teste curto do GitHub (31/12/2026). Cada arquivo de
+ * `tresQuartosPorPartes/` pinta um pedaço: de 1 a `PARTES_DO_CATALOGO`; a parte 0 fica com as regras que não são por tipo.
+ * As listas de exceção continuam aqui, num lugar só. O recuo de fora ficou como era, para a história do arquivo se ler.
+ */
+export function provarATresQuartos(parte: number): void {
+/** O teste de uma regra só: roda na parte 0. */
+const regra: typeof it = parte === 0 ? it : (((): void => undefined) as unknown as typeof it)
+
+describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
+  regra('todo tipo do catálogo tem perfil e chave 3/4 (falha se um tipo novo entrar sem ela)', () => {
     for (const tipo of TIPOS_MOBILIA) {
       expect(PERFIS[tipo], tipo).toBeDefined()
       // O móvel de imagem (20/12/2026) não tem chave do Atual: o PNG do estúdio vai pela chave dele.
@@ -183,7 +195,10 @@ describe('vista 3/4: o catálogo inteiro', () => {
   const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal']
   // O muro de fogo (15/11/2026) fica de fora como o fogo: só chão queimado, plano, sem contorno nem tampo. O móvel de
   // imagem (20/12/2026) também: o desenho é o PNG do estúdio, não o Meio-Termo.
-  for (const tipo of TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo' && !ehMovelDeImagem(t))) {
+  const pintados = TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo' && !ehMovelDeImagem(t))
+  // Os lentos primeiro, para cada parte levar a mesma quantidade deles.
+  const emOrdem = [...pintados.filter((t) => LENTOS.includes(t)), ...pintados.filter((t) => !LENTOS.includes(t))]
+  for (const tipo of emOrdem.filter((_, i) => i % PARTES_DO_CATALOGO === parte - 1)) {
     const rente = RENTES.includes(tipo) || IGUAIS_NA_TRES_QUARTOS.includes(tipo)
     // A torre de pedra (12/11/2026) pinta em 2,3 s com a máquina livre e 4,8 s ocupada: o teto do campinho, para falhar por imagem e não por tempo.
     // A cama de dossel (14/11/2026) também: o portão da folha mediu 1,7 s por pintura da 3/4, e o teste pinta mais de uma.
@@ -222,14 +237,14 @@ describe('vista 3/4: o catálogo inteiro', () => {
     })
   }
 
-  it('fogo: o chão queimado é plano, então a 3/4 sai igual à vista de cima', () => {
+  regra('fogo: o chão queimado é plano, então a 3/4 sai igual à vista de cima', () => {
     const prop = movel('fogo')
     for (const nivel of [1, 3]) {
       expect(digitalDosPixels(pintar(desenho(prop, 'tres-quartos'), nivel).pixels), `nível ${nivel}`).toBe(digitalDosPixels(pintar(desenho(prop), nivel).pixels))
     }
   })
 
-  it('campinho: o gramado e a rede ficam no chão, e os 4 postes e os 2 travessões sobem a altura da trave', () => {
+  regra('campinho: o gramado e a rede ficam no chão, e os 4 postes e os 2 travessões sobem a altura da trave', () => {
     const prop = movel('campinho')
     expect(montarCena(desenho(prop)).partes.every((p) => p.dy === 0)).toBe(true)
     const tres = montarCena(desenho(prop, 'tres-quartos'))
@@ -242,11 +257,13 @@ describe('vista 3/4: o catálogo inteiro', () => {
     expect(tres.partes.filter((p) => p.dy < -subida - 1e-9)).toEqual([])
   })
 
-  it('a fogueira sobe a lenha o mesmo que a chama sobe na tela', () => {
+  regra('a fogueira sobe a lenha o mesmo que a chama sobe na tela', () => {
     expect(PERFIS.fogueira.alturaSolta).toBe(ALTURA_DA_LENHA_EM_TRES_QUARTOS)
     expect(DESLOCAMENTO_DA_CHAMA_EM_TRES_QUARTOS).toBeCloseTo(-(ALTURA_DA_LENHA_EM_TRES_QUARTOS * GRADE_DE_REFERENCIA) / G, 10)
   })
 })
+
+if (parte !== 0) return
 
 describe('vista 3/4: as mesas', () => {
   const MADEIRAS = ['carvalho', 'nogueira', 'velha'] as const
@@ -319,3 +336,4 @@ describe('vista 3/4: o giro e a chave', () => {
     expect([0, 90, 180, 270].map(contatos)).toEqual([0, 0, 1, 0])
   })
 })
+}
