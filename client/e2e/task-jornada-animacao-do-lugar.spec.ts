@@ -27,8 +27,8 @@ const CHAVE_DO_MAPA = 'map_animacao_do_lugar'
 const PASTA = `C:/appdata/maps/${CHAVE_DO_MAPA}`
 const GRADE = 50
 const ESPERA = 15_000
-/** O instante forte da "Porta dupla": as duas folhas abertas pela metade. */
-const PORTA_ENTREABERTA_MS = 1700
+/** Quanto da "Porta dupla" entra na medida; a foto das duas telas sai logo depois, com ela ainda no ar. */
+const MEDE_MS = 2400
 const NOME = 'O portão do norte'
 const TEXTO = 'A dobradiça range como quem reclama.'
 const PASSAGEM = { col: 11, row: 6 }
@@ -129,7 +129,7 @@ test('o mestre escolhe a Porta dupla no cartão; a Bia vê, pula, lê o cartão,
   // 1. O mestre: a bandeja no cartão do pino, a Porta dupla (a que combina com uma passagem) e a tela cheia.
   await clicarNaPassagem(mestre)
   const cartao = mestre.getByRole('dialog', { name: 'O pino' })
-  await cartao.getByRole('button', { name: 'Escolher' }).click()
+  await cartao.getByRole('button', { name: 'Escolher', exact: true }).click()
   const bandeja = cartao.getByRole('radiogroup', { name: 'Animação do lugar' })
   await expect(bandeja.getByRole('radio', { name: 'Nenhuma' })).toHaveAttribute('aria-checked', 'true')
   await bandeja.getByRole('radio', { name: 'Porta dupla' }).click()
@@ -146,8 +146,8 @@ test('o mestre escolhe a Porta dupla no cartão; a Bia vê, pula, lê o cartão,
   await expect(delaNoAr).toBeVisible()
   if (FOTOS === '') await bia.getByRole('button', { name: 'Pular' }).click()
   else {
-    const medidas = Promise.all([medir(mestre, 3200), medir(bia, 3200)])
-    const [doMestre, dela] = await medidas
+    const [doMestre, dela] = await Promise.all([medir(mestre, MEDE_MS), medir(bia, MEDE_MS)])
+    await Promise.all([foto(mestre, 'juntas-mestre'), foto(bia, 'juntas-jogadora')])
     writeFileSync(`${FOTOS}/medidas.json`, JSON.stringify({ doMestre, dela }, null, 2))
   }
   await expect(bia.getByRole('button', { name: 'Fechar' })).toBeVisible()
@@ -155,9 +155,10 @@ test('o mestre escolhe a Porta dupla no cartão; a Bia vê, pula, lê o cartão,
   await foto(bia, 'jogadora-fim')
   await bia.getByRole('button', { name: 'Fechar' }).click()
   await expect(bia.getByText(TEXTO)).toBeVisible()
-  await mestre.keyboard.press('Escape')
+  await expect(mestre.locator('.lb-lugar__botao')).toHaveText('Fechar')
   await mestre.keyboard.press('Escape')
   await expect(doMestreNoAr).toBeHidden()
+  await expect(cartao, 'o Esc fecha a tela cheia, e o cartão fica').toBeVisible()
 
   // 3. De novo: a versão de 1 segundo, e o Esc fecha.
   await bia.keyboard.press('Escape')
@@ -166,11 +167,4 @@ test('o mestre escolhe a Porta dupla no cartão; a Bia vê, pula, lê o cartão,
   await expect(bia.getByRole('button', { name: 'Fechar' }), 'a versão curta para sozinha em 1 segundo').toBeVisible({ timeout: 4000 })
   await bia.keyboard.press('Escape')
   await expect(delaNoAr).toBeHidden()
-
-  // As duas juntas no instante forte, para a prova.
-  if (FOTOS === '') return
-  await cartao.getByRole('button', { name: /^Ver a animação/ }).click()
-  await expect(doMestreNoAr).toBeVisible()
-  await mestre.waitForTimeout(PORTA_ENTREABERTA_MS)
-  await foto(mestre, 'mestre-tela-cheia')
 })
