@@ -344,9 +344,12 @@ function pelasPontes(malha: Malha, map: PathMap, from: QuemAnda, to: Point, chao
   const jeito = jeitoDe(from)
   if (jeito === 'voar' || jeito === 'escalar') return null
   const reta = ({ a, b }: { a: Point; b: Point }): number => distancia(a, b) + Math.min(distancia(from, a) + distancia(b, to), distancia(from, b) + distancia(a, to))
+  const candidatas = passagensDoCaminho(map, pisoDe(from)).filter((p) => reta(p) < melhorQue)
+  // Sem ponte que valha a pena (quase toda cena), o caminho não paga a volta por todas as paredes do mapa.
+  if (candidatas.length === 0) return null
   // No piso da ponte só a parede de verdade segura: a pedra e a água ficam embaixo dela.
   const paredes = map.walls.filter((w) => !ehParedeDoRelevo(w.id))
-  const passagens = passagensDoCaminho(map, pisoDe(from)).filter((p) => reta(p) < melhorQue && isTokenPathClear(p.a, p.b, paredes, map.grid) && trechoNaMascara(map, p.a, p.b, chao))
+  const passagens = candidatas.filter((p) => isTokenPathClear(p.a, p.b, paredes, map.grid) && trechoNaMascara(map, p.a, p.b, chao))
   if (passagens.length === 0) return null
   const perna = (de: Point, para: Point): Perna<Point[]> | null => {
     if (!mesmoPedaco(malha, map.walls, de, para)) return null
