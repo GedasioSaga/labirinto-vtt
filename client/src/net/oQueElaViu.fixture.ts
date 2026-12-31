@@ -11,7 +11,7 @@ import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { encher } from '../regras/caverna/gestos'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import type { FloorShape, MapData, Periodo, RegionPoint, Token, Wall } from '../types/map'
-import { createHostSession } from './hostSession'
+import { createHostSession, tableSceneKey, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 
 export const G = 50
@@ -69,6 +69,11 @@ const risco = (molde: Molde): RegionPoint[] => {
   const [[de, ate], y] = [vaoDe(molde), molde.em[1]]
   return pontos(...Array.from({ length: Math.ceil(ate - de) }, (_, i): Lugar => [de + i, y]), [ate, y])
 }
+/** A beira da água é uma curva só, de ponto a ponto: com um ponto por casa, o que muda numa ponta não mexe na outra. */
+const margem = (molde: Molde): RegionPoint[] => {
+  const naAltura = (dy: number): RegionPoint[] => risco({ ...molde, em: [molde.em[0], molde.em[1] + dy] })
+  return [...naAltura(-1), ...naAltura(1).reverse()]
+}
 const retangulo = (molde: Molde): FloorShape => {
   const [de, ate] = vaoDe(molde)
   return { kind: 'rect', cx: ((de + ate) / 2) * G, cy: molde.em[1] * G, w: (ate - de) * G, h: 2 * G }
@@ -85,13 +90,14 @@ export const TIPOS = {
   ponte: peca((m) => ({ floor: [{ id: m.id, op: 'add', modifiers: {}, shape: { kind: 'corridor', points: risco(m).map((p) => ({ ...p, width: 1.5 * G })) }, flutua: { cara: 'ponte' } }] })),
   tinta: peca((m) => ({ texturas: [{ id: m.id, tipo: 'pincel', textura: 'grama', forca: 1, raio: G / 2, pontos: risco(m) }] })),
   balde: peca((m) => ({ texturas: [{ id: m.id, tipo: 'balde', textura: 'grama', forca: 1, alvo: { tipo: 'area', pontos: corpo(m) } }] })),
-  lago: peca((m) => ({ aguas: [{ id: m.id, tipo: 'lago', pontos: corpo(m), cor: '#3a7ca5' }] })),
-  'lago recolorido': peca((m) => ({ aguas: [{ id: m.id, tipo: 'lago', pontos: corpo({ ...m, outra: false }), cor: m.outra ? '#224411' : '#3a7ca5' }] })),
+  lago: peca((m) => ({ aguas: [{ id: m.id, tipo: 'lago', pontos: margem(m), cor: '#3a7ca5' }] })),
+  'lago recolorido': peca((m) => ({ aguas: [{ id: m.id, tipo: 'lago', pontos: margem({ ...m, outra: false }), cor: m.outra ? '#224411' : '#3a7ca5' }] })),
   rio: peca((m) => ({ aguas: [{ id: m.id, tipo: 'rio', pontos: risco(m), cor: '#3a7ca5', largura: 1 }] })),
-  lava: peca((m) => ({ aguas: [{ id: m.id, tipo: 'lago', pontos: corpo(m), cor: '#dd4411', liquido: 'lava' }] })),
+  lava: peca((m) => ({ aguas: [{ id: m.id, tipo: 'lago', pontos: margem(m), cor: '#dd4411', liquido: 'lava' }] })),
   sala: peca((m) => sala(m, false)),
   parede: peca((m) => ({ walls: [muro(m.id, [vaoDe(m)[0], m.em[1]], [vaoDe(m)[1], m.em[1]])] })),
   desenho: peca((m) => ({ drawings: [{ id: m.id, kind: 'polygon', points: corpo(m), color: '#112233', width: 2, filled: true, fillAlpha: 1 }] })),
+  curva: peca((m) => ({ drawings: [{ id: m.id, kind: 'curve', points: risco(m).map((p, i) => ({ x: p.x, y: p.y + (i % 2) * 0.4 * G })), color: '#112233', width: 4 }] })),
   linha: peca((m) => ({ lines: [{ id: m.id, points: risco(m), closed: false, dotted: false, color: '#332211', width: 4 }] })),
   relevo: (map, molde) => {
     const [{ id, em: [, y] }, [de, ate]] = [molde, vaoDe(molde)]
@@ -120,11 +126,40 @@ export const TIPOS = {
 } satisfies Record<string, Montar>
 export type Tipo = keyof typeof TIPOS
 /** As que não vão de uma coluna a outra, ou que o passo da ficha julga inteiras (os testes de cada uma conferem). */
-export const DE_UM_LUGAR: ReadonlySet<Tipo> = new Set(['móvel', 'poça', 'carimbo', 'caverna', 'rio', 'relevo', 'abismo'])
+export const DE_UM_LUGAR: ReadonlySet<Tipo> = new Set(['móvel', 'poça', 'carimbo', 'caverna', 'relevo', 'abismo'])
 /** As que seguem, numa sala fechada, a régua do passo da ficha: ou moram nela, ou estão do lado de fora. */
-export const PELA_REGUA_DO_PASSO: ReadonlySet<Tipo> = new Set(['lago', 'lago recolorido', 'lava', 'sala', 'telhado'])
+export const PELA_REGUA_DO_PASSO: ReadonlySet<Tipo> = new Set(['lago', 'lago recolorido', 'rio', 'lava', 'sala', 'telhado'])
 export const NOMES_DOS_TIPOS = Object.keys(TIPOS).filter((nome): nome is Tipo => nome in TIPOS)
 export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = false, vao?: Molde['vao']): MapData => TIPOS[tipo](map, { id, em, outra, vao })
+
+/** As que mostram só a parte que ela viu, por comprida que a peça seja. */
+export const SO_A_PARTE_VISTA: ReadonlySet<Tipo> = new Set(['chão', 'plataforma', 'ponte', 'lago', 'lago recolorido', 'rio', 'lava', 'gás'])
+
+/** O mapa com tudo o que há nele num piso de cima. */
+export function noPiso(map: MapData, piso: number): MapData {
+  const la = <T extends object>(lista: readonly T[]): (T & { piso: number })[] => lista.map((item) => ({ ...item, piso }))
+  return {
+    ...map,
+    floor: la(map.floor),
+    regions: la(map.regions),
+    walls: la(map.walls),
+    drawings: la(map.drawings),
+    lines: la(map.lines),
+    props: la(map.props),
+    ...(map.texturas === undefined ? {} : { texturas: la(map.texturas) }),
+    ...(map.aguas === undefined ? {} : { aguas: la(map.aguas) }),
+    ...(map.neblinaPintada === undefined ? {} : { neblinaPintada: la(map.neblinaPintada) }),
+    ...(map.ambientePintado === undefined ? {} : { ambientePintado: la(map.ambientePintado) }),
+    ...(map.penhascos === undefined ? {} : { penhascos: la(map.penhascos) }),
+    ...(map.pocas === undefined ? {} : { pocas: la(map.pocas) }),
+    ...(map.carimbos === undefined ? {} : { carimbos: la(map.carimbos) }),
+    ...(map.trilhos === undefined ? {} : { trilhos: la(map.trilhos) }),
+    ...(map.abismos === undefined ? {} : { abismos: la(map.abismos) }),
+    ...(map.alturas === undefined ? {} : { alturas: la(map.alturas) }),
+    ...(map.cavernas === undefined ? {} : { cavernas: la(map.cavernas) }),
+    ...(map.gas === undefined ? {} : { gas: { ...map.gas, gases: map.gas.gases.map((g) => ({ ...g, casas: la(g.casas) })) } }),
+  }
+}
 
 /** Até quanto do lado, em px, o vértice ainda está na reta dos vizinhos. */
 const NA_RETA_PX = 1e-6
@@ -142,7 +177,11 @@ function soAForma(anel: readonly RegionPoint[]): RegionPoint[] {
 export interface Passo {
   map: MapData
   ana: Lugar
+  /** O piso em que a Ana está. */
+  piso?: number
   bia?: Lugar
+  /** O andar que se vê pela abertura do chão deste. */
+  embaixo?: MapData
   /** A Ana recarrega a página antes deste passo. */
   volta?: true
 }
@@ -153,14 +192,19 @@ export interface Recebido {
   tela: MapData
 }
 
-/** Tudo o que a Ana recebe enquanto a mesa passa por estes passos, com cada id sorteado trocado pela ordem em que apareceu. */
-export function recebe(passos: readonly Passo[], periodo: Periodo | null = null): Recebido {
+const CHAVE_DA_TV = 'chave-da-tv-desta-mesa-de-teste-0123456789'
+
+/** Tudo o que a Ana (ou a TV da mesa) recebe enquanto a mesa passa por estes passos, com cada id sorteado trocado pela ordem em que apareceu. */
+export function recebe(passos: readonly Passo[], periodo: Periodo | null = null, quem: 'ana' | 'tv' = 'ana'): Recebido {
   let n = 0
-  const mapas = passos.map(({ map, ana, bia }): MapData => ({ ...map, tokens: [...map.tokens, ficha('ana', ana), ...(bia === undefined ? [] : [ficha('bia', bia)])] }))
-  const s = createHostSession({ code: 'VIU123', visionRadius: RAIO, now: () => 0, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 1e9, getPeriodo: () => periodo })
+  const mapas = passos.map(({ map, ana, piso, bia, embaixo }): HostWorld => ({
+    open: { sceneId: 'cena', name: 'Cena', map: { ...map, tokens: [...map.tokens, ficha('ana', ana, piso === undefined ? {} : { piso }), ...(bia === undefined ? [] : [ficha('bia', bia)])] } },
+    background: embaixo === undefined ? [] : [{ sceneId: 'embaixo', name: 'Embaixo', map: embaixo }],
+  }))
+  const s = createHostSession({ code: 'VIU123', visionRadius: RAIO, now: () => 0, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 1e9, getPeriodo: () => periodo, tableKey: CHAVE_DA_TV })
   let voltar = ''
-  let conexao = 'ana'
-  const entrar = (cliente: string, nome: string, map: MapData, resume?: string): HostMessage[] => {
+  let conexao: string = quem
+  const entrar = (cliente: string, nome: string, map: HostWorld, resume?: string): HostMessage[] => {
     const mensagens = s.handleMessage(cliente, { type: 'join', code: 'VIU123', name: nome, ...(resume === undefined ? {} : { resume }) }, map).outbound
     const welcome = mensagens.map((o) => o.msg).find((m) => m.type === 'welcome')
     if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
@@ -170,6 +214,10 @@ export function recebe(passos: readonly Passo[], periodo: Periodo | null = null)
   }
   entrar('ana', 'ana', mapas[0])
   if (passos.some((p) => p.bia !== undefined)) entrar('bia', 'bia', mapas[0])
+  if (quem === 'tv') {
+    s.handleMessage('tv', { type: 'join', code: 'VIU123', name: 'Mesa', role: 'table', tableKey: CHAVE_DA_TV }, mapas[0])
+    s.setTableScene(tableSceneKey(mapas[0].open))
+  }
   const nomes = new Map<string, string>()
   let tela: MapData | undefined
   const falas = mapas.map((map, i) => {
