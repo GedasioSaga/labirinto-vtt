@@ -6,6 +6,7 @@ import { type FabricanteDeMiniatura, MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTR
 import { mapaDoPiso } from '../../lib/pisos'
 import { relevoLigado } from '../../lib/relevo'
 import { trensDaImagem } from '../../lib/trensDaImagem'
+import { chaoDoMapaComCalor } from '../../regras/calor/derrete'
 import { semAsRuasPintadas } from '../../regras/cidade/ruas'
 import { useMapStore } from '../../stores/mapStore'
 import { guardarOsTrensDeAgora } from '../../stores/trensStore'
@@ -171,7 +172,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const fundo = arquivoDoFundo(mapaDaImagem)
     const fundoDoPalco = fundo !== null && fundo === arquivoDoFundo(useMapStore.getState().map)
     // TERRENO DO CHÃO: o da imagem sai das peças DELA (sem as escondidas e as da zona oculta).
-    const chaoDaImagem = { cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? semAsRuasPintadas(mapaDaImagem.floor) : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }
+    const chaoDaImagem = { cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? chaoDoMapaComCalor(mapaDaImagem, semAsRuasPintadas(mapaDaImagem.floor)) : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }
     const [relevoGerado, texturasPintadas, terrenoPintado, terrenoDeBaixoPintado, fundoTapado, trensPintados, deCimaPintada] = await Promise.allSettled([
       relevoLigado(mapaDaImagem) ? ctx.relevo.gerarAParte(ctx.entradaDoRelevo(mapaDaImagem)) : Promise.resolve(null),
       mapaDaImagem.texturas === undefined ? Promise.resolve(null) : ctx.texturas.pintarAParte(ctx.entradaDasTexturas(mapaDaImagem)),

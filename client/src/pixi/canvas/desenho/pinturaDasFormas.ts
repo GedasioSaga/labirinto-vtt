@@ -7,6 +7,7 @@ import { rochasDoMapa, type RochaDePe } from '../../../regras/caverna/paredes'
 import { relevosDoMapa, type RelevoDePe } from '../../../regras/relevo/dePe'
 import { casasDoMapa, type CidadeDePe } from '../../../regras/cidade/paredes'
 import { semOsPortoesDePe } from '../../../regras/cidade/portoes'
+import { chaoDoMapaComCalor } from '../../../regras/calor/derrete'
 import { semAsRuasPintadas } from '../../../regras/cidade/ruas'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { ehCofreAberto } from '../../cofresAbertos'
@@ -429,7 +430,7 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
       ctx.floorRenderer.draw(ctx.floorGraphics, pecasLisas(chaoVisivel), map.floorStyle, mapFloorClip(map))
       // A exportação pinta o terreno da imagem à parte (`exportImage`), como as texturas.
       if (ctx.exportScene === null) {
-        ctx.terreno.atualizar({ cena: `${map.id}|${useMapStore.getState().pisoAtivo}`, mapa: map, floor: semAsRuasPintadas(chaoVisivel), importadas: map.texturasImportadas })
+        ctx.terreno.atualizar({ cena: `${map.id}|${useMapStore.getState().pisoAtivo}`, mapa: map, floor: chaoDoMapaComCalor(map, semAsRuasPintadas(chaoVisivel)), importadas: map.texturasImportadas })
       }
       // Desenhado: o mesmo contorno e as mesmas camadas de cor, agora com o piso tingido.
       const contexto = ctx.contextoDoPiso()

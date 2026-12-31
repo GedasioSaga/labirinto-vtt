@@ -16,7 +16,7 @@ import type { TipoMobilia } from './tipos'
 import { versaoEmVigor } from './versoes'
 
 /** A ordem deles na ficha. */
-export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela', 'fogo', 'bandeira', 'balanco', 'agua', 'nuvem']
+export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela', 'fogo', 'bandeira', 'balanco', 'agua', 'nuvem', 'calor']
 
 export interface FaixaDoEfeito {
   readonly minimo: number
@@ -32,12 +32,15 @@ export const FORCA_DO_EFEITO: FaixaDoEfeito = { minimo: FORCA_DAS_LUZES.minima, 
 /** A água e a nuvem nascem inteiras: a barra só as deixa mais ralas. */
 export const OPACIDADE_DO_EFEITO: FaixaDoEfeito = { minimo: FORCA_DAS_LUZES.minima, maximo: 1, padrao: 1 }
 
+/** O calor não tem força: tem ALCANCE, em casas além da beira da peça, até onde ele derrete a neve (`regras/calor/derrete.ts`). */
+export const ALCANCE_DO_CALOR: FaixaDoEfeito = { minimo: 2, maximo: 30, padrao: 5 }
+
 export const CORES_DA_FUMACA: readonly CorDaFumaca[] = ['escura', 'cinza', 'branca']
 
 /** Os dois efeitos que o vento leva. */
 export const ehFumaca = (nome: NomeDoEfeito): nome is 'vapor' | 'fumaca' => nome === 'vapor' || nome === 'fumaca'
 
-export const faixaDoEfeito = (nome: NomeDoEfeito): FaixaDoEfeito => (nome === 'giro' ? VELOCIDADE_DO_GIRO : nome === 'agua' || nome === 'nuvem' ? OPACIDADE_DO_EFEITO : FORCA_DO_EFEITO)
+export const faixaDoEfeito = (nome: NomeDoEfeito): FaixaDoEfeito => (nome === 'giro' ? VELOCIDADE_DO_GIRO : nome === 'calor' ? ALCANCE_DO_CALOR : nome === 'agua' || nome === 'nuvem' ? OPACIDADE_DO_EFEITO : FORCA_DO_EFEITO)
 
 type PecaComEfeito = Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'efeitos'>
 

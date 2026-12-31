@@ -158,8 +158,17 @@ export const ehDaBaseNoCeu = (tipo: string | undefined): tipo is IdDaBaseNoCeu =
 export const ehDoPontoTuristico = (tipo: string | undefined): tipo is IdDoPontoTuristico => IDS_DOS_PONTOS_TURISTICOS.some((id) => id === tipo)
 /** A peça é do dieselpunk? */
 export const ehPecaDoDieselpunk = (tipo: string | undefined): tipo is IdDoDieselpunk => IDS_DO_DIESELPUNK.some((id) => id === tipo)
+/** A peça é do frostpunk? */
+export const ehPecaDoFrostpunk = (tipo: string | undefined): tipo is IdDoFrostpunk => IDS_DO_FROSTPUNK.some((id) => id === tipo)
 /** Só o que é do céu, além das camas, guarda quatro cores (no dirigível, o balão, o casco, os detalhes e a gôndola). */
 export const temQuatroCores = (tipo: string | undefined): tipo is IdDoCeu | IdDaBaseNoCeu => ehDoCeu(tipo) || ehDaBaseNoCeu(tipo)
+
+/** O frostpunk (31/12/2026): o gerador, o que leva o calor, a mina, a casa de lata e o autômato. */
+export const IDS_DO_FROSTPUNK = [
+  'geradorCentral', 'torreDeCalor', 'siloComFaixa', 'tuboGigante', 'portaoDeEngrenagem', 'postoDeCarvao', 'serrariaAVapor', 'trenoAVapor', 'casaDeLata',
+  'panelaoDoRefeitorio', 'sinoDeTurno', 'geloPendurado', 'automatoDeQuatroPatas',
+] as const
+export type IdDoFrostpunk = (typeof IDS_DO_FROSTPUNK)[number]
 
 export const IDS_DA_ARTE_NOVA = [
   'caixaReforcada', 'pilhaTortaDeCaixotes', 'caixoteNevado', 'sacosEmPilha', 'vasosDeBarro', 'caixoteAberto',
@@ -195,6 +204,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DO_VULCAO,
   ...IDS_DO_DIESELPUNK,
   ...IDS_DA_MARINHA_DE_GUERRA,
+  ...IDS_DO_FROSTPUNK,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

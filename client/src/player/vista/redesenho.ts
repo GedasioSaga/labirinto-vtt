@@ -22,6 +22,7 @@ import { entornoDaAgua } from '../../lib/agua/entorno'
 import { secosDasAguas } from '../../lib/agua/comporta'
 import { pecasLisas } from '../../lib/terrenoDoChao'
 import { passosDeBaixo } from '../../lib/pinturaDeCima'
+import { chaoDoMapaComCalor } from '../../regras/calor/derrete'
 import { semAsRuasPintadas } from '../../regras/cidade/ruas'
 import { regioesDaTerra, relevoLigado } from '../../lib/relevo'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
@@ -154,7 +155,7 @@ export function criarRedesenho(
     naCamada('terreno', () =>
       scene.terreno.atualizar(
         comTerreno && planta.salas
-          ? { cena: `${currentMap.id}|${pisoDe(drawnFloor[0] ?? {})}`, mapa: currentMap, floor: semAsRuasPintadas(drawnFloor), importadas: currentMap.texturasImportadas }
+          ? { cena: `${currentMap.id}|${pisoDe(drawnFloor[0] ?? {})}`, mapa: currentMap, floor: chaoDoMapaComCalor(currentMap, semAsRuasPintadas(drawnFloor)), importadas: currentMap.texturasImportadas }
           : null,
       ),
     )

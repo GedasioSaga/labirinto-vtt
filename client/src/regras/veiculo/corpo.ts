@@ -42,6 +42,8 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAnda>> = {
   caminhaoAntigo: { frente: () => DIREITA, lugares: 3 },
   meiaLagarta: { frente: () => DIREITA, lugares: 8 },
   tanqueDeGuerra: { frente: () => DIREITA, lugares: 4 },
+  // O frostpunk (31/12/2026). O autômato é só objeto.
+  trenoAVapor: { frente: () => DIREITA, lugares: 4 },
   // Os que voam (29/12/2026).
   dirigivelDeGomos: { frente: () => DIREITA, lugares: 12, voa: true },
   dirigivelPequeno: { frente: () => DIREITA, lugares: 4, voa: true },

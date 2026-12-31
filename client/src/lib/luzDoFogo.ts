@@ -241,6 +241,15 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   caminhaoAntigo: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true },
   meiaLagarta: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true },
   tanqueDeGuerra: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['medio'] },
+  // O frostpunk (31/12/2026): o laranja das fornalhas, a janela da casa e o azul das lanternas do portão. O congelado e o quebrado não acendem (`semLuz`).
+  geradorCentral: { alcanceEmCasas: 13, cor: 0xffb878, forca: 0.95, fumacaEBrasas: false, soNasVersoes: ['medio', 'baixo', 'alto'] },
+  torreDeCalor: { alcanceEmCasas: 5, cor: 0xffc08a, forca: 0.85, fumacaEBrasas: false, soNasVersoes: ['nova', 'gasta'] },
+  portaoDeEngrenagem: { alcanceEmCasas: 4, cor: 0xbfe2f6, forca: 0.6, fumacaEBrasas: false, semTremer: true },
+  serrariaAVapor: { alcanceEmCasas: 2.5, cor: 0xffc08a, forca: 0.5, fumacaEBrasas: false, soNasVersoes: ['serrando', 'gasta'] },
+  trenoAVapor: { alcanceEmCasas: 3, cor: 0xffe0b0, forca: 0.55, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['novo', 'gasto'] },
+  casaDeLata: { alcanceEmCasas: 3.5, cor: 0xffcf96, forca: 0.7, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['nova', 'gasta', 'soterrada'] },
+  panelaoDoRefeitorio: { alcanceEmCasas: 2.5, cor: 0xffc890, forca: 0.6, fumacaEBrasas: false, soNasVersoes: ['cheio'] },
+  automatoDeQuatroPatas: { alcanceEmCasas: 3, cor: 0xffc08a, forca: 0.6, fumacaEBrasas: false, soNasVersoes: ['andando', 'parado'] },
   // A base de transmissão por fora (30/12/2026): a lanterna da torre dá a volta devagar, com um facho de cada lado; o holofote varre de um lado ao
   // outro. Nos dois, o facho e a peça desenhada andam pela mesma conta (`fachoDoFarol.ts`).
   torreFarol: { alcanceEmCasas: 10, cor: 0xfff0d0, forca: 0.7, fumacaEBrasas: false, semTremer: true, facho: { fachos: 2, abertura: 0.4, voltaEmSegundos: 12, forca: 0.75 } },

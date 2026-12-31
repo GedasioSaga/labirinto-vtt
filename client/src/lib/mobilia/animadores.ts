@@ -232,6 +232,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'tanqueDeGuerra', 'aviaoAHelice',
   // A Marinha de guerra (31/12/2026): a vela do radar no alto da torre de comando.
   'torreDeComando',
+  // O frostpunk (31/12/2026): a engrenagem do gerador, a serra, o sino e as patas; o vapor da torre, do tubo e do trenó, e a chaminé da casa.
+  'geradorCentral', 'torreDeCalor', 'tuboGigante', 'serrariaAVapor', 'trenoAVapor', 'casaDeLata', 'panelaoDoRefeitorio', 'sinoDeTurno', 'automatoDeQuatroPatas',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -248,6 +250,7 @@ export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'motorDeAeronave',
   'geradorDeFora', 'canosDeParede', 'geiserDeVapor',
   'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'fornoDeFundicao',
+  'geradorCentral', 'torreDeCalor', 'tuboGigante', 'serrariaAVapor', 'trenoAVapor', 'casaDeLata', 'panelaoDoRefeitorio', 'automatoDeQuatroPatas',
 ]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {

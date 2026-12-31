@@ -25,6 +25,7 @@ import { numeroDaCor } from '../lib/corDoAmbiente'
 import { corDoMapaInteiro, densidadeDoMapaInteiro, intensidadeDoMapaInteiro, PINCELADAS_MAX, type ResultadoDaNeblina } from '../lib/neblina'
 import { editandoUmPiso, mapaDoPiso } from '../lib/pisos'
 import { unidadeDoRelevo } from '../lib/relevo'
+import { fontesDeCalor } from '../regras/calor/derrete'
 import { cinzaDasErupcoes, erupcoesDoAndar } from '../regras/erupcao'
 import { raioDoPincelDeTextura } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
@@ -138,7 +139,7 @@ export function criarNeblinaDoEditor(dep: {
       }
       if (antes === null || antes.ambiente !== doPiso.ambiente || antes.alturas !== doPiso.alturas || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
         definirVentoDaCena(map.ambiente?.vento ?? null)
-        ambiente.atualizar(entradaDoAmbiente(map, doPiso.ambientePintado, !cenaTemFogo(map.props), true, piso))
+        ambiente.atualizar(entradaDoAmbiente(map, doPiso.ambientePintado, !cenaTemFogo(map.props), true, piso, fontesDeCalor(map.props, map.grid).filter((f) => f.piso === piso)))
       }
       // AS POÇAS saem das Texturas e do terreno do piso à vista: a MESMA lista de peças que o terreno desenha (`sceneState`).
       ambiente.setPocas({ mapa: doPiso, texturas: doPiso.texturas, floor: doPiso.floor })
@@ -176,8 +177,9 @@ function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
  * `semFogo` = a cena não tem fogo: só então brasas e fumaça do mapa inteiro
  * saem daqui; com fogo, elas nascem dos fogos (`particulasDoMapa.ts`). A
  * fumaça TINGIDA é um gás da cena e sai sempre daqui. O pincel vale sempre.
+ * `calor` = as fontes que derretem a neve do chão; o recorte do jogador já é de um piso só, e o editor filtra as do dele.
  */
-export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0): EntradaDoAmbiente | null {
+export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0, calor = fontesDeCalor(map.props, map.grid)): EntradaDoAmbiente | null {
   const corFumaca = corDaFumaca(map)
   // A cinza de um vulcão em erupção vai à parte: a chave "Folhas e cinzas" do mestre, a intensidade e o tipo dela ficam como ele deixou.
   const cinzaDaErupcao = cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO
@@ -207,6 +209,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     somDaChuva: somDaChuvaLigado(map),
     chaoMolha: chaoMolhaLigado(map),
     chuvaDeFogo,
+    calor,
     ...(tempestade?.ligada === true ? { tempestade: { tempestade, pontas: pontasDeFerro(map) } } : {}),
   }
 }
