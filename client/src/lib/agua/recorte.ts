@@ -275,6 +275,8 @@ export function aguaParaJogador(
   // ligada a ela (`Pin.aguaLigada`) mora no pino e nunca vem por aqui.
   if (noInstante.nivel === 'alta') saida.nivel = 'alta'
   if (agua.tipo === 'rio' && agua.beira === 'pedra') saida.beira = 'pedra'
+  // O RIO DA CAVERNA QUE CAI: ele cai em toda caverna com degrau, e a queda só existe onde a caverna que ela conhece mostra o degrau (`quedasDaCena.ts`).
+  if (agua.tipo === 'rio' && agua.cai === true) saida.cai = true
   if (agua.tipo === 'lago' && agua.parada === true) saida.parada = true
   if (agua.tipo === 'rio' && agua.anel === true) saida.anel = true
   // A areia tirada pelo pincel não é segredo: vai o pedaço dos traços que alcança a beira que ele conhece. A lava não tem areia.
