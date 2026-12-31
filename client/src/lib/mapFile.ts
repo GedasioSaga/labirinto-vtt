@@ -52,6 +52,7 @@ import { lerTexturas, lerTexturasImportadas } from './texturas'
 import { lerNeblina, lerNeblinaPintada } from './neblina'
 import { ambienteDoArquivo } from './doMapFile/ambienteDoArquivo'
 import { atmosferaDoArquivo } from './doMapFile/formato68'
+import { mundoDoArquivo } from './doMapFile/formato76'
 import { areasDeRaiosDoArquivo } from './doMapFile/formato79'
 import { lerCarimbos, lerCarimbosImportados } from './carimbos'
 import { readHazards } from './hazards'
@@ -819,7 +820,7 @@ function deserializeMapFields(json: string): MapData {
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).
     // AMBIENTE: campos NOVOS e OPCIONAIS; as `particulas` de antes viram a chave de fumaça e brasas e voltam derivadas dela (`lib/ambiente.ts`).
-    ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas), ...atmosferaDoArquivo(parsed.atmosfera), ...areasDeRaiosDoArquivo(parsed.areasDeRaios),
+    ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas), ...atmosferaDoArquivo(parsed.atmosfera), ...areasDeRaiosDoArquivo(parsed.areasDeRaios), ...mundoDoArquivo(parsed.mundo),
     // ÁGUA: campo NOVO e OPCIONAL. Água torta sai; vazia abre sem o campo; o recorte do jogador nunca vem do arquivo (`lib/agua/dados.ts`).
     ...comORelevoVivo(comOSomDoArquivo(aguasDoArquivo(parsed.aguas), parsed.aguas), relevo),
     // GUARDA DO FORMATO (08/12/2026): só o número maior que o conhecido fica, para o aviso ao abrir (`lib/versaoDoFormato.ts`).

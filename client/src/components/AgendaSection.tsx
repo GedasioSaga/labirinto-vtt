@@ -2,7 +2,6 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   APITOS,
   adicionarEvento,
-  avisoDoEvento,
   compararMomentos,
   criarEfeitoAlarme,
   DIA_MAXIMO,
@@ -22,7 +21,6 @@ import {
   type AgendaDaCampanha,
   type Apito,
   type EfeitoDoEvento,
-  type EventoDaAgenda,
   type MomentoDaMesa,
 } from '../lib/agendaDaCampanha'
 import { textoCurtoDaData, textoDaHora } from '../regras/calendario/data'
@@ -31,7 +29,7 @@ import { MINUTOS_DO_DIA } from '../regras/calendario/limitesDaAgenda'
 import type { CalendarioDaCampanha } from '../regras/calendario/tipos'
 import { ALARM_MAX_LENGTH } from '../servicos/sessao'
 import { periodoDaSessao, useAdventureStore, type SceneListItem } from '../stores/adventureStore'
-import { useToastStore } from '../stores/toastStore'
+import { dispararEventos, type SoarAlarme } from '../stores/eventosDaAgenda'
 import { quantosMudamNaHoraDaSessao, useVidaStore } from '../stores/vidaStore'
 import { DataDaMesa } from './calendario/DataDaMesa'
 import { DesfazerDaAgenda, useDesfazerDaAgenda } from './calendario/DesfazerDaAgenda'
@@ -41,12 +39,6 @@ import { OpcoesDoCalendario } from './calendario/OpcoesDoCalendario'
 import './calendario/calendario.css'
 import { FichaDaPagina } from './livro/FichaDaPagina'
 import { JA_ESTAR_LA } from './vida/rotulosDaVida'
-
-/** O grupo dos avisos da agenda na Caixa: "Agenda (2)". */
-export const GRUPO_DA_AGENDA = 'Agenda'
-
-/** Soa o alarme nas cenas (`hostBridge.sceneAlarm`): quantos receberam, ou `null` se não deu. */
-export type SoarAlarme = (sceneIds: string[], text: string) => number | null
 
 export interface AgendaSectionProps {
   /** A agenda da aventura; ausente = campanha que ainda não marcou nada. */
@@ -63,27 +55,6 @@ export interface AgendaSectionProps {
    * dia" não chama: pular à Aurora não é um apito. Ausente = só a hora anda.
    */
   onApito?: () => void
-}
-
-const AVISO_NA_CAIXA = { grupo: GRUPO_DA_AGENDA, sempreEmCaixa: true } as const
-
-/**
- * Cada evento que disparou vira um aviso na Caixa do mestre, no grupo
- * "Agenda", sem prazo: quem decide que já leu é ele. O alarme do evento é a
- * única coisa que sai da janela do mestre, e só aqui, no disparo. Vários
- * alarmes no mesmo avanço soam na ordem da hora: o último fica soando.
- * Devolve os avisos que pôs, para o Desfazer tirá-los.
- */
-function dispararEventos(disparados: readonly EventoDaAgenda[], calendario: CalendarioDaCampanha | undefined, onAlarm: SoarAlarme | undefined): string[] {
-  const { push } = useToastStore.getState()
-  const avisos: string[] = []
-  for (const evento of disparados) {
-    avisos.push(push('info', avisoDoEvento(evento, calendario), null, AVISO_NA_CAIXA))
-    if (evento.efeito === undefined) continue
-    const enviados = onAlarm === undefined ? null : onAlarm([...evento.efeito.cenas], evento.efeito.texto)
-    if (enviados === null) avisos.push(push('error', `Alarme de "${evento.titulo}" não soou: a mesa online não está aberta.`, null, AVISO_NA_CAIXA))
-  }
-  return avisos
 }
 
 /** As cenas onde o alarme pode soar: da aventura (não o mapa solto) e com o arquivo aberto. */

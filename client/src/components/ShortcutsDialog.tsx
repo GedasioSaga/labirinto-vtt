@@ -1,6 +1,7 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react'
 import { Dialogo } from './grimorio/Dialogo'
-import { SHORTCUT_COLUMN_TITLES, shortcutColumns, type ShortcutCombo, type ShortcutGroup } from './shortcutSheet'
+import { useMapStore } from '../stores/mapStore'
+import { MUNDO_GROUP, SHORTCUT_COLUMN_TITLES, shortcutColumns, type ShortcutCombo, type ShortcutGroup } from './shortcutSheet'
 import './ShortcutsDialog.css'
 
 export interface ShortcutsDialogProps {
@@ -9,6 +10,7 @@ export interface ShortcutsDialogProps {
 
 /** Letras e flags são fixas enquanto o app roda: a tela é montada uma vez. */
 const COLUMNS = shortcutColumns()
+const NO_MUNDO = [[MUNDO_GROUP], ...COLUMNS.slice(1)]
 
 /**
  * Tela de atalhos: o que cada letra e cada combinação faz no editor, em duas
@@ -22,6 +24,7 @@ const COLUMNS = shortcutColumns()
  * abre sobretudo pelo teclado, e movimento em resposta a tecla só atrasa a leitura.
  */
 export function ShortcutsDialog({ onClose }: ShortcutsDialogProps) {
+  const colunas = useMapStore((s) => s.map.mundo !== undefined) ? NO_MUNDO : COLUMNS
   // A mesma tecla que abriu fecha. Segurada, o teclado repete o `?`: sem a
   // trava a janela fecharia e o mapa a abriria de novo, piscando.
   const fecharNoMesmoAtalho = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -42,7 +45,7 @@ export function ShortcutsDialog({ onClose }: ShortcutsDialogProps) {
     >
       {/* O foco entra pela lista — é ela que rola nas setas quando a janela é baixa. */}
       <div className="lb-shortcuts__body" tabIndex={0}>
-        {COLUMNS.map((groups, index) => (
+        {colunas.map((groups, index) => (
           <ShortcutColumnView key={SHORTCUT_COLUMN_TITLES[index]} title={SHORTCUT_COLUMN_TITLES[index]} groups={groups} wide={index > 0} />
         ))}
       </div>

@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AgendaDaCampanha } from '../lib/agendaDaCampanha'
 import type { SceneListItem } from '../stores/adventureStore'
 import { useToastStore } from '../stores/toastStore'
-import { AgendaSection, GRUPO_DA_AGENDA, type AgendaSectionProps } from './AgendaSection'
+import { GRUPO_DA_AGENDA } from '../stores/eventosDaAgenda'
+import { AgendaSection, type AgendaSectionProps } from './AgendaSection'
 import { agruparAvisos } from './caixaDeAvisos'
 
 const GEMEOS = { id: 'ev-gemeos', titulo: 'Disparo dos Gêmeos', quando: { dia: 7, apito: 'meio' as const } }
