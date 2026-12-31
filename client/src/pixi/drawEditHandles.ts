@@ -1,8 +1,9 @@
 import type { Graphics } from 'pixi.js'
-import type { Light, MapData, RegionPoint, Drawing, Region, Stair } from '../types/map'
+import type { Light, MapData, Drawing, Region, Stair } from '../types/map'
 import type { Selection, DrawingTool } from '../types/tools'
 import type { Point } from './world'
-import { regionEdgeMidpoints } from '../lib/roomLink'
+import { alcasDeCurvar, meiosDoContorno, pontasDaParedeInteira } from '../lib/alcasDaCurva'
+import { curvasDoContorno } from '../regras/paredeCurva/noMapa'
 import { alcasDoDesenho, editavelPorPontos } from '../lib/pontosChave'
 import { hasRoomCornerHandles } from '../lib/roomOps'
 import { propRotateHandle, ROOM_ROTATE_HANDLE, roomRotateHandle, roomRotationOf, rotationTrig, type RoomRotateHandle } from '../lib/roomRotation'
@@ -142,11 +143,11 @@ export function circleDrawingRadiusHandle(drawing: CircleDrawing): RadiusHandleT
  * stroke, sem fill) — mesma distinção visual usada pelo draft de Região
  * (`drawRegionDraft`) e pelos handles de Curva em `drawDrawings.ts`.
  */
-function drawRegionHandles(graphics: Graphics, points: RegionPoint[], cameraScale: number): void {
+function drawRegionHandles(graphics: Graphics, points: readonly Point[], midpoints: readonly Point[], cameraScale: number): void {
   for (const point of points) {
     drawVertexHandle(graphics, point.x, point.y, cameraScale)
   }
-  for (const midpoint of regionEdgeMidpoints(points)) {
+  for (const midpoint of midpoints) {
     graphics
       .circle(midpoint.x, midpoint.y, HANDLE_MIDPOINT_RADIUS / cameraScale)
       .stroke({ width: STROKE_WEIGHT.thin / cameraScale, color: SELECTION_COLOR })
@@ -188,13 +189,15 @@ function drawKeyPointHandles(graphics: Graphics, vertices: readonly Point[], mid
  * guard largo aqui quebraria a edição de região comum, não só de Sala — ver
  * `drawEditHandles.test.ts` para os 3 casos cobertos.
  */
-function drawRegionOrRoomHandles(graphics: Graphics, region: { points: RegionPoint[]; room?: { shape: 'rect' | 'polygon' } }, cameraScale: number): void {
+function drawRegionOrRoomHandles(graphics: Graphics, map: Pick<MapData, 'walls'>, region: Region, semMeio: number | undefined, cameraScale: number): void {
   if (region.room?.shape === 'rect') {
     // Torta (girada fora de 0/90/180/−90°) também tem chip de canto desde
     // 11/11/2026: o arrasto estica no eixo dela (`resizeRoomCornerInOwnAxis`).
     if (hasRoomCornerHandles(region.points)) drawRoomHandles(graphics, region.points, cameraScale)
   } else {
-    drawRegionHandles(graphics, region.points, cameraScale)
+    // O lado curvo não mostra canto nem meio no miolo dele: quem o muda é a alça de curvar (`lib/alcasDaCurva.ts`).
+    const { vertices } = curvasDoContorno(map.walls, region)
+    drawRegionHandles(graphics, region.points.filter((_, i) => !vertices.has(i)), meiosDoContorno(map, region, semMeio).map(({ p }) => p), cameraScale)
   }
 }
 
@@ -205,9 +208,9 @@ function drawRegionOrRoomHandles(graphics: Graphics, region: { points: RegionPoi
  * controle que não faz nada é pior que nenhum. A seleção continua visível
  * pelo contorno, que é de outra camada.
  */
-function drawRegionSelectionHandles(graphics: Graphics, region: Region, view: EditHandlesView): void {
+function drawRegionSelectionHandles(graphics: Graphics, map: Pick<MapData, 'walls'>, region: Region, view: EditHandlesView, semMeio?: number): void {
   if (isLocked(region)) return
-  drawRegionOrRoomHandles(graphics, region, view.cameraScale ?? 1)
+  drawRegionOrRoomHandles(graphics, map, region, semMeio, view.cameraScale ?? 1)
   drawRoomRotateHandle(graphics, region, view)
 }
 
@@ -337,7 +340,7 @@ export function drawEditHandles(
 
   if (selection.kind === 'region') {
     const region = map.regions.find((r) => r.id === selection.id)
-    if (region) drawRegionSelectionHandles(graphics, region, view)
+    if (region) drawRegionSelectionHandles(graphics, map, region, view)
     return
   }
 
@@ -347,7 +350,8 @@ export function drawEditHandles(
 
     if (wall.regionId !== undefined) {
       const region = map.regions.find((r) => r.id === wall.regionId)
-      if (region) drawRegionSelectionHandles(graphics, region, view)
+      // No meio do lado da parede escolhida fica a alça de curvar, e não a de mais um canto.
+      if (region) drawRegionSelectionHandles(graphics, map, region, view, wall.door === null ? wall.regionEdgeIndex : undefined)
     }
 
     // PORTA (pedido de 12/11/2026): o chip de canto da casa em cada ponta, que
@@ -361,10 +365,12 @@ export function drawEditHandles(
       return
     }
     // Travada (22/12/2026, item 26): sem alça, como a luz e a escada; o pointerdown também não a pega.
-    if (wall.regionId !== undefined || isLocked(wall)) return
+    if (isLocked(wall)) return
+    // CURVAR A PAREDE (31/12/2026): a alça redonda no meio dela, e até três na curva (`pixi/paredeCurvaGesture.ts`).
+    for (const alca of alcasDeCurvar(map, wall, scale)) drawStairCurveHandle(graphics, alca, scale)
+    if (wall.regionId !== undefined) return
 
-    drawVertexHandle(graphics, wall.x1, wall.y1, scale)
-    drawVertexHandle(graphics, wall.x2, wall.y2, scale)
+    for (const ponta of pontasDaParedeInteira(map.walls, wall)) drawVertexHandle(graphics, ponta.x, ponta.y, scale)
     return
   }
 

@@ -1,3 +1,4 @@
+import { criarTracoCurvo } from './ponteiro/tracoCurvo'
 import type { DesenhoPorPontos } from '../../lib/pontosChave'
 import { trilhoNoClique } from '../../lib/pisoEmEdicao'
 import { findSelectableAt } from '../../lib/selectionHitTest'
@@ -50,7 +51,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   const { aoEscolherCasaRef, aoEscolherFichaRef, app, el, menuDoTokenRef, onRoomCreatedRef, onShowShortcutsRef,
     onTravelPinRef, openNameEditor, setDoorMenu, setMenuDaParede, setMenuDaSelecao } = ctx
   const { activateLaserKey, arrastoDoTrem, anelDoPincelGraphics, angleIndicatorContainer, angleIndicatorRenderer, applyCamera,
-    areaMarqueeGraphics, carimboAlcaGesture, carimbos, cercaCurvaGesture, comecarMuroDeFogo, computeViewport,
+    areaMarqueeGraphics, carimboAlcaGesture, carimbos, cercaCurvaGesture, paredeCurvaGesture, comecarMuroDeFogo, computeViewport,
     contaGotasArmado, contaGotasGesture, dimensionLabelRenderer, doPisoEmEdicao, doorEndGesture, draftGraphics,
     escolhaNoCanvas, fitToContent, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaCaverna, gestoDoRelevo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, guideLabels, guidesGraphics, hoverGraphics, judgeGesture, laserGesture, marqueeHint,
@@ -192,7 +193,19 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     doPisoEmEdicao,
   }
   const { passadaDaBorracha, gestoDoPincelDeRevelar, gestoDoPenhasco, desenharAnelDoPincel, gestoDaTextura, gestoDoCarimbo, gestoDosBlocos, floorHitAt } = criarGestosDoPincel(contextoDosGestosDoPincel)
+  const tracoCurvo = criarTracoCurvo({
+    get camera() { return cena.camera },
+    draftGraphics,
+    doPisoEmEdicao,
+    vertexMagnetTolerance,
+    pontasDaLinhaLivre,
+    mostrarRotulo: (texto, ponto) => {
+      if (texto === null) dimensionLabelRenderer.hide()
+      else dimensionLabelRenderer.show(angleIndicatorContainer, ponto, texto, computeViewport())
+    },
+  })
   const contextoDosRascunhos: ContextoDosRascunhos = {
+    tracoCurvo,
     onRoomCreatedRef,
     openNameEditor,
     hoverGraphics,
@@ -290,6 +303,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     stairHandleGesture,
     roomRotateGesture,
     doorEndGesture,
+    paredeCurvaGesture,
     carimboAlcaGesture,
     startKeyPointDrag,
     startPointGuides,
@@ -348,6 +362,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     roomRotateGesture,
     stairHandleGesture,
     cercaCurvaGesture,
+    paredeCurvaGesture,
     doorEndGesture,
     carimboAlcaGesture,
     arrastoDoTrem,
@@ -397,6 +412,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     draftPointWithGuides,
     strokeDraftEnd,
     tracoDaParede,
+    tracoCurvo,
     pontaEncostada,
     vizinhasDaForma,
     shapeDraftEnd,
@@ -503,6 +519,8 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     judgeGesture,
     doorEndGesture,
     cercaCurvaGesture,
+    paredeCurvaGesture,
+    tracoCurvo,
     stairHandleGesture,
     carimboAlcaGesture,
     arrastoDoTrem,

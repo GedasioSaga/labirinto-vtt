@@ -21,6 +21,7 @@ import { mundoComOsRastros } from '../stores/rastrosStore'
 import { mundoComAViagem } from '../stores/viagemStore'
 import { mundoComOsTrens } from '../stores/trensStore'
 import { ligarSalaAoCassino, useCassinoDoMestreStore } from '../stores/cassinoDoMestreStore'
+import { ligarSalaALoja, useLojaAoVivoStore } from '../stores/lojaAoVivoStore'
 import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
 import { mundoComAsFichasNaMao } from '../stores/mapa/naMaoDoMestre'
 import { useMapStore } from '../stores/mapStore'
@@ -28,11 +29,13 @@ import { lerDonosDaMesa, lerExploradoDaMesa } from '../stores/mesaDaSalaNoApp'
 import { useRpgStore } from '../stores/rpgStore'
 import { currentTableId } from './ajudantesDoEditor'
 import type { CassinoAoVivo } from '../net/cassinoNoHost'
+import type { LojaAoVivo } from '../regras/loja/aoVivo'
 import { somDoAvisoNaBiblioteca } from './automacaoNoApp'
 import { percebemDaAventura } from './mundoQueMudaNoApp'
 import { quemEhJogador } from './placaNoApp'
 
 const NINGUEM_NO_CASSINO: readonly CassinoAoVivo[] = []
+const NINGUEM_NA_LOJA: readonly LojaAoVivo[] = []
 
 /**
  * A VISÃO DE JOGADOR no editor: o controlador da janela de teste, o estado
@@ -91,13 +94,17 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
     const pontePelaVisao = () => (visaoDeTeste.estado().aberta ? visaoDeTeste.ponte() : hostBridgeRef.current)
     ligarSalaAoJogoDeMesa(pontePelaVisao)
     ligarSalaAoCassino(pontePelaVisao)
+    ligarSalaALoja(pontePelaVisao)
     return () => {
       ligarSalaAoJogoDeMesa(null)
       ligarSalaAoCassino(null)
+      ligarSalaALoja(null)
     }
   }, [visaoDeTeste])
   const cassinoDoTeste = estadoDaVisao.aberta ? (estadoDaVisao.cassino ?? NINGUEM_NO_CASSINO) : null
   useEffect(() => useCassinoDoMestreStore.getState().trocarDoTeste(cassinoDoTeste), [cassinoDoTeste])
+  const lojasDoTeste = estadoDaVisao.aberta ? (estadoDaVisao.lojas ?? NINGUEM_NA_LOJA) : null
+  useEffect(() => useLojaAoVivoStore.getState().trocarDoTeste(lojasDoTeste), [lojasDoTeste])
   const jogosDeMesaDoTeste = estadoDaVisao.aberta ? (estadoDaVisao.jogosDeMesa ?? JOGOS_DE_MESA_VAZIOS) : null
   useEffect(() => useJogoDeMesaDoMestreStore.getState().trocarDoTeste(jogosDeMesaDoTeste), [jogosDeMesaDoTeste])
   /** O mundo mudou: avisa as pontes que servem telas de jogador, a da sala e a da Visão de jogador. */

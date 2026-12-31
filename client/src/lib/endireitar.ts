@@ -381,13 +381,14 @@ function tracosDe(andamento: Andamento): Traco[] {
 }
 
 function paredesSoltasDoPiso(map: MapData, piso: number): Wall[] {
-  return map.walls.filter((w) => w.regionId === undefined && pisoDe(w) === piso)
+  // A parede curva não é torta: endireitá-la é "Voltar a ser reta", na ficha dela.
+  return map.walls.filter((w) => w.regionId === undefined && w.curva === undefined && pisoDe(w) === piso)
 }
 
 /** A corrente da parede solta, ou `null` quando ela não existe ou é de Sala. */
 function correnteDaParedeSolta(map: MapData, id: string): CorrenteDeParedes | null {
   const parede = map.walls.find((w) => w.id === id)
-  if (parede === undefined || parede.regionId !== undefined) return null
+  if (parede === undefined || parede.regionId !== undefined || parede.curva !== undefined) return null
   return correnteDaParede(parede, paredesSoltasDoPiso(map, pisoDe(parede)))
 }
 
@@ -397,6 +398,7 @@ function endireitarParede(andamento: Andamento, id: string): void {
   const selecionada = map.walls.find((w) => w.id === id)
   if (selecionada === undefined) return
   vistas.add(id)
+  if (selecionada.curva !== undefined) return
   if (selecionada.regionId !== undefined) {
     ignorados.sala += 1
     return
@@ -548,7 +550,7 @@ function tortosEditaveis(map: MapData, selection: SelectionSet, ate: number): Se
   const tortos: SelectionItem[] = []
   if (paredes.size > 0) {
     for (const w of map.walls) {
-      if (!paredes.has(w.id) || w.regionId !== undefined || !ehTorta(w)) continue
+      if (!paredes.has(w.id) || w.regionId !== undefined || w.curva !== undefined || !ehTorta(w)) continue
       if (!canInteractInLayer(w, wallLayer(w), map.lockedLayers)) continue
       tortos.push({ kind: 'wall', id: w.id })
       if (tortos.length >= ate) return tortos

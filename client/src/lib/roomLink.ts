@@ -332,7 +332,8 @@ export function linkLooseWallsToRooms(regions: readonly Region[], walls: Wall[])
   const out = walls.map((wall) => {
     // Parede presa a um desenho é dele (`Wall.desenhoId`): mesmo encostada na
     // aresta de uma Sala, mover a Sala não pode levá-la para longe do desenho.
-    if (wall.regionId !== undefined || wall.desenhoId !== undefined) return wall
+    // O pedaço de uma parede curva é da curva: presa pela metade, a Sala levaria um pedaço e deixaria o resto.
+    if (wall.regionId !== undefined || wall.desenhoId !== undefined || wall.curva !== undefined) return wall
     const hits: { regionId: string; edge: number }[] = []
     for (const room of rooms) {
       if (pisoDe(room) !== pisoDe(wall)) continue

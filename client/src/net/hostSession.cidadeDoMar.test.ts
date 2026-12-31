@@ -5,7 +5,7 @@
  * jogadoras em ilhas diferentes; 9 ponte trocada longe dela; 10 tela da mesa; 11 Visão de jogador; 12 camadas Chão e Telhados
  * escondidas; 13 obra nascendo, desfazer e troca; 14 mesa retomada e planta revelada; 15 sala secreta na ilha; 16 imagem dos
  * jogadores; 17 batalha na ponte; 18 cidade branca e azul, com moinho longe e perto: as duas cores vão com o que ela conhece da cidade,
- * o vento, só com um moinho que ela viu, e as escolhas do mestre, nunca.
+ * o vento, só com um moinho que ela viu, e as escolhas do mestre, nunca; 19 o Chão regravado sem mudar nada.
  *
  * A mesa com o arquipélago inteiro manda, letra por letra, o que manda a mesa que só tem o que a ficha alcança.
  */
@@ -189,7 +189,11 @@ describe('a cidade com mar para a jogadora', () => {
     ]
     const lugares = [...naPonte, ...deBote, ...ateAOutra, BORDA, [inteira.width - 2, 2] as const]
     const doPerto = fio(mapas.map((m) => soOPerto(m, lugares)))
-    expect(fio(mapas.map((m) => ({ ...m, lights: [] })))).toEqual(doPerto)
+    const semLuzes = mapas.map((m): MapData => ({ ...m, lights: [] }))
+    const daCidade = fio(semLuzes)
+    expect(daCidade).toEqual(doPerto)
+    // O mestre regrava o Chão a cada passo sem mudar nada: não sai uma letra a mais.
+    expect(fio(semLuzes.map((m) => ({ ...m, floor: m.floor.map((f) => ({ ...f })) })))).toEqual(daCidade)
     // Na praia ela não sabe das ilhas longe: a cada leva só sai o que muda perto dela.
     expect(soOPerto(inteira, [PRAIA]).aguas?.[0].ilhas?.length ?? 0).toBeLessThan(inteira.aguas?.[0].ilhas?.length ?? 0)
 

@@ -26,6 +26,7 @@ export interface ContextoDaDifusao {
   /** PRELÚDIO: os cartões revelados e ocultados de cada conexão (`preludioNaSessao.ts`). */
   syncPreludio: (world: HostWorld) => Outbound[]
   syncPecasDeUso: (world: HostWorld) => Outbound[]
+  syncLojas: (world: HostWorld) => Outbound[]
   /** TREM: os vagões à vista da tela que acabou de sair (`trensNaSessao.ts`). */
   tremParaElas: (world: HostWorld) => Outbound[]
   podarFerrolhosDe: (world: HostWorld) => void
@@ -111,7 +112,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, pedeAlgo, loansFor, namesOf, waits,
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, revPorConexao,
-    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar, syncPreludio, syncPecasDeUso, tremParaElas,
+    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar, syncPreludio, syncPecasDeUso, syncLojas, tremParaElas,
   } = ctx
 
   const metodosDaDifusao: Pick<HostSession, 'broadcast' | 'listPlayers' | 'partyUpdates'> = {
@@ -226,6 +227,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       outbound.push(...syncPreludio(world))
       // QUADRO DE INVESTIGAÇÃO E PÓRTICO COM METAL: depois do Prelúdio, porque o cartão preso mostra o que ela já sabe dele agora.
       outbound.push(...syncPecasDeUso(world))
+      // A LOJA: a etiqueta que o mestre mudou, a última que outra pegou, e quem já não pode estar nela.
+      outbound.push(...syncLojas(world))
       // PUZZLES: depois das fichas — a vista nova de quem está dentro (o colega pôs, o mestre mudou ou zerou).
       outbound.push(...syncPuzzles(world))
       // MISTURA LIVRE: a página que alguém abriu (ou que o mestre revelou) chega ao grupo, na mesa ou longe dela.

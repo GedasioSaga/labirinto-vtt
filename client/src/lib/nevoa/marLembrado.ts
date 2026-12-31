@@ -4,7 +4,7 @@
  * guarda só qual era ele, e as casas velhas só existem depois de uma mudança num lugar que ela conhece.
  */
 import type { Agua, RegionPoint } from '../../types/map'
-import { numeroDaCelula } from '../agua/celulasDoRecorte'
+import { numeroDaCelula, PROVAS_DA_CELULA, QUINAS_DA_CELULA } from '../agua/celulasDoRecorte'
 
 /** Uma casa que mudou sem ela ver: o meio dela, em px, e o mar que ela viu ali. */
 export interface CasaVelha extends RegionPoint {
@@ -26,8 +26,8 @@ export interface MarVelho {
 
 const NENHUMA: ReadonlyMap<number, CasaVelha> = new Map()
 const iguala = (mar: Agua): Agua => mar
-/** Quem conhece só um canto da casa também a conhece: as provas são o meio, quatro em volta e as quatro pontas, as mesmas do recorte. */
-const PROVAS = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8], [0, 0], [1, 0], [0, 1], [1, 1]] as const // as const: os nove pares exatos
+/** Quem conhece só uma quina da casa também a conhece: as mesmas provas do recorte. */
+const PROVAS = [...PROVAS_DA_CELULA, ...QUINAS_DA_CELULA]
 
 const mesmaTerra = (a: Agua, b: Agua): boolean => a === b || (a.ilhas === b.ilhas && a.bancos === b.bancos && a.pontos === b.pontos)
 

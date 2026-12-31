@@ -31,6 +31,7 @@ import { ancestorsDoPiso, subtreeDoPiso } from './roomNesting'
 import { carryAttachedLights } from './lightAttachment'
 import { circuloDaEscada } from './escadaDeBueiro'
 import { stairCenterline } from './stairCurve'
+import { paredesInteiras, pedacosDaEscolha, pedacosDaParede } from '../regras/paredeCurva/noMapa'
 import { cantosDoCorpo, temCorpo } from '../regras/veiculo/corpo'
 import { contornoDaCercaCurva } from './cercaCurva'
 import { carryAttachedPins, carryPinsByTokenSteps } from './pinAttach'
@@ -231,8 +232,9 @@ function matchesArea(entity: AreaGeometryEntity, rect: AreaBounds, mode: AreaSel
 // Um construtor de AreaGeometryEntity por tipo de entidade do mapa.
 // ─────────────────────────────────────────────────────────────
 
-function wallEntity(wall: Wall): AreaGeometryEntity {
-  return { kind: 'segments', segments: [{ a: { x: wall.x1, y: wall.y1 }, b: { x: wall.x2, y: wall.y2 } }] }
+/** A parede curva é uma linha só, com todos os pedaços: o laço de "conter" pede ela inteira, o de tocar aceita um. */
+function wallEntity(pedacos: readonly Wall[]): AreaGeometryEntity {
+  return { kind: 'segments', segments: pedacos.map((wall) => ({ a: { x: wall.x1, y: wall.y1 }, b: { x: wall.x2, y: wall.y2 } })) }
 }
 
 function stairEntity(stair: Stair): AreaGeometryEntity {
@@ -339,8 +341,8 @@ export function boundsOfRegion(region: Region): AreaBounds {
   return entityBounds(regionEntity(region))
 }
 
-export function boundsOfWall(wall: Wall): AreaBounds {
-  return entityBounds(wallEntity(wall))
+export function boundsOfWall(...pedacos: readonly Wall[]): AreaBounds {
+  return entityBounds(wallEntity(pedacos))
 }
 
 export function boundsOfDrawing(drawing: Drawing): AreaBounds {
@@ -485,10 +487,9 @@ export function selectEntitiesInArea(map: MapData, rect: AreaRect, pinos?: Pinos
 
   // Parede presa a um desenho (`Wall.desenhoId`) não entra sozinha: ela anda,
   // muda e some com o desenho, que entra pela própria forma logo abaixo.
-  const walls = alcancaveis(map, 'parede', map.walls)
-    .filter((wall) => wall.desenhoId === undefined && !presas.paredes.has(wall.id))
-    .filter((wall) => inArea(wallEntity(wall)))
-    .map((wall) => wall.id)
+  const walls = paredesInteiras(alcancaveis(map, 'parede', map.walls).filter((wall) => wall.desenhoId === undefined && !presas.paredes.has(wall.id)))
+    .filter(({ pedacos }) => inArea(wallEntity(pedacos)))
+    .map(({ id }) => id)
 
   const regions = alcancaveis(map, 'regiao', map.regions)
     .filter((region) => !isDegenerateRegion(region.points))
@@ -579,8 +580,8 @@ export function areaSelectionBounds(map: MapData, selection: AreaSelection): Are
   const bounds: AreaBounds[] = []
 
   for (const id of selection.walls) {
-    const wall = map.walls.find((w) => w.id === id)
-    if (wall) bounds.push(entityBounds(wallEntity(wall)))
+    const pedacos = pedacosDaEscolha(map.walls, id)
+    if (pedacos.length > 0) bounds.push(boundsOfWall(...pedacos))
   }
   for (const id of selection.regions) {
     const region = map.regions.find((r) => r.id === id)
@@ -764,6 +765,8 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
       // `moveWall` delega para `moveRegion`, que leva a planta da sala dona da parede.
       levarAPlanta(wall.regionId)
     }
+    // A curva leva a porta dela, que não anda de novo.
+    if (wall.curva !== undefined) for (const { id } of pedacosDaParede(next.walls, wallId)) paredesLevadas.add(id)
     next = moveWall(next, wallId, dx, dy)
   }
 

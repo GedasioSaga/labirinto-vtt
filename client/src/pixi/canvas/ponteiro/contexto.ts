@@ -21,6 +21,8 @@ import type { criarGestoDosBlocos } from '../../blocosNoEditor'
 import type { createCarimboAlcaGesture } from '../../carimboAlcaGesture'
 import type { criarGestoDoCarimbo } from '../../carimboNoEditor'
 import type { createCercaCurvaGesture } from '../../cercaCurvaGesture'
+import type { createParedeCurvaGesture } from '../../paredeCurvaGesture'
+import type { TracoCurvo } from './tracoCurvo'
 import type { createContaGotasGesture } from '../../contaGotasGesture'
 import type { createDoorEndGesture } from '../../doorEndGesture'
 import type { createDimensionLabelRenderer } from '../../drawDimensionLabel'
@@ -86,6 +88,8 @@ export interface ContextoDoPonteiro {
   readonly cantoDoTracado: (naGrade: Point, bruto: Point, event: GuideKeys) => Point
   readonly carimboAlcaGesture: ReturnType<typeof createCarimboAlcaGesture>
   readonly cercaCurvaGesture: ReturnType<typeof createCercaCurvaGesture>
+  readonly paredeCurvaGesture: ReturnType<typeof createParedeCurvaGesture>
+  readonly tracoCurvo: TracoCurvo
   readonly clickSelectMap: (inteiro: MapData) => MapData
   readonly cliqueNaSelecao: (ponto: Point) => boolean
   readonly comecarMuroDeFogo: (ponto: Point, alt: boolean) => void
