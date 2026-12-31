@@ -1,7 +1,7 @@
 // O PESO DO TERRENO (caverna, relevo e vulcão) sem navegador:
 //   node desempenho/terreno/medir.mjs <lado do mapa> jogadora [caverna] [niveis] [relevo] [vulcao]
-//   node desempenho/terreno/medir.mjs <lado do mapa> [vazio] [caverna] [relevo] [vulcao] [--json arquivo] [--perfil]
-// Sem partes, mede as três. `vazio` = mapa sem Chão, em que a rocha nasce no mapa todo.
+//   node desempenho/terreno/medir.mjs <lado do mapa> [vazio] [caverna] [relevo] [editar] [vulcao] [--json arquivo] [--perfil]
+// Sem partes, mede todas. `vazio` = mapa sem Chão, em que a rocha nasce no mapa todo.
 import { tmpdir, setPriority, constants } from 'node:os'
 import { join } from 'node:path'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -98,7 +98,7 @@ const roteiro = await import(pathToFileURL(pacote).href)
 const r = daJogadora ? await roteiro.medirJogadora(lado, new Set(pedidos), globalThis.__medir) : await roteiro.medirEditor(lado, new Set(pedidos))
 const p95 = (v) => [...v].sort((a, b) => a - b)[Math.max(0, Math.ceil(v.length * 0.95) - 1)] ?? 0
 const linhas = r.fases.filter((f) => f.nome !== 'fora').map((f) => ({ fase: f.nome, 'p95 do quadro': +p95(f.quadros).toFixed(1), 'maior tarefa': +Math.max(0, ...f.tarefas).toFixed(0), 'soma ms': +f.tarefas.reduce((a, b) => a + b, 0).toFixed(0), 'MB aos workers': +(f.bytes / 1048576).toFixed(1), envios: f.envios }))
-console.log(`mapa de ${lado} x ${lado}, ${pedidos.join(' ') || 'os três'}; em worker: ${JSON.stringify(r.naMao)}; memória (MB): ${r.memoria.join(', ')}`)
+console.log(`mapa de ${lado} x ${lado}, ${pedidos.join(' ') || 'tudo'}; em worker: ${JSON.stringify(r.naMao)}; memória (MB): ${r.memoria.join(', ')}`)
 console.table(linhas)
 if (json !== null) writeFileSync(json, JSON.stringify({ lado, pedidos, linhas, memoria: r.memoria, naMao: r.naMao }, null, 1))
 if (perfil) {
