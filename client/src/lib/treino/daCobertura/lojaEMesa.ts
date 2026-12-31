@@ -1,6 +1,7 @@
 /** A cobertura das funções da store da batalha e das capacidades da mesa (andar, mover, muralha, salto, armadilha e o Achar), tirado de coberturaDoRobo.ts na Fase 3 da arrumação. */
 import type { BatalhaState } from '../../../stores/batalha/tipos'
 import type { JogoDaAtmosfera } from '../../../types/mapa/atmosfera'
+import type { AreaDeRaios } from '../../../types/mapa/raiosNaArea'
 import type { ArmadilhaDaZona, JeitoDoMover, MoverDaMecanica, SaltoDoGolpe, ZonaDaMecanica } from '../../batalha/mecanica/modelo'
 import type { PecaGatilho, QuandoOGatilhoDispara } from '../../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../../batalha/mesa'
@@ -313,6 +314,11 @@ export const COBERTURA_DA_MESA = {
 export const COBERTURA_DO_RAIO_DA_ATMOSFERA = {
   raioFere: pelaOpcao('raio'),
 } satisfies Record<keyof Pick<JogoDaAtmosfera, 'raioFere'>, Cobertura>
+
+/** 31/12/2026: a área em que fica caindo raio, com o dano ligado: um por rodada em média, com o sorteio dela (`ceuDaLuta.ts`). */
+export const COBERTURA_DOS_RAIOS_NA_AREA = {
+  fere: pelaOpcao('raiosNaArea'),
+} satisfies Record<keyof Pick<AreaDeRaios, 'fere'>, Cobertura>
 
 /**
  * Pedido de 30/11/2026 (P4, etapa AGR do laboratório): os botões do "Achar os números" (`BOTOES_DO_AJUSTE`). Cada um escala
