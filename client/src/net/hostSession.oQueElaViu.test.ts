@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import type { MapData } from '../types/map'
-import { DE_UM_LUGAR, G, NOMES_DOS_TIPOS, PELA_REGUA_DO_PASSO, SO_A_PARTE_VISTA, caixa, comPecas, muro, noPiso, por, recebe, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { DE_UM_LUGAR, G, NOMES_DOS_TIPOS, PELA_REGUA_DO_PASSO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comPecas, muro, noPiso, por, recebe, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 /** Dezenas de mesas por teste: com a máquina cheia, os 5 s de fábrica não bastam. */
 const SEM_PRESSA_MS = 120_000
@@ -78,6 +78,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'posta longe': [passeio(nada, nada, uma), passeio(nada, nada, nada)],
     'mudada longe, e a página recarregada': [[...passeio(uma, uma, outra), { map: outra, ana: LONGE, volta: true }], [...passeio(uma, uma, uma), { map: uma, ana: LONGE, volta: true }]],
     'telhado posto longe em cima': [passeio(uma, uma, naCasa(uma, true)), passeio(uma, uma, uma)],
+    'monumento posto longe em cima': [passeio(uma, uma, por('monumento', uma, 'm', AQUI)), passeio(uma, uma, uma)],
     'zona oculta revelada longe': [passeio(comZona(uma, AQUI), comZona(uma, AQUI), comZona(uma, AQUI, true)), passeio(comZona(uma, AQUI), comZona(uma, AQUI), comZona(uma, AQUI))],
     'vista na sala secreta que ela abriu, e mudada longe': [
       [naCasa(uma, false), naCasa(uma, false), naCasa(outra, false)].map((map, i): Passo => ({ map, ana: i === 0 ? [11, 13] : LONGE })),
@@ -95,7 +96,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
   return {
     'nunca vista': [[{ map: por(tipo, nada, 'p', LA), ana: PERTO }], [{ map: nada, ana: PERTO }]],
     ...longe,
-    'em outro piso': [[{ map: noPiso(uma, 1), ana: PERTO }], [{ map: nada, ana: PERTO }]],
+    ...(SO_NO_TERREO.has(tipo) ? {} : { 'em outro piso': [[{ map: noPiso(uma, 1), ana: PERTO }], [{ map: nada, ana: PERTO }]] satisfies Par }),
     'longe da abertura por onde ela olha': [embaixo(por(tipo, nada, 'p', LA)), embaixo(nada)],
     ...(tipo === 'gás' ? { 'dos dois lados da sala secreta fechada, com e sem ele lá dentro': [emVolta(true), emVolta(false)] satisfies Par } : {}),
     ...(SO_A_PARTE_VISTA.has(tipo) ? { 'vista em parte': [ateLonge(34), ateLonge(43)] satisfies Par } : {}),

@@ -9,6 +9,9 @@ import { CARA_PADRAO } from '../regras/relevo/medidas'
 import { bytesDe, gravarBits, lerBits, porBit } from '../regras/gas'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { encher } from '../regras/caverna/gestos'
+import { terrenoDeFabrica } from '../regras/cidade/emVolta/escolhasDoTerreno'
+import { FABRICA_DO_IMPERIO } from '../regras/cidade/imperio/estilos'
+import { cenaDoMapa, comACidade, contaDoGesto } from '../regras/cidade/noMapa'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import type { FloorShape, MapData, Periodo, RegionPoint, Token, Wall } from '../types/map'
 import { createHostSession, tableSceneKey, type HostWorld } from './hostSession'
@@ -84,6 +87,11 @@ const sala = (molde: Molde, teto: boolean): Pecas => {
   return { regions: [{ ...region, room: { shape: 'rect', name: `Sala ${molde.id}`, ...(teto ? { roof: true } : {}) } }], walls }
 }
 
+/** A casa da cidade, em px: com ela o templo tem duas casas do mapa por três. */
+const CASA_DA_CIDADE = 4
+const cidadeDe = ({ cidade }: MapData): NonNullable<MapData['cidade']> =>
+  cidade ?? { grade: CASA_DA_CIDADE, proximo: 1, bairros: [], casas: [], quintal: [], imperio: FABRICA_DO_IMPERIO, monumentos: [], aquedutos: [], obras: [] }
+
 export const TIPOS = {
   'chão': peca((m) => ({ floor: [{ id: m.id, op: 'add', modifiers: {}, shape: retangulo(m), fillColor: '#884400' }] })),
   plataforma: peca((m) => ({ floor: [{ id: m.id, op: 'add', modifiers: {}, shape: retangulo(m), flutua: { cara: 'ferro', altura: 60 }, material: 'ferro-rebitado-latao' }] })),
@@ -123,12 +131,22 @@ export const TIPOS = {
   carimbo: peca((m) => ({ carimbos: [{ id: m.id, tipo: 'pinheiro', x: m.em[0] * G, y: m.em[1] * G, tamanho: m.outra ? G : 2 * G, giro: 0 }] })),
   trilho: peca((m) => ({ trilhos: [{ id: m.id, tipo: 'carga', bitola: 1, pontos: risco(m) }] })),
   abismo: peca((m) => ({ abismos: [{ id: m.id, pontos: corpo(m) }] })),
+  monumento: (map, { em: [x, y], outra }) => {
+    const comCidade: MapData = { ...map, cidade: cidadeDe(map) }
+    return comACidade(comCidade, contaDoGesto(cenaDoMapa(comCidade), { tipo: 'porMonumento', qual: outra ? 'biblioteca' : 'templo', em: [(x * G) / CASA_DA_CIDADE, (y * G) / CASA_DA_CIDADE] }))
+  },
+  'terreno da cidade': (map, m) => ({
+    ...comPecas(map, { floor: [{ id: m.id, op: 'add', modifiers: {}, shape: retangulo({ ...m, outra: false }), material: m.outra ? 'areia-do-deserto' : 'areia-de-ferro' }] }),
+    cidade: { ...cidadeDe(map), terreno: terrenoDeFabrica(m.outra ? 'deserto' : 'ferro') },
+  }),
 } satisfies Record<string, Montar>
 export type Tipo = keyof typeof TIPOS
 /** As que não vão de uma coluna a outra, ou que o passo da ficha julga inteiras (os testes de cada uma conferem). */
-export const DE_UM_LUGAR: ReadonlySet<Tipo> = new Set(['móvel', 'poça', 'carimbo', 'caverna', 'relevo', 'abismo'])
+export const DE_UM_LUGAR: ReadonlySet<Tipo> = new Set(['móvel', 'poça', 'carimbo', 'caverna', 'relevo', 'abismo', 'monumento'])
 /** As que seguem, numa sala fechada, a régua do passo da ficha: ou moram nela, ou estão do lado de fora. */
 export const PELA_REGUA_DO_PASSO: ReadonlySet<Tipo> = new Set(['lago', 'lago recolorido', 'rio', 'lava', 'sala', 'telhado'])
+/** A cidade é sempre do térreo. */
+export const SO_NO_TERREO: ReadonlySet<Tipo> = new Set(['monumento'])
 export const NOMES_DOS_TIPOS = Object.keys(TIPOS).filter((nome): nome is Tipo => nome in TIPOS)
 export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = false, vao?: Molde['vao']): MapData => TIPOS[tipo](map, { id, em, outra, vao })
 
