@@ -97,8 +97,8 @@ const LETRA_ACESA = { cor: '#fff1f6', tubo: '#ff4f93' } as const
 const LETRA_APAGADA = { cor: '#4b4650', tubo: '#2c2930' } as const
 /** A letra das peças de hoje. O contorno escuro da pintada é fino: na chapa clara é ele que a faz ler. */
 const LETRA_PINTADA = { cor: '#f6f4ec', contorno: '#20262e', fio: 7 } as const
-/** Quanto a letra na cor da peça clareia rumo à branca: qualquer tinta se lê no painel escuro, e ainda se vê qual é. */
-const CLAREIA_A_LETRA = 0.62
+/** A letra na cor da peça: sempre clara, para se ler no painel escuro, e mais viva que a tinta, para se ver qual é. O cinza continua cinza. */
+const LETRA_NA_COR = { luz: 0.76, aviva: 2.4, vivaNoMaximo: 0.55 } as const // as const: só números
 /** A do visor é luz verde no vidro escuro; apagada, mal se lê. */
 const LETRA_DO_VISOR = { acesa: '#b9f5bd', apagada: '#6f8078', clarao: '#4fd07a' } as const
 const LETRA_DA_CAIXA = { acesa: '#a8281e', apagada: '#4b4650', clarao: '#fff3d6' } as const
@@ -280,8 +280,14 @@ function texturaDoPonteiro(): Texture {
 function corDaLetraPintada({ mobilia, mobiliaCor }: Pick<Prop, 'mobilia' | 'mobiliaCor'>): string {
   const cor = letreiroDoTipo(mobilia)?.naCorDaPeca === true ? normalizarCorDoMovel(mobiliaCor) : undefined
   if (cor === undefined) return LETRA_PINTADA.cor
-  const [da, branca] = [new Color(cor).toRgbArray(), new Color(LETRA_PINTADA.cor).toRgbArray()]
-  return new Color(da.map((canal, i) => canal + (branca[i] - canal) * CLAREIA_A_LETRA)).toHex()
+  const canais = new Color(cor).toRgbArray()
+  const [forte, fraco] = [Math.max(...canais), Math.min(...canais)]
+  const luz = (forte + fraco) / 2
+  /** O que cada canal ainda pode se afastar do meio com esta luz. */
+  const folga = (l: number): number => 1 - Math.abs(2 * l - 1)
+  const viva = forte === fraco ? 0 : Math.min(LETRA_NA_COR.vivaNoMaximo, ((forte - fraco) / folga(luz)) * LETRA_NA_COR.aviva)
+  const vezes = forte === fraco ? 0 : (viva * folga(LETRA_NA_COR.luz)) / (forte - fraco)
+  return new Color(canais.map((canal) => LETRA_NA_COR.luz + (canal - luz) * vezes)).toHex()
 }
 
 /** A letra da placa de rua, do letreiro luminoso e do visor do rádio, no meio do lugar dela. */
