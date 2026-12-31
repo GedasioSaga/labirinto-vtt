@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import type { MapData } from '../types/map'
-import { COMPRIDAS, DE_PONTOS, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comDente, comPecas, ficha, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { COMPRIDAS, DE_PONTOS, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 /** Dezenas de mesas por teste: com a máquina cheia, os 5 s de fábrica não bastam. */
 const SEM_PRESSA_MS = 120_000
@@ -145,6 +145,8 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     ...(tipo === 'caverna' ? {} : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]] satisfies Par }),
     ...(COMPRIDAS.has(tipo) ? passa : {}),
     ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? acaba : {}),
+    ...(tipo === 'monumento' || tipo === 'rua da cidade' ? { 'com as cores e as luzes da cidade trocadas longe': [passeio(uma, uma, comOutraCara(uma)), passeio(uma, uma, uma)] satisfies Par } : {}),
+    ...(tipo === 'monumento' ? { 'a cidade inteira apagada longe': [passeio(uma, uma, vazio), passeio(uma, uma, uma)] satisfies Par } : {}),
     ...(DE_PONTOS.has(tipo) ? { 'com um canto na sala secreta fechada': noCanto((map) => casaEm(map, [13, 15], false)), 'com um canto na zona': noCanto(zonaNoCanto) } : {}),
     ...(tipo === 'sala' ? { 'entra na sala secreta fechada, com um guarda no fundo': comGuarda((map) => casaEm(map, [14, 14], false)), 'entra na zona, com um guarda no fundo': comGuarda((map) => zonaNoCanto(map)) } : {}),
     ...(tipo === 'rua da cidade' ? { 'com a travessia trocada longe': [passeio(comTravessia('madeira'), comTravessia('madeira'), comTravessia('pedra')), passeio(comTravessia('madeira'), comTravessia('madeira'), comTravessia('madeira'))] satisfies Par } : {}),
@@ -224,6 +226,18 @@ describe('a tela da jogadora segue só o que ela viu', () => {
         const laDentro = ate < 15 && PELO_TAMANHO.has(tipo) ? lugaresNaCaixa(dela, 9.5, 9.5, 14.5, 14.5) : []
         if (laDentro.length > 0) erros.push(`acaba n${nome} em ${ate}: foi até ${laDentro.join(' ')}`)
       }
+    }
+    // O prédio do monumento é um só: chega inteiro quando ela vê um lado dele, e sai inteiro quando ela vê o lugar vazio.
+    if (tipo === 'monumento') {
+      const { com, sem } = temploGrande([24, 12])
+      const obras = (com.cidade?.obras ?? []).map(([base]) => base)
+      const [, x, y, , w, d] = obras.reduce((a, b) => (b[4] * b[5] > a[4] * a[5] ? b : a))
+      const nele = ([, a, b]: readonly number[]): boolean => Math.abs(a - x) < w / 2 && Math.abs(b - y) < d / 2
+      const partes = (passos: Passo[]): number => (recebe(passos).tela.casasVistas ?? []).filter(({ c: [a, b] }) => nele([0, a, b])).length
+      const [todas, deUmLado]: [number, Lugar] = [obras.filter(nele).length, [15, 12]]
+      if (partes([{ map: com, ana: deUmLado }]) !== todas) erros.push('o templo não chegou inteiro')
+      if (partes([{ map: com, ana: deUmLado }, { map: com, ana: [3, 3] }, { map: sem, ana: [3, 3] }]) !== todas) erros.push('o templo não ficou na lembrança')
+      if (partes([{ map: com, ana: deUmLado }, { map: com, ana: [3, 3] }, { map: sem, ana: [3, 3] }, { map: sem, ana: [33, 12] }]) !== 0) erros.push('o templo não saiu inteiro')
     }
     expect(erros).toEqual([])
   })

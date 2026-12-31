@@ -13,7 +13,7 @@
 import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../regras/bordaDoMapa'
 import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
-import type { DoorState, HazardKind, MapData, Pin, RegionPoint, Token, TokenContract, Wall } from '../types/map'
+import type { DoorState, HazardKind, FloorPiece, MapData, Pin, RegionPoint, Token, TokenContract, Wall } from '../types/map'
 import { cellCenter, cellRunRects } from './concealBrush'
 import { pinturaDeCimaParaJogador } from './pinturaDeCima'
 import { areaPassaPorParede, importadasParaJogador, texturasParaJogador } from './texturas'
@@ -99,7 +99,7 @@ import { faseDasParedesTetosEVisao } from './nevoa/faseDasParedesTetosEVisao'
 import { faseDosComodos } from './nevoa/faseDosComodos'
 import { cidadeSemAsDaSecreta, paredesSemPortoes, semPortoesSecretos } from './nevoa/cidadeEscondida'
 import { cidadeInteira, cidadeParaJogador, lembrancaSemPortoesSecretos } from './nevoa/cidadeParaJogador'
-import { areiaComoElaViu, ehPecaDeAreia, estiloParaJogador } from './nevoa/estiloParaJogador'
+import { ehMoinho, ehPecaDaCidade, ehPecaDeAreia, estiloComoElaViu, estiloParaJogador, gradeDaCidade } from './nevoa/estiloParaJogador'
 import { cacheDoRecorte } from './cacheDoRecorte'
 import { caixaDoConhecido, ondeConhece } from './nevoa/ondeConhece'
 import { soNoHost } from './nevoa/soNoHost'
@@ -391,7 +391,7 @@ function recorteDoGrupo(
   const regioesNaCamada = naSecreta.salas(regioesDaCamada)
   const { chaoDaVisao, paredesAparadas, paredeLembrada, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, hiddenFloorIds, chaoDeFora, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsDeLonge, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision } = faseDasParedesTetosEVisao({ noMorro, camadas, deCima, emCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, noAr, olhoDeCima, olhosNoChao, owned, ownTokens, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRooms, secretRoomRings, terrenoVisivel, viewers, zones, luzesDeFora, paredesDeVerdade: corte === null ? null : paredesComVaoDasPortas(mapaComAZona.walls), paredesEsbarradas, portasVistas: seenDoors })
   // A CASA QUE ELA NÃO CONHECE não cobre o que ela já viu (`tetosQueElaConhece.ts`): vale na memória e no pacote, não na visão.
-  const tetosDela = tetosQueElaConhece({ closedRoofIds, underRoofIds, hiddenFloorIds, swallowedByClosedRoof, interiorRoofOf, chaoDeFora, inClosedRoof, roofHides, inRoomHiddenFromPlayer }, { map, remembered, closedRoofs, naoVistos: tetosQueElaNaoViu(closedRoofs, remembered?.casas?.values() ?? [], map.cidade, map.cidade?.grade ?? map.grid), rings, inRoof, inBrushReveal, inSecretRoom, secretRoomRings })
+  const tetosDela = tetosQueElaConhece({ closedRoofIds, underRoofIds, hiddenFloorIds, swallowedByClosedRoof, interiorRoofOf, chaoDeFora, inClosedRoof, roofHides, inRoomHiddenFromPlayer }, { map, remembered, closedRoofs, naoVistos: tetosQueElaNaoViu(closedRoofs, remembered?.casas?.values() ?? [], map.cidade, gradeDaCidade(map, remembered)), rings, inRoof, inBrushReveal, inSecretRoom, secretRoomRings })
   const { cobertoDeCima, isVisible, isStrictlyInsideReadableRoom, knownComodos, knownComodoIds, unseenComodos, unseenComodoIds, inUnseenComodo, roofsInsideComodo, roomsInsideComodo, inKnownComodo, inComodoSeenNow, inHiddenPlace, escondidoSemASalaSecreta, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, chaveDoEscondidoDaAgua, isSeenFromAfar, isShapeVisible, passaAVista, isPointExploredOpen, exploredShapeOpen, isPointKnown, isShapeKnown, carimboConhecido, exploradoEmLote } = faseDosComodos({ ...tetosDela, escondidoDeVerdade: inRoomHiddenFromPlayer, authoritySegmentsDeLonge, authorityVision, brushed, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inSecretRoom, map, emCima, olhoDeCima, olhosNoChao, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, secretRoomIds, secretRooms, seenRooms })
   // CIDADE GRANDE (P35): o que está longe de tudo o que ela conhece sai das contas numa pergunta só. Sem o cache (teste de igualdade), ponto a ponto.
   const pintadas = brushed ? zones : []
@@ -400,7 +400,7 @@ function recorteDoGrupo(
   const vistaComoChao = (p: RegionPoint): boolean => isVisible(p) || (inSecretRoom(p) && passaAVista([p]))
   const exploradoComoChao = (pontos: readonly RegionPoint[]): boolean => exploradoEmLote(pontos) || (explored !== undefined && pontos.some((p) => inSecretRoom(p) && isPointExplored(explored, p)))
   const cidadeDela = cidadeParaJogador({ map, lembranca: remembered, rings, pintadas, aVista: isVisible, aVistaComoChao: vistaComoChao, explorado: exploradoEmLote, exploradoComoChao, onde, fichas: olhoDeCima ? [] : layerTokens.filter((t) => owned.has(t.id) && !noAr.has(t.id)), naSecreta: secretRoomRings.length === 0 ? null : inSecretRoom, telhadosAVista, terrenoAVista: terrenoVisivel })
-  const naoVistos = tetosQueElaNaoViu(closedRoofs, cidadeDela.plano.casas?.values() ?? [], map.cidade, map.cidade?.grade ?? map.grid)
+  const naoVistos = tetosQueElaNaoViu(closedRoofs, cidadeDela.plano.casas?.values() ?? [], map.cidade, gradeDaCidade(map, remembered))
   // Quem voa vê o maciço por cima, como quem olha do andar de cima.
   const cavernaDela = cavernaParaJogador({ map, lembranca: remembered, rings, pintado: brushed, deCima: olhoDeCima || ownTokens.some((t) => noAr.has(t.id)), aVista: isVisible, explorado: exploradoEmLote, fechadas: secretRooms, terrenoAVista: terrenoVisivel })
   const aguasDeFora = map.aguas === undefined ? undefined : naSecreta.aguas(map.aguas)
@@ -428,7 +428,9 @@ function recorteDoGrupo(
   const { memoryMode, exploredPoint, comodoSeenPoint, markers, lines, stairs, drawingInHiddenPlace, touchesSecretRoom, knownFromInside, drawingKnownFromInside, drawings, ringEntersRegion, regions, currentRegions, visibleDoorIds, walls, recalledWall, comAsParedesLembradas, eyeDoorIds, doorWallForPlayer, floor, pinPoint, peekedWallForPlayer, occupiedRooms, glimpseCells, playerFloor, ruas } = faseDaMemoria({ ...tetosDela, closedRoofIds, authorityByToken, brokenRoofIds, escondidoSemASalaSecreta, naSecreta, passaAVista, paredesAparadas, paredeLembrada, cenaComBairro: mapaSemVao.cidade !== undefined, chaoDaCena: mapaComAZona.floor, cortarRua: corte?.cortarRua, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, olhoDeCima, olhosNoChao, onde, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela })
   const { regionHiddenByMaster, mapWithoutHazards, outroPisoTokenIds, hazardHiddenByMaster, mapTokenIds, deliveredTokenIds, ondas, playerStairs, playerStairIds, sentLights, tokens, fichasSemDono } = faseDasFichasELuzes({ swallowedByClosedRoof: tetosDela.swallowedByClosedRoof, underRoofIds: tetosDela.underRoofIds, comElaAlemDaBorda, comigoNoTunel, noMorro, authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, cobertoDeCima, companionOf, emCima, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, noAr, olhoDeCima, olhosNoChao, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, underClosedRoof, watchTargets })
   const { perigosDoMestre, vistaDoMestre, mapSemConfronto, construcoes, propsDoRecorte, moveisLembrados, pinosDaMesa, papeisDoRecorte, pins, recalledPinIds, pelosObjetos } = faseDosObjetosEPinos({ fichasDosPinos, escondidoParaALembranca: tetosDela.inRoomHiddenFromPlayer, authorityByToken, moveisNaMemoria: lembranca?.construcoes, brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers })
-  const areiaDela = areiaComoElaViu(map, floor.items.some(({ item, source }) => source === 'agora' && ehPecaDeAreia(item)), remembered?.areia)
+  const veNoChao = (serve: (peca: FloorPiece) => boolean) => (): boolean => floor.items.some(({ item, source }) => source === 'agora' && serve(item))
+  const veRua = veNoChao(ehPecaDaCidade)
+  const estiloDela = estiloComoElaViu(map, { areia: veNoChao(ehPecaDeAreia), cara: () => veRua() || cidadeDela.veCasa() || cidadeDela.veFundo(() => true), moinho: () => cidadeDela.veFundo(ehMoinho) }, remembered?.estilo)
   const telhadosDela = telhadosComoElaViu(closedRoofs, regions, walls, memoryMode, (r) => jogadorVeItem('telhado', r), inSecretRoom, naoVistos)
   const { perguntasCaladas, porAchar: aAchar, filtered } = faseDoPacote({ fichasDosPinos, escondidoDeVerdade: inRoomHiddenFromPlayer, caixaDoConhecido: () => caixaDoConhecido(map, explored, [...rings, ...knownComodos], { zonas: pintadas, aVista: inBrushReveal }), interiorRoofOf: tetosDela.interiorRoofOf, aguasVelhas: aguaDela.velhas, naSecreta, zonaPintada: corte?.pintada === true, camadas, carimboConhecido, ceuDoMundi, chaveDoEscondidoDaAgua, closedRoofIds: telhadosDela.fechados, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, comAsParedesLembradas, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map: mapaDela, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers })
   // FORA DO CHÃO: na cena antiga sem o campo, o que vale depende do Chão inteiro
@@ -528,7 +530,7 @@ function recorteDoGrupo(
     ...comCamadas,
     // CIDADE (P30): só as casas e os fundos que ela conhece; sempre escritos, para nunca virem pelo `...map`.
     ...cidadeDela.noRecorte,
-    ...estiloParaJogador(map, { ...cidadeDela.noRecorte, floor: comCamadas.floor, aguas: comCamadas.aguas }, areiaDela),
+    ...estiloParaJogador(map, { ...cidadeDela.noRecorte, floor: comCamadas.floor, aguas: comCamadas.aguas }, estiloDela),
     // CAVERNA: idem, e a rocha do mestre fica aqui.
     cavernas: undefined,
     ...cavernaDela.noRecorte,
@@ -706,7 +708,7 @@ function recorteDoGrupo(
     aguas: soNoHost(aguaDela.plano.aguas),
     terreno: soNoHost(terrenoDela),
     ...(ruas === undefined ? {} : { ruas }),
-    ...(areiaDela === undefined ? {} : { areia: areiaDela }),
+    ...(estiloDela === undefined ? {} : { estilo: estiloDela }),
   }
   // O que a zona só escondeu volta para a lembrança: com a zona fora, ele lembra do que tinha visto.
   const plan = corte === null ? planoDoRecorte : corte.devolverALembranca(planoDoRecorte)
@@ -730,7 +732,7 @@ function recorteDoGrupo(
     // vai no mapa. O campo continua no formato, vazio, para a página antiga que ainda o lê.
     concealed: [],
     blocked,
-    roofs: [...telhadosDela.contornos(sentVision).map((contorno) => naSecreta.contorno([...contorno])).filter((contorno) => contorno !== null), ...tetosQueElaLembra(cidadeDela.plano.casas, map.cidade, map.cidade?.grade ?? map.grid)],
+    roofs: [...telhadosDela.contornos(sentVision).map((contorno) => naSecreta.contorno([...contorno])).filter((contorno) => contorno !== null), ...tetosQueElaLembra(cidadeDela.plano.casas, map.cidade, gradeDaCidade(map, remembered))],
     occupiedRooms,
     occupiedSecretRooms,
     closedSecretRooms: secretRooms.map((r) => ({ id: r.id, points: r.points })),

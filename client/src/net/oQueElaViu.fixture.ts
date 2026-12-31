@@ -10,6 +10,7 @@ import { bytesDe, gravarBits, lerBits, porBit } from '../regras/gas'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { encher } from '../regras/caverna/gestos'
 import { terrenoDeFabrica } from '../regras/cidade/emVolta/escolhasDoTerreno'
+import { ESTILO_DE_FABRICA } from '../regras/cidade/estilo'
 import { FABRICA_DO_IMPERIO } from '../regras/cidade/imperio/estilos'
 import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa } from '../regras/cidade/noMapa'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
@@ -112,8 +113,20 @@ const sala = (molde: Molde, teto: boolean): Pecas => {
 
 /** A casa da cidade, em px: com ela o templo tem duas casas do mapa por três. */
 const CASA_DA_CIDADE = 4
-const cidadeDe = ({ cidade }: MapData): NonNullable<MapData['cidade']> =>
-  cidade ?? { grade: CASA_DA_CIDADE, proximo: 1, bairros: [], casas: [], quintal: [], imperio: FABRICA_DO_IMPERIO, monumentos: [], aquedutos: [], obras: [] }
+const cidadeDe = ({ cidade }: MapData, grade = CASA_DA_CIDADE): NonNullable<MapData['cidade']> =>
+  cidade ?? { grade, proximo: 1, bairros: [], casas: [], quintal: [], imperio: FABRICA_DO_IMPERIO, monumentos: [], aquedutos: [], obras: [] }
+
+function comMonumento(map: MapData, qual: 'templo' | 'biblioteca', [x, y]: Lugar): MapData {
+  const { grade } = cidadeDe(map)
+  return comACidade(map, contaDoGesto(cenaDoMapa(map), { tipo: 'porMonumento', qual, em: [(x * G) / grade, (y * G) / grade] }))
+}
+/** Um templo de dez casas do mapa por quinze, do qual ela só vê um lado de cada vez, e o mesmo mapa sem ele. */
+export function temploGrande(em: Lugar): { com: MapData; sem: MapData } {
+  const sem: MapData = { ...vazio, cidade: cidadeDe(vazio, 20) }
+  return { com: comMonumento(sem, 'templo', em), sem }
+}
+/** A mesma cidade com outras cores, outras luzes e outro império. */
+export const comOutraCara = (map: MapData): MapData => ({ ...map, cidade: { ...cidadeDe(map), estilo: ESTILO_DE_FABRICA, luzes: 0.8, imperio: { ...FABRICA_DO_IMPERIO, estilo: 'deserto' } } })
 
 export const TIPOS = {
   'chão': peca((m) => ({ floor: [{ id: m.id, op: 'add', modifiers: {}, shape: retangulo(m), fillColor: '#884400' }] })),
@@ -154,10 +167,7 @@ export const TIPOS = {
   carimbo: peca((m) => ({ carimbos: [{ id: m.id, tipo: 'pinheiro', x: m.em[0] * G, y: m.em[1] * G, tamanho: m.outra ? G : 2 * G, giro: 0 }] })),
   trilho: peca((m) => ({ trilhos: [{ id: m.id, tipo: 'carga', bitola: 1, pontos: risco(m) }] })),
   abismo: peca((m) => ({ abismos: [{ id: m.id, pontos: corpo(m) }] })),
-  monumento: (map, { em: [x, y], outra }) => {
-    const comCidade: MapData = { ...map, cidade: cidadeDe(map) }
-    return comACidade(comCidade, contaDoGesto(cenaDoMapa(comCidade), { tipo: 'porMonumento', qual: outra ? 'biblioteca' : 'templo', em: [(x * G) / CASA_DA_CIDADE, (y * G) / CASA_DA_CIDADE] }))
-  },
+  monumento: (map, { em, outra }) => comMonumento({ ...map, cidade: cidadeDe(map) }, outra ? 'biblioteca' : 'templo', em),
   'terreno da cidade': (map, m) => ({
     ...comPecas(map, { floor: [{ id: m.id, op: 'add', modifiers: {}, shape: retangulo({ ...m, outra: false }), material: m.outra ? 'areia-do-deserto' : 'areia-de-ferro' }] }),
     cidade: { ...cidadeDe(map), terreno: terrenoDeFabrica(m.outra ? 'deserto' : 'ferro') },

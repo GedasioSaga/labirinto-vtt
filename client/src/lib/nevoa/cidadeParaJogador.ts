@@ -4,9 +4,10 @@
  * ordem nasceram: o id é o lugar, e a que chega entra no fim da lista. O que mora na zona oculta, na sala secreta fechada ou na
  * camada escondida já saiu do mapa antes da visão (`cidadeEscondida.ts`); aqui só se corta a lembrança. Pura.
  *
- * A MURALHA (P32) vai na mesma lista, peça por peça e só as que ela conhece: a forma, e nada da linha inteira.
+ * A MURALHA (P32) vai na mesma lista, peça por peça e só as que ela conhece: a forma, e nada da linha inteira. O prédio de um monumento
+ * é um só: as partes dele chegam e saem juntas (`predioInteiro.ts`).
  */
-import { blocoCom, lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { blocoCom, lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import type { PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
 import { pilhasDaCidade, type PilhaNoMapa } from '../../regras/cidade/imperio/pilhasDaCidade'
 import { Blocos, dentroDoContorno, retangulosSeTocam } from '../../regras/cidade/contas'
@@ -17,7 +18,9 @@ import type { MapData, RegionPoint } from '../../types/map'
 import type { BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa, PecaDoMuro } from '../../types/mapa/cidade'
 import { amostrasNosAneis, boxOf, type Box, type BoxedRing } from './caixas'
 import { blocoSemOEscondido, caixaDoBloco, casaMora, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
+import { gradeDaCidade } from './estiloParaJogador'
 import type { OndeConhece } from './ondeConhece'
+import { partesDoPredio } from './predioInteiro'
 import type { PlanMemory } from './tiposDaVista'
 
 /** Quanto dois pedaços de muro podem ficar longe e ainda ser o mesmo muro, em casas: as pontas deles só se encostam. */
@@ -205,6 +208,9 @@ export interface OlharNaCidade {
 export interface CidadeDela {
   readonly noRecorte: Pick<MapData, 'casasVistas' | 'quintalVisto' | 'gradeDasCasas'>
   readonly plano: Pick<PlanMemory, 'casas' | 'quintal'>
+  /** Ela vê agora alguma casa, ou um fundo de casa deste tipo. A conta é feita na hora da pergunta. */
+  readonly veCasa: () => boolean
+  readonly veFundo: (serve: (peca: PecaDoQuintal) => boolean) => boolean
 }
 
 const NENHUMA_CIDADE = { casas: new Map<string, CasaVista>(), quintal: new Map<string, BlocoDoQuintal>() }
@@ -214,14 +220,16 @@ const opcional = <T>(plano: ReadonlyMap<string, T>): ReadonlyMap<string, T> | un
 export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
   const { map, lembranca, telhadosAVista, terrenoAVista } = olhar
   // A camada dos telhados escondida leva a cidade toda, e a lembrança espera por ela.
-  if (!telhadosAVista) return { noRecorte: { casasVistas: undefined, quintalVisto: undefined, gradeDasCasas: undefined }, plano: { casas: lembranca?.casas, quintal: lembranca?.quintal } }
-  const grade = map.cidade?.grade ?? map.grid
+  if (!telhadosAVista) return { noRecorte: { casasVistas: undefined, quintalVisto: undefined, gradeDasCasas: undefined }, plano: { casas: lembranca?.casas, quintal: lembranca?.quintal }, veCasa: () => false, veFundo: () => false }
+  const grade = gradeDaCidade(map, lembranca)
   const agora = map.cidade === undefined ? NENHUMA_CIDADE : cidadeInteira(map.cidade)
   const indice = indiceDaCidade(agora, grade)
   // Onde ela pode estar vendo alguma coisa agora.
   const aVista: readonly Box[] = [...olhar.rings, ...olhar.pintadas]
-  const casas = casasDela(olhar, agora.casas, pertoDas(indice.casas, aVista), grade)
-  const quintal = quintalDela(olhar, agora.quintal, pertoDas(indice.quintal, aVista), grade)
+  const casasPerto = pertoDas(indice.casas, aVista)
+  const quintalPerto = pertoDas(indice.quintal, aVista)
+  const casas = casasDela(olhar, agora.casas, casasPerto, grade)
+  const quintal = quintalDela(olhar, agora.quintal, quintalPerto, grade)
   const { naSecreta } = olhar
   const semSecreta = (lista: CasaVista[]): CasaVista[] => {
     if (naSecreta === null) return lista
@@ -241,6 +249,8 @@ export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
       gradeDasCasas: temAlgo && grade !== map.grid ? grade : undefined,
     },
     plano: { casas: opcional(casas), quintal: opcional(quintal) },
+    veCasa: () => casasPerto.some(olhoNaCasa(olhar, grade)),
+    veFundo: (serve) => terrenoAVista && quintalPerto.some((bloco) => lerBlocoDoQuintal(bloco).some((p) => serve(p) && olhar.aVista(pontoDaPeca(p, grade)))),
   }
 }
 
@@ -251,14 +261,25 @@ function semONome({ nome: _nome, ...resto }: CasaVista): CasaVista {
   return resto
 }
 
+/** Um pedaço do contorno da casa está à vista. */
+const olhoNaCasa = ({ rings, pintadas, aVista, aVistaComoChao }: OlharNaCidade, grade: number) => (casa: CasaVista): boolean => {
+  const { contorno, caixa } = casaNoMundo(casa, grade)
+  const vista = casa.m === undefined ? aVista : aVistaComoChao
+  if (pintadas.length > 0) return contorno.some(vista)
+  return perto(caixa, rings) && amostrasNosAneis(contorno, rings).some(vista)
+}
+
+/** Estas e as outras partes do prédio de cada uma, em `todas`. */
+function comOPredio(casas: readonly CasaVista[], todas: Plano): readonly CasaVista[] {
+  if (!casas.some((c) => c.o !== undefined)) return casas
+  const partes = partesDoPredio(todas)
+  return [...new Set(casas.flatMap((c) => partes.get(c.id) ?? [c]))]
+}
+
 /** `candidatas`: as de agora perto do que ela vê, na ordem do lugar. */
-function casasDela({ lembranca, rings, pintadas, aVista, aVistaComoChao, explorado, exploradoComoChao, onde, fichas }: OlharNaCidade, agora: Plano, candidatas: readonly CasaVista[], grade: number): Plano {
-  const vejo = (casa: CasaVista): boolean => {
-    const { contorno, caixa } = casaNoMundo(casa, grade)
-    const vista = casa.m === undefined ? aVista : aVistaComoChao
-    if (pintadas.length > 0) return contorno.some(vista)
-    return perto(caixa, rings) && amostrasNosAneis(contorno, rings).some(vista)
-  }
+function casasDela(olhar: OlharNaCidade, agora: Plano, candidatas: readonly CasaVista[], grade: number): Plano {
+  const { lembranca, explorado, exploradoComoChao, onde, fichas } = olhar
+  const vejo = olhoNaCasa(olhar, grade)
   const estouDentro = (casa: CasaVista): boolean => {
     const cantos = cantosDoLugar(lugarDaVista(casa))
     return fichas.some((f) => dentroDoContorno(cantos, f.x / grade, f.y / grade))
@@ -268,19 +289,20 @@ function casasDela({ lembranca, rings, pintadas, aVista, aVistaComoChao, explora
       const { contorno, caixa } = casaNoMundo(casa, grade)
       return (caixa === null || onde === undefined || onde(caixa)) && (casa.m === undefined ? explorado : exploradoComoChao)(contorno)
     }
-    return new Map([...agora].filter(([, casa]) => vejo(casa) || talvez(casa)))
+    const conhecidas = new Set(comOPredio([...agora.values()].filter((casa) => vejo(casa) || talvez(casa)), agora))
+    return new Map([...agora].filter(([, casa]) => conhecidas.has(casa)))
   }
   const lembradas = lembranca.casas ?? NENHUMA_CASA
   const mudadas = [...lembradas].filter(([id, antiga]) => agora.get(id) !== antiga)
-  const novas = candidatas.filter((casa) => !lembradas.has(casa.id) && vejo(casa))
+  const novas = comOPredio(candidatas.filter((casa) => !lembradas.has(casa.id) && vejo(casa)), agora)
   // Nada mudou no que ela lembra: a mesma lista, sem copiar milhares de casas a cada passo.
   if (mudadas.length === 0 && novas.length === 0) return lembradas
   const dela = new Map(lembradas)
+  // De dentro, com a porta fechada, ela não vê o contorno: o telhado lembrado taparia os cômodos em que ela está.
+  const vistas = new Set(comOPredio(mudadas.flatMap(([id, antiga]) => (vejo(antiga) || (!agora.has(id) && estouDentro(antiga)) ? [antiga] : [])), lembradas))
   for (const [id, antiga] of mudadas) {
     const atual = agora.get(id)
-    // De dentro, com a porta fechada, ela não vê o contorno: o telhado lembrado taparia os cômodos em que ela está.
-    if (atual === undefined && estouDentro(antiga)) dela.delete(id)
-    else if (!vejo(antiga)) {
+    if (!vistas.has(antiga)) {
       // O nome do monumento que o mestre passou a esconder sai também da lembrança; o resto dela fica como ela viu.
       if (antiga.nome !== undefined && atual !== undefined && atual.nome === undefined) dela.set(id, atual.o === antiga.o ? atual : semONome(antiga))
     }
@@ -289,7 +311,7 @@ function casasDela({ lembranca, rings, pintadas, aVista, aVistaComoChao, explora
     else dela.delete(id)
   }
   for (const casa of novas) dela.set(casa.id, casa)
-  tirarAsDeBaixo(dela, agora, candidatas, vejo)
+  tirarAsDeBaixo(dela, lembradas, agora, candidatas, vejo)
   return dela
 }
 
@@ -297,14 +319,15 @@ function casasDela({ lembranca, rings, pintadas, aVista, aVistaComoChao, explora
  * A casa que ela vê agora está de pé no lugar de uma que não existe mais (o Sorteio novo): a lembrança daquela sai. A que ela não
  * viu nada muda. Entre duas peças de muralha isto não vale: a torre está sempre em cima do trecho vizinho.
  */
-function tirarAsDeBaixo(dela: Map<string, CasaVista>, agora: Plano, candidatas: readonly CasaVista[], vejo: (casa: CasaVista) => boolean): void {
+function tirarAsDeBaixo(dela: Map<string, CasaVista>, lembradas: Plano, agora: Plano, candidatas: readonly CasaVista[], vejo: (casa: CasaVista) => boolean): void {
   const sumidas = [...dela].filter(([id]) => !agora.has(id))
   if (sumidas.length === 0) return
   const dePe = candidatas.filter((casa) => dela.get(casa.id) === casa && vejo(casa)).map((casa) => ({ muro: casa.m !== undefined, P: encolhido(casa) }))
-  for (const [id, antiga] of sumidas) {
+  const embaixo = sumidas.flatMap(([, antiga]) => {
     const cantos = encolhido(antiga)
-    if (dePe.some(({ muro, P }) => !(muro && antiga.m !== undefined) && retangulosSeTocam(P, cantos))) dela.delete(id)
-  }
+    return dePe.some(({ muro, P }) => !(muro && antiga.m !== undefined) && retangulosSeTocam(P, cantos)) ? [antiga] : []
+  })
+  for (const { id } of comOPredio(embaixo, lembradas)) if (!agora.has(id)) dela.delete(id)
 }
 
 function quintalDela({ lembranca, rings, pintadas, aVista, explorado, onde }: OlharNaCidade, agora: ReadonlyMap<string, BlocoDoQuintal>, candidatos: readonly BlocoDoQuintal[], grade: number): ReadonlyMap<string, BlocoDoQuintal> {

@@ -14,6 +14,7 @@ import { gasOndePassa } from '../../regras/gas'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
+import { gradeDaCidade } from './estiloParaJogador'
 import type { Terreno } from './terrenoLembrado'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -334,20 +335,20 @@ export function mapaSemOQueMoraNaZona(ctx: {
     })
     return porId
   }
-  const gradeDaCidade = map.cidade?.grade ?? map.grid
+  const grade = gradeDaCidade(map, remembered)
   /** A MURALHA (P32) que só passa pela zona fica inteira também na lembrança, refeita sem o portão de lá: o buraco no muro mostraria a zona. */
   const semAZonaNasCasas = (lista: CasaVista[]): CasaVista[] => {
     const [antes, depois] = [map.cidade, cortado.cidade].map((c) => (c?.muralhas === undefined && c?.obras === undefined ? undefined : cidadeInteira(c).casas))
     const doMuro = (c: CasaVista): boolean => c.m !== undefined && antes?.has(c.id) === true
-    const passa = forma === null ? null : muroQuePassa(lista, (c) => casaMora(lugarDaVista(c), gradeDaCidade, mora), doMuro)
+    const passa = forma === null ? null : muroQuePassa(lista, (c) => casaMora(lugarDaVista(c), grade, mora), doMuro)
     // A parte de monumento que ainda está no mapa sai ou fica com a de agora: o que sai inteiro sai inteiro da lembrança.
-    const fica = (c: CasaVista): boolean => doMuro(c) || passa?.has(c) === true || (c.o !== undefined && antes?.has(c.id) === true ? depois?.has(c.id) === true : !casaMora(lugarDaVista(c), gradeDaCidade, mora))
+    const fica = (c: CasaVista): boolean => doMuro(c) || passa?.has(c) === true || (c.o !== undefined && antes?.has(c.id) === true ? depois?.has(c.id) === true : !casaMora(lugarDaVista(c), grade, mora))
     const saida = lembrancaDoMuroRefeito(lista.filter(fica), antes, depois)
     return saida.length === lista.length && saida.every((c, i) => c === lista[i]) ? lista : saida
   }
   const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {
     const lotes = map.cidade === undefined ? [] : lotesQueSairam(map.cidade, cortado.cidade ?? {})
-    const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido, map.cidade?.bairros ?? [], lotes) ?? [])
+    const saida = lista.flatMap((b) => blocoSemOEscondido(b, grade, escondido, map.cidade?.bairros ?? [], lotes) ?? [])
     return saida.length === lista.length && saida.every((b, i) => b === lista[i]) ? lista : saida
   }
   /** CAVERNA: célula por célula, porque um bloco tem o tapado e o que ela está vendo. */
@@ -390,7 +391,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(r.terreno === undefined ? {} : { terreno: r.terreno }),
     // As ruas mexidas também: quem tira o pedaço da zona é `cortarRua`.
     ...(r.ruas === undefined ? {} : { ruas: r.ruas }),
-    ...(r.areia === undefined ? {} : { areia: r.areia }),
+    ...(r.estilo === undefined ? {} : { estilo: r.estilo }),
   })
 
   return {
