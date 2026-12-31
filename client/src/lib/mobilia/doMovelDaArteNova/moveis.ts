@@ -43,6 +43,7 @@ import { FICHAS_DA_TRANSMISSAO } from './transmissao'
 import { FICHAS_DO_TRANSPORTE } from './transporte'
 import { FICHAS_DO_VULCAO } from './vulcao'
 import { FICHAS_DO_DIESELPUNK } from './dieselpunk'
+import { FICHAS_DO_FROSTPUNK } from './frostpunk'
 
 export interface MovelDaArteNova extends FichaDaPecaNova {
   readonly grupo: IdDoGrupoDeObjeto
@@ -831,6 +832,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DO_DIESELPUNK,
   ...FICHAS_DA_MARINHA_DE_GUERRA,
   ...FICHAS_DOS_PASSEIOS,
+  ...FICHAS_DO_FROSTPUNK,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {

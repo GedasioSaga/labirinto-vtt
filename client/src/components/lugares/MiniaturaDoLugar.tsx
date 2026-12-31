@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ehDoDieselpunk, type TipoDeLugar } from '../../types/mapa/lugares'
+import { ehDoDieselpunk, ehDoFrostpunk, type TipoDeLugar } from '../../types/mapa/lugares'
 
 /** O que cada lugar tem de mais fácil de reconhecer, visto de cima. As cores são de mapa (relva, areia, lona), não da interface. */
 const DESENHO: Readonly<Record<TipoDeLugar, ReactNode>> = {
@@ -190,12 +190,74 @@ const DESENHO: Readonly<Record<TipoDeLugar, ReactNode>> = {
       {[[17, 25, '#7a4a1c'], [21, 27.5, '#3b2f22'], [13, 27.5, '#b98a52']].map(([x, y, cor]) => <ellipse key={x} cx={x} cy={y} rx="2.5" ry="1.2" fill={String(cor)} />)}
     </>
   ),
+  pracaDoGerador: (
+    <>
+      <circle cx="24" cy="17" r="9.4" fill="#aebccb" />
+      <circle cx="24" cy="17" r="6.6" fill="#35373c" />
+      <circle cx="24" cy="17" r="4.6" fill="none" stroke="#b06a3a" strokeWidth="1" />
+      <circle cx="24" cy="17" r="2.2" fill="#e88a3c" />
+      {[[6, 13, -14], [8, 25, 20], [16, 3, -32], [34, 4, 28], [42, 13, 12], [40, 25, -22]].map(([x, y, g]) => <path key={`${x}-${y}`} d="M-3.4-2.8h6.8v5.6h-6.8z" fill={x % 4 === 0 ? '#6d4f45' : '#5c6067'} transform={`translate(${x} ${y}) rotate(${g})`} />)}
+    </>
+  ),
+  minaDeCarvao: (
+    <>
+      <path d="M4 7h16v14H4z" fill="#6f7982" />
+      <path d="M4 7h16v3.4H4z" fill="#eef3f7" />
+      <circle cx="33" cy="9" r="5" fill="#4b4f55" />
+      <circle cx="33" cy="9" r="3.6" fill="none" stroke="#a2403c" strokeWidth="1.2" />
+      <path d="M22 30c2-9 17-10 21 0z" fill="#26272b" />
+      <path d="M2 26h20M2 29.4h20M5 24.6v6M10 24.6v6M15 24.6v6" fill="none" stroke="#7a6148" strokeWidth="1.2" />
+    </>
+  ),
+  estufaERefeitorio: (
+    <>
+      <path d="M4 5h19v23H4z" fill="#a9c1c8" />
+      <path d="M8 8.4h4.6v7H8zM14.6 8.4h4.6v7h-4.6zM8 18h4.6v7H8zM14.6 18h4.6v7h-4.6z" fill="#5f8a4c" />
+      <path d="M23 5h21v23H23z" fill="#5c6067" />
+      <path d="M23 5h21v3.6H23zM39.6 8.6H44V28h-4.4z" fill="#eef3f7" />
+      <circle cx="31" cy="18" r="4.2" fill="#2f3136" />
+      <circle cx="31" cy="18" r="2.8" fill="#d98a3a" />
+    </>
+  ),
+  casaDasCaldeiras: (
+    <>
+      <path d="M5 11h29v19H5z" fill="#6f7982" />
+      <path d="M5 11h29v3.4H5z" fill="#eef3f7" />
+      <circle cx="13" cy="22" r="4.6" fill="#4a3438" />
+      <circle cx="26" cy="22" r="4.6" fill="#4a3438" />
+      <path d="M11 25h4v1.8h-4zM24 25h4v1.8h-4z" fill="#e88a3c" />
+      <path d="M14 3h29v4.4H14z" fill="#3d4147" />
+      <circle cx="41" cy="16" r="4.6" fill="#4b4f55" />
+      <circle cx="41" cy="16" r="3.2" fill="none" stroke="#a2403c" strokeWidth="1.2" />
+    </>
+  ),
+  postoNaNevasca: (
+    <>
+      <path d="M4 5h14v9H4z" fill="#5c6067" />
+      <path d="M4 5h14v3H4z" fill="#eef3f7" />
+      <circle cx="35" cy="21" r="7.6" fill="#e6d9bd" />
+      <path d="M35 21 31.6 14.2a7.6 7.6 0 0 1 6.8 0zM35 21l3.4 6.8a7.6 7.6 0 0 1-6.8 0zM35 21l-7.6 1.2a7.6 7.6 0 0 1 .4-3.6zM35 21l7.4-2.4a7.6 7.6 0 0 1 .2 3.6z" fill="#9c3f3c" />
+      <path d="M9 22h9l-3 7H6z" fill="#6f7f52" />
+      <path d="M26 3v9M22.4 5h7.2M23.4 8h5.2" stroke="#4b4f55" strokeWidth="1.2" />
+    </>
+  ),
+  portaoDaCidade: (
+    <>
+      <path d="M0 13h48v7H0z" fill="#7fa9c2" />
+      <path d="M0 13h48v2H0z" fill="#e6f1f7" />
+      <path d="M15 9h6v15h-6zM27 9h6v15h-6z" fill="#35373c" />
+      <path d="M21 14h6v5h-6z" fill="#5c6067" />
+      <circle cx="18" cy="16.5" r="2.3" fill="#b06a3a" />
+      <circle cx="30" cy="16.5" r="2.3" fill="#b06a3a" />
+      <path d="M21.6 24h4.8L28 34h-8zM22 0h4v9h-4z" fill="#aebccb" />
+    </>
+  ),
 }
 
 /** O retrato de um lugar no cartão da escolha. O nome vem ao lado: o desenho é só para o olho. */
 export const MiniaturaDoLugar = ({ tipo }: { readonly tipo: TipoDeLugar }) => (
   <svg className="lb-lugares__retrato" viewBox="0 0 48 34" aria-hidden="true" focusable="false">
-    <rect width="48" height="34" rx="4" fill={ehDoDieselpunk(tipo) ? '#57544c' : '#7fa45c'} />
+    <rect width="48" height="34" rx="4" fill={ehDoDieselpunk(tipo) ? '#57544c' : ehDoFrostpunk(tipo) ? '#cfdbe5' : '#7fa45c'} />
     {DESENHO[tipo]}
   </svg>
 )

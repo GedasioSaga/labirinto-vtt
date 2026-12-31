@@ -77,9 +77,11 @@ function chaveDeRepinturaDoJogador(props: readonly Prop[]): string {
   return JSON.stringify([props, 1, 1, GRADE])
 }
 
-afterEach(() => {
+afterEach(async () => {
   trocarObraNoTeste(false)
   trocarRasterNoTeste(null)
+  // Cada peça num quadro só dela: as manchas novas têm um tanto por quadro.
+  await new Promise((quadro) => requestAnimationFrame(quadro))
 })
 
 describe('MT3 com a chave de obra ligada', () => {

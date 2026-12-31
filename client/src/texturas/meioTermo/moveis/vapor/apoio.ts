@@ -329,7 +329,7 @@ export type VersoesDaMaquina = Readonly<Record<string, VersaoDaMaquina>>
 interface DaVersao {
   readonly pecas?: readonly PecaDaVersao[]
   /** De onde sai a nuvem, em px do desenho; `fumaca` = a da chaminé, parda e mais lenta, ou `'escura'`, a do que queima. */
-  readonly vapor?: { readonly x: number; readonly y: number; readonly fumaca?: true | 'escura' }
+  readonly vapor?: { readonly x: number; readonly y: number; readonly fumaca?: true | 'escura'; /** O vapor grosso, que sobe em coluna. */ readonly coluna?: true }
 }
 
 /** A fumaça de pano, óleo e madeira queimando: a parda some na grama. */
@@ -362,7 +362,7 @@ export function naMedida(largura: number, altura: number) {
         mexe: pecas.length === 0 ? null : { parada: naPegada(largura, altura, parada), pecas: pecas.map(({ desenhar, animacao, sentido = 1, efeito }) => ({ montar: naPegada(largura, altura, desenhar), animacao, sentido, escala, ...(efeito === undefined ? {} : { efeito }) })) },
         vapor: vapor === undefined ? null : {
           animacao: { animador: 'vapor', pivo: pivo(vapor.x, vapor.y), periodoMs: vapor.fumaca === undefined ? VOLTA_DO_VAPOR_MS : VOLTA_DA_FUMACA_MS },
-          escala, cor: vapor.fumaca === undefined ? COR_DO_VAPOR : vapor.fumaca === 'escura' ? COR_DA_FUMACA_ESCURA : COR_DA_FUMACA, efeito: vapor.fumaca === undefined ? 'vapor' : 'fumaca', ...(vapor.fumaca === 'escura' ? { densa: DENSA_DA_ESCURA, coluna: true as const } : {}),
+          escala, cor: vapor.fumaca === undefined ? COR_DO_VAPOR : vapor.fumaca === 'escura' ? COR_DA_FUMACA_ESCURA : COR_DA_FUMACA, efeito: vapor.fumaca === undefined ? 'vapor' : 'fumaca', ...(vapor.fumaca === 'escura' ? { densa: DENSA_DA_ESCURA, coluna: true as const } : vapor.coluna === true ? { densa: DENSA_DA_ESCURA, coluna: true as const, clara: true as const } : {}),
         },
       }
     },

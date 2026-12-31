@@ -4,8 +4,8 @@
  * não pode mudar o desenho: o valor tem de ser o mesmo da conta na hora,
  * bit a bit, senão a textura já pintada no mapa mudaria sozinha.
  */
-import { describe, expect, it } from 'vitest'
-import { gradiente, hash, mod } from './ruido'
+import { describe, expect, it, vi } from 'vitest'
+import { fbm, gradiente, hash, mod } from './ruido'
 
 function gradienteNaHora(x: number, y: number, periodo: number, semente: number): number {
   const x0 = Math.floor(x)
@@ -23,6 +23,15 @@ function gradienteNaHora(x: number, y: number, periodo: number, semente: number)
 }
 
 describe('gradiente com a tabela guardada', () => {
+  it('quem lê poucos pontos não paga a grade inteira, e o número é o mesmo antes e depois de a tabela nascer', () => {
+    const seno = vi.spyOn(Math, 'cos')
+    const antes = fbm(0.31, 0.62, 16, 5, 4321)
+    expect(seno.mock.calls.length).toBeLessThan(100)
+    seno.mockRestore()
+    for (let k = 0; k < 20_000; k += 1) fbm((k * 0.7548776662) % 1, (k * 0.569840291) % 1, 16, 5, 4321)
+    expect(fbm(0.31, 0.62, 16, 5, 4321)).toBe(antes)
+  })
+
   it('dá o mesmo número da conta na hora, com tabela (período pequeno) e sem ela (período grande)', () => {
     for (const periodo of [3, 8, 72, 300]) {
       for (let k = 0; k < 400; k += 1) {

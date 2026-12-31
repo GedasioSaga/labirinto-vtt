@@ -406,6 +406,7 @@ import { MONTADORES_DO_CEU, VERSOES_DO_CEU } from '../dirigiveis/indice'
 import { MONTADORES_DO_VAPOR, VERSOES_DO_VAPOR } from '../vapor/indice'
 import { MONTADORES_DO_VULCAO, VERSOES_DO_VULCAO } from '../vulcao/indice'
 import { MONTADORES_DO_DIESELPUNK, VERSOES_DO_DIESELPUNK } from '../dieselpunk/indice'
+import { MONTADORES_DO_FROSTPUNK, VERSOES_DO_FROSTPUNK } from '../frostpunk/indice'
 import { MONTADORES_DA_MARINHA_DE_GUERRA, VERSOES_DA_MARINHA_DE_GUERRA } from '../marinhaDeGuerra/indice'
 
 export const MONTADORES_DA_ARTE_NOVA = {
@@ -614,6 +615,7 @@ export const MONTADORES_DA_ARTE_NOVA = {
   ...MONTADORES_DO_DIESELPUNK,
   ...MONTADORES_DA_MARINHA_DE_GUERRA,
   ...MONTADORES_DOS_PASSEIOS,
+  ...MONTADORES_DO_FROSTPUNK,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -822,4 +824,5 @@ export const VERSOES_DA_ARTE_NOVA = {
   ...VERSOES_DO_DIESELPUNK,
   ...VERSOES_DA_MARINHA_DE_GUERRA,
   ...VERSOES_DOS_PASSEIOS,
+  ...VERSOES_DO_FROSTPUNK,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

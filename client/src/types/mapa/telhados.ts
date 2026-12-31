@@ -56,6 +56,8 @@ export interface TelhadoDaSala {
   /** O canto da torrinha: 1 = de cima à esquerda da sala, e segue o relógio. */
   torrinha?: 1 | 2 | 3 | 4
   semNoTerraco?: CoisaDoTerraco[]
+  /** Quanta neve juntou em cima, de 5 a 100, de 5 em 5. Ausente = nenhuma. É do telhado, com ou sem a neve do Ambiente. Grava o formato 71. */
+  neve?: number
 }
 
 /** Os limites de cada número, iguais no arquivo, no painel e na conta. */
@@ -66,4 +68,5 @@ export const LIMITES_DO_TELHADO = {
   lucarnas: { min: 1, max: 6 },
   claraboias: { min: 1, max: 4 },
   torrinha: { min: 1, max: 4 },
+  neve: { min: 5, max: 100, passo: 5 },
 } as const
