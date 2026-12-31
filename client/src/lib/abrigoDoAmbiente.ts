@@ -1,8 +1,9 @@
+import { celulasDaCaverna, type CelulasDoEscuro } from '../regras/caverna/escuro'
 import type { MapData, Region, RegionPoint, Wall } from '../types/map'
 import { prediosComGente, prediosDoMapa, type PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
 import { pointOnPolygonBorder } from './roomNesting'
 import { roomHasRoof, roomIsComodo } from './roomOps'
-import { tetoDoPiso } from './terrenoAlto'
+import { tetoDoPiso } from './tetoDoPiso'
 
 /**
  * ONDE O AMBIENTE NÃO ENTRA (pedido de 12/11/2026): chuva, neve, folhas e
@@ -29,6 +30,11 @@ export interface AbrigoDoAmbiente {
    * debaixo de uma passarela. Ausente = nenhuma.
    */
   cobertas?: RegionPoint[][]
+  /**
+   * A CAVERNA (31/12/2026): a rocha e o chão dela, célula por célula. Só o que vem da ATMOSFERA não entra ali: a chuva, a neve e o fogo que o
+   * mestre liga ou pinta caem na caverna como sempre caíram. Ausente = nenhuma.
+   */
+  caverna?: CelulasDoEscuro
 }
 
 export const SEM_ABRIGO: AbrigoDoAmbiente = { secas: [], portas: [] }
@@ -128,7 +134,22 @@ function abrigoDasSalas(secas: RegionPoint[][], map: Pick<MapData, 'walls' | 'gr
   return { secas, portas: portasAbertasDasSalas(map.walls, secas, map.grid), ...comCobertas }
 }
 
+/** O abrigo com a caverna deste andar; sem caverna, o mesmo objeto. */
+export function comACaverna(abrigo: AbrigoDoAmbiente, map: MapData, piso: number): AbrigoDoAmbiente {
+  const caverna = celulasDaCaverna(map, piso)
+  return caverna === null ? abrigo : { ...abrigo, caverna }
+}
+
+/** As células são muitas para virar texto: cada lista tem um número. A mesma caverna devolve sempre a mesma lista. */
+const numeroDasCelulas = new WeakMap<CelulasDoEscuro, number>()
+let proximoNumero = 1
+function numeroDe(celulas: CelulasDoEscuro): number {
+  const sabido = numeroDasCelulas.get(celulas) ?? proximoNumero++
+  numeroDasCelulas.set(celulas, sabido)
+  return sabido
+}
+
 /** Uma chave curta do abrigo: igual = a máscara não precisa ser refeita. */
-export function chaveDoAbrigo(abrigo: AbrigoDoAmbiente): string {
-  return JSON.stringify(abrigo)
+export function chaveDoAbrigo({ caverna, ...resto }: AbrigoDoAmbiente): string {
+  return caverna === undefined ? JSON.stringify(resto) : `${JSON.stringify(resto)}#${numeroDe(caverna)}`
 }

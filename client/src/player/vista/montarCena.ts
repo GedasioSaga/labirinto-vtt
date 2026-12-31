@@ -25,11 +25,7 @@ import { createTexturasRenderer } from '../../pixi/drawTexturas'
 import { montarPinturaDeCimaNaCena } from './pinturaDeCimaNaCena'
 import { createNomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
 import { createNuvensRenderer, definirOpacidadeDasNuvens, lerOpacidadeDasNuvens } from '../../pixi/drawNuvens'
-import { createNeblinaRenderer } from '../../pixi/drawNeblina'
 import { criarPerigosDasSalas } from '../../pixi/gasDoPerigo'
-import { aquecerAmbiente, createAmbienteRenderer } from '../../pixi/drawAmbiente'
-import { criarSomDaChuva } from '../../lib/sons/somDaChuva'
-import { juntarNeblinaEAmbiente } from '../../pixi/ambienteDoJogador'
 import { criarParticulasDoMapa } from '../../pixi/particulasDoMapa'
 import { createLightsRenderer } from '../../pixi/drawLights'
 import { criarMapaDeLuz, criarRevisao } from '../../pixi/mapaDeLuz'
@@ -76,6 +72,7 @@ import { criarFaixaDoFundo, temImagemDoMestre } from './fundoNaCena'
 import { criarTerrenoNaCena } from './terrenoNaCena'
 import { montarVisualNovoNaCena } from './visualNovoNaCena'
 import { montarPocasNaCena } from './pocasNaCena'
+import { montarClimaNaCena } from './climaNaCena'
 import { montarPlataformasNaCena } from './plataformasNaCena'
 import { montarGasPintadoNaCena } from './gasPintadoNaCena'
 import type { Scene } from './cena'
@@ -276,33 +273,8 @@ export function montarCena(
       },
     },
   )
-  const soNeblina = createNeblinaRenderer(
-    app.renderer,
-    { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
-    {
-      aoMudar: (estado) => {
-        el.dataset.neblina = estado.ligada ? (estado.movendo ? 'andando' : 'parada') : 'desligada'
-        el.dataset.neblinaMascara = estado.mascara
-      },
-    },
-  )
-  // AMBIENTE: o shader compila já, em segundo plano, e não no primeiro desenho (no protótipo travava 721 ms).
-  const ambiente = createAmbienteRenderer(
-    app.renderer,
-    // O chão secando pede um quadro a cada tanto (`pedir`), sem desenhar todo quadro.
-    { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, pedir: () => desenho.pedir() },
-    {
-      aoMudar: (estado) => {
-        el.dataset.ambiente =estado.ligado ? (estado.movendo ? 'andando' : 'parado') : 'desligado'
-        el.dataset.ambienteInstancias = estado.instancias
-      },
-      // O som da chuva segue o volume e o mudo da mesa deste jogador.
-      som: criarSomDaChuva(),
-    },
-  )
-  ambiente.chao.mask = chaoMolhadoMask
-  void aquecerAmbiente(app.renderer)
-  const neblina = juntarNeblinaEAmbiente(soNeblina, ambiente)
+  // O CLIMA (`climaNaCena.ts`): a neblina, o Ambiente e a atmosfera, com o som deles.
+  const { neblina, ambiente, clima } = montarClimaNaCena({ app, el, world, desenho, chaoMolhadoMask })
   const particulas = criarParticulasDoMapa(
     { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, mundo: world, tela: () => app.screen },
     {
@@ -492,6 +464,8 @@ export function montarCena(
     visionMask,
     concealed,
     // CONSTRUÇÕES acima da névoa, como o telhado (decisão do mestre de 12/11/2026).
+    // A NÉVOA BAIXA da atmosfera (31/12/2026): os telhados e as torres saem dela.
+    nevoaBaixa: clima.atmosfera.nevoaBaixa,
     construcoes: construcoesAcima,
     // Luz vista de longe ACIMA da névoa: é o ponto aceso no escuro. O
     // recorte do mestre só manda o ponto (raio 0), nunca o que ele ilumina.
@@ -853,6 +827,7 @@ export function montarCena(
     nuvens,
     neblina,
     ambiente,
+    clima,
     particulas,
     lugaresKey: emptyContentKey(),
     lugares: [],

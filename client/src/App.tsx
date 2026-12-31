@@ -119,6 +119,7 @@ import { useLeiturasDoMapa } from './doApp/useLeiturasDoMapa'
 import { useAvisosAsPontes } from './doApp/useAvisosAsPontes'
 import { useSalaAbertaNoEditor } from './doApp/useSalaAbertaNoEditor'
 import { useVigiaDaChuvaDeFogo } from './doApp/useVigiaDaChuvaDeFogo'
+import { useRaiosDaAtmosfera } from './doApp/useRaiosDaAtmosfera'
 
 /**
  * Orquestra o estado do editor: liga a store Zustand e o I/O de arquivo aos
@@ -288,6 +289,8 @@ function App() {
   useSalaAbertaNoEditor({ noiseArmed, hostBridgeRef, salaNoLobbyRef })
   // Mecânica 7: o "Acende o chão" da chuva de fogo propõe o fogo na Caixa.
   useVigiaDaChuvaDeFogo()
+  // ATMOSFERA (31/12/2026): onde caem os raios, e o raio que o mestre solta com um clique.
+  useRaiosDaAtmosfera(notificarPontes)
   /**
    * O mundo que o host serve (cena aberta + as de fundo), para o painel Jogo:
    * o Grupo mostra onde cada um está e o "Remover …" acha a ficha de quem

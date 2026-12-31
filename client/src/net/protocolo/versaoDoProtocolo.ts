@@ -549,5 +549,8 @@
  * ele), e `fiosVistos` traz os caminhos que ela já percorreu. Jogador -> mestre: `pino.tocar`, `pino.notar`, `pino.resolver` e `pino.guardar`;
  * mestre -> jogador: `pino.acontece`, só a quem a frase alcança. A página antiga desenha o pino pelo tipo de sempre, e o `clue.read` dela conta
  * como toque.
+ *
+ * 31/12/2026 (a atmosfera), tudo aditivo. Mestre -> jogador: `raio` (`protocoloDoRaio.ts`), com o lugar só a quem o vê. Campo novo no mapa do
+ * recorte: `atmosferaNaTela`, só os números que a tela desenha. A página antiga ignora os dois: a cena fica como era sem atmosfera.
  */
 export const PROTOCOL_VERSION = 1

@@ -38,6 +38,7 @@ import type { AreiaDoFundoNoMapa } from '../../pixi/areiaDoFundoNoMapa'
 import type { CachoeirasDaCena } from '../../pixi/cachoeiraDoMapa'
 import type { CarimbosComCopas } from '../../pixi/copas/carimbosComCopas'
 import type { PocasNaCena } from './pocasNaCena'
+import type { ClimaNaCena } from './climaNaCena'
 import type { PartesDoVisualNovo } from './visualNovoNaCena'
 import type { PlataformasNaCena } from './plataformasNaCena'
 import type { GasPintadoNaCena } from './gasPintadoNaCena'
@@ -397,6 +398,8 @@ export interface Scene extends PartesDoVisualNovo {
    * mesma camada da neblina (`juntarNeblinaEAmbiente`), logo acima dela.
    */
   ambiente: AmbienteRenderer
+  /** O CLIMA (`climaNaCena.ts`): liga a neblina, o Ambiente e a ATMOSFERA ao recorte, com o som deles. */
+  clima: ClimaNaCena
   /** PARTÍCULAS DA CENA (`pixi/particulasDoMapa.ts`): fumaça e brasas dos fogos, no palco logo acima do mundo. */
   particulas: ParticulasDoMapa
   /** As pílulas do último recorte, antes do filtro do conhecido: o pacote novo com a mesma assinatura reusa a lista. */

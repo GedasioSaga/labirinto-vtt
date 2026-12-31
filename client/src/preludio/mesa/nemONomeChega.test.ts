@@ -495,6 +495,9 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   tiroId: (sala) => sala.ids.at(-1) ?? '',
   decisao: () => 'valeu',
   tremId: () => TREM.id,
+  // O raio que o mestre solta em cima de cada coisa posta (31/12/2026): o mais que ele pode contar é o ponto.
+  mapId: () => mapaPosto.id,
+  raio: (_, coisa) => ({ ponto: { x: 225, y: 225 }, piso: 0, forca: 1, atraso: 0.3, alvo: coisa.id }),
   entrada: () => ({ code: 'PR12AB', conta: { id: 'conta-ana', nome: 'ana' } }),
   ...Object.fromEntries(['playerId', 'fromPlayerId', 'ownerId'].map((nome) => [nome, (sala: Sala) => sala.ana])),
   ...Object.fromEntries(['toPlayerId', 'heirId', 'borrowerId', 'previousId'].map((nome) => [nome, (sala: Sala) => sala.caio])),

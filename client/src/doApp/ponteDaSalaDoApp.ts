@@ -290,6 +290,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // A TROCA DE PERÍODO AOS POUCOS e o SOL DO CALENDÁRIO: só o andamento e a hora solar da cena externa saem daqui.
     getPassagem: passagemDaCena,
     getHoraDoSol: () => horaDoSolDaAventura(useAdventureStore.getState().adventure),
+    getAtmosferaDoGrupo: () => useAdventureStore.getState().adventure?.atmosfera,
     pedirCartas: pedirCartasNoApp,
     // O CORPO NA TELA: só a configuração viaja; o efeito sai da ficha de cada jogadora na página dela.
     getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,

@@ -13,6 +13,8 @@ import type { HoraDoSol } from '../../regras/calendario/tipos'
 import { noTunelVePouco } from '../../regras/ferrovia/quemVai'
 import { type LadoDaPorta } from '../../lib/ferrolho'
 import { type PeriodoLido, raioNoPeriodo, periodoDaCena } from '../../lib/periodo'
+import { visaoComAtmosfera } from '../../regras/atmosfera/jogo'
+import { jogoDaAtmosfera } from './atmosferaNaSessao'
 import { fichasCegasDoMapa } from '../../lib/cegueira/fichasCegas'
 import { type HostSessionOptions } from '../contratoDaSessao'
 
@@ -288,7 +290,9 @@ export function criarFichasRaiosETrancasNaSessao(ctx: ContextoDasFichasRaiosETra
     // "Visão nesta cena" e o fator do jogador entram antes do período (`radiusFor` com o mapa).
     const base = radiusFor(playerId, map)
     // Luz L2: as casas do período (`visaoPorPeriodo`) levam o mesmo fator do jogador.
-    return periodo === null ? base : raioNoPeriodo(base, periodoDaCena(map, periodo), map, factorFor(playerId))
+    const naHora = periodo === null ? base : raioNoPeriodo(base, periodoDaCena(map, periodo), map, factorFor(playerId))
+    // ATMOSFERA (31/12/2026): a nevasca e o escuro do mestre encurtam por cima da hora, com a mesma conta em todo recorte.
+    return visaoComAtmosfera(naHora, jogoDaAtmosfera(options, map), periodoDaCena(map, periodo), map.grid)
   }
   /**
    * RAIO POR FICHA: o raio de cada ficha que `playerId` vê. A emprestada
@@ -305,7 +309,8 @@ export function criarFichasRaiosETrancasNaSessao(ctx: ContextoDasFichasRaiosETra
     const limites = noTunelVePouco(map, limitesDaVisao(efeitosNoMundo(map, lerRpgDoMundo()), map.grid))
     const raio = (tokenId: string): number => Math.min(radiusIn(loans.get(tokenId)?.ownerId ?? playerId, map), limites.get(tokenId) ?? Number.POSITIVE_INFINITY)
     const periodo = sessionPeriod()
-    const comPeriodo = periodo === null ? raio : raioDoPeriodo(raio, periodoDaCena(map, periodo))
+    const escuro = jogoDaAtmosfera(options, map)?.escuro === true
+    const comPeriodo = periodo === null && !escuro ? raio : raioDoPeriodo(raio, escuro ? 'noite' : periodoDaCena(map, periodo))
     // CEGUEIRA: as fichas cegas vão marcadas no raio; o recorte vê a metade e manda as ondas (`comCegueira`).
     const cegas = fichasCegasDoMapa(map, lerCegosDoMundo())
     const comAsCegas = cegas.size === 0 ? comPeriodo : comCegueira(comPeriodo, cegas)

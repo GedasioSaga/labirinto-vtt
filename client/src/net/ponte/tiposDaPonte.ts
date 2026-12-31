@@ -32,6 +32,7 @@ import type { AppliedItems, AppliedMove, AppliedPiso, AppliedVehicle, AppliedTok
 import type { TradeProposal } from '../../lib/troca'
 import type { ChatEntry } from '../protocol'
 import type { LugarDaCutscene } from '../redeDaCutscene'
+import type { RaioNaCena } from '../sessao/raiosNaSessao'
 import type { ImagemDoChatNaPonte, ImagensDaMesa } from './imagemDoChatNaPonte'
 import type { RedeDosSons } from '../ponteDosSons'
 import type { PortaDasContas } from '../entradaComConta'
@@ -376,6 +377,8 @@ export interface HostBridgeDeps {
   getPassagem?: HostSessionOptions['getPassagem']
   /** O sol do calendário da aventura (`HostSessionOptions.getHoraDoSol`). */
   getHoraDoSol?: HostSessionOptions['getHoraDoSol']
+  /** A atmosfera do grupo todo (`HostSessionOptions.getAtmosferaDoGrupo`). */
+  getAtmosferaDoGrupo?: HostSessionOptions['getAtmosferaDoGrupo']
   /** O CORPO NA TELA: os efeitos ligados na aventura (`HostSessionOptions.getCorpoNaTela`). */
   getCorpoNaTela?: HostSessionOptions['getCorpoNaTela']
   /** PRELÚDIO: o que cada jogadora pode ler (`HostSessionOptions.getPreludio`). */
@@ -671,6 +674,8 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
    * vazio ou jogador que já não existe.
    */
   playerNote(playerId: string, text: string): PlayerNoteDelivery
+  /** O RAIO DA ATMOSFERA nesta cena: o lugar sai só a quem o vê (`sessao/raiosNaSessao.ts`). Devolve quem viu; vazio com a sala fechada. */
+  cairRaio(mapId: string, raio: RaioNaCena): string[]
   /**
    * MOEDAS E TROCA — "Propor troca…" do Grupo: a oferta vai só ao jogador
    * `playerId`, pela ficha `tokenId`, e a linha dela fica na Caixa até ele

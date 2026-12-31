@@ -44,7 +44,7 @@ import type { SessaoDoVolante } from './sessao/volanteNaSessao'
 import type { SessaoDaLoja } from './sessao/lojaNaSessao'
 import type { SessaoDosPinos } from './sessao/pinosNaSessao'
 import type { SessaoDasRodadas } from './sessao/rodadaNaSessao'
-import type { SessaoDoEco } from './sessao/ecoNaSessao'
+import type { SessaoDosAcontecimentos } from './sessao/acontecimentosNaSessao'
 import type { SessaoDoTrem } from './sessao/trensNaSessao'
 import type { SessaoDoCanhao } from './sessao/canhaoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
@@ -71,7 +71,7 @@ export interface ImagemDoJogador {
   imagem: ImagemDoChat
 }
 
-export interface HostSession extends SessaoDoVolante, SessaoDaLoja, SessaoDosPinos, SessaoDasRodadas, SessaoDoEco, SessaoDoTrem, SessaoDoCanhao {
+export interface HostSession extends SessaoDoVolante, SessaoDaLoja, SessaoDosPinos, SessaoDasRodadas, SessaoDosAcontecimentos, SessaoDoTrem, SessaoDoCanhao {
   handleMessage(clientId: string, raw: unknown, source: HostMapSource): HostResult
   /**
    * CONTAS DOS JOGADORES: a entrada de quem a ponte JÁ conferiu (nome + PIN ou

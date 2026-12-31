@@ -18,6 +18,7 @@ import { ABISMO, ALTO, CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../.
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { asObras, cenaDoMapa } from '../../regras/cidade/noMapa'
+import type { AtmosferaPorHora } from '../../types/mapa/atmosfera'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
 import { moldeDaIntencao, pinoDoMolde } from '../../regras/pinos/molde'
@@ -402,11 +403,19 @@ const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua
 const PONTE_DO_FAROL = obraDoFarol('rua_da_ponte', [{ x: 200, y: 160 }, { x: 760, y: 160 }], { travessia: 'pedra', deAntes: 'auto', trechos: [['pedra', 110, 450]] })
 const CAIS_DO_FAROL = obraDoFarol('rua_do_cais', [{ x: 64, y: 256 }, { x: 320, y: 256 }], { feitio: 'cais', mar: -1, trechos: [['cais', 0, 256]] })
 
+/** A atmosfera (31/12/2026): a de sempre com o que o mestre mexeu e o que muda no jogo, e outra só para a noite. */
+const ATMOSFERA_DO_FAROL: AtmosferaPorHora = {
+  sempre: { pronta: 'tempestadeRoxa', ajustes: { forca: 1.2, corDaNevoa: '#8090a0', alturaDaNevoa: 'acima', raiosPorMinuto: 11 }, onde: 'mestre', jogo: { visao: 0.6, escuro: true, passo: 2.5, raioFere: { dano: 9, casas: 2 } } },
+  noite: { pronta: 'aurora' },
+}
+export const NOME_DA_ATMOSFERA_GUARDADA = 'O dia em que o farol apagou'
+
 export function cenaDoFarol(): MapData {
   return {
     ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA),
     luzViva: { realce: { ligado: true, valor: 45 }, brilho: { ligado: false, valor: 35 }, janelas: { ligado: true, valor: 80 }, anoitecer: { ligado: true, valor: 8 } },
     tokens: [ficha('t_nara', 'Nara', 5, 8, { characterId: 'p_nara' })],
+    atmosfera: ATMOSFERA_DO_FAROL,
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
@@ -556,6 +565,8 @@ export function aventuraDoVisualNovo(): Adventure {
       { id: ANTIGA, name: 'Antiga', file: sceneFileFor(ANTIGA) },
     ],
     sistemaDeRpg: SISTEMA_ONE_PIECE.id,
+    atmosfera: { sempre: { pronta: 'pantano', ajustes: { som: 0.4 } }, tarde: { pronta: 'entardecer' } },
+    atmosferas: [{ id: 'atm_farol', nome: NOME_DA_ATMOSFERA_GUARDADA, escolha: { pronta: 'eclipse', ajustes: { vinheta: 0.2 } } }],
     personagens: [fichaDaNara()],
     mochilaMigrada: 2,
     periodo: 'tarde',
@@ -751,6 +762,8 @@ export function aventuraTorta(): Record<string, unknown> {
     id: 'adv_visual_torta',
     scenes: boa.scenes.slice(0, 1),
     periodo: 'madrugada',
+    atmosfera: { sempre: { pronta: 'inventada' }, noite: { pronta: 'nevasca', ajustes: { neve: 9, corDaLuz: 'azul' } } },
+    atmosferas: [{ id: 'sem_nome', escolha: { pronta: 'areia' } }, { id: 'boa', nome: 'Deserto', escolha: { pronta: 'areia' } }],
     agenda: { agora: { dia: 12, apito: 'brasa', minuto: 'tarde' }, eventos: [], calendario: { ...CALENDARIO, luas: [{ id: 'sem_ciclo', nome: 'Torta' }, CALENDARIO.luas[0]], forcaDaLua: 9 } },
     nevoaDoGrupo: { quemFaltouRecebe: 'sim' },
     baralhos: [{ id: 7 }, BARALHO],
@@ -771,6 +784,8 @@ export function aventuraTortaAberta(): Partial<Adventure> {
   if (explorado === undefined || vila === undefined) throw new Error('a névoa do grupo perdeu a segunda cena')
   return {
     periodo: undefined,
+    atmosfera: { noite: { pronta: 'nevasca', ajustes: { neve: 1 } } },
+    atmosferas: [{ id: 'boa', nome: 'Deserto', escolha: { pronta: 'areia' } }],
     agenda: { agora: { dia: 12, apito: 'brasa' }, eventos: [], calendario: { ...CALENDARIO, luas: [CALENDARIO.luas[0]], forcaDaLua: 1 } },
     nevoaDoGrupo: undefined,
     baralhos: [BARALHO],

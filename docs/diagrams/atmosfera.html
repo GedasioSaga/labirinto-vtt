@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A atmosfera, do clique à tela dela</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #eb6c36;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 900px; display: block; }
+  </style>
+</head>
+<body>
+<div class="frame">
+<p class="eyebrow">Fluxo · A atmosfera</p>
+<h1>O mestre guarda a escolha; cada jogadora recebe só os números do que ela vê</h1>
+<svg viewBox="0 0 1200 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Caminho da atmosfera, do cartão do mestre à tela da jogadora">
+<defs><marker id="seta" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker></defs>
+<rect width="1200" height="430" fill="#f5f5f5"/>
+<path d="M250 88 H470" fill="none" stroke="#4f5d75" marker-end="url(#seta)"/><rect x="328.8" y="75" width="62.4" height="13" fill="#f5f5f5"/><text x="360" y="84" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">UM CLIQUE</text>
+<path d="M600 116 V192" fill="none" stroke="#4f5d75" marker-end="url(#seta)"/><rect x="568.8" y="149" width="62.4" height="13" fill="#f5f5f5"/><text x="600" y="158" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">A ESCOLHA</text>
+<path d="M730 220 H930" fill="none" stroke="#4f5d75" marker-end="url(#seta)"/><rect x="787.6" y="207" width="84.8" height="13" fill="#f5f5f5"/><text x="830" y="216" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">SÓ OS NÚMEROS</text>
+<path d="M1040 192 V116" fill="none" stroke="#4f5d75" marker-end="url(#seta)"/><rect x="1014.4" y="149" width="51.2" height="13" fill="#f5f5f5"/><text x="1040" y="158" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">DESENHA</text>
+<path d="M470 220 H250" fill="none" stroke="#4f5d75" marker-end="url(#seta)"/><rect x="326.0" y="207" width="68.0" height="13" fill="#f5f5f5"/><text x="360" y="216" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">EM NÚMEROS</text>
+<path d="M600 324 V248" fill="none" stroke="#4f5d75" marker-end="url(#seta)"/><rect x="538.0" y="281" width="124.0" height="13" fill="#f5f5f5"/><text x="600" y="290" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">HORA E FORÇA DO RAIO</text>
+<path d="M730 340 H1040 V248" fill="none" stroke="#4f5d75" marker-end="url(#seta)"/><rect x="835.2" y="327" width="129.6" height="13" fill="#f5f5f5"/><text x="900" y="336" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">O LUGAR, SÓ SE ELA VÊ</text>
+<rect x="50" y="60" width="200" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/><text x="150.0" y="84" fill="#2d3142" font-size="13" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">O cartão do mestre</text><text x="150.0" y="101" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">components/atmosfera</text>
+<rect x="470" y="60" width="260" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/><text x="600.0" y="84" fill="#2d3142" font-size="13" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">A cena ou o grupo</text><text x="600.0" y="101" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">atmosfera (escolha por hora do dia)</text>
+<rect x="930" y="60" width="220" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/><text x="1040.0" y="84" fill="#2d3142" font-size="13" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">A tela da jogadora</text><text x="1040.0" y="101" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">player/vista/climaNaCena</text>
+<rect x="50" y="192" width="200" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/><text x="150.0" y="216" fill="#2d3142" font-size="13" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">O mapa do mestre</text><text x="150.0" y="233" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">pixi/atmosfera</text>
+<rect x="470" y="192" width="260" height="56" rx="6" fill="#fdeee6" stroke="#eb6c36"/><text x="600.0" y="216" fill="#2d3142" font-size="13" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">Qual vale agora</text><text x="600.0" y="233" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">regras/atmosfera/vale</text>
+<rect x="930" y="192" width="220" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/><text x="1040.0" y="216" fill="#2d3142" font-size="13" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">O recorte dela</text><text x="1040.0" y="233" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">atmosferaNaTela</text>
+<rect x="470" y="324" width="260" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/><text x="600.0" y="348" fill="#2d3142" font-size="13" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">Os raios pelo relógio</text><text x="600.0" y="365" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">regras/atmosfera/raios e altos</text>
+<rect x="50" y="324" width="330" height="56" rx="6" fill="none" stroke="#4f5d75" stroke-dasharray="5,4"/><text x="66" y="348" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, sans-serif">Nunca sai do mestre</text><text x="66" y="366" fill="#4f5d75" font-size="10" font-family="Geist, sans-serif">nome, dano, onde caiu o raio que ela não vê, as outras horas</text>
+</svg>
+</div>
+</body>
+</html>

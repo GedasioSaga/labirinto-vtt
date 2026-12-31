@@ -50,6 +50,7 @@ import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
 import { criarDespachoDoFundo } from './conexao/despachoDoFundo'
 import { criarEcoNaConexao } from './conexao/ecoNaConexao'
+import { criarRaioNaConexao } from './conexao/raioNaConexao'
 import { criarTremNaConexao } from './conexao/tremNaConexao'
 import { criarDespachoDaCampanha } from './conexao/despachoDaCampanha'
 import { criarPedidosDaCampanha } from './conexao/pedidosDaCampanha'
@@ -497,6 +498,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
   const { despacharFundo } = criarDespachoDoFundo(ctx)
   const { despacharEco } = criarEcoNaConexao(ctx)
+  const { despacharRaio } = criarRaioNaConexao(ctx)
   const { despacharAvistamento } = criarAvistamentoNaConexao(ctx)
   const { despacharTrem, pedidosDoTrem } = criarTremNaConexao(ctx)
   const { despacharCampanha } = criarDespachoDaCampanha(ctx)
@@ -601,6 +603,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'eco.lugar':
         despacharEco(data)
+        return
+      case 'raio':
+        despacharRaio(data)
         return
       case 'trem.vista':
       case 'trem.abaixo':
