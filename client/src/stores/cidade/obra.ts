@@ -8,6 +8,7 @@ import { mesmosArredores } from '../../regras/cidade/arredores'
 import type { VoltaDaConta } from '../../regras/cidade/conta.worker'
 import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto, pontosEmTexto } from '../../regras/cidade/emTexto'
 import { LUZES_DE_FABRICA } from '../../regras/cidade/estilo'
+import { COR_DA_HORA_DE_FABRICA } from '../../regras/luz/corDaHora'
 import { comAAparencia } from '../../regras/cidade/noMapa'
 import { escolhasDosMoinhosDaqui } from '../../regras/cidade/gestosDosMoinhos'
 import { criarAtendente, type PedidoDaObra } from '../../regras/cidade/pronta/atender'
@@ -65,6 +66,8 @@ interface EstadoDaObra {
   pergunta: PerguntaDaCidade | null
   /** A tempestade de ferro com que a próxima cidade nasce. `null` = sem ela. */
   tempestade: TempestadeDeFerro | null
+  /** A cor da hora com que nasce a cidade do mapa que não tem nenhuma. No que já tem, a próxima nasce com a dela. */
+  corDaMao: number
   mudarEscolhas: (muda: Partial<EscolhasDaCidade>) => void
   mudarTipo: (tipo: TipoDaCidade | 'murada') => void
   /** Põe no cartão as escolhas da cidade branca e azul deste tipo. */
@@ -88,14 +91,15 @@ const guardarOTipo = ({ escolhas: { tipo, costa, ilhas, noMar, imperio, estilo, 
  * As escolhas com a cara da cidade que está no mapa: é a dela que o cartão mostra e muda. Dos moinhos, quantos estão de pé. Sem cidade,
  * ficam as da mão.
  */
-function comACaraDaqui(escolhas: EscolhasDaCidade, cidade: CidadeDoMapa | undefined): EscolhasDaCidade {
-  if (cidade === undefined) return escolhas
+function comACaraDaqui(escolhas: EscolhasDaCidade, cidade: CidadeDoMapa | undefined, corDaMao: number): EscolhasDaCidade {
+  // O cartão de um mapa antigo mostra a tinta suave dele: a cidade nova de outro mapa não a herda.
+  if (cidade === undefined) return escolhas.corDaHora === corDaMao ? escolhas : { ...escolhas, corDaHora: corDaMao }
   const moinhos = cidade.moinhos !== undefined ? escolhasDosMoinhosDaqui(cidade) : escolhas.moinhos === undefined ? undefined : { ...escolhas.moinhos, quantos: 0 }
   // O verde, a riqueza e as bandeiras mudam na hora: o cartão mostra os da capital que está aqui, se é de uma que ele fala.
   const imperio = escolhas.imperio === undefined || cidade.imperio === undefined ? escolhas.imperio : { ...escolhas.imperio, ...enfeitesDoImperio(cidade.imperio) }
   const daCapital = escolhas.tipo === 'imperio' ? { estilo: undefined, moinhos: undefined } : { estilo: cidade.estilo, moinhos }
-  const novas = { ...escolhas, ...daCapital, luzes: cidade.luzes, imperio, terreno: cidade.terreno }
-  const cara = (e: EscolhasDaCidade): string => JSON.stringify([e.estilo, e.moinhos, e.luzes, e.imperio, e.terreno])
+  const novas = { ...escolhas, ...daCapital, luzes: cidade.luzes, corDaHora: cidade.corDaHora, imperio, terreno: cidade.terreno }
+  const cara = (e: EscolhasDaCidade): string => JSON.stringify([e.estilo, e.moinhos, e.luzes, e.corDaHora, e.imperio, e.terreno])
   return cara(novas) === cara(escolhas) ? escolhas : novas
 }
 
@@ -113,13 +117,14 @@ const soOTipo = ({ tipo, costa, ilhas, noMar, imperio }: Omit<DoTipo, 'muralhas'
 /** As escolhas da próxima cidade: preferência da mão, fora do mapa e do desfazer. */
 export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
   // A cidade nova nasce acesa; a que já está no mapa segue como foi gravada.
-  escolhas: { ...ESCOLHAS_DA_CIDADE, luzes: LUZES_DE_FABRICA },
+  escolhas: { ...ESCOLHAS_DA_CIDADE, luzes: LUZES_DE_FABRICA, corDaHora: COR_DA_HORA_DE_FABRICA },
   semente: null,
   sorteada: outraSemente(),
   deOutroTipo: {},
   obra: null,
   pergunta: null,
   tempestade: null,
+  corDaMao: COR_DA_HORA_DE_FABRICA,
   mudarEscolhas: (muda) => set((s) => ({ escolhas: { ...s.escolhas, ...muda }, pergunta: null })),
   mudarTipo: (tipo) => set((s) => {
     const deOutroTipo = guardarOTipo(s)
@@ -129,7 +134,7 @@ export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
   usarOImperio: (qual) => set((s) => ({ escolhas: imperioPronto(s.escolhas, qual), tempestade: TEMPESTADE_DO_PRONTO[qual], deOutroTipo: guardarOTipo(s), pergunta: null })),
   usarSemente: (semente) => set({ semente }),
   sortearOutra: () => set({ semente: null, sorteada: outraSemente(), pergunta: null }),
-  usarAsDe: ({ semente, escolhas }) => set((s) => ({ semente, escolhas, deOutroTipo: guardarOTipo(s), pergunta: null })),
+  usarAsDe: ({ semente, escolhas }) => set((s) => ({ semente, escolhas, deOutroTipo: guardarOTipo(s), pergunta: null, ...(escolhas.corDaHora === undefined ? {} : { corDaMao: escolhas.corDaHora }) })),
   largarAPergunta: () => {
     set({ pergunta: null })
     acertarACara()
@@ -139,9 +144,9 @@ export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
 /** O cartão volta a mostrar a cara da cidade do mapa. No meio de uma obra, não: ela ainda não tem os moinhos dela. */
 export function acertarACara(): void {
   if (obra !== null) return
-  const { escolhas, tempestade } = useObraDaCidade.getState()
+  const { escolhas, tempestade, corDaMao } = useObraDaCidade.getState()
   const { map } = useMapStore.getState()
-  const novas = comACaraDaqui(escolhas, map.cidade)
+  const novas = comACaraDaqui(escolhas, map.cidade, corDaMao)
   if (novas !== escolhas) useObraDaCidade.setState({ escolhas: novas })
   // Na areia de ferro, a da mão é a que está caindo no mapa: a próxima cidade nasce com ela, ligada ou não.
   const daqui = naAreiaDeFerro(map) ? map.ambiente?.tempestadeDeFerro ?? null : tempestade
@@ -251,7 +256,7 @@ function voltou(volta: VoltaDaConta): void {
   // A conta da próxima corre enquanto esta entra no mapa.
   if (!leva.fim && !esta.acabando) mandar(esta, { numero: esta.numero, obra: 'seguir' })
   const mudou = mudarOMapa((map) => {
-    const comEla = comAsLuzes(comALeva(map, leva, esta.grade, esta.mar), esta.pronta.escolhas.luzes)
+    const comEla = comAHora(comALeva(map, leva, esta.grade, esta.mar), esta.pronta.escolhas)
     if (!leva.fim || comEla.cidade === undefined) return comEla
     const { objetos, tempestade } = esta
     // Repetir a cidade pede os moinhos que couberam. A que ele parou no meio não chegou a eles: fica o pedido.
@@ -288,11 +293,11 @@ function osPontosQueSairam(quantos: number): string {
   return ` ${quantos === 1 ? 'Saiu' : 'Saíram'} ${pontosEmTexto(quantos)} de antes, porque a chave Pontos turísticos está desligada.`
 }
 
-/** As luzes são da cidade toda, e nenhuma conta de casa as lê: elas não passam pelo worker. */
-function comAsLuzes(map: MapData, luzes: number | undefined): MapData {
-  if (map.cidade === undefined || map.cidade.luzes === luzes) return map
-  const { luzes: _antes, ...cidade } = map.cidade
-  return { ...map, cidade: luzes === undefined ? cidade : { ...cidade, luzes } }
+/** As luzes e a cor da hora são da cidade toda, e nenhuma conta de casa as lê: elas não passam pelo worker. */
+function comAHora(map: MapData, { luzes, corDaHora }: Pick<EscolhasDaCidade, 'luzes' | 'corDaHora'>): MapData {
+  if (map.cidade === undefined || (map.cidade.luzes === luzes && map.cidade.corDaHora === corDaHora)) return map
+  const { luzes: _luzes, corDaHora: _cor, ...cidade } = map.cidade
+  return { ...map, cidade: { ...cidade, ...(luzes === undefined ? {} : { luzes }), ...(corDaHora === undefined ? {} : { corDaHora }) } }
 }
 
 /** As fichas que o mar pegou embaixo: elas não são empurradas, e saem andando. */

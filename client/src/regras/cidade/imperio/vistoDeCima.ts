@@ -11,6 +11,13 @@ import type { TopoDoCorpo } from './tiposDasObras'
 /** A arena, a pista e a escadaria se pintam no chão, por baixo de quem anda: não são telhado. */
 export const TOPOS_NO_CHAO: ReadonlySet<TopoDoCorpo> = new Set<TopoDoCorpo>(['oval', 'pista', 'escada'])
 
+const COM_ARENA: ReadonlySet<TopoDoCorpo> = new Set<TopoDoCorpo>(['oval', 'pista'])
+/**
+ * O que se pinta no chão, sob a máscara do que a jogadora conhece. O que está de pé na arena e na pista (a bandeira, a espinha) vai junto: a
+ * arena chega inteira quando ela vê um pedaço, e no andar dos telhados, por cima da névoa, a bandeira do outro lado aparecia no escuro.
+ */
+export const ficaNoChao = (base: TopoDoCorpo, topo: TopoDoCorpo): boolean => TOPOS_NO_CHAO.has(topo) || COM_ARENA.has(base)
+
 /** Menos que isto, em casas ao quadrado, é erro de conta. */
 const NADA = 1e-4
 
@@ -61,7 +68,8 @@ function tampasDaPilha(pilha: ObraDaCapital): readonly TampaDaObra[] {
   const antes = tampas.get(pilha)
   if (antes !== undefined) return antes
   const novas: TampaDaObra[] = []
-  const altos = pilha.map(doNumeros).filter((c) => !TOPOS_NO_CHAO.has(c.topo)).sort((a, b) => b.w * b.d - a.w * a.d)
+  const { topo: base } = doNumeros(pilha[0])
+  const altos = pilha.map(doNumeros).filter((c) => !ficaNoChao(base, c.topo)).sort((a, b) => b.w * b.d - a.w * a.d)
   for (const c of altos) {
     const contorno = contornoDoCorpo(c)
     if (novas.some((t) => contorno.every(([x, y]) => dentroDoContorno(t.contorno, x, y)))) continue

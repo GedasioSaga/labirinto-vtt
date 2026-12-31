@@ -73,7 +73,7 @@ export { LUZ_POR_PERIODO } from '../lib/periodo'
 export { faseDoId, tremorDoFogo }
 export type { FogoQueIlumina }
 export { CONTORNO_DA_FICHA_PX, COR_DO_CONTORNO, ESCALA_DO_MAPA_DE_LUZ, alfaDoContorno, luzesDoMapa, luzesDosFogos, luzesDosPontosDeCarimbo, matrizDaVista, quedaDaLuz }
-export { QUEDA_DA_LUZ, TINTA_NO_EDITOR, corDaTinta, criarRevisao, mesmoConteudo, tintaDaCena, tintaDoAmbiente, tintaDoJogador, tintaDoPeriodo } from './luz/partePura'
+export { QUEDA_DA_LUZ, TINTA_NO_EDITOR, alfaDaTintaNoEditor, corDaTinta, criarRevisao, mesmoConteudo, tintaDaCena, tintaDoAmbiente, tintaDoJogador, tintaDoPeriodo } from './luz/partePura'
 export type { CacheDePoligonos, LuzDoFogo, LuzNoMapa, LuzQueTalvezTreme, Tinta, Vista }
 export type { Revisao } from './luz/partePura'
 

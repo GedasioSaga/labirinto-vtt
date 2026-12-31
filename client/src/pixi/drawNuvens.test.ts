@@ -230,6 +230,17 @@ describe('nuvens no palco', () => {
     expect(corpos[0].alpha).toBeCloseTo(longe.corpo, 6)
   })
 
+  it('com gente dentro de um prédio a sombra abre no contorno dele, e o corpo da nuvem segue inteiro; sem ninguém, máscara nenhuma', () => {
+    const { nuvens } = palco()
+    nuvens.atualizar({ cena: 'c1', mapa: MAPA })
+    const [sombras, corpos] = nuvens.camada.children
+    const contorno = [{ x: 0, y: 0 }, { x: 640, y: 0 }, { x: 640, y: 640 }, { x: 0, y: 640 }]
+    nuvens.semSombraEm([{ contornos: [contorno] }])
+    expect([sombras.mask !== null && sombras.mask !== undefined, corpos.mask ?? null]).toEqual([true, null])
+    nuvens.semSombraEm([])
+    expect(sombras.mask ?? null).toBeNull()
+  })
+
   it('desmonte: sai do relógio e solta as texturas', () => {
     const { nuvens, ticker, feitas } = palco()
     nuvens.atualizar({ cena: 'c1', mapa: MAPA })

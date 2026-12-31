@@ -1,6 +1,8 @@
 /** AS LUZES DA CIDADE NESTA CENA (P58), a mesma no editor e na tela da jogadora: o que o mapa de luz acende, guardado enquanto nada muda. */
+import { luzesDoImperio } from '../../regras/cidade/imperio/luzesDoImperio'
 import { forcaDasLuzes, luzesDaCidade, type LuzDaCidade } from '../../regras/cidade/luzes'
 import { portoesDePe } from '../../regras/cidade/portoes'
+import { corDaHoraDaCena } from '../../regras/luz/corDaHora'
 import type { MapData } from '../../types/map'
 import { cidadeDoMapa } from './cenaDaCidade'
 
@@ -30,11 +32,14 @@ export function criarLuzesDaCena(): (map: MapData, fatorDaLuz: number, aparece: 
     const forca = forcaDasLuzes(cidade === undefined ? estiloDasCasas?.luz : cidade.luzes, fatorDaLuz)
     if (forca === 0) return null
     const grade = cidade?.grade ?? map.gradeDasCasas ?? map.grid
-    const agora = [map.id, grade, telhados, chao, map.floor, map.walls, cidade?.casas, cidade?.abertas, cidade?.quintal, cidade?.muralhas, map.casasVistas, map.quintalVisto]
+    const comACorDaHora = corDaHoraDaCena(map) > 0
+    const agora = [map.id, grade, telhados, chao, map.floor, map.walls, cidade?.casas, cidade?.abertas, cidade?.quintal, cidade?.muralhas, cidade?.obras, comACorDaHora, map.casasVistas, map.quintalVisto]
     if (agora.length !== lido.length || agora.some((v, i) => v !== lido[i])) {
       lido = agora
       const cena = cidadeDoMapa(map)
-      luzes = cena === null ? NADA : luzesDaCidade({ casas: telhados ? cena.casas : [], quintal: chao ? cena.quintal : [], ruas: chao ? cena.ruas : [], ...(chao && cena.obras !== undefined ? { obras: cena.obras } : {}) }, telhados ? portoesDePe(map).values() : [])
+      const daCapital = cena === null || !comACorDaHora ? NADA : luzesDoImperio(telhados ? cena.pilhas ?? [] : [], chao ? cena.quintal : [])
+      const dasRuas = cena === null ? NADA : luzesDaCidade({ casas: telhados ? cena.casas : [], quintal: chao ? cena.quintal : [], ruas: chao ? cena.ruas : [], ...(chao && cena.obras !== undefined ? { obras: cena.obras } : {}) }, telhados ? portoesDePe(map).values() : [])
+      luzes = daCapital.length === 0 ? dasRuas : [...dasRuas, ...daCapital]
     }
     return luzes.length === 0 ? null : { luzes, grade, forca }
   }

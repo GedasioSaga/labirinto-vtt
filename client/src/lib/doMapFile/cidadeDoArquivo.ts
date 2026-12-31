@@ -2,6 +2,7 @@
 import { lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { TETO_DE_CASAS } from '../../regras/cidade/encher'
 import { lerEstilo, lerLuzes, lerMoinhos } from '../../regras/cidade/estilo'
+import { lerCorDaHora } from '../../regras/luz/corDaHora'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { lerChaoDeAntes } from '../../regras/cidade/emVolta/chaoEmVolta'
 import { lerTerrenoDaCidade } from '../../regras/cidade/emVolta/escolhasDoTerreno'
@@ -159,10 +160,10 @@ function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
 /** O mar da cidade. Sem a água dele no mapa, ele não vale: quem usa confere o id. */
 const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true, ...lerTerras(v.terras), ...(v.canal === true ? { canal: v.canal } : {}) } } : {})
 
-/** O estilo das casas, os moinhos e as luzes. O torto sai: as casas voltam às telhas, e as luzes se apagam. */
-function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes'> {
+/** O estilo das casas, os moinhos, as luzes e a cor da hora. O torto sai: as casas voltam às telhas, as luzes se apagam, e a tinta é a de sempre. */
+function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes' | 'corDaHora'> {
   const [estilo, moinhos] = [lerEstilo(v.estilo), lerMoinhos(v.moinhos)]
-  return { ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }), ...lerLuzes(v.luzes) }
+  return { ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }), ...lerLuzes(v.luzes), ...lerCorDaHora(v.corDaHora) }
 }
 
 /** A capital: as escolhas dela, os monumentos, o que está de pé neles e os aquedutos. */
@@ -186,14 +187,15 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
   if (!isRecord(valor) || !numero(valor.grade) || valor.grade <= 0) return {}
   const bairros = semRepetir(lista(valor.bairros).map(lerBairro), (b) => b.id)
   const muralhas = semRepetir(lista(valor.muralhas).slice(0, TETO_DE_MURALHAS).map(lerMuralha), (m) => m.id)
-  if (bairros.length === 0 && muralhas.length === 0) return {}
+  const capital = lerCapital(valor)
+  // Só com monumentos ou aquedutos ela ainda é uma cidade: o mestre tirou os bairros e o muro, e não o templo.
+  if (bairros.length === 0 && muralhas.length === 0 && capital.monumentos === undefined && capital.aquedutos === undefined) return {}
   const donos = new Set(bairros.map((b) => b.id))
   // A aberta entra primeiro: ela já é sala no mapa, e o telhado repetido por cima dela é que sobra.
   const abertas = semRepetir(semRepetir(lista(valor.abertas).map(lerAberta), (a) => a.sala), (a) => a.c[0]).filter((a) => donos.has(a.c[7])).slice(0, TETO_DE_CASAS)
   const jaAbertas = new Set(abertas.map((a) => a.c[0]))
   const casas = semRepetir(lista(valor.casas).map(lerCasa), (c) => c[0]).filter((c) => donos.has(c[7]) && !jaAbertas.has(c[0])).slice(0, TETO_DE_CASAS - abertas.length)
   const aparencia = lerAparencia(valor)
-  const capital = lerCapital(valor)
   const maior = [...bairros.map((b) => b.id), ...(capital.monumentos ?? []).map((m) => m.id), ...(capital.aquedutos ?? []).map((a) => a.id), ...(aparencia.moinhos?.lugares ?? []).map(([id]) => id), ...muralhas.map((m) => m.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
   return {
     cidade: {

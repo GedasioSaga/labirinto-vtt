@@ -55,6 +55,8 @@ export interface EstiloVisto {
   readonly tintas?: TintasDoEstilo
   readonly vento?: number
   readonly luz?: number
+  /** A cor da hora da cena (`regras/luz/corDaHora.ts`): vai com o mesmo cuidado da luz. A tinta já pronta vai em `snapshot.luz`. */
+  readonly corDaHora?: number
   /** O estilo e a riqueza da capital: é o que qualquer casa dela mostra. */
   readonly imperio?: ImperioVisto
   /** As dunas em volta, com a areia que ela já viu. Ausente = grama, ou nenhuma areia à vista ainda. */

@@ -1,20 +1,25 @@
 import { Container } from 'pixi.js'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
+import { periodoDaCena } from '../../lib/periodo'
 import { selectionSingle } from '../../lib/selectionModel'
 import type { Caixa } from '../../lib/texturas'
 import { portoesDePe, type PortaoDePe } from '../../regras/cidade/portoes'
+import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { aquecerAConta } from '../../stores/cidade/fazerACidade'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { pegarOnda } from '../../stores/cidade/onda'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
+import { useTintaNoEditor } from '../../stores/tintaNoEditor'
+import type { Periodo } from '../../types/map'
 import type { MovimentoDasPortas } from '../animadorDePortas'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
-import { cidadeDoMapa } from './cenaDaCidade'
+import { cidadeDoMapa, solDaCidade } from './cenaDaCidade'
 import { criarCidadeNoPalco } from './cidadeNoPalco'
 import { criarNomesDosMonumentos, nomesDaCidade } from './nomesDosMonumentos'
 import { criarPortoesNoPalco } from './portoesNoPalco'
 import { criarTelhadosAbertos, prediosAMostra } from './telhadosAbertos'
+import type { PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
 
 export interface CidadeNoMapa {
   /** As ruas da cidade: moram dentro da camada do terreno, por cima dele. */
@@ -38,15 +43,23 @@ function faixaDaCidade(nome: string, dentro: Container): Container {
   return no
 }
 
+/** O período que o editor mostra: o da prévia do painel da luz, ou o de verdade da cena. */
+function horaNoEditor(): Periodo {
+  const [{ map }, { previa }] = [useMapStore.getState(), useTintaNoEditor.getState()]
+  return previa ?? periodoDaCena(map, periodoDaSessao(useAdventureStore.getState()))
+}
+
 interface ContextoDaCidade {
   readonly el: HTMLElement
   readonly pedirQuadro: () => void
   /** O das outras portas: o portão da muralha abre, fecha e soa como elas. Ausente, troca de estado na hora. */
   readonly movimento?: MovimentoDasPortas
+  /** Os prédios de telhado aberto mudaram: o que passa por cima do mapa os deixa livres. */
+  readonly aoAbrir?: (predios: readonly PredioDaObra[]) => void
 }
 
 /** A CIDADE NO EDITOR (P30): só no térreo. Assina a store sozinha e se desliga com a camada dos telhados. */
-export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCidade): CidadeNoMapa {
+export function criarCidadeNoMapa({ el, pedirQuadro, movimento, aoAbrir }: ContextoDaCidade): CidadeNoMapa {
   const contar = (): void => {
     const { casas, faltam } = palco.conta()
     el.dataset.casasDaCidade = String(casas)
@@ -77,13 +90,16 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
 
   let quadro: number | null = null
   let naTela = ''
+  let solPintado = ''
+  const solAgora = (): object => solDaCidade(useMapStore.getState().map, horaNoEditor())
 
   function refazer(): void {
     if (quadro !== null) cancelAnimationFrame(quadro)
     quadro = null
     const { map, pisoAtivo } = useMapStore.getState()
     naTela = `${map.id}|${pisoAtivo}`
-    const cidade = pisoAtivo === 0 ? cidadeDoMapa(map) : null
+    solPintado = JSON.stringify(solAgora())
+    const cidade = pisoAtivo === 0 ? cidadeDoMapa(map, horaNoEditor()) : null
     palco.atualizar(cidade, map.id, { onda: pegarOnda(), emObra: useObraDaCidade.getState().obra !== null })
     if (cidade === null) preparar()
   }
@@ -137,6 +153,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     const agora = useMapStore.getState()
     const daqui = prediosAMostra(agora.map, agora.pisoAtivo)
     abertos.abrir(daqui)
+    aoAbrir?.(daqui)
     nomes.mostrar(agora.pisoAtivo === 0 ? nomesDaCidade(agora.map) : [], daqui)
   }
   mostrarOsAbertos()
@@ -157,12 +174,20 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
 
   refazer()
   const parar = useMapStore.subscribe(
-    (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo, s.map.ambiente?.vento] as const,
+    (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo, s.map.ambiente?.vento, s.map.aguas] as const,
     mudou,
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
+  // A HORA (31/12/2026): à tarde o sol baixo estica a sombra. Só repinta quando o comprimento dela muda.
+  const mudouAHora = (): void => { if (JSON.stringify(solAgora()) !== solPintado) mudou() }
+  const pararDaHora = [
+    useMapStore.subscribe((s) => `${String(s.map.externa)}|${s.map.periodoFixo ?? ''}`, mudouAHora),
+    useAdventureStore.subscribe(mudouAHora),
+    useTintaNoEditor.subscribe(mudouAHora),
+  ]
   telhados.on('destroyed', () => {
     parar()
+    for (const para of pararDaHora) para()
     pararDosPortoes()
     pararDasRuas()
     pararDaFerramenta()
