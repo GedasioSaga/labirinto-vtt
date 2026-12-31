@@ -65,8 +65,6 @@ function criarBuffers(carregar: CarregadorDeBytes): (ctx: AudioContext, fonte: s
   async function buscar(ctx: AudioContext, fonte: string): Promise<AudioBuffer | null> {
     const pronto = somProntoDaFonte(fonte)
     if (pronto !== null) {
-      // Numa tarefa só dela: a música da festa leva mais de 100 ms, e junto do quadro que pôs o palco a tela travava.
-      await new Promise<void>((seguir) => { setTimeout(seguir, 0) })
       const onda = gerarSomPronto(pronto, ctx.sampleRate)
       const buffer = ctx.createBuffer(1, onda.length, ctx.sampleRate)
       buffer.getChannelData(0).set(onda)
