@@ -28,9 +28,16 @@ const GESTOS = {
   bunker: (emPedacos: boolean) => void store().porLugar(escolhas('bunker'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
   arranhaCeu: (emPedacos: boolean) => void store().porLugar(escolhas('arranhaCeu'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
   quadra: (emPedacos: boolean) => void store().porQuadraDieselpunk('noite', emPedacos),
+  minaDeCarvao: (emPedacos: boolean) => void store().porLugar(escolhas('minaDeCarvao'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
+  postoNaNevasca: (emPedacos: boolean) => void store().porLugar(escolhas('postoNaNevasca'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
+  bairroDoGerador: (emPedacos: boolean) => {
+    // Como no painel: a conta num quadro e as levas depois dela.
+    store().adiantarBairroDoGerador('noite')
+    store().porBairroDoGerador('noite', emPedacos)
+  },
 } as const // as const: a chave é o nome que o erro mostra
 
-describe('o lugar pronto e a quadra em levas', () => {
+describe('o lugar pronto, a quadra e o bairro em levas', () => {
   beforeEach(() => abrir(vazio))
 
   it('entram num passo só, as salas antes do que elas escondem, e terminam no mesmo mapa que entraria de uma vez', () => {

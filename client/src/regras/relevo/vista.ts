@@ -59,7 +59,7 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
     M.face[q] = naPedra[q]
     M.Z[q] = M.H[q] + (naPedra[q] === 1 ? 0.5 : 0)
     if (naPedra[q] === 1) continue
-    M.origem[q] = -1
+    M.origem[q] = 0
     // Chão que ela viu onde a conta daria pedra: a parede de uma sala a segurou, e a pintura para ali como na tela do mestre.
     if (naPassagem[q] === 0) M.parada[q] = 1
   }

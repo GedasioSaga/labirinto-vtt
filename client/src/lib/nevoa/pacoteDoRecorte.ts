@@ -340,6 +340,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // ATMOSFERA (31/12/2026): a escolha do mestre fica; vão só os números que a tela dela desenha (`regras/atmosfera/vale.ts`).
   atmosfera: 'fica',
   atmosferaNaTela: 'vai',
+  // RAIOS NUMA ÁREA (31/12/2026): só do mestre. Ela recebe cada raio, como o do clique, e nunca a área.
+  areasDeRaios: 'fica',
   atmosferaSeca: 'vai',
   estiloVisual: 'vai',
   andar: 'fica',

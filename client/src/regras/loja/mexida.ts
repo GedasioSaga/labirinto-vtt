@@ -1,4 +1,5 @@
 import type { LojaItem, MapData } from '../../types/map'
+import type { LivroDaLoja } from '../../types/mapa/loja'
 
 /**
  * O QUE UMA VENDA MUDA NA LOJA, na MESMA gravação da mochila e da bolsa (`ItemChange.loja`, `lib/items.ts`). Diferenças, e não a lista
@@ -11,6 +12,8 @@ export interface MexidaNaLoja {
   novas?: LojaItem[]
   /** O dia em que o estoque foi renovado. */
   renovouNoDia?: number
+  /** O livro inteiro como fica, e não a diferença: em cada passo do Ctrl+Z ele é o de agora, e o mestre não devolve dívida paga nem apaga amizade. */
+  livro?: LivroDaLoja
 }
 
 /** O mapa com a mexida. Mercadoria sem conta de estoque não muda, e o estoque fica entre 0 e o teto. Nada a mudar: o MESMO mapa. */
@@ -29,11 +32,12 @@ export function mapaComMexida(map: MapData, mexida: MexidaNaLoja, tetos: { estoq
   const novas = (mexida.novas ?? []).filter((nova) => !antes.some((item) => item.id === nova.id)).slice(0, Math.max(0, tetos.itens - antes.length))
   const mudouOEstoque = comEstoque.some((item, i) => item !== antes[i])
   const mudouODia = mexida.renovouNoDia !== undefined && pin.vitrine !== undefined && pin.vitrine.renovouNoDia !== mexida.renovouNoDia
-  if (!mudouOEstoque && novas.length === 0 && !mudouODia) return map
+  const mudouOLivro = mexida.livro !== undefined && pin.vitrine !== undefined && JSON.stringify(pin.vitrine.livro ?? {}) !== JSON.stringify(mexida.livro)
+  if (!mudouOEstoque && novas.length === 0 && !mudouODia && !mudouOLivro) return map
   const novo = {
     ...pin,
     ...(mudouOEstoque || novas.length > 0 ? { loja: [...comEstoque, ...novas] } : {}),
-    ...(mudouODia ? { vitrine: { ...pin.vitrine, renovouNoDia: mexida.renovouNoDia } } : {}),
+    ...(mudouODia || mudouOLivro ? { vitrine: { ...pin.vitrine, ...(mudouODia ? { renovouNoDia: mexida.renovouNoDia } : {}), ...(mudouOLivro ? { livro: mexida.livro } : {}) } } : {}),
   }
   return { ...map, pins: map.pins.map((p) => (p.id === pin.id ? novo : p)) }
 }

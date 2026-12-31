@@ -1,5 +1,7 @@
 import { carriedItemsOf, type ItemChange } from '../../lib/items'
 import { esperaPreco, mercadoriaParaEntregar, precoDoAcervoDeAgora, precoEmBerries } from '../../lib/loja'
+import { PRIMEIRO_DIA } from '../../regras/colheita/registro'
+import { comOCaixa } from '../../regras/loja/caixaDoBalcao'
 import { pinoComPrecosDeHoje } from '../../regras/loja/precosDeHoje'
 import type { AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import { pinMasterLabel } from '../../lib/pins'
@@ -41,6 +43,7 @@ export interface ContextoDoBalcao {
   pinoAoAlcance: (playerId: string, map: MapData, pinId: string, world: HostWorld) => PinoAoAlcance | null
   /** A hora que abre e fecha a loja desta cena (`horaDaCena`): a mesma de quem atende nela. */
   periodoAqui: (map: MapData) => Periodo
+  diaDoMapa: () => number | undefined
   acervo: () => Pick<AcervoDaMochila, 'paraDar'>
   /** O item como as jogadoras podem lê-lo agora (`estadoNaSessao.ts`). */
   itemParaElas: ItemParaElas
@@ -57,7 +60,7 @@ interface Atendido {
 }
 
 /** O que o lojista compra e repõe só olha a prateleira: o preço de algo debaixo do balcão contaria que ele existe. */
-const prateleira = (pin: Pin): NonNullable<Pin['loja']> => (pin.loja ?? []).filter((item) => item.escondida !== true && !esperaPreco(pin, item))
+const prateleira = (pin: Pin): NonNullable<Pin['loja']> => (pin.loja ?? []).filter((item) => item.escondida !== true && item.faixa === undefined && !esperaPreco(pin, item))
 
 export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
   const ultimoPedido = new Map<string, number>()
@@ -88,6 +91,9 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     return loja !== null && !atendeAgora(scene, loja)
   }
 
+  /** O caixa da loja acompanha o balcão antigo; `null` = ele não alcança o que ela vende. */
+  const noCaixaDaLoja = (map: MapData, pin: Pin, entrou: number, change: ItemChange): ItemChange | null => comOCaixa(map, pin, ctx.diaDoMapa() ?? PRIMEIRO_DIA, entrou, change)
+
   /** O "Quero" já conferido (`buyCheck`), com o lojista vendendo na hora. */
   function venderNaHora(clientId: string, playerId: string, scene: HostScene, world: HostWorld, onde: { pin: Pin; token: Token; itemId: string; pedido?: string }): HostResult {
     const { pin, token, pedido } = onde
@@ -98,7 +104,7 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     lembrar(playerId, pedido, resposta)
     return {
       outbound: [{ clientId, msg: resposta }, ...ofertasDeNovo(scene.map, pin, token, entrega.change).map((msg) => ({ clientId, msg }))],
-      applyItems: { ...ctx.backgroundSceneId(scene, world), ...entrega.change },
+      applyItems: { ...ctx.backgroundSceneId(scene, world), ...(noCaixaDaLoja(scene.map, pin, entrega.pagou, entrega.change) ?? entrega.change) },
       seNaoGravar: () => {
         esquecer(playerId, pedido)
         return [{ clientId, msg: { type: 'pin.buy.rejected', reason: 'unavailable', fichaRecusada: true } }]
@@ -172,16 +178,17 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     const { playerId, loja, pin, token, scene } = aqui
     const venda = venderAoLojista({ mochila: carriedItemsOf(token), moedas: token.moedas }, msg.vagaId, prateleira(pin), quantoPaga(loja.loja), ctx.acervo(), precoDoAcervoDeAgora, ctx.randomId())
     if (typeof venda === 'string') return ctx.reply(clientId, { type: 'balcao.conversa', pinId: pin.id, recusa: venda })
+    const change = noCaixaDaLoja(scene.map, pin, -venda.recebeu, {
+      mochilas: [{ tokenId: token.id, mochila: venda.mochila }],
+      bolsas: [{ tokenId: token.id, moedas: venda.moedas }],
+      ...(venda.reposta === null ? {} : { reposta: { pinId: pin.id, itemId: venda.reposta } }),
+    })
+    if (change === null) return ctx.reply(clientId, { type: 'balcao.conversa', pinId: pin.id, recusa: 'mudou' })
     const resposta: HostMessage = { ...conversa(loja, pin, { mochila: venda.mochila }), vendeu: { vagaId: msg.vagaId, recebeu: venda.recebeu } }
     lembrar(playerId, msg.pedido, resposta)
     return {
       outbound: [{ clientId, msg: resposta }],
-      applyItems: {
-        ...ctx.backgroundSceneId(scene, world),
-        mochilas: [{ tokenId: token.id, mochila: venda.mochila }],
-        bolsas: [{ tokenId: token.id, moedas: venda.moedas }],
-        ...(venda.reposta === null ? {} : { reposta: { pinId: pin.id, itemId: venda.reposta } }),
-      },
+      applyItems: { ...ctx.backgroundSceneId(scene, world), ...change },
       seNaoGravar: () => {
         esquecer(playerId, msg.pedido)
         return [{ clientId, msg: { type: 'balcao.conversa', pinId: pin.id, recusa: 'mudou', fichaRecusada: true } }]
@@ -190,5 +197,5 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     }
   }
 
-  return { handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, venderNaHora, vendeSozinha, fechada, jaAtendido, memoriaDoBalcao: { ultimoPedido, atendidos } }
+  return { handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, noCaixaDaLoja, venderNaHora, vendeSozinha, fechada, jaAtendido, memoriaDoBalcao: { ultimoPedido, atendidos } }
 }

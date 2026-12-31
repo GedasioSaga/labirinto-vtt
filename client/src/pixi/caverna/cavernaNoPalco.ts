@@ -10,8 +10,7 @@
 import { BufferImageSource, Container, Rectangle, Sprite, Texture } from 'pixi.js'
 import type { Caixa as Vista } from '../../lib/texturas'
 import { caixasSeTocam, type Caixa } from '../../regras/cidade/contas'
-import { CELULAS, celulaEm, ehDaCaverna, lerBlocos } from '../../regras/caverna/malha'
-import { naSala } from '../../regras/caverna/salas'
+import { CELULAS, LADO_DO_BLOCO, blocoLiso, chaveDoBloco, ehDaCaverna, lerBlocos } from '../../regras/caverna/malha'
 import type { OndaDaCidade } from '../../stores/cidade/onda'
 import { abrirMaosDaCaverna, type MaosDaCaverna } from '../../texturas/caverna/azulejosNoWorker'
 import { caixaDaCaverna, nadaMudou, oQueMudou, type CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
@@ -19,6 +18,7 @@ import { coresPorCodigo, tintaDaCaverna } from '../../texturas/caverna/cores'
 import type { AzulejoPintado, PedidoDeAzulejo } from '../../texturas/caverna/maoDoPintor'
 import { ALCANCE_DA_PINTURA } from '../../texturas/caverna/pintor'
 import { LADO_DO_AZULEJO, NIVEIS, PX, ladoEmQuadrados } from '../../texturas/caverna/pintorDaRocha'
+import { criarManchaDeCelulas, type CelulasDaMancha, type ManchaDeCelulas, type TintaDasCelulas } from '../manchaDeCelulas'
 import { criarOndaNoPalco, distanciaDaCaixa } from '../cidade/ondaNoPalco'
 
 const TETO_NA_PLACA = 64 * 1024 * 1024
@@ -102,22 +102,57 @@ function sprite(textura: Texture, [x0, y0, x1]: Caixa): Sprite {
   return s
 }
 
-/** A caverna numa cor lisa por célula, em quadrados: o que se vê antes de o primeiro azulejo chegar, e a miniatura. */
-export function cavernaLisa({ L, A, blocos, falta, salas, aparencia }: CavernaParaPintar): Sprite {
-  const cores = coresPorCodigo(tintaDaCaverna(aparencia))
+/** A cor lisa de cada célula da caverna; onde não há caverna, ou há uma Sala, nada. */
+function tintaLisa({ L, A, blocos, falta, salas, aparencia }: CavernaParaPintar): TintaDasCelulas {
   const leitura = lerBlocos(blocos, falta)
-  const pixels = new Uint8Array(L * A * 4)
-  for (let j = 0, o = 0; j < A; j += 1) {
-    for (let i = 0; i < L; i += 1, o += 4) {
-      const celula = celulaEm(leitura, i, j)
-      if (!ehDaCaverna(celula) || (salas.length > 0 && naSala(salas, i, j))) continue
-      pixels.set(cores[celula], o)
-      pixels[o + 3] = 255
+  const porCodigo = new Uint32Array(8)
+  const bytes = new Uint8Array(porCodigo.buffer)
+  coresPorCodigo(tintaDaCaverna(aparencia)).forEach((cor, codigo) => {
+    if (ehDaCaverna(codigo)) bytes.set([...cor, 255], codigo * 4)
+  })
+  const blocosDe = ([i0, j0, i1, j1]: CelulasDaMancha): readonly [number, number, number, number] => [i0 >> 5, j0 >> 5, (i1 - 1) >> 5, (j1 - 1) >> 5]
+  function umaSo(celulas: CelulasDaMancha): number | null {
+    const [i0, j0, i1, j1] = celulas
+    const [c0, l0, c1, l1] = blocosDe(celulas)
+    const codigo = leitura.blocos.get(chaveDoBloco(c0, l0))?.celulas[(j0 & 31) * LADO_DO_BLOCO + (i0 & 31)] ?? falta
+    for (let linha = l0; linha <= l1; linha += 1) {
+      for (let coluna = c0; coluna <= c1; coluna += 1) {
+        const dele = leitura.blocos.get(chaveDoBloco(coluna, linha))?.celulas ?? blocoLiso(falta)
+        if (dele === blocoLiso(codigo)) continue
+        // O bloco da beira do mapa passa dela, e ali não há caverna: só conta o que está dentro.
+        for (let j = Math.max(j0, linha * LADO_DO_BLOCO); j < Math.min(j1, (linha + 1) * LADO_DO_BLOCO); j += 1) {
+          for (let i = Math.max(i0, coluna * LADO_DO_BLOCO); i < Math.min(i1, (coluna + 1) * LADO_DO_BLOCO); i += 1) if (dele[(j & 31) * LADO_DO_BLOCO + (i & 31)] !== codigo) return null
+        }
+      }
+    }
+    const cor = porCodigo[codigo]
+    return cor !== 0 && salas.some((s) => s.i0 < i1 && s.i0 + s.w > i0 && s.j0 < j1 && s.j0 + s.h > j0) ? null : cor
+  }
+  function pintar(px: Uint32Array, [i0, j0, i1, j1]: CelulasDaMancha): void {
+    const w = i1 - i0
+    const [c0, l0, c1, l1] = blocosDe([i0, j0, i1, j1])
+    for (let linha = l0; linha <= l1; linha += 1) {
+      for (let coluna = c0; coluna <= c1; coluna += 1) {
+        const celulas = leitura.blocos.get(chaveDoBloco(coluna, linha))?.celulas
+        if (celulas === undefined) continue
+        const [de, ate] = [Math.max(i0, coluna * LADO_DO_BLOCO), Math.min(i1, L, (coluna + 1) * LADO_DO_BLOCO)]
+        for (let j = Math.max(j0, linha * LADO_DO_BLOCO); j < Math.min(j1, A, (linha + 1) * LADO_DO_BLOCO); j += 1) {
+          for (let i = de, o = (j - j0) * w + de - i0; i < ate; i += 1, o += 1) px[o] = porCodigo[celulas[(j & 31) * LADO_DO_BLOCO + (i & 31)]]
+        }
+      }
+    }
+    for (const s of salas) {
+      for (let j = Math.max(j0, s.j0); j < Math.min(j1, s.j0 + s.h); j += 1) for (let i = Math.max(i0, s.i0); i < Math.min(i1, s.i0 + s.w); i += 1) if (s.bits[(j - s.j0) * s.w + i - s.i0] === 1) px[(j - j0) * w + i - i0] = 0
     }
   }
-  const s = new Sprite(new Texture({ source: new BufferImageSource({ resource: pixels, width: L, height: A, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'linear' }) }))
-  s.scale.set(1 / CELULAS)
-  return s
+  return { umaSo, pintar }
+}
+
+/** A caverna numa cor lisa por célula, em quadrados: o que se vê antes de o primeiro azulejo chegar, e a miniatura. */
+export function cavernaLisa(caverna: CavernaParaPintar): ManchaDeCelulas {
+  const mancha = criarManchaDeCelulas()
+  mancha.pintar(caverna, 1 / CELULAS, null, tintaLisa(caverna))
+  return mancha
 }
 
 export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = () => false }: OpcoesDaCavernaNoPalco = {}): CavernaNoPalco {
@@ -132,8 +167,9 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
   /** Texturas trocadas que algum lugar ainda mostra. */
   let lixo: Texture[] = []
   let chegados: AzulejoPintado[] = []
-  let lisa: Sprite | null = null
-  let lisaVelha = false
+  let lisa: ManchaDeCelulas | null = null
+  /** Onde a mancha lisa já não é a caverna de agora; `null` = nela toda. */
+  let lisaVelha: CelulasDaMancha[] | null = []
   let maos: MaosDaCaverna | null = null
   let caverna: CavernaParaPintar | null = null
   let cenaDeAgora = ''
@@ -368,7 +404,7 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
 
   function repartir(): void {
     const faltam = [...lugares.values()].map((l) => l.azulejo).filter(falta)
-    if (lisa !== null) lisa.visible = faltam.some((a) => a.versao < 0)
+    if (lisa !== null) lisa.nos[0].visible = faltam.some((a) => a.versao < 0)
     if (maos === null) return
     const longe = (a: Azulejo): number => (foco === null ? a.usadoEm : distanciaDaCaixa(a.caixa, foco.x, foco.y))
     for (const p of maos.repartir(faltam.filter((a) => !noAr.has(a.chave)).sort((a, b) => longe(a) - longe(b)), naMao)) noAr.add(p.chave)
@@ -402,12 +438,17 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
   }
 
   function refazerLisa(): void {
-    lisaVelha = false
-    lisa?.destroy({ texture: true, textureSource: true })
-    lisa = null
-    if (caverna === null || caverna.blocos.length === 0) return
-    lisa = cavernaLisa(caverna)
-    faixas.chao.addChildAt(lisa, 0)
+    const velha = lisaVelha
+    lisaVelha = []
+    if (caverna === null || caverna.blocos.length === 0) {
+      lisa?.destruir()
+      lisa = null
+      return
+    }
+    if (lisa === null) {
+      lisa = cavernaLisa(caverna)
+      faixas.chao.addChildAt(lisa.nos[0], 0)
+    } else if (velha === null || velha.length > 0) lisa.pintar(caverna, 1 / CELULAS, velha, tintaLisa(caverna))
   }
 
   /** Joga tudo fora: a cena que abre nunca mostra um azulejo da outra. */
@@ -453,7 +494,7 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
       naMao = jeito.mao !== undefined && jeito.mao !== null
       foco = jeito.mao ?? null
       if (mudou !== null && nadaMudou(mudou)) {
-        if (lisaVelha && !naMao) refazerLisa()
+        if (!naMao) refazerLisa()
         return
       }
       if (mudou === null && antes !== null) limpar()
@@ -477,8 +518,9 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
         }
       }
       // Cavando, a mancha de baixo espera a mão soltar: os azulejos à vista já estão pintados.
+      if (mudou === null || mudou.cara) lisaVelha = null
+      else lisaVelha?.push(...mudou.sujas.map(([x0, y0, x1, y1]): CelulasDaMancha => [Math.floor(x0 * CELULAS), Math.floor(y0 * CELULAS), Math.ceil(x1 * CELULAS), Math.ceil(y1 * CELULAS)]))
       if (!naMao || lisa === null) refazerLisa()
-      else lisaVelha = true
       maos ??= abrirMaosDaCaverna((pintado) => {
         if (pintado === null) noAr.clear()
         else chegados.push(pintado)

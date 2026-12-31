@@ -166,6 +166,8 @@ interface VaporNoNo extends Bafos {
   subidaEm: string
   readonly efeito: 'vapor' | 'fumaca' | undefined
   readonly densa: number
+  /** A coluna é de vapor, e não de fumaça escura. */
+  readonly clara: boolean
   /** A força da ficha em partes da de fábrica, vezes o quanto ela é densa: 0 = desligado. */
   parte: number
 }
@@ -276,9 +278,9 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster):
     }
     const vapor = modulo.vaporDoMovel(prop.mobilia, versao, variante)
     if (vapor !== null) {
-      const bafos = criarBafos(vapor.coluna === true, vapor.coluna === true ? 'escuro' : 'claro')
+      const bafos = criarBafos(vapor.coluna === true, vapor.coluna === true && vapor.clara !== true ? 'escuro' : 'claro')
       movel.no.addChild(bafos.no)
-      movel.vapor = { ...bafos, animacao: vapor.animacao, escala: vapor.escala, cor: vapor.cor, subida: 0, subidaEm: '', efeito: vapor.efeito, densa: vapor.densa ?? 1, parte: 1 }
+      movel.vapor = { ...bafos, animacao: vapor.animacao, escala: vapor.escala, cor: vapor.cor, subida: 0, subidaEm: '', efeito: vapor.efeito, densa: vapor.densa ?? 1, clara: vapor.clara === true, parte: 1 }
     }
     const periodos = [...movel.pecas.map((p) => p.animacao.periodoMs), ...(movel.vapor === null ? [] : [movel.vapor.animacao.periodoMs])]
     movel.atrasoMs = movel.fase * Math.max(0, ...periodos)
@@ -464,7 +466,7 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
   }
   const vapor = movel.vapor
   if (vapor === null) return
-  const cor = (vapor.efeito === undefined ? null : corMudadaDaFumaca(movel.prop, vapor.efeito)) ?? (vapor.coluna ? 'escura' : null)
+  const cor = (vapor.efeito === undefined ? null : corMudadaDaFumaca(movel.prop, vapor.efeito)) ?? (vapor.coluna && !vapor.clara ? 'escura' : null)
   posarBafos(vapor, hora, {
     animacao: vapor.animacao,
     menor: Math.min(movel.prop.width, movel.prop.height),

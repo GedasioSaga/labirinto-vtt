@@ -121,6 +121,8 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     'muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao', 'bateriaEmArco', 'docaSeca', 'guindasteDeCais', 'torreDeComando', 'rampaDeBarcos', 'celaDoMar',
     // E as da 2ª parte deles (31/12/2026): de 4 a 20 casas de comprido.
     'torreDoRelogio', 'piscinaDeTermas', 'quadraDeAreia', 'esqueletoGigante', 'arquibancadaLonga', 'campoDoEstadio', 'corridaDeAnimais', 'torreDeLuz',
+    // O frostpunk (31/12/2026): as de 4 a 10 casas.
+    'geradorCentral', 'tuboGigante', 'portaoDeEngrenagem', 'serrariaAVapor', 'siloComFaixa', 'casaDeLata',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai
@@ -199,7 +201,9 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     // O vulcão (30/12/2026): nestas a lava acesa é boa parte da peça, e é ela que diz o que a peça é.
     pocaDeLava: 0.84, canalDeLava: 0.84, bombaVulcanica: 0.73, altarDeLava: 0.74, forjaDeLava: 0.74,
     // A sirene (31/12/2026): a lâmpada vermelha acesa é o que ela tem de maior, e é o aviso.
-    sirene: 0.65 }
+    sirene: 0.65,
+    // A torre de calor (31/12/2026): a fornalha acesa no meio dela é o que derrete a neve, e é o que ela é.
+    torreDeCalor: 0.68 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono

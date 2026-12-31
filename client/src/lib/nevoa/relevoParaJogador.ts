@@ -14,6 +14,7 @@ import { DA_AGUA, gravarBlocoVisto, lerBlocoVisto, SOMA_DA_ALTURA } from '../../
 import { relevosDoMapa, soORelevo, type MapaComAlturas, type RelevoDePe } from '../../regras/relevo/dePe'
 import type { MalhaDoRelevo, PonteNaMalha } from '../../regras/relevo/malha'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
+import { caraQueSePinta } from '../../regras/relevo/plantas'
 import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
 import type { BoxedRing } from './caixas'
 import { marcarAVista, type Pedaco } from './cavernaParaJogador'
@@ -208,7 +209,7 @@ function oQueConhece(vistas: Uint8Array, pedaco: Pedaco, blocos: readonly BlocoP
         if (beira[q] === 0) continue
         const i = q % M.L
         const j = (q - i) / M.L
-        const de = M.origem[q]
+        const de = M.origem[q] - 1
         if (de >= 0) marcar(de % M.L, Math.floor(de / M.L))
         const [x0, x1] = [Math.max(i - 1, 0, di), Math.min(i + 1, M.L - 1, di + L - 1)]
         const [y0, y1] = [Math.max(j - 1, 0, dj), Math.min(j + 1, M.A - 1, dj + A - 1)]
@@ -348,11 +349,11 @@ function caraDela({ map, fichas }: OlharNoRelevo, r: RelevoDePe | undefined, lem
   const doMestre: AlturasDoPiso | undefined = map.alturas?.[0]
   let nova: CaraDasAlturas | null = null
   if (r !== undefined && doMestre !== undefined) {
-    const { sombra, beiraClara, mato, nevoa, corDaPedra } = doMestre.cara
+    const { nevoa } = doMestre.cara
     const alto = fichas.reduce((maior, ficha) => Math.max(maior, alturaDeQuemEsta(r, ficha)), 0)
     nova = {
       grade: r.grade,
-      cara: { sombra, beiraClara, mato, nevoa, ...(corDaPedra === undefined ? {} : { corDaPedra }) },
+      cara: caraQueSePinta(doMestre.cara),
       ...(doMestre.base === undefined ? {} : { base: doMestre.base }),
       nevoaDe: nevoa > 0 ? Math.round(alto / NEVOA_DE) * NEVOA_DE : 0,
       passagens,

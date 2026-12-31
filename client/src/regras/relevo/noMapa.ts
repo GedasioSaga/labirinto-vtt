@@ -24,6 +24,7 @@ import { chaoNoPonto, relevoDoAndar } from './dePe'
 import { dizerQuemPerdeuOApoio, LAGO_SEM_CHAO, MENOR_LAGO, semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo, type QuePassagem } from './gestos'
 import { cadaUma, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { CARA_PADRAO, dizerAltura } from './medidas'
+import { plantasDaCara } from './plantas'
 import { pisoDaPonte } from './passagens'
 
 export const alturasDoAndar = (map: Pick<MapData, 'alturas'>, piso: number): AlturasDoPiso | undefined => map.alturas?.find((a) => pisoDe(a) === piso)
@@ -189,7 +190,7 @@ function contar(valores: readonly number[]): Map<number, number> {
 function pedraDeForaEntra({ face, origem, dona }: MalhaDoRelevo, { bloco: { celulas }, dentro }: Assentado, carimbo: Uint32Array, numero: number): boolean {
   if (!celulas.some((q) => face[q] === 1)) return false
   for (const q of celulas) carimbo[q] = numero
-  return celulas.some((q) => face[q] === 1 && origem[q] >= 0 && carimbo[origem[q]] !== numero && !dentro.has(dona[origem[q]]))
+  return celulas.some((q) => face[q] === 1 && origem[q] > 0 && carimbo[origem[q] - 1] !== numero && !dentro.has(dona[origem[q] - 1]))
 }
 
 function patamarDe({ bloco: { celulas, sala }, dentro, h, semRio }: Assentado, { formas }: AlturasDoPiso, { L }: MedidaDaMalha): PatamarDoRelevo[] {
@@ -380,6 +381,8 @@ export const linhaDaAgua = ({ pontos }: Pick<Agua, 'pontos'>, grade: number): Po
 // ---------------------------------------------------------------- quem está em cima
 
 function comFichasDePe(map: MapData, piso: number): { readonly map: MapData; readonly levadas: number } {
+  // Sem ficha no andar não há o que acertar, e a malha fica para quem for olhar ou desenhar: não cai toda na tarefa de soltar o mouse.
+  if (!map.tokens.some((t) => pisoDe(t) === piso)) return { map, levadas: 0 }
   const r = relevoDoAndar(map, piso)
   let levadas = 0
   const acertar = (t: Token): Token => {
@@ -471,13 +474,15 @@ export function avisoDoQueSaiuDoRelevo(pedido: Pick<MapData, 'alturas' | 'aguas'
   return frases.length === 0 ? null : `${frases.join(' ')} Ctrl+Z traz de volta.`
 }
 
-const SO_PINTA: readonly (keyof CaraDoRelevo)[] = ['sombra', 'beiraClara', 'mato', 'nevoa', 'veLonge', 'corDaPedra', 'neveAcimaDe']
+const SO_PINTA: readonly (keyof CaraDoRelevo)[] = ['sombra', 'beiraClara', 'mato', 'arvores', 'pedras', 'nevoa', 'veLonge', 'corDaPedra', 'neveAcimaDe']
 
 /** Muda a aparência do andar. Altura e passo não mudam. `undefined` apaga a escolha. */
 export function comACaraDoRelevo(map: MapData, piso: number, muda: Partial<CaraDoRelevo>): MapData {
   const alturas = alturasDoAndar(map, piso)
   if (alturas === undefined) return map
-  const cara: CaraDoRelevo = { ...alturas.cara, ...muda }
+  // No mapa em que os três ainda andam juntos, mudar só o mato deixa as árvores e as pedras onde estavam.
+  const soltas = muda.mato === undefined || muda.mato === alturas.cara.mato ? {} : plantasDaCara(alturas.cara)
+  const cara: CaraDoRelevo = { ...alturas.cara, ...soltas, ...muda }
   if (cara.neveAcimaDe === undefined) delete cara.neveAcimaDe
   if (cara.corDaPedra === undefined) delete cara.corDaPedra
   return SO_PINTA.every((k) => cara[k] === alturas.cara[k]) ? map : comAlturas(map, piso, { ...alturas, cara })

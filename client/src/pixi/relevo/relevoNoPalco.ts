@@ -10,12 +10,14 @@ import { BufferImageSource, Container, Graphics, Rectangle, Sprite, Texture } fr
 import type { Caixa as Vista } from '../../lib/texturas'
 import { caixasSeTocam, type Caixa } from '../../regras/cidade/contas'
 import { alargar } from '../../regras/caverna/ruido'
+import { LADO_VIVO, todosVivos } from '../../regras/relevo/vivos'
 import { abrirMaosDoRelevo, type MaosDoRelevo } from '../../texturas/relevo/azulejosNoWorker'
-import { ALCANCE_DA_PINTURA, caixaDoRelevo, nadaMudou, oQueMudou, type PonteParaPintar, type RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
-import { relevoLiso } from '../../texturas/relevo/liso'
+import { ALCANCE_DA_PINTURA, caixaDoRelevo, nadaMudou, oQueMudou, type MudouNoRelevo, type PonteParaPintar, type RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
+import { corLisa } from '../../texturas/relevo/liso'
 import type { AzulejoPintado, DoPintor, PedidoDeAzulejo } from '../../texturas/relevo/maoDoPintor'
 import { ladoEmQuadrados, LADO_DO_AZULEJO, NIVEIS, PX } from '../../texturas/relevo/medidas'
 import type { PontePintada } from '../../texturas/relevo/ponte'
+import { criarManchaDeCelulas, type CelulasDaMancha, type ManchaDeCelulas, type TintaDasCelulas } from '../manchaDeCelulas'
 
 const TETO_NA_PLACA = 96 * 1024 * 1024
 const BYTES_DA_TEXTURA = LADO_DO_AZULEJO * LADO_DO_AZULEJO * 4
@@ -116,15 +118,41 @@ const spriteDaPonte = (textura: Texture, { x, y, passo }: Pick<PontePintada, 'x'
   return s
 }
 
-/** O relevo numa cor lisa por célula, em quadrados: o que se vê antes de o primeiro azulejo chegar, e a miniatura. */
-function spritesLisos(relevo: RelevoParaPintar): Record<Plano, Sprite> {
-  const pixels = relevoLiso(relevo)
-  const um = (px: Uint8Array): Sprite => {
-    const s = new Sprite(texturaDosPixels(px, relevo.L, relevo.A))
-    s.scale.set(0.5)
-    return s
+/** A tinta de um plano do relevo, uma cor lisa por célula. */
+function tintaLisa(relevo: RelevoParaPintar, plano: Plano): TintaDasCelulas {
+  const { L } = relevo
+  const cor = corLisa(relevo, plano)
+  const { colunas, vivo } = relevo.vivos ?? todosVivos(relevo)
+  return {
+    umaSo([i0, j0, i1, j1]) {
+      let algum = false
+      for (let l = j0 >> 5; l <= (j1 - 1) >> 5 && !algum; l += 1) for (let c = i0 >> 5; c <= (i1 - 1) >> 5; c += 1) if (vivo[l * colunas + c] === 1) algum = true
+      if (!algum) return 0
+      const primeira = cor(j0 * L + i0)
+      for (let j = j0; j < j1; j += 1) for (let q = j * L + i0; q < j * L + i1; q += 1) if (cor(q) !== primeira) return null
+      return primeira
+    },
+    pintar(px, [i0, j0, i1, j1]) {
+      for (let j = j0, o = 0; j < j1; j += 1) for (let q = j * L + i0; q < j * L + i1; q += 1, o += 1) px[o] = cor(q)
+    },
   }
-  return { base: um(pixels.base), chao: um(pixels.chao), pedra: um(pixels.pedra) }
+}
+
+/** O relevo numa cor lisa por célula, em quadrados: o que se vê antes de o primeiro azulejo chegar, e a miniatura. */
+function pintarLisos(manchas: Readonly<Record<Plano, ManchaDeCelulas>>, relevo: RelevoParaPintar, mudou: readonly CelulasDaMancha[] | null): void {
+  for (const plano of PLANOS) manchas[plano].pintar(relevo, LADO_DA_CELULA, mudou, tintaLisa(relevo, plano))
+}
+const novasManchas = (): Record<Plano, ManchaDeCelulas> => ({ base: criarManchaDeCelulas(), chao: criarManchaDeCelulas(), pedra: criarManchaDeCelulas() })
+/** Em quadrados. */
+const LADO_DA_CELULA = 0.5
+
+/** Os blocos que mudaram, em células. */
+function celulasDosBlocos({ L, A }: RelevoParaPintar, blocos: readonly number[]): CelulasDaMancha[] {
+  const colunas = Math.ceil(L / LADO_VIVO)
+  return blocos.map((b): CelulasDaMancha => {
+    const [i, j] = [(b % colunas) * LADO_VIVO, Math.floor(b / colunas) * LADO_VIVO]
+    return [i, j, Math.min(L, i + LADO_VIVO), Math.min(A, j + LADO_VIVO)]
+  })
 }
 
 const mesmaPonte = (a: PonteParaPintar, b: PonteParaPintar): boolean => JSON.stringify(a) === JSON.stringify(b)
@@ -146,7 +174,7 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
   /** Texturas trocadas que algum lugar ainda mostra. */
   let lixo: Texture[] = []
   let chegados: AzulejoPintado[] = []
-  let lisos: Record<Plano, Sprite> | null = null
+  let lisos: Record<Plano, ManchaDeCelulas> | null = null
   let maos: MaosDoRelevo | null = null
   let relevo: RelevoParaPintar | null = null
   let embaixo: readonly Embaixo[] = []
@@ -429,7 +457,7 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
   function repartir(): void {
     const faltam = [...lugares.values()].map((l) => l.azulejo).filter(falta)
     const semNada = faltam.filter((a) => a.versao < 0)
-    if (lisos !== null) for (const liso of Object.values(lisos)) liso.visible = semNada.length > 0
+    if (lisos !== null) for (const { nos } of Object.values(lisos)) nos[0].visible = semNada.length > 0
     if (maos === null) return
     const naOrdem = [...esbocosDe(semNada), ...faltam.sort((a, b) => a.usadoEm - b.usadoEm)]
     for (const p of maos.repartir(naOrdem.filter((a) => !noAr.has(a.chave)))) noAr.add(p.chave)
@@ -462,12 +490,17 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
     podar()
   }
 
-  function refazerLisos(): void {
-    if (lisos !== null) for (const liso of Object.values(lisos)) liso.destroy({ texture: true, textureSource: true })
-    lisos = null
-    if (relevo === null || caixa === null) return
-    lisos = spritesLisos(relevo)
-    for (const plano of PLANOS) faixas[plano].addChildAt(lisos[plano], 0)
+  function refazerLisos(mudou: MudouNoRelevo | null): void {
+    if (relevo === null || caixa === null) {
+      if (lisos !== null) for (const liso of Object.values(lisos)) liso.destruir()
+      lisos = null
+      return
+    }
+    if (lisos === null) {
+      lisos = novasManchas()
+      for (const plano of PLANOS) faixas[plano].addChildAt(lisos[plano].nos[0], 0)
+      pintarLisos(lisos, relevo, null)
+    } else pintarLisos(lisos, relevo, mudou === null ? null : celulasDosBlocos(relevo, mudou.blocos))
   }
 
   /** Joga tudo fora: a cena que abre nunca mostra um azulejo da outra. */
@@ -508,7 +541,7 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
       if (nova === null) {
         caixa = null
         embaixo = []
-        refazerLisos()
+        refazerLisos(null)
         desenharPorCima()
         fecharMaos()
         aoMudar()
@@ -522,7 +555,7 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
       if (mudou !== null) {
         for (const a of guardados.values()) if (mudou.cara || mudou.sujas.some((c) => caixasSeTocam(c, alargar(a.caixa, ALCANCE_DA_PINTURA)))) a.precisa = versao
       }
-      refazerLisos()
+      refazerLisos(mudou)
       maos ??= abrirMaosDoRelevo((pintado) => {
         if (pintado === null) {
           noAr.clear()
@@ -531,7 +564,7 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
         else chegados.push(pintado)
         pedirQuadro()
       })
-      maos.trocarCena(versao, nova, mudou === null ? null : mudou.sujas)
+      maos.trocarCena(versao, nova, mudou)
       acertarPontes()
       arrumar()
       aoMudar()
@@ -553,7 +586,7 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
       relevo = null
       caixa = null
       limpar()
-      refazerLisos()
+      refazerLisos(null)
       fecharMaos()
       for (const faixa of [...Object.values(faixas), pontes, pontesPorCima]) if (!faixa.destroyed) faixa.destroy({ children: true })
     },
@@ -579,15 +612,20 @@ function palcoVazio(texturas: Texture[]): RelevoPintado {
 
 /** Só as cores lisas: a miniatura. */
 export function relevoSoCores(relevo: RelevoParaPintar): RelevoPintado {
-  const texturas: Texture[] = []
-  const p = palcoVazio(texturas)
-  const lisos = spritesLisos(relevo)
+  const p = palcoVazio([])
+  const lisos = novasManchas()
+  pintarLisos(lisos, relevo, null)
   for (const plano of PLANOS) {
-    texturas.push(lisos[plano].texture)
-    p[plano].addChild(lisos[plano])
+    p[plano].addChild(lisos[plano].nos[0])
     p[plano].scale.set(relevo.grade)
   }
-  return p
+  return {
+    ...p,
+    destruir: () => {
+      for (const liso of Object.values(lisos)) liso.destruir()
+      p.destruir()
+    },
+  }
 }
 
 /** Quem pinta o relevo fora do palco, um quadro por vez, com as mesmas mãos até o fim: abri-las de novo a cada quadro custa mais que pintar. */

@@ -27,6 +27,8 @@ const BAIXOS: readonly TipoMobilia[] = [
   'muretaDaBase', 'posteComCorrente',
   // A mina e a boia de amarrar da Marinha (31/12/2026): boiam na altura da cintura.
   'minaMaritima', 'boiaDeAmarrar',
+  // O panelão do refeitório (31/12/2026): um fogão baixo com a panela, na altura do peito.
+  'panelaoDoRefeitorio',
   // O altar de lava (30/12/2026): uma mesa de pedra na altura da cintura.
   'altarDeLava',
   // Canhões que se carregam do chão.
@@ -71,6 +73,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
   // O dieselpunk (31/12/2026): a máquina de mais de uma pessoa, o veículo fechado e o avião no chão.
   'turbogerador', 'motorADiesel', 'prensaHidraulica', 'fornoDeFundicao', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
+  // O frostpunk (31/12/2026): a serraria, o posto de carvão, o trenó e o autômato.
+  'serrariaAVapor', 'postoDeCarvao', 'trenoAVapor', 'automatoDeQuatroPatas', 'torreDeCalor',
   // O vulcão (30/12/2026): a forja com a coifa, como a fornalha, e a casa que a cinza enterrou até a beira do telhado.
   'forjaDeLava', 'casaNaCinza',
   // O periscópio e a sirene no poste, da Marinha (31/12/2026).
@@ -101,6 +105,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'colunaDeBasalto', 'estatuaDePedraNegra',
   // O dieselpunk (31/12/2026).
   'chamineDeFabrica',
+  // O frostpunk (31/12/2026).
+  'geradorCentral', 'siloComFaixa', 'portaoDeEngrenagem', 'casaDeLata',
   // A Marinha de guerra (31/12/2026). O portão do mar fechado é da altura do muro: ninguém pula nem voa baixo por cima.
   'portaoDoMar',
   'torreDeComando', 'casamata', 'estatuaDoAlmirante',

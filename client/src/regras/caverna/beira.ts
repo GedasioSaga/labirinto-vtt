@@ -10,7 +10,7 @@
 import type { BlocoDaCaverna } from '../../types/mapa/caverna'
 import type { Wall } from '../../types/map'
 import { entre, type Ponto } from '../cidade/contas'
-import { CELULAS, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, chaveDoBloco, type LeituraDaCaverna } from './malha'
+import { CELULAS, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, blocoLiso, chaveDoBloco, lerBloco, type LeituraDaCaverna } from './malha'
 import { BEIRA_PARA_DENTRO, BEIRA_PARA_FORA, tremor } from './ruido'
 import type { SalaEmCelulas } from './salas'
 
@@ -45,14 +45,20 @@ const feitos = new WeakMap<BlocoDaCaverna, Feito>()
 
 const iguais = <T>(a: readonly T[], b: readonly T[]): boolean => a.length === b.length && a.every((v, i) => v === b[i])
 
+const SEM_TRECHO: readonly Wall[] = []
+
 /** Os trechos da beira da rocha deste bloco, em px de mundo. Bloco e volta iguais devolvem a MESMA lista. */
 export function trechosDoBloco(leitura: LeituraDaCaverna, coluna: number, linha: number, salas: readonly SalaEmCelulas[], grade: number, piso: number): readonly Wall[] {
-  const doMeio = leitura.blocos.get(chaveDoBloco(coluna, linha))?.bloco
-  if (doMeio === undefined) return []
+  const meu = leitura.blocos.get(chaveDoBloco(coluna, linha))
+  if (meu === undefined) return SEM_TRECHO
+  const { bloco: doMeio, celulas } = meu
   const vizinhos: (BlocoDaCaverna | undefined)[] = []
   for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) vizinhos.push(coluna + a < 0 || linha + b < 0 ? undefined : leitura.blocos.get(chaveDoBloco(coluna + a, linha + b))?.bloco)
   const [i0, j0] = [coluna * LADO_DO_BLOCO - MARGEM, linha * LADO_DO_BLOCO - MARGEM]
   const daqui = salas.filter((s) => s.i0 < i0 + W && s.j0 < j0 + W && s.i0 + s.w > i0 && s.j0 + s.h > j0)
+  // Rocha cercada de rocha não tem beira: num mapa grande, é quase tudo.
+  const rocha = blocoLiso(ROCHA)
+  if (daqui.length === 0 && celulas === rocha && vizinhos.every((v) => v !== undefined && lerBloco(v) === rocha)) return SEM_TRECHO
   const antes = feitos.get(doMeio)
   if (antes !== undefined && antes.grade === grade && antes.piso === piso && iguais(antes.vizinhos, vizinhos) && iguais(antes.salas, daqui)) return antes.trechos
   const trechos = tracar(janela(leitura, coluna, linha, daqui), i0, j0, grade, piso)

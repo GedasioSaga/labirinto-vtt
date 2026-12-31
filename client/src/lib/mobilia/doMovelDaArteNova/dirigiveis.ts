@@ -69,8 +69,8 @@ export const FICHAS_DO_CEU: Readonly<Record<IdDoCeu, MovelDaArteNova>> = {
     artigo: 'um balão de cesto',
     tamanho: { largura: 5, altura: 5 },
     alturaDaSombra: 1.6,
-    palavras: ['balão de ar quente', 'cesto', 'vime', 'lastro', ...QUE_CAI],
-    versoes: DO_NOVO_AO_DESTRUIDO,
+    palavras: ['balão de ar quente', 'cesto', 'vime', 'lastro', 'frostpunk', 'neve', 'exploração', ...QUE_CAI],
+    versoes: [...DO_NOVO_AO_DESTRUIDO, { id: 'deExploracao', nome: 'De exploração, com neve' }],
     riscos: [anel(0.08, 0, 0.86, 0.86), anel(0.08, 0, 0.52, 0.52), anel(0.08, 0, 0.2, 0.2), linha(-0.98, -0.18, -0.78, -0.18), linha(-0.98, 0.18, -0.78, 0.18), linha(-0.98, -0.18, -0.98, 0.18)],
   },
   planadorAVapor: {

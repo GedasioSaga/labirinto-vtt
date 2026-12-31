@@ -1,7 +1,8 @@
 /** A leitura tolerante dos LUGARES PRONTOS (`types/mapa/lugares.ts`) do `map.json`: o lugar torto sai sozinho, e as peças dele ficam no mapa como peças comuns. */
-import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, ESTADOS_DO_LUGAR, GENTES_DO_LUGAR, HORAS_DO_LUGAR, PECAS_DO_LUGAR, TAMANHOS_DO_LUGAR, TETO_DE_CHAMINES, TODOS_OS_LUGARES, type BecoCortado, type LugarNoMapa, type PecaDoLugar } from '../../types/mapa/lugares'
+import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, ESTADOS_DO_LUGAR, GENTES_DO_LUGAR, HORAS_DO_LUGAR, NEVES_DO_LUGAR, PECAS_DO_LUGAR, TAMANHOS_DO_LUGAR, TETO_DE_CHAMINES, TODOS_OS_LUGARES, type BecoCortado, type LugarNoMapa, type PecaDoLugar } from '../../types/mapa/lugares'
 import type { MapData } from '../../types/map'
 import { isRecord } from '../fio/validar'
+import { ALCANCE_DO_CALOR } from '../mobilia/efeitosDaPeca'
 import { lerCasa } from './cidadeDoArquivo'
 
 const TETO_DE_LUGARES = 200
@@ -37,14 +38,15 @@ function lerLugar(v: unknown): LugarNoMapa[] {
   if (!isRecord(v)) return []
   const { id, semente, x, y, largura, altura, placa, piso, pecas, daCidade, noMar } = v
   const [tipo, tamanho, cor] = [daLista(TODOS_OS_LUGARES, v.tipo), daLista(TAMANHOS_DO_LUGAR, v.tamanho), daLista(CORES_DO_LUGAR, v.cor)]
-  const [estado, hora] = [daLista(ESTADOS_DO_LUGAR, v.estado), daLista(HORAS_DO_LUGAR, v.hora)]
+  const [estado, hora, neve] = [daLista(ESTADOS_DO_LUGAR, v.estado), daLista(HORAS_DO_LUGAR, v.hora), daLista(NEVES_DO_LUGAR, v.neve)]
   const [entrada, gente] = [daLista(ENTRADAS_DO_LUGAR, v.entrada), daLista(GENTES_DO_LUGAR, v.gente)]
   if (tipo === undefined || tamanho === undefined || cor === undefined || entrada === undefined || gente === undefined) return []
   if (!texto(id) || !numero(semente) || !numero(x) || !numero(y) || !numero(largura) || !numero(altura) || largura <= 0 || altura <= 0 || !Array.isArray(pecas)) return []
   return [{
     id, tipo, tamanho, cor, entrada, gente, semente: Math.floor(semente), x, y, largura, altura,
     ...(numero(v.chamines) && v.chamines >= 0 && v.chamines <= TETO_DE_CHAMINES ? { chamines: Math.floor(v.chamines) } : {}),
-    ...(estado === undefined ? {} : { estado }), ...(hora === undefined ? {} : { hora }),
+    ...(estado === undefined ? {} : { estado }), ...(hora === undefined ? {} : { hora }), ...(neve === undefined ? {} : { neve }),
+    ...(numero(v.calor) && v.calor >= ALCANCE_DO_CALOR.minimo && v.calor <= ALCANCE_DO_CALOR.maximo ? { calor: v.calor } : {}),
     ...(texto(placa) ? { placa } : {}),
     pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca),
     ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}),

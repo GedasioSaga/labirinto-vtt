@@ -11,9 +11,15 @@ export type TipoDePasseio = (typeof TIPOS_DE_LUGAR)[number]
 /** Os do dieselpunk (31/12/2026), à parte: a cidade só sorteia os de passeio (`regras/lugares/naCidade.ts`). */
 export const TIPOS_DO_DIESELPUNK = ['fabricaDeMotores', 'usina', 'refinaria', 'estacaoDeManobra', 'arranhaCeu', 'bunker'] as const
 export type TipoDoDieselpunk = (typeof TIPOS_DO_DIESELPUNK)[number]
-export const TODOS_OS_LUGARES = [...TIPOS_DE_LUGAR, ...TIPOS_DO_DIESELPUNK] as const
+/** Os do frostpunk (31/12/2026), à parte pelo mesmo motivo. */
+export const TIPOS_DO_FROSTPUNK = ['pracaDoGerador', 'minaDeCarvao', 'estufaERefeitorio', 'casaDasCaldeiras', 'postoNaNevasca', 'portaoDaCidade'] as const
+export type TipoDoFrostpunk = (typeof TIPOS_DO_FROSTPUNK)[number]
+export const TODOS_OS_LUGARES = [...TIPOS_DE_LUGAR, ...TIPOS_DO_DIESELPUNK, ...TIPOS_DO_FROSTPUNK] as const
 export type TipoDeLugar = (typeof TODOS_OS_LUGARES)[number]
 export const ehDoDieselpunk = (tipo: TipoDeLugar): tipo is TipoDoDieselpunk => TIPOS_DO_DIESELPUNK.some((t) => t === tipo)
+export const ehDoFrostpunk = (tipo: TipoDeLugar): tipo is TipoDoFrostpunk => TIPOS_DO_FROSTPUNK.some((t) => t === tipo)
+/** Os lugares de máquina: têm estado (funcionando, parado, em ruína) e hora, e vêm sem gente. */
+export const temEstado = (tipo: TipoDeLugar): tipo is TipoDoDieselpunk | TipoDoFrostpunk => ehDoDieselpunk(tipo) || ehDoFrostpunk(tipo)
 
 export const TAMANHOS_DO_LUGAR = ['pequeno', 'medio', 'grande'] as const
 export type TamanhoDoLugar = (typeof TAMANHOS_DO_LUGAR)[number]
@@ -29,12 +35,16 @@ export type CorDoLugar = (typeof CORES_DO_LUGAR)[number]
 export const ENTRADAS_DO_LUGAR = [0, 1, 2, 3] as const
 export type EntradaDoLugar = (typeof ENTRADAS_DO_LUGAR)[number]
 
-/** Como está o lugar do dieselpunk: as máquinas andando, tudo desligado, ou quebrado, com entulho e sem um dos tetos. */
+/** Como está o lugar: as máquinas andando, tudo desligado (no frostpunk, apagado e congelado), ou quebrado, com entulho e sem um dos tetos. */
 export const ESTADOS_DO_LUGAR = ['funcionando', 'parada', 'emRuina'] as const
 export type EstadoDoLugar = (typeof ESTADOS_DO_LUGAR)[number]
 
 export const HORAS_DO_LUGAR = ['dia', 'noite'] as const
 export type HoraDoLugar = (typeof HORAS_DO_LUGAR)[number]
+
+/** Quanta neve o lugar do frostpunk tem no chão, nos cantos e nos telhados. */
+export const NEVES_DO_LUGAR = ['nenhuma', 'pouca', 'media', 'muita'] as const
+export type NeveDoLugar = (typeof NEVES_DO_LUGAR)[number]
 
 /** O mais que o mestre pode pedir de chaminés. */
 export const TETO_DE_CHAMINES = 6
@@ -77,10 +87,14 @@ export interface EscolhasDoLugar {
   readonly semente: number
   /** Só os do dieselpunk: quantas chaminés (0 a 6). Ausente = as de fábrica do tamanho. */
   readonly chamines?: number
-  /** Só os do dieselpunk. Ausente = funcionando. */
+  /** Só os do dieselpunk e os do frostpunk. Ausente = funcionando. */
   readonly estado?: EstadoDoLugar
-  /** Só os do dieselpunk: de dia o letreiro, os faróis e o holofote nascem apagados. Ausente = acesos. */
+  /** Só os do dieselpunk e os do frostpunk: de dia o letreiro, os faróis, os postes e o holofote nascem apagados. Ausente = acesos. */
   readonly hora?: HoraDoLugar
+  /** Só os do frostpunk. Ausente = média. */
+  readonly neve?: NeveDoLugar
+  /** Só os do frostpunk: até quantas casas o gerador e as torres derretem a neve. Ausente = o de fábrica de cada peça. */
+  readonly calor?: number
 }
 
 export interface LugarNoMapa extends EscolhasDoLugar, NoPiso {

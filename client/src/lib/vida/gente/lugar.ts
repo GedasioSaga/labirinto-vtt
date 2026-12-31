@@ -61,6 +61,7 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   fabricaEUsina: 'oficina',
   maquinasAVapor: 'oficina',
   dieselpunk: 'oficina',
+  frostpunk: 'oficina',
   canosEEngrenagens: 'oficina',
   ceu: 'porto',
   fazenda: 'campo',

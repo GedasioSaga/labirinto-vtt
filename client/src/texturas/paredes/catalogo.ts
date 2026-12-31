@@ -522,6 +522,43 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     descricao: 'Muro de laje com um dente branco a cada meia casa, dos dois lados, e a seteira entre eles.',
     receita: { ...DA_CASA_DE_MAQUINAS, modulo: 32 },
   },
+  // O frostpunk (31/12/2026), no FIM pela semente das juntas. As cinco têm a faixa na cor do mestre. O tijolo e a muralha montam por fiadas; as outras,
+  // corridas, como as da casa de máquinas, com o desenho a cada 128 texels. O vidro aceso é só pintura: ele não ilumina o chão.
+  {
+    id: 'ferro-com-gelo',
+    nome: 'Ferro com gelo',
+    descricao: 'Chapa de ferro rebitada e enferrujada, com gelo pendurado, neve encostada e uma faixa pintada na cor que você escolher.',
+    receita: DA_CASA_DE_MAQUINAS,
+    faixa: { cor: '#7e422e', largura: 0.18 },
+  },
+  {
+    id: 'madeira-com-neve',
+    nome: 'Madeira com neve no pé',
+    descricao: 'Tábuas cinzentas presas em esteios de ferro, com a neve encostada dos dois lados e uma faixa na cor que você escolher.',
+    receita: DA_CASA_DE_MAQUINAS,
+    faixa: { cor: '#546270', largura: 0.14 },
+  },
+  {
+    id: 'tijolo-congelado',
+    nome: 'Tijolo congelado',
+    descricao: 'Tijolo com geada nas juntas e restos de neve, e o capeamento em cima na cor que você escolher.',
+    receita: { fiadasAte: [15, 27, 44], passo: { porFundura: 2.05, min: 14, max: 26 }, varia: 0.16, funde: 0, junta: 1.2, tremor: 0, bisel: 1.4, luz: 0.28, sombra: 0.34, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+    faixa: { cor: '#605c5c', largura: 0.24 },
+  },
+  {
+    id: 'vidro-embacado',
+    nome: 'Vidro embaçado aceso',
+    descricao: 'Caixilho de ferro com vidro embaçado e luz laranja por dentro, geada nos cantos e a travessa do meio na cor que você escolher.',
+    receita: { ...DA_CASA_DE_MAQUINAS, modulo: 64 },
+    faixa: { cor: '#68422e', largura: 0.14 },
+  },
+  {
+    id: 'muralha-de-gelo',
+    nome: 'Muralha de gelo',
+    descricao: 'Blocos grandes de gelo azul com rachas claras e neve nas quinas, presos por uma cinta na cor que você escolher.',
+    receita: { fiadasAte: [22, 48], passo: { porFundura: 1.7, min: 22, max: 46 }, varia: 0.34, funde: 0.12, junta: 1.1, tremor: 0.4, bisel: 2.2, luz: 0.42, sombra: 0.28, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+    faixa: { cor: '#5c8096', largura: 0.12 },
+  },
 ]
 
 /** O que a lista mostra: os antigos, só para a parede que ainda os usa. */

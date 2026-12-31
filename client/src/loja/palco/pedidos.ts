@@ -32,7 +32,7 @@ export type PedidoAoPintor =
   | { faz: 'som'; nome: NomeDoSom }
 export type PedidoNumerado = PedidoAoPintor & { id: number }
 
-export type NomeDoSom = 'moeda' | 'punhado' | 'porta' | 'pousa' | 'pega' | 'apaga' | 'recusa' | 'sineta' | 'carimbo'
+export type NomeDoSom = 'moeda' | 'punhado' | 'porta' | 'pousa' | 'pega' | 'apaga' | 'recusa' | 'sineta' | 'carimbo' | 'martelo'
 
 export interface RespostaDoPintor {
   id: number
