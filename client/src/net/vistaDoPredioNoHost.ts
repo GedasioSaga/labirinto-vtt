@@ -14,7 +14,7 @@
  *   embaixo só chega quando ela olha de novo; o que está escondido dela agora sai a cada tela (`lembrancaDoAndarDeCima`), também
  *   para quem recebeu a lembrança de outra pessoa. A própria abertura segue o lugar dela no mapa de cima (`lugarEscondidoDela`).
  */
-import type { AberturaParaBaixo, MapData, PedidoDoRetrato, RegionPoint } from '../types/map'
+import type { AberturaParaBaixo, MapData, PedidoDoRetrato, Region, RegionPoint } from '../types/map'
 import { isPointExplored } from '../lib/exploration'
 import { allPlayerTokens, emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
 import { interiorSamples, mostly } from '../lib/nevoa/amostras'
@@ -25,7 +25,7 @@ import { tokenAsSeenByPlayer } from '../lib/tokenPublicName'
 import { COR_DA_SALA_DE_BAIXO, corBoa, letraECorDaFicha } from '../lib/vista/coresDaVista'
 import { fundoNoLugarDoEscuro } from '../regras/fundoDaCena'
 import { andaresDoPredio, andaresNaImagem, comporRetrato, efeitoDeFora, ordemDosAndares, retratoQueVale } from '../regras/vistaDoPredio'
-import { alcancaAbertura, amostrasDaAbertura, areaVistaDeCima, caixaDe, deBaixoParaCima, dentroDoPoligono, focoDoOlho, olhoPermitido, paredesAMostra, quemApareceDeCima, salasAMostra, TAMANHO_DE_BAIXO } from '../regras/olharParaBaixo'
+import { alcancaAbertura, amostrasDaAbertura, areaVistaDeCima, cortarPelaJanela, deBaixoParaCima, dentroDoPoligono, focoDoOlho, janelaConvexa, olhoPermitido, paredesAMostra, quemApareceDeCima, salasAMostra, TAMANHO_DE_BAIXO, trechoNaJanela } from '../regras/olharParaBaixo'
 import type { AberturaLembrada, PlayerMemory } from './memoriaNoHost'
 import type { BaixoNoFio, ForaNoFio, RetratoNoFio, VistaDoPredioHostMessage } from './protocoloDaVista'
 import { allScenes, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
@@ -50,6 +50,8 @@ export interface ContextoDaVistaNoHost {
 
 type PlantaDeBaixo = Pick<MapData, 'regions' | 'walls'>
 const SEM_PLANTA: PlantaDeBaixo = { regions: [], walls: [] }
+/** Quanto a planta de baixo passa da abertura, em casas: o bastante para o traço da beira do corte ficar fora da vista. */
+const FOLGA_DA_JANELA = 0.5
 
 /** A abertura é a que ela viu: mesmo lugar, mesma altura e mesmo fundo. Mudou, a lembrança não vale mais. */
 function ehAMesma(a: AberturaParaBaixo, vista: AberturaParaBaixo): boolean {
@@ -132,15 +134,17 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
   function baixoDe(playerId: string, abertura: AberturaParaBaixo, olho: RegionPoint | null, andar: MapData | undefined, casa: number): { vista: BaixoNoFio; lembranca: AberturaLembrada } {
     if (olho === null || abertura.fundo !== 'andar' || andar === undefined) return { vista: noFio({ abertura, olho }, SEM_PLANTA, casa), lembranca: { abertura, olho, planta: emptyPlanMemory() } }
     const deBaixo = andarVistoDeCima(andar, quemOlha(playerId, andar))
-    const c = caixaDe(areaVistaDeCima(abertura, olho, casa))
     const levar = levarParaCima(abertura, olho, casa)
-    const naCaixa = (ps: readonly RegionPoint[]) => {
-      const b = caixaDe(ps)
-      return b.x1 >= c.x0 && b.x0 <= c.x1 && b.y1 >= c.y0 && b.y0 <= c.y1
+    // Só o pedaço que a abertura mostra, com uma folga para a beira do corte não aparecer na tela.
+    const janela = janelaConvexa(areaVistaDeCima(abertura, olho, casa))
+    const folga = FOLGA_DA_JANELA * casa
+    const naJanela = (r: Region): Region[] => {
+      const points = cortarPelaJanela(r.points, janela, folga)
+      return points.length < 3 ? [] : [{ ...r, points }]
     }
     // Só a planta à mostra: sala secreta ou escondida, parede secreta e o nome de nada viajam.
-    const regions = salasAMostra(deBaixo.regions).filter((r) => naCaixa(r.points))
-    const walls = paredesAMostra(deBaixo.walls).filter((w) => naCaixa([{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]))
+    const regions = salasAMostra(deBaixo.regions).flatMap(naJanela)
+    const walls = paredesAMostra(deBaixo.walls).flatMap((w) => trechoNaJanela(w, janela, folga) ?? [])
     const fichas = quemApareceDeCima(abertura, olho, deBaixo.tokens.map((t) => ({ x: t.x - (abertura.prumo?.x ?? 0), y: t.y - (abertura.prumo?.y ?? 0), t })), casa).map(({ t }) => {
       const p = levar({ x: t.x, y: t.y })
       // A letra sai do nome que os jogadores recebem: a do nome de trabalho entregaria o disfarce.
