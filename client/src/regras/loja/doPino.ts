@@ -1,5 +1,5 @@
 import { cleanItemName, quantidadeDe } from '../../lib/items'
-import { mercadoriaDeAgora, precoDoAcervoDeAgora, precoEmMoedas } from '../../lib/loja'
+import { esperaPreco, mercadoriaDeAgora, precoDoAcervoDeAgora, precoEmMoedas } from '../../lib/loja'
 import type { CarriedItem, LojaItem, MapData, Pin } from '../../types/map'
 import type { PrateleiraDaLoja } from '../../types/mapa/loja'
 import { LUGAR_DE_FABRICA } from './cenarios'
@@ -37,10 +37,10 @@ function mercadoriaDoPino(item: LojaItem, prateleiras: readonly PrateleiraDaLoja
   }
 }
 
-/** A mercadoria ainda sem nome é do mestre, que está escrevendo: ninguém a vê nem a compra. */
+/** A mercadoria ainda sem nome ou sem preço é do mestre, que está escrevendo: ninguém a vê nem a compra. */
 export function estoqueDoPino(pin: Pick<Pin, 'loja' | 'vitrine'>): Mercadoria[] {
   const prateleiras = prateleirasDe(pin)
-  return (pin.loja ?? []).filter((item) => cleanItemName(item.nome) !== '').map((item) => mercadoriaDoPino(item, prateleiras))
+  return (pin.loja ?? []).filter((item) => cleanItemName(item.nome) !== '' && !esperaPreco(pin, item)).map((item) => mercadoriaDoPino(item, prateleiras))
 }
 
 /** A vaga da mochila como a loja a vê. */

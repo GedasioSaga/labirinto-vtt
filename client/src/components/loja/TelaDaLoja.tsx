@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { novoItemDoCatalogo, type ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { imagemDoItemDoBlob } from '../../lib/imagemDoItem'
-import { LOJA_NOME_MAX, precoEmMoedas } from '../../lib/loja'
+import { LOJA_NOME_MAX, precoEmMoedas, semPreco } from '../../lib/loja'
 import { Icone } from '../../loja/Icone'
 import { TelaDela } from '../../loja/jogadora/TelaDela'
 import '../../loja/loja.css'
@@ -43,6 +43,9 @@ type Alvo = OndeCai & { no: HTMLElement; nova?: true; dono?: true; fora?: true }
 
 const novoId = (): string => `item_${crypto.randomUUID()}`
 const novaPrateleiraId = (): string => `s${crypto.randomUUID().slice(0, 8)}`
+/** O preço que a plaqueta mostra; `null` = sem preço, e ela não vai à venda. */
+const precoNaPlaqueta = (item: LojaItem): number | null => (semPreco(item) ? null : precoEmMoedas(item))
+const SEM_PRECO = 'sem preço'
 const semExtensao = (nome: string): string => nome.replace(/[.][a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim()
 
 export default function TelaDaLoja({ pinId, aoFechar }: { pinId: string; aoFechar: () => void }) {
@@ -92,6 +95,9 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
   const nascidas = useRef(new Set<string>())
   const focarEm = useRef<string | null>(null)
   const arrasto = useRef<Arrasto<Carga> | null>(null)
+  /** O campo do nome da prateleira. É o mesmo do começo ao fim: as abas se refazem em volta dele (a prateleira abriu, outra chegou), e o que já se escreveu fica. */
+  const nomeando = useRef<{ id: string; no: HTMLInputElement; novo: boolean } | null>(null)
+  const refazendo = useRef(false)
 
   const escolhidas = loja.itens.filter((item) => marcadas.has(item.id)).map((item) => item.id)
   const avisar = (texto: string, ruim = false): void => setRecado({ texto, ruim })
@@ -180,7 +186,7 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
       return false
     }
     const nome = que === 'nome' && texto.trim() !== '' && texto !== item.nome ? texto.trim() : undefined
-    const escrito = que === 'preco' && texto !== String(precoEmMoedas(item) ?? '') ? M.precoEscrito(texto) : undefined
+    const escrito = que === 'preco' && texto !== String(precoNaPlaqueta(item) ?? '') ? M.precoEscrito(texto) : undefined
     const preco = escrito === item.preco ? undefined : escrito
     if (nome === undefined && preco === undefined) return true
     const doAcervo = item.acervo !== undefined && nascidas.current.has(item.acervo.itemId) ? acervo.find((x) => x.id === item.acervo?.itemId) : undefined
@@ -264,7 +270,7 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
     const [primeira] = por(coisas, null, alvo ?? { prateleira: naAberta })
     if (primeira === undefined) return
     escolher(primeira)
-    avisar('Escreva o nome e o preço dela.')
+    avisar('Escreva o nome e o preço dela. Sem preço, os jogadores não a veem.')
     focarCampo(`nome-${primeira}`)
   }
 
@@ -437,14 +443,14 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
     return conta
   }, [aoVivo])
   function campoDaPlaqueta(item: LojaItem, que: 'nome' | 'preco', valor: string): HTMLInputElement {
-    const campo = el('input', { class: `plaqueta__${que}`, k: `${que}-${item.id}`, ...(que === 'preco' ? { style: { '--letras': String(Math.max(2, valor.length)) } } : {}), attr: { 'data-que': que, 'data-m': item.id, 'aria-label': `${que === 'nome' ? 'Nome' : 'Preço'} de ${item.nome}`, autocomplete: 'off', value: valor, ...(que === 'nome' ? { title: item.nome, maxlength: LOJA_NOME_MAX } : { inputmode: 'numeric' }) } })
+    const campo = el('input', { class: `plaqueta__${que}`, k: `${que}-${item.id}`, ...(que === 'preco' ? { style: { '--letras': String(Math.max(2, (valor || SEM_PRECO).length)) } } : {}), attr: { 'data-que': que, 'data-m': item.id, 'aria-label': `${que === 'nome' ? 'Nome' : 'Preço'} de ${item.nome}`, autocomplete: 'off', value: valor, ...(que === 'nome' ? { title: item.nome, maxlength: LOJA_NOME_MAX } : { inputmode: 'numeric', placeholder: SEM_PRECO }) } })
     campo.addEventListener('change', () => void gestos.current.escrever(item.id, que, campo))
     campo.addEventListener('keydown', (e) => gestos.current.teclarNaPlaqueta(e, campo))
     campo.addEventListener('focus', () => campo.select())
     return campo
   }
   function pecaDe(item: LojaItem): PecaDaVitrine {
-    const preco = precoEmMoedas(item)
+    const preco = precoNaPlaqueta(item)
     const resta = item.estoque === undefined ? null : item.estoque - (naMao.get(item.id) ?? 0)
     const acabou = resta !== null && resta < 1
     const olham = (aoVivo?.pessoas ?? []).flatMap(({ nome, tela }, i) => (tela?.mesa.deperto?.id === item.id ? [{ nome, cor: i % 3 }] : []))
@@ -455,8 +461,8 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
       }) }, icone(ic))
     return {
       id: item.id, coisa: coisaDaLoja(item), expor: item.expor, destaque: item.destaque === true, prateleira: prateleiraDe(item, prateleiras), estado: acabou ? 'fora' : 'livre',
-      tom: item.escondida === true ? 'segredo' : item.novidade === true && regras.novidade.liga ? 'novidade' : '', escolhida: marcadas.has(item.id),
-      rotulo: `${item.nome || 'Sem nome'}, ${preco ?? 'sem preço'} moedas, ${item.estoque ?? 'não acaba'}. Editar.`,
+      tom: item.escondida === true ? 'segredo' : preco === null ? 'aviso' : item.novidade === true && regras.novidade.liga ? 'novidade' : '', escolhida: marcadas.has(item.id),
+      rotulo: `${item.nome || 'Sem nome'}, ${preco === null ? SEM_PRECO : `${preco} moedas`}, ${item.estoque ?? 'não acaba'}. Editar.`,
       plaqueta: { chave: ['mestre', item.nome, preco], fazer: () => [campoDaPlaqueta(item, 'nome', item.nome), el('span', { class: 'plaqueta__preco' }, el('i', { class: 'moeda' }), campoDaPlaqueta(item, 'preco', preco === null ? '' : String(preco)))] },
       marca: {
         chave: ['mestre', item.estoque, resta, item.destaque, item.escondida, item.nome, olham],
@@ -477,8 +483,11 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
   function abaDaPrateleira(s: { id: string; nome: string }): ReturnType<NonNullable<MostraDaVitrine['aba']>> {
     const aberta = naAberta === s.id
     const campo = (): HTMLInputElement => {
+      if (nomeando.current?.id === s.id) return nomeando.current.no
       const no = el('input', { class: 'aba-loja__campo', k: `nome-da-${s.id}`, attr: { value: s.nome, maxlength: PRATELEIRA_NOME_MAX, 'aria-label': 'Nome da prateleira' } })
       const acabar = (): void => {
+        // Sair do lugar por um instante, com as abas se refazendo, não é acabar de escrever.
+        if (refazendo.current) return
         setRenomeando(null)
         mudar((l) => M.mudarPrateleira(l, s.id, no.value))
       }
@@ -490,7 +499,7 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
         no.value = s.nome
         no.blur()
       })
-      requestAnimationFrame(() => no.select())
+      nomeando.current = { id: s.id, no, novo: true }
       return no
     }
     return {
@@ -509,11 +518,19 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
   function mostrarNoPalco(p: Palco): void {
     Object.assign(p.cena.dataset, { modo: 'mestre', lista: 'false', animo: 'calma' })
     const vazia = loja.itens.length === 0
+    if (renomeando === null) nomeando.current = null
+    refazendo.current = true
     p.vitrine.mostrar({
       prateleiras, porPagina: loja.vitrine.porPagina ?? POR_PAGINA, soComVarias: false, pecas: loja.itens.map(pecaDe), aba: abaDaPrateleira,
       maisAbas: () => el('span', { class: 'aba-loja', attr: { 'data-nova': '' } }, botao({ class: 'aba-loja__nome', k: 'nova-prateleira', attr: { title: 'Solte aqui uma pasta para ela virar prateleira' }, aoClicar: () => criarPrateleira() }, icone('mais'), 'Prateleira')),
       convite: { chave: ['mestre', vazia], fazer: () => el('div', { class: 'convite convite--mestre' }, el('strong', { texto: vazia ? 'A vitrine está vazia' : 'Esta prateleira está vazia' }), el('p', { texto: 'Arraste do Acervo uma coisa, várias, ou uma pasta inteira. Uma imagem do computador também pode ser solta aqui.' })) },
     })
+    refazendo.current = false
+    if (nomeando.current?.novo === true) {
+      nomeando.current.novo = false
+      nomeando.current.no.focus({ preventScroll: true })
+      nomeando.current.no.select()
+    }
     p.vestir(loja.vitrine.cenario ?? LUGAR_DE_FABRICA, loja.vitrine.fundo)
     p.nomear(loja.nome, loja.vitrine.quem, [])
     const mesa = naFrente?.tela?.mesa
