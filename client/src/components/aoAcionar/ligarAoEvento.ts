@@ -15,6 +15,8 @@ import { gasEm } from '../../regras/gas'
 import { passagemFechada } from '../../regras/abreEFecha/estado'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { ehRalo } from '../../regras/ralo'
+import { vulcaoNoPonto } from '../../regras/erupcao'
+import { alvoDoVulcao } from '../../regras/automacao/efeitos/vulcao'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore, type AcionavelDoMapa } from '../../stores/mapStore'
 import { useMenuDoAlvoStore } from '../../stores/menuDoAlvoStore'
@@ -33,7 +35,7 @@ function nomeDe(map: MapData, proposta: EfeitoDaAutomacao | undefined): NomeNaFr
 }
 
 /**
- * O ALVO SOB O CLIQUE, na ordem do que está por cima: a comporta, a porta, a luz, o gás, a água e, por último, a sala
+ * O ALVO SOB O CLIQUE, na ordem do que está por cima: a comporta, a porta, a luz, o gás, a cratera do vulcão, a água e, por último, a sala
  * (vapor, fumaça, esteira). O próprio acionável e os outros objetos não são alvo: o clique passa por eles.
  */
 export function alvoNoPonto(map: MapData, ponto: Ponto, piso: number, acionavel: AcionavelDoMapa): AlvoDoClique | null {
@@ -52,6 +54,9 @@ export function alvoNoPonto(map: MapData, ponto: Ponto, piso: number, acionavel:
   if (luz !== null) return { tipo: 'luz', id: luz.id, apagada: luz.apagada === true }
   const gas = gasEm(map.gas, ponto, piso)
   if (gas !== null) return { tipo: 'gas', id: gas.id }
+  // A cratera antes da água: o lago de lava dentro dela é o vulcão.
+  const vulcao = vulcaoNoPonto(map, piso, ponto)
+  if (vulcao !== null) return { tipo: 'vulcao', id: alvoDoVulcao(piso, vulcao) }
   const agua = aguaNoPonto(doPiso.aguas ?? [], map.grid, ponto.x, ponto.y)
   if (agua !== null) return { tipo: 'agua', id: agua.id, alta: agua.nivel === 'alta', enche: agua.enchente !== undefined }
   const sala = roomsAt(doPiso.regions, ponto)[0]

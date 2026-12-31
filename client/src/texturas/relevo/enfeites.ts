@@ -36,6 +36,9 @@ export const ALCANCE_DO_ENFEITE = 5
 /** A meia medida do controle é o mato do protótipo. */
 const MEIO = 0.5
 const PERTO_DA_PONTE = 2
+/** Até onde se pergunta, em quadrados, se em volta tudo foi visto (a maior copa cabe nisso), e com quanto não nasce nada. */
+const ALCANCE_DA_VISTA = 2
+const MENOR_VISTA = 0.75
 
 /** Quanto escurece a pedra solta em chão de vulcão: a do programa é clara e tem musgo. */
 const LUZ_DA_PEDRA_QUEIMADA = 0.5
@@ -58,6 +61,17 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
     return i < 0 || j < 0 || i >= L || j >= A ? -1 : j * L + i
   }
   const pontas = pontes.flatMap((p) => [p.a, p.b])
+  /** Até que distância daqui tudo já foi visto, na tela da jogadora. */
+  const vistaEmVolta = (x: number, y: number): number => {
+    if (conhecido === null) return Infinity
+    for (let d = 0.25; d <= ALCANCE_DA_VISTA; d += 0.25) {
+      for (let k = 0; k < 16; k += 1) {
+        const v = olha(x + Math.cos(k * 0.3927) * d, y + Math.sin(k * 0.3927) * d)
+        if (v >= 0 && conhecido[v] === 0) return d - 0.25
+      }
+    }
+    return Infinity
+  }
   for (let j = bj * BLOCO_DE_ENFEITES; j < Math.min(A / 2, (bj + 1) * BLOCO_DE_ENFEITES); j += 1) {
     for (let i = bi * BLOCO_DE_ENFEITES; i < Math.min(L / 2, (bi + 1) * BLOCO_DE_ENFEITES); i += 1) {
       const s = (k: number): number => sorteDoEnfeite(i, j, k)
@@ -67,15 +81,16 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
       const h = H[q]
       const m = mato[q]
       let [cai, sobe, muda, encosta] = [0, 0, false, false]
-      let [escuro, rente] = [false, false]
-      for (let k = 0; k < 8 && !escuro; k += 1) {
+      // Perto do que ela não viu só nasce o que cabe inteiro no que ela já viu. A mata acaba no tamanho de cada copa, e não numa linha reta, e a
+      // conta só lê o que ela sabe: não diz se há mais mata adiante.
+      const ateAVista = vistaEmVolta(x, y)
+      if (ateAVista < MENOR_VISTA) continue
+      let rente = false
+      for (let k = 0; k < 8; k += 1) {
         for (const d of [0.6, 1.3, 2.2, 3.1]) {
           const v = olha(x + Math.cos(k * 0.785) * d, y + Math.sin(k * 0.785) * d)
           if (v < 0) continue
-          if (conhecido !== null && conhecido[v] === 0) {
-            escuro = true
-            break
-          }
+          if (conhecido !== null && conhecido[v] === 0) break
           // Copa que chega até a beira tapa justo a pedra clara que diz qual é o lado alto.
           if (H[v] < h) rente = true
           if (d > 3) continue
@@ -85,11 +100,16 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
           if (d < 2 && pass[v] !== 0) encosta = true
         }
       }
-      if (escuro || pontas.some(([px, py]) => Math.hypot(px - x, py - y) < PERTO_DA_PONTE)) continue
+      if (pontas.some(([px, py]) => Math.hypot(px - x, py - y) < PERTO_DA_PONTE)) continue
       const bosque = ruido(x * 0.085 + 3, y * 0.085 + 8) + ruido(x * 0.24, y * 0.24) * 0.4
       const t = s(3) / vezes
       const giro = s(4) * Math.PI * 2
-      const por = (nome: NomeDaPeca, tam: number, luz = 1): void => void o.push(enfeite(nome, x, y, h, tam, giro, luz, m === VULCANICA || m === CINZA))
+      const por = (nome: NomeDaPeca, tam: number, luz = 1): void => {
+        const novo = enfeite(nome, x, y, h, tam, giro, luz, m === VULCANICA || m === CINZA)
+        if (novo.raio <= ateAVista) o.push(novo)
+        // Onde a copa não cabe, o mato baixo segue até a beira da vista.
+        else if (m === GRAMA && novo.raio > 1) o.push(enfeite(s(7) < 0.5 ? 'moita0' : 'tufo0', x, y, h, MENOR_VISTA + s(6) * 0.2, giro, 0.92, false))
+      }
       const escolhe = (lista: readonly NomeDaPeca[]): NomeDaPeca => lista[Math.floor(s(5) * lista.length)]
       const pedras: readonly NomeDaPeca[] = m === AREIA ? ['arenito0', 'arenito1'] : ['pedra1', 'pedra2', 'pedra2', 'pedra4', 'pedra4']
       // No pé da face cai pedra e cresce mato: é o que dá a escala da parede.

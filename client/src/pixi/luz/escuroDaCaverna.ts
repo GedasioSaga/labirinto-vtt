@@ -8,8 +8,11 @@
  *
  * De dia não há tinta: o mapa de luz liga com tinta branca, só com as luzes de dentro, e o lado de fora volta ao branco. Branco no multiply
  * não muda nada: fora da caverna a cena sai pixel a pixel a de antes.
+ *
+ * O mestre vê a hora só em parte (`Tinta.alfa`), e o escuro da caverna inteiro: com o mapa de luz todo pela metade, a caverna clareava justo de
+ * tarde e de noite. Com ela o mapa dele sai cheio, e o véu branco devolve ao lado de fora a mesma parte de sempre.
  */
-import { BufferImageSource, Container, Sprite, Texture } from 'pixi.js'
+import { BufferImageSource, Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { noEscuroDaCaverna, type CelulasDoEscuro, type EscuroDaCaverna } from '../../regras/caverna/escuro'
 import { CELULAS } from '../../regras/caverna/malha'
 import type { RegionPoint } from '../../types/map'
@@ -29,6 +32,8 @@ export interface CamadaDoEscuro {
   readonly claros: Container
   /** Devolve o que entra na chave do desenho. */
   readonly atualizar: (escuro: EscuroDaCaverna | null, tinta: Tinta) => string
+  /** Por cima de tudo, luzes e telhados: o véu do lado de fora. */
+  readonly veu: Container
   /** Há derrame a apagar: os claros precisam de uma folha só deles. */
   readonly apaga: () => boolean
   readonly nasceDentro: (p: RegionPoint) => boolean
@@ -47,14 +52,21 @@ function textura({ L, A }: CelulasDoEscuro, alfa: (q: number) => number): Textur
   return new Texture({ source: new BufferImageSource({ resource: pixels, width: L, height: A, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'linear' }) })
 }
 
-/** `brilhos`: onde mora a névoa das chamas. */
-export function criarEscuroDaCaverna(brilhos: Container): CamadaDoEscuro {
+/** `brilhos`: onde mora a névoa das chamas. `alem`: até onde a tinta passa da borda do mapa, em px. */
+export function criarEscuroDaCaverna(brilhos: Container, alem: number): CamadaDoEscuro {
   const no = new Container()
   const filtros = new Container()
   const devolve = new Sprite(Texture.EMPTY)
   const escurece = new Sprite(Texture.EMPTY)
   no.visible = false
-  no.addChild(filtros, devolve, escurece)
+  // A parte da hora que o mestre não vê: dentro da caverna sai antes do escuro dela; lá fora, depois de tudo.
+  const clareiaDentro = new Sprite(Texture.EMPTY)
+  const veu = new Container()
+  const clareiaFora = new Sprite(Texture.EMPTY)
+  const alemDoMapa = new Graphics()
+  veu.visible = false
+  veu.addChild(clareiaFora, alemDoMapa)
+  no.addChild(clareiaDentro, filtros, devolve, escurece)
   const folha = new Container()
   const claros = new Container()
   const apagaOClaro = new Sprite(Texture.EMPTY)
@@ -64,18 +76,25 @@ export function criarEscuroDaCaverna(brilhos: Container): CamadaDoEscuro {
   apagaOBrilho.zIndex = 1
   apagaOClaro.blendMode = 'erase'
   apagaOBrilho.blendMode = 'erase'
-  const deFora: readonly Sprite[] = [devolve, apagaOClaro, apagaOBrilho]
-  for (const sprite of deFora) sprite.visible = false
+  const deFora: readonly Sprite[] = [devolve, apagaOClaro, apagaOBrilho, clareiaFora]
+  const deDentro: readonly Sprite[] = [clareiaDentro, escurece]
+  for (const sprite of [devolve, apagaOClaro, apagaOBrilho]) sprite.visible = false
   let feitas: { readonly celulas: CelulasDoEscuro; readonly dentro: Texture; readonly fora: Texture } | null = null
   let versao = 0
   let fatorLaFora = 1
 
   function largar(): void {
     if (feitas === null) return
-    for (const sprite of [escurece, ...deFora]) sprite.texture = Texture.EMPTY
+    for (const sprite of [...deDentro, ...deFora]) sprite.texture = Texture.EMPTY
     feitas.dentro.destroy(true)
     feitas.fora.destroy(true)
     feitas = null
+  }
+
+  function cobrirAlemDoMapa(largura: number, altura: number): void {
+    alemDoMapa.clear()
+    for (const [x, y, w, h] of [[-alem, -alem, largura + alem * 2, alem], [-alem, altura, largura + alem * 2, alem], [-alem, 0, alem, altura], [largura, 0, alem, altura]]) alemDoMapa.rect(x, y, w, h)
+    alemDoMapa.fill({ color: 0xffffff })
   }
 
   const nasceDentro = (p: RegionPoint): boolean => feitas !== null && noEscuroDaCaverna(feitas.celulas, p.x, p.y)
@@ -85,8 +104,13 @@ export function criarEscuroDaCaverna(brilhos: Container): CamadaDoEscuro {
     filtros,
     folha,
     claros,
-    atualizar(escuro, { rgb, fatorDaLuz }) {
+    veu,
+    atualizar(escuro, { rgb, alfa, fatorDaLuz }) {
       no.visible = escuro !== null
+      veu.visible = escuro !== null && alfa < 1
+      clareiaDentro.visible = alfa < 1
+      veu.alpha = 1 - alfa
+      clareiaDentro.alpha = 1 - alfa
       fatorLaFora = fatorDaLuz
       // Quanto tirar da luz de dentro, lá fora, para ela valer ali o que a hora manda.
       const tira = escuro === null ? 0 : 1 - fatorDaLuz
@@ -104,9 +128,10 @@ export function criarEscuroDaCaverna(brilhos: Container): CamadaDoEscuro {
       if (feitas === null || feitas.celulas !== celulas) {
         largar()
         feitas = { celulas, dentro: textura(celulas, (q) => celulas.valor[q]), fora: textura(celulas, (q) => 255 - celulas.valor[q]) }
-        escurece.texture = feitas.dentro
+        for (const sprite of deDentro) sprite.texture = feitas.dentro
         for (const sprite of deFora) sprite.texture = feitas.fora
-        for (const sprite of [escurece, ...deFora]) sprite.scale.set(celulas.grade / CELULAS)
+        for (const sprite of [...deDentro, ...deFora]) sprite.scale.set(celulas.grade / CELULAS)
+        cobrirAlemDoMapa((celulas.L * celulas.grade) / CELULAS, (celulas.A * celulas.grade) / CELULAS)
         versao += 1
       }
       escurece.tint = cor
@@ -114,7 +139,7 @@ export function criarEscuroDaCaverna(brilhos: Container): CamadaDoEscuro {
       devolve.tint = rgb
       devolve.alpha = tira
       apagaOClaro.alpha = tira
-      return `${versao}|${forca}|${cor}`
+      return `${versao}|${forca}|${cor}|${alfa}`
     },
     apaga: () => apagaOClaro.visible,
     nasceDentro,
@@ -124,6 +149,7 @@ export function criarEscuroDaCaverna(brilhos: Container): CamadaDoEscuro {
       largar()
       apagaOBrilho.destroy()
       no.destroy({ children: true })
+      veu.destroy({ children: true })
       folha.destroy({ children: true })
     },
   }

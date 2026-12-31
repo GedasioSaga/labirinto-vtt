@@ -13,6 +13,7 @@ import { useAdventureStore } from '../../stores/adventureStore'
 import { atmosferaQueValeAqui } from '../../stores/atmosferaDaCampanha'
 import { useMapStore } from '../../stores/mapStore'
 import { danoQueCaiDoCeu } from '../../regras/danoDoCeu'
+import { danoDaLavaNaCena } from '../../regras/lavaQueFere'
 import { canhoesDaCena } from '../../lib/treino/canhaoNaLuta'
 import { danoDaQuedaNaCena } from '../../lib/treino/quedaNaLuta'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
@@ -114,7 +115,9 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   const danoDaQueda = useMemo(() => danoDaQuedaNaCena(mapa), [mapa])
   // 31/12: "O raio que eu soltar machuca", da atmosfera que vale na cena aberta, é o valor da opção "Raio do mestre".
   const danoDoRaio = useAdventureStore(() => atmosferaQueValeAqui(mapa)?.escolha.jogo?.raioFere?.dano ?? 0)
-  const opcoesDaLuta = useMemo<OpcoesDoRobo>(() => ({ ...opcoes, canhoes, ...(danoDoCeu > 0 ? { danoDoCeu } : {}), ...(danoDaQueda > 0 ? { danoDaQueda } : {}), ...(danoDoRaio > 0 ? { danoDoRaio } : {}) }), [opcoes, danoDoCeu, canhoes, danoDaQueda, danoDoRaio])
+  // 31/12: "Esta lava fere", da lava mais forte da cena aberta, é o valor da opção "Lava que fere".
+  const danoDaLava = useMemo(() => danoDaLavaNaCena(mapa), [mapa])
+  const opcoesDaLuta = useMemo<OpcoesDoRobo>(() => ({ ...opcoes, canhoes, ...(danoDoCeu > 0 ? { danoDoCeu } : {}), ...(danoDaQueda > 0 ? { danoDaQueda } : {}), ...(danoDoRaio > 0 ? { danoDoRaio } : {}), ...(danoDaLava > 0 ? { danoDaLava } : {}) }), [opcoes, danoDoCeu, canhoes, danoDaQueda, danoDoRaio, danoDaLava])
   const [rodando, setRodando] = useState<Rodando | null>(null)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   const [erroDaMeta, setErroDaMeta] = useState<string | null>(null)
@@ -130,7 +133,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   // Ficha que sumiu da pasta (apagada em outra página) sai da mesa.
   const ladosVivos = useMemo(() => ({ a: lados.a.filter((ficha) => porId.has(ficha.id)), b: lados.b.filter((ficha) => porId.has(ficha.id)) }), [lados, porId])
   // As opções e o catálogo entram na chave: mudar uma opção deixa o resultado de antes marcado como velho.
-  const extraDaChave = `${chaveDasOpcoes(opcoes)}|${catalogo.map((condicao) => condicao.id).join(',')}|ceu:${danoDoCeu}|canhao:${canhoes.a ?? 0},${canhoes.b ?? 0}|queda:${danoDaQueda}|raio:${danoDoRaio}`
+  const extraDaChave = `${chaveDasOpcoes(opcoes)}|${catalogo.map((condicao) => condicao.id).join(',')}|ceu:${danoDoCeu}|canhao:${canhoes.a ?? 0},${canhoes.b ?? 0}|queda:${danoDaQueda}|raio:${danoDoRaio}|lava:${danoDaLava}`
   const chave = chaveDaMontagem(ladosVivos, semente, extraDaChave)
   const nA = vagasNoLado(ladosVivos.a)
   const nB = vagasNoLado(ladosVivos.b)

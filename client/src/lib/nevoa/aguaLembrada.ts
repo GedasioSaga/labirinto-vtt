@@ -56,11 +56,12 @@ function mesmoValor(a: unknown, b: unknown): boolean {
   return Object.is(a, b) || (typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b))
 }
 
-/** O nome é do mestre e não vai para ela: só ele mudou, e a água é a mesma. */
+/** O nome e o dano são do mestre e não vão para ela: só eles mudaram, e a água é a mesma. */
+const SO_DO_MESTRE: ReadonlySet<string> = new Set(['nome', 'dano'])
 function camposQueMudaram(a: Agua, b: Agua): string[] {
   const deB = new Map<string, unknown>(Object.entries(b))
   const campos = new Map<string, unknown>(Object.entries(a))
-  return [...new Set([...campos.keys(), ...deB.keys()])].filter((campo) => campo !== 'nome' && !mesmoValor(campos.get(campo), deB.get(campo)))
+  return [...new Set([...campos.keys(), ...deB.keys()])].filter((campo) => !SO_DO_MESTRE.has(campo) && !mesmoValor(campos.get(campo), deB.get(campo)))
 }
 
 const mesmaAgua = (a: Agua | null, b: Agua | null): boolean => a === b || (a !== null && b !== null && camposQueMudaram(a, b).length === 0)

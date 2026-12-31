@@ -52,6 +52,8 @@ interface NoPalco {
   readonly pedras: PedraDaErupcao[]
   /** A força da fumaça agora, que não pula quando a erupção começa ou acaba. */
   folego: number
+  /** O último estouro dele que tremeu a tela: cada vulcão tem a sua conta. */
+  tremeu: number
 }
 
 /** A cor do bafo velho: a mesma, meio caminho para o claro do ar. */
@@ -85,7 +87,6 @@ export function criarErupcaoNoPalco({ el, tela, relogio, semMovimento }: {
   let vivos: readonly NoPalco[] = []
   let abrigada: (p: RegionPoint) => boolean = () => false
   let acordado = false
-  let ultimoTremor = -1
 
   function posarFumaca(vivo: NoPalco, t: number, dt: number, parada: boolean): void {
     const { erupcao: { boca, fumaca: sai, ciclo }, colunas } = vivo
@@ -158,9 +159,14 @@ export function criarErupcaoNoPalco({ el, tela, relogio, semMovimento }: {
     }
   }
 
-  function tremerATela(forca: number, estouro: { readonly numero: number; readonly desde: number; readonly forte: boolean }): void {
-    if (!estouro.forte || estouro.numero === ultimoTremor || estouro.desde > 0.3) return
-    ultimoTremor = estouro.numero
+  /** Este estouro ainda não tremeu a tela? */
+  function tremeAgora(vivo: NoPalco, estouro: { readonly numero: number; readonly desde: number; readonly forte: boolean }): boolean {
+    if (!estouro.forte || estouro.numero === vivo.tremeu || estouro.desde > 0.3) return false
+    vivo.tremeu = estouro.numero
+    return true
+  }
+
+  function tremerATela(forca: number): void {
     // Com o botão do mouse apertado, a tela que anda levaria junto o que ele arrasta.
     if (tela.matches(':active')) return
     tremer(tela, false, TREMOR.seguros.map((k) => k * TREMOR.ate * (0.35 + 0.65 * forca)), TREMOR.duracaoMs)
@@ -169,7 +175,7 @@ export function criarErupcaoNoPalco({ el, tela, relogio, semMovimento }: {
   function quadro(relogioDoPixi: Pick<Ticker, 'deltaMS'>): void {
     const [t, dt, parada] = [Date.now() / 1000, Math.min(0.1, relogioDoPixi.deltaMS / 1000), semMovimento()]
     for (const c of [marcas, calor, corpos, brilhos]) c.comecar()
-    let [claraoAgora, quantas] = [0, 0]
+    let [claraoAgora, quantas, tremor] = [0, 0, 0]
     for (const vivo of vivos) {
       const { erupcao, pedras } = vivo
       const { grade, boca, ciclo } = erupcao
@@ -193,8 +199,10 @@ export function criarErupcaoNoPalco({ el, tela, relogio, semMovimento }: {
         } else noChao(pedra, grade, erupcao.pedras?.marca ?? 1, parada)
       }
       claraoAgora = Math.max(claraoAgora, (erupcao.clarao ?? 0) * brilha)
-      if (!parada && estouro !== null && erupcao.tremor !== undefined) tremerATela(erupcao.tremor, estouro)
+      if (!parada && estouro !== null && erupcao.tremor !== undefined && tremeAgora(vivo, estouro)) tremor = Math.max(tremor, erupcao.tremor)
     }
+    // Dois vulcões que estouram juntos tremem a tela uma vez, com a força do mais forte.
+    if (tremor > 0) tremerATela(tremor)
     for (const c of [marcas, calor, corpos, brilhos]) c.fechar()
     veu.alpha = claraoAgora * CLARAO_NO_MAXIMO
     clarao.visible = claraoAgora > 0.01
@@ -217,7 +225,7 @@ export function criarErupcaoNoPalco({ el, tela, relogio, semMovimento }: {
   const nova = (erupcao: ErupcaoNaTela): NoPalco => {
     const colunas = erupcao.boca === undefined || erupcao.fumaca === undefined ? [] : COLUNAS.map(() => criarBafos(true, 'escuro'))
     if (colunas.length > 0) fumaca.addChild(...colunas.map(({ no }) => no))
-    return { erupcao, colunas, pedras: [], folego: FUMACA.calma }
+    return { erupcao, colunas, pedras: [], folego: FUMACA.calma, tremeu: -1 }
   }
 
   return {

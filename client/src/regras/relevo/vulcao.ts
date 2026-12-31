@@ -5,9 +5,10 @@
  */
 import { comAguas, corProntaDaLava, semCamposVazios } from '../../lib/agua/dados'
 import { caixaDaAgua, pontoNaAgua } from '../../lib/agua/forma'
+import { LAVA_VIVA_DE_FABRICA } from '../../lib/agua/viva'
 import { comCarimbos, novoIdDeCarimbo, TETO_DE_CARIMBOS } from '../../lib/carimbos'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import type { Agua, Carimbo, MapData } from '../../types/map'
+import type { Agua, Carimbo, DanoDaLava, MapData } from '../../types/map'
 import type { AlturasDoPiso, FormaDoRelevo, LagoDoRelevo, ManchaDeCelulas, MontanhaDoRelevo, RioDoRelevo, TintaDoRelevo } from '../../types/mapa/relevo'
 import type { AtividadeDoVulcao, EscolhasDaErupcao, VulcaoDaMontanha } from '../../types/mapa/vulcao'
 import type { CaraDaAgua } from '../caverna/aguaDaCaverna'
@@ -293,7 +294,9 @@ function assentar(map: MapData, piso: number, m: MontanhaDoRelevo, vulcao: Omit<
   const cheio = lugaresCheios(map, piso, cena, new Set(lavas))
   let proximo = Math.max(cena.piso.proximo, antes === null ? Number(m.id) + 1 : 0)
   const numerar = (): string => String(proximo++)
-  const cara = LAVA[vulcao.atividade]
+  // O rio que nasce num sorteio novo fere como os que já estavam ali.
+  const dano = map.aguas?.find((a) => lavas.includes(a.id) && a.dano !== undefined)?.dano
+  const cara: CaraDaAgua = { ...LAVA[vulcao.atividade], ...LAVA_VIVA_DE_FABRICA, ...(dano === undefined ? {} : { dano }) }
   const [riosDeAntes, lagoDeAntes] = [velhas.filter((f) => f.tipo === 'rio'), velhas.find((f) => f.tipo === 'lago')]
   const aguas: AguaDoGesto[] = []
   const lavaDe = (guardada: string | undefined): string => {
@@ -369,6 +372,27 @@ export function mudarAtividade(map: MapData, piso: number, id: string, atividade
   const cara = LAVA[atividade]
   const trocar = (a: Agua): Agua => (lavas.has(a.id) ? semCamposVazios({ ...a, ...cara, brilhoDaLava: cara.brilhoDaLava, barra: cara.barra }) : a)
   return { ...feito, map: comAguas(feito.map, (feito.map.aguas ?? []).map(trocar)) }
+}
+
+export const vulcaoPeloId = (map: MapData, piso: number, id: string): VulcaoDaMontanha | null => vulcaoNoAndar(map, piso, id)?.vulcao ?? null
+
+/** As águas do mapa que são lava deste vulcão. */
+function lavasDoVulcao(map: MapData, piso: number, id: string): ReadonlySet<string> {
+  const m = vulcaoNoAndar(map, piso, id)
+  return new Set(m?.vulcao === undefined ? [] : aguasDoVulcao(cenaDoRelevo(map, piso).piso, m))
+}
+
+/** "Esta lava fere" do vulcão: o da primeira lava dele que o tem. */
+export function danoDaLavaDoVulcao(map: MapData, piso: number, id: string): DanoDaLava | undefined {
+  const lavas = lavasDoVulcao(map, piso, id)
+  return (map.aguas ?? []).find((a) => lavas.has(a.id) && a.dano !== undefined)?.dano
+}
+
+/** A mesma escolha em todas as lavas dele: o lago e os rios. */
+export function mudarDanoDaLava(map: MapData, piso: number, id: string, dano: DanoDaLava): RelevoNoMapa {
+  const lavas = lavasDoVulcao(map, piso, id)
+  if (lavas.size === 0) return nada(map)
+  return { ...nada(map), map: comAguas(map, (map.aguas ?? []).map((a) => (lavas.has(a.id) ? semCamposVazios({ ...a, dano }) : a))) }
 }
 
 /** `undefined` numa escolha = volta à de fábrica. */

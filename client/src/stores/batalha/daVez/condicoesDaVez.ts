@@ -330,11 +330,13 @@ export function criarCondicoesDaVez({ nucleo, fatiaDosSelos }: ContextoDasCondic
       const personagemId = entra.personagemId
       for (const efeito of efeitosDaVez(novos.selos, entra.tokenId, 'comeco')) aplicarEfeito(entra, personagemId, efeito)
       // A chuva de fogo (mecânica 7, 15/12/2026) e as pedras do vulcão: quem começa a vez a céu aberto perde o "Dano a céu aberto" da cena.
-      const doCeu = mesa.danoDoCeu?.(sceneKey, entra.tokenId)
-      if (doCeu !== undefined && doCeu.dano > 0) {
-        const { perdeu, segurou } = tirarVida(personagemId, entra.tokenId, doCeu.dano, false, null)
+      // A lava em que ela está (31/12/2026) vem depois, na linha dela.
+      const doLugar = [mesa.danoDoCeu?.(sceneKey, entra.tokenId), { dano: mesa.danoDaLava?.(sceneKey, entra.tokenId) ?? 0, de: 'Lava' }]
+      for (const daqui of doLugar) {
+        if (daqui === undefined || daqui.dano <= 0) continue
+        const { perdeu, segurou } = tirarVida(personagemId, entra.tokenId, daqui.dano, false, null)
         tokenIds.add(entra.tokenId)
-        textos.push(`${doCeu.de} em ${nomeDe(entra.tokenId)}: ${perdeu + segurou === 0 ? 'nada a tirar' : `-${perdeu} HP${segurou > 0 ? ` (o Escudo segura ${segurou})` : ''}`}`)
+        textos.push(`${daqui.de} em ${nomeDe(entra.tokenId)}: ${perdeu + segurou === 0 ? 'nada a tirar' : `-${perdeu} HP${segurou > 0 ? ` (o Escudo segura ${segurou})` : ''}`}`)
       }
       // D8: "Tentar sair" de cada selo que sai pagando, na vez dele (o jogador dono o vê na tira, o mestre na faixa).
       const antes = novos.combate?.[personagemId] ?? null
