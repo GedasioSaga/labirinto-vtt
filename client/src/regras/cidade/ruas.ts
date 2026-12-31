@@ -8,6 +8,7 @@ import { buildCaminhoShape, comTerreno } from '../../lib/terrenoDoChao'
 import type { FloorPiece, FloorShape, MapData } from '../../types/map'
 import type { BairroDoMapa, CidadeDoMapa } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
+import { ehBeira } from './mar/obraDaRua'
 import type { LugarNoMapa } from '../../types/mapa/lugares'
 import { PRIMEIRA_CHAVE_DE_BECO } from './becos'
 import { caixaDosPontos, numeroDoTexto, type Caixa, type Ponto } from './contas'
@@ -68,7 +69,7 @@ const semRuas = new WeakMap<FloorPiece[], FloorPiece[]>()
 export function semAsRuasPintadas(floor: FloorPiece[]): FloorPiece[] {
   let resto = semRuas.get(floor)
   if (resto === undefined) {
-    resto = floor.filter((p) => chaoDaRuaPintada(p) === null && p.obra?.feitio !== 'costao')
+    resto = floor.filter((p) => chaoDaRuaPintada(p) === null && !ehBeira(p.obra?.feitio))
     if (resto.length === floor.length) resto = floor
     semRuas.set(floor, resto)
   }
@@ -124,7 +125,7 @@ export function ruaDoMestre(peca: FloorPiece, grade: number): RuaDaCena | null {
 const comObra = ({ obra }: Pick<FloorPiece, 'obra'>): Pick<RuaDaCena, 'obra'> => (obra === undefined ? {} : { obra })
 
 /** O Caminho serve de rua: corredor do térreo que soma chão, com material e à vista. */
-export const serveDeRua = (peca: FloorPiece): boolean => peca.op === 'add' && peca.obra?.feitio !== 'costao' && peca.material !== undefined && peca.hidden !== true && peca.shape.kind === 'corridor' && pisoDe(peca) === 0
+export const serveDeRua = (peca: FloorPiece): boolean => peca.op === 'add' && !ehBeira(peca.obra?.feitio) && peca.material !== undefined && peca.hidden !== true && peca.shape.kind === 'corridor' && pisoDe(peca) === 0
 
 const SEM_LUGARES: LugarNoMapa[] = []
 const dosLugares = new WeakMap<readonly LugarNoMapa[], ReadonlySet<string>>()

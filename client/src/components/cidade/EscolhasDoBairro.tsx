@@ -1,3 +1,4 @@
+import { PALETAS_DO_IMPERIO } from '../../regras/cidade/imperio/estilos'
 import { PALETAS } from '../../regras/cidade/modelos'
 import { useMapStore } from '../../stores/mapStore'
 import type { EscolhasDoBairro as Escolhas, PaletaDoBairro } from '../../types/mapa/cidade'
@@ -5,25 +6,27 @@ import { Toggle } from '../Toggle'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
 import { Regua } from './Regua'
 
-const CORES = PALETAS.map((p) => ({ valor: p.id, nome: p.nome }))
 
 function CorDosTelhados({ valor, aoMudar }: { readonly valor: PaletaDoBairro; readonly aoMudar: (paleta: PaletaDoBairro) => void }) {
+  // Cada império tem os telhados da terra dele.
+  const estilo = useMapStore((s) => s.map.cidade?.imperio?.estilo)
+  const paletas = estilo === undefined ? PALETAS : PALETAS_DO_IMPERIO.filter((p) => p.estilo === estilo)
   return (
     <div className="lb-field">
       <p className="lb-label lb-cidade-titulo">
         Cor dos telhados
-        <output>{PALETAS.find((p) => p.id === valor)?.nome}</output>
+        <output>{paletas.find((p) => p.id === valor)?.nome}</output>
       </p>
       <GrupoDeEscolha
         rotulo="Cor dos telhados"
         className="lb-cidade-cores"
         opcaoClassName="lb-cidade-cor"
-        opcoes={CORES}
+        opcoes={paletas.map((p) => ({ valor: p.id, nome: p.nome }))}
         valor={valor}
         aoEscolher={aoMudar}
         desenhar={(id) => (
           <span className="lb-cidade-cor__tons" aria-hidden="true">
-            {PALETAS.find((p) => p.id === id)?.tons.slice(0, 4).map(([, cor], i) => <span key={i} style={{ background: cor }} />)}
+            {paletas.find((p) => p.id === id)?.tons.slice(0, 4).map(([, cor], i) => <span key={i} style={{ background: cor }} />)}
           </span>
         )}
       />
@@ -31,13 +34,15 @@ function CorDosTelhados({ valor, aoMudar }: { readonly valor: PaletaDoBairro; re
   )
 }
 
-export function EscolhasDoBairro({ chave, valor, paleta, novo = false, aoMudar, aoTrocarACor }: {
+export function EscolhasDoBairro({ chave, valor, paleta, novo = false, semCor = false, aoMudar, aoTrocarACor }: {
   /** Outro bairro escolhido: as réguas começam de novo, com os valores dele. */
   readonly chave: string
   readonly valor: Escolhas
   readonly paleta: PaletaDoBairro
   /** O cartão do próximo bairro: o campo em volta ainda não está decidido. */
   readonly novo?: boolean
+  /** A cor sai de outra escolha, como a classe do bairro da capital. */
+  readonly semCor?: boolean
   readonly aoMudar: (muda: Partial<Escolhas>, juntar?: string) => void
   readonly aoTrocarACor: (paleta: PaletaDoBairro) => void
 }) {
@@ -45,7 +50,7 @@ export function EscolhasDoBairro({ chave, valor, paleta, novo = false, aoMudar, 
   const deTelhas = useMapStore((s) => s.map.cidade?.estilo === undefined)
   return (
     <>
-      {deTelhas && <CorDosTelhados valor={paleta} aoMudar={aoTrocarACor} />}
+      {deTelhas && !semCor && <CorDosTelhados valor={paleta} aoMudar={aoTrocarACor} />}
       <Regua key={`aperto-${chave}`} id="lb-cidade-distancia" rotulo="Distância" menos="Espaçado" mais="Apertado" valor={valor.aperto} aoMudar={(aperto, juntar) => aoMudar({ aperto }, juntar)} />
       <Regua key={`torto-${chave}`} id="lb-cidade-tracado" rotulo="Traçado" menos="Reto" mais="Torto" valor={valor.torto} aoMudar={(torto, juntar) => aoMudar({ torto }, juntar)} />
       <Regua key={`tamanho-${chave}`} id="lb-cidade-tamanho" rotulo="Tamanho das casas" menos="Pequenas" mais="Grandes" valor={valor.tamanho} aoMudar={(tamanho, juntar) => aoMudar({ tamanho }, juntar)} />

@@ -154,7 +154,7 @@ export function faseDoPacote(ctx: {
     return memoryMode || isShapeKnown(contour, { points: contour.length > 0 ? [...contour, contour[0]] : contour, closed: false })
   }
   // TETO ABERTO (22/12/2026, item 20): a marca é DESTE recorte. A que vier no mapa do mestre é jogada fora (nas regiões).
-  const tetosAbertos = tetosAbertosDoRecorte({ ligado: lerCoberturas(map.coberturas)?.telhado?.ligado === true, caixas: roofBoxes, fechados: closedRoofIds, conheceOContorno })
+  const tetosAbertos = tetosAbertosDoRecorte({ ligado: lerCoberturas(map.coberturas)?.telhado?.ligado === true, caixas: roofBoxes.filter((c) => c.predio === undefined), fechados: closedRoofIds, conheceOContorno })
   /** Os desenhos que ele recebe, sem o que acaba na sala secreta fechada. Vêm antes: o mato da beira de um Caminho só vai com ele (`bordasVistas`). */
   const desenhosDele = naCamadaDoJogador('desenho', recalledList(map.drawings, drawings, memoryMode)).flatMap((inteiro) => {
     const d = naSecreta.desenho(inteiro)

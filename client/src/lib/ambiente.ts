@@ -17,6 +17,8 @@ import { comCorOuNada, lerCorDoAmbiente } from './corDoAmbiente'
 import { caminhosParaJogador } from './penhasco'
 import { comPiso, ehPiso } from './pisos'
 import { FORCA_DA_NEBLINA_MAX, FORCA_DA_NEBLINA_MIN, PINCELADAS_MAX, PONTOS_MAX, dividirPincelada, type ResultadoDaNeblina } from './neblina'
+import type { TempestadeDeFerro } from '../types/mapa/ambiente'
+import { lerTempestade } from '../regras/cidade/emVolta/tempestade'
 import { DIRECOES_DO_VENTO } from './ventoDaCena'
 
 /**
@@ -239,7 +241,7 @@ export function temPincelDoEfeito(lista: readonly PinceladaDeAmbiente[] | undefi
 
 /** A cena tem algum efeito de partícula do Ambiente para desenhar (chave ligada ou pincel)? A neblina é à parte. */
 export function temAmbiente(map: Pick<MapData, 'ambiente' | 'ambientePintado'>): boolean {
-  return EFEITOS_DO_AMBIENTE.some((e) => intensidadeNoMapaInteiro(map, e) > 0 || temPincelDoEfeito(map.ambientePintado, e)) || intensidadeDaChuvaDeFogo(map) > 0
+  return EFEITOS_DO_AMBIENTE.some((e) => intensidadeNoMapaInteiro(map, e) > 0 || temPincelDoEfeito(map.ambientePintado, e)) || map.ambiente?.tempestadeDeFerro?.ligada === true || intensidadeDaChuvaDeFogo(map) > 0
 }
 
 // ---------- fumaça e brasas: a quantidade de antes (`MapData.particulas`) ----------
@@ -273,6 +275,7 @@ export type MudancaDoAmbiente = Partial<{
   Partial<Pick<AmbienteDoMapa, 'vento' | 'relampago' | 'somDaChuva' | 'chaoMolha'>> & {
     /** `null` tira a chuva de fogo (volta ao padrão). */
     chuvaDeFogo?: ChuvaDeFogo | null
+    tempestadeDeFerro?: TempestadeDeFerro
   }
 
 function normalizarEfeito(efeito: EfeitoNoMapa): EfeitoNoMapa {
@@ -332,6 +335,7 @@ export function comAmbiente(map: MapData, mudanca: MudancaDoAmbiente): MapData {
   if (mudanca.chaoMolha !== undefined) atual.chaoMolha = mudanca.chaoMolha ? undefined : false
   if (mudanca.chuvaDeFogo === null) delete atual.chuvaDeFogo
   else if (mudanca.chuvaDeFogo !== undefined) atual.chuvaDeFogo = normalizarChuvaDeFogo(mudanca.chuvaDeFogo)
+  if (mudanca.tempestadeDeFerro !== undefined) atual.tempestadeDeFerro = lerTempestade(mudanca.tempestadeDeFerro)
   const novo = semVazios(atual)
   if (JSON.stringify(novo ?? null) === JSON.stringify(map.ambiente ?? null)) return map
   return comCampos(map, novo)
@@ -436,6 +440,8 @@ export function lerAmbiente(valor: unknown, particulas: ParticulasDaCena | undef
   if (bruto.chaoMolha === false) ambiente.chaoMolha = false
   const chuvaDeFogo = lerChuvaDeFogo(bruto.chuvaDeFogo)
   if (chuvaDeFogo !== undefined) ambiente.chuvaDeFogo = chuvaDeFogo
+  const tempestadeDeFerro = lerTempestade(bruto.tempestadeDeFerro)
+  if (tempestadeDeFerro !== undefined) ambiente.tempestadeDeFerro = tempestadeDeFerro
   // A fumaça e as brasas de antes (Luz da cena) viram a chave do Ambiente.
   if (ambiente.fumaca === undefined && particulas?.fumaca !== undefined) ambiente.fumaca = { ligada: true, intensidade: INTENSIDADE_DA_QUANTIDADE[particulas.fumaca] }
   if (ambiente.brasas === undefined && particulas?.brasas !== undefined) ambiente.brasas = { ligada: true, intensidade: INTENSIDADE_DA_QUANTIDADE[particulas.brasas] }

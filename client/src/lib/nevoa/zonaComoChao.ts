@@ -316,9 +316,11 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const gradeDaCidade = map.cidade?.grade ?? map.grid
   /** A MURALHA (P32) que só passa pela zona fica inteira também na lembrança, refeita sem o portão de lá: o buraco no muro mostraria a zona. */
   const semAZonaNasCasas = (lista: CasaVista[]): CasaVista[] => {
-    const [antes, depois] = [map.cidade, cortado.cidade].map((c) => (c?.muralhas === undefined ? undefined : cidadeInteira(c).casas))
+    const [antes, depois] = [map.cidade, cortado.cidade].map((c) => (c?.muralhas === undefined && c?.obras === undefined ? undefined : cidadeInteira(c).casas))
     const doMuro = (c: CasaVista): boolean => c.m !== undefined && antes?.has(c.id) === true
-    const saida = lembrancaDoMuroRefeito(lista.filter((c) => doMuro(c) || !casaMora(lugarDaVista(c), gradeDaCidade, mora)), antes, depois)
+    // A parte de monumento que ainda está no mapa sai ou fica com a de agora: o que sai inteiro sai inteiro da lembrança.
+    const fica = (c: CasaVista): boolean => doMuro(c) || (c.o !== undefined && antes?.has(c.id) === true ? depois?.has(c.id) === true : !casaMora(lugarDaVista(c), gradeDaCidade, mora))
+    const saida = lembrancaDoMuroRefeito(lista.filter(fica), antes, depois)
     return saida.length === lista.length && saida.every((c, i) => c === lista[i]) ? lista : saida
   }
   const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {

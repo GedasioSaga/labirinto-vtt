@@ -3,8 +3,9 @@
  * na rua por construção. Puro.
  */
 import type { BairroDoMapa, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
-import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, comprimento, curto, medirLinha, milesimo, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
-import { BAIRRO, CASAS_COMUNS, COR, MODELO, MODELOS, TONS, X, Y, cantosDaCasa, sortearPintura } from './modelos'
+import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, comprimento, curto, distanciaAoTrecho, medirLinha, milesimo, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
+import { VILAS } from './imperio/estilos'
+import { BAIRRO, CASAS_COMUNS, COR, MODELO, MODELOS, PRIMEIRA_VILA, TONS, X, Y, cantosDaCasa, ehArmazem, sortearPintura } from './modelos'
 import { andarAteBater, ehDaPraca } from './becos'
 import { cabe, daFrente, guardarCasa, riscar, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
 
@@ -16,6 +17,10 @@ const PARTE_DA_SEGUNDA_FILA = 0.045
 const MODELO_DO_REPASSE = 3
 /** Quanto o sorteio puxa para as maiores casas em volta da praça, em qualquer escolha de tamanho do bairro. */
 const PUXA_NA_PRACA = 0.35
+/** Dos lotes da rua dos nobres, os que tentam uma vila antes da casa. */
+const PARTE_DAS_VILAS = 0.75
+/** Na capital, da porta até a beira da rua, no máximo. */
+const PORTA_NA_RUA = 1
 /** O menor modelo de cada passada em volta da praça, antes da comum. */
 const MENORES_DA_PRACA: readonly number[] = [9, 7, 5, 3]
 /** Do meio da rua até onde se olha se há lote (duas casas à frente e duas para o lado), com folga. */
@@ -62,6 +67,9 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
     guardarCasa(T, casa)
   }
 
+  const naCapital = cena.monumentos !== undefined
+  const encostaNaRua = ([x, y]: Ponto): boolean => T.trechos.perto([x - PORTA_NA_RUA, y - PORTA_NA_RUA, x + PORTA_NA_RUA, y + PORTA_NA_RUA]).some(({ a, b, r }) => distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]) - r <= PORTA_NA_RUA)
+
   const tentarLote = (medida: MedidaDaLinha, meia: number, lado: number, s: number, A: Ponto, maior: number, menor: number, q: Sorteio): number => {
     const entorta = ((q(1) - 0.5) * 2 * torto * 6 * Math.PI) / 180
     for (let m = maior; m >= menor; m -= 1) {
@@ -76,6 +84,8 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
         const y = curto((A[1] + Z[1]) / 2 + Math.cos(a) * lado * f)
         if (zona !== null && !zona.aceita(x, y)) continue
         if (!cabe(T, x, y, giro, m)) continue
+        // Num beco que dobra, a casa larga corta a quina e a porta fica longe dele: na capital ela não serve.
+        if (naCapital && !encostaNaRua([x - (Math.sin(giro) * d) / 2, y + (Math.cos(giro) * d) / 2])) continue
         por(x, y, giro, m)
         return w
       }
@@ -123,7 +133,9 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
         continue
       }
       const maior = Math.max(menor, Math.min(teto, Math.floor(q(0) ** puxa * CASAS_COMUNS)))
-      const passo = tentarLote(medida, meia, lado, s, A, maior, menor, q)
+      // Os nobres moram em vilas, e só na rua: o que sobra entre elas é casa comum.
+      const vila = bairro.classe === 'nobres' && !rua.beco && teto > MODELO_DO_REPASSE && q(5) < PARTE_DAS_VILAS ? tentarLote(medida, meia, lado, s, A, PRIMEIRA_VILA + Math.floor(q(6) * VILAS.length), PRIMEIRA_VILA, q) : 0
+      const passo = vila > 0 ? vila : tentarLote(medida, meia, lado, s, A, maior, menor, q)
       s += passo > 0 ? passo + vao * (0.4 + q(2) * 1.2) : 0.5
     }
   }
@@ -168,7 +180,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
   const armazens = (rua: RuaDaCena): void => {
     const { medida } = medidaDaRua(rua)
     const passos = Math.floor((medida.total - MODELOS[CASAS_COMUNS][0]) * 2) + 1
-    const jaTem = cena.casas.filter((c) => c[BAIRRO] === bairro.id && c[MODELO] >= CASAS_COMUNS).length
+    const jaTem = cena.casas.filter((c) => c[BAIRRO] === bairro.id && ehArmazem(c[MODELO])).length
     const quantos = Math.max(medida.total < CAIS_POR_ARMAZEM ? 1 : 2, Math.round(medida.total / CAIS_POR_ARMAZEM)) - jaTem
     for (let k = 0; k < quantos; k += 1) {
       const q: Sorteio = (v) => sorte(semente, rua.chave, SORTE_DO_ARMAZEM + k, v)
@@ -179,7 +191,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
   }
   /** Tantos quantos o mestre pediu, contando os de todos os bairros: lado a lado, a partir do meio do cais. */
   const armazensPedidos = (rua: RuaDaCena, pedidos: number): void => {
-    const faltam = pedidos - [...cena.casas, ...novas].filter((c) => c[MODELO] >= CASAS_COMUNS).length
+    const faltam = pedidos - [...cena.casas, ...novas].filter((c) => ehArmazem(c[MODELO])).length
     const { medida } = medidaDaRua(rua)
     const antes = novas.length
     for (let s = 0; faltam > 0 && s < medida.total - 3;) {

@@ -68,7 +68,7 @@ type MapaDasParedes = Pick<MapData, 'walls' | 'regions' | 'grid'> & Partial<Pick
 export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDasParedes, zonas: ZonasAtivas, beiraIgual = false): ReguaDasParedes {
   const { zones, inConcealZone: escondido } = zonas
   const { pintada, noAnel, mora } = reguaDaZona(zonas)
-  const portoesDeLa = portoesNaZona(cidade, mora, escondido)
+  const portoesDeLa = portoesNaZona(cidade, doMapa, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, mora, escondido)
   const salasQueFicam = salasSemAZona(regions, zonas)
   const ficaram = new Set(salasQueFicam.map((r) => r.id))
   const cobertas = new Set(regions.filter((r) => !ficaram.has(r.id)).map((r) => r.id))

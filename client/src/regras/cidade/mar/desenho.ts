@@ -3,7 +3,7 @@
  * de antes deixou. No fim vira a planta que `pronta/obra.ts` ergue. As medidas e as folgas são as do protótipo aprovado
  * (`docs/design/cidades/fonte/gestosDaAgua.js`). Em casas, no quadro do desenho. Pura.
  */
-import type { FeitioDaObra, ObraDaRua, TravessiaDaRua } from '../../../types/mapa/cidadeDoMar'
+import type { FeitioDoMestre, ObraDaRua, TravessiaDaRua } from '../../../types/mapa/cidadeDoMar'
 import { caixaDosPontos, curto, enxugar, medirLinha, type Ponto } from '../contas'
 import type { MedidasDaMuralha } from '../muralha'
 import type { BairroDaPlanta, MarcoDaPlanta, MuroDaPlanta, PlantaDaCidade, RuaDaPlanta } from '../pronta/plano'
@@ -41,7 +41,7 @@ export interface DesenhoDoMar {
   /** O número da rua no desenho, ou `null` se ela ficou curta demais. */
   readonly porRua: (traco: readonly Ponto[], jeito?: JeitoDaRua) => number | null
   /** Cais, píer ou quebra-mar; `false` = não há margem para ele aqui. */
-  readonly porCais: (traco: readonly Ponto[], feitio: Exclude<FeitioDaObra, 'costao'>) => boolean
+  readonly porCais: (traco: readonly Ponto[], feitio: FeitioDoMestre) => boolean
   readonly porMuro: (traco: readonly Ponto[], medidas: MedidasDaMuralha, naAgua: MuroNaAgua) => void
   readonly porBairro: (bairro: BairroDaPlanta) => void
   readonly porMarco: (tipo: MarcoDaPlanta['tipo'], lugar: Ponto) => void

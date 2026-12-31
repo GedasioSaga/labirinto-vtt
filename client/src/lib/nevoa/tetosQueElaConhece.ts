@@ -1,7 +1,7 @@
 /**
  * OS TETOS QUE ELA CONHECE (31/12/2026). A casa que o mestre põe longe dela só cobre o que ela já viu quando ela a vê: até lá, o chão,
  * a parede, o desenho, a tinta e o móvel de antes seguem na tela dela. Conhecida é a casa que está na lembrança, inteira ou por uma
- * parede, ou que o olhar dela alcança agora.
+ * parede, ou que o olhar dela alcança agora. O prédio de monumento (P57) não é sala: quem diz se ela o viu é `tetosQueElaNaoViu`.
  *
  * Vale só para o que ela já tem: a peça que ela nunca viu e mora numa casa dessas continua escondida, como em qualquer casa fechada. E
  * só para a memória e o pacote: a visão, as fichas e as luzes seguem com todos os tetos (`faseDasParedesTetosEVisao.ts`). Sem lembrança
@@ -33,6 +33,8 @@ export interface OQueElaSabeDosTetos {
   readonly map: MapData
   readonly remembered: PlanMemory | undefined
   readonly closedRoofs: readonly ClosedRoof[]
+  /** Os dos monumentos que ela não tinha visto como estão até agora (`tetosDosMonumentos.ts`). */
+  readonly naoVistos: ReadonlySet<ClosedRoof>
   readonly rings: readonly BoxedRing[]
   readonly inRoof: (roof: ClosedRoof, p: RegionPoint) => boolean
   readonly inBrushReveal: NoPonto
@@ -40,10 +42,12 @@ export interface OQueElaSabeDosTetos {
   readonly secretRoomRings: readonly BoxedRing[]
 }
 
-export function tetosQueElaConhece(tetos: EscondidoPeloTeto, { map, remembered, closedRoofs, rings, inRoof, inBrushReveal, inSecretRoom, secretRoomRings }: OQueElaSabeDosTetos): EscondidoPeloTeto {
+export function tetosQueElaConhece(tetos: EscondidoPeloTeto, { map, remembered, closedRoofs, naoVistos, rings, inRoof, inBrushReveal, inSecretRoom, secretRoomRings }: OQueElaSabeDosTetos): EscondidoPeloTeto {
   if (remembered === undefined) return tetos
   // A casa que mudou de lugar é nova onde está agora.
-  const lembrada = ({ id, points }: ClosedRoof): boolean | undefined => {
+  const lembrada = (roof: ClosedRoof): boolean | undefined => {
+    if (roof.predio !== undefined) return !naoVistos.has(roof)
+    const { id, points } = roof
     const antes = remembered.regions.get(id)?.points
     return antes === undefined ? undefined : antes === points || (antes.length === points.length && antes.every((p, i) => p.x === points[i].x && p.y === points[i].y))
   }

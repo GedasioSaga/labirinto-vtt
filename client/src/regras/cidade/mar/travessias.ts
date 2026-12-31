@@ -3,7 +3,7 @@
  * ruas com feitio. A rua continua uma peça só, e guarda os trechos. Medida em casas da grade da cidade. Pura.
  */
 import type { CasaLeve } from '../../../types/mapa/cidade'
-import type { FeitioDaObra, ObraDaRua, TipoDaObra, TravessiaDaRua, TrechoDaObra } from '../../../types/mapa/cidadeDoMar'
+import type { FeitioDaObra, FeitioDoMestre, ObraDaRua, TipoDaObra, TravessiaDaRua, TrechoDaObra } from '../../../types/mapa/cidadeDoMar'
 import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, distanciaDaLinha, distanciaDoRetangulo, enxugar, medirLinha, milesimo, retangulosSeTocam, sorte, type Cantos, type Ponto } from '../contas'
 import { MARCAS, MARCA_DA_PONTE, X, Y, cantosDaCasa, naPonte } from '../modelos'
 import type { ChaoDaRua } from '../ruas'
@@ -13,6 +13,7 @@ import { campoDaCena } from './campoDaCena'
 import { amostrar } from './curvas'
 import { CASA_DA_PONTE, pedacosEmCasas } from './linhaPorTipo'
 import { noNivel, pelaMargem, trechosNaAgua } from './margem'
+import { ehBeira } from './obraDaRua'
 
 /** Até aqui, ponte de madeira (se a rua não é larga); até ali, de pedra; mais que isso, balsa. */
 const PONTE_DE_MADEIRA = 14
@@ -27,7 +28,7 @@ const PIER_DO_BARCO = 7
 export const NOMES_DAS_TRAVESSIAS: readonly { readonly id: TravessiaDaRua | 'auto'; readonly nome: string }[] = [
   { id: 'auto', nome: 'Automática' }, { id: 'madeira', nome: 'Madeira' }, { id: 'pedra', nome: 'Pedra' }, { id: 'casas', nome: 'Com casas' }, { id: 'balsa', nome: 'Balsa' }, { id: 'barco', nome: 'Barco' }, { id: 'nada', nome: 'Nada' },
 ]
-export const FEITIOS_DO_CAIS: Readonly<Record<Exclude<FeitioDaObra, 'costao'>, { readonly nome: string; readonly largura: number; readonly chao: ChaoDaRua }>> = {
+export const FEITIOS_DO_CAIS: Readonly<Record<FeitioDoMestre, { readonly nome: string; readonly largura: number; readonly chao: ChaoDaRua }>> = {
   cais: { nome: 'Cais de pedra', largura: 5, chao: 'lajotas' },
   pier: { nome: 'Píer de madeira', largura: 2.5, chao: 'terra-batida' },
   quebramar: { nome: 'Quebra-mar', largura: 4, chao: 'cascalho' },
@@ -50,7 +51,7 @@ export function obraNoMar(campo: CampoDoMar, { linha, largura, feitio, travessia
   const doMestre = { ...(feitio === undefined ? {} : { feitio }), ...(travessia === undefined ? {} : { travessia }) }
   const total = medirLinha(linha).total
   if (feitio === 'cais') return { feitio, trechos: [emPx('cais', 0, total)], mar: ladoDaAgua((x, y) => aguaEm(campo, x, y) > 0, linha, largura) }
-  if (feitio === 'quebramar' || feitio === 'costao') return { feitio, trechos: [emPx(feitio, 0, total)] }
+  if (feitio === 'quebramar' || ehBeira(feitio)) return { feitio, trechos: [emPx(feitio, 0, total)] }
   const trechos: TrechoDaObra[] = []
   const por = (tipo: TipoDaObra, s0: number, s1: number): void => { if (s1 - s0 > 0.05) trechos.push(emPx(tipo, s0, s1)) }
   for (const t of trechosNaAgua(campo, linha)) {

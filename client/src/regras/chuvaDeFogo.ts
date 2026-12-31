@@ -1,5 +1,6 @@
 import type { MapData, RegionPoint, Token } from '../types/map'
 import { abrigoDoMestre, cobertasDoPisoDeCima, salaSecaDoMestre, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
+import { prediosDoMapa } from './cidade/imperio/tetosDasObras'
 import { intensidadeDaChuvaDeFogo } from '../lib/ambiente'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { editandoUmPiso, mapaDoPiso } from '../lib/pisos'
@@ -150,7 +151,7 @@ export function criarTesteDoAbrigo(abrigo: AbrigoDoAmbiente): (p: RegionPoint) =
 export function abrigoDoMestreNoPiso(map: MapData, piso: number): AbrigoDoAmbiente {
   const doPiso = mapaDoPiso(map, piso)
   const deCima = editandoUmPiso(map, 0) ? mapaDoPiso(map, piso + 1) : null
-  return abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso))
+  return abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso), prediosDoMapa(doPiso))
 }
 
 /** Quanto de vida a chuva tira por turno de quem está a céu aberto; 0 = não tira (chuva ou "Dano" desligados). */

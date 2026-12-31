@@ -6,13 +6,16 @@
  */
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import { casasEmTexto as casas } from '../../regras/cidade/emTexto'
+import { ehChaoDeAreia } from '../../regras/cidade/emVolta/chaoEmVolta'
+import { CLASSES, paletaDaClasse } from '../../regras/cidade/imperio/estilos'
 import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { GestoPedido } from '../../regras/cidade/gestos'
 import { fichasNaAgua, pintadoQueFica, pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import { depoisDaMudanca } from '../../regras/cidade/pecasDaPraca'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade } from '../../types/mapa/cidade'
-import type { TipoDaCidade } from '../../types/mapa/cidadeDoMar'
+import type { TipoComMar } from '../../types/mapa/cidadeDoMar'
+import type { ImperioPronto } from '../../regras/cidade/pronta/imperiosProntos'
 import type { ComoGuardar } from '../mapa/acoesDaCena'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { useMapStore } from '../mapStore'
@@ -77,10 +80,14 @@ export function aquecerAConta(): Promise<MapData> | null {
   return pronto
 }
 
-/** O primeiro bairro do mapa nasce com o estilo que está no cartão. */
+/** O primeiro bairro do mapa nasce com o estilo que está no cartão; o da capital, com o telhado e a gente da classe escolhida. */
 function comOEstiloDoCartao(map: MapData, gesto: GestoPedido): GestoPedido {
   const { estilo } = useObraDaCidade.getState().escolhas
-  return gesto.tipo === 'contornar' && map.cidade === undefined && estilo !== undefined ? { ...gesto, estilo } : gesto
+  if (gesto.tipo !== 'contornar') return gesto
+  const { imperio } = map.cidade ?? {}
+  const { classeNova: classe } = useFerramentaDoBairro.getState()
+  if (imperio !== undefined) return { ...gesto, classe, paleta: paletaDaClasse(imperio.estilo, classe) }
+  return map.cidade === undefined && estilo !== undefined ? { ...gesto, estilo } : gesto
 }
 
 /** O arrasto da régua manda vários pedidos: cada um vale para a ilha onde o anterior a deixou. */
@@ -166,6 +173,8 @@ function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
 const quantasAbertas = (map: MapData): number => map.cidade?.abertas?.length ?? 0
 
 const SEM_CAMPO = 'O campo só nasce em cima de grama. Pinte o chão em volta com Campo.'
+const SEM_AREIA = 'Não há chão em volta para virar areia. Pinte-o com Campo e escolha o terreno de novo.'
+const temAreia = ({ floor }: MapData): boolean => floor.some((p) => p.material !== undefined && ehChaoDeAreia(p.material))
 
 /** Bairro apertado não tem onde pôr pátio: sem dizer isso, a chave parecia quebrada. */
 function contarPatios(ligou: boolean, patios: number, antes: number): string {
@@ -219,6 +228,7 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
   switch (gesto.tipo) {
     case 'contornar': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.${semCampo === true ? ` ${SEM_CAMPO}` : ''}`
     case 'encher': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
+    case 'classe': return `Bairro de ${(CLASSES.find((c) => c.id === gesto.classe)?.nome ?? '').toLowerCase()}, com ${casas(nasceram)}.`
     case 'sortear': return 'Sorteio novo: as casas abertas e os lotes vazios ficaram.'
     case 'apagarCasas': return contarApagadas(gesto.casas.length, gesto.muralhas?.length ?? 0, sairam)
     case 'apagarBairro': return abertasQueSairam === 0 ? 'Bairro apagado.' : `Bairro apagado, com ${abertasQueSairam === 1 ? 'uma casa aberta' : `${abertasQueSairam} casas abertas`}. Ctrl+Z traz tudo de volta.`
@@ -238,6 +248,11 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'mexerNaPraca': return ''
     case 'mudarEstilo': return 'As casas mudaram de cara. Nenhuma saiu do lugar.'
     case 'mudarMoinhos': return contarOsMoinhos(resposta)
+    case 'mudarImperio': return 'A capital mudou de cara. Nenhuma casa saiu do lugar.'
+    case 'mudarMonumento': return `Monumento mudado.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
+    case 'porMonumento': return `Monumento no lugar.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
+    case 'apagarMonumento': return 'Monumento apagado. O que era seu lá dentro ficou no chão.'
+    case 'mudarTerreno': return 'O terreno em volta mudou. Nenhuma casa saiu do lugar.'
     case 'porFarol': return `Farol no lugar. A luz dele se vê de longe à tarde e à noite.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
     // Quem fala é a nota da terra que mudou.
     case 'puxarABeira':
@@ -265,17 +280,20 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): 
       escolher(em === null ? null : { tipo: 'ilha', x: em[0], y: em[1], ...(bairro === undefined ? {} : { bairro }) })
     }
     if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
+    const posto = gesto.tipo === 'porMonumento' ? map.cidade?.monumentos?.at(-1) : undefined
+    if (posto !== undefined) escolher({ tipo: 'monumento', id: posto.id })
     if (gesto.tipo === 'mexerNaPraca') {
       const agora = depoisDaMudanca(gesto.qual, gesto.faz)
       escolher(agora === null ? null : { tipo: 'peca', bairro: gesto.bairro, qual: agora })
     }
     if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })
     if ((gesto.tipo === 'puxarMuralha' || gesto.tipo === 'muralhaEmVolta') && resposta.muralha !== undefined) escolher({ tipo: 'muralha', id: resposta.muralha.id })
-    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha') escolher(null)
+    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha' || gesto.tipo === 'apagarMonumento') escolher(null)
   }
   // O cartão mostra quantos moinhos ficaram de pé, e não quantos foram pedidos. Com outro pedido na fila, é ele que vale.
   if (gesto.tipo === 'mudarMoinhos' && !fila.some((p) => p.gesto.tipo === 'mudarMoinhos' || p.gesto.tipo === 'mudarEstilo')) acertarACara()
-  const texto = `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
+  const faltaChao = gesto.tipo === 'mudarTerreno' && gesto.terreno !== null && !resposta.igual && !temAreia(map)
+  const texto = faltaChao ? SEM_AREIA : `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
   // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.
   if (gesto.tipo !== 'arredoresMudaram') dizer(texto)
   // Com a Selecionar, ou com o pincel da Água, o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.
@@ -315,9 +333,18 @@ export function erguerACidade(botao: BotaoDaCidade, trocar = false, daMesma?: nu
 }
 
 /** O botão da cidade branca e azul deste tipo: as escolhas dela vão para o cartão, e ela nasce com elas. */
-export function erguerABranca(tipo: TipoDaCidade): void {
+export function erguerABranca(tipo: TipoComMar): void {
   depois.push(() => {
     useObraDaCidade.getState().usarABranca(tipo)
+    erguer('pronta', false)
+  })
+  andar()
+}
+
+/** O botão de um império pronto: as escolhas dele vão para o cartão, e ele nasce com elas. */
+export function erguerOImperio(qual: ImperioPronto): void {
+  depois.push(() => {
+    useObraDaCidade.getState().usarOImperio(qual)
     erguer('pronta', false)
   })
   andar()

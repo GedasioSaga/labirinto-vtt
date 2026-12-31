@@ -44,23 +44,25 @@ function encosta(roof: ClosedRoof, anel: readonly RegionPoint[]): boolean {
 
 /**
  * `aVista`: os jogadores veem o telhado desta sala (a camada dele não está escondida). `naSecreta`: o ponto está numa sala secreta
- * fechada, que para ela é chão aberto: a casa que mora lá não apaga nada do explorado.
+ * fechada, que para ela é chão aberto: a casa que mora lá não apaga nada do explorado. `naoVistos`: os dos monumentos que ela não viu
+ * como estão (`tetosDosMonumentos.ts`), que também não apagam.
  */
-export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Lembradas<Region>, paredes: Lembradas<Wall>, memoryMode: boolean, aVista: (sala: Region) => boolean, naSecreta: (p: RegionPoint) => boolean): TelhadosDela {
+export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Lembradas<Region>, paredes: Lembradas<Wall>, memoryMode: boolean, aVista: (sala: Region) => boolean, naSecreta: (p: RegionPoint) => boolean, naoVistos: ReadonlySet<ClosedRoof>): TelhadosDela {
   const apagam = (tetos: readonly { readonly points: RegionPoint[] }[]): RegionPoint[][] => tetos.map(({ points }) => points).filter((points) => !mostly(points, naSecreta))
-  const todos = apagam(closedRoofs)
+  const todos = apagam(closedRoofs.filter((roof) => !naoVistos.has(roof)))
   const deAgora: TelhadosDela = { fechados: new Set(closedRoofs.map((roof) => roof.id)), contornos: () => todos }
   if (!memoryMode) return deAgora
   const lembradas = new Map(salas.items.filter(({ source }) => source === 'lembrado').map(({ item }) => [item.id, item]))
   // Quem só viu uma parede da casa já sabe que há uma casa ali.
   let casasDasParedes: ReadonlySet<string | undefined> | null = null
-  const conhece = (id: string): boolean => salas.plan.has(id) || (casasDasParedes ??= new Set([...paredes.plan.values()].map((w) => w.regionId))).has(id)
-  if (lembradas.size === 0 && closedRoofs.every(({ id }) => conhece(id))) return deAgora
+  const conhece = (roof: ClosedRoof): boolean =>
+    roof.predio !== undefined ? !naoVistos.has(roof) : salas.plan.has(roof.id) || (casasDasParedes ??= new Set([...paredes.plan.values()].map((w) => w.regionId))).has(roof.id)
+  if (lembradas.size === 0 && closedRoofs.every(conhece)) return deAgora
   const fechadas = [...lembradas.values()].filter((r) => roomHasRoof(r.room) && aVista(r))
   // O teto que fechou sobre a sala que ela viu aberta vale já: o de dentro deixa de ser dela.
   const semLembranca = closedRoofs.filter(({ id }) => !roomHasRoof(lembradas.get(id)?.room))
   return {
     fechados: new Set([...semLembranca, ...fechadas].map(({ id }) => id)),
-    contornos: (visao) => apagam([...semLembranca.filter((roof) => conhece(roof.id) || visao.some((anel) => encosta(roof, anel))), ...fechadas]),
+    contornos: (visao) => apagam([...semLembranca.filter((roof) => conhece(roof) || (roof.predio === undefined && visao.some((anel) => encosta(roof, anel)))), ...fechadas]),
   }
 }

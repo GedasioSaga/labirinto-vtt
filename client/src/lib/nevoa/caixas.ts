@@ -4,6 +4,7 @@
  * (Fase 3 do plano de arrumação).
  */
 import type { Region, RegionPoint } from '../../types/map'
+import type { PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
 import { NESTING_TOLERANCE } from '../roomNesting'
 import { cacheDoRecorte, porReferencia } from '../cacheDoRecorte'
 import { dentroDoAnel, dentroOuNaBorda, naBordaDoPoligono } from '../faixasDoPoligono'
@@ -89,6 +90,8 @@ export interface ClosedRoof extends Box {
   points: RegionPoint[]
   /** Geometria que não dá para julgar: bloqueia pela caixa e NUNCA abre. */
   broken: boolean
+  /** É um corpo deste prédio de monumento (P57), e não uma sala: abre quando ela está em qualquer corpo dele. */
+  predio?: PredioDaObra
 }
 
 export interface Box {
