@@ -17,7 +17,7 @@ import { marcarAVista } from './cavernaParaJogador'
 export interface OlharNaErupcao {
   /** O mapa do andar já sem o que está escondido dela. */
   readonly map: Pick<MapData, 'width' | 'height' | 'grid' | 'alturas'>
-  /** As alturas do mestre, para saber se o lago da boca foi tirado por ser segredo. */
+  /** As alturas do andar antes de qualquer corte, para saber se o lago da boca foi tirado por ser segredo: a zona oculta também o tira. */
   readonly inteiras: readonly AlturasDoPiso[] | undefined
   readonly rings: readonly BoxedRing[]
   /** O mestre pintou alguma coisa para ela ver, além do que a ficha alcança. */

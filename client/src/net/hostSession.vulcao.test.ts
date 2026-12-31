@@ -110,7 +110,11 @@ describe('o vulcão vivo no fio da jogadora', () => {
       expect(andando(esconde(vulcao)), nome).toEqual(andando(esconde(dormindo)))
       for (const p of passeio) expect(tela(comAna(esconde(vulcao), p)).erupcaoNaTela, `${nome} ${p}`).toBeUndefined()
     }
-    for (const p of [...passeio, NO_TOPO]) expect(tela(comAna(lago(vulcao), p)).erupcaoNaTela, `lago secreto ${p}`).toBeUndefined()
+    for (const p of [...passeio, NO_TOPO]) {
+      expect(tela(comAna(lago(vulcao), p)).erupcaoNaTela, `lago secreto ${p}`).toBeUndefined()
+      // Uma zona oculta em outro canto tira toda água secreta antes da conta: o lago continua sendo segredo.
+      expect(tela(comAna(comZona(lago(vulcao), [92, 72], 2), p)).erupcaoNaTela, `lago secreto e uma zona longe ${p}`).toBeUndefined()
+    }
 
     // 5. A zona que só cobre uma beira: a cratera segue à vista, e nela não cai pedra.
     const [comBeira] = tela(comAna(comZona(soPerto, [NO_TOPO[0], NO_TOPO[1] + 6], 2), NO_TOPO)).erupcaoNaTela ?? []
