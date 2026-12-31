@@ -125,7 +125,8 @@ export function contador({ colunas, linhas, m }: Ocupacao): (c: number, l: numbe
 
 /** O canto do pedaço livre de `w` por `h` casas com o meio mais perto de `alvo`; `null` = não há no mapa. */
 export function terrenoLivre(map: MapData, piso: number, [w, h]: Ponto, alvo: Ponto): Ponto | null {
-  const ocupacao = ocupacaoDoMapa(map, piso)
+  // O mar com terra, e o canal da capital, têm a caixa do mapa inteiro: onde eles molham mesmo é a leitura da cidade que diz.
+  const ocupacao = piso === 0 && marComTerra(map) !== undefined ? lerACidade(map).ocupado : ocupacaoDoMapa(map, piso)
   const quantas = contador(ocupacao)
   const passo = Math.max(ocupacao.colunas, ocupacao.linhas) > MAPA_GRANDE ? 2 : 1
   let melhor: Ponto | null = null
