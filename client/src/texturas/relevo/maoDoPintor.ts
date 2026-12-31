@@ -3,14 +3,17 @@
  * sem worker, na própria página.
  */
 import type { Caixa } from '../../regras/cidade/contas'
-import type { PonteParaPintar, RelevoParaPintar } from './cenaDaPintura'
+import { comOsPedacos, type PedacosDaCena } from './cenaAoFio'
+import type { CenaDoPintor, PonteParaPintar } from './cenaDaPintura'
 import { criarPintor, type AzulejoDoRelevo } from './pintor'
 import { pintarPonte, type PontePintada } from './ponte'
 
 export interface MudancaDaCena {
   readonly tipo: 'cena'
   readonly versao: number
-  readonly cena: RelevoParaPintar
+  /** Outro relevo: esquece o de antes. */
+  readonly doZero: boolean
+  readonly pedacos: PedacosDaCena
   /** Onde mudou, em quadrados; `null` = é outro relevo. */
   readonly sujas: readonly Caixa[] | null
 }
@@ -36,11 +39,13 @@ export type DoPintor = AzulejoPintado | ({ readonly tipo: 'ponte'; readonly chav
 export function criarMaoDoPintor(): (pedido: PedidoAoPintor) => DoPintor | null {
   const pintor = criarPintor()
   let versao = 0
+  let cena: CenaDoPintor | null = null
   return (p) => {
     if (p.tipo === 'pintar') return { tipo: 'azulejo', chave: p.chave, versao, ...pintor.pintarAzulejo(p.nivel, p.i, p.j) }
     if (p.tipo === 'ponte') return { tipo: 'ponte', chave: p.chave, ...pintarPonte(p.ponte) }
     versao = p.versao
-    pintor.trocarCena(p.cena, p.sujas)
+    cena = comOsPedacos(p.doZero ? null : cena, p.pedacos)
+    pintor.trocarCena(cena, p.sujas)
     return null
   }
 }
