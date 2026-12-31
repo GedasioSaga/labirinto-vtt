@@ -75,6 +75,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'forjaDeLava', 'casaNaCinza',
   // O periscópio e a sirene no poste, da Marinha (31/12/2026).
   'periscopio', 'sireneDeAlarme',
+  // A 2ª parte (31/12/2026): a vitrine, a barraca da feira, o quiosque de palha e a toca do bicho.
+  'vitrineDeMuseu', 'barracaDaFeira', 'quiosqueDePalha', 'abrigoDoBicho',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -102,6 +104,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   // A Marinha de guerra (31/12/2026). O portão do mar fechado é da altura do muro: ninguém pula nem voa baixo por cima.
   'portaoDoMar',
   'torreDeComando', 'casamata', 'estatuaDoAlmirante',
+  // A 2ª parte dos pontos turísticos (31/12/2026).
+  'torreDoRelogio', 'torreDeLuz', 'placarDoEstadio', 'esqueletoGigante',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

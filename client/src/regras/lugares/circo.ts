@@ -4,7 +4,7 @@
  */
 import type { TamanhoDoLugar } from '../../types/mapa/lugares'
 import type { Ponto } from '../cidade/contas'
-import { comecarObra, porTamanho, virarPara, type PlantaDoLugar } from './planta'
+import { bilheteiro, comecarObra, porTamanho, virarPara, type PlantaDoLugar } from './planta'
 
 const SERRAGEM = 'terra-batida'
 /** Do meio da arquibancada até o meio do picadeiro, em parte do lado dela: o arco sai do canto da peça. */
@@ -72,7 +72,7 @@ export function plantaDoCirco(tamanho: TamanhoDoLugar, semente: number): PlantaD
     [
       { onde: { sala: 0 }, parte: 0.6, fazer: 'assiste', nome: 'Plateia do circo' },
       { onde: { casas: o.casasDosCaminhos().filter(([, l]) => l > cy + raio + 0.4) }, parte: 0.4, fazer: 'passeia', nome: 'Porta do circo' },
-      ...(bilheteria === null ? [] : [{ onde: { casas: [[Math.floor(bilheteria[0]), Math.floor(bilheteria[1] - 1.5)] as Ponto] }, quantos: 1, fazer: 'trabalha' as const, nome: 'Bilheteria' }]),
+      ...bilheteiro(bilheteria),
     ],
     [portao[0], h - 1],
     [[cx, cy], [cx, cy - 6.1 * arco], [cx - 6.1 * arco, cy], [cx + 6.1 * arco, cy], [cx, cy + raio + 1.4]],

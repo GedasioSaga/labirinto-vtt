@@ -113,7 +113,8 @@ describe('caracterização: lib/mobilia.ts', () => {
     expect(Object.fromEntries(TIPOS_DE_ANTES.map((tipo) => [tipo, resumo(tudoDoTipo(tipo))]))).toMatchSnapshot()
   })
 
-  it('a troca de tipo de cada móvel para cada outro', () => {
+  // São `tipos ao quadrado`: com 810 no catálogo e a máquina ocupada, passa dos 5 s do padrão.
+  it('a troca de tipo de cada móvel para cada outro', { timeout: 60_000 }, () => {
     const resumos = TIPOS_DE_ANTES.map((de) => {
       const movel = movelComOutraVista(criarMovel(de, { x: 0, y: 0 }, GRADE, 'x'), 'lado', GRADE)
       return [de, resumo(TIPOS_DE_ANTES.map((para) => movelComOutroTipo(movel, para, GRADE)))]

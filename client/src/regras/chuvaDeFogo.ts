@@ -30,7 +30,7 @@ export { sorteioDoFogo }
  * A volta do relógio do Ambiente (s): o desenho conta o tempo de parede módulo isto (a precisão do float no shader),
  * e quem procura uma pedra num instante (o vigia do "Acende") usa o mesmo número.
  */
-export const VOLTA_DO_RELOGIO_DO_AMBIENTE_S = 3600
+export { VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from './relogioDoAmbiente'
 
 export const AJUSTE_DA_CHUVA_DE_FOGO = {
   /** O ladrilho de mundo, em casas. */

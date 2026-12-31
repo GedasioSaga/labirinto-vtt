@@ -91,10 +91,10 @@ export function marDaCena(agua: Agua, map: Pick<MapData, 'width' | 'height' | 'g
   return { ...medidaDoMar(agua, map, grade), ...doCanal, ...(armazens === undefined ? {} : { armazens }), ...(enfeites === undefined ? {} : { enfeites }) }
 }
 
-/** As escolhas da cidade com o estilo, os moinhos e as luzes que ela tem agora. Os que não há saem: o arquivo da cidade de telhas não muda. */
-export function comAAparencia(escolhas: EscolhasDaCidade, { estilo, moinhos, luzes, terreno, imperio }: Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes' | 'terreno' | 'imperio'>): EscolhasDaCidade {
-  const { estilo: _estilo, moinhos: _moinhos, luzes: _luzes, terreno: _terreno, ...resto } = escolhas
-  return { ...resto, ...(terreno === undefined ? {} : { terreno }), ...(imperio === undefined || resto.imperio === undefined ? {} : { imperio: { ...resto.imperio, ...enfeitesDoImperio(imperio) } }), ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos: escolhasDosMoinhosDaqui({ moinhos }) }), ...(luzes === undefined ? {} : { luzes }) }
+/** As escolhas da cidade com o estilo, os moinhos, as luzes e a cor da hora que ela tem agora. Os que não há saem: o arquivo da cidade de telhas não muda. */
+export function comAAparencia(escolhas: EscolhasDaCidade, { estilo, moinhos, luzes, corDaHora, terreno, imperio }: Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes' | 'corDaHora' | 'terreno' | 'imperio'>): EscolhasDaCidade {
+  const { estilo: _estilo, moinhos: _moinhos, luzes: _luzes, corDaHora: _cor, terreno: _terreno, ...resto } = escolhas
+  return { ...resto, ...(terreno === undefined ? {} : { terreno }), ...(imperio === undefined || resto.imperio === undefined ? {} : { imperio: { ...resto.imperio, ...enfeitesDoImperio(imperio) } }), ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos: escolhasDosMoinhosDaqui({ moinhos }) }), ...(luzes === undefined ? {} : { luzes }), ...(corDaHora === undefined ? {} : { corDaHora }) }
 }
 
 /** O que o mestre muda sem mover casa: o estilo, os moinhos e o terreno em volta. Só os que há. */
@@ -149,7 +149,7 @@ export function gestoNoMapa(map: MapData, pedido: GestoPedido): GestoDaCidade | 
       return peca === undefined ? null : { ...pedido, peca }
     }
     case 'moverIlha': return (pedido.giro ?? pedido.giroAte) !== undefined && prendeOGiro(map, pedido.em) ? { ...pedido, naoGira: true } : pedido
-    case 'mudarMonumento': return pedido.muda.giro !== undefined && prendeOGiroDoMonumento(map, pedido.id) ? { ...pedido, naoGira: true } : pedido
+    case 'mudarMonumento': return (pedido.muda.giro ?? pedido.muda.gira) !== undefined && prendeOGiroDoMonumento(map, pedido.id) ? { ...pedido, naoGira: true } : pedido
     case 'refazerIlha': return { ...pedido, semente: map.cidade?.pronta?.semente ?? 1, escolhas: map.cidade?.pronta?.escolhas ?? ESCOLHAS_DA_CIDADE, marcos: marcos() }
     case 'puxarABeira':
     case 'porFarol':
@@ -268,9 +268,9 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   const casas = eramAbertas.size === 0 ? resposta.cidade.casas : resposta.cidade.casas.filter((c) => !eramAbertas.has(c[N]))
   const abertas = casasAbertas(map)
   const antiga = map.cidade?.pronta
-  const { mar, luzes } = map.cidade ?? {}
+  const { mar, luzes, corDaHora } = map.cidade ?? {}
   const nova = resposta.ilha === undefined ? resposta.cidade : { ...resposta.cidade, bairros: comAsAssinaturas(resposta.cidade.bairros, doMapa.floor, floor) }
-  const comLuzes = luzes === undefined ? nova : { ...nova, luzes }
+  const comLuzes = luzes === undefined && corDaHora === undefined ? nova : { ...nova, ...(luzes === undefined ? {} : { luzes }), ...(corDaHora === undefined ? {} : { corDaHora }) }
   // Trocar a cara da cidade do botão não a faz do mestre: a próxima ainda pode tomar o lugar dela, e repetir esta traz a cara de agora.
   const mesma = resposta.soAparencia === true && antiga !== undefined && aindaEComoNasceu(antes)
   const pronta = resposta.soAparencia === true && antiga !== undefined ? { ...antiga, escolhas: comAAparencia(antiga.escolhas, comLuzes) } : antiga

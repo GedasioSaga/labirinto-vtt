@@ -89,8 +89,10 @@ export function estiloParaJogador(map: Pick<MapData, 'cidade'>, dela: Pick<MapDa
   const conhece = casasVistas !== undefined || quintalVisto.length > 0 || floor.some(ehPecaDaCidade)
   const { tintas, luz, imperio }: CaraDaCidade = (conhece ? (lembrado.cara ?? { visto: caraDaCidade(map) }).visto : undefined) ?? {}
   const vento = quintalVisto.some(temMoinho) ? (lembrado.vento ?? { visto: cidade?.moinhos?.vento }).visto : undefined
+  // A cor da hora é a luz da cena, sempre a de agora.
+  const corDaHora = !conhece || cidade?.corDaHora === 0 ? undefined : cidade?.corDaHora
   // A peça de areia que ela conhece já conta que há dunas: o desenho delas vai junto.
   const terreno = floor.some(ehPecaDeAreia) ? semOCanal((lembrado.areia ?? { visto: cidade === undefined ? undefined : terrenoDoMapa(cidade) }).visto, aguas.length > 0) : undefined
-  if (tintas === undefined && vento === undefined && luz === undefined && imperio === undefined && terreno === undefined) return { estiloDasCasas: undefined }
-  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }), ...(imperio === undefined ? {} : { imperio }), ...(terreno === undefined ? {} : { terreno }) } }
+  if (tintas === undefined && vento === undefined && luz === undefined && corDaHora === undefined && imperio === undefined && terreno === undefined) return { estiloDasCasas: undefined }
+  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }), ...(corDaHora === undefined ? {} : { corDaHora }), ...(imperio === undefined ? {} : { imperio }), ...(terreno === undefined ? {} : { terreno }) } }
 }
