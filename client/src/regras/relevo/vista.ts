@@ -1,12 +1,14 @@
 /**
  * A MALHA DA JOGADORA: o relevo refeito só com as células que ela já viu, pela mesma conta do mestre. O que ela não conhece
- * copia o vizinho conhecido mais perto, para a beira do que ela sabe não virar um penhasco que não existe. Pura.
+ * copia o vizinho conhecido mais perto, para a beira do que ela sabe não virar um penhasco que não existe. Só até onde a pintura do que ela
+ * vê ainda alcança: dali em diante o chão é liso, e o resto do mapa não pesa a cada passo dela. Pura.
  */
 import type { BlocoDoRelevo, CaraDasAlturas } from '../../types/mapa/relevo'
 import { LADO_DO_BLOCO, lugarDoBloco, type MedidaDaMalha } from '../caverna/malha'
 import { DA_AGUA, DO_OITAVO_MATERIAL, lerBlocoVisto, semAAgua, SOMA_DA_ALTURA } from './celulas'
 import { malhaVazia, porAsFaces, type MalhaDoRelevo } from './malha'
 import { marcarPassagem } from './passagens'
+import { blocosVivos, cadaPedaco, comOsVizinhos, type BlocosVivos } from './vivos'
 
 export const DA_BEIRA = 3
 const DO_MATERIAL = 7
@@ -28,10 +30,12 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
   const naPedra = new Uint8Array(L * A)
   const naPassagem = new Uint8Array(L * A)
   const fila: number[] = []
+  const dela = blocosVivos(medida)
   for (const bloco of blocos) {
     const lugar = lugarDoBloco(bloco.id)
     const celulas = lerBlocoVisto(bloco)
     if (lugar === null || celulas === null) continue
+    if (lugar[0] < dela.colunas && lugar[1] < dela.linhas) dela.vivo[lugar[1] * dela.colunas + lugar[0]] = 1
     const [i0, j0] = [lugar[0] * LADO_DO_BLOCO, lugar[1] * LADO_DO_BLOCO]
     for (let j = 0; j < LADO_DO_BLOCO && j0 + j < A; j += 1) {
       for (let i = 0; i < LADO_DO_BLOCO && i0 + i < L; i += 1) {
@@ -51,18 +55,23 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
       }
     }
   }
-  copiarOVizinho(M, conhecido, fila)
-  porAsFaces(M)
-  for (let q = 0; q < conhecido.length; q += 1) {
-    if (conhecido[q] === 0 || naPedra[q] === M.face[q]) continue
+  // Dois blocos em volta são 32 quadrados: a sombra mais comprida (14) e a margem de quem a mede (8) cabem com folga.
+  const perto = comOsVizinhos(comOsVizinhos(dela))
+  copiarOVizinho(M, conhecido, fila, perto)
+  porAsFaces(M, undefined, perto)
+  const conferir = (q: number): void => {
+    if (conhecido[q] === 0 || naPedra[q] === M.face[q]) return
     // O que ela viu manda: a conta com o desconhecido copiado pode errar na beira do que ela sabe.
     M.face[q] = naPedra[q]
     M.Z[q] = M.H[q] + (naPedra[q] === 1 ? 0.5 : 0)
-    if (naPedra[q] === 1) continue
+    if (naPedra[q] === 1) return
     M.origem[q] = 0
     // Chão que ela viu onde a conta daria pedra: a parede de uma sala a segurou, e a pintura para ali como na tela do mestre.
     if (naPassagem[q] === 0) M.parada[q] = 1
   }
+  cadaPedaco(dela, (de, ate) => {
+    for (let q = de; q < ate; q += 1) conferir(q)
+  })
   for (const p of passagens) {
     const { id, que, a, b, largura, za, zb } = p
     if (que === 'escada' || que === 'rampa') marcarPassagem(M, { id, que, a, b, largura, za, zb })
@@ -71,11 +80,11 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
   return M
 }
 
-/** Do conhecido para fora, de vizinho em vizinho. */
-function copiarOVizinho({ L, A, H, mat, beira }: MalhaDoRelevo, conhecido: Uint8Array, fila: number[]): void {
-  const feito = conhecido.slice()
-  const por = (de: number, para: number, cabe: boolean): void => {
-    if (!cabe || feito[para] === 1) return
+/** Do conhecido para fora, de vizinho em vizinho, sem sair de `perto`. */
+function copiarOVizinho({ L, A, H, mat, beira }: MalhaDoRelevo, conhecido: Uint8Array, fila: number[], perto: BlocosVivos): void {
+  const feito = new Uint8Array(L * A).fill(1)
+  cadaPedaco(perto, (de, ate) => feito.set(conhecido.subarray(de, ate), de))
+  const por = (de: number, para: number): void => {
     feito[para] = 1
     H[para] = H[de]
     mat[para] = mat[de]
@@ -85,9 +94,9 @@ function copiarOVizinho({ L, A, H, mat, beira }: MalhaDoRelevo, conhecido: Uint8
   for (let k = 0; k < fila.length; k += 1) {
     const q = fila[k]
     const i = q % L
-    por(q, q - 1, i > 0)
-    por(q, q + 1, i < L - 1)
-    por(q, q - L, q >= L)
-    por(q, q + L, q < L * (A - 1))
+    if (i > 0 && feito[q - 1] === 0) por(q, q - 1)
+    if (i < L - 1 && feito[q + 1] === 0) por(q, q + 1)
+    if (q >= L && feito[q - L] === 0) por(q, q - L)
+    if (q < L * (A - 1) && feito[q + L] === 0) por(q, q + L)
   }
 }
