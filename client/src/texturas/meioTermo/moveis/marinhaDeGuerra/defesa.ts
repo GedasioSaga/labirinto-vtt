@@ -18,7 +18,9 @@ const CANO: readonly [number, number, number] = [0x5a, 0x60, 0x68]
 function portico(feitio: 'placa' | 'emblema' | 'gasto'): VersaoDaMaquina {
   const gasto = feitio === 'gasto' ? 1 : 0
   return naMedida(6, 1.6).versao((o, a, _b, { m, apagada }) => {
-    const { corpo, faixa } = m
+    const { corpo } = m
+    // Um nada mais clara: é a cor que mais aparece aqui, e o estilo tem teto de saturação.
+    const faixa = mais(m.faixa, BRANCO, 0.03)
     const pe = a - 26
     o.sombra(caixa(-a + 6, -14, a - 6, 14, 2), 60, 0.26, true)
     for (const [i, lado] of [-1, 1].entries()) {

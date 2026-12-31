@@ -538,8 +538,7 @@ function lerObjetoDoArquivo(p: Prop): Prop {
   // O QUE SE COLHE AQUI (25/12/2026, `regras/colheita/leitura.ts`): novo e opcional, torto sai e o resto fica; `colheNaTela` é campo de fio e sai.
   // DAQUI SE PILOTA (26/12/2026, `lib/veiculo/comando.ts`): novo e opcional, só o `true` fica.
   // ABRE E FECHA (26/12/2026, `regras/abreEFecha/`): novo e opcional, torto sai; `passagemNaTela` é campo de fio e sai.
-  // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026, `lib/doMapFile/formato36.ts`): novos e opcionais, torto sai.
-  // A ALTURA DA MURALHA (31/12/2026, `regras/muralha/altura.ts`): nova e opcional, só na peça de muralha; torta sai.
+  // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026, `lib/doMapFile/formato36.ts`): novos e opcionais, torto sai. A ALTURA DA MURALHA (31/12/2026, `regras/muralha/altura.ts`): igual.
   return lerAlturaDaMuralha(lerPecasDoFormato36(objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRegrasDaPeca(lerRaloDoArquivo(lerColheitaDoArquivo(lerComando(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))))))))))))))
 }
 

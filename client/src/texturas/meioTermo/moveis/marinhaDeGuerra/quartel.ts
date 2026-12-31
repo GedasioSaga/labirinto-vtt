@@ -229,7 +229,9 @@ const varredura = (cor: Cor): Pincel => (x, y, s) => {
 function painel(feitio: 'ligado' | 'desligado' | 'quebrado'): VersaoDaMaquina {
   const quebrado = feitio === 'quebrado'
   return naMedida(3, 1.2).versao((o, a, b, { m, apagada }) => {
-    const { corpo, faixa } = m
+    const { corpo } = m
+    // Um nada mais clara: é a cor que mais aparece aqui, e o estilo tem teto de saturação.
+    const faixa = mais(m.faixa, BRANCO, 0.03)
     const ligado = feitio === 'ligado' && apagada !== true
     const corpoDoPainel = poligono([[-a + 2, -b + 3], [a - 2, -b + 3], [a - 2, 10], [a - 26, b - 3], [-a + 26, b - 3], [-a + 2, 10]])
     o.sombra(corpoDoPainel, 28)

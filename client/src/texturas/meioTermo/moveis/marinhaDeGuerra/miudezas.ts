@@ -114,7 +114,9 @@ export const boiaDeAmarrar: VersoesDaMaquina = { boiando: boia('boiando'), comCa
 function visor(feitio: 'emUso' | 'recolhido' | 'quebrado'): VersaoDaMaquina {
   const quebrado = feitio === 'quebrado'
   return naMedida(1.4, 1.4).versao((o, _a, _b, { m, apagada }) => {
-    const { corpo, faixa } = m
+    const { corpo } = m
+    // Um nada mais clara: é a cor que mais aparece aqui, e o estilo tem teto de saturação.
+    const faixa = mais(m.faixa, BRANCO, 0.03)
     const ligado = apagada !== true && !quebrado
     // O poço no chão, com o aro aparafusado e a grade em volta do tubo.
     o.bloco(elipse(0, 0, 36, 36), 0, 4, FERRO, 1, { camada: 1, bisel: 2.4, contorno: 0.58, metal: 0.24, pincel: juntos((x, y, s) => { s[3] -= 0.2 * dentro(1 - Math.abs(naRepeticao(Math.atan2(y, x), VOLTA / 16) - VOLTA / 32) * Math.hypot(x, y) * 0.5, 1) * dentro(Math.abs(Math.hypot(x, y) - 25) - 7, 1) }, comTempo(quebrado ? 0.6 : 0.1, 1)) })
@@ -286,7 +288,9 @@ export const celaDoMar: VersoesDaMaquina = { seca: celaDeMare('seca'), alagada: 
 function alarme(feitio: 'parada' | 'tocando' | 'quebrada'): VersaoDaMaquina {
   const quebrada = feitio === 'quebrada'
   return naMedida(1.6, 1.6).versao((o, _a, _b, { m, apagada }) => {
-    const { corpo, faixa } = m
+    const { corpo } = m
+    // Um nada mais clara: é a cor que mais aparece aqui, e o estilo tem teto de saturação.
+    const faixa = mais(m.faixa, BRANCO, 0.03)
     const acesa = feitio === 'tocando' && apagada !== true
     const uso = quebrada ? 0.7 : 0.15
     if (acesa) o.chapa(comFolga(elipse(0, 0, 40, 40), 4), 0.4, [0xf2, 0x7a, 0x5e], 1, { camada: 1, alfa: 0.26, contorno: 0, bisel: 0, suave: 10, pincel: (_x, _y, s) => { s[4] = 0.6 } })

@@ -73,7 +73,7 @@ describe('o subsolo, a caverna e a mina (29/12/2026)', () => {
       expect([urlDoMaterial(id), urlDaAmostra(id)], id).not.toContain(null)
     }
     // A pedra da caverna tomou o lugar das seis enrugadas: a lista mostra as novas, e a parede que já tem uma antiga ainda a vê.
-    const novas = MATERIAIS_DA_PAREDE.slice(-11, -5).map(({ id }) => id)
+    const novas = MATERIAIS_DA_PAREDE.slice(-14, -8).map(({ id }) => id)
     for (const id of novas) expect([/^pedra-da-caverna-/.test(id), urlDoMaterial(id) !== null, urlDaAmostra(id) !== null], id).toEqual([true, true, true])
     const naLista = materiaisParaEscolher(null).map(({ id }) => id)
     expect(naLista).toEqual(expect.arrayContaining(novas))
