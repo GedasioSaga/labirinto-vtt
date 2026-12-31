@@ -13,6 +13,8 @@ export interface ScenesSectionProps {
   /** Um clique troca a cena aberta. */
   onSelect: (sceneId: string) => void
   onCreate: (name: string) => void
+  /** "+ Mapa do mundo": cria e abre num clique. Ausente = sem o botão. */
+  onCriarMundo?: () => void
   /** Renomear devolve os dois nomes: o do mestre e o NOME PARA OS JOGADORES (vazio = sem). */
   onRename: (sceneId: string, name: string, publicName: string) => void
   /**

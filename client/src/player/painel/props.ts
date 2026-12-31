@@ -62,6 +62,8 @@ export interface PlayerPanelProps {
   batalha?: boolean
   /** MODO BATALHA (B6): blocos que as fichas dele andaram desde que a batalha ligou (ou o mestre zerou). */
   andou?: number
+  /** A cena dela é um mapa do mundo: as peças que tocam o mapa da cena saem da frente. */
+  noMundo?: boolean
   /** A peça de medir escolhida em batalha. */
   ferramenta?: FerramentaDeMedida
   onFerramenta?: (ferramenta: FerramentaDeMedida) => void

@@ -6,6 +6,8 @@
  * Da pasta client, pela fila do navegador:
  *   LAB_DES_MODO=dev npx playwright test -c playwright.desempenho.config.ts terreno.spec
  */
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from '../e2e/helpers/lanDeMentira'
 import { addToken, createEmptyMap } from '../src/lib/mapFactory'
@@ -25,6 +27,8 @@ const PASTA = 'C:/appdata/maps/map_terreno'
 const [AVENTURA, CENA] = ['Terreno enorme', 'scene_terreno']
 const ANA = { clientId: 'c-ana', nome: 'Ana', ficha: 'Ficha Ana', tokenId: 'tok-ana', personagemId: 'p-ana' }
 const META_P95_MS = 20
+/** Pasta para as fotos (fora do repositório). Vazio = só os números. */
+const FOTOS = process.env.LAB_TERRENO_FOTOS ?? ''
 const TAREFA_LONGA_MS = 200
 type Ponto = { x: number; y: number }
 type Lado = 'appMestre' | 'appJogador'
@@ -168,6 +172,22 @@ async function pegar(page: Page, ferramenta: 'caverna' | 'relevo', tecla: string
   await page.keyboard.press(tecla)
 }
 
+/** Quantos passos o desfazer tem: é por ele que a medida sabe que o gesto pegou, e não passou em branco. */
+const passos = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { __labSonda?: { mapStore?: { getState: () => { past: unknown[] } } } }).__labSonda?.mapStore?.getState().past.length ?? -1) // as: a sonda pendura no window
+
+/** O gesto, com a prova de que ele mudou o mapa num passo só. */
+const queMuda = (page: Page, fazer: () => Promise<void>, quanto = 1) => async (): Promise<void> => {
+  const antes = await passos(page)
+  await fazer()
+  expect.soft(await passos(page) - antes, 'passos no desfazer').toBe(quanto)
+}
+
+async function foto(page: Page, nome: string): Promise<void> {
+  if (FOTOS === '') return
+  mkdirSync(FOTOS, { recursive: true })
+  await page.screenshot({ path: join(FOTOS, `${nome}.jpg`), type: 'jpeg', quality: 60 })
+}
+
 test.afterEach(fecharAsJogadoras)
 
 test(`caverna, relevo e vulcão num mapa de ${LADO}`, async ({ browser, baseURL }) => {
@@ -186,24 +206,26 @@ test(`caverna, relevo e vulcão num mapa de ${LADO}`, async ({ browser, baseURL 
   await mestre.waitForTimeout(2_000)
   await pegar(mestre, 'caverna', '2')
   numeros['gestos da caverna'] = await medir(mestre, [
-    ['cavar', () => arrastar(mestre, [[M - 14, M + 6], [M + 2, M + 10], [M + 14, M + 6]])],
-    ['cavar de novo', () => arrastar(mestre, [[M - 8, M + 8], [M - 6, M + 18], [M + 8, M + 19]])],
-    ['abrir salão', async () => {
+    ['cavar', queMuda(mestre, () => arrastar(mestre, [[M - 14, M + 6], [M + 2, M + 10], [M + 14, M + 6]]))],
+    ['cavar de novo', queMuda(mestre, () => arrastar(mestre, [[M - 8, M + 8], [M - 6, M + 18], [M + 8, M + 19]]))],
+    ['abrir salão', queMuda(mestre, async () => {
       await pegar(mestre, 'caverna', '4')
       await arrastar(mestre, [[M + 8, M + 6], [M + 24, M + 6], [M + 24, M + 20], [M + 9, M + 20], [M + 8, M + 7]])
-    }],
+    })],
   ])
+  await foto(mestre, 'mestre-caverna')
   await pegar(mestre, 'relevo', '3')
   numeros['gestos do relevo'] = await medir(mestre, [
-    ['pintar altura', () => arrastar(mestre, [[M - 26, M + 22], [M - 12, M + 24]])],
-    ['puxar montanha', async () => {
+    ['pintar altura', queMuda(mestre, () => arrastar(mestre, [[M - 17, M + 20], [M - 3, M + 18]]))],
+    ['puxar montanha', queMuda(mestre, async () => {
       await pegar(mestre, 'relevo', '2')
       await arrastar(mestre, [[M - 14, M + 22], [M - 2, M + 22]])
-    }],
-    ['desfazer', async () => {
+    })],
+    ['desfazer', queMuda(mestre, async () => {
+      await foto(mestre, 'mestre-relevo')
       await mestre.keyboard.press('Control+z')
       await mestre.waitForTimeout(900)
-    }],
+    }, -1)],
   ])
   const ana = await jogadoraEntra(browser, baseURL ?? '', rede, { clientId: ANA.clientId, nome: ANA.nome, viewport: TELA, espera: 90_000, antesDeAbrir: coletar })
   await mestreAtribui(mestre, ANA.nome, ANA.ficha)
@@ -211,7 +233,15 @@ test(`caverna, relevo e vulcão num mapa de ${LADO}`, async ({ browser, baseURL 
   await ana.bringToFront()
   await enquadrar(ana, 'appJogador', { x: (M - 10) * G, y: M * G }, 34)
   await ana.waitForTimeout(3_000)
-  numeros.jogadora = await medir(ana, andarEZoom(ana))
+  numeros.jogadora = await medir(ana, [...andarEZoom(ana), ['andar com a ficha', async () => {
+    const [de, para] = await Promise.all([M - 14, M - 4].map((x) => naTela(ana, 'appJogador', { x: x * G, y: M * G })))
+    await ana.mouse.move(de.x, de.y)
+    await ana.mouse.down()
+    await ana.mouse.move(para.x, para.y, { steps: 40 })
+    await ana.mouse.up()
+    await ana.waitForTimeout(1_500)
+  }]])
+  await foto(ana, 'jogadora')
   const memoria = await mestre.evaluate(() => Math.round(((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576)) // as: `memory` só existe no Chromium
   console.log(`MEDIDA terreno ${LADO} ${JSON.stringify({ numeros, memoria })}`)
   await ctx.close()
