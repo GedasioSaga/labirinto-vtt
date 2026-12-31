@@ -160,7 +160,7 @@ function gravetos(s: number, quantos: number, R: number, [fundo, ponta]: readonl
       riscos.push([...b, b[0] + Math.cos(a + torce + v * 1.1) * 0.17, b[1] + Math.sin(a + torce + v * 1.1) * 0.17, 0.032, 0.008])
     }
   }
-  return peca(R * 2 + 0.5, R * 2 + 0.5, feixe(riscos, (t, k) => 0.5 + sorte(s, k, 5) * 0.7 - t * 0.12, (_t, _k, x, y) => sujo(vidro(fundo, ponta, sorte(s, k, 6) * 0.5 + t * 0.5), x, y, s, 0.24)), 0.03, 0.9)
+  return peca(R * 2 + 0.5, R * 2 + 0.5, feixe(riscos, (t, k) => 0.5 + sorte(s, k, 5) * 0.7 - t * 0.12, (t, k, x, y) => sujo(vidro(fundo, ponta, sorte(s, k, 6) * 0.5 + t * 0.5), x, y, s, 0.24)), 0.03, 0.9)
 }
 
 /** Espinha, costelas e caveira na areia: de osso no deserto, de ferro torcido na areia negra. */
@@ -199,7 +199,7 @@ const caveira = (): Planta => peca(1.6, 1.2, porCima(feixe([[-0.1, -0.12, -0.45,
 function camelo(manta: Cor): Planta {
   const pelo: Cor = [190, 148, 102]
   return peca(3, 1.5, porCima(
-    feixe([[0.55, 0, 1.1, 0.05, 0.13, 0.1], [1.05, 0.05, 1.32, 0.05, 0.12, 0.07], [-0.75, 0, -1.1, 0.1, 0.04, 0.02]], (t, k) => (k === 1 ? 1.2 : 0.7), (_t, _k, x, y) => sujo(pelo, x, y, 5, 0.16)),
+    feixe([[0.55, 0, 1.1, 0.05, 0.13, 0.1], [1.05, 0.05, 1.32, 0.05, 0.12, 0.07], [-0.75, 0, -1.1, 0.1, 0.04, 0.02]], (_t, k) => (k === 1 ? 1.2 : 0.7), (_t, _k, x, y) => sujo(pelo, x, y, 5, 0.16)),
     feixe([[0.45, 0.22, 0.6, 0.36, 0.08, 0.06], [0.45, -0.22, 0.6, -0.36, 0.08, 0.06], [-0.55, 0.22, -0.66, 0.36, 0.08, 0.06], [-0.55, -0.22, -0.66, -0.36, 0.08, 0.06]], () => 0.2, () => [150, 112, 76]),
     (x, y) => { const f = comprimento((x + 0.05) / 0.78, y / 0.32); return f > 1 ? NADA : { z: 0.8 + (1 - f * f) * 0.3 + Math.max(0, 1 - comprimento(x + 0.05, y) / 0.3) * 0.4, d: (f - 1) * 0.3, cor: sujo(pelo, x, y, 6, 0.16) } },
     (x, y) => { if (Math.abs(x + 0.05) > 0.34 || Math.abs(y) > 0.44) return NADA; const listra = Math.abs((Math.abs(y) * 8) % 1 - 0.5) < 0.2; return { z: 1.15 - Math.abs(y) * 0.6 + (Math.abs(y) > 0.24 ? 0.16 : 0), d: Math.max(Math.abs(x + 0.05) - 0.34, Math.abs(y) - 0.44), cor: sujo(listra ? [222, 196, 150] : manta, x, y, 7, 0.14) } },
