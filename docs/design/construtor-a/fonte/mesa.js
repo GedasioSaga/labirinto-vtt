@@ -76,10 +76,10 @@ export class Mesa {
   }
 
   /**
-   * Um gesto do mestre: ou acontece inteiro, ou não deixa rastro. `junta` cola a mudança no gesto anterior: é assim que a
-   * casa que nasceu sozinha some junto com a rua que a fez nascer.
+   * Um gesto do mestre: ou acontece inteiro, ou não deixa rastro. `junta` é o gesto (já feito) em que a mudança se cola:
+   * é assim que a casa que nasceu sozinha some junto com a rua que a fez nascer.
    */
-  gesto(nome, fazer, { junta = false } = {}) {
+  gesto(nome, fazer, { junta = null } = {}) {
     if (this.aberto) return { ok: true, valor: fazer() }
     this.aberto = { nome, mudou: new Map() }
     let valor
@@ -95,15 +95,15 @@ export class Mesa {
     const mudou = [...this.aberto.mudou.values()].filter((m) => m.antes !== m.depois)
     this.aberto = null
     if (!mudou.length) return { ok: true, valor, mudou }
-    const ultimo = this.feitos[this.feitos.length - 1]
-    if (junta && ultimo) {
+    if (junta) {
+      const ultimo = junta
       const porChave = new Map(ultimo.mudou.map((m) => [`${m.tabela}|${m.id}`, m]))
       for (const m of mudou) {
         const velho = porChave.get(`${m.tabela}|${m.id}`)
         if (velho) velho.depois = m.depois
         else ultimo.mudou.push({ ...m })
       }
-    } else if (!junta) {
+    } else {
       this.feitos.push({ nome, mudou: mudou.map((m) => ({ ...m })) })
       if (this.feitos.length > GESTOS_GUARDADOS) this.feitos.shift()
       this.desfeitos = []
