@@ -46,8 +46,8 @@ export interface PecaQueMexe {
   readonly animacao: AnimacaoDoMovel
   readonly sentido: 1 | -1
   readonly escala: EscalaDoPivo
-  /** A chave da ficha que a liga, quando ela não é a do giro (os arcos da coluna de descarga, a bandeira do dirigível). A água e a nuvem têm a chave delas e andam na velocidade do giro. */
-  readonly efeito?: 'faisca' | 'bandeira' | 'agua' | 'nuvem'
+  /** A chave da ficha que a liga, quando ela não é a do giro (os arcos da coluna de descarga, a bandeira do dirigível, o metal que corre do forno). A água e a nuvem têm a chave delas e andam na velocidade do giro. */
+  readonly efeito?: 'faisca' | 'bandeira' | 'agua' | 'nuvem' | 'fornalha'
 }
 
 /** A parte parada e as peças por cima, na ordem de desenho (a última por cima). */

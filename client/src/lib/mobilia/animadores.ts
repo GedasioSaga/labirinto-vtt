@@ -229,7 +229,7 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'geiserDeVapor', 'canalDeLava',
   // O dieselpunk (31/12/2026): o que gira, bate, anda e bombeia, e a fumaça preta. A mesa da usina e a torre de concreto são versões das de antes.
   'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'esteiraDeCarga', 'prensaHidraulica', 'fornoDeFundicao', 'ponteRolante', 'sirene', 'relogioDePonto', 'bombaDePetroleo',
-  'tanqueDeGuerra', 'aviaoAHelice', 'mesaDeComando',
+  'tanqueDeGuerra', 'aviaoAHelice',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {

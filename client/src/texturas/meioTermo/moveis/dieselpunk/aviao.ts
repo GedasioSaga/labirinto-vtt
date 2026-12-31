@@ -72,7 +72,7 @@ const disco = (y: number, forte: boolean): Desenho => (o) => {
 
 export const aviaoAHelice: VersoesDaMaquina = {
   ligado: AVIAO.versao((o, a, b, c) => { celula('nova', false)(o, a, b, c); for (const y of MOTORES) disco(y, false)(o, a, b, c) }, {
-    pecas: MOTORES.map((y, i) => ({ desenhar: disco(y, true), animacao: pisca(M_AVIAO, [PONTA_DO_MOTOR, y], 0.4 + i * 0.06), efeito: 'giro' as const })),
+    pecas: MOTORES.map((y, i) => ({ desenhar: disco(y, true), animacao: pisca(M_AVIAO, [PONTA_DO_MOTOR, y], 0.4 + i * 0.06) })),
   }),
   parado: AVIAO.versao((o, a, b, c) => { celula('gasta', false)(o, a, b, c); helices(false)(o, a, b, c) }),
   caido: AVIAO.versao((o, a, b, c) => {

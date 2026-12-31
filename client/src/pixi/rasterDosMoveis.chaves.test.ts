@@ -93,7 +93,10 @@ describe('rasterDosMoveis: as chaves de antes do corte', () => {
     // passou a ser peça própria). A imagem dele e a de todos os outros tipos saiu igual, comparada ponto a ponto com a 0.6.63.
     // 27/12/2026 (a chave `GRADES_QUE_ABREM` ligada): só `celaComGrade`, 3 das 7891 linhas, pelo mesmo motivo (a porta da cela
     // passou a ser peça própria, e não projeta sombra). Comparadas uma a uma com as do hash de antes, 2e186d8f…a0b5.
-    expect(await hash(linhas.join('\n'))).toBe('3966fe3da7f7a94d6a248eea163d2ab228e1bcabc2b712dd341ad06470bd9716')
+    // 31/12/2026 (dieselpunk): só arame farpado, armário de ferro, barreira de concreto, gerador e ouriço, 12 linhas de cada, que
+    // ganharam cor livre e com ela mais um material na chave. A imagem sem cor escolhida é a mesma, ponto a ponto (`pinturaDoMotor.test.ts`).
+    // O hash de antes era 3966fe3d…d9716.
+    expect(await hash(linhas.join('\n'))).toBe('185be37d81a3026a8f78c9bebcb0d3f5c8a6831ed2a8e3c3829ea50898d60f5e')
     // Com as 6312 chaves, a máquina ocupada passou dos 5 s do padrão (15/12/2026).
   }, 60_000)
 
