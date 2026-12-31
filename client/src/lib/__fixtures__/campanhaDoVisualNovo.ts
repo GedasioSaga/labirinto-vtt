@@ -16,6 +16,7 @@ import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArr
 import type { Agua, Carimbo, CondicaoPropria, FloorPiece, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
 import { APARENCIA_PADRAO } from '../../regras/caverna/aparencia'
 import { ABISMO, ALTO, CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
+import { TIRADO } from '../../regras/caverna/enfeites'
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { deFabrica, deFabricaNoTamanho } from '../../regras/mundo/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
@@ -208,8 +209,10 @@ const CAVERNA_DA_VILA: CavernaDoMapa = {
 }
 /** A do andar de cima, com os NÍVEIS: um salão mais alto, a fenda, uma ponte e uma rampa, nascida do botão das cavernas prontas. */
 const CAVERNA_DO_ANDAR: CavernaDoMapa = {
-  ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1, escuro: 0.6, corDoEscuro: '#101820', patamares: 0.75 },
+  ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1, escuro: 0.6, corDoEscuro: '#101820', patamares: 0.75, cogumelos: 0.2, estalagmites: 0 },
   degrau: 1,
+  casca: 4,
+  enfeites: { plantas: [gravarBloco('0,0', Uint8Array.from({ length: LADO_DO_BLOCO * LADO_DO_BLOCO }, (_, q) => (q % LADO_DO_BLOCO < 8 ? TIRADO : 0)))] },
   blocos: [gravarBloco('0,0', Uint8Array.from({ length: LADO_DO_BLOCO * LADO_DO_BLOCO }, (_, q) => {
     const [i, j] = [q % LADO_DO_BLOCO, Math.floor(q / LADO_DO_BLOCO)]
     if (i > 27 || j > 11) return SEM
@@ -728,7 +731,7 @@ export function cenaTorta(): Record<string, unknown> {
     ],
     cavernas: [
       7,
-      { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33', escuro: 7, corDoEscuro: 'breu', patamares: 'dois' }, degrau: 9, ligacoes: [{ id: 'ponte', que: 'tabua', a: [1, 1], b: [2, 1] }, { id: 'c1', que: 'teleférico', a: [1, 1], b: [2, 1] }, { id: 'c2', que: 'corda', a: [1], b: [2, 1] }], pronta: { tipo: 'castelo', semente: 1 }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
+      { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33', escuro: 7, corDoEscuro: 'breu', patamares: 'dois', cogumelos: 'muitos' }, degrau: 9, casca: 'grossa', enfeites: { plantas: 3, pedras: [{ id: '0,0', p: '!' }] }, ligacoes: [{ id: 'ponte', que: 'tabua', a: [1, 1], b: [2, 1] }, { id: 'c1', que: 'teleférico', a: [1, 1], b: [2, 1] }, { id: 'c2', que: 'corda', a: [1], b: [2, 1] }], pronta: { tipo: 'castelo', semente: 1 }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
       { ...CAVERNA_DO_ANDAR, piso: 0 },
     ],
     cidade: {

@@ -148,7 +148,7 @@ export function comODegrau(map: MapData, piso: number, degrau: DegrauDaCaverna):
   return comTudoNoLugar(comCaverna(map, piso, degrau === DEGRAU_DE_FABRICA ? resto : { ...resto, degrau }), piso)
 }
 
-export const CAMPOS_DA_APARENCIA: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao', 'escuro', 'corDoEscuro', 'patamares']
+export const CAMPOS_DA_APARENCIA: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao', 'escuro', 'corDoEscuro', 'patamares', 'cogumelos', 'estalagmites']
 
 /** Muda a aparência ou o sorteio. O que se cavou não muda. */
 export function comACara(map: MapData, piso: number, muda: { readonly grao?: number; readonly aparencia?: Partial<AparenciaDaCaverna> }): MapData {
@@ -160,6 +160,8 @@ export function comACara(map: MapData, piso: number, muda: { readonly grao?: num
   if (aparencia.corDoChao === undefined) delete aparencia.corDoChao
   if (aparencia.corDoEscuro === undefined) delete aparencia.corDoEscuro
   if (aparencia.patamares === undefined) delete aparencia.patamares
+  if (aparencia.cogumelos === undefined) delete aparencia.cogumelos
+  if (aparencia.estalagmites === undefined) delete aparencia.estalagmites
   const grao = muda.grao ?? caverna.grao
   const igual = grao === caverna.grao && CAMPOS_DA_APARENCIA.every((k) => aparencia[k] === caverna.aparencia[k])
   return igual ? map : comCaverna(map, piso, { ...caverna, grao, aparencia })

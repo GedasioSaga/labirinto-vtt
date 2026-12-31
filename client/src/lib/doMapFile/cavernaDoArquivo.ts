@@ -1,11 +1,13 @@
 /** A leitura tolerante da CAVERNA (`types/mapa/caverna.ts`) do `map.json`: o bloco torto sai, e o resto dela fica. */
 import { APARENCIA_PADRAO, ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
 import { LIGACOES, TIPOS_DE_LIGACAO } from '../../regras/caverna/apoio'
+import { ENFEITES, MARCA_MAX } from '../../regras/caverna/enfeites'
+import { ROCHA_EM_VOLTA } from '../../regras/caverna/gestos'
 import { caberNaLargura, LIGACOES_MAX } from '../../regras/caverna/ligacoes'
 import { lugarDoBloco, lerBloco } from '../../regras/caverna/malha'
 import { prontaDoArquivo } from '../../regras/caverna/pronta/escolhas'
 import type { MapData } from '../../types/map'
-import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, LigacaoDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, EnfeitesDaCaverna, LigacaoDaCaverna } from '../../types/mapa/caverna'
 import type { PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 
@@ -31,6 +33,8 @@ function lerAparencia(v: unknown): AparenciaDaCaverna {
     ...(numero(a.escuro) ? { escuro: fracao(a.escuro, 0) } : {}),
     ...(typeof a.corDoEscuro === 'string' && COR.test(a.corDoEscuro) ? { corDoEscuro: a.corDoEscuro } : {}),
     ...(numero(a.patamares) ? { patamares: fracao(a.patamares, 0) } : {}),
+    ...(numero(a.cogumelos) ? { cogumelos: fracao(a.cogumelos, 0) } : {}),
+    ...(numero(a.estalagmites) ? { estalagmites: fracao(a.estalagmites, 0) } : {}),
   }
 }
 
@@ -51,17 +55,33 @@ function lerLigacoes(v: unknown): LigacaoDaCaverna[] {
   })
 }
 
-function lerCaverna(v: unknown): CavernaDoMapa | null {
-  if (!isRecord(v)) return null
+function lerBlocosDoArquivo(v: unknown, serve: (celulas: Uint8Array) => boolean = () => true): BlocoDaCaverna[] {
   const vistos = new Set<string>()
-  const blocos = lista(v.blocos).slice(0, TETO_DE_BLOCOS).flatMap((b): BlocoDaCaverna[] => {
+  return lista(v).slice(0, TETO_DE_BLOCOS).flatMap((b): BlocoDaCaverna[] => {
     if (!isRecord(b) || typeof b.id !== 'string' || typeof b.p !== 'string' || lugarDoBloco(b.id) === null || vistos.has(b.id)) return []
     const bloco = { id: b.id, p: b.p }
-    if (lerBloco(bloco) === null) return []
+    const celulas = lerBloco(bloco)
+    if (celulas === null || !serve(celulas)) return []
     vistos.add(bloco.id)
     return [bloco]
   })
+}
+
+/** O que se tirou e se pôs à mão: o bloco com um número que não é marca sai, e ali volta a valer a régua. */
+function lerEnfeites(v: unknown): EnfeitesDaCaverna | null {
+  if (!isRecord(v)) return null
+  const lidos = ENFEITES.flatMap((que) => {
+    const blocos = lerBlocosDoArquivo(v[que], (celulas) => celulas.every((c) => c <= MARCA_MAX))
+    return blocos.length === 0 ? [] : [[que, blocos] as const] // as const: o par, e não uma lista
+  })
+  return lidos.length === 0 ? null : Object.fromEntries(lidos)
+}
+
+function lerCaverna(v: unknown): CavernaDoMapa | null {
+  if (!isRecord(v)) return null
+  const blocos = lerBlocosDoArquivo(v.blocos)
   if (blocos.length === 0) return null
+  const enfeites = lerEnfeites(v.enfeites)
   const ligacoes = lerLigacoes(v.ligacoes)
   const pronta = prontaDoArquivo(v.pronta)
   return {
@@ -71,7 +91,9 @@ function lerCaverna(v: unknown): CavernaDoMapa | null {
     aparencia: lerAparencia(v.aparencia),
     // O 2 é o de fábrica, e quem o tem não o guarda.
     ...(v.degrau === 1 || v.degrau === 3 ? { degrau: v.degrau } : {}),
+    ...(enfeites === null ? {} : { enfeites }),
     blocos,
+    ...(numero(v.casca) ? { casca: Math.min(ROCHA_EM_VOLTA.max, Math.max(ROCHA_EM_VOLTA.min, Math.round(v.casca))) } : {}),
     ...(ligacoes.length === 0 ? {} : { ligacoes }),
     ...(pronta === null ? {} : { pronta }),
   }

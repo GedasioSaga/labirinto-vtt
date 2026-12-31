@@ -16,6 +16,9 @@ export interface AparenciaDaCaverna {
   pedras: number
   plantas: number
   umidade: number
+  /** Cogumelos e raízes, e as pontas de pedra do chão. Ausente = na mesma medida das plantas, como sempre foi. */
+  cogumelos?: number
+  estalagmites?: number
   /** `#rrggbb`: a rocha pronta tingida de outra cor. Ausente = a cor dela. */
   corDaPedra?: string
   corDoChao?: string
@@ -50,6 +53,15 @@ export interface BlocoDaCaverna {
   p: string
 }
 
+/** O que nasce solto no chão da caverna, cada um com a sua régua. */
+export type EnfeiteDaCaverna = 'plantas' | 'cogumelos' | 'pedras' | 'estalagmites'
+
+/**
+ * O que a mão tirou ou pôs de cada um, por célula: 0 segue a régua, 1 tirado, 2 poucos, 3 muitos (`regras/caverna/enfeites.ts`). É do lugar, e
+ * não da planta: vale depois de outro sorteio e de outra rocha. Bloco que falta é todo 0.
+ */
+export type EnfeitesDaCaverna = { readonly [k in EnfeiteDaCaverna]?: readonly BlocoDaCaverna[] }
+
 export interface CaraDaCaverna {
   /** O quadrado da caverna, em px de mundo. */
   grade: number
@@ -58,6 +70,7 @@ export interface CaraDaCaverna {
   aparencia: AparenciaDaCaverna
   /** Ausente = 2. */
   degrau?: DegrauDaCaverna
+  enfeites?: EnfeitesDaCaverna
   /** Só no recorte de quem joga: os pedaços de ponte, escada e rampa que ela já viu. */
   passagens?: TrechoDePassagem[]
 }
@@ -66,6 +79,8 @@ export interface CaraDaCaverna {
 export interface CavernaDoMapa extends CaraDaCaverna, NoPiso {
   blocos: readonly BlocoDaCaverna[]
   ligacoes?: LigacaoDaCaverna[]
+  /** A rocha é só esta largura, em quadrados, em volta do que se cavou. Ausente = no mapa todo, ou de antes desta escolha. Nunca vai para quem joga. */
+  casca?: number
   /** De que botão ela nasceu: é o que "Outra" troca sem perguntar. Nunca vai para quem joga. */
   pronta?: CavernaPronta
 }

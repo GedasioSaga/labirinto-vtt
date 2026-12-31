@@ -20,7 +20,7 @@ export const CLAREIRA = 3
 export const LARGURAS_DO_TUNEL: readonly number[] = [1.5, 2.5, 4]
 export const LARGURA_LIVRE_DO_TUNEL = { min: 1.5, max: 8, passo: 0.5 } as const
 export const PINCEL_DA_CAVERNA = { min: 1, max: 8, passo: 0.5 } as const
-export const ROCHA_EM_VOLTA = { min: 1, max: 8, passo: 1 } as const
+export const ROCHA_EM_VOLTA = { min: 1, max: 12, passo: 1 } as const
 /** A ficha pede três células lado a lado. A partir desta largura, pincel e túnel garantem isso o caminho inteiro. */
 export const LARGURA_DA_FICHA = 3 / CELULAS
 
@@ -94,7 +94,7 @@ function cadaTrecho(medida: MedidaDaMalha, linha: readonly Ponto[], alcance: num
 }
 
 /** Chama `f(q, x, y)` nas células que uma pincelada cobre, e devolve a caixa delas. */
-export function pincelar(cena: CenaDaCaverna, pontos: readonly Ponto[], largura: number, f: (q: number, x: number, y: number) => void): Caixa {
+export function pincelar(cena: MedidaDaMalha & Pick<CenaDaCaverna, 'irregular'>, pontos: readonly Ponto[], largura: number, f: (q: number, x: number, y: number) => void): Caixa {
   const raio = largura / 2
   const treme = Math.min(raio * 0.5, 0.95) * cena.irregular
   const linha = pontos.length > 1 ? pontos : [pontos[0], pontos[0]]
