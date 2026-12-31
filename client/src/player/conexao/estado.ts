@@ -6,7 +6,7 @@ import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
 import type { AvisoDaPassagem } from './passagemNaConexao'
 import type { PecasDeUsoDaPagina } from './pecasDeUsoNaConexao'
-import type { AvisoDaLoja, LojaDaPagina } from './lojaNaConexao'
+import type { AvisoDaLoja, LeilaoDaPagina, LojaDaPagina } from './lojaNaConexao'
 import type { VolanteDaPagina } from './volanteNaConexao'
 import type { ApitoNaPagina, AvisoDoTremNaPagina, TrensNaPagina } from './tremNaConexao'
 import type { ConversaNoBalcao } from './balcao'
@@ -547,6 +547,8 @@ export interface PlayerState {
   /** A LOJA em que ela está (`lojaNaConexao.ts`), e por que ela saiu de uma sem pedir. */
   loja?: LojaDaPagina
   avisoDaLoja?: AvisoDaLoja
+  /** Os leilões que correm nas lojas desta cena, um por loja, e a disputa em que ela está. Ausente = nenhum. */
+  leiloes?: readonly LeilaoDaPagina[]
   /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o fundo da cena e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */
   vistaDoPredio?: VistaDoPredioHostMessage
   /** A VIAGEM (27/12/2026): o veículo em que ela está anda agora. Ausente = parado, ou ela está fora dele. */

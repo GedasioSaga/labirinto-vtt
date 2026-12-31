@@ -45,6 +45,7 @@ type EntradaDeTelasPorCima = Pick<ReturnType<typeof usarEstadoEFerramentas>, 're
 const SEM_OBJETOS: readonly Prop[] = []
 /** A loja e a arte dela só baixam para quem entra numa. */
 const LojaNaPagina = lazy(() => import('../loja/LojaNaPagina'))
+const LeilaoNaPagina = lazy(() => import('../loja/LeilaoNaPagina'))
 const PORQUE_A_LOJA_FECHOU: Readonly<Record<AvisoDaLoja['motivo'], string>> = {
   longe: 'Sua ficha se afastou, e você saiu da loja.',
   fechada: 'A loja fechou.',
@@ -81,6 +82,12 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
       {state.loja && (
         <Suspense fallback={null}>
           <LojaNaPagina loja={state.loja} nome={state.selfName ?? 'você'} connection={connection} />
+        </Suspense>
+      )}
+      {/* OS LEILÕES: por cima da loja ou do mapa, para todas as que veem cada loja. */}
+      {state.leiloes && (
+        <Suspense fallback={null}>
+          <LeilaoNaPagina leiloes={state.leiloes} connection={connection} />
         </Suspense>
       )}
       {state.avisoDaLoja && <p key={state.avisoDaLoja.n} className="pp-notice" role="status" aria-live="polite">{PORQUE_A_LOJA_FECHOU[state.avisoDaLoja.motivo]}</p>}

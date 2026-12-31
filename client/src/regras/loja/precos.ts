@@ -1,5 +1,7 @@
+import { maiorDesconto } from './escrita'
+import { subidaDoAtraso } from './fiado'
 import { JEITOS } from './jeitos'
-import { liga, livres, pct, podeVer, type CoisaNaLoja, type Mercadoria, type MundoDaLoja, type NaMochila } from './mundo'
+import { faixaDela, liga, livres, pct, podeVer, SOLTA, type CoisaNaLoja, type Mercadoria, type MundoDaLoja, type NaMochila } from './mundo'
 import { limitar } from './sorteio'
 
 /**
@@ -34,23 +36,30 @@ function daFalta(mundo: ComPrecos, m: Pick<Mercadoria, 'comum'>, qtd: number): n
 
 const daNovidade = (mundo: ComPrecos, m: Pick<Mercadoria, 'novidade'>): number => (liga(mundo, 'novidade') && m.novidade ? 1 - pct(mundo, 'novidade') : 1)
 
-/** Quanto custa a unidade que sai com `qtd` na vitrine. O preço a conferir (`null`) não chega aqui: não vai para a bandeja. */
-export function precoDaEtiqueta(mundo: ComPrecos, m: ComEtiqueta, qtd: number = m.qtd): number {
+/** O que a pessoa muda no preço dela: a faixa da amizade desconta, a conta atrasada pode subir. */
+export function fatorDaPessoa(mundo: MundoDaLoja, quem: string): number {
+  const desconto = faixaDela(mundo, quem)?.desconto ?? 0
+  const sobe = subidaDoAtraso(mundo, quem)
+  return ((100 - desconto) * (100 + sobe)) / 10_000
+}
+
+/** Quanto custa a unidade que sai com `qtd` na vitrine. O preço a conferir (`null`) não chega aqui: não vai para a bandeja. `fator`: o da pessoa. */
+export function precoDaEtiqueta(mundo: ComPrecos, m: ComEtiqueta, qtd: number = m.qtd, fator = 1): number {
   if (m.preco === null || m.preco === 0) return 0
-  return Math.max(1, Math.ceil(daTabela(mundo, m.preco, m.coisa.tipo) * daFalta(mundo, m, qtd) * daNovidade(mundo, m) - QUASE_NADA))
+  return Math.max(1, Math.ceil(daTabela(mundo, m.preco, m.coisa.tipo) * daFalta(mundo, m, qtd) * daNovidade(mundo, m) * fator - QUASE_NADA))
 }
 
 /** Levar várias: cada uma sai pelo preço da vitrine naquele momento, senão comprar em lote e devolver aos poucos daria lucro. */
-export function totalDaCompra(mundo: ComPrecos, m: Mercadoria, n: number): number {
+export function totalDaCompra(mundo: ComPrecos, m: Mercadoria, n: number, fator = 1): number {
   let total = 0
-  for (let k = 0; k < n; k++) total += precoDaEtiqueta(mundo, m, m.qtd - k)
+  for (let k = 0; k < n; k++) total += precoDaEtiqueta(mundo, m, m.qtd - k, fator)
   return total
 }
 
-/** O corte que a loja aceita, no segredo: o do mestre e o jeito dela. */
-export function corteDaLoja(mundo: Pick<MundoDaLoja, 'regras'> & { loja: Pick<MundoDaLoja['loja'], 'jeito'> }): number {
+/** O corte que a loja aceita, no segredo: o do mestre, o jeito dela e a `folga` da amizade (em %). */
+export function corteDaLoja(mundo: Pick<MundoDaLoja, 'regras'> & { loja: Pick<MundoDaLoja['loja'], 'jeito'> }, folga = 0): number {
   if (!liga(mundo, 'pechincha')) return 0
-  return limitar(pct(mundo, 'pechincha') + JEITOS[mundo.loja.jeito].folga, 0.02, CORTE_MAX)
+  return limitar(pct(mundo, 'pechincha') + JEITOS[mundo.loja.jeito].folga + folga / 100, 0.02, CORTE_MAX)
 }
 
 /** A loja só compra o tipo de coisa que também vende, a não ser que o mestre abra para tudo. O escondido não conta: entregaria que existe. */
@@ -63,16 +72,21 @@ export function pagaPorUma(mundo: MundoDaLoja, quem: string, v: NaMochila, depoi
   // A mesma coisa em duas etiquetas: vale a mais barata, senão a volta por ela daria lucro.
   const iguais = mundo.loja.estoque.flatMap((m) => (mesmaCoisa(m.coisa, v.coisa) && podeVer(mundo, quem, m) && m.preco !== null ? [{ preco: m.preco, qtd: m.qtd, comum: m.comum, novidade: m.novidade, tipo: m.coisa.tipo }] : []))
   if (iguais.length === 0 && (v.valor === null || v.coisa.oculta === true || !interessa(mundo, quem, v.coisa.tipo))) return zero
+  const menorFator = 1 - maiorDesconto(mundo) / 100
   const contas = (iguais.length > 0 ? iguais : [{ preco: v.valor ?? 0, qtd: 0, comum: 1, novidade: false, tipo: v.coisa.tipo }]).map((m) => {
     const cheio = daTabela(mundo, m.preco, m.tipo) * daFalta(mundo, m, m.qtd + depois)
     const cru = cheio * pct(mundo, 'vender')
     // O menor preço pelo qual qualquer pessoa tiraria a coisa da loja: é o teto do que ela paga.
-    const teto = cheio * daNovidade(mundo, m) * (liga(mundo, 'pechincha') ? 1 - CORTE_MAX : 1)
+    const teto = cheio * daNovidade(mundo, m) * (liga(mundo, 'pechincha') ? 1 - CORTE_MAX : 1) * menorFator
     const paga = Math.floor(Math.min(cru, teto) + QUASE_NADA)
     return { paga, teto: Math.max(paga, Math.floor(Math.min(cru * 1.25, teto) + QUASE_NADA)) }
   })
   return contas.reduce((menor, conta) => (conta.paga < menor.paga ? conta : menor))
 }
+
+/** O que a loja não compra dela, mas aceita de presente, com a amizade ligada. O que ela mesma não conhece por inteiro fica de fora. */
+export const soDePresente = (mundo: MundoDaLoja, quem: string, v: NaMochila): boolean =>
+  liga(mundo, 'amizade') && !v.usa && v.coisa.oculta !== true && !v.coisa.id.startsWith(SOLTA) && pagaPorUma(mundo, quem, v).paga === 0
 
 export function totalDaVenda(mundo: MundoDaLoja, quem: string, v: NaMochila, n: number): { paga: number; teto: number } {
   let paga = 0
@@ -99,12 +113,13 @@ export interface ContaDaBandeja {
 export function contaDe(mundo: MundoDaLoja, quem: string): ContaDaBandeja {
   const p = mundo.pessoas[quem]
   const combinado = p.acordo
+  const fator = fatorDaPessoa(mundo, quem)
   let etiqueta = 0
   let leva = combinado?.lado === 'compra' ? combinado.valor : 0
   for (const { m: id, n } of p.bandeja.leva) {
     const m = mundo.loja.estoque.find((x) => x.id === id)
     if (m === undefined) continue
-    const total = totalDaCompra(mundo, m, n)
+    const total = totalDaCompra(mundo, m, n, fator)
     etiqueta += total
     if (combinado?.lado !== 'compra' || combinado.itens[id] === undefined) leva += total
   }

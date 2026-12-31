@@ -5,7 +5,7 @@ import { LUGARES_DA_LOJA } from '../regras/loja/cenarios'
 import type { ComparacaoDaCoisa } from '../regras/loja/comparar'
 import { ehDesenhoDaCoisa } from '../regras/loja/desenhoDaCategoria'
 import type { AnimoDaLoja, Fala, FimDaPechincha } from '../regras/loja/pechincha'
-import { CHAVES_NA_TELA, type CoisaDePerto, type CoisaNaVitrine, type LinhaDaBandeja, type MesaDela, type NegocioParaEla, type VagaNaLoja, type VitrineParaEla } from '../regras/loja/vista'
+import { CHAVES_NA_TELA, type CoisaDePerto, type CoisaNaVitrine, type EncomendaParaEla, type LinhaDaBandeja, type MesaDela, type NegocioParaEla, type VagaNaLoja, type VitrineParaEla } from '../regras/loja/vista'
 import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusada'
 
 /**
@@ -15,7 +15,37 @@ import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusa
  */
 
 /** O que se faz dentro da loja, em lista fechada. `sineta` chama o mestre e, na loja com lojista, é o falar com ele. */
-export type AcaoDaLoja = Exclude<GestoDela, { t: 'entrar' } | { t: 'sair' }> | { t: 'sineta' }
+export type AcaoDaLoja =
+  | Exclude<GestoDela, { t: 'entrar' } | { t: 'sair' }>
+  | { t: 'sineta' }
+  /** O teste de perícia: quem rola é o mestre. */
+  | { t: 'testar' }
+  /** Vale também para quem está longe do balcão. `leilao`: o que ela via; se a peça já é outra, o lance não vale. A página antiga não o manda. */
+  | { t: 'lance'; valor: number; leilao?: string }
+  /** Chama ao martelo a última que outra também quer. */
+  | { t: 'disputar'; m: string }
+
+/** O leilão na tela dela. `falta`: quanto para o martelo bater, se ninguém der outro lance. O teto de ninguém vem aqui. */
+export interface LeilaoParaEla {
+  id: string
+  loja: string
+  peca: { nome: string; desenho: CoisaNaVitrine['desenho']; imagem?: string }
+  /** O menor lance que vale agora. */
+  minimo: number
+  passo: number
+  /** O maior lance é dela. */
+  meu: boolean
+  /** Quanto da bolsa ela pode oferecer. */
+  bolsa: number
+  /** Os últimos, do mais baixo ao mais alto. */
+  lances: { nome: string; valor: number }[]
+  falta: number
+  silencio: number
+  disputa?: true
+  pausa?: true
+  /** O martelo bateu: quem levou. */
+  fim?: 'voce' | 'outro' | 'ninguem'
+}
 
 export type LojaPlayerMessage =
   | { type: 'loja.entrar'; pinId: string }
@@ -34,6 +64,8 @@ export type LojaHostMessage =
   /** O negócio fechou e está gravado: o carimbo. */
   | { type: 'loja.selo'; pinId: string; saldo: number; poupou: number; levou: number; vendeu: number; pedido?: string }
   | { type: 'loja.fechou'; pinId: string; motivo: MotivoDeSair }
+  /** `null` = acabou para ela, sem o que contar. */
+  | { type: 'loja.leilao'; pinId: string; leilao: LeilaoParaEla | null }
   | ({ type: 'loja.nao'; pinId: string; texto: string; pedido?: string } & ComFichaRecusada)
 
 const ID_MAX = 64
@@ -55,13 +87,26 @@ function lerAcao(v: unknown): AcaoDaLoja | null {
     case 'largar':
     case 'passarAVez':
     case 'sineta':
+    case 'testar':
+    case 'presentear':
       return { t: v.t }
     case 'olhar':
       if (id(v.m)) return { t: 'olhar', m: v.m }
       return id(v.v) ? { t: 'olhar', v: v.v } : { t: 'olhar' }
     case 'por':
     case 'tirar':
+    case 'disputar':
       return id(v.m) ? { t: v.t, m: v.m } : null
+    case 'sinal':
+    case 'desistir':
+    case 'retirar':
+      return id(v.id) ? { t: v.t, id: v.id } : null
+    case 'lance':
+      return moeda(v.valor) ? { t: 'lance', valor: v.valor, ...(id(v.leilao) ? { leilao: v.leilao } : {}) } : null
+    case 'pagarFiado':
+      return moeda(v.valor) ? { t: 'pagarFiado', valor: v.valor } : null
+    case 'encomendar':
+      return ehTextoAte(v.texto, 1, FRASE_MAX) ? { t: 'encomendar', texto: v.texto } : null
     case 'entregar':
     case 'desentregar':
       return id(v.v) ? { t: v.t, v: v.v } : null
@@ -72,7 +117,7 @@ function lerAcao(v: unknown): AcaoDaLoja | null {
       return fala === undefined ? null : { t: 'dizer', fala }
     }
     case 'pagar':
-      return saldo(v.saldo) ? { t: 'pagar', saldo: v.saldo } : null
+      return saldo(v.saldo) ? { t: 'pagar', saldo: v.saldo, ...(v.fiado === true ? { fiado: true } : {}) } : null
     case 'pegarDeVolta':
       return id(v.r) ? { t: 'pegarDeVolta', r: v.r } : null
     case 'senha':
@@ -134,12 +179,12 @@ function lerVitrine(v: unknown): VitrineParaEla | null {
 
 function vaga(v: unknown): VagaNaLoja | null {
   const cara = coisa(v)
-  return cara !== null && isRecord(v) && id(v.v) && moeda(v.qtd) && moeda(v.paga) ? { v: v.v, ...cara, qtd: v.qtd, paga: v.paga, ...(v.usa === true ? { usa: true } : {}) } : null
+  return cara !== null && isRecord(v) && id(v.v) && moeda(v.qtd) && moeda(v.paga) ? { v: v.v, ...cara, qtd: v.qtd, paga: v.paga, ...(v.usa === true ? { usa: true } : {}), ...(v.presente === true ? { presente: true } : {}) } : null
 }
 
 function linha(v: unknown): LinhaDaBandeja | null {
   const cara = coisa(v)
-  return cara !== null && isRecord(v) && id(v.id) && moeda(v.n) && moeda(v.valor) ? { id: v.id, ...cara, n: v.n, valor: v.valor, ...(v.combinada === true ? { combinada: true } : {}) } : null
+  return cara !== null && isRecord(v) && id(v.id) && moeda(v.n) && moeda(v.valor) ? { id: v.id, ...cara, n: v.n, valor: v.valor, ...(v.combinada === true ? { combinada: true } : {}), ...(v.presente === true ? { presente: true } : {}) } : null
 }
 
 const FINS: readonly FimDaPechincha[] = ['aceito', 'perdeu', 'largou']
@@ -154,7 +199,7 @@ function lerNegocio(v: unknown): NegocioParaEla | null {
   const usou = lista(v.usou, (f) => FALAS.find((fala) => fala === f) ?? null)
   const coisas = lista(v.coisas, coisa)
   if (fim === undefined || marcas === null || usou === null || coisas === null) return null
-  return { lado: v.lado, etiqueta: v.etiqueta, pedido: v.pedido, oferta: v.oferta, paciencia: v.paciencia, pacienciaMax: v.pacienciaMax, valor: v.valor, rodada: v.rodada, quantas: v.quantas, ultima: v.ultima, pensando: v.pensando, defeito: v.defeito, fim, marcas, usou, coisas }
+  return { lado: v.lado, etiqueta: v.etiqueta, pedido: v.pedido, oferta: v.oferta, paciencia: v.paciencia, pacienciaMax: v.pacienciaMax, valor: v.valor, rodada: v.rodada, quantas: v.quantas, ultima: v.ultima, pensando: v.pensando, defeito: v.defeito, fim, marcas, usou, coisas, ...(ehTextoAte(v.testar, 1, FRASE_MAX) ? { testar: v.testar } : {}) }
 }
 
 function lerComparacao(v: unknown): ComparacaoDaCoisa | null {
@@ -171,6 +216,40 @@ function lerDePerto(v: unknown): CoisaDePerto | null {
 
 function lerConta(v: unknown): MesaDela['conta'] | null {
   return isRecord(v) && moeda(v.etiqueta) && moeda(v.leva) && moeda(v.entrega) && saldo(v.saldo) && saldo(v.sobra) && moeda(v.poupou) ? { etiqueta: v.etiqueta, leva: v.leva, entrega: v.entrega, saldo: v.saldo, sobra: v.sobra, poupou: v.poupou } : null
+}
+
+const ESTADOS: readonly EncomendaParaEla['estado'][] = ['pedida', 'proposta', 'feita', 'recusada']
+
+function lerEncomenda(v: unknown): EncomendaParaEla | null {
+  if (!isRecord(v) || !id(v.id) || !frase(v.texto)) return null
+  const estado = ESTADOS.find((e) => e === v.estado)
+  const dela = coisa(v.coisa)
+  return estado === undefined ? null : {
+    id: v.id, texto: v.texto, estado, ...(dela === null ? {} : { coisa: dela }), ...(moeda(v.preco) ? { preco: v.preco } : {}), ...(moeda(v.sinal) ? { sinal: v.sinal } : {}), ...(moeda(v.falta) ? { falta: v.falta } : {}),
+  }
+}
+
+/** As regras da casa na mesa dela: o que veio torto só não aparece. */
+function lerDoLivro(v: Record<string, unknown>): Pick<MesaDela, 'amizade' | 'fiado' | 'encomendas' | 'disputada' | 'porLance' | 'completa'> {
+  const encomendas = lista(v.encomendas, lerEncomenda)
+  const disputada = textos(v.disputada)
+  return {
+    ...(ehTextoAte(v.amizade, 1, FRASE_MAX) ? { amizade: v.amizade } : {}),
+    ...(isRecord(v.fiado) && moeda(v.fiado.deve) && saldo(v.fiado.vence) ? { fiado: { deve: v.fiado.deve, vence: v.fiado.vence } } : {}),
+    ...(encomendas === null ? {} : { encomendas }), ...(disputada === null ? {} : { disputada }), ...(v.porLance === true ? { porLance: true } : {}), ...(v.completa === true ? { completa: true } : {}),
+  }
+}
+
+function lerLeilao(v: unknown): LeilaoParaEla | null {
+  if (!isRecord(v) || !id(v.id) || !frase(v.loja) || !moeda(v.minimo) || !moeda(v.passo) || typeof v.meu !== 'boolean' || !moeda(v.bolsa) || !moeda(v.falta) || !moeda(v.silencio)) return null
+  const peca = coisa(v.peca)
+  const lances = lista(v.lances, (l) => (isRecord(l) && frase(l.nome) && moeda(l.valor) ? { nome: l.nome, valor: l.valor } : null))
+  if (peca === null || lances === null) return null
+  const fim = (['voce', 'outro', 'ninguem'] as const).find((f) => f === v.fim)
+  return {
+    id: v.id, loja: v.loja, peca, minimo: v.minimo, passo: v.passo, meu: v.meu, bolsa: v.bolsa, lances, falta: v.falta, silencio: v.silencio,
+    ...(v.disputa === true ? { disputa: true } : {}), ...(v.pausa === true ? { pausa: true } : {}), ...(fim === undefined ? {} : { fim }),
+  }
 }
 
 function lerMesa(v: unknown): MesaDela | null {
@@ -199,6 +278,7 @@ function lerMesa(v: unknown): MesaDela | null {
     bolsa: v.bolsa, animo, mochila, leva, entrega, conta, pagando: v.pagando, negocio, gente, com, barrado, conversado, bilhetes, recompra, deperto,
     acordo: isRecord(acordo) && (acordo.lado === 'compra' || acordo.lado === 'venda') && moeda(acordo.valor) ? { lado: acordo.lado, valor: acordo.valor } : null,
     fila: isRecord(fila) && typeof fila.minhaVez === 'boolean' ? { minhaVez: fila.minhaVez, atendida: frase(fila.atendida) ? fila.atendida : null } : null,
+    ...lerDoLivro(v),
   }
 }
 
@@ -220,6 +300,10 @@ export function parseLojaHostMessage(value: Record<string, unknown>): LojaHostMe
     case 'loja.fechou': {
       const motivo = MOTIVOS_DE_SAIR.find((m) => m === value.motivo)
       return motivo === undefined ? null : { type: 'loja.fechou', pinId, motivo }
+    }
+    case 'loja.leilao': {
+      const leilao = value.leilao === null ? null : lerLeilao(value.leilao)
+      return leilao === null && value.leilao !== null ? null : { type: 'loja.leilao', pinId, leilao }
     }
     case 'loja.nao':
       return frase(value.texto) ? { type: 'loja.nao', pinId, texto: value.texto, ...pedido, ...lerFichaRecusada(value) } : null

@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react'
+import { useId, type KeyboardEvent, type ReactNode } from 'react'
 import type { ComoGuarda } from './tipos'
 
 /** Os campos dos ajustes da loja, com a cara das peças `gr-` do programa. O texto só grava ao sair dele ou no Enter: um passo do desfazer por frase. */
@@ -14,10 +14,13 @@ export function Campo({ rotulo, children }: { rotulo: string; children: ReactNod
     </label>
   )
 }
-export function Texto({ rotulo, valor, max = 40, dica, aoMudar }: { rotulo: string; valor: string; max?: number; dica?: string; aoMudar: (texto: string) => void }) {
+/** `sugestoes`: nomes que o campo oferece; ele aceita qualquer outro. */
+export function Texto({ rotulo, valor, max = 40, dica, sugestoes, aoMudar }: { rotulo: string; valor: string; max?: number; dica?: string; sugestoes?: readonly string[]; aoMudar: (texto: string) => void }) {
+  const lista = useId()
   return (
     <Campo rotulo={rotulo}>
-      <input key={valor} className="gr-texto" defaultValue={valor} maxLength={max} placeholder={dica} autoComplete="off" onKeyDown={noEnter} onBlur={({ currentTarget: { value } }) => value !== valor && aoMudar(value)} />
+      <input key={valor} className="gr-texto" list={sugestoes === undefined ? undefined : lista} defaultValue={valor} maxLength={max} placeholder={dica} autoComplete="off" onKeyDown={noEnter} onBlur={({ currentTarget: { value } }) => value !== valor && aoMudar(value)} />
+      {sugestoes !== undefined && <datalist id={lista}>{sugestoes.map((nome) => <option key={nome} value={nome} />)}</datalist>}
     </Campo>
   )
 }

@@ -478,6 +478,11 @@
  * `loja.fazer` (com `pedido` e a `acao`). Mestre -> jogador, só a quem está na loja: `loja.vitrine`, `loja.mesa`, `loja.selo`, `loja.fechou` e
  * `loja.nao`. Página antiga ignora e compra pelo cartão; o mestre antigo não manda a marca, e a nova mostra o cartão de antes.
  *
+ * 31/12/2026 (as regras da casa), tudo aditivo. Jogador -> mestre, dentro de `loja.fazer`: `pagar` pode levar `fiado`, e nascem `pagarFiado`,
+ * `presentear`, `encomendar`, `sinal`, `desistir`, `retirar`, `testar`, `disputar` e `lance` (com o `leilao` que ela via). Mestre -> jogador: `loja.leilao` (a peça no martelo, a
+ * quem vê a loja no mapa; `null` = não há mais) e, em `loja.mesa`, `amizade`, `fiado`, `encomendas`, `disputada`, `porLance` e `completa`, cada um só
+ * com a regra ligada e só sobre quem lê; a coisa que a loja só aceita de presente leva `presente`. Página antiga ignora; o mestre antigo não manda, e a nova não mostra os botões.
+ *
  * 26/12/2026 (o arrasto de quem dirige), tudo aditivo. `token.move` leva `trilha` (por onde o carro andou na mão dela, até
  * `POSES_DA_TRILHA_MAX` poses `[x, y, giro]`), `token.move.accepted` leva `rumo` (para onde ele ficou olhando) e a ficha de
  * quem dirige, `aBordo.soNaAgua`. O mestre antigo ignora a trilha e anda em linha reta; a página antiga não a manda.
