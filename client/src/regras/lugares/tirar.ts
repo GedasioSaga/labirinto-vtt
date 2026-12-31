@@ -11,9 +11,11 @@ export function semOsLugares(map: MapData, saem: readonly LugarNoMapa[]): MapDat
   // A porta que o mestre abriu depois partiu a parede: os pedaços novos saem com a sala deles.
   const walls = map.walls.filter((w) => !ids.has(w.id) && (w.regionId === undefined || !ids.has(w.regionId)))
   const lugares = (map.lugares ?? []).filter((l) => !quais.has(l.id))
-  const { lugares: _antes, ...resto } = map
+  const { lugares: _antes, plataformas: _p, trilhos: _t, trens: _r, ...resto } = map
+  const [plataformas, trilhos, trens] = [fica(map.plataformas ?? []), fica(map.trilhos ?? []), fica(map.trens ?? [])]
   return {
-    ...resto, walls, floor: fica(map.floor), regions: fica(map.regions), props: fica(map.props),
+    ...resto, walls, floor: fica(map.floor), regions: fica(map.regions), props: fica(map.props), stairs: fica(map.stairs),
+    ...(plataformas.length === 0 ? {} : { plataformas }), ...(trilhos.length === 0 ? {} : { trilhos }), ...(trens.length === 0 ? {} : { trens }),
     ...(map.carimbos === undefined ? {} : { carimbos: fica(map.carimbos) }),
     ...(map.aguas === undefined ? {} : { aguas: fica(map.aguas) }),
     ...(map.gente === undefined ? {} : { gente: map.gente.filter((area) => !ids.has(area.id) && !ids.has(area.sala)) }),

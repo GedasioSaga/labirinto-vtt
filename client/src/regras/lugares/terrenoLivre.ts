@@ -109,9 +109,10 @@ export function contador({ colunas, linhas, m }: Ocupacao): (c: number, l: numbe
   return (c, l, w, h) => em(c + w, l + h) - em(c, l + h) - em(c + w, l) + em(c, l)
 }
 
-/** O canto do pedaço livre de `w` por `h` casas com o meio mais perto de `alvo`; `null` = não há no mapa. */
-export function terrenoLivre(map: MapData, piso: number, [w, h]: Ponto, alvo: Ponto): Ponto | null {
+/** O canto do pedaço livre de `w` por `h` casas com o meio mais perto de `alvo`; `null` = não há no mapa. `outrosPisos`: os andares que também têm de estar livres ali. */
+export function terrenoLivre(map: MapData, piso: number, [w, h]: Ponto, alvo: Ponto, outrosPisos: readonly number[] = []): Ponto | null {
   const ocupacao = ocupacaoDoMapa(map, piso)
+  for (const outro of outrosPisos) ocupacaoDoMapa(map, outro).m.forEach((v, i) => { if (v === 1) ocupacao.m[i] = 1 })
   const quantas = contador(ocupacao)
   const passo = Math.max(ocupacao.colunas, ocupacao.linhas) > MAPA_GRANDE ? 2 : 1
   let melhor: Ponto | null = null
