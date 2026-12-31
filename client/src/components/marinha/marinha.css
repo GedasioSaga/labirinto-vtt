@@ -1,0 +1,84 @@
+/* As bases da Marinha. Os cartões, as cores, a semente e a lista são os dos lugares prontos; aqui, só o que é da base. */
+.lb-marinha__cartoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lb-marinha__contagens {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-marinha__contagem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.lb-marinha__contagem output {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.lb-marinha__passo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 8px;
+  background: var(--lb-color-stone-sunken);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-marinha__passo:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lb-marinha__passo:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.lb-marinha__sua {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.lb-marinha__mudando {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--lb-color-brass);
+  border-radius: 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-marinha__passo:hover:not(:disabled) {
+    border-color: var(--lb-color-brass);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-marinha__passo {
+    transition-duration: 0ms;
+  }
+}

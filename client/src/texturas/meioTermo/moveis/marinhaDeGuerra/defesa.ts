@@ -40,8 +40,7 @@ function portico(feitio: 'placa' | 'emblema' | 'gasto'): VersaoDaMaquina {
     porSombraEmCima(q.em(3, 5), caixa(-84, -18, 84, 18, 3), 50, 42, 3, 0.3)
     q.bloco(caixa(-86, -19, 86, 19, 4), 66, 71, faixa, 44, { camada: 4, bisel: 2.2, contorno: 0.56, pincel: comTempo(gasto * 0.8, 44) })
     q.bloco(menos(caixa(-80, -14, 80, 14, 3), caixa(-77, -11, 77, 11, 2)), 71, 72.4, LATAO, 46, { camada: 4, bisel: 0.8, contorno: 0.46, metal: 0.36 })
-    // As letras de latão não dizem nada: o nome da base é a etiqueta que o mestre escreve.
-    for (let i = 0; i < 9; i += 1) if (gasto === 0 || i % 3 !== 1) q.bloco(caixa(-64 + i * 15, -5.4, -56 + i * 15 + (i % 2) * 3, 5.4, 1.4), 71, 73.4, LATAO, 50 + i, { camada: 4, bisel: 1, contorno: 0.44, metal: 0.36 })
+    // A placa nasce lisa: o nome da base é o que o mestre escreve (`lib/mobilia/letreiros.ts`).
     if (gasto > 0) porMato(o, [[-pe - 26, 30], [pe + 24, -34], [pe - 28, 34]], 0.4, 70, 1)
   })
 }
