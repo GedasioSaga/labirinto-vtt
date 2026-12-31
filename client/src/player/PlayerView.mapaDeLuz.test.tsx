@@ -154,7 +154,7 @@ describe('PlayerView — a tinta do período e a luz quente (mapa de luz)', () =
     // AMBIENTE (12/11/2026, `119d1b82`): a neblina e as partículas do Ambiente andam juntas na camada "clima"
     // (`pixi/ambienteDoJogador.ts`), no mesmo lugar em que a neblina estava.
     expect(rotulos().slice(-3)).toEqual(['mapaDeLuz', 'clima', 'contornoDaFicha'])
-    expect(mundo().children.at(-2)?.children.map((c) => c.label)).toEqual(['neblina', 'ambiente'])
+    expect(mundo().children.at(-2)?.children.map((c) => c.label)).toEqual(['ceu', 'neblina', 'ambiente', 'veu'])
     expect(halosVisiveis(mundo())).toBe(0)
     expect(tela.redesenhos).toBe(1)
     quadro()
