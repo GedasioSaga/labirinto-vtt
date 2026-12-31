@@ -281,19 +281,16 @@ describe('terreno escondido dos jogadores no Continente', () => {
   }
 })
 
-describe('nuvens: o céu sai da caixa do chão que o jogador conhece', () => {
+describe('nuvens: o céu do jogador é o retângulo do mapa', () => {
   const comNuvens = (campos: Partial<MapData>): MapData => ({ ...mapaDeItens(), nuvens: true, ...campos })
   const ceus = (map: MapData) => recortes(map).map(([quem, view]) => [quem, view.map.ceuDasNuvens] as const)
   const MAPA_INTEIRO = { x: 0, y: 0, largura: 640, altura: 640 }
 
   for (const tipo of [{}, { worldMap: true }] as const) {
-    it(`mapa antigo com Salas escondida: o céu é o de sem nada escondido, não o retângulo do mapa${Object.keys(tipo).length > 0 ? ' (mapa-múndi)' : ''}`, () => {
-      const semNada = ceus(comNuvens(tipo))
-      for (const [quem, ceu] of semNada) {
-        expect(ceu, quem).toBeDefined()
-        expect(ceu, quem).not.toEqual(MAPA_INTEIRO)
+    it(`mapa antigo: o céu é o mesmo com Salas escondida e sem nada escondido${Object.keys(tipo).length > 0 ? ' (mapa-múndi)' : ''}`, () => {
+      for (const hiddenLayers of [[], ['salas']] satisfies LayerId[][]) {
+        for (const [quem, ceu] of ceus(comNuvens({ ...tipo, hiddenLayers }))) expect(ceu, quem).toEqual(MAPA_INTEIRO)
       }
-      expect(ceus(comNuvens({ ...tipo, hiddenLayers: ['salas'] }))).toEqual(semNada)
     })
   }
 
@@ -306,10 +303,10 @@ describe('nuvens: o céu sai da caixa do chão que o jogador conhece', () => {
     }
   })
 
-  it('mapa v2 com Salas escondida só dos jogadores e Chão à vista: o céu é a caixa do chão, como sem nada escondido', () => {
-    const semNada = ceus(mapaV2([]))
-    for (const [quem, ceu] of semNada) expect(ceu, quem).not.toEqual(MAPA_INTEIRO)
-    expect(ceus({ ...mapaV2(['salas']), hiddenLayers: [] })).toEqual(semNada)
+  it('mapa v2 com Salas escondida só dos jogadores e Chão à vista: o céu é o mesmo de sem nada escondido', () => {
+    for (const mapa of [mapaV2([]), { ...mapaV2(['salas']), hiddenLayers: [] }]) {
+      for (const [quem, ceu] of ceus(mapa)) expect(ceu, quem).toEqual(MAPA_INTEIRO)
+    }
   })
 })
 
@@ -443,8 +440,9 @@ function semAbrivel(prop: unknown): unknown {
 }
 
 /**
- * O congelado sem o chão que ninguém vê e com a visão até a borda do mapa. Desde 27/12/2026 a peça nunca vista não vai
- * (`nevoa/chaoConhecido.ts`). Só perdoa a que falta em `agora` e tem o meio fora de toda visão do recorte.
+ * O congelado sem o chão que ninguém vê, com a visão até a borda do mapa e com o céu das nuvens no retângulo do mapa. Desde
+ * 27/12/2026 a peça nunca vista não vai (`nevoa/chaoConhecido.ts`). Só perdoa a que falta em `agora` e tem o meio fora de toda
+ * visão do recorte.
  */
 function semOChaoNaoVisto(congelado: unknown, agora: unknown): unknown {
   if (!ehRegistro(congelado) || !ehRegistro(congelado.plan)) throw new Error('recorte sem plano')
@@ -454,10 +452,13 @@ function semOChaoNaoVisto(congelado: unknown, agora: unknown): unknown {
   const pecas = mapa.floor as { id: string; shape: { cx: number; cy: number } }[] // as: idem; as peças dele são retângulos
   const floor = pecas.filter((f) => sairam.has(`"id":"${f.id}"`) || aneis.some((anel) => pointInRing({ x: f.shape.cx, y: f.shape.cy }, anel)))
   // O MAPA ACABA NA BORDA (29/12/2026): o raio destes mapas passa dela, e a visão agora para ali.
-  const borda = bordaDoMapa(mapa as { width: number; height: number; grid: number }) // as: idem
+  const medida = mapa as { width: number; height: number; grid: number } // as: idem
+  const borda = bordaDoMapa(medida)
   const ateABorda = (anel: { x: number; y: number }[]) => anelNaBorda(borda, anel, 1)
+  // O CÉU DAS NUVENS (31/12/2026): onde há um, ele é o retângulo do mapa.
+  const ceu = mapa.ceuDasNuvens === undefined ? {} : { ceuDasNuvens: { x: 0, y: 0, largura: medida.width * medida.grid, altura: medida.height * medida.grid } }
   const olhos = congelado.eyes as { vision: { x: number; y: number }[] }[] // as: idem
-  return { ...congelado, vision: aneis.map(ateABorda).filter((anel) => anel.length > 0), eyes: olhos.map((olho) => ({ ...olho, vision: ateABorda(olho.vision) })), map: { ...mapa, floor } }
+  return { ...congelado, vision: aneis.map(ateABorda).filter((anel) => anel.length > 0), eyes: olhos.map((olho) => ({ ...olho, vision: ateABorda(olho.vision) })), map: { ...mapa, floor, ...ceu } }
 }
 
 /** O recorte sem a lista `chave` no mapa e na memória da planta. */

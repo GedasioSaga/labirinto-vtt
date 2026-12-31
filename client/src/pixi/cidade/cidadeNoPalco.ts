@@ -27,7 +27,7 @@ import { criarMoinhosNoPalco } from './moinhosNoPalco'
 import { criarOndaNoPalco, distanciaDaCaixa } from './ondaNoPalco'
 import { criarRuasLisas, type RuasLisas } from './ruasLisas'
 
-const TETO_NA_PLACA = 64 * 1024 * 1024
+const TETO_NA_PLACA = 80 * 1024 * 1024
 const BYTES_DO_AZULEJO = LADO_DO_AZULEJO * LADO_DO_AZULEJO * 4
 /** Azulejos por andar na vista: escolhe o nível. 1920 x 1080 pede 48 no nível em que um pixel da tela é um do azulejo. */
 const MAIS_NA_VISTA = 54
@@ -45,9 +45,11 @@ const TINTA_DO_MURO = 0x9d978b
 const TINTA_DO_CHAPEU = 0x59636d
 /** O quadrado que cabe na torre redonda, em parte do diâmetro. */
 const QUADRADO_DA_TORRE = 0.76
-const ANDARES: readonly AndarDaCidade[] = ['rua', 'quintal', 'telhado']
+const NA_GRAMA: readonly AndarDaCidade[] = ['rua', 'quintal', 'telhado']
+const NA_AREIA: readonly AndarDaCidade[] = ['terreno', ...NA_GRAMA]
+const andaresDa = (cidade: Pick<CidadeParaDesenhar, 'terreno'> | null): readonly AndarDaCidade[] => (cidade?.terreno === undefined ? NA_GRAMA : NA_AREIA)
 /** Quantos azulejos cada andar espera na fila: o telhado primeiro, é ele que troca a silhueta pela casa. */
-const ESPERA_DO_ANDAR: Readonly<Record<AndarDaCidade, number>> = { rua: 0.5, quintal: 1, telhado: 0 }
+const ESPERA_DO_ANDAR: Readonly<Record<AndarDaCidade, number>> = { terreno: 1.5, rua: 0.5, quintal: 1, telhado: 0 }
 
 interface Azulejo extends PedidoDeAzulejo {
   readonly caixa: Caixa
@@ -82,6 +84,8 @@ export interface ComoMudou {
 }
 
 export interface CidadeNoPalco {
+  /** As dunas em volta da cidade: embaixo de todo o chão do mapa. */
+  readonly terreno: Container
   /** As ruas que o pintor calça: no chão, junto do terreno. */
   readonly ruas: Container
   /** Embaixo de quem anda: terra pisada, pátios, fundos. */
@@ -109,9 +113,9 @@ export interface OpcoesDaCidadeNoPalco {
 }
 
 /** O que quem pinta precisa da cidade; o resto não atravessa para o worker. `aoVivo`: as pás dos moinhos ficam para a tela. */
-const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas, estilo, moinhos }: CidadeParaDesenhar, aoVivo: boolean): CenaDoPintor => ({
+const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas, estilo, imperio, pilhas, terreno, moinhos }: CidadeParaDesenhar, aoVivo: boolean): CenaDoPintor => ({
   casas, quintal, ruas, tampas, ...(muro === undefined ? {} : { muro }), ...(obras === undefined ? {} : { obras }), ...(estilo === undefined ? {} : { estilo }),
-  ...(aoVivo && moinhos !== undefined ? { girando: true } : {}),
+  ...(imperio === undefined ? {} : { imperio }), ...(pilhas === undefined ? {} : { pilhas }), ...(terreno === undefined ? {} : { terreno }), ...(aoVivo && moinhos !== undefined ? { girando: true } : {}),
 })
 
 function criarFaixa(nome: string): Container {
@@ -156,7 +160,7 @@ export function silhuetaDasCasas({ casas, muro = [], estilo }: Pick<CidadeParaDe
 }
 
 export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMudar, semMovimento = () => false }: OpcoesDaCidadeNoPalco = {}): CidadeNoPalco {
-  const faixas: Readonly<Record<AndarDaCidade, Container>> = { rua: criarFaixa('cidadeRuas'), quintal: criarFaixa('cidadeQuintal'), telhado: criarFaixa('cidadeTelhados') }
+  const faixas: Readonly<Record<AndarDaCidade, Container>> = { terreno: criarFaixa('cidadeTerreno'), rua: criarFaixa('cidadeRuas'), quintal: criarFaixa('cidadeQuintal'), telhado: criarFaixa('cidadeTelhados') }
   const onda = criarOndaNoPalco(faixas)
   const moinhos = criarMoinhosNoPalco({ aoGirar, semMovimento })
   const telhados = new Container({ label: 'telhadosEMoinhos', children: [faixas.telhado, moinhos.no] })
@@ -238,7 +242,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
     for (let j = Math.floor(area[1] / l); j <= Math.ceil(area[3] / l) - 1; j += 1) {
       for (let i = Math.floor(area[0] / l); i <= Math.ceil(area[2] / l) - 1; i += 1) {
         const d = Math.hypot((i + 0.5) * l - cx, (j + 0.5) * l - cy)
-        for (const andar of ANDARES) lista.push({ a: azulejo(andar, nivel, i, j), d: d + l * ESPERA_DO_ANDAR[andar] })
+        for (const andar of andaresDa(cidade)) lista.push({ a: azulejo(andar, nivel, i, j), d: d + l * ESPERA_DO_ANDAR[andar] })
       }
     }
     return lista.sort((a, b) => a.d - b.d).map(({ a }) => a)
@@ -549,6 +553,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
   }
 
   return {
+    terreno: faixas.terreno,
     ruas: faixas.rua,
     quintal: faixas.quintal,
     telhados,
@@ -560,7 +565,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
       if (nova === null && cidade === null) return
       if (!mesmaCena || nova === null) limpar()
       cidade = nova
-      for (const andarDaVez of ANDARES) {
+      for (const andarDaVez of NA_AREIA) {
         faixas[andarDaVez].visible = nova !== null
         if (nova !== null) faixas[andarDaVez].scale.set(nova.grade)
       }
@@ -575,12 +580,12 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
         return
       }
       const mudou = antes === null ? null : caixasMudadas(antes, nova)
-      if (mudou !== null && ANDARES.every((a) => mudou[a].length === 0) && antes?.grade === nova.grade) return
+      if (mudou !== null && NA_AREIA.every((a) => mudou[a].length === 0) && antes?.grade === nova.grade) return
       versao += 1
       terminarOnda()
       caixa = caixaDaCidade(nova)
       // O primeiro bairro da cena não tem com que comparar: a onda abre a cidade inteira.
-      const naOnda = mudou !== null ? ANDARES.flatMap((a) => mudou[a]) : mesmaCena && caixa !== null ? [caixa] : []
+      const naOnda = mudou !== null ? NA_GRAMA.flatMap((a) => mudou[a]) : mesmaCena && caixa !== null ? [caixa] : []
       if (doGesto !== null && naOnda.length > 0 && !semMovimento()) {
         origem = doGesto
         onda.comecar(doGesto, naOnda)
@@ -608,7 +613,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
       if (cidade !== null || maos !== null || inteira === null) return
       const l = ladoEmCasas(NIVEL_DO_TREINO)
       for (let j = Math.floor(inteira[1] / l); j * l < inteira[3]; j += 1) {
-        for (let i = Math.floor(inteira[0] / l); i * l < inteira[2]; i += 1) for (const andarDaVez of ANDARES) treino.push({ chave: `treino|${andarDaVez}|${i}|${j}`, andar: andarDaVez, nivel: NIVEL_DO_TREINO, i, j })
+        for (let i = Math.floor(inteira[0] / l); i * l < inteira[2]; i += 1) for (const andarDaVez of andaresDa(deMentira)) treino.push({ chave: `treino|${andarDaVez}|${i}|${j}`, andar: andarDaVez, nivel: NIVEL_DO_TREINO, i, j })
       }
       maos = abrirMaos()
       maos.trocarCena(versao, paraPintar(deMentira, true))
@@ -636,12 +641,12 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
 }
 
 /** Os azulejos de uma imagem inteira (a exportada), pintados todos antes de devolver. Quem chama destrói. */
-export async function cidadeAParte(cidade: CidadeParaDesenhar, quadro: Vista, escala: number): Promise<{ readonly ruas: Container; readonly quintal: Container; readonly telhados: Container; destruir: () => void }> {
+export async function cidadeAParte(cidade: CidadeParaDesenhar, quadro: Vista, escala: number): Promise<{ readonly terreno: Container; readonly ruas: Container; readonly quintal: Container; readonly telhados: Container; destruir: () => void }> {
   const { grade } = cidade
   const inteira = caixaDaCidade(cidade)
   const nivel = Math.min(NIVEL_DE_LONGE, Math.max(NIVEL_DE_PERTO, Math.floor(Math.log2(40 / (grade * escala)))))
   const l = ladoEmCasas(nivel)
-  const nos: Readonly<Record<AndarDaCidade, Container>> = { rua: new Container(), quintal: new Container(), telhado: new Container() }
+  const nos: Readonly<Record<AndarDaCidade, Container>> = { terreno: new Container(), rua: new Container(), quintal: new Container(), telhado: new Container() }
   const texturas: Texture[] = []
   const destruir = (): void => {
     for (const no of Object.values(nos)) if (!no.destroyed) no.destroy({ children: true })
@@ -649,10 +654,10 @@ export async function cidadeAParte(cidade: CidadeParaDesenhar, quadro: Vista, es
     texturas.length = 0
   }
   const area: Caixa | null = inteira === null ? null : [Math.max(inteira[0], quadro.minX / grade), Math.max(inteira[1], quadro.minY / grade), Math.min(inteira[2], quadro.maxX / grade), Math.min(inteira[3], quadro.maxY / grade)]
-  if (area === null || area[2] <= area[0] || area[3] <= area[1]) return { ruas: nos.rua, quintal: nos.quintal, telhados: nos.telhado, destruir }
+  if (area === null || area[2] <= area[0] || area[3] <= area[1]) return { terreno: nos.terreno, ruas: nos.rua, quintal: nos.quintal, telhados: nos.telhado, destruir }
   let fila: PedidoDeAzulejo[] = []
   for (let j = Math.floor(area[1] / l); j <= Math.ceil(area[3] / l) - 1; j += 1) {
-    for (let i = Math.floor(area[0] / l); i <= Math.ceil(area[2] / l) - 1; i += 1) for (const andar of ANDARES) fila.push({ chave: `${andar}|${i}|${j}`, andar, nivel, i, j })
+    for (let i = Math.floor(area[0] / l); i <= Math.ceil(area[2] / l) - 1; i += 1) for (const andar of andaresDa(cidade)) fila.push({ chave: `${andar}|${i}|${j}`, andar, nivel, i, j })
   }
   const pedidos = new Map(fila.map((p) => [p.chave, p]))
   await new Promise<void>((pronto) => {
@@ -686,5 +691,5 @@ export async function cidadeAParte(cidade: CidadeParaDesenhar, quadro: Vista, es
     andar()
   })
   for (const no of Object.values(nos)) no.scale.set(grade)
-  return { ruas: nos.rua, quintal: nos.quintal, telhados: nos.telhado, destruir }
+  return { terreno: nos.terreno, ruas: nos.rua, quintal: nos.quintal, telhados: nos.telhado, destruir }
 }

@@ -6,24 +6,25 @@ import { barrancoParaJogador } from '../barranco'
 import { barrancoComMaterial } from '../materialDoBarranco'
 import { pisoDoGrupo } from './olhos'
 import { abismosParaJogador } from '../abismo'
-import { abismosDoMapa } from '../abismoPintado'
 import { areiaDoFundoNaLista } from '../agua/areiaDoFundo'
 import { aguasParaJogador } from '../agua/recorte'
-import type { MarVelho } from './marLembrado'
+import type { FormaNaSecreta } from './formaNaSecreta'
+import { aguasEmVoltaDela, type AguasVelhas, beiraPorVer } from './aguaLembrada'
 import { pocasParaJogador } from './pocasParaJogador'
 import { gasParaJogador } from './gasParaJogador'
 import { avisoNaTela } from '../../regras/avisoDeUso'
 import { tokenRadiusOf } from '../doorReach'
-import { gasSugado } from '../../regras/ralo'
 import { plataformasParaJogador } from './plataformasParaJogador'
 import { bordasVistasDoJogador } from './bordasParaJogador'
+import { chaoAteOndeConhece } from './chaoAteOndeConhece'
+import type { CaixaDoConhecido } from './ondeConhece'
 import { chaveDosObjetos } from './cortesDaZona'
 import { estacoesParaJogador } from './estacoesParaJogador'
 import { trilhosAteABorda, trilhosParaJogador, trilhosSemASala } from './trilhosParaJogador'
 import { tetosAbertosDoRecorte } from './tetosAbertos'
 import { lerCoberturas } from '../../regras/coberturas'
 import { recalledList } from './memoriaDaPlanta'
-import { contourSamples, drawingSamplePoints, interiorSamples, mostly } from './amostras'
+import { contourSamples, drawingSamplePoints, interiorSamples } from './amostras'
 import { drawingOutline } from './pincelNoChao'
 import { withoutSecretMark } from './salaSecreta'
 import { gradeSoNaJanela, regionForPlayer, wallWithPlayerDoor, drawingForPlayer, wallForPlayer, stairForPlayer } from './pecasParaJogador'
@@ -57,11 +58,11 @@ export function faseDoPacote(ctx: {
   camadas: ReturnType<typeof faseDasCamadasEDosOlhos>['camadas']
   carimboConhecido: ReturnType<typeof faseDosComodos>['carimboConhecido']
   ceuDoMundi: boolean
-  chaoDoCeu: ReturnType<typeof faseDaMemoria>['chaoDoCeu']
   chaveDoEscondidoDaAgua: ReturnType<typeof faseDosComodos>['chaveDoEscondidoDaAgua']
   /** Onde ela ainda lembra outro mar. `undefined` = em lugar nenhum. */
-  marVelho: MarVelho | undefined
-  closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
+  aguasVelhas: AguasVelhas | undefined
+  /** Como ela os viu (`telhadoLembrado.ts`). */
+  closedRoofIds: ReadonlySet<string>
   conhecidoForaDoEscondido: ReturnType<typeof faseDosComodos>['conhecidoForaDoEscondido']
   conhecidoSemASalaSecreta: ReturnType<typeof faseDosComodos>['conhecidoSemASalaSecreta']
   currentRegions: ReturnType<typeof faseDaMemoria>['currentRegions']
@@ -72,11 +73,14 @@ export function faseDoPacote(ctx: {
   drawings: ReturnType<typeof faseDaMemoria>['drawings']
   enteredRooms: PlayerOnlyView['enteredRooms']
   escondidoSemASalaSecreta: ReturnType<typeof faseDosComodos>['escondidoSemASalaSecreta']
-  forgottenWallsStillRemembered: ReturnType<typeof faseDaMemoria>['forgottenWallsStillRemembered']
+  comAsParedesLembradas: ReturnType<typeof faseDaMemoria>['comAsParedesLembradas']
   glimpsedInteriorWall: ReturnType<typeof faseDasParedesTetosEVisao>['glimpsedInteriorWall']
   inConcealZone: ReturnType<typeof faseDasZonasOcultas>['inConcealZone']
   inHiddenPlace: ReturnType<typeof faseDosComodos>['inHiddenPlace']
   inSecretRoom: ReturnType<typeof faseDasSalasSecretas>['inSecretRoom']
+  /** Dentro da sala secreta ou de qualquer casa fechada, também a que ela ainda não conhece (`tetosQueElaConhece.ts`). */
+  escondidoDeVerdade: (p: RegionPoint) => boolean
+  caixaDoConhecido: () => CaixaDoConhecido
   interiorRoofOf: ReturnType<typeof faseDasParedesTetosEVisao>['interiorRoofOf']
   isPointExploredOpen: ReturnType<typeof faseDosComodos>['isPointExploredOpen']
   isPointKnown: ReturnType<typeof faseDosComodos>['isPointKnown']
@@ -93,6 +97,7 @@ export function faseDoPacote(ctx: {
   map: MapData
   /** A cena como o mestre a tem, sem corte nenhum. */
   mapaDoMestre: MapData
+  naSecreta: FormaNaSecreta
   mapaInteiro: MapData
   mapSemConfronto: ReturnType<typeof faseDosObjetosEPinos>['mapSemConfronto']
   mapTokenIds: ReturnType<typeof faseDasFichasELuzes>['mapTokenIds']
@@ -132,7 +137,7 @@ export function faseDoPacote(ctx: {
   unseenComodoIds: ReturnType<typeof faseDosComodos>['unseenComodoIds']
   viewers: readonly GroupViewer[]
 }) {
-  const { marVelho, camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
+  const { aguasVelhas, naSecreta, camadas, carimboConhecido, ceuDoMundi, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoDeVerdade, caixaDoConhecido, escondidoSemASalaSecreta, comAsParedesLembradas, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
 
   /** Os "?" que passaram por toda regra do pino e saem vazios por não ter entrada para ele (ver `PlayerMapView.perguntasCaladas`). */
   const perguntasCaladas: string[] = []
@@ -140,7 +145,7 @@ export function faseDoPacote(ctx: {
    * O que mora em lugar escondido não sai; o que só passa por ele vai inteiro. A zona oculta entra aqui só pelo abismo e
    * pelo barranco, que se juntam em formas depois do corte do mapa (`zonaComoChao.ts`).
    */
-  const moraEscondido = (p: RegionPoint): boolean => inSecretRoom(p) || inConcealZone(p)
+  const moraEscondido = (p: RegionPoint): boolean => escondidoDeVerdade(p) || inConcealZone(p)
   /** O ponto que ele conhece, dentro do mapa e fora de lugar escondido: o da poça, do gás e da plataforma, que o corte da borda deixa inteiros. */
   const conheceNoMapa = (p: RegionPoint): boolean => !inHiddenPlace(p) && !escondidoSemASalaSecreta(p) && isPointKnown(p)
   /** O telhado, fechado ou aberto para ele, é conhecido PELO CONTORNO, nunca pelo interior. Ver `contourSamples`. */
@@ -149,13 +154,14 @@ export function faseDoPacote(ctx: {
     return memoryMode || isShapeKnown(contour, { points: contour.length > 0 ? [...contour, contour[0]] : contour, closed: false })
   }
   // TETO ABERTO (22/12/2026, item 20): a marca é DESTE recorte. A que vier no mapa do mestre é jogada fora (nas regiões).
-  const tetosAbertos = tetosAbertosDoRecorte({ ligado: lerCoberturas(map.coberturas)?.telhado?.ligado === true, caixas: roofBoxes, fechados: closedRoofIds, conheceOContorno })
-  /** Os desenhos que ele recebe. Vêm antes: o mato da beira de um Caminho só vai com ele (`bordasVistas`). */
-  const desenhosDele = naCamadaDoJogador('desenho', recalledList(map.drawings, drawings, memoryMode)).filter((d) => {
-    if (d.secret) return false
+  const tetosAbertos = tetosAbertosDoRecorte({ ligado: lerCoberturas(map.coberturas)?.telhado?.ligado === true, caixas: roofBoxes.filter((c) => c.predio === undefined), fechados: closedRoofIds, conheceOContorno })
+  /** Os desenhos que ele recebe, sem o que acaba na sala secreta fechada. Vêm antes: o mato da beira de um Caminho só vai com ele (`bordasVistas`). */
+  const desenhosDele = naCamadaDoJogador('desenho', recalledList(map.drawings, drawings, memoryMode)).flatMap((inteiro) => {
+    const d = naSecreta.desenho(inteiro)
+    if (d === null || d.secret) return []
     const samples = drawingSamplePoints(d)
-    if (drawingInHiddenPlace(samples)) return false
-    return memoryMode || isShapeKnown(samples, drawingOutline(d)) || drawingKnownFromInside(d, true)
+    if (drawingInHiddenPlace(samples)) return []
+    return memoryMode || isShapeKnown(samples, drawingOutline(d)) || drawingKnownFromInside(d, true) ? [d] : []
   })
   const idsDosDesenhosDele = new Set(desenhosDele.map((d) => d.id))
   // Cômodo lembrado sai pela regra dele, na versão de agora (`recalledList`).
@@ -174,6 +180,8 @@ export function faseDoPacote(ctx: {
   const idsDasSalasDele = new Set(salasDele.map((r) => r.id))
   // PRÉDIO POR FORA e a ÉPOCA DA CENA: só com um prédio que ela recebe (fechado, ou aberto para quem está dentro).
   const temPredioDela = salasDele.some((r) => r.room?.predio !== undefined && (closedRoofIds.has(r.id) || tetosAbertos.has(r.id)))
+  // Mapa v2 com Chão escondido dos jogadores: céu nenhum.
+  const temCeu = map.versaoDasCamadas !== 2 || camadas.jogadorVe('chao')
   const filtered: MapData = {
     ...mapSemConfronto,
     hiddenLayers: ocultasNoRecorte(map),
@@ -213,12 +221,11 @@ export function faseDoPacote(ctx: {
     frame: null,
     fog: { mode: map.fog.mode, revealed: [] },
     background: map.background.type === 'image' ? { type: 'image', src: '' } : map.background,
-    // NUVENS: o céu delas sai SÓ do chão que este recorte manda
-    // (`ceuDasNuvensDoRecorte`): tirado do chão inteiro, a caixa entregaria até
-    // onde vai o chão da zona oculta, da sala secreta e da névoa. Sempre
-    // presente (`undefined` com elas desligadas), para nunca vir pelo `...map`.
+    // NUVENS: o céu delas é o retângulo do mapa (`ceuDasNuvensDoRecorte`), o mesmo
+    // para todos os jogadores e do começo ao fim da sessão. Sempre presente
+    // (`undefined` com elas desligadas), para nunca vir pelo `...map`.
     // No mapa-múndi (`ceuDoMundi`) a chave das nuvens é a do Continente, que `plain` perdeu.
-    ceuDasNuvens: chaoDoCeu === null ? undefined : ceuDoRecorte(ceuDoMundi ? { ...mapaInteiro, worldMap: true } : mapaInteiro, chaoDoCeu),
+    ceuDasNuvens: temCeu ? ceuDoRecorte(ceuDoMundi ? { ...mapaInteiro, worldMap: true } : mapaInteiro) : undefined,
     // PARTÍCULAS: o jogador só recebe os fogos que enxerga, então é o host quem
     // diz que a cena (o piso do grupo) não tem fogo NENHUM e a fumaça nasce
     // espalhada (`lib/particulasDaCena.ts`). Sempre presente, para nunca vir pelo `...map`.
@@ -226,8 +233,8 @@ export function faseDoPacote(ctx: {
     // TERRENO escondido dos jogadores: relevo, nuvens e penhasco não saem. Desligados
     // EXPLÍCITOS: `undefined` cai no padrão do tipo, e no Continente o padrão é ligado.
     ...(terrenoVisivel ? {} : { relevo: false, nuvens: false }),
-    // Sem céu (Chão escondido dos jogadores no v2), sem nuvens: a tela delas cairia no retângulo do mapa.
-    ...(chaoDoCeu === null ? { nuvens: false } : {}),
+    // Sem céu, sem nuvens, explícito: `undefined` cairia no padrão do tipo de mapa.
+    ...(temCeu ? {} : { nuvens: false }),
     // PENHASCO: só o pedaço dos riscos junto do que ele conhece; os riscos na
     // névoa diriam onde há costa (`penhascosParaJogador`). Ponto em lugar
     // escondido corta o risco, como corta uma linha. A tela dele
@@ -236,7 +243,7 @@ export function faseDoPacote(ctx: {
     ...(map.penhascos === undefined
       ? {}
       : {
-          penhascos: terrenoVisivel ? penhascosParaJogador(map.penhascos, conhecidoSemASalaSecreta, escondidoSemASalaSecreta, inSecretRoom) : undefined,
+          penhascos: terrenoVisivel ? penhascosParaJogador(map.penhascos, conhecidoSemASalaSecreta, escondidoSemASalaSecreta) : undefined,
         }),
     // BARRANCO: o mesmo molde do penhasco (`barrancoParaJogador`): só o que
     // encosta no que ele conhece, do piso do grupo; o resto diria na névoa onde
@@ -263,7 +270,7 @@ export function faseDoPacote(ctx: {
     // (a tela dele o pinta sob a máscara do conhecido). Terreno escondido dos jogadores: nenhum.
     // Sempre presente, para nunca vir pelo `...map`.
     abismos: terrenoVisivel
-      ? abismosParaJogador(abismosDoMapa(map), pisoDoGrupo(mapaInteiro, viewers, loans), map.grid, conhecidoSemASalaSecreta, escondidoSemASalaSecreta, moraEscondido)
+      ? abismosParaJogador(naSecreta.abismos(map), pisoDoGrupo(mapaInteiro, viewers, loans), map.grid, conhecidoSemASalaSecreta, escondidoSemASalaSecreta, inConcealZone)
       : undefined,
     // ABISMO POR PINCEL: os quadrados cavados nunca saem (contariam o buraco que ele não conhece);
     // os buracos pintados já vão prontos em `abismos`, pela mesma regra dos contornados.
@@ -275,7 +282,7 @@ export function faseDoPacote(ctx: {
     // O `conhece` vai sem o escondido: o recorte já pergunta o escondido antes, e lembra a resposta pela chave.
     aguas: camadas.jogadorVe('chao')
       ? // As comportas do mapa INTEIRO secam o rio (14/12; a da zona oculta e a de fora da borda também): vai o rio seco, nunca a comporta.
-        aguasParaJogador(map.aguas, map.grid, conhecidoForaDoEscondido, escondidoSemASalaSecreta, inSecretRoom, chaveDoEscondidoDaAgua(), mapaDoMestre.props, undefined, marVelho)
+        aguasParaJogador(map.aguas, map.grid, conhecidoForaDoEscondido, escondidoSemASalaSecreta, inSecretRoom, chaveDoEscondidoDaAgua(), mapaDoMestre.props, undefined, aguasVelhas)
       : undefined,
     // AREIA NO MAR DO FUNDO (`lib/agua/areiaDoFundo.ts`): a mesma regra da água, só no térreo. Sempre presente.
     areiaDoFundo:
@@ -298,10 +305,9 @@ export function faseDoPacote(ctx: {
     // POÇAS (14/12/2026, `pocasParaJogador`): a que ele conhece, fora de lugar escondido, inteira e só o desenho; segue o olho do Chão.
     pocas: camadas.jogadorVe('chao') ? pocasParaJogador(map.pocas, conheceNoMapa) : undefined,
     // GÁS PINTADO (15/12/2026, `gasParaJogador`): só a casa do andar do grupo que ele conhece, fora de lugar escondido
-    // e de sala secreta; sem resposta pronta nem o gás oculto. Sempre presente, para nunca vir pelo `...map`.
-    // O RALO QUE SUGA (21/12/2026, `regras/ralo.ts`): só o gás que vale. Os ralos e as salas vêm do `mapaDoMestre`,
-    // nunca do mapa cortado: o ralo na zona oculta (ou secreto) também suga para ela, como a comporta seca o rio.
-    gas: camadas.jogadorVe('chao') ? gasParaJogador(gasSugado(map.gas, mapaDoMestre.props, mapaDoMestre.regions), pisoDoGrupo(mapaInteiro, viewers, loans), conheceNoMapa) : undefined,
+    // e, na sala secreta fechada, como chão aberto; sem resposta pronta nem o gás oculto. Sempre presente, para nunca vir pelo
+    // `...map`. O `map` já traz o gás que vale para ela (`gasQueVale`), sem o que o ralo suga e com o que ela lembra.
+    gas: camadas.jogadorVe('chao') ? gasParaJogador(map.gas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => conheceNoMapa(p) || (inSecretRoom(p) && conhecidoSemASalaSecreta(p))) : undefined,
     // PLATAFORMAS (mecânica 3b, `plataformasParaJogador`): a do piso do grupo, ou o vão dela, com o meio conhecido e
     // fora de lugar escondido e de zona oculta; sem paradas nem id do mestre. A lista do mestre fica (`CHAVES_DO_RECORTE`).
     plataformasVistas: camadas.jogadorVe('chao')
@@ -311,15 +317,16 @@ export function faseDoPacote(ctx: {
     // texturas são dele. Aqui, sempre ausente, para nunca virem pelo `...map`: a semente, a beira e o pé da parede são do mestre.
     bordas: undefined,
     bordasVistas: terrenoVisivel
-      ? bordasVistasDoJogador(map, {
+      ? bordasVistasDoJogador(aguasVelhas === undefined ? map : { ...map, aguas: aguasEmVoltaDela(map.aguas, aguasVelhas) }, {
           secretRoomIds,
           playerRegions,
-          moraEmSalaSecreta: (pontos) => mostly(pontos, inSecretRoom),
+          moraEmSalaSecreta: (pontos) => pontos.every(inSecretRoom),
           // A sala secreta fechada e a zona oculta são chão para ela, como na trilha e na água que passam por elas: a conta
           // já saiu sem o segredo, e o vão sem mato teria o formato dele.
           conhece: conhecidoSemASalaSecreta,
           vaiODesenho: (id) => idsDosDesenhosDele.has(id),
           vaiASala: (id) => idsDasSalasDele.has(id),
+          aguaPorVer: beiraPorVer(map.aguas, aguasVelhas, map.grid),
         })
       : undefined,
     // TRILHOS (28/12/2026, `trilhosParaJogador`): as linhas são do mestre (o nome, onde começam, onde acabam). Vão só os blocos do que
@@ -352,9 +359,10 @@ export function faseDoPacote(ctx: {
     markers: naCamadaDoJogador('marcador', recalledList(map.markers, markers, memoryMode)).filter(
       (m) => !inHiddenPlace({ x: m.cx, y: m.cy }) && (memoryMode || isPointKnown({ x: m.cx, y: m.cy })),
     ),
-    lines: naCamadaDoJogador('linha', recalledList(map.lines, lines, memoryMode)).filter(
-      (l) => !l.points.some(inHiddenPlace) && (memoryMode || isShapeKnown(l.points, { points: l.points, closed: l.closed })),
-    ),
+    lines: naCamadaDoJogador('linha', recalledList(map.lines, lines, memoryMode)).flatMap((inteira) => {
+      const l = naSecreta.linha(inteira)
+      return l !== null && !l.points.some(escondidoSemASalaSecreta) && (memoryMode || isShapeKnown(l.points, { points: l.points, closed: l.closed })) ? [l] : []
+    }),
     // Luz: ver `playerLights`/`sentLights` (teto fechado, tocha presa na ficha,
     // outro piso, fumaça, luz apagada pelo estado, vista de longe).
     lights: sentLights,
@@ -474,8 +482,8 @@ export function faseDoPacote(ctx: {
     // cone) passa por `doorForPlayer` no fim — a regra do estado nunca atravessa.
     // PAREDES SÓ AS VISTAS: fora do prédio de teto, só sai a parede que o
     // jogador vê agora ou lembra (`recalledWall`), nunca o nível inteiro.
-    walls: [
-      ...naCamadaDoJogador('parede', knownWalls).flatMap((w) => {
+    walls: comAsParedesLembradas(
+      naCamadaDoJogador('parede', knownWalls).flatMap((w) => {
         if (w.hidden) return []
         if (w.regionId !== undefined && secretRoomIds.has(w.regionId)) return []
         // Mobília de prédio de teto fechado: o cone pelo vão alcança, OU quem
@@ -489,9 +497,8 @@ export function faseDoPacote(ctx: {
           ...peekedWallForPlayer(w),
         ]
       }),
-      ...forgottenWallsStillRemembered(),
-    ].map((w) => wallWithPlayerDoor(gradeSoNaJanela(wallForPlayer(w)))),
-    floor: playerFloor,
+    ).map((w) => wallWithPlayerDoor(gradeSoNaJanela(wallForPlayer(w)))),
+    floor: chaoAteOndeConhece(playerFloor, map.grid, caixaDoConhecido),
     // Pino de ponto de interesse: anotação estática, então vale o explorado
     // (mesma regra de linha/marcador). `image` só atravessa em data URL — se
     // um dia alguém guardar caminho de disco no campo, o jogador recebe
@@ -550,7 +557,7 @@ export function faseDoPacote(ctx: {
       // Preso a ficha de OUTRO piso: anda com ela lá, então conta onde ela está (ver `outroPisoTokenIds`).
       if (p.presoA !== undefined && outroPisoTokenIds.has(p.presoA)) return []
       const point = { x: p.x, y: p.y }
-      if (inHiddenPlace(point)) return []
+      if (inHiddenPlace(point) || (!recalledPinIds.has(p.id) && escondidoDeVerdade(point))) return []
       const known = memoryMode ? recalledPinIds.has(p.id) : isPointKnown(point)
       if (p.marco !== true && !known) return []
       // "!" CENÁRIO (P4): o "Ao chegar" ainda não lido mede a leitura de perto, e

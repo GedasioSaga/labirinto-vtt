@@ -39,6 +39,8 @@ export interface OlhosDasBordas extends SegredosDaMesa {
   /** O desenho vai neste recorte? E a sala? */
   vaiODesenho: (id: string) => boolean
   vaiASala: (id: string) => boolean
+  /** A beira é de uma água que ela ainda não viu ali? (`aguaLembrada.ts`) */
+  aguaPorVer?: (beira: RegionPoint) => boolean
 }
 
 /** A onda e o arredondamento do lugar da peça cabem aqui, em casas. */
@@ -87,7 +89,7 @@ export function bordasVistasDoJogador(map: MapData, olhos: OlhosDasBordas): Bloc
     const beiras = beirasDoBloco(bloco)
     const dele = pecas.filter((p, i) => {
       const beira = beiras.at(i)
-      return beira !== undefined && olhos.conhece(p) && olhos.conhece(beira) && !naoVai(beira)
+      return beira !== undefined && olhos.conhece(p) && olhos.conhece(beira) && !naoVai(beira) && olhos.aguaPorVer?.(beira) !== true
     })
     if (dele.length === pecas.length) return [bloco]
     if (dele.length === 0) return []

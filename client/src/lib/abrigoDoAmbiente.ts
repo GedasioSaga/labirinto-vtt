@@ -1,5 +1,6 @@
 import { celulasDaCaverna, type CelulasDoEscuro } from '../regras/caverna/escuro'
 import type { MapData, Region, RegionPoint, Wall } from '../types/map'
+import { prediosComGente, prediosDoMapa, type PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
 import { pointOnPolygonBorder } from './roomNesting'
 import { roomHasRoof, roomIsComodo } from './roomOps'
 import { tetoDoPiso } from './terrenoAlto'
@@ -101,22 +102,29 @@ export function cobertasDoPisoDeCima(
 /**
  * O abrigo na tela do mestre: as salas de teto e os cômodos do piso à vista
  * (`map` já é o do piso) e as faixas cobertas pelo piso de cima (`cobertas`,
- * de `cobertasDoPisoDeCima`).
+ * de `cobertasDoPisoDeCima`). `predios`: os da capital que contam como casa, os de telhado
+ * aberto na tela (a tempestade passa por cima do telhado fechado) ou todos, na conta do dano.
  */
-export function abrigoDoMestre(map: Pick<MapData, 'regions' | 'walls' | 'grid'>, cobertas: RegionPoint[][] = []): AbrigoDoAmbiente {
-  return abrigoDasSalas(map.regions.filter(salaSecaDoMestre).map((r) => r.points), map, cobertas)
+export function abrigoDoMestre(map: Pick<MapData, 'regions' | 'walls' | 'grid'>, cobertas: RegionPoint[][] = [], predios: readonly PredioDaObra[] = []): AbrigoDoAmbiente {
+  return abrigoDasSalas([...map.regions.filter(salaSecaDoMestre).map((r) => r.points), ...contornosDos(predios)], map, cobertas)
 }
+
+const contornosDos = (predios: readonly PredioDaObra[]): RegionPoint[][] => predios.flatMap(({ contornos }) => contornos.map((c) => [...c]))
+
+/** Os prédios da capital em que ela está: os de telhado aberto na tela dela. */
+export const prediosDela = (recorte: Pick<MapData, 'grid'> & Partial<Pick<MapData, 'casasVistas' | 'gradeDasCasas' | 'tokens'>>): readonly PredioDaObra[] =>
+  prediosComGente(prediosDoMapa(recorte), recorte.tokens ?? [])
 
 /**
  * O abrigo na tela do jogador, a partir do RECORTE: só as salas que o host pôs
  * em `ambienteSeco` (a casa de teto aberta para ele, o cômodo que ele já viu).
  * As portas são as que ele recebeu. As faixas do piso de cima vêm prontas e
- * já cortadas pelo host (`ambienteCoberto`), como no mestre.
+ * já cortadas pelo host (`ambienteCoberto`), como no mestre. O prédio da capital só é seco com ela dentro.
  */
-export function abrigoDoJogador(recorte: Pick<MapData, 'regions' | 'walls' | 'grid' | 'ambienteSeco' | 'ambienteCoberto'>): AbrigoDoAmbiente {
+export function abrigoDoJogador(recorte: Pick<MapData, 'regions' | 'walls' | 'grid' | 'ambienteSeco' | 'ambienteCoberto'>, predios: readonly PredioDaObra[] = []): AbrigoDoAmbiente {
   const ids = new Set(recorte.ambienteSeco ?? [])
   const secas = recorte.regions.filter((r) => ids.has(r.id) && r.points.length >= 3).map((r) => r.points)
-  return abrigoDasSalas(secas, recorte, recorte.ambienteCoberto ?? [])
+  return abrigoDasSalas([...secas, ...contornosDos(predios)], recorte, recorte.ambienteCoberto ?? [])
 }
 
 /** O abrigo das salas secas (com as portas abertas delas) e das faixas cobertas; nada = `SEM_ABRIGO`. */

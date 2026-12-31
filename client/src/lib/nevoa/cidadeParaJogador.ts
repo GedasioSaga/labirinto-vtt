@@ -7,6 +7,8 @@
  * A MURALHA (P32) vai na mesma lista, peça por peça e só as que ela conhece: a forma, e nada da linha inteira.
  */
 import { blocoCom, lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import type { PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
+import { pilhasDaCidade, type PilhaNoMapa } from '../../regras/cidade/imperio/pilhasDaCidade'
 import { Blocos, dentroDoContorno, retangulosSeTocam } from '../../regras/cidade/contas'
 import { tintaBranca } from '../../regras/cidade/estilo'
 import { cantosDoLugar, contornoVisto, lugarDaVista, tintaDaCasa } from '../../regras/cidade/modelos'
@@ -30,6 +32,7 @@ interface CasaNoMundo {
 
 const vistas = new WeakMap<CasaLeve, CasaVista>()
 const pecasVistas = new WeakMap<PecaDoMuro, CasaVista>()
+const pilhasVistas = new WeakMap<PilhaDeCorpos, CasaVista>()
 const noMundo = new WeakMap<CasaVista, CasaNoMundo>()
 
 /** O que se vê de uma casa, sempre no mesmo objeto enquanto ela não muda. */
@@ -47,6 +50,16 @@ function vistaDaPeca(peca: PecaDoMuro): CasaVista {
   const [tipo, x, y, giro, comprimento, largura] = peca
   const nova: CasaVista = { id: nomeDaPeca(x, y), c: [x, y, giro, 0, 0, 0], m: [tipo, comprimento, largura] }
   pecasVistas.set(peca, nova)
+  return nova
+}
+
+function vistaDaPilha({ pilha, nome }: PilhaNoMapa): CasaVista {
+  const antes = pilhasVistas.get(pilha)
+  if (antes !== undefined && antes.nome === nome) return antes
+  const [[, x, y, giro, w, d]] = pilha
+  // Duas partes podem ter o mesmo meio: as medidas desempatam, e delas a parte já conta.
+  const nova: CasaVista = { id: `o${nomeDoLugar(x, y)}.${Math.round(w * 10)}.${Math.round(d * 10)}`, c: [x, y, giro, 0, 0, 0], o: pilha, ...(nome === undefined ? {} : { nome }) }
+  pilhasVistas.set(pilha, nova)
   return nova
 }
 
@@ -69,8 +82,9 @@ export function cidadeInteira(cidade: CidadeDoMapa): { readonly casas: ReadonlyM
   if (antes !== undefined) return antes
   const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
   const pecas = (cidade.muralhas ?? []).flatMap((m) => m.pecas.map(vistaDaPeca))
+  const obras = pilhasDaCidade(cidade).map(vistaDaPilha)
   const { estilo } = cidade
-  const casas = [...cidade.casas.map((c) => vistaDaCasa(c, estilo === undefined ? tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]) : tintaBranca(estilo, c))), ...pecas].sort(porLugar)
+  const casas = [...cidade.casas.map((c) => vistaDaCasa(c, estilo === undefined ? tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]) : tintaBranca(estilo, c))), ...pecas, ...obras].sort(porLugar)
   const nova = { casas: new Map(casas.map((c) => [c.id, c])), quintal: new Map([...cidade.quintal].sort(porLugar).map((b) => [b.id, b])) }
   deCadaCidade.set(cidade, nova)
   return nova
@@ -205,6 +219,10 @@ export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
 const perto = (caixa: Box | null, caixas: readonly Box[]): boolean =>
   caixa !== null && caixas.some((r) => caixa.maxX >= r.minX && caixa.minX <= r.maxX && caixa.maxY >= r.minY && caixa.minY <= r.maxY)
 
+function semONome({ nome: _nome, ...resto }: CasaVista): CasaVista {
+  return resto
+}
+
 /** `candidatas`: as de agora perto do que ela vê, na ordem do lugar. */
 function casasDela({ lembranca, rings, pintadas, aVista, explorado, onde, fichas }: OlharNaCidade, agora: Plano, candidatas: readonly CasaVista[], grade: number): Plano {
   const vejo = (casa: CasaVista): boolean => {
@@ -230,7 +248,10 @@ function casasDela({ lembranca, rings, pintadas, aVista, explorado, onde, fichas
     const atual = agora.get(id)
     // De dentro, com a porta fechada, ela não vê o contorno: o telhado lembrado taparia os cômodos em que ela está.
     if (atual === undefined && estouDentro(antiga)) dela.delete(id)
-    else if (!vejo(antiga)) continue
+    else if (!vejo(antiga)) {
+      // O nome do monumento que o mestre passou a esconder sai também da lembrança; o resto dela fica como ela viu.
+      if (antiga.nome !== undefined && atual !== undefined && atual.nome === undefined) dela.set(id, atual.o === antiga.o ? atual : semONome(antiga))
+    }
     // O lugar está à vista e mudou: fica a de agora, ou o lote vazio.
     else if (atual !== undefined) dela.set(id, atual)
     else dela.delete(id)

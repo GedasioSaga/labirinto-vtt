@@ -31,7 +31,7 @@ export function assentoDela(map: MapData, piso: number): PousoDela {
   return { mapa, ...embaixo }
 }
 
-export function pousoDela(map: MapData, veiculo: Token, { playerId, secretReveals, salasDescobertas, paredesEsbarradas, fichasDela }: QuemChega): PousoDela {
+export function pousoDela(map: MapData, veiculo: Token, { playerId, secretReveals, salasDescobertas, paredesEsbarradas, portasVistas, fichasDela }: QuemChega): PousoDela {
   const piso = pisoDe(veiculo)
   const dela = mapaDoPouso(semAsZonasAbertasA(map, playerId, secretReveals), veiculo, {
     olhos: [],
@@ -39,6 +39,6 @@ export function pousoDela(map: MapData, veiculo: Token, { playerId, secretReveal
     dela: map.tokens.filter((t) => fichasDela.includes(t.id)),
   })
   // A parede invisível ela só conhece depois de esbarrar; a da imagem está desenhada na tela dela.
-  const naTela = paredesComASecretaFechada(mapaDoPiso(dela, piso), { salasDescobertas, paredesEsbarradas }).filter((w) => w.hidden !== true || soNaImagem(w) || paredesEsbarradas?.has(w.id) === true)
+  const naTela = paredesComASecretaFechada(mapaDoPiso(dela, piso), { salasDescobertas, paredesEsbarradas, portasVistas }).filter((w) => w.hidden !== true || soNaImagem(w) || paredesEsbarradas?.has(w.id) === true)
   return assentoDela({ ...dela, walls: naTela }, piso)
 }

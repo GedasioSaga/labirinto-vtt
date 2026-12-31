@@ -15,7 +15,7 @@ export interface ContextoDaStore {
   set: (parcial: Partial<MapStoreState> | ((state: MapStoreState) => Partial<MapStoreState>)) => void
   get: () => MapStoreState
   /** Empurra o mapa atual no `past` e aplica `updater` (ver `withHistory` na store). */
-  withHistory: (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number) => void
+  withHistory: (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number | 'cadaUmNoSeu') => void
   /** O passo só entra no desfazer quando o mapa mudou de verdade. */
   passoSeMudou: (updater: (map: MapData) => MapData, typingKey?: string) => void
   aplicarCorteNaParede: (corte: CorteNaParede) => void

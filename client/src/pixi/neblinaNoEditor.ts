@@ -13,6 +13,9 @@ import {
   vetorDoVento,
   type EfeitoDoPainel,
 } from '../lib/ambiente'
+import { pontasDeFerro } from '../regras/cidade/emVolta/pontasDeFerro'
+import type { PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
+import { prediosAMostra } from './cidade/telhadosAbertos'
 import { criarSomDaChuva } from '../lib/sons/somDaChuva'
 import { criarSomDaAtmosfera } from '../lib/sons/somDaAtmosfera'
 import { ouvirRaios } from '../lib/raiosNaTela'
@@ -128,7 +131,7 @@ export function criarNeblinaDoEditor(dep: {
   dep.nevoaBaixa.addChild(atmosfera.nevoaBaixa)
   const somDaAtmosfera = criarSomDaAtmosfera()
   const pararDeOuvirRaios = ouvirRaios(atmosfera.raio)
-  let ultimo: { map: MapData; piso: number } | null = null
+  let ultimo: { map: MapData; piso: number; abertos: readonly PredioDaObra[] } | null = null
   function chover(): void {
     if (ultimo === null) return
     const { map, piso } = ultimo
@@ -148,8 +151,10 @@ export function criarNeblinaDoEditor(dep: {
       logoAbaixoDe(dep.mundo, ambiente.camada, atmosfera.ar)
       logoAbaixoDe(dep.mundo, neblina.camada, ambiente.camada)
       logoAbaixoDe(dep.mundo, atmosfera.ceu, neblina.camada)
-      if (ultimo !== null && ultimo.map === map && ultimo.piso === piso) return atmosfera.ceu
-      ultimo = { map, piso }
+      const abertos = prediosAMostra(map, piso)
+      const mesmosAbertos = ultimo !== null && ultimo.abertos === abertos
+      if (ultimo !== null && ultimo.map === map && ultimo.piso === piso && mesmosAbertos) return atmosfera.ceu
+      ultimo = { map, piso, abertos }
       const doPiso = mapaDoPiso(map, piso)
       const antes = doPisoAnterior
       doPisoAnterior = doPiso
@@ -164,14 +169,14 @@ export function criarNeblinaDoEditor(dep: {
       if (mudouOVento || outroMapa) {
         atmosfera.definir(map.atmosferaNaTela ?? null, { id: map.id, largura, altura, grid: map.grid, vento: vetorDoVento(ventoNaCena(map)), efeitos: true })
       }
-      // O abrigo só muda com sala, parede, porta ou caverna: o resto do mapa mudou e ele não, nada a refazer.
-      const mudouOAbrigo = antes === null || antes.cavernas !== doPiso.cavernas || antes.regions !== doPiso.regions || antes.walls !== doPiso.walls || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height || mudouOChao(deCimaAntes, deCima)
+      // O abrigo só muda com sala, parede, porta, caverna ou telhado aberto da capital: o resto do mapa mudou e ele não, nada a refazer.
+      const mudouOAbrigo = antes === null || !mesmosAbertos || antes.cavernas !== doPiso.cavernas || antes.regions !== doPiso.regions || antes.walls !== doPiso.walls || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height || mudouOChao(deCimaAntes, deCima)
       if (mudouOAbrigo) {
-        ambiente.setAbrigo(comACaverna(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso)), map, piso), largura, altura, map.grid)
+        ambiente.setAbrigo(comACaverna(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso), abertos), map, piso), largura, altura, map.grid)
         neblina.setAbrigo(ambiente.ar(), largura, altura)
       }
       if (mudouOAbrigo || antes === null || antes.props !== doPiso.props) atmosfera.setAbrigo(ambiente.seco(), altosDaNevoa(doPiso))
-      if (mudouOVento || antes === null || antes.alturas !== doPiso.alturas || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
+      if (mudouOVento || antes === null || antes.alturas !== doPiso.alturas || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
         definirVentoDaCena(ventoEscolhido(map))
         chover()
       }
@@ -232,7 +237,8 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
   const inteira = n === null ? doMestre : { ...doMestre, chuva: Math.max(doMestre.chuva, n.chuva), brasas: Math.max(doMestre.brasas, n.brasas), neve: Math.max(doMestre.neve, n.neve) }
   const chuvaDeFogo = intensidadeDaChuvaDeFogo(map)
   const areia = n?.areia ?? 0
-  const temAlgo = areia > 0 || EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || cinzaDaErupcao > 0
+  const tempestade = map.ambiente?.tempestadeDeFerro
+  const temAlgo = areia > 0 || EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || tempestade?.ligada === true || cinzaDaErupcao > 0
   if (!temAlgo) return null
   return {
     largura: map.width * map.grid,
@@ -252,6 +258,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     somDaChuva: somDaChuvaLigado(map) && (n === null || n.chuva <= intensidadeNoMapaInteiro(map, 'chuva') || n.som > 0),
     chaoMolha: chaoMolhaLigado(map),
     chuvaDeFogo,
+    ...(tempestade?.ligada === true ? { tempestade: { tempestade, pontas: pontasDeFerro(map) } } : {}),
   }
 }
 

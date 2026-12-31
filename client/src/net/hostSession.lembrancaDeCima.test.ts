@@ -358,9 +358,10 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
     const dentro = { x: 460, y: 340 }
     expect(lembra(aoLado, dentro)).toBe(true)
     expect(baixo(aoLado)?.map.regions.map((r) => r.id)).toEqual(['sala'])
-    mesa.passo(casa(cena(LONGE, true), true))
+    const comTelhado = mesa.passo(casa(cena(LONGE, true), true))
+    // O telhado aberto longe dela: a casa segue como ela a viu, até ela voltar.
     const semTelhado = mesa.passo(casa(cena(LONGE, true), false))
-    expect(lembra(semTelhado, dentro)).toBe(false)
+    expect(baixo(semTelhado)).toEqual(baixo(comTelhado))
     for (const tela of [perto, aoLado, semTelhado]) expect(JSON.stringify(tela)).not.toContain('baú do quarto')
     // Voltou, olhou o cômodo já aberto e se afastou: agora ela o viu por dentro, e é assim que ele fica lembrado.
     mesa.passo(casa(cena(PERTO, true), false))

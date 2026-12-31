@@ -60,7 +60,7 @@ const DE_FABRICA = Object.fromEntries(Object.entries(DAS_AREIAS).map(([qual, ite
 export const terrenoDe = (estado) => (estado.terreno && DE_FABRICA[estado.terreno.qual] ? { ...DE_FABRICA[estado.terreno.qual], ...estado.terreno } : null)
 
 /** Do terreno, só isto põe ou tira coisa do mapa; o resto é pintura. */
-export const soltosDoTerreno = ({ qual, oasis, plantas, ossadas, caravana, espinhos, imas, mata, clareiras }) => [qual, oasis, plantas, ossadas, caravana, espinhos, imas, mata, clareiras]
+export const soltosDoTerreno = ({ qual, oasis, plantas, ossadas, caravana, espinhos, imas, mata, clareiras, blocos }) => [qual, oasis, plantas, ossadas, caravana, espinhos, imas, mata, clareiras, blocos]
 /** Duas cenas têm o mesmo chão? A tempestade passa por cima e não repinta nada. */
 export function mesmoTerreno(a, b) {
   const semTempestade = (t) => t && JSON.stringify({ ...t, tempestade: 0 })

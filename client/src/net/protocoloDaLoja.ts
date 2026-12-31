@@ -195,6 +195,7 @@ function lerMesa(v: unknown): MesaDela | null {
   if ((negocio === null && v.negocio !== null) || (deperto === null && v.deperto !== null)) return null
   const { acordo, fila } = v
   return {
+    ...(frase(v.ficha) ? { ficha: v.ficha } : {}),
     bolsa: v.bolsa, animo, mochila, leva, entrega, conta, pagando: v.pagando, negocio, gente, com, barrado, conversado, bilhetes, recompra, deperto,
     acordo: isRecord(acordo) && (acordo.lado === 'compra' || acordo.lado === 'venda') && moeda(acordo.valor) ? { lado: acordo.lado, valor: acordo.valor } : null,
     fila: isRecord(fila) && typeof fila.minhaVez === 'boolean' ? { minhaVez: fila.minhaVez, atendida: frase(fila.atendida) ? fila.atendida : null } : null,

@@ -385,12 +385,13 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const memorias = quem.map((playerId) => ctx.existingMemory(playerId, map, piso))
     const salas = new Set(memorias.flatMap((m) => [...(m?.secretRooms ?? [])]))
     const esbarradas = new Set(memorias.flatMap((m) => [...(esbarradasNoLugar(map.walls, m?.paredesReveladas) ?? [])]))
+    const portasVistas = new Set(memorias.flatMap((m) => [...(m?.doors.keys() ?? [])]))
     const reveladas = new Set([...ctx.secretReveals].flatMap(([id, a]) => (quem.some((playerId) => a.has(playerId)) ? [id] : [])))
     const fichasDela = new Set(quem.flatMap((playerId) => ctx.ownership[playerId] ?? []))
-    const chave = JSON.stringify([piso, ...[salas, esbarradas, reveladas, fichasDela].map((ids) => [...ids].sort())])
+    const chave = JSON.stringify([piso, ...[salas, esbarradas, portasVistas, reveladas, fichasDela].map((ids) => [...ids].sort())])
     const doMapa = mapasDaBala.get(map) ?? new Map<string, MapData>()
     mapasDaBala.set(map, doMapa)
-    const feito = doMapa.get(chave) ?? comoElaConhece(map, piso, { salasDescobertas: salas, reveladoAEla: (id) => reveladas.has(id), paredesEsbarradas: esbarradas, fichasDela })
+    const feito = doMapa.get(chave) ?? comoElaConhece(map, piso, { salasDescobertas: salas, reveladoAEla: (id) => reveladas.has(id), paredesEsbarradas: esbarradas, portasVistas, fichasDela })
     doMapa.set(chave, feito)
     return feito
   }

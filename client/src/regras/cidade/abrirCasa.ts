@@ -6,6 +6,7 @@
 import { buildRegionFromPoints, buildRoomEdgeWalls } from '../../lib/drawingFactory'
 import { addDoorOnWall, createEmptyMap, definirChamine, setRoomRoofStyle } from '../../lib/mapFactory'
 import { normalizeRotation } from '../../lib/roomRotation'
+import { vestirTelhado } from '../../lib/telhado/telhadoDaSala'
 import type { MapData, PinceladaDeTextura, Prop, Region, RegionPoint, Wall } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import type { CasaAberta, CasaLeve, CidadeDoMapa } from '../../types/mapa/cidade'
@@ -123,8 +124,11 @@ export function casaPorDentro(pedido: PedidoDeAbrir, novoId: () => string): Casa
 export function comOTelhadoDaCasa(map: MapData, { c, sala }: CasaAberta, cidade: CidadeDoMapa): MapData {
   const bairro = cidade.bairros.find((b) => b.id === c[BAIRRO])
   if (bairro === undefined) return map
-  const [modelo, cor] = telhaDaTinta(tintaDaCasa(bairro.paleta, c[COR]))
-  return definirChamine(setRoomRoofStyle(map, sala, { modelo, cor }), sala, lerPintura(c[PINTURA]).chamine)
+  const [telha, cor] = telhaDaTinta(tintaDaCasa(bairro.paleta, c[COR]))
+  const { chamine } = lerPintura(c[PINTURA])
+  // As duas telhas que só a capital tem são, na Sala, uma forma de telhado.
+  if (telha === 'curva' || telha === 'terraco') return vestirTelhado(map, sala, { telhado: { forma: telha === 'curva' ? 'pagode' : 'terraco' }, modelo: 'telhas', cor, chamine })
+  return definirChamine(setRoomRoofStyle(map, sala, { modelo: telha, cor }), sala, chamine)
 }
 
 /** O mapa com a casa `c` aberta. Ela já não está na cidade (o mestre a apagou enquanto a conta corria): o próprio mapa. */

@@ -63,7 +63,7 @@ const dentroDe = (c, u, v) => {
   return Math.min(c.w / 2 - Math.abs(u), c.d / 2 - Math.abs(v))
 }
 
-export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno, doCampo }) {
+export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno, doCampo, doSolo }) {
   const alt = new Float32Array(S * S)
   const sombra = new Float32Array(S * S)
   const contato = new Float32Array(S * S)
@@ -151,6 +151,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     }
     chao.pintarBase(T, cena.chao, cena.terreno ? regadoEm(T) : null)
     if (cena.campo) doCampo.pintarChao(T, () => 0)
+    if (cena.solo) doSolo.pintarChao(T, () => 0)
     chao.pintarAguas(T, pega('aguas'), ruas)
     chao.pintarTrilhas(T, pega('trilhas'))
     const lotes = pega('lotes').filter((d) => tocam(comSombra(d.caixa), T.caixa)).map(partesDe)
@@ -162,10 +163,10 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     if (nivel < 5) chao.pintarRiscos(T, pega('faixas'), nivel < 4 ? pega('zebras') : [], ruas, scifi)
     if (cena.terreno) {
       const lagos = pega('aguas').filter((a) => a.lago)
-      doTerreno.invadir(T, { poupa: (x, y) => lagos.some((l) => longeDoContorno(l.p, x, y) < 0.4) })
+      doTerreno.invadir(T, { poupa: (x, y) => lagos.some((l) => longeDoContorno(l.p, x, y) < 0.4), dentro: doSolo.dentro })
       // Só o que nasce no chão junta areia no pé.
       T.telhados = lotes.flatMap((l) => l.corpos.filter((c) => c.z0 < 0.4 && Math.min(c.w, c.d) > 1.5).map((c) => ({ cantos: cantosDoRetangulo(c.x, c.y, c.giro, c.w, c.d) })))
-      doTerreno.encostar(T)
+      doTerreno.encostar(T, doSolo.dentro)
       doTerreno.pintarSoltos(T)
     }
     acesoNoChao.set(solta)

@@ -105,8 +105,8 @@ export const FICHAS_DAS_MAQUINAS: Readonly<Record<IdDaMaquinaAVapor, MovelDaArte
     tamanho: { largura: 5, altura: 5 },
     alturaDaSombra: 2.4,
     barra: true,
-    palavras: ['torre', 'resfriamento', 'usina', 'água', 'vapor', 'chaminé', ...DE_SEMPRE],
-    versoes: [{ id: 'nova', nome: 'Nova' }, { id: 'gasta', nome: 'Gasta' }, { id: 'quebrada', nome: 'Quebrada' }],
+    palavras: ['dieselpunk', 'fábrica', 'concreto', 'torre', 'resfriamento', 'usina', 'água', 'vapor', 'chaminé', ...DE_SEMPRE],
+    versoes: [{ id: 'nova', nome: 'Nova' }, { id: 'gasta', nome: 'Gasta' }, { id: 'quebrada', nome: 'Quebrada' }, { id: 'deConcreto', nome: 'De concreto', tamanho: { largura: 7, altura: 7 } }, { id: 'rachada', nome: 'De concreto, rachada', tamanho: { largura: 7, altura: 7 } }],
     riscos: [anel(0, 0, 0.96, 0.96), anel(0, 0, 0.74, 0.74), anel(0, 0, 0.62, 0.62), linha(-0.56, -0.2, 0.56, -0.2), linha(-0.56, 0.2, 0.56, 0.2)],
   },
   condensador: {
@@ -125,8 +125,8 @@ export const FICHAS_DAS_MAQUINAS: Readonly<Record<IdDaMaquinaAVapor, MovelDaArte
     artigo: 'uma mesa de comando',
     tamanho: { largura: 2.4, altura: 1 },
     alturaDaSombra: 0.8,
-    palavras: ['mesa de comando', 'comando', 'alavancas', 'painel', 'manômetro', 'controle', 'maquinista', ...DE_SEMPRE],
-    versoes: [{ id: 'ligada', nome: 'Ligada' }, { id: 'gasta', nome: 'Gasta' }, { id: 'quebrada', nome: 'Quebrada', semLuz: true }],
+    palavras: ['dieselpunk', 'sala de comando', 'fábrica', 'usina', 'mesa de comando', 'comando', 'alavancas', 'painel', 'manômetro', 'controle', 'maquinista', ...DE_SEMPRE],
+    versoes: [{ id: 'ligada', nome: 'Ligada' }, { id: 'gasta', nome: 'Gasta' }, { id: 'quebrada', nome: 'Quebrada', semLuz: true }, { id: 'deUsina', nome: 'De usina', tamanho: { largura: 3.6, altura: 1.2 } }],
     riscos: [CAIXA, anel(-0.67, -0.32, 0.12, 0.3), anel(-0.37, -0.32, 0.12, 0.3), anel(-0.07, -0.32, 0.12, 0.3), linha(-0.7, 0.1, -0.7, 0.66), linha(-0.4, 0.1, -0.4, 0.66), linha(-0.1, 0.1, -0.1, 0.66), anel(0.6, 0.32, 0.15, 0.36)],
   },
   telegrafoDeOrdens: {
@@ -207,8 +207,8 @@ export const FICHAS_DAS_MAQUINAS: Readonly<Record<IdDaMaquinaAVapor, MovelDaArte
     artigo: 'um elevador de grade',
     tamanho: { largura: 2, altura: 2 },
     alturaDaSombra: 1.6,
-    palavras: ['elevador', 'elevador de corrente', 'grade', 'gaiola', 'subir', 'descer', 'andar', 'plataforma', ...DE_SEMPRE],
-    versoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }, { id: 'caido', nome: 'Caído' }],
+    palavras: ['dieselpunk', 'carga', 'fábrica', 'usina', 'elevador', 'elevador de corrente', 'grade', 'gaiola', 'subir', 'descer', 'andar', 'plataforma', ...DE_SEMPRE],
+    versoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }, { id: 'caido', nome: 'Caído' }, { id: 'deCarga', nome: 'De carga', tamanho: { largura: 3, altura: 3 } }],
     riscos: [CAIXA, linha(-0.72, -0.72, 0.72, -0.72, 0.72, 0.72, -0.72, 0.72, -0.72, -0.72), linha(-0.94, 0, 0.94, 0), anel(0, 0, 0.23, 0.23)],
   },
   ventiladorDeChao: {

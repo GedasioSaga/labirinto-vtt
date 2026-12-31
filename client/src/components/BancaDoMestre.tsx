@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { quantidadeDe } from '../lib/items'
-import { precoEmBerries, precoEmMoedas, textoDoPrecoDaBanca } from '../lib/loja'
+import { esperaPreco, precoEmBerries, precoEmMoedas, textoDoPrecoDaBanca } from '../lib/loja'
 import { acervoDaMochila, precoNoAcervo } from '../lib/mochila/acervoDaMochila'
 import { ehRecusa, mochilaDesfeita } from '../lib/mochila/armaNaMochila'
 import { comprarNaBanca, desfazerCompra, lojaComEstoque, precoDaBancaPara, precoDeVenda, venderABanca } from '../lib/mochila/banca'
@@ -56,7 +56,8 @@ function gravarNaBanca(fichaId: string, ajustar: (ficha: Personagem) => Personag
 
 export function BancaDoMestre({ pinId }: BancaDoMestreProps) {
   const idBase = useId()
-  const loja = useMapStore((state) => state.map.pins.find((pin) => pin.id === pinId)?.loja) ?? SEM_LOJA
+  const pin = useMapStore((state) => state.map.pins.find((p) => p.id === pinId))
+  const loja = pin?.loja ?? SEM_LOJA
   const fichas = useAdventureStore(personagensAtivos)
   // Antes da migração a mochila mora no boneco: comprar pela ficha poria o item onde ninguém vê. Lá vale só o "Quero".
   const mochilaNaFicha = useAdventureStore(mochilaMoraNaFicha)
@@ -67,7 +68,7 @@ export function BancaDoMestre({ pinId }: BancaDoMestreProps) {
   const [quemId, setQuemId] = useState<string | null>(null)
   const [quantos, setQuantos] = useState<Readonly<Record<string, number>>>({})
   const quem = jogadores.find((ficha) => ficha.id === quemId) ?? jogadores[0]
-  const aVenda = loja.filter((mercadoria) => mercadoria.nome.trim() !== '')
+  const aVenda = loja.filter((mercadoria) => mercadoria.nome.trim() !== '' && !(pin !== undefined && esperaPreco(pin, mercadoria)))
 
   if (!mochilaNaFicha || jogadores.length === 0 || aVenda.length === 0) return null
   const moedas = quem === undefined ? 0 : moedasDe(quem)

@@ -8,8 +8,8 @@ import { texturaBolinhasPretas } from './chaos/bolinhas'
 import { texturaChapaDePouso } from './chaos/chapaDePouso'
 import { texturaConcreto } from './chaos/concreto'
 import {
-  AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CHAOS_DA_BASE, CHAOS_DA_CASA_DE_MAQUINAS, CHAOS_DO_CEU, CHAOS_DO_SUBSOLO, CHAOS_DO_VULCAO, CLAROS_DA_ARTE_NOVA,
-  FOLHICOS_DA_ARTE_NOVA, GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, NEVES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA, VULCANICAS_DA_ARTE_NOVA,
+  AREIAS_DA_ARTE_NOVA, AREIAS_EM_VOLTA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CHAOS_DA_BASE, CHAOS_DA_CASA_DE_MAQUINAS, CHAOS_DO_CEU, CHAOS_DO_DIESELPUNK, CHAOS_DO_SUBSOLO, CHAOS_DO_VULCAO, CLAROS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA,
+  GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, NEVES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA, VULCANICAS_DA_ARTE_NOVA,
 } from './chaos/daArteNova'
 import { texturaEscamasCinza } from './chaos/escamas'
 import { texturaEstrelinhas } from './chaos/estrelinhas'
@@ -1473,6 +1473,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'duna', nome: 'Duna', escala: 64, cor: duna },
   // A arte nova (22/12/2026, item 16): os cartões entram logo depois do parente de antes.
   ...AREIAS_DA_ARTE_NOVA,
+  ...AREIAS_EM_VOLTA,
   // As formas de um grupo ficam juntas, a primeira é a que o cartão escolhe na primeira vez.
   { id: 'grama', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Verde' }, cor: gramaNoTom(CAMPO_VERDE), vida: vidaDoCampo(CAMPO_VERDE) },
   { id: 'grama-amarela', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Amarelo' }, cor: gramaNoTom(CAMPO_AMARELO), vida: vidaDoCampo(CAMPO_AMARELO) },
@@ -1620,6 +1621,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'mar-de-fumaca', nome: 'Mar de fumaça', escala: 64, casas: 16, lado: LADO_MAIOR, cor: texturaMarDeFumaca },
   { id: 'mar-de-fumaca-escura', nome: 'Mar de fumaça escura', escala: 64, casas: 16, lado: LADO_MAIOR, cor: texturaMarDeFumacaEscura },
   ...CHAOS_DO_VULCAO,
+  ...CHAOS_DO_DIESELPUNK,
 ]
 
 /** Ids da biblioteca: o pacote não pode usar (a embutida ganha, como nas animações). */

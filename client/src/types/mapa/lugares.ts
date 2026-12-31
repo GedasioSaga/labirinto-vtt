@@ -7,7 +7,13 @@ import type { CasaLeve } from './cidade'
 import type { NoPiso } from './pisos'
 
 export const TIPOS_DE_LUGAR = ['parque', 'circo', 'jardim', 'teatroAberto', 'teatroFechado', 'arena'] as const
-export type TipoDeLugar = (typeof TIPOS_DE_LUGAR)[number]
+export type TipoDePasseio = (typeof TIPOS_DE_LUGAR)[number]
+/** Os do dieselpunk (31/12/2026), à parte: a cidade só sorteia os de passeio (`regras/lugares/naCidade.ts`). */
+export const TIPOS_DO_DIESELPUNK = ['fabricaDeMotores', 'usina', 'refinaria', 'estacaoDeManobra', 'arranhaCeu', 'bunker'] as const
+export type TipoDoDieselpunk = (typeof TIPOS_DO_DIESELPUNK)[number]
+export const TODOS_OS_LUGARES = [...TIPOS_DE_LUGAR, ...TIPOS_DO_DIESELPUNK] as const
+export type TipoDeLugar = (typeof TODOS_OS_LUGARES)[number]
+export const ehDoDieselpunk = (tipo: TipoDeLugar): tipo is TipoDoDieselpunk => TIPOS_DO_DIESELPUNK.some((t) => t === tipo)
 
 export const TAMANHOS_DO_LUGAR = ['pequeno', 'medio', 'grande'] as const
 export type TamanhoDoLugar = (typeof TAMANHOS_DO_LUGAR)[number]
@@ -23,7 +29,17 @@ export type CorDoLugar = (typeof CORES_DO_LUGAR)[number]
 export const ENTRADAS_DO_LUGAR = [0, 1, 2, 3] as const
 export type EntradaDoLugar = (typeof ENTRADAS_DO_LUGAR)[number]
 
-export const PECAS_DO_LUGAR = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agua', 'gente'] as const
+/** Como está o lugar do dieselpunk: as máquinas andando, tudo desligado, ou quebrado, com entulho e sem um dos tetos. */
+export const ESTADOS_DO_LUGAR = ['funcionando', 'parada', 'emRuina'] as const
+export type EstadoDoLugar = (typeof ESTADOS_DO_LUGAR)[number]
+
+export const HORAS_DO_LUGAR = ['dia', 'noite'] as const
+export type HoraDoLugar = (typeof HORAS_DO_LUGAR)[number]
+
+/** O mais que o mestre pode pedir de chaminés. */
+export const TETO_DE_CHAMINES = 6
+
+export const PECAS_DO_LUGAR = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agua', 'gente', 'escada', 'plataforma', 'trilho', 'trem'] as const
 export type TipoDePecaDoLugar = (typeof PECAS_DO_LUGAR)[number]
 
 /** Uma coisa que o lugar pôs no mapa: o tipo dela e o id. */
@@ -59,6 +75,12 @@ export interface EscolhasDoLugar {
   readonly entrada: EntradaDoLugar
   readonly gente: GenteDoLugar
   readonly semente: number
+  /** Só os do dieselpunk: quantas chaminés (0 a 6). Ausente = as de fábrica do tamanho. */
+  readonly chamines?: number
+  /** Só os do dieselpunk. Ausente = funcionando. */
+  readonly estado?: EstadoDoLugar
+  /** Só os do dieselpunk: de dia o letreiro, os faróis e o holofote nascem apagados. Ausente = acesos. */
+  readonly hora?: HoraDoLugar
 }
 
 export interface LugarNoMapa extends EscolhasDoLugar, NoPiso {

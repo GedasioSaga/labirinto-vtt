@@ -6,16 +6,17 @@ import { paletasDoEstado } from '../cidade.js'
 import { sorteioDe } from './sorteio.js'
 import { desenhoDoFormato, miniaturaDaCidade } from './desenhos.js'
 import { TRACADOS_DO_BAIRRO, caraDoBairro, caraEmTexto, lerCara } from './manchas.js'
+import { prontasComObras } from '../grandes/prontasDasGrandes.js'
 import { prontasDoTipo } from './prontas.js'
 import { sortearTudo } from './sortearTudo.js'
 
 const MAIOR_SORTEIO = 999
 
-export function criarPainelDoFormato({ mesa, acertar, aoAcertar, el, grupo, opcoes, faixa }) {
+export function criarPainelDoFormato({ chaoDoBairro, mesa, acertar, aoAcertar, el, grupo, opcoes, faixa }) {
   /** O bairro que está na mão no quadro: trocar de cartão não solta. */
   let naMao = 0
   let sorteios = 0
-  return { formatos, quadroDosBairros, asProntas, sortear }
+  return { formatos, quadroDosBairros, asProntas, comObras, sortear }
 
   function formatos(item, { ler, clicar }) {
     const nome = el('output')
@@ -40,12 +41,18 @@ export function criarPainelDoFormato({ mesa, acertar, aoAcertar, el, grupo, opco
 
   function asProntas() {
     const { id: tipo } = mesa.tipo()
-    const prontas = prontasDoTipo(tipo)
+    return fileira(tipo, 'Cidades prontas', prontasDoTipo(tipo).map((p) => ({ ...p, desenho: p.formato })))
+  }
+  function comObras() {
+    const { id: tipo } = mesa.tipo()
+    return fileira(tipo, 'Cidades com obras grandes', prontasComObras(tipo))
+  }
+  function fileira(tipo, titulo, prontas) {
     if (!prontas.length) return []
-    const botoes = prontas.map(({ nome, formato, gosto }) => el('button', { type: 'button', className: 'pronta', onclick: () => mesa.montarConjunto(tipo, gosto, `${nome}, com as escolhas dela nos controles. Ctrl+Z traz a cidade de antes.`) }, desenhoDoFormato(formato), el('span', {}, nome)))
+    const botoes = prontas.map(({ nome, desenho, gosto }) => el('button', { type: 'button', className: 'pronta', onclick: () => mesa.montarConjunto(tipo, gosto, `${nome}, com as escolhas dela nos controles. Ctrl+Z traz a cidade de antes.`) }, desenhoDoFormato(desenho), el('span', {}, nome)))
     const lista = el('div', { className: 'prontas' }, botoes)
     lista.dataset.tipo = tipo
-    return [el('section', { className: 'bloco', 'aria-label': 'Cidades prontas' }, el('h3', { className: 'bloco__nome' }, 'Cidades prontas'), lista)]
+    return [el('section', { className: 'bloco', 'aria-label': titulo }, el('h3', { className: 'bloco__nome' }, titulo), lista)]
   }
 
   /** A cidade em miniatura com um número em cada bairro, e a cara do que está na mão. */
@@ -73,7 +80,16 @@ export function criarPainelDoFormato({ mesa, acertar, aoAcertar, el, grupo, opco
     ;[...cores.children].forEach((b, i) => Object.assign(b, { className: 'cor', title: daqui[i].nome, ariaLabel: daqui[i].nome }))
     const aperto = faixa('Distância entre as casas deste bairro', 'Espaçado', 'Apertado', () => cara().aperto, (v) => jeitoCom({ aperto: Math.round(v * 100) }), () => {}, (m) => mesa.mudar('cidade', 0, m))
     const traca = opcoes('Ruas deste bairro', TRACADOS_DO_BAIRRO, () => cara().traca, (v) => mudar({ traca: v }))
-    const ficha = el('div', { className: 'bloco__resto' }, titulo, cores, aperto, traca)
+    /** Os bairros do mapa que ficam neste pedaço do quadro: os que têm o número dele mais perto. */
+    const doPedaco = () => {
+      const { manchas = [], bairros } = mesa.estado
+      return bairros.filter((b) => {
+        const [x, y] = [0, 1].map((k) => b.contorno.reduce((s, p) => s + p[k], 0) / b.contorno.length)
+        const longe = manchas.map(([mx, my]) => (mx - x) ** 2 + (my - y) ** 2)
+        return longe.indexOf(Math.min(...longe)) === naMao
+      }).map((b) => b.id)
+    }
+    const ficha = el('div', { className: 'bloco__resto' }, titulo, cores, aperto, traca, chaoDoBairro(doPedaco))
     const nota = el('p', { className: 'gr-nota' }, 'Toque em Sortear as caras, ou mude quantos bairros são, para cada um ganhar a cor, a distância e as ruas dele.')
     const outras = () => {
       mesa.dizer('Montando a cidade...')

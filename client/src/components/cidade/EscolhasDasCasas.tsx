@@ -1,5 +1,6 @@
 import { CORES_DO_DETALHE, ESTILOS, ESTILO_DE_FABRICA, PAREDES, PIERES_DO_ESTILO, corDoDetalhe } from '../../regras/cidade/estilo'
 import { mudarEstilo } from '../../stores/cidade/aparencia'
+import { temMar } from '../../regras/cidade/pronta/lugar'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { useMapStore } from '../../stores/mapStore'
 import type { CorDoDetalhe, EstiloBranco } from '../../types/mapa/estiloDaCidade'
@@ -70,8 +71,8 @@ function MaisDasCasas({ estilo, comMar, aoMudar }: { readonly estilo: EstiloBran
 /** De que jeito são as casas, em qualquer tipo de cidade. Muda na hora as que estão no mapa, sem tirar nenhuma do lugar, e vale para a próxima. */
 export function EscolhasDasCasas() {
   const estilo = useObraDaCidade((s) => s.escolhas.estilo)
-  const vaiTerMar = useObraDaCidade((s) => s.escolhas.tipo !== undefined)
-  const temMar = useMapStore((s) => s.map.cidade?.mar !== undefined)
+  const vaiTerMar = useObraDaCidade((s) => temMar(s.escolhas))
+  const jaTemMar = useMapStore((s) => s.map.cidade?.mar !== undefined)
   const mudar: Mudar = (muda, juntar) => mudarEstilo({ ...(estilo ?? ESTILO_DE_FABRICA), ...muda }, juntar)
   return (
     <>
@@ -81,7 +82,7 @@ export function EscolhasDasCasas() {
           <Escolha rotulo="Cor da parede" opcoes={PAREDES} valor={estilo.parede} aoEscolher={(parede) => mudar({ parede })} />
           <CorDosDetalhes cor={estilo.cor} aoMudar={mudar} />
           <Regua id="lb-cidade-cupulas" rotulo="Cúpulas" comTitulo menos="Nenhuma" mais="Muitas" valor={estilo.cupulas} aoMudar={(cupulas, juntar) => mudar({ cupulas }, juntar)} />
-          <MaisDasCasas estilo={estilo} comMar={vaiTerMar || temMar} aoMudar={mudar} />
+          <MaisDasCasas estilo={estilo} comMar={vaiTerMar || jaTemMar} aoMudar={mudar} />
         </>
       )}
     </>

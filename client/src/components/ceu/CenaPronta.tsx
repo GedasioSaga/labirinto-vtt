@@ -39,14 +39,16 @@ function CenaPronta({ id, nome, traz, presa, onPor }: CenaProntaProps) {
   )
 }
 
-/** As cenas prontas da ferramenta Chão: a base no céu e a base de transmissão (30/12/2026). */
+/** As cenas prontas da ferramenta Chão: a base no céu, a base de transmissão e a quadra dieselpunk (30 e 31/12/2026). */
 export function CenasProntas() {
   const porBaseNoCeu = useMapStore((s) => s.porBaseNoCeu)
   const porBaseDeTransmissao = useMapStore((s) => s.porBaseDeTransmissao)
+  const porQuadraDieselpunk = useMapStore((s) => s.porQuadraDieselpunk)
   return (
     <>
       <CenaPronta id="lb-ceu-cena" nome="Base no céu" traz="Plataformas, pontes, prédios e cascatas." presa="O terreno está preso pelo cadeado." onPor={porBaseNoCeu} />
       <CenaPronta id="lb-transmissao-cena" nome="Base de transmissão" traz="Uma base murada à beira do mar, com torre-farol, antenas e sala de rádio." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porBaseDeTransmissao} />
+      <CenaPronta id="lb-dieselpunk-cena" nome="Quadra dieselpunk" traz="Uma fábrica e um arranha-céu onde se entra, a avenida, o trem que cruza e o pátio das chaminés." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porQuadraDieselpunk} />
     </>
   )
 }
