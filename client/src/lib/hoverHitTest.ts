@@ -37,6 +37,7 @@ import type { MapData } from '../types/map'
 import type { Selection, SelectionKind, DrawingTool } from '../types/tools'
 import type { Point } from '../pixi/world'
 import type { HoverKind, ResizeCorner } from '../pixi/cursorPolicy'
+import { alcaDeCurvarEm, pontasDaParedeInteira, verticeDoContornoEm } from './alcasDaCurva'
 import { drawingBoundingBox } from './objectTransform'
 import { hasRoomCornerHandles } from './roomOps'
 import { isOnPropRotateHandle, isOnRoomRotateHandle, roomRotationOf } from './roomRotation'
@@ -209,7 +210,7 @@ export function resolveHoverHit(input: HoverHitInput): HoverHit {
           // Mesma condição do desenho das alças (`hasRoomCornerHandles`); Sala nunca cai no vértice solto abaixo.
           const corner = hasRoomCornerHandles(region.points) ? findRoomCornerHandleAt(region.points, worldPoint, scale) : null
           if (corner !== null) return { kind: 'resize-corner', corner, target: null }
-        } else if (findVertexHandleAt(region.points, worldPoint, scale) !== null) {
+        } else if (verticeDoContornoEm(map, region, worldPoint, scale) !== null) {
           return { kind: 'vertex', corner: null, target: null }
         }
       }
@@ -218,8 +219,11 @@ export function resolveHoverHit(input: HoverHitInput): HoverHit {
       const wall = map.walls.find((w) => w.id === selection.id)
       // Parede presa a um desenho não tem alça: ela anda com o desenho.
       if (wall && canInteract(wall) && wall.regionId === undefined && wall.desenhoId === undefined && wall.door === null) {
-        const pts = [{ x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }]
-        if (findVertexHandleAt(pts, worldPoint, scale) !== null) return { kind: 'vertex', corner: null, target: null }
+        if (findVertexHandleAt([...pontasDaParedeInteira(map.walls, wall)], worldPoint, scale) !== null) return { kind: 'vertex', corner: null, target: null }
+      }
+      // A alça de curvar, na parede solta e na da Sala (`pixi/paredeCurvaGesture.ts`).
+      if (wall && canInteractInLayer(wall, wallLayer(wall), map.lockedLayers) && alcaDeCurvarEm(map, wall, worldPoint, scale) !== null) {
+        return { kind: 'vertex', corner: null, target: null }
       }
     }
   }

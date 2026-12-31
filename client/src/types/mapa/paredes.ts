@@ -273,4 +273,27 @@ export interface Wall extends NoPiso, NaCamada {
   planta?: MarcaDaPlantaNaParede
   /** Altura para a sombra, em casas (22/12/2026, item 3), 0 a 8, passo 0,05. Ausente = a da espessura; 0 = sem sombra. Grava o formato 8. */
   alturaDaSombra?: number
+  /**
+   * PAREDE CURVA (`PedacoDeCurva`): este segmento é um pedaço reto de uma parede curva. A visão, o passo, a sombra e a névoa leem o segmento
+   * como o de qualquer parede; quem junta os pedaços numa parede só, para o mestre, é `regras/paredeCurva`. Só do mestre: o recorte da
+   * jogadora tira o campo. Ausente = parede reta. Grava o formato 64.
+   */
+  curva?: PedacoDeCurva
+}
+
+/**
+ * O lugar de um pedaço na parede curva. A forma não fica guardada: ela sai dos próprios pedaços (as pontas, e as alças marcadas), então
+ * mover, girar e esticar a parede não deixam número velho para trás.
+ */
+export interface PedacoDeCurva {
+  /** A parede curva de que ele faz parte. */
+  id: string
+  /** A ordem dele, da 1ª ponta à 2ª. */
+  n: number
+  /** O fim deste pedaço é uma alça. */
+  alca?: true
+  /** A alça que a porta cobre: quanto ela fica ao longo e para fora da porta, em larguras dela. Só na porta com `alca`. */
+  naPorta?: readonly [number, number]
+  /** A parede é um arco de círculo (Shift). */
+  arco?: true
 }
