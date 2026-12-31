@@ -16,7 +16,7 @@ export function criarPainelDoFormato({ chaoDoBairro, mesa, acertar, aoAcertar, e
   /** O bairro que está na mão no quadro: trocar de cartão não solta. */
   let naMao = 0
   let sorteios = 0
-  return { formatos, quadroDosBairros, asProntas, sortear }
+  return { formatos, quadroDosBairros, asProntas, comObras, sortear }
 
   function formatos(item, { ler, clicar }) {
     const nome = el('output')
@@ -41,7 +41,11 @@ export function criarPainelDoFormato({ chaoDoBairro, mesa, acertar, aoAcertar, e
 
   function asProntas() {
     const { id: tipo } = mesa.tipo()
-    return [...fileira(tipo, 'Cidades prontas', prontasDoTipo(tipo).map((p) => ({ ...p, desenho: p.formato }))), ...fileira(tipo, 'Cidades com obras grandes', prontasComObras(tipo))]
+    return fileira(tipo, 'Cidades prontas', prontasDoTipo(tipo).map((p) => ({ ...p, desenho: p.formato })))
+  }
+  function comObras() {
+    const { id: tipo } = mesa.tipo()
+    return fileira(tipo, 'Cidades com obras grandes', prontasComObras(tipo))
   }
   function fileira(tipo, titulo, prontas) {
     if (!prontas.length) return []

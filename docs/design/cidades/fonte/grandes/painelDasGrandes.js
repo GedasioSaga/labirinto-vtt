@@ -40,9 +40,11 @@ export function criarPainelDasGrandes({ mesa, aoAcertar, el, cabeca, corpo, opco
       el('p', { className: 'gr-nota' }, 'Seca mostra o leito; inundada deixa só telhados e morros de fora.'))
   }
 
-  const asObras = () => el('section', { className: 'bloco', 'aria-label': 'Obras grandes' },
-    el('h3', { className: 'bloco__nome' }, 'Obras grandes'),
-    el('p', { className: 'gr-nota' }, 'Ligue uma e ela acha o lugar. Clique nela no mapa para mudar só ela.'))
+  function asObras() {
+    return el('section', { className: 'bloco', 'aria-label': 'Obras grandes' },
+      el('h3', { className: 'bloco__nome' }, 'Obras grandes'),
+      el('p', { className: 'gr-nota' }, 'Ligue uma e ela acha o lugar. Clique nela no mapa para mudar só ela.'))
+  }
 
   function aObra(id) {
     const { nome } = GRANDES[id]

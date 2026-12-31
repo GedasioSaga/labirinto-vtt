@@ -188,12 +188,12 @@ export function criarPainel({ mesa, verComo }) {
     // O formato vem primeiro no cartão, e o terreno depois dele: é a cidade que ele desenha antes do campo.
     const temFormatos = Boolean(FORMATOS_DO_TIPO[mesa.tipo().id])
     const daCidade = blocos.daCidade()
-    if (temFormatos) daCidade.splice(1, 0, ...terreno.emVolta())
+    if (temFormatos) daCidade.splice(1, 0, ...formato.comObras(), ...terreno.emVolta())
     return [
       cabeca('A cidade', () => (mesa.estado.casas.length ? `${quantas(mesa.estado.casas.length, uma, muitas)} em ${quantas(mesa.estado.bairros.length, 'bairro', 'bairros')}` : `Nenhuma ${uma} ainda`)),
       corpo(
         opcoes('Tipo de cidade', TIPOS.map((t) => [t.id, t.nome]), () => mesa.tipo().id, mesa.trocarTipo),
-        ...(temFormatos ? [] : terreno.emVolta()),
+        ...(temFormatos ? [] : [...formato.comObras(), ...terreno.emVolta()]),
         ...(mesa.estado.tema ? hoje.noite() : mesa.estado.relevo ? alto.daCidade() : []),
         ...daCidade,
         ...grandes.naCidade(),

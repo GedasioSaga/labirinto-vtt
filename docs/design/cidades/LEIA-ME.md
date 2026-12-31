@@ -17,8 +17,8 @@ A cidade murada que abre primeiro é a mesma de antes. O que dá para fazer nela
 
 Tudo está no cartão **A cidade** (tecla Esc, com nada escolhido). As cidades de antes continuam iguais.
 
-**O jeito mais rápido de ver:** em **Cidades com obras grandes**, clique em cada desenho. As escolhas dele aparecem nos
-controles, e um Ctrl+Z traz a cidade de antes.
+**O jeito mais rápido de ver:** em **Cidades com obras grandes**, logo abaixo do formato, clique em cada desenho. As
+escolhas dele aparecem nos controles, e um Ctrl+Z traz a cidade de antes.
 
 1. **Chão de dentro e chão de fora, separados.** **Terreno em volta** é o de fora. **Chão da cidade** é o de dentro: Igual ao
    de fora, Grama, Terra batida, Areia, Areia de ferro, Pedra, Laje, Metal, Neve ou Cinza. Todo par vale, como areia dentro e
