@@ -166,8 +166,8 @@ function novaTela(largura: number, altura: number): HTMLCanvasElement {
   return tela
 }
 
-function preencherSalas(g: CanvasRenderingContext2D, secas: AbrigoDoAmbiente['secas']): void {
-  g.fillStyle = '#fff'
+function preencherSalas(g: CanvasRenderingContext2D, secas: AbrigoDoAmbiente['secas'], cor = '#fff'): void {
+  g.fillStyle = cor
   for (const sala of secas) {
     const [primeiro, ...resto] = sala
     if (primeiro === undefined) continue
@@ -181,7 +181,8 @@ function preencherSalas(g: CanvasRenderingContext2D, secas: AbrigoDoAmbiente['se
 
 /**
  * A caverna no seco, por baixo das casas já pintadas. Quem lê a máscara separa as duas pela cor: vermelho = casa ou coberta, seca para tudo (o
- * mesmo de sempre, com ou sem caverna); opaco sem vermelho = só caverna, onde nada da atmosfera entra; opaco sem verde = caverna, coberta ou não.
+ * mesmo de sempre, com ou sem caverna); opaco sem vermelho = onde só a atmosfera não entra; opaco sem verde = caverna, coberta ou não. A sala só de
+ * paredes é verde pura: seca para a atmosfera como uma casa, e aberta para o que o mestre liga no Clima.
  */
 function pintarCaverna(g: CanvasRenderingContext2D, { L, A, grade, dentro }: CelulasDoEscuro): void {
   const tela = novaTela(L, A)
@@ -219,6 +220,11 @@ function pintarAbrigo(abrigo: AbrigoDoAmbiente, largura: number, altura: number,
   // O teto do piso de cima só tapa o que cai: o ar (neblina, fumaça) passa por baixo dele.
   preencherSalas(gs, abrigo.cobertas ?? [])
   if (abrigo.caverna !== undefined) pintarCaverna(gs, abrigo.caverna)
+  if (abrigo.paredes !== undefined) {
+    gs.globalCompositeOperation = 'destination-over'
+    preencherSalas(gs, abrigo.paredes, '#0f0')
+    gs.globalCompositeOperation = 'source-over'
+  }
   // Porta aberta: brasas, fumaça e neblina entram, mais fortes perto dela, e param na parede (o ar só existe dentro da sala).
   const raio = AJUSTE_DO_AMBIENTE.portaEmCasas * grid
   ga.globalCompositeOperation = 'destination-out'
@@ -886,7 +892,7 @@ export function createAmbienteRenderer(
       chaveDoAbrigoAtual = chave
       fogo.setAbrigo(abrigo)
       const velhos = [seco, ar]
-      temAbrigo = abrigo.secas.length > 0 || (abrigo.cobertas?.length ?? 0) > 0 || abrigo.caverna !== undefined
+      temAbrigo = abrigo.secas.length > 0 || (abrigo.cobertas?.length ?? 0) > 0 || abrigo.caverna !== undefined || abrigo.paredes !== undefined
       if (temAbrigo) {
         const telas = pintarAbrigo(abrigo, largura, altura, grid)
         seco = new CanvasSource({ resource: telas.seco, scaleMode: 'linear', addressMode: 'clamp-to-edge' })

@@ -6,6 +6,7 @@ import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import type { MapData, RegionPoint } from '../../types/map'
 import { celulasDaCaverna, noEscuroDaCaverna } from '../caverna/escuro'
 import { prediosComGente, prediosDoMapa } from '../cidade/imperio/tetosDasObras'
+import { salasDeParedes } from './salasDeParedes'
 
 const NA_CAVERNA = 1
 const EM_CASA = 0.8
@@ -20,9 +21,10 @@ export function quantoAbafa(recorte: MapData, minhas: readonly string[]): number
   const secas = new Set(recorte.ambienteSeco ?? [])
   const salas = recorte.regions.filter(({ id, points }) => secas.has(id) && points.length >= 3)
   const monumentos = prediosDoMapa(recorte)
+  const dentroDe = [...salas.map(({ points }) => points), ...salasDeParedes(recorte, 0)]
   const dela = (p: RegionPoint): number => {
     if (caverna !== null && noEscuroDaCaverna(caverna, p.x, p.y)) return NA_CAVERNA
-    if (salas.some(({ points }) => pointInPolygonInclusive(p, points, 0)) || prediosComGente(monumentos, [p]).length > 0) return EM_CASA
+    if (dentroDe.some((pontos) => pointInPolygonInclusive(p, pontos, 0)) || prediosComGente(monumentos, [p]).length > 0) return EM_CASA
     return (recorte.ambienteCoberto ?? []).some((faixa) => pointInPolygonInclusive(p, faixa, 0)) ? NA_COBERTA : 0
   }
   return Math.min(...fichas.map(dela))

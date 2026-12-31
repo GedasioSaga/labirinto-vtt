@@ -10,6 +10,8 @@ import { curvaGuardada, distanciaAoTraco } from './forma'
 import { abreEFechaLigado, passagemFechada } from '../../regras/abreEFecha/estado'
 import { obraNoPonto } from '../../regras/cidade/mar/pisoDasObras'
 import { ehSeca } from '../../regras/cidade/mar/obraDaRua'
+import { noAltoDaMuralha } from '../../regras/muralha/noAlto'
+import type { MapaComAlturas } from '../../regras/relevo/dePe'
 import { aguaPorCasa, chaveDaCasaDaAgua, type AguaPorCasa } from './porCasa'
 
 /**
@@ -39,10 +41,12 @@ import { aguaPorCasa, chaveDaCasaDaAgua, type AguaPorCasa } from './porCasa'
  *
  * AS OBRAS DA RUA (P46, `regras/cidade/mar/pisoDasObras.ts`): a ponte, o píer, o cais e o quebra-mar da cidade do mar são
  * caminho como os objetos-ponte. O bote passa por baixo da ponte e do píer; o cais e o quebra-mar são pedra, e o param.
+ *
+ * EM CIMA DA MURALHA (31/12/2026, `regras/muralha/noAlto.ts`): o alto dela e a escada da torre são pedra seca, e nem a Alta os cobre.
  */
 
-/** O que a água pergunta do mapa. O chão traz as obras da rua; quem monta o mapa sem ele não tem nenhuma. */
-export type MapaComAgua = Pick<MapData, 'aguas' | 'grid' | 'props'> & Partial<Pick<MapData, 'floor'>>
+/** O que a água pergunta do mapa. O chão traz as obras da rua, e as alturas, o alto da muralha; quem monta o mapa sem eles não tem nenhum. */
+export type MapaComAgua = Pick<MapData, 'aguas' | 'grid' | 'props'> & Partial<Pick<MapData, 'floor'>> & MapaComAlturas
 
 /** Entre duas amostras do trecho andado, em casas. */
 const PASSO_DA_PROVA = 0.2
@@ -113,13 +117,14 @@ function caminhosDoPiso(map: MapaComAgua, piso: number, ponteEscondida: (prop: P
   // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
   const pontes = pontesDoPiso(map.props ?? [], piso, ponteEscondida)
   const obraEm = obraNoPonto(map.floor, piso, map.grid)
+  const noAlto = noAltoDaMuralha(map, piso)
   return (p, naAlta) => {
     const obra = obraEm?.(p) ?? null
-    return (obra !== null && (!naAlta || ehSeca(obra))) || (!naAlta && naPonte(pontes, p))
+    return (obra !== null && (!naAlta || ehSeca(obra))) || (!naAlta && naPonte(pontes, p)) || noAlto?.(p) === true
   }
 }
 
-/** O ponto do piso está em cima da água, numa ponte-objeto ou numa obra da rua? */
+/** O ponto do piso está em cima da água, numa ponte-objeto, numa obra da rua ou no alto da muralha? */
 export function porCimaDaAguaDoPiso(map: MapaComAgua, piso: number, ponteEscondida: (prop: Prop) => boolean = () => false): (p: RegionPoint) => boolean {
   const caminho = caminhosDoPiso(map, piso, ponteEscondida)
   return (p) => caminho(p, false)
