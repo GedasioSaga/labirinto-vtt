@@ -2,7 +2,7 @@ import { Container } from 'pixi.js'
 import { definirVentoDaCena } from '../lib/ventoDaCena'
 import type { FloorPiece, MapData } from '../types/map'
 import type { NumerosDaAtmosfera } from '../types/mapa/atmosfera'
-import { abrigoDoJogador, comACaverna, prediosDela, SEM_ABRIGO, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
+import { abrigoDoJogador, comOQueFechaOCeu, prediosDela, SEM_ABRIGO, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
 import { ventoEscolhido } from '../regras/atmosfera/noClima'
 import { celulasDaCaverna, type CelulasDoEscuro } from '../regras/caverna/escuro'
 import type { AtmosferaNoPalco } from './atmosfera/atmosferaNoPalco'
@@ -45,7 +45,7 @@ export function juntarNeblinaEAmbiente(neblina: NeblinaRenderer, ambiente: Ambie
 /** O último abrigo calculado: o recorte chega a cada passo de ficha, e salas e paredes quase nunca mudam. */
 const abrigoLembrado = new WeakMap<
   AmbienteRenderer,
-  { regions: MapData['regions']; walls: MapData['walls']; seco: string; coberto: MapData['ambienteCoberto']; predios: readonly PredioDaObra[]; caverna: CelulasDoEscuro | null; abrigo: AbrigoDoAmbiente }
+  { regions: MapData['regions']; walls: MapData['walls']; seco: string; coberto: MapData['ambienteCoberto']; paredes: MapData['atmosferaSeca']; predios: readonly PredioDaObra[]; caverna: CelulasDoEscuro | null; abrigo: AbrigoDoAmbiente }
 >()
 
 export function abrigoDoRecorte(ambiente: AmbienteRenderer, recorte: MapData): AbrigoDoAmbiente {
@@ -54,9 +54,9 @@ export function abrigoDoRecorte(ambiente: AmbienteRenderer, recorte: MapData): A
   const predios = prediosDela(recorte)
   const caverna = celulasDaCaverna(recorte, 0)
   const lembrado = abrigoLembrado.get(ambiente)
-  if (lembrado !== undefined && lembrado.regions === recorte.regions && lembrado.walls === recorte.walls && lembrado.seco === seco && lembrado.coberto === coberto && lembrado.caverna === caverna && lembrado.predios.length === predios.length && lembrado.predios.every((p, i) => p === predios[i])) return lembrado.abrigo
-  const abrigo = comACaverna(abrigoDoJogador(recorte, predios), recorte, 0)
-  abrigoLembrado.set(ambiente, { regions: recorte.regions, walls: recorte.walls, seco, coberto, predios, caverna, abrigo })
+  if (lembrado !== undefined && lembrado.regions === recorte.regions && lembrado.walls === recorte.walls && lembrado.seco === seco && lembrado.coberto === coberto && lembrado.paredes === recorte.atmosferaSeca && lembrado.caverna === caverna && lembrado.predios.length === predios.length && lembrado.predios.every((p, i) => p === predios[i])) return lembrado.abrigo
+  const abrigo = comOQueFechaOCeu(abrigoDoJogador(recorte, predios), recorte, 0)
+  abrigoLembrado.set(ambiente, { regions: recorte.regions, walls: recorte.walls, seco, coberto, paredes: recorte.atmosferaSeca, predios, caverna, abrigo })
   return abrigo
 }
 
