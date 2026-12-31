@@ -80,8 +80,8 @@ function reabrir({ s }: ReturnType<typeof jogar>, deAntes = false): MesaGuardada
 function telaDoPatio(falas: readonly HostMessage[]) {
   const tela = falas.filter((m) => m.type === 'snapshot').at(-1)
   if (tela?.type !== 'snapshot') throw new Error('esperava a tela')
-  const conhece = (fio: typeof tela.explored, p: { x: number; y: number }): boolean => {
-    const exp = fio === undefined || fio === null ? null : decodeExploration(fio)
+  const conhece = (fio: typeof tela.explored | undefined, p: { x: number; y: number }): boolean => {
+    const exp = fio === undefined ? null : decodeExploration(fio)
     return exp !== null && isPointExplored(exp, p)
   }
   const abaixo = tela.alto?.abaixo

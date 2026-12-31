@@ -178,7 +178,7 @@ export const TIPOS = {
     const [[de, ate], y] = [vaoDe(m), m.em[1]]
     return { shape: { kind: 'poly', points: pontos([de, y - 1], [ate, y - 0.6], [ate - 0.1, y + 1], [de, y + 0.8]) } }
   }),
-  'chão de borda irregular': piso((m) => ({ shape: retangulo(m), modifiers: { rounding: 20, noise: { amp: 4, scale: 40, seed: 3 } } })),
+  'chão de borda irregular': piso((m) => ({ shape: retangulo(m), modifiers: { rounding: 20, noise: { amplitude: 4, scale: 40, seed: 3 } } })),
   'chão de blocos': piso((m) => ({ shape: emBlocos(m) })),
   'desenho redondo': peca((m) => ({ drawings: [{ id: m.id, kind: 'circle', cx: redondo(m).cx, cy: redondo(m).cy, radius: redondo(m).meia, ...DESENHO }] })),
   'desenho em retângulo': peca((m) => ({ drawings: [{ id: m.id, kind: 'rect', x: vaoDe(m)[0] * G, y: (m.em[1] - 1) * G, w: (vaoDe(m)[1] - vaoDe(m)[0]) * G, h: 2 * G, ...DESENHO }] })),
@@ -204,7 +204,7 @@ export const TIPOS = {
     ...map,
     stairs: [...map.stairs, { id: m.id, shape: 'straight', direction: 'up', segments: [{ x1: (m.em[0] - 1) * G, y1: m.em[1] * G, x2: (m.em[0] + (m.outra ? 0.5 : 1)) * G, y2: m.em[1] * G }], stepWidth: G }],
   }),
-  marcador: (map, m) => ({ ...map, markers: [...map.markers, { id: m.id, cx: m.em[0] * G, cy: m.em[1] * G, kind: 'x', color: m.outra ? '#ff0000' : '#00ff00', size: G }] }),
+  marcador: (map, m) => ({ ...map, markers: [...map.markers, { id: m.id, cx: m.em[0] * G, cy: m.em[1] * G, w: G, h: G, rotation: 0, color: m.outra ? '#ff0000' : '#00ff00' }] }),
   luz: (map, m) => ({ ...map, lights: [...map.lights, { id: m.id, x: m.em[0] * G, y: m.em[1] * G, radius: 3 * G, color: m.outra ? '#ff0000' : '#ffeeaa', intensity: 0.8 }] }),
 } satisfies Record<string, Montar>
 export type Tipo = keyof typeof TIPOS
