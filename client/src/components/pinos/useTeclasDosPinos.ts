@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 import { isEditableTarget } from '../../lib/keymap'
 import { intencaoDaTecla } from '../../regras/pinos/intencoes'
 import { moldeDaIntencao, type MoldeDoPino } from '../../regras/pinos/molde'
-import { colarEstiloNosPinos, copiarEstiloDoPino, duplicarPino, terminarPino } from '../../stores/gestosDosPinos'
+import { colarEstiloNosPinos, copiarEstiloDoPino, duplicarPino, pinosEscolhidos, terminarPino } from '../../stores/gestosDosPinos'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMaoDosPinos } from '../../stores/maoDosPinosStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -31,7 +31,7 @@ function pegar(qual: string, molde: MoldeDoPino): void {
 
 /** `true` = a tecla era daqui. */
 function atender(event: KeyboardEvent): boolean {
-  const { activeTool, map, selectedPinId } = useMapStore.getState()
+  const { activeTool, map, selectedPinId, selection } = useMapStore.getState()
   const aberto = map.pins.find(({ id, estilo }) => id === selectedPinId && estilo !== undefined) ?? null
   const mao = useMaoDosPinos.getState()
   if (activeTool !== 'pin' && aberto === null && mao.ligando === null) return false
@@ -72,7 +72,7 @@ function atender(event: KeyboardEvent): boolean {
       copiarEstiloDoPino(aberto)
       return true
     case 'v':
-      return colarEstiloNosPinos(aberto !== null ? [aberto.id] : mao.escolhidos)
+      return colarEstiloNosPinos(aberto !== null ? [aberto.id] : pinosEscolhidos(mao.escolhidos, selection))
     case 'l':
     case '/':
       useLivroDoMestreStore.getState().abrirNaPagina('cena', FICHA_DOS_PINOS)

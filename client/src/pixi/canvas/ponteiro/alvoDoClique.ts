@@ -23,6 +23,7 @@ import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useDocumentosStore } from '../../../stores/documentosStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { useMaoDosPinos } from '../../../stores/maoDosPinosStore'
+import { ultimoPassoNasOutrasCenas } from '../../../stores/trilhasDasCenas'
 import { ligarNaTrilha } from '../../../regras/pinos/trilha'
 import type { LugarDoDesafio, MapData, Pin } from '../../../types/map'
 import { raioDoToqueNoPapel } from '../../drawDocumentos'
@@ -207,7 +208,7 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
     const { map, mudarPinosNoMapa } = useMapStore.getState()
     const tocado = ligando === null ? undefined : pinAt(map, point)
     if (ligando !== null && tocado !== undefined) {
-      mudarPinosNoMapa((agora) => ligarNaTrilha(agora, ligando, tocado.id))
+      mudarPinosNoMapa((agora) => ligarNaTrilha(agora, ligando, tocado.id, ultimoPassoNasOutrasCenas(ligando)))
       return true
     }
     return ctx.pinosNovos.tocar(point, (centro) => {

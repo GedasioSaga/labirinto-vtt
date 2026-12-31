@@ -6,9 +6,13 @@ import { useMaoDosPinos } from './maoDosPinosStore'
 import { useMapStore } from './mapStore'
 import { apagarPinoPeloGesto, cravarPinoPeloGesto } from './pinoPeloGesto'
 import { useToastStore } from './toastStore'
+import type { SelectionItem } from '../lib/selectionModel'
 import type { Pin } from '../types/map'
 
 const avisar = (texto: string): void => void useToastStore.getState().push('info', texto)
+
+/** Os pinos escolhidos juntos: os da lista, ou os do laço e do Shift+clique no mapa. */
+export const pinosEscolhidos = (daLista: readonly string[], noMapa: readonly SelectionItem[]): readonly string[] => (daLista.length > 0 ? daLista : noMapa.filter(({ kind }) => kind === 'pin').map(({ id }) => id))
 
 /** Fecha o cartão. `maisUm`: já pega outro igual, para cravar. */
 export function terminarPino(maisUm: boolean): void {
@@ -40,7 +44,7 @@ export function colarEstiloNosPinos(ids: readonly string[]): boolean {
 /** Outro igual ao lado, sem o que a mesa já fez com o primeiro. */
 export function duplicarPino(pin: Pin): void {
   const { map, setSelectedPin } = useMapStore.getState()
-  const outro: Pin = { ...structuredClone(pinoDeCopia(pin)), id: crypto.randomUUID(), x: pin.x + map.grid.size * 1.4, y: pin.y + map.grid.size * 0.8 }
+  const outro: Pin = { ...structuredClone(pinoDeCopia(pin)), id: crypto.randomUUID(), x: pin.x + map.grid * 1.4, y: pin.y + map.grid * 0.8 }
   if (!cravarPinoPeloGesto(outro)) return
   setSelectedPin(outro.id)
   useMaoDosPinos.getState().cravou(outro.id, false)

@@ -52,7 +52,7 @@ export function QuemVeOPino({ pin, mudar }: { pin: Pin; mudar: MudarOPino }) {
         />
         {modo === 'alguns' &&
           (pessoas.length === 0 ? (
-            <p className="pn-gr-nota">Ainda não há personagem nesta aventura.</p>
+            <p className="pn-gr-nota">Nenhuma ficha de jogador nesta cena. Ponha uma no mapa e marque-a como de jogador.</p>
           ) : (
             <div className="pn-pessoas" style={{ flexWrap: 'wrap' }}>
               {pessoas.map(({ ficha, nome, cor }) => {

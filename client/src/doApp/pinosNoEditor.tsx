@@ -8,12 +8,14 @@ import { LoteDePinos } from '../components/pinos/LoteDePinos'
 import { pinImageFromBlob } from '../lib/imageImport'
 import type { ItemDoCatalogo } from '../lib/acervoDeItens'
 import { pinoDeItem } from '../lib/itemNoMapa'
+import { urlDaMidiaNoMestre } from '../lib/midiaNoDisco'
+import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
 import type { HostBridge, RoomInfo } from '../net/hostBridge'
 import { experimentarPino } from '../net/visaoDeTeste/experimentarPino'
 import type { ControladorDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
 import type { Bounds } from '../pixi/world'
 import { moldeDaIntencao, virarNovo } from '../regras/pinos/molde'
-import { comEstilo } from '../regras/pinos/mudar'
+import { comEstilo, comRegra, mudarPinos } from '../regras/pinos/mudar'
 import { cravarDaMao } from '../stores/gestosDosPinos'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { useMaoDosPinos } from '../stores/maoDosPinosStore'
@@ -23,7 +25,11 @@ import { useToastStore } from '../stores/toastStore'
 import type { Pin, PinItem } from '../types/map'
 
 type Ponto = { x: number; y: number }
-const NOME_DO_ARQUIVO_MAX = 60
+const POR_QUE_NAO_RODOU: Readonly<Record<'ninguem' | 'ja-rodou' | 'falta', string>> = {
+  ninguem: 'Ninguém nesta cena para receber agora.',
+  'ja-rodou': 'Esta frase é “só uma vez” e já rodou. Em Quem vê, volte o pino como se ninguém tivesse usado.',
+  falta: 'Falta escolher alguma coisa nesta frase.',
+}
 /** Várias imagens soltas juntas caem lado a lado, a esta distância em casas. */
 const ENTRE_IMAGENS = 2.4
 
@@ -43,20 +49,39 @@ function cravarPronto(pin: Pin, abrir: boolean): boolean {
   return true
 }
 
-/** ITEM DO ACERVO solto no mapa com a ferramenta Pino: nasce um Tesouro com a foto na cabeça, e o item se pega pelo caminho de sempre. */
+/** A imagem que elas já podem ver vira a foto da cabeça. Chega depois do pino: ler o arquivo leva um instante. Sem arquivo, fica o ícone. */
+async function porFotoDoItem(pinId: string, imagem: string): Promise<void> {
+  try {
+    const url = await urlDaMidiaNoMestre(imagem)
+    const resposta = url === null ? null : await fetch(url)
+    if (resposta?.ok !== true) return
+    const image = await pinImageFromBlob(await resposta.blob())
+    useMapStore.getState().mudarPinosNoMapa((map) => mudarPinos(map, [pinId], (pin) => (pin.image === null ? comEstilo({ ...pin, image }, { fotoNaCabeca: true }) : pin)))
+  } catch {
+    // O arquivo sumiu do disco: o pino segue com o ícone do baú, como o item sem imagem.
+  }
+}
+
+/**
+ * ITEM DO ACERVO solto no mapa com a ferramenta Pino: nasce um Tesouro com a foto na cabeça, e o item se pega pelo caminho de sempre.
+ * `item` já é o que elas podem ler; o nome de verdade, quando é outro, fica só no lembrete do mestre.
+ */
 export function cravarItemComoPino(item: PinItem, original: ItemDoCatalogo, ponto: Ponto): boolean {
   const pino = virarNovo(pinoDeItem(crypto.randomUUID(), ponto, item), 'tesouro')
-  return cravarPronto({ ...pino, nome: original.nome }, true)
+  const comLembrete = item.nome === original.nome ? pino : comRegra(pino, { lembrete: original.nome })
+  if (!cravarPronto({ ...comLembrete, nome: item.nome.slice(0, PIN_NOME_MAX_LENGTH) }, true)) return false
+  if (item.imagem !== undefined) void porFotoDoItem(pino.id, item.imagem)
+  return true
 }
 
 const nomeDoArquivo = (nome: string): string => {
-  const limpo = nome.replace(/\.[a-z0-9]+$/i, '').replaceAll('_', ' ').replaceAll('-', ' ').trim().slice(0, NOME_DO_ARQUIVO_MAX)
+  const limpo = nome.replace(/\.[a-z0-9]+$/i, '').replaceAll('_', ' ').replaceAll('-', ' ').trim().slice(0, PIN_NOME_MAX_LENGTH)
   return limpo === 'image' ? '' : limpo
 }
 
 /** Cada imagem vira um pino de papel com a foto na cabeça e o nome do arquivo. */
 async function imagensViramPinos(arquivos: readonly File[], ponto: Ponto): Promise<void> {
-  const casa = useMapStore.getState().map.grid.size
+  const casa = useMapStore.getState().map.grid
   let caiu = 0
   for (const arquivo of arquivos) {
     try {
@@ -143,7 +168,8 @@ export function AcoesDosPinosNoEditor({ room, hostBridgeRef, visaoDeTeste, child
       salaAberta,
       aoExperimentar: (pinId, frase) => {
         if (salaAberta) {
-          if (hostBridgeRef.current?.mandarNoPino(pinId, frase) !== true) avisar('Ninguém nesta cena para receber agora.')
+          const rodou = hostBridgeRef.current?.mandarNoPino(pinId, frase) ?? 'ninguem'
+          if (rodou !== 'feito') avisar(POR_QUE_NAO_RODOU[rodou])
           return
         }
         const { tokens } = useMapStore.getState().map

@@ -1,7 +1,7 @@
-/** VÁRIOS PINOS ESCOLHIDOS: a tira que muda todos de uma vez, num passo só do desfazer. */
+/** VÁRIOS PINOS ESCOLHIDOS, na lista ou no mapa (o laço e o Shift+clique): a tira que muda todos de uma vez, num passo só do desfazer. */
 import { CORES_DO_PINO_NOVO, GRUPOS_DE_PINOS } from '../../regras/pinos/intencoes'
 import { comRegra, mudarPinos } from '../../regras/pinos/mudar'
-import { colarEstiloNosPinos } from '../../stores/gestosDosPinos'
+import { colarEstiloNosPinos, pinosEscolhidos } from '../../stores/gestosDosPinos'
 import { useMaoDosPinos } from '../../stores/maoDosPinosStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Pin } from '../../types/map'
@@ -12,7 +12,8 @@ import { BotaoDePino, BotaoDeTraco } from './pecas'
 const CORES_NA_TIRA = 6
 
 export function LoteDePinos() {
-  const ids = useMaoDosPinos((s) => s.escolhidos)
+  const [daLista, noMapa] = [useMaoDosPinos((s) => s.escolhidos), useMapStore((s) => s.selection)]
+  const ids = pinosEscolhidos(daLista, noMapa)
   const copiado = useMaoDosPinos((s) => s.copiado !== null)
   const pins = useMapStore((s) => s.map.pins)
   const escolhidos = pins.filter(({ id, estilo }) => estilo !== undefined && ids.includes(id))
@@ -53,7 +54,7 @@ export function LoteDePinos() {
       <BotaoDePino mini traco="lixo" onClick={() => useMapStore.getState().mudarPinosNoMapa((map) => ({ ...map, pins: map.pins.filter(({ id, locked }) => locked === true || !daqui.includes(id)) }))}>
         Apagar
       </BotaoDePino>
-      <BotaoDeTraco mini nome="Largar os pinos escolhidos" traco="fechar" onClick={() => useMaoDosPinos.getState().escolher([])} />
+      <BotaoDeTraco mini nome="Largar os pinos escolhidos" traco="fechar" onClick={() => (daLista.length > 0 ? useMaoDosPinos.getState().escolher([]) : useMapStore.getState().setSelection([]))} />
     </div>
   )
 }

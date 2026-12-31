@@ -3,6 +3,7 @@
  * O lugar segue a câmera por fora do React: arrastar e aproximar o mapa não redesenha o papel.
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { PIN_NOME_MAX_LENGTH } from '../../lib/pins'
 import type { Bounds } from '../../pixi/world'
 import { FORMAS, fatorDoDesenho } from '../../regras/pinos/formas'
 import { fraseDoPino, oQueFalta } from '../../regras/pinos/frases'
@@ -14,7 +15,7 @@ import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMaoDosPinos, type AbaDoPino } from '../../stores/maoDosPinosStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData, Pin } from '../../types/map'
-import { useNomesDeFora } from '../aoAcionar/nomesDeFora'
+import { useNomesDaFrase } from './nomesDaFrase'
 import { BotaoDeTraco, Glifo, MiniDoPino, Traco, caraDe } from './pecas'
 import { usePessoasDaMesa } from './pessoas'
 import { useTeclasDosPinos } from './useTeclasDosPinos'
@@ -25,7 +26,6 @@ const FOLGA = 20
 const BORDA = 10
 /** O pé da tela, onde moram a bandeja e a barra de ferramentas. */
 const PE = 130
-const NOME_MAX = 60
 /** "Esconder até acharem" começa assim: quem passa a duas casas acha. */
 const CASAS_PARA_ACHAR = 2
 
@@ -56,7 +56,7 @@ export function CartaoDoPino(props: CartaoDoPinoProps) {
 function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoProps & { pin: Pin }) {
   const { id, estilo, regra, image } = pin
   const map = useMapStore((s) => s.map)
-  const nomes = useNomesDeFora()
+  const nomes = useNomesDaFrase()
   const { nomeDe } = usePessoasDaMesa()
   const [no, campoDoNome] = [useRef<HTMLElement>(null), useRef<HTMLInputElement>(null)]
   const cravado = useMaoDosPinos((s) => (s.cravado?.id === id && s.cravado.comCartao ? s.cravado.vez : null))
@@ -71,7 +71,7 @@ function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoPro
       const este = agora.pins.find((p) => p.id === id)
       if (papel === null || tela === null || este?.estilo === undefined) return
       const { meio, raio } = FORMAS[este.estilo.forma]
-      const e = fatorDoDesenho(camera.scale * agora.grid.size, este.escala)
+      const e = fatorDoDesenho(camera.scale * agora.grid, este.escala)
       const cabeca = { x: camera.x + este.x * camera.scale + meio[0] * e, y: camera.y + este.y * camera.scale + meio[1] * e, r: raio * e }
       const [W, H] = [tela.clientWidth, tela.clientHeight]
       // O livro que encosta na esquerda empurra o começo; o da direita, o fim.
@@ -130,7 +130,7 @@ function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoPro
               ref={campoDoNome}
               className="pn-cartao__nome"
               value={pin.nome ?? ''}
-              maxLength={NOME_MAX}
+              maxLength={PIN_NOME_MAX_LENGTH}
               placeholder="Dê um nome"
               aria-label="Nome do pino"
               autoComplete="off"

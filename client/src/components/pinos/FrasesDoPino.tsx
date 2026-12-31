@@ -1,5 +1,5 @@
 /** MAIS ESCOLHAS, aba O que acontece: os sete modelos e as frases do pino, com as palavras que se trocam. O motor é o da automação de sempre. */
-import { useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { SONS_DO_PINO } from '../../regras/automacao/limites'
 import { nomeDaPorta } from '../../regras/mundoQueMuda'
 import { FAZERES, IDS_DE_FAZER, IDS_DE_QUANDO, QUANDOS, fazerDo, fraseDoPino, idDeFraseLivre, listaDaFrase, oQueFalta, soUmaVez, type Fazer } from '../../regras/pinos/frases'
@@ -11,9 +11,13 @@ import { useToastStore } from '../../stores/toastStore'
 import type { MapData, Pin } from '../../types/map'
 import type { EfeitoDaAutomacao } from '../../types/mapa/automacao'
 import type { FraseDoPino, QuandoDoPino } from '../../types/mapa/pinosDeIntencao'
-import { useNomesDeFora, type NomesDaFicha } from '../aoAcionar/nomesDeFora'
 import type { MudarOPino } from './AparenciaDoPino'
+import { useNomesDaFrase } from './nomesDaFrase'
 import { Bloco, BotaoDePino, BotaoDeTraco, Glifo, Liga, Palavra, Traco } from './pecas'
+
+type NomesDoPino = ReturnType<typeof useNomesDaFrase>
+/** O valor do som da biblioteca na escolha: os seis de fábrica têm o nome curto deles. */
+const DA_BIBLIOTECA = 'biblioteca/'
 
 const VERBO: Partial<Record<Fazer, string>> = { som: 'tocar', item: 'dar', porta: 'abrir', area: 'revelar', cena: 'levar para outra cena' }
 const CASAS = [1, 2, 3, 4, 5, 6, 8, 10]
@@ -57,20 +61,24 @@ function ValorDoQuando({ pin, frase, lugares, aoMudar }: { pin: Pin; frase: Fras
   }
 }
 
-function ValorDoFazer({ efeito, map, lugares, aoMudar }: { efeito: EfeitoDaAutomacao; map: MapData; lugares: Opcoes; aoMudar: (efeito: EfeitoDaAutomacao, chave?: string) => void }): ReactNode {
+function ValorDoFazer({ efeito, map, nomes, lugares, aoMudar }: { efeito: EfeitoDaAutomacao; map: MapData; nomes: NomesDoPino; lugares: Opcoes; aoMudar: (efeito: EfeitoDaAutomacao, chave?: string) => void }): ReactNode {
   switch (efeito.tipo) {
     case 'som':
-      return <Palavra nome="Qual som" valor={efeito.valor} opcoes={Object.entries(SONS_DO_PINO)} aoMudar={(valor) => aoMudar({ ...efeito, valor, daBiblioteca: undefined })} />
-    case 'darItem':
       return (
-        <input
-          className="pn-palavra pn-palavra--texto"
-          aria-label="Nome do item"
-          placeholder="nome do item"
-          value={efeito.valor}
-          onChange={(e) => aoMudar({ ...efeito, valor: e.target.value, itemId: undefined }, 'item')}
+        <Palavra
+          nome="Qual som"
+          valor={efeito.daBiblioteca === true ? `${DA_BIBLIOTECA}${efeito.valor}` : efeito.valor}
+          opcoes={[
+            ...Object.entries(SONS_DO_PINO),
+            ...nomes.sons.map(({ id, nome }): readonly [string, string] => [`${DA_BIBLIOTECA}${id}`, `“${nome}”`]),
+            // O som que saiu da biblioteca segue escrito na frase até o mestre trocar.
+            ...(efeito.daBiblioteca === true && !nomes.sons.some(({ id }) => id === efeito.valor) ? [[`${DA_BIBLIOTECA}${efeito.valor}`, 'um som que saiu da biblioteca'] as const] : []),
+          ]}
+          aoMudar={(valor) => aoMudar(valor.startsWith(DA_BIBLIOTECA) ? { ...efeito, valor: valor.slice(DA_BIBLIOTECA.length), daBiblioteca: true } : { ...efeito, valor, daBiblioteca: undefined })}
         />
       )
+    case 'darItem':
+      return <ItemDaFrase efeito={efeito} itens={nomes.itens} aoMudar={(valor, itemId) => aoMudar({ ...efeito, valor, itemId }, 'item')} />
     case 'porta': {
       const portas = map.walls.filter(({ door }) => door !== null).map((w): readonly [string, string] => [w.id, nomeDaPorta(map, w).toLowerCase()])
       return <Palavra nome="Qual porta" valor={efeito.alvo} opcoes={[['', portas.length === 0 ? 'esta cena não tem porta' : 'escolha a porta'], ...portas]} aoMudar={(alvo) => aoMudar({ ...efeito, alvo })} />
@@ -80,6 +88,30 @@ function ValorDoFazer({ efeito, map, lugares, aoMudar }: { efeito: EfeitoDaAutom
     default:
       return null
   }
+}
+
+/** Um nome escrito na hora ou uma coisa do Acervo: escrever o nome de uma já a escolhe, com a imagem e a ficha dela. */
+function ItemDaFrase({ efeito, itens, aoMudar }: { efeito: Extract<EfeitoDaAutomacao, { tipo: 'darItem' }>; itens: NomesDoPino['itens']; aoMudar: (valor: string, itemId: string | undefined) => void }) {
+  const lista = useId()
+  const doAcervo = efeito.itemId === undefined ? undefined : itens.find(({ id }) => id === efeito.itemId)
+  return (
+    <>
+      <input
+        className="pn-palavra pn-palavra--texto"
+        aria-label="Nome do item"
+        placeholder="nome, ou uma coisa do Acervo"
+        list={lista}
+        value={doAcervo?.nome ?? efeito.valor}
+        onChange={(e) => aoMudar(e.target.value, itens.find(({ nome }) => nome === e.target.value)?.id)}
+      />
+      {doAcervo !== undefined && <small className="pn-gr-nota">do Acervo</small>}
+      <datalist id={lista}>
+        {itens.map(({ id, nome }) => (
+          <option key={id} value={nome} />
+        ))}
+      </datalist>
+    </>
+  )
 }
 
 export interface FrasesDoPinoProps {
@@ -94,7 +126,7 @@ export function FrasesDoPino({ pin, mudar, aoExperimentar, salaAberta }: FrasesD
   const frases = pin.regra?.frases ?? []
   const [aberta, setAberta] = useState<string | null>(frases.length === 1 ? frases[0].id : null)
   const map = useMapStore((s) => s.map)
-  const nomes = useNomesDeFora()
+  const nomes = useNomesDaFrase()
   const lugares = useMemo(() => lugaresDo(map), [map])
   const trocar = (id: string, muda: (frase: FraseDoPino) => FraseDoPino, chave?: string): void =>
     mudar((p) => comRegra(p, { frases: (p.regra?.frases ?? []).map((f) => (f.id === id ? muda(f) : f)) }), chave === undefined ? undefined : `pino-frase:${pin.id}:${id}:${chave}`)
@@ -155,7 +187,7 @@ export function FrasesDoPino({ pin, mudar, aoExperimentar, salaAberta }: FrasesD
 interface FraseProps extends Omit<FrasesDoPinoProps, 'mudar'> {
   frase: FraseDoPino
   map: MapData
-  nomes: NomesDaFicha
+  nomes: NomesDoPino
   lugares: Opcoes
   aberta: boolean
   aoAbrir: () => void
@@ -198,7 +230,7 @@ function Frase({ pin, frase, map, nomes, lugares, aberta, aoAbrir, trocar, aoApa
                   </button>
                   {fazer !== null && <Glifo id={FAZERES[fazer].icone} />}
                   <span className="pn-fazer__nome">{(fazer === null ? undefined : VERBO[fazer]) ?? nome}</span>
-                  <ValorDoFazer efeito={efeito} map={map} lugares={lugares} aoMudar={trocarEste} />
+                  <ValorDoFazer efeito={efeito} map={map} nomes={nomes} lugares={lugares} aoMudar={trocarEste} />
                   <span className="pn-vao" />
                   <BotaoDeTraco mini nome="Tirar da frase" traco="fechar" onClick={() => comEfeitos(efeitos.filter((_, k) => k !== i))} />
                 </li>
