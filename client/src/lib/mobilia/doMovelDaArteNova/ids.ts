@@ -128,6 +128,18 @@ export const IDS_DOS_PONTOS_TURISTICOS = [
   'fonteDancante', 'palcoDeTeatro', 'poltronasDeTeatro',
 ] as const
 export type IdDoPontoTuristico = (typeof IDS_DOS_PONTOS_TURISTICOS)[number]
+/** Vulcão e lava (30/12/2026): o que o vulcão deixa no chão, e o que se constrói junto dele. */
+export const IDS_DO_VULCAO = [
+  'geiserDeVapor', 'pocaDeLava', 'bombaVulcanica', 'colunaDeBasalto', 'pedraEmCorda', 'altarDeLava', 'forjaDeLava', 'canalDeLava',
+  'estatuaDePedraNegra', 'casaNaCinza',
+] as const
+export type IdDoVulcao = (typeof IDS_DO_VULCAO)[number]
+/** O dieselpunk (31/12/2026): a fábrica, a usina, o óleo, o déco e os veículos. */
+export const IDS_DO_DIESELPUNK = [
+  'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'esteiraDeCarga', 'prensaHidraulica', 'fornoDeFundicao', 'ponteRolante', 'letreiroDeco',
+  'sirene', 'relogioDePonto', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
+] as const
+export type IdDoDieselpunk = (typeof IDS_DO_DIESELPUNK)[number]
 
 /** A 2ª parte dos pontos turísticos (31/12/2026): o mirante, as termas, a praia, o zoológico, o museu, a feira noturna, o estádio e a corrida. */
 export const IDS_DOS_PASSEIOS = [
@@ -142,6 +154,8 @@ export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU
 export const ehDaBaseNoCeu = (tipo: string | undefined): tipo is IdDaBaseNoCeu => IDS_DAS_BASES_NO_CEU.some((id) => id === tipo)
 /** A peça é dos pontos turísticos? */
 export const ehDoPontoTuristico = (tipo: string | undefined): tipo is IdDoPontoTuristico => IDS_DOS_PONTOS_TURISTICOS.some((id) => id === tipo)
+/** A peça é do dieselpunk? */
+export const ehPecaDoDieselpunk = (tipo: string | undefined): tipo is IdDoDieselpunk => IDS_DO_DIESELPUNK.some((id) => id === tipo)
 /** A peça é da 2ª parte dos pontos turísticos? */
 export const ehDoPasseio = (tipo: string | undefined): tipo is IdDoPasseio => IDS_DOS_PASSEIOS.some((id) => id === tipo)
 /** Só o que é do céu, além das camas, guarda quatro cores (no dirigível, o balão, o casco, os detalhes e a gôndola). */
@@ -178,6 +192,8 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DAS_BASES_NO_CEU,
   ...IDS_DA_BASE_POR_FORA,
   ...IDS_DOS_PONTOS_TURISTICOS,
+  ...IDS_DO_VULCAO,
+  ...IDS_DO_DIESELPUNK,
   ...IDS_DOS_PASSEIOS,
 ] as const
 

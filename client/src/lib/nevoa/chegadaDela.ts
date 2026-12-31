@@ -13,6 +13,7 @@ import { moveCrossesWall } from '../collision'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { paredesComASecretaFechada, salasFechadasPara } from './escondidoDela'
+import type { ParedesQueElaConhece } from './soltaNaSecreta'
 import { comAsSecretasAbertas, semAParedeSobEla, semParedesDaCamadaEscondida, semParedesDaZonaPara } from './escondidoDosJogadores'
 import { espacosFechados } from './espacoFechado'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -38,6 +39,7 @@ export interface QuemChega {
   secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   salasDescobertas: ReadonlySet<string> | undefined
   paredesEsbarradas: ReadonlySet<string> | undefined
+  portasVistas: ParedesQueElaConhece['portasVistas']
   /** Os ids das fichas dela: as que já estão no mapa também mantêm aberto o túnel em que pisam. */
   fichasDela: readonly string[]
 }
@@ -73,7 +75,7 @@ function oQuePrende(map: MapData, piso: number, playerId: string, secretReveals:
  * `ficha`: a dela, já no pino ou na casa de chegada. A sala secreta em que ela já chega dentro está aberta para ela, e segura. `null` =
  * o mestre ainda não disse onde (a cena sem pino): o térreo, só com o que ela já descobriu.
  */
-export function chaoDaChegada(map: MapData, ficha: Token | null, { playerId, secretReveals, salasDescobertas, paredesEsbarradas, fichasDela }: QuemChega): ChaoDaChegada {
+export function chaoDaChegada(map: MapData, ficha: Token | null, { playerId, secretReveals, salasDescobertas, paredesEsbarradas, portasVistas, fichasDela }: QuemChega): ChaoDaChegada {
   const piso = ficha === null ? 0 : pisoDe(ficha)
   const quemChega = ficha === null ? [] : [ficha]
   const asOutras = map.tokens.filter((t) => t.id !== ficha?.id && fichasDela.includes(t.id))
@@ -87,7 +89,7 @@ export function chaoDaChegada(map: MapData, ficha: Token | null, { playerId, sec
   const tiradas = andar.walls.filter(daSalaSecreta)
   const naSecreta = (casa: RegionPoint): boolean => salas.some((r) => strictlyInside(r.points, casa))
   return {
-    mapa: { ...dela, walls: paredesComASecretaFechada(andar, { salasDescobertas: undefined, paredesEsbarradas }) },
+    mapa: { ...dela, walls: paredesComASecretaFechada(andar, { salasDescobertas: undefined, paredesEsbarradas, portasVistas }) },
     naSecreta,
     presa,
     // O pino pode estar bem em cima da linha da parede: essa não corta, senão nenhuma casa servia.

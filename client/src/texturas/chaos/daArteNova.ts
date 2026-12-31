@@ -5,6 +5,7 @@
  */
 import type { DefinicaoDeTextura } from '../embutidas'
 import * as areiaComOndas from './areiaComOndas'
+import * as areiaEmVolta from './areiaEmVolta'
 import * as assoalhoEmpenado from './assoalhoEmpenado'
 import * as blocosMisturados from './blocosMisturados'
 import * as capimDeOutono from './capimDeOutono'
@@ -13,6 +14,7 @@ import * as cavernaDeLascas from './cavernaDeLascas'
 import * as cavernaLisa from './cavernaLisa'
 import * as cavernaUmida from './cavernaUmida'
 import * as claroDeSol from './claroDeSol'
+import * as doVulcao from './doVulcao'
 import * as ferroRebitado from './ferroRebitado'
 import * as folhicoDaMata from './folhicoDaMata'
 import * as gradeSobreOVao from './gradeSobreOVao'
@@ -49,6 +51,8 @@ export const FOLHICOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [folhicoDaMa
 export const TERRAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [terraBatida.textura, terraBatida.lisa, terraBatida.ocre, terraBatida.escura, terraBatida.fria]
 
 export const AREIAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [areiaComOndas.textura, areiaComOndas.emPe, areiaComOndas.molhada, areiaComOndas.deserto, areiaComOndas.laranja]
+/** As areias em volta das cidades (P57): fora do painel, quem as põe é o cartão da cidade. */
+export const AREIAS_EM_VOLTA: readonly DefinicaoDeTextura[] = [areiaEmVolta.deserto, areiaEmVolta.deFerro]
 
 export const ASSOALHOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [assoalhoEmpenado.textura, assoalhoEmpenado.avermelhado, assoalhoEmpenado.bege, assoalhoEmpenado.emPe, assoalhoEmpenado.remendado]
 
@@ -82,6 +86,14 @@ export const CHAOS_DO_CEU: readonly DefinicaoDeTextura[] = [
 export const CHAOS_DA_BASE: readonly DefinicaoDeTextura[] = [lajeDeBase.textura, ...lajeDeBase.comFaixa]
 
 export const VULCANICAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [pedraVulcanica.textura, pedraVulcanica.calma, pedraVulcanica.chocolate, pedraVulcanica.quente]
+
+/** O vulcão (30/12/2026): a crosta rachada, a cinza funda e a obsidiana. No fim da lista. */
+export const CHAOS_DO_VULCAO: readonly DefinicaoDeTextura[] = [
+  doVulcao.crostaComBrasa, doVulcao.crostaViva, doVulcao.cinzaFunda, doVulcao.cinzaFundaComPedras, doVulcao.obsidianaPolida, doVulcao.obsidianaComBrasa,
+]
+
+/** O dieselpunk (31/12/2026): seis cartões de duas formas. No fim da lista. */
+export { CHAOS_DO_DIESELPUNK } from './doDieselpunk'
 
 export const NEVES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
   neveDeCacos.textura, neveDeCacos.grandes, neveDeCacos.manchas, neveDeCacos.luar,

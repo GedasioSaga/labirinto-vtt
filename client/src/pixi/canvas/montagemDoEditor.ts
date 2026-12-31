@@ -112,7 +112,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     calcularAlcance, tokensContainer, fichasNoAr, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, erupcaoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, trensNoMapa, arrastoDoTrem, ligarFichasAosTrens,
     claroDasJanelasContainer, areasPresasDoMapa, sombrasNoEditor, bordasNoEditor, barrasPorCima, prediosNoEditor,
@@ -354,6 +354,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     prediosNoEditor,
     contextoDoPiso,
     handlesGraphics,
+    draftGraphics,
     pinosDaCena,
     get pinosPorNo() { return pinosPorNo },
     get marksGraphics() { return marksGraphics },
@@ -369,7 +370,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     get floorRenderer() { return floorRenderer },
     floorSelectionGraphics,
   }
-  const { animadorDePortas, paredesPorNo, paintWallsAndDoors, lightOccludersOf, paintLights, paintRegions, paintDrawings, paintStairs, roomRotateGesture, stairHandleGesture, cercaCurvaGesture, doorEndGesture, carimboAlcaGesture, papelGesture, seloGesture, paintEditHandles, papelEscolhidoNoPiso, seloAberto, selosDoPiso, seloEscolhidoNoPiso, paintPins, paintFloor, paintFloorSelection, paintMapLines } = criarPinturaDasFormas(contextoDaPinturaDasFormas)
+  const { animadorDePortas, paredesPorNo, paintWallsAndDoors, lightOccludersOf, paintLights, paintRegions, paintDrawings, paintStairs, roomRotateGesture, stairHandleGesture, cercaCurvaGesture, paredeCurvaGesture, doorEndGesture, carimboAlcaGesture, papelGesture, seloGesture, paintEditHandles, papelEscolhidoNoPiso, seloAberto, selosDoPiso, seloEscolhidoNoPiso, paintPins, paintFloor, paintFloorSelection, paintMapLines } = criarPinturaDasFormas(contextoDaPinturaDasFormas)
 
   const contextoDaMontagemDasFormas: ContextoDaMontagemDasFormas = {
     sceneState,
@@ -691,12 +692,13 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     cidadeNoMapa,
     cavernaNoMapa,
     relevoNoMapa,
+    erupcaoNoMapa,
   }
   const { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribeCassino, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost, unsubscribeSombras } = ligarAsReacoesDoMapa(contextoDasReacoesDoMapa)
   // O que o gesto (`gestoDoEditor.ts`) e a limpeza (`limpezaDoEditor.ts`) usam daqui.
   return { activateLaserKey, trensNoMapa, arrastoDoTrem, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, unsubscribeSombras, aguaDoMapa, areiaDoFundo, alcanceDoGolpe, anelDoPincelGraphics, angleIndicatorContainer,
     angleIndicatorRenderer, animadorDePortas, applyCamera, areaMarqueeGraphics, aurasDaBatalha, cachoeiraDoMapa,
-    caminhos, carimboAlcaGesture, carimbos, cercaCurvaGesture, comecarMuroDeFogo, computeViewport, contaGotasArmado,
+    caminhos, carimboAlcaGesture, carimbos, cercaCurvaGesture, paredeCurvaGesture, comecarMuroDeFogo, computeViewport, contaGotasArmado,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, dimensionLabelRenderer,
     doPisoEmEdicao, doorEndGesture, draftGraphics, escolhaNoCanvas, estrelasDosItens, fantasmaRenderer, fitToContent,
     fogos, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaCaverna, gestoDoRelevo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo, glideDaCamera, guideLabels,

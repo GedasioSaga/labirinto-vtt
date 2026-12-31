@@ -87,6 +87,21 @@ describe('a vista do jogador não entrega o segredo', () => {
     expect(paraBia(s.broadcast(mundo('aoVivo'))).some((m) => m.type === 'vista.predio')).toBe(false)
   })
 
+  it('dois andares iguais no pedaço que a sacada mostra dão a mesma mensagem', () => {
+    const pelaSacada = (ate: number, comPiso = true): string => {
+      const world = mundo('parada')
+      const parede = { id: 'w-adega', x1: 250, y1: 200, x2: ate, y2: 200, blocksLight: true, blocksMove: true, door: null }
+      world.background[0].map = { ...world.background[0].map, regions: comPiso ? [{ ...ADEGA, points: quadro(250, 50, ate, 350) }] : [], walls: [parede] }
+      const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => 'id' })
+      const welcome = s.handleMessage('c-bia', { type: 'join', code: CODE, name: 'Bia' }, world).outbound[0]?.msg
+      if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+      s.assignToken(welcome.playerId, 'bia')
+      return JSON.stringify(paraBia(s.broadcast(world)).filter((m) => m.type === 'vista.predio'))
+    }
+    expect(pelaSacada(1100)).toBe(pelaSacada(900))
+    expect(pelaSacada(1100)).not.toBe(pelaSacada(1100, false))
+  })
+
   it('a sacada fica lembrada quando ela se afasta: como ela viu, sem ninguém; o que o mestre mudou lá só chega quando ela volta', () => {
     const adega = (fillColor: string): Region => ({ ...ADEGA, fillColor })
     const em = (x: number, cor: string, aberturas = [abertura('aoVivo')], muro = false): HostWorld => {

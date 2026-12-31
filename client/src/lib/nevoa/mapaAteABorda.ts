@@ -17,6 +17,7 @@ import { lugarDaVista } from '../../regras/cidade/modelos'
 import { blocosAteABorda, cavernasAteABorda } from './cavernaEscondida'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, moraPelaMaioria } from './cidadeEscondida'
 import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
+import { semPortaSecretaNaCurva } from './curvaDaPortaSecreta'
 import {
   chaoNaBorda,
   desenhosNaBorda,
@@ -80,7 +81,8 @@ export function mapaAteABorda(map: MapData, ficam: ReadonlySet<string> = NINGUEM
   const chave = alem.flatMap((t) => (ficam.has(t.id) ? [t.id] : [])).join(' ')
   const pronto = guardados.get(map)?.get(chave)
   if (pronto !== undefined) return pronto
-  const cortado = cortar(map, borda, tokens)
+  // A porta secreta numa parede curva sai daqui também: nenhuma fase sabe que ela existe (`curvaDaPortaSecreta.ts`).
+  const cortado = cortar(semPortaSecretaNaCurva(map), borda, tokens)
   const doMapa = guardados.get(map) ?? new Map<string, MapData>()
   doMapa.set(chave, cortado)
   guardados.set(map, doMapa)
@@ -204,10 +206,13 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
     ...(plan.caverna === undefined ? {} : { caverna: cavernaLembradaAteABorda(plan.caverna, map) }),
     // RELEVO: a lembrança dele se corta na borda a cada recorte (`relevoParaJogador.ts`).
     ...(plan.relevo === undefined ? {} : { relevo: plan.relevo }),
-    // MAR COM TERRA: guarda o mar inteiro, e é o recorte da água que para na borda.
-    ...(plan.mar === undefined ? {} : { mar: plan.mar }),
+    // ÁGUA: guarda a água inteira, e é o recorte dela que para na borda.
+    ...(plan.aguas === undefined ? {} : { aguas: plan.aguas }),
+    // TERRENO: guarda as listas do mapa já cortado na borda.
+    ...(plan.terreno === undefined ? {} : { terreno: plan.terreno }),
     // CIDADE: a rua lembrada sai casa por casa do que ela conhece, e fora da borda não há casa conhecida.
     ...(plan.ruas === undefined ? {} : { ruas: plan.ruas }),
+    ...(plan.areia === undefined ? {} : { areia: plan.areia }),
   }
   const nadaSaiu =
     corte.walls === plan.walls &&

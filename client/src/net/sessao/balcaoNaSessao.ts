@@ -1,5 +1,6 @@
 import { carriedItemsOf, type ItemChange } from '../../lib/items'
-import { mercadoriaParaEntregar, precoDoAcervoDeAgora, precoEmBerries } from '../../lib/loja'
+import { esperaPreco, mercadoriaParaEntregar, precoDoAcervoDeAgora, precoEmBerries } from '../../lib/loja'
+import { pinoComPrecosDeHoje } from '../../regras/loja/precosDeHoje'
 import type { AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import { pinMasterLabel } from '../../lib/pins'
 import { comQuemOuviu } from '../../regras/populacao/loja/boato'
@@ -56,7 +57,7 @@ interface Atendido {
 }
 
 /** O que o lojista compra e repõe só olha a prateleira: o preço de algo debaixo do balcão contaria que ele existe. */
-const prateleira = (pin: Pin): NonNullable<Pin['loja']> => (pin.loja ?? []).filter((item) => item.escondida !== true)
+const prateleira = (pin: Pin): NonNullable<Pin['loja']> => (pin.loja ?? []).filter((item) => item.escondida !== true && !esperaPreco(pin, item))
 
 export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
   const ultimoPedido = new Map<string, number>()
@@ -90,7 +91,7 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
   /** O "Quero" já conferido (`buyCheck`), com o lojista vendendo na hora. */
   function venderNaHora(clientId: string, playerId: string, scene: HostScene, world: HostWorld, onde: { pin: Pin; token: Token; itemId: string; pedido?: string }): HostResult {
     const { pin, token, pedido } = onde
-    const item = mercadoriaParaEntregar(pin, onde.itemId)
+    const item = mercadoriaParaEntregar(pinoComPrecosDeHoje(pin), onde.itemId)
     const entrega = item === null ? 'unavailable' : entregaDaVenda(pin.id, item, token, ctx.randomId(), ctx.itemParaElas)
     if (item === null || typeof entrega === 'string') return ctx.reply(clientId, { type: 'pin.buy.rejected', reason: typeof entrega === 'string' ? entrega : 'unavailable' })
     const resposta: HostMessage = { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome }

@@ -23,7 +23,7 @@ export type IdsTrocados = Partial<Record<SelectionKind, ReadonlyMap<string, stri
 type Troca = (tipo: SelectionKind, id: string) => string
 
 /** De que tipo do editor é cada peça de um lugar pronto. `null` = o mapa copiado guarda o mesmo id. */
-const TIPO_DA_PECA: Readonly<Record<TipoDePecaDoLugar, SelectionKind | null>> = { chao: 'floor', sala: 'region', parede: 'wall', objeto: 'prop', arvore: 'carimbo', agua: 'agua', gente: null }
+const TIPO_DA_PECA: Readonly<Record<TipoDePecaDoLugar, SelectionKind | null>> = { chao: 'floor', sala: 'region', parede: 'wall', objeto: 'prop', arvore: 'carimbo', agua: 'agua', gente: null, escada: 'stair', plataforma: null, trilho: 'trilho', trem: null }
 
 /** De que tipo é o alvo de cada efeito da automação. `null` = não mora no mapa, ou o mapa copiado guarda o mesmo id (o gás). */
 const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {

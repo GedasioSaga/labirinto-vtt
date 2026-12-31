@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import { createEmptyMap } from '../../lib/mapFactory'
 import type { FloorPiece, MapData } from '../../types/map'
-import { TAMANHOS_DO_LUGAR, TIPOS_DE_LUGAR, type LugarNoMapa } from '../../types/mapa/lugares'
+import { TAMANHOS_DO_LUGAR, TODOS_OS_LUGARES, type LugarNoMapa } from '../../types/mapa/lugares'
 import { comOLugar } from './montar'
 
 /**
- * O CHÃO QUE SE VÊ É O DA PLANTA, com um lugar no mapa ou com os catorze. O mapa põe cada material na altura da peça mais nova dele, então o segundo
+ * O CHÃO QUE SE VÊ É O DA PLANTA, com um lugar no mapa ou com os vinte, os de passeio e os da indústria. O mapa põe cada material na altura da peça mais nova dele, então o segundo
  * lugar podia cobrir de grama os pisos do primeiro, e a terra das baias, o gramado da pista.
  */
 
@@ -40,11 +40,13 @@ function trocado(map: MapData, lugar: LugarNoMapa, altura: ReadonlyMap<string, n
 }
 
 describe('o chão de um lugar pronto', () => {
-  it.each(TAMANHOS_DO_LUGAR)('tamanho %s: aparece como na planta, sozinho e com os outros treze no mapa', (tamanho) => {
+  it.each(TAMANHOS_DO_LUGAR)('tamanho %s: aparece como na planta, sozinho e com os outros dezenove no mapa', (tamanho) => {
     let n = 0
     let map = createEmptyMap('lugares', 'Lugares', 60, 60, GRADE)
-    for (const tipo of TIPOS_DE_LUGAR) map = comOLugar(map, 0, { tipo, tamanho, semente: 5, cor: 'vinho', entrada: 0, gente: 'nenhuma' }, { alvo: { x: 1500, y: 1500 } }, () => `n${(n += 1)}`)?.map ?? map
-    expect(map.lugares).toHaveLength(TIPOS_DE_LUGAR.length)
+    for (const tipo of TODOS_OS_LUGARES) map = comOLugar(map, 0, { tipo, tamanho, semente: 5, cor: 'vinho', entrada: 0, gente: 'nenhuma' }, { alvo: { x: 1500, y: 1500 } }, () => `n${(n += 1)}`)?.map ?? map
+    expect(map.lugares).toHaveLength(TODOS_OS_LUGARES.length)
+    // Só o térreo: cada andar tem a pilha dele.
+    map = { ...map, floor: map.floor.filter((p) => (p.piso ?? 0) === 0) }
     const ruins = (map.lugares ?? []).flatMap((lugar) => {
       const dele = new Set(lugar.pecas.map((p) => p.id))
       return ([['sozinho', map.floor.filter((p) => dele.has(p.id))], ['com os outros', map.floor]] as const).flatMap(([como, floor]) => { // as const: pares de nome e lista

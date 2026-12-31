@@ -15,10 +15,10 @@ export const FICHAS_DOS_CANOS: Readonly<Record<IdDoCanoOuEngrenagem, MovelDaArte
     artigo: 'um cano grosso',
     tamanho: { largura: 1, altura: 1 },
     alturaDaSombra: 0.5,
-    palavras: ['cano', 'cano grosso', 'tubo', 'tubulação', 'encanamento', 'cotovelo', 'válvula', 'registro', 'vazamento', 'vapor', 'latão', 'cobre', 'steampunk'],
+    palavras: ['dieselpunk', 'óleo', 'fábrica', 'usina', 'cano', 'cano grosso', 'tubo', 'tubulação', 'encanamento', 'cotovelo', 'válvula', 'registro', 'vazamento', 'vapor', 'latão', 'cobre', 'steampunk'],
     versoes: [
       { id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'juncaoEmT', nome: 'Junção em T' }, { id: 'cruz', nome: 'Cruz' }, { id: 'comValvula', nome: 'Com válvula' },
-      { id: 'comRegistro', nome: 'Com registro' }, { id: 'juntaVazando', nome: 'Junta vazando' }, { id: 'bocaAberta', nome: 'Boca aberta' },
+      { id: 'comRegistro', nome: 'Com registro' }, { id: 'juntaVazando', nome: 'Junta vazando' }, { id: 'bocaAberta', nome: 'Boca aberta' }, { id: 'vazandoOleo', nome: 'Vazando óleo' },
     ],
     riscos: [linha(-1, -0.72, 1, -0.72), linha(-1, 0.72, 1, 0.72), linha(-0.14, -0.82, 0.14, -0.82, 0.14, 0.82, -0.14, 0.82, -0.14, -0.82)],
   },

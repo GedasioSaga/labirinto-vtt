@@ -1,13 +1,14 @@
 /**
  * ONDE CABE UM LUGAR PRONTO: o pedaço livre mais perto de um ponto. O que é do mestre fica como está: sala, parede, objeto, água, desenho, árvore,
- * rua, casa da cidade, ficha e pino seguram o terreno deles. Do chão, só os Caminhos contam: o lugar pode nascer em cima do gramado. Puro.
+ * rua, casa, monumento e aqueduto da cidade, ficha e pino seguram o terreno deles. Do chão, só os Caminhos contam: o lugar pode nascer em cima do gramado. Puro.
  */
 import { naAreiaPintada } from '../../lib/agua/bancos'
 import { aguaNoPiso } from '../../lib/agua/regra'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData } from '../../types/map'
-import { CASA, FORA, LIVRE, RUA, type Caixa, type Ponto } from '../cidade/contas'
+import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, dentroDoContorno, type Caixa, type Ponto } from '../cidade/contas'
 import { ESCOLHAS_PADRAO } from '../cidade/gestos'
+import { MEIO_AQUEDUTO, cantosDoMonumento } from '../cidade/imperio/obstaculos'
 import { cenaDoMapa } from '../cidade/noMapa'
 import { marComTerra } from '../cidade/obstaculos'
 import { casasDoMapa } from '../cidade/paredes'
@@ -46,6 +47,14 @@ export function ocupacaoDoMapa(map: MapData, piso: number): Ocupacao {
       for (let c = Math.max(0, Math.floor(x0 - folga)); c < Math.min(colunas, Math.ceil(x1 + folga)); c += 1) m[l * colunas + c] = 1
     }
   }
+  /** A faixa de um traço, ponto a ponto. */
+  const porTraco = (a: Ponto, b: Ponto, meia: number): void => {
+    const passos = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])))
+    for (let k = 0; k <= passos; k += 1) {
+      const [x, y] = [a[0] + ((b[0] - a[0]) * k) / passos, a[1] + ((b[1] - a[1]) * k) / passos]
+      por([x - meia, y - meia, x + meia, y + meia], 0.4)
+    }
+  }
   for (const caixa of caixasDoMestre(soDoPiso(map, piso), grid)) por(caixa)
   for (const f of map.tokens) if (pisoDe(f) === piso) por([f.x / grid - 0.5, f.y / grid - 0.5, f.x / grid + 0.5, f.y / grid + 0.5])
   for (const p of map.pins) if (pisoDe(p) === piso) por([p.x / grid - 0.5, p.y / grid - 0.5, p.x / grid + 0.5, p.y / grid + 0.5])
@@ -54,12 +63,7 @@ export function ocupacaoDoMapa(map: MapData, piso: number): Ocupacao {
     if (op !== 'add' || shape.kind !== 'corridor' || pisoDe(resto) !== piso) continue
     for (let i = 1; i < shape.points.length; i += 1) {
       const [a, b] = [shape.points[i - 1], shape.points[i]]
-      const passos = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / grid))
-      for (let k = 0; k <= passos; k += 1) {
-        const [x, y] = [(a.x + ((b.x - a.x) * k) / passos) / grid, (a.y + ((b.y - a.y) * k) / passos) / grid]
-        const meia = Math.max(a.width, b.width) / 2 / grid
-        por([x - meia, y - meia, x + meia, y + meia], 0.4)
-      }
+      porTraco([a.x / grid, a.y / grid], [b.x / grid, b.y / grid], Math.max(a.width, b.width) / 2 / grid)
     }
   }
   if (piso === 0) {
@@ -67,6 +71,16 @@ export function ocupacaoDoMapa(map: MapData, piso: number): Ocupacao {
       const [xs, ys] = [cantos.map((p) => p[0] / grid), cantos.map((p) => p[1] / grid)]
       por([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 0.4)
     }
+    // O pátio do palácio e a areia da arena não têm peça que barre, e são do monumento. Ele pode estar torto: a caixa tomaria a rua do lado.
+    const daCidade = (map.cidade?.grade ?? grid) / grid
+    for (const monumento of map.cidade?.monumentos ?? []) {
+      const P = cantosDoMonumento(monumento, FOLGA / daCidade)
+      const [x0, y0, x1, y1] = caixaDosPontos(P)
+      for (let l = Math.max(0, Math.floor(y0 * daCidade)); l < Math.min(linhas, Math.ceil(y1 * daCidade)); l += 1) {
+        for (let c = Math.max(0, Math.floor(x0 * daCidade)); c < Math.min(colunas, Math.ceil(x1 * daCidade)); c += 1) if (dentroDoContorno(P, (c + 0.5) / daCidade, (l + 0.5) / daCidade)) m[l * colunas + c] = 1
+      }
+    }
+    for (const { p } of map.cidade?.aquedutos ?? []) p.forEach(([x, y], i) => { if (i > 0) porTraco([p[i - 1][0] * daCidade, p[i - 1][1] * daCidade], [x * daCidade, y * daCidade], MEIO_AQUEDUTO * daCidade) })
   }
   for (const lugar of lugaresVivos(map) ?? []) if (pisoDe(lugar) === piso) por([lugar.x / grid, lugar.y / grid, (lugar.x + lugar.largura) / grid, (lugar.y + lugar.altura) / grid])
   return { colunas, linhas, m }
@@ -96,7 +110,7 @@ export function lerACidade(map: MapData): { readonly ocupado: Ocupacao; readonly
       const q = l * ocupado.colunas + c
       ocupado.m[q] = 1
       if (v === RUA) rua[q] = 1
-      if (v === RUA || v === CASA) comCoisa[q] = 1
+      if (v === RUA || v === CASA || v === RESERVADO) comCoisa[q] = 1
       else if (mar !== undefined && agua[q] === 0 && areia[q] === 0) {
         const meio = { x: (c + 0.5) * map.grid, y: (l + 0.5) * map.grid }
         if (molha?.(meio) === true) agua[q] = 1
@@ -128,9 +142,11 @@ export function contador({ colunas, linhas, m }: Ocupacao): (c: number, l: numbe
   return (c, l, w, h) => em(c + w, l + h) - em(c, l + h) - em(c + w, l) + em(c, l)
 }
 
-/** O canto do pedaço livre de `w` por `h` casas com o meio mais perto de `alvo`; `null` = não há no mapa. */
-export function terrenoLivre(map: MapData, piso: number, [w, h]: Ponto, alvo: Ponto): Ponto | null {
-  const ocupacao = ocupacaoDoMapa(map, piso)
+/** O canto do pedaço livre de `w` por `h` casas com o meio mais perto de `alvo`; `null` = não há no mapa. `outrosPisos`: os andares que também têm de estar livres ali. */
+export function terrenoLivre(map: MapData, piso: number, [w, h]: Ponto, alvo: Ponto, outrosPisos: readonly number[] = []): Ponto | null {
+  // O mar com terra, e o canal da capital, têm a caixa do mapa inteiro: onde eles molham mesmo é a leitura da cidade que diz.
+  const ocupacao = piso === 0 && marComTerra(map) !== undefined ? lerACidade(map).ocupado : ocupacaoDoMapa(map, piso)
+  for (const outro of outrosPisos) ocupacaoDoMapa(map, outro).m.forEach((v, i) => { if (v === 1) ocupacao.m[i] = 1 })
   const quantas = contador(ocupacao)
   const passo = Math.max(ocupacao.colunas, ocupacao.linhas) > MAPA_GRANDE ? 2 : 1
   let melhor: Ponto | null = null

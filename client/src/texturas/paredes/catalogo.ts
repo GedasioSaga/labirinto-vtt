@@ -451,6 +451,57 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     receita: { fiadasAte: [15, 44], passo: { porFundura: 2.6, min: 20, max: 48 }, varia: 0.3, funde: 0.2, junta: 1, tremor: 0, bisel: 1.8, luz: 0.42, sombra: 0.28, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
     faixa: { cor: '#35618f', largura: 0.36 },
   },
+  // O vulcão (30/12/2026), no FIM pela semente das juntas. As colunas montam corridas, como a rocha enrugada: o corte dos prismas está pintado
+  // na faixa. A obsidiana com brasa é a Obsidiana de cima, com a rachadura acesa em umas pedras e a junta vermelha de quem tem fogo por dentro.
+  {
+    id: 'basalto-em-colunas-com-brasa',
+    nome: 'Basalto em colunas com brasa',
+    descricao: 'Prismas de basalto encostados uns nos outros, vistos pela ponta, com o fogo aparecendo entre alguns deles.',
+    receita: { ...DA_ROCHA_ENRUGADA, luz: 0.16, sombra: 0.34 },
+  },
+  {
+    id: 'obsidiana-com-brasa',
+    nome: 'Obsidiana com brasa',
+    descricao: 'Vidro vulcânico negro-violeta em blocos lascados, com rachaduras acesas em algumas pedras.',
+    receita: { fiadasAte: [15, 44], passo: { porFundura: 1.9, min: 15, max: 34 }, varia: 0.45, funde: 0.15, junta: 1.2, tremor: 0, bisel: 1.6, luz: 0.5, sombra: 0.32, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+  },
+  // O dieselpunk (31/12/2026), no FIM pela semente das juntas. As cinco têm a faixa pintada, que é a cor do mestre: fina no caixilho e na chapa, mais
+  // larga no capeamento do tijolo. O tijolo monta como o Tijolo; as outras, como as da casa de máquinas, com o desenho a cada 128 texels.
+  {
+    id: 'concreto-rebitado',
+    nome: 'Concreto com chapas',
+    descricao: 'Concreto manchado de óleo, com chapa de aço rebitada a cada duas casas e uma faixa pintada na cor que você escolher.',
+    receita: DA_CASA_DE_MAQUINAS,
+    faixa: { cor: '#b08a3a', largura: 0.2 },
+  },
+  {
+    id: 'aco-rebitado',
+    nome: 'Aço rebitado',
+    descricao: 'Chapa de aço escuro com cobre-junta, duas fiadas de rebites, ferrugem e uma faixa pintada na cor que você escolher.',
+    receita: DA_CASA_DE_MAQUINAS,
+    faixa: { cor: '#7e3e30', largura: 0.2 },
+  },
+  {
+    id: 'tijolo-com-fuligem',
+    nome: 'Tijolo com fuligem',
+    descricao: 'Tijolo de fábrica encardido de fumaça, com o capeamento de pedra em cima na cor que você escolher.',
+    receita: { fiadasAte: [15, 27, 44], passo: { porFundura: 2.05, min: 14, max: 26 }, varia: 0.16, funde: 0, junta: 1.2, tremor: 0, bisel: 1.4, luz: 0.28, sombra: 0.34, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+    faixa: { cor: '#5c564e', largura: 0.26 },
+  },
+  {
+    id: 'vidro-aramado',
+    nome: 'Vidro aramado',
+    descricao: 'Caixilho de aço com vidro esverdeado e tela de arame dentro, e a travessa do meio na cor que você escolher.',
+    receita: { ...DA_CASA_DE_MAQUINAS, modulo: 64 },
+    faixa: { cor: '#3e584a', largura: 0.14 },
+  },
+  {
+    id: 'fachada-deco',
+    nome: 'Fachada art déco',
+    descricao: 'Pedra clara em degraus, com pilastras caneladas, losangos e um friso na cor que você escolher.',
+    receita: DA_CASA_DE_MAQUINAS,
+    faixa: { cor: '#a07e42', largura: 0.2 },
+  },
 ]
 
 /** O que a lista mostra: os antigos, só para a parede que ainda os usa. */

@@ -14,7 +14,7 @@ export function lugaresVivos(map: MapData): readonly LugarNoMapa[] | undefined {
   const pronta = guardados.get(map)
   if (pronta !== undefined) return pronta
   const ids = new Set<string>()
-  for (const lista of [map.props, map.floor, map.walls, map.regions, map.carimbos, map.aguas, map.gente]) for (const { id } of lista ?? []) ids.add(id)
+  for (const lista of [map.props, map.floor, map.walls, map.regions, map.carimbos, map.aguas, map.gente, map.stairs, map.plataformas, map.trilhos, map.trens]) for (const { id } of lista ?? []) ids.add(id)
   const vivos = lugares.filter((l) => l.pecas.some((p) => ids.has(p.id)))
   const lista = vivos.length === lugares.length ? lugares : vivos
   guardados.set(map, lista)

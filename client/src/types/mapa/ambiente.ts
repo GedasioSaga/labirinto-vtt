@@ -98,6 +98,17 @@ export interface ChuvaDeFogo {
 }
 
 /**
+ * A TEMPESTADE DE FERRO (P57): a cortina de areia negra que passa sobre o mapa na areia de ferro (`regras/cidade/emVolta/tempestade.ts`). Só
+ * pintura: não barra visão nem passo. `forca`, `velocidade` e `faiscas` de 0 a 1.
+ */
+export interface TempestadeDeFerro {
+  readonly ligada: boolean
+  readonly forca: number
+  readonly velocidade: number
+  readonly faiscas: number
+}
+
+/**
  * O ambiente da cena (`lib/ambiente.ts`). Efeito ausente = desligado; as
  * opções ausentes valem o padrão aprovado (relâmpago raro, som da chuva
  * ligado, chão que molha e junta neve).
@@ -117,6 +128,8 @@ export interface AmbienteDoMapa {
   chaoMolha?: boolean
   /** Ausente = desligada. Grava o formato 2 do mapa (`lib/versaoDoFormato.ts`). */
   chuvaDeFogo?: ChuvaDeFogo
+  /** Só com a areia de ferro em volta da cidade. Grava o formato 60. */
+  tempestadeDeFerro?: TempestadeDeFerro
 }
 
 /** Um passo do pincel do Ambiente: o passo da neblina com o efeito dele. A `cor` só vale na fumaça. */

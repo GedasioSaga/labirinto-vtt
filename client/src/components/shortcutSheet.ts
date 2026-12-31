@@ -166,9 +166,13 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Fechar o traço', combo: { keys: ['Enter'] } },
     { what: 'Tirar o último ponto', combo: { keys: ['Backspace'] }, action: { kind: 'undoDraftPoint' }, when: { hasPointDraft: true } },
     { what: 'Cancelar o traço', combo: { keys: ['Esc'] }, action: { kind: 'cancel' } },
+    // PAREDE CURVA: fora do mapa de teclas, com a ferramenta Parede na mão (`tracadoDaTecla`, stores/tracadoDaParede.ts).
+    { what: 'Parede: Reta, Curva ou À mão', combo: { keys: ['Shift+1 a 3'] } },
+    { what: 'Parede: arco de círculo ao dar a barriga', combo: { keys: ['Shift'], hold: true } },
     // CIDADE: fora do mapa de teclas, quem ouve é o gesto do bairro (`TECLA_DO_MODO`, pixi/bairroNoEditor.ts).
     { what: 'Bairro: Mover, Bairro, Rua, Muralha ou Apagar', combo: { keys: ['1 a 5'] } },
       { what: 'Bairro, onde há mar: Cais ou Água', combo: { keys: ['6 e 7'] } },
+    { what: 'Bairro, no Império: Monumento', combo: { keys: ['8'] } },
     // CAVERNA: idem (`TECLA_DO_MODO_DA_CAVERNA`, pixi/cavernaNoEditor.ts).
     { what: 'Caverna: Mover, Cavar, Encher, Salão ou Túnel', combo: { keys: ['1 a 5'] } },
     { what: 'Caverna: Níveis, Abismo ou Ponte', combo: { keys: ['6 a 8'] } },
@@ -177,7 +181,7 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Caverna: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
     { what: 'Caverna: o contrário do modo que está na mão', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
     // RELEVO: idem (`TECLA_DO_MODO_DO_RELEVO`, pixi/relevoNoEditor.ts).
-    { what: 'Relevo: os oito modos, na ordem do cartão', combo: { keys: ['1 a 8'] } },
+    { what: 'Relevo: os nove modos, na ordem do cartão', combo: { keys: ['1 a 9'] } },
     { what: 'Relevo: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
     { what: 'Relevo: descer em vez de subir', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
     { what: 'Ficha em cima da ponte; com Shift junto, embaixo', combo: { keys: ['Ctrl'], mouse: 'soltar', hold: true } },

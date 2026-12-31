@@ -11,6 +11,7 @@
     { "padroes": ["sistemas/*.json"], "motivo": "os sistemas de RPG criados ou importados" },
     { "padroes": ["puzzles/puzzles.json"], "motivo": "os puzzles do mestre" },
     { "padroes": ["conjuntos/conjuntos.json"], "motivo": "os conjuntos de móveis do mestre" },
+    { "padroes": ["lojas/modelos.json"], "motivo": "as lojas que o mestre guardou para usar em outra cena" },
     { "padroes": ["batalha/regras-do-campo.json"], "motivo": "a biblioteca de regras do campo" },
     { "padroes": ["cutscenes.json"], "motivo": "a lista de cutscenes (os vídeos ficam de fora)" }
   ],

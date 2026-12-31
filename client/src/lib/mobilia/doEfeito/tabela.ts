@@ -107,6 +107,33 @@ const naBeira = (queimadas = false): EfeitosDaVersao => ({
 const NA_BEIRA = naBeira()
 const DA_CHAPA: EfeitosDaVersao = { janela: vidroAceso('Painel aceso', ponto(0, 0, 30, 6, { achata: 0.8 })) }
 
+/** O vulcão (30/12/2026): a lava acesa, que apaga o desenho e a luz juntos, e a correnteza da crosta no canal. */
+const lava = (nome: string, ...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome, barra: 'Força do calor', pontos, ilumina: true, pintado: true })
+/** Os pontos do clarão caem em cima do fundido de cada desenho, e não numa placa da crosta. */
+const naPoca = (x: number, y: number): EfeitosDaVersao => ({ fornalha: lava('Lava acesa', ponto(x, y, 44, 4, { achata: 1.3 })) })
+const NO_ALTAR: EfeitosDaVersao = { fornalha: lava('Lava acesa', ponto(-1, 12, 26, 26, { achata: 1.3 })) }
+const naForja = (x: number): EfeitosDaVersao => ({ fornalha: lava('Lava acesa', ponto(x, 6, 34, 24, { achata: 1.2 })) })
+const NO_CANAL: DoEfeito = { nome: 'Correnteza', semSentido: true }
+/** No respiradouro e na ponte, como nas caldeiras de antes, o fogo é o do desenho, sem clarão por cima, e a força só aparece no escuro. */
+const LAVA_DE_ANTES: DoEfeito = { ...FORNALHA_DE_ANTES, nome: 'Lava acesa' }
+const FUMACA_DA_TERRA: EfeitosDaVersao = { vapor: { nome: 'Fumaça', cor: 'cinza' } }
+
+/** O dieselpunk (31/12/2026): a fumaça preta, a esteira, a prensa, o forno e o que acende. Os pontos são os do desenho de cada peça. */
+const FUMACA_PRETA: DoEfeito = { ...FUMACA, cor: 'escura' }
+const CHAMINE_FUMEGANDO: EfeitosDaVersao = { fumaca: FUMACA_PRETA }
+const DO_DIESEL: EfeitosDaVersao = { giro: GIRA, fumaca: FUMACA_PRETA }
+const DA_ESTEIRA: EfeitosDaVersao = { giro: { nome: 'Anda', barra: 'Velocidade da esteira', sentidos: ['Para a direita', 'Para a esquerda'] } }
+const DA_PRENSA: EfeitosDaVersao = { giro: { nome: 'Bate', barra: 'Rapidez da batida', semSentido: true }, fornalha: { nome: 'Peça quente', pontos: [ponto(0, 22, 24, 26)], pintado: true } }
+const DO_FORNO: EfeitosDaVersao = { fornalha: { ...fornalha(ponto(-45, -4, 44, 44), ponto(60, 46, 26, 24)), nome: 'Metal derretido' }, fumaca: FUMACA_PRETA }
+const DA_PONTE: EfeitosDaVersao = { giro: { nome: 'Anda', barra: 'Velocidade', semSentido: true } }
+const DO_LETREIRO: EfeitosDaVersao = { janela: vidroAceso('Letreiro aceso', ...[-96, -48, 0, 48, 96].map((x) => ponto(x, -24, 44, 24, { achata: 0.8 }))) }
+const BOMBEIA: EfeitosDaVersao = { giro: { nome: 'Bombeia', barra: 'Rapidez', semSentido: true } }
+const GLOBO_ACESO: EfeitosDaVersao = { janela: vidroAceso('Globo aceso', ponto(0, 0, 24, 50)) }
+const farois = (x: number, y: number): DoEfeito => vidroAceso('Faróis acesos', ponto(x, -y, 26, 20), ponto(x, y, 26, 20))
+const DO_CAMINHAO: EfeitosDaVersao = { janela: farois(118, 30) }
+const DA_MEIA_LAGARTA: EfeitosDaVersao = { janela: farois(118, 32) }
+const HELICES_NO_CHAO: EfeitosDaVersao = { giro: { nome: 'Hélices', barra: 'Velocidade das hélices', semSentido: true } }
+
 /**
  * Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. O
  * destruído não tem mais nada disso: só a fumaça fraca e o fogo, que nasce apagado, nos lugares em que o desenho dele queimou (`fogo`).
@@ -144,9 +171,9 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   prensaAVapor: { girando: GIRA_E_SOLTA_VAPOR, gasta: GIRA_E_SOLTA_VAPOR },
   pistoesEmFila: { batendo: PISTOES, gastos: PISTOES },
   tanqueDeVapor: { furado: VAPOR_SO },
-  torreDeResfriamento: { nova: VAPOR_SO, gasta: VAPOR_SO },
+  torreDeResfriamento: { nova: VAPOR_SO, gasta: VAPOR_SO, deConcreto: VAPOR_SO },
   condensador: { novo: VAPOR_SO, gasto: VAPOR_SO },
-  mesaDeComando: { ligada: MESA_ACESA, gasta: MESA_ACESA },
+  mesaDeComando: { ligada: MESA_ACESA, gasta: MESA_ACESA, deUsina: { janela: vidroAceso('Vidros acesos', ponto(54, -18, 24, 34), ponto(70, -18, 24, 34)) } },
   bobinaDeCobre: { ligada: NA_BOBINA, gasta: NA_BOBINA },
   paraRaios: { comGlobo: { faisca: faisca(ponto(0, 0, 20, 78)) } },
   holofoteGiratorio: { aceso: HOLOFOTE, gasto: HOLOFOTE },
@@ -170,7 +197,7 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   predioRedondo: { baixo: NO_DOMO, comTorre: { janela: vidroAceso('Janelas acesas', ponto(32, 13.4, 34, 60), ponto(-32, -13.4, 34, 60)) }, gasto: NO_DOMO },
   campanario: { comSino: { giro: { nome: 'O sino toca', barra: 'Rapidez', semSentido: true }, janela: LUZ_DO_POCO }, gasto: { janela: LUZ_DO_POCO } },
   turbinaDeSustentacao: { aberta: GIRO_SO, comGrade: GIRO_SO },
-  cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA },
+  cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA, deLava: { ...QUEDA, agua: { nome: 'Lava', barra: 'Força do calor', ilumina: true } } },
   nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
   passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
   // ---------- a base de transmissão por fora ----------
@@ -179,7 +206,7 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   antenaMastro: { comTravessas: NO_MASTRO(), comHastes: NO_MASTRO(), comPratos: NO_MASTRO(), torta: NO_MASTRO(44, -26) },
   geradorDeFora: { ligado: DO_GERADOR, antigo: DO_GERADOR },
   caixaDeForca: { queimada: { faisca: faisca(ponto(2, 12, 20, 12)) } },
-  holofoteDeVigia: { noTripe: VARRE, comGrade: VARRE, gasto: VARRE },
+  holofoteDeVigia: { noTripe: VARRE, comGrade: VARRE, gasto: VARRE, deBusca: { ...VARRE, janela: vidroAceso('Luz do holofote', ponto(0, 33, 38, 42, { noGiro: true })) } },
   heliceDeVento: { tresPas: GIRO_SO, seisPas: GIRO_SO, gasta: GIRO_SO },
   circuloDePouso: { comEmblema: NA_BEIRA, comH: NA_BEIRA, lisa: NA_BEIRA, gasta: naBeira(true), imagemSua: NA_BEIRA },
   canosDeParede: { vazando: VAPOR_SO },
@@ -190,6 +217,36 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   montanhaRussa: { madeira: ANDA_NO_TRILHO, ferro: ANDA_NO_TRILHO },
   barcoQueBalanca: { dragao: VAI_E_VEM, listrado: VAI_E_VEM },
   fonteDancante: { redonda: JATOS, estrela: JATOS },
+  // ---------- o vulcão ----------
+  respiradouroVulcanico: { ativo: { fornalha: LAVA_DE_ANTES, ...FUMACA_DA_TERRA }, soFumaca: FUMACA_DA_TERRA },
+  ponteDeCorrente: { emBrasa: { fornalha: { ...FORNALHA_DE_ANTES, nome: 'Brasa' } } },
+  ossadaGigante: { emBrasa: { fornalha: lava('Brasa', ponto(-79, 10, 16, 12), ponto(-79, -10, 16, 12), ponto(-10, 2, 26, 8), ponto(41, 0, 20, 8)) } },
+  geiserDeVapor: { vapor: VAPOR_SO, enxofre: VAPOR_SO },
+  pocaDeLava: { viva: naPoca(9, -4), crosta: naPoca(-1, 6) },
+  bombaVulcanica: { emBrasa: { fornalha: lava('Brasa', ponto(0, 2, 24, 20)) }, partida: { fornalha: lava('Brasa', ponto(3, 4, 24, 14)) } },
+  colunaDeBasalto: { comBrasa: { fornalha: lava('Brasa na junta', ponto(-1, -6, 34, 24)) } },
+  pedraEmCorda: { comBrasa: { fornalha: lava('Brasa', ponto(52, -13, 34, 6)) } },
+  altarDeLava: { aceso: NO_ALTAR, rachado: NO_ALTAR },
+  forjaDeLava: { acesa: naForja(-1), emBrasa: naForja(-12) },
+  canalDeLava: { correndo: { fornalha: lava('Lava acesa', ponto(-70, 10, 30, 2), ponto(-12, 18, 30, 2), ponto(39, -12, 30, 2)), giro: NO_CANAL }, comComporta: { fornalha: lava('Lava acesa', ponto(-54, -12, 30, 2), ponto(-12, 18, 30, 2)), giro: NO_CANAL } },
+  estatuaDePedraNegra: { olhosAcesos: { fornalha: lava('Olhos acesos', ponto(3.4, 0.4, 10, 62)) } },
+  // ---------- o dieselpunk ----------
+  chamineDeFabrica: { media: CHAMINE_FUMEGANDO, baixa: CHAMINE_FUMEGANDO, alta: CHAMINE_FUMEGANDO },
+  turbogerador: { girando: { ...GIRA_E_SOLTA_VAPOR, janela: vidroAceso('Vidro aceso', ponto(48, -41, 14, 26)) }, gasto: GIRA_E_SOLTA_VAPOR },
+  motorADiesel: { girando: { ...DO_DIESEL, janela: vidroAceso('Lâmpada do painel', ponto(-153, 21, 8, 26)) }, gasto: DO_DIESEL },
+  esteiraDeCarga: { caixas: DA_ESTEIRA, carvao: DA_ESTEIRA, pecas: DA_ESTEIRA },
+  prensaHidraulica: { batendo: DA_PRENSA, gasta: DA_PRENSA },
+  fornoDeFundicao: { aceso: DO_FORNO, gasto: DO_FORNO },
+  ponteRolante: { andando: DA_PONTE, comCarga: DA_PONTE },
+  letreiroDeco: { aceso: DO_LETREIRO, gasto: DO_LETREIRO },
+  sirene: { tocando: { giro: GIRA, janela: vidroAceso('Luz da sirene', ponto(16, 0, 26, 30, { noGiro: true })) } },
+  relogioDePonto: { deAco: { giro: { nome: 'Andando' } }, deMadeira: { giro: { nome: 'Andando' } } },
+  bombaDePetroleo: { bombeando: BOMBEIA, gasta: BOMBEIA },
+  bombaDeGasolina: { nova: GLOBO_ACESO, gasta: GLOBO_ACESO },
+  caminhaoAntigo: { deLona: DO_CAMINHAO, deCarga: DO_CAMINHAO, deTanque: DO_CAMINHAO },
+  meiaLagarta: { aberta: DA_MEIA_LAGARTA, deLona: DA_MEIA_LAGARTA },
+  tanqueDeGuerra: { medio: { giro: { nome: 'A torre procura', barra: 'Rapidez', semSentido: true }, janela: farois(113, 35) }, deDoisCanhoes: { giro: { nome: 'A torre procura', barra: 'Rapidez', semSentido: true } } },
+  aviaoAHelice: { ligado: HELICES_NO_CHAO },
   torreDoRelogio: { pedra: DA_TORRE, tijolo: DA_TORRE, gasta: { janela: { ...luz('Mostrador aceso', ponto(0, 0, 58, 92)), nasceDesligado: true } } },
   piscinaDeTermas: { mosaico: DAS_TERMAS, redonda: DAS_TERMAS, dePedra: DAS_TERMAS },
   bichoDoZoologico: { leao: ANDA_NO_RECINTO, elefante: ANDA_NO_RECINTO, girafa: ANDA_NO_RECINTO, pinguins: ANDA_NO_RECINTO, tartaruga: ANDA_NO_RECINTO, aves: ANDA_NO_RECINTO },

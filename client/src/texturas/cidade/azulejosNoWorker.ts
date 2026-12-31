@@ -26,7 +26,7 @@ const NO_AR = 2
 /** O lado do pedaço da cidade que cada mão dos telhados prefere, em azulejos do nível 3. */
 const VIZINHANCA = 3
 
-const CHAO: readonly AndarDaCidade[] = ['rua', 'quintal']
+const CHAO: readonly AndarDaCidade[] = ['rua', 'quintal', 'terreno']
 const TELHADO: readonly AndarDaCidade[] = ['telhado']
 
 const textos = new WeakMap<object, string>()
@@ -46,13 +46,16 @@ const centesimo = (v: number): number => Math.round(v * 100) / 100
 const ruaEmTexto = (rua: CenaDoPintor['ruas'][number] | NonNullable<CenaDoPintor['obras']>[number]): string => JSON.stringify({ ...rua, linha: rua.linha.map(([x, y]) => [centesimo(x), centesimo(y)]) })
 
 /** A cena em texto, a mesma do `JSON.stringify`: na cidade de 10.000 casas, inteira a cada gesto, ela segurava a tela. */
-export function cenaEmTexto({ casas, quintal, muro, ruas, obras, tampas, estilo, girando }: CenaDoPintor): string {
+export function cenaEmTexto({ casas, quintal, muro, ruas, obras, tampas, estilo, imperio, pilhas, terreno, girando }: CenaDoPintor): string {
   const partes = [`"casas":${listaEmTexto(casas)}`, `"quintal":${listaEmTexto(quintal)}`]
   if (muro !== undefined) partes.push(`"muro":${listaEmTexto(muro)}`)
   partes.push(`"ruas":${listaEmTexto(ruas, ruaEmTexto)}`)
   if (obras !== undefined) partes.push(`"obras":${listaEmTexto(obras, ruaEmTexto)}`)
   if (tampas !== undefined) partes.push(`"tampas":{"grade":${tampas.grade},"pecas":${listaEmTexto(tampas.pecas)}}`)
   if (estilo !== undefined) partes.push(`"estilo":${JSON.stringify(estilo)}`)
+  if (imperio !== undefined) partes.push(`"imperio":${JSON.stringify(imperio)}`)
+  if (pilhas !== undefined) partes.push(`"pilhas":${listaEmTexto(pilhas)}`)
+  if (terreno !== undefined) partes.push(`"terreno":${JSON.stringify(terreno)}`)
   if (girando !== undefined) partes.push('"girando":true')
   return `{${partes.join()}}`
 }

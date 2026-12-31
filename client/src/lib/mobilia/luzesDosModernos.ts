@@ -319,7 +319,7 @@ const DO_LUSTRE = luzDaLanterna(Array.from({ length: 6 }, (_nada, i) => {
 }).flat(), 'Luz do lustre')
 
 /** O tom de cada cristal e cogumelo, na cor da versão. */
-const DA_GRUTA = { azul: '#9fd0ff', lilas: '#cbb8ff', verde: '#a4f0ca', ambar: '#ffd48c', rosa: '#ffb8d0' } as const
+const DA_GRUTA = { azul: '#9fd0ff', lilas: '#cbb8ff', verde: '#a4f0ca', ambar: '#ffd48c', rosa: '#ffb8d0', brasa: '#ff9a62' } as const
 const DA_CHAMA = '#ffcf8a'
 
 /** O que brilha sozinho no escuro: o clarão no pé e o miolo claro nas pontas mais altas, subindo e descendo devagar. */
@@ -432,7 +432,7 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   lustreDeLanternas: { pendurado: DO_LUSTRE },
   lanternaDeLatao: { naParede: luzDaLanterna(daLanterna(0, 3.6, 10.6, 50)), pendurada: luzDaLanterna(daLanterna(0, 0.6, 12.4, 62)) },
   // A mina e a caverna (29/12/2026). O apagado, o cortado, a poça parada, o parado e o emperrado não têm linha.
-  cristaisQueBrilham: { azul: dosCristais(DA_GRUTA.azul), lilas: dosCristais(DA_GRUTA.lilas), verde: dosCristais(DA_GRUTA.verde), ambar: dosCristais(DA_GRUTA.ambar) },
+  cristaisQueBrilham: { azul: dosCristais(DA_GRUTA.azul), lilas: dosCristais(DA_GRUTA.lilas), verde: dosCristais(DA_GRUTA.verde), ambar: dosCristais(DA_GRUTA.ambar), brasa: dosCristais(DA_GRUTA.brasa) },
   cogumeloGigante: { azul: doCogumelo(DA_GRUTA.azul), verde: doCogumelo(DA_GRUTA.verde), rosado: doCogumelo(DA_GRUTA.rosa) },
   cogumelosQueBrilham: { azul: daMoita(DA_GRUTA.azul), verde: daMoita(DA_GRUTA.verde), rosa: daMoita(DA_GRUTA.rosa) },
   lampiaoDeMineiro: { aceso: daChama('Luz do lampião', 0, 0, 12, 14), pendurado: daChama('Luz do lampião', 0, 10, 40, 14) },

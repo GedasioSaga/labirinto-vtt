@@ -92,6 +92,7 @@ export function PlayerPinCard({
   onChamarCabine,
   onPullLever,
   onBuy,
+  onEntrarNaLoja,
   compra,
   balcao,
   stairs,
@@ -203,9 +204,11 @@ export function PlayerPinCard({
     onRead?.(pin.id)
   }, [pin.id, longeParaLer, onRead])
   // LOJA COM PREÇOS: relida aqui, porque o mapa da rede não é conferido campo a campo, e mercadoria torta não pode quebrar o cartão.
-  // `null` = sem banca. A loja da População é loja também sem nada à venda.
+  // `null` = sem banca. A loja da População e a que abre na vitrine são loja também sem nada à venda.
   const mercadorias = lojaParaJogador(pin)
-  const ehLoja = mercadorias !== null || pin.balcao !== undefined
+  const comVitrine = pin.vitrineNaTela === true && onEntrarNaLoja !== undefined
+  const podeEntrar = comVitrine && pin.balcao?.aberta !== false && balcao?.longe !== true
+  const ehLoja = mercadorias !== null || pin.balcao !== undefined || pin.vitrineNaTela === true
   // Só data URL vira foto: se um caminho de disco escapasse até aqui, o
   // `<img>` tentaria abrir o computador do mestre pelo navegador do jogador.
   const foto = isPlayerSafePinImage(pin.image) ? pin.image : null
@@ -486,8 +489,11 @@ export function PlayerPinCard({
             (escada !== null || !passagemSemTexto) && (escada !== null || (textoDoCartao !== null && textoDoCartao !== titulo)) && <p className="pp-pincard__text">{escada ?? textoDoCartao}</p>
           )}
         </div>
-        {mercadorias !== null && <PlayerLoja mercadorias={mercadorias} onBuy={onBuy} compra={compra} fechada={pin.balcao?.aberta === false} longe={balcao?.longe === true} comLojista={pin.balcao !== undefined} moedas={balcao?.moedas} />}
-        {pin.balcao !== undefined && balcao !== undefined && <PlayerBalcao aberta={pin.balcao.aberta} {...balcao} />}
+        {/* A LOJA (30/12/2026): perto e aberta, entra-se nela. De longe, ou fechada, a lista fica só para ler, com o motivo. */}
+        {podeEntrar && <button type="button" className="pp-pincard__travel" onClick={onEntrarNaLoja}>Entrar na loja</button>}
+        {mercadorias !== null && !podeEntrar && <PlayerLoja mercadorias={mercadorias} onBuy={comVitrine ? undefined : onBuy} compra={compra} fechada={pin.balcao?.aberta === false} longe={balcao?.longe === true} comLojista={pin.balcao !== undefined} moedas={balcao?.moedas} />}
+        {comVitrine && !podeEntrar && <p className="pp-pincard__watch-hint">{pin.balcao?.aberta === false ? 'A loja está fechada agora.' : 'Chegue mais perto para entrar na loja.'}</p>}
+        {!comVitrine && pin.balcao !== undefined && balcao !== undefined && <PlayerBalcao aberta={pin.balcao.aberta} {...balcao} />}
         {item !== null && (
           // Pegar não pede confirmação: no modo "pede" o mestre ainda decide, e
           // no livre o item só troca do chão para a mochila — "Dar a…" desfaz.

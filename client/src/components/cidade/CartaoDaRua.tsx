@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ehBeira } from '../../regras/cidade/mar/obraDaRua'
 import { NOMES_DAS_TRAVESSIAS, travessiasDa } from '../../regras/cidade/mar/travessias'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
 import { porBote } from '../../stores/cidade/boteNoPier'
@@ -11,6 +12,8 @@ import { Escolha } from './Escolha'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
 
 const LARGURAS = [{ valor: 2, nome: 'Estreita' }, { valor: 3, nome: 'Média' }, { valor: 4, nome: 'Larga' }] as const
+/** Daqui para cima a rua é avenida: a de fábrica do Império tem 7. */
+const LARGURA_DE_AVENIDA = 6.9
 const CHAOS = [{ valor: 'paralelepipedo', nome: 'Pedra' }, { valor: 'cascalho', nome: 'Cascalho' }, { valor: 'terra-batida', nome: 'Terra' }, { valor: 'lajotas', nome: 'Laje' }] as const
 
 function EscolhasDaRua({ valor, aoMudar }: { readonly valor: Escolhida; readonly aoMudar: (muda: Partial<Escolhida>) => void }) {
@@ -62,10 +65,10 @@ function NaAgua({ rua, peca }: { readonly rua: RuaDaCena; readonly peca: FloorPi
 export function CartaoDaRua({ rua, peca }: { readonly rua: RuaDaCena; readonly peca: FloorPiece }) {
   const largura = Math.round(rua.largura * 10) / 10
   const feitio = peca.obra?.feitio
-  if (feitio !== undefined && feitio !== 'costao') return <CaisPosto id={rua.id} feitio={feitio} largura={largura} bote={<NaAgua key={rua.id} rua={rua} peca={peca} />} />
+  if (feitio !== undefined && !ehBeira(feitio)) return <CaisPosto id={rua.id} feitio={feitio} largura={largura} bote={<NaAgua key={rua.id} rua={rua} peca={peca} />} />
   return (
     <>
-      <Cabeca titulo={rua.beco ? 'Beco' : 'Rua'}>{`${largura.toLocaleString('pt-BR')} ${largura === 1 ? 'quadrado' : 'quadrados'} de largura`}</Cabeca>
+      <Cabeca titulo={rua.beco ? 'Beco' : largura >= LARGURA_DE_AVENIDA ? 'Avenida' : 'Rua'}>{`${largura.toLocaleString('pt-BR')} ${largura === 1 ? 'quadrado' : 'quadrados'} de largura`}</Cabeca>
       <EscolhasDaRua valor={{ largura, chao: peca.material ?? '' }} aoMudar={(muda) => fazerNaCidade({ tipo: 'mudarRua', id: rua.id, ...muda })} />
       <NaAgua key={rua.id} rua={rua} peca={peca} />
       <ApagarNoFim onClick={() => fazerNaCidade({ tipo: 'apagarRua', id: rua.id })}>{rua.beco ? 'Apagar o beco' : 'Apagar a rua'}</ApagarNoFim>

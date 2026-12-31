@@ -1,6 +1,7 @@
 /** OS NOMES DOS LUGARES PRONTOS, por semente. O mestre troca pelo que quiser no letreiro da entrada. Puro. */
 import type { TipoDeLugar } from '../../types/mapa/lugares'
 import { sorte } from '../cidade/contas'
+import { NOME_DA_INDUSTRIA, NOMES_DA_INDUSTRIA } from '../dieselpunk/nomes'
 
 export const NOME_DO_TIPO: Readonly<Record<TipoDeLugar, string>> = {
   parque: 'Parque de diversões',
@@ -9,6 +10,7 @@ export const NOME_DO_TIPO: Readonly<Record<TipoDeLugar, string>> = {
   teatroAberto: 'Teatro ao ar livre',
   teatroFechado: 'Teatro fechado',
   arena: 'Arena',
+  ...NOME_DA_INDUSTRIA,
   mirante: 'Mirante',
   termas: 'Termas',
   praia: 'Praia de lazer',
@@ -29,6 +31,7 @@ const NOMES: Readonly<Record<TipoDeLugar, readonly string[]>> = {
   teatroAberto: ['Teatro da Concha', 'Teatro das Pedras', 'Palco do Bosque', 'Teatro da Encosta', 'Teatro do Luar', 'Palco das Estrelas'],
   teatroFechado: ['Teatro Real', 'Teatro da Cortina', 'Teatro das Máscaras', 'Grande Teatro', 'Teatro da Praça', 'Teatro Veludo'],
   arena: ['Arena de Areia', 'Arena dos Quatro Arcos', 'Arena do Sol', 'Arena da Coroa', 'Arena das Lanças', 'Arena de Pedra'],
+  ...NOMES_DA_INDUSTRIA,
   mirante: ['Mirante do Relógio', 'Mirante das Horas', 'Mirante do Poente', 'Mirante da Torre', 'Mirante Alto', 'Mirante dos Ventos'],
   termas: ['Termas da Cúpula', 'Termas da Fonte Quente', 'Casa das Águas', 'Termas do Mosaico', 'Banhos da Névoa', 'Termas das Colunas'],
   praia: ['Praia do Sol', 'Praia das Conchas', 'Praia da Maré Mansa', 'Praia do Trampolim', 'Praia Dourada', 'Praia das Palmeiras'],

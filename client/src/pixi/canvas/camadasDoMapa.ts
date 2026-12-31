@@ -17,6 +17,7 @@ import { criarGestoDoBairro } from '../bairroNoEditor'
 import { criarCavernaNoMapa } from '../caverna/cavernaNoMapa'
 import { criarGestoDaCaverna } from '../cavernaNoEditor'
 import { criarRelevoNoMapa } from '../relevo/relevoNoMapa'
+import { criarErupcaoNoMapa } from '../erupcao/erupcaoNoMapa'
 import { criarGestoDoRelevo } from '../relevoNoEditor'
 import { criarCidadeNoMapa } from '../cidade/cidadeNoMapa'
 import { tocarSomDePorta } from '../../portas/somDePorta'
@@ -509,6 +510,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const cidadeNoMapa = criarCidadeNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir(), movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta } })
   // As ruas da cidade são chão: por cima do terreno e dentro da camada dele, com a altura e o apagador dela.
   terreno.camada.addChild(cidadeNoMapa.ruas)
+  terreno.fundo.addChild(cidadeNoMapa.terreno)
   const gestoDoBairro = criarGestoDoBairro({ rascunho: draftGraphics, avisar: avisarSemRepetir })
   pisosNaVista.push(cidadeNoMapa)
   // CAVERNA: idem, os azulejos dela chegam do worker.
@@ -519,6 +521,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const relevoNoMapa = criarRelevoNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
   const gestoDoRelevo = criarGestoDoRelevo({ rascunho: draftGraphics, noMapa: relevoNoMapa })
   pisosNaVista.push(relevoNoMapa)
+  // O VULCÃO VIVO (30/12/2026): fumaça, pedras, marcas e clarão, só com um no andar.
+  const erupcaoNoMapa = criarErupcaoNoMapa({ el: ctx.el, tela: ctx.app.canvas, relogio: ctx.desenho.relogio })
   // A ponte da caverna cobre a ficha na mesma faixa das do relevo.
   relevoNoMapa.pontesPorCima.addChild(cavernaNoMapa.pontesPorCima)
   // AS SETE ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
@@ -655,6 +659,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     gradeDaBatalha: gradeDaBatalha.camada,
     nomesDosLugaresContainer,
     sombrasDasFichas: sombrasNoEditor.fichas,
+    erupcaoNoChao: erupcaoNoMapa.chao,
     tokensContainer,
     barrasDasJaulas: barrasPorCima.camada,
     marcasDaVida,
@@ -665,6 +670,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     telhadosContainer,
     fogosContainer: fogos.camada,
     fichasNoAr,
+    erupcaoNoAr: erupcaoNoMapa.ar,
+    claraoDaErupcao: erupcaoNoMapa.clarao,
     // JUDGE (F3): faixa fixa depois dos telhados, então a "Exportar imagem" e o conta-gotas o tiram (`nosDeTrabalho`).
     judgeContainer: judgeDoMapa.camada,
     fantasmaDeTesteContainer,
@@ -791,7 +798,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     calcularAlcance, tokensContainer, fichasNoAr, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, erupcaoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, arrastoDoTrem, ligarFichasAosTrens,
   }

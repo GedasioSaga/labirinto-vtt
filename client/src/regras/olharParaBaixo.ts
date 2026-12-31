@@ -138,13 +138,14 @@ function areaComSinal(ps: readonly RegionPoint[]): number {
   return soma / 2
 }
 
-/** O polígono `sujeito` cortado pela `janela` CONVEXA (Sutherland-Hodgman); o sentido da janela tanto faz. */
-export function cortarPelaJanela(sujeito: readonly RegionPoint[], janela: readonly RegionPoint[]): RegionPoint[] {
+/** O polígono `sujeito` cortado pela `janela` CONVEXA (Sutherland-Hodgman); o sentido da janela tanto faz. `folga`: quanto a mais, em px, para fora de cada lado dela. */
+export function cortarPelaJanela(sujeito: readonly RegionPoint[], janela: readonly RegionPoint[], folga = 0): RegionPoint[] {
   const sinal = areaComSinal(janela) >= 0 ? 1 : -1
   let saida: RegionPoint[] = [...sujeito]
   janela.forEach((a, i) => {
     const b = janela[(i + 1) % janela.length] ?? a
-    const lado = (p: RegionPoint) => sinal * ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x))
+    const aMais = folga * Math.hypot(b.x - a.x, b.y - a.y)
+    const lado = (p: RegionPoint) => sinal * ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) + aMais
     const corte = (p: RegionPoint, q: RegionPoint): RegionPoint => {
       const t = lado(p) / (lado(p) - lado(q))
       return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }
@@ -160,6 +161,36 @@ export function cortarPelaJanela(sujeito: readonly RegionPoint[], janela: readon
     })
   })
   return saida
+}
+
+/** O trecho da parede que fica na `janela` CONVEXA; `null` = nenhum. A MESMA parede, quando ela está toda lá. */
+export function trechoNaJanela<T extends { x1: number; y1: number; x2: number; y2: number }>(parede: T, janela: readonly RegionPoint[], folga = 0): T | null {
+  const sinal = areaComSinal(janela) >= 0 ? 1 : -1
+  let [de, ate] = [0, 1]
+  janela.forEach((a, i) => {
+    const b = janela[(i + 1) % janela.length] ?? a
+    const lado = (x: number, y: number) => sinal * ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) + folga * Math.hypot(b.x - a.x, b.y - a.y)
+    const [p, q] = [lado(parede.x1, parede.y1), lado(parede.x2, parede.y2)]
+    if (p < 0 && q < 0) ate = -1
+    else if (p < 0) de = Math.max(de, p / (p - q))
+    else if (q < 0) ate = Math.min(ate, p / (p - q))
+  })
+  if (de > ate) return null
+  if (de === 0 && ate === 1) return parede
+  const em = (t: number) => ({ x: parede.x1 + (parede.x2 - parede.x1) * t, y: parede.y1 + (parede.y2 - parede.y1) * t })
+  const [a, b] = [em(de), em(ate)]
+  return { ...parede, x1: a.x, y1: a.y, x2: b.x, y2: b.y }
+}
+
+/** A área como janela de corte: ela mesma, ou a caixa dela quando tem um canto para dentro. */
+export function janelaConvexa(area: readonly RegionPoint[]): readonly RegionPoint[] {
+  const viradas = area.map((b, i) => {
+    const [a, c] = [area[(i + area.length - 1) % area.length] ?? b, area[(i + 1) % area.length] ?? b]
+    return Math.sign((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x))
+  })
+  if (!viradas.includes(1) || !viradas.includes(-1)) return area
+  const { x0, y0, x1, y1 } = caixaDe(area)
+  return [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
 }
 
 /**

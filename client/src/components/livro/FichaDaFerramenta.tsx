@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react'
 import type { DrawingTool } from '../../types/tools'
 import { TOOL_SHORTCUTS } from '../../lib/keymap'
 import { CAMADAS_DO_CHAO } from '../../lib/camadasDoChao'
-import { BaldeIcon, EllipseIcon, FloorIcon, PathIcon, RegularPolygonIcon, RoomIcon } from '../icons'
+import { BaldeIcon, EllipseIcon, FloorIcon, PathIcon, RegularPolygonIcon, RoomIcon, TrilhosIcon } from '../icons'
 import { ATALHO_DA_ARVORE, CONSTRUCAO_TIPO_GROUP, TOOL_VARIANTS, clusterVariantGroups, type ToolVariantGroup, type ToolVariantStoreKey } from '../../lib/toolVariants'
 import { NOME_DA_FERRAMENTA_CONSTRUCAO } from '../../lib/mobilia/construcoes'
 import { useConfiguracoesDoMapaStore } from '../../stores/configuracoesDoMapaStore'
@@ -13,6 +13,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { useTerrenoStore } from '../../stores/terrenoStore'
 import { MATERIAL_DA_CARA } from '../../regras/ceu/plataforma'
 import { acharPlataformasProntas, PLATAFORMAS_PRONTAS } from '../ceu/plataformasProntas'
+import { acharTrilhos, escolherTrilho } from '../ferrovia/acharTrilhos'
 import { FormaEmAnelIcon, FormaEmLIcon, FormaLivreIcon } from '../ceu/icones'
 import { eixoDaVariante, type ToolVariantBindings } from '../ToolVariantMenu'
 import { BLOCOS_VISTOS_DE_CIMA, acharNosBlocos } from '../carimbos/biblioteca'
@@ -26,6 +27,7 @@ import { acharLugares, escolherLugar } from '../lugares/acharLugares'
 import { LugaresProntos } from '../lugares/LugaresProntos'
 import { MiniaturaDoLugar } from '../lugares/MiniaturaDoLugar'
 import { FrestasDoMapa } from './FrestasDoMapa'
+import { TracadoDaParede } from './TracadoDaParede'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
 import './fichaDaFerramenta.css'
 
@@ -168,6 +170,11 @@ function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] 
       escolher: escolherLugar,
     },
     {
+      nome: 'Trilhos e trens',
+      achar: (consulta) => acharTrilhos(consulta).map(({ id, nome }) => ({ id, label: nome, icon: <TrilhosIcon size={TAMANHO_DA_OPCAO} /> })),
+      escolher: escolherTrilho,
+    },
+    {
       nome: NOME_DA_FERRAMENTA_CONSTRUCAO,
       achar: (consulta) => acharNasOpcoes(construcoes.opcoes, consulta),
       escolher: (id) => {
@@ -288,6 +295,7 @@ export function FichaDaFerramenta({ ferramenta, variantes, children }: FichaDaFe
       />
       <div className="gr-ficha gr-ficha--plana">
         <div className="gr-ficha__dentro">
+          {ferramenta === 'wall' && <TracadoDaParede />}
           {variantes !== undefined && grupos.map((grupo) => <CampoDaVariante key={`${grupo.storeKey}:${grupo.label}`} grupo={grupo} variantes={variantes} />)}
           {children}
           {nota !== undefined && <Nota ir={IR_DA_NOTA[ferramenta]}>{nota}</Nota>}

@@ -25,6 +25,8 @@ const BAIXOS: readonly TipoMobilia[] = [
   'cancelaListrada',
   // A mureta e o poste com corrente da base (30/12/2026).
   'muretaDaBase', 'posteComCorrente',
+  // O altar de lava (30/12/2026): uma mesa de pedra na altura da cintura.
+  'altarDeLava',
   // Canhões que se carregam do chão.
   'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco',
   // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
@@ -65,6 +67,10 @@ const ALTOS: readonly TipoMobilia[] = [
   'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
   // Os pontos turísticos (30/12/2026): o barco parado, a fonte com os jatos e o carroção das feras.
   'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
+  // O dieselpunk (31/12/2026): a máquina de mais de uma pessoa, o veículo fechado e o avião no chão.
+  'turbogerador', 'motorADiesel', 'prensaHidraulica', 'fornoDeFundicao', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
+  // O vulcão (30/12/2026): a forja com a coifa, como a fornalha, e a casa que a cinza enterrou até a beira do telhado.
+  'forjaDeLava', 'casaNaCinza',
   // A 2ª parte (31/12/2026): a vitrine, a barraca da feira, o quiosque de palha e a toca do bicho.
   'vitrineDeMuseu', 'barracaDaFeira', 'quiosqueDePalha', 'abrigoDoBicho',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
@@ -86,7 +92,13 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   // A base de transmissão por fora (30/12/2026).
   'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'portaoDaBase',
   // Os pontos turísticos (30/12/2026).
-  'montanhaRussa', 'bilheteria', 'portalDoPasseio', 'torreDoRelogio', 'torreDeLuz', 'placarDoEstadio', 'esqueletoGigante',
+  'montanhaRussa', 'bilheteria', 'portalDoPasseio',
+  // O vulcão (30/12/2026).
+  'colunaDeBasalto', 'estatuaDePedraNegra',
+  // O dieselpunk (31/12/2026).
+  'chamineDeFabrica',
+  // A 2ª parte dos pontos turísticos (31/12/2026).
+  'torreDoRelogio', 'torreDeLuz', 'placarDoEstadio', 'esqueletoGigante',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

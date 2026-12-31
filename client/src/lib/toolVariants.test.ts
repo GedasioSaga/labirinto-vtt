@@ -485,8 +485,8 @@ describe('TOOL_VARIANTS', () => {
       // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
       ['Taverna e festa', 27],
       ['Lazer, jogo e esporte', 27],
-      // Os pontos turísticos (30/12/2026): um grupo novo, com as 11 peças deles.
-      ['Diversão e passeio', 11],
+      // Os pontos turísticos (30/12/2026): um grupo novo, com as 11 peças deles; e as 17 da 2ª parte (31/12/2026).
+      ['Diversão e passeio', 28],
       ['Cassino', 23],
       // A arte nova (22/12/2026, item 16) soma 48: 26 do 1º lote e 22 do 2º.
       ['Armazenagem', 30],
@@ -507,9 +507,13 @@ describe('TOOL_VARIANTS', () => {
       // A mina e a gruta (29/12/2026): 4 peças saíram da ferraria para a mina; as outras são da arte nova.
       ['Mina', 18],
       ['Caverna e gruta', 13],
+      // O vulcão (30/12/2026), todas da arte nova.
+      ['Vulcão e lava', 10],
       ['Fábrica e usina', 20],
       // O céu steampunk (29/12/2026): 20 máquinas; e 7 que eram da ferraria e da fábrica com 2 novas.
       ['Máquinas a vapor', 20],
+      // O dieselpunk (31/12/2026), todas da arte nova.
+      ['Dieselpunk', 16],
       ['Canos e engrenagens', 9],
       // Os dirigíveis (30/12/2026): 6 que voam, a torre de atracar e 5 peças avulsas; e as 10 das bases no céu.
       ['Céu e dirigíveis', 22],
@@ -617,6 +621,7 @@ describe('TOOL_VARIANTS', () => {
       ],
       'Mina': ['carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio'],
       'Caverna e gruta': [],
+      'Vulcão e lava': [],
       'Fábrica e usina': [
       'caldeiraAVapor', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
       'guardaCorpoDeAco', 'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
@@ -624,6 +629,7 @@ describe('TOOL_VARIANTS', () => {
       ],
       // O céu steampunk (29/12/2026): as máquinas são todas da arte nova, que esta conta tira.
       'Máquinas a vapor': [],
+      'Dieselpunk': [],
       'Canos e engrenagens': ['engrenagem', 'mostradorDeRelogio', 'painelDeValvulas', 'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'respiroBlindado'],
       // Os dirigíveis (30/12/2026): também só da arte nova.
       'Céu e dirigíveis': [],

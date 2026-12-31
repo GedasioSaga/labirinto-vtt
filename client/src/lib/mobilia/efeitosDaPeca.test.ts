@@ -57,6 +57,7 @@ const NO_PONTO_OU_AO_LADO = [0, 0.05]
 /** As de antes: o desenho da peça desligada é o desta outra versão dela. */
 const COMO_A_DESLIGADA: readonly (readonly [TipoMobilia, string, NomeDoEfeito, string])[] = [
   ['caldeiraAVapor', 'ligada', 'fornalha', 'fria'], ['caldeiraColossal', 'acesa', 'fornalha', 'fria'], ['respiroBlindado', 'soltandoGas', 'vapor', 'persiana'],
+  ['respiradouroVulcanico', 'ativo', 'fornalha', 'soFumaca'],
 ]
 const voltou = (prop: unknown): Prop => deserializeMap(JSON.stringify({ ...JSON.parse(serializeMap(casa([]))), props: [prop] })).props[0]
 
@@ -134,13 +135,21 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       // A base de transmissão por fora (30/12/2026).
       'torreFarol/comEmblema', 'torreFarol/lisa', 'torreFarol/gasta', 'torreFarol/imagemSua', 'guaritaDePedra/comTelhado', 'guaritaDePedra/comAmeias', 'guaritaDePedra/gasta', 'holofoteDeVigia/noTripe', 'holofoteDeVigia/comGrade', 'holofoteDeVigia/gasto',
       'circuloDePouso/comEmblema', 'circuloDePouso/comH', 'circuloDePouso/lisa', 'circuloDePouso/gasta', 'circuloDePouso/imagemSua', 'radiografia/torax', 'radiografia/mao', 'radiografia/cranio',
+      // O vulcão (30/12/2026): a lava acesa de cada peça.
+      'pocaDeLava/viva', 'pocaDeLava/crosta', 'bombaVulcanica/emBrasa', 'bombaVulcanica/partida', 'colunaDeBasalto/comBrasa', 'pedraEmCorda/comBrasa', 'altarDeLava/aceso', 'altarDeLava/rachado',
+      'forjaDeLava/acesa', 'forjaDeLava/emBrasa', 'canalDeLava/correndo', 'canalDeLava/comComporta', 'estatuaDePedraNegra/olhosAcesos',
+      'respiradouroVulcanico/ativo', 'ponteDeCorrente/emBrasa', 'ossadaGigante/emBrasa',
+      // O dieselpunk (31/12/2026): o metal derretido, a peça quente, os vidros, os faróis, o letreiro e a sirene.
+      'turbogerador/girando', 'motorADiesel/girando', 'prensaHidraulica/batendo', 'prensaHidraulica/gasta', 'fornoDeFundicao/aceso', 'fornoDeFundicao/gasto', 'letreiroDeco/aceso', 'letreiroDeco/gasto',
+      'sirene/tocando', 'bombaDeGasolina/nova', 'bombaDeGasolina/gasta', 'caminhaoAntigo/deLona', 'caminhaoAntigo/deCarga', 'caminhaoAntigo/deTanque', 'meiaLagarta/aberta', 'meiaLagarta/deLona',
+      'tanqueDeGuerra/medio', 'mesaDeComando/deUsina', 'holofoteDeVigia/deBusca',
     ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)
       expect(iguais(acesa.pixels, apagada.pixels), `${tipo}/${versao}`).toBe(false)
       for (const { x, y } of pontos) {
-        // O painel da radiografia acende branco: nele conta o claro, e não o quente.
-        const medida = tipo === 'radiografia' ? claro : calor
+        // O painel da radiografia acende branco e a lâmpada das máquinas a diesel, verde: neles conta o claro, e não o quente.
+        const medida = tipo === 'radiografia' || tipo === 'turbogerador' || tipo === 'motorADiesel' ? claro : calor
         const maisQuente = NO_PONTO_OU_AO_LADO.map((dx) => medida(acesa.corEm(x + dx, y)) - medida(apagada.corEm(x + dx, y)))
         expect(Math.max(...maisQuente), `${tipo}/${versao} em ${x}, ${y}`).toBeGreaterThan(40)
       }
@@ -149,6 +158,6 @@ describe('os efeitos da máquina (29/12/2026)', () => {
     // O vapor do respiro é só o da tela: no meio da grade o desenho é o da persiana, com a folga do granulado (a baforada somava mais de 40).
     const [vapor, persiana] = ['soltandoVapor', 'persiana'].map((versao) => pintada(naVersao('respiroBlindado', versao)))
     for (const [x, y] of [[-0.1, -0.08], [0.08, -0.18], [0, -0.3], [-0.04, 0]]) expect(Math.max(...vapor.corEm(x, y).map((v, i) => Math.abs(v - persiana.corEm(x, y)[i]))), `${x}, ${y}`).toBeLessThan(25)
-    // São mais de vinte desenhos inteiros, cada um duas vezes: com a máquina cheia passa dos 5 s de fábrica (30/12/2026).
+    // São mais de quarenta desenhos inteiros, cada um duas vezes: com a máquina cheia passa dos 5 s de fábrica (30/12/2026).
   }, 30_000)
 })

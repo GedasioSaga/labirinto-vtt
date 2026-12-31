@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import type { MapData } from '../types/map'
 import { sincronizarParedesDosDesenhos } from '../lib/paredesPresas'
+import { comCurvasInteiras } from '../regras/paredeCurva/noMapa'
 import { comLagosPresosAsSalas } from '../lib/agua/enchente'
 import { comEstacoesNosTrilhos } from '../lib/estacoesNosTrilhos'
 import { comTrensNosTrilhos } from '../lib/trensNosTrilhos'
@@ -47,6 +48,7 @@ import { criarFatiaDaCidade } from './mapa/fatiaDaCidade'
 import { criarFatiaDaCaverna } from './mapa/fatiaDaCaverna'
 import { criarFatiaDoCeu } from './mapa/fatiaDoCeu'
 import { criarFatiaDaTransmissao } from './mapa/fatiaDaTransmissao'
+import { criarFatiaDoDieselpunk } from './mapa/fatiaDoDieselpunk'
 import { criarFatiaDosLugares } from './mapa/fatiaDosLugares'
 import { criarFatiaDoRelevo } from './mapa/fatiaDoRelevo'
 import { criarFatiaDasPlataformas } from './mapa/fatiaDasPlataformas'
@@ -64,6 +66,7 @@ import { avisarPontesQueSairam } from './mapa/pontesNoPasso'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
 import { criarFatiaDoAbreEFecha } from './mapa/fatiaDoAbreEFecha'
 import { criarFatiaDaPlaca } from './mapa/fatiaDaPlaca'
+import { criarFatiaDaParedeCurva } from './mapa/fatiaDaParedeCurva'
 import { criarFatiaDoExtintor } from './mapa/fatiaDoExtintor'
 import { criarFatiaDoRalo } from './mapa/fatiaDoRalo'
 import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
@@ -80,6 +83,7 @@ import { criarFatiaDaEpoca } from './mapa/fatiaDaEpoca'
 import { criarFatiaDasSombras } from './mapa/fatiaDasSombras'
 import { criarFatiaDoMovimento } from './mapa/fatiaDoMovimento'
 import { criarFatiaDosConjuntos } from './mapa/fatiaDosConjuntos'
+import { criarFatiaDaLoja } from './mapa/fatiaDaLoja'
 import { criarFatiaDoVideo } from './mapa/fatiaDoVideo'
 import { criarFatiaDoVisualDasFichas } from './mapa/fatiaDoVisualDasFichas'
 import { criarFatiaDoVisualNovo } from './mapa/fatiaDoVisualNovo'
@@ -225,7 +229,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       if (pedido.map === undefined || pedido.map === state.map) return pedido
       // A SALA QUE INUNDA: o lago preso à sala anda com ela, pelo mesmo lugar (`comLagosPresosAsSalas`).
       // OS TRENS e AS ESTAÇÕES seguem a linha: a apagada leva os dela (`comTrensNosTrilhos`, `comEstacoesNosTrilhos`).
-      const sincronizado = comEstacoesNosTrilhos(state.map, comTrensNosTrilhos(state.map, comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, pedido.map))))
+      const sincronizado = comEstacoesNosTrilhos(state.map, comTrensNosTrilhos(state.map, comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, comCurvasInteiras(state.map, pedido.map)))))
       // GRUPOS SALVOS: o espelho `itemGroups` acompanha `MapData.grupos` (`comGruposEspelhados`).
       const comParedes = comGruposEspelhados(state, sincronizado === pedido.map ? pedido : { ...pedido, map: sincronizado }, sincronizado)
       // GRADE LEMBRA A ESCOLHA: OUTRO mapa virou o atual (abrir, trocar de cena)
@@ -255,16 +259,18 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
    * `pisoDoQueNasce`: o piso de quem nasce no passo, quando não é o da tela —
    * o passo que só parte uma coisa que já existe, num piso que pode não ser o
    * em edição (ver `abrirSalaParaCorredores`). Ausente = o piso em edição.
+   * `'cadaUmNoSeu'`: o que nasce já traz o piso dele (o prédio pronto, com vários andares).
    */
   let typingEdit: TypingEdit | null = null
-  const withHistory = (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number) => {
+  const withHistory = (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number | 'cadaUmNoSeu') => {
     const prevMap = get().map
     // PISOS NA MESMA CENA: o que o passo criou nasce no piso em edição (ou no `pisoDoQueNasce`).
     // As paredes presas já saem certas AQUI (o `set` refaria igual): o mapa
     // guardado na edição contínua é o mesmo que vira estado.
     // SALA POR CIMA DA TEXTURA (`salasPorCimaDasTexturas`): a sala nova num piso com textura ganha o passo dela, no mesmo desfazer.
     // O FIO ESTICADO segue o poste e A CASA SEGUE AS PAREDES (`comOsAcertosDoPasso`), no mesmo desfazer.
-    const pedido = salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo))
+    const nascido = updater(prevMap)
+    const pedido = salasPorCimaDasTexturas(prevMap, pisoDoQueNasce === 'cadaUmNoSeu' ? nascido : nascemNoPiso(prevMap, nascido, pisoDoQueNasce ?? get().pisoAtivo))
     const nextMap = comOsAcertosDoPasso(prevMap, pedido)
     avisarCasasAbertas(prevMap, nextMap)
     avisarPontesQueSairam(pedido, nextMap)
@@ -460,6 +466,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoRelevo(ctx),
     ...criarFatiaDoCeu(ctx),
     ...criarFatiaDaTransmissao(ctx),
+    ...criarFatiaDoDieselpunk(ctx),
     ...criarFatiaDosLugares(ctx),
     ...criarFatiaDasPlataformas(ctx),
     ...criarFatiaDaVista(ctx),
@@ -472,6 +479,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoRalo(ctx),
     ...criarFatiaDoAbreEFecha(ctx),
     ...criarFatiaDaPlaca(ctx),
+    ...criarFatiaDaParedeCurva(ctx),
     ...criarFatiaDoExtintor(ctx),
     ...criarFatiaDoInterior(ctx),
     ...criarFatiaDaAutomacao(ctx),
@@ -482,6 +490,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDasSombras(ctx),
     ...criarFatiaDasBordas(ctx),
     ...criarFatiaDosConjuntos(ctx),
+    ...criarFatiaDaLoja(ctx),
     ...criarFatiaDaMasmorra(ctx),
     ...criarFatiaDasCoberturas(ctx),
     ...criarFatiaDosPredios(ctx),

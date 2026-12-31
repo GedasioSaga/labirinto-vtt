@@ -26,7 +26,10 @@ import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
 import type { createCarimboAlcaGesture } from '../carimboAlcaGesture'
+import { tracadoDaTecla, useTracadoDaParede } from '../../stores/tracadoDaParede'
 import type { createCercaCurvaGesture } from '../cercaCurvaGesture'
+import type { createParedeCurvaGesture } from '../paredeCurvaGesture'
+import type { TracoCurvo } from './ponteiro/tracoCurvo'
 import type { createDoorEndGesture } from '../doorEndGesture'
 import type { createDimensionLabelRenderer, WorldViewport } from '../drawDimensionLabel'
 import type { createMarqueeHintRenderer } from '../drawSelectionMarquee'
@@ -136,6 +139,8 @@ export interface ContextoDoTeclado {
   readonly judgeGesture: Pick<ReturnType<typeof createJudgeGesture>, 'arrastando' | 'cancel'>
   readonly doorEndGesture: Pick<ReturnType<typeof createDoorEndGesture>, 'cancel'>
   readonly cercaCurvaGesture: Pick<ReturnType<typeof createCercaCurvaGesture>, 'cancel'>
+  readonly paredeCurvaGesture: Pick<ReturnType<typeof createParedeCurvaGesture>, 'cancel'>
+  readonly tracoCurvo: Pick<TracoCurvo, 'cancelar' | 'deixarReta'>
   readonly stairHandleGesture: Pick<ReturnType<typeof createStairHandleGesture>, 'cancel'>
   readonly carimboAlcaGesture: Pick<ReturnType<typeof createCarimboAlcaGesture>, 'cancel'>
   readonly arrastoDoTrem: Pick<ArrastoDoTrem, 'cancelar'>
@@ -253,6 +258,15 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     }
     if (mode === 'curving-fence' && event.key === 'Escape') {
       cancelarGestoNoEsc(event, () => ctx.cercaCurvaGesture.cancel(), true)
+      return true
+    }
+    if (mode === 'curving-wall' && event.key === 'Escape') {
+      cancelarGestoNoEsc(event, () => ctx.paredeCurvaGesture.cancel(), true)
+      return true
+    }
+    // A parede na mão, à espera da barriga: Esc desiste dela, e só isso; Enter a deixa reta.
+    if (mode === 'idle' && !ehCampoEditavel(event.target) && ((event.key === 'Escape' && ctx.tracoCurvo.cancelar()) || (event.key === 'Enter' && ctx.tracoCurvo.deixarReta()))) {
+      event.preventDefault()
       return true
     }
     if (mode === 'resizing-stair' && event.key === 'Escape') {
@@ -420,6 +434,15 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     // BATALHA F2 (S4): mirando, o teclado é da mira (setas trocam o alvo, Espaço marca):
     // nenhum atalho do editor roda por baixo — a seta não empurra a ficha selecionada.
     if (ctx.aoEscolherFichaRef.current !== undefined) return
+
+    // PAREDE CURVA: com a ferramenta Parede na mão, Shift+1, 2 e 3 escolhem Reta, Curva ou À mão.
+    const tracado = useMapStore.getState().activeTool === 'wall' && !ehCampoEditavel(event.target) ? tracadoDaTecla(event) : null
+    if (tracado !== null) {
+      event.preventDefault()
+      ctx.tracoCurvo.cancelar()
+      useTracadoDaParede.getState().setTracado(tracado)
+      return
+    }
 
     const action = resolveShortcut({
       key: event.key,

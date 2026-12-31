@@ -17,8 +17,9 @@ import { APARENCIA_PADRAO } from '../../regras/caverna/aparencia'
 import { ABISMO, ALTO, CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { asObras, cenaDoMapa } from '../../regras/cidade/noMapa'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
-import type { AlturasDoPiso, ManchaDeCelulas } from '../../types/mapa/relevo'
+import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
 import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import { linhaDaAgua } from '../../regras/relevo/noMapa'
@@ -245,7 +246,24 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
   base: 'terra',
   cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
 }
-const ALTURAS_DO_ANDAR: AlturasDoPiso = { piso: 1, grade: CASA, proximo: 2, formas: [{ id: '1', tipo: 'pincel', sobe: -2, celulas: manchaDe(2, 2, 3, 3) }], cara: CARA_PADRAO }
+/** Em cima, um vulcão em erupção, com tudo o que o mestre pode mudar nela. */
+const VULCAO_DO_ANDAR: MontanhaDoRelevo = {
+  id: '2', tipo: 'montanha', x: 30, y: 20, raio: 7, altura: 6, andares: 3, irregular: 0.45, beira: 'rochosa', escadas: true, material: 'cinza', semente: 31,
+  vulcao: {
+    cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'],
+    erupcao: { forca: 80, duracao: 20, intervalo: 60, desde: 1_767_000_000_000, corDaFumaca: '#333333', tempoDaMarca: 12, longe: false, dano: true, quantoDano: 5 },
+  },
+}
+const ALTURAS_DO_ANDAR: AlturasDoPiso = {
+  piso: 1,
+  grade: CASA,
+  proximo: 3,
+  formas: [
+    { id: '1', tipo: 'pincel', sobe: -2, celulas: manchaDe(2, 2, 3, 3) },
+    VULCAO_DO_ANDAR,
+  ],
+  cara: CARA_PADRAO,
+}
 
 const CIDADE_DA_VILA: CidadeDoMapa = {
   grade: CASA,
@@ -345,19 +363,25 @@ export const COFRE_DE_DISCO: Prop = {
 }
 export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' }, eco: FRASES_DO_ECO.alavanca }
 
-/** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém, as luzes, o que o cartão sabe da ilha e o que o mestre escolheu. */
+/** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém, as luzes, o que o cartão sabe da ilha e o que o mestre
+ * escolheu. Fica na areia de ferro e tem o que é da capital: as escolhas, um templo com o nome escondido, o que está de pé nele e o aqueduto. */
 const MAR_DO_FAROL: Agua = {
   id: 'mar_do_farol', tipo: 'mar', cor: '#3f7f9a', corPronta: 'mar', reto: true, barra: true, pontos: [{ x: 0, y: 0 }, { x: 1280, y: 0 }, { x: 1280, y: 320 }, { x: 0, y: 320 }],
   ilhas: [[64, 64, 320, 64, 320, 256, 64, 256], [640, 64, 900, 64, 900, 256, 640, 256]], bancos: [[56, 56, 328, 56, 328, 264, 56, 264]],
 }
-const CIDADE_DA_COSTA: CidadeDoMapa = {
-  grade: CASA, proximo: 3,
-  bairros: [{ id: 1, nome: 'Cais velho', contorno: [[1.5, 1.5], [4.5, 1.5], [4.5, 3.5], [1.5, 3.5]], semente: 77, escolhas: { aperto: 0.6, torto: 0.2, tamanho: 0.5, becos: false, patio: false }, paleta: 'barro', vazios: [], ruasDele: [] }],
+const SO_A_COSTA: CidadeDoMapa = {
+  grade: CASA, proximo: 6,
+  bairros: [{ id: 1, nome: 'Cais velho', contorno: [[1.5, 1.5], [4.5, 1.5], [4.5, 3.5], [1.5, 3.5]], semente: 77, escolhas: { aperto: 0.6, torto: 0.2, tamanho: 0.5, becos: false, patio: false }, paleta: 'barro', vazios: [], ruasDele: [], classe: 'nobres' }],
   casas: [[2, 12, 2.5, 0, 12, 0, 1, 1, 0]],
   quintal: gravarQuintal([{ tipo: 'objeto', peca: 'bote90', x: 5.6, y: 2.5, giro: 0, tam: 1 }]),
   mar: { agua: MAR_DO_FAROL.id, navio: true, barcos: 7, mata: 0.8, rochas: 0.25, terras: [{ x: 12, y: 2.5, r: 3.5, forma: 'lua', giro: 0.3, k: 4, tem: 'farol' }] },
   luzes: 0.45,
+  imperio: { estilo: 'oriental', muralhas: 2, avenida: 'cruz', monumentos: 9, quais: 'templo+arena', tamanho: 120, aqueduto: true, canal: false, mata: 0.3, riqueza: 0.4, bandeiras: 0.7, bandeira: 'azul' },
+  monumentos: [{ id: 4, tipo: 'templo', x: 9, y: 13, giro: 0.5, w: 7, d: 6, nome: 'Templo do Farol', nomeEscondido: true }],
+  aquedutos: [{ id: 5, p: [[2, 18], [14, 18]], largura: 2 }],
+  terreno: { qual: 'ferro', dunas: 0.7, invade: 0.2, oasis: 0.5, plantas: 0.6, ossadas: 0.1, espinhos: 0.8, imas: 0.3, brilho: 0.9, ferrugem: 0.4 },
 }
+const CIDADE_DA_COSTA: CidadeDoMapa = { ...SO_A_COSTA, ...asObras(cenaDoMapa({ ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA), cidade: SO_A_COSTA })) }
 const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua): FloorPiece => ({
   id, op: 'add', material: 'cascalho', rua: true, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: pontos.map((p) => ({ ...p, width: 128 })) }, obra,
 })
@@ -377,6 +401,7 @@ export function cenaDoFarol(): MapData {
     // O mato na beira só desta água, desta trilha, deste caminho e das pintadas (24/12/2026).
     bordas: { beira: { ligado: true, valor: 50 }, pintada: { ligado: false, valor: 50 } },
     cidade: CIDADE_DA_COSTA,
+    ambiente: { tempestadeDeFerro: { ligada: true, forca: 0.7, velocidade: 0.2, faiscas: 0.9 } },
     aguas: [MAR_DO_FAROL, { id: 'agua_do_farol', tipo: 'lago', cor: '#3b4c3c', corPronta: 'esgoto', pontos: [{ x: 960, y: 960 }, { x: 1152, y: 960 }, { x: 1152, y: 1152 }], mato: { ligado: false, valor: 50 } }],
     floor: [PONTE_DO_FAROL, CAIS_DO_FAROL, { id: 'f_trilha', op: 'add', material: 'terra', borda: 0.4, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: [{ x: 0, y: 1216, width: 64 }, { x: 640, y: 1216, width: 64 }] }, mato: { ligado: true, valor: 85, pedras: false, semente: 909 } }],
     drawings: [{ id: 'd_caminho', kind: 'path', points: [{ x: 0, y: 1088 }, { x: 640, y: 1088 }], color: '#8a6a45', width: 48, mato: { ligado: true, valor: 20, capim: false, folhas: false } }],
@@ -614,6 +639,7 @@ export function cenaTorta(): Record<string, unknown> {
     caraDaCaverna: { grade: 64, grao: 1, aparencia: {} },
     alturasVistas: [{ id: '0,0', p: 'AAAA' }],
     caraDasAlturas: { grade: 64, cara: {}, nevoaDe: 0, passagens: [] },
+    erupcaoNaTela: [{ grade: 64, boca: { x: 1, y: 1, raio: 1 }, tremor: 1 }],
     alturas: [
       7,
       {
@@ -622,6 +648,7 @@ export function cenaTorta(): Record<string, unknown> {
         patamares: [{ h: 1 }],
       },
       { ...ALTURAS_DO_ANDAR, piso: 0 },
+      { ...ALTURAS_DO_ANDAR, piso: 2, formas: [{ ...VULCAO_DO_ANDAR, vulcao: { cratera: 'enorme', atividade: 'brava', partes: 'todas', erupcao: { forca: 'muita', dano: 'sim', corDaFumaca: 'preta' } } }] },
     ],
     cavernas: [
       7,
@@ -684,6 +711,10 @@ export function cenaTortaAberta(): Partial<MapData> {
       grade: CASA, proximo: 3,
       formas: [{ id: '2', tipo: 'montanha', x: 30, y: 9, raio: 6.5, altura: 20, andares: 2, irregular: 0.35, beira: 'rochosa', escadas: true, semente: 1 }],
       cara: { ...CARA_PADRAO, sombra: 1, nevoa: 0, neveAcimaDe: 20 },
+    }, {
+      // O vulcão torto volta aos valores de fábrica e só fumega: valor quebrado nunca começa uma erupção.
+      ...ALTURAS_DO_ANDAR, piso: 2,
+      formas: [{ ...VULCAO_DO_ANDAR, vulcao: { cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'fumegando', partes: [] } }],
     }],
     estacoes: [{ id: ESTACAO_DA_VILA.id, nome: '', trilho: ESTACAO_DA_VILA.trilho, pos: 0, lado: 1, esperaS: 120, plataforma: 80 }],
     tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],

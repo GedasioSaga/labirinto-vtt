@@ -29,6 +29,7 @@ import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
 import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { desbotarNoCaminho } from '../../bairro/riscos'
 import type { criarGestoDoBarranco } from '../../barrancoNoEditor'
+import type { TracoCurvo } from './tracoCurvo'
 import type { criarGestoDosBlocos } from '../../blocosNoEditor'
 import type { criarGestoDoCarimbo } from '../../carimboNoEditor'
 import type { createAngleIndicatorRenderer } from '../../drawAngleIndicator'
@@ -106,6 +107,7 @@ export interface ContextoDosRascunhos {
   readonly showGuides: (overlay: GuideOverlay) => void
   readonly strokeLabel: (start: Point, end: Point) => string
   readonly tokenDragDistanceRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>
+  readonly tracoCurvo: Pick<TracoCurvo, 'cancelar'>
   readonly usaTracadoPontoAPonto: (tool: DrawingTool) => boolean
   readonly vertexMagnetTolerance: () => number
   readonly vizinhasDoContorno: (pontos: readonly Point[], fechado: boolean, cliques: readonly Point[], soltos: readonly Point[]) => PontaQueCresce[]
@@ -114,6 +116,7 @@ export interface ContextoDosRascunhos {
 export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   const clearDrafts = () => {
     ctx.gesto.wallDraftStart = null
+    ctx.tracoCurvo.cancelar()
     ctx.gesto.regionDraftPoints = []
     ctx.gesto.regionDraftStart = null
     ctx.gesto.regionDraftRawStart = null

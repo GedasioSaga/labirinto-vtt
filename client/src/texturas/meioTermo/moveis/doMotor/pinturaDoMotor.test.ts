@@ -76,17 +76,21 @@ describe('caracterização do motor dos móveis', () => {
     // e 696660637 na 3/4 (a antena giratória, a torre de hastes e os sacos de areia, que ganharam versões, são os mesmos na de partida).
     // 30/12/2026: 782 -> 793, com as 11 dos pontos turísticos. Medida à parte, a digital dos 782 de antes continua 1582508901 de cima e 2686563272
     // na 3/4: nenhum móvel de antes mudou.
-    // 31/12/2026: 793 -> 810, com as 17 da 2ª parte dos pontos turísticos. Medida à parte, a digital dos 793 de antes continua 3847090513 de cima e
-    // 1046035455 na 3/4: nenhum móvel de antes mudou.
+    // 30/12/2026: 793 -> 803, com as 10 do vulcão. Medida à parte, a digital dos 793 de antes continua 3847090513 de cima e 1046035455
+    // na 3/4: nenhum móvel de antes mudou.
+    // 31/12/2026: 803 -> 819, com as 16 do dieselpunk. Medida à parte, a digital dos 803 de antes continua 602269807 de cima e 3389945897
+    // na 3/4: as que ganharam versão ou cor são as mesmas na de partida.
+    // 31/12/2026: 819 -> 836, com as 17 da 2ª parte dos pontos turísticos. Medida à parte, a digital dos 819 de antes continua 696373113 de cima e
+    // 1096404100 na 3/4: nenhum móvel de antes mudou.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 1054480088,
-        "tipos": 810,
-        "tresQuartos": 3499182773,
+        "deCima": 2966442448,
+        "tipos": 836,
+        "tresQuartos": 341626104,
       }
     `)
   }, 600_000)

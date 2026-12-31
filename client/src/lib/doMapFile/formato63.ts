@@ -7,10 +7,11 @@ import type { MapData } from '../../types/map'
 import type { TipoDeLugar } from '../../types/mapa/lugares'
 import { ehDoPasseio } from '../mobilia/doMovelDaArteNova/ids'
 
-export type MapaDoFormato63 = Pick<MapData, 'lugares' | 'props'>
+export type MapaDoFormato63 = Pick<MapData, 'lugares' | 'props' | 'tokens'>
 
 /** Os que o 61 já conhecia. */
 const DO_61: ReadonlySet<TipoDeLugar> = new Set<TipoDeLugar>(['parque', 'circo', 'jardim', 'teatroAberto', 'teatroFechado', 'arena'])
 
-export const usaCampoDoFormato63 = ({ lugares, props }: MapaDoFormato63): boolean =>
-  (lugares ?? []).some(({ tipo, noMar }) => noMar === true || !DO_61.has(tipo)) || props.some((p) => ehDoPasseio(p.mobilia) || p.relogio !== undefined || p.corrida !== undefined)
+export const usaCampoDoFormato63 = ({ lugares, props, tokens }: MapaDoFormato63): boolean =>
+  (lugares ?? []).some(({ tipo, noMar }) => noMar === true || !DO_61.has(tipo)) ||
+  props.some((p) => ehDoPasseio(p.mobilia) || p.relogio !== undefined || p.corrida !== undefined) || tokens.some(({ corpo }) => ehDoPasseio(corpo?.objeto?.mobilia))

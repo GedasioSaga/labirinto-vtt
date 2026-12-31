@@ -5,7 +5,7 @@
  */
 import { create } from 'zustand'
 import { casasEmTexto, pontosEmTexto } from '../regras/cidade/emTexto'
-import { camadasPresas, PRESO } from '../regras/lugares/cadeado'
+import { camadasPresas, oQuePrende } from '../regras/lugares/cadeado'
 import { temAMaoDoMestre } from '../regras/lugares/montar'
 import { comOsPontosNaCidade } from '../regras/lugares/naCidade'
 import { cidadeDaCena } from '../regras/populacao/quemE'
@@ -40,12 +40,12 @@ const NENHUM_COUBE = 'Não achei terreno livre para nenhum ponto turístico nest
 export function porOsPontos(semente: number, { noPasso, ficam }: { readonly noPasso?: readonly MapData[]; readonly ficam?: ReadonlySet<string> } = {}): string {
   const { quantos, quais } = usePontosDaCidade.getState()
   const { map } = useMapStore.getState()
-  if (camadasPresas(map).length > 0) return PRESO
+  if (camadasPresas(map).length > 0) return oQuePrende()
   const zona = cidadeDaCena(useAdventureStore.getState().adventure?.populacao, cenaAbertaDaVida(), map)?.zonas.find((z) => z.uso === 'parque')?.id
   const { map: feito, pedidos, postos, abriram, semMar } = comOsPontosNaCidade(map, { quantos, quais, semente, ...(zona === undefined ? {} : { zona }), ...(ficam === undefined ? {} : { ficam }) }, () => crypto.randomUUID())
   const semPraia = semMar ? ' A praia só entra em cidade com mar.' : ''
   if (feito === map) return `${NENHUM_COUBE}${semPraia}`
-  if (!useMapStore.getState().mudarNaObra(() => feito, noPasso)) return PRESO
+  if (!useMapStore.getState().mudarNaObra(() => feito, noPasso)) return oQuePrende()
   if (postos === 0) return `${NENHUM_COUBE}${semPraia}`
   const entraram = postos < pedidos ? `${postos === 1 ? 'Coube' : 'Couberam'} ${pontosEmTexto(postos)} dos ${pedidos} pedidos.` : `${pontosEmTexto(postos)} na cidade.`
   const casas = abriram === 0 ? '' : ` ${casasEmTexto(abriram)} ${abriram === 1 ? 'deu' : 'deram'} lugar a eles, e ${abriram === 1 ? 'volta' : 'voltam'} se você os tirar.`

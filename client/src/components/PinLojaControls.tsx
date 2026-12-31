@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { LojaItem } from '../types/map'
-import { LOJA_ESTOQUE_MAX, LOJA_ITENS_MAX, LOJA_NOME_MAX, mercadoriaDeAgora, novaMercadoria, precoAConferir, precoEmBerries, precoEmMoedas, precoProprio, precoSemOProprio, textoDoPrecoDaBanca } from '../lib/loja'
+import type { LojaItem, Pin } from '../types/map'
+import { LOJA_ESTOQUE_MAX, LOJA_ITENS_MAX, LOJA_NOME_MAX, mercadoriaDeAgora, novaMercadoria, precoAConferir, precoEmBerries, precoEmMoedas, precoProprio, precoSemOProprio, semPreco, textoDoPrecoDaBanca } from '../lib/loja'
 import { ITEM_PRECO_MAX } from '../lib/leituraDoItem'
+import { precoEscrito } from '../regras/loja/doMestre'
 import { Toggle } from './Toggle'
 import { itemParaDar, type ItemDoCatalogo as ItemDoAcervo, type PastaDeItens } from '../lib/acervoDeItens'
 import { gruposPorPasta, itemCasaNaBusca, palavrasDaBusca, textosDeBusca } from './BuscaDoAcervoDeItens'
@@ -12,15 +13,17 @@ import './PinLojaControls.css'
 export interface PinLojaControlsProps {
   /** As mercadorias do pino aberto no painel; `null` = sem loja. */
   loja: LojaItem[] | null
-  /** `undefined` tira a loja do pino. */
-  onChange: (loja: LojaItem[] | undefined) => void
+  /** A vitrine do pino. Ausente = a loja de antes dela, em que a mercadoria sem preço sai grátis. */
+  vitrine?: Pin['vitrine']
+  /** `undefined` tira a loja do pino. `guardada`: a loja que volta como estava, com a vitrine que tinha. */
+  onChange: (loja: LojaItem[] | undefined, guardada?: Pick<Pin, 'vitrine'>) => void
   /** Id da mercadoria nova. Ausente = um id aleatório. */
   novoId?: () => string
 }
 
 const HINT_ID = 'lb-pin-loja-hint'
 
-export const idAleatorio = (): string => `item_${crypto.randomUUID()}`
+const idAleatorio = (): string => `item_${crypto.randomUUID()}`
 
 /** A mercadoria sem o estoque: ausente é "sem conta", e ausente não é `undefined` gravado. A coisa do Acervo fica. */
 function semEstoque(item: LojaItem): LojaItem {
@@ -39,30 +42,20 @@ function comEscondida(item: LojaItem, escondida: boolean): LojaItem {
  * escolhida: nome, os dados da coisa e o preço dela, que passa a seguir o
  * Acervo (sem preço próprio: mudar lá chega aqui). "" = volta a ser digitada:
  * o nome fica e, se seguia o Acervo, o preço que cobrava vira o próprio (sem a
- * coisa, ela sairia grátis sem o mestre ver).
+ * coisa, ela ficaria sem preço). A que já não tinha preço continua sem.
  */
 function comCoisa(item: LojaItem, coisa: ItemDoAcervo | undefined, acervo: readonly ItemDoAcervo[]): LojaItem {
   const { acervo: _antes, ...digitada } = item
-  if (coisa === undefined) return digitada.preco === '' ? { ...digitada, preco: String(precoSemOProprio(item)) } : digitada
+  if (coisa === undefined) return digitada.preco === '' && !semPreco(item) ? { ...digitada, preco: String(precoSemOProprio(item)) } : digitada
   // Com as munições e a luz (18/11/2026): a arma comprada chega à mochila com as balas que aceita, e a tocha ilumina.
   const { nome, ...dados } = itemParaDar(coisa, acervo)
   const itemId = dados.itemId ?? coisa.id
   return { ...digitada, nome: nome.slice(0, LOJA_NOME_MAX), preco: '', acervo: { ...dados, itemId } }
 }
 
-/**
- * O preço que o campo digitado pede: vazio = sem preço próprio (''); número
- * vira inteiro de berries dentro da faixa, em dígitos; lixo (`NaN`) = não mexe.
- */
-function precoDigitado(texto: string): string | undefined {
-  if (texto.trim() === '') return ''
-  const numero = Number(texto)
-  if (!Number.isFinite(numero)) return undefined
-  return String(Math.min(ITEM_PRECO_MAX, Math.max(0, Math.floor(numero))))
-}
-
 /** O que o campo de preço vazio diz: o que a mercadoria cobra sem preço próprio. */
-function precoDoCampoVazio(item: LojaItem): string {
+function precoDoCampoVazio(item: LojaItem, comVitrine: boolean): string {
+  if (comVitrine && semPreco(item)) return 'Sem preço'
   const preco = precoSemOProprio(item)
   const texto = preco === 0 ? 'Grátis' : precoEmBerries(preco)
   return item.acervo === undefined ? texto : `${texto} (do Acervo)`
@@ -94,12 +87,17 @@ interface SeletorDaCoisaProps {
  * (nome, categoria, descrição e pasta) e estreita a lista; as pastas viram os
  * grupos da lista, na ordem da árvore. A coisa escolhida fica na lista mesmo
  * fora da busca: sem ela o seletor mostraria outra.
+ *
+ * A lista só nasce quando o mestre chega perto (30/12/2026): numa loja de setenta mercadorias eram setenta Acervos inteiros
+ * de uma vez, refeitos a cada preço mudado na vitrine, e a tela parava um terço de segundo.
  */
 function SeletorDaCoisa({ base, numero, item, doAcervo, pastas, onEscolher }: SeletorDaCoisaProps) {
   const [busca, setBusca] = useState('')
-  const textos = useMemo(() => textosDeBusca(doAcervo, pastas), [doAcervo, pastas])
+  const [chegou, setChegou] = useState(false)
   const palavras = palavrasDaBusca(busca)
-  const achados = palavras.length === 0 ? doAcervo : doAcervo.filter((coisa) => itemCasaNaBusca(textos.get(coisa.id), palavras))
+  const comLista = chegou || palavras.length > 0
+  const textos = useMemo(() => (comLista ? textosDeBusca(doAcervo, pastas) : null), [comLista, doAcervo, pastas])
+  const achados = textos === null ? [] : palavras.length === 0 ? doAcervo : doAcervo.filter((coisa) => itemCasaNaBusca(textos.get(coisa.id), palavras))
   const grupos = gruposPorPasta(achados, pastas)
   const escolhidaId = item.acervo?.itemId
   const escolhida = escolhidaId === undefined ? undefined : doAcervo.find((coisa) => coisa.id === escolhidaId)
@@ -130,7 +128,7 @@ function SeletorDaCoisa({ base, numero, item, doAcervo, pastas, onEscolher }: Se
       <label className="lb-label" htmlFor={`${base}-acervo`}>
         {`Coisa do Acervo da mercadoria ${numero}`}
       </label>
-      <select id={`${base}-acervo`} className="lb-input" value={escolhidaId ?? ''} onChange={(event) => onEscolher(doAcervo.find((coisa) => coisa.id === event.target.value))}>
+      <select id={`${base}-acervo`} className="lb-input" value={escolhidaId ?? ''} onPointerEnter={() => setChegou(true)} onFocus={() => setChegou(true)} onChange={(event) => onEscolher(doAcervo.find((coisa) => coisa.id === event.target.value))}>
         <option value="">Nenhuma (digitada)</option>
         {/* A coisa que saiu do Acervo continua escolhida: a mercadoria guarda a cópia dela. */}
         {escolhidaId !== undefined && escolhida === undefined && <option value={escolhidaId}>{item.nome} (fora do Acervo)</option>}
@@ -192,6 +190,7 @@ function estoqueDigitado(texto: string): number | null | undefined {
  */
 export function PinLojaControls({
   loja,
+  vitrine,
   onChange,
   novoId = idAleatorio,
   embutido = false,
@@ -209,8 +208,7 @@ export function PinLojaControls({
   }
   const tirar = (indice: number) => {
     if (loja === null) return
-    const resto = loja.filter((_, i) => i !== indice)
-    onChange(resto.length === 0 ? undefined : resto)
+    onChange(loja.filter((_, i) => i !== indice))
   }
   return (
     <div className="lb-field">
@@ -219,7 +217,7 @@ export function PinLojaControls({
           label="Loja com preços"
           checked={loja !== null}
           describedBy={loja === null ? undefined : HINT_ID}
-          onChange={(on) => onChange(on ? [novaMercadoria(novoId())] : undefined)}
+          onChange={(on) => onChange(on ? [] : undefined)}
         />
       )}
       {loja !== null && (
@@ -268,12 +266,12 @@ export function PinLojaControls({
                         max={ITEM_PRECO_MAX}
                         step={1}
                         value={precoProprio(item) ?? ''}
-                        placeholder={aConferir === null ? precoDoCampoVazio(item) : 'Berries'}
+                        placeholder={aConferir === null ? precoDoCampoVazio(item, vitrine !== undefined) : 'Berries'}
                         aria-describedby={aConferir === null ? undefined : conferirId}
                         onChange={(event) => {
                           // "-" ou "e" no meio da digitação chegam como vazio: não apagam o preço nem o texto antigo a conferir.
                           if (event.target.validity.badInput) return
-                          const preco = precoDigitado(event.target.value)
+                          const preco = precoEscrito(event.target.value)
                           if (preco !== undefined) trocar(indice, { ...item, preco })
                         }}
                       />
@@ -302,6 +300,7 @@ export function PinLojaControls({
                     </div>
                   </div>
                   <Toggle label="Debaixo do balcão (só você vê)" checked={item.escondida === true} onChange={(on) => trocar(indice, comEscondida(item, on))} />
+                  {vitrine !== undefined && item.nome.trim() !== '' && semPreco(item) && <p className="lb-field__error">Sem preço: os jogadores não veem esta mercadoria. Para dar de graça, escreva 0.</p>}
                   {aConferir !== null && (
                     <p className="lb-field__error" id={conferirId}>
                       {`O preço antigo “${aConferir}” não é número: escreva em berries (0 = grátis). ${vendaAteConferir(item)}`}
@@ -323,7 +322,9 @@ export function PinLojaControls({
             + Mercadoria
           </button>
           <p className="lb-label" id={HINT_ID}>
-            O jogador vê foto, nome, preço e estoque no cartão, lê a descrição ao clicar no nome e toca “Quero”; o pedido chega a você com Vender e Não (na loja da aba População, o lojista vende sozinho). Vender baixa o estoque, põe a mercadoria na mochila dele e tira o preço da bolsa dele. Preço vazio segue o Acervo (a digitada sai grátis); um número vale só nesta banca. Estoque vazio não acaba. A coisa do Acervo chega com foto e empilha. Mudou a foto, a descrição ou o efeito no Acervo, a banca muda junto.
+            {vitrine === undefined
+              ? 'O jogador vê foto, nome, preço e estoque no cartão, lê a descrição ao clicar no nome e toca “Quero”; o pedido chega a você com Vender e Não (na loja da aba População, o lojista vende sozinho). Vender baixa o estoque, põe a mercadoria na mochila dele e tira o preço da bolsa dele. Preço vazio segue o Acervo (a digitada sai grátis); um número vale só nesta banca. Estoque vazio não acaba. A coisa do Acervo chega com foto e empilha. Mudou a foto, a descrição ou o efeito no Acervo, a banca muda junto.'
+              : 'O jogador chega perto, entra na loja, vê o que tem nome e preço, e compra. Ela vende sozinha; para cada compra esperar você, mude em Regras, na vitrine. Preço vazio segue o Acervo, e 0 é grátis; um número vale só nesta loja. Estoque vazio não acaba. Mudou a foto, a descrição ou o efeito no Acervo, a loja muda junto.'}
           </p>
         </>
       )}

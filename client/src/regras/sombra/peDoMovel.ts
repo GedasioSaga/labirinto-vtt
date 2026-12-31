@@ -27,6 +27,8 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'fogo', 'muroDeFogo', 'canhaoColossalDeFrente',
   // Lá no alto, sem chão nenhum embaixo.
   'nuvemSolta', 'passarosLonge', 'cascataDoCeu',
+  // No alto do galpão e na fachada (31/12/2026).
+  'ponteRolante', 'letreiroDeco',
 ])
 
 /**

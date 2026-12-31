@@ -1,6 +1,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { novoItemDoCatalogo } from '../lib/acervoDeItens'
+import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
 import type { LojaItem, PinKind } from '../types/map'
 import { FichaDoPino } from './livro/FichaDoPino'
 import { PinLojaControls } from './PinLojaControls'
@@ -58,19 +60,37 @@ describe('PinLojaControls', () => {
 
   const XAROPE: LojaItem = { id: 'x', nome: 'Xarope', preco: '1 moeda', estoque: 3 }
 
-  it('ligar a loja já traz uma mercadoria em branco para escrever; desligar tira a loja', () => {
-    proximo = 0
+  it('ligar a loja a faz nascer vazia; desligar tira a loja', () => {
     const onChange = vi.fn()
     render(null, onChange)
     const ligar = container.querySelector<HTMLInputElement>('input[type="checkbox"]')
     if (ligar === null) throw new Error('sem chave da loja')
     act(() => ligar.click())
-    expect(onChange).toHaveBeenLastCalledWith([{ id: 'item-1', nome: '', preco: '' }])
+    expect(onChange).toHaveBeenLastCalledWith([])
     render([XAROPE], onChange)
     const desligar = container.querySelector<HTMLInputElement>('input[type="checkbox"]')
     if (desligar === null) throw new Error('sem chave da loja')
     act(() => desligar.click())
     expect(onChange).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('loja cheia: a lista do Acervo de cada mercadoria só nasce quando o mestre chega nela, e a escolha continua valendo', () => {
+    const acervo = Array.from({ length: 40 }, (_, i) => ({ ...novoItemDoCatalogo('arma'), id: `coisa-${i}`, nome: `Coisa ${i}`, preco: 10 }))
+    useAcervoDeItensStore.setState({ itens: acervo, pastas: [] })
+    const onChange = vi.fn()
+    render(Array.from({ length: 30 }, (_, i) => ({ id: `m-${i}`, nome: `Coisa ${i}`, preco: '', acervo: { itemId: `coisa-${i}`, preco: 10 } })), onChange)
+    const seletor = container.querySelector('select')
+    if (seletor === null) throw new Error('sem seletor')
+    expect(container.querySelectorAll('option').length, 'só a escolhida de cada uma').toBeLessThanOrEqual(60)
+    expect(seletor.value).toBe('coisa-0')
+    act(() => seletor.focus())
+    expect(seletor.querySelectorAll('optgroup option').length).toBe(40)
+    act(() => {
+      seletor.value = 'coisa-7'
+      seletor.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(onChange.mock.lastCall?.[0]?.[0]).toMatchObject({ id: 'm-0', nome: 'Coisa 7', acervo: { itemId: 'coisa-7' } })
+    useAcervoDeItensStore.setState({ itens: [], pastas: [] })
   })
 
   it('nome, preço e estoque de cada mercadoria, com rótulo de verdade', () => {
@@ -92,14 +112,14 @@ describe('PinLojaControls', () => {
     expect(onChange).toHaveBeenLastCalledWith([{ id: 'x', nome: 'Xarope', preco: '1 moeda' }])
   })
 
-  it('"+ Mercadoria" acrescenta no fim; "Tirar" tira só aquela, e tirar a última desliga a loja', () => {
+  it('"+ Mercadoria" acrescenta no fim; "Tirar" tira só aquela, e sem a última ela continua loja, vazia', () => {
     proximo = 0
     const onChange = vi.fn()
     render([XAROPE], onChange)
     act(() => botao('+ Mercadoria').click())
     expect(onChange).toHaveBeenLastCalledWith([XAROPE, { id: 'item-1', nome: '', preco: '' }])
     act(() => botao('Tirar Xarope').click())
-    expect(onChange).toHaveBeenLastCalledWith(undefined)
+    expect(onChange).toHaveBeenLastCalledWith([])
   })
 })
 

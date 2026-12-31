@@ -7510,6 +7510,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-field__hint" role="status">
 </p>
 </div>
+<div class="lb-field">
+<span class="lb-label" id="lb-dieselpunk-cena">Quadra dieselpunk pronta</span>
+<div class="ceu-exemplo" role="group" aria-labelledby="lb-dieselpunk-cena">
+<button type="button" class="lb-btn lb-btn--block">De dia</button>
+<button type="button" class="lb-btn lb-btn--block">De noite</button>
+</div>
+<p class="lb-field__hint">Uma fábrica e um arranha-céu onde se entra, a avenida, o trem que cruza e o pátio das chaminés. Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
+<p class="lb-field__hint" role="status">
+</p>
+</div>
 </section>
 <p class="gr-nota">Cor do chão, contorno e moldura do mapa ficam no marcador Cena. <button type="button" class="gr-link">Ir para Cena</button>
 </p>
@@ -24015,6 +24025,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha gr-ficha--plana">
 <div class="gr-ficha__dentro">
 <div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Traçar</span>
+<div class="gr-seg gr-seg--grade" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="reta" class="gr-seg__op" aria-checked="true" tabindex="0" title="Reta (Shift+1)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7.3 16.7L16.7 7.3">
+</path>
+<circle cx="5.4" cy="18.6" r="2.8">
+</circle>
+<circle cx="18.6" cy="5.4" r="2.8">
+</circle>
+</svg>
+<span>Reta</span>
+<kbd class="gr-kbd" aria-hidden="true">Shift+1</kbd>
+</button>
+<button type="button" role="radio" data-valor="curva" class="gr-seg__op" aria-checked="false" tabindex="-1" title="Curva (Shift+2)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M5 18c0-6 4-6 7-6s7 0 7-6">
+</path>
+</svg>
+<span>Curva</span>
+<kbd class="gr-kbd" aria-hidden="true">Shift+2</kbd>
+</button>
+<button type="button" role="radio" data-valor="mao" class="gr-seg__op" aria-checked="false" tabindex="-1" title="À mão (Shift+3)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M15.5 4.5l4 4L10 18l-5 1 1-5 9.5-9.5z">
+</path>
+<path d="M13.5 6.5l4 4">
+</path>
+</svg>
+<span>À mão</span>
+<kbd class="gr-kbd" aria-hidden="true">Shift+3</kbd>
+</button>
+</div>
+</div>
+<div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Parede</span>
 <div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
 <button type="button" role="radio" data-valor="linhas" class="gr-seg__op" aria-checked="true" tabindex="0">
@@ -30659,6 +30704,53 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="lb-ficha-da-parede">
 <h2 class="gr-sr">Parede</h2>
+<div class="gr-fichas">
+<section class="gr-ficha gr-e-aberta">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="true" aria-controls="<id>">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4 8c1.5 6.5 4.5 9.5 8 9.5s6.5-3 8-9.5">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Curva</span>
+<span class="gr-ficha__resumo">Reta</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+<div class="gr-campo">
+<div class="gr-campo__rot">
+<label for="<id>">Curva</label>
+<output for="<id>">Reta</output>
+</div>
+<input id="<id>" class="gr-faixa" min="-100" max="100" step="1" aria-valuetext="Reta" type="range" value="0">
+</div>
+<div class="gr-campo">
+<span class="gr-campo__rot">
+<label id="<id>-rot" for="<id>-valor">Quanto curva</label>
+<b>%</b>
+</span>
+<div class="gr-num" role="group" aria-labelledby="<id>-rot">
+<button type="button" class="gr-num__passo" tabindex="-1" aria-label="Diminuir a curva">−</button>
+<input id="<id>-valor" class="gr-num__valor" inputmode="decimal" role="spinbutton" autocomplete="off" aria-valuenow="0" aria-valuemin="-200" aria-valuemax="200" aria-valuetext="0 %" type="text" value="0">
+<button type="button" class="gr-num__passo" tabindex="-1" aria-label="Aumentar a curva">+</button>
+</div>
+</div>
+<p class="gr-nota">Puxe a alça redonda no meio da parede. Shift faz um arco de círculo.</p>
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="gr-ficha gr-ficha--plana gr-essencial">
 <div class="gr-ficha__dentro">
 <section class="lb-section">

@@ -3,6 +3,7 @@ import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, Sta
 import type { Trem } from '../types/mapa/trens'
 import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
+import { comCurvaNova } from '../regras/paredeCurva/noMapa'
 import { pecaDeUsoDeCopia } from '../regras/pecaDeUsoDeCopia'
 import { bancosMovidos } from './agua/bancos'
 import { novoIdDeCarimbo } from './carimbos'
@@ -179,7 +180,8 @@ export function cloneRegion(region: Region, offset: Offset): Region {
  * `cloneWall` (uma parede por aresta): as cópias apontam para a Região NOVA.
  */
 export function cloneLinkedWalls(walls: readonly Wall[], sourceRegionId: string, targetRegionId: string, offset: Offset): Wall[] {
-  return walls
+  // O lado curvo da cópia é outra curva (`comCurvaNova`): com o id da original, mexer numa mexeria na outra.
+  return comCurvaNova(walls
     .filter((wall) => wall.regionId === sourceRegionId)
     .map((wall) => ({
       ...cloneWall(wall, offset),
@@ -187,7 +189,7 @@ export function cloneLinkedWalls(walls: readonly Wall[], sourceRegionId: string,
       regionEdgeIndex: wall.regionEdgeIndex,
       // A porta que a planta abriu na parede de fora continua sendo da planta, na casa copiada.
       ...(wall.planta?.deFora === true ? { planta: { ...wall.planta, casa: targetRegionId } } : {}),
-    }))
+    })))
 }
 
 /**

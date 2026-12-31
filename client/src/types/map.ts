@@ -12,6 +12,7 @@ import type { RastrosDoMapa } from './mapa/rastros'
 import type { RegionPoint } from './mapa/salas'
 import type { AlturaDeUmPiso, EscolhaDoTema, TemaDeUmPiso } from './mapa/pisos'
 import type { Pin } from './mapa/pinos'
+export type { ChaveDaRegra, JeitoDaLoja, LojaDoMestre, LugarDaLoja, NoticiaDaLoja, PrateleiraDaLoja, RegraEscolhida, VitrineDaLoja } from './mapa/loja'
 import type { AreaTrigger, ConcealZone, Conveyor, Hazard, Region } from './mapa/regioesEAreas'
 import type { Token } from './mapa/fichas'
 import type { Prop } from './mapa/objetos'
@@ -41,6 +42,7 @@ import type { BlocoDoQuintal, CasaVista, CidadeDoMapa } from './mapa/cidade'
 import type { EstiloVisto } from './mapa/estiloDaCidade'
 import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa } from './mapa/caverna'
 import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas } from './mapa/relevo'
+import type { ErupcaoNaTela } from './mapa/vulcao'
 import type { Estacao, EstacoesVistas } from './mapa/estacoes'
 import type { CoberturasDoMapa } from './mapa/coberturas'
 import type { FundoDoJogador } from './mapa/fundo'
@@ -51,7 +53,7 @@ import type { GolpesDaCena } from '../regras/visualDoGolpe'
 
 export { LAYER_IDS } from './mapa/camadas'
 export type { LayerId, CamadaPadraoId, CamadaLivreId, CamadaId, CamadaDef, ModeloDeCamadas, CamadaDoJogador, NaCamada, PlayerSecret } from './mapa/camadas'
-export type { WallThicknessPreset, WallThickness, FeitioDaParede, MaterialDaParede, AcabamentoDaParede, MarcaDaPlantaNaParede, Wall } from './mapa/paredes'
+export type { WallThicknessPreset, WallThickness, FeitioDaParede, MaterialDaParede, AcabamentoDaParede, MarcaDaPlantaNaParede, PedacoDeCurva, Wall } from './mapa/paredes'
 export type { DoorKind, DoorState, DoorSide } from './mapa/portas'
 export type { RegraDeEstado, EfeitoDeEstado, EfeitoNaPorta, EfeitoNaZona, EfeitoNaLuz, GatilhoDoMundo, PuxarDeNovo } from './mapa/estadoDoMundo'
 export type { QuemAciona, DeNovoDaLista, EstadoNoValor, QuandoEmperra, EmperradaQuando, TipoDeEfeito, BaseDoEfeito, EfeitoDaAutomacao, AutomacaoDoAcionavel } from './mapa/automacao'
@@ -488,12 +490,9 @@ export interface MapData {
   alturaDosPisos?: AlturaDeUmPiso[]
   /**
    * O CÉU das nuvens (`lib/nuvens.ts`, `ceuDoMapa`), em px de mundo. Só existe
-   * no RECORTE do jogador, e só com as nuvens ligadas: o host o calcula SÓ do
-   * chão que o recorte manda (acabamento do relevo, 10/10/2026). Tirado do chão
-   * inteiro, a caixa entregaria até onde vai o chão da zona oculta, da sala
-   * secreta e da névoa. Quando o chão dele cresce, a nuvem segue de onde
-   * estava (`pixi/drawNuvens.ts`), sem pular. O arquivo do mapa não o lê nem
-   * grava (o mestre sempre calcula o dele).
+   * no RECORTE do jogador, e só com as nuvens ligadas: é o retângulo do mapa
+   * (31/12/2026), o mesmo para todos e do começo ao fim da sessão. O arquivo do
+   * mapa não o lê nem grava (o mestre sempre calcula o dele, pelo chão).
    */
   ceuDasNuvens?: { x: number; y: number; largura: number; altura: number }
   /**
@@ -677,6 +676,8 @@ export interface MapData {
   alturasVistas?: readonly BlocoDoRelevo[]
   /** SÓ NO RECORTE DO JOGADOR: a aparência do relevo e os pedaços de escada e ponte que ele já viu. Nunca no arquivo. */
   caraDasAlturas?: CaraDasAlturas
+  /** SÓ NO RECORTE DO JOGADOR: o que ele vê e sente agora de cada vulcão vivo (`lib/nevoa/erupcaoParaJogador.ts`). Nunca no arquivo nem na lembrança. */
+  erupcaoNaTela?: readonly ErupcaoNaTela[]
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).

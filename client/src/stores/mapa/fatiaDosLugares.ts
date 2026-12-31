@@ -1,46 +1,58 @@
 /** Fatia da store do mapa: os lugares prontos, cada um inteiro num passo só do desfazer. A conta mora em `regras/lugares/montar.ts`. */
 import { camadasPresas } from '../../regras/lugares/cadeado'
-import { comOLugar, foiMexido, nomeNaPlaca, refeito } from '../../regras/lugares/montar'
+import { comOLugar, foiMexido, nomeNaPlaca, refeito, type LugarPosto } from '../../regras/lugares/montar'
 import { tirados } from '../../regras/lugares/quarteirao'
+import { trensNele } from '../../regras/lugares/tirar'
 import { nomeEscrito } from '../../regras/lugares/vivos'
-import type { EscolhasDoLugar, LugarNoMapa } from '../../types/mapa/lugares'
+import { naHoraDoLugar } from '../../regras/dieselpunk/noite'
+import { ehDoDieselpunk, type EscolhasDoLugar, type LugarNoMapa, type TipoDeLugar } from '../../types/mapa/lugares'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
+import { seguraPorGenteNoTrem } from './genteNoTrem'
 
 export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barradoPelaCamada }: ContextoDaStore) {
-  /** O lugar mexe em quatro camadas: o cadeado de qualquer uma segura o gesto inteiro. */
-  const barrado = (): boolean => terrenoBarrado() || barradoPelaCamada(camadasPresas(get().map))
+  /** O lugar mexe em várias camadas: o cadeado de qualquer uma segura o gesto inteiro. */
+  const barrado = (tipo: TipoDeLugar | undefined): boolean =>
+    terrenoBarrado() || barradoPelaCamada(camadasPresas(get().map, tipo))
+  /** Grava o lugar num passo do desfazer, com a hora que ele pediu à cena. */
+  const gravar = ({ map, lugar, avisos }: LugarPosto, hora: EscolhasDoLugar['hora']): LugarFeito => {
+    const daHora = naHoraDoLugar(map, ehDoDieselpunk(lugar.tipo) ? hora : undefined)
+    // O lugar da indústria tem andares, e cada peça já vem com o dela.
+    withHistory(() => daHora.map, undefined, ehDoDieselpunk(lugar.tipo) ? 'cadaUmNoSeu' : undefined)
+    return { lugar, avisos: [...avisos, ...daHora.avisos] }
+  }
   const novoId = (): string => crypto.randomUUID()
   const achar = (id: string): LugarNoMapa | undefined => get().map.lugares?.find((l) => l.id === id)
   return {
     porLugar: (escolhas, alvo, dados) => {
-      if (barrado()) return null
+      if (barrado(escolhas.tipo)) return null
       const { map, pisoAtivo } = get()
       const posto = comOLugar(map, pisoAtivo, escolhas, { alvo }, novoId, dados)
-      if (posto === null) return 'semEspaco'
-      withHistory(() => posto.map)
-      return { lugar: posto.lugar, avisos: posto.avisos }
+      return posto === null ? 'semEspaco' : gravar(posto, escolhas.hora)
     },
     lugarMexido: (id) => {
       const lugar = achar(id)
       return lugar !== undefined && foiMexido(get().map, lugar)
     },
     refazerLugar: (id, muda, zona) => {
-      if (barrado()) return null
+      const lugar = achar(id)
+      if (barrado(lugar?.tipo)) return null
+      // O trem dele nasce outro: quem está dentro ficaria sem saída. O do mestre continua na linha.
+      if (lugar !== undefined && seguraPorGenteNoTrem(trensNele(get().map, lugar).dele)) return 'comGente'
       const posto = refeito(get().map, id, muda, novoId, zona)
-      if (posto === null) return 'semEspaco'
-      withHistory(() => posto.map)
-      return { lugar: posto.lugar, avisos: posto.avisos }
+      return posto === null ? 'semEspaco' : gravar(posto, muda.hora)
     },
     tirarLugar: (id) => {
       const lugar = achar(id)
-      if (lugar === undefined || barrado()) return false
+      if (lugar === undefined || barrado(lugar.tipo)) return 'cadeado'
+      const { dele, doMestre } = trensNele(get().map, lugar)
+      if (seguraPorGenteNoTrem([...dele, ...doMestre])) return 'comGente'
       withHistory((map) => tirados(map, [lugar]))
-      return true
+      return 'saiu'
     },
     renomearLugar: (id, nome) => {
       const lugar = achar(id)
-      if (lugar?.placa === undefined || nomeEscrito(get().map, lugar) === null || barrado()) return
+      if (lugar?.placa === undefined || nomeEscrito(get().map, lugar) === null || barrado(lugar.tipo)) return
       const antes = nomeNaPlaca(get().map, lugar)
       if (antes === nome) return
       const salas = new Set(lugar.pecas.filter((p) => p.tipo === 'sala').map((p) => p.id))
@@ -64,7 +76,9 @@ export interface AcoesDosLugares {
   porLugar: (escolhas: EscolhasDoLugar, alvo: { readonly x: number; readonly y: number }, dados?: { readonly nome?: string; readonly zona?: string }) => LugarFeito | 'semEspaco' | null
   /** O mestre mudou ou apagou algo do que este lugar pôs? Refazer apagaria essas mudanças. */
   lugarMexido: (id: string) => boolean
-  refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string) => LugarFeito | 'semEspaco' | null
-  tirarLugar: (id: string) => boolean
+  /** `comGente` = há jogador num trem das linhas dele: nada muda, e o aviso da tela oferece tirá-los. */
+  refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string) => LugarFeito | 'semEspaco' | 'comGente' | null
+  /** `cadeado` = uma camada presa segurou. */
+  tirarLugar: (id: string) => 'saiu' | 'cadeado' | 'comGente'
   renomearLugar: (id: string, nome: string) => void
 }

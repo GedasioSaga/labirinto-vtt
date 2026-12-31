@@ -258,6 +258,19 @@ export function wallLetsSightThrough(wall: Wall, peekDoorIds?: ReadonlySet<strin
   return isDoorPassable(door) || door.kind === 'gate' || peekDoorIds?.has(wall.id) === true
 }
 
+/** Quanto cada pedaço da parede curva passa da ponta, em px: some na tela, e é bem mais que o erro do arredondamento. */
+const PASSA_DA_PONTA = 1e-6
+
+/**
+ * O pedaço da parede curva um nada mais comprido dos dois lados. O raio que vai direto à emenda de dois pedaços caía, pelo arredondamento, fora
+ * dos dois e seguia até a parede de trás; com dezenas de emendas na curva, isso acontecia em uma de cada quinze curvas.
+ */
+function comAsPontasPassando(w: Segment): Segment {
+  const comprimento = Math.hypot(w.x2 - w.x1, w.y2 - w.y1) || 1
+  const [dx, dy] = [((w.x2 - w.x1) / comprimento) * PASSA_DA_PONTA, ((w.y2 - w.y1) / comprimento) * PASSA_DA_PONTA]
+  return { x1: w.x1 - dx, y1: w.y1 - dy, x2: w.x2 + dx, y2: w.y2 + dy }
+}
+
 /**
  * Obstáculos de visão: paredes que a visão não atravessa (`wallLetsSightThrough`)
  * + borda do chão. `peekDoorIds`: portas que o jogador desta conta está espiando.
@@ -268,7 +281,7 @@ export function wallLetsSightThrough(wall: Wall, peekDoorIds?: ReadonlySet<strin
 export function visionSegments(map: MapData, peekDoorIds?: ReadonlySet<string>, naoTapam?: ReadonlySet<string>, alcance?: Parameters<typeof trechosDasCasas>[2]): Segment[] {
   const walls = map.walls
     .filter((w) => !wallLetsSightThrough(w, peekDoorIds))
-    .map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }))
+    .map((w) => (w.curva === undefined ? { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 } : comAsPontasPassando(w)))
   // CARIMBO com "Tapa a visão" (Fase 2): a pegada segura o olhar; sem nenhum, nada entra.
   // CASA LEVE do bairro (`regras/cidade/paredes.ts`): segura como parede; a que contém quem olha vem em `naoTapam`.
   // ROCHA da caverna (`regras/caverna/paredes.ts`): segura sempre, até de quem está dentro dela.

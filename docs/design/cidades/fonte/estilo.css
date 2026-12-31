@@ -58,7 +58,7 @@ button:disabled { cursor: not-allowed; }
 .vidro { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 12px; background: #0c0c0e; box-shadow: 0 0 0 1px var(--filete-forte), 0 10px 30px rgba(0, 0, 0, 0.5); }
 .mapa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; border-radius: inherit; }
 .mapa:focus-visible { box-shadow: none; outline: 1.5px solid rgba(224, 164, 74, 0.7); outline-offset: -1.5px; }
-.lado { min-height: 0; display: grid; align-content: start; }
+.lado { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 
 /* ---------------------------------------------------------------- por cima do mapa */
 .ferramentas { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: linear-gradient(180deg, var(--couro-3), var(--couro-1)); border: 1px solid var(--filete-forte); box-shadow: var(--float); }
@@ -111,7 +111,7 @@ button:disabled { cursor: not-allowed; }
 .gr-seg { display: flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--campo); border: 1px solid var(--filete); }
 .gr-seg__op { flex: 1 1 auto; min-width: 0; min-height: 28px; padding: 0 6px; border-radius: 6px; color: var(--dim); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background-color var(--fast) ease, color var(--fast) ease, transform var(--fast) var(--ease-out); }
 .gr-seg--duas { flex-wrap: wrap; }
-.gr-seg--duas .gr-seg__op { flex-basis: 31%; }
+.gr-seg--duas .gr-seg__op { flex-basis: 31%; min-width: max-content; }
 .gr-seg--soltos { flex-wrap: wrap; }
 .gr-seg--soltos .gr-seg__op, .gr-seg[aria-label='Classe'] .gr-seg__op { min-width: max-content; }
 .gr-seg__op:active:not(:disabled) { transform: scale(0.97); }

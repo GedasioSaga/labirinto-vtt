@@ -214,22 +214,23 @@ function outlineRevealsZone(outline: readonly RegionPoint[], zone: ZoneProbe, sl
 /**
  * As zonas em que a PEÇA DE CHÃO entra escondendo algo. Ela não tem contorno em polígono (borda com ruído, corredor,
  * blocos): o contorno sai de marching squares em volta da zona, com a imprecisão da grade somada à tolerância.
+ * `folga`, aqui e nas duas funções de baixo: até quantos px depois do corte a peça só encosta, e vai como é.
  */
-export function zonesRevealedByFloor(piece: FloorPiece, probes: readonly ZoneProbe[]): ZoneProbe[] {
+export function zonesRevealedByFloor(piece: FloorPiece, probes: readonly ZoneProbe[], folga = 0): ZoneProbe[] {
   if (probes.length === 0) return []
   const box = pieceBounds(piece)
   return probes.filter((z) => {
     if (!boxesOverlap(box, z)) return false
     const { rings, step } = floorOutlinesAroundZone(piece, z)
-    return rings.some((ring) => outlineRevealsZone(ring, z, step))
+    return rings.some((ring) => outlineRevealsZone(ring, z, step + folga))
   })
 }
 
 /** As zonas em que o contorno ENTRA escondendo algo (`outlineRevealsZone`); a caixa descarta antes a que ele nem alcança. */
-export function zonesRevealedByOutline(outline: readonly RegionPoint[], probes: readonly ZoneProbe[]): ZoneProbe[] {
+export function zonesRevealedByOutline(outline: readonly RegionPoint[], probes: readonly ZoneProbe[], folga = 0): ZoneProbe[] {
   const box = probes.length === 0 ? null : boxOf(outline)
   if (box === null) return []
-  return probes.filter((z) => boxesOverlap(box, z) && outlineRevealsZone(outline, z, 0))
+  return probes.filter((z) => boxesOverlap(box, z) && outlineRevealsZone(outline, z, folga))
 }
 
 /**
@@ -447,11 +448,11 @@ function isRing(ring: RegionPoint[] | null): ring is RegionPoint[] {
 const outlineClipCache = new WeakMap<RegionPoint[], { key: string; outline: RegionPoint[] | null }>()
 
 /** O contorno da Sala recortado na borda das zonas (`outlineWithoutZones`); `null` se sumir. Cacheado pelo array imutável de pontos. */
-export function regionOutsideZones(points: RegionPoint[], zones: readonly ZoneProbe[]): RegionPoint[] | null {
-  const key = zonesKey(zones)
+export function regionOutsideZones(points: RegionPoint[], zones: readonly ZoneProbe[], folga = 0): RegionPoint[] | null {
+  const key = `${folga}|${zonesKey(zones)}`
   const cached = outlineClipCache.get(points)
   if (cached !== undefined && cached.key === key) return cached.outline
-  const outline = outlineWithoutZones(points, zones, 0)
+  const outline = outlineWithoutZones(points, zones, folga)
   outlineClipCache.set(points, { key, outline })
   return outline
 }

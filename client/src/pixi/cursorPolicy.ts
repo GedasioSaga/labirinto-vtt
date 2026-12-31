@@ -1,4 +1,5 @@
 import type { DrawingTool } from '../types/tools'
+import type { ModoDoBairro } from '../stores/ferramentaDoBairro'
 import type { ModoDaCaverna } from '../stores/ferramentaDaCaverna'
 import type { ModoDoRelevo } from '../stores/ferramentaDoRelevo'
 
@@ -70,6 +71,8 @@ export type GestureMode =
   | 'resizing-stair'
   // Alça de curvar da cerca (pixi/cercaCurvaGesture.ts).
   | 'curving-fence'
+  // Alça de curvar da parede (pixi/paredeCurvaGesture.ts).
+  | 'curving-wall'
   // Alça de ponta da porta (pixi/doorEndGesture.ts).
   | 'resizing-door'
   | 'dragging-line-point'
@@ -186,7 +189,7 @@ export interface ResolveCursorInput {
    */
   spaceHeld: boolean
   /** O modo do cartão da ferramenta Bairro: Mover e Apagar não traçam nada. */
-  modoDoBairro?: 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar' | 'cais' | 'agua'
+  modoDoBairro?: ModoDoBairro
   /** O modo do cartão da ferramenta Caverna: o Mover não cava. */
   modoDaCaverna?: ModoDaCaverna
   /** O modo do cartão da ferramenta Relevo: o Mover não ergue nada, e o Apagar aponta. */
@@ -468,6 +471,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'resizing-stair':
     // Alça de curvar da cerca: a mesma mão fechada da alça de curvar da escada.
     case 'curving-fence':
+    case 'curving-wall':
     // Alça de ponta da porta: a mesma mão fechada, segurando a ponta.
     case 'resizing-door':
     // Onda 3, item 18 — mesma leitura de `dragging-light-radius`: mão

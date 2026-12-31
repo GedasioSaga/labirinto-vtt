@@ -38,6 +38,10 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAnda>> = {
   furgao: { frente: () => DIREITA, lugares: 8 },
   caminhao: { frente: () => DIREITA, lugares: 3 },
   foodTruck: { frente: () => DIREITA, lugares: 3 },
+  // O dieselpunk (31/12/2026). O avião é só objeto: quem voa precisa das versões de quem cai (`lib/mobilia/destrocos.ts`).
+  caminhaoAntigo: { frente: () => DIREITA, lugares: 3 },
+  meiaLagarta: { frente: () => DIREITA, lugares: 8 },
+  tanqueDeGuerra: { frente: () => DIREITA, lugares: 4 },
   // Os que voam (29/12/2026).
   dirigivelDeGomos: { frente: () => DIREITA, lugares: 12, voa: true },
   dirigivelPequeno: { frente: () => DIREITA, lugares: 4, voa: true },

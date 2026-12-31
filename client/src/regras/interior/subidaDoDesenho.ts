@@ -69,7 +69,7 @@ const SOBE: Tabela = {
 
 /** A altura cresce com o objeto: aqui, a do tamanho de fábrica. */
 const SOBE_COM_O_TAMANHO: Tabela = {
-  'barril/tombado': 25, 'bau/comTesouro': [65, 47, 18, 47], 'bau/vazio': [65, 47, 18, 47], lampiao: 113, 'lampiao/posteDeRua': [119, 113, 121, 127],
+  'barril/tombado': 25, 'bau/comTesouro': [65, 47, 18, 47], 'bau/vazio': [65, 47, 18, 47], lampiao: 113, 'lampiao/posteDeRua': [119, 113, 121, 127], 'lampiao/posteApagado': [70, 68, 72, 77],
   'lampiao/posteAGas': 155, poco: 7, 'poco/comTelhado': 10, fornalha: [70, 41, 34, 56], caldeirao: 15, pedraDeAmolar: 31, suporteDeArmas: [73, 49, 89, 43],
   antenaParabolica: [57, 50, 37, 54], tonelDeAdega: [85, 61, 73, 61], anforasDeBarro: [21, 22, 0, 16], placaDeLoja: [79, 64, 74, 64], balancaDeMercador: 37,
   tendaDeAdivinha: 47, gaiolaComAves: [35, 23, 22, 34], braseiro: 36, blocoDeInscricoesAzul: 91, blocoDeInscricoesVermelho: 91, blocoDeInscricoesDourado: 91,
@@ -179,6 +179,10 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   heliceDeVento: [58, 38, 27, 53], 'heliceDeVento/seisPas': 56, 'heliceDeVento/quebrada': [58, 0, 0, 53], portaoDaBase: [52, 57, 48, 57], muretaDaBase: [17, 22, 17, 22],
   'muretaDaBase/comPilares': 30, trepadeiraDeParede: [6, 4, 0, 1], 'canosDeParede/comCurva': [4, 2, 5, 2], 'antenaGiratoria/colossal': [59, 62, 58, 40],
   'sacosDeAreia/emCurva': [22, 15, 4, 14], 'sacosDeAreia/pilhaAlta': [17, 12, 17, 15],
+  // O vulcão (30/12/2026).
+  geiserDeVapor: [0, 0, 8, 0], colunaDeBasalto: [38, 17, 21, 17], 'colunaDeBasalto/emDegraus': [15, 4, 14, 23], 'colunaDeBasalto/tombada': [8, 7, 11, 12],
+  altarDeLava: [18, 15, 18, 15], forjaDeLava: [42, 17, 4, 23], estatuaDePedraNegra: [31, 33, 28, 33], 'estatuaDePedraNegra/partida': [0, 9, 0, 7],
+  casaNaCinza: [26, 37, 35, 30], 'casaNaCinza/queimada': [13, 13, 11, 8], 'casaNaCinza/soAsVigas': [9, 15, 9, 4],
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
   // Os pontos turísticos (30/12/2026): as peças novas e as versões novas de quatro de antes.
   montanhaRussa: [0, 2, 6, 0], barcoQueBalanca: [51, 34, 50, 4], 'barcoQueBalanca/listrado': [51, 23, 50, 0], 'barcoQueBalanca/gasto': [51, 8, 50, 30],
@@ -186,6 +190,19 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   bilheteria: [43, 41, 26, 41], 'bilheteria/pedra': [50, 49, 33, 49], portalDoPasseio: [54, 61, 54, 62], jaulaDoCirco: [32, 34, 31, 34], fonteDancante: 4, poltronasDeTeatro: [14, 22, 26, 22],
   'barracaDeJogosDaFeira/tiroAoAlvo': [36, 32, 12, 33], 'barracaDeJogosDaFeira/argolas': [36, 32, 12, 33], 'barracaDeJogosDaFeira/pescaria': [36, 32, 12, 33],
   'coreto/grande': [23, 23, 9, 23], 'coreto/deFerro': [35, 35, 22, 35], 'carrossel/grande': 0, 'carrossel/doisAndares': 0, 'carrossel/enferrujado': [0, 37, 38, 21],
+  // O dieselpunk (31/12/2026): as dezesseis peças novas e as versões novas das de antes.
+  chamineDeFabrica: 33, 'chamineDeFabrica/baixa': [25, 24, 24, 24], 'chamineDeFabrica/alta': [52, 53, 51, 53], 'chamineDeFabrica/quebrada': [22, 38, 21, 17],
+  turbogerador: [29, 13, 28, 16], motorADiesel: [24, 16, 20, 21], esteiraDeCarga: [26, 29, 25, 29], prensaHidraulica: [50, 31, 3, 31],
+  'prensaHidraulica/travada': [50, 31, 8, 31], fornoDeFundicao: [36, 38, 27, 11], ponteRolante: [55, 67, 54, 67], letreiroDeco: [18, 10, 17, 10],
+  sirene: [12, 12, 7, 12], relogioDePonto: [11, 10, 10, 10], 'relogioDePonto/parado': [11, 10, 11, 10], bombaDePetroleo: [14, 20, 14, 35],
+  'bombaDePetroleo/parada': [16, 20, 24, 38], bombaDeGasolina: [31, 20, 30, 20], caminhaoAntigo: [37, 41, 36, 13], 'caminhaoAntigo/deCarga': [18, 22, 21, 13],
+  'caminhaoAntigo/deTanque': [36, 44, 35, 13], 'caminhaoAntigo/queimado': [18, 21, 18, 13], meiaLagarta: [16, 27, 16, 13], 'meiaLagarta/deLona': [36, 45, 36, 13],
+  tanqueDeGuerra: [8, 13, 8, 34], 'tanqueDeGuerra/deDoisCanhoes': [9, 13, 9, 34], 'tanqueDeGuerra/queimado': [8, 13, 37, 15], aviaoAHelice: [21, 42, 21, 0],
+  'aviaoAHelice/caido': [21, 42, 48, 0], 'torreDeResfriamento/deConcreto': [27, 26, 26, 26], 'torreDeResfriamento/rachada': [27, 26, 38, 26],
+  'tanqueDeCombustivel/rebitado': [17, 17, 17, 11], 'tanqueDeCombustivel/estourado': [17, 17, 17, 11], 'siloDeGraos/deAco': [45, 44, 37, 44],
+  'siloDeGraos/bateria': [30, 63, 17, 63], 'canoGrosso/vazandoOleo': [29, 30, 28, 30], 'mesaDeComando/deUsina': [30, 26, 21, 26],
+  'elevadorDeGrade/deCarga': [44, 43, 43, 43], 'holofoteDeVigia/deBusca': [13, 13, 11, 13], 'bunkerDeConcreto/comSeteiras': [0, 6, 2, 14],
+  'bunkerDeConcreto/arrombado': [0, 6, 2, 5], 'barreiraDeConcreto/dentes': [11, 0, 12, 0], 'moto/comCarroLateral': [22, 14, 9, 14], 'estatua/deco': [16, 14, 21, 14],
   // A 2ª parte dos pontos turísticos (31/12/2026).
   torreDoRelogio: [63, 54, 54, 91], 'torreDoRelogio/tijolo': [65, 42, 42, 42], 'torreDoRelogio/gasta': 54, lunetaDeMirante: [23, 12, 28, 13],
   'lunetaDeMirante/deMoeda': [23, 17, 28, 17], 'lunetaDeMirante/coberta': [20, 11, 21, 11], trampolim: [6, 18, 17, 18], 'trampolim/torre': [33, 45, 44, 45],

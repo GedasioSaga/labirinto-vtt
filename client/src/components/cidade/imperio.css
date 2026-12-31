@@ -1,0 +1,63 @@
+/* O cartão da capital (P57): os três botões, os monumentos em pastilhas e as cores da bandeira. */
+.lb-imperio-prontos {
+  display: grid;
+  gap: 6px;
+}
+
+.lb-imperio-quais {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lb-imperio-cores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lb-imperio-cor {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  outline-offset: 2px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+
+.lb-imperio-cor:active {
+  transform: scale(0.94);
+}
+
+.lb-imperio-cor[aria-pressed='true'] {
+  border-color: var(--lb-color-parchment);
+}
+
+.lb-imperio-cor--sua {
+  overflow: hidden;
+  background: none;
+}
+
+.lb-imperio-cor--sua::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.lb-imperio-cor--sua::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-imperio-cor {
+    transition: none;
+  }
+}
+
+.lb-imperio-setas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}

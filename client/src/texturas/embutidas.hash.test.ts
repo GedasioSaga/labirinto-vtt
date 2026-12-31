@@ -166,6 +166,9 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'areia-com-ondas-molhada': '36faf0a6dd4fe4724127f6da032e3c3707f5a08dfc6024df2178e575fd524e7e',
   'areia-com-ondas-deserto': '29dca253b96cd82fe8f9837ef8ccc661e85a231c85cf745fab31fd05c3937aa4',
   'areia-com-ondas-laranja': '22aab8210e8df7e5ec9a758626e8bce62ab2b4de1488bf12dea6a2e53dbe7ceb',
+  // As areias em volta das cidades nasceram depois da F5 (30/12/2026): o hash é o do código que as criou.
+  'areia-do-deserto': '8ff47fd0e2e77520490f1c5d2d07735e117716a19e12108b09e63cf179c2e4ec',
+  'areia-de-ferro': 'fbee50db49dd89011df05cffb9c70568ff5641ae104d01f8884c4363837c2f80',
   'grama-de-laminas': '2410451ef42ec09019e63bb9d8258edce0075da0f50488c69634c813001946b1',
   'grama-de-laminas-curta': '87a3cc967df4ff2469e4b18b9d61a9eef6fa784067dc55f672abf7370ec00ee9',
   'grama-de-laminas-alta': '18838aeeecd46d5faa7093db758d7c0d17e6b531eeebb627d00abe9e7f9eb80c',
@@ -249,6 +252,26 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'claro-de-sol': 'de0df9fb916e817b853dc9ec8252b434e37bde8c92f0ace1f0db8632ea18e666',
   'claro-de-sol-dia': '8fb1e3e28b15e5da3b4e03df3500e84266d4b6ceaaf013a2062c71777fa0223e',
   'claro-de-sol-luar': '91eba9265c182fdf2a476c7b3dadd5bc762b1e6dd98026d7c78aa215041a1fa8',
+  // O vulcão (30/12/2026).
+  'crosta-com-brasa': '553f1a4ea9454894159d68aced934753cf19ff088c785d2ecf5f91a59c04c8ae',
+  'crosta-com-brasa-viva': '45d2a4989155ac4bec5521a7dc31211dae53ce55bdf717209ae48045c73640be',
+  'cinza-funda': '3fe6a3e88534d2d571578756c38973704b378205dba283446b2beda4d89c55c8',
+  'cinza-funda-com-pedras': 'e922efbc98c919ff953d0fec9b23adcefdb2d756250871673a1f03e1bcf4e610',
+  obsidiana: 'a0fd4f0a2f2058bb1f3cdaa7d762fcc77910ffe152f7db5ad3caf039e2ad5e0c',
+  'obsidiana-com-brasa': 'bdc3d22008740a50f4e3d88dc0086b548aaf25238a1b653b176de824f26df265',
+  // O dieselpunk (31/12/2026).
+  'concreto-com-trilho': 'fa9e839b2188080159fe11d37fd9f51b06ecd2f345a0689a05833207daa2cb72',
+  'concreto-com-trilho-em-pe': '5a04769565c34e0209ec8d13836cec5abe9bb75106ef85c69e13408691ef6afc',
+  'chapa-xadrez': 'b851004f7611ef6747b6b29d07f9cbeeb9e95ec584b374901874094e46a5d9cc',
+  'chapa-xadrez-com-oleo': '5a507fb09b367380cce259467aebfb9e66f8d4f3e5f6a9a78d161c02956252df',
+  'grelha-sobre-vapor': 'fea8aff746c6c19a0486d3c6e3b08f67bb5de7724969be98827446e0056a6252',
+  'grelha-sobre-vapor-verde': '03a755a924617c9d23690e17e0c56c4d1786eec554b56380ce541eb46b9b5035',
+  'ladrilho-de-fabrica': '1ac4e821a03296b2c60c08986ad92af7b7f44dea6344a3f14098b82fc278c8ef',
+  'ladrilho-de-fabrica-gasto': '39e358899da9035edb8efab7dbf142c90298f26d5d9b2ae82180f4fd6801faed',
+  'asfalto-com-oleo': '569fce4cb305aa993c79ce1e4ed93180c5c32e16601dee18cfab572be8da4a97',
+  'asfalto-com-oleo-remendado': '435f3c5c8b58e2214ba0ae8e725ae5cfc5009c05fe57f1582c5b0fc61aaee84a',
+  'patio-de-carvao': '053ad08d9eae9d199d4bf67537611566c63fe40d74d26fb4063ca9ae3094b4e3',
+  'patio-de-carvao-com-trilha': 'b87f51b6c7c6f013b0d05142c1cdd77e6c915e5e41c3bb29a588f4d63629bb7e',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {

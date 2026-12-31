@@ -623,6 +623,14 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
     'caldeiraAVapor', 'caldeiraColossal', 'chamineIndustrial', 'bombaDePistao', 'dinamoGigante', 'painelDeAlavancas', 'automato', 'carrinhoDeMina', 'fole', 'ventiladorGigante',
   ],
   canosEEngrenagens: ['cano'],
+  // O que já existia na fábrica, na usina, no quartel e na rua, e o dieselpunk também tem (31/12/2026).
+  dieselpunk: [
+    'torreDeResfriamento', 'tanqueDeCombustivel', 'siloDeGraos', 'canoGrosso', 'mesaDeComando', 'elevadorDeGrade', 'holofoteDeVigia', 'bunkerDeConcreto', 'barreiraDeConcreto', 'moto', 'estatua',
+    'chamineIndustrial', 'gerador', 'geradorDeFora', 'dinamoGigante', 'cadinhoDeFundicao', 'tubulao', 'manivelaDeValvula', 'painelDeValvulas', 'guindasteDeTorre', 'guindasteDePorto', 'conteiner',
+    'posteDeFio', 'fioEsticado', 'arameFarpado', 'ouricoAntitanque', 'torretaEmDomo', 'canhaoDeCasamata', 'armarioDeFerro', 'dirigivelDeGuerra',
+  ],
+  // O que já existia e serve ao vulcão (30/12/2026). A árvore queimada é carimbo, como toda árvore (`lib/naturezaNoCarimbo.ts`).
+  vulcao: ['respiradouroVulcanico', 'ponteDeRochas', 'ponteDeCorrente', 'cristaisQueBrilham', 'ossadaGigante', 'fornalha'],
   // Os cabos de atracar e o que a base no céu tem e já existia na fábrica, no porto e na praça (30/12/2026).
   ceu: ['feixeDeCabos', 'cordaEsticada', 'guindasteDeTorre', 'antenaGiratoria', 'farol', 'holofoteGiratorio', 'elevadorDeGrade', 'posteComRelogio'],
   // Os aparelhos que já existiam em outros grupos (28/12/2026).

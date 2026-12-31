@@ -96,6 +96,7 @@ import { parseRecoveryCopy, serializeRecoveryCopy } from './recoveryCopy'
 import { captureEditorWork, restoreRecoveryCopy } from '../stores/recoveryAutosave'
 import { gravarBiblioteca, lerBiblioteca } from '../documentos/biblioteca'
 import { gravarConjuntos, lerConjuntos } from '../conjuntos/conjuntosSalvos'
+import { gravarModelos, lerModelos } from '../loja/modelos/modelosSalvos'
 import { createHostBridge } from '../net/hostBridge'
 import { gravarMeusPuzzles } from '../puzzles/meusPuzzles'
 import { acervoVazio, gravarAcervoDeItens } from './acervoDeItens'
@@ -729,6 +730,7 @@ const QUEM_GRAVA_NA_PASTA_DO_APP: Readonly<Record<string, Readonly<Record<string
   // Só lê: a conferência de "Limpar os que não uso", na aba Puzzles.
   'lib/textosDoPrograma.ts': {},
   'lib/tokenLibrary.ts': { 'tokens/acervo.json': 'entra', 'tokens/token_t1.webp': 'fora' },
+  'loja/modelos/modelosSalvos.ts': { 'lojas/modelos.json': 'entra', 'lojas/modelos.json.anterior': 'fora' },
   'net/nuvem/discoDaNuvem.ts': { 'nuvem/campanhas.json': 'fora' },
   'net/nuvem/migracaoDaMochila.ts': { 'pastas/p1/migracao-da-mochila.json': 'entra', 'pastas/p1/rpg.json.antes-da-mochila': 'fora' },
   'puzzles/meusPuzzles.ts': { 'puzzles/puzzles.json': 'entra' },
@@ -748,6 +750,7 @@ async function gravarAsBibliotecas(pastaId: string): Promise<void> {
     await gravarCatalogo(SISTEMA_ONE_PIECE.id, [])
     await gravarMeusPuzzles([])
     await gravarConjuntos([])
+    await gravarModelos([])
     await gravarBibliotecaGlobal(bibliotecaDeSonsVazia())
     await anotarAventurasMigradas([vez])
     await criarPastaNoAcervo(vez)
@@ -1070,6 +1073,18 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria a festa, a arrumação guardada e o pedaço: ele abre só para leitura').toMatchObject({ versaoDoFormato: 53 })
     expect(cais.tokens, 'o lojista que virou ficha, com quem ele é no censo e o dia dele').toEqual([LOJISTA_DO_CAIS])
     expect(hasUnsavedWork()).toBe(false)
+
+    // A LOJA NA VITRINE (30/12/2026): o mestre a arruma, guarda como modelo e salva; as duas voltam inteiras.
+    const { renovouNoDia: _dia, ...vitrine } = LOJA_DO_CAIS.vitrine
+    const modelo = { id: 'modelo-1', nome: 'A do cais', loja: { nome: LOJA_DO_CAIS.nome, itens: LOJA_DO_CAIS.loja, vitrine } }
+    useMapStore.getState().applyPlayerChange((mapa) => ({ ...mapa, pins: [LOJA_DO_CAIS] }))
+    await gravarModelos([modelo])
+    await salvarComoOApp()
+    esvaziarAMemoria()
+    await abrirComoOApp(`${PASTA_DA_CIDADE}/map.json`)
+    expect(useMapStore.getState().map.pins, 'o lugar, as prateleiras, as regras e o que cada mercadoria tem').toEqual([LOJA_DO_CAIS])
+    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria a vitrine: ele abre só para leitura').toMatchObject({ versaoDoFormato: 62 })
+    expect((await lerModelos()).modelos, 'a loja guardada').toEqual([modelo])
   })
 
   it('o torto da cidade viva (andares 99, jeito inventado, zona de tipo errado) sai com aviso e o resto vale (contrato da V4)', async () => {
@@ -1585,7 +1600,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 52 a que tem a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 49 a que tem trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo e ponte, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 52 a que tem a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 59 a que tem o vulcão em erupção, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo e ponte, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1611,7 +1626,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 49], [FAROL, 52]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 59], [FAROL, 60]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1689,8 +1704,9 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"trens"', NOME_DO_TREM, 'trem_do_porto', 'vagao_do_ferro', '"noTunel"',
       '"estacoes"', NOME_DA_ESTACAO_OCULTA, 'estacao_da_vila', 'estacao_oculta', '"esperaS"', '"passaDireto"', 'metro_da_vila', 'carro_da_ponta',
       '"cidade"', '"terras"', '"tem"', '"bairros"', NOME_DO_BAIRRO, 'rua_do_bairro', '"vazios"', '"proximo"', '"paleta"', '"marcas"',
+      '"monumentos"', '"aquedutos"', '"obras"', '"classe"', '"muralhas"', 'Templo do Farol',
       '"cavernas"', '"ligacoes"', '"pronta"', '"marca"', '"corda"',
-      '"alturas"', '"formas"', '"patamares"', '"neveAcimaDe"', '"veLonge"', 't_guarda_da_ponte',
+      '"alturas"', '"formas"', '"patamares"', '"neveAcimaDe"', '"veLonge"', 't_guarda_da_ponte', '"vulcao"', '"quantoDano"', '"erupcaoNaTela"', 'agua_do_vulcao',
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
     ]
@@ -2012,6 +2028,21 @@ const QUADRO_DO_CAIS: Prop = {
 const EXTINTOR_DO_CAIS: Prop = { ...criarMovel('extintor', { x: 100, y: 100 }, 64, 'extintor_do_cais'), extintor: { cargas: 5, usadas: 2, alcance: 6 } }
 const GAVETEIRO_DO_CAIS: Prop = { ...criarMovel('gaveteiroDeArquivo', { x: 400, y: 100 }, 64, 'gaveteiro_do_cais'), conteudo: { itens: [], moedas: 7, armadilha: null, abreCom: 'Chave do cais' } }
 const PECAS_DO_CAIS: Prop[] = [PORTICO_DO_CAIS, QUADRO_DO_CAIS, EXTINTOR_DO_CAIS, GAVETEIRO_DO_CAIS]
+/** A LOJA NA VITRINE (30/12/2026, formato 62): o que o mestre muda nela, fora do padrão. */
+const LOJA_DO_CAIS = {
+  id: 'pin_loja', x: 320, y: 320, kind: 'exclamacao', nome: 'Boticário do Cais', description: 'Sinos na porta.', image: null,
+  loja: [
+    { id: 'm_corda', nome: 'Corda', preco: '40', estoque: 3, prateleira: 'pr_2', destaque: true, expor: 'pe', novidade: true, defeito: 'Uma ponta desfiada.', comum: 5 },
+    { id: 'm_frasco', nome: 'Frasco azul', preco: '1200', escondida: true },
+  ],
+  vitrine: {
+    cenario: 'boticario', fundo: `midia:${MIDIA}`, quem: { nome: 'A dona do cais', imagem: `midia:${MIDIA}` }, jeito: 'orgulhoso', humor: 40, porPagina: 12,
+    prateleiras: [{ id: 'pr_1', nome: 'Ervas' }, { id: 'pr_2', nome: 'Viagem' }],
+    regras: { pechincha: { liga: true, valor: 25 }, troca: { liga: true } },
+    noticias: [{ id: 'n_1', nome: 'Tempestade no mar', categoria: 'Viagem', pct: 30, ligada: true }],
+    renovouNoDia: 12,
+  },
+} satisfies MapData['pins'][number]
 
 function cenaDoCais(): MapData {
   return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS, PEDACO_DA_TORRE], festaNoMapa: FESTA_DO_CAIS, arrumacoesGuardadas: guardadasDoCais(), predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: PECAS_DO_CAIS }

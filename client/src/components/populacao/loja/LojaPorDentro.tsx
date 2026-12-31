@@ -7,21 +7,22 @@ import { lerOAcervoSeFaltar } from '../../../stores/acervoDeItensStore'
 import { periodoDaSessao, useAdventureStore } from '../../../stores/adventureStore'
 import { goToMapObject } from '../../../stores/mapObjectNavigation'
 import { useMapStore } from '../../../stores/mapStore'
+import { useTelaDaLojaStore } from '../../../stores/telaDaLojaStore'
 import { cenaAbertaDaVida, useVidaStore } from '../../../stores/vidaStore'
 import { horaDaCena } from '../../../lib/periodo'
 import { buildPin } from '../../../lib/fabricaDoMapa/pinos'
-import { novaMercadoria } from '../../../lib/loja'
 import { mapObjectKey, mapObjectOf } from '../../../lib/mapObjects'
 import { pinMasterLabel } from '../../../lib/pins'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { Figurante } from '../../../lib/vida/tipos'
 import { chaveDoMorador, moradiaDaCena, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
 import { pontoNoLugar } from '../../../regras/moradia/lugares'
+import { comALista, ehLoja, lojaNova } from '../../../regras/loja/regrasDoPino'
 import { quantoPaga } from '../../../regras/populacao/loja/balcao'
 import { LETRAS_DO_BOATO } from '../../../regras/populacao/loja/boato'
-import { AJUDANTES_MAX, FILA_MAX, PAGA_MAX, PAGA_PADRAO } from '../../../regras/populacao/loja/limites'
+import { AJUDANTES_MAX, FILA_MAX } from '../../../regras/populacao/loja/limites'
 import { lugaresDaFila, pessoasDasLojas, type PessoaDaLoja } from '../../../regras/populacao/loja/pessoas'
-import { PinLojaControls, idAleatorio } from '../../PinLojaControls'
+import { PinLojaControls } from '../../PinLojaControls'
 import { Acoes, Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoNum } from '../../grimorio/CampoNum'
@@ -34,7 +35,6 @@ import './lojaPorDentro.css'
 import * as L from './rotulosDaLoja'
 
 const FILA_AO_LIGAR = 3
-const PASSO_DO_QUANTO_PAGA = 5
 
 export function LojaPorDentro({ loja }: { loja: LojaComDono }) {
   if (loja.lugar === null || loja.falta === 'balcao') return null
@@ -56,7 +56,7 @@ function Mercadorias({ loja }: { loja: LojaComDono }) {
   if (pino === undefined) {
     // Um ponto com mercadorias que já está dentro da loja serve: ninguém monta a mesma banca duas vezes. O de outra loja não.
     const deOutra = new Set(lojas?.flatMap((l) => (l.id !== id && l.banca !== undefined ? [l.banca] : [])))
-    const daqui = pins.filter((p) => p.loja !== undefined && !deOutra.has(p.id) && loja.lugar !== null && pontoNoLugar(loja.lugar, pisoDe(p), p.x, p.y))
+    const daqui = pins.filter((p) => ehLoja(p) && !deOutra.has(p.id) && loja.lugar !== null && pontoNoLugar(loja.lugar, pisoDe(p), p.x, p.y))
     const criar = (): void => {
       const { posto } = loja
       const balcao = useMapStore.getState().map.props.find((p) => p.id === posto?.propId)
@@ -67,7 +67,7 @@ function Mercadorias({ loja }: { loja: LojaComDono }) {
       const segredo = parte?.tipo === 'sala' && (parte.raiz.secret === true || parte.raiz.room?.nameHiddenFromPlayers === true)
       const nomeDaSala = segredo ? '' : (loja.lugar?.nome.trim() ?? '')
       const pino = buildPin(`pin_${crypto.randomUUID()}`, { x: balcao.x, y: balcao.y }, 'exclamacao')
-      porMercadorias(id, { ...pino, nome: nomeDaSala || 'Balcão da loja', loja: [novaMercadoria(idAleatorio())], ...(posto.piso === 0 ? {} : { piso: posto.piso }) })
+      porMercadorias(id, { ...pino, nome: nomeDaSala || 'Balcão da loja', ...lojaNova(), ...(posto.piso === 0 ? {} : { piso: posto.piso }) })
     }
     return (
       <Parte titulo={L.MERCADORIAS}>
@@ -85,18 +85,20 @@ function Mercadorias({ loja }: { loja: LojaComDono }) {
       </Parte>
     )
   }
-  const paga = quantoPaga(loja.loja)
   const mostrar = (): void => {
     const entrada = mapObjectOf(useMapStore.getState().map, mapObjectKey('pin', pino.id))
     if (entrada !== null) goToMapObject(entrada)
   }
   return (
     <Parte titulo={L.MERCADORIAS} resumo={L.resumoDasMercadorias((pino.loja ?? []).filter((m) => m.nome.trim() !== '').length)}>
-      <CampoLiga rotulo={L.VENDE_SOZINHO} ajuda={L.AJUDA_DO_VENDE_SOZINHO} ligado={loja.loja.pergunta !== true} onChange={(sozinho) => mudarLojaPorDentro(id, { pergunta: !sozinho })} />
-      <CampoLiga rotulo={L.COMPRA_DELES} ajuda={L.AJUDA_DO_COMPRA} ligado={paga > 0} onChange={(compra) => mudarLojaPorDentro(id, { paga: compra ? null : 0 })} />
-      {paga > 0 && <CampoNum rotulo={L.QUANTO_PAGA} valor={paga} min={PASSO_DO_QUANTO_PAGA} max={PAGA_MAX} passo={PASSO_DO_QUANTO_PAGA} unidade="%" nome="quanto a loja paga" onChange={(n) => mudarLojaPorDentro(id, { paga: n === PAGA_PADRAO ? null : n })} />}
+      <p className="gr-nota">{L.resumoDasRegras(loja.loja.pergunta !== true, quantoPaga(loja.loja))}</p>
+      <Acoes>
+        <Botao variante="latao" tamanho="p" onClick={() => useTelaDaLojaStore.getState().abrir(pino.id)}>
+          {L.ABRIR_A_VITRINE}
+        </Botao>
+      </Acoes>
       <GrupoAvancado rotulo="Lista e preços" abertoInicial={(pino.loja ?? []).every((m) => m.nome.trim() === '')}>
-        <PinLojaControls loja={pino.loja ?? []} embutido onChange={(itens) => updatePin(pino.id, { loja: itens ?? [] })} />
+        <PinLojaControls loja={pino.loja ?? []} vitrine={pino.vitrine} embutido onChange={(itens) => updatePin(pino.id, comALista(useMapStore.getState().map, pino, itens ?? []))} />
       </GrupoAvancado>
       <Acoes>
         <Botao variante="fantasma" tamanho="p" onClick={mostrar}>

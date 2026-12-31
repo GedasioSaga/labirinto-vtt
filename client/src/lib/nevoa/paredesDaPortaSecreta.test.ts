@@ -52,8 +52,8 @@ const DA_VIZINHA: Partial<Wall> = {
   blocksMove: false, wallKind: 'interior', regionId: 'r-salao', regionEdgeIndex: 0, thickness: 'thick', lineStyle: 'straight', locked: true, naImagem: true, feitio: 'linha', material: 'tijolo',
   color: '#aa3311', desenhoId: 'd1', planta: { casa: 'r-salao', assinatura: 'x' }, alturaDaSombra: 3, piso: 0, camada: 'decoracao',
 }
-/** Os que a vizinha do disfarce não tem: a posição, o id, e a parede que não é lisa (porta, janela, invisível, que deixa ver). */
-const FORA_DA_CARA = ['id', 'x1', 'y1', 'x2', 'y2', 'blocksLight', 'door', 'hidden', 'janela', 'janelaDePerto', 'grade']
+/** Os que a vizinha do disfarce não tem: a posição, o id, e a parede que não é lisa (porta, janela, invisível, que deixa ver). A curva é conta do mestre. */
+const FORA_DA_CARA = ['id', 'x1', 'y1', 'x2', 'y2', 'blocksLight', 'door', 'hidden', 'janela', 'janelaDePerto', 'grade', 'curva']
 
 describe('a porta secreta e a parede da sala secreta chegam como a parede de verdade', () => {
   it('SEGURANÇA: campo a campo, o trecho é o da parede lisa (campo novo da parede entra na conta)', () => {
