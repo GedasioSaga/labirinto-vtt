@@ -511,6 +511,10 @@ const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'prensaHidraulica', 'fornoDeFundicao', 'bombaDePetroleo', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
   // O vulcão (30/12/2026): a fileira de basalto e a casa soterrada.
   'colunaDeBasalto', 'casaNaCinza',
+  // A Marinha de guerra (31/12/2026): os dois prédios e a estátua. A muralha não: quem segura a ficha é a altura dela.
+  'casamata', 'torreDeComando', 'estatuaDoAlmirante',
+  // A 2ª parte (31/12/2026): a torre do relógio, a de luz, o quiosque e o abrigo do bicho.
+  'torreDoRelogio', 'torreDeLuz', 'quiosqueDePalha', 'abrigoDoBicho',
 ])
 
 /**

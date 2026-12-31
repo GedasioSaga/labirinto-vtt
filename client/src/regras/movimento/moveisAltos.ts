@@ -25,10 +25,12 @@ const BAIXOS: readonly TipoMobilia[] = [
   'cancelaListrada',
   // A mureta e o poste com corrente da base (30/12/2026).
   'muretaDaBase', 'posteComCorrente',
+  // A mina e a boia de amarrar da Marinha (31/12/2026): boiam na altura da cintura.
+  'minaMaritima', 'boiaDeAmarrar',
   // O altar de lava (30/12/2026): uma mesa de pedra na altura da cintura.
   'altarDeLava',
   // Canhões que se carregam do chão.
-  'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco',
+  'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco', 'canhaoGiratorioDuplo',
   // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
   'poco', 'pocoDeSangue', 'chafariz', 'fossoDeBrasas', 'fossoDoSalao', 'fossoDeArena', 'tanqueComBorda', 'plataformaDeRitual', 'estradoEmMeiaLua', 'arquibancadaDePedra', 'chiqueiroCercado',
   // Pontes e calçadas, que só barram se o mestre ligar.
@@ -71,6 +73,10 @@ const ALTOS: readonly TipoMobilia[] = [
   'turbogerador', 'motorADiesel', 'prensaHidraulica', 'fornoDeFundicao', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
   // O vulcão (30/12/2026): a forja com a coifa, como a fornalha, e a casa que a cinza enterrou até a beira do telhado.
   'forjaDeLava', 'casaNaCinza',
+  // O periscópio e a sirene no poste, da Marinha (31/12/2026).
+  'periscopio', 'sireneDeAlarme',
+  // A 2ª parte (31/12/2026): a vitrine, a barraca da feira, o quiosque de palha e a toca do bicho.
+  'vitrineDeMuseu', 'barracaDaFeira', 'quiosqueDePalha', 'abrigoDoBicho',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -95,6 +101,11 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'colunaDeBasalto', 'estatuaDePedraNegra',
   // O dieselpunk (31/12/2026).
   'chamineDeFabrica',
+  // A Marinha de guerra (31/12/2026). O portão do mar fechado é da altura do muro: ninguém pula nem voa baixo por cima.
+  'portaoDoMar',
+  'torreDeComando', 'casamata', 'estatuaDoAlmirante',
+  // A 2ª parte dos pontos turísticos (31/12/2026).
+  'torreDoRelogio', 'torreDeLuz', 'placarDoEstadio', 'esqueletoGigante',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

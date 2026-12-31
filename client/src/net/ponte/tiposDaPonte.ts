@@ -11,6 +11,7 @@ import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
 import type { AutomacaoFeita, PreviaDaAutomacao, RodadaDaAutomacao } from './automacaoNaPonte'
 import type { PedidoDeEco } from './ecoNaPonte'
 import type { ToqueDaAutomacao } from '../sessao/automacaoNaSessao'
+import type { PorqueNaoRodou } from '../sessao/pinosNaSessao'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { Cronometro } from '../../regras/cronometro'
 import type { HostResult } from '../sessao/resultadoDaSessao'
@@ -31,6 +32,7 @@ import type { AppliedItems, AppliedMove, AppliedPiso, AppliedVehicle, AppliedTok
 import type { TradeProposal } from '../../lib/troca'
 import type { ChatEntry } from '../protocol'
 import type { LugarDaCutscene } from '../redeDaCutscene'
+import type { RaioNaCena } from '../sessao/raiosNaSessao'
 import type { ImagemDoChatNaPonte, ImagensDaMesa } from './imagemDoChatNaPonte'
 import type { RedeDosSons } from '../ponteDosSons'
 import type { PortaDasContas } from '../entradaComConta'
@@ -314,6 +316,8 @@ export interface HostBridgeDeps {
   onPescaChange?: (pescas: PescaAoVivo[]) => void
   /** CASSINO: a peça aberta de cada jogadora, a cada mudança. Sala fechada = `[]`. */
   onCassinoChange?: (pecas: CassinoAoVivo[]) => void
+  /** PINO NOVO: "começar uma batalha". Abre a escolha de sempre do mestre; nada começa sozinho. Ausente = só o aviso. */
+  escolherABatalha?: () => void
   /** A LOJA: quem está em cada loja, o que olha e oferece, a cada mudança. Sala fechada = `[]`. */
   onLojasChange?: (lojas: LojaAoVivo[]) => void
   /** CASSINO: alguém ganhou bem; a máquina festeja no mapa do mestre. */
@@ -373,6 +377,8 @@ export interface HostBridgeDeps {
   getPassagem?: HostSessionOptions['getPassagem']
   /** O sol do calendário da aventura (`HostSessionOptions.getHoraDoSol`). */
   getHoraDoSol?: HostSessionOptions['getHoraDoSol']
+  /** A atmosfera do grupo todo (`HostSessionOptions.getAtmosferaDoGrupo`). */
+  getAtmosferaDoGrupo?: HostSessionOptions['getAtmosferaDoGrupo']
   /** O CORPO NA TELA: os efeitos ligados na aventura (`HostSessionOptions.getCorpoNaTela`). */
   getCorpoNaTela?: HostSessionOptions['getCorpoNaTela']
   /** PRELÚDIO: o que cada jogadora pode ler (`HostSessionOptions.getPreludio`). */
@@ -668,6 +674,8 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
    * vazio ou jogador que já não existe.
    */
   playerNote(playerId: string, text: string): PlayerNoteDelivery
+  /** O RAIO DA ATMOSFERA nesta cena: o lugar sai só a quem o vê (`sessao/raiosNaSessao.ts`). Devolve quem viu; vazio com a sala fechada. */
+  cairRaio(mapId: string, raio: RaioNaCena): string[]
   /**
    * MOEDAS E TROCA — "Propor troca…" do Grupo: a oferta vai só ao jogador
    * `playerId`, pela ficha `tokenId`, e a linha dela fica na Caixa até ele
@@ -823,6 +831,8 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
   bilheteNaLoja(pinId: string, texto: string): void
   /** Desfaz a venda inteira, ou nada: devolve a frase de por que não dá. */
   desfazerNaLoja(vendaId: string): string | null
+  /** PINO NOVO: "eu mando". Roda as frases do mestre, ou só a `frase`; o que não é `feito` diz por que não rodou. */
+  mandarNoPino(pinId: string, frase?: string): 'feito' | PorqueNaoRodou
   /** Cada pino com pesca, para o painel; `[]` = nenhuma, ou sala fechada. */
   pesca(): PescaAoVivo[]
   /**

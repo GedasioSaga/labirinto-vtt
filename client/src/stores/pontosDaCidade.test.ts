@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
-import { aguaQueBarraNoPonto } from '../lib/agua/regra'
+import { aguaNoPiso, aguaQueBarraNoPonto } from '../lib/agua/regra'
 import { caixasSeTocam, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, retangulosSeTocam, type Caixa, type Ponto } from '../regras/cidade/contas'
 import { MEIO_AQUEDUTO, cantosDoMonumento } from '../regras/cidade/imperio/obstaculos'
 import { casasDoMapa } from '../regras/cidade/paredes'
@@ -15,12 +15,13 @@ import { useMapStore } from './mapStore'
 /**
  * OS PONTOS TURÍSTICOS DA CIDADE, pela store e pela obra de verdade, com a escuta das ruas ligada como no programa: desligados, a cidade é a de
  * sempre; ligados, a mesma cidade ganha os lugares, no mesmo passo do desfazer. Só dentro da muralha saem casas: o quarteirão que o jardim ou o
- * teatro abre, e que volta quando ele sai. Na capital, os monumentos, o aqueduto e as portas deles são os mesmos antes e depois. No arquipélago as ilhas ficam cheias de casa: nada entra, a cidade fica igual e o aviso diz.
+ * teatro abre, e que volta quando ele sai. Na capital, os monumentos, o aqueduto e as portas deles são os mesmos antes e depois. No arquipélago as
+ * ilhas são pequenas e cheias de casa: entram o mirante e a praia, que abrem poucas casas.
  */
 
 vi.stubGlobal('Worker', undefined)
 const { erguerACidade } = await import('./cidade/fazerACidade')
-const { useObraDaCidade } = await import('./cidade/obra')
+const { comecarVazio, useObraDaCidade } = await import('./cidade/obra')
 const { ligarRuasVivas } = await import('./cidade/ruasVivas')
 const { pontosComAMaoDele, porOsPontos, usePontosDaCidade } = await import('./pontosDaCidade')
 
@@ -76,7 +77,7 @@ describe('os pontos turísticos da cidade', () => {
   afterEach(() => parar())
   afterAll(() => vi.unstubAllGlobals())
 
-  it.each<[TipoDaCidade | 'murada', number]>([['murada', 4242], ['costeira', 1], ['costeira', 7], ['arquipelago', 4242], ['imperio', 4242], ['imperio', 7]])('%s, semente %i: a cidade é a mesma, os lugares só caem no livre e saem num Ctrl+Z', async (tipo, semente) => {
+  it.each<[TipoDaCidade | 'murada', number]>([['murada', 4242], ['costeira', 1], ['costeira', 7], ['arquipelago', 4242], ['arquipelago', 7], ['imperio', 4242], ['imperio', 7]])('%s, semente %i: a cidade é a mesma, os lugares só caem no livre e saem num Ctrl+Z', async (tipo, semente) => {
     useObraDaCidade.getState().mudarTipo(tipo)
     const vazio = agora().map
     const sem = await erguer(false, semente)
@@ -100,21 +101,18 @@ describe('os pontos turísticos da cidade', () => {
       })
       expect(caiEm, 'o lugar posto à mão caiu em cima da capital').toEqual([])
     }
-    if (tipo === 'costeira' || tipo === 'arquipelago') expect(daCidade(com)).toEqual(daCidade(sem))
+    if (abriram.length === 0) expect(daCidade(com)).toEqual(daCidade(sem))
     else {
       const saiu = new Set(abriram.map((c) => c[0]))
       expect(com.cidade?.casas).toEqual(sem.cidade?.casas.filter((c) => !saiu.has(c[0])))
       expect(com.cidade?.muralhas).toEqual(sem.cidade?.muralhas)
       const noMuro = lugares.filter((l) => (com.cidade?.muralhas ?? []).some((m) => dentroDoContorno(m.p, (l.x + l.largura / 2) / G, (l.y + l.altura / 2) / G)))
-      expect(noMuro.length, 'nenhum ponto dentro da muralha').toBeGreaterThanOrEqual(1)
+      if (tipo === 'murada' || tipo === 'imperio') expect(noMuro.length, 'nenhum ponto dentro da muralha').toBeGreaterThanOrEqual(1)
       for (const l of lugares) expect(l.abriu?.casas.length ?? 0).toBeLessThanOrEqual(40)
     }
-    if (tipo === 'arquipelago') {
-      expect(lugares).toEqual([])
-      expect(porOsPontos(semente)).toBe('Não achei terreno livre para nenhum ponto turístico nesta cidade.')
-      return
-    }
-    expect(lugares.length).toBeGreaterThanOrEqual(3)
+    expect(lugares.length).toBeGreaterThanOrEqual(tipo === 'arquipelago' ? 1 : 3)
+    // A orla da costeira tem casa até a areia: a praia pisa na areia e abre as da frente.
+    if (tipo === 'costeira' && semente === 1) expect(lugares.map((l) => l.tipo)).toContain('praia')
 
     const casa = (v: number): number => v / G
     const naAgua = aguaQueBarraNoPonto({ ...com, aguas: com.aguas?.filter((a) => !lugares.some((l) => l.pecas.some((p) => p.id === a.id))) }, 0)
@@ -132,7 +130,14 @@ describe('os pontos turísticos da cidade', () => {
         const pisa = shape.points.some((p) => p.x > caixa[0] && p.x < caixa[2] && p.y > caixa[1] && p.y < caixa[3])
         expect(pisa, `${l.tipo} sobre rua`).toBe(false)
       }
-      for (let x = caixa[0] + 25; x < caixa[2]; x += G) for (let y = caixa[1] + 25; y < caixa[3]; y += G) if (naAgua({ x, y }) !== null) throw new Error(`${l.tipo} na água, em ${casa(x)}, ${casa(y)}`)
+      // A praia é a única que entra no mar, e só na beira dele.
+      expect(l.noMar === true, l.tipo).toBe(l.tipo === 'praia')
+      // A areia da ilha não é mar: quem salta do trampolim cai na água.
+      if (l.tipo === 'praia') {
+        const salto = com.props.find((p) => p.mobilia === 'trampolim' && l.pecas.some((q) => q.id === p.id))
+        expect(salto !== undefined && aguaNoPiso(com, 0)?.(salto), 'o trampolim na areia').toBe(true)
+      }
+      if (l.tipo !== 'praia') for (let x = caixa[0] + 25; x < caixa[2]; x += G) for (let y = caixa[1] + 25; y < caixa[3]; y += G) if (naAgua({ x, y }) !== null) throw new Error(`${l.tipo} na água, em ${casa(x)}, ${casa(y)}`)
       const [mx, my] = [l.x + l.largura / 2, l.y + l.altura / 2]
       for (const muro of muros) {
         if (l.tipo === 'circo' || l.tipo === 'arena') expect(dentroDoContorno(muro, mx, my), `${l.tipo} dentro do muro`).toBe(false)
@@ -181,6 +186,18 @@ describe('os pontos turísticos da cidade', () => {
     await assentar()
     expect(agora().map).toBe(dele)
     expect(useObraDaCidade.getState().pergunta).toMatchObject({ nosPontos: true, semente: 4242, sai: { pontos: 4 } })
+
+    // Com os Objetos presos nada sai: nem para outra cidade, com a palavra dele ou sem, nem para o mapa vazio.
+    const preso: MapData = { ...nasceu, lockedLayers: ['objetos'] }
+    useMapStore.setState({ map: preso })
+    for (const gesto of [() => erguerACidade('pronta', false, 4242), () => erguerACidade('pronta', true, 99), comecarVazio]) {
+      useFerramentaDoBairro.getState().dizer('')
+      gesto()
+      await assentar()
+      expect(agora().map).toBe(preso)
+      expect(useFerramentaDoBairro.getState().recado).toContain('presa pelo cadeado')
+    }
+    useMapStore.setState({ map: dele })
 
     const semPontos = await erguer(false, 4242, true)
     expect(semPontos.lugares).toBeUndefined()

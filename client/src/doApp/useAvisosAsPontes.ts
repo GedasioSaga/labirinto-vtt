@@ -4,6 +4,7 @@ import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from '../stores/batalhaDBT
 import { deveAvisarJogadores, useBatalhaStore } from '../stores/batalhaStore'
 import { ligarAvisoDaSalaComum } from '../stores/cidade/avisoDaSalaComum'
 import { ligarRuasVivas } from '../stores/cidade/ruasVivas'
+import { ligarCorridas } from '../stores/corridasEmCurso'
 import { periodoDaSessao, subscribeToServedScenes, useAdventureStore } from '../stores/adventureStore'
 import { assinarAlquimiaDoGrupo } from '../stores/alquimiaDoGrupoStore'
 import { ligarNuvemDoFrasco } from '../stores/mesaDaAventura'
@@ -35,6 +36,8 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   // CIDADE (P31): o Caminho puxado com as ferramentas de sempre também abre espaço nas casas.
   useEffect(() => ligarRuasVivas(), [])
   useEffect(() => ligarAvisoDaSalaComum(), [])
+  // CORRIDA DE ANIMAIS (31/12/2026): com a largada dada, o mapa ganha um passo a cada 2 s, e as telas recebem o trecho seguinte.
+  useEffect(() => ligarCorridas(), [])
   // Desfazer/refazer avisa como tal: a caravana do mapa-mundi não o lê como arrasto.
   useEffect(
     () =>

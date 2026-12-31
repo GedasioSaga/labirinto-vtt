@@ -30,6 +30,7 @@ import { type ContextoDosRascunhos, criarRascunhosDoTracado } from './ponteiro/r
 import { soltarOPonteiro } from './ponteiro/soltar'
 import { soltarForaDoCanvas } from './ponteiro/soltarFora'
 import { criarTecladoDoCanvas } from './teclado'
+import { ligarAMaoDosPinos } from '../pinos/pinosNoMapa'
 import type { ContextoDoEditor } from './contextoDoEditor'
 import type { EstadoDoGesto } from './estadoDoGesto'
 import type { LigacoesTardias } from './ligacoesTardias'
@@ -56,7 +57,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     escolhaNoCanvas, fitToContent, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaCaverna, gestoDoRelevo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, guideLabels, guidesGraphics, hoverGraphics, judgeGesture, laserGesture, marqueeHint,
     measurementIndicatorRenderer, noiseGesture, nomesDosLugares, objetoPrendeOCliqueDePor, papelEscolhidoNoPiso,
-    papelGesture, pinosDaCena, pinosNoToque, redrawEditHandles, redrawShapes, releaseLaserKey, resetZoom,
+    papelGesture, pinosDaCena, pinosNoToque, pinosNovos, redrawEditHandles, redrawShapes, releaseLaserKey, resetZoom,
     roomRotateGesture, sceneState, seloEscolhidoNoPiso, seloGesture, selosDoPiso, stairHandleGesture,
     syncTextResolution, texturas, tipoQueOCliquePoe, tokenComMenuEm, tokenDragDistanceRenderer, tokensRenderer,
     tracosRetosGraphics, zoomDaRoda } = cena
@@ -163,10 +164,13 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     doPisoEmEdicao,
     pinosNoToque,
     selosDoPiso,
+    pinosNovos,
+    applyCamera,
     gesto,
   }
-  const { hitTestMap, seloAt, papelAt, marcarDesafioNoClique, marcarPapelNoClique, pinAt, abrirETalvezArrastarPino, itemDoTerrenoNoClique, clickSelectMap, selectionOnClick } = criarAlvoDoClique(contextoDoAlvoDoClique)
+  const { tocarNosPinos, hitTestMap, seloAt, papelAt, marcarDesafioNoClique, marcarPapelNoClique, pinAt, abrirETalvezArrastarPino, itemDoTerrenoNoClique, clickSelectMap, selectionOnClick } = criarAlvoDoClique(contextoDoAlvoDoClique)
   tardias.pinAt = pinAt
+  ligarAMaoDosPinos(app.canvas, pinosNovos)
   tardias.clickSelectMap = clickSelectMap
   const contextoDaBorracha: ContextoDaBorracha = {
     doPisoEmEdicao,
@@ -424,6 +428,8 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     marcarDesafioNoClique,
     marcarPapelNoClique,
     pinAt,
+    tocarNosPinos,
+    pinosNovos,
     abrirETalvezArrastarPino,
     itemDoTerrenoNoClique,
     clickSelectMap,

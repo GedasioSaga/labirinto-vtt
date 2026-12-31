@@ -6,6 +6,8 @@ import { lerMeusJeitos } from '../regras/vida/meusJeitos'
 import { lerMeusArranjos, type ArranjoSalvo } from '../regras/interior/meusArranjos'
 import { populacaoDoArquivo } from '../regras/populacao/leitor'
 import { percebemDoArquivo, type PercebemDoMundo } from '../regras/mundoQueMuda'
+import { lerAtmosferaPorHora, lerAtmosferasSalvas } from '../regras/atmosfera/leitura'
+import type { AtmosferaPorHora, AtmosferaSalva } from '../types/mapa/atmosfera'
 import type { JeitoSalvo } from '../types/mapa/diaDaFicha'
 import type { PopulacaoDaCampanha } from '../types/populacao'
 import { lerAgenda, type AgendaDaCampanha } from './agendaDaCampanha'
@@ -156,6 +158,13 @@ export interface Adventure {
    * vazio = nenhum (grava sem a chave). Aditivo, como os jeitos.
    */
   arranjos?: ArranjoSalvo[]
+  /**
+   * A ATMOSFERA DO GRUPO TODO (31/12/2026, `types/mapa/atmosfera.ts`): vale em toda cena externa que não tem a dela. Só do mestre: o jogador
+   * recebe os números já resolvidos da cena em que está. Ausente = nenhuma. Aditivo, como os jeitos.
+   */
+  atmosfera?: AtmosferaPorHora
+  /** AS ATMOSFERAS GUARDADAS COM NOME, para qualquer cena desta aventura. Só do mestre. Ausente ou vazio = nenhuma. Aditivo. */
+  atmosferas?: AtmosferaSalva[]
   /**
    * A POPULAÇÃO (Cidade viva, contrato da V4, `types/populacao.ts`): as cidades, as zonas, o censo só dos consultados, os
    * eventos e a sessão. Só do mestre: a aventura nunca vai pela rede. Ausente = sem cidade. Leitor tolerante em
@@ -371,6 +380,9 @@ export function parseAdventure(json: string): Adventure {
   const jeitos = lerMeusJeitos(parsed.jeitos)
   // MEUS ARRANJOS: idem; o arranjo torto (ou de um modelo que não existe mais) sai, e lista vazia grava sem a chave.
   const arranjos = lerMeusArranjos(parsed.arranjos)
+  // A ATMOSFERA DO GRUPO e as guardadas com nome: idem; a torta sai sozinha.
+  const atmosfera = lerAtmosferaPorHora(parsed.atmosfera)
+  const atmosferas = lerAtmosferasSalvas(parsed.atmosferas)
   // A POPULAÇÃO (Cidade viva, V4): idem; o torto sai com aviso e o resto vale (`regras/populacao/leitor.ts`).
   const populacao = populacaoDoArquivo(parsed.populacao)
   // MOCHILA NA FICHA: o marcador torto conta como ausente (aventura ainda não migrada).
@@ -403,6 +415,8 @@ export function parseAdventure(json: string): Adventure {
     ...(corpoNaTela === undefined ? {} : { corpoNaTela }),
     ...(jeitos === undefined ? {} : { jeitos }),
     ...(arranjos === undefined ? {} : { arranjos }),
+    ...(atmosfera === undefined ? {} : { atmosfera }),
+    ...(atmosferas === undefined ? {} : { atmosferas }),
     ...(populacao === undefined ? {} : { populacao }),
     ...(mochilaMigrada === undefined ? {} : { mochilaMigrada }),
     ...(fixadas === undefined ? {} : { fixadas }),

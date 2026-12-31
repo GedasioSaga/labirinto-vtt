@@ -5,6 +5,7 @@
 import type { EscolhasDaCidade, PaletaDoBairro, TracadoDaCidade } from '../../../types/mapa/cidade'
 import { isRecord } from '../../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../../faixa'
+import { lerCorDaHora } from '../../luz/corDaHora'
 import { entre } from '../contas'
 import { lerEscolhasDosMoinhos, lerEstilo, lerLuzes, lerRuasAcesas } from '../estilo'
 import { lerFormato } from '../formatos/escolhas'
@@ -48,6 +49,7 @@ export function escolhasLidas(valor: unknown): EscolhasDaCidade {
     ...(estilo === undefined ? {} : { estilo }),
     ...(moinhos === undefined ? {} : { moinhos }),
     ...lerLuzes(e.luzes),
+    ...lerCorDaHora(e.corDaHora),
     ...lerTerrenoDaCidade(e.terreno),
     ...comFormatoLido(e),
     casas: inteiroNa(CASAS_PARA_ENCHER, e.casas),

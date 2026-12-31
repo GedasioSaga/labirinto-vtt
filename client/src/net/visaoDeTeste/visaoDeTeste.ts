@@ -155,6 +155,7 @@ export interface DepsDaVisao extends FontesDaSemente {
   getPeriodo?: HostBridgeDeps['getPeriodo']
   getPassagem?: HostBridgeDeps['getPassagem']
   getHoraDoSol?: HostBridgeDeps['getHoraDoSol']
+  getAtmosferaDoGrupo?: HostBridgeDeps['getAtmosferaDoGrupo']
   getCorpoNaTela?: HostBridgeDeps['getCorpoNaTela']
   getPreludio?: HostBridgeDeps['getPreludio']
   getAlquimiaDoGrupo?: HostBridgeDeps['getAlquimiaDoGrupo']
@@ -555,6 +556,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       getPeriodo: deps.getPeriodo,
       getPassagem: deps.getPassagem,
       getHoraDoSol: deps.getHoraDoSol,
+      getAtmosferaDoGrupo: deps.getAtmosferaDoGrupo,
       getCorpoNaTela: deps.getCorpoNaTela,
       getPreludio: deps.getPreludio,
       getDiaDoMapa: deps.getDiaDoMapa,

@@ -10,7 +10,6 @@ import {
   relampagoDoMapa,
   somDaChuvaLigado,
   tipoDeFolhas,
-  ventoDoMapa,
   vetorDoVento,
   type EfeitoDoPainel,
 } from '../lib/ambiente'
@@ -18,7 +17,14 @@ import { pontasDeFerro } from '../regras/cidade/emVolta/pontasDeFerro'
 import type { PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
 import { prediosAMostra } from './cidade/telhadosAbertos'
 import { criarSomDaChuva } from '../lib/sons/somDaChuva'
-import { abrigoDoMestre, cobertasDoPisoDeCima } from '../lib/abrigoDoAmbiente'
+import { criarSomDaAtmosfera } from '../lib/sons/somDaAtmosfera'
+import { ouvirRaios } from '../lib/raiosNaTela'
+import { abrigoDoMestre, cobertasDoPisoDeCima, comACaverna } from '../lib/abrigoDoAmbiente'
+import { ventoEscolhido, ventoNaCena } from '../regras/atmosfera/noClima'
+import type { NumerosDaAtmosfera } from '../types/mapa/atmosfera'
+import { criarAtmosferaNoPalco, type AtmosferaNoPalco } from './atmosfera/atmosferaNoPalco'
+import { altosDaNevoa } from './atmosfera/nevoaBaixa'
+import { ATMOSFERA_NO_EDITOR } from './atmosfera/tinta'
 import { cenaTemFogo } from '../lib/particulasDaCena'
 import { aquecerAmbiente, createAmbienteRenderer, type EntradaDoAmbiente, type EstadoDoAmbiente, type TelhadosDoClima } from './drawAmbiente'
 import { numeroDaCor } from '../lib/corDoAmbiente'
@@ -55,6 +61,9 @@ const NOME_PINTADO: Record<EfeitoDoAmbiente, string> = {
 /** Quanto a cinza da erupção mais forte enche o ar, na régua de 0 a 1 do Ambiente. */
 const CINZA_NO_MAXIMO = 0.6
 
+/** Quanto o telhado que o mestre vê por cima perde da sombra das nuvens: um pouco, para a casa ainda pertencer ao dia dela. */
+const CASA_NO_EDITOR = 0.3
+
 /** O raio do pincel de Neblina neste mapa (a mesma régua do pincel de Texturas). */
 export function raioDoPincelDeNeblina(map: Pick<MapData, 'width' | 'height' | 'grid'>, tamanho: number): number {
   return raioDoPincelDeTextura(unidadeDoRelevo(map), tamanho)
@@ -64,10 +73,13 @@ export interface NeblinaDoEditor {
   readonly renderer: NeblinaRenderer
   /** As partículas do Ambiente (chuva, neve, brasas, folhas, fumaça): a imagem exportada as deixa de fora. */
   readonly ambiente: Container
+  /** A ATMOSFERA (31/12/2026): o céu embaixo da neblina, o véu por cima do que cai. A tinta da cena pergunta os números dela. */
+  readonly atmosfera: AtmosferaNoPalco
   /**
    * Por quadro (no relógio do mapa de luz): confere se o mapa ou o piso mudou
-   * (só referência) e põe a neblina logo abaixo de `acima`. Devolve a camada,
-   * para o mapa de luz entrar logo abaixo dela.
+   * (só referência) e põe a neblina logo abaixo de `acima`. Devolve a camada mais
+   * de baixo, para o mapa de luz entrar logo abaixo dela. `map` vem com a
+   * atmosfera resolvida (`stores/atmosferaDaCampanha.ts`).
    */
   quadro: (map: MapData, piso: number, acima: Container) => Container
   destruir: () => void
@@ -78,6 +90,11 @@ export function criarNeblinaDoEditor(dep: {
   ticker: Pick<Ticker, 'add' | 'remove'>
   reducedMotion: () => boolean
   mundo: Container
+  /** O que treme com o raio perto, e quem leva os `data-atmosfera` das provas. */
+  tela: HTMLElement
+  el: HTMLElement
+  /** A faixa da névoa baixa da atmosfera, embaixo dos telhados e das fichas. */
+  nevoaBaixa: Container
   /** A faixa do chão molhado (`chaoMolhado`, logo acima do terreno): a camada do chão mora nela. */
   chao?: Container
   /** Os telhados do palco: molham e juntam neve com o chão. */
@@ -106,21 +123,37 @@ export function criarNeblinaDoEditor(dep: {
     setPeriodo(periodo) {
       neblina.setPeriodo(periodo)
       ambiente.setPeriodo(periodo)
+      atmosfera.setPeriodo(periodo)
     },
     destruir: neblina.destruir,
   }
+  const atmosfera = criarAtmosferaNoPalco({ renderer: dep.renderer, mundo: dep.mundo, relogio: dep.ticker, semMovimento: dep.reducedMotion, tela: dep.tela, el: dep.el, alfaDaTinta: ATMOSFERA_NO_EDITOR, casaProtege: CASA_NO_EDITOR })
+  dep.nevoaBaixa.addChild(atmosfera.nevoaBaixa)
+  const somDaAtmosfera = criarSomDaAtmosfera()
+  const pararDeOuvirRaios = ouvirRaios(atmosfera.raio)
   let ultimo: { map: MapData; piso: number; abertos: readonly PredioDaObra[] } | null = null
+  function chover(): void {
+    if (ultimo === null) return
+    const { map, piso } = ultimo
+    const n = atmosfera.numeros()
+    ambiente.atualizar(entradaDoAmbiente(map, mapaDoPiso(map, piso).ambientePintado, !cenaTemFogo(map.props), true, piso, n))
+    somDaAtmosfera.atualizar(n, ventoNaCena(map).forca / 100)
+  }
+  atmosfera.ligar({ aoMudar: chover, aoTrovejar: somDaAtmosfera.trovao })
   let doPisoAnterior: MapData | null = null
   let deCimaAnterior: MapData | null = null
   return {
     renderer,
     ambiente: ambiente.camada,
+    atmosfera,
     quadro(map, piso, acima) {
-      logoAbaixoDe(dep.mundo, ambiente.camada, acima)
+      logoAbaixoDe(dep.mundo, atmosfera.ar, acima)
+      logoAbaixoDe(dep.mundo, ambiente.camada, atmosfera.ar)
       logoAbaixoDe(dep.mundo, neblina.camada, ambiente.camada)
+      logoAbaixoDe(dep.mundo, atmosfera.ceu, neblina.camada)
       const abertos = prediosAMostra(map, piso)
       const mesmosAbertos = ultimo !== null && ultimo.abertos === abertos
-      if (ultimo !== null && ultimo.map === map && ultimo.piso === piso && mesmosAbertos) return neblina.camada
+      if (ultimo !== null && ultimo.map === map && ultimo.piso === piso && mesmosAbertos) return atmosfera.ceu
       ultimo = { map, piso, abertos }
       const doPiso = mapaDoPiso(map, piso)
       const antes = doPisoAnterior
@@ -131,20 +164,27 @@ export function criarNeblinaDoEditor(dep: {
       deCimaAnterior = deCima
       const largura = map.width * map.grid
       const altura = map.height * map.grid
-      // O abrigo só muda com sala, parede ou porta: o resto do mapa mudou e ele não, nada a refazer.
-      if (antes === null || !mesmosAbertos || antes.regions !== doPiso.regions || antes.walls !== doPiso.walls || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height || mudouOChao(deCimaAntes, deCima)) {
-        ambiente.setAbrigo(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso), abertos), largura, altura, map.grid)
+      const mudouOVento = antes === null || antes.ambiente !== doPiso.ambiente || antes.atmosferaNaTela !== doPiso.atmosferaNaTela
+      const outroMapa = antes === null || antes.id !== doPiso.id || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height
+      if (mudouOVento || outroMapa) {
+        atmosfera.definir(map.atmosferaNaTela ?? null, { id: map.id, largura, altura, grid: map.grid, vento: vetorDoVento(ventoNaCena(map)), efeitos: true })
+      }
+      // O abrigo só muda com sala, parede, porta, caverna ou telhado aberto da capital: o resto do mapa mudou e ele não, nada a refazer.
+      const mudouOAbrigo = antes === null || !mesmosAbertos || antes.cavernas !== doPiso.cavernas || antes.regions !== doPiso.regions || antes.walls !== doPiso.walls || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height || mudouOChao(deCimaAntes, deCima)
+      if (mudouOAbrigo) {
+        ambiente.setAbrigo(comACaverna(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso), abertos), map, piso), largura, altura, map.grid)
         neblina.setAbrigo(ambiente.ar(), largura, altura)
       }
-      if (antes === null || antes.ambiente !== doPiso.ambiente || antes.alturas !== doPiso.alturas || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
-        definirVentoDaCena(map.ambiente?.vento ?? null)
-        ambiente.atualizar(entradaDoAmbiente(map, doPiso.ambientePintado, !cenaTemFogo(map.props), true, piso))
+      if (mudouOAbrigo || antes === null || antes.props !== doPiso.props) atmosfera.setAbrigo(ambiente.seco(), altosDaNevoa(doPiso))
+      if (mudouOVento || antes === null || antes.alturas !== doPiso.alturas || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
+        definirVentoDaCena(ventoEscolhido(map))
+        chover()
       }
       // AS POÇAS saem das Texturas e do terreno do piso à vista: a MESMA lista de peças que o terreno desenha (`sceneState`).
       ambiente.setPocas({ mapa: doPiso, texturas: doPiso.texturas, floor: doPiso.floor })
       // Só a neblina importa daqui para baixo: o resto do mapa mudou e ela não, nada a refazer.
       if (antes !== null && antes.neblina === doPiso.neblina && antes.neblinaPintada === doPiso.neblinaPintada && antes.width === doPiso.width && antes.height === doPiso.height && antes.grid === doPiso.grid) {
-        return neblina.camada
+        return atmosfera.ceu
       }
       neblina.atualizar({
         largura: map.width * map.grid,
@@ -156,9 +196,12 @@ export function criarNeblinaDoEditor(dep: {
         pintada: doPiso.neblinaPintada,
         animar: true,
       })
-      return neblina.camada
+      return atmosfera.ceu
     },
     destruir() {
+      pararDeOuvirRaios()
+      somDaAtmosfera.destruir()
+      atmosfera.destruir()
       neblina.destruir()
       ambiente.destruir()
     },
@@ -176,21 +219,26 @@ function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
  * `semFogo` = a cena não tem fogo: só então brasas e fumaça do mapa inteiro
  * saem daqui; com fogo, elas nascem dos fogos (`particulasDoMapa.ts`). A
  * fumaça TINGIDA é um gás da cena e sai sempre daqui. O pincel vale sempre.
+ * `n` = o que a ATMOSFERA faz cair agora: soma por cima, no maior dos dois, e o
+ * que o mestre escolheu na chuva, na neve e nas brasas fica como ele deixou.
  */
-export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0): EntradaDoAmbiente | null {
+export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0, n: NumerosDaAtmosfera | null = null): EntradaDoAmbiente | null {
   const corFumaca = corDaFumaca(map)
   // A cinza de um vulcão em erupção vai à parte: a chave "Folhas e cinzas" do mestre, a intensidade e o tipo dela ficam como ele deixou.
-  const cinzaDaErupcao = cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO
-  const inteira: Record<EfeitoDoAmbiente, number> = {
+  const doVulcao = cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO
+  const cinzaDaErupcao = Math.max(doVulcao, n?.cinzas ?? 0)
+  const doMestre: Record<EfeitoDoAmbiente, number> = {
     chuva: intensidadeNoMapaInteiro(map, 'chuva'),
     brasas: semFogo ? intensidadeNoMapaInteiro(map, 'brasas') : 0,
     neve: intensidadeNoMapaInteiro(map, 'neve'),
     folhas: intensidadeNoMapaInteiro(map, 'folhas'),
     fumaca: semFogo || corFumaca !== undefined ? intensidadeNoMapaInteiro(map, 'fumaca') : 0,
   }
+  const inteira = n === null ? doMestre : { ...doMestre, chuva: Math.max(doMestre.chuva, n.chuva), brasas: Math.max(doMestre.brasas, n.brasas), neve: Math.max(doMestre.neve, n.neve) }
   const chuvaDeFogo = intensidadeDaChuvaDeFogo(map)
+  const areia = n?.areia ?? 0
   const tempestade = map.ambiente?.tempestadeDeFerro
-  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || tempestade?.ligada === true || cinzaDaErupcao > 0
+  const temAlgo = areia > 0 || EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || tempestade?.ligada === true || cinzaDaErupcao > 0
   if (!temAlgo) return null
   return {
     largura: map.width * map.grid,
@@ -201,10 +249,13 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     pintada,
     folhas: tipoDeFolhas(map),
     cinzaDaErupcao,
-    vento: vetorDoVento(ventoDoMapa(map)),
+    ...(n === null || areia <= 0 ? {} : { areia, corDaAreia: n.brancura > 0 ? n.corDaBrancura : n.corDaNevoa }),
+    ...(n === null ? {} : { naCaverna: { chuva: doMestre.chuva, brasas: doMestre.brasas, neve: doMestre.neve, cinzas: doVulcao, areia: 0 } }),
+    vento: vetorDoVento(ventoNaCena(map)),
     animar,
-    relampago: relampagoDoMapa(map),
-    somDaChuva: somDaChuvaLigado(map),
+    // A atmosfera com raios traz os dela: dois relógios de relâmpago na mesma tela piscariam demais.
+    relampago: (n?.raiosPorMinuto ?? 0) > 0 ? 'nao' : relampagoDoMapa(map),
+    somDaChuva: somDaChuvaLigado(map) && (n === null || n.chuva <= intensidadeNoMapaInteiro(map, 'chuva') || n.som > 0),
     chaoMolha: chaoMolhaLigado(map),
     chuvaDeFogo,
     ...(tempestade?.ligada === true ? { tempestade: { tempestade, pontas: pontasDeFerro(map) } } : {}),

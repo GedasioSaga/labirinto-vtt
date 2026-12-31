@@ -17,6 +17,7 @@ import type { NevoaDoGrupo } from '../../regras/nevoaDoGrupo'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { JeitoSalvo } from '../../types/mapa/diaDaFicha'
 import type { ArranjoSalvo } from '../../regras/interior/meusArranjos'
+import type { AcoesDaAtmosferaDoGrupo } from './fatiaDaAtmosfera'
 import type { AgendaDaCampanha } from '../../lib/agendaDaCampanha'
 import type { Personagem } from '../../lib/personagem'
 import type { PastaAberta, RpgDaPasta } from '../../lib/pastasDeMapas'
@@ -114,7 +115,7 @@ export interface SceneListItem {
 }
 
 /** A população da campanha (Cidade viva V4, B2) mora em `estadoDaPopulacao.ts`, preenchida pela `fatiaDaPopulacao.ts`. */
-export interface AdventureState extends EstadoDaPopulacao, EstadoDoMapaDeDentro, EstadoDoDentroDoTrem, AcoesDosBaralhos, AcoesDaBarra {
+export interface AdventureState extends EstadoDaPopulacao, EstadoDoMapaDeDentro, EstadoDoDentroDoTrem, AcoesDosBaralhos, AcoesDaBarra, AcoesDaAtmosferaDoGrupo {
   adventure: Adventure | null
   /** Pasta da aventura. `null` enquanto ela ainda não foi gravada nenhuma vez. */
   dir: string | null

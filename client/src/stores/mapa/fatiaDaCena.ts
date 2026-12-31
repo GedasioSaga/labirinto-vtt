@@ -10,6 +10,7 @@ import { comComportaTrocada, comCorteDaComporta } from '../../lib/agua/comporta'
 import { comFichasEmpurradas } from '../../lib/agua/empurraoDaComporta'
 import { comLuzViva } from '../../lib/luzViva'
 import { comMetalicoNoMapa } from '../../lib/metalDoMapa'
+import { comAlturaDaMuralha } from '../../regras/muralha/altura'
 import * as mapFactory from '../../lib/mapFactory'
 import { comAmbienteDoPeriodo, comAtalhoDaNoite, comCenaExterna, comPeriodoFixo, comVisaoDoPeriodo, semAjusteDoPeriodo } from '../../lib/periodo'
 import { setArrivalText as setArrivalTextOnMap } from '../../lib/arrivalText'
@@ -100,6 +101,7 @@ export function criarFatiaDaCena(ctx: ContextoDaStore) {
     setScenarioLink: (value) => withHistory((map) => mapFactory.setScenarioLink(map, value)),
     setPropBarraPassagem: (ids, barra) => passoSeMudou((map) => comBarraPassagemNoMapa(map, ids, barra)),
     setPropTapaVisao: (id, tapa) => passoSeMudou((map) => comTapaVisaoNoMapa(map, id, tapa)),
+    setAlturaDaMuralha: (id, altura) => passoSeMudou((map) => comAlturaDaMuralha(map, id, altura), `altura-da-muralha-${id}`),
     setPropMetalico: (id, metalico) => passoSeMudou((map) => comMetalicoNoMapa(map, id, metalico)),
     setPropBrilho: (id, brilho, arrasto) => passoSeMudou((map) => comBrilhoNoMapa(map, id, brilho), arrasto === undefined ? undefined : `brilho-${arrasto}-${id}`),
     // A água que volta (abrir, ou desligar o "Corta a água") empurra a ficha do leito seco para a margem, no mesmo

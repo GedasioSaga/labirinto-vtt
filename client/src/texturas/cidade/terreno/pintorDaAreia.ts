@@ -35,7 +35,8 @@ const LUZ_DO_METAL: Cor = [214, 221, 232]
 const CANAIS = [0, 1, 2] as const // as const: o índice de cada cor da tinta
 
 export interface PintorDaAreia {
-  trocar: (terreno: AreiaVista, vento: Ponto, campo: CampoDaAreia) => void
+  /** `estica`: quantas vezes a sombra das dunas passa da do meio-dia. */
+  trocar: (terreno: AreiaVista, vento: Ponto, campo: CampoDaAreia, estica: number) => void
   /** Cobre o azulejo inteiro, em cor cheia. `pisada`: de 0 a 1, o quanto se anda ali. `imas`: as pedras magnéticas ao alcance dele. */
   pintar: (T: Azulejo, pisada: (x: number, y: number) => number, imas: readonly Ima[]) => void
   /** Para onde o vento sopra. */
@@ -48,10 +49,12 @@ export function criarPintorDaAreia(cor: Float32Array, S: number): PintorDaAreia 
   let H = new Float32Array(0)
   let teto = H
   let luz = H
+  let deitada = DEITADA
 
   return { trocar, pintar, rumo: () => atual?.dunas.rumo ?? [1, 0] }
 
-  function trocar(t: AreiaVista, vento: Ponto, campo: CampoDaAreia): void {
+  function trocar(t: AreiaVista, vento: Ponto, campo: CampoDaAreia, estica: number): void {
+    deitada = DEITADA * estica
     atual = { t, campo, dunas: criarDunas(t, vento) }
   }
 
@@ -59,7 +62,7 @@ export function criarPintorDaAreia(cor: Float32Array, S: number): PintorDaAreia 
   function erguer(T: Azulejo, dunas: Dunas, campo: CampoDaAreia): { readonly cada: number; readonly folga: number; readonly n: number } {
     const cada = T.nivel <= 1 ? 4 : 2
     const g = cada * T.passo
-    const folga = Math.min(96, Math.ceil((dunas.maior * DEITADA) / g) + 2)
+    const folga = Math.min(96, Math.ceil((dunas.maior * deitada) / g) + 2)
     const n = S / cada + folga + 3
     if (H.length < n * n) {
       H = new Float32Array(n * n)
@@ -74,7 +77,7 @@ export function criarPintorDaAreia(cor: Float32Array, S: number): PintorDaAreia 
       }
     }
     // Cada fila herda da de cima a altura da sombra, já descida o quanto o sol desce nesse passo.
-    const [desvio, desce] = [SX / SY, g / SY / DEITADA]
+    const [desvio, desce] = [SX / SY, g / SY / deitada]
     const [d0, f] = [Math.ceil(desvio), Math.ceil(desvio) - desvio]
     for (let j = 0, q = 0; j < n; j += 1) for (let i = 0; i < n; i += 1, q += 1) {
       const deCima = j > 0 && i >= d0 ? teto[q - n - d0] * (1 - f) + teto[q - n - d0 + 1] * f - desce : 0

@@ -1,6 +1,6 @@
 /**
  * O ESTILO DAS CASAS PARA A JOGADORA (P46). As duas cores e o píer pintam o chão, os muros e as casas que ela já conhece: vão quando ela
- * conhece alguma coisa da cidade, e a força das luzes com elas. O vento só vai com um moinho que ela já viu: sozinho ele contaria que há um.
+ * conhece alguma coisa da cidade, e a força das luzes e a cor da hora com elas. O vento só vai com um moinho que ela já viu: sozinho ele contaria que há um.
  * O desenho da areia segue a peça de areia da lembrança dela (31/12/2026).
  * Pura.
  */
@@ -45,10 +45,11 @@ export function estiloParaJogador({ cidade }: Pick<MapData, 'cidade'>, dela: Pic
   // Apagadas, o campo não vai: a mesa recebe o de sempre.
   const luz = !conhece || cidade?.luzes === 0 ? undefined : cidade?.luzes
   const ruas = (cidade?.ruasAcesas ?? 0) > 0 && floor.some((p) => p.rua === true) ? cidade?.ruasAcesas : undefined
+  const corDaHora = !conhece || cidade?.corDaHora === 0 ? undefined : cidade?.corDaHora
   const imperio = cidade?.imperio === undefined || !conhece ? undefined : { estilo: cidade.imperio.estilo, riqueza: cidade.imperio.riqueza }
   // A peça de areia que ela conhece já conta que há dunas: o desenho delas vai junto.
   const deAgora = (): TerrenoVisto | undefined => (cidade === undefined ? undefined : terrenoDoMapa(cidade))
   const terreno = floor.some(ehPecaDeAreia) ? semOCanal(areia === undefined ? deAgora() : areia.visto, aguas.length > 0) : undefined
-  if (tintas === undefined && vento === undefined && luz === undefined && ruas === undefined && imperio === undefined && terreno === undefined) return { estiloDasCasas: undefined }
-  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }), ...(ruas === undefined ? {} : { ruas }), ...(imperio === undefined ? {} : { imperio }), ...(terreno === undefined ? {} : { terreno }) } }
+  if (tintas === undefined && vento === undefined && luz === undefined && ruas === undefined && corDaHora === undefined && imperio === undefined && terreno === undefined) return { estiloDasCasas: undefined }
+  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }), ...(ruas === undefined ? {} : { ruas }), ...(corDaHora === undefined ? {} : { corDaHora }), ...(imperio === undefined ? {} : { imperio }), ...(terreno === undefined ? {} : { terreno }) } }
 }

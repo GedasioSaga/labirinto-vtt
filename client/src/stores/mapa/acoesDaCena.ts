@@ -212,6 +212,8 @@ export interface AcoesDaCena {
   removeDesafio: (id: string) => void
   /** PUZZLE DO BARCO: a melhoria que entra ou sai do barco do mapa, e a troca de barco. Um passo do Ctrl+Z (`puzzles/barco/noMapa.ts`). */
   mudarBarcoDoPuzzle: (mudar: (map: MapData) => MapData) => void
+  /** PINOS NOVOS: qualquer mudança deles, um passo do desfazer; a mesma `chave` seguida (digitar, arrastar) junta tudo num passo só. */
+  mudarPinosNoMapa: (mudar: (map: MapData) => MapData, chave?: string) => void
   /** DOCUMENTOS (o papel no chão, página Documentos): pôr, mudar e tirar, com Ctrl+Z (`documentos/noMapa.ts`). */
   addPapelNoMapa: (papel: DocumentoNoMapa) => void
   /** `chave`: mudanças seguidas com a mesma chave (o deslizante do "Tamanho") viram UM passo do Ctrl+Z. */
@@ -400,6 +402,8 @@ export interface AcoesDaCena {
   porLuzesDaCidade: (luzes: number, juntar?: string) => void
   /** Quanto as ruas da cidade acendem à tarde e à noite, de 0 a 1; 0 = nada guardado. */
   porRuasAcesas: (ruasAcesas: number, juntar?: string) => void
+  /** CIDADE: quanto a tarde e a noite pintam a cena, de 0 (a tinta de sempre) a 1. Com histórico. */
+  porCorDaHora: (corDaHora: number, juntar?: string) => void
   /** CIDADE: o nome do bairro, que só o mestre vê. Vazio = sem nome. */
   nomearBairro: (id: number, nome: string, juntar?: string) => void
   /** A zona da População que mora no bairro (P32); `null` = ninguém. Com desfazer. */
@@ -513,6 +517,8 @@ export interface AcoesDaCena {
   setPropTapaVisao: (id: string, tapa: boolean) => void
   /** "Metálico" do objeto (`Prop.metalico`, `lib/metalDoMapa.ts`, L7g). Com histórico; escolher o que já vale não cria passo. */
   setPropMetalico: (id: string, metalico: boolean) => void
+  /** A altura da muralha com andar, de 2 a 5 (`regras/muralha/altura.ts`): o chão embaixo dela sobe ou desce junto. Os passos seguidos viram um só. */
+  setAlturaDaMuralha: (id: string, altura: number) => void
   /**
    * "Brilha" e "Faz som" do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`); `undefined` tira o campo. Com histórico;
    * escolher o que já vale não cria passo. `arrasto` é o nome do deslizante: o arrasto inteiro vira um passo só.

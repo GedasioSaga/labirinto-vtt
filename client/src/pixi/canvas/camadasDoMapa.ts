@@ -507,7 +507,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const gestoDosTrilhos = criarGestoDosTrilhos({ rascunho: draftGraphics, avisar: avisarSemRepetir, prever: trilhosNoMapa.prever })
   pisosNaVista.push(trilhosNoMapa)
   // CIDADE (P30): os azulejos chegam sozinhos do worker; cada um pede o quadro dele.
-  const cidadeNoMapa = criarCidadeNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir(), movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta } })
+  const cidadeNoMapa = criarCidadeNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir(), movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta }, aoAbrir: nuvens.semSombraEm })
   // As ruas da cidade são chão: por cima do terreno e dentro da camada dele, com a altura e o apagador dela.
   terreno.camada.addChild(cidadeNoMapa.ruas)
   terreno.fundo.addChild(cidadeNoMapa.terreno)
@@ -522,6 +522,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const gestoDoRelevo = criarGestoDoRelevo({ rascunho: draftGraphics, noMapa: relevoNoMapa })
   pisosNaVista.push(relevoNoMapa)
   // O VULCÃO VIVO (30/12/2026): fumaça, pedras, marcas e clarão, só com um no andar.
+  // A NÉVOA BAIXA da atmosfera (31/12/2026): quem a enche é `neblinaNoEditor.ts`.
+  const nevoaBaixaContainer = new Container({ label: 'nevoaBaixaDaAtmosfera', eventMode: 'none' })
   const erupcaoNoMapa = criarErupcaoNoMapa({ el: ctx.el, tela: ctx.app.canvas, relogio: ctx.desenho.relogio })
   // A ponte da caverna cobre a ficha na mesma faixa das do relevo.
   relevoNoMapa.pontesPorCima.addChild(cavernaNoMapa.pontesPorCima)
@@ -654,6 +656,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     areasPresasDoMapa,
     genteDaVida,
     trensDoMapa: trensNoMapa.camada,
+    nevoaBaixa: nevoaBaixaContainer,
     cidadeTelhados: cidadeNoMapa.telhados,
     copasDoMapa: carimbos.copas,
     gradeDaBatalha: gradeDaBatalha.camada,
@@ -790,7 +793,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
     gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, linhaDaBorda, floorGraphics, pisoDoChao, pisosNaVista,
     contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, claroDasJanelasContainer, desenhoDoAbismo,
-    desenhoDoBarranco, texturas, terreno, pinturaDeCima, chaoMolhadoContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
+    desenhoDoBarranco, texturas, terreno, pinturaDeCima, chaoMolhadoContainer, nevoaBaixaContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,

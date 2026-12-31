@@ -76,6 +76,7 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       // Banheiro passa de 30 (36) e falta partir por lugar, como pede a regra da PARTE-3.
       // A arte nova (22/12/2026, item 16) soma 48 (26 do 1º lote e 22 do 2º), sem fazer nenhuma passar de 30; a mesa de
       // alquimia (23/12/2026) soma 1 na Magia e alquimia. A Marinha (25/12/2026) e o Cassino (26/12/2026) são grupos novos: aqui, só as peças deles.
+      // A Marinha ganhou 19 da arte nova em 31/12/2026.
       // A cena do crime (28/12/2026) soma 10 na Perícia e laboratório. A delegacia (28/12/2026), 11 no Escritório e 1 na Prisão.
       // O transporte (28/12/2026) soma 9 nos Veículos, e os 10 aparelhos do mesmo dia abrem um grupo novo.
       // A rua de hoje (28/12/2026) soma 10. A loja ganha 8 e cede 5 à Lanchonete, grupo novo, que nasce com a cabine e a máquina de café.
@@ -86,14 +87,14 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       ['Rua e calçada', 30], ['Veículos e transporte', 14], ['Jardim e quintal', 22], ['Esgoto e canal', 9], ['Loja e mercado', 29],
       ['Lanchonete e café', 7],
       // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
-      ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Diversão e passeio', 11], ['Cassino', 23], ['Armazenagem', 30],
+      ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Diversão e passeio', 28], ['Cassino', 23], ['Armazenagem', 30],
       ['Escritório e delegacia', 18], ['Rádio e transmissão', 24], ['Base de transmissão', 15], ['Hospital e necrotério', 17], ['Perícia e laboratório', 21], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 12],
       // A mina e a gruta (29/12/2026): 4 peças da ferraria e 14 novas numa, 13 na outra; a mochila é do Jardim e quintal.
       // O céu steampunk (29/12/2026): 20 máquinas num grupo novo; no dos canos, 2 da ferraria, 5 da fábrica e 2 novas.
       ['Ferraria e oficina', 24], ['Mina', 18], ['Caverna e gruta', 13],
       // O vulcão (30/12/2026): as 10 dele; a fornalha, os cristais e outras de antes aparecem lá por `TAMBEM_NO_GRUPO`.
       ['Vulcão e lava', 10], ['Fábrica e usina', 20], ['Máquinas a vapor', 20], ['Dieselpunk', 16], ['Canos e engrenagens', 9], ['Céu e dirigíveis', 22], ['Fazenda', 17], ['Porto e navio', 19],
-      ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Marinha', 18], ['Tesouro', 9], ['Destroços e sucata', 17],
+      ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Marinha', 44], ['Tesouro', 9], ['Destroços e sucata', 17],
       ['Templo e ruína', 19], ['Prisão e cela', 20], ['Masmorra e armadilha', 22], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 16],
     ])
     const ids: readonly string[] = GRUPOS_DE_OBJETO.map((grupo) => grupo.id)

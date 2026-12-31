@@ -127,17 +127,18 @@ it('a ilha muda pelo cartão dela e as outras não; as luzes acendem, dizem quan
 }, TETO_DA_PROVA_MS)
 
 it('a receita refaz as mesmas escolhas, diz o pedaço que não entendeu, e colada enche o cartão sem trocar a cidade', () => {
-  const comLuz = { ...ESCOLHAS_DA_CIDADE, luzes: 0.7 }
+  // As luzes e a cor da hora como a cidade nova nasce: o que é de fábrica não vai no texto.
+  const comLuz = { ...ESCOLHAS_DA_CIDADE, luzes: 0.7, corDaHora: 1 }
   const casos: readonly ReceitaDaCidade[] = [
     { semente: 7, botao: 'pronta', escolhas: comLuz },
     { semente: 0, botao: 'encher', escolhas: { ...comLuz, casas: 8000, luzes: 0, bairros: 12, tracado: 'grade', muralhas: 2, praca: false, telhados: ['barro', 'palha'], juntas: 0.35 } },
     { semente: 123456, botao: 'pronta', escolhas: brancaEAzul(comLuz, 'costeira') },
     { semente: 999_999, botao: 'encher', escolhas: { ...brancaEAzul({ ...comLuz, luzes: 0.4 }, 'arquipelago'), casas: 3000 } },
-    { semente: 5, botao: 'pronta', escolhas: { ...comIlhas({ quantas: 12, forma: 'atol', distancia: 14, farol: false }), luzes: 0.7, noMar: { barcos: 3, mata: 0.9, rochas: 0 } } },
+    { semente: 5, botao: 'pronta', escolhas: { ...comIlhas({ quantas: 12, forma: 'atol', distancia: 14, farol: false }), luzes: 0.7, corDaHora: 0.5, noMar: { barcos: 3, mata: 0.9, rochas: 0 } } },
   ]
   for (const caso of casos) expect(lerReceita(receitaEmTexto(caso))).toEqual({ semente: caso.semente, botao: caso.botao, escolhas: caso.escolhas })
   expect(receitaEmTexto(casos[0])).toBe('murada 7')
-  expect(receitaEmTexto(casos[4])).toBe('arquipelago 5 quantas=12 forma=atol distancia=14 farol=nao barcos=3 mata=0.9 rochas=0')
+  expect(receitaEmTexto(casos[4])).toBe('arquipelago 5 quantas=12 forma=atol distancia=14 farol=nao barcos=3 mata=0.9 rochas=0 hora=0.5')
   for (const [texto, pedaco] of [['arquipelago 5 quantas=99', 'quantas=99'], ['arquipelago 5 formato=atol', 'formato=atol'], ['costeira 5 estilo=roxa', 'estilo=roxa'], ['murada 5 muralhas', 'muralhas'], ['costeira cinco', 'cinco'], ['vila 5', 'murada, costeira']]) {
     const lida = lerReceita(texto)
     expect('erro' in lida ? lida.erro : texto).toContain(pedaco)

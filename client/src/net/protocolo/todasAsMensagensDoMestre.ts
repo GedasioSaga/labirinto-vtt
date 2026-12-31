@@ -46,6 +46,7 @@ import type { ColheitaHostMessage } from '../protocoloDaColheita'
 import type { PassagemHostMessage } from '../protocoloDaPassagem'
 import type { PecaDeUsoHostMessage } from '../protocoloDasPecasDeUso'
 import type { LojaHostMessage } from '../protocoloDaLoja'
+import type { PinosHostMessage } from '../protocoloDosPinos'
 import type { VolanteHostMessage } from '../protocoloDoVolante'
 import type { BalcaoConversaMessage } from '../protocoloDoBalcao'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
@@ -53,6 +54,7 @@ import type { FundoDaViagemHostMessage } from '../protocoloDaViagem'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
 import type { EcoLugarHostMessage } from '../protocoloDoEco'
+import type { RaioHostMessage } from '../protocoloDoRaio'
 import type { AvistamentoHostMessage } from '../protocoloDoAvistamento'
 import type { TremHostMessage } from '../protocoloDoTrem'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
@@ -311,6 +313,8 @@ export type HostMessage =
   | VolanteHostMessage
   // A LOJA: a vitrine, a mesa dela, o carimbo e o não, só a quem está na loja (`protocoloDaLoja.ts`).
   | LojaHostMessage
+  // OS PINOS NOVOS: o que acontece na tela de quem tocou, achou ou recebeu a cena (`protocoloDosPinos.ts`).
+  | PinosHostMessage
   // SOM PELA PORTA: o que as fichas dela ouvem do som das salas, abafado pela porta fechada (`protocoloDoSomPelaPorta.ts`).
   | SomPelaPortaHostMessage
   // A VISTA DO JOGADOR: retrato do prédio, fundo da cena e olhar para baixo, já cortados por jogadora (`protocoloDaVista.ts`).
@@ -321,6 +325,8 @@ export type HostMessage =
   | FundoHostMessage
   // ECO DO MECANISMO: onde algo pesado se moveu, só a quem o tem na luz (`protocoloDoEco.ts`).
   | EcoLugarHostMessage
+  // RAIO DA ATMOSFERA: onde ele cai, só a quem vê o lugar (`protocoloDoRaio.ts`).
+  | RaioHostMessage
   // AVISTAMENTO: quais das fichas que vão sair da tela não viram o contorno "há 2 s" (`protocoloDoAvistamento.ts`).
   | AvistamentoHostMessage
   // TREM: os vagões que ela vê, o apito e a recusa de subir ou descer (`protocoloDoTrem.ts`).

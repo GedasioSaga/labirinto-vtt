@@ -3,7 +3,7 @@ import { CampoFaixa } from './grimorio/CampoFaixa'
 import { CampoLiga } from './grimorio/CampoLiga'
 import { RosaDoVento } from './RosaDoVento'
 import { CORES_DA_FUMACA, corMudadaDaFumaca, efeitosEmVigor, ehFumaca, faixaDoEfeito, type EfeitoEmVigor, type MudancaDosEfeitos } from '../lib/mobilia/efeitosDaPeca'
-import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
+import { vistaDoDesenho } from '../lib/mobilia/vistaTresQuartos'
 import { useMapStore } from '../stores/mapStore'
 import type { CorDaFumaca, NomeDoEfeito, Prop } from '../types/mapa/objetos'
 
@@ -31,7 +31,7 @@ export function EfeitosDaPeca({ prop, onMudar, noVeiculo = false }: EfeitosDaPec
   const vistaDoMapa = useMapStore((state) => state.map.vistaDosMoveis)
   const efeitos = efeitosEmVigor(prop).filter(({ doEfeito }) => noVeiculo || doEfeito.soNoAr !== true)
   /** A peça que gira só mexe na vista de cima (`pixi/pecasQueMexem.ts`): o painel diz por que ela está parada. */
-  const paradaNaVista = efeitos.some(({ nome }) => nome === 'giro') && tresQuartosAtivo(prop, vistaDoMapa)
+  const paradaNaVista = efeitos.some(({ nome }) => nome === 'giro') && vistaDoDesenho(prop, vistaDoMapa) !== undefined
   return (
     <>
       {efeitos.map((efeito) => (

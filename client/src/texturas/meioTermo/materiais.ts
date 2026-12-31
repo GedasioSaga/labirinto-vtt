@@ -1330,6 +1330,11 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   forjaDeLava: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica'), lugar('metal', 'Metal', METAIS_DO_VAPOR, 'ferroNegro')],
   canalDeLava: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica'), lugar('metal', 'Comporta', METAIS_DO_VAPOR, 'ferroNegro')],
   estatuaDePedraNegra: [lugar('pedra', 'Pedra', PEDRAS, 'obsidiana'), lugar('metal', 'Espada', METAIS_DO_VAPOR, 'ferro')],
+  // A Marinha de guerra (31/12/2026): tudo nela usa as duas tintas do mestre, como a base de transmissão por fora.
+  muralhaReta: [], muralhaQuina: [], muralhaTorre: [], muralhaPortao: [], porticoDeEntrada: [], bateriaEmArco: [], canhaoGiratorioDuplo: [], casamata: [],
+  torreDeComando: [], docaSeca: [], guindasteDeCais: [], portaoDoMar: [], correnteDoPorto: [], estatuaDoAlmirante: [], obstaculosDeTreino: [],
+  arquibancadaDeFormatura: [], armarioDeArmas: [], bancadaDeRancho: [], painelDeComando: [],
+  minaMaritima: [], periscopio: [], quadroDePatentes: [], rampaDeBarcos: [], celaDoMar: [], sireneDeAlarme: [], boiaDeAmarrar: [],
   casaNaCinza: [lugar('telha', 'Telhado', ['barro', 'ardosia', ...MADEIRAS], 'barro'), lugar('madeira', 'Vigas', MADEIRAS, 'nogueira'), lugar('pedra', 'Pedra', ROCHAS, 'granito')],
   // O dieselpunk (31/12/2026).
   chamineDeFabrica: [lugar('corpo', 'Tijolo', ['barro', ...PEDRAS], 'barro'), lugar('friso', 'Cintas', METAIS_DO_VAPOR, 'ferroNegro')],
@@ -1348,6 +1353,24 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   meiaLagarta: [lugar('pintura', 'Blindagem', TINTAS_DE_LATARIA, 'cinza'), lugar('lona', 'Lona', TECIDOS_DE_TAPETE, 'musgo'), lugar('madeira', 'Bancos', MADEIRAS, 'carvalho'), lugar('friso', 'Grade', METAIS_DO_VAPOR, 'ferro')],
   tanqueDeGuerra: [lugar('pintura', 'Blindagem', TINTAS_DE_LATARIA, 'musgo'), lugar('friso', 'Ferragens', METAIS_DO_VAPOR, 'ferro')],
   aviaoAHelice: [lugar('pintura', 'Fuselagem', TINTAS_DE_LATARIA, 'inox'), lugar('friso', 'Detalhes', METAIS_DO_VAPOR, 'latao')],
+  // A 2ª parte (31/12/2026).
+  torreDoRelogio: [lugar('pano', 'Telhado', [...TECIDOS_DE_TAPETE, ...METAIS_DO_VAPOR], 'cobreVerde'), lugar('estrutura', 'Torre', [...PEDRAS, ...MADEIRAS], 'arenito')],
+  lunetaDeMirante: [lugar('pano', 'Capa e faixa', TECIDOS_DE_TAPETE, 'azul'), lugar('estrutura', 'Metal', METAIS_DO_VAPOR, 'latao')],
+  piscinaDeTermas: [lugar('pano', 'Mosaico', TECIDOS_DE_TAPETE, 'azul'), lugar('estrutura', 'Borda', [...PEDRAS, ...MADEIRAS], 'marmore')],
+  trampolim: [lugar('pano', 'Prancha', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Armação', [...MADEIRAS, ...METAIS], 'pinho')],
+  quadraDeAreia: [lugar('pano', 'Fitas', TECIDOS_DE_TAPETE, 'azul'), lugar('estrutura', 'Postes', [...MADEIRAS, ...METAIS], 'pinho')],
+  quiosqueDePalha: [lugar('pano', 'Listra e toldo', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Balcão', MADEIRAS, 'pinho')],
+  bichoDoZoologico: [lugar('estrutura', 'Tronco e cocho', MADEIRAS, 'nogueira')],
+  abrigoDoBicho: [lugar('pano', 'Telhado', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Paredes', [...MADEIRAS, ...PEDRAS], 'nogueira')],
+  esqueletoGigante: [lugar('pano', 'Estrado', [...TECIDOS_DE_TAPETE, ...MADEIRAS], 'nogueira'), lugar('estrutura', 'Osso', PEDRAS, 'osso')],
+  vitrineDeMuseu: [lugar('pano', 'Almofada', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Móvel', [...MADEIRAS, ...METAIS], 'nogueira')],
+  barracaDaFeira: [lugar('pano', 'Toldo', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Madeira', MADEIRAS, 'pinho')],
+  arcoDeLanternas: [lugar('pano', 'Lanternas', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Postes', [...MADEIRAS, ...METAIS], 'nogueira')],
+  arquibancadaLonga: [lugar('pano', 'Bancos', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Degraus', [...MADEIRAS, ...PEDRAS], 'pinho')],
+  campoDoEstadio: [lugar('pano', 'Gols e bandeirolas', TECIDOS_DE_TAPETE, 'vinho')],
+  torreDeLuz: [lugar('pano', 'Faixa', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Armação', [...METAIS_DO_VAPOR, ...MADEIRAS], 'inox')],
+  placarDoEstadio: [lugar('pano', 'Moldura', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Armação', [...METAIS_DO_VAPOR, ...MADEIRAS], 'nogueira')],
+  corridaDeAnimais: [lugar('pano', 'Cerca e chegada', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Box de largada', [...MADEIRAS, ...METAIS], 'pinho')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

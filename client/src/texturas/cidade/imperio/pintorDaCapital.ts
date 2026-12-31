@@ -10,7 +10,7 @@ import { TINTAS_DO_IMPERIO, type NomeDaTinta, type TintasDoEstilo } from '../../
 import { desbotada } from '../../../regras/cidade/imperio/obras'
 import type { PisoNoQuintal } from '../../../regras/cidade/imperio/pecasEmBytes'
 import type { Cor, CorpoDoMonumento, TopoDoCorpo } from '../../../regras/cidade/imperio/tiposDasObras'
-import { TOPOS_NO_CHAO } from '../../../regras/cidade/imperio/vistoDeCima'
+import { TOPOS_NO_CHAO, ficaNoChao } from '../../../regras/cidade/imperio/vistoDeCima'
 import { ruido } from '../../../regras/cidade/mar/curvas'
 import { PORTAO, TORRE } from '../../../regras/cidade/modelos'
 import type { PecaDoMuro } from '../../../types/mapa/cidade'
@@ -22,7 +22,7 @@ import { envelhecer, riscos, type Folha, type Lugar } from './tintasDoPonto'
 import { TOPOS, type CorpoPronto } from './topos'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
-/** Cada altura de parede joga tanto de sombra no chão, em casas. */
+/** Cada altura de parede joga tanto de sombra no chão, em casas, com o sol do meio-dia. */
 const SOMBRA_POR_ALTURA = 0.32
 const FORCA = 0.44
 /** Quantas casas a borda da sombra leva para escurecer. */
@@ -112,10 +112,10 @@ function pisoPronto(p: PisoNoQuintal, n: number): PisoNoPalco {
   }
 }
 
-function corpoPronto(c: CorpoDoMonumento, estica: number): CorpoNoPalco {
+function corpoPronto(c: CorpoDoMonumento, porAltura: number): CorpoNoPalco {
   const lugar = noLugar(c)
   const { co, si, corpo } = lugar
-  const l = (c.sombra ?? c.z1) * estica
+  const l = (c.sombra ?? c.z1) * porAltura
   return {
     ...lugar, f: c.f, x: c.x, y: c.y, w: c.w, d: c.d, topo: c.topo, z0: c.z0, z1: c.z1, tom: c.tom, cumeeira: c.cumeeira ?? c.tom, detalhe: c.detalhe ?? c.tom, areia: c.areia ?? c.tom, telhado: c.telhado ?? c.tom,
     aguas: c.aguas ?? 4, cai: c.cai ?? 0, gomos: c.gomos ?? 12, muro: c.muro ?? 0.42, sobe: c.sobe ?? 0, ameias: c.ameias, coberta: c.coberta,
@@ -137,6 +137,7 @@ export function criarPintorDaCapital({ lado: S, sombra, cadaPixel, por, escurece
   let avenidas = new Blocos<TrechoDaAvenida>(24)
   let canal = new Blocos<TrechoDoCanal>(16)
   let cais: Cor = SEM_COR
+  let porAltura = SOMBRA_POR_ALTURA
   let idade = 0
 
   function trocar(cena: CenaDoPintor, daqui: readonly PisoNoQuintal[]): void {
@@ -145,18 +146,23 @@ export function criarPintorDaCapital({ lado: S, sombra, cadaPixel, por, escurece
     pisos = new Blocos(16)
     avenidas = new Blocos(24)
     canal = new Blocos(16)
-    const { imperio } = cena
+    const { imperio, estica = 1 } = cena
+    porAltura = SOMBRA_POR_ALTURA * estica
     idade = imperio === undefined ? 0 : entre((COMECA_A_MANCHAR - imperio.riqueza) / COMECA_A_MANCHAR, 0, 1)
     daqui.forEach((p, n) => {
       const pronto = pisoPronto(p, n)
       pisos.por(pronto.corpo, pronto)
     })
-    const corpos = (cena.pilhas ?? []).flatMap((pilha) => pilha.map(doNumeros))
-    for (const c of [...corpos, ...(imperio === undefined ? [] : corposDosMuros(cena.muro ?? [], imperio))]) {
-      const pronto = corpoPronto(c, SOMBRA_POR_ALTURA)
-      const andar = TOPOS_NO_CHAO.has(c.topo) ? deBaixo : doAlto
+    const guardar = (c: CorpoDoMonumento, base: CorpoDoMonumento): void => {
+      const pronto = corpoPronto(c, porAltura)
+      const andar = ficaNoChao(base.topo, c.topo) ? deBaixo : doAlto
       andar.por(pronto.caixa, pronto)
     }
+    for (const pilha of cena.pilhas ?? []) {
+      const corpos = pilha.map(doNumeros)
+      for (const c of corpos) guardar(c, corpos[0])
+    }
+    if (imperio !== undefined) for (const c of corposDosMuros(cena.muro ?? [], imperio)) guardar(c, c)
     // A margem de cais existe também na cidade murada (os formatos): sem capital, a parede leva a pedra clara de fábrica.
     cais = imperio === undefined ? TINTAS_DO_IMPERIO.classico.cais : desbotada(TINTAS_DO_IMPERIO[imperio.estilo].cais, imperio.riqueza)
     for (const { tipo, linha, mar = 1 } of cena.obras ?? []) {
@@ -250,7 +256,7 @@ export function criarPintorDaCapital({ lado: S, sombra, cadaPixel, por, escurece
 
   /** Quanto do ponto a parede de `c` tapa do sol, visto da altura `h`: anda do ponto para o sol e vê se bate no corpo. */
   function tapado(c: CorpoNoPalco, x: number, y: number, h: number): number {
-    const [t0, t1] = c.sombra === undefined ? [Math.max(0, c.z0 - h) * SOMBRA_POR_ALTURA, (c.z1 - h) * SOMBRA_POR_ALTURA] : [0, (c.sombra - h) * SOMBRA_POR_ALTURA]
+    const [t0, t1] = c.sombra === undefined ? [Math.max(0, c.z0 - h) * porAltura, (c.z1 - h) * porAltura] : [0, (c.sombra - h) * porAltura]
     if (t1 <= t0) return 0
     const [dx, dy] = [x - c.x, y - c.y]
     const [u, v] = [dx * c.co + dy * c.si, dy * c.co - dx * c.si]

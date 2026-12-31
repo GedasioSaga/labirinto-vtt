@@ -8,11 +8,13 @@ import { pieceDistance } from '../../../lib/floorSdf'
 import type { FloorPiece } from '../../../types/map'
 import type { AreiaVista, CampoVisto, QualAreia } from '../../../types/mapa/terrenoDaCidade'
 import { lerBlocoDoQuintal, type ChaoDaAreia, type PecaDoQuintal } from '../../../regras/cidade/blocoDoQuintal'
-import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../../regras/cidade/contas'
+import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, dentroDoContorno, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../../regras/cidade/contas'
 import { ALCANCE_DO_IMA, type Ima } from '../../../regras/cidade/emVolta/magnetismo'
+import { lerMolhado } from '../../../regras/cidade/emVolta/molhado'
 import { criarCampoDaAreia, lerCampoDaAreia, type CampoDaAreia } from '../../../regras/cidade/emVolta/relevoDaAreia'
 import type { Cor } from '../../../regras/cidade/estilo'
 import { cantosDoCorpo } from '../../../regras/cidade/imperio/corpos'
+import { partesDePe } from '../../../regras/cidade/imperio/obrasDePe'
 import { ruido } from '../../../regras/cidade/mar/curvas'
 import { TORRE, cantosDoLugar, lugarDaPeca } from '../../../regras/cidade/modelos'
 import type { Azulejo, CenaDoPintor } from '../pintor'
@@ -39,10 +41,13 @@ const ehDeCampo = (t: TerrenoNoPintor): t is CampoNoPintor => t.qual !== 'desert
 
 type ObjetoDoQuintal = Extract<PecaDoQuintal, { tipo: 'objeto' }>
 
+/** De 0 a 1, quanto se anda ali. */
+type PisadaEm = (x: number, y: number) => number
+
 export interface PintorDoTerreno {
   trocar: (cena: CenaDoPintor) => void
-  /** O andar de baixo: `false` = não há areia aqui. */
-  pintarChao: (T: Azulejo) => boolean
+  /** O andar de baixo: `false` = não há terreno aqui. `pisadaNaAreia`: a conta de quanto se anda na areia; os campos não a pedem. */
+  pintarChao: (T: Azulejo, pisadaNaAreia: () => PisadaEm) => boolean
   /** Depois de cada peça do quintal: os espinhos, e a areia que cobre metade do que está caído. */
   naPeca: (T: Azulejo, e: ObjetoDoQuintal) => void
   /** A areia que o vento pôs na cidade, por cima da rua e embaixo de quem anda. */
@@ -51,6 +56,8 @@ export interface PintorDoTerreno {
   daTerraDaRua: (chao: string, r: number, g: number, b: number) => Cor
   /** O pó nos telhados da borda. */
   porCima: (T: Azulejo) => void
+  /** O muro depois de pintado: na areia de ferro a ferrugem escorre nele, no deserto o pó assenta. `s` corre ao longo da parede; `dentro`, da beira para o meio. */
+  manchar: (q: number, x: number, y: number, s: number, dentro: number) => void
 }
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
@@ -61,8 +68,11 @@ const HORTAS: readonly (readonly [Cor, Cor])[] = [[[132, 158, 92], [104, 112, 70
 const SOMBRA_NO_FERRO: Cor = [15, 14, 19]
 /** Até onde a margem verde do canal conta, em casas. */
 const MARGEM_VERDE = 14
-/** Até aqui, em volta da cidade, a areia é batida por quem passa. */
-const PISADA = 5
+/** A areia para a esta distância do mar, em casas: a beira é da praia. Na moldura do mapa, a esta outra. */
+const [ATE_O_MAR, NA_MOLDURA] = [2.5, 1.5]
+const SEM_AREIA: { readonly qual?: QualAreia; readonly invade: number; readonly ferrugem?: number } = { invade: 0 }
+/** Até aqui, em volta da cidade, o campo é batido por quem passa. */
+const PISADA_NO_CAMPO = 5
 /** O que o tempo já cobriu pela metade. */
 const MEIO_ENTERRADO = /^(ossada|sucata|placa|chapa|engrenagem|torreEmRuina|muroEmRuina)/
 const COM_CHAO: ReadonlySet<ChaoDaAreia['qual']> = new Set(['oasis', 'poca', 'cratera'])
@@ -85,11 +95,19 @@ interface CenaDoTerreno<T extends TerrenoNoPintor> {
   readonly muros: Blocos<TrechoDoMuro>
   readonly torres: Blocos<Ponto>
   readonly casas: Blocos<Cantos>
+  /** O piso dos prédios da capital e das salas: a areia da rua não entra. */
+  readonly pisosDeDentro: Blocos<readonly Ponto[]>
   /** Quanto falta para o canal; `null` = não há. */
   readonly canal: Blocos<TrechoDoMuro> | null
+  /** De 0 a 1, o mar em cada ponto; `null` = não há. */
+  readonly mar: ((x: number, y: number) => number) | null
 }
 type CenaDaAreia = CenaDoTerreno<AreiaNoPintor>
 type CenaDoCampo = CenaDoTerreno<CampoNoPintor> & { readonly ruas: Blocos<TrechoDaRua> }
+
+const OITO_LADOS: readonly Ponto[] = Array.from({ length: 8 }, (_, k): Ponto => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)])
+/** Há mar aqui ou a até `r` casas daqui? */
+const juntoDoMar = (mar: NonNullable<CenaDaAreia['mar']>, x: number, y: number, r: number): boolean => mar(x, y) > 0.5 || OITO_LADOS.some(([dx, dy]) => mar(x + dx * r, y + dy * r) > 0.5)
 
 const comFolga = (x: number, y: number, r: number): Caixa => [x - r, y - r, x + r, y + r]
 const TERRA_DE_FERRO: Cor = [0.9, 0.76, 0.7]
@@ -104,6 +122,9 @@ function lerACena<T extends TerrenoNoPintor>(cena: CenaDoPintor, t: T): CenaDoTe
   const muros = new Blocos<TrechoDoMuro>(16)
   const torres = new Blocos<Ponto>(16)
   const casas = new Blocos<Cantos>(16)
+  const pisosDeDentro = new Blocos<readonly Ponto[]>(16)
+  const cobertos = partesDePe(cena.pilhas ?? [], []).flatMap(({ feitio, contorno }) => (feitio === 'predio' ? [contorno] : []))
+  for (const contorno of [...cobertos, ...(cena.salas ?? [])]) pisosDeDentro.por(caixaDosPontos(contorno, 0), contorno)
   const linhas: (readonly [readonly Ponto[], number])[] = [...cena.ruas, ...(cena.obras ?? [])].map((r) => [r.linha, r.largura / 2])
   const soltos: (readonly [readonly Ponto[], number])[] = []
   const contornos: (readonly Ponto[])[] = (cena.pilhas ?? []).map((p) => cantosDoCorpo(p[0]))
@@ -130,7 +151,10 @@ function lerACena<T extends TerrenoNoPintor>(cena: CenaDoPintor, t: T): CenaDoTe
   const canais = 'doce' in t ? (cena.obras ?? []).filter((o) => o.tipo === 'canal') : []
   const canal = new Blocos<TrechoDoMuro>(32)
   for (const { linha, largura: larga } of canais) for (let i = 1; i < linha.length; i += 1) canal.por(caixaDosPontos([linha[i - 1], linha[i]], larga / 2 + MARGEM_VERDE), { a: linha[i - 1], b: linha[i], r: larga / 2 })
-  return { t, campo: criarCampoDaAreia(largura, altura, { linhas, contornos, soltos, mais: null }), noChao, imas, muros, torres, casas, canal: canais.length === 0 ? null : canal }
+  const mar = cena.molhado === undefined ? null : lerMolhado(cena.molhado, t.lados)
+  // O mar conta como cidade: a duna acaba antes da praia, e o vento não acha rua para invadir na água. O canal, não: a duna chega à margem dele.
+  const mais = mar === null || (cena.obras ?? []).some((o) => o.tipo === 'canal') ? null : (x: number, y: number): boolean => juntoDoMar(mar, x, y, ATE_O_MAR)
+  return { t, campo: criarCampoDaAreia(largura, altura, { linhas, contornos, soltos, mais }), noChao, imas, muros, torres, casas, pisosDeDentro, canal: canais.length === 0 ? null : canal, mar }
 }
 
 function asRuas({ ruas }: CenaDoPintor): Blocos<TrechoDaRua> {
@@ -154,7 +178,7 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
     if (ehDeCampo(t)) doCampo = { ...lerACena(pedida, t), ruas: asRuas(pedida) }
     else {
       daAreia = lerACena(pedida, t)
-      areia.trocar(t, t.vento, daAreia.campo)
+      areia.trocar(t, t.vento, daAreia.campo, pedida.estica ?? 1)
     }
   }
   /** `null` = não há areia: é grama, ou um dos campos. */
@@ -182,24 +206,21 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
     for (let py = 0, q = 0; py < S; py += 1) for (let px = 0; px < S; px += 1, q += 1) f(q, T.x0 + (px + 0.5) * T.passo, T.y0 + (py + 0.5) * T.passo)
   }
 
-  function pintarChao(T: Azulejo): boolean {
+  function pintarChao(T: Azulejo, pisadaNaAreia: () => PisadaEm): boolean {
     const noCampo = oCampo()
     const cena = noCampo ?? aCena()
     if (cena === null || T.x0 >= cena.t.lados[0] || T.y0 >= cena.t.lados[1] || T.caixa[2] <= 0 || T.caixa[3] <= 0) return false
-    const pisadaEm = (x: number, y: number): number => 1 - suave(0, PISADA, lerCampoDaAreia(cena.campo, 'longe', x, y))
-    if (noCampo !== null) {
-      campos.pintarChao(T, noCampo.t, pisadaEm)
-      alfa.fill(1)
-      return recortar(T, noCampo.t)
-    }
-    return pintarAreia(T, pisadaEm)
+    if (noCampo === null) return pintarAreia(T, pisadaNaAreia())
+    campos.pintarChao(T, noCampo.t, (x, y) => 1 - suave(0, PISADA_NO_CAMPO, lerCampoDaAreia(noCampo.campo, 'longe', x, y)))
+    alfa.fill(1)
+    return recortar(T, noCampo.t)
   }
 
-  function pintarAreia(T: Azulejo, pisadaEm: (x: number, y: number) => number): boolean {
+  function pintarAreia(T: Azulejo, pisada: PisadaEm): boolean {
     const cena = aCena()
     if (cena === null) return false
     const { t, noChao, imas } = cena
-    areia.pintar(T, pisadaEm, imas.perto(T.caixa))
+    areia.pintar(T, pisada, imas.perto(T.caixa))
     alfa.fill(1)
     if (cena.canal !== null) margemDoCanal(T, cena.canal, t)
     for (const e of [...noChao.perto(T.caixa)].sort((a, b) => a.y - b.y || a.x - b.x)) {
@@ -362,28 +383,35 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
     return entreCores([r, g, b], [cinza * TERRA_DE_FERRO[0], cinza * TERRA_DE_FERRO[1], cinza * TERRA_DE_FERRO[2]], 0.8)
   }
 
+  /** O ponto está debaixo de um telhado que abre, ou numa sala? Medido só nos contornos que tocam o azulejo. */
+  function embaixoDeTelhado(T: Azulejo, { pisosDeDentro }: CenaDaAreia): (x: number, y: number) => boolean {
+    const daqui = [...pisosDeDentro.perto(T.caixa)]
+    return (x, y) => daqui.some((contorno) => dentroDoContorno(contorno, x, y))
+  }
+
   function invadir(T: Azulejo): void {
     const noCampo = oCampo()
     if (noCampo !== null) campos.naRua(T, noCampo.t, noCampo.ruas)
     const cena = aCena()
     if (cena === null) return
-    const { t, campo, canal } = cena
-    engolirAsPontas(T, t)
+    const { t, campo, canal, mar } = cena
+    engolirAsPontas(T, cena)
     if (t.invade <= 0) return
     const [clara, escura] = SOLTA[t.qual]
     const deBaixo = entreCores(clara, TINTAS_DA_AREIA[t.qual].base, 0.35)
     const [co, si] = areia.rumo()
     const ate = 9 + t.invade * 44
     const doCanal = canal?.perto(T.caixa) ?? []
+    const dentroDeCasa = embaixoDeTelhado(T, cena)
     cadaPonto(T, (q, x, y) => {
       const f = lerCampoDaAreia(campo, 'fundo', x, y)
       // Além do mapa não há cidade para invadir, e a língua morre antes de chegar lá.
       const dentro = Math.min(x, y, t.lados[0] - x, t.lados[1] - y) / 6
-      if (dentro <= 0 || f <= 0 || f > ate || (doCanal.length > 0 && ateOCanal(doCanal, x, y) < -0.4)) return
+      if (dentro <= 0 || f <= 0 || f > ate || (doCanal.length > 0 && ateOCanal(doCanal, x, y) < -0.4) || (mar !== null && mar(x, y) > 0.5)) return
       const [w, c] = [x * co + y * si, y * co - x * si]
       const lingua = ruido(w * 0.1, c * 0.42) * 1.1 + ruido(w * 0.34 + 9, c * 1.2) * 0.5 + ruido(x * 3.4, y * 3.4) * 0.16
       const a = suave(0.02, 0.42, lingua + 0.34 + t.invade * 0.3 - (f / ate) * 0.95) * Math.min(1, f / 3) * Math.min(1, dentro)
-      if (a <= 0) return
+      if (a <= 0 || dentroDeCasa(x, y)) return
       // A beira de baixo da língua tem um fio de sombra: é o que lhe dá corpo.
       const onda = 1 + Math.sin(w * 11 + ruido(x, y) * 7) * 0.05 * entre(1.2 - T.passo * 9, 0, 1) + ruido(x * 8, y * 8) * 0.08
       pintar(q, entreCores(escura, deBaixo, suave(0.1, 0.5, a)), a * 0.78, onda)
@@ -392,20 +420,22 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
   }
 
   /** Na moldura do mapa a rua acaba, e a areia passa por cima dela. */
-  function engolirAsPontas(T: Azulejo, { lados: [largura, altura], qual }: AreiaNoPintor): void {
+  function engolirAsPontas(T: Azulejo, { t: { lados: [largura, altura], qual }, mar }: CenaDaAreia): void {
     if (Math.min(T.x0, T.y0, largura - T.x0 - S * T.passo, altura - T.y0 - S * T.passo) > 10) return
     const { base } = TINTAS_DA_AREIA[qual]
     cadaPonto(T, (q, x, y) => {
       const fora = Math.max(-x, -y, x - largura, y - altura)
-      if (fora < -10 || alfa[q] === 0) return
+      if (fora < -10 || alfa[q] === 0 || (mar !== null && juntoDoMar(mar, x, y, NA_MOLDURA))) return
       const some = suave(-4.5, 1, fora + ruido(x * 0.5, y * 0.5) * 6 + ruido(x * 2.6, y * 2.6) * 1.6)
       if (some > 0) pintar(q, base, some, 1 + ruido(x * 7, y * 7) * 0.1)
     })
   }
 
   /** O monte de areia no pé do muro e das casas de fora: alto do lado de onde o vento vem. */
-  function encostar(T: Azulejo, { t, campo, muros, casas }: CenaDaAreia): void {
+  function encostar(T: Azulejo, cena: CenaDaAreia): void {
     if (T.passo > 0.5) return
+    const { t, campo, muros, casas, mar } = cena
+    const dentroDeCasa = embaixoDeTelhado(T, cena)
     const [clara, escura] = SOLTA[t.qual]
     const deBaixo = entreCores(clara, TINTAS_DA_AREIA[t.qual].base, 0.3)
     const [co, si] = areia.rumo()
@@ -436,7 +466,7 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
     }
     cadaPonto(T, (q, x, y) => {
       const d = daBeira[q]
-      if (d >= 9) return
+      if (d >= 9 || (mar !== null && mar(x, y) > 0.5) || dentroDeCasa(x, y)) return
       // O monte vem em barrigas, não em rodapé.
       const larga = alarga * entre(0.55 + ruido(x * 0.16, y * 0.16) * 1.3 + ruido(x * 0.7, y * 0.7) * 0.5, 0, 1.4)
       const h = 1 - d / (larga + 0.001)
@@ -446,12 +476,30 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
     })
   }
 
+  function manchar(q: number, x: number, y: number, s: number, dentro: number): void {
+    const { qual, invade, ferrugem = 0 } = aCena()?.t ?? SEM_AREIA
+    if (qual === 'deserto') {
+      const po = suave(0.05, 0.5, ruido(x * 0.6, y * 0.6) + ruido(x * 3, y * 3) * 0.3) * invade * 0.5
+      if (po > 0) pintar(q, SOLTA.deserto[0], po * alfa[q])
+      return
+    }
+    if (qual !== 'ferro' || ferrugem <= 0) return
+    // Cada fio nasce na beira e desce até onde deu: uns curtos, uns longos, nenhum reto.
+    const torto = s + ruido(x * 1.3, y * 1.3) * 0.5
+    const desce = (ruido(torto * 1.9, 3) * 1.5 + ruido(torto * 0.4, 11) * 1.8 + ruido(torto * 6, 21) * 0.8 + ferrugem * 1.5 - 0.35) * 0.9
+    const escorre = suave(-0.1, 0.7, desce - dentro + ruido(x * 5, y * 5) * 0.4) * (0.62 + ruido(x * 2.2, y * 2.2) * 0.6) * Math.min(0.85, ferrugem * 1.3)
+    const o = q * 3
+    // A cor já vem vezes a opacidade, e a luz que se lê dela também.
+    const luz = (cor[o] + cor[o + 1] + cor[o + 2]) / 420
+    for (let e = 0; e < 3; e += 1) cor[o + e] = mistura(cor[o + e] * mistura(1, 0.74, ferrugem), FERRUGEM[e] * luz, escorre)
+  }
+
   function porCima(T: Azulejo): void {
     const noCampo = oCampo()
     if (noCampo !== null) campos.nosTelhados(T, noCampo.t, noCampo.casas)
     const cena = aCena()
     if (cena === null) return
-    const { t, campo, torres } = cena
+    const { t, campo, torres, mar } = cena
     const deFerro = t.qual === 'ferro'
     if (t.invade > 0) {
       const [clara] = SOLTA[t.qual]
@@ -460,7 +508,7 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
       cadaPonto(T, (q, x, y) => {
         if (alfa[q] < 0.5) return
         const f = lerCampoDaAreia(campo, 'fundo', x, y)
-        if (f < 1.5 || f > ate) return
+        if (f < 1.5 || f > ate || (mar !== null && mar(x, y) > 0.5)) return
         const a = suave(0.05, 0.6, ruido(x * 0.33, y * 0.33) + ruido(x * 1.6, y * 1.6) * 0.5 + 0.3 - (f / ate) * 0.5) * (1 - f / ate) * 0.42 * (0.4 + t.invade)
         if (a > 0) pintar(q, clara, a)
         if (!deFerro) return
@@ -539,7 +587,7 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
       daAreia = null
       doCampo = null
     },
-    pintarChao, naPeca, invadir, daTerraDaRua, porCima,
+    pintarChao, naPeca, invadir, daTerraDaRua, porCima, manchar,
   }
 }
 

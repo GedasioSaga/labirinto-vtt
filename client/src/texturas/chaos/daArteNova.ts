@@ -33,6 +33,7 @@ import * as pisoDeLatao from './pisoDeLatao'
 import * as gradeSobreANuvem from './gradeSobreANuvem'
 import * as mosaicoDoCeu from './mosaicoDoCeu'
 import * as pedraDoCeu from './pedraDoCeu'
+import * as daMarinha from './daMarinha'
 import * as lajeDeBase from './lajeDeBase'
 import * as terraBatida from './terraBatida'
 import * as tunelComRodas from './tunelComRodas'
@@ -94,6 +95,10 @@ export const CHAOS_DO_VULCAO: readonly DefinicaoDeTextura[] = [
 
 /** O dieselpunk (31/12/2026): seis cartões de duas formas. No fim da lista. */
 export { CHAOS_DO_DIESELPUNK } from './doDieselpunk'
+/** A Marinha (31/12/2026): o convés claro, a chapa antiderrapante, o pátio com a rosa dos ventos e o concreto do cais. No fim da lista. */
+export const CHAOS_DA_MARINHA: readonly DefinicaoDeTextura[] = [
+  daMarinha.convesClaro, daMarinha.convesCinzento, daMarinha.chapaCinza, daMarinha.chapaAzul, daMarinha.patioPintado, daMarinha.patioGasto, daMarinha.cimentoSeco, daMarinha.cimentoMolhado,
+]
 
 export const NEVES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
   neveDeCacos.textura, neveDeCacos.grandes, neveDeCacos.manchas, neveDeCacos.luar,

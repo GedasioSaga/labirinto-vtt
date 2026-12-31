@@ -13,6 +13,7 @@ import { casaParaOInvocado, criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, po
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { alvoDoCanhao } from './canhaoNaLuta'
+import { ceuDaLuta } from './ceuDaLuta'
 import { comecarCaidos } from './quedaNaLuta'
 import { quedaDoRobo } from './doRobo/queda'
 import { contraDoRobo, decisoesDasFormasDoMestre, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
@@ -598,9 +599,9 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   const opcoes = pedido.opcoes ?? OPCOES_DE_HOJE
   // B7: com a opção `mapa`, a mesa sabe a casa de cada ficha (as casas iniciais da Arena).
   const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? pedido.catalogo : undefined, opcoes.mapa ? {} : undefined, opcoes.companions)
-  // Mecânica 7: o dano a céu aberto da cena aberta (a chuva de fogo e as pedras do vulcão, já somados); a arena não tem teto, então cai em todos.
-  const doCeu = opcoes.chuvaDeFogo ? (opcoes.danoDoCeu ?? 0) : 0
-  if (doCeu > 0) mesa.danoDoCeu = () => ({ dano: doCeu, de: 'Dano a céu aberto' })
+  // Mecânica 7 e o raio do mestre: o que cai do céu da cena aberta.
+  const ceu = ceuDaLuta(opcoes, pedido.semente, () => mesa.tokens().length)
+  if (ceu !== undefined) mesa.danoDoCeu = ceu
   comAsPassivasDaOpcao(mesa, opcoes)
   if (aoDisparar !== undefined) mesa.passivaDisparou = aoDisparar
   // Confere os tetos antes de ligar (`fimDaLuta` recusa o torto).

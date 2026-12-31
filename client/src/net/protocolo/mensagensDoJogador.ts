@@ -33,6 +33,7 @@ import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
 import type { PassagemPlayerMessage } from '../protocoloDaPassagem'
 import type { PecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
 import type { LojaPlayerMessage } from '../protocoloDaLoja'
+import type { PinosPlayerMessage } from '../protocoloDosPinos'
 import type { VolantePlayerMessage } from '../protocoloDoVolante'
 import type { BalcaoFalarMessage, BalcaoVenderMessage } from '../protocoloDoBalcao'
 import type { DiceRolarMessage } from '../protocoloDosDados'
@@ -833,6 +834,8 @@ export type PlayerMessage =
   | VolantePlayerMessage
   // A LOJA (30/12/2026): entrar, sair e cada gesto dentro dela (`protocoloDaLoja.ts`).
   | LojaPlayerMessage
+  // OS PINOS NOVOS (31/12/2026): tocar, a nota dela e o resolvido (`protocoloDosPinos.ts`).
+  | PinosPlayerMessage
   | ItemAcenderMessage
   | ItemUsarMessage
   | PinTravelRequestMessage

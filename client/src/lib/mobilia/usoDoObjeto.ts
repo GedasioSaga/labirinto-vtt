@@ -109,6 +109,8 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   mesaDeJogo: { papel: 'mesa', frente: LESTE_E_OESTE, lugares: 2 },
   // Os lugares postos correm pelos dois lados compridos.
   mesaDeBanquete: { papel: 'mesa', frente: NORTE_E_SUL },
+  // A mesa do rancho (31/12/2026): os dois bancos compridos presos a ela, quatro de cada lado.
+  bancadaDeRancho: { papel: 'mesa', frente: NORTE_E_SUL, lugares: 8 },
   // A escrivaninha: o livro aberto se lê de baixo, e o carcereiro senta ao sul.
   mesaDoCarcereiro: { papel: 'mesa', frente: SUL },
   // Presa na parede do fundo (em cima), com o banquinho chumbado na frente.
@@ -117,6 +119,9 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   balcao: { papel: 'balcao', frente: SUL },
   // O guichê (30/12/2026, os pontos turísticos): o freguês fica embaixo, na janelinha.
   bilheteria: { papel: 'balcao', frente: SUL },
+  // A 2ª parte (31/12/2026): a barraca da feira e o quiosque da praia atendem embaixo.
+  barracaDaFeira: { papel: 'balcao', frente: SUL },
+  quiosqueDePalha: { papel: 'balcao', frente: SUL },
   // A fila de três da plateia: o encosto embaixo, e todos olham para o palco, em cima.
   poltronasDeTeatro: { papel: 'assento', lugares: 3, frente: ['norte'] },
   // As banquetas altas na frente, uma por casa.

@@ -2,6 +2,7 @@ import { buildRoomFromDraft } from './drawingFactory'
 import { createEmptyMap } from './mapFactory'
 import { padraoDoJogo } from '../minigames/registro'
 import { estatuasPadrao } from '../puzzles/estatuas/estatuas'
+import { CARA_PADRAO } from '../regras/relevo/medidas'
 import type { MapData } from '../types/map'
 
 /**
@@ -75,7 +76,15 @@ export function cenaQueApontaParaTudo(): MapData {
     pins: [
       { ...pino('velho-alavanca'), automacao, portaLigada: 'velho-porta', presoA: 'velho-guarda' },
       { ...pino('velho-catraca'), kind: 'exclamacao', cabineContinua: 'velho-alavanca', segredo: { resposta: '123', forma: 'teclado', abrePorta: 'velho-porta' }, passe: { fichas: ['velho-guarda'] }, minigame: galeria },
+      // O PINO DE INTENÇÃO: a sala em que se entra, o pino usado antes, para quem é e o alvo de um bloco.
+      {
+        ...pino('velho-placa'),
+        kind: 'exclamacao',
+        estilo: { intencao: 'algo', forma: 'alfinete', material: 'esmalte', icone: 'exclamacao' },
+        regra: { soPara: ['velho-guarda'], frases: [{ id: 'f1', ligada: true, quando: { tipo: 'entrar', area: 'velho-quarto' }, lista: automacao }, { id: 'f2', ligada: true, quando: { tipo: 'depois', pino: 'velho-catraca' }, lista: { ...automacao, efeitos: [{ ligado: true, alvo: 'velho-sala', tipo: 'revelar', valor: 'revelar' }] } }] },
+      },
     ],
+    trilhasDePinos: [{ id: 'trilha', nome: 'Pistas', cor: '#b4473d', mostrar: 'fio', passos: [{ pinId: 'velho-placa', n: 1 }] }],
     texturas: [
       { id: 't1', tipo: 'sala', regiao: 'velho-sala' },
       { id: 't2', tipo: 'balde', textura: 'pedra', forca: 1, alvo: { tipo: 'regiao', id: 'velho-sala' } },
@@ -91,6 +100,11 @@ export function cenaQueApontaParaTudo(): MapData {
       id: 'circo', tipo: 'circo', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: 7, x: 0, y: 0, largura: 500, altura: 500, placa: 'velho-objeto',
       pecas: [{ tipo: 'sala', id: 'velho-sala' }, { tipo: 'parede', id: 'velho-porta' }, { tipo: 'objeto', id: 'velho-marca' }],
     }],
+    basesDaMarinha: [{
+      id: 'forte', nome: 'Forte', tipo: 'simples', jeito: 'fortim', tamanho: 'normal', faixa: '#2f5d9b', telhado: '#3b6ea8', emblema: 'nosso', canhoesDeQuem: 'grupo', entorno: 'mar', hora: 'dia', guarnicao: 4,
+      estado: 'nova', entrada: 0, semente: 7, x: 0, y: 0, largura: 500, altura: 500, marca: 'x', placa: 'velho-objeto', pecas: [{ tipo: 'sala', id: 'velho-sala' }, { tipo: 'objeto', id: 'velho-marca' }],
+    }],
+    alturas: [{ grade: 50, proximo: 2, formas: [{ id: 'muralha-velho-objeto', tipo: 'muralha', objeto: 'velho-objeto', altura: 3, altos: [[[0, 0], [4, 0], [4, 4]]] }], cara: CARA_PADRAO }],
     bancasDaFeira: [{ sala: 'velho-sala', pedidas: 1, ids: ['velho-objeto'] }],
     festaNoMapa: [{ sala: 'velho-sala', pecas: [{ papel: 'palco', id: 'velho-objeto' }], pedidas: { palco: true, roda: 'nada', bandeirinhas: 0, lanternas: 0, musicos: 0 } }],
     arrumacoesGuardadas: [

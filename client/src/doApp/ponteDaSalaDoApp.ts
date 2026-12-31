@@ -26,6 +26,7 @@ import {
   useAdventureStore,
 } from '../stores/adventureStore'
 import { alquimiaDoGrupo, guardarAlquimiaDoGrupo } from '../stores/alquimiaDoGrupoStore'
+import { useLivroDaMesaStore } from '../stores/livroDaMesaStore'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { mapOfScene } from '../stores/aventura/seletores'
 import { avisarCorpoNaParede } from '../stores/avisoDoCorpoNaParede'
@@ -90,6 +91,8 @@ export interface ContextoDaPonteDaSala {
   setFogo: Aviso<'onFogoChange'>
   setBolha: Aviso<'onBolhaChange'>
   setAlavanca: Aviso<'onAlavancaChange'>
+  /** Abre o livro da mesa; a página é a de `useLivroDaMesaStore`. */
+  setRightOpen: (aberto: boolean) => void
   setPuzzles: Aviso<'onPuzzlesChange'>
   setTunnel: Aviso<'onTunnelChange'>
   setTableScreens: Aviso<'onTableScreensChange'>
@@ -114,6 +117,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     setFogo,
     setBolha,
     setAlavanca,
+    setRightOpen,
     setPuzzles,
     setTunnel,
     setTableScreens,
@@ -243,6 +247,11 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     onJogosDeMesaChange: (jogos) => useJogoDeMesaDoMestreStore.getState().trocar(jogos),
     onCassinoChange: (pecas) => useCassinoDoMestreStore.getState().trocar(pecas),
     onLojasChange: (lojas) => useLojaAoVivoStore.getState().trocar(lojas),
+    // PINO NOVO: "começar uma batalha" só abre a página de sempre; quem começa é o mestre.
+    escolherABatalha: () => {
+      useLivroDaMesaStore.getState().abrirPagina('batalha')
+      setRightOpen(true)
+    },
     onFestaDoCassino: (festa) => useCassinoDoMestreStore.getState().festejar(festa),
     onFogoChange: setFogo,
     onBolhaChange: setBolha,
@@ -281,6 +290,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // A TROCA DE PERÍODO AOS POUCOS e o SOL DO CALENDÁRIO: só o andamento e a hora solar da cena externa saem daqui.
     getPassagem: passagemDaCena,
     getHoraDoSol: () => horaDoSolDaAventura(useAdventureStore.getState().adventure),
+    getAtmosferaDoGrupo: () => useAdventureStore.getState().adventure?.atmosfera,
     pedirCartas: pedirCartasNoApp,
     // O CORPO NA TELA: só a configuração viaja; o efeito sai da ficha de cada jogadora na página dela.
     getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,

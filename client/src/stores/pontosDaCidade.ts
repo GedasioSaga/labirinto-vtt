@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand'
 import { casasEmTexto, pontosEmTexto } from '../regras/cidade/emTexto'
+import { camadasPresas, oQuePrende } from '../regras/lugares/cadeado'
 import { temAMaoDoMestre } from '../regras/lugares/montar'
 import { comOsPontosNaCidade } from '../regras/lugares/naCidade'
 import { cidadeDaCena } from '../regras/populacao/quemE'
@@ -33,17 +34,22 @@ export const usePontosDaCidade = create<PontosDaCidade>()((set) => ({
 /** Os pontos da cidade em que o mestre mexeu, ou que ele renomeou: trocar por outros apagaria isso. */
 export const pontosComAMaoDele = (map: MapData): string[] => (map.lugares ?? []).filter((l) => l.daCidade === true && temAMaoDoMestre(map, l)).map((l) => l.id)
 
+const NENHUM_COUBE = 'Não achei terreno livre para nenhum ponto turístico nesta cidade.'
+
 /** Troca os pontos da cidade por outros, menos os de `ficam`. Devolve o que aconteceu, para o cartão e o aviso. */
 export function porOsPontos(semente: number, { noPasso, ficam }: { readonly noPasso?: readonly MapData[]; readonly ficam?: ReadonlySet<string> } = {}): string {
   const { quantos, quais } = usePontosDaCidade.getState()
   const { map } = useMapStore.getState()
+  if (camadasPresas(map).length > 0) return oQuePrende()
   const zona = cidadeDaCena(useAdventureStore.getState().adventure?.populacao, cenaAbertaDaVida(), map)?.zonas.find((z) => z.uso === 'parque')?.id
-  const { map: feito, pedidos, postos, abriram } = comOsPontosNaCidade(map, { quantos, quais, semente, ...(zona === undefined ? {} : { zona }), ...(ficam === undefined ? {} : { ficam }) }, () => crypto.randomUUID())
-  if (feito === map) return 'Não achei terreno livre para nenhum ponto turístico nesta cidade.'
-  if (!useMapStore.getState().mudarNaObra(() => feito, noPasso)) return 'O terreno está preso pelo cadeado.'
-  if (postos === 0) return 'Não achei terreno livre para nenhum ponto turístico nesta cidade.'
+  const { map: feito, pedidos, postos, abriram, semMar } = comOsPontosNaCidade(map, { quantos, quais, semente, ...(zona === undefined ? {} : { zona }), ...(ficam === undefined ? {} : { ficam }) }, () => crypto.randomUUID())
+  const semPraia = semMar ? ' A praia só entra em cidade com mar.' : ''
+  if (feito === map) return `${NENHUM_COUBE}${semPraia}`
+  if (!useMapStore.getState().mudarNaObra(() => feito, noPasso)) return oQuePrende()
+  if (postos === 0) return `${NENHUM_COUBE}${semPraia}`
   const entraram = postos < pedidos ? `${postos === 1 ? 'Coube' : 'Couberam'} ${pontosEmTexto(postos)} dos ${pedidos} pedidos.` : `${pontosEmTexto(postos)} na cidade.`
-  return abriram === 0 ? entraram : `${entraram} ${casasEmTexto(abriram)} ${abriram === 1 ? 'deu' : 'deram'} lugar aos que ficam dentro da muralha.`
+  const casas = abriram === 0 ? '' : ` ${casasEmTexto(abriram)} ${abriram === 1 ? 'deu' : 'deram'} lugar a eles, e ${abriram === 1 ? 'volta' : 'voltam'} se você os tirar.`
+  return `${entraram}${casas}${semPraia}`
 }
 
 /** A última casa chegou: com a chave ligada, os pontos entram no passo dela. */

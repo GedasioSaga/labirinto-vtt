@@ -25,6 +25,8 @@ export interface Raio {
 
 /** Casas por segundo, da mais lenta à mais rápida. */
 const ANDA = [3, 20] as const // literal: os dois extremos da régua
+/** Onde a frente está quando ela começa, do começo ao fim do mapa. */
+const NASCE_EM = 0.6
 /** Quanto a nuvem cobre do mapa, e a folga de céu limpo entre uma passada e a outra. */
 const [COBRE, FOLGA] = [0.62, 40]
 const [CADA_RAIO_S, DURA_O_RAIO_S] = [0.55, 0.2]
@@ -41,7 +43,7 @@ export function frenteDaTempestade(t: number, velocidade: number, rumo: Ponto, l
   const faixa = (w1 - w0) * COBRE
   const volta = w1 - w0 + faixa + FOLGA * 2
   const andou = t * (ANDA[0] + (ANDA[1] - ANDA[0]) * velocidade)
-  return { rumo, faixa, frente: w0 - FOLGA + ((andou + (w1 - w0) * 0.55) % volta) }
+  return { rumo, faixa, frente: w0 - FOLGA + ((andou + FOLGA + (w1 - w0) * NASCE_EM) % volta) }
 }
 
 /** Quanto de poeira há num ponto, de 0 a 1. */

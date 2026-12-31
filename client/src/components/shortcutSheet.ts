@@ -184,6 +184,12 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Relevo: os nove modos, na ordem do cartão', combo: { keys: ['1 a 9'] } },
     { what: 'Relevo: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
     { what: 'Relevo: descer em vez de subir', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
+    // PINOS: idem, com o Pino na mão ou um pino novo aberto (`atender`, components/pinos/useTeclasDosPinos.ts).
+    { what: 'Pino: qual cravar, na ordem da bandeja', combo: { keys: ['1 a 9, 0 ou -'] } },
+    { what: 'Pino: um dos "Meus pinos"', combo: { keys: ['Shift+1 a 9'] } },
+    { what: 'Pino: repetir, copiar o estilo ou colar o estilo', combo: { keys: ['R, C ou V'] } },
+    { what: 'Pino: abrir a lista de pinos', combo: { keys: ['L ou /'] } },
+    { what: 'Pino: no nome, terminar e já pegar outro igual', combo: { keys: ['Ctrl', 'Enter'] } },
     { what: 'Ficha em cima da ponte; com Shift junto, embaixo', combo: { keys: ['Ctrl'], mouse: 'soltar', hold: true } },
   ],
 }

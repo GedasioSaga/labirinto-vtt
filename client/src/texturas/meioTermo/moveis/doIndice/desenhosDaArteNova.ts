@@ -401,10 +401,12 @@ import { versoesDaMochilaDeCouro } from '../versoes/mochilaDeCouroVersoes'
 import { MONTADORES_DA_BASE_POR_FORA, VERSOES_DA_BASE_POR_FORA } from '../basePorFora/indice'
 import { MONTADORES_DAS_BASES_NO_CEU, VERSOES_DAS_BASES_NO_CEU } from '../basesNoCeu/indice'
 import { MONTADORES_DOS_PONTOS_TURISTICOS, VERSOES_DOS_PONTOS_TURISTICOS } from '../pontosTuristicos/indice'
+import { MONTADORES_DOS_PASSEIOS, VERSOES_DOS_PASSEIOS } from '../pontosTuristicos/parte2/indice'
 import { MONTADORES_DO_CEU, VERSOES_DO_CEU } from '../dirigiveis/indice'
 import { MONTADORES_DO_VAPOR, VERSOES_DO_VAPOR } from '../vapor/indice'
 import { MONTADORES_DO_VULCAO, VERSOES_DO_VULCAO } from '../vulcao/indice'
 import { MONTADORES_DO_DIESELPUNK, VERSOES_DO_DIESELPUNK } from '../dieselpunk/indice'
+import { MONTADORES_DA_MARINHA_DE_GUERRA, VERSOES_DA_MARINHA_DE_GUERRA } from '../marinhaDeGuerra/indice'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -610,6 +612,8 @@ export const MONTADORES_DA_ARTE_NOVA = {
   ...MONTADORES_DOS_PONTOS_TURISTICOS,
   ...MONTADORES_DO_VULCAO,
   ...MONTADORES_DO_DIESELPUNK,
+  ...MONTADORES_DA_MARINHA_DE_GUERRA,
+  ...MONTADORES_DOS_PASSEIOS,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -816,4 +820,6 @@ export const VERSOES_DA_ARTE_NOVA = {
   ...VERSOES_DOS_PONTOS_TURISTICOS,
   ...VERSOES_DO_VULCAO,
   ...VERSOES_DO_DIESELPUNK,
+  ...VERSOES_DA_MARINHA_DE_GUERRA,
+  ...VERSOES_DOS_PASSEIOS,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

@@ -169,6 +169,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('genteDaVida', [], FIXA),
   // TREM (28/12/2026, `pixi/ferrovia/trensNoMapa.ts`): os vagões, por cima dos trilhos e embaixo das fichas, que vão em cima deles. Fixa.
   faixa('trensDoMapa', [], FIXA),
+  // A NÉVOA BAIXA da atmosfera (31/12/2026): os telhados e as copas saem dela. Fixa.
+  faixa('nevoaBaixa', [], FIXA),
   // CIDADE (P30): os telhados das casas leves. Embaixo das fichas do editor: o mestre não perde ninguém de vista.
   faixa('cidadeTelhados', [], ['telhados']),
   // COPAS (22/12/2026, item 20, `pixi/copas/carimbosComCopas.ts`): a copa da árvore por cima dos móveis, das paredes e da gente.
@@ -372,6 +374,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('fogDim', [], FIXA),
   faixa('visionMask', [], FIXA),
   faixa('concealed', [], FIXA),
+  // A NÉVOA BAIXA da atmosfera (31/12/2026): acima da névoa do que ela não vê, como a neblina, e embaixo das construções, dos telhados e das fichas. Fixa.
+  faixa('nevoaBaixa', [], FIXA, SOBRE),
   // CONSTRUÇÕES (12/11/2026, decisão do mestre: "como o telhado da casa"): a torre, o moinho, o poço... que o
   // jogador viu saem inteiros e lembrados ACIMA da névoa, logo abaixo dos telhados (o telhado de uma casa continua
   // cobrindo o pilar de dentro dela). Só na tela do jogador; no editor ficam com os objetos. Fixa: fora das camadas.

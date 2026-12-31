@@ -18,8 +18,10 @@ import { ABISMO, ALTO, CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../.
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { asObras, cenaDoMapa } from '../../regras/cidade/noMapa'
+import type { AtmosferaPorHora } from '../../types/mapa/atmosfera'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
+import { moldeDaIntencao, pinoDoMolde } from '../../regras/pinos/molde'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
 import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import { linhaDaAgua } from '../../regras/relevo/noMapa'
@@ -363,6 +365,19 @@ export const COFRE_DE_DISCO: Prop = {
 }
 export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' }, eco: FRASES_DO_ECO.alavanca }
 
+/** O pino por intenção (31/12/2026) com tudo o que ele guarda: a cara trocada, a regra do mestre e o andamento da Nara. */
+const TESOURO_NO_FAROL = ((): Pin => {
+  const base = pinoDoMolde(moldeDaIntencao('tesouro'), 'pin_tesouro', { x: 9 * CASA, y: 6 * CASA })
+  return {
+    ...base,
+    nome: 'Baú do faroleiro',
+    description: 'A tampa está inchada de sal.',
+    ...(base.estilo === undefined ? {} : { estilo: { ...base.estilo, forma: 'cristal', material: 'vidro', icone: 'chave', semSombra: true } }),
+    regra: { ...base.regra, lembrete: 'O mapa está no fundo falso', grupo: 'segredos', soPara: ['p_nara'], escondido: { casas: 3 }, depois: 'lembranca', pedeItem: 'Chave de latão' },
+    mesa: { acharam: ['p_nara'], abriram: ['p_nara'], destrancado: true, notas: { p_nara: 'Voltar com a chave' } },
+  }
+})()
+
 /** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém, as luzes, o que o cartão sabe da ilha e o que o mestre
  * escolheu. Fica na areia de ferro e tem o que é da capital: as escolhas, um templo com o nome escondido, o que está de pé nele e o aqueduto. */
 const MAR_DO_FAROL: Agua = {
@@ -388,16 +403,26 @@ const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua
 const PONTE_DO_FAROL = obraDoFarol('rua_da_ponte', [{ x: 200, y: 160 }, { x: 760, y: 160 }], { travessia: 'pedra', deAntes: 'auto', trechos: [['pedra', 110, 450]] })
 const CAIS_DO_FAROL = obraDoFarol('rua_do_cais', [{ x: 64, y: 256 }, { x: 320, y: 256 }], { feitio: 'cais', mar: -1, trechos: [['cais', 0, 256]] })
 
+/** A atmosfera (31/12/2026): a de sempre com o que o mestre mexeu e o que muda no jogo, e outra só para a noite. */
+const ATMOSFERA_DO_FAROL: AtmosferaPorHora = {
+  sempre: { pronta: 'tempestadeRoxa', ajustes: { forca: 1.2, corDaNevoa: '#8090a0', alturaDaNevoa: 'acima', raiosPorMinuto: 11 }, onde: 'mestre', jogo: { visao: 0.6, escuro: true, passo: 2.5, raioFere: { dano: 9, casas: 2 } } },
+  noite: { pronta: 'aurora' },
+}
+export const NOME_DA_ATMOSFERA_GUARDADA = 'O dia em que o farol apagou'
+
 export function cenaDoFarol(): MapData {
   return {
     ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA),
     luzViva: { realce: { ligado: true, valor: 45 }, brilho: { ligado: false, valor: 35 }, janelas: { ligado: true, valor: 80 }, anoitecer: { ligado: true, valor: 8 } },
     tokens: [ficha('t_nara', 'Nara', 5, 8, { characterId: 'p_nara' })],
+    atmosfera: ATMOSFERA_DO_FAROL,
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
     props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO],
-    pins: [ALAVANCA_SEM_AVISO],
+    pins: [ALAVANCA_SEM_AVISO, TESOURO_NO_FAROL],
+    pinosDoMapa: { grupos: { segredos: { oculto: true }, comercio: { semEles: true } }, semMontes: true },
+    trilhasDePinos: [{ id: 'trilha_do_farol', nome: 'As luzes do farol', cor: '#4d8a93', mostrar: 'conta', passos: [{ pinId: ALAVANCA_SEM_AVISO.id, n: 2 }, { pinId: TESOURO_NO_FAROL.id, n: 3 }] }],
     // O mato na beira só desta água, desta trilha, deste caminho e das pintadas (24/12/2026).
     bordas: { beira: { ligado: true, valor: 50 }, pintada: { ligado: false, valor: 50 } },
     cidade: CIDADE_DA_COSTA,
@@ -540,6 +565,8 @@ export function aventuraDoVisualNovo(): Adventure {
       { id: ANTIGA, name: 'Antiga', file: sceneFileFor(ANTIGA) },
     ],
     sistemaDeRpg: SISTEMA_ONE_PIECE.id,
+    atmosfera: { sempre: { pronta: 'pantano', ajustes: { som: 0.4 } }, tarde: { pronta: 'entardecer' } },
+    atmosferas: [{ id: 'atm_farol', nome: NOME_DA_ATMOSFERA_GUARDADA, escolha: { pronta: 'eclipse', ajustes: { vinheta: 0.2 } } }],
     personagens: [fichaDaNara()],
     mochilaMigrada: 2,
     periodo: 'tarde',
@@ -735,6 +762,8 @@ export function aventuraTorta(): Record<string, unknown> {
     id: 'adv_visual_torta',
     scenes: boa.scenes.slice(0, 1),
     periodo: 'madrugada',
+    atmosfera: { sempre: { pronta: 'inventada' }, noite: { pronta: 'nevasca', ajustes: { neve: 9, corDaLuz: 'azul' } } },
+    atmosferas: [{ id: 'sem_nome', escolha: { pronta: 'areia' } }, { id: 'boa', nome: 'Deserto', escolha: { pronta: 'areia' } }],
     agenda: { agora: { dia: 12, apito: 'brasa', minuto: 'tarde' }, eventos: [], calendario: { ...CALENDARIO, luas: [{ id: 'sem_ciclo', nome: 'Torta' }, CALENDARIO.luas[0]], forcaDaLua: 9 } },
     nevoaDoGrupo: { quemFaltouRecebe: 'sim' },
     baralhos: [{ id: 7 }, BARALHO],
@@ -755,6 +784,8 @@ export function aventuraTortaAberta(): Partial<Adventure> {
   if (explorado === undefined || vila === undefined) throw new Error('a névoa do grupo perdeu a segunda cena')
   return {
     periodo: undefined,
+    atmosfera: { noite: { pronta: 'nevasca', ajustes: { neve: 1 } } },
+    atmosferas: [{ id: 'boa', nome: 'Deserto', escolha: { pronta: 'areia' } }],
     agenda: { agora: { dia: 12, apito: 'brasa' }, eventos: [], calendario: { ...CALENDARIO, luas: [CALENDARIO.luas[0]], forcaDaLua: 1 } },
     nevoaDoGrupo: undefined,
     baralhos: [BARALHO],

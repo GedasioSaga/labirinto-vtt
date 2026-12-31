@@ -3,16 +3,18 @@ import { pocasDoArquivo } from './doMapFile/pocasDoArquivo'
 import { plataformasDoArquivo } from './doMapFile/plataformasDoArquivo'
 import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
-import { gasSemNuvens } from '../regras/nuvemDoGas'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
 import { alturasDoArquivo } from './doMapFile/alturasDoArquivo'
 import { cavernaDoArquivo } from './doMapFile/cavernaDoArquivo'
 import { cidadeDoArquivo } from './doMapFile/cidadeDoArquivo'
 import { lugaresDoArquivo } from './doMapFile/lugaresDoArquivo'
+import { pinosDoMapaDoArquivo } from './doMapFile/pinosDeIntencaoDoArquivo'
+import { basesDoArquivo } from './doMapFile/marinhaDoArquivo'
+import { lerAlturaDaMuralha } from '../regras/muralha/altura'
 import { estacoesDoArquivo } from './doMapFile/estacoesDoArquivo'
 import { semMarcaDeOutroTrem, trensDoArquivo } from './doMapFile/trensDoArquivo'
 import { trilhosDoArquivo } from './doMapFile/trilhosDoArquivo'
-import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
+import { semOQueSoViveAberto } from './doMapFile/oQueNaoVaiAoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
 import { parseTransicao } from '../transicoes/catalogo'
 import { idDeAnimacaoDePortaValido } from '../portas/animacoesDePorta'
@@ -46,8 +48,8 @@ import { lerAbismos } from './abismo'
 import { lerAbismoPintado } from './abismoPintado'
 import { lerTexturas, lerTexturasImportadas } from './texturas'
 import { lerNeblina, lerNeblinaPintada } from './neblina'
-import { lerParticulas } from './particulasDaCena'
-import { lerAmbiente, lerAmbientePintado, particulasDoAmbiente } from './ambiente'
+import { ambienteDoArquivo } from './doMapFile/ambienteDoArquivo'
+import { atmosferaDoArquivo } from './doMapFile/formato68'
 import { lerCarimbos, lerCarimbosImportados } from './carimbos'
 import { readHazards } from './hazards'
 import { withoutContract, withoutLentMark } from './tokenLoan'
@@ -121,11 +123,7 @@ export const LEGACY_FLOOR_STYLE: FloorStyle = { fillColor: '#006b00', strokeColo
  */
 export function serializeMap(mapa: MapData, destino: DestinoDoMapa = 'arquivo'): string {
   // GUARDA DO FORMATO (08/12/2026): o número só vai com campo novo; o de app mais novo recusa o arquivo (`lib/versaoDoFormato.ts`).
-  // A SALA QUE INUNDA (6a): a água que sobe vai parada no nível de agora (`enchenteParaGravar`).
-  const daEnchente = comEnchentesParaGravar(mapa, Date.now())
-  // A NUVEM DO FRASCO DE GÁS some em segundos: não vai ao arquivo (`regras/nuvemDoGas.ts`).
-  const gas = gasSemNuvens(daEnchente.gas)
-  const map = comVersaoDoFormato(gas === daEnchente.gas ? daEnchente : { ...daEnchente, gas }, destino)
+  const map = comVersaoDoFormato(semOQueSoViveAberto(mapa, Date.now()), destino)
   // CAMADAS: `modeloCamadas` é cópia em memória do modelo da aventura (para o Ctrl+Z); não vai ao arquivo.
   if (map.modeloCamadas === undefined) return JSON.stringify(map)
   const { modeloCamadas: _soEmMemoria, ...semModelo } = map
@@ -536,8 +534,8 @@ function lerObjetoDoArquivo(p: Prop): Prop {
   // O QUE SE COLHE AQUI (25/12/2026, `regras/colheita/leitura.ts`): novo e opcional, torto sai e o resto fica; `colheNaTela` é campo de fio e sai.
   // DAQUI SE PILOTA (26/12/2026, `lib/veiculo/comando.ts`): novo e opcional, só o `true` fica.
   // ABRE E FECHA (26/12/2026, `regras/abreEFecha/`): novo e opcional, torto sai; `passagemNaTela` é campo de fio e sai.
-  // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026, `lib/doMapFile/formato36.ts`): novos e opcionais, torto sai.
-  return lerPecasDoFormato36(objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRegrasDaPeca(lerRaloDoArquivo(lerColheitaDoArquivo(lerComando(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))))))))))))
+  // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026, `lib/doMapFile/formato36.ts`): novos e opcionais, torto sai. A ALTURA DA MURALHA (31/12/2026, `regras/muralha/altura.ts`): igual.
+  return lerAlturaDaMuralha(lerPecasDoFormato36(objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRegrasDaPeca(lerRaloDoArquivo(lerColheitaDoArquivo(lerComando(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))))))))))))))
 }
 
 function deserializeMapFields(json: string): MapData {
@@ -812,18 +810,17 @@ function deserializeMapFields(json: string): MapData {
     ...linhas,
     ...trens,
     ...estacoesDoArquivo(parsed.estacoes, linhas.trilhos),
-    ...cidadeDoArquivo(parsed.cidade), ...lugaresDoArquivo(parsed.lugares), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
+    ...cidadeDoArquivo(parsed.cidade), ...lugaresDoArquivo(parsed.lugares), ...basesDoArquivo(parsed.basesDaMarinha), ...pinosDoMapaDoArquivo(parsed.pinosDoMapa, parsed.trilhasDePinos), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).
     // AMBIENTE: campos NOVOS e OPCIONAIS; as `particulas` de antes viram a chave de fumaça e brasas e voltam derivadas dela (`lib/ambiente.ts`).
-    ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas),
+    ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas), ...atmosferaDoArquivo(parsed.atmosfera),
     // ÁGUA: campo NOVO e OPCIONAL. Água torta sai; vazia abre sem o campo; o recorte do jogador nunca vem do arquivo (`lib/agua/dados.ts`).
     ...comOSomDoArquivo(aguasDoArquivo(parsed.aguas), parsed.aguas),
     // GUARDA DO FORMATO (08/12/2026): só o número maior que o conhecido fica, para o aviso ao abrir (`lib/versaoDoFormato.ts`).
     ...versaoDoFormatoDoArquivo(parsed.versaoDoFormato),
-    // TEXTO DE CHEGADA: campo NOVO e OPCIONAL. Texto vazio ou o que não é
-    // texto (editado à mão) abre sem o campo — ver `readArrivalText`.
+    // TEXTO DE CHEGADA: campo NOVO e OPCIONAL. Texto vazio ou o que não é texto (editado à mão) abre sem o campo — ver `readArrivalText`.
     ...arrivalTextField(parsed.textoChegada),
     // RELÓGIO DA CAMPANHA: campo NOVO e OPCIONAL, mesmo padrão de `worldMap`.
     ...(parsed.externa === true ? { externa: true } : {}),
@@ -919,22 +916,6 @@ function hazardsField(raw: unknown): Pick<MapData, 'hazards'> {
 function areaTriggersField(raw: unknown): Pick<MapData, 'gatilhos'> {
   const gatilhos = readAreaTriggers(raw)
   return gatilhos === undefined ? {} : { gatilhos }
-}
-
-/**
- * AMBIENTE (`lib/ambiente.ts`): cada campo só entra quando lido. As `particulas` de antes (fumaça e
- * brasas da Luz da cena) migram para a chave do Ambiente e voltam DERIVADAS dela, na mesma
- * quantidade: o app de antes continua lendo, e as partículas dos fogos continuam como eram.
- */
-function ambienteDoArquivo(chave: unknown, pintado: unknown, particulasAntigas: unknown): Pick<MapData, 'ambiente' | 'ambientePintado' | 'particulas'> {
-  const ambiente = lerAmbiente(chave, lerParticulas(particulasAntigas))
-  const ambientePintado = lerAmbientePintado(pintado)
-  const particulas = particulasDoAmbiente(ambiente)
-  return {
-    ...(ambiente === undefined ? {} : { ambiente }),
-    ...(ambientePintado === undefined ? {} : { ambientePintado }),
-    ...(particulas === undefined ? {} : { particulas }),
-  }
 }
 
 /** TEMA DO AMBIENTE: cada campo só entra quando lido — mapa de antes não ganha chave. */

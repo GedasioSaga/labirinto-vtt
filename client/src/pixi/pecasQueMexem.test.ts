@@ -226,7 +226,8 @@ describe('o registro dos móveis que mexem', () => {
     // geradores de fora e o cano que vaza.
     // E o gêiser (30/12/2026), nas duas versões com vapor.
     // O dieselpunk (31/12/2026) soma 10: as chaminés, o motor, o turbogerador e as outras máquinas com fumaça.
-    expect(conferidos).toBe(72)
+    // A torre do relógio (31/12/2026), 3: a bandeira no alto, uma em cada versão.
+    expect(conferidos).toBe(75)
   })
 })
 

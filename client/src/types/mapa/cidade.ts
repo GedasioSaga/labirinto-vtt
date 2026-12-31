@@ -156,6 +156,8 @@ export interface EscolhasDaCidade {
   luzes?: number
   /** Como em `CidadeDoMapa.ruasAcesas`. */
   ruasAcesas?: number
+  /** Como em `CidadeDoMapa.corDaHora`. */
+  corDaHora?: number
   /** Quantas casas o "Encher" pede. */
   casas: number
   /** Quantas casas tem a "Outra cidade pronta", mais ou menos. */
@@ -234,6 +236,8 @@ export interface CidadeDoMapa {
   luzes?: number
   /** A força dos postes ao longo das ruas à tarde e à noite, de 0 a 1. Ausente = apagados. A mesa a recebe em `estiloDasCasas`. */
   ruasAcesas?: number
+  /** Quanto a tarde e a noite pintam a cena, de 0 a 1 (`regras/luz/corDaHora.ts`). Ausente = a tinta de sempre. A mesa a recebe em `estiloDasCasas`. */
+  corDaHora?: number
 }
 
 /** O id de cada peça de chão que virou areia e o material que ela tinha. */

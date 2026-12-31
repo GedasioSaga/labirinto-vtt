@@ -11,6 +11,7 @@ import { isRecord } from '../../lib/fio/validar'
 import { TERRENOS, terrenoDeFabrica } from './emVolta/escolhasDoTerreno'
 import { fabricaDoFormato, formatosDoTipo, lerCara } from './formatos/escolhas'
 import { ESTILO_DE_FABRICA, LUZES_DE_FABRICA, MOINHOS_DE_FABRICA } from './estilo'
+import { COR_DA_HORA_DE_FABRICA } from '../luz/corDaHora'
 import { TIPOS_DE_CIDADE, comOTipo } from './mar/escolhas'
 import { ESCOLHAS_DA_CIDADE, TETO_DA_SEMENTE, escolhasLidas } from './pronta/escolhas'
 
@@ -24,7 +25,7 @@ interface Campo {
 
 /** As escolhas do tipo da cidade vão sem o nome do grupo: `forma`, e não `ilhas.forma`. */
 const GRUPOS_DO_TIPO: ReadonlySet<string> = new Set(['costa', 'ilhas', 'noMar', 'imperio'])
-const NOME_CURTO: Readonly<Record<string, string>> = { luzes: 'luz', tamanhoDaPronta: 'tamanho', ruasAcesas: 'ruas' }
+const NOME_CURTO: Readonly<Record<string, string>> = { luzes: 'luz', corDaHora: 'hora', tamanhoDaPronta: 'tamanho', ruasAcesas: 'ruas' }
 const COM_ESTILO = 'estilo=branca'
 /** Vem antes das réguas do terreno: é ele que diz quais existem. */
 const COM_TERRENO = 'terreno='
@@ -59,7 +60,7 @@ const camposDe = (escolhas: EscolhasDaCidade): readonly Campo[] => partesDe(esco
 
 /** A cidade deste tipo sem nenhuma escolha do mestre, com tudo o que se pode escolher nela. */
 const deFabrica = (tipo: TipoDaCidade | 'murada', qual: QualTerreno = 'deserto', formato?: FormatoDaCidade): EscolhasDaCidade => (
-  { ...comOTipo(ESCOLHAS_DA_CIDADE, tipo, {}), luzes: LUZES_DE_FABRICA, ruasAcesas: 0, ...(formato === undefined ? {} : { formato: fabricaDoFormato(formato) }), terreno: terrenoDeFabrica(qual), ...(tipo === 'imperio' ? {} : { estilo: ESTILO_DE_FABRICA, moinhos: MOINHOS_DE_FABRICA }) }
+  { ...comOTipo(ESCOLHAS_DA_CIDADE, tipo, {}), luzes: LUZES_DE_FABRICA, ruasAcesas: 0, corDaHora: COR_DA_HORA_DE_FABRICA, ...(formato === undefined ? {} : { formato: fabricaDoFormato(formato) }), terreno: terrenoDeFabrica(qual), ...(tipo === 'imperio' ? {} : { estilo: ESTILO_DE_FABRICA, moinhos: MOINHOS_DE_FABRICA }) }
 )
 
 export function receitaEmTexto({ semente, botao, escolhas }: ReceitaDaCidade): string {
@@ -67,7 +68,7 @@ export function receitaEmTexto({ semente, botao, escolhas }: ReceitaDaCidade): s
   const jaSeSabe = new Map(camposDe(deFabrica(tipo, terreno?.qual, formato?.qual)).map(({ nome, valor }) => [nome, valor]))
   // Quantas casas o Encher pede vai em `cheia`; o tamanho da pronta só vale na murada, e sem o Encher.
   const calados = new Set(['casas', 'terreno.qual', 'formato.qual', ...(botao === 'encher' || tipo !== 'murada' || formato !== undefined ? ['tamanho'] : [])])
-  const mudadas = camposDe({ ...escolhas, luzes: escolhas.luzes ?? 0 }).filter(({ nome, valor }) => !calados.has(nome) && jaSeSabe.get(nome) !== valor)
+  const mudadas = camposDe({ ...escolhas, luzes: escolhas.luzes ?? 0, corDaHora: escolhas.corDaHora ?? 0 }).filter(({ nome, valor }) => !calados.has(nome) && jaSeSabe.get(nome) !== valor)
   return [tipo, semente, ...(botao === 'encher' ? [`cheia=${casas}`] : []), ...(formato === undefined ? [] : [`${COM_FORMATO}${formato.qual}`]), ...(estilo === undefined ? [] : [COM_ESTILO]), ...(terreno === undefined ? [] : [`${COM_TERRENO}${terreno.qual}`]), ...mudadas.map(({ nome, valor }) => `${nome}=${valor}`)].join(' ')
 }
 
@@ -86,7 +87,7 @@ export function lerReceita(texto: string): ReceitaDaCidade | { readonly erro: st
   const qual = TERRENOS.find((t) => partes.includes(`${COM_TERRENO}${t.id}`))?.id
   const formato = formatosDoTipo(tipo === 'murada' ? undefined : tipo).find((f) => partes.includes(`${COM_FORMATO}${f.id}`))?.id
   const conhecidos = new Map(camposDe(deFabrica(tipo, qual === 'grama' ? undefined : qual, formato)).filter(({ caminho }) => caminho[0] !== 'terreno' || (qual !== undefined && qual !== 'grama')).map((c) => [c.nome, c]))
-  const cru: Record<string, unknown> = { tipo, luzes: LUZES_DE_FABRICA, ...(qual === undefined || qual === 'grama' ? {} : { terreno: { qual } }), ...(formato === undefined ? {} : { formato: { qual: formato } }) }
+  const cru: Record<string, unknown> = { tipo, luzes: LUZES_DE_FABRICA, corDaHora: COR_DA_HORA_DE_FABRICA, ...(qual === undefined || qual === 'grama' ? {} : { terreno: { qual } }), ...(formato === undefined ? {} : { formato: { qual: formato } }) }
   const pedidos: { readonly parte: string; readonly nome: string; readonly valor: unknown }[] = []
   let botao: BotaoDaCidade = 'pronta'
   for (const parte of partes) {

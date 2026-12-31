@@ -138,7 +138,7 @@ describe('contagem discreta nas linhas da coluna do mestre', () => {
       setter?.call(busca, 'faca')
       busca.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    expect(container.querySelectorAll('.lb-pinos__linha')).toHaveLength(1)
+    expect(container.querySelectorAll('.pn-lista__cheio > li')).toHaveLength(1)
     // Aberta, o resumo sai da descrição; fechada com a busca ainda filtrando, volta com todos.
     expect(contagem('Pinos')).toBeNull()
     act(() => cabecalho('Pinos').click())

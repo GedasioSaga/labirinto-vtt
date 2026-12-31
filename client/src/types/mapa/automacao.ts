@@ -36,7 +36,7 @@ export interface EmperradaQuando {
   fraseAoJogador: boolean
 }
 
-/** Os 14 tipos de efeito (os 12 da v1, plano §3, o ralo de 21/12/2026 e a passagem de 26/12/2026). União fechada: tipo novo entra aqui e no leitor. */
+/** Os 23 tipos de efeito (os 12 da v1, plano §3, o ralo de 21/12/2026, a passagem de 26/12/2026 e os 9 dos pinos, de 31/12/2026). União fechada: tipo novo entra aqui e no leitor. */
 export type TipoDeEfeito =
   | 'estado'
   | 'nivel'
@@ -52,6 +52,15 @@ export type TipoDeEfeito =
   | 'versao'
   | 'ralo'
   | 'passagem'
+  | 'mostrar'
+  | 'som'
+  | 'darItem'
+  | 'guardar'
+  | 'aparecer'
+  | 'batalha'
+  | 'avisarMestre'
+  | 'revelar'
+  | 'levar'
 
 /** O que todo efeito tem. `antes` e `usado` são marcas gravadas pela regra, nunca pela ficha. */
 export interface BaseDoEfeito {
@@ -107,6 +116,27 @@ export type EfeitoDaAutomacao =
   | (BaseDoEfeito & { tipo: 'ralo'; valor: 'sugar' | 'parar' })
   /** 14. Passagem (26/12/2026, `regras/abreEFecha/`): a grade, a jaula ou o portão `alvo` abre ou fecha. */
   | (BaseDoEfeito & { tipo: 'passagem'; valor: 'abrir' | 'fechar' })
+  /*
+   * OS DOS PINOS (31/12/2026, `regras/automacao/efeitos/registroE.ts`). O alvo vazio é o próprio pino. Só o pino os oferece.
+   */
+  /** 15. Mostrar o cartão, o texto por partes ou a foto na tela toda. */
+  | (BaseDoEfeito & { tipo: 'mostrar'; valor: 'cartao' | 'partes' | 'foto' })
+  /** 16. Som: um dos seis de fábrica (`SONS_DO_PINO`) ou o id de um da biblioteca do mestre (`daBiblioteca`). */
+  | (BaseDoEfeito & { tipo: 'som'; valor: string; daBiblioteca?: true })
+  /** 17. Dar um item a quem tocou: o nome, ou a coisa do Acervo `itemId`. */
+  | (BaseDoEfeito & { tipo: 'darItem'; valor: string; itemId?: string })
+  /** 18. Guardar no diário (o Caderno de pistas dela). */
+  | (BaseDoEfeito & { tipo: 'guardar'; valor: 'diario' })
+  /** 19. O pino escondido aparece. */
+  | (BaseDoEfeito & { tipo: 'aparecer'; valor: 'aparecer' })
+  /** 20. Batalha: o mestre recebe o aviso com o botão que abre a escolha. Nunca abre sozinha. */
+  | (BaseDoEfeito & { tipo: 'batalha'; valor: 'comecar' })
+  /** 21. Avisar só o mestre. */
+  | (BaseDoEfeito & { tipo: 'avisarMestre'; valor: 'avisar' })
+  /** 22. Revelar a sala `alvo`: a zona oculta se revela e a sala secreta deixa de ser. */
+  | (BaseDoEfeito & { tipo: 'revelar'; valor: 'revelar' })
+  /** 23. Levar pela viagem do próprio pino (`Pin.destination`). */
+  | (BaseDoEfeito & { tipo: 'levar'; valor: 'levar' })
 
 /** A automação de um acionável (`Prop.automacao`, `Pin.automacao`). */
 export interface AutomacaoDoAcionavel {

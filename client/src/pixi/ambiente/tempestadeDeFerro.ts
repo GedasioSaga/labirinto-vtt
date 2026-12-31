@@ -2,6 +2,7 @@ import { Container, Geometry, GlProgram, Graphics, Mesh, Shader, UniformGroup, t
 import type { VistaDaChuva } from '../../regras/chuvaDeFogo'
 import type { Ponto } from '../../regras/cidade/contas'
 import { faiscasNoInstante, frenteDaTempestade, pontasNaNuvem, raioNoInstante, type FrenteDaTempestade } from '../../regras/cidade/emVolta/raiosDaTempestade'
+import { instanteDaTempestade } from '../../regras/cidade/emVolta/tempestade'
 import type { TempestadeDeFerro } from '../../types/mapa/ambiente'
 
 /**
@@ -176,7 +177,7 @@ export function criarTempestadeDeFerro(semAr: TextureSource): TempestadeNoPalco 
         luzes.clear()
         return
       }
-      const onde = frenteDaTempestade(t, tempestade.velocidade, rumoDoVento(e.vento), largura / grid, altura / grid)
+      const onde = frenteDaTempestade(instanteDaTempestade(t, tempestade), tempestade.velocidade, rumoDoVento(e.vento), largura / grid, altura / grid)
       caixa.set([x0, y0, L, A])
       mundo.set([largura, altura])
       rumo.set(onde.rumo)

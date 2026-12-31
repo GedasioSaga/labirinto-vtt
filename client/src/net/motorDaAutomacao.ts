@@ -100,6 +100,7 @@ export const ondeDoToque = (toque: ToqueDaAutomacao): OndeAcionar => ({ acionave
 /** Como o mestre chama o acionável no aviso. */
 function nomeDoAcionavel(map: MapData, acionavel: AcionavelNoMapa): string {
   if (acionavel.tipo === 'pino') {
+    if (acionavel.frase !== undefined) return map.pins.find((p) => p.id === acionavel.id)?.nome?.trim() || 'um pino'
     const nome = map.pins.find((p) => p.id === acionavel.id)?.description.trim() ?? ''
     return nome === '' ? 'a alavanca' : nome
   }
@@ -170,6 +171,17 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
       return evento.salaId === undefined ? [] : [{ para: 'fichas', fichas: fichasNaSala(depois.mapa, evento.salaId), frase: evento.frase, ...comSom }]
     })
 
+  /** O que a frase do pino novo pediu ao pino, com o som da biblioteca já achado: quem o executa é a sala (`ponte/pinosNaPonte.ts`). */
+  const pinosDaRodada = (depois: MundoDaAutomacao): Pick<RodadaDaAutomacao, 'pinos'> => {
+    const pinos = depois.eventos.flatMap((evento) => {
+      if (evento.tipo !== 'pino') return []
+      const { efeito } = evento
+      const som = efeito.tipo === 'som' && efeito.daBiblioteca === true ? dono.somDoAviso(efeito.valor) : undefined
+      return [{ efeito, ...(som === undefined ? {} : { som }) }]
+    })
+    return pinos.length === 0 ? {} : { pinos }
+  }
+
   /** O eco da peça, com o mapa de antes desta rodada; `undefined` = desligado, ou a rodada não mexeu no mapa. */
   const ecoDaRodada = ({ onde, semEco }: Entrega, antes: MapData, depois: MapData): PedidoDeEco | undefined => {
     const eco = semEco === true || antes === depois ? null : ecoDaPeca(antes, onde.acionavel)
@@ -199,7 +211,7 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
       for (let volta = 1; volta < evento.rodadas; volta += 1) relogios.depois(volta * evento.cadaS * MS_POR_S, () => andarAEsteira(entrega, evento.salaId))
     }
     // 5. Os avisos a quem roda a sala (a ponte difunde a tela nova e manda as frases e os sons).
-    entrega.aoRodar({ avisos: avisosDaRodada(depois), ...(eco === undefined || ecoAntesDaEsteira ? {} : { eco }) })
+    entrega.aoRodar({ avisos: avisosDaRodada(depois), ...pinosDaRodada(depois), ...(eco === undefined || ecoAntesDaEsteira ? {} : { eco }) })
   }
 
   /** Um passo com atraso, sobre o mundo da hora em que roda. */

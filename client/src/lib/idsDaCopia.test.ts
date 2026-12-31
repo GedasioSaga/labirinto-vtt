@@ -22,7 +22,7 @@ function citados(map: MapData): string[] {
 describe('comIdsNovos', () => {
   it('troca todo campo que cita uma sala, parede, objeto, luz, ficha, desenho ou pino; id fora da tabela fica', () => {
     const cena = cenaQueApontaParaTudo()
-    expect(citados(cena)).toHaveLength(11)
+    expect(citados(cena)).toHaveLength(12)
     const novos = (itens: readonly { id: string }[]) => new Map(itens.map(({ id }) => [id, id.replace('velho-', 'novo-')]))
     const tabelas = { region: novos(cena.regions), wall: novos(cena.walls), prop: novos(cena.props), light: novos(cena.lights), token: novos(cena.tokens), drawing: novos(cena.drawings), pin: novos(cena.pins) }
 

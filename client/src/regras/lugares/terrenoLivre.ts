@@ -2,6 +2,8 @@
  * ONDE CABE UM LUGAR PRONTO: o pedaço livre mais perto de um ponto. O que é do mestre fica como está: sala, parede, objeto, água, desenho, árvore,
  * rua, casa, monumento e aqueduto da cidade, ficha e pino seguram o terreno deles. Do chão, só os Caminhos contam: o lugar pode nascer em cima do gramado. Puro.
  */
+import { naAreiaPintada } from '../../lib/agua/bancos'
+import { aguaNoPiso } from '../../lib/agua/regra'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData } from '../../types/map'
 import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, dentroDoContorno, type Caixa, type Ponto } from '../cidade/contas'
@@ -12,6 +14,7 @@ import { marComTerra } from '../cidade/obstaculos'
 import { casasDoMapa } from '../cidade/paredes'
 import { caixasDoMestre } from '../cidade/pronta/coisasDoMestre'
 import { terrenoDoBairro } from '../cidade/terreno'
+import { lugaresVivos } from './vivos'
 
 /** Em volta do que já existe, em casas. */
 const FOLGA = 1
@@ -79,20 +82,24 @@ export function ocupacaoDoMapa(map: MapData, piso: number): Ocupacao {
     }
     for (const { p } of map.cidade?.aquedutos ?? []) p.forEach(([x, y], i) => { if (i > 0) porTraco([p[i - 1][0] * daCidade, p[i - 1][1] * daCidade], [x * daCidade, y * daCidade], MEIO_AQUEDUTO * daCidade) })
   }
-  for (const lugar of map.lugares ?? []) if (pisoDe(lugar) === piso) por([lugar.x / grid, lugar.y / grid, (lugar.x + lugar.largura) / grid, (lugar.y + lugar.altura) / grid])
+  for (const lugar of lugaresVivos(map) ?? []) if (pisoDe(lugar) === piso) por([lugar.x / grid, lugar.y / grid, (lugar.x + lugar.largura) / grid, (lugar.y + lugar.altura) / grid])
   return { colunas, linhas, m }
 }
 
-/** A cidade em casas do mapa: o que está tomado, o que é rua e o que é água. */
-export function lerACidade(map: MapData): { readonly ocupado: Ocupacao; readonly rua: Uint8Array; readonly agua: Uint8Array } {
+/** A cidade em casas do mapa: o que está tomado, o que é rua, o que é água e o que só a areia do mar, com a margem dela, toma. */
+export function lerACidade(map: MapData): { readonly ocupado: Ocupacao; readonly rua: Uint8Array; readonly agua: Uint8Array; readonly areia: Uint8Array } {
   // O mar com terra cobre o mapa inteiro na conta comum: quem diz onde ele molha é o terreno da cidade.
   const mar = marComTerra(map)
   const ocupado = ocupacaoDoMapa(mar === undefined ? map : { ...map, aguas: map.aguas?.filter((a) => a !== mar) }, 0)
   const cena = cenaDoMapa(map)
   const daCidade = cena.grade / map.grid
   const [W, H] = [map.width / daCidade, map.height / daCidade]
+  // Casa nenhuma fica na areia, e por isso o terreno da cidade a conta como o mar: onde molha de verdade, só a água diz.
+  const molha = mar === undefined ? null : aguaNoPiso(map, 0)
   const { M } = terrenoDoBairro(cena, { id: 0, contorno: [[0, 0], [W, 0], [W, H], [0, H]], semente: 0, escolhas: ESCOLHAS_PADRAO, paleta: 'barro', vazios: [], ruasDele: [] }, cena.casas)
-  const [rua, agua] = [new Uint8Array(ocupado.m.length), new Uint8Array(ocupado.m.length)]
+  const [rua, agua, areia] = [new Uint8Array(ocupado.m.length), new Uint8Array(ocupado.m.length), new Uint8Array(ocupado.m.length)]
+  const comCoisa = ocupado.m.slice()
+  const margem: number[] = []
   for (let j = 0; j < M.A; j += 1) {
     for (let i = 0; i < M.L; i += 1) {
       const v = M.m[j * M.L + i]
@@ -103,10 +110,22 @@ export function lerACidade(map: MapData): { readonly ocupado: Ocupacao; readonly
       const q = l * ocupado.colunas + c
       ocupado.m[q] = 1
       if (v === RUA) rua[q] = 1
-      else if (v !== CASA && v !== RESERVADO && mar !== undefined) agua[q] = 1
+      if (v === RUA || v === CASA || v === RESERVADO) comCoisa[q] = 1
+      else if (mar !== undefined && agua[q] === 0 && areia[q] === 0) {
+        const meio = { x: (c + 0.5) * map.grid, y: (l + 0.5) * map.grid }
+        if (molha?.(meio) === true) agua[q] = 1
+        else if (naAreiaPintada(mar.bancos, map.grid, meio.x, meio.y)) areia[q] = 1
+        else margem.push(q)
+      }
     }
   }
-  return { ocupado, rua, agua }
+  // Atrás da areia o terreno da cidade ainda barra uma casa de terra seca: a praia pode pisar nela. A beira do penhasco não tem areia, e segue barrada.
+  const { colunas } = ocupado
+  for (const q of margem.filter((m) => [-colunas - 1, -colunas, -colunas + 1, -1, 1, colunas - 1, colunas, colunas + 1].some((d) => areia[m + d] === 1))) areia[q] = 1
+  comCoisa.forEach((v, q) => {
+    if (v === 1) areia[q] = 0
+  })
+  return { ocupado, rua, agua, areia }
 }
 
 /** Quantas casas ocupadas há numa caixa: a soma guardada responde sem olhar casa por casa. */
