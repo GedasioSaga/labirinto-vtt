@@ -30,7 +30,6 @@ import { salasSemAZona } from './salasForaDaZona'
 import { interiorSamples, propSamplePoints } from './amostras'
 import { pointInRing } from '../floorContour'
 import { moraEm } from '../agua/recorte'
-import { curvaGuardada } from '../agua/forma'
 import { ehCamadaId } from '../camadas/padrao'
 
 const NENHUMA: ReadonlySet<string> = new Set()
@@ -386,7 +385,7 @@ export function aguaEscondidaDosJogadores(map: MapData): (agua: Agua) => boolean
   return (agua) => {
     const ja = lembradas.get(agua.id)
     if (ja !== undefined) return ja
-    const agora = naZona?.(agua) === true || (salas.length > 0 && moraEm(curvaGuardada(agua, map.grid), naSala))
+    const agora = naZona?.(agua) === true || (salas.length > 0 && moraEm(agua, map.grid, naSala))
     lembradas.set(agua.id, agora)
     return agora
   }

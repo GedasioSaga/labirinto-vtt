@@ -39,7 +39,7 @@ import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import type { GroupViewer, OlharDeCima, PlayerOnlyView } from './tiposDaVista'
 import { semOsDaParedeEscondida, semOsPenduradosDaSecreta } from './penduradoNaSecreta'
 import { contornoAntesDaZona } from './salasForaDaZona'
-import { comAsAparadas, dentroDaSecretaFechada, soltasDaSecreta, soltasNaTelaDela } from './soltaNaSecreta'
+import { comAsAparadas, dentroDaSecretaFechada, lembradaForaDaSecreta, soltasDaSecreta, soltasNaTelaDela } from './soltaNaSecreta'
 import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import { oQueCobreOPonto } from '../../regras/cidade/paredes'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
@@ -118,6 +118,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   const comTodas = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions, paredesEsbarradas, soltaLaDentro)
   const knownWalls = comAsAparadas(comTodas, soltas, paredesEsbarradas)
   const paredesAparadas: ReadonlySet<Wall> = new Set(soltas.aparadas.values())
+  /** A parede que ela lembra e que não é mais a do mapa, cortada como as de agora. A em que ela esbarrou vai como está. */
+  const paredeLembrada = (w: Wall): Wall | null => (paredesEsbarradas?.has(w.id) === true ? w : lembradaForaDaSecreta(map, secretRooms, playerRegions, w))
   /** O lado de paredes soltas em que ela esbarrou: está na tela dela, e daqui para baixo é parede comum. */
   const soltasNaTela = soltasNaTelaDela(map.walls, knownWalls, paredesEsbarradas, soltaLaDentro)
 
@@ -949,5 +951,5 @@ export function faseDasParedesTetosEVisao(ctx: {
     visionByTokenSent = ownTokens.map((t, i) => sightFrom(t, sentSegmentsOf(i), darkness))
     vision = visionByTokenSent.flat()
   }
-  return { chaoDaVisao, paredesAparadas, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, hiddenFloorIds, chaoDeFora: sobOsFechados.deFora, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsDeLonge, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
+  return { chaoDaVisao, paredesAparadas, paredeLembrada, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, hiddenFloorIds, chaoDeFora: sobOsFechados.deFora, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsDeLonge, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
 }

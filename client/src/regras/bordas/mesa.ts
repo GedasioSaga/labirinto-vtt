@@ -11,7 +11,6 @@
  *
  * A lista em que nada saiu volta pela mesma referência: a conta do mestre, já feita, serve para a mesa. Pura.
  */
-import { curvaGuardada } from '../../lib/agua/forma'
 import { moraEm } from '../../lib/agua/recorte'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { dentroOuNaBorda } from '../../lib/faixasDoPoligono'
@@ -100,7 +99,7 @@ export function limparParaAMesa(map: MapData, { secretRoomIds, playerRegions, mo
       conhecidas === map.walls ? conhecidas : conhecidas.map((w) => (doMestre.has(w) ? w : aMesma(w))),
       (w) => !foraDaVista(w) && !daSalaSecreta(w) && !(w.regionId === undefined && soltas.somem.has(w.id)) && !soltaNaSecreta(w, secretas),
     ),
-    aguas: map.aguas === undefined ? undefined : veOChao ? soAs(map.aguas, (a) => a.secret !== true && !moraEm(curvaGuardada(a, map.grid), naSecreta)) : [],
+    aguas: map.aguas === undefined ? undefined : veOChao ? soAs(map.aguas, (a) => a.secret !== true && !moraEm(a, map.grid, naSecreta)) : [],
     stairs: soAs(map.stairs, (s) => s.secret !== true && s.hidden !== true && camadas.jogadorVeItem('escada', s) && !stairSamples(s).some(naSecreta)),
     penhascos: map.penhascos === undefined ? undefined : soAs(map.penhascos, (p) => !caminhoMoraEm(p, naSecreta)),
   }

@@ -9,7 +9,7 @@
 import type { Agua, RegionPoint } from '../../types/map'
 import { numeroDaCelula } from '../agua/celulasDoRecorte'
 import { larguraDoRio } from '../agua/dados'
-import { curvaGuardada } from '../agua/forma'
+import { curvaGuardada, distanciaAoTraco } from '../agua/forma'
 import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
 import type { Box } from './caixas'
 import { ordemComOsApagados } from './memoriaDaPlanta'
@@ -26,7 +26,7 @@ export interface AguaMudada {
 }
 
 export interface AguasLembradas {
-  /** As águas do último recorte, também as que a zona oculta tapa: outra no recorte seguinte, e algo mudou. */
+  /** As águas do último recorte, sem as que a zona oculta tapa: outra no recorte seguinte, e algo mudou. */
   readonly ultimas: readonly Agua[]
   /** A ordem em que elas vão, com as apagadas que ela lembra no lugar em que estavam. */
   readonly ordem: readonly string[]
@@ -191,6 +191,20 @@ export function aguasSomadas(antiga: AguasLembradas | undefined, nova: AguasLemb
   if (nova.mudadas.size === 0) return antiga
   const mudadas = new Map([...nova.mudadas, ...antiga.mudadas])
   return { ultimas: antiga.ultimas, ordem: ordemComOsApagados(antiga.ordem, nova.ordem, (id) => mudadas.has(id)), mudadas }
+}
+
+/** A beira desenhada cabe aqui, em casas, contando a onda dela. */
+const EM_CIMA_DA_BEIRA = 0.5
+/** A beira é de uma água nova numa casa em que ela ainda não a viu? O mato em volta contaria até onde a água vai. */
+export function beiraPorVer(aguas: readonly Agua[] | undefined, velhas: AguasVelhas | undefined, grid: number): ((beira: RegionPoint) => boolean) | undefined {
+  const novas = (aguas ?? []).flatMap((agua) => {
+    const estado = velhas?.mudadas.get(agua.id)
+    if (estado === undefined || estado.antes !== null || estado.vistas.size === 0) return []
+    const xy = curvaGuardada(agua, grid)
+    return [{ xy: agua.tipo === 'rio' ? xy : [...xy, ...xy.slice(0, 2)], meia: agua.tipo === 'rio' ? (larguraDoRio(agua) * grid) / 2 : 0, vistas: estado.vistas }]
+  })
+  if (novas.length === 0) return undefined
+  return ({ x, y }) => novas.some(({ xy, meia, vistas }) => !vistas.has(numeroDaCelula(Math.floor(x / grid), Math.floor(y / grid))) && distanciaAoTraco(xy, x, y) <= meia + EM_CIMA_DA_BEIRA * grid)
 }
 
 /** A última lista montada: a jogadora andando não muda a água que ela lembra, e a conta do mato é guardada pela lista. */

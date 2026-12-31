@@ -40,27 +40,49 @@ export interface SoltasDaSecreta {
 
 const TODAS_COMO_SAO: SoltasDaSecreta = { somem: new Set(), aparadas: new Map() }
 const guardadas = cortesPorLista<Wall, SoltasDaSecreta>()
+const lugaresFechados = (fechadas: readonly Region[]): Region[] => fechadas.filter((r) => isUsablePolygon(r.points))
+const chaveDoLugar = (map: MapData, lugares: readonly Region[], salasDela: readonly Region[]): string =>
+  [map.grid, chaveDosObjetos(lugares.map((r) => r.points)), chaveDosObjetos(salasDela)].join('|')
+
+/** As `soltas` cortadas, com as outras paredes de `walls` em volta. */
+function cortadas(map: MapData, walls: readonly Wall[], soltas: Wall[], lugares: readonly Region[], salasDela: readonly Region[]): SoltasDaSecreta {
+  const dela = new Set(salasDela.map((r) => r.id))
+  const doLugar = walls.filter((w) => w.regionId === undefined || dela.has(w.regionId))
+  const comoZonas = lugares.map((r) => ({ id: r.id, name: '', points: r.points, revealed: false }))
+  const zonas = faseDasZonasOcultas({ map: { ...map, concealZones: comoZonas }, revealedToPlayer: () => false })
+  const ficam = new Map(reguaDasParedes({ walls: doLugar, regions: [...salasDela], grid: map.grid }, zonas).cortar(soltas).map((w) => [w.id, w]))
+  const aparadas = new Map<string, Wall>()
+  for (const w of soltas) {
+    const fica = ficam.get(w.id)
+    if (fica !== undefined && fica !== w) aparadas.set(w.id, fica)
+  }
+  return { somem: new Set(soltas.filter((w) => !ficam.has(w.id)).map((w) => w.id)), aparadas }
+}
 
 /** As paredes sem Sala na beira das salas secretas `fechadas`, ou que entram nelas. `salasDela`: as que ela pode conhecer. */
 export function soltasDaSecreta(map: MapData, fechadas: readonly Region[], salasDela: readonly Region[]): SoltasDaSecreta {
-  const lugares = fechadas.filter((r) => isUsablePolygon(r.points))
+  const lugares = lugaresFechados(fechadas)
   if (lugares.length === 0) return TODAS_COMO_SAO
-  const chave = [map.grid, chaveDosObjetos(lugares.map((r) => r.points)), chaveDosObjetos(salasDela)].join('|')
-  return guardadas(map.walls, chave, (walls) => {
+  return guardadas(map.walls, chaveDoLugar(map, lugares, salasDela), (walls) => {
     const soltas = walls.filter((w) => w.regionId === undefined)
-    if (soltas.length === 0) return TODAS_COMO_SAO
-    const dela = new Set(salasDela.map((r) => r.id))
-    const doLugar = walls.filter((w) => w.regionId === undefined || dela.has(w.regionId))
-    const comoZonas = lugares.map((r) => ({ id: r.id, name: '', points: r.points, revealed: false }))
-    const zonas = faseDasZonasOcultas({ map: { ...map, concealZones: comoZonas }, revealedToPlayer: () => false })
-    const ficam = new Map(reguaDasParedes({ walls: doLugar, regions: [...salasDela], grid: map.grid }, zonas).cortar(soltas).map((w) => [w.id, w]))
-    const aparadas = new Map<string, Wall>()
-    for (const w of soltas) {
-      const fica = ficam.get(w.id)
-      if (fica !== undefined && fica !== w) aparadas.set(w.id, fica)
-    }
-    return { somem: new Set(soltas.filter((w) => !ficam.has(w.id)).map((w) => w.id)), aparadas }
+    return soltas.length === 0 ? TODAS_COMO_SAO : cortadas(map, walls, soltas, lugares, salasDela)
   })
+}
+
+const lembradasProntas = new WeakMap<Wall, { readonly walls: readonly Wall[]; readonly chave: string; readonly fica: Wall | null }>()
+
+/** A parede solta como ela a lembra (a de antes de o mestre mexer, ou a que ele apagou), pela mesma régua. `null` = não vai. */
+export function lembradaForaDaSecreta(map: MapData, fechadas: readonly Region[], salasDela: readonly Region[], lembrada: Wall): Wall | null {
+  if (lembrada.regionId !== undefined) return lembrada
+  const lugares = lugaresFechados(fechadas)
+  if (lugares.length === 0) return lembrada
+  const chave = chaveDoLugar(map, lugares, salasDela)
+  const pronta = lembradasProntas.get(lembrada)
+  if (pronta?.walls === map.walls && pronta.chave === chave) return pronta.fica
+  const { somem, aparadas } = cortadas(map, [...map.walls.filter((w) => w.id !== lembrada.id), lembrada], [lembrada], lugares, salasDela)
+  const fica = somem.has(lembrada.id) ? null : (aparadas.get(lembrada.id) ?? lembrada)
+  lembradasProntas.set(lembrada, { walls: map.walls, chave, fica })
+  return fica
 }
 
 /** As paredes com as aparadas no lugar das inteiras, menos as em que ela esbarrou. Nenhuma: a mesma lista. */

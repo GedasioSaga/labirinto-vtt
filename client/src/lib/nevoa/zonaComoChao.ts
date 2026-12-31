@@ -39,6 +39,7 @@ import { blocoSemOEscondido, casaMora, cidadeSemOQueMora } from './cidadeEscondi
 import { cidadeInteira, lembrancaDoMuroRefeito } from './cidadeParaJogador'
 import { ruaForaDo, ruasQueSaemEmTrechos } from './ruaEmTrechos'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
+import { abismoMoraEm } from '../abismo'
 
 /** O que o recorte usa no lugar do mapa quando há zona oculta ativa. */
 export interface MapaSemAZona {
@@ -61,6 +62,14 @@ export interface MapaSemAZona {
 const chaoCortado = cortesPorLista<FloorPiece>()
 const desenhosCortados = cortesPorLista<Drawing>()
 const texturasCortadas = cortesPorLista<PinceladaDeTextura>()
+// O pintado também: a lembrança dela (`terrenoLembrado.ts`) só procura mudança na lista que é outra.
+type ItemDoTerreno<C extends keyof Terreno> = Extract<NonNullable<Terreno[C]>, readonly unknown[]>[number]
+const neblinasCortadas = cortesPorLista<ItemDoTerreno<'neblinaPintada'>>()
+const ambientesCortados = cortesPorLista<ItemDoTerreno<'ambientePintado'>>()
+const penhascosCortados = cortesPorLista<ItemDoTerreno<'penhascos'>>()
+const carimbosCortados = cortesPorLista<ItemDoTerreno<'carimbos'>>()
+const abismosCortados = cortesPorLista<ItemDoTerreno<'abismos'>>()
+const pocasCortadas = cortesPorLista<ItemDoTerreno<'pocas'>>()
 
 const ruasCortadas = new WeakMap<FloorPiece, { readonly chave: string; readonly pecas: readonly FloorPiece[] }>()
 function ruaCortada(peca: FloorPiece, chave: string, cortar: (peca: FloorPiece) => readonly FloorPiece[]): readonly FloorPiece[] {
@@ -71,9 +80,14 @@ function ruaCortada(peca: FloorPiece, chave: string, cortar: (peca: FloorPiece) 
   return pecas
 }
 
+const gasesCortados = new WeakMap<GasDaCena, { readonly chave: string; readonly gas: GasDaCena | undefined }>()
 /** O gás sem as casas da zona: `{ gas }` com o que sobra, ou `{ gas: undefined }` (o campo sai do recorte). */
-function comGasForaDaZona(gas: GasDaCena, foraDaZona: (p: RegionPoint) => boolean): { gas: GasDaCena | undefined } {
-  return { gas: gasOndePassa(gas, foraDaZona) }
+function comGasForaDaZona(gas: GasDaCena, chave: string, foraDaZona: (p: RegionPoint) => boolean): { gas: GasDaCena | undefined } {
+  const antes = gasesCortados.get(gas)
+  if (antes?.chave === chave) return antes
+  const cortado = { chave, gas: gasOndePassa(gas, foraDaZona) }
+  gasesCortados.set(gas, cortado)
+  return cortado
 }
 
 /** A mesma referência quando nada saiu: quem guarda conta pela lista não refaz nada. */
@@ -160,8 +174,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     if (!caminhoMoraEm(traco, noAnel) || !traco.pontos.some(escondido)) return [traco]
     return caminhosParaJogador([traco], () => true, escondido)
   }
-  const semAZonaNosCaminhos = <T extends CaminhoDePincel>(lista: T[] | undefined): T[] | undefined => {
-    if (lista === undefined) return undefined
+  const semAZonaNosCaminhos = <T extends CaminhoDePincel>(lista: T[]): T[] => {
     const saida = lista.flatMap(semAZonaNoCaminho)
     return saida.length === lista.length && saida.every((traco, i) => traco === lista[i]) ? lista : saida
   }
@@ -210,16 +223,16 @@ export function mapaSemOQueMoraNaZona(ctx: {
   /** O pintado, as poças, os trilhos e o gás sem o que mora na zona. Campo ausente continua ausente. */
   const cortarTerreno = (terreno: Terreno): Terreno => ({
     ...(terreno.texturas === undefined ? {} : { texturas: texturasCortadas(terreno.texturas, chave, semAZonaNasTexturas) }),
-    ...(terreno.neblinaPintada === undefined ? {} : { neblinaPintada: semAZonaNosCaminhos(terreno.neblinaPintada) }),
-    ...(terreno.ambientePintado === undefined ? {} : { ambientePintado: semAZonaNosCaminhos(terreno.ambientePintado) }),
-    ...(terreno.penhascos === undefined ? {} : { penhascos: semAZonaNosCaminhos(terreno.penhascos) }),
-    ...(terreno.carimbos === undefined ? {} : { carimbos: ficam(terreno.carimbos, foraDaZona) }),
-    ...(terreno.abismos === undefined ? {} : { abismos: terreno.abismos }),
+    ...(terreno.neblinaPintada === undefined ? {} : { neblinaPintada: neblinasCortadas(terreno.neblinaPintada, chave, semAZonaNosCaminhos) }),
+    ...(terreno.ambientePintado === undefined ? {} : { ambientePintado: ambientesCortados(terreno.ambientePintado, chave, semAZonaNosCaminhos) }),
+    ...(terreno.penhascos === undefined ? {} : { penhascos: penhascosCortados(terreno.penhascos, chave, semAZonaNosCaminhos) }),
+    ...(terreno.carimbos === undefined ? {} : { carimbos: carimbosCortados(terreno.carimbos, chave, (lista) => ficam(lista, foraDaZona)) }),
+    ...(terreno.abismos === undefined ? {} : { abismos: abismosCortados(terreno.abismos, `${chave}|${map.grid}`, (lista) => ficam(lista, (abismo) => !abismoMoraEm(abismo, map.grid, escondido))) }),
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
     ...(terreno.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(terreno.trilhos, escondido, chave, map.grid) }),
-    ...(terreno.pocas === undefined ? {} : { pocas: ficam(terreno.pocas, foraDaZona) }),
+    ...(terreno.pocas === undefined ? {} : { pocas: pocasCortadas(terreno.pocas, chave, (lista) => ficam(lista, foraDaZona)) }),
     // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
-    ...(terreno.gas === undefined ? {} : comGasForaDaZona(terreno.gas, foraDaZona)),
+    ...(terreno.gas === undefined ? {} : { gas: comGasForaDaZona(terreno.gas, chave, foraDaZona).gas }),
   })
   const terreno = cortarTerreno(map)
   const cortado: MapData = {

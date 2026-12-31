@@ -97,6 +97,12 @@ function criar(salas: readonly Region[], naSala: (p: RegionPoint) => boolean): F
     const points = semAsPontas(d.points, naSala)
     return points === null ? null : points === d.points ? d : { ...d, points }
   }
+  /** A que só passa pela sala vai como foi desenhada, com os pontos dela. */
+  const curva = (d: Extract<Drawing, { kind: 'curve' }>): Drawing | null => {
+    const aberta = { ...d, points: flattenCurve(d.points, DESVIO_DA_CURVA) }
+    const deFora = traco(aberta)
+    return deFora === aberta ? d : deFora
+  }
   const desenho = lembrando((d: Drawing): Drawing | null => {
     switch (d.kind) {
       case 'text':
@@ -110,7 +116,7 @@ function criar(salas: readonly Region[], naSala: (p: RegionPoint) => boolean): F
       }
       // Cortar os pontos de controle mudaria a curva inteira: corta-se o traçado já aberto.
       case 'curve':
-        return d.points.some(naSala) ? traco({ ...d, points: flattenCurve(d.points, DESVIO_DA_CURVA) }) : d
+        return d.points.some(naSala) ? curva(d) : d
       case 'freehand':
       case 'path':
         return traco(d)

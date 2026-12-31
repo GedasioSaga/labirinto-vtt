@@ -7,43 +7,102 @@
  * a cor, as casas e a força da nuvem do frasco. Nunca vão o id do mestre (vai um id da ordem do envio), a
  * resposta pronta, a marca de segredo nem as casas de outro andar.
  */
-import type { CasasDoGas, GasDaCena, GasPintado } from '../../types/mapa/gas'
-import { bitsQuePassam, casasDoPiso, lerBits, temBit } from '../../regras/gas'
+import type { MapData, Region } from '../../types/map'
+import type { GasDaCena, GasPintado } from '../../types/mapa/gas'
+import { bitsQuePassam, casasDoPiso, gravarBits, lerBits, porBit, temBit } from '../../regras/gas'
+import { gasSugado } from '../../regras/ralo'
+import { boxOf } from './caixas'
+import { chaveDosObjetos } from './cortesDaZona'
 
 interface Centro {
   x: number
   y: number
 }
 
-/** A sala secreta fechada, que para ela é chão aberto: onde fica, e o que ela conheceria ali sem a sala. */
-interface SalaFechada {
-  readonly dentro: (centro: Centro) => boolean
-  readonly conhece: (centro: Centro) => boolean
-}
-const NENHUMA_SALA: SalaFechada = { dentro: () => false, conhece: () => false }
+const centroDe = (gas: GasDaCena, i: number): Centro => ({ x: ((i % gas.colunas) + 0.5) * gas.casa, y: (Math.floor(i / gas.colunas) + 0.5) * gas.casa })
 
-/** A casa da sala fechada tem gás para ela se o de fora chega dos dois lados, na linha ou na coluna. */
-function temGasDosDoisLados(gas: GasDaCena, casas: CasasDoGas, centro: Centro, dentro: SalaFechada['dentro']): boolean {
-  const bits = lerBits(casas.bits, gas.colunas * gas.linhas)
-  const deFora = (dc: number, dl: number): boolean => {
-    let [c, l] = [Math.floor(centro.x / gas.casa), Math.floor(centro.y / gas.casa)]
-    while (c >= 0 && l >= 0 && c < gas.colunas && l < gas.linhas) {
-      if (!dentro({ x: (c + 0.5) * gas.casa, y: (l + 0.5) * gas.casa })) return temBit(bits, l * gas.colunas + c)
-      c += dc
-      l += dl
+/** Quantas combinações de salas fechadas ficam guardadas por gás: uma por jogadora chega. */
+const SALAS_POR_GAS = 12
+const peloDeFora = new WeakMap<GasDaCena, Map<string, GasDaCena>>()
+
+/** As casas da grade que ficam nestas salas. */
+function casasDeDentro(gas: GasDaCena, salas: readonly Region[], dentro: (centro: Centro) => boolean): ReadonlySet<number> {
+  const deDentro = new Set<number>()
+  for (const { points } of salas) {
+    const caixa = boxOf(points)
+    if (caixa === null) continue
+    const [c0, c1] = [Math.max(0, Math.floor(caixa.minX / gas.casa)), Math.min(gas.colunas - 1, Math.floor(caixa.maxX / gas.casa))]
+    const [l0, l1] = [Math.max(0, Math.floor(caixa.minY / gas.casa)), Math.min(gas.linhas - 1, Math.floor(caixa.maxY / gas.casa))]
+    for (let l = l0; l <= l1; l += 1) {
+      for (let c = c0; c <= c1; c += 1) {
+        const i = l * gas.colunas + c
+        if (!deDentro.has(i) && dentro(centroDe(gas, i))) deDentro.add(i)
+      }
     }
-    return false
   }
-  return (deFora(-1, 0) && deFora(1, 0)) || (deFora(0, -1) && deFora(0, 1))
+  return deDentro
 }
 
-export function gasParaJogador(gas: GasDaCena | undefined, piso: number, mostra: (centro: Centro) => boolean, sala: SalaFechada = NENHUMA_SALA): GasDaCena | undefined {
+/**
+ * O gás do andar `piso` como ele é para quem não sabe das salas fechadas `salas`, que ali são chão aberto: dentro delas vale o que há em
+ * volta. A casa tem gás se ele chega dos dois lados, na linha ou na coluna; se há gás lá dentro ou não, a resposta é a mesma.
+ * Sem sala, volta o mesmo objeto.
+ */
+function gasPeloLadoDeFora(gas: GasDaCena, piso: number, salas: readonly Region[], dentro: (centro: Centro) => boolean): GasDaCena {
+  if (salas.length === 0) return gas
+  const chave = `${piso}|${chaveDosObjetos(salas.map((r) => r.points))}`
+  const guardados = peloDeFora.get(gas) ?? new Map<string, GasDaCena>()
+  const pronto = guardados.get(chave)
+  if (pronto !== undefined) return pronto
+  const total = gas.colunas * gas.linhas
+  const deDentro = casasDeDentro(gas, salas, dentro)
+  const gases = gas.gases.map((g): GasPintado => {
+    const casas = casasDoPiso(g, piso)
+    if (casas === undefined) return g
+    const emVolta = lerBits(casas.bits, total)
+    const chega = (i: number, dc: number, dl: number): boolean => {
+      let [c, l] = [i % gas.colunas, Math.floor(i / gas.colunas)]
+      while (deDentro.has(l * gas.colunas + c)) {
+        c += dc
+        l += dl
+        if (c < 0 || l < 0 || c >= gas.colunas || l >= gas.linhas) return false
+      }
+      return temBit(emVolta, l * gas.colunas + c)
+    }
+    const bits = new Uint8Array(lerBits(casas.bits, total))
+    let mudou = false
+    for (const i of deDentro) {
+      const tem = (chega(i, -1, 0) && chega(i, 1, 0)) || (chega(i, 0, -1) && chega(i, 0, 1))
+      if (temBit(bits, i) === tem) continue
+      porBit(bits, i, tem)
+      mudou = true
+    }
+    return mudou ? { ...g, casas: g.casas.map((c) => (c === casas ? { ...c, bits: gravarBits(bits) } : c)) } : g
+  })
+  const saida = gases.every((g, i) => g === gas.gases[i]) ? gas : { ...gas, gases }
+  if (guardados.size >= SALAS_POR_GAS) guardados.clear()
+  guardados.set(chave, saida)
+  peloDeFora.set(gas, guardados)
+  return saida
+}
+
+/**
+ * O gás que vale para ela, antes da lembrança: sem o que os ralos sugam (`regras/ralo.ts`), e com as salas secretas fechadas como chão
+ * aberto. Os ralos e as salas vêm do mapa do mestre, nunca do cortado: o ralo na zona oculta (ou secreto) também suga para ela, como a
+ * comporta seca o rio.
+ */
+export function gasQueVale(o: { gas: GasDaCena | undefined; mapaDoMestre: MapData; piso: number; salas: readonly Region[]; dentro: (centro: Centro) => boolean }): GasDaCena | undefined {
+  const vale = gasSugado(o.gas, o.mapaDoMestre.props, o.mapaDoMestre.regions)
+  return vale === undefined ? undefined : gasPeloLadoDeFora(vale, o.piso, o.salas, o.dentro)
+}
+
+export function gasParaJogador(gas: GasDaCena | undefined, piso: number, mostra: (centro: Centro) => boolean): GasDaCena | undefined {
   if (gas === undefined) return undefined
   const gases: GasPintado[] = []
   for (const g of gas.gases) {
     if (g.secret === true || g.desligado === true) continue
     const doAndar = casasDoPiso(g, piso)
-    const bits = doAndar === undefined ? null : bitsQuePassam(gas, doAndar, (centro) => mostra(centro) || (sala.dentro(centro) && sala.conhece(centro) && temGasDosDoisLados(gas, doAndar, centro, sala.dentro)))
+    const bits = doAndar === undefined ? null : bitsQuePassam(gas, doAndar, mostra)
     if (bits === null) continue
     gases.push({ id: `gas-${gases.length + 1}`, cor: g.cor, ...(g.nuvem === undefined ? {} : { nuvem: g.nuvem }), casas: [{ ...(piso === 0 ? {} : { piso }), bits }] })
   }

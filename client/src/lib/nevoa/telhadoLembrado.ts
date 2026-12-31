@@ -1,7 +1,8 @@
 /**
  * O TELHADO COMO ELA O VIU (30/12/2026). A casa que o mestre apaga ou destelha longe dela continua a silhueta fechada que ela viu, sem
- * o nome nem o que há lá dentro; a que ganha telhado longe dela segue a sala que ela conhece. E o telhado que ela nunca viu não apaga
- * nada do que ela explorou: o chão dali continua como estava até ela chegar perto.
+ * o nome nem o que há lá dentro. A sala que ela conhece e ganha telhado fecha na hora, porque ali é o mestre que esconde. E a casa que
+ * ela nunca viu não apaga nada do que ela explorou: o chão dali, e o que havia nele (`tetosQueElaConhece.ts`), continuam como estavam
+ * até ela chegar perto.
  */
 import type { Region, RegionPoint, Wall } from '../../types/map'
 import { roomHasRoof } from '../roomOps'

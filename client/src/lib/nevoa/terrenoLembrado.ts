@@ -28,6 +28,9 @@ interface Parte<T> {
   readonly lista: T[]
 }
 interface GasLembrado {
+  /** O gás do mapa, sem a zona oculta. */
+  readonly cru: GasDaCena | undefined
+  /** O que vale para ela no último recorte (`gasQueVale`): outro no seguinte, e algo mudou. */
   readonly ultimo: GasDaCena | undefined
   readonly dela: GasDaCena | undefined
 }
@@ -53,8 +56,10 @@ interface Lugar {
 }
 
 export interface OlharNoTerreno {
-  /** O terreno do piso, também o que a zona oculta tapa. */
+  /** O terreno do piso, sem o que a zona oculta tapa: tirada longe dela, o que havia ali é novo. */
   readonly terreno: Terreno
+  /** O gás que vale: sem o que o ralo suga, e com a sala secreta fechada como chão aberto (`gasParaJogador.ts`). */
+  readonly gasQueVale: GasDaCena | undefined
   readonly lembrado: TerrenoLembrado | undefined
   readonly grid: number
   readonly piso: number
@@ -143,12 +148,14 @@ function parte<T extends { id: string }>(olhar: OlharNoTerreno, agora: T[] = VAZ
 const semLembranca = (g: GasPintado | undefined): boolean => g !== undefined && (g.secret === true || g.desligado === true || g.nuvem !== undefined)
 
 /** O gás casa por casa: onde ela vê, o de agora; onde só conhece, o que ela viu. */
-function gasDela({ terreno: { gas: agora }, lembrado, piso, conhece, aVista, olhares }: OlharNoTerreno): GasLembrado {
+function gasDela({ terreno: { gas: cru }, gasQueVale: agora, lembrado, piso, conhece, aVista, olhares }: OlharNoTerreno): GasLembrado {
   const antes = lembrado?.gas
-  if (antes === undefined || (antes.ultimo === agora && antes.dela === agora)) return antes ?? { ultimo: agora, dela: agora }
+  const deAgora: GasLembrado = { cru, ultimo: agora, dela: agora }
+  if (antes === undefined) return deAgora
+  if (antes.ultimo === agora && antes.dela === agora) return antes.cru === cru ? antes : deAgora
   const grade = agora ?? antes.dela
   // A grade mudou de medida (o mapa cresceu): as casas de antes não se comparam.
-  if (grade === undefined || (antes.dela !== undefined && (antes.dela.colunas !== grade.colunas || antes.dela.linhas !== grade.linhas || antes.dela.casa !== grade.casa))) return { ultimo: agora, dela: agora }
+  if (grade === undefined || (antes.dela !== undefined && (antes.dela.colunas !== grade.colunas || antes.dela.linhas !== grade.linhas || antes.dela.casa !== grade.casa))) return deAgora
   const { casa, colunas, linhas } = grade
   const mudou = antes.ultimo !== agora
   const bitsDe = (g: GasPintado | undefined): Uint8Array => {
@@ -185,7 +192,7 @@ function gasDela({ terreno: { gas: agora }, lembrado, piso, conhece, aVista, olh
   })
   const mesmos = (gas: GasDaCena | undefined): boolean => (gas?.gases.length ?? 0) === gases.length && gases.every((g, i) => g === gas?.gases[i])
   const dela = mesmos(agora) ? agora : mesmos(antes.dela) ? antes.dela : { casa, colunas, linhas, gases }
-  return !mudou && dela === antes.dela ? antes : { ultimo: agora, dela }
+  return !mudou && dela === antes.dela && antes.cru === cru ? antes : { cru, ultimo: agora, dela }
 }
 
 /** O terreno que ela lembra depois deste olhar. O mesmo objeto, quando nada mudou. */
@@ -224,7 +231,7 @@ function listasDe({ texturas, neblinaPintada, ambientePintado, penhascos, carimb
     ...(pocas.dela.size === 0 ? {} : { pocas: pocas.lista }),
     ...(abismos.dela.size === 0 ? {} : { abismos: abismos.lista }),
     ...(trilhos.dela.size === 0 ? {} : { trilhos: trilhos.lista }),
-    ...(gas.dela === gas.ultimo ? {} : { gas: gas.dela }),
+    ...(gas.dela === gas.cru ? {} : { gas: gas.dela }),
   }
   return Object.keys(listas).length === 0 ? null : listas
 }
