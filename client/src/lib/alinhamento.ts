@@ -475,7 +475,7 @@ export function paredeTorta(parede: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>): bool
 /**
  * As paredes tortas do piso. Ficam de fora as que seguem um traço do Pincel ou
  * do Caminho (`desenhoId`: tortas de propósito, e quem as move é o desenho) e
- * as de sala redonda (`salaRedonda`).
+ * as de sala redonda (`salaRedonda`). A parede curva também: o pedaço dela é torto porque a curva passa por ali.
  */
 export function paredesTortasDoPiso(map: Pick<MapData, 'walls' | 'regions'>, piso: number): Wall[] {
   const redondas = new Map<string, boolean>()
@@ -488,14 +488,14 @@ export function paredesTortasDoPiso(map: Pick<MapData, 'walls' | 'regions'>, pis
     return redonda
   }
   return map.walls.filter((parede) => {
-    if (parede.desenhoId !== undefined || pisoDe(parede) !== piso || !paredeTorta(parede)) return false
+    if (parede.desenhoId !== undefined || parede.curva !== undefined || pisoDe(parede) !== piso || !paredeTorta(parede)) return false
     return parede.regionId === undefined || !daSalaRedonda(parede.regionId)
   })
 }
 
 /** O selo da parede selecionada; a de sala redonda e a que segue um desenho não têm selo. */
 export function alinhamentoDaParede(map: Pick<MapData, 'regions'>, parede: Wall): Alinhamento | null {
-  if (parede.desenhoId !== undefined) return null
+  if (parede.desenhoId !== undefined || parede.curva !== undefined) return null
   if (parede.regionId !== undefined) {
     const regiao = map.regions.find((r) => r.id === parede.regionId)
     if (regiao !== undefined && salaRedonda(regiao.points)) return null

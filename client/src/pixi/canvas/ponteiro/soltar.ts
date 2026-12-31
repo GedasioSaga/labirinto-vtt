@@ -64,11 +64,15 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
     // Ímã, trava de ângulo, grade e guia: a MESMA conta do preview em
     // pointermove (`tracoDaParede`), então o que se viu é o que fica.
     const { inicio, fim, vizinhas } = ctx.tracoDaParede(ctx.gesto.wallDraftStart, worldPoint, event)
-    if (isValidWallDraft(inicio, fim)) {
-      addWall(buildWallFromDraft(crypto.randomUUID(), inicio, fim, useMapStore.getState().wallKind), vizinhas)
-    }
     ctx.gesto.wallDraftStart = null
     ctx.draftGraphics.clear()
+    if (ctx.tracoCurvo.riscandoAMao()) {
+      ctx.tracoCurvo.soltarAMao(worldPoint, event)
+    } else if (isValidWallDraft(inicio, fim)) {
+      // Curva: a parede fica na mão até o clique que dá a barriga (`tracoCurvo.ts`).
+      if (ctx.tracoCurvo.jeito() === 'curva') ctx.tracoCurvo.pedirBarriga(inicio, fim, vizinhas)
+      else addWall(buildWallFromDraft(crypto.randomUUID(), inicio, fim, useMapStore.getState().wallKind), vizinhas)
+    }
   }
 
   if (ctx.gesto.mode === 'drawing-freehand') {
@@ -400,6 +404,12 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'curving-fence') {
     ctx.cercaCurvaGesture.finish()
     ctx.gesto.mode = 'idle'
+  }
+  // Alça de curvar da parede: idem (`paredeCurvaGesture.finish`).
+  if (ctx.gesto.mode === 'curving-wall') {
+    ctx.paredeCurvaGesture.finish()
+    ctx.gesto.mode = 'idle'
+    ctx.redrawEditHandles()
   }
   // Alça de ponta da porta: o arrasto inteiro vira um Ctrl+Z (`doorEndGesture.finish`).
   if (ctx.gesto.mode === 'resizing-door') {

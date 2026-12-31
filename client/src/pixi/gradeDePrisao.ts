@@ -1,4 +1,6 @@
 import type { Graphics } from 'pixi.js'
+import { pontosDaCadeia } from '../lib/cadeiaSuave'
+import { comprimentos, pontoNaLinha } from '../regras/paredeCurva/conta'
 import type { Wall } from '../types/map'
 import { numeroDoRgb, tonsDoMeio } from '../texturas/meioTermo/tons'
 
@@ -63,34 +65,42 @@ function escalaUsavel(cameraScale: number): number {
 }
 
 /** Onde ficam as barras desta parede, neste zoom. Parede sem comprimento: nenhuma barra. */
-export function geometriaDaGrade(wall: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>, cameraScale: number): GeometriaDaGrade {
+export function geometriaDaGrade(cadeia: readonly Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>[], cameraScale: number): GeometriaDaGrade {
   const escala = escalaUsavel(cameraScale)
   const raio = Math.max(RAIO_DA_BARRA_PX, RAIO_MINIMO_NA_TELA / escala)
   const contorno = Math.max(CONTORNO_PX, CONTORNO_MINIMO_NA_TELA / escala)
   const trilho = Math.max(LARGURA_DO_TRILHO_PX, TRILHO_MINIMO_NA_TELA / escala)
-  const comprimento = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1)
+  const linha = pontosDaCadeia(cadeia)
+  const s = comprimentos(linha)
+  const comprimento = s[s.length - 1]
   if (!(comprimento > 0)) return { barras: [], raio, trilho, contorno }
   const passoMinimo = Math.max(PASSO_DA_GRADE_PX, PASSO_MINIMO_NA_TELA / escala, raio * PASSO_EM_RAIOS)
   const n = Math.max(1, Math.floor(comprimento / passoMinimo))
-  const ux = (wall.x2 - wall.x1) / comprimento
-  const uy = (wall.y2 - wall.y1) / comprimento
   const barras: { x: number; y: number }[] = []
   for (let i = 0; i < n; i += 1) {
-    const t = ((i + 0.5) * comprimento) / n
-    barras.push({ x: wall.x1 + ux * t, y: wall.y1 + uy * t })
+    barras.push(pontoNaLinha(linha, s, ((i + 0.5) * comprimento) / n))
   }
   return { barras, raio, trilho, contorno }
 }
 
-/** Desenha a grade no `Graphics` (sem `clear`: mora junto das outras paredes). */
-export function desenharGrade(graphics: Graphics, wall: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>, cameraScale: number): void {
-  const geo = geometriaDaGrade(wall, cameraScale)
+function tracar(graphics: Graphics, linha: readonly { readonly x: number; readonly y: number }[]): void {
+  graphics.moveTo(linha[0].x, linha[0].y)
+  for (const p of linha.slice(1)) graphics.lineTo(p.x, p.y)
+}
+
+/**
+ * Desenha a grade no `Graphics` (sem `clear`: mora junto das outras paredes). `cadeia`: a parede, ou os pedaços da curva em ordem, com as barras
+ * espalhadas pela linha inteira.
+ */
+export function desenharGrade(graphics: Graphics, cadeia: readonly Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>[], cameraScale: number): void {
+  const geo = geometriaDaGrade(cadeia, cameraScale)
   if (geo.barras.length === 0) return
   const { raio, trilho, contorno } = geo
+  const linha = pontosDaCadeia(cadeia)
   // Trilho: o contorno por baixo, o ferro por cima.
-  graphics.moveTo(wall.x1, wall.y1).lineTo(wall.x2, wall.y2)
+  tracar(graphics, linha)
   graphics.stroke({ width: trilho + 2 * contorno, color: CORES_DA_GRADE.contorno, cap: 'round' })
-  graphics.moveTo(wall.x1, wall.y1).lineTo(wall.x2, wall.y2)
+  tracar(graphics, linha)
   graphics.stroke({ width: trilho, color: CORES_DA_GRADE.base, cap: 'round' })
   // Sombra curta das barras no chão, embaixo e à direita.
   for (const b of geo.barras) graphics.circle(b.x + raio * 0.45, b.y + raio * 0.6, raio)

@@ -46,6 +46,7 @@ import { useDiceStore } from '../stores/diceStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
 import { useCassinoDoMestreStore } from '../stores/cassinoDoMestreStore'
+import { useLojaAoVivoStore } from '../stores/lojaAoVivoStore'
 import { semMapaAberto } from '../stores/mapaNaMemoria'
 import { useMapStore } from '../stores/mapStore'
 import { horaDoSolDaAventura } from '../regras/calendario/horaDaSessao'
@@ -241,6 +242,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     onTiroChange: setTiros,
     onJogosDeMesaChange: (jogos) => useJogoDeMesaDoMestreStore.getState().trocar(jogos),
     onCassinoChange: (pecas) => useCassinoDoMestreStore.getState().trocar(pecas),
+    onLojasChange: (lojas) => useLojaAoVivoStore.getState().trocar(lojas),
     onFestaDoCassino: (festa) => useCassinoDoMestreStore.getState().festejar(festa),
     onFogoChange: setFogo,
     onBolhaChange: setBolha,

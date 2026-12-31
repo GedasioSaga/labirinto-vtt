@@ -2,9 +2,10 @@ import type { CarriedItem, DadosDoItem, MapData, Pin, PinItem, Prop, Token } fro
 import { tokenRadiusOf } from './doorReach'
 import { cleanItemName, dadosDoItemLidos, ITEM_QUANTIDADE_MAX } from './leituraDoItem'
 import { penteDaVagaLido } from './itens/leitura'
-import { reporItem, venderItem } from './loja'
+import { LOJA_ESTOQUE_MAX, LOJA_ITENS_MAX, reporItem, venderItem } from './loja'
 import { ALCANCE_DE_TOQUE_CASAS } from '../regras/alcance'
 import { mapaComColhido, type ColhidoNoObjeto } from '../regras/colheita/registro'
+import { mapaComMexida, type MexidaNaLoja } from '../regras/loja/mexida'
 import { mapaComCassino, type MudancaDoCassino } from '../regras/cassino/fichas'
 import { mapaComBoatoOuvido } from '../regras/populacao/loja/boato'
 
@@ -142,6 +143,8 @@ export interface ItemChange {
   cassino?: MudancaDoCassino
   /** O LOJISTA COMPRA (População, fatia 2): a mercadoria que ganha um no estoque, na MESMA mudança da mochila e da bolsa de quem vendeu. */
   reposta?: { pinId: string; itemId: string }
+  /** A LOJA (30/12/2026): o estoque que saiu, voltou ou nasceu na mesma conta da mochila e da bolsa (`regras/loja/mexida.ts`). */
+  loja?: MexidaNaLoja
   /** O BOATO DO LOJISTA: a loja da cena anota quem ouviu (`regras/populacao/loja/boato.ts`). */
   boatoOuvido?: { lojaId: string; quem: string }
 }
@@ -272,8 +275,9 @@ export function giveTargets(map: MapData, ownTokenIds: readonly string[], partyT
 export function applyItemChange(map: MapData, change: ItemChange): MapData {
   const venda = change.venda
   const vendido = venda === undefined ? map : venderItem(map, venda.pinId, venda.itemId)
-  const { reposta, boatoOuvido } = change
-  const comReposta = reposta === undefined ? vendido : reporItem(vendido, reposta.pinId, reposta.itemId)
+  const { reposta, boatoOuvido, loja } = change
+  const reposto = reposta === undefined ? vendido : reporItem(vendido, reposta.pinId, reposta.itemId)
+  const comReposta = loja === undefined ? reposto : mapaComMexida(reposto, loja, { estoque: LOJA_ESTOQUE_MAX, itens: LOJA_ITENS_MAX })
   const comBoato = boatoOuvido === undefined ? comReposta : mapaComBoatoOuvido(comReposta, boatoOuvido)
   const comColhido = change.colhido === undefined ? comBoato : mapaComColhido(comBoato, change.colhido)
   const comFichas = change.cassino === undefined ? comColhido : mapaComCassino(comColhido, change.cassino)

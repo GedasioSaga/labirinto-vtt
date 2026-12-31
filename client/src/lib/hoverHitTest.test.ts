@@ -58,7 +58,7 @@ describe('resolveHoverHit — hit genérico (fim da cadeia)', () => {
       selection: { kind: 'wall', id: 'w1' },
       areaSelection: null,
       activeTool: 'select',
-      worldPoint: { x: 50, y: 60 }, // meio da parede — longe das 2 pontas, não aciona o ramo 'vertex'
+      worldPoint: { x: 25, y: 60 }, // entre a ponta e o meio (a alça de curvar): não aciona o ramo 'vertex'
     })
     expect(result).toEqual({ kind: 'selectable', corner: null, target: null })
   })

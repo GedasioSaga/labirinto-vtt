@@ -1,4 +1,6 @@
+import { dobraSuave } from '../lib/cadeiaSuave'
 import type { MaterialDaParede } from '../types/map'
+import type { PontaDoTrecho } from './curvaDaParede'
 
 /**
  * OS ENCONTROS das paredes com textura (`paredeEmPecas.ts`): como cada ponta de
@@ -68,6 +70,8 @@ export interface Pilar {
 export interface Encontros {
   readonly trechos: Trecho[]
   readonly pilares: Pilar[]
+  /** As dobras de parede curva: as duas pontas que continuam uma na outra. */
+  readonly suaves: (readonly [PontaDoTrecho, PontaDoTrecho])[]
 }
 
 /** A dobra de duas paredes iguais até este ângulo fecha na bissetriz; acima, pilar. */
@@ -277,6 +281,7 @@ export function analisarEncontros(entradas: readonly TrechoDeEntrada[]): Encontr
     }
   }
   const pilares: Pilar[] = []
+  const suaves: (readonly [PontaDoTrecho, PontaDoTrecho])[] = []
   for (const no of nos.values()) {
     const cs = no.chegadas
     if (cs.length === 1) {
@@ -285,10 +290,11 @@ export function analisarEncontros(entradas: readonly TrechoDeEntrada[]): Encontr
     }
     if (cs.length === 2 && mesmoGrupo(cs[0].t, cs[1].t) && -(cs[0].ox * cs[1].ox + cs[0].oy * cs[1].oy) >= COS_DA_DOBRA) {
       dobrar(cs[0], cs[1])
+      if (dobraSuave(-cs[0].ox, -cs[0].oy, cs[1].ox, cs[1].oy)) suaves.push([cs[0], cs[1]])
       continue
     }
     const pilar = levantarPilar(no.x, no.y, cs)
     if (pilar !== null) pilares.push(pilar)
   }
-  return { trechos, pilares }
+  return { trechos, pilares, suaves }
 }

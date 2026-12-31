@@ -32,6 +32,7 @@ import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
 import type { PassagemPlayerMessage } from '../protocoloDaPassagem'
 import type { PecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
+import type { LojaPlayerMessage } from '../protocoloDaLoja'
 import type { VolantePlayerMessage } from '../protocoloDoVolante'
 import type { BalcaoFalarMessage, BalcaoVenderMessage } from '../protocoloDoBalcao'
 import type { DiceRolarMessage } from '../protocoloDosDados'
@@ -830,6 +831,8 @@ export type PlayerMessage =
   | PecaDeUsoPlayerMessage
   // O VOLANTE (26/12/2026): dirigir, pedir o lugar, passar, responder e largar (`protocoloDoVolante.ts`).
   | VolantePlayerMessage
+  // A LOJA (30/12/2026): entrar, sair e cada gesto dentro dela (`protocoloDaLoja.ts`).
+  | LojaPlayerMessage
   | ItemAcenderMessage
   | ItemUsarMessage
   | PinTravelRequestMessage

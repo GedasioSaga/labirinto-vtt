@@ -60,6 +60,7 @@ import { companionsByToken } from './nevoa/fichasParaJogador'
 export { type ClaimableToken, claimableTokensForPlayer } from './nevoa/fichasParaJogador'
 import { byId, emptyPlanMemory, keepSent, oDoTerreno } from './nevoa/memoriaDaPlanta'
 import { comOVaoQueSaiu, paredesQueSairam } from './nevoa/paredesDaPortaSecreta'
+import { semPortaSecretaNaCurva } from './nevoa/curvaDaPortaSecreta'
 import { comPassagensPorAchar, passagensPorAchar, type OQueElaConhece } from './nevoa/passagemPorAchar'
 export { emptyPlanMemory } from './nevoa/memoriaDaPlanta'
 export { comOVaoQueSaiu, paredesQueSairam } from './nevoa/paredesDaPortaSecreta'
@@ -127,9 +128,9 @@ import { faseDoPacote } from './nevoa/faseDoPacote'
  */
 export function planOfWholeMap(map: MapData): PlanMemory {
   const everything: PlanMemory = {
-    walls: byId(map.walls),
+    walls: byId(semPortaSecretaNaCurva(map).walls),
     floor: byId(map.floor),
-    regions: byId(map.regions),
+    regions: byId(semPortaSecretaNaCurva(map).regions),
     drawings: byId(map.drawings),
     markers: byId(map.markers),
     lines: byId(map.lines),
@@ -148,7 +149,7 @@ export function planOfWholeMap(map: MapData): PlanMemory {
   // CIDADE (P30): a rua em trechos só sai onde alguém olha ou lembra, e aqui não há ninguém. Sem o bairro ela responde inteira.
   const chao = map.cidade === undefined ? shown.floor : lembrado(undefined).floor
   return {
-    walls: paredesQueSairam(comOVaoQueSaiu(map.walls, shown.walls), shown.walls),
+    walls: paredesQueSairam(comOVaoQueSaiu(semPortaSecretaNaCurva(map).walls, shown.walls), shown.walls),
     floor: keepSent(everything.floor, chao),
     regions: keepSent(everything.regions, shown.regions),
     drawings: keepSent(everything.drawings, shown.drawings),

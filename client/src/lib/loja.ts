@@ -10,8 +10,14 @@ import { dadosDoItemLidos, ehIdDeItemDoAcervo, ITEM_PRECO_MAX } from './leituraD
  * receber e o efeito de vender. Sem DOM, sem store.
  */
 
-/** Quantas mercadorias uma banca guarda (no disco, no painel e no recorte). */
-export const LOJA_ITENS_MAX = 30
+/** Quantas mercadorias uma loja guarda no disco e na tela do mestre: 12 prateleiras cheias. */
+export const LOJA_ITENS_MAX = 240
+/** Quantas vão no recorte, para o cartão de antes da vitrine. A vitrine recebe as dela por mensagem própria (`regras/loja/vista.ts`). */
+export const LOJA_ITENS_NO_RECORTE = 30
+/** Teto do defeito que se acha olhando de perto. */
+export const LOJA_DEFEITO_MAX = 200
+/** Teto do id de uma prateleira. */
+const LOJA_PRATELEIRA_MAX = 60
 /**
  * Teto do nome da mercadoria: o mesmo `ITEM_NAME_MAX_LENGTH` do item da
  * mochila (`lib/items.ts`), para onde ela vai quando vendida. Repetido e não
@@ -218,6 +224,12 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
     if (isEstoque(estoque)) item.estoque = estoque
     if (acervo !== undefined) item.acervo = acervo
     if (bruto.escondida === true) item.escondida = true
+    if (typeof bruto.prateleira === 'string' && bruto.prateleira !== '') item.prateleira = bruto.prateleira.slice(0, LOJA_PRATELEIRA_MAX)
+    if (bruto.destaque === true) item.destaque = true
+    if (bruto.expor === 'pe' || bruto.expor === 'moldura') item.expor = bruto.expor
+    if (bruto.novidade === true) item.novidade = true
+    if (typeof bruto.defeito === 'string' && bruto.defeito.trim() !== '') item.defeito = bruto.defeito.slice(0, LOJA_DEFEITO_MAX)
+    if (isEstoque(bruto.comum)) item.comum = bruto.comum
     itens.push(item)
   }
   return itens.length === 0 ? undefined : itens
@@ -238,7 +250,7 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
  */
 export function lojaParaJogador(pin: Pick<Pin, 'kind' | 'loja'>): LojaItem[] | null {
   if (pin.kind === 'viagem' || pin.kind === 'alavanca' || pin.kind === 'minigame') return null
-  const itens = (lerLojaDoArquivo(pin.loja) ?? []).filter((item) => item.nome.trim() !== '' && item.escondida !== true)
+  const itens = (lerLojaDoArquivo(pin.loja) ?? []).filter((item) => item.nome.trim() !== '' && item.escondida !== true).slice(0, LOJA_ITENS_NO_RECORTE)
   return itens.length === 0 ? null : itens.map(mercadoriaParaJogador)
 }
 
@@ -250,8 +262,10 @@ export function lojaParaJogador(pin: Pick<Pin, 'kind' | 'loja'>): LojaItem[] | n
  * e a frase do efeito (decisão C8); sem nenhum dos três, a coisa não vai.
  */
 function mercadoriaParaJogador(item: LojaItem): LojaItem {
-  const { acervo, ...daBanca } = item
+  const { acervo, id, nome, estoque } = item
   const preco = precoEmMoedas(item)
+  // LISTA DO QUE VAI: o defeito, o costume do estoque e a prateleira são do mestre.
+  const daBanca: LojaItem = { id, nome, preco: item.preco, ...(estoque === undefined ? {} : { estoque }) }
   const resolvida: LojaItem = preco === null ? daBanca : { ...daBanca, preco: String(preco) }
   const { itemId, imagem, descricao, efeitoResumo } = acervo ?? {}
   if (itemId === undefined || (imagem === undefined && descricao === undefined && efeitoResumo === undefined)) return resolvida
@@ -322,6 +336,12 @@ export function sameLoja(a: readonly LojaItem[] | undefined, b: readonly LojaIte
         item.preco === outro.preco &&
         item.estoque === outro.estoque &&
         item.escondida === outro.escondida &&
+        item.prateleira === outro.prateleira &&
+        item.destaque === outro.destaque &&
+        item.expor === outro.expor &&
+        item.novidade === outro.novidade &&
+        item.defeito === outro.defeito &&
+        item.comum === outro.comum &&
         // Fase 5: trocar a coisa do Acervo da mercadoria também é mudança (objeto pequeno e já limpo pela leitura).
         JSON.stringify(item.acervo) === JSON.stringify(outro.acervo)
       )
