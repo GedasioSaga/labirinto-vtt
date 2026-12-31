@@ -16,6 +16,7 @@ const PECAS: readonly TipoMobilia[] = [
 /** Quem procura uma fábrica ou uma usina não quer estas três no meio: elas só vêm por "dieselpunk" e pelo nome. */
 const DE_GUERRA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice'])
 const AMOSTRA_MS = 100
+const DESLIGADO = { desligado: true } as const // as const: a chave só guarda o `true`
 
 describe('as peças do dieselpunk', () => {
   it('têm 3 versões ou mais, a busca acha todas pelas palavras do tema, e a esteira e a prensa andam sem pular', () => {
@@ -51,7 +52,7 @@ describe('as peças do dieselpunk', () => {
     for (const mobilia of ['esteiraDeCarga', 'prensaHidraulica'] as const) {
       const nomes = (['giro', 'balanco'] as const).filter((nome) => efeitoEmVigor({ mobilia }, nome) !== null)
       expect(nomes.length, mobilia).toBeGreaterThan(0)
-      for (const nome of nomes) expect(efeitoEmVigor({ mobilia, efeitos: { [nome]: { desligado: true } } }, nome)?.ligado, `${mobilia} ${nome} desligado`).toBe(false)
+      for (const nome of nomes) expect(efeitoEmVigor({ mobilia, efeitos: { [nome]: DESLIGADO } }, nome)?.ligado, `${mobilia} ${nome} desligado`).toBe(false)
     }
     for (const parada of ['parada', 'travada']) expect(movelQueMexe(parada === 'parada' ? 'esteiraDeCarga' : 'prensaHidraulica', parada), parada).toBeNull()
   })

@@ -29,7 +29,7 @@ export interface LigacoesDoLugar {
 
 const noPiso = (piso: number): { piso?: number } => (piso === 0 ? {} : { piso })
 
-export function ligacoesDaPlanta(map: MapData, { escadas = [], elevadores = [], trilhos = [], trem }: PlantaDoLugar, { piso, no, novoId }: OndeCai): LigacoesDoLugar {
+export function ligacoesDaPlanta(map: MapData, { escadas = [], elevadores = [], trilhos = [], trem }: Pick<PlantaDoLugar, 'escadas' | 'elevadores' | 'trilhos' | 'trem'>, { piso, no, novoId }: OndeCai): LigacoesDoLugar {
   const { grid } = map
   const stairs = escadas.map(({ de, ate, largura, noAndar, leva }): Stair => {
     const [a, b] = [no(de), no(ate)]

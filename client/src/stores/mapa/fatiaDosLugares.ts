@@ -4,12 +4,13 @@ import { comOLugar, foiMexido, nomeNaPlaca, refeito, type LugarPosto } from '../
 import { tirados } from '../../regras/lugares/quarteirao'
 import { naHoraDoLugar } from '../../regras/dieselpunk/noite'
 import { ehDoDieselpunk, type EscolhasDoLugar, type LugarNoMapa, type TipoDeLugar } from '../../types/mapa/lugares'
+import type { LayerId } from '../../types/map'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
 
-const CAMADAS_DO_LUGAR = ['paredes', 'salas', 'objetos'] as const // as const: os ids das camadas são os do tipo delas
+const CAMADAS_DO_LUGAR: readonly LayerId[] = ['paredes', 'salas', 'objetos']
 /** Só a indústria tem escada: o cadeado das escadas não segura um lugar de passeio. */
-const CAMADAS_DA_INDUSTRIA = [...CAMADAS_DO_LUGAR, 'escadas'] as const // as const: idem
+const CAMADAS_DA_INDUSTRIA: readonly LayerId[] = [...CAMADAS_DO_LUGAR, 'escadas']
 
 export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barradoPelaCamada }: ContextoDaStore) {
   /** O lugar mexe em várias camadas: o cadeado de qualquer uma segura o gesto inteiro. */
