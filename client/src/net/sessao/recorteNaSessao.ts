@@ -2,6 +2,7 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena, visaoDaTela, zonaAbertaA } from '../../lib/fogFilter'
 import { oDoTerreno } from '../../lib/nevoa/memoriaDaPlanta'
+import { semALojaDosFechados } from '../../lib/nevoa/pinoNovoParaJogador'
 import { signalColor } from '../../lib/signals'
 import { type FloorPiece, type MapData, type DoorState, type RegionPoint, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
@@ -356,9 +357,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
     // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora"; o lembrado, só o horário.
     const pinosComCabine = comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world))
-    // A LOJA (30/12/2026): e o que abre na vitrine leva a marca.
+    // A LOJA (30/12/2026): e o que abre na vitrine leva a marca. O pino novo, só depois de aberto por ela.
     const aVista = new Set(cut.visiblePinIds)
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comVitrineNaTela(comBalcaoParaJogador(pinosComCabine, map, horaDaCena(map, sessionPeriod()), aVista, scene.lojasFechadas), map, aVista) } }
+    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: semALojaDosFechados(comVitrineNaTela(comBalcaoParaJogador(pinosComCabine, map, horaDaCena(map, sessionPeriod()), aVista, scene.lojasFechadas), map, aVista), pinosComCabine, map, ownership[playerId] ?? []) } }
     // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
     // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
     // desta cena, deste jogador.

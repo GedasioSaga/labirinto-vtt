@@ -206,8 +206,8 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
     // "Ligar clicando no mapa": o clique num pino o põe no fio, ou tira.
     const { ligando } = useMaoDosPinos.getState()
     const { map, mudarPinosNoMapa } = useMapStore.getState()
-    const tocado = ligando === null ? undefined : pinAt(map, point)
-    if (ligando !== null && tocado !== undefined) {
+    const tocado = ligando === null ? null : pinAt(map, point)
+    if (ligando !== null && tocado !== null) {
       mudarPinosNoMapa((agora) => ligarNaTrilha(agora, ligando, tocado.id, ultimoPassoNasOutrasCenas(ligando)))
       return true
     }

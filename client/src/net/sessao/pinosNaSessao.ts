@@ -103,8 +103,8 @@ export interface SessaoDosPinos {
   pinosGastos(pinIds: readonly string[], sceneId: string | undefined, quem: string | null, source: HostMapSource): PassoDosPinos[]
   /** O que a frase pediu ao pino. */
   pinoFez(frase: FraseQueRoda, quem: string | null, sceneId: string | undefined, efeitos: readonly EfeitoDoPino[], source: HostMapSource): PinoFez | null
-  /** "Eu mando": as frases do mestre, ou só a `frase`. Sem passo, `porque` diz o que faltou. */
-  mandarNoPino(pinId: string, source: HostMapSource, frase?: string): { passos: PassoDosPinos[]; porque: PorqueNaoRodou }
+  /** "Eu mando": as frases do mestre, ou `soEsta`. Sem passo, `porque` diz o que faltou. */
+  mandarNoPino(pinId: string, source: HostMapSource, soEsta?: string): { passos: PassoDosPinos[]; porque: PorqueNaoRodou }
   /** Quando a próxima frase de tempo vence; `null` = nenhuma espera. */
   proximaHoraDosPinos(source: HostMapSource): number | null
 }
@@ -447,7 +447,8 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
             const doAcervo = efeito.itemId === undefined ? undefined : ctx.acervo().paraDar(efeito.itemId)
             // O nome que elas podem ler: o da coisa de um verbete oculto não é o do Acervo.
             const dela = doAcervo === undefined ? undefined : ctx.itemParaElas(doAcervo)
-            const nome = cleanItemName(dela?.nome ?? efeito.valor)
+            // O que já saiu do Acervo só tem o nome escrito na frase, e ele passa pela mesma porta.
+            const nome = cleanItemName(dela?.nome ?? ctx.itemParaElas({ nome: efeito.valor, itemId: efeito.itemId }).nome)
             if (mochila === null || nome === '') break
             const id = ctx.randomId()
             const recebeu = dela === undefined ? { mochila: [...mochila, { id, nome }], entraram: 1 } : mochilaComItemDoAcervo(mochila, dela, 1, id)
@@ -501,12 +502,12 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
       }
     },
 
-    mandarNoPino(pinId, source, frase) {
+    mandarNoPino(pinId, source, soEsta) {
       const world = toWorld(source)
       const scene = cenas(world).find(({ map }) => map.pins.some(({ id }) => id === pinId))
       const pin = scene?.map.pins.find(({ id }) => id === pinId)
       if (scene === undefined || pin === undefined) return { passos: [], porque: 'falta' }
-      const esta = (quando: QuandoDoPino, { id }: FraseDoPino): boolean => (frase === undefined ? quando.tipo === 'mestre' : id === frase)
+      const esta = (quando: QuandoDoPino, { id }: FraseDoPino): boolean => (soEsta === undefined ? quando.tipo === 'mestre' : id === soEsta)
       const frases = frasesQueValem(pin, scene.map, esta).map((umaFrase): FraseQueRoda => ({ ...umaFrase, aMao: true }))
       if (frases.length === 0) {
         const gasta = (pin.regra?.frases ?? []).some((umaFrase) => esta(umaFrase.quando, umaFrase) && soUmaVez(umaFrase) && umaFrase.lista.puxada === true)

@@ -2,7 +2,7 @@
  * O PINO NOVO NO RECORTE (31/12/2026). O de antes não passa por aqui. A lista do que vai é escrita campo a campo: sem a intenção que o mestre
  * escolheu, sem a regra e sem o andamento. O texto e a foto só vão depois que uma ficha DELA abriu o pino; até lá ele é a cara no mapa.
  */
-import { estaTrancado, estadoPara, faltaSoAchar, jaAbriu } from '../../regras/pinos/quemVe'
+import { estaTrancado, estadoPara, faltaSoAchar, fechadoPara, jaAbriu } from '../../regras/pinos/quemVe'
 import { fiosPara } from '../../regras/pinos/trilha'
 import type { MapData, Pin } from '../../types/map'
 import type { PinoNaTela } from '../../types/mapa/pinosDeIntencao'
@@ -36,6 +36,14 @@ export function pinoNovoParaJogador(saida: Pin, atual: Pin, fichas: readonly str
     ...(longe === undefined ? {} : { longe }), ...(soMarco === undefined ? {} : { soMarco }), ...(segredoPublico === undefined ? {} : { segredoPublico }),
     estilo: cara, naMesa,
   }
+}
+
+/** A loja se soma ao pino depois do recorte (`somados`). No que ela ainda não abriu, não: a marca contaria o que ele guarda. */
+export function semALojaDosFechados(somados: readonly Pin[], doRecorte: readonly Pin[], map: Pick<MapData, 'pins'>, fichas: readonly string[]): Pin[] {
+  const fechados = new Set(map.pins.flatMap((pin) => (fechadoPara(pin, fichas) ? [pin.id] : [])))
+  if (fechados.size === 0) return [...somados]
+  const antes = new Map(doRecorte.map((pin) => [pin.id, pin]))
+  return somados.map((pin) => (fechados.has(pin.id) ? (antes.get(pin.id) ?? pin) : pin))
 }
 
 /** O pino usado longe dela segue como ela o lembra: a colega que o gastou lá do outro lado não conta nada aqui. Sem memória da planta, nada muda. */

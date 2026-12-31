@@ -37,6 +37,8 @@ export function faltaSoAchar(pin: Pin, fichas: readonly string[], doMapa: PinosD
 /** Trancado agora: falta a palavra, ou falta o item na mochila de quem toca. */
 export const estaTrancado = (pin: Pin): boolean => (pin.regra?.pedeItem !== undefined && pin.mesa?.destrancado !== true) || isLockClosed(pin)
 export const jaAbriu = (pin: Pick<Pin, 'mesa'>, fichas: readonly string[]): boolean => algumaDe(fichas, pin.mesa?.abriram)
+/** O pino novo que ela ainda não abriu é só a cara no mapa: a loja e o item que ele guarda não se contam nem se mexem. O pino de antes nunca está fechado assim. */
+export const fechadoPara = (pin: Pin, fichas: readonly string[]): boolean => pin.estilo !== undefined && (estaTrancado(pin) || !jaAbriu(pin, fichas))
 
 /** Como ELA está com o pino que recebe. */
 export function estadoPara(pin: Pick<Pin, 'regra' | 'mesa'>, fichas: readonly string[]): EstadoDoPinoNaTela {

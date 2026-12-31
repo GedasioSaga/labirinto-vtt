@@ -29,12 +29,15 @@ const pino = (id: string, x: number, y: number, regra: RegraDoPino = {}, resto: 
   return { ...molde, nome: `Nome de ${id}`, description: `Texto de ${id}`, regra: { ...molde.regra, lembrete: SO_DO_MESTRE, ...regra }, ...resto }
 }
 
-/** À vista das duas: um comum, o trancado por item e o que só mostra o nome depois de aberto. */
+/** À vista das duas: um comum, o trancado por item, o que só mostra o nome depois de aberto e um que nenhuma delas abre. */
 const VISTOS: Pin[] = [
   pino('placa', 200, 200),
   pino('cofre', 300, 200, { pedeItem: SO_DO_MESTRE }, { description: SO_DO_MESTRE }),
   pino('mudo', 250, 150, {}, { nome: SO_DO_MESTRE, description: 'Uma carta', estilo: { intencao: 'emboscada', forma: 'papel', material: 'madeira', icone: 'carta', semNome: true } }),
+  pino('fechado', 220, 180),
 ]
+/** Na mesa das iscas, o que ninguém abriu e o trancado são lojas: até abrir, isso é segredo do mestre. */
+const VISTOS_COM_LOJA = VISTOS.map((pin): Pin => (pin.id === 'fechado' || pin.id === 'cofre' ? { ...pin, loja: [{ id: 'm', nome: SO_DO_MESTRE, preco: '10' }], vitrine: {} } : pin))
 /** Um de cada jeito de esconder, quase todos ao lado delas. */
 const ISCAS: Pin[] = [
   pino('so-meu', 210, 260, {}, { secret: true }),
@@ -59,7 +62,7 @@ function mesa(comIscas: boolean): MapData {
     tokens: [ficha('ana', 150, 200), ficha('bia', 150, 300)],
     regions: [{ ...sala('cofre-secreto', 1000, 1200), secret: true }, { ...daCasa, room: daCasa.room === undefined ? undefined : { ...daCasa.room, roof: true } }],
     concealZones: [{ id: 'zona', name: SO_DO_MESTRE, points: quadro(800, 900), revealed: false }],
-    pins: comIscas ? [ISCAS[0], ISCAS[1], ...VISTOS, ...ISCAS.slice(2)] : VISTOS,
+    pins: comIscas ? [ISCAS[0], ISCAS[1], ...VISTOS_COM_LOJA, ...ISCAS.slice(2)] : VISTOS,
     trilhasDePinos: [{ id: 't', nome: 'O rastro', cor: '#b3542e', mostrar: 'fio', passos: [{ pinId: 'placa', n: 1 }, ...(comIscas ? ISCAS.map(({ id }, i) => ({ pinId: id, n: i + 2 })) : [])] }],
   }
   return comIscas ? { ...map, pinosDoMapa: { grupos: { segredos: { semEles: true } } } } : map
@@ -130,6 +133,8 @@ async function jogarAteAnotar(mesaDeAgora: Mesa): Promise<void> {
   await mesaDeAgora.manda(ANA, { type: 'pino.tocar', pinId: 'placa' })
   await mesaDeAgora.manda(ANA, { type: 'pino.notar', pinId: 'placa', nota: 'Voltar com a chave' })
   await mesaDeAgora.manda(ANA, { type: 'pino.tocar', pinId: 'cofre' })
+  // Pedir para entrar numa loja que ela ainda não sabe que existe: a resposta é a de um pino que não é loja.
+  for (const pinId of ['fechado', 'cofre']) await mesaDeAgora.manda(ANA, { type: 'loja.entrar', pinId })
   // A página antiga conta o toque como "li a pista".
   await mesaDeAgora.manda(BIA, { type: 'clue.read', pinId: 'mudo' })
   // Um pedido sobre um pino que ela não tem morre calado: a resposta diria que ele existe.
