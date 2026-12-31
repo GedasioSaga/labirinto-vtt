@@ -14,7 +14,8 @@ export type FeitioDaBeira = 'costao' | 'canal'
 export type FeitioDoMestre = Exclude<FeitioDaObra, FeitioDaBeira>
 
 /** Como a rua passa por cima da água. `nada` = ela para numa beira e continua na outra. */
-export type TravessiaDaRua = 'madeira' | 'pedra' | 'casas' | 'balsa' | 'barco' | 'nada'
+/** `torres` = a ponte comprida de pedra, com ameias e uma torre em cada ponta. */
+export type TravessiaDaRua = 'madeira' | 'pedra' | 'casas' | 'torres' | 'balsa' | 'barco' | 'nada'
 
 export type TipoDaObra = FeitioDaObra | TravessiaDaRua
 
@@ -106,4 +107,8 @@ export interface MarDaCidade extends EscolhasDoMar {
   readonly terras?: readonly TerraDoMar[]
   /** É o canal da capital: a beira toda é de pedra, e a terra dos lados não é ilha. Ausente = o mar. */
   readonly canal?: true
+  /** A água por dentro da cidade é de rio e de lago, e não o mar. Ausente = o mar. */
+  readonly doce?: true
+  /** A água é o fundo escuro entre dois degraus da cidade: nenhum barco anda nela. */
+  readonly abismo?: true
 }

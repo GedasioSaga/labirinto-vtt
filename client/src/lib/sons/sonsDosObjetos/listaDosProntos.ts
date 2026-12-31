@@ -10,6 +10,8 @@ export const SONS_PRONTOS = [
   { id: 'maquina', nome: 'Máquina' },
   { id: 'fogo', nome: 'Fogo' },
   { id: 'agua', nome: 'Água corrente' },
+  { id: 'cachoeira', nome: 'Cachoeira' },
+  { id: 'lava', nome: 'Lava grossa' },
   { id: 'goteira', nome: 'Goteira' },
   { id: 'relogio', nome: 'Relógio' },
   { id: 'cristal', nome: 'Cristal mágico' },

@@ -3,15 +3,17 @@ import { outraSemente } from '../../regras/relevo/gestos'
 import { ANDARES_MAX, dizerAltura, LIMITES_DO_VULCAO, metrosDe, RAIO_DA_MONTANHA, TETO } from '../../regras/relevo/medidas'
 import { degrausDaMontanha } from '../../regras/relevo/montanha'
 import { cenaDoRelevo, type RelevoNoMapa } from '../../regras/relevo/noMapa'
-import { alturaDoPedido, alturaPeloTamanho, lugarDoVulcao, mudarAtividade, mudarErupcao, mudarVulcao, porVulcao, TAMANHOS_DO_VULCAO, type MudancaDoVulcao } from '../../regras/relevo/vulcao'
+import { alturaDoPedido, alturaPeloTamanho, danoDaLavaDoVulcao, lugarDoVulcao, mudarAtividade, mudarDanoDaLava, mudarErupcao, mudarVulcao, TAMANHOS_DO_VULCAO, type MudancaDoVulcao } from '../../regras/relevo/vulcao'
 import { useFerramentaDoRelevo, type VulcaoNovo } from '../../stores/ferramentaDoRelevo'
 import { useMapStore } from '../../stores/mapStore'
+import { fazerOVulcao } from '../../stores/vulcaoPronto'
 import type { MapData } from '../../types/map'
 import type { MontanhaDoRelevo } from '../../types/mapa/relevo'
 import type { AtividadeDoVulcao, VulcaoDaMontanha } from '../../types/mapa/vulcao'
 import { CollapsibleSection } from '../CollapsibleSection'
 import { Cabeca } from '../cidade/Cabeca'
 import { Regua } from '../cidade/Regua'
+import { LavaQueFereNoCartao } from '../LavaQueFere'
 import { ErupcaoNoCartao } from './ErupcaoNoCartao'
 import { Chave, Opcoes } from './EscolhasDoRelevo'
 
@@ -106,18 +108,20 @@ function Semente({ valor, aoMudar }: { readonly valor: number | undefined; reado
 export function CartaoDoVulcaoNovo() {
   const novo = useFerramentaDoRelevo((s) => s.novo.vulcao)
   const { mudarNovo, escolher, dizer } = useFerramentaDoRelevo.getState()
-  const noRelevo = useMapStore((s) => s.noRelevo)
   const [vezes, setVezes] = useState(1)
+  const [fazendo, setFazendo] = useState(false)
   const mudarEste = (muda: Partial<VulcaoNovo>): void => mudarNovo('vulcao', muda)
   const mudar: Mudar = ({ vulcao, ...daMontanha }) => mudarEste({ ...daMontanha, ...vulcao })
   const valor: Escolhas = { ...novo, ...alturaDoPedido(novo), vulcao: novo }
 
-  function fazer(): void {
+  async function fazer(): Promise<void> {
+    if (fazendo) return
     const { map, pisoAtivo } = useMapStore.getState()
     const { piso, medida } = cenaDoRelevo(map, pisoAtivo)
     const lugar = lugarDoVulcao(map, pisoAtivo, novo.raio, [medida.L / 4, medida.A / 4])
     const semente = novo.semente ?? outraSemente(piso, vezes)
-    const feito = noRelevo((m, n) => porVulcao(m, n, novo, { lugar, semente }))
+    setFazendo(true)
+    const feito = await fazerOVulcao(novo, { lugar, semente }).finally(() => setFazendo(false))
     if (feito === null) return
     setVezes(vezes + 1)
     if (feito.id !== null) escolher(feito.id)
@@ -128,7 +132,7 @@ export function CartaoDoVulcaoNovo() {
     <>
       <Cabeca titulo="Vulcão novo">Montanha, lava, cinza e pedras de uma vez</Cabeca>
       <div className="lb-field">
-        <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={fazer}>Fazer o vulcão</button>
+        <button type="button" className="lb-btn lb-btn--primary lb-btn--block" aria-busy={fazendo} onClick={() => void fazer()}>{fazendo ? 'Fazendo o vulcão...' : 'Fazer o vulcão'}</button>
         <p className="lb-field__hint">O botão acha o lugar mais livre. Para escolher onde, clique no mapa.</p>
       </div>
       {/* Tamanho novo volta à altura que combina com ele: a que o mestre fixou era do outro. */}
@@ -153,6 +157,7 @@ export function CartaoDoVulcao({ forma, vulcao, apagar }: { readonly forma: Mont
   const noRelevo = useMapStore((s) => s.noRelevo)
   const dizer = useFerramentaDoRelevo((s) => s.dizer)
   const gravar = (conta: (map: MapData, piso: number) => RelevoNoMapa, juntar?: string): void => dizer(noRelevo(conta, juntar)?.avisos.join(' ') ?? '')
+  const dano = useMapStore((s) => danoDaLavaDoVulcao(s.map, s.pisoAtivo, forma.id))
   const mudar: Mudar = (muda, juntar) => gravar((map, piso) => mudarVulcao(map, piso, forma.id, muda), juntar)
 
   function sortear(): void {
@@ -169,6 +174,7 @@ export function CartaoDoVulcao({ forma, vulcao, apagar }: { readonly forma: Mont
       <Cabeca titulo="Vulcão">{comoEle(forma)}</Cabeca>
       <Atividade valor={vulcao.atividade} aoEscolher={(atividade) => gravar((map, piso) => mudarAtividade(map, piso, forma.id, atividade))} />
       <ErupcaoNoCartao vulcao={vulcao} mudar={(muda, juntar) => gravar((map, piso) => mudarErupcao(map, piso, forma.id, muda), juntar)} />
+      {vulcao.atividade !== 'dormindo' && <LavaQueFereNoCartao prefixo="lb-vulcao" dano={dano} aoMudar={(novo, juntar) => gravar((map, piso) => mudarDanoDaLava(map, piso, forma.id, novo), juntar)} />}
       <Opcoes rotulo="Tamanho" opcoes={TAMANHOS} valor={tamanhoDo(forma.raio)} aoEscolher={trocarTamanho} />
       <Rios valor={vulcao.rios} mudar={mudar} />
       <div className="lb-field">

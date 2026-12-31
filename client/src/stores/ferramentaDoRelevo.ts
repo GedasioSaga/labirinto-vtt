@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { AJUSTE_PADRAO, COR_PRONTA_DA_LAVA, corProntaDaAgua, corProntaDaLava, LARGURA_DO_RIO, type Liquido } from '../lib/agua/dados'
+import { LAVA_VIVA_DE_FABRICA, VIVA_DE_FABRICA } from '../lib/agua/viva'
 import type { CaraDaAgua } from '../regras/caverna/aguaDaCaverna'
 import type { EscolhasDaMontanha, EscolhasDoPenhasco, QuePassagem } from '../regras/relevo/gestos'
 import { MONTANHA_PADRAO, PENHASCO_PADRAO } from '../regras/relevo/medidas'
@@ -50,7 +51,7 @@ export interface NovoNoRelevo {
 export const caraDaProxima = ({ caras, liquido }: Pick<NovoNoRelevo['agua'], 'caras' | 'liquido'>): CaraDaAgua => caras[liquido]
 
 /** A lava que se puxa à mão nasce como a da Caverna: devagar, com a beira queimada, clareando e barrando a passagem. */
-export const LAVA_DO_RELEVO: CaraDaAgua = { liquido: 'lava', cor: corProntaDaLava(COR_PRONTA_DA_LAVA), velocidade: 25, ondas: AJUSTE_PADRAO.ondas, margemMolhada: 70, brilhoDaLava: 70, barra: true }
+export const LAVA_DO_RELEVO: CaraDaAgua = { liquido: 'lava', cor: corProntaDaLava(COR_PRONTA_DA_LAVA), velocidade: 25, ondas: AJUSTE_PADRAO.ondas, margemMolhada: 70, brilhoDaLava: 70, barra: true, ...LAVA_VIVA_DE_FABRICA }
 
 interface FerramentaDoRelevo {
   modo: ModoDoRelevo
@@ -82,7 +83,7 @@ export const useFerramentaDoRelevo = create<FerramentaDoRelevo>((set) => ({
     altura: { desce: false, tamanho: 4, degrau: 2 },
     passagem: { que: 'escada', largura: 2 },
     material: { material: 'terra', tamanho: 3 },
-    agua: { tipo: 'rio', largura: 4, tamanho: 5, liquido: 'agua', caras: { agua: { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true }, lava: LAVA_DO_RELEVO } },
+    agua: { tipo: 'rio', largura: 4, tamanho: 5, liquido: 'agua', caras: { agua: { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true, ...VIVA_DE_FABRICA }, lava: LAVA_DO_RELEVO } },
     vulcao: VULCAO_NOVO,
   },
   alturaEscrita: false,

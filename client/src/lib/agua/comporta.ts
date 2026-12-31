@@ -3,7 +3,7 @@ import type { Agua, CorteDaAgua, Prop } from '../../types/map'
 // eles uma store (o catálogo da mobília importa esta regra; `lib/nuvem/pureza.test.ts`).
 import { pisoDe } from '../pisoDaEntidade'
 import { larguraDoRio } from './dados'
-import { curvaGuardada, pontoMaisPerto } from './forma'
+import { comACurvaDe, curvaGuardada, pedacoDoRio, pontoMaisPerto } from './forma'
 
 /**
  * COMPORTA QUE CORTA A ÁGUA (pedido do dono de 14/12/2026, PEDIDOS.md "Comporta que corta a água"). Lógica pura,
@@ -16,7 +16,8 @@ import { curvaGuardada, pontoMaisPerto } from './forma'
  * - RIO EM ANEL: não tem foz, a água sai pela volta inteira. Fechou uma comporta, o anel inteiro seca, começando
  *   nela e dando a volta (decisão do Claude, 14/12/2026: parar a correnteza e deixar a água cheia mentiria que a
  *   comporta faz algo).
- * - Comporta fora de rio, lago, mar e lava: nada muda (a lava não é água; a comporta não a segura).
+ * - Comporta fora de rio, no lago e no mar: nada muda.
+ * - O RIO DE LAVA também (31/12/2026): o trecho cortado vira crosta fria, que não barra, não fere e não clareia.
  * - A comporta escondida no editor (`hidden`) não corta: o mestre nem a vê. A secreta, a da zona oculta e a da sala
  *   secreta cortam (é o mundo): o recorte do jogador leva só o rio seco, nunca a comporta.
  */
@@ -60,7 +61,14 @@ export interface CorteDoRio {
  * o rio seco do recorte (`RecorteDaAgua.seco`).
  */
 export function corteDoRio(agua: Agua, props: readonly Prop[] | undefined, grid: number): CorteDoRio | null {
-  if (agua.tipo !== 'rio' || agua.recorte !== undefined || agua.liquido === 'lava' || props === undefined || !(grid > 0)) return null
+  if (agua.tipo !== 'rio' || agua.recorte !== undefined || props === undefined || !(grid > 0)) return null
+  // O corte é do rio inteiro: a comporta rio acima do pedaço que ela recebe também o seca.
+  const pedaco = pedacoDoRio(agua)
+  if (pedaco !== undefined) {
+    const corte = corteDoRio(pedaco.inteiro, props, grid)
+    if (corte === null || corte.s >= pedaco.ate) return null
+    return { ...corte, s: Math.max(0, corte.s - pedaco.de), indice: pedaco.tirados === 0 ? corte.indice : Math.max(0, corte.indice - pedaco.tirados + 1) }
+  }
   const piso = pisoDe(agua)
   // O meio da comporta sobre a água, ou a meia casa dela (comporta de 2 casas num rio fino, posta um tico de lado).
   const alcance = Math.max((larguraDoRio(agua) * grid) / 2, grid / 2)
@@ -88,7 +96,7 @@ export function comOCorte(agua: Agua, props: readonly Prop[] | undefined, grid: 
   if (corte === null) return agua
   const antes = comCorte.get(agua)
   if (antes !== undefined && antes.corte.s === corte.s && antes.corte.segundos === corte.segundos) return antes
-  const agora: RioComCorte = { ...agua, corte }
+  const agora: RioComCorte = comACurvaDe({ ...agua, corte }, agua)
   comCorte.set(agua, agora)
   return agora
 }

@@ -5,8 +5,10 @@
 import type { EscolhasDaCidade, PaletaDoBairro, TracadoDaCidade } from '../../../types/mapa/cidade'
 import { isRecord } from '../../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../../faixa'
+import { lerCorDaHora } from '../../luz/corDaHora'
 import { entre } from '../contas'
-import { lerEscolhasDosMoinhos, lerEstilo, lerLuzes } from '../estilo'
+import { lerEscolhasDosMoinhos, lerEstilo, lerLuzes, lerRuasAcesas } from '../estilo'
+import { lerFormato } from '../formatos/escolhas'
 import { doTipoLido } from '../mar/escolhas'
 import { lerTerrenoDaCidade } from '../emVolta/escolhasDoTerreno'
 import { PALETAS } from '../modelos'
@@ -30,6 +32,12 @@ export const ESCOLHAS_DA_CIDADE: EscolhasDaCidade = {
 const inteiroNa = (faixa: Faixa, v: unknown): number => (typeof v === 'number' ? limitarNaFaixa(v, faixa) : faixa.padrao)
 const ouAutomatico = (faixa: Faixa, v: unknown): number | null => (typeof v === 'number' ? limitarNaFaixa(v, faixa) : null)
 
+/** O formato e as ruas acesas. Cidade sem eles: nada, e o arquivo dela segue igual ao de antes. */
+function comFormatoLido({ tipo, formato, ruasAcesas }: Record<string, unknown>): Pick<EscolhasDaCidade, 'formato' | 'ruasAcesas'> {
+  const lido = tipo === undefined || tipo === 'murada' || tipo === 'imperio' ? lerFormato(formato) : undefined
+  return { ...(lido === undefined ? {} : { formato: lido }), ...lerRuasAcesas(ruasAcesas) }
+}
+
 /** O que veio do arquivo, dentro dos limites; o que não se entende vira o padrão. */
 export function escolhasLidas(valor: unknown): EscolhasDaCidade {
   const e: Record<string, unknown> = isRecord(valor) ? valor : {}
@@ -41,7 +49,9 @@ export function escolhasLidas(valor: unknown): EscolhasDaCidade {
     ...(estilo === undefined ? {} : { estilo }),
     ...(moinhos === undefined ? {} : { moinhos }),
     ...lerLuzes(e.luzes),
+    ...lerCorDaHora(e.corDaHora),
     ...lerTerrenoDaCidade(e.terreno),
+    ...comFormatoLido(e),
     casas: inteiroNa(CASAS_PARA_ENCHER, e.casas),
     tamanhoDaPronta: inteiroNa(TAMANHO_DA_PRONTA, e.tamanhoDaPronta),
     bairros: ouAutomatico(QUANTOS_BAIRROS, e.bairros),

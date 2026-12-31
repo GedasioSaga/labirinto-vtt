@@ -32,8 +32,8 @@ const AGUA_DE_FABRICA: AguaNaMaoDoMestre = {
   tipo: 'lago',
   liquido: 'agua',
   caras: {
-    agua: { cor: '#2f6670', largura: LARGURA_DO_RIO.padrao, velocidade: 30, ondas: 20, espuma: 15, margemMolhada: 60, mato: SEM_MATO },
-    lava: { liquido: 'lava', barra: true, cor: corProntaDaLava(COR_PRONTA_DA_LAVA), largura: LARGURA_DO_RIO.padrao, velocidade: 25, ondas: AJUSTE_PADRAO.ondas, margemMolhada: 70, brilhoDaLava: 70, mato: SEM_MATO },
+    agua: { cor: '#2f6670', largura: LARGURA_DO_RIO.padrao, velocidade: 30, ondas: 20, espuma: 15, margemMolhada: 60, mato: SEM_MATO, cai: true },
+    lava: { liquido: 'lava', barra: true, cor: corProntaDaLava(COR_PRONTA_DA_LAVA), largura: LARGURA_DO_RIO.padrao, velocidade: 25, ondas: AJUSTE_PADRAO.ondas, margemMolhada: 70, brilhoDaLava: 70, mato: SEM_MATO, cai: true },
   },
 }
 /** A água e a lava com que a caverna pronta nasce. */

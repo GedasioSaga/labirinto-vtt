@@ -1,5 +1,5 @@
 import type { Agua, RegionPoint } from '../../types/map'
-import { caixaDosAneis, indiceGuardado } from './aneis'
+import { caixaDosAneis, indiceGuardado, type Aneis, type IndiceDosAneis } from './aneis'
 import { larguraDoRio } from './dados'
 
 /**
@@ -147,11 +147,64 @@ export function curvaGuardada(agua: Agua, grid: number): number[] {
   return xy
 }
 
+/** O contorno como lista de um anel só, sempre a mesma: é por ela que o índice dele fica guardado. */
+const contornos = new WeakMap<readonly number[], Aneis>()
+/** A margem de uma cidade tem milhares de pontos, e as luzes das ruas perguntam milhares de vezes: sem o índice, cada mudança no mapa parava a tela à noite. */
+function indiceDoContorno(xy: readonly number[], grid: number): IndiceDosAneis {
+  const aneis = contornos.get(xy) ?? [xy]
+  contornos.set(xy, aneis)
+  return indiceGuardado(aneis, grid)
+}
+
+/** Os números do fio (x, y, x, y…) em pontos. */
+export const pontosDoFio = (xy: readonly number[]): RegionPoint[] => Array.from({ length: Math.floor(xy.length / 2) }, (_, i) => ({ x: xy[i * 2], y: xy[i * 2 + 1] }))
+
+/** O rio de que só vai um pedaço: o inteiro, quantos pontos da curva dele ficaram antes, e onde o pedaço começa e acaba nela, em px. */
+export interface PedacoDoRio {
+  readonly inteiro: Agua
+  readonly tirados: number
+  readonly de: number
+  readonly ate: number
+}
+const pedacos = new WeakMap<Agua, PedacoDoRio>()
+export const pedacoDoRio = (agua: Agua): PedacoDoRio | undefined => pedacos.get(agua)
+
+function comprimento(xy: readonly number[]): number {
+  let total = 0
+  for (let i = 2; i + 1 < xy.length; i += 2) total += Math.hypot(xy[i] - xy[i - 2], xy[i + 1] - xy[i - 1])
+  return total
+}
+
+/**
+ * A água com esta curva já pronta, ponto por ponto: a margem que sobra do corte (`lib/nevoa/formaNoLugar.ts`) é a mesma de antes. `corte`:
+ * de que água ela saiu, e quantos pontos da curva dela ficaram de fora no começo.
+ */
+export function aguaComEstaCurva(agua: Agua, xy: number[], grid: number, corte?: { readonly inteira: Agua; readonly tirados: number }): Agua {
+  const nova: Agua = corte === undefined ? { ...agua } : { ...agua, pontos: pontosDoFio(xy), ...(agua.tipo === 'rio' ? {} : { reto: true }) }
+  curvas.set(nova, { grid, xy })
+  if (corte !== undefined && agua.tipo === 'rio') {
+    const { inteira, tirados } = corte
+    const antes = curvaGuardada(inteira, grid).slice(0, (tirados + 1) * 2)
+    // O pedaço começa entre o último ponto tirado e o primeiro que ficou.
+    const de = tirados === 0 ? 0 : comprimento(antes) - Math.hypot(xy[2] - xy[0], xy[3] - xy[1])
+    pedacos.set(nova, { inteiro: inteira, tirados, de, ate: de + comprimento(xy) })
+  }
+  return nova
+}
+
+/** `nova` é a mesma água com outro campo: a curva e o pedaço de `agua` valem nela. */
+export function comACurvaDe<A extends Agua>(nova: A, agua: Agua): A {
+  const [curva, pedaco] = [curvas.get(agua), pedacos.get(agua)]
+  if (curva !== undefined) curvas.set(nova, curva)
+  if (pedaco !== undefined) pedacos.set(nova, pedaco)
+  return nova
+}
+
 /** O ponto (px de mundo) está na água? O rio pela largura; o lago e o mar pelo contorno, fora da terra (`Agua.ilhas`) e da areia pintada (`Agua.bancos`). */
 export function pontoNaAgua(agua: Agua, grid: number, x: number, y: number): boolean {
   const xy = curvaGuardada(agua, grid)
   if (agua.tipo === 'rio') return distanciaAoTraco(xy, x, y) <= (larguraDoRio(agua) * grid) / 2
-  if (xy.length < 6 || !dentroDoContorno(xy, x, y)) return false
+  if (xy.length < 6 || !indiceDoContorno(xy, grid).dentro(x, y)) return false
   if (agua.ilhas !== undefined && indiceGuardado(agua.ilhas, grid).dentro(x, y)) return false
   return agua.bancos === undefined || !indiceGuardado(agua.bancos, grid).dentro(x, y)
 }

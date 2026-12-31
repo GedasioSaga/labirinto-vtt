@@ -13,6 +13,7 @@ import { criarLuzesDaCena } from '../../pixi/cidade/luzesDaCena'
 import { janelasComAtmosfera, tintaComAtmosfera } from '../../pixi/atmosfera/tinta'
 import { escuroDaCaverna } from '../../regras/caverna/escuro'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
+import { corDaHoraDaCena } from '../../regras/luz/corDaHora'
 import { luzesDaLava } from '../../regras/luz/lavaQueClareia'
 import { anelSemACabeca } from '../../pixi/fichas/moldura/vistaDaMoldura'
 import { registrarCameraDaBatalha } from '../../pixi/cameraDaBatalha'
@@ -371,7 +372,7 @@ export function ligarRelogiosDaCena(
     const { map: m, luz, ownTokens: own } = latestRef.current
     const daHora = tintaDoJogador(luz)
     // ATMOSFERA (31/12/2026): a luz dela por cima da hora, inteira; a tempestade também escurece o dia, e acende as janelas.
-    const tinta = tintaComAtmosfera(daHora, daHora?.periodo ?? 'dia', scene.clima.atmosfera, 1)
+    const tinta = tintaComAtmosfera(daHora, daHora?.periodo ?? 'dia', scene.clima.atmosfera, 1, corDaHoraDaCena(m))
     // A SOMBRA ÚNICA (Fase 6, `lib/sombra.ts`): mais fraca à tarde e à noite; sem tinta é dia.
     definirPeriodoDaSombra(tinta?.periodo ?? 'dia')
     // NEBLINA: a cor da bruma segue o período; de dia ela é o último filho do mundo.

@@ -12,7 +12,7 @@ import type { Ponto } from '../../regras/cidade/contas'
 import { alturaDeQuemEsta, type FichaNoRelevo } from '../../regras/relevo/altura'
 import { DA_AGUA, gravarBlocoVisto, lerBlocoVisto, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
 import { relevosDoMapa, soORelevo, type MapaComAlturas, type RelevoDePe } from '../../regras/relevo/dePe'
-import type { MalhaDoRelevo } from '../../regras/relevo/malha'
+import type { MalhaDoRelevo, PonteNaMalha } from '../../regras/relevo/malha'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
 import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
 import type { BoxedRing } from './caixas'
@@ -362,17 +362,24 @@ function caraDela({ map, fichas }: OlharNoRelevo, r: RelevoDePe | undefined, lem
   return lembrado !== undefined && JSON.stringify(nova) === JSON.stringify(lembrado.cara) ? lembrado.cara : nova
 }
 
+type OQueLigaParaEla = Pick<MapData, 'caraDasAlturas' | 'caraDaCaverna'>
+
+/** O pedaço desta ponte do mestre que ela conhece neste ponto (em quadrados do relevo), com o número que tem para ela; `undefined` = nenhum. */
+export function ponteQueConhece(grade: number, { caraDasAlturas, caraDaCaverna }: OQueLigaParaEla): (ponte: PonteNaMalha, x: number, y: number) => TrechoDePassagem | undefined {
+  const escala = (caraDaCaverna?.grade ?? grade) / grade
+  const conhecidas = [...(caraDasAlturas?.passagens ?? SEM_PASSAGENS), ...(caraDaCaverna?.passagens ?? SEM_PASSAGENS).map((v) => ligacaoNaMalha(v, escala))]
+  return (ponte, x, y) => conhecidas.find((v) => mesmaPassagem(v, ponte) && pisoDaPonte({ ...v, que: ponte.que }, x, y, 0.6) !== null)
+}
+
 /** A ficha em cima da ponte, do relevo ou da caverna, vai com o número que a ponte tem para ela; se ela não conhece aquele pedaço, sem nada. */
-export function comAPonteQueConhece<T extends MapData['tokens'][number]>(tokens: T[], doMestre: MapaComAlturas, { caraDasAlturas, caraDaCaverna }: Pick<MapData, 'caraDasAlturas' | 'caraDaCaverna'>): T[] {
+export function comAPonteQueConhece<T extends MapData['tokens'][number]>(tokens: T[], doMestre: MapaComAlturas, cara: OQueLigaParaEla): T[] {
   if (!tokens.some((t) => t.naPonte !== undefined)) return tokens
   const r = relevosDoMapa(doMestre).at(0)
   if (r === undefined) return tokens.map((t) => (t.naPonte === undefined ? t : { ...t, naPonte: undefined }))
-  const escala = (caraDaCaverna?.grade ?? r.grade) / r.grade
-  const conhecidas = [...(caraDasAlturas?.passagens ?? SEM_PASSAGENS), ...(caraDaCaverna?.passagens ?? SEM_PASSAGENS).map((v) => ligacaoNaMalha(v, escala))]
+  const conhece = ponteQueConhece(r.grade, cara)
   return tokens.map((t) => {
     if (t.naPonte === undefined) return t
     const ponte = r.malha.pontes.find((p) => p.id === t.naPonte)
-    const dela = ponte === undefined ? undefined : conhecidas.find((v) => mesmaPassagem(v, ponte) && pisoDaPonte({ ...v, que: ponte.que }, t.x / r.grade, t.y / r.grade, 0.6) !== null)
-    return { ...t, naPonte: dela?.id }
+    return { ...t, naPonte: ponte === undefined ? undefined : conhece(ponte, t.x / r.grade, t.y / r.grade)?.id }
   })
 }

@@ -15,7 +15,8 @@ const SETAS = [
   { nome: 'Levar para a esquerda', traco: 'M15 6l-6 6 6 6', x: -PASSO, y: 0 }, { nome: 'Levar para cima', traco: 'M6 15l6-6 6 6', x: 0, y: -PASSO },
   { nome: 'Levar para baixo', traco: 'M6 9l6 6 6-6', x: 0, y: PASSO }, { nome: 'Levar para a direita', traco: 'M9 6l6 6-6 6', x: PASSO, y: 0 },
 ]
-const TIPOS = (Object.entries(MONUMENTOS) as [TipoDoMonumento, (typeof MONUMENTOS)[TipoDoMonumento]][]).map(([id, { nome }]) => ({ id, nome })) // as: `Object.entries` esquece que a chave é o tipo
+/** O castelo é da cidade murada: nasce com o formato dela e não entra na lista. */
+const TIPOS = (Object.entries(MONUMENTOS) as [TipoDoMonumento, (typeof MONUMENTOS)[TipoDoMonumento]][]).flatMap(([id, { nome }]) => (id === 'castelo' ? [] : [{ id, nome }])) // as: `Object.entries` esquece que a chave é o tipo
 
 /** O modo Monumento: qual o próximo clique põe. */
 export function CartaoDoMonumentoNovo() {
@@ -33,18 +34,18 @@ export function CartaoDoMonumentoNovo() {
 
 /** O monumento escolhido: girar, levar, trocar, tamanho, nome no mapa, olhar por dentro e apagar. */
 export function CartaoDoMonumento({ monumento }: { readonly monumento: MonumentoDoMapa }) {
-  const { id, tipo, x, y, giro, w, d, nome = '', nomeEscondido } = monumento
+  const { id, tipo, w, d, nome = '', nomeEscondido } = monumento
   const { verPorDentro, setVerPorDentro } = useFerramentaDoBairro()
   const mudar = (muda: MudancaDoMonumento, juntar?: string): void => fazerNaCidade({ tipo: 'mudarMonumento', id, muda }, juntar === undefined ? undefined : { juntar })
   return (
     <>
       <Cabeca titulo={MONUMENTOS[tipo].nome}>{`${Math.round(w)} x ${Math.round(d)} quadrados`}</Cabeca>
-      <Escolha<TipoDoMonumento> rotulo="Trocar por" opcoes={TIPOS} valor={tipo} aoEscolher={(outro) => mudar({ tipo: outro })} />
+      {tipo !== 'castelo' && <Escolha<TipoDoMonumento> rotulo="Trocar por" opcoes={TIPOS} valor={tipo} aoEscolher={(outro) => mudar({ tipo: outro })} />}
       <div className="lb-field">
-        <button type="button" className="lb-btn lb-btn--block" onClick={() => mudar({ giro: giro + QUARTO_DE_VOLTA })}>Girar um quarto de volta</button>
+        <button type="button" className="lb-btn lb-btn--block" onClick={() => mudar({ gira: QUARTO_DE_VOLTA })}>Girar um quarto de volta</button>
         <div className="lb-imperio-setas" role="group" aria-label="Levar o monumento">
           {SETAS.map((s) => (
-            <button key={s.nome} type="button" className="lb-btn" aria-label={s.nome} title={s.nome} onClick={() => mudar({ x: x + s.x, y: y + s.y })}>
+            <button key={s.nome} type="button" className="lb-btn" aria-label={s.nome} title={s.nome} onClick={() => mudar({ anda: [s.x, s.y] })}>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={s.traco} /></svg>
             </button>
           ))}

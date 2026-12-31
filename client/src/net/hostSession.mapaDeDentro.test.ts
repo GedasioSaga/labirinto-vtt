@@ -163,7 +163,7 @@ describe('hostSession: o mapa de dentro do veículo', () => {
     const semOMar = (cena: HostWorld['open']): HostWorld['open'] => ({ ...cena, map: { ...cena.map, versaoDasCamadas: 2, ocultasDoJogador: ['chao'] } })
     expect(recusa(naMesa.pedir('c-ana', 'isca-dentro-saida', { ...dentro, open: semOMar(dentro.open), background: dentro.background.map(semOMar) }))).toBeNull()
 
-    // A única terra está atrás de uma parede que a zona oculta esconde: ela desembarca lá, e não na água do lado de cá.
+    // A única terra está atrás de uma parede que uma faixa oculta esconde: ela desembarca na que vê, e não na água do lado de cá.
     const comATerra = [[0, 0], [2000, 0], [2000, 1000], [1200, 1000], [1200, 1300], [2000, 1300], [2000, 2000], [0, 2000]].map(([x, y]) => ({ x, y }))
     const comTerra = (zona: boolean): HostWorld => ({
       ...dentro,
@@ -173,7 +173,7 @@ describe('hostSession: o mapa de dentro do veículo', () => {
           ...dentro.open.map,
           aguas: (dentro.open.map.aguas ?? []).map((agua) => ({ ...agua, pontos: comATerra })),
           walls: [{ id: 'isca-parede', x1: 1200, y1: 900, x2: 1200, y2: 1400, blocksLight: true, blocksMove: true, door: null }],
-          concealZones: zona ? [{ id: 'z', name: 'isca-zona', revealed: false, points: [{ x: 1160, y: 850 }, { x: 1600, y: 850 }, { x: 1600, y: 1450 }, { x: 1160, y: 1450 }] }] : [],
+          concealZones: zona ? [{ id: 'z', name: 'isca-zona', revealed: false, points: [{ x: 1160, y: 850 }, { x: 1240, y: 850 }, { x: 1240, y: 1450 }, { x: 1160, y: 1450 }] }] : [],
         },
       },
     })

@@ -1,4 +1,4 @@
-import { quedasDoAndar } from '../lib/agua/cachoeiraNoRelevo'
+import { quedasDaCena } from '../lib/agua/quedasDaCena'
 import { fontesDasQuedas, type FonteDeSom } from '../lib/agua/somDaQueda'
 import type { CarregadorDeBytes } from '../lib/sons/aoVivo/motor'
 import { sonsAOuvir, type Ponto, type SomAOuvir } from '../lib/sons/sonsDosObjetos/mistura'
@@ -7,7 +7,6 @@ import { criarSonsDosObjetos, type SonsDosObjetos } from '../lib/sons/sonsDosObj
 import type { VideoDoYoutube } from '../lib/sons/biblioteca'
 import { instanciaDoLugar } from '../lib/sons/youtube/refDoYoutube'
 import { PREFERENCIA_DE_SOM_PADRAO } from '../stores/somStore'
-import { relevosDoMapa, soORelevo } from '../regras/relevo/dePe'
 import type { MapData } from '../types/map'
 import { criarCarregadorDaSala } from './carregadorDeSons'
 import type { PlayerConnection } from './playerConnection'
@@ -49,7 +48,7 @@ export function vozDoSomPelaPorta(item: SomPelaPortaNoFio): SomAOuvir {
 /** A cachoeira do relevo: só as quedas que o recorte dela mostra. O som da que ela não conhece nem chega (`lib/agua/recorte.ts`). */
 function sonsDasQuedas(map: MapData): FonteDeSom[] {
   const { aguas = [] } = map
-  return aguas.some((a) => a.som !== undefined) ? fontesDasQuedas(quedasDoAndar(relevosDoMapa(soORelevo(map)).at(0), map.grid, aguas), aguas) : []
+  return aguas.some((a) => a.som !== undefined) ? fontesDasQuedas(quedasDaCena(map, aguas), aguas) : []
 }
 
 export function instalarSonsDosObjetos(conexao: ConexaoDosObjetos, opcoes: OpcoesDosSonsDosObjetos = {}): () => void {

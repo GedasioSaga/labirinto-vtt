@@ -9,7 +9,7 @@ import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { CavernaLembrada } from './cavernaEscondida'
 import type { AguasLembradas } from './aguaLembrada'
 import type { TerrenoLembrado } from './terrenoLembrado'
-import type { AreiaLembrada } from './estiloParaJogador'
+import type { EstiloLembrado } from './estiloParaJogador'
 import type { RuasLembradas } from './ruasLembradas'
 import type { RelevoLembrado } from './relevoEscondido'
 import type { PlayerHazard } from '../hazards'
@@ -329,8 +329,8 @@ export interface PlanMemory {
   terreno?: TerrenoLembrado
   /** CIDADE: as ruas mexidas, casa por casa, como ela as viu (`ruasLembradas.ts`). */
   ruas?: RuasLembradas
-  /** CIDADE: o desenho da areia em volta dela, como ela o viu (`estiloParaJogador.ts`). */
-  areia?: AreiaLembrada
+  /** CIDADE: as cores, as luzes, o vento, o desenho da areia e a grade dela, como ela os viu (`estiloParaJogador.ts`). */
+  estilo?: EstiloLembrado
 }
 
 /**
@@ -439,7 +439,7 @@ export interface GroupViewer {
 }
 
 /** A parte da planta lembrada que sai do mapa inteiro. */
-export type OQueEDoTerreno = Pick<PlanMemory, 'aguas' | 'terreno' | 'ruas' | 'areia'>
+export type OQueEDoTerreno = Pick<PlanMemory, 'aguas' | 'terreno' | 'ruas' | 'estilo'>
 
 /** MAPA POR ANDARES: o que o jogador guarda de um andar onde NÃO está agora. */
 export interface FloorMemoryView {
@@ -472,7 +472,8 @@ export interface VistaDeOutroPiso {
 export interface LembrancaDeOutroPiso {
   readonly explorado: Exploration
   readonly portas: ReadonlyMap<string, DoorState>
-  readonly planta: PlanMemory
+  /** Ausente = só o explorado, da mesa gravada: a planta sai dele, como no piso em que ela anda. */
+  readonly planta?: PlanMemory
   /** Cômodos que ele já olhou por dentro. */
   readonly comodos: ReadonlySet<string>
 }

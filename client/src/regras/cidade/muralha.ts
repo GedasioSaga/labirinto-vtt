@@ -12,7 +12,7 @@ import { linhaDaMuralha, type RuaDaCena } from './terreno'
 export type MedidasDaMuralha = Pick<MuralhaDoMapa, 'largura' | 'cadaTorre' | 'quina'>
 export const MURALHA_PADRAO: Readonly<MedidasDaMuralha> = { largura: 2, cadaTorre: 20, quina: 25 }
 /** Os limites do cartão e da leitura do arquivo. */
-export const LIMITES_DA_MURALHA: Readonly<Record<keyof MedidasDaMuralha, readonly [minimo: number, maximo: number]>> = { largura: [1.5, 4], cadaTorre: [10, 40], quina: [10, 80] }
+export const LIMITES_DA_MURALHA: Readonly<Record<keyof MedidasDaMuralha, readonly [minimo: number, maximo: number]>> = { largura: [1.5, 4], cadaTorre: [10, 60], quina: [10, 80] }
 
 /** O traço de uma muralha, já com as medidas: é dele que saem as partes. */
 export type TracoDaMuralha = Pick<MuralhaDoMapa, 'p' | 'fechada'> & MedidasDaMuralha
@@ -164,11 +164,23 @@ const giroDoTrecho = ([ax, ay]: Ponto, [bx, by]: Ponto): number => {
   return Math.round(meia * 1e4) / 1e4
 }
 
-const pecaReta = (tipo: number, a: Ponto, b: Ponto, largura: number): PecaDoMuro =>
-  [tipo, firme((a[0] + b[0]) / 2), firme((a[1] + b[1]) / 2), giroDoTrecho(a, b), firme(comprimento(b[0] - a[0], b[1] - a[1])), largura]
+/** `queda` = quanto o chão cai à esquerda de quem anda de `a` para `b`, na tela; negativa, à direita. O giro em meia volta pode virar o lado. */
+function pecaReta(tipo: number, a: Ponto, b: Ponto, largura: number, queda = 0): PecaDoMuro {
+  const giro = giroDoTrecho(a, b)
+  const reta: PecaDoMuro = [tipo, firme((a[0] + b[0]) / 2), firme((a[1] + b[1]) / 2), giro, firme(comprimento(b[0] - a[0], b[1] - a[1])), largura]
+  const virou = Math.cos(giro) * (b[0] - a[0]) + Math.sin(giro) * (b[1] - a[1]) < 0
+  return queda === 0 ? reta : [reta[0], reta[1], reta[2], reta[3], reta[4], reta[5], curto(virou ? -queda : queda)]
+}
+
+/** A queda de cada peça do muro que segura um degrau, para `pecasDaMuralha`; 0 = o mesmo chão dos dois lados. A cidade fica do lado de dentro da volta. */
+export function quedaDaMuralha({ p, fechada, degrau = 0 }: Pick<MuralhaDoMapa, 'p' | 'fechada' | 'degrau'>): number {
+  if (degrau === 0) return 0
+  const dobroDaArea = p.reduce((soma, [x, y], i) => soma + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0)
+  return fechada && dobroDaArea < 0 ? degrau : -degrau
+}
 
 /** O muro em peças curtas, partido também no meio das torres; depois as torres e os portões. */
-export function pecasDaMuralha({ torres, vaos, panos }: PartesDaMuralha, largura: number): PecaDoMuro[] {
+export function pecasDaMuralha({ torres, vaos, panos }: PartesDaMuralha, largura: number, queda = 0): PecaDoMuro[] {
   const trechos = panos.flatMap(([a, b]) => {
     const comp = comprimento(b[0] - a[0], b[1] - a[1])
     const nasTorres = torres.filter((t) => distanciaAoTrecho(t.x, t.y, a[0], a[1], b[0], b[1]) < 0.1).map((t) => comprimento(t.x - a[0], t.y - a[1]) / comp).filter((t) => t * comp > 0.5 && (1 - t) * comp > 0.5)
@@ -180,13 +192,13 @@ export function pecasDaMuralha({ torres, vaos, panos }: PartesDaMuralha, largura
         const t = mistura(t0, t1, k / n)
         return [mistura(a[0], b[0], t), mistura(a[1], b[1], t)]
       }
-      return Array.from({ length: n }, (_, k) => pecaReta(TRECHO, em(k), em(k + 1), largura))
+      return Array.from({ length: n }, (_, k) => pecaReta(TRECHO, em(k), em(k + 1), largura, queda))
     })
   })
   return [
     ...trechos,
     ...torres.map((t): PecaDoMuro => [TORRE, t.x, t.y, 0, curto(t.raio * 2), curto(t.raio * 2)]),
-    ...vaos.map(({ pontas: [a, b] }) => pecaReta(PORTAO, a, b, largura)),
+    ...vaos.map(({ pontas: [a, b] }) => pecaReta(PORTAO, a, b, largura, queda)),
   ]
 }
 
@@ -196,10 +208,10 @@ export function pecasDaMuralha({ torres, vaos, panos }: PartesDaMuralha, largura
  */
 export function pecasSemOsPortoes(m: MuralhaDoMapa, sairam: ReadonlySet<string>): readonly PecaDoMuro[] {
   const ficam = m.portoes.flatMap(([id, , , s, vao]) => (sairam.has(id) ? [] : [{ s, vao }]))
-  return mesmasPecas(m.pecas, pecasDaMuralha(partesComOsVaos(m, () => ficam), m.largura))
+  return mesmasPecas(m.pecas, pecasDaMuralha(partesComOsVaos(m, () => ficam), m.largura, quedaDaMuralha(m)))
 }
 
-const mesmaPeca = (a: PecaDoMuro, b: PecaDoMuro): boolean => a.every((v, i) => v === b[i])
+const mesmaPeca = (a: PecaDoMuro, b: PecaDoMuro): boolean => a.length === b.length && a.every((v, i) => v === b[i])
 
 /** A peça igual continua a MESMA tupla, e a lista igual a mesma lista: o desenho e as paredes só refazem o que é outro. */
 export function mesmasPecas(antes: readonly PecaDoMuro[], agora: readonly PecaDoMuro[]): readonly PecaDoMuro[] {

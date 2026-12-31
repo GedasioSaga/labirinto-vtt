@@ -48,6 +48,17 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
       if (cidade === undefined || cidade.luzes === luzes) return
       withHistory((m) => ({ ...m, cidade: { ...cidade, luzes } }), juntar)
     },
+    porRuasAcesas: (ruasAcesas, juntar) => {
+      const { cidade } = get().map
+      if (cidade === undefined || (cidade.ruasAcesas ?? 0) === ruasAcesas) return
+      const { ruasAcesas: _antes, ...resto } = cidade
+      withHistory((m) => ({ ...m, cidade: ruasAcesas === 0 ? resto : { ...resto, ruasAcesas } }), juntar)
+    },
+    porCorDaHora: (corDaHora, juntar) => {
+      const { cidade } = get().map
+      if (cidade === undefined || (cidade.corDaHora ?? 0) === corDaHora) return
+      withHistory((m) => ({ ...m, cidade: { ...cidade, corDaHora } }), juntar)
+    },
     nomearBairro: (id, nome, juntar) => {
       const { cidade } = get().map
       const bairro = cidade?.bairros.find((b) => b.id === id)

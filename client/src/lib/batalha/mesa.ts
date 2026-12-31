@@ -108,6 +108,8 @@ export interface MesaDaBatalha {
    * o dano da cena no pedido).
    */
   danoDoCeu?(sceneKey: string, tokenId: string): { readonly dano: number; readonly de: string }
+  /** A LAVA QUE FERE (31/12/2026, `regras/lavaQueFere.ts`): quanto a ficha perde no começo da vez por estar na lava. À parte do teto do céu. */
+  danoDaLava?(sceneKey: string, tokenId: string): number
   /**
    * B26 (28/12/2026): a mesa sem as passivas que disparam sozinhas: nem o "Ao ser atingido (antes do dano)" (o "Anula o dano"
    * e o "Liga a forma"), nem os outros gatilhos. Só o balanceador a liga, com "Passivas e lembretes" desligada; a passiva que

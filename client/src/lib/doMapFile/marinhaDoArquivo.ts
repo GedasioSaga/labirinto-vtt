@@ -6,6 +6,7 @@ import {
 import type { MapData } from '../../types/map'
 import { nomeDaBase } from '../../regras/marinha/escolhas'
 import { isRecord } from '../fio/validar'
+import { isValidMapSide } from '../mapFactory'
 import { LETRAS_DO_PORTICO } from '../mobilia/letreiros'
 import { normalizarImagemDaPintura } from '../mobilia/pintura'
 
@@ -40,6 +41,18 @@ function lerPeca(v: unknown): PecaDaBase[] {
   return tipo === undefined ? [] : [{ tipo, id: v.id, ...(numero(v.piso) && Number.isInteger(v.piso) ? { piso: v.piso } : {}) }]
 }
 
+/** O tamanho do mapa antes e depois da base. Torto, a base fica e o mapa não volta sozinho. */
+function lerCrescimento(v: unknown): Pick<BaseNoMapa, 'cresceu'> {
+  const lados = (par: unknown): readonly [number, number] | null => {
+    if (!Array.isArray(par)) return null
+    const [largura, altura]: readonly unknown[] = par
+    return numero(largura) && numero(altura) && isValidMapSide(largura) && isValidMapSide(altura) ? [largura, altura] : null
+  }
+  if (!isRecord(v)) return {}
+  const [de, para] = [lados(v.de), lados(v.para)]
+  return de === null || para === null || de[0] > para[0] || de[1] > para[1] ? {} : { cresceu: { de, para } }
+}
+
 function lerBase(v: unknown): BaseNoMapa[] {
   if (!isRecord(v)) return []
   const tipo = daLista(TIPOS_DE_BASE, v.tipo)
@@ -59,7 +72,7 @@ function lerBase(v: unknown): BaseNoMapa[] {
     ...(predios === undefined ? {} : { predios }), ...(canhoes === undefined ? {} : { canhoes }), canhoesDeQuem, entorno, hora,
     guarnicao: Math.min(TETO_DA_GUARNICAO, Math.max(0, Math.floor(guarnicao))), estado, entrada, semente: Math.floor(semente), x, y, largura, altura, marca,
     ...(texto(placa) ? { placa } : {}), pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca),
-    ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}),
+    ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}), ...lerCrescimento(v.cresceu),
   }]
 }
 

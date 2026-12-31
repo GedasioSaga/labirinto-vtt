@@ -1,11 +1,10 @@
-import { quedasDoAndar } from '../lib/agua/cachoeiraNoRelevo'
+import { quedasDaCena } from '../lib/agua/quedasDaCena'
 import { fontesDasQuedas, type FonteDeSom } from '../lib/agua/somDaQueda'
 import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { sonsAOuvir } from '../lib/sons/sonsDosObjetos/mistura'
 import { ouveOsObjetosNoEditor } from '../lib/sons/sonsDosObjetos/ouvirNoEditor'
 import { criarSonsDosObjetos } from '../lib/sons/sonsDosObjetos/tocador'
 import type { CarregadorDeBytes } from '../lib/sons/aoVivo/motor'
-import { relevosDoMapa, soORelevo } from '../regras/relevo/dePe'
 import type { MapData, Prop } from '../types/map'
 
 /**
@@ -50,7 +49,7 @@ export function criarSonsDosObjetosDoEditor(carregar: CarregadorDeBytes): SonsDo
         const aVista = (prop: Prop) => (comoJogador ? prop.secret !== true && camadas.jogadorVeItem('objeto', prop) : camadas.mestreVe(camadas.camadaDe('objeto', prop)))
         const aguas = (comoJogador ? camadas.jogadorVe('chao') : camadas.mestreVe('chao')) ? (doPiso.aguas ?? []).filter((a) => !comoJogador || a.secret !== true) : []
         // A conta das quedas anda pela linha inteira do rio: só para a água que faz som.
-        const dasQuedas = aguas.some((a) => a.som !== undefined) ? fontesDasQuedas(quedasDoAndar(relevosDoMapa(soORelevo(doPiso)).at(0), doPiso.grid, doPiso.aguas), aguas) : []
+        const dasQuedas = aguas.some((a) => a.som !== undefined) ? fontesDasQuedas(quedasDaCena(doPiso, doPiso.aguas), aguas) : []
         lidos = { map: doPiso, comoJogador, comSom: [...doPiso.props.filter((prop) => prop.som !== undefined && aVista(prop)), ...dasQuedas] }
       }
       if (!(vista.escala > 0)) return

@@ -20,7 +20,7 @@ import { type HostResult, type HeldTokens, type LoanReturn, type ReclaimedSeat, 
 import { type PlayerRecord, type PendingLetter, type SecretCheckRecord, type PlayerWait } from './registrosDaSessao'
 import { type SavedSeat, type SavedSeatExploration, type SavedSeatNotes } from '../../lib/savedTable'
 import { normalizeName } from './utilidadesDaSessao'
-import { type PlayerMemory, restoredMemoryOf, inheritMemory } from '../memoriaNoHost'
+import { type PlayerMemory, restoredMemoryOf, inheritMemory, sceneMemoryId } from '../memoriaNoHost'
 import { type PlanMemory } from '../../lib/fogFilter'
 import { salasFechadasSoPara, somarPlantasSemAsSalas } from './plantaLembradaNaSessao'
 import { herdarAberturas, herdarLembrancaDeCima } from './lembrancaDeCima'
@@ -306,7 +306,8 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
       for (const tokenId of tokenIds) owned.add(tokenId)
       const name = seatNameOf(p)
       seated.add(normalizeName(name))
-      seats.push({ name, tokenIds: [...tokenIds], visionRadius: visionOverrides.get(p.playerId) ?? null, sceneKey: currentScene.get(p.playerId) ?? null })
+      const premioDaDanca = dancaNoHost.premioEsperando(p.playerId)
+      seats.push({ name, tokenIds: [...tokenIds], visionRadius: visionOverrides.get(p.playerId) ?? null, sceneKey: currentScene.get(p.playerId) ?? null, ...(premioDaDanca === undefined ? {} : { premioDaDanca }) })
     }
     // Quem ainda não voltou continua na mesa, menos as fichas que o mestre já deu a outro.
     for (const seat of pendingSeats) {
@@ -322,21 +323,24 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
    * assento, na ordem gravada (da usada há mais tempo à mais recente), até o
    * teto de cenas — mais as cenas de `withSeatTokens` (onde estão as fichas
    * devolvidas), que nunca ficam de fora, como em `memoryFor`. Cena com fio
-   * torto fica de fora; as outras voltam. Devolve os ids das cenas restauradas.
+   * torto fica de fora; as outras voltam. Os pisos de cima voltam antes, como os mais antigos: no teto, são os primeiros a sair.
+   * Devolve as chaves das memórias restauradas (`sceneMemoryId`).
    */
   const restoreMemories = (playerId: string, exploration: SavedSeatExploration, withSeatTokens: ReadonlySet<string>, world: HostWorld): string[] => {
     const byScene = memories.get(playerId) ?? new Map<string, PlayerMemory>()
     const restored: string[] = []
     const firstNewest = exploration.scenes.length - MAX_SCENE_MEMORIES_PER_PLAYER
     const kept = exploration.scenes.filter((scene, index) => index >= firstNewest || withSeatTokens.has(scene.mapId))
-    for (const scene of kept) {
+    const pisosDeCima = (exploration.pisosDeCima ?? []).slice(-MAX_SCENE_MEMORIES_PER_PLAYER)
+    for (const { piso, scene } of [...pisosDeCima.map((scene) => ({ piso: scene.piso, scene })), ...kept.map((scene) => ({ piso: 0, scene }))]) {
       const memory = restoredMemoryOf(scene)
       if (memory === null) continue
-      byScene.delete(scene.mapId)
+      const memoryId = sceneMemoryId({ id: scene.mapId }, piso)
+      byScene.delete(memoryId)
       const daMesa: PlayerMemory = { ...memory, place: nextPlaceId(playerId) }
-      byScene.set(scene.mapId, daMesa)
+      byScene.set(memoryId, daMesa)
       voltouComAMesa(daMesa, scene.mapId, world)
-      restored.push(scene.mapId)
+      restored.push(memoryId)
     }
     if (byScene.size > 0) memories.set(playerId, byScene)
     return restored
@@ -371,6 +375,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     if (seat.visionRadius !== null) visionOverrides.set(record.playerId, clampRadius(seat.visionRadius))
     // Só desempate: `sceneFor` ignora a chave se ele não tiver ficha naquela cena.
     if (seat.sceneKey !== null) currentScene.set(record.playerId, seat.sceneKey)
+    if (seat.premioDaDanca !== undefined) dancaNoHost.reporPremio(record.playerId, seat.name, seat.premioDaDanca)
     // O nome GUARDADO: o mestre lê "Ana voltou", não o "ana" que ela digitou agora.
     return { playerId: record.playerId, name: seat.name, tokenIds: given }
   }
@@ -532,6 +537,12 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     return outbound
   }
 
+  /** DANÇA: o prêmio que a ficha não tinha guardado entra agora, atrás do mapa. Sem ficha em cena, segue à espera. */
+  const premioNaEntrada = (playerId: string): { outbound: Outbound[]; campos: Pick<HostResult, 'dancaDesfecho' | 'premioQueEspera'> } => {
+    const premio = statusOf(playerId) === 'playing' ? dancaNoHost.premioNaVolta(playerId) : null
+    return premio === null ? { outbound: [], campos: {} } : { outbound: premio.outbound, campos: { dancaDesfecho: premio.sinal, premioQueEspera: dancaNoHost.guardarPremio } }
+  }
+
   function handleJoin(clientId: string, msg: JoinMessage, world: HostWorld): HostResult {
     // Uma conexão é jogador OU tela da mesa, nunca as duas: a tela que mandasse
     // um `join` de jogador ganharia ficha e memória.
@@ -584,8 +595,10 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
         : { playerId: record.playerId, nome: msg.name, tokenIds: named.tokenIds, jaComOutro: named.jaComOutro, semToken: named.semToken }
 
     const entry = welcomeAndEntry(clientId, record, world)
+    const premio = premioNaEntrada(record.playerId)
     return {
-      outbound: [...entry, ...replacedOut, ...loanBack.outbound, ...(named?.outbound ?? [])],
+      outbound: [...entry, ...replacedOut, ...loanBack.outbound, ...(named?.outbound ?? []), ...premio.outbound],
+      ...premio.campos,
       ...(fichasPeloNome === undefined ? {} : { fichasPeloNome }),
       // ENCONTRO MARCADO: a espera acabou no recorte da volta (o prazo passou enquanto ele estava fora): a marca sai dos colegas também.
       ...(lerWaitsEndedInViews() ? { waitsChanged: true as const } : {}),
@@ -726,8 +739,10 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     // Antes do `welcome`: quem ganha ficha já entra jogando, sem passar pela espera.
     const given = giveAccountTokens(record.playerId, conta.id, world)
     const entry = welcomeAndEntry(clientId, record, world)
+    const premio = premioNaEntrada(record.playerId)
     return {
-      outbound: [...entry, ...replacedOut, ...loanBack.outbound, ...given.outbound],
+      outbound: [...entry, ...replacedOut, ...loanBack.outbound, ...given.outbound, ...premio.outbound],
+      ...premio.campos,
       ...(lerWaitsEndedInViews() ? { waitsChanged: true as const } : {}),
       ...loansReturnedField(loanBack.returned),
       ...(replaced === null ? {} : { replacedClientId: replaced }),

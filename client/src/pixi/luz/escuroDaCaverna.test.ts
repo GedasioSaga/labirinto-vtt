@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { AMBIENTE_PADRAO } from '../../lib/periodo'
 import type { EscuroDaCaverna } from '../../regras/caverna/escuro'
 import type { Light } from '../../types/map'
+import { canais } from './partePura'
 import { criarMapaDeLuz, tintaDoAmbiente, tintaDoPeriodo, type QuadroDoMapaDeLuz, type Tinta } from '../mapaDeLuz'
 
 const CASA = 50
@@ -51,6 +52,48 @@ function lampiao(onde: { x: number; y: number }, tinta: Tinta | null): { forca: 
   const apagador = nos.findIndex((no) => no instanceof Sprite && no.blendMode === 'erase' && no.visible)
   return { forca: claro < 0 ? null : nos[claro].alpha, apagaDepois: claro >= 0 && apagador > claro ? nos[apagador].alpha : 0 }
 }
+
+/** Quanto do chão sobra em cada canal (0 a 1), no meio da caverna e no campo: o mapa de luz sem nenhuma luz acesa, já com a opacidade dele. */
+function claridade(tinta: Tinta | null): { caverna: number[]; campo: number[] } {
+  const palcos: Container[] = []
+  const mapa = criarMapaDeLuz({ render: ({ container }) => void palcos.push(container) })
+  mapa.atualizar({ tinta, escuro: ESCURO, revisao: 1, luzes: () => [], obstaculos: () => [], mapa: { largura: 20 * CASA, altura: 10 * CASA }, vista: { x: 0, y: 0, escala: 1, largura: 20 * CASA, altura: 10 * CASA }, fichas: [], casa: CASA })
+  const vistos = (no: Container, opacidade: number): { no: Container; opacidade: number }[] => (no.visible ? [{ no, opacidade: opacidade * no.alpha }, ...no.children.flatMap((c) => vistos(c, opacidade * no.alpha))] : [])
+  const camadas = palcos.flatMap((palco) => vistos(palco, 1))
+  const em = (q: number): number[] => {
+    let cor = canais(tinta?.rgb ?? 0xffffff).map((v) => v / 255)
+    for (const { no, opacidade } of camadas) {
+      const pixels: unknown = no instanceof Sprite && no.blendMode !== 'erase' ? no.texture.source.resource : null
+      if (!(pixels instanceof Uint8Array)) continue
+      const cobre = (opacidade * pixels[q * 4]) / 255
+      const daCamada = canais(no.tint).map((v) => v / 255)
+      cor = cor.map((v, i) => v * (1 - cobre) + daCamada[i] * cobre)
+    }
+    return cor.map((v) => 1 - mapa.sprite.alpha * (1 - v))
+  }
+  return { caverna: em(10 * L + 10), campo: em(10 * L + 30) }
+}
+
+const perto = (a: number[], b: number[]): void => a.forEach((v, i) => expect.soft(v).toBeCloseTo(b[i], 2))
+
+describe('o escuro da caverna a qualquer hora', () => {
+  it('usa a cor escolhida, não perde metade no editor de tarde e de noite, e a jogadora nunca vê a caverna mais clara que o campo', () => {
+    const cor = canais(0x141a28).map((v) => v / 255)
+    const com = (hora: number[]): number[] => hora.map((v, i) => v * 0.55 + cor[i] * 0.45)
+    perto(claridade(null).caverna, com([1, 1, 1]))
+    for (const [periodo, ambiente] of [['tarde', AMBIENTE_PADRAO.tarde], ['noite', AMBIENTE_PADRAO.noite]] as const) {
+      const daHora = canais(tintaDoPeriodo(periodo, ambiente, 1)?.rgb ?? 0).map((v) => v / 255)
+      const noEditor = claridade(tintaDoPeriodo(periodo, ambiente, 0.5))
+      const pelaMetade = daHora.map((v) => 1 - 0.5 * (1 - v))
+      perto(noEditor.campo, pelaMetade)
+      perto(noEditor.caverna, com(pelaMetade))
+      const dela = claridade(tintaDoPeriodo(periodo, ambiente, 1))
+      perto(dela.campo, daHora)
+      perto(dela.caverna, com(daHora))
+      dela.caverna.forEach((v, i) => expect.soft(v, periodo).toBeLessThan(dela.campo[i]))
+    }
+  })
+})
 
 describe('a luz própria da caverna escura', () => {
   it('acende inteira de dia, à tarde, no tema e no começo da tarde do calendário; a de fora segue a hora, e o derrame também', () => {

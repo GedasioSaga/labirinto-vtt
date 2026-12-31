@@ -6,6 +6,7 @@
  */
 import type { EstiloDoImperio, MonumentoDoMapa, TipoDoMonumento } from '../../../types/mapa/imperio'
 import { curto, entre, mistura, sorte } from '../contas'
+import { castelo } from '../formatos/castelo'
 import { TINTAS_DO_IMPERIO, corDaBandeira, type EscolhasCompletas, type NomeDaTinta, type TintasDoEstilo } from './estilos'
 import { MONUMENTOS } from './monumentos'
 import { feitioDoCorpo } from './obrasDePe'
@@ -58,7 +59,8 @@ export function partesDoMonumento(m: MonumentoDoMapa, E: EscolhasCompletas): Par
   const antes = guardadas.get(m)
   if (antes && antes.chave === chave) return antes.partes
   const k = criarCanteiro(m, E)
-  OBRAS[E.estilo][m.tipo](k)
+  if (m.tipo === 'castelo') castelo(k)
+  else OBRAS[E.estilo][m.tipo](k)
   const partes = { corpos: k.corpos, pisos: k.pisos, pecas: k.pecas }
   guardadas.set(m, { chave, partes })
   return partes

@@ -3,7 +3,7 @@
  * arco, ouriços, crateras, placas e poças de ferrugem. Cada coisa nasce do lugar dela, só em chão livre e fora da cidade; nada segura passo
  * nem visão. Vai com o quintal, e a jogadora descobre peça por peça. Puro.
  */
-import type { QualTerreno, TerrenoDaCidade } from '../../../types/mapa/terrenoDaCidade'
+import type { DesertoDaCidade, FerroDaCidade, QualAreia } from '../../../types/mapa/terrenoDaCidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from '../blocoDoQuintal'
 import { LIVRE, RESERVADO, comprimento, curto, medirLinha, mistura, naMalha, sorte, varrerLinha, type Malha, type Ponto } from '../contas'
 import { ruido } from '../mar/curvas'
@@ -31,7 +31,7 @@ const raioDe = (nome: string): number => RAIO[nome.replace(/x?\d+$/, '')] ?? 1.5
 const ARCOS = [4.6, 7.4, 11, 15.4]
 
 /** A planta que cresce nesta terra no lugar da de sempre: `[peça, tamanho]`, ou `null` se a de sempre fica. A avenida e o pátio (`daRua`) têm uma árvore só, sem espinho. */
-export function plantaDoTerreno(qualTerreno: QualTerreno, nome: string, x: number, y: number, tam: number, daRua: boolean): readonly [NomeDaPecaDoQuintal, number] | null {
+export function plantaDoTerreno(qualTerreno: QualAreia, nome: string, x: number, y: number, tam: number, daRua: boolean): readonly [NomeDaPecaDoQuintal, number] | null {
   const deFerro = qualTerreno === 'ferro'
   if (!/^(copa|moita|pinheiro)/.test(nome) && !(deFerro && /^palmeira/.test(nome))) return null
   const [h, k] = [sorte(541, Math.round(x * 4), Math.round(y * 4)), sorte(542, Math.round(x * 4), Math.round(y * 4))]
@@ -57,7 +57,7 @@ export interface OndeHaCampo {
 }
 
 /** Põe em `pecas` o que há em volta da cidade. */
-export function vidaDoTerreno(t: TerrenoDaCidade, { malha: M, largura, altura, semente, estradas, agua }: OndeHaCampo, pecas: PecaDoQuintal[]): void {
+export function vidaDoTerreno(t: DesertoDaCidade | FerroDaCidade, { malha: M, largura, altura, semente, estradas, agua }: OndeHaCampo, pecas: PecaDoQuintal[]): void {
   const deFerro = t.qual === 'ferro'
   const livre = (x: number, y: number): boolean => x > 0 && y > 0 && x < largura && y < altura && naMalha(M, x, y) === LIVRE
   const reservar = (x: number, y: number, r: number): void => varrerLinha(M, [[x, y], [x, y]], r, (q) => { M.m[q] = RESERVADO })

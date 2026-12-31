@@ -13,6 +13,7 @@
  * pausa e o +30 s só trocam esses dois números.
  */
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
+import type { AcionavelNoMapa } from './automacao/toque'
 
 /** No máximo três ao mesmo tempo (o plano). */
 export const CRONOMETROS_MAX = 3
@@ -41,6 +42,8 @@ export type AcaoAoZerar =
   | { tipo: 'tremer'; ligada: boolean }
   | { tipo: 'pausar'; ligada: boolean }
   | { tipo: 'estado'; ligada: boolean; estadoId: string; valor: string }
+  /** Aciona uma alavanca, válvula ou pino da cena do cronômetro, como o "Acionar agora" da ficha dele. */
+  | { tipo: 'acionar'; ligada: boolean; acionavel: AcionavelNoMapa | null }
 
 export interface TiqueDoCronometro {
   ligado: boolean
@@ -163,6 +166,7 @@ export function marcarZerado(cronometro: Cronometro): Cronometro {
 function acaoValida(acao: AcaoAoZerar): boolean {
   if (acao.tipo === 'frase') return acao.texto.trim().length > 0
   if (acao.tipo === 'estado') return acao.estadoId.length > 0 && acao.valor.length > 0
+  if (acao.tipo === 'acionar') return acao.acionavel !== null
   return true
 }
 
@@ -237,6 +241,11 @@ export function lerTempoDigitado(texto: string): number | null {
 
 // ------------------------------------------------------------------ leitura da mesa (tolerante)
 
+function lerAcionavel(bruto: unknown): AcionavelNoMapa | null {
+  if (!isRecord(bruto) || (bruto.tipo !== 'objeto' && bruto.tipo !== 'pino') || !ehTextoAte(bruto.id, 1, 200)) return null
+  return { tipo: bruto.tipo, id: bruto.id }
+}
+
 function lerAcao(bruto: unknown): AcaoAoZerar | null {
   if (!isRecord(bruto) || typeof bruto.ligada !== 'boolean') return null
   const ligada = bruto.ligada
@@ -248,6 +257,8 @@ function lerAcao(bruto: unknown): AcaoAoZerar | null {
       return { tipo: bruto.tipo, ligada }
     case 'estado':
       return ehTextoAte(bruto.estadoId, 1, 200) && ehTextoAte(bruto.valor, 1, 200) ? { tipo: 'estado', ligada, estadoId: bruto.estadoId, valor: bruto.valor } : null
+    case 'acionar':
+      return { tipo: 'acionar', ligada, acionavel: lerAcionavel(bruto.acionavel) }
     default:
       return null
   }

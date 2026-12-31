@@ -13,8 +13,8 @@ import { atendeNo, diaDoLojista, dormeNo, emCasa, semCamasDosMoradores } from '.
  */
 export interface MoradorQueViraFicha {
   readonly morador: Morador
-  /** Onde ele está agora. */
-  readonly ponto: { readonly x: number; readonly y: number; readonly piso: number }
+  /** Onde ele está agora. `naPonte`: em cima dela, no meio da travessia. */
+  readonly ponto: { readonly x: number; readonly y: number; readonly piso: number; readonly naPonte?: string }
   readonly tokenId: string
   readonly cor: string
   readonly nome: string
@@ -29,10 +29,10 @@ export function comFichaDoMorador(map: MapData, e: MoradorQueViraFicha): MapData
   const leito = casa.camas.get(e.morador.n)
   const loja = lojas.find((l) => l.dono !== null && chaveDoMorador(l.dono) === chaveDoMorador(e.morador)) ?? null
   const semEle = semOMorador(map, e.morador, loja === null ? null : { lojaId: loja.loja.id, fichaId: e.tokenId })
-  const { piso } = e.ponto
+  const { piso, naPonte } = e.ponto
   const aqui = { x: Math.round(e.ponto.x), y: Math.round(e.ponto.y) }
   // O nome do censo é do mestre até ele o mostrar em "Nome para os jogadores".
-  const ficha: Token = { id: e.tokenId, characterId: null, name: e.nome, ...aqui, size: 1, image: null, color: e.cor, npc: true, publicName: null, censo: e.censo, ...(piso === 0 ? {} : { piso }) }
+  const ficha: Token = { id: e.tokenId, characterId: null, name: e.nome, ...aqui, size: 1, image: null, color: e.cor, npc: true, publicName: null, censo: e.censo, ...(piso === 0 ? {} : { piso }), ...(naPonte === undefined ? {} : { naPonte }) }
   const { vida } = vidaComJeito(semCamasDosMoradores(semEle), ficha, loja === null ? 'morador' : 'vendedor')
   const sala = casa.lugar !== null && 'sala' in casa.lugar.ref ? casa.lugar.ref.sala : undefined
   const dorme = leito === undefined || casa.lugar === null ? null : dormeNo(leito, casa.lugar, map.grid)

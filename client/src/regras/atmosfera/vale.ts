@@ -37,12 +37,14 @@ export function atmosferaNaTela(map: CenaComAtmosfera, doGrupo: AtmosferaPorHora
   const pronta = antes?.get(chave)
   if (pronta !== undefined) return pronta
   const vento = RECEITAS[escolha.pronta].vento
-  const { passo, escuro } = escolha.jogo ?? {}
+  const { passo, escuro, nasSalas, patio } = escolha.jogo ?? {}
+  const salasAte = nasSalas === true ? 0 : patio
   const nova: AtmosferaNaTela = {
     n: numerosNaTela(escolha),
     ...(vento === null ? {} : { ventoDaReceita: vento }),
     ...(passo === undefined ? {} : { passo }),
     ...(escuro === true ? { escuro } : {}),
+    ...(salasAte === undefined ? {} : { salasAte }),
     ...(aosPoucos ? { desde, duraS } : {}),
   }
   guardadas.set(escolha, (antes ?? new Map<string, AtmosferaNaTela>()).set(chave, nova))

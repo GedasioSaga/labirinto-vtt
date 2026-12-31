@@ -3,7 +3,7 @@
  * já está no mapa: cada mudança, um passo do desfazer.
  */
 import { MOINHOS_DE_FABRICA } from '../../regras/cidade/estilo'
-import { TEMPESTADE_DE_FABRICA, naAreiaDeFerro } from '../../regras/cidade/emVolta/tempestade'
+import { TEMPESTADE_DE_FABRICA, comecandoAgora, naAreiaDeFerro } from '../../regras/cidade/emVolta/tempestade'
 import { FABRICA_DO_IMPERIO } from '../../regras/cidade/imperio/estilos'
 import type { TempestadeDeFerro } from '../../types/mapa/ambiente'
 import type { EscolhasDosMoinhos, EstiloBranco } from '../../types/mapa/estiloDaCidade'
@@ -28,6 +28,19 @@ export function mudarLuzes(luzes: number, juntar?: string): void {
   if (temCidade()) useMapStore.getState().porLuzesDaCidade(luzes, juntar)
 }
 
+/** Quanto as ruas acendem à tarde e à noite; 0 = apagadas, e nada fica guardado. */
+export function mudarRuasAcesas(ruasAcesas: number, juntar?: string): void {
+  useObraDaCidade.getState().mudarEscolhas({ ruasAcesas: ruasAcesas === 0 ? undefined : ruasAcesas })
+  if (temCidade()) useMapStore.getState().porRuasAcesas(ruasAcesas, juntar)
+}
+
+/** Quanto a tarde e a noite pintam a cena; 0 = a tinta de sempre. */
+export function mudarCorDaHora(corDaHora: number, juntar?: string): void {
+  useObraDaCidade.setState({ corDaMao: corDaHora })
+  useObraDaCidade.getState().mudarEscolhas({ corDaHora })
+  if (temCidade()) useMapStore.getState().porCorDaHora(corDaHora, juntar)
+}
+
 /** O verde, a riqueza e as bandeiras da capital valem na hora; o resto dela, na próxima. */
 export function mudarImperio(muda: Partial<EnfeitesDoImperio>, juntar?: string): void {
   const { escolhas, mudarEscolhas } = useObraDaCidade.getState()
@@ -46,7 +59,8 @@ export function mudarTerreno(terreno: TerrenoDaCidade | null, juntar?: string): 
 export function mudarTempestade(muda: Partial<TempestadeDeFerro>, juntar?: string): void {
   const { map, setAmbiente } = useMapStore.getState()
   const { tempestade } = useObraDaCidade.getState()
-  const nova: TempestadeDeFerro = { ...((naAreiaDeFerro(map) ? map.ambiente?.tempestadeDeFerro : tempestade) ?? TEMPESTADE_DE_FABRICA), ...muda }
+  const antes = (naAreiaDeFerro(map) ? map.ambiente?.tempestadeDeFerro : tempestade) ?? TEMPESTADE_DE_FABRICA
+  const nova = comecandoAgora(antes, { ...antes, ...muda }, Date.now())
   useObraDaCidade.setState({ tempestade: nova })
   if (naAreiaDeFerro(map)) setAmbiente({ tempestadeDeFerro: nova }, juntar)
 }

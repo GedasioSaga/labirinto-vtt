@@ -4,7 +4,7 @@
  * não nasce. Ela anda um passo por vez (`conta.worker.ts`), e cada leva traz só o que nasceu desde a outra. Pura.
  */
 import type { FloorPiece, MapData } from '../../../types/map'
-import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CidadeDoMapa, MuralhaDoMapa } from '../../../types/mapa/cidade'
+import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CidadeDoMapa, CidadePronta, MuralhaDoMapa } from '../../../types/mapa/cidade'
 import type { MarDaCidade, TerraDoMar } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco } from '../../../types/mapa/estiloDaCidade'
 import type { EscolhasDoImperio } from '../../../types/mapa/imperio'
@@ -13,6 +13,7 @@ import { comAsPortasDasObras, portasPedidas, type PortaPedida } from '../imperio
 import type { TerrenoDaCidade } from '../../../types/mapa/terrenoDaCidade'
 import { gravarQuintal, idDoBloco, type PecaDoQuintal } from '../blocoDoQuintal'
 import { blocosDepoisDoGesto, naOrdem } from '../blocosDoGesto'
+import { LARGURA_DA_RUA, LARGURA_DO_BECO } from '../becos'
 import { BARRADO, LIVRE, areaDoContorno, comprimento, curto, milesimo, naMalha, novaMalha, type Caixa, type Ponto } from '../contas'
 import { TETO_DE_CASAS } from '../encher'
 import { fazerGesto, type GestoDaCidade } from '../gestos'
@@ -26,7 +27,8 @@ import { comAsMuralhas, comAsPortas, type PortasDoGesto } from '../portoes'
 import { vidaDaPraca } from '../praca'
 import { quintalDaCidade, quintalDoBairro } from '../quintal'
 import { riscarOBarrado, type Barrado, type CenaDaCidade } from '../terreno'
-import { AGUA_DO_CANAL, MAR_DO_SUL, comOMar, erguerOMar, idDaRua, type MarDaLeva } from './marDaObra'
+import { comOMar, corDaAguaDaCidade, erguerOMar, idDaRua, type MarDaLeva } from './marDaObra'
+import { emendaQueFalta, podar, ruasIlhadas, semMurosVazios, soCaiNaRuaDele } from './poda'
 import type { PlantaDaCidade } from './plano'
 import { pedacosSecos, temChao, type Seco } from './terraSeca'
 
@@ -56,6 +58,8 @@ export interface LevaDaObra {
   /** As portas dos monumentos, com o lugar de cada parte em `capital.obras`. Contadas no worker: na página elas seguravam a tela por mais de 150 ms. */
   readonly portasDasObras?: readonly { readonly porta: PortaPedida['porta']; readonly partes: readonly number[] }[]
   readonly avisos?: readonly string[]
+  /** Só na última da cidade com formato: o quadro dos bairros do cartão. Fica com o mestre. */
+  readonly manchas?: CidadePronta['manchas']
   readonly proximo: number
   readonly fim: boolean
 }
@@ -80,6 +84,9 @@ const FRENTE_DA_PRACA = 9
 const FOLGA_DO_BAIRRO = 1
 /** O estilo é da cidade toda: trocado, o quintal da que já estava no mapa também se refaz. */
 const O_MAPA_TODO: Caixa = [-1e6, -1e6, 1e6, 1e6]
+
+/** Quantas ruas curtas a obra põe para ligar os pedaços soltos, e a menor delas, em casas. */
+const [EMENDAS, MENOR_EMENDA] = [40, 5]
 
 /** O que a cidade veste ao nascer. */
 export interface AparenciaPedida {
@@ -133,8 +140,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
   const terras = planta.mar?.terras?.map((t): TerraDoMar => ({ ...t, x: curto(t.x + ox), y: curto(t.y + oy), r: curto(t.r), giro: milesimo(t.giro) }))
   let semPortoes: CenaDaCidade | undefined
 
-  const fazer = (gesto: GestoDaCidade): void => {
-    const r = fazerGesto(cena, gesto)
+  const fazer = (gesto: GestoDaCidade, r = fazerGesto(cena, gesto)): void => {
     cena = r.cena
     ruasDaCidade.push(...r.ruasTrocadas)
     ruasDosBairros.push(...r.ruasNovas)
@@ -153,20 +159,39 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
   /** O muro segura as casas desde o começo, para nenhuma nascer no lugar dele: as torres e os portões vêm no fim, com as ruas prontas. */
   const reservarOsMuros = (): void => {
     const seco = ondeHaChao(cena, zona, true)
-    const novas = planta.muralhas.flatMap(({ traco, medidas }) => pedacosSecos(noLugar(traco), seco, medidas.largura / 2 + FOLGA_DA_LINHA).flatMap((pedaco) => {
+    const novas = planta.muralhas.flatMap(({ traco, medidas, degrau }) => pedacosSecos(noLugar(traco), seco, medidas.largura / 2 + FOLGA_DA_LINHA).flatMap((pedaco) => {
       const linha = linhaPuxada(pedaco)
-      return linha === null ? [] : [{ ...linha, ...medidas }]
+      return linha === null ? [] : [{ ...linha, ...medidas, ...(degrau === undefined ? {} : { degrau }) }]
     })).map((m, i): MuralhaDoMapa => ({ id: cena.proximo + i, ...m, pecas: [], portoes: [] }))
     if (novas.length > 0) cena = { ...cena, proximo: cena.proximo + novas.length, muralhas: [...(cena.muralhas ?? []), ...novas] }
   }
 
   /** Os monumentos e o aqueduto seguram o chão deles antes da primeira casa. */
   const reservarACapital = (): void => {
-    if (aparencia.imperio === undefined || planta.monumentos === undefined) return
+    if (planta.monumentos === undefined || planta.monumentos.length === 0) return
     const monumentos = planta.monumentos.map((m, i) => ({ ...m, id: cena.proximo + i, x: curto(m.x + ox), y: curto(m.y + oy) }))
     const depois = cena.proximo + monumentos.length
     const aquedutos = (planta.aquedutos ?? []).map((a, i) => ({ ...a, id: depois + i, p: noLugar(a.p) }))
-    cena = { ...cena, imperio: aparencia.imperio, monumentos, aquedutos, proximo: depois + aquedutos.length }
+    cena = { ...cena, ...(aparencia.imperio === undefined ? {} : { imperio: aparencia.imperio }), monumentos: [...(cena.monumentos ?? []), ...monumentos], ...(aparencia.imperio === undefined ? {} : { aquedutos }), proximo: depois + aquedutos.length }
+  }
+
+  /** Nenhum pedaço da cidade fica sem caminho: o que a água, o muro e a poda separaram ganha uma rua curta até o vizinho. */
+  const jaHavia = new Set(inicial.ruas.map((r) => r.id))
+  const emendarAsRuas = (ocupados: Set<string>): void => {
+    const semSaida = new Set<string>()
+    for (let volta = 0; volta < EMENDAS; volta += 1) {
+      const falta = emendaQueFalta(cena, jaHavia, semSaida)
+      if (falta === null) return
+      const [a, b] = falta.traco
+      const d = comprimento(b[0] - a[0], b[1] - a[1])
+      // A rua muito curta não nasce: ela entra um pouco nas duas que liga.
+      const f = Math.max(1, (MENOR_EMENDA - d) / 2) / (d || 1)
+      const [dx, dy] = d > 0 ? [(b[0] - a[0]) * f, (b[1] - a[1]) * f] : [MENOR_EMENDA / 2, 0]
+      const traco: Ponto[] = [[curto(a[0] - dx), curto(a[1] - dy)], [curto(b[0] + dx), curto(b[1] + dy)]]
+      const antes = cena.ruas.length
+      fazer({ tipo: 'puxarRua', id: idDaRua(traco, [ox, oy], ocupados), traco, largura: falta.beco ? LARGURA_DO_BECO : LARGURA_DA_RUA, chao: falta.beco ? 'terra-batida' : 'paralelepipedo', reta: true })
+      if (cena.ruas.length === antes) semSaida.add(falta.de)
+    }
   }
 
   function* passos(): Generator<void, void, void> {
@@ -181,31 +206,39 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
     reservarOsMuros()
     reservarACapital()
     const seco = ondeHaChao(cena, zona, false)
-    for (const { traco, largura, chao, feitio, travessia } of planta.ruas) {
+    for (const { traco, largura, chao, feitio, travessia, reta, largo } of planta.ruas) {
       if (feitio !== undefined) {
         // Com o mar da planta, o cais já nasceu junto com ele; na ilha que se refaz, ele é puxado como o mestre o puxa.
         if (planta.mar === undefined) fazer({ tipo: 'puxarRua', id: idDaRua(noLugar(traco), [ox, oy], ocupados), traco: noLugar(traco), largura, chao, feitio })
         continue
       }
-      for (const pedaco of pedacosSecos(noLugar(traco), seco, largura / 2 + FOLGA_DA_LINHA)) {
-        fazer({ tipo: 'puxarRua', id: idDaRua(pedaco, [ox, oy], ocupados), traco: pedaco, largura, chao, ...(travessia === undefined ? {} : { travessia }) })
+      const pedacos = pedacosSecos(noLugar(traco), seco, largura / 2 + FOLGA_DA_LINHA)
+      // A volta que se partiu não cerca mais praça nenhuma.
+      const daVolta = largo === undefined || pedacos.length !== 1 || pedacos[0].length !== traco.length ? {} : { largo }
+      for (const pedaco of pedacos) {
+        fazer({ tipo: 'puxarRua', id: idDaRua(pedaco, [ox, oy], ocupados), traco: pedaco, largura, chao, ...(travessia === undefined ? {} : { travessia }), ...(reta === undefined ? {} : { reta }), ...daVolta })
       }
     }
+    if (planta.doFormato === true) emendarAsRuas(ocupados)
     yield
     // As casas são divididas antes de começar, pela área de cada bairro: enchendo um depois do outro, os últimos ficavam sem nenhuma. A sobra de um passa ao seguinte.
     const bairros = planta.bairros.map((b) => ({ ...b, contorno: noLugar(b.contorno) })).filter(({ contorno }) => seco === null || temChao(contorno, seco, FOLGA_DO_BAIRRO))
     const areas = bairros.map(({ contorno }) => areaDoContorno(contorno))
     const areaToda = areas.reduce((soma, a) => soma + a, 0)
-    const jaHavia = cena.casas.length
-    const teto = Math.min(planta.teto ?? Infinity, TETO_DE_CASAS - jaHavia)
+    const casasDeAntes = cena.casas.length
+    const teto = Math.min(planta.teto ?? Infinity, TETO_DE_CASAS - casasDeAntes)
     let areaQueFalta = areaToda
     cena = { ...cena, semTeto: true }
     for (const [k, { contorno, semente, paleta, escolhas, classe }] of bairros.entries()) {
       const deAntes = cena.bairros
       areaQueFalta -= areas[k]
       const guardadas = (planta.teto === undefined ? PARTE_GUARDADA : 1) * teto * (areaQueFalta / areaToda)
-      const cabem = Math.round(teto - (cena.casas.length - jaHavia) - guardadas)
-      fazer({ tipo: 'contornar', contorno, semente, paleta, escolhas, ...(classe === undefined ? {} : { classe }) })
+      const cabem = Math.round(teto - (cena.casas.length - casasDeAntes) - guardadas)
+      const gesto: GestoDaCidade = { tipo: 'contornar', contorno, semente, paleta, escolhas, ...(classe === undefined ? {} : { classe }) }
+      // Bairro sem rua nenhuma abre uma só dele: se ela não chega às outras, ninguém chegaria naquelas casas.
+      const feito = fazerGesto(cena, gesto)
+      if (planta.doFormato === true && soCaiNaRuaDele(cena, feito.cena)) continue
+      fazer(gesto, feito)
       const novo = cena.bairros[cena.bairros.length - 1]
       if (cena.bairros.length > deAntes.length) {
         cena = desbastar(cena, novo, cabem)
@@ -225,6 +258,14 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       avisos = comEles.avisos
     }
     avisos = [...(planta.avisos ?? []), ...avisos]
+    if (planta.doFormato === true) {
+      emendarAsRuas(ocupados)
+      // O que nem assim se ligou não fica: sem a rua, a poda leva as casas dele.
+      const ilhadas = new Set(ruasIlhadas(cena, jaHavia))
+      for (const id of ilhadas) sairam.add(id)
+      if (ilhadas.size > 0) cena = { ...cena, ruas: cena.ruas.filter((r) => !ilhadas.has(r.id)) }
+      cena = semMurosVazios(podar(cena), inicial.muralhas ?? [])
+    }
     semPortoes = cena
     const pronta = comAsMuralhas(cena)
     cena = pronta.cena
@@ -269,6 +310,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       aparencia: aparenciaDe(cena),
       ...aCapital(),
       ...(avisos.length === 0 ? {} : { avisos }),
+      ...(quintalInteiro && planta.manchas !== undefined ? { manchas: planta.manchas } : {}),
       ...(portas === undefined ? {} : { portas }),
       proximo: cena.proximo,
       fim: quintalInteiro,
@@ -302,7 +344,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
 
 /** O mapa com o que a leva trouxe. `grade` = a da cidade que está nascendo; `daCidade` = o mar dela, na costeira e no arquipélago. */
 export function comALeva(antesDoMar: MapData, leva: LevaDaObra, grade: number, daCidade?: MarDaCidade): MapData {
-  const map = leva.mar === undefined || daCidade === undefined ? antesDoMar : comOMar(antesDoMar, leva.mar, grade, daCidade, leva.capital.imperio !== undefined ? AGUA_DO_CANAL : leva.aparencia.estilo === undefined ? undefined : MAR_DO_SUL)
+  const map = leva.mar === undefined || daCidade === undefined ? antesDoMar : comOMar(antesDoMar, leva.mar, grade, daCidade, corDaAguaDaCidade(leva.mar, leva.capital.imperio !== undefined, leva.aparencia.estilo !== undefined))
   const antes: CidadeDoMapa = map.cidade ?? { grade, proximo: 1, bairros: [], casas: [], quintal: [] }
   const mudados = new Map(leva.bairros.map((b) => [b.id, b]))
   const deAntes = new Set(antes.bairros.map((b) => b.id))

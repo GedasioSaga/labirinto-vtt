@@ -12,6 +12,8 @@ import { comecarTetoRedondo } from './telhadoCupula'
 const LUZ: readonly [number, number] = [-0.912, -0.41]
 const VOLTA = Math.PI * 2
 const CREME: readonly [number, number, number] = [0xe2, 0xd6, 0xba]
+/** O creme das listras, para o telhado de antes da textura. */
+export const CREME_DA_LONA = 0xe2d6ba
 const OURO: readonly [number, number, number] = [0xc4, 0x98, 0x4c]
 const MASTRO: readonly [number, number, number] = [0x8a, 0x68, 0x44]
 /** A largura de um gomo na beira, em px do mapa, e quantos cabem na volta (sempre par: cor, creme, cor). */
@@ -34,12 +36,21 @@ function naFlamula(x: number, y: number, k: number): boolean {
   return Math.abs(v) < meia && !(u > 0.74 && Math.abs(v) < (u - 0.74) * 2.2)
 }
 
+const quantosGomos = (raioPx: number): number => Math.max(GOMOS_MIN, Math.min(GOMOS_MAX, Math.round((VOLTA * raioPx) / GOMO_PX / 2) * 2))
+
+/** O mastro e quantas listras a volta tem: a mesma conta da pintura. */
+export function gomosDaLona(poligono: readonly PontoDoTelhado[]): { readonly cx: number; readonly cy: number; readonly gomos: number } {
+  const [xs, ys] = [poligono.map((p) => p.x), poligono.map((p) => p.y)]
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, gomos: quantosGomos(Math.min(x1 - x0, y1 - y0) / 2) }
+}
+
 export function comecarLona(poligono: readonly PontoDoTelhado[], corHex: string, escalaPara: (largura: number, altura: number) => number): PinturaDoTelhado {
   const daListra = rgb(corDoTetoOuPadrao('lona', corHex))
   const [xs, ys] = [poligono.map((p) => p.x), poligono.map((p) => p.y)]
   const [cx, cy] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]
   return comecarTetoRedondo(poligono, escalaPara, (raioPx) => {
-    const gomos = Math.max(GOMOS_MIN, Math.min(GOMOS_MAX, Math.round((VOLTA * raioPx) / GOMO_PX / 2) * 2))
+    const gomos = quantosGomos(raioPx)
     /** Quantos bicos a sanefa tem em cada gomo. */
     const bicos = 3
     const flamula = Math.max(0.5, Math.min(1.5, raioPx / 300))

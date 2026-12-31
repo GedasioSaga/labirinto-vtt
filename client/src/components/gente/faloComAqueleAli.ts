@@ -135,7 +135,7 @@ export function faloComQuemEsta(ponto: { x: number; y: number }): string | null 
   const loja = useMapStore.getState()
   const nasceu = morador === undefined
     ? loja.faloComAqueleAli({ figurante: quem, tokenId, cor, pessoa: { nome: pessoa.nome, censo } })
-    : loja.faloComOMorador({ morador, ponto: { x: quem.x, y: quem.y, piso: morador.piso }, tokenId, cor, nome: pessoa.nome, censo })
+    : loja.faloComOMorador({ morador, ponto: { x: quem.x, y: quem.y, piso: morador.piso, ...(quem.ponte?.nela === true ? { naPonte: quem.ponte.id } : {}) }, tokenId, cor, nome: pessoa.nome, censo })
   if (!nasceu) return null
   useVidaStore.getState().tirarFigurante(quem.id, cenaDaGente)
   // Selecionada: o painel já mostra quem ela é e o que lembra.

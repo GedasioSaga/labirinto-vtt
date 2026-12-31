@@ -1,10 +1,9 @@
 import { Ticker, type Container } from 'pixi.js'
-import { quedasDoAndar } from '../lib/agua/cachoeiraNoRelevo'
+import { quedasDaCena } from '../lib/agua/quedasDaCena'
 import { secosDasAguas } from '../lib/agua/comporta'
 import { entornoDaAgua } from '../lib/agua/entorno'
 import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { pecasLisas } from '../lib/terrenoDoChao'
-import { relevosDoMapa, soORelevo } from '../regras/relevo/dePe'
 import type { MapData } from '../types/map'
 import { criarAguaDoMapa, type AguaDoMapa } from './aguaDoMapa'
 import { criarAreiaDoFundoNoMapa } from './areiaDoFundoNoMapa'
@@ -39,7 +38,7 @@ export function criarAguaParada(renderer: Placa, mapa: MapData, cena: string): A
   const agua = criarAguaDoMapa(parada)
   const cachoeira = criarCachoeiraDoMapa({ ...parada, jogador: false, doRelevo: true })
   const aguas = mapa.aguas ?? []
-  const quedas = camadas.mestreVe('terreno') ? quedasDoAndar(relevosDoMapa(soORelevo(mapa)).at(0), mapa.grid, mapa.aguas) : []
+  const quedas = camadas.mestreVe('terreno') ? quedasDaCena(mapa, mapa.aguas) : []
   if (aguas.length > 0) {
     agua.setMargem(mapa.bordas?.margem)
     agua.setSecos(secosDasAguas(aguas, mapa.props, mapa.grid))

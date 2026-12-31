@@ -224,6 +224,17 @@ export function ponteDepoisDoPasso(map: MapaComAlturas, ficha: FichaNoRelevo, pa
 }
 
 /**
+ * Por cima ou por baixo da ponte no fim de um caminho: cada passo parte da altura do anterior. Contado da saída direto ao fim, quem subiu
+ * a rampa e entrou na ponte no mesmo gesto acabaria embaixo dela. `undefined` = andar sem ponte.
+ */
+export function camadaNoFimDoCaminho(map: MapaComAlturas, ficha: FichaNoRelevo, caminho: readonly RegionPoint[]): 'cima' | 'baixo' | undefined {
+  const r = relevoDoAndar(map, pisoDe(ficha))
+  if (r === undefined || r.malha.pontes.length === 0) return undefined
+  const fim = caminho.reduce<FichaNoRelevo>((eu, { x, y }) => ({ ...eu, x, y, naPonte: ponteDepoisDoPasso(map, eu, { x, y }) }), ficha)
+  return fim.naPonte === undefined ? 'baixo' : 'cima'
+}
+
+/**
  * Os lugares em que ela anda no piso de uma ponte, sem tocar no que passa embaixo (a água da garganta). Quem está na margem conta a
  * ponte que está na altura dela; quem anda no fundo, a que passa lá em cima não. `null` = andar sem ponte.
  */

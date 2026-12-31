@@ -5,13 +5,14 @@
  */
 import { DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import { Blocos, caixaDosPontos, comprimento, distanciaAoTrecho, entre, sorte, suave, type Caixa, type Ponto } from '../../regras/cidade/contas'
+import { LADO_DAS_AMEIAS } from '../../regras/cidade/mar/linhaPorTipo'
 import type { ChaoDaRua } from '../../regras/cidade/ruas'
 import type { TipoDaObra } from '../../types/mapa/cidadeDoMar'
 import type { Azulejo } from './pintor'
 import type { FerramentasDoPintor } from './pintorDaMuralha'
 
 /** Da menor para a maior: onde duas obras se cruzam, a de pedra passa por cima da de tábua. */
-const ORDEM = ['quebramar', 'pier', 'madeira', 'pedra', 'casas', 'cais'] as const // as const: os nomes viram o tipo
+const ORDEM = ['quebramar', 'pier', 'madeira', 'pedra', 'casas', 'torres', 'cais'] as const // as const: os nomes viram o tipo
 type ObraDePe = (typeof ORDEM)[number]
 /** `canal` = a parede de pedra na beira do canal: quem a pinta é o pintor da capital. */
 export type ObraPintada = ObraDePe | 'costao' | 'canal'
@@ -76,8 +77,10 @@ const CLAREIA_A_PONTE: Tinta = [1.5, 1.45, 1.36]
 const NA_PONTE: Tinta = [1.08, 1.08, 1.08]
 const SEM_CLAREAR: Tinta = [1, 1, 1]
 /** Altura de cada obra acima da água, em casas de sombra. */
-const ALTURA: Readonly<Record<ObraDePe, number>> = { quebramar: 0.6, pier: 0.75, madeira: 1.1, pedra: 1.3, casas: 1.5, cais: 0.9 }
+const ALTURA: Readonly<Record<ObraDePe, number>> = { quebramar: 0.6, pier: 0.75, madeira: 1.1, pedra: 1.3, casas: 1.5, torres: 1.7, cais: 0.9 }
 const CADA_PEGAO = 7
+/** De uma ameia à outra na ponte com torres, e o raio de cada torre dela. */
+const [AMEIA, RAIO_DA_TORRE] = [1.15, 1.7]
 /** Longe assim da obra, em casas, nada dela aparece: o bico do pegão é o que mais sai. */
 const FOLGA_DA_OBRA = 2.4
 /** Até onde o penhasco pinta: a pedra para a terra e a sombra para o mar. */
@@ -278,6 +281,22 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
     pintarUm(q, branco ? BEIRA_CLARA : PARAPEITO, (0.95 + sorte(54, bloco) * 0.12) * (1 - 0.26 * (1 - suave(0.02, 0.08, Math.min(f, 1 - f))) * fina) * (1 - 0.3 * (1 - suave(0, 0.1, dentro))) + ruido(x * 5, y * 5) * 0.1, (1 - suave(0.42 - aa, 0.42 + aa, dentro)) * cobre)
   }
 
+  /** Os dois muros baixos da ponte com torres, com ameias, e uma torre redonda em cada canto dela. */
+  function ameiasETorres(q: number, x: number, y: number, d: number, s: number, v: number, r: number, aa: number, fina: number, fim: number): void {
+    const pedra = branco ? PEDRA_CLARA : PEDRA
+    const [sol, dentro] = [naLuz(q, v), r - Math.abs(v)]
+    if (d < aa && dentro < LADO_DAS_AMEIAS + 0.2) {
+      const f = s / AMEIA - Math.floor(s / AMEIA)
+      const dente = dentro < LADO_DAS_AMEIAS * 0.5 ? suave(0.26 - aa, 0.26 + aa, f) * (1 - suave(0.96 - aa, 0.96, f)) : 0.45
+      const cobre = (1 - suave(-aa, aa, d)) * (1 - suave(LADO_DAS_AMEIAS - aa, LADO_DAS_AMEIAS + aa, dentro))
+      pintarUm(q, pedra, 0.78 + dente * 0.32 + sol * 0.1 + ruido(x * 5, y * 5) * 0.1 * fina, cobre)
+    }
+    const daTorre = comprimento(fim - RAIO_DA_TORRE, Math.abs(v) - r + LADO_DAS_AMEIAS / 2)
+    if (daTorre > RAIO_DA_TORRE + aa) return
+    const beira = 1 - suave(RAIO_DA_TORRE - 0.5 - aa, RAIO_DA_TORRE - 0.5 + aa, daTorre)
+    pintarUm(q, pedra, 1.12 - beira * 0.3 + sol * 0.08 * (1 - beira) + ruido(x * 4, y * 4) * 0.1, 1 - suave(RAIO_DA_TORRE - aa, RAIO_DA_TORRE + aa, daTorre))
+  }
+
   /** Blocos soltos, cada um com a sua luz, e no alto um passeio de laje. */
   function quebraMar(q: number, x: number, y: number, d: number, s: number, v: number, r: number, aa: number, fina: number): void {
     const cobre = 1 - suave(-aa, aa * 1.6 + 0.05, d + ruido(x * 1.3, y * 1.3) * 1.3)
@@ -304,7 +323,7 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
   function pintarObra(T: Azulejo, tipo: ObraDePe, trechos: readonly Trecho[]): void {
     medir(T, trechos, FOLGA_DA_OBRA, tipo !== 'quebramar')
     const { borda, aoLongo, aoLado, fim } = rascunhos()
-    const chao = tipo === 'cais' ? pedaco('lajotas', T) : tipo === 'pedra' || tipo === 'casas' ? pedaco('paralelepipedo', T) : null
+    const chao = tipo === 'cais' ? pedaco('lajotas', T) : tipo === 'pedra' || tipo === 'casas' || tipo === 'torres' ? pedaco('paralelepipedo', T) : null
     const aa = Math.max(0.03, T.passo * 0.6)
     const fina = entre(1.5 - T.passo * 3.5, 0, 1)
     const { r } = trechos[0]
@@ -313,6 +332,7 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
       if (d >= 2.2) return
       if (tipo === 'cais' && chao !== null) cais(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, chao)
       else if (chao !== null) ponteDePedra(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, chao, fim[q])
+      if (tipo === 'torres') ameiasETorres(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, fim[q])
       else if (tipo === 'quebramar') quebraMar(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina)
       else if (tipo === 'pier' && branco) pierDePedra(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina)
       else tabuas(q, d, aoLongo[q], aoLado[q], r, aa, fina, tipo === 'madeira')

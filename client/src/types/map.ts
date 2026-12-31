@@ -75,7 +75,7 @@ export type { TokenHealth, TokenCondition, PrazoDeCondicao, CondicaoPropria, Ori
 export type { TipoDeArmadilha, ArmadilhaDoObjeto, ItemNoConteudo, ItemDaColheita, ColheitaFeita, ColheitaDoObjeto, AberturaDoObjeto, ConteudoDoObjeto, MarcaDaPlantaNoMovel, Prop, TipoMobilia, VistaMobilia, FormaDoTapete, FormaDosPratos, FogoDoMovel, FormaDaPilha, FormaGravadaDaPilha, FormaDoChafariz, AguaDoChafariz, FormaGravadaDoChafariz, VentoDoMovel, FormaDoMoinho, FormaGravadaDoVento, FormaDaPonte, FormaGravadaDaPonte, FormaDaCova, FormaGravadaDaCova, FormaGravadaDaMontanha, FormaGravadaDaPintura, ImagemDaPintura, BrilhoDoObjeto, SomDoObjeto, CorteDaAgua } from './mapa/objetos'
 export type { DrawingPoint, DrawingCap, FreehandTexture, DrawingDash, PontosChave, PassagemDaParede, ParedesDoDesenho, ComParedesAoRedor, ComTrava, Drawing } from './mapa/desenhos'
 export type { StairDirection, StairShape, StairSegment, Stair, MaterialDaEscada, TomDaMadeiraDaEscada, EstadoDoMetalDaEscada, FeitioDaPedraDaEscada } from './mapa/escadas'
-export type { CaraDaPlataforma, MetalDaPlataforma, EmbaixoDaPlataforma, PlataformaNoAr, FloorShape, FloorNoise, FloorModifiers, FloorPiece, TipoDeAgua, CorProntaDaAgua, RecorteDaAgua, TracoDeAreia, Agua, FloorStyle } from './mapa/chaoEAgua'
+export type { CaraDaPlataforma, MetalDaPlataforma, EmbaixoDaPlataforma, PlataformaNoAr, FloorShape, FloorNoise, FloorModifiers, FloorPiece, TipoDeAgua, CorProntaDaAgua, RecorteDaAgua, TracoDeAreia, Agua, DanoDaLava, FloorStyle } from './mapa/chaoEAgua'
 export type { MapLine, MapMarker, MarcaRumo, MarcaNoLugar, MapFrame } from './mapa/linhasEMarcas'
 export type { GridShape, EncaixeNaGrade, GridSettings, MapScale, MeasurementMode, MovementRules } from './mapa/gradeEMedida'
 export type { LugarDoDesafio, TipoDoLugarDoDesafio, OutroLugarDoDesafio, QuemChamaODesafio, Desafio } from './mapa/desafios'
@@ -696,6 +696,8 @@ export interface MapData {
   erupcaoNaTela?: readonly ErupcaoNaTela[]
   /** SÓ NA TELA: a atmosfera que vale agora, já em números (`regras/atmosfera/vale.ts`). No recorte do jogador e no mapa que o editor desenha. Nunca no arquivo. */
   atmosferaNaTela?: AtmosferaNaTela
+  /** SÓ NO RECORTE DO JOGADOR: onde a atmosfera não entra por ser sala só de paredes, nas casas que ele conhece (`regras/atmosfera/salasDeParedes.ts`). Nunca no arquivo. */
+  atmosferaSeca?: RegionPoint[][]
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).

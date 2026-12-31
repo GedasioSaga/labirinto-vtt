@@ -1,5 +1,6 @@
 import { COMPASSO_DEMO, type EventoDaFaixa, eventosDaDemo } from '../../../minigames/danca/som'
 import type { SomPronto } from './listaDosProntos'
+import { cachoeira, lava } from './quedasDeLiquido'
 
 /**
  * OS SONS PRONTOS DOS OBJETOS (0.6.41): cada um é um laço feito por conta, sem arquivo. Puro e sempre igual (o sorteio
@@ -366,6 +367,8 @@ const RECEITAS: Record<SomPronto, { segundos: number; semente: number; fazer: (o
   cristal: { segundos: 8, semente: 19, fazer: cristal },
   radio: { segundos: 6, semente: 20, fazer: radio },
   danca: { segundos: SEGUNDOS_DA_FESTA, semente: 21, fazer: festa },
+  cachoeira: { segundos: 8, semente: 22, fazer: cachoeira },
+  lava: { segundos: 9, semente: 23, fazer: lava },
 }
 
 /** Tira o desvio do zero e acerta o volume médio, sem passar do pico. */

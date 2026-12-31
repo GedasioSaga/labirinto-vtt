@@ -31,6 +31,8 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import { criarGestosDoPincel, type ContextoDosGestosDoPincel } from '../../pixi/canvas/ponteiro/gestosDoPincel'
 import { lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { caminho, comBairro, mapaDeCapim, mapaDeUmBairro } from '../../regras/cidade/cidadeGrande.testkit'
+import { FABRICA_DO_IMPERIO } from '../../regras/cidade/imperio/estilos'
+import { MONUMENTOS } from '../../regras/cidade/imperio/monumentos'
 import { N, X, Y } from '../../regras/cidade/modelos'
 import { MURALHA_PADRAO } from '../../regras/cidade/muralha'
 import { contaDoGesto } from '../../regras/cidade/noMapa'
@@ -162,6 +164,16 @@ describe('o gesto do bairro enquanto a conta corre', () => {
     expect([restam(), agora().map.walls.length]).toEqual([sem(0), 1])
     agora().undo()
     expect(restam()).toEqual(sem())
+  })
+
+  it('dois cliques rápidos no monumento somam: o segundo parte de onde o primeiro o deixou, e não de como o cartão o mostrava', () => {
+    const capim = mapaDeCapim(100)
+    abrir({ ...capim, cidade: { grade: G, proximo: 2, bairros: [], casas: [], quintal: [], imperio: FABRICA_DO_IMPERIO, monumentos: [{ id: 1, tipo: 'jardim', x: 50, y: 50, giro: 0, w: MONUMENTOS.jardim.w, d: MONUMENTOS.jardim.d }] } })
+    const posto = () => (agora().map.cidade?.monumentos ?? [])[0]
+    const antes = posto()
+    for (const muda of [{ gira: Math.PI / 2 }, { gira: Math.PI / 2 }, { anda: [1, 0] }, { anda: [1, 0] }] as const) fazerNaCidade({ tipo: 'mudarMonumento', id: antes.id, muda }) // as const: `anda` é um ponto
+    responderTudo()
+    expect([posto().giro - antes.giro, posto().x - antes.x, posto().y - antes.y].map((v) => Math.round(v * 1000) / 1000)).toEqual([3.142, 2, 0])
   })
 
   it('a cidade é do térreo: o portão nasce nele também com o mestre construindo noutro andar', () => {

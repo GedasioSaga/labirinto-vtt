@@ -46,7 +46,7 @@ const CASAS_ACORDADAS = 0.62
 const [NA_RUA, NO_CAIS] = [13, 9]
 /** No beco não cabe um poste. */
 const MENOR_RUA_COM_LANTERNA = 2
-const COM_LANTERNA: ReadonlySet<string> = new Set(['cais', 'pier', 'casas', 'pedra'])
+const COM_LANTERNA: ReadonlySet<string> = new Set(['cais', 'pier', 'casas', 'pedra', 'torres'])
 /** O que acaba na água tem sempre uma na ponta, a esta distância dela; a de antes dela só fica se estiver longe. */
 const ACABAM_NA_AGUA: ReadonlySet<string> = new Set(['cais', 'pier'])
 const [NA_PONTA, LONGE_DA_PONTA] = [0.7, 4]
@@ -58,10 +58,15 @@ const ACENDE_CEDO = 2.7
 /** Quanto as luzes acendem, de 0 a 1: `luzes` é o que o mestre escolheu, e `fatorDaLuz`, quanto a hora deixa uma luz aparecer. */
 export const forcaDasLuzes = (luzes: number | undefined, fatorDaLuz: number): number => Math.min(1, Math.max(0, luzes ?? 0)) * Math.min(1, Math.max(0, fatorDaLuz) * ACENDE_CEDO)
 
-const luz = (x: number, y: number, raio: number, cor: number, forca: number): LuzDaCidade => ({ x: curto(x), y: curto(y), raio, cor, forca })
+export const luz = (x: number, y: number, raio: number, cor: number, forca: number): LuzDaCidade => ({ x: curto(x), y: curto(y), raio, cor, forca })
+
+/** AS RUAS ACESAS (P66): um fio de luz no meio da rua, um ponto a cada tantas casas. */
+const [CADA_PONTO, FOGO, FOGO_NA_AGUA] = [3.4, 0xff7014, 0xff580e]
+/** A cada tantos pontos um se repete na água, se ela estiver a até isto da rua. */
+const [CADA_REFLEXO, ATE_A_AGUA, RAIO_DO_REFLEXO] = [3, [3, 6, 10, 14], 3.2]
 
 /** O que não mudou volta no mesmo objeto, e a luz dele também: mexer numa ilha não refaz as da cidade toda. */
-function guardando<T extends object>(conta: (de: T) => readonly LuzDaCidade[]): (de: T) => readonly LuzDaCidade[] {
+export function guardando<T extends object>(conta: (de: T) => readonly LuzDaCidade[]): (de: T) => readonly LuzDaCidade[] {
   const guardadas = new WeakMap<T, readonly LuzDaCidade[]>()
   return (de) => {
     const antes = guardadas.get(de)
@@ -112,6 +117,34 @@ const lanternasDaObra = guardando(({ tipo, linha, largura, lanternas }: NonNulla
 const faroletesDoBloco = guardando((bloco: BlocoDoQuintal) => lerBlocoDoQuintal(bloco).flatMap((p) => (p.tipo === 'objeto' && p.peca === 'farolete' ? [luz(p.x, p.y, RAIO_DO_FAROLETE * p.tam, FAROL, 1)] : [])))
 /** Uma de cada lado da passagem. */
 const lanternasDoPortao = guardando(({ x, y, giro, vao }: LugarDoPortao) => [-1, 1].map((lado) => luz(x + Math.cos(giro) * (vao / 2 + 0.6) * lado, y + Math.sin(giro) * (vao / 2 + 0.6) * lado, 4.4, LANTERNA, 1)))
+
+const forcaDaRua = (largura: number, terra: boolean): number => 0.95 * (largura > 4 ? 1.25 : largura < 2 ? 0.6 : 1) * (terra ? 0.5 : 1)
+
+/** As luzes das ruas da cidade e o reflexo delas na água. `naAgua` = há água neste ponto. */
+export function luzesDasRuas({ ruas }: Pick<CenaDasLuzes, 'ruas'>, naAgua: ((x: number, y: number) => boolean) | null): readonly LuzDaCidade[] {
+  return ruas.flatMap(({ linha, largura, pintada }) => {
+    if (pintada === undefined || linha.length < 2) return []
+    const { total, em } = medirLinha(linha)
+    const [forca, raio] = [forcaDaRua(largura, pintada === 'terra-batida'), 3.3 + largura * 0.6]
+    const pontos: LuzDaCidade[] = []
+    for (let k = 0, s = CADA_PONTO / 2; s < total; k += 1, s += CADA_PONTO) {
+      const [x, y] = em(s)
+      pontos.push(luz(x, y, raio, FOGO, Math.min(1, forca)))
+      if (naAgua === null || k % CADA_REFLEXO !== 0) continue
+      const [ax, ay] = em(Math.min(total, s + 0.5))
+      const l = comprimento(ax - x, ay - y) || 1
+      for (const lado of [-1, 1]) {
+        const [nx, ny] = [(-(ay - y) / l) * lado, ((ax - x) / l) * lado]
+        const d = ATE_A_AGUA.find((ate) => naAgua(x + nx * ate, y + ny * ate))
+        if (d !== undefined) pontos.push(luz(x + nx * (d + 1.6), y + ny * (d + 1.6), RAIO_DO_REFLEXO, FOGO_NA_AGUA, 1))
+      }
+    }
+    return pontos
+  })
+}
+
+/** As luzes de duas forças numa lista só: `parte` = quanto vale a destas, da maior das duas. */
+export const naParte = (luzes: readonly LuzDaCidade[], parte: number): readonly LuzDaCidade[] => (parte === 1 ? luzes : parte === 0 ? [] : luzes.map((l) => ({ ...l, forca: l.forca * parte })))
 
 export function luzesDaCidade({ casas, quintal, ruas, obras = [] }: CenaDasLuzes, portoes: Iterable<LugarDoPortao> = []): readonly LuzDaCidade[] {
   return [...casas.flatMap(janelaDaCasa), ...ruas.flatMap(lanternasDaRua), ...obras.flatMap(lanternasDaObra), ...quintal.flatMap(faroletesDoBloco), ...[...portoes].flatMap(lanternasDoPortao)]

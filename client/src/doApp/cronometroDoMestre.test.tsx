@@ -6,6 +6,9 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
+import { comportaFechada } from '../lib/agua/comporta'
+import { createEmptyMap } from '../lib/mapFactory'
+import type { AutomacaoDoAcionavel, Prop } from '../types/map'
 vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: vi.fn(async () => undefined),
   rename: vi.fn(async () => undefined),
@@ -26,6 +29,7 @@ vi.mock('@tauri-apps/api/path', () => ({
 }))
 const { hasUnsavedWork, useAdventureStore } = await import('../stores/adventureStore')
 const { useCronometroStore } = await import('../stores/cronometroStore')
+const { useMapStore } = await import('../stores/mapStore')
 const { parseAdventure } = await import('../lib/adventure')
 const { vigiarAMesa } = await import('./vigiaDaMesa')
 const { AtalhoDoCronometro, VigiaDoCronometro } = await import('./cronometroDoMestre')
@@ -75,6 +79,28 @@ it('no zero, o tremor com frase não manda o recado "Tudo treme!"; sem frase, ma
   })
   expect(abalo, 'sem frase, o tremor é o recado de sempre').toHaveBeenCalledTimes(1)
   expect(abalo).toHaveBeenCalledWith({ sceneId: 'vila' }, { perto: 'Tudo treme!', andar: '', longe: '' }, [])
+})
+
+it('no zero, o que ele manda acionar roda na cena aberta: a alavanca fecha a comporta', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(1_000)
+  const automacao: AutomacaoDoAcionavel = { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [{ ligado: true, alvo: 'comporta', tipo: 'comporta', valor: 'fechar' }] }
+  const comporta: Prop = { id: 'comporta', src: '', x: 550, y: 300, width: 100, height: 50, linkedMapPath: null, mobilia: 'comporta', mobiliaVersao: 'aberta' }
+  const alavanca: Prop = { id: 'alavanca', src: '', x: 300, y: 300, width: 50, height: 50, linkedMapPath: null, mobilia: 'alavancaDeParede', automacao }
+  useAdventureStore.setState({ activeSceneId: 'vila' })
+  useMapStore.getState().loadMap({ ...createEmptyMap('m', 'M', 20, 12, 50), props: [comporta, alavanca] })
+  const fechada = (): boolean => comportaFechada(useMapStore.getState().map.props.find((p) => p.id === 'comporta') ?? {})
+  const loja = useCronometroStore.getState()
+  const id = loja.criar({ rotulo: 'Maré', totalMs: 2_000, cena: 'vila', aoZerar: [{ tipo: 'acionar', ligada: true, acionavel: { tipo: 'objeto', id: 'alavanca' } }] }, Date.now()) ?? ''
+  loja.comecar(id, Date.now())
+  montar(<VigiaDoCronometro hostBridgeRef={{ current: null }} pausarCena={() => undefined} fichasDosJogadores={() => new Set()} />)
+  expect(fechada(), 'antes do zero ela está aberta').toBe(false)
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2_100)
+  })
+  expect(fechada(), 'no zero a alavanca é acionada').toBe(true)
+  useAdventureStore.setState({ activeSceneId: null })
 })
 
 it('o painel diz que os jogadores só veem o resultado, e o zerado se dispensa pela pastilha (conselho, volta 4)', () => {
