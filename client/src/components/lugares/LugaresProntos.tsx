@@ -9,6 +9,7 @@ import { cidadeDaCena } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
 import type { LugarFeito } from '../../stores/mapa/fatiaDosLugares'
+import { contarEGravar } from '../../stores/mapa/contaAdiantada'
 import { useMapStore } from '../../stores/mapStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
 import { CORES_DO_LUGAR, ehDoDieselpunk, ehDoFrostpunk, temEstado, TIPOS_DE_LUGAR, TIPOS_DO_DIESELPUNK, TIPOS_DO_FROSTPUNK, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type TamanhoDoLugar, type TipoDeLugar } from '../../types/mapa/lugares'
@@ -73,14 +74,17 @@ export function LugaresProntos() {
   const industria = temEstado(escolhas.tipo)
   const tintas = industria ? TINTAS_DA_INDUSTRIA : TINTAS_DO_LUGAR
   function por(): void {
-    const zona = zonaDoParque()
-    const feito = useMapStore.getState().porLugar(escolhas, meioDaTela(), { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) })
-    setRecado(contar(feito, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`))
-    // O próximo do mesmo tipo já sai diferente.
-    if (feito !== null && feito !== 'semEspaco') {
-      sortearOutra()
-      nomear('')
-    }
+    const [zona, alvo] = [zonaDoParque(), meioDaTela()]
+    const dados = { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) }
+    contarEGravar(() => useMapStore.getState().adiantarLugar(escolhas, alvo, dados), () => {
+      const feito = useMapStore.getState().porLugar(escolhas, alvo, dados)
+      setRecado(contar(feito, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`))
+      // O próximo do mesmo tipo já sai diferente.
+      if (feito !== null && feito !== 'semEspaco') {
+        sortearOutra()
+        nomear('')
+      }
+    })
   }
   return (
     <CollapsibleSection id="lugares-prontos" title="Lugares prontos" defaultOpen={false} headingLevel={3} lazy openRequest={pedido} contagem={lugares?.length}>
@@ -155,12 +159,13 @@ interface Pedido {
 
 function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly dizer: (recado: string) => void }) {
   const nome = useMapStore((s) => nomeNaPlaca(s.map, lugar))
-  const { refazerLugar, tirarLugar, renomearLugar, lugarMexido } = useMapStore.getState()
+  const { adiantarRefazer, refazerLugar, tirarLugar, renomearLugar, lugarMexido } = useMapStore.getState()
   /** O que ele pediu e espera a resposta, porque refazer apaga o que ele mudou à mão. */
   const [pergunta, setPergunta] = useState<Pedido | null>(null)
   function fazer({ muda, pronto }: Pedido): void {
     setPergunta(null)
-    dizer(contar(refazerLugar(lugar.id, muda, zonaDoParque()), pronto))
+    const zona = zonaDoParque()
+    contarEGravar(() => adiantarRefazer(lugar.id, muda, zona), () => dizer(contar(refazerLugar(lugar.id, muda, zona), pronto)))
   }
   const pedir = (pedido: Pedido): void => (lugarMexido(lugar.id) ? setPergunta(pedido) : fazer(pedido))
   // Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. Trocar o estado, a neve ou a luz fica com o mesmo arranjo.

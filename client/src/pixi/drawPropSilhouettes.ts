@@ -430,9 +430,10 @@ const COR_DA_ESPERA = 0x8c7458
  * cheia na cor média da peça, sem contorno e sem o glifo de linhas, que parecia outro estilo de mapa. Antes de o motor dos
  * móveis chegar, a caixa ou a elipse na cor do objeto, ou na da madeira; a cerca, que não tem corpo, espera.
  */
-function drawSoftSilhouette(graphics: Graphics, prop: PropSilhouette, modulo: ModuloDoRaster | null, grid: PixelGrid): void {
-  const mancha = modulo?.manchaDoMovel(prop) ?? null
-  if (mancha !== null) {
+function drawSoftSilhouette(graphics: Graphics, prop: PropSilhouette, modulo: ModuloDoRaster | null, grid: PixelGrid, repintar: () => void): void {
+  const mancha = modulo?.manchaDoMovel(prop, cabeOutraMancha) ?? null
+  if (mancha === 'depois') repinturasDeDepois.set(graphics, repintar)
+  else if (mancha !== null) {
     for (const anel of mancha.contornos) graphics.poly(flatten(anel), true)
     graphics.fill({ color: mancha.cor, alpha: ALFA_DA_MANCHA })
     return
@@ -472,6 +473,9 @@ export function trocarCarregadorDoRasterNoTeste(outro: CarregadorDoRaster | null
   carregandoORaster = null
   desistiuDoRaster = false
   esperandoORaster.clear()
+  repinturasDeDepois.clear()
+  quadroPedido = false
+  prazoDasManchas = null
 }
 
 /**
@@ -500,10 +504,49 @@ export function carregarMoveisDoMeioTermo(): Promise<ModuloDoRaster> {
   return carregandoORaster
 }
 
+/** Quem se pintou à espera do módulo, um tanto por quadro: abrir um mapa cheio repintava centenas de peças de uma vez, e a tela travava por mais de 1 s. */
 function repintarQuemEsperava(): void {
-  const repinturas = [...esperandoORaster.values()]
+  for (const [graphics, repintar] of esperandoORaster) repinturasDeDepois.set(graphics, repintar)
   esperandoORaster.clear()
-  for (const repintar of repinturas) repintar()
+  repintarOsDeDepois()
+}
+
+/** Quanto de mancha nova e de repintura cabe num quadro, em ms. */
+const REPINTURA_POR_QUADRO_MS = 8
+/** Os `Graphics` que ficaram para o quadro seguinte. */
+const repinturasDeDepois = new Map<Graphics, () => void>()
+let prazoDoQuadro = 0
+/** O das manchas novas conta da primeira delas: no jogador um desenho só tem todos os móveis, e repintá-los já gastaria o quadro. */
+let prazoDasManchas: number | null = null
+let quadroPedido = false
+
+/** Ainda cabe repintura neste quadro? A primeira pergunta abre o prazo e já pede o quadro seguinte. */
+function cabeNesteQuadro(): boolean {
+  if (!quadroPedido) {
+    quadroPedido = true
+    prazoDoQuadro = performance.now() + REPINTURA_POR_QUADRO_MS
+    requestAnimationFrame(() => {
+      quadroPedido = false
+      prazoDasManchas = null
+      repintarOsDeDepois()
+    })
+  }
+  return performance.now() < prazoDoQuadro
+}
+
+/** Cabe mais uma mancha nova neste quadro? A primeira sempre cabe. */
+function cabeOutraMancha(): boolean {
+  cabeNesteQuadro()
+  prazoDasManchas ??= performance.now() + REPINTURA_POR_QUADRO_MS
+  return performance.now() < prazoDasManchas
+}
+
+function repintarOsDeDepois(): void {
+  for (const [graphics, repintar] of repinturasDeDepois) {
+    if (!cabeNesteQuadro()) return
+    repinturasDeDepois.delete(graphics)
+    repintar()
+  }
 }
 
 /** O módulo dos móveis, se já chegou (`null` = ainda não: quem precisa dele pede com `carregarMoveisDoMeioTermo`). */
@@ -555,6 +598,7 @@ function drawTexturedFurniture(
   sombra: Graphics | undefined,
   alturas: ReadonlyMap<string, number> | undefined,
   artes: ArtesDoDono,
+  repintar: () => void,
 ): boolean {
   // O móvel que mexe (I0-e) cola só a parte parada: as peças vêm por cima, no nó da tela (`pecasQueMexem.ts`).
   const anterior = arteAnterior(artes, prop, vista)
@@ -598,7 +642,7 @@ function drawTexturedFurniture(
   }
   mostrar ??= anterior
   if (mostrar === null) {
-    drawSoftSilhouette(graphics, prop, modulo, grid)
+    drawSoftSilhouette(graphics, prop, modulo, grid, repintar)
     return true
   }
   raster.marcarColada(mostrar)
@@ -693,6 +737,8 @@ export function drawPropSilhouettes(
 ): number {
   graphics.clear()
   sombra?.clear()
+  // Esta pintura é mais nova que a que ficou para depois.
+  repinturasDeDepois.delete(graphics)
   const grid = pixelGrid(cameraScale, rendererResolution, PROP_SILHOUETTE_EDGE_SCREEN_PX)
   const edgeWidth = strokeWidthInWorld(grid)
   const repintar = (): void => {
@@ -716,8 +762,8 @@ export function drawPropSilhouettes(
     // O tapete fica no chão: pintado antes, por baixo de todo objeto. Os que estão em 3/4, pela base entre si.
     for (const prop of naOrdemDeDesenho(props, vistaDosMoveis)) {
       if (!hasDrawableGeometry(prop)) continue
-      if (esperaOMotor && prop.mobilia !== undefined && comTextura(prop)) drawSoftSilhouette(graphics, prop, null, grid)
-      else if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, vistaDe(prop), gradeDoMapa, sombra, alturas, artes)) {
+      if (esperaOMotor && prop.mobilia !== undefined && comTextura(prop)) drawSoftSilhouette(graphics, prop, null, grid, repintar)
+      else if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, vistaDe(prop), gradeDoMapa, sombra, alturas, artes, repintar)) {
         drawSilhouette(graphics, prop, grid, edgeWidth)
       }
       drawn += 1

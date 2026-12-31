@@ -35,7 +35,7 @@ export function EscolhasDoFrostpunk({ escolhas, mudar }: Props) {
       <EstadoNeveELuz escolhas={escolhas} mudar={mudar} />
       <ReguaOuAutomatica id={id} rotulo="Força do calor" minimo={ALCANCE_DO_CALOR.minimo} maximo={ALCANCE_DO_CALOR.maximo} dizer={emQuadrados} valor={escolhas.calor ?? null} aoMudar={(n) => mudar({ calor: n ?? undefined })} />
       <p className="lb-field__hint">
-        O calor é até onde o gerador e as torres derretem a neve do chão. Depois de posto, ele muda na ficha de cada um. Congelado desliga as máquinas, o calor e as luzes. Em ruína quebra as máquinas e abre um teto.
+        O calor é até onde o gerador e as torres derretem a neve do chão. Depois de posto, ele muda na ficha de cada um. Congelado desliga as máquinas, o calor e as luzes. Em ruína quebra as máquinas e abre um teto. Com neve em Nenhuma, só o desenho do gerador, das torres, dos tubos e dos silos guarda um resto dela.
       </p>
     </>
   )
