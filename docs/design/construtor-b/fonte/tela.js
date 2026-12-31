@@ -4,7 +4,7 @@
  */
 import { TINTAS_DA_HORA } from '../../cidades/fonte/hora.js'
 import { comprimento, entre } from '../../cidades/fonte/contas.js'
-import { alcasDe, puxar } from './alcas.js'
+import { alcasDe, fantasma, puxar } from './alcas.js'
 import { criarCena } from './cenaDaMesa.js'
 import { caixaDaCoisa, centroDe, mover, naCaixaDeEscolha, noPonto, pontosDe, pousarCasa, quarteiraoEm, tirarPonto } from './gestos.js'
 import { juntarCaixas } from './geometria.js'
@@ -40,7 +40,6 @@ export function criarTela({ mapa, cima, mesa, azulejos, aoMudarVista }) {
   let mostra = { vista: null, trechos: null, gente: [], hora: 12, comGente: true, jogadora: false, nomes: true }
   let espaco = false
   let noite = false
-  const quadros = { ultimo: 0, tempos: [] }
 
   const pedir = (qual = 'mapa') => { sujo[qual] = true; if (!marcado) marcado = requestAnimationFrame(quadro) }
   const escuro = () => { const h = mostra.hora; return entre(Math.max((AMANHECE + 0.7 - h) / 1.4, (h - ANOITECE + 0.7) / 1.4), 0, 1) }
@@ -55,10 +54,8 @@ export function criarTela({ mapa, cima, mesa, azulejos, aoMudarVista }) {
     pedir(); pedir('cima')
   }
 
-  function quadro(agora) {
+  function quadro() {
     marcado = 0
-    if (quadros.ultimo && agora - quadros.ultimo < 400) quadros.tempos.push(agora - quadros.ultimo)
-    if (quadros.tempos.length > 1200) quadros.tempos.splice(0, 600)
     if (sujo.mapa) {
       sujo.mapa = false
       M.fillStyle = '#17150f'
@@ -69,7 +66,6 @@ export function criarTela({ mapa, cima, mesa, azulejos, aoMudarVista }) {
       if (azulejos.ondaViva()) pedir()
     }
     if (sujo.cima) { sujo.cima = false; desenharCima() }
-    quadros.ultimo = marcado ? agora : 0
   }
 
   function desenharCima() {
@@ -79,10 +75,11 @@ export function criarTela({ mapa, cima, mesa, azulejos, aoMudarVista }) {
     if (mostra.vista) desenharVista(C, mostra.vista, mostra.trechos, vista, k)
     if (mostra.comGente) desenharGente(C, mostra.gente, mostra.hora, vista, k, escolha.length === 1 && escolha[0].tipo === 'casa' ? escolha[0].id : null)
     if (mostra.jogadora) { nevoa(C, estado, vista); escreverNomes(C, estado, vista, k, new Set(estado.conhecidas)); return }
-    if (vista.escala / k < NOMES_ATE && mostra.nomes) escreverNomes(C, estado, vista, k)
+    if (vista.escala / k < NOMES_ATE && mostra.nomes) escreverNomes(C, estado, vista, k, null, escolha[0]?.tipo === 'area' ? escolha[0].id : null)
     if (pairando && !arrasto && !escolha.some((r) => r.id === pairando.id)) desenharEscolha(C, estado, [pairando], vista, k, true)
     if (quarteirao) desenharQuarteirao(C, quarteirao.q, vista, k)
     desenharEscolha(C, estado, escolha, vista, k)
+    if (arrasto?.andou && (arrasto.tipo === 'coisa' || arrasto.tipo === 'alca')) desenharEscolha(C, mesa.firme, escolha, vista, k, true, (ref, c) => fantasma(ref, c, arrasto, dedo))
     alcas = arrasto?.tipo === 'coisa' || cliques.length || pincel === 'forma' ? [] : alcasDe(estado, escolha, vista.escala / k)
     desenharAlcas(C, alcas, vista, k, naMira)
     if (arrasto?.tipo === 'laco') desenharLaco(C, arrasto.de, dedo, vista, k)
@@ -97,6 +94,8 @@ export function criarTela({ mapa, cima, mesa, azulejos, aoMudarVista }) {
       desenharTraco(C, desenhoDe(pincel, op, traco), { cor: pincel === 'bairro' ? USOS[op.uso].cor : pincel === 'agua' ? (op.que === 'aterro' ? '#9aa468' : '#4b8b9a') : null, largura, macia: forma === 'mao' || forma === 'curva' || forma === 'circulo' }, vista, k)
       for (const [x, y] of cliques) desenharAlcas(C, [{ q: 'ponto', x, y }], vista, k)
     }
+    // Numa cidade grande o mapa espera o dedo parar: até lá, o rastro mostra por onde o pincel passou.
+    if (arrasto?.tipo === 'traco' && pintaPassando() && mesa.atrasada && traco.length > 1) desenharTraco(C, { p: traco }, { cor: '#fff1d6', largura: op.raio * 2, macia: false }, vista, k)
     if (dedo && (dePassar(pincel) || forma === 'pincel')) desenharPonta(C, dedo, op.faz === 'npc' ? 1 : op.raio, vista, k)
   }
 
@@ -317,7 +316,7 @@ export function criarTela({ mapa, cima, mesa, azulejos, aoMudarVista }) {
   }
 
   return {
-    zoom, enquadrar, trocarEstado, trocarHora, largar, medirCanvas, pedir, fecharCliques, vista,
+    zoom, enquadrar, irPara: (v) => { Object.assign(vista, v); acertarVista() }, trocarEstado, trocarHora, largar, medirCanvas, pedir, fecharCliques, vista,
     mostrar: (campos) => { Object.assign(mostra, campos); pedir('cima') },
     inteira: () => enquadrar([0, 0, mesa.estado.largura, mesa.estado.altura], 1.02),
     tirarClique: () => { cliques.pop(); pedir('cima') }, desenhando: () => cliques.length > 0,
@@ -328,13 +327,15 @@ export function criarTela({ mapa, cima, mesa, azulejos, aoMudarVista }) {
     /** O retângulo da escolha na janela, para a barrinha e a ficha ficarem junto dela. */
     ancora() {
       const { estado, escolha, quarteirao } = mesa
-      const caixas = quarteirao ? [quarteirao.q.caixa] : escolha.map((r) => { const c = acharCoisa(estado, r); return c && (r.tipo === 'agua' || r.tipo === 'rua' ? [...centroDe(estado, [r]), ...centroDe(estado, [r])] : caixaDaCoisa(r.tipo, c)) }).filter(Boolean)
+      const caixas = quarteirao ? [quarteirao.q.caixa] : escolha.map((r) => { const c = acharCoisa(estado, r); return c && caixaDaCoisa(r.tipo, c) }).filter(Boolean)
       if (!caixas.length) return null
-      const c = juntarCaixas(caixas)
+      let c = juntarCaixas(caixas)
+      // Rua ou rio que atravessa a tela não tem lado: a barrinha fica junto de onde ele clicou.
+      const [w, h] = [mapa.width / vista.escala, mapa.height / vista.escala]
+      if (c[2] - c[0] > w * 0.5 || c[3] - c[1] > h * 0.7) { const [x, y] = mesa.ondeClicou || centroDe(estado, escolha); const [mx, my] = [entre(x, vista.x + w * 0.2, vista.x + w * 0.8), entre(y, vista.y + h * 0.2, vista.y + h * 0.8)]; c = [mx, my, mx, my] }
       const r = cima.getBoundingClientRect()
       return [(c[0] - vista.x), (c[1] - vista.y), (c[2] - vista.x), (c[3] - vista.y)].map((v, i) => (v * vista.escala) / k + (i % 2 ? r.top : r.left))
     },
-    medidas: () => { const t = [...quadros.tempos].sort((a, b) => a - b); quadros.tempos = []; return t.length ? { quadros: t.length, meio: t[t.length >> 1], p95: t[Math.floor(t.length * 0.95)], pior: t.at(-1) } : null },
   }
 }
 

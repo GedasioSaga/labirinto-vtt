@@ -47,6 +47,7 @@ export class Obra {
     const [x0, y0, x1, y1] = alargar(caixa, volta)
     for (const c of estado.casas) if (c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1) this.indicarCasa(c)
     for (const o of estado.objetos) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) this.indicarObjeto(o)
+    this.daqui = alargar(this.conhece, 10)
     for (const r of estado.ruas) this.indicarRua(r)
     for (const m of estado.muros) this.indicarMuro(m)
     for (const v of estado.vazios) if (v.x > x0 && v.x < x1 && v.y > y0 && v.y < y1) this.vazios.por(caixaDosPontos(cantosDe(v)), v)
@@ -60,15 +61,16 @@ export class Obra {
   indicarRua(rua) {
     if (ehNaAgua(rua)) return
     const linha = linhaDaRua(rua)
-    const daqui = alargar(this.conhece, 10)
-    if (!tocam(alargar(caixaDaLinha(linha), rua.largura), daqui)) return
+    const { daqui } = this
+    const l = caixaDaLinha(linha)
+    if (l[0] - rua.largura > daqui[2] || l[2] + rua.largura < daqui[0] || l[1] - rua.largura > daqui[3] || l[3] + rua.largura < daqui[1]) return
     for (let i = 1; i < linha.length; i += 1) { const c = caixaDosPontos([linha[i - 1], linha[i]], rua.largura / 2); if (tocam(c, daqui)) this.trechos.por(c, { a: linha[i - 1], b: linha[i], r: rua.largura / 2, rua }) }
   }
   indicarMuro(m) {
     const linha = m.fechada ? [...m.p, m.p[0]] : m.p
     for (let i = 1; i < linha.length; i += 1) {
       const c = caixaDosPontos([linha[i - 1], linha[i]], m.largura / 2 + 1)
-      if (tocam(c, alargar(this.conhece, 10))) this.muros.por(c, { a: linha[i - 1], b: linha[i], r: m.largura / 2, muro: m })
+      if (tocam(c, this.daqui)) this.muros.por(c, { a: linha[i - 1], b: linha[i], r: m.largura / 2, muro: m })
     }
   }
 

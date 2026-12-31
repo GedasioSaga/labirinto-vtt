@@ -1,13 +1,15 @@
 /** Os pontos de partida: o terreno vazio da semente 7, a cidade pronta e a capital. As duas saem dos mesmos gestos da mão. */
 import { aguaEm, campoDoEstado } from '../../cidades/fonte/agua.js'
-import { curto, distanciaAoTrecho, ruido, sorte } from '../../cidades/fonte/contas.js'
+import { curto, ruido, sorte } from '../../cidades/fonte/contas.js'
 import { desenharArea, mudarArea, novaCasa, novaRua, novoMuro } from './gestos.js'
 import { criarEstado } from './modelo.js'
 
 export const SEMENTE = 7
 export const [LARGURA, ALTURA] = [560, 380]
 /** Onde a vista abre: a boca do rio, com a praia e o quebra-mar à esquerda. */
-export const ABERTURA = [158, 196]
+export const ABERTURA = [160, 196]
+/** Na cidade pronta, os bairros que a jogadora já conhece: por onde se chega de barco e onde se compra pão. */
+export const CONHECIDOS = ['Mercado', 'Cais Velho']
 
 const COSTA = [[-30, -30], [66, -30], [84, 34], [66, 84], [80, 134], [98, 172], [94, 212], [76, 254], [90, 306], [70, 352], [80, 410], [-30, 410]]
 const RIO = [[590, 96], [486, 132], [392, 104], [300, 142], [226, 152], [160, 184], [84, 192]]
@@ -100,6 +102,3 @@ export function cidadeGrande() {
   }
   return estado
 }
-
-/** Quantas casas há perto da costa: serve ao desafio do terreno. */
-export const pertoDaLinha = (linha, x, y) => { let d = Infinity; for (let i = 1; i < linha.length; i += 1) d = Math.min(d, distanciaAoTrecho(x, y, linha[i - 1][0], linha[i - 1][1], linha[i][0], linha[i][1])); return d }

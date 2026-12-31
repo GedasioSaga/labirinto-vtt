@@ -9,7 +9,7 @@ import { aprontarCampo } from './aguaDaMesa.js'
 import { desviarDasTrancadas, secarTrancadas } from './desvio.js'
 import { arrumar, arvoreDaqui, vestir } from './encher.js'
 import { tirarParalelas } from './arruar.js'
-import { alargar, caixaDaDiferenca, cantosDe, casaDaMalha, centroDoPoligono, contornoDaMalha, girarPonto, juntarCaixas, mudarComPincel, naVolta, novaMalha1, pintarPoligono, pintarTraco, roda, tocam } from './geometria.js'
+import { alargar, caixaDaDiferenca, cantosDe, casaDaMalha, contornoDaMalha, girarPonto, juntarCaixas, mudarComPincel, naVolta, novaMalha1, pintarPoligono, pintarTraco, roda, tocam } from './geometria.js'
 import { FEITIOS, MODELOS_DE_CASA, MURO_PADRAO, OBJETOS, USOS, acharCoisa, areaDoPonto, areaPeloId, caixaDaArea, comLista, contornoDaArea, listaDe, naArea, novaArea, pedacosDe, raioDoObjeto, tipoDaPeca, trocarCoisa } from './modelo.js'
 import { Obra, caixaDaLinha, ehNaAgua } from './obra.js'
 

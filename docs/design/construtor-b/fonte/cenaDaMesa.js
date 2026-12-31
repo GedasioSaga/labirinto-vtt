@@ -80,20 +80,30 @@ export function criarCena() {
     vez += 1
     if (tudo) grupos = new Map()
     let itens = null
+    let donos = null
     const areas = new Map(estado.areas.map((a) => [a.id, a]))
-    const estiloDaCasaPorId = new Map()
     const [poe, tira, caixas] = [[], [], []]
     const campo = campoDoEstado(estado)
     const mudouAgua = campo !== agua.campo
+    /** `de`: a lista do grupo e do que mais ele depende. Se só a lista mudou, `fazer` recebe só as coisas novas dela. */
     const grupo = (nome, de, fazer) => {
       const g = grupos.get(nome)
       if (g && g.de.every((v, i) => v === de[i])) return
       itens = g ? g.itens : new Map()
-      grupos.set(nome, { de, itens })
-      fazer()
-      for (const [chave, v] of itens) if (v.vez !== vez) { tira.push(chave); caixas.push(v.caixa); itens.delete(chave) }
+      const [lista] = de
+      const soElas = Boolean(g) && g.de.every((v, i) => i === 0 || v === de[i])
+      donos = soElas ? g.donos : new Map()
+      grupos.set(nome, { de, itens, donos })
+      const sairam = new Set(g ? g.de[0] : [])
+      const novas = soElas ? lista.filter((c) => !sairam.delete(c)) : lista
+      fazer(novas)
+      const some = (chave) => { const v = itens.get(chave); if (v && v.vez !== vez) { tira.push(chave); caixas.push(v.caixa); itens.delete(chave) } }
+      if (!soElas) { for (const chave of [...itens.keys()]) some(chave); return }
+      for (const c of sairam) { for (const chave of donos.get(c) || []) some(chave); donos.delete(c) }
     }
-    const guardar = (chave, a, b, fazer, folga) => {
+    const guardar = (dono, chave, a, b, fazer, folga) => {
+      const dele = donos.get(dono)
+      if (!dele) donos.set(dono, [chave]); else if (!dele.includes(chave)) dele.push(chave)
       const v = itens.get(chave)
       if (v && v.a === a && v.b === b) { v.vez = vez; return }
       const novo = fazer()
@@ -104,25 +114,30 @@ export function criarCena() {
       itens.set(chave, { a, b, vez, caixa })
       poe.push([chave, novo])
     }
-    grupo('casas', [estado.casas, estado.areas], () => { for (const c of estado.casas) {
+    grupo('casas', [estado.casas, estado.areas], (casas) => { for (const c of casas) {
       const area = areas.get(c.area) || null
       const cara = area && !c.telha ? `${area.estilo}${area.cor}` : c.estilo || ''
-      guardar(`c${c.id}`, c, cara, () => telhadoDaCasa(c, area), EM_VOLTA_DA_CASA)
-      if (c.uso === 'templo' && c.w > 7 && !c.aberta && estiloDaCasa(c, area) === 'medieval') guardar(`s${c.id}`, c, cara, () => sineiro(c), EM_VOLTA_DA_CASA)
+      guardar(c, `c${c.id}`, c, cara, () => telhadoDaCasa(c, area), EM_VOLTA_DA_CASA)
+      if (c.uso === 'templo' && c.w > 7 && !c.aberta && estiloDaCasa(c, area) === 'medieval') guardar(c, `s${c.id}`, c, cara, () => sineiro(c), EM_VOLTA_DA_CASA)
     } })
-    grupo('objetos', [estado.objetos, estado.casas, estado.areas], () => { for (const c of estado.casas) estiloDaCasaPorId.set(c.id, estiloDaCasa(c, areas.get(c.area) || null)); for (const o of estado.objetos) guardar(`o${o.id}`, o, o.peca === 'puxado' ? estiloDaCasaPorId.get(o.casa) : '', () => doObjeto(o, estiloDaCasaPorId.get(o.casa)), o.raio || o.w ? 3 : raioDoObjeto(o) + 2) })
-    grupo('ruas', [estado.ruas, estado.muros, campo], () => { for (const r of estado.ruas) {
+    // O puxado segue o estilo da casa dele, e a casa só muda de estilo com o bairro: por isso as casas não entram na conta.
+    grupo('objetos', [estado.objetos, estado.areas], (objetos) => {
+      const puxados = new Set(objetos.filter((o) => o.peca === 'puxado').map((o) => o.casa))
+      const estilos = new Map(puxados.size ? estado.casas.filter((c) => puxados.has(c.id)).map((c) => [c.id, estiloDaCasa(c, areas.get(c.area) || null)]) : [])
+      for (const o of objetos) guardar(o, `o${o.id}`, o, o.peca === 'puxado' ? estilos.get(o.casa) : '', () => doObjeto(o, estilos.get(o.casa)), o.raio || o.w ? 3 : raioDoObjeto(o) + 2)
+    })
+    grupo('ruas', [estado.ruas, campo], (ruas) => { for (const r of ruas) {
       const { chao, obras } = partesDaRua(estado, r)
-      chao.forEach((linha, k) => guardar(`r${r.id}.${k}`, linha, `${r.largura}${r.chao}`, () => ({ tipo: 'rua', linha, largura: r.largura, chao: r.chao }), 2.5))
-      obras.forEach((o, k) => guardar(`w${r.id}.${k}`, o, '', () => ({ ...o, tipo: 'obra', qual: o.tipo }), 4))
+      chao.forEach((linha, k) => guardar(r, `r${r.id}.${k}`, linha, `${r.largura}${r.chao}`, () => ({ tipo: 'rua', linha, largura: r.largura, chao: r.chao }), 2.5))
+      obras.forEach((o, k) => guardar(r, `w${r.id}.${k}`, o, '', () => ({ ...o, tipo: 'obra', qual: o.tipo }), 4))
     } })
-    grupo('muros', [estado.muros, estado.ruas, campo], () => { for (const m of estado.muros) {
+    grupo('muros', [estado.muros, estado.ruas, campo], (muros) => { for (const m of muros) {
       const partes = partesDaMuralha(estado, m)
-      linhasDaMuralha(estado, m).forEach((l, k) => { const linha = l.fechada ? [...l.p, l.p[0]] : l.p; guardar(`m${m.id}.${k}`, l.p, m.largura, () => ({ tipo: 'muro', linha, largura: m.largura }), EM_VOLTA_DO_MURO) })
-      partes.torres.forEach((t, k) => guardar(`t${m.id}.${k}`, `${t.x} ${t.y} ${t.raio}`, '', () => ({ tipo: 'torre', ...t }), EM_VOLTA_DO_MURO))
-      partes.portoes.forEach((p, k) => guardar(`p${m.id}.${k}`, `${p.x} ${p.y} ${p.vao} ${p.giro}`, m.largura, () => ({ tipo: 'portao', ...p, raio: p.vao, r: m.largura / 2 }), EM_VOLTA_DO_MURO))
+      linhasDaMuralha(estado, m).forEach((l, k) => { const linha = l.fechada ? [...l.p, l.p[0]] : l.p; guardar(m, `m${m.id}.${k}`, l.p, m.largura, () => ({ tipo: 'muro', linha, largura: m.largura }), EM_VOLTA_DO_MURO) })
+      partes.torres.forEach((t, k) => guardar(m, `t${m.id}.${k}`, `${t.x} ${t.y} ${t.raio}`, '', () => ({ tipo: 'torre', ...t }), EM_VOLTA_DO_MURO))
+      partes.portoes.forEach((p, k) => guardar(m, `p${m.id}.${k}`, `${p.x} ${p.y} ${p.vao} ${p.giro}`, m.largura, () => ({ tipo: 'portao', ...p, raio: p.vao, r: m.largura / 2 }), EM_VOLTA_DO_MURO))
     } })
-    grupo('pracas', [estado.areas], () => { for (const a of estado.areas) if (a.uso === 'praca') guardar(`a${a.id}`, a.p, a.curva, () => ({ tipo: 'praca', p: contornoDaArea(a), chao: 'lajotas' }), 2) })
+    grupo('pracas', [estado.areas], (areas) => { for (const a of areas) if (a.uso === 'praca') guardar(a, `a${a.id}`, a.p, a.curva, () => ({ tipo: 'praca', p: contornoDaArea(a), chao: 'lajotas' }), 2) })
     if (mudouAgua && !tudo) caixas.push(...caixasDaAgua(agua.formas || [], estado.agua.formas))
     agua = { formas: estado.agua.formas, campo }
     const delta = { largura: estado.largura, altura: estado.altura, tudo, poe, tira, noite, ...(mudouAgua || tudo ? { agua: { cor: estado.agua.cor, ondas: estado.agua.ondas, campo } } : null) }

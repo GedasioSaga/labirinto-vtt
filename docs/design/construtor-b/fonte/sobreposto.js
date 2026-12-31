@@ -33,16 +33,17 @@ function contornar(ctx, k, { cor = LATAO, grosso = 2.4, risco = null } = {}) {
   ctx.setLineDash([])
 }
 
-export function desenharEscolha(ctx, estado, escolha, vista, k, fraca = false) {
+export function desenharEscolha(ctx, estado, escolha, vista, k, fraca = false, mudar = null) {
   const estilo = fraca ? { cor: 'rgba(255, 244, 220, 0.9)', grosso: 1.6 } : {}
   for (const ref of escolha) {
-    const c = acharCoisa(estado, ref)
+    const firme = acharCoisa(estado, ref)
+    const c = firme && mudar ? mudar(ref, firme) : firme
     if (!c) continue
     if (c.w) tracar(ctx, cantosDe(c), true, vista)
     else if (ref.tipo === 'objeto') { ctx.beginPath(); ctx.arc((c.x - vista.x) * vista.escala, (c.y - vista.y) * vista.escala, Math.max(6 * k, raioDoObjeto(c) * vista.escala), 0, Math.PI * 2) }
     else {
       tracar(ctx, linhaDe(ref, c), false, vista)
-      if (ref.tipo === 'rua' || ref.tipo === 'muro') { ctx.strokeStyle = 'rgba(243, 186, 102, 0.3)'; ctx.lineWidth = c.largura * vista.escala; ctx.lineJoin = 'round'; ctx.stroke() }
+      if ((ref.tipo === 'rua' || ref.tipo === 'muro') && !fraca) { ctx.strokeStyle = 'rgba(243, 186, 102, 0.3)'; ctx.lineWidth = c.largura * vista.escala; ctx.lineJoin = 'round'; ctx.stroke() }
       if (ref.tipo === 'area' && !fraca) { ctx.fillStyle = 'rgba(243, 186, 102, 0.07)'; ctx.fill() }
     }
     contornar(ctx, k, estilo)
@@ -148,14 +149,15 @@ export function desenharGente(ctx, gente, hora, vista, k, destaque) {
   }
 }
 
-export function escreverNomes(ctx, estado, vista, k, so = null) {
+/** `so`: só estes bairros. `menos`: o escolhido não leva nome em cima, porque ali ficam as alças dele. */
+export function escreverNomes(ctx, estado, vista, k, so = null, menos = null) {
   const grande = Math.min(30, Math.max(15, vista.escala / k * 5)) * k
   ctx.font = `400 ${grande}px 'Sitka Display', Constantia, Georgia, serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'
   for (const a of estado.areas) {
-    if (a.pai !== null || a.banda || USOS[a.uso].semCasa || (so && !so.has(a.id))) continue
+    if (a.pai !== null || a.banda || USOS[a.uso].semCasa || a.id === menos || (so && !so.has(a.id))) continue
     const [x, y] = centroDoPoligono(contornoDaArea(a))
     const [px, py] = [(x - vista.x) * vista.escala, (y - vista.y) * vista.escala]
     if (px < -200 || py < -60 || px > ctx.canvas.width + 200 || py > ctx.canvas.height + 60) continue

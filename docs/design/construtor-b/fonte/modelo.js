@@ -127,7 +127,6 @@ export const OBJETOS = {
   florida: { nome: 'Moita florida', pecas: ['moitaFlor0', 'moitaFlor1', 'moitaFlor2'], raio: 0.9 },
   rocha: { nome: 'Pedra', pecas: ['rochedo0', 'rochedo1', 'pedra0', 'pedra1'], raio: 1.2 },
 }
-export const VERDES = Object.keys(OBJETOS)
 const TIPO_DA_PECA = new Map(Object.entries(OBJETOS).flatMap(([tipo, o]) => o.pecas.map((p) => [p, tipo])))
 export const tipoDaPeca = (peca) => TIPO_DA_PECA.get(peca) || null
 /** Quanto chão tomam as peças de quintal. */
@@ -205,7 +204,6 @@ export function telhaDaCasa(casa, area) {
 }
 export const estiloDaCasa = (casa, area) => casa.estilo || (area ? area.estilo : 'medieval')
 
-export const TABELAS = ['casa', 'objeto', 'rua', 'muro', 'area', 'agua']
 const LISTA = { casa: 'casas', objeto: 'objetos', rua: 'ruas', muro: 'muros', area: 'areas' }
 export const listaDe = (estado, tipo) => (tipo === 'agua' ? estado.agua.formas : estado[LISTA[tipo]])
 export function comLista(estado, tipo, lista) {

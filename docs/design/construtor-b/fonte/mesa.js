@@ -18,8 +18,10 @@ export const DE_FABRICA = {
 }
 const PASSOS_GUARDADOS = 200
 /** Acima disto o gesto não se mostra enquanto arrasta: só quando ele solta, para a mão não engasgar. */
-const CARO = 60
-const RESPIRO = 45
+const CARO = 130
+/** Até aqui o gesto se mostra com o dedo andando; acima, só quando ele para um instante. O contorno segue o dedo sempre. */
+const LEVE = 9
+const [RESPIRO, PARADO] = [45, 80]
 
 export function criarMesa() {
   let estado = null
@@ -29,11 +31,11 @@ export function criarMesa() {
   let escolha = []
   let quarteirao = null
   let pincel = 'cursor'
-  let tentando = { fazer: null, marcado: 0, custo: 0, ultimo: 0, feito: null }
+  let tentando = { fazer: null, marcado: 0, custo: 0, ultimo: 0, pedido: 0, feito: null }
   const opcoes = structuredClone(DE_FABRICA)
   const ouvintes = []
   const avisar = (oQue, dados = {}) => { for (const f of ouvintes) f(oQue, dados) }
-  const semTentativa = () => { cancelAnimationFrame(tentando.marcado); tentando = { fazer: null, marcado: 0, custo: 0, ultimo: 0, feito: null } }
+  const semTentativa = () => { cancelAnimationFrame(tentando.marcado); tentando = { fazer: null, marcado: 0, custo: tentando.custo, ultimo: 0, pedido: 0, feito: null } }
   const vivas = (refs) => refs.filter((r) => acharCoisa(estado, r))
 
   function comecar(novo, { guardar = false } = {}) {
@@ -53,22 +55,22 @@ export function criarMesa() {
 
   function tentar(fazer) {
     tentando.fazer = fazer
+    tentando.pedido = performance.now()
     if (!tentando.marcado) tentando.marcado = requestAnimationFrame(rodar)
   }
   function rodar() {
     tentando.marcado = 0
-    const { fazer, custo, ultimo } = tentando
+    const { fazer, custo, ultimo, pedido } = tentando
     if (!fazer || custo > CARO) return
-    if (performance.now() - ultimo < Math.max(RESPIRO, custo * 2.4)) { tentando.marcado = requestAnimationFrame(rodar); return }
+    const agora = performance.now()
+    if (agora - ultimo < RESPIRO || (custo > LEVE && agora - pedido < PARADO)) { tentando.marcado = requestAnimationFrame(rodar); return }
     const desde = performance.now()
     const r = fazer(estado)
     tentando.fazer = null
     tentando.feito = [fazer, r]
+    if (r || provisorio) { provisorio = r ? r.estado : null; avisar('estado', { provisorio: true }) }
     tentando.ultimo = performance.now()
     tentando.custo = tentando.ultimo - desde
-    if (!r && !provisorio) return
-    provisorio = r ? r.estado : null
-    avisar('estado', { provisorio: true })
   }
   /** Guarda o gesto. `gesto`: o nome dele, para os desafios; `escolher: false` deixa a escolha como estava. */
   function firmar(fazer, { gesto = '', efeito, escolher = true, naoDeu, diz } = {}) {
@@ -125,6 +127,8 @@ export function criarMesa() {
   const mudarOpcao = (campos) => { Object.assign(opcoes[pincel], campos); avisar('pincel') }
 
   return {
+    /** Há um gesto no dedo que o mapa ainda não mostra. */
+    get atrasada() { return Boolean(tentando.fazer) },
     comecar, acrescentar, tentar, firmar, largarTentativa, escolher: escolherCoisas, pegar, mudarOpcao, opcoes,
     desfazer: () => trocar(volta, ida), refazer: () => trocar(ida, volta), recado: (texto, ruim) => avisar('recado', { texto, ruim }),
     /** O último ponto clicado no mapa: é ali que a rua se divide. */

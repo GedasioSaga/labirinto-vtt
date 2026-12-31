@@ -1,6 +1,6 @@
 /** A conferência da mesa: o que nunca pode acontecer, seja qual for o gesto. Os testes e a página usam a mesma. */
 import { aguaEm, campoDoEstado } from '../../cidades/fonte/agua.js'
-import { caixaDosPontos, comprimento, distanciaDoRetangulo, retangulosSeTocam } from '../../cidades/fonte/contas.js'
+import { caixaDosPontos, distanciaDoRetangulo, retangulosSeTocam } from '../../cidades/fonte/contas.js'
 import { linhaDaRua } from '../../cidades/fonte/ruas.js'
 import { Grade, alargar, cantosDe, longeDoRetangulo } from './geometria.js'
 import { raioDoObjeto, tipoDaPeca } from './modelo.js'
@@ -53,4 +53,3 @@ export function conferir(estado) {
   for (const c of estado.casas) if (!obra.temRua(c)) dizer(c.mao || c.tranca ? 'casa dele sem rua' : 'casa sem rua', c.id)
   return erros
 }
-export const longeUmaDaOutra = (a, b) => comprimento(a.x - b.x, a.y - b.y)

@@ -3,12 +3,13 @@ import { lembrarCampo } from '../../cidades/fonte/agua.js'
 import { comFolego, criarAzulejos } from '../../cidades/fonte/azulejos.js'
 import { criarDesafios } from './desafios.js'
 import { criarFicha } from './ficha.js'
-import { colar, copiar } from './gestos.js'
+import { caixaDaCoisa, colar, copiar } from './gestos.js'
+import { juntarCaixas } from './geometria.js'
 import { icone } from './icones.js'
 import { criarMesa } from './mesa.js'
 import { TECLA_DO_PINCEL, criarPainel } from './painel.js'
 import { fazerPasseio } from './passeio.js'
-import { ABERTURA, passosDaCidade } from './terreno.js'
+import { ABERTURA, CONHECIDOS, passosDaCidade } from './terreno.js'
 import { criarTela } from './tela.js'
 import { fazerVista } from './vistas.js'
 
@@ -17,6 +18,8 @@ const $ = (id) => document.getElementById(id)
 const [FATIA_DO_PASSEIO, ESPERA_DO_PASSEIO] = [5, 450]
 const HORAS_POR_SEGUNDO = 0.32
 const RECADO_DURA = 4200
+/** Quantos passos da cidade pronta a página ensaia ao abrir. */
+const ENSAIO = 4
 
 async function abrirImagens(lista) {
   const chegando = lista.map(async ({ url, ...resto }) => { const img = new Image(); img.src = url; await img.decode(); return { img, resto } })
@@ -57,6 +60,7 @@ async function abrir() {
   let copia = null
   let ultimo = 0
   let levantando = false
+  let ondeEstava = null
 
   tela = criarTela({ mapa: $('mapa'), cima: $('cima'), mesa, azulejos, aoMudarVista: () => ficha.seguir() })
   const painel = criarPainel({
@@ -68,7 +72,7 @@ async function abrir() {
       dizer({ texto: f.cria.uso ? 'Desenhe uma plantação no chão aberto.' : 'Clique perto de uma rua para pôr a casa deste ofício.' })
     },
   })
-  const ficha = criarFicha({ casa: $('ficha'), barra: $('barrinha'), mesa, tela, aoPegarForma: (id, faz) => mesa.pegar('forma', { id, faz }) })
+  const ficha = criarFicha({ casa: $('ficha'), barra: $('barrinha'), mesa, tela, cartao: $('desafios'), aoPegarForma: (id, faz) => mesa.pegar('forma', { id, faz }) })
 
   for (const [id, ic, nome] of [['desfazer', 'desfaz', 'Desfazer'], ['refazer', 'refaz', 'Refazer'], ['jogadora', 'olho', 'Ver como jogadora'], ['menos', 'menos'], ['mais', 'mais'], ['inteira', 'cheia'], ['comecar', 'bairro']]) { $(id).prepend(icone(ic)); if (nome) $(id).append(Object.assign(document.createElement('span'), { textContent: nome })) }
 
@@ -131,15 +135,15 @@ async function abrir() {
 
   async function comecar(qual) {
     if (levantando) return
+    if (jogadora) verComo(false)
     levantando = true
-    verComo(false)
     const guardar = Boolean(mesa.firme)
     if (qual === 'grande') dizer({ texto: 'Levantando a cidade grande. Leva alguns segundos.' })
     const novo = await (qual === 'grande' ? pedirTerreno(true) : guardar ? pedirTerreno(false) : terreno)
     mesa.comecar(novo, { guardar })
     tela.medirCanvas()
     if (qual === 'grande') tela.enquadrar([200, 120, 620, 420])
-    else tela.enquadrar([ABERTURA[0] - 104, ABERTURA[1] - 72, ABERTURA[0] + 172, ABERTURA[1] + 108], 1)
+    else tela.enquadrar([ABERTURA[0] - 126, ABERTURA[1] - 72, ABERTURA[0] + 160, ABERTURA[1] + 108], 1)
     if (qual === 'cidade') {
       // Um bairro por vez: ele vê a cidade se levantar, e cada passo é o mesmo gesto que ele faria.
       for (const passo of passosDaCidade()) {
@@ -147,8 +151,7 @@ async function abrir() {
         if (r) mesa.acrescentar(r.estado, { x: 230, y: 200 })
         await new Promise((ok) => setTimeout(ok, 60))
       }
-      const [primeiro] = mesa.firme.areas
-      mesa.acrescentar({ ...mesa.firme, conhecidas: primeiro ? [primeiro.id] : [] })
+      mesa.acrescentar({ ...mesa.firme, conhecidas: mesa.firme.areas.filter((a) => CONHECIDOS.includes(a.nome)).map((a) => a.id) })
       dizer({ texto: 'Pronta. Clique em qualquer coisa para mudar.' })
     }
     if (qual === 'vazio') mesa.pegar('bairro', { forma: 'mao' })
@@ -157,6 +160,12 @@ async function abrir() {
   }
 
   function verComo(ela) {
+    // Quem vê é ela: a câmera vai para o que ela conhece, e volta para onde ele estava.
+    if (ela && !jogadora) {
+      ondeEstava = { ...tela.vista }
+      const dela = mesa.firme.areas.filter((a) => mesa.firme.conhecidas.includes(a.id))
+      if (dela.length) tela.enquadrar(juntarCaixas(dela.map((a) => caixaDaCoisa('area', a))), 1.35, 14)
+    } else if (!ela && jogadora && ondeEstava) tela.irPara(ondeEstava)
     jogadora = ela
     mesa.pegar('cursor')
     mesa.escolher([])
@@ -212,6 +221,9 @@ async function abrir() {
   painel.mostrarDesafios(desafios.feitos)
   tela.medirCanvas()
   await comecar('vazio')
+  // Um ensaio fora da vista: o primeiro gesto dele já encontra as contas quentes e responde como o décimo.
+  let ensaio = mesa.firme
+  for (const passo of passosDaCidade().slice(0, ENSAIO)) { ensaio = passo(ensaio)?.estado || ensaio; await new Promise((ok) => setTimeout(ok, 0)) }
   $('abrindo').classList.add('saiu')
   document.body.dataset.pronto = 'sim'
   // Só para medir: `index.html?medir` deixa a mesa ao alcance do teste.

@@ -68,6 +68,15 @@ export function puxar(escolha, alca, de, ate, reto) {
     return mudarForma(e, ref, p.map((v, k) => (k === alca.i || (circular && alca.i === 0 && k === n - 1) ? lugar : v)))
   }
 }
+/** A coisa como o dedo a deixa agora, sem arrumar nada em volta: só o contorno, que segue o dedo mesmo numa cidade enorme. */
+export function fantasma(ref, c, { alca, de, giro = 0, reto }, ate) {
+  const [dx, dy] = [ate[0] - de[0], ate[1] - de[1]]
+  const levar = (f) => (c.p ? { ...c, p: c.p.map(f) } : { ...c, ...(([x, y]) => ({ x, y }))(f([c.x, c.y])) })
+  if (!alca || alca.q === 'mover') return { ...levar(([x, y]) => [x + dx, y + dy]), ...(c.giro === undefined ? null : { giro: c.giro + giro }) }
+  if (alca.q === 'girar') { const a = anguloDe(alca.centro, de, ate, reto); return { ...levar((p) => girarPonto(p, alca.centro, a)), ...(c.giro === undefined ? null : { giro: c.giro + a }) } }
+  if (alca.q === 'meio') return { ...c, p: [...c.p.slice(0, alca.i + 1), ate, ...c.p.slice(alca.i + 1)] }
+  return alca.q === 'ponto' ? { ...c, p: c.p.map((v, k) => (k === alca.i ? ate : v)) } : null
+}
 export function anguloDe(centro, de, ate, reto) {
   const a = Math.atan2(ate[1] - centro[1], ate[0] - centro[0]) - Math.atan2(de[1] - centro[1], de[0] - centro[0])
   return reto ? Math.round(a / QUINZE_GRAUS) * QUINZE_GRAUS : a

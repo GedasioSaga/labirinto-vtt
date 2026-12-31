@@ -39,7 +39,8 @@ export const NPCS = [
   { id: 'n5', nome: 'Irmãos Coruja', oficio: 'estivador', sai: 21, volta: 4, nota: 'Descarregam de noite.' },
 ]
 
-const MEDIA_DE_ANDARES = 1.6
+/** Os andares que uma casa desta zona costuma ter: é com eles que "7 por casa" quer dizer mesmo uns 7. */
+const andaresDe = new Map(Object.entries(USOS).map(([v, { andares }]) => [v, andares ? andares.reduce((s, n) => s + n, 0) / andares.length : 1.6]))
 const semGente = { porCasa: 0, sai: 7, volta: 18, riqueza: 0.4, perigo: 0.3, trabalho: { carregador: 1 } }
 /** A casa fora de bairro vive como o tipo dela. */
 export const genteDaCasa = (casa, area) => (area && !USOS[area.uso].semCasa ? area.gente : USOS[casa.uso]?.gente || semGente)
@@ -48,7 +49,7 @@ export function moradoresDe(casa, area) {
   if (casa.moradores !== undefined) return casa.moradores
   const { porCasa } = genteDaCasa(casa, area)
   if (casa.especial) return porCasa ? 4 : 0
-  return porCasa ? Math.max(1, Math.round(porCasa * (0.72 + sorte(casa.id, 41) * 0.56) * (0.55 + (0.45 * casa.andares) / MEDIA_DE_ANDARES))) : 0
+  return porCasa ? Math.max(1, Math.round(porCasa * (0.72 + sorte(casa.id, 41) * 0.56) * (0.55 + (0.45 * casa.andares) / andaresDe.get(casa.uso)))) : 0
 }
 
 const guardados = new WeakMap()
@@ -76,7 +77,7 @@ export function resumoDaCasa(casa, area) {
   guardados.set(casa, resumo)
   return resumo
 }
-const idadeDe = (casa, i) => (i === 0 ? 24 + Math.floor(sorte(casa.id, 0, 43) * 40) : i === 1 ? 22 + Math.floor(sorte(casa.id, 1, 43) * 42) : Math.floor(sorte(casa.id, i, 43) ** 1.3 * 78))
+const idadeDe = (casa, i) => (i === 0 ? 24 + Math.floor(sorte(casa.id, 0, 43) * 40) : i === 1 ? 22 + Math.floor(sorte(casa.id, 1, 43) * 42) : 1 + Math.floor(sorte(casa.id, i, 43) ** 1.3 * 77))
 
 const hora = (h) => ((h % 24) + 24) % 24
 export const comoHora = (h) => { const m = Math.round(hora(h) * 60) % 1440; return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` }
@@ -104,6 +105,9 @@ export function pessoasDe(casa, area) {
   })]
 }
 export const nomeDoOficio = (oficio, ela) => OFICIOS[oficio]?.[ela ? 1 : 0] || oficio
+
+/** "3 lavradores", "1 padeiro". */
+export const quantosDe = (n, oficio) => { const nome = nomeDoOficio(oficio).toLowerCase(); return `${n.toLocaleString('pt-BR')} ${n === 1 ? nome : nome.endsWith('r') ? `${nome}es` : `${nome}s`}` }
 
 /** Os números da cidade, de um bairro (`so`: ids das áreas) ou de tudo. */
 export function contas(estado, so = null) {
@@ -145,7 +149,6 @@ export function hospedar(estado, idCasa, npc) {
   })
   return { estado: { ...estado, casas }, refs: idCasa === null ? [] : [{ tipo: 'casa', id: idCasa }] }
 }
-export const casaDoNpc = (estado, npc) => estado.casas.find((c) => c.hospedes?.includes(npc)) || null
 /** Guarda o que ele escreveu sobre a pessoa `i` da casa. */
 export const escreverPessoa = (casa, i, campos) => ({ pessoas: { ...casa.pessoas, [i]: { ...casa.pessoas?.[i], ...campos } } })
 export const areaDaCasa = (estado, casa) => (casa.area === null || casa.area === undefined ? null : areaPeloId(estado, casa.area))

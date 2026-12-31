@@ -167,11 +167,6 @@ export function mudarComPincel(contorno, traco, raio, faz) {
   return contornoDaMalha(M, 0.9)
 }
 
-export const dentroDoRetangulo = (x, y, r) => {
-  const [co, si] = [Math.cos(r.giro), Math.sin(r.giro)]
-  const [dx, dy] = [x - r.x, y - r.y]
-  return Math.abs(dx * co + dy * si) <= r.w / 2 && Math.abs(dy * co - dx * si) <= r.d / 2
-}
 /** Do ponto à beira do retângulo girado; 0 dentro. */
 export function longeDoRetangulo(x, y, r) {
   const [co, si] = [Math.cos(r.giro), Math.sin(r.giro)]
@@ -193,7 +188,6 @@ export const girarPonto = ([x, y], [cx, cy], a) => {
   return [curto(cx + (x - cx) * co - (y - cy) * si), curto(cy + (x - cx) * si + (y - cy) * co)]
 }
 export const naVolta = (a) => { const v = a % (Math.PI * 2); return Math.round((v < 0 ? v + Math.PI * 2 : v) * 1000) / 1000 }
-export const poligonoTocaCaixa = (p, c) => tocam(caixaDosPontos(p), c) && (p.some(([x, y]) => x > c[0] && x < c[2] && y > c[1] && y < c[3]) || dentroDoContorno(p, (c[0] + c[2]) / 2, (c[1] + c[3]) / 2) || p.some((a, i) => { const b = p[(i + 1) % p.length]; return cruzaCaixa(a, b, c) }))
 function cruzaCaixa(a, b, [x0, y0, x1, y1]) {
   let [t0, t1] = [0, 1]
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
@@ -222,4 +216,3 @@ export function caixaDaDiferenca(a, b) {
   }).flatMap((v) => { const i = p.indexOf(v); return [v, p[i + 1] || v, p[i - 1] || v] }))
   return fora.length ? caixaDosPontos(fora) : null
 }
-export const encostarNoMapa = (estado, x, y, folga = 0) => [entre(x, folga, estado.largura - folga), entre(y, folga, estado.altura - folga)]

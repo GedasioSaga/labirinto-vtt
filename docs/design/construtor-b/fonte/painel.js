@@ -1,7 +1,7 @@
 /** O QUE FICA NA MOLDURA: a paleta e a gaveta do pincel, os números, as vistas, o relógio e o cartão Experimente. */
 import { botao, chave, el, escolher, lista, regua, trocarMiolo } from './controles.js'
 import { DESAFIOS } from './desafios.js'
-import { NPCS, comoHora, contas, nomeDoOficio } from './gente.js'
+import { NPCS, comoHora, contas, quantosDe } from './gente.js'
 import { icone } from './icones.js'
 import { CHAOS, CORES, ESTILOS, LOJAS, MODELOS_DE_CASA, OBJETOS, TRACADOS, USOS } from './modelo.js'
 import { AGUAS, formaAtual, formasDo } from './pinceis.js'
@@ -90,7 +90,7 @@ export function criarPainel({ casas, mesa, aoVista, aoHora, aoTocar, aoPor }) {
       const n = (v) => v.toLocaleString('pt-BR')
       trocarMiolo(numeros, [
         el('p', { class: 'numero' }, el('b', {}, n(r.casas)), ' casas'), el('p', { class: 'numero' }, el('b', {}, n(r.moradores)), ' moradores'), el('p', { class: 'numero' }, el('b', {}, n(r.trabalham)), ' trabalham'),
-        r.faltam.length > 0 && el('div', { class: 'faltam', role: 'group', 'aria-label': 'Ofícios que faltam' }, el('span', {}, 'Faltam'), r.faltam.slice(0, QUANTOS).map((f) => el('button', { type: 'button', dados: { k: f.oficio }, title: `Tem ${f.tem}, esta cidade pede ${f.precisa}. Clique para pôr.`, onclick: () => aoPor(f) }, `${f.precisa - f.tem} ${nomeDoOficio(f.oficio).toLowerCase()}`))),
+        r.faltam.length > 0 && el('div', { class: 'faltam', role: 'group', 'aria-label': 'Ofícios que faltam' }, el('span', {}, 'Faltam'), r.faltam.slice(0, QUANTOS).map((f) => el('button', { type: 'button', dados: { k: f.oficio }, title: `Tem ${f.tem}, esta cidade pede ${f.precisa}. Clique para pôr.`, onclick: () => aoPor(f) }, quantosDe(f.precisa - f.tem, f.oficio)))),
       ])
     }, ESPERA_DAS_CONTAS)
   }

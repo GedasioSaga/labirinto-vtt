@@ -11,9 +11,11 @@ import { CHAOS, CORES, ESTILOS, FORMAS_DO_TELHADO, LOJAS, NOME_DA_PECA, OBJETOS,
 const [LARGURA, FOLGA] = [312, 14]
 /** Quantos ofícios a ficha mostra antes do "mais". */
 const OFICIOS_A_VISTA = 6
-const DIZ_A_RUA = { '': 'Sozinha', ponte: 'Sempre ponte', vau: 'A pé, pelo raso' }
+const NA_AGUA = [['', 'Sozinha'], ['madeira', 'De madeira'], ['pedra', 'De pedra'], ['castelo', 'Com torres'], ['nada', 'Sem ponte']]
+/** A distância da coisa até a barrinha e até a ficha, em pixels: as alças ficam nesse meio. */
+const [ACIMA, AO_LADO] = [34, 44]
 
-export function criarFicha({ casa, barra, mesa, tela, aoPegarForma }) {
+export function criarFicha({ casa, barra, mesa, tela, cartao, aoPegarForma }) {
   let aberta = true
   let quemAbriu = null
   const fazer = (f, op) => mesa.firmar(f, op)
@@ -33,29 +35,39 @@ export function criarFicha({ casa, barra, mesa, tela, aoPegarForma }) {
     seguir()
   }
 
-  /** Põe a barrinha em cima da coisa e a ficha do lado que tiver espaço, sem sair do mapa. */
+  /**
+   * A barrinha em cima da coisa, a ficha do lado que tiver espaço. Nenhuma das duas cobre a outra nem o cartão Experimente:
+   * se a barrinha não tem para onde ir, a ficha encurta e rola.
+   */
   function seguir() {
     if (barra.hidden) return
     const a = tela.ancora()
     if (!a) return
-    const [L, A] = [window.innerWidth, window.innerHeight]
-    const { width: bw, height: bh } = barra.getBoundingClientRect()
     const prende = (v, de, ate) => Math.max(de, Math.min(ate, v))
-    const [esq, topo, dir, pe] = [ESQUERDA, TOPO, L - 12, A - 74]
-    const meio = (a[0] + a[2]) / 2
-    const by = a[1] - bh - 34 > topo ? a[1] - bh - 34 : a[3] + 34
-    const bx = prende(meio - bw / 2, esq, dir - bw)
-    barra.style.transform = `translate(${Math.round(bx)}px, ${Math.round(prende(by, topo, pe - bh))}px)`
-    if (casa.hidden) return
-    const h = casa.offsetHeight
-    const cabeNaDireita = a[2] + 44 + LARGURA < dir
-    const cabeNaEsquerda = a[0] - 44 - LARGURA > esq
-    const fx = cabeNaDireita ? a[2] + 44 : cabeNaEsquerda ? a[0] - 44 - LARGURA : dir - LARGURA
-    let fy = prende(a[1] - 20, topo, pe - h)
-    // Se a barrinha caiu no mesmo lugar, a ficha desce para baixo dela.
-    const y = prende(by, topo, pe - bh)
-    if (fx < bx + bw + FOLGA && fx + LARGURA > bx - FOLGA && fy < y + bh + FOLGA && fy + h > y - FOLGA) fy = prende(y + bh + FOLGA, topo, pe - h)
-    casa.style.transform = `translate(${Math.round(prende(fx, esq, dir - LARGURA))}px, ${Math.round(fy)}px)`
+    const { width: bw, height: bh } = barra.getBoundingClientRect()
+    const c = cartao.getBoundingClientRect()
+    const [esq, topo, pe] = [ESQUERDA, TOPO, window.innerHeight - 74]
+    const dir = window.innerWidth - 12
+    const dirDaFicha = c.width && c.height > 60 ? c.left - 12 : dir
+    let bx = prende((a[0] + a[2]) / 2 - bw / 2, esq, dir - bw)
+    const by = prende(a[1] - bh - ACIMA > topo ? a[1] - bh - ACIMA : a[3] + ACIMA, topo, pe - bh)
+    if (by < c.bottom + FOLGA) bx = Math.min(bx, dirDaFicha - bw)
+    if (!casa.hidden) {
+      casa.style.maxHeight = ''
+      const h = casa.offsetHeight
+      const naDireita = a[2] + AO_LADO + LARGURA < dirDaFicha
+      const naEsquerda = a[0] - AO_LADO - LARGURA > esq
+      const aDireita = naDireita || (!naEsquerda && (a[0] + a[2]) / 2 < (esq + dirDaFicha) / 2)
+      const fx = naDireita ? a[2] + AO_LADO : naEsquerda ? a[0] - AO_LADO - LARGURA : aDireita ? dirDaFicha - LARGURA : esq
+      let fy = prende(a[1] - 20, topo, pe - h)
+      if (fy < by + bh + FOLGA && fy + h > by - FOLGA) {
+        const livre = aDireita ? fx - FOLGA - bw : fx + LARGURA + FOLGA
+        if (aDireita ? livre >= esq : livre + bw <= dir) bx = aDireita ? Math.min(bx, livre) : Math.max(bx, livre)
+        else { fy = by + bh + FOLGA; casa.style.maxHeight = `${Math.round(pe - fy)}px` }
+      }
+      casa.style.transform = `translate(${Math.round(fx)}px, ${Math.round(fy)}px)`
+    }
+    barra.style.transform = `translate(${Math.round(bx)}px, ${Math.round(by)}px)`
   }
 
   // ---------------------------------------------------------------- peças que se repetem
@@ -194,7 +206,7 @@ export function criarFicha({ casa, barra, mesa, tela, aoPegarForma }) {
     const escrever = (campos) => mudar(escreverPessoa(c, p.i, campos))
     const rotina = p.oficio ? `Sai ${comoHora(p.sai)}, volta ${comoHora(p.volta)}` : 'Fica por aqui'
     return el('li', { class: p.npc ? 'e-npc' : '' },
-      el('button', { type: 'button', class: 'gente__linha', 'aria-expanded': String(abre), dados: { k: chaveDela }, onclick: () => { quemAbriu = abre ? null : chaveDela; mostrar() } }, el('i', { estilo: { background: RAMOS[ramoDo(p.oficio)]?.[1] || '#8a8478' } }), el('span', {}, el('b', {}, p.nome), el('small', {}, `${p.titulo}${p.idade !== undefined ? `, ${p.idade} anos` : ''}. ${rotina}`)), icone('seta')),
+      el('button', { type: 'button', class: 'gente__linha', 'aria-expanded': String(abre), dados: { k: chaveDela }, onclick: () => { quemAbriu = abre ? null : chaveDela; mostrar() } }, el('i', { estilo: { background: RAMOS[ramoDo(p.oficio)]?.[1] || '#8a8478' } }), el('span', {}, el('b', {}, p.nome), el('small', {}, `${p.titulo}${p.idade !== undefined ? `, ${p.idade} ano${p.idade === 1 ? '' : 's'}` : ''}. ${rotina}`)), icone('seta')),
       abre && (p.npc
         ? el('div', { class: 'gente__mais' }, el('p', { class: 'nota' }, `Personagem do mestre. ${p.nota}`), botao('Tirar desta casa', () => fazer((e) => ({ ...hospedar(e, null, p.npc), refs: [{ tipo: 'casa', id: c.id }] }), { gesto: 'npc' }), { ic: 'fechar' }))
         : el('div', { class: 'gente__mais' }, texto('Nome da pessoa', p.nome, (nome) => escrever({ nome })), lista('Ofício', [['', 'Não trabalha fora'], ...Object.keys(OFICIOS).map((o) => [o, nomeDoOficio(o, p.ela)])], p.oficio || '', (o) => escrever(o ? { oficio: o, sai: p.sai ?? 7, volta: p.volta ?? 18 } : { oficio: null })),
@@ -214,8 +226,8 @@ export function criarFicha({ casa, barra, mesa, tela, aoPegarForma }) {
         !naAgua && botao('Juntar', () => fazer((e) => G.juntarRuas(e, r.id), { gesto: 'rua mudou', naoDeu: 'Nenhuma rua encosta na ponta desta. Puxe a ponta até outra e tente de novo.' }), { ic: 'juntar', desliga: !G.vizinhaDaPonta(mesa.firme, r.id), dica: 'Vira uma rua só com a que encosta na ponta' }),
         !naAgua && botao('Apagar o trecho', () => fazer((e) => G.apagarTrecho(e, r.id, ...aqui()), { gesto: 'apagar' }), { ic: 'trecho', dica: 'De um cruzamento ao outro' }), ...deTodas([ref]),
       ],
-      corpo: [regua('Largura', r.largura, { de: 1.2, ate: 8, passo: 0.2, diz: (v) => `${String(v).replace('.', ',')} quadrados` }, (largura) => mudar({ largura }), vivo((largura) => (e) => G.mudarRua(e, r.id, { largura }))), escolher('Chão', Object.entries(CHAOS), r.chao, (chao) => mudar({ chao }), { colunas: 3 }),
-        !r.feitio && escolher('Quando cruza a água', Object.entries(DIZ_A_RUA), r.travessia || '', (v) => mudar({ travessia: v || undefined }), { colunas: 1 })],
+      corpo: [regua('Largura', r.largura, { de: 1.2, ate: 8, passo: 0.2, diz: (v) => `${String(v).replace('.', ',')} quadrados` }, (largura) => mudar({ largura }), vivo((largura) => (e) => G.mudarRua(e, r.id, { largura }))), r.feitio !== 'quebramar' && r.feitio !== 'cais' && r.feitio !== 'pier' && escolher('Chão', Object.entries(CHAOS), r.chao, (chao) => mudar({ chao }), { colunas: 3 }),
+        !r.feitio && escolher('Ponte sobre a água', NA_AGUA, r.travessia || '', (v) => mudar({ travessia: v || undefined }), { colunas: 2 })],
     }
   }
   function doMuro(m, ref) {
