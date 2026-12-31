@@ -25,9 +25,11 @@ export interface ArquivoSoLeitura {
 interface SoLeituraState {
   /** Chave → arquivo aberto só para leitura. Vazio = tudo grava normalmente. */
   arquivos: Readonly<Record<string, ArquivoSoLeitura>>
+  /** Chave → o texto do aviso que o mestre dispensou. Mora aqui, e não na pilha: ela nasce de novo a cada troca de tela. */
+  dispensados: Readonly<Record<string, string>>
 }
 
-export const useSoLeituraStore = create<SoLeituraState>()(() => ({ arquivos: {} }))
+export const useSoLeituraStore = create<SoLeituraState>()(() => ({ arquivos: {}, dispensados: {} }))
 
 export function marcarSoLeitura(chave: string, arquivo: ArquivoComFormato, motivo: MotivoDaRecusa): void {
   const atual = useSoLeituraStore.getState().arquivos[chave]
