@@ -5,6 +5,7 @@
 import type { Pin } from '../../types/map'
 import type { EstiloDoPino, FraseDoPino, IntencaoDoPino, RegraDoPino } from '../../types/mapa/pinosDeIntencao'
 import { casasAoChegar } from '../../lib/cenarioDoPino'
+import { ehLoja } from '../loja/regrasDoPino'
 import { FAZERES, idDeFraseLivre, listaDaFrase } from './frases'
 import { INTENCOES } from './intencoes'
 import { frasesDoModelo, regraDoModelo } from './modelos'
@@ -68,9 +69,9 @@ export function virarNovo(pin: Pin, intencao: IntencaoDoPino = intencaoProvavel(
 }
 
 /** Qual das onze combina com o que o pino de antes já faz. */
-export function intencaoProvavel(pin: Pick<Pin, 'kind' | 'loja' | 'colecao' | 'item' | 'falas' | 'secret'>): IntencaoDoPino {
+export function intencaoProvavel(pin: Pick<Pin, 'kind' | 'loja' | 'vitrine' | 'colecao' | 'item' | 'falas' | 'secret'>): IntencaoDoPino {
   if (pin.kind === 'viagem') return 'passagem'
-  if (pin.loja !== undefined && pin.loja.length > 0) return 'loja'
+  if (ehLoja(pin)) return 'loja'
   if (pin.secret === true) return 'nota'
   if (pin.item !== undefined) return 'tesouro'
   if (pin.falas !== undefined) return 'alguem'

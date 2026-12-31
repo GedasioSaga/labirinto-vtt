@@ -40,14 +40,19 @@ import { montarRedeDePesca } from '../meioTermo/moveis/redeDePesca'
 import { montarSacosDeGrao } from '../meioTermo/moveis/sacosDeGrao'
 import { montarToldoListrado } from '../meioTermo/moveis/toldoListrado'
 import { montarTorreDePedra } from '../meioTermo/moveis/torreDePedra'
+import { montarMuroEmRuina } from '../meioTermo/moveis/muroEmRuina'
+import { montarTorreEmRuina } from '../meioTermo/moveis/torreEmRuina'
 import { montarTroncos } from '../meioTermo/moveis/troncos'
 import { montarVaralDeRoupa } from '../meioTermo/moveis/varalDeRoupa'
 import { versoesDoBarcoComVela } from '../meioTermo/moveis/versoes/barcoComVelaVersoes'
 import { versoesDoNavioAtracado } from '../meioTermo/moveis/versoes/navioAtracadoVersoes'
 import { mistura } from '../../regras/cidade/contas'
-import { ehPlantaDoSul, pintarPlantaDoSul, type NomeDaPlantaDoSul } from './branca/pecasBrancas'
+import { PLANTAS_DO_SUL } from './branca/pecasBrancas'
 import { metadeDaImagem, type ImagemDoNivel } from './imagemDoNivel'
+import { PINHEIROS } from './imperio/pinheiros'
+import { PECAS_DO_TERRENO, alturaDaPecaDoTerreno, comSombraNoChao } from './terreno/pecasDoTerreno'
 import { PX } from './medida'
+import { pintarPorRelevo, type Planta } from './relevo'
 
 export { PX }
 /** Quantas vezes a peça se divide ao meio: de longe ela cintilaria. */
@@ -95,15 +100,20 @@ function nosQuatroRumos<N extends string>(nome: N, montar: MontarMovel, casasW: 
   return { [`${nome}0`]: rumo(0), [`${nome}90`]: rumo(90), [`${nome}180`]: rumo(180), [`${nome}270`]: rumo(270) } as Rumos<N> // as: o TypeScript não junta o nome genérico às quatro chaves escritas aqui
 }
 
-/** As que o pintor desenha direto no azulejo (`branca/enfeitesBrancos.ts`): não têm imagem guardada. */
-type NoAzulejo = 'sol0' | 'sol1' | 'farolete' | 'campanario' | 'moinho'
-const NO_AZULEJO: Readonly<Record<NoAzulejo, true>> = { sol0: true, sol1: true, farolete: true, campanario: true, moinho: true }
+/** As que o pintor desenha direto no azulejo (`branca/enfeitesBrancos.ts`, `terreno/pintorDoTerreno.ts`): não têm imagem guardada. */
+type NoAzulejo = 'sol0' | 'sol1' | 'farolete' | 'campanario' | 'moinho' | 'puas'
+const NO_AZULEJO: Readonly<Record<NoAzulejo, true>> = { sol0: true, sol1: true, farolete: true, campanario: true, moinho: true, puas: true }
 /** As do quintal, que vão no arquivo pelo número, e as torres da muralha, que não são quintal. */
 export type NomeDaPecaPintada = Exclude<NomeDaPecaDoQuintal, NoAzulejo> | 'torre' | 'torreao'
 export const temImagem = (nome: NomeDaPecaDoQuintal): nome is Exclude<NomeDaPecaDoQuintal, NoAzulejo> => !Object.hasOwn(NO_AZULEJO, nome)
 
+/** As que são pintadas ponto a ponto, pela altura de cada um. */
+const DE_RELEVO = { ...PLANTAS_DO_SUL, ...PINHEIROS, ...PECAS_DO_TERRENO }
+type NomeDeRelevo = keyof typeof DE_RELEVO
+const ehDeRelevo = (nome: string): nome is NomeDeRelevo => Object.hasOwn(DE_RELEVO, nome)
+
 /** Os dois jeitos da peça comprida (0 e 90) têm a mesma pegada: no de 90 a luz já conta com o quarto de volta. */
-const CENAS: Readonly<Record<Exclude<NomeDaPecaPintada, NomeDaPlantaDoSul>, () => Cena>> = {
+const CENAS: Readonly<Record<Exclude<NomeDaPecaPintada, NomeDeRelevo>, () => Cena>> = {
   torre: movel('torreDePedra', montarTorreDePedra, 4, 4, 0, 3),
   torreao: movel('torreDePedra', montarTorreDePedra, 3, 3, 0, 5),
   barraca0: movel('barraca', montarBarraca, 2, 2, 0, 3),
@@ -144,6 +154,10 @@ const CENAS: Readonly<Record<Exclude<NomeDaPecaPintada, NomeDaPlantaDoSul>, () =
   ...nosQuatroRumos('balsa', montarJangada, 5.5, 3.4, 3),
   ...nosQuatroRumos('bote', montarBote, 3, 1.4, 3),
   ...nosQuatroRumos('guindaste', montarGuindasteDePorto, 3, 2, 3),
+  guindaste: emGraus(montarGuindasteDePorto, 3, 2, 0, 3),
+  torreEmRuina: emGraus(montarTorreEmRuina, 5, 5, 0, 3),
+  muroEmRuina0: movel('muroEmRuina', montarMuroEmRuina, 3, 2, 0, 3),
+  muroEmRuina1: movel('muroEmRuina', montarMuroEmRuina, 2, 2, 90, 6),
   caixas: movel('pilhaDeCaixas', montarPilhaDeCaixas, 2, 2, 0, 3),
   sacos: movel('sacosDeGrao', montarSacosDeGrao, 1, 1, 0, 3),
   cordas: movel('cordasEnroladas', montarCordasEnroladas, 1, 1, 0, 3),
@@ -162,7 +176,7 @@ const CENAS: Readonly<Record<Exclude<NomeDaPecaPintada, NomeDaPlantaDoSul>, () =
 
 /** O giro que falta à imagem: a peça em pé guarda só o que sobra do quarto de volta. */
 export const giroDaImagem = (nome: NomeDaPecaPintada): number => (Number(/(?:90|180|270)$/.exec(nome)?.[0] ?? 0) * Math.PI) / 180
-export const ehCopa = (nome: NomeDaPecaDoQuintal): boolean => nome.startsWith('copa') || nome.startsWith('moita') || nome.startsWith('palmeira')
+export const ehCopa = (nome: NomeDaPecaDoQuintal): boolean => nome.startsWith('copa') || nome.startsWith('moita') || nome.startsWith('palmeira') || nome.startsWith('pinheiro')
 
 const prontas = new Map<NomeDaPecaPintada, PecaPintada>()
 
@@ -170,7 +184,7 @@ const prontas = new Map<NomeDaPecaPintada, PecaPintada>()
 export function pecaDoQuintal(nome: NomeDaPecaPintada): PecaPintada {
   const pronta = prontas.get(nome)
   if (pronta !== undefined) return pronta
-  const peca = ehPlantaDoSul(nome) ? plantaDoSul(nome) : daCena(CENAS[nome]())
+  const peca = ehDeRelevo(nome) ? deRelevo(DE_RELEVO[nome](), Object.hasOwn(PECAS_DO_TERRENO, nome) ? alturaDaPecaDoTerreno(nome) : 0) : daCena(CENAS[nome]())
   prontas.set(nome, peca)
   return peca
 }
@@ -181,9 +195,11 @@ function comMetades(L: number, A: number, px: Float32Array): readonly ImagemDoNi
   return mips
 }
 
-function plantaDoSul(nome: NomeDaPlantaDoSul): PecaPintada {
-  const { lado, px } = pintarPlantaDoSul(nome)
-  return { x: -lado / 2, y: -lado / 2, L: lado, A: lado, mips: comMetades(lado, lado, px) }
+/** `altura`: a de quem traz a sombra pintada no chão; 0 = o pintor é que a põe, se a peça tem. */
+function deRelevo(planta: Planta, altura: number): PecaPintada {
+  const pintada = pintarPorRelevo(planta)
+  const { L, A, px } = altura === 0 ? pintada : comSombraNoChao(pintada, altura)
+  return { x: -L / 2, y: -A / 2, L, A, mips: comMetades(L, A, px) }
 }
 
 function daCena(cena: Cena): PecaPintada {

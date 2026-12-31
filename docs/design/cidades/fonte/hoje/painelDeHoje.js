@@ -25,7 +25,7 @@ export const DICAS_DE_HOJE = {
   apagar: 'Clique numa construção ou numa via. O lote da construção apagada fica vazio.',
 }
 
-export function criarCartoesDeHoje({ mesa, acertar, aoAcertar, el, cabeca, corpo, opcoes, faixa, medida, liga, fim, quantas }) {
+export function criarCartoesDeHoje({ chaoDoBairro, mesa, acertar, aoAcertar, el, cabeca, corpo, opcoes, faixa, medida, liga, fim, quantas }) {
   const novo = () => mesa.novo.hoje[mesa.estado.tema]
   const usos = () => USOS[mesa.estado.tema]
 
@@ -67,6 +67,7 @@ export function criarCartoesDeHoje({ mesa, acertar, aoAcertar, el, cabeca, corpo
       corpo(
         sorteio,
         ...escolhas(ler, { anda: (m) => mesa.experimentar('bairro', id, m), para: (m) => mesa.firmar('bairro', id, m), clica: (m) => mesa.mudar('bairro', id, m) }),
+        ...(ler().nivel ? [] : chaoDoBairro(() => [id])),
         ler().nivel ? el('p', { className: 'gr-nota' }, 'A jogadora anda na rua, embaixo: o que está em cima da plataforma ela ainda não vê.') : null,
         vazios,
         fim(ler().nivel ? 'Apagar a plataforma' : 'Apagar o bairro', { tipo: 'bairro', id }),

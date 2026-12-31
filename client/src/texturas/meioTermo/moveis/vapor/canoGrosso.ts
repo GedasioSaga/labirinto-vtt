@@ -11,6 +11,7 @@
  */
 import { misturar } from '../../../ruido'
 import { ACO, type Obra, type Pincel } from '../apoioDaLoja'
+import { OLEO_GROSSO, porPocaDeOleo } from '../dieselpunk/apoio'
 import { naPegada } from '../apoioDaCasaEDoHospital'
 import { G, type ContextoDoMovel, type MontarMovel } from '../contexto'
 import { barra, cadeia, caixa, elipse, uniao, type Caixa, type Forma, type Ponto } from '../formas'
@@ -135,6 +136,12 @@ export const canoGrosso: VersoesDaMaquina = {
     const q = o.em(-14, 0, 0.95)
     q.bloco(uniao(barra(0, 0, 25, 0, 5), elipse(25, 0, 4.4, 4.4)), ALTO + 5, ALTO + 9, VERMELHO_DO_REGISTRO, 32, { camada: 6, bisel: 1.4, contorno: 0.52, metal: 0.2 })
     q.bloco(elipse(0, 0, 4.4, 4.4), ALTO + 6, ALTO + 13, ACO, 34, { camada: 6, bisel: 1.6, contorno: 0.48, metal: 0.4 })
+  })),
+  // O dieselpunk (31/12/2026): o fio de óleo que escorre da luva e a poça embaixo.
+  vazandoOleo: parado(canoDe(reto, (o, a, _b, { m }) => {
+    porPocaDeOleo(o, 3, 25, 12, 8)
+    porLuvasDoReto(o, a, m.cano)
+    o.chapa(uniao(barra(6, 2, 6, 22, 4.6), elipse(6, 3, 9, 4.6)), ALTO + 3.4, OLEO_GROSSO, 20, { camada: 4, contorno: 0.3, pincel: (x, _y, s) => { if (Math.abs(x - 5) < 1) s[3] += 0.34 } })
   })),
   juntaVazando: parado(canoDe(reto, (o, a, _b, { m }) => {
     o.chapa(uniao(elipse(4, 26, 15, 6), elipse(-8, 24, 9, 4)), 0.3, AGUA_VIVA, 8, { camada: 1, alfa: 0.44, contorno: 0.2, suave: 1.2 })

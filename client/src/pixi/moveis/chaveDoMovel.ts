@@ -21,6 +21,7 @@ import { ehMovelDeImagem } from '../../lib/mobilia/moveisDeImagem'
 import { perfilDoTresQuartos, pintaOGiroNaTresQuartos, subidaDoPontoNaTresQuartos } from '../../texturas/meioTermo/moveis/tresQuartos'
 import { pivoNoObjeto } from '../../lib/mobilia/animadores'
 import { G } from '../../texturas/meioTermo/moveis/contexto'
+import { DE_ANTES_COM_COR } from '../../texturas/meioTermo/moveis/dieselpunk/deAntes'
 import { desvioDaProjecao } from '../../texturas/meioTermo/moveis/motor'
 import { ehMovelQueAcende } from '../../lib/mobilia/fogoDeCasa'
 import { chaveDoTracado } from '../../lib/mobilia/muroDeFogo'
@@ -260,7 +261,8 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
   // não dividem a imagem, e os de traço igual (o copiado e colado), sim.
   const parcial = { vistaDoMapa: 'de-cima' as VistaDoMapa, forma: formaDoTapete(prop), ...curvaDaCerca(prop), ...(prop.mobilia === 'muroDeFogo' ? { chaveDaCurva: chaveDoTracado(prop.tracado) } : {}) }
   // A semente sai sempre do desenho "de cima": o mesmo móvel tem o mesmo veio nas duas vistas.
-  const semente = sementeDoTexto(textoDoDesenho({ ...parcial, desenho: semSemente }))
+  // A cor que uma peça antiga ganhou depois fica de fora: o arame e o gerador dos mapas de antes seguem com o mesmo grão.
+  const semente = sementeDoTexto(textoDoDesenho({ ...parcial, desenho: Object.hasOwn(DE_ANTES_COM_COR, tipo) ? { ...semSemente, materiais: [] } : semSemente }))
   // O desenho leva a forma do tapete, a volta da cerca (já quantizada pela flecha) e o quarto de volta pintado
   // (que entra no texto da chave: até 4 imagens por móvel girado): é o que a cena da imagem lê.
   // A VERSÃO (I0-a) entra DEPOIS da semente: trocar a versão não troca o veio da madeira nem o desenho das pedras.

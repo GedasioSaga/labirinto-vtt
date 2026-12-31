@@ -4,9 +4,12 @@
  */
 import { buildCorridorShape, buildFormaLivre } from '../../lib/floorTool'
 import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
-import type { FloorShape, MaterialDaParede, TipoMobilia } from '../../types/map'
+import type { TelhadoPronto } from '../../lib/telhado/telhadoDaSala'
+import type { FloorShape, MaterialDaParede, Prop, TipoMobilia } from '../../types/map'
+import type { TipoDoTrilho } from '../../types/mapa/ferrovia'
 import type { FazerDaGente } from '../../types/mapa/genteDeFundo'
 import type { TamanhoDoLugar } from '../../types/mapa/lugares'
+import type { Vagao } from '../../types/mapa/trens'
 import { cantosDoRetangulo, distanciaAoTrecho, retangulosSeTocam, type Cantos, type Ponto } from '../cidade/contas'
 import { sorteioDaSemente } from '../interior/arranjo'
 
@@ -14,6 +17,8 @@ export interface ChaoDaPlanta {
   readonly forma: FloorShape
   readonly material: string
   readonly borda: number
+  /** Pintado por cima do chão das salas: a grelha, a poça de óleo e o tapete de chapa que ficam dentro delas. */
+  readonly dentro?: true
 }
 
 export interface SalaDaPlanta {
@@ -27,6 +32,12 @@ export interface SalaDaPlanta {
   readonly principal?: true
   /** As arestas que já são da sala do lado: não levam outra parede. */
   readonly semParede?: readonly number[]
+  /** O telhado inteiro, com a forma e as opções dele: ganha de `teto`. */
+  readonly vestir?: TelhadoPronto
+  /** A sala que perdeu o teto. */
+  readonly semTeto?: true
+  /** A faixa das paredes leva a cor do lugar. */
+  readonly pintada?: true
 }
 
 export interface MuroDaPlanta {
@@ -34,6 +45,18 @@ export interface MuroDaPlanta {
   readonly ate: Ponto
   readonly material: MaterialDaParede
   readonly espessura: number
+  /** Baixo, de grade ou de vidro: barra o passo e deixa ver do outro lado. */
+  readonly vazado?: true
+  readonly pintado?: true
+}
+
+export interface AguaDaPlanta {
+  readonly pontos: readonly Ponto[]
+  readonly tipo: 'lago' | 'mar'
+  /** Entra-se nela andando. Ausente = barra a ficha. */
+  readonly passa?: true
+  /** `#rrggbb`. Ausente = o turquesa dos lagos. */
+  readonly cor?: string
 }
 
 export interface PortaDaPlanta {
@@ -51,6 +74,8 @@ export interface ObjetoDaPlanta {
   readonly vezes: number
   /** O letreiro dele mostra o nome do lugar. */
   readonly placa?: true
+  /** O que a peça já traz mudado: o som, o texto, os efeitos ligados ou não. */
+  readonly mais?: Pick<Prop, 'som' | 'luminoso' | 'efeitos'>
 }
 
 export interface ArvoreDaPlanta {
@@ -70,6 +95,42 @@ export interface GenteDaPlanta {
   readonly nome: string
 }
 
+/** Outro andar da mesma planta, sobre a mesma pegada: `desnivel` 1 é o de cima, -1 o subterrâneo. */
+export interface AndarDaPlanta extends Pick<PlantaDoLugar, 'chaos' | 'salas' | 'muros' | 'portas' | 'objetos' | 'gente' | 'visitas'> {
+  readonly desnivel: number
+}
+
+/** A escada que troca a ficha de andar no mesmo ponto. `de` é a boca. */
+export interface EscadaDaPlanta {
+  readonly de: Ponto
+  readonly ate: Ponto
+  readonly largura: number
+  /** O andar em que ela está e o outro a que leva, em desníveis. */
+  readonly noAndar: number
+  readonly leva: number
+}
+
+export interface ElevadorDaPlanta {
+  /** O meio dele. */
+  readonly em: Ponto
+  readonly largura: number
+  readonly altura: number
+  readonly paradas: readonly number[]
+}
+
+export interface TrilhoDaPlanta {
+  readonly pontos: readonly Ponto[]
+  readonly tipo: TipoDoTrilho
+}
+
+export interface TremDaPlanta {
+  /** Em que linha da lista `trilhos`, e perto de que ponto. */
+  readonly trilho: number
+  readonly em: Ponto
+  readonly vagoes: readonly Omit<Vagao, 'id'>[]
+  readonly sozinho?: true
+}
+
 export interface PlantaDoLugar {
   readonly largura: number
   readonly altura: number
@@ -79,12 +140,17 @@ export interface PlantaDoLugar {
   readonly portas: readonly PortaDaPlanta[]
   readonly objetos: readonly ObjetoDaPlanta[]
   readonly arvores: readonly ArvoreDaPlanta[]
-  readonly aguas: readonly (readonly Ponto[])[]
+  readonly aguas: readonly AguaDaPlanta[]
   readonly gente: readonly GenteDaPlanta[]
   /** Por onde se entra. */
   readonly entrada: Ponto
   /** Aonde uma ficha tem de conseguir chegar. */
   readonly visitas: readonly Ponto[]
+  readonly andares?: readonly AndarDaPlanta[]
+  readonly escadas?: readonly EscadaDaPlanta[]
+  readonly elevadores?: readonly ElevadorDaPlanta[]
+  readonly trilhos?: readonly TrilhoDaPlanta[]
+  readonly trem?: TremDaPlanta
 }
 
 /** O que é redondo ocupa um círculo, e não a caixa. */
@@ -104,6 +170,7 @@ export interface JeitoDaPeca {
   readonly placa?: true
   /** Quanto de vão deixar em volta. Ausente = 0,3 casa. */
   readonly folga?: number
+  readonly mais?: ObjetoDaPlanta['mais']
 }
 
 /** Os cantos de uma caixa girada em graus. */
@@ -112,8 +179,11 @@ const cantosEmGraus = ([x, y]: Ponto, largura: number, altura: number, graus: nu
 const doisDecimais = (v: number): number => Math.round(v * 100) / 100
 const CONTORNO = 72
 
+/** O canto do terreno: o do passeio é bem redondo. Número maior = canto mais reto. */
+const CANTO_DO_PASSEIO = 3.4
+
 /** A obra de uma planta: anota o que entra, sabe o que está livre e sorteia pela semente. */
-export function comecarObra(semente: number, largura: number, altura: number) {
+export function comecarObra(semente: number, largura: number, altura: number, canto = CANTO_DO_PASSEIO) {
   const sorte = sorteioDaSemente(semente)
   const chaos: ChaoDaPlanta[] = []
   /** O mato debaixo das moitas: entra logo acima do terreno, embaixo das alamedas. */
@@ -123,7 +193,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   const portas: PortaDaPlanta[] = []
   const objetos: ObjetoDaPlanta[] = []
   const arvores: ArvoreDaPlanta[] = []
-  const aguas: (readonly Ponto[])[] = []
+  const aguas: AguaDaPlanta[] = []
   const ocupados: Ocupado[] = []
   const caminhos: { readonly pontos: readonly Ponto[]; readonly meia: number }[] = []
   const [mx, my] = [largura / 2, altura / 2]
@@ -133,7 +203,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   const torto = (v: number, quanto = 0.35): number => v + entre(-quanto, quanto)
 
   /** De 0 (no meio) a 1 (na beira do terreno): o canto é arredondado. */
-  const naBeira = (x: number, y: number): number => (Math.abs((x - mx) / mx) ** 3.4 + Math.abs((y - my) / my) ** 3.4) ** (1 / 3.4)
+  const naBeira = (x: number, y: number): number => (Math.abs((x - mx) / mx) ** canto + Math.abs((y - my) / my) ** canto) ** (1 / canto)
   const dentro = (x: number, y: number, folga = 0): boolean => naBeira(mx + Math.sign(x - mx) * (Math.abs(x - mx) + folga), my + Math.sign(y - my) * (Math.abs(y - my) + folga)) <= 0.97
 
   const doCaminho = (x: number, y: number): number => {
@@ -179,7 +249,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
     ocupados.push(ocupar(tipo, em, jeito))
     objetos.push({
       tipo, em: [doisDecimais(em[0]), doisDecimais(em[1])], giro: Math.round(jeito.giro ?? 0), vezes: jeito.vezes ?? 1,
-      ...(jeito.versao === undefined ? {} : { versao: jeito.versao }), ...(jeito.placa === undefined ? {} : { placa: jeito.placa }),
+      ...(jeito.versao === undefined ? {} : { versao: jeito.versao }), ...(jeito.placa === undefined ? {} : { placa: jeito.placa }), ...(jeito.mais === undefined ? {} : { mais: jeito.mais }),
     })
   }
   /** Põe a peça aqui ou no lugar livre mais perto, até `longe` casas; `null` = não coube. */
@@ -201,6 +271,14 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   const reservar = (em: Ponto, raio: number): void => {
     ocupados.push({ em, raio, redondo: true, cantos: cantosEmGraus(em, raio * 2, raio * 2, 0) })
   }
+  /** O mesmo para uma caixa: uma parede, o elevador, a escada. */
+  const reservarCaixa = (em: Ponto, largura: number, altura: number, giro = 0): void => {
+    ocupados.push({ em, raio: Math.hypot(largura, altura) / 2, redondo: false, cantos: cantosEmGraus(em, largura, altura, giro) })
+  }
+  /** Um muro de canto a canto, que fecha a volta. */
+  const cercar = (pontos: readonly Ponto[], jeito: Omit<MuroDaPlanta, 'de' | 'ate'>): void => {
+    for (let i = 0; i < pontos.length; i += 1) muros.push({ ...jeito, de: pontos[i], ate: pontos[(i + 1) % pontos.length] })
+  }
 
   /** Uma alameda: o chão e a faixa em que nada barra. */
   const alameda = (meia: number, material: string, pontos: readonly Ponto[], borda = 0.5): void => {
@@ -215,22 +293,22 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   /** Só a faixa livre, sem chão próprio. */
   const passagem = (meia: number, pontos: readonly Ponto[]): void => void caminhos.push({ pontos, meia })
 
-  /** O terreno: um contorno torto, sem canto reto. */
+  /** O terreno: um contorno torto, com o canto da obra. */
   const terreno = (material: string, borda = 0.7): void => {
     const ondas = [entre(0, 6), entre(0, 6), entre(0, 6)]
     const pontos = Array.from({ length: CONTORNO }, (_, i) => {
       const a = (i / CONTORNO) * Math.PI * 2
       const [c, s] = [Math.cos(a), Math.sin(a)]
-      const ate = 1 / (Math.abs(c) ** 3.4 + Math.abs(s) ** 3.4) ** (1 / 3.4)
+      const ate = 1 / (Math.abs(c) ** canto + Math.abs(s) ** canto) ** (1 / canto)
       const onda = 0.985 + 0.011 * Math.sin(a * 3 + ondas[0]) + 0.008 * Math.sin(a * 5 + ondas[1]) + 0.006 * Math.sin(a * 8 + ondas[2])
       return { x: mx + c * ate * mx * Math.min(1, onda), y: my + s * ate * my * Math.min(1, onda) }
     })
     const forma = buildFormaLivre(pontos)
     if (forma !== null) chaos.push({ forma, material, borda })
   }
-  const canteiro = (pontos: readonly Ponto[], material: string, borda = 0.5): void => {
+  const canteiro = (pontos: readonly Ponto[], material: string, borda = 0.5, dentro = false): void => {
     const forma = buildFormaLivre(pontos.map(([x, y]) => ({ x, y })))
-    if (forma !== null) chaos.push({ forma, material, borda })
+    if (forma !== null) chaos.push({ forma, material, borda, ...(dentro ? { dentro: true } : {}) })
   }
 
   const COPAS = ['copa-redonda', 'copa-redonda-oliva', 'copa-redonda-meia-luz'] as const
@@ -271,7 +349,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
     for (let i = 0; i < quantas; i += 1) {
       a += ((Math.PI * 2) / quantas) * entre(0.6, 1.4)
       const [c, s] = [Math.cos(a), Math.sin(a)]
-      const ate = 1 / (Math.abs(c) ** 3.4 + Math.abs(s) ** 3.4) ** (1 / 3.4)
+      const ate = 1 / (Math.abs(c) ** canto + Math.abs(s) ** canto) ** (1 / canto)
       // A que não cabe na beira tenta mais para dentro.
       for (const fundo of [entre(0.88, 0.94), entre(0.8, 0.86), entre(0.68, 0.76)]) if (moita([mx + c * ate * fundo * mx, my + s * ate * fundo * my], 2 + Math.floor(sorte() * 3), maior)) break
     }
@@ -309,11 +387,11 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   }
 
   return {
-    sorte, entre, escolhe, torto, dentro, cabe, peca, perto, reservar, alameda, largo, passagem, terreno, canteiro, arvore, moitasSoltas, beiraDeArvores, bancos, casasDosCaminhos,
+    sorte, entre, escolhe, torto, dentro, cabe, peca, perto, reservar, reservarCaixa, cercar, medida, alameda, largo, passagem, terreno, canteiro, arvore, moitasSoltas, beiraDeArvores, bancos, casasDosCaminhos,
     sala: (s: SalaDaPlanta): number => salas.push(s) - 1,
     muro: (m: MuroDaPlanta): void => void muros.push(m),
     porta: (p: PortaDaPlanta): void => void portas.push(p),
-    agua: (pontos: readonly Ponto[]): void => void aguas.push(pontos),
+    agua: (pontos: readonly Ponto[], jeito: Omit<AguaDaPlanta, 'pontos'> = { tipo: 'lago' }): void => void aguas.push({ ...jeito, pontos }),
     pronta: (gente: readonly GenteDaPlanta[], entrada: Ponto, visitas: readonly Ponto[]): PlantaDoLugar => ({ largura, altura, chaos: [...chaos.slice(0, 1), ...sombras, ...chaos.slice(1)], salas, muros, portas, objetos, arvores, aguas, gente, entrada, visitas }),
   }
 }

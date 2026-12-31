@@ -1,7 +1,7 @@
 import type { FalaDoPino } from '../types/cenarioEFalas'
 import type { FonteNoPreludio, LojaItem, Pin } from '../types/map'
 import { cleanItemName } from '../lib/leituraDoItem'
-import { mercadoriaDeAgora, precoEmMoedas } from '../lib/loja'
+import { esperaPreco, mercadoriaDeAgora, precoEmMoedas } from '../lib/loja'
 import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
 import { verbeteDoItemDoAcervo } from './idDoVerbeteNoAcervo'
 import { pinoComPrecosDeHoje } from './loja/precosDeHoje'
@@ -188,8 +188,9 @@ function comABancaDela(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
   if (!Array.isArray(loja)) return pin
   // A LOJA (30/12/2026): a etiqueta de hoje, e a conta do estoque só até `CONTA_ATE`, como na vitrine.
   const deHoje = pinoComPrecosDeHoje(pin).loja ?? loja
-  const dela = deHoje.map((mercadoria) => semOEstoqueInteiro(mercadoriaComoElaLe(mercadoriaDeAgora(mercadoria), leitor)))
-  return dela.every((mercadoria, indice) => mercadoria === loja[indice]) ? pin : { ...pin, loja: dela }
+  // A sem preço sai antes de o Prelúdio esconder a coisa: sem ela, o preço que falta viraria um "grátis".
+  const dela = deHoje.filter((mercadoria) => !esperaPreco(pin, mercadoria)).map((mercadoria) => semOEstoqueInteiro(mercadoriaComoElaLe(mercadoriaDeAgora(mercadoria), leitor)))
+  return dela.length === loja.length && dela.every((mercadoria, indice) => mercadoria === loja[indice]) ? pin : { ...pin, loja: dela }
 }
 
 function semOEstoqueInteiro(mercadoria: LojaItem): LojaItem {

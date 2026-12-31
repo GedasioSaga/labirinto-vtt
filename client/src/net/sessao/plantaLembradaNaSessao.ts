@@ -6,7 +6,9 @@ import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSa
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { cavernaSemAsSalas, cavernasSomadas } from '../../lib/nevoa/cavernaEscondida'
-import { maresSomados } from '../../lib/nevoa/marLembrado'
+import { aguasSomadas } from '../../lib/nevoa/aguaLembrada'
+import { somadas as somarItens } from '../../lib/nevoa/memoriaDaPlanta'
+import { terrenosSomados } from '../../lib/nevoa/terrenoLembrado'
 import { ruasSomadas } from '../../lib/nevoa/ruasLembradas'
 import { relevosSomados } from '../../lib/nevoa/relevoEscondido'
 import { explorationGrewSince, planOfSent } from '../telaEnviadaNoHost'
@@ -24,11 +26,6 @@ export interface ContextoDaPlantaLembrada {
   mesaGuardada: boolean
 }
 
-/** A lembrança de `antiga` vale; `nova` só acrescenta o que ela não tem. */
-function somarItens<T>(antiga: ReadonlyMap<string, T>, nova: ReadonlyMap<string, T>): Map<string, T> {
-  return new Map([...antiga, ...[...nova].filter(([id]) => !antiga.has(id))])
-}
-
 export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
   return {
     walls: somarItens(antiga.walls, nova.walls),
@@ -44,8 +41,10 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     quintal: somarItens(antiga.quintal ?? new Map(), nova.quintal ?? new Map()),
     ...(antiga.caverna === undefined && nova.caverna === undefined ? {} : { caverna: cavernasSomadas(antiga.caverna, nova.caverna) }),
     ...(antiga.relevo === undefined && nova.relevo === undefined ? {} : { relevo: relevosSomados(antiga.relevo, nova.relevo) }),
-    ...(antiga.mar === undefined && nova.mar === undefined ? {} : { mar: maresSomados(antiga.mar, nova.mar) }),
+    ...(antiga.aguas === undefined && nova.aguas === undefined ? {} : { aguas: aguasSomadas(antiga.aguas, nova.aguas) }),
+    ...(antiga.terreno === undefined && nova.terreno === undefined ? {} : { terreno: terrenosSomados(antiga.terreno, nova.terreno) }),
     ...(antiga.ruas === undefined && nova.ruas === undefined ? {} : { ruas: ruasSomadas(antiga.ruas, nova.ruas) }),
+    ...(antiga.areia === undefined && nova.areia === undefined ? {} : { areia: nova.areia ?? antiga.areia }),
   }
 }
 

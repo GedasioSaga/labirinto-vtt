@@ -11,6 +11,7 @@ import { LARGURA_DA_AREIA } from './aneisDoMar'
 import { CAIS, FALESIA, PRAIA, aguaEm, beiraEm, rumoDoMar } from './campo'
 import { campoDaCena } from './campoDaCena'
 import { aMaisNaLargura, pedacosEmCasas } from './linhaPorTipo'
+import { ehBeira } from './obraDaRua'
 
 const VOLTA = Math.PI * 2
 /** Comprimento e largura de cada barco, em casas. */
@@ -60,7 +61,7 @@ const noCorpo = (partes: readonly number[], x: number, y: number, giro: number, 
 /** As partes das ruas que são obra, e as que são só travessia (balsa e barco), em casas. */
 function obrasDaCena({ ruas, grade }: CenaDaCidade): ObraNaAgua[] {
   return ruas.flatMap((rua) => (rua.obra === undefined || rua.linha.length < 2 ? [] : pedacosEmCasas(rua.linha, rua.obra.trechos, grade).flatMap(({ tipo, linha }): ObraNaAgua[] =>
-    (tipo === null || tipo === 'nada' || tipo === 'costao' ? [] : [{ tipo, rua, linha, largura: rua.largura + aMaisNaLargura(tipo), medida: medirLinha(linha) }]))))
+    (tipo === null || tipo === 'nada' || tipo === 'costao' || tipo === 'canal' ? [] : [{ tipo, rua, linha, largura: rua.largura + aMaisNaLargura(tipo), medida: medirLinha(linha) }]))))
 }
 
 /** O píer dobra em L? */
@@ -229,7 +230,7 @@ export function portoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
     if (campo === null) return
     const { rochas } = enfeites
     const obrasPerto = new Blocos<{ readonly a: Ponto; readonly b: Ponto; readonly r: number }>()
-    for (const r of cena.ruas) if (r.obra?.feitio !== undefined && r.obra.feitio !== 'costao') for (let i = 1; i < r.linha.length; i += 1) obrasPerto.por(caixaDosPontos([r.linha[i - 1], r.linha[i]], r.largura / 2 + 6), { a: r.linha[i - 1], b: r.linha[i], r: r.largura / 2 })
+    for (const r of cena.ruas) if (r.obra?.feitio !== undefined && !ehBeira(r.obra.feitio)) for (let i = 1; i < r.linha.length; i += 1) obrasPerto.por(caixaDosPontos([r.linha[i - 1], r.linha[i]], r.largura / 2 + 6), { a: r.linha[i - 1], b: r.linha[i], r: r.largura / 2 })
     const ruas = trechosDasRuas(cena.ruas)
     const casas = new Blocos<readonly Ponto[]>()
     for (const c of cena.casas) {

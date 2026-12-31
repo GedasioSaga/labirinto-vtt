@@ -7,7 +7,9 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { DoorState, Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { CavernaLembrada } from './cavernaEscondida'
-import type { MarLembrado } from './marLembrado'
+import type { AguasLembradas } from './aguaLembrada'
+import type { TerrenoLembrado } from './terrenoLembrado'
+import type { AreiaLembrada } from './estiloParaJogador'
 import type { RuasLembradas } from './ruasLembradas'
 import type { RelevoLembrado } from './relevoEscondido'
 import type { PlayerHazard } from '../hazards'
@@ -321,10 +323,14 @@ export interface PlanMemory {
   caverna?: CavernaLembrada
   /** RELEVO (29/12/2026): idem, com a altura de cada célula que ela viu e as passagens em pedaços vistos. */
   relevo?: RelevoLembrado
-  /** MAR COM TERRA (P58): onde a ilha mudou sem ela ver, o mar que ela viu. */
-  mar?: MarLembrado
+  /** ÁGUA (P58; toda água desde 30/12/2026): onde o mestre mexeu sem ela ver, a que ela viu. */
+  aguas?: AguasLembradas
+  /** TERRENO (30/12/2026): idem, para a tinta, a neblina, o penhasco, o carimbo, a poça, o abismo, o trilho e o gás. */
+  terreno?: TerrenoLembrado
   /** CIDADE: as ruas mexidas, casa por casa, como ela as viu (`ruasLembradas.ts`). */
   ruas?: RuasLembradas
+  /** CIDADE: o desenho da areia em volta dela, como ela o viu (`estiloParaJogador.ts`). */
+  areia?: AreiaLembrada
 }
 
 /**
@@ -432,13 +438,16 @@ export interface GroupViewer {
   visionRadius: VisionRadius
 }
 
+/** A parte da planta lembrada que sai do mapa inteiro. */
+export type OQueEDoTerreno = Pick<PlanMemory, 'aguas' | 'terreno' | 'ruas' | 'areia'>
+
 /** MAPA POR ANDARES: o que o jogador guarda de um andar onde NÃO está agora. */
 export interface FloorMemoryView {
   map: MapData
   /** Zonas ocultas ativas do andar (só a geometria), para pintar preto por cima. */
   concealed: RegionPoint[][]
   /** O que a planta lembrada guarda do mapa inteiro, e que não se tira do que saiu. */
-  doTerreno: Pick<PlanMemory, 'mar' | 'ruas'>
+  doTerreno: OQueEDoTerreno
 }
 
 /**

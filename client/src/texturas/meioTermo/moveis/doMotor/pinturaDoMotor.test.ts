@@ -78,15 +78,19 @@ describe('caracterização do motor dos móveis', () => {
     // na 3/4: nenhum móvel de antes mudou.
     // 30/12/2026: 793 -> 803, com as 10 do vulcão. Medida à parte, a digital dos 793 de antes continua 3847090513 de cima e 1046035455
     // na 3/4: nenhum móvel de antes mudou.
+    // 31/12/2026: 803 -> 819, com as 16 do dieselpunk. Medida à parte, a digital dos 803 de antes continua 602269807 de cima e 3389945897
+    // na 3/4: as que ganharam versão ou cor são as mesmas na de partida.
+    // 31/12/2026: 819 -> 845, com as 26 da muralha com andar e das bases da Marinha. Medida à parte, a digital dos 819 de antes continua
+    // 696373113 de cima e 1096404100 na 3/4: nenhum móvel de antes mudou.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 602269807,
-        "tipos": 803,
-        "tresQuartos": 3389945897,
+        "deCima": 503785644,
+        "tipos": 845,
+        "tresQuartos": 947554219,
       }
     `)
   }, 600_000)

@@ -49,6 +49,8 @@ export function faseDosObjetosEPinos(ctx: {
   inHiddenPlace: ReturnType<typeof faseDosComodos>['inHiddenPlace']
   inRoof: ReturnType<typeof faseDasParedesTetosEVisao>['inRoof']
   inRoomHiddenFromPlayer: ReturnType<typeof faseDasParedesTetosEVisao>['inRoomHiddenFromPlayer']
+  /** Idem, só com as casas que ela conhece (`tetosQueElaConhece.ts`): vale para o que ela lembra. */
+  escondidoParaALembranca: ReturnType<typeof faseDasParedesTetosEVisao>['inRoomHiddenFromPlayer']
   inSecretRoom: ReturnType<typeof faseDasSalasSecretas>['inSecretRoom']
   interiorRoofOf: ReturnType<typeof faseDasParedesTetosEVisao>['interiorRoofOf']
   isSecretRoomWall: ReturnType<typeof faseDasParedesTetosEVisao>['isSecretRoomWall']
@@ -71,7 +73,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { fichasDosPinos, authorityByToken, brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, moveisNaMemoria, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { fichasDosPinos, authorityByToken, brushed, closedRoofs, comodoSeenPoint, escondidoParaALembranca, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, moveisNaMemoria, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -284,7 +286,7 @@ export function faseDosObjetosEPinos(ctx: {
   const pins = recallItems(pinosDaMesa, remembered?.pins, {
     allowed: (p) => !isArrivalOnly(p) && !p.hidden && !p.secret && !selosSemOObjeto.has(p.id) && chegaAsFichas(p, fichasDosPinos, map.pinosDoMapa),
     shown: (p) => jogadorVeItem('pino', p),
-    placeOk: (p) => !inRoomHiddenFromPlayer(pinPoint(p)),
+    placeOk: (p) => !(remembered?.pins.has(p.id) === true ? escondidoParaALembranca : inRoomHiddenFromPlayer)(pinPoint(p)),
     seenNow: pinoAVista,
     unseenOk: (p) => exploredPoint(pinPoint(p)),
   })

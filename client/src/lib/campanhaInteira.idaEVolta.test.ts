@@ -1704,6 +1704,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"trens"', NOME_DO_TREM, 'trem_do_porto', 'vagao_do_ferro', '"noTunel"',
       '"estacoes"', NOME_DA_ESTACAO_OCULTA, 'estacao_da_vila', 'estacao_oculta', '"esperaS"', '"passaDireto"', 'metro_da_vila', 'carro_da_ponta',
       '"cidade"', '"terras"', '"tem"', '"bairros"', NOME_DO_BAIRRO, 'rua_do_bairro', '"vazios"', '"proximo"', '"paleta"', '"marcas"',
+      '"monumentos"', '"aquedutos"', '"obras"', '"classe"', '"muralhas"', 'Templo do Farol',
       '"cavernas"', '"ligacoes"', '"pronta"', '"marca"', '"corda"',
       '"alturas"', '"formas"', '"patamares"', '"neveAcimaDe"', '"veLonge"', 't_guarda_da_ponte', '"vulcao"', '"quantoDano"', '"erupcaoNaTela"', 'agua_do_vulcao',
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,

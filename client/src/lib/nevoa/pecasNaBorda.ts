@@ -15,7 +15,7 @@ import { idOpaco } from './idOpaco'
 /** O polígono em que vira o círculo que a borda corta sai no máximo isto do redondo, em px: o traço de dentro não muda de lugar. */
 const DESVIO_DO_CIRCULO = 0.25
 /** A curva que a borda corta vira traçado aberto, a no máximo isto da curva, em px, por mais longe que os pontos fiquem um do outro. */
-const DESVIO_DA_CURVA = 0.1
+export const DESVIO_DA_CURVA = 0.1
 const LADOS_DO_CIRCULO = { minimo: 48, maximo: 720 }
 
 /** Quantos lados cabem no desvio: a flecha de cada lado é `raio × (1 − cos(π / lados))`. */
@@ -75,7 +75,8 @@ const salaNaBorda = guardado<Region>((sala, borda) => {
 
 export const salasNaBorda = (salas: Region[], borda: BordaDoMapa): Region[] => listaCortada(salas, (sala) => salaNaBorda(sala, borda))
 
-const emRedor = (cx: number, cy: number, rx: number, ry: number): RegionPoint[] => {
+/** O contorno da elipse, com lados bastantes para o traço não mudar de lugar. */
+export const emRedor = (cx: number, cy: number, rx: number, ry: number): RegionPoint[] => {
   const lados = ladosDoCirculo(Math.max(rx, ry))
   return Array.from({ length: lados }, (_, i) => {
     const volta = (2 * Math.PI * i) / lados

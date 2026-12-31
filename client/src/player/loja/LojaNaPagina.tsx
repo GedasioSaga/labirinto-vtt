@@ -5,7 +5,7 @@ import { TelaDela } from '../../loja/jogadora/TelaDela'
 
 interface Props {
   loja: LojaDaPagina
-  /** O nome da ficha com que ela joga. */
+  /** O nome com que ela entrou na mesa: vale quando o mestre não diz o da ficha. */
   nome: string
   connection: Pick<PlayerConnection, 'fazerNaLoja' | 'sairDaLoja'>
 }
@@ -14,5 +14,5 @@ interface Props {
 export default function LojaNaPagina({ loja: { pinId, vitrine, mesa, respostas }, nome, connection }: Props) {
   const resolver = useImagemDaMesa()
   if (mesa === null) return null
-  return <TelaDela key={pinId} pinId={pinId} vitrine={vitrine} mesa={mesa} nome={nome} resolver={resolver} respostas={respostas} aoFazer={(acao) => connection.fazerNaLoja(acao)} aoSair={() => connection.sairDaLoja()} />
+  return <TelaDela key={pinId} pinId={pinId} vitrine={vitrine} mesa={mesa} nome={mesa.ficha || nome} resolver={resolver} respostas={respostas} aoFazer={(acao) => connection.fazerNaLoja(acao)} aoSair={() => connection.sairDaLoja()} />
 }

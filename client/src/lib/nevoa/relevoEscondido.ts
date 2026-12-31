@@ -15,7 +15,6 @@ import { colunaDe, gravarBlocoVisto, lerBlocoVisto, lerMancha, linhaDe } from '.
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { degrausDaMontanha, degrausDoPenhasco } from '../../regras/relevo/montanha'
 import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
-import { curvaGuardada } from '../agua/forma'
 import { moraEm } from '../agua/recorte'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
@@ -57,6 +56,7 @@ function aguasQueSaem({ alturas = [], aguas = [] }: MapaDoAndar, escondida: (agu
 function lugaresDe(f: Exclude<FormaDoRelevo, FormaComAgua>): Ponto[] {
   if (f.tipo === 'pincel' || f.tipo === 'tinta') return espalhadas(f.celulas)
   if (f.tipo === 'passagem' || f.tipo === 'ponte') return lugaresDaLinha(f)
+  if (f.tipo === 'muralha') return f.altos.flat()
   const { i0, j0, L, A, degrau } = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
   const passo = Math.max(1, Math.ceil(Math.sqrt((L * A) / AMOSTRAS)))
   const o: Ponto[] = []
@@ -104,7 +104,7 @@ export function alturasSemASecreta(map: MapaDoAndar, fechadas: readonly Region[]
   const { alturas, grid } = map
   if (alturas === undefined) return undefined
   const naSala: Lugar = (p) => fechadas.some((r) => dentroDoAnel(p, r.points))
-  const secas = aguasQueSaem(map, (agua) => !veOChao || (fechadas.length > 0 && moraEm(curvaGuardada(agua, grid), naSala)))
+  const secas = aguasQueSaem(map, (agua) => !veOChao || (fechadas.length > 0 && moraEm(agua, grid, naSala)))
   if (fechadas.length === 0 && secas.size === 0) return alturas
   const ids = new Set(fechadas.map((r) => r.id))
   return guardado(alturas, `secreta:${chaveDosObjetos(fechadas.map((r) => r.points))}|${[...secas].join(',')}`, () =>

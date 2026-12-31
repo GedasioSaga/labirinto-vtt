@@ -1,6 +1,6 @@
 /**
  * A RUA COMO ELA A VIU: o mestre muda uma rua, e a jogadora continua com a de antes em cada casa que ela não viu de novo, do mesmo jeito
- * que o mar (`marLembrado.ts`). A rua é comprida: ver uma ponta dela não conta como está a outra. Por isso a lembrança é casa por casa
+ * que o mar (`aguaLembrada.ts`). A rua é comprida: ver uma ponta dela não conta como está a outra. Por isso a lembrança é casa por casa
  * da linha, e não da peça inteira.
  *
  * Uma rua mexida guarda as versões que ela viu, cada uma com as casas em que ainda vale, e as casas da versão de agora que ela ainda não
@@ -106,8 +106,9 @@ function igualNaCasa(uma: FloorPiece, outra: FloorPiece, casa: number, grid: num
   return [[uma, outra], [outra, uma]].every(([a, b]) => (casasDaRua(a, grid).get(casa)?.pontos ?? []).every((p) => passaIgual(b, p, grid)))
 }
 
-/** A mesma rua, ponto por ponto: o mestre que regrava o Chão sem mudar nada devolve outro objeto. */
-export const mesmaRua = (a: FloorPiece | null, b: FloorPiece | null): boolean => a === b || (a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b))
+/** Para quem olha é a mesma rua, pedaço por pedaço, mesmo que o mestre a tenha refeito ou escolhido outra travessia nela. */
+export const mesmaRua = (uma: FloorPiece | null, outra: FloorPiece | null, grid: number): boolean =>
+  uma === outra || (uma !== null && outra !== null && JSON.stringify(trechosDaRua(uma, grid).map(({ peca }) => peca)) === JSON.stringify(trechosDaRua(outra, grid).map(({ peca }) => peca)))
 
 type VaiAli = (p: PontoDaRua) => boolean
 const valeEm = (casas: ReadonlyMap<number, unknown>, grid: number): VaiAli => ({ x, y }) => VIZINHOS.some(([dx, dy]) => casas.has(casaDe(x + dx, y + dy, grid)))
@@ -167,7 +168,7 @@ function aoMudar(antes: RuaMexida | undefined, velha: FloorPiece | null, nova: F
   if (antigas.length === 0 && caladas.size === 0) return undefined
   // Desfeito: a de agora é, ponto por ponto, a única que ela lembra.
   const [unica] = antigas
-  if (antigas.length === 1 && nova !== null && [...caladas.values()].every((coberta) => coberta) && mesmaRua(unica.peca, nova)) return unica.n === 0 ? undefined : { antigas: [], n: unica.n, caladas: new Map() }
+  if (antigas.length === 1 && nova !== null && [...caladas.values()].every((coberta) => coberta) && mesmaRua(unica.peca, nova, grid)) return unica.n === 0 ? undefined : { antigas: [], n: unica.n, caladas: new Map() }
   return { antigas, n: antigas.reduce((maior, v) => Math.max(maior, v.n + 1), 0), caladas }
 }
 
@@ -231,7 +232,7 @@ export function ruasParaJogador(olhar: OlharNasRuas): RuasLembradas | undefined 
   if (mudou) {
     for (const id of new Set([...deAntes.keys(), ...deAgora.keys()])) {
       const [velha, nova] = [ruaDe(deAntes.get(id)), ruaDe(deAgora.get(id))]
-      if (velha === nova || (longe(velha) && longe(nova) && !mexidas.has(id)) || mesmaRua(velha, nova)) continue
+      if (velha === nova || (longe(velha) && longe(nova) && !mexidas.has(id)) || mesmaRua(velha, nova, olhar.grid)) continue
       const rua = aoMudar(mexidas.get(id), velha, nova, olhar)
       if (rua === undefined) mexidas.delete(id)
       else mexidas.set(id, rua)

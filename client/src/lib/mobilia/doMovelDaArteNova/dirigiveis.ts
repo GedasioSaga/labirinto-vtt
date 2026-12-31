@@ -58,7 +58,7 @@ export const FICHAS_DO_CEU: Readonly<Record<IdDoCeu, MovelDaArteNova>> = {
     artigo: 'um dirigível de guerra',
     tamanho: { largura: 14, altura: 7 },
     alturaDaSombra: 1.6,
-    palavras: ['guerra', 'canhão', 'couraça', 'encouraçado', 'batalha', 'militar', ...QUE_CAI],
+    palavras: ['dieselpunk', 'fábrica', 'usina', 'guerra', 'canhão', 'couraça', 'encouraçado', 'batalha', 'militar', ...QUE_CAI],
     versoes: DO_NOVO_AO_DESTRUIDO,
     riscos: [casco(0.5), anel(-0.02, 0, 0.08, 0.16), linha(0.04, 0, 0.18, 0), ...[-0.44, -0.1, 0.24].flatMap((x) => [linha(x, -0.5, x, -0.74), linha(x, 0.5, x, 0.74)])],
   },

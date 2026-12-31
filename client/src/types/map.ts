@@ -3,6 +3,7 @@ import type { SelectionKind } from './tools'
 import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
 import type { LugarNoMapa } from './mapa/lugares'
+import type { BaseNoMapa } from './mapa/marinha'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
 import type { Plataforma, PlataformaVista } from './mapa/plataformas'
@@ -491,12 +492,9 @@ export interface MapData {
   alturaDosPisos?: AlturaDeUmPiso[]
   /**
    * O CÉU das nuvens (`lib/nuvens.ts`, `ceuDoMapa`), em px de mundo. Só existe
-   * no RECORTE do jogador, e só com as nuvens ligadas: o host o calcula SÓ do
-   * chão que o recorte manda (acabamento do relevo, 10/10/2026). Tirado do chão
-   * inteiro, a caixa entregaria até onde vai o chão da zona oculta, da sala
-   * secreta e da névoa. Quando o chão dele cresce, a nuvem segue de onde
-   * estava (`pixi/drawNuvens.ts`), sem pular. O arquivo do mapa não o lê nem
-   * grava (o mestre sempre calcula o dele).
+   * no RECORTE do jogador, e só com as nuvens ligadas: é o retângulo do mapa
+   * (31/12/2026), o mesmo para todos e do começo ao fim da sessão. O arquivo do
+   * mapa não o lê nem grava (o mestre sempre calcula o dele, pelo chão).
    */
   ceuDasNuvens?: { x: number; y: number; largura: number; altura: number }
   /**
@@ -660,6 +658,8 @@ export interface MapData {
   cidade?: CidadeDoMapa
   /** LUGARES PRONTOS (30/12/2026, `types/mapa/lugares.ts`): o parque, o circo e os outros, com a lista do que cada um pôs. Ausente = nenhum. Nunca vai ao jogador. Grava o formato 61. */
   lugares?: LugarNoMapa[]
+  /** AS BASES DA MARINHA (31/12/2026, `types/mapa/marinha.ts`): cada base com o que ela pôs. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 65. */
+  basesDaMarinha?: BaseNoMapa[]
   /** AS CAMADAS DOS PINOS (31/12/2026, `types/mapa/pinosDeIntencao.ts`): "eu vejo", "eles veem" e o monte. Ausente = tudo ligado. Nunca vai ao jogador. Grava o formato 67. */
   pinosDoMapa?: PinosDoMapa
   /** OS CAMINHOS DE PISTAS (31/12/2026). Ausente = nenhum. Nunca vai ao jogador. Grava o formato 67. */

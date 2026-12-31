@@ -27,6 +27,8 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'fogo', 'muroDeFogo', 'canhaoColossalDeFrente',
   // Lá no alto, sem chão nenhum embaixo.
   'nuvemSolta', 'passarosLonge', 'cascataDoCeu',
+  // No alto do galpão e na fachada (31/12/2026).
+  'ponteRolante', 'letreiroDeco',
 ])
 
 /**
@@ -38,7 +40,7 @@ export const naoTocaOChao = (prop: Pick<Prop, 'mobilia' | 'mobiliaVersao'>): boo
 
 /** Moram no chão dos objetos e mesmo assim sobem dele: o palco, o estrado, os montes. */
 const CHAO_QUE_SOBE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
-  'palcoDeTeatro', 'arquibancadaEmArco', 'picadeiro', 'palcoDeBardo', 'ringueDeLuta', 'arquibancadaDeTorneio', 'plataformaDeRitual', 'estradoDeDossel', 'estradoDeDosselGrande', 'deckDeMadeira',
+  'arquibancadaDeFormatura', 'palcoDeTeatro', 'arquibancadaEmArco', 'picadeiro', 'palcoDeBardo', 'ringueDeLuta', 'arquibancadaDeTorneio', 'plataformaDeRitual', 'estradoDeDossel', 'estradoDeDosselGrande', 'deckDeMadeira',
   'lajeTumular', 'lajeTumularAcesa', 'tanqueComBorda', 'monteDeOuro', 'monteDeMoedasDeOuro', 'monteDeDiamantes', 'monteDeJoias',
 ])
 

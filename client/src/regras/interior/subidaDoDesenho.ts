@@ -65,11 +65,13 @@ const SOBE: Tabela = {
   cestaDePao: 7, livroAberto: 3, mapaAberto: 6, 'moedasEmPilha/jogo': 8, frascosDeRemedio: 7, 'velasEmPunhado/apagadas': 0, 'casticalDeTresVelas/tombado': 0,
   'lareiraDeCima/apagada': 0, 'lareiraDeCima/ruina': 0, pilarComTampa: 74, cercaDeViga: 27, 'cercaDeViga/caida': [26, 21, 28, 8], guardaCorpoDeMadeira: 38,
   'guardaCorpoDeMadeira/deNavio': 42, posteDeTora: 38, 'posteDeTora/par': 40, fitaDeIsolamento: 23, maletaDePericia: 6, 'extintor/usado': 0,
+  // A doca seca da Marinha (31/12/2026): as outras peças dela crescem com o objeto e ficam na tabela de baixo.
+  docaSeca: [5, 5, 4, 14],
 }
 
 /** A altura cresce com o objeto: aqui, a do tamanho de fábrica. */
 const SOBE_COM_O_TAMANHO: Tabela = {
-  'barril/tombado': 25, 'bau/comTesouro': [65, 47, 18, 47], 'bau/vazio': [65, 47, 18, 47], lampiao: 113, 'lampiao/posteDeRua': [119, 113, 121, 127],
+  'barril/tombado': 25, 'bau/comTesouro': [65, 47, 18, 47], 'bau/vazio': [65, 47, 18, 47], lampiao: 113, 'lampiao/posteDeRua': [119, 113, 121, 127], 'lampiao/posteApagado': [70, 68, 72, 77],
   'lampiao/posteAGas': 155, poco: 7, 'poco/comTelhado': 10, fornalha: [70, 41, 34, 56], caldeirao: 15, pedraDeAmolar: 31, suporteDeArmas: [73, 49, 89, 43],
   antenaParabolica: [57, 50, 37, 54], tonelDeAdega: [85, 61, 73, 61], anforasDeBarro: [21, 22, 0, 16], placaDeLoja: [79, 64, 74, 64], balancaDeMercador: 37,
   tendaDeAdivinha: 47, gaiolaComAves: [35, 23, 22, 34], braseiro: 36, blocoDeInscricoesAzul: 91, blocoDeInscricoesVermelho: 91, blocoDeInscricoesDourado: 91,
@@ -190,6 +192,28 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   bilheteria: [43, 41, 26, 41], 'bilheteria/pedra': [50, 49, 33, 49], portalDoPasseio: [54, 61, 54, 62], jaulaDoCirco: [32, 34, 31, 34], fonteDancante: 4, poltronasDeTeatro: [14, 22, 26, 22],
   'barracaDeJogosDaFeira/tiroAoAlvo': [36, 32, 12, 33], 'barracaDeJogosDaFeira/argolas': [36, 32, 12, 33], 'barracaDeJogosDaFeira/pescaria': [36, 32, 12, 33],
   'coreto/grande': [23, 23, 9, 23], 'coreto/deFerro': [35, 35, 22, 35], 'carrossel/grande': 0, 'carrossel/doisAndares': 0, 'carrossel/enferrujado': [0, 37, 38, 21],
+  // O dieselpunk (31/12/2026): as dezesseis peças novas e as versões novas das de antes.
+  chamineDeFabrica: 33, 'chamineDeFabrica/baixa': [25, 24, 24, 24], 'chamineDeFabrica/alta': [52, 53, 51, 53], 'chamineDeFabrica/quebrada': [22, 38, 21, 17],
+  turbogerador: [29, 13, 28, 16], motorADiesel: [24, 16, 20, 21], esteiraDeCarga: [26, 29, 25, 29], prensaHidraulica: [50, 31, 3, 31],
+  'prensaHidraulica/travada': [50, 31, 8, 31], fornoDeFundicao: [36, 38, 27, 11], ponteRolante: [55, 67, 54, 67], letreiroDeco: [18, 10, 17, 10],
+  sirene: [12, 12, 7, 12], relogioDePonto: [11, 10, 10, 10], 'relogioDePonto/parado': [11, 10, 11, 10], bombaDePetroleo: [14, 20, 14, 35],
+  'bombaDePetroleo/parada': [16, 20, 24, 38], bombaDeGasolina: [31, 20, 30, 20], caminhaoAntigo: [37, 41, 36, 13], 'caminhaoAntigo/deCarga': [18, 22, 21, 13],
+  'caminhaoAntigo/deTanque': [36, 44, 35, 13], 'caminhaoAntigo/queimado': [18, 21, 18, 13], meiaLagarta: [16, 27, 16, 13], 'meiaLagarta/deLona': [36, 45, 36, 13],
+  tanqueDeGuerra: [8, 13, 8, 34], 'tanqueDeGuerra/deDoisCanhoes': [9, 13, 9, 34], 'tanqueDeGuerra/queimado': [8, 13, 37, 15], aviaoAHelice: [21, 42, 21, 0],
+  'aviaoAHelice/caido': [21, 42, 48, 0], 'torreDeResfriamento/deConcreto': [27, 26, 26, 26], 'torreDeResfriamento/rachada': [27, 26, 38, 26],
+  'tanqueDeCombustivel/rebitado': [17, 17, 17, 11], 'tanqueDeCombustivel/estourado': [17, 17, 17, 11], 'siloDeGraos/deAco': [45, 44, 37, 44],
+  'siloDeGraos/bateria': [30, 63, 17, 63], 'canoGrosso/vazandoOleo': [29, 30, 28, 30], 'mesaDeComando/deUsina': [30, 26, 21, 26],
+  'elevadorDeGrade/deCarga': [44, 43, 43, 43], 'holofoteDeVigia/deBusca': [13, 13, 11, 13], 'bunkerDeConcreto/comSeteiras': [0, 6, 2, 14],
+  'bunkerDeConcreto/arrombado': [0, 6, 2, 5], 'barreiraDeConcreto/dentes': [11, 0, 12, 0], 'moto/comCarroLateral': [22, 14, 9, 14], 'estatua/deco': [16, 14, 21, 14],
+  // A muralha com andar e as peças da Marinha (31/12/2026).
+  muralhaReta: [66, 65, 49, 65], 'muralhaReta/gasta': [66, 65, 49, 77], muralhaQuina: [72, 65, 64, 72], muralhaTorre: [69, 69, 43, 69], 'muralhaTorre/semEscada': [69, 69, 50, 69],
+  muralhaPortao: [73, 67, 59, 67], porticoDeEntrada: [45, 59, 49, 59], 'porticoDeEntrada/comEmblema': [56, 59, 55, 59], 'porticoDeEntrada/gasto': [45, 59, 54, 59],
+  bateriaEmArco: [14, 27, 28, 27], canhaoGiratorioDuplo: [26, 22, 26, 24], casamata: [12, 3, 11, 34], 'casamata/gasta': [12, 30, 11, 34], torreDeComando: [27, 33, 32, 33],
+  guindasteDeCais: [22, 49, 22, 55], portaoDoMar: [49, 59, 48, 59], 'portaoDoMar/aberto': [49, 59, 58, 59], correnteDoPorto: [9, 12, 9, 12], 'correnteDoPorto/comBoias': [9, 12, 12, 12],
+  estatuaDoAlmirante: [26, 32, 11, 32], 'estatuaDoAlmirante/derrubada': [4, 6, 49, 40], obstaculosDeTreino: [26, 15, 26, 12], arquibancadaDeFormatura: [53, 52, 12, 52],
+  armarioDeArmas: [29, 29, 33, 29], bancadaDeRancho: [14, 21, 13, 21], 'bancadaDeRancho/revirada': [14, 21, 24, 21], painelDeComando: [34, 34, 20, 34],
+  minaMaritima: 11, periscopio: [40, 50, 46, 50], 'periscopio/recolhido': [11, 11, 17, 11], 'periscopio/quebrado': [40, 50, 45, 40], quadroDePatentes: 7, rampaDeBarcos: [8, 13, 7, 0],
+  celaDoMar: [39, 39, 33, 39], 'celaDoMar/arrombada': [39, 39, 52, 39], sireneDeAlarme: [42, 53, 42, 53], 'sireneDeAlarme/quebrada': [46, 53, 32, 32], boiaDeAmarrar: 8,
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

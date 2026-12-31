@@ -24,9 +24,9 @@ import { naOrdemDeDesenho } from './vistaTresQuartos'
  */
 
 const GRADE = 40
-/** As seis cores da rocha enrugada e a escorada; depois delas, as três da casa de máquinas (`steampunk.test.ts`) e as seis com a pedra da caverna. */
+/** As seis cores da rocha enrugada e a escorada; depois delas, as três da casa de máquinas (`steampunk.test.ts`) as seis com a pedra da caverna e as três da Marinha no fim. */
 const PAREDES_DO_SUBSOLO = 7
-const PAREDES_DEPOIS = 14
+const PAREDES_DEPOIS = 22
 
 /** Os nomes do pedido que são peça do menu Objeto. Vários são nomes do dia a dia de uma versão, não o rótulo da peça. */
 const NA_BUSCA_DO_OBJETO: readonly (readonly [string, TipoMobilia])[] = [
@@ -73,7 +73,7 @@ describe('o subsolo, a caverna e a mina (29/12/2026)', () => {
       expect([urlDoMaterial(id), urlDaAmostra(id)], id).not.toContain(null)
     }
     // A pedra da caverna tomou o lugar das seis enrugadas: a lista mostra as novas, e a parede que já tem uma antiga ainda a vê.
-    const novas = MATERIAIS_DA_PAREDE.slice(-11, -5).map(({ id }) => id)
+    const novas = MATERIAIS_DA_PAREDE.slice(-19, -13).map(({ id }) => id)
     for (const id of novas) expect([/^pedra-da-caverna-/.test(id), urlDoMaterial(id) !== null, urlDaAmostra(id) !== null], id).toEqual([true, true, true])
     const naLista = materiaisParaEscolher(null).map(({ id }) => id)
     expect(naLista).toEqual(expect.arrayContaining(novas))

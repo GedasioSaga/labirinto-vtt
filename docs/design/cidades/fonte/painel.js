@@ -10,6 +10,7 @@ import { criarPainelDoEstilo } from './branca/painelDoEstilo.js'
 import { criarBlocos } from './escolhas/painelDasEscolhas.js'
 import { FORMATOS_DO_TIPO } from './formatos/escolhasDoFormato.js'
 import { criarPainelDoFormato } from './formatos/painelDoFormato.js'
+import { criarPainelDasGrandes } from './grandes/painelDasGrandes.js'
 import { criarCartaoDaIlha } from './ilhas/painelDasIlhas.js'
 import { DICAS_DE_HOJE, criarCartoesDeHoje } from './hoje/painelDeHoje.js'
 import { imperioDe } from './imperio/estilos.js'
@@ -85,14 +86,15 @@ export function criarPainel({ mesa, verComo }) {
   /** O que o cartão de agora faz para se acertar com a cidade. */
   let acertos = []
   let assunto = null
-  const hoje = criarCartoesDeHoje({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, faixa, medida, liga, fim, quantas })
+  const hoje = criarCartoesDeHoje({ chaoDoBairro: (ids) => terreno.doBairro(ids), mesa, acertar, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, faixa, medida, liga, fim, quantas })
   const alto = criarCartoesDoAlto({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, faixa, medida, liga })
 
   const imperio = criarCartoesDoImperio({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, icone, cabeca, corpo, opcoes, fim })
 
-  const formato = criarPainelDoFormato({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, grupo, opcoes, faixa })
+  const formato = criarPainelDoFormato({ chaoDoBairro: (ids) => terreno.doBairro(ids), mesa, acertar, aoAcertar: (f) => acertos.push(f), el, grupo, opcoes, faixa })
   const blocos = criarBlocos({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, grupo, opcoes, faixa, medida, liga, formato })
   const terreno = criarPainelDoTerreno({ mesa, aoAcertar: (f) => acertos.push(f), el, opcoes, ...blocos })
+  const grandes = criarPainelDasGrandes({ mesa, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, medida, liga, fim, ...blocos })
   const estilo = criarPainelDoEstilo({ mesa, aoAcertar: (f) => acertos.push(f), el, opcoes, faixa, ...blocos })
   const aIlha = criarCartaoDaIlha({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, cabeca, corpo, opcoes, medida, fim, quantas })
 
@@ -166,7 +168,7 @@ export function criarPainel({ mesa, verComo }) {
       return { bairro: hoje.oBairro, casa: hoje.aConstrucao, muralha: hoje.oEscudo }[e.tipo]?.(e.id) || hoje.aVia(e.tipo, e.id)
     }
     if (!e) return (novos[mesa.ferramenta] || aCidade)()
-    return { bairro: oBairro, rua: aRua, muralha: aMuralha, casa: aCasa, agua: aAgua, marco: oMarco, ilha: aIlha, monumento: imperio.oMonumento, aqueduto: imperio.oAqueduto }[e.tipo](e.id)
+    return { bairro: oBairro, rua: aRua, muralha: aMuralha, casa: aCasa, agua: aAgua, marco: oMarco, ilha: aIlha, monumento: imperio.oMonumento, aqueduto: imperio.oAqueduto, grande: grandes.oCartao }[e.tipo](e.id)
   }
 
   function cabeca(titulo, frase) {
@@ -186,14 +188,16 @@ export function criarPainel({ mesa, verComo }) {
     // O formato vem primeiro no cartão, e o terreno depois dele: é a cidade que ele desenha antes do campo.
     const temFormatos = Boolean(FORMATOS_DO_TIPO[mesa.tipo().id])
     const daCidade = blocos.daCidade()
-    if (temFormatos) daCidade.splice(1, 0, ...terreno.emVolta())
+    if (temFormatos) daCidade.splice(1, 0, ...formato.comObras(), ...terreno.emVolta())
     return [
       cabeca('A cidade', () => (mesa.estado.casas.length ? `${quantas(mesa.estado.casas.length, uma, muitas)} em ${quantas(mesa.estado.bairros.length, 'bairro', 'bairros')}` : `Nenhuma ${uma} ainda`)),
       corpo(
         opcoes('Tipo de cidade', TIPOS.map((t) => [t.id, t.nome]), () => mesa.tipo().id, mesa.trocarTipo),
-        ...(temFormatos ? [] : terreno.emVolta()),
+        ...(temFormatos ? [] : [...formato.comObras(), ...terreno.emVolta()]),
         ...(mesa.estado.tema ? hoje.noite() : mesa.estado.relevo ? alto.daCidade() : []),
         ...daCidade,
+        ...grandes.naCidade(),
+        ...grandes.nasMuralhas(),
         ...estilo.asCasas(),
         ...estilo.aHora(),
         el('p', { className: 'gr-nota' }, `Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa ${uma} abrem e fecham ${mesa.estado.tema ? 'um andar dela' : 'o telhado'}.`),
@@ -268,6 +272,7 @@ export function criarPainel({ mesa, verComo }) {
       corpo(
         el('button', { type: 'button', className: 'gr-bt gr-bt--primario gr-bt--largo', onclick: () => mesa.sortear(id) }, 'Sorteio novo'),
         ...escolhasDoBairro(ler, { anda: (m) => mesa.experimentar('bairro', id, m), para: (m) => mesa.firmar('bairro', id, m), clica: (m) => mesa.mudar('bairro', id, m) }),
+        ...terreno.doBairro(() => [id]),
         vazios,
         fim('Apagar o bairro', { tipo: 'bairro', id }),
       ),
@@ -384,7 +389,7 @@ export function criarPainel({ mesa, verComo }) {
     const ler = () => mesa.estado.muralhas.find((m) => m.id === id)
     return [
       cabeca('Muralha', () => (ler().fechada ? 'Dá a volta inteira' : 'Aberta nas pontas')),
-      corpo(...escolhasDaMuralha(ler, (m) => mesa.experimentar('muralha', id, m), (m) => mesa.firmar('muralha', id, m)), fim('Apagar a muralha', { tipo: 'muralha', id })),
+      corpo(...escolhasDaMuralha(ler, (m) => mesa.experimentar('muralha', id, m), (m) => mesa.firmar('muralha', id, m)), ...grandes.naMuralha(id), fim('Apagar a muralha', { tipo: 'muralha', id })),
     ]
   }
   function escolhasDaMuralha(ler, anda, para) {

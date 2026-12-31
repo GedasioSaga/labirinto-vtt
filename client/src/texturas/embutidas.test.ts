@@ -98,6 +98,8 @@ describe('biblioteca inicial de texturas', () => {
       // A arte nova (22/12/2026, item 16): as areias com ondinhas, as quatro gramas, o folhiço, a terra batida e os pisos gastos, cada
       // cartão logo depois do parente de antes.
       'areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja',
+      // As areias em volta das cidades (30/12/2026).
+      'areia-do-deserto', 'areia-de-ferro',
       'grama', 'grama-amarela', 'grama-morta', 'grama-escura', 'grama-calma', 'grama-seca',
       'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-de-laminas-mata', 'grama-de-laminas-noite',
       'grama-com-folhagem-miuda', 'grama-com-folhagem', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite',
@@ -143,6 +145,11 @@ describe('biblioteca inicial de texturas', () => {
       'mar-de-fumaca-escura',
       // O vulcão (30/12/2026): três cartões de duas formas, no fim.
       'crosta-com-brasa', 'crosta-com-brasa-viva', 'cinza-funda', 'cinza-funda-com-pedras', 'obsidiana', 'obsidiana-com-brasa',
+      // O dieselpunk (31/12/2026): seis cartões de duas formas.
+      'concreto-com-trilho', 'concreto-com-trilho-em-pe', 'chapa-xadrez', 'chapa-xadrez-com-oleo', 'grelha-sobre-vapor', 'grelha-sobre-vapor-verde',
+      'ladrilho-de-fabrica', 'ladrilho-de-fabrica-gasto', 'asfalto-com-oleo', 'asfalto-com-oleo-remendado', 'patio-de-carvao', 'patio-de-carvao-com-trilha',
+      // A Marinha (31/12/2026): quatro cartões de duas formas.
+      'conves-de-navio', 'conves-de-navio-cinzento', 'chapa-antiderrapante', 'chapa-antiderrapante-azul', 'patio-rosa-dos-ventos', 'patio-rosa-dos-ventos-gasto', 'concreto-do-cais', 'concreto-do-cais-molhado',
     ])
     // As formas de um grupo dividem o nome do cartão; o nome da forma as separa.
     expect(new Set(TEXTURAS_EMBUTIDAS.map(rotulo)).size).toBe(ids.length)
@@ -466,6 +473,8 @@ describe('Campo em duas formas, Verde e Amarelo (pedido de 13/10/2026)', () => {
       'caverna-com-cristais', 'caverna-com-cristais-ambar', 'caverna-umida', 'caverna-umida-musgo',
       // O vulcão (30/12/2026).
       'crosta-com-brasa', 'crosta-com-brasa-viva', 'cinza-funda', 'cinza-funda-com-pedras', 'obsidiana', 'obsidiana-com-brasa',
+      // A Marinha (31/12/2026): quatro cartões de duas formas.
+      'conves-de-navio', 'conves-de-navio-cinzento', 'chapa-antiderrapante', 'chapa-antiderrapante-azul', 'patio-rosa-dos-ventos', 'patio-rosa-dos-ventos-gasto', 'concreto-do-cais', 'concreto-do-cais-molhado',
     ])
   })
 

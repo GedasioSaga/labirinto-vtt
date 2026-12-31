@@ -284,6 +284,8 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   alarme?: AlarmeDoObjeto
   /** Ideia 18: a peça é um canhão que atira (`CanhaoDoObjeto`). Ausente = só enfeite. */
   canhao?: CanhaoDoObjeto
+  /** Só nas peças de muralha: de quantos quadrados ela sobe, de 2 a 5. Ausente = 3. É do mestre: a altura vai ao jogador pelo relevo, só onde ele vê. */
+  alturaDaMuralha?: number
   /** 21/12/2026: o ralo que suga o gás (`RaloDoObjeto`). Só no ralo de masmorra; ausente = não suga. */
   ralo?: RaloDoObjeto
   /**

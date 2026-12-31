@@ -1,10 +1,11 @@
 import type { Agua, Prop, RecorteDaAgua, RegionPoint } from '../../types/map'
-import { type CorteDoRio, corteDoRio } from './comporta'
+import { type CorteDoRio, corteDoRio, corteGuardado } from './comporta'
 import { larguraDoRio } from './dados'
 import { aguaNoInstante, enchenteParaJogador, origemDaEnchente } from './enchente'
 import { curvaGuardada, noFioDaAgua as arred } from './forma'
 import { areiaParaJogador } from './entorno'
-import type { MarVelho } from '../nevoa/marLembrado'
+import type { AguaMudada, AguasVelhas } from '../nevoa/aguaLembrada'
+import { idOpaco } from '../nevoa/idOpaco'
 import { numeroDaCelula } from './celulasDoRecorte'
 import { type PorProva, recorteDaArea, recorteDasVersoes, type VersaoDoMar } from './recorteDaArea'
 import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
@@ -184,11 +185,29 @@ function secoNoRecorte(corte: CorteDoRio, marcado: readonly boolean[], fase: rea
   return undefined
 }
 
-/** A maioria dos pontos da curva cai em `lugar`: a água MORA lá. A água que barra usa a mesma conta (`aguaEscondidaDosJogadores`). */
-export function moraEm(xy: readonly number[], lugar: (p: RegionPoint) => boolean): boolean {
-  let dentro = 0
-  for (let i = 0; i + 1 < xy.length; i += 2) if (lugar({ x: xy[i], y: xy[i + 1] })) dentro += 1
-  return xy.length > 0 && dentro * 2 > xy.length / 2
+/**
+ * A maioria dos pontos da curva cai em `lugar`: a água MORA lá. A que entra por um lado e sai por outro só PASSA, por mais que tenha lá
+ * dentro. A ponta de menos de uma casa para fora não conta: o lago que enche a sala e encosta nas paredes mora nela. A água que barra usa a
+ * mesma conta (`aguaEscondidaDosJogadores`).
+ */
+export function moraEm(agua: Agua, grid: number, lugar: (p: RegionPoint) => boolean): boolean {
+  const xy = curvaGuardada(agua, grid)
+  const total = Math.floor(xy.length / 2)
+  if (total === 0) return false
+  const noLugar = (i: number): boolean => lugar({ x: xy[i * 2], y: xy[i * 2 + 1] })
+  /** O comprimento de cada trecho de fora. */
+  const fora: number[] = []
+  let [antes, dentro] = [true, 0]
+  for (let i = 0; i < total; i += 1) {
+    const agora = noLugar(i)
+    if (agora) dentro += 1
+    else if (antes) fora.push(0)
+    else fora[fora.length - 1] += Math.hypot(xy[i * 2] - xy[i * 2 - 2], xy[i * 2 + 1] - xy[i * 2 - 1])
+    antes = agora
+  }
+  // Na curva fechada, o último trecho de fora e o primeiro são um só.
+  if ((agua.tipo !== 'rio' || agua.anel === true) && !antes && fora.length > 1 && !noLugar(0)) fora[0] += fora.pop() ?? 0
+  return dentro * 2 > total && fora.filter((px) => px >= grid).length < 2
 }
 
 /**
@@ -201,15 +220,6 @@ export function moraEm(xy: readonly number[], lugar: (p: RegionPoint) => boolean
  * com ela, `escondido` de cada ponto e `mora` ficam lembrados de um passo a
  * outro. Quem a passa garante que, com a mesma chave, os dois respondem igual.
  */
-function versoesDoMar(agua: Agua, livre: PorProva, { velhas, cortar }: MarVelho, livreEm: (mar: Agua) => PorProva, grid: number): VersaoDoMar[] {
-  const casaDe = ({ x, y }: RegionPoint): Agua | undefined => velhas.get(numeroDaCelula(Math.floor(x / grid), Math.floor(y / grid)))?.mar
-  const antigos = [...new Set([...velhas.values()].map((casa) => casa.mar))].map((mar): VersaoDoMar => {
-    const cortado = cortar(mar)
-    return { agua: cortado, livre: livreEm(cortado), vale: (p) => casaDe(p) === mar }
-  })
-  return [{ agua, livre, vale: (p) => casaDe(p) === undefined }, ...antigos]
-}
-
 export function aguaParaJogador(
   agua: Agua,
   grid: number,
@@ -219,8 +229,8 @@ export function aguaParaJogador(
   chave?: string,
   props?: readonly Prop[],
   agora: number = Date.now(),
-  /** As casas em que ela ainda lembra outro mar (`lib/nevoa/marLembrado.ts`). */
-  velho?: MarVelho,
+  /** Onde vale cada versão desta água, quando ela só conhece um pedaço de cada (`lib/nevoa/aguaLembrada.ts`). A primeira é `agua`. */
+  versoes?: readonly VersaoVista[],
 ): Agua | null {
   if (agua.secret === true || grid <= 0) return null
   // A SALA QUE INUNDA (6a, `enchente.ts`): vai o nível e quanto falta, nunca a sala; a origem, só se ele conhece a
@@ -232,17 +242,19 @@ export function aguaParaJogador(
   const xy = curvaGuardada(agua, grid)
   const guardado = chave === undefined ? null : guardadoDaCurva(xy, chave)
   const escondidoEm = lembrar(guardado === null ? new Map() : guardado.porProva, escondido)
-  const livre = (indice: number, p: RegionPoint): boolean => !escondidoEm(indice, p) && conhece(p)
-  const moraNele = guardado === null ? moraEm(xy, mora) : (guardado.mora ??= moraEm(xy, mora))
+  const vale = versoes?.[0]?.vale
+  const livre = (indice: number, p: RegionPoint): boolean => (vale === undefined || vale(p)) && !escondidoEm(indice, p) && conhece(p)
+  const moraNele = guardado === null ? moraEm(agua, grid, mora) : (guardado.mora ??= moraEm(agua, grid, mora))
   if (moraNele) return null
   const talvez = (caixa: Parameters<typeof talvezConhecido>[1]): boolean => talvezConhecido(conhece, caixa)
   const livreEm = (mar: Agua): PorProva => {
     const escondidoNele = lembrar(chave === undefined ? new Map() : guardadoDaCurva(curvaGuardada(mar, grid), chave).porProva, escondido)
     return (indice, p) => !escondidoNele(indice, p) && conhece(p)
   }
-  const daArea = (): RecorteDaAgua | null => (velho === undefined || velho.id !== agua.id ? recorteDaArea(agua, grid, livre, talvez) : recorteDasVersoes(versoesDoMar(agua, livre, velho, livreEm, grid), grid, talvez))
+  const daArea = (): RecorteDaAgua | null =>
+    versoes === undefined || versoes.length < 2 ? recorteDaArea(agua, grid, livre, talvez) : recorteDasVersoes(versoes.map((v): VersaoDoMar => ({ ...v, livre: livreEm(v.agua) })), grid, talvez)
   // O corte das comportas sai do mapa inteiro (a comporta secreta também seca o rio); a comporta, não.
-  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm, corteDoRio(agua, props, grid), agua.anel === true) : daArea()
+  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm, versoes === undefined ? corteDoRio(agua, props, grid) : corteGuardado(agua), agua.anel === true) : daArea()
   if (recorte === null) return null
   // Sem nome (é do mestre) e sem a forma: só o que o desenho precisa.
   const saida: Agua = { id: agua.id, tipo: agua.tipo, pontos: [], cor: agua.cor, recorte: enchente === null ? recorte : { ...recorte, enchente } }
@@ -271,6 +283,36 @@ export function aguaParaJogador(
   return saida
 }
 
+/** Uma versão da água, e as casas em que é ela que a jogadora conhece. */
+interface VersaoVista {
+  readonly agua: Agua
+  readonly vale: (p: RegionPoint) => boolean
+}
+
+/** Tudo o que se vê da água menos a forma: as versões com a mesma cara se juntam numa só. */
+const caraDe = ({ pontos: _pontos, ilhas: _ilhas, bancos: _bancos, nome: _nome, reto: _reto, ...cara }: Agua): string => JSON.stringify(cara)
+
+/**
+ * A água que o mestre mudou sem ela ver: a de antes no que ela lembra, e a de agora só nas casas que ela viu depois. Enquanto ela não
+ * viu nenhuma, é uma água só, com o id de sempre. A outra versão, ao lado, leva um id que não conta de quem é.
+ */
+function comoElaLembra(id: string, { antes, vistas }: AguaMudada, cortar: AguasVelhas['cortar'], grid: number, mora: ((p: RegionPoint) => boolean) | undefined, recorta: (agua: Agua, versoes?: readonly VersaoVista[]) => Agua | null): (Agua | null)[] {
+  const naCasa = ({ x, y }: RegionPoint): Agua | null => {
+    const vista = vistas.get(numeroDaCelula(Math.floor(x / grid), Math.floor(y / grid)))
+    return vista === undefined ? antes : vista
+  }
+  const grupos = new Map<string, VersaoVista[]>()
+  // A mais nova primeiro: é ela que fica com o id.
+  for (const versao of new Set([...[...vistas.values()].reverse(), antes])) {
+    const agua = versao === null ? null : cortar(versao)
+    if (agua === null || (mora !== undefined && moraEm(agua, grid, mora))) continue
+    const cara = agua.tipo === 'rio' ? `rio ${grupos.size}` : caraDe(agua)
+    grupos.set(cara, [...(grupos.get(cara) ?? []), { agua, vale: vistas.size === 0 ? () => true : (p) => naCasa(p) === versao }])
+  }
+  const saida = [...grupos.values()].map((versoes) => recorta(versoes[0].agua, versoes)).filter((agua) => agua !== null)
+  return saida.map((agua, i) => (i === 0 ? agua : { ...agua, id: idOpaco(`${id}|agua|${i}`) }))
+}
+
 /** As águas do recorte do jogador; `undefined` = nenhuma (o campo não vai). */
 export function aguasParaJogador(
   aguas: readonly Agua[] | undefined,
@@ -283,9 +325,16 @@ export function aguasParaJogador(
   props?: readonly Prop[],
   /** O relógio de parede (ms): o nível da SALA QUE INUNDA de agora. */
   agora: number = Date.now(),
-  velho?: MarVelho,
+  velhas?: AguasVelhas,
 ): Agua[] | undefined {
-  if (aguas === undefined || aguas.length === 0) return undefined
-  const saida = aguas.map((a) => aguaParaJogador(a, grid, conhece, escondido, mora, chave, props, agora, velho)).filter((a): a is Agua => a !== null)
+  if (velhas === undefined && (aguas === undefined || aguas.length === 0)) return undefined
+  const comoEh = (a: Agua, versoes?: readonly VersaoVista[]): Agua | null => aguaParaJogador(a, grid, conhece, escondido, mora, chave, props, agora, versoes)
+  const deAgora = new Map(aguas?.map((a) => [a.id, a]))
+  const daOrdem = (id: string): (Agua | null)[] => {
+    const [mudada, a] = [velhas?.mudadas.get(id), deAgora.get(id)]
+    if (velhas !== undefined && mudada !== undefined) return comoElaLembra(id, mudada, velhas.cortar, grid, mora, comoEh)
+    return a === undefined ? [] : [comoEh(a)]
+  }
+  const saida = (velhas === undefined ? (aguas ?? []).map((a) => comoEh(a)) : velhas.ordem.flatMap(daOrdem)).filter((a): a is Agua => a !== null)
   return saida.length > 0 ? saida : undefined
 }

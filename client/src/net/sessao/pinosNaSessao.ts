@@ -9,6 +9,7 @@ import { isLockClosed } from '../../lib/pinLock'
 import { roomsAt } from '../../lib/roomNesting'
 import { mapaDoPiso } from '../../lib/pisos'
 import type { EfeitoDoPino } from '../../regras/automacao/doPino'
+import { temVitrine } from '../../regras/loja/naTela'
 import { fraseGasta, oQueFalta, soUmaVez } from '../../regras/pinos/frases'
 import { comAbriram, comAcharam, comDestrancado, comNota, comResolvido, comUsado } from '../../regras/pinos/mesa'
 import { chegaAsFichas, estaTrancado, foraDaMesa, jaAbriu, mesmaCoisa } from '../../regras/pinos/quemVe'
@@ -158,7 +159,7 @@ function frasesQueValem(pin: Pin, map: MapData, vale: (quando: QuandoDoPino, fra
 }
 
 /** Há o que ler ou fazer no cartão; só o nome não abre nada por cima do que a frase fez. */
-const temMiolo = (pin: Pin): boolean => pin.description.trim() !== '' || pin.image !== null || pin.kind !== 'exclamacao' || pin.item !== undefined || pin.falas !== undefined || (pin.loja ?? []).length > 0
+const temMiolo = (pin: Pin): boolean => pin.description.trim() !== '' || pin.image !== null || pin.kind !== 'exclamacao' || pin.item !== undefined || pin.falas !== undefined || temVitrine(pin)
 const temCartao = (pin: Pin): boolean => temMiolo(pin) || (pin.nome ?? '').trim() !== ''
 const ABREM: ReadonlySet<EfeitoDaAutomacao['tipo']> = new Set<EfeitoDaAutomacao['tipo']>(['mostrar', 'levar'])
 const FALAM_COM_ELAS: ReadonlySet<EfeitoDaAutomacao['tipo']> = new Set<EfeitoDaAutomacao['tipo']>(['mostrar', 'levar', 'som', 'darItem', 'guardar', 'aparecer'])

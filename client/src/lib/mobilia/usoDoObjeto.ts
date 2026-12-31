@@ -109,6 +109,8 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   mesaDeJogo: { papel: 'mesa', frente: LESTE_E_OESTE, lugares: 2 },
   // Os lugares postos correm pelos dois lados compridos.
   mesaDeBanquete: { papel: 'mesa', frente: NORTE_E_SUL },
+  // A mesa do rancho (31/12/2026): os dois bancos compridos presos a ela, quatro de cada lado.
+  bancadaDeRancho: { papel: 'mesa', frente: NORTE_E_SUL, lugares: 8 },
   // A escrivaninha: o livro aberto se lê de baixo, e o carcereiro senta ao sul.
   mesaDoCarcereiro: { papel: 'mesa', frente: SUL },
   // Presa na parede do fundo (em cima), com o banquinho chumbado na frente.

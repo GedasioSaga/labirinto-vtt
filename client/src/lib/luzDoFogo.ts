@@ -233,6 +233,14 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   forjaDeLava: { alcanceEmCasas: 3.5, cor: 0xffcc94, forca: 0.8, fumacaEBrasas: false },
   canalDeLava: { alcanceEmCasas: 2.5, cor: 0xffc890, forca: 0.7, fumacaEBrasas: false },
   estatuaDePedraNegra: { alcanceEmCasas: 1.2, cor: 0xffc890, forca: 0.45, fumacaEBrasas: false, soNasVersoes: ['olhosAcesos'] },
+  // O dieselpunk (31/12/2026): o metal derretido, a lâmpada amarela dos letreiros e dos faróis, a vermelha da sirene. O quebrado não acende (`semLuz`).
+  fornoDeFundicao: { alcanceEmCasas: 4, cor: 0xffd29c, forca: 0.85, fumacaEBrasas: false },
+  letreiroDeco: { alcanceEmCasas: 3, cor: 0xffe6b8, forca: 0.75, fumacaEBrasas: false, semTremer: true },
+  sirene: { alcanceEmCasas: 2.5, cor: 0xffd0c4, forca: 0.6, fumacaEBrasas: false, semTremer: true },
+  bombaDeGasolina: { alcanceEmCasas: 2.2, cor: 0xffecc8, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  caminhaoAntigo: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true },
+  meiaLagarta: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true },
+  tanqueDeGuerra: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['medio'] },
   // A base de transmissão por fora (30/12/2026): a lanterna da torre dá a volta devagar, com um facho de cada lado; o holofote varre de um lado ao
   // outro. Nos dois, o facho e a peça desenhada andam pela mesma conta (`fachoDoFarol.ts`).
   torreFarol: { alcanceEmCasas: 10, cor: 0xfff0d0, forca: 0.7, fumacaEBrasas: false, semTremer: true, facho: { fachos: 2, abertura: 0.4, voltaEmSegundos: 12, forca: 0.75 } },
@@ -242,6 +250,12 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   holofoteDeVigia: { alcanceEmCasas: 8, cor: 0xfff0d0, forca: 0.35, fumacaEBrasas: false, semTremer: true, facho: { fachos: 1, abertura: 0.46, voltaEmSegundos: 9, forca: 0.8, varre: MEIA_VARREDURA } },
   circuloDePouso: { alcanceEmCasas: 3.6, cor: 0xffecc4, forca: 0.55, fumacaEBrasas: false, semTremer: true },
   radiografia: { alcanceEmCasas: 1.2, cor: 0xdceef6, forca: 0.45, fumacaEBrasas: false, semTremer: true },
+  // A Marinha de guerra (31/12/2026): as lanternas do pórtico e dos portões, as janelas da torre de comando e a luz vermelha da sirene.
+  muralhaPortao: { alcanceEmCasas: 4, cor: 0xffe4b0, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  porticoDeEntrada: { alcanceEmCasas: 3.5, cor: 0xffe4b0, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  portaoDoMar: { alcanceEmCasas: 3.5, cor: 0xffe4b0, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  torreDeComando: { alcanceEmCasas: 3.5, cor: 0xffe4b0, forca: 0.65, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['nova', 'comEmblema'] },
+  sireneDeAlarme: { alcanceEmCasas: 3, cor: 0xff6a54, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['tocando'] },
   // Os pontos turísticos (30/12/2026): as lâmpadas dos brinquedos novos, da beira do palco e do portal. Os de madeira de antes seguem sem luz.
   rodaGigante: { alcanceEmCasas: 6, cor: 0xffe6b8, forca: 0.75, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['deFerro', 'colorida'] },
   carrossel: { alcanceEmCasas: 5, cor: 0xffe6b8, forca: 0.75, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['grande', 'doisAndares'] },

@@ -213,6 +213,8 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
       </>
     )
   }
+  // A muralha se muda pela peça dela, no Objeto.
+  if (forma.tipo === 'muralha') return null
   const largura = <Largura valor={forma.largura} aoMudar={(v, juntar) => mudar(forma.id, { largura: v }, juntar)} />
   const proxima = noModo && noRelevo ? <TipoDaProxima rotulo="A próxima que você puxar" /> : null
   if (forma.tipo === 'ponte') {

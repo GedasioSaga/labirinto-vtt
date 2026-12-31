@@ -7,6 +7,7 @@
  */
 import type { MapData, Token, FeitioDaParede, MaterialDaParede, MapScale, MeasurementMode, DrawingCap, DrawingDash, PinIcon, PinKind, RoomMeta, MovementRules, HazardKind, AreaTriggerKind, SceneFloor, NivelAlerta, TipoDePerigo, ParedesDoDesenho, TracoDePenhasco, RegionPoint as PontoDoMundo, Carimbo, Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, EfeitoDoAmbiente } from '../../types/map'
 import type { ModoDoBarulho } from '../../types/mapa/vida'
+import type { TempestadeDeFerro } from '../../types/mapa/ambiente'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
 import type { LuzViva } from '../../types/mapa/luzViva'
 import { type PatchDoDesafio } from '../../lib/desafios'
@@ -55,6 +56,8 @@ export interface ComoGuardar {
   readonly juntar?: string
   /** A pilha do desfazer como ficou no passo a que este gesto pertence (a borracha que tirou paredes e casas). Mudou: passo próprio. */
   readonly noPasso?: readonly MapData[]
+  /** A tempestade que chega com a areia de ferro, se é ela que o gesto põe no mapa. */
+  readonly tempestade?: TempestadeDeFerro
 }
 
 export interface AcoesDaCena {
@@ -510,6 +513,8 @@ export interface AcoesDaCena {
   setPropTapaVisao: (id: string, tapa: boolean) => void
   /** "Metálico" do objeto (`Prop.metalico`, `lib/metalDoMapa.ts`, L7g). Com histórico; escolher o que já vale não cria passo. */
   setPropMetalico: (id: string, metalico: boolean) => void
+  /** A altura da muralha com andar, de 2 a 5 (`regras/muralha/altura.ts`): o chão embaixo dela sobe ou desce junto. Os passos seguidos viram um só. */
+  setAlturaDaMuralha: (id: string, altura: number) => void
   /**
    * "Brilha" e "Faz som" do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`); `undefined` tira o campo. Com histórico;
    * escolher o que já vale não cria passo. `arrasto` é o nome do deslizante: o arrasto inteiro vira um passo só.

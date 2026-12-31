@@ -112,7 +112,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   estandarteDePe: { rotulo: 'Brasão', opcoes: brasoesDepoisDe({ id: 'asna', nome: 'Asna' }) },
   lustreDeVelas: { rotulo: 'Versão', opcoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'apagado', nome: 'Apagado', semLuz: true }, { id: 'caido', nome: 'Caído', semLuz: true }] },
   lareira: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'salao', nome: 'De salão' }] },
-  estatua: { rotulo: 'Figura', opcoes: [{ id: 'heroi', nome: 'Herói' }, { id: 'cavaleiro', nome: 'Cavaleiro' }, { id: 'rei', nome: 'Rei' }, { id: 'dama', nome: 'Dama' }] },
+  estatua: { rotulo: 'Figura', opcoes: [{ id: 'heroi', nome: 'Herói' }, { id: 'cavaleiro', nome: 'Cavaleiro' }, { id: 'rei', nome: 'Rei' }, { id: 'dama', nome: 'Dama' }, { id: 'deco', nome: 'Déco, de asas', tamanho: { largura: 3, altura: 3 } }] },
   pecaDeXadrez: {
     rotulo: 'Peça',
     opcoes: [
@@ -163,7 +163,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   },
   carroca: { rotulo: 'Versão', opcoes: [{ id: 'vazia', nome: 'Vazia' }, { id: 'comFeno', nome: 'Com feno' }, { id: 'comBarris', nome: 'Com barris' }, { id: 'coberta', nome: 'Coberta' }] },
   barraca: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'tecidos', nome: 'Tecidos' }, { id: 'ceramica', nome: 'Cerâmica' }, { id: 'peixe', nome: 'Peixe' }] },
-  lampiao: { rotulo: 'Versão', opcoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'posteDeRua', nome: 'Poste de rua' }, { id: 'posteAGas', nome: 'Poste a gás' }] },
+  lampiao: { rotulo: 'Versão', opcoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'posteDeRua', nome: 'Poste de rua' }, { id: 'posteAGas', nome: 'Poste a gás' }, { id: 'posteApagado', nome: 'Poste de rua, apagado', semLuz: true }] },
   poco: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'comTelhado', nome: 'Com telhado' }, { id: 'comManivela', nome: 'Com manivela' }] },
   fonteDeParede: { rotulo: 'Versão', opcoes: [{ id: 'correndo', nome: 'Correndo' }, { id: 'seca', nome: 'Seca' }] },
   // A onda 3 (28/11/2026). Lote L07: a vila e a fazenda. As quatro cercas seguem a curva e o esticar.
@@ -234,7 +234,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   vigaTrelicada: { rotulo: 'Versão', opcoes: [{ id: 'reta', nome: 'Reta' }, { id: 'comPassarela', nome: 'Com passarela' }, { id: 'partida', nome: 'Partida' }] },
   guardaCorpoDeAco: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'canto', nome: 'Canto' }, { id: 'quebrado', nome: 'Quebrado' }] },
   respiroBlindado: { rotulo: 'Versão', opcoes: [{ id: 'redondo', nome: 'Redondo' }, { id: 'persiana', nome: 'Persiana' }, { id: 'soltandoGas', nome: 'Soltando gás' }, { id: 'soltandoVapor', nome: 'Soltando vapor' }] },
-  guindasteDeTorre: { rotulo: 'Versão', opcoes: [{ id: 'comCarga', nome: 'Com a carga' }, { id: 'vazio', nome: 'Vazio' }] },
+  guindasteDeTorre: { rotulo: 'Versão', opcoes: [{ id: 'comCarga', nome: 'Com a carga' }, { id: 'vazio', nome: 'Vazio' }, { id: 'enferrujado', nome: 'Enferrujado, vazio' }] },
   // A fortaleza: o canhão pronto ou aberto, recolhido, recuado; a pedra inteira ou quebrada; a estufa quebrada não ilumina.
   // O canhão visto de frente não tem versão.
   canhaoColossal: { rotulo: 'Versão', opcoes: [{ id: 'pronto', nome: 'Pronto' }, { id: 'culatraAberta', nome: 'Culatra aberta' }] },
@@ -250,7 +250,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   // A leva de 15/12/2026. A versão apagada do cadinho, da coluna de descarga, da bússola de pedestal e do tanque não
   // ilumina (`semLuz`); o canhão órgão e a mesa de calibragem têm uma versão só.
   bombaDePistao: { rotulo: 'Versão', opcoes: [{ id: 'batendo', nome: 'Batendo' }, { id: 'parada', nome: 'Parada' }, { id: 'vazando', nome: 'Vazando' }] },
-  cadinhoDeFundicao: { rotulo: 'Versão', opcoes: [{ id: 'cheio', nome: 'Cheio' }, { id: 'vazio', nome: 'Vazio', semLuz: true }] },
+  cadinhoDeFundicao: { rotulo: 'Versão', opcoes: [{ id: 'cheio', nome: 'Cheio' }, { id: 'vazio', nome: 'Vazio', semLuz: true }, { id: 'rachado', nome: 'Rachado, frio', semLuz: true }] },
   colunaDeDescarga: { rotulo: 'Versão', opcoes: [{ id: 'ativa', nome: 'Ativa' }, { id: 'apagada', nome: 'Apagada', semLuz: true }] },
   cubaDeComposto: { rotulo: 'Versão', opcoes: [{ id: 'cheia', nome: 'Cheia' }, { id: 'vazia', nome: 'Vazia' }, { id: 'transbordando', nome: 'Transbordando' }] },
   destiladorIndustrial: { rotulo: 'Versão', opcoes: [{ id: 'fervendo', nome: 'Fervendo' }, { id: 'parado', nome: 'Parado' }] },
@@ -283,6 +283,21 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   carrossel: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 6, altura: 6 } }, { id: 'doisAndares', nome: 'De dois andares', tamanho: { largura: 6, altura: 6 } }, { id: 'enferrujado', nome: 'Enferrujado, parado', tamanho: { largura: 6, altura: 6 } }] },
   coreto: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 5, altura: 5 } }, { id: 'deFerro', nome: 'De ferro', tamanho: { largura: 5, altura: 5 } }] },
   barracaDeJogosDaFeira: { rotulo: 'Versão', opcoes: [{ id: 'pequena', nome: 'Pequena' }, { id: 'tiroAoAlvo', nome: 'Tiro ao alvo', tamanho: { largura: 3, altura: 2 } }, { id: 'argolas', nome: 'Argolas', tamanho: { largura: 3, altura: 2 } }, { id: 'pescaria', nome: 'Pescaria', tamanho: { largura: 3, altura: 2 } }] },
+  // O dieselpunk (31/12/2026): a 1ª de cada uma é a de antes, igual.
+  tanqueDeCombustivel: { rotulo: 'Versão', opcoes: [{ id: 'deitado', nome: 'Deitado' }, { id: 'rebitado', nome: 'Redondo, rebitado', tamanho: { largura: 4, altura: 4 } }, { id: 'estourado', nome: 'Redondo, estourado', tamanho: { largura: 4, altura: 4 } }] },
+  siloDeGraos: { rotulo: 'Versão', opcoes: [{ id: 'deTijolo', nome: 'De tijolo' }, { id: 'deAco', nome: 'De aço' }, { id: 'bateria', nome: 'Três em fila', tamanho: { largura: 6, altura: 2.4 } }] },
+  bunkerDeConcreto: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'comSeteiras', nome: 'Com seteiras' }, { id: 'arrombado', nome: 'Arrombado' }] },
+  barreiraDeConcreto: { rotulo: 'Versão', opcoes: [{ id: 'comprida', nome: 'Comprida' }, { id: 'dentes', nome: 'Dentes de concreto', tamanho: { largura: 4, altura: 1.4 } }, { id: 'lascada', nome: 'Comprida, lascada' }, { id: 'partida', nome: 'Comprida, partida' }] },
+  arameFarpado: { rotulo: 'Versão', opcoes: [{ id: 'novo', nome: 'Novo' }, { id: 'enferrujado', nome: 'Enferrujado' }, { id: 'cortado', nome: 'Cortado no meio' }] },
+  armarioDeFerro: { rotulo: 'Versão', opcoes: [{ id: 'novo', nome: 'Novo' }, { id: 'enferrujado', nome: 'Enferrujado' }, { id: 'arrombado', nome: 'Arrombado' }] },
+  gerador: { rotulo: 'Versão', opcoes: [{ id: 'novo', nome: 'Novo' }, { id: 'gasto', nome: 'Gasto' }, { id: 'queimado', nome: 'Queimado' }] },
+  ouricoAntitanque: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'enferrujado', nome: 'Enferrujado' }, { id: 'partido', nome: 'Com um braço partido' }] },
+  // As bases da Marinha (31/12/2026): a 1ª de cada uma é a de antes, igual.
+  beliche: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'daTropa', nome: 'Da tropa' }] },
+  sinoNoSuporte: { rotulo: 'Versão', opcoes: [{ id: 'daPraca', nome: 'Da praça' }, { id: 'deAlarme', nome: 'De alarme' }] },
+  caixasDeMunicao: { rotulo: 'Versão', opcoes: [{ id: 'deCampanha', nome: 'De campanha' }, { id: 'daMarinha', nome: 'Da Marinha' }] },
+  pilhaDeBalasDeCanhao: { rotulo: 'Versão', opcoes: [{ id: 'noQuadro', nome: 'No quadro de madeira' }, { id: 'noBerco', nome: 'No berço de ferro' }] },
+  alvoDeArcoEFlecha: { rotulo: 'Versão', opcoes: [{ id: 'dePalha', nome: 'De palha' }, { id: 'deTiro', nome: 'De tiro' }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.

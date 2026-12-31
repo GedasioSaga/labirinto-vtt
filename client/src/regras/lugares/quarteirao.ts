@@ -6,11 +6,10 @@
 import type { FloorPiece, MapData } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, RuaDoBairro } from '../../types/mapa/cidade'
 import type { BecoCortado, LugarNoMapa, QuarteiraoAberto } from '../../types/mapa/lugares'
-import { gravarQuintal } from '../cidade/blocoDoQuintal'
 import { loteDaCasa } from '../cidade/casasSeguidas'
 import { comprimento, enxugar, mistura, type Caixa, type Ponto } from '../cidade/contas'
 import { BAIRRO, GIRO, MODELO, N, X, Y } from '../cidade/modelos'
-import { aparenciaDe, cenaDoMapa, comACidade } from '../cidade/noMapa'
+import { cenaDoMapa, cidadeComQuintal, comACidade } from '../cidade/noMapa'
 import { aindaEComoNasceu, marcaDaCidade } from '../cidade/pronta/lugar'
 import { quintalDaCidade } from '../cidade/quintal'
 import { MATERIAL_DO_BECO, assinaturaDaRua, pecaDaRua, ruaDoBairro } from '../cidade/ruas'
@@ -38,8 +37,7 @@ type ChaoDaCidade = Partial<Record<'ruasNovas' | 'ruasTrocadas', readonly FloorP
 
 /** O mapa com a cidade desta cena e os quintais refeitos em volta do que mudou. */
 function comACena(map: MapData, cena: CenaDaCidade, { ruasNovas = [], ruasTrocadas = [], ruasQueSaem = [] }: ChaoDaCidade): MapData {
-  const { grade, proximo, bairros, casas, muralhas = [] } = cena
-  const cidade = { grade, proximo, bairros, casas, quintal: gravarQuintal(quintalDaCidade(cena).pecas), ...(muralhas.length === 0 ? {} : { muralhas }), ...aparenciaDe(cena) }
+  const cidade = cidadeComQuintal(cena, quintalDaCidade(cena).pecas)
   return comACidade(map, { cidade, ruasNovas, ruasTrocadas, ruasQueSaem, nasceram: 0, sairam: 0, avisos: [], patios: 0, igual: false })
 }
 

@@ -75,6 +75,7 @@ export interface PecaQueAbre extends ParDeVersoes {
  */
 const VAO_DE_UMA_CASA = 0.46
 const VAO_DE_DUAS_CASAS = 0.92
+const VAO_DO_PORTAO_DO_MAR = 2
 
 /** A jaula e a gaiola, de uma casa: três lados de barras rentes à beira, e a porta no sul. */
 const BEIRA_DA_JAULA = 0.5
@@ -225,6 +226,24 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     palavras: { aberta: 'Aberto', fechada: 'Fechado', abrir: 'Abrir', fechar: 'Fechar', abriu: 'abriu', fechou: 'fechou', abre: 'abre', fecha: 'fecha' },
     nome: 'o portão',
     segundos: 3,
+  },
+  // O portão do mar da Marinha (31/12/2026): entre os dois pilares passa barco. As duas folhas giram para fora, e a troca é na hora.
+  portaoDoMar: {
+    aberta: 'aberto',
+    fechada: 'fechado',
+    quebradas: ['arrombado'],
+    largura: 6,
+    altura: 2.4,
+    fixas: [
+      { x0: -3, y0: -1, x1: -VAO_DO_PORTAO_DO_MAR, y1: 1 },
+      { x0: VAO_DO_PORTAO_DO_MAR, y0: -1, x1: 3, y1: 1 },
+    ],
+    folha: { x0: -VAO_DO_PORTAO_DO_MAR, x1: VAO_DO_PORTAO_DO_MAR, y0: -0.4, y1: -0.1 },
+    eixo: 'y',
+    macica: true,
+    palavras: { aberta: 'Aberto', fechada: 'Fechado', abrir: 'Abrir', fechar: 'Fechar', abriu: 'abriu', fechou: 'fechou', abre: 'abre', fecha: 'fecha' },
+    nome: 'o portão do mar',
+    segundos: 4,
   },
   gradeDeCorredor: {
     aberta: 'aberta',
