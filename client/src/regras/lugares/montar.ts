@@ -314,12 +314,15 @@ export function foiMexido(map: MapData, lugar: LugarNoMapa): boolean {
   const escolhas = soAsEscolhas(lugar)
   const igual = levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar), ...(noMar === true ? { noMar } : {}) }, () => `n${(n += 1)}`)
   if (igual.lugar.pecas.length !== pecas.length || igual.lugar.largura !== largura || igual.lugar.altura !== altura) return true
+  // O letreiro de um lugar posto antes de 31/12/2026 não tem a tinta do lugar: não foi o mestre que a tirou.
+  const semTinta = map.props.some((p) => p.id === lugar.placa && p.mobiliaCor === undefined)
   const traco = (m: MapData, lista: readonly PecaDoLugar[]): string => {
     const porTipo: Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> = { chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [], escada: m.stairs, plataforma: m.plataformas ?? [], trilho: m.trilhos ?? [], trem: m.trens ?? [] }
     const achadas = new Map(PECAS_DO_LUGAR.map((qual) => [qual, new Map(porTipo[qual].map((peca) => [peca.id, peca]))]))
     return JSON.stringify(lista.map((p) => {
       const peca = achadas.get(p.tipo)?.get(p.id)
-      return peca === undefined ? null : semOsIds(peca, p.tipo)
+      if (peca === undefined) return null
+      return semOsIds(semTinta && (p.id === lugar.placa || p.id === igual.lugar.placa) ? { ...peca, mobiliaCor: undefined } : peca, p.tipo)
     }), emOrdem)
   }
   if (traco(map, pecas) !== traco(igual.map, igual.lugar.pecas)) return true

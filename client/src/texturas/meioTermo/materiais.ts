@@ -1344,7 +1344,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   prensaHidraulica: [lugar('pintura', 'Pintura', TINTAS_DE_LATARIA, 'vinho'), lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Colunas', METAIS_DO_VAPOR, 'inox')],
   fornoDeFundicao: [lugar('tijolo', 'Tijolo', ['barro', ...PEDRAS], 'barro'), lugar('corpo', 'Cintas e calha', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'ferro')],
   ponteRolante: [lugar('pintura', 'Vigas', TINTAS_DE_LATARIA, 'ocre'), lugar('corpo', 'Trilhos', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Gancho', METAIS_DO_VAPOR, 'inox')],
-  letreiroDeco: [lugar('corpo', 'Fundo', [...PEDRAS, ...METAIS_DO_VAPOR], 'arenito'), lugar('friso', 'Moldura', METAIS_DO_VAPOR, 'latao')],
+  letreiroDeco: [lugar('corpo', 'Fundo', [...PEDRAS, ...METAIS_DO_VAPOR, 'vinho', 'azul', 'musgo', 'ocre', 'cinza'], 'arenito'), lugar('friso', 'Moldura', METAIS_DO_VAPOR, 'latao')],
   sirene: [lugar('pintura', 'Cornetas', TINTAS_DE_LATARIA, 'vinho'), lugar('corpo', 'Motor', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Rebites', METAIS_DO_VAPOR, 'inox')],
   relogioDePonto: [lugar('corpo', 'Caixa de aço', DA_MAQUINA_A_DIESEL, 'ferro'), lugar('madeira', 'Caixa de madeira', MADEIRAS, 'nogueira'), lugar('friso', 'Aro', METAIS_DO_VAPOR, 'latao')],
   bombaDePetroleo: [lugar('pintura', 'Viga', TINTAS_DE_LATARIA, 'ocre'), lugar('corpo', 'Cavalete', METAIS_DO_VAPOR, 'ferro'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'ferro'), lugar('friso', 'Mancal', METAIS_DO_VAPOR, 'inox')],

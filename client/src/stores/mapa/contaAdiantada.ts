@@ -19,9 +19,3 @@ export function criarContaAdiantada<T>() {
     },
   }
 }
-
-/** Faz a conta agora e grava depois que a tela respirou. */
-export function contarEGravar(contar: () => void, gravar: () => void): void {
-  contar()
-  requestAnimationFrame(() => setTimeout(gravar))
-}

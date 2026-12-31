@@ -11,7 +11,7 @@ import { cidadeDaCena } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
 import type { LugarFeito } from '../../stores/mapa/fatiaDosLugares'
-import { contarEGravar } from '../../stores/mapa/contaAdiantada'
+import { contarEGravar } from '../../stores/mapa/levasNaTela'
 import { useMapStore } from '../../stores/mapStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
 import { CORES_DO_LUGAR, ehDoDieselpunk, ehDoFrostpunk, temEstado, TIPOS_DE_LUGAR, TIPOS_DO_DIESELPUNK, TIPOS_DO_FROSTPUNK, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type TamanhoDoLugar, type TipoDeLugar } from '../../types/mapa/lugares'
@@ -77,8 +77,8 @@ export function LugaresProntos() {
   function por(): void {
     const [zona, alvo] = [zonaDoParque(), meioDaTela()]
     const dados = { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) }
-    contarEGravar(() => useMapStore.getState().adiantarLugar(escolhas, alvo, dados), () => {
-      const feito = useMapStore.getState().porLugar(escolhas, alvo, dados)
+    void contarEGravar(() => useMapStore.getState().adiantarLugar(escolhas, alvo, dados), () => {
+      const feito = useMapStore.getState().porLugar(escolhas, alvo, dados, true)
       setRecado(contar(feito, escolhas.tipo, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`))
       // O próximo do mesmo tipo já sai diferente.
       if (feito !== null && feito !== 'semEspaco') {
@@ -168,7 +168,7 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
   function fazer({ muda, pronto }: Pedido): void {
     setPergunta(null)
     const zona = zonaDoParque()
-    contarEGravar(() => adiantarRefazer(lugar.id, muda, zona), () => dizer(contar(refazerLugar(lugar.id, muda, zona), lugar.tipo, pronto)))
+    void contarEGravar(() => adiantarRefazer(lugar.id, muda, zona), () => dizer(contar(refazerLugar(lugar.id, muda, zona, true), lugar.tipo, pronto)))
   }
   const pedir = (pedido: Pedido): void => (lugarMexido(lugar.id) ? setPergunta(pedido) : fazer(pedido))
   // Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. Trocar o estado, a neve ou a luz fica com o mesmo arranjo.

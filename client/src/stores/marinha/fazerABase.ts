@@ -8,6 +8,7 @@ import type { PlantaDaBase } from '../../regras/marinha/obra'
 import { plantaDaBase } from '../../regras/marinha/planta'
 import type { EscolhasDaBase } from '../../types/mapa/marinha'
 import type { BaseFeita, RecusaDaBase } from '../mapa/fatiaDaMarinha'
+import { levarAoFim, umQuadro } from '../mapa/levasNaTela'
 import { useMapStore } from '../mapStore'
 
 let worker: Worker | null = null
@@ -51,29 +52,6 @@ function planejar(escolhas: EscolhasDaBase): Promise<PlantaDaBase> {
 }
 
 export type VoltaDoPedido = BaseFeita | RecusaDaBase | 'cenaTrocada'
-
-const SEM_QUADRO_MS = 120
-/** Um quadro na tela e uma tarefa nova. A janela escondida não tem quadro: aí vale o relógio. */
-const umQuadro = (): Promise<void> =>
-  new Promise((pronto) => {
-    const relogio = setTimeout(pronto, SEM_QUADRO_MS)
-    requestAnimationFrame(() => {
-      clearTimeout(relogio)
-      setTimeout(pronto, 0)
-    })
-  })
-
-async function levarAoFim(): Promise<void> {
-  const { proximaLevaDaBase, acabarABase } = useMapStore.getState()
-  const gestos = ['pointerdown', 'keydown'] as const // as const: nomes de evento da janela
-  for (const gesto of gestos) window.addEventListener(gesto, acabarABase, { capture: true })
-  try {
-    await umQuadro()
-    while (proximaLevaDaBase()) await umQuadro()
-  } finally {
-    for (const gesto of gestos) window.removeEventListener(gesto, acabarABase, { capture: true })
-  }
-}
 
 async function naMesmaCena(escolhas: EscolhasDaBase, por: (planta: PlantaDaBase) => BaseFeita | RecusaDaBase): Promise<VoltaDoPedido> {
   const { map: { id: cena }, pisoAtivo } = useMapStore.getState()

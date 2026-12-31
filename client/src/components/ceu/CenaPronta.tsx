@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { HoraDaCena } from '../../regras/cenaPronta/apoio'
-import { contarEGravar } from '../../stores/mapa/contaAdiantada'
+import { contarEGravar, levarAoFim } from '../../stores/mapa/levasNaTela'
 import { useMapStore } from '../../stores/mapStore'
 import './ceu.css'
 
@@ -34,7 +34,7 @@ function CenaPronta({ id, nome, masculino, traz, presa, onPor, antesDePor }: Cen
       <span className="lb-label" id={id}>{comoFica}</span>
       <div className="ceu-exemplo" role="group" aria-labelledby={id}>
         {HORAS.map(({ hora, nome: daHora }) => (
-          <button key={hora} type="button" className="lb-btn lb-btn--block" onClick={() => (antesDePor === undefined ? por(hora) : contarEGravar(() => antesDePor(hora), () => por(hora)))}>
+          <button key={hora} type="button" className="lb-btn lb-btn--block" onClick={() => (antesDePor === undefined ? por(hora) : void contarEGravar(() => antesDePor(hora), () => por(hora)))}>
             {daHora}
           </button>
         ))}
@@ -52,12 +52,17 @@ export function CenasProntas() {
   const porQuadraDieselpunk = useMapStore((s) => s.porQuadraDieselpunk)
   const porBairroDoGerador = useMapStore((s) => s.porBairroDoGerador)
   const adiantarBairroDoGerador = useMapStore((s) => s.adiantarBairroDoGerador)
+  function porAQuadra(hora: HoraDaCena): readonly string[] | null {
+    const avisos = porQuadraDieselpunk(hora, true)
+    void levarAoFim()
+    return avisos
+  }
   return (
     <>
       <CenaPronta id="lb-ceu-cena" nome="Base no céu" traz="Plataformas, pontes, prédios e cascatas." presa="O terreno está preso pelo cadeado." onPor={porBaseNoCeu} />
       <CenaPronta id="lb-transmissao-cena" nome="Base de transmissão" traz="Uma base murada à beira do mar, com torre-farol, antenas e sala de rádio." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porBaseDeTransmissao} />
-      <CenaPronta id="lb-dieselpunk-cena" nome="Quadra dieselpunk" traz="Uma fábrica e um arranha-céu onde se entra, a avenida, o trem que cruza e o pátio das chaminés." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porQuadraDieselpunk} />
-      <CenaPronta id="lb-frostpunk-cena" nome="Bairro do gerador" masculino traz="O gerador numa cratera de neve com as casas em volta, as caldeiras, a estufa, os silos e a muralha com o portão." presa="Uma das camadas que ele usa está presa pelo cadeado." onPor={porBairroDoGerador} antesDePor={adiantarBairroDoGerador} />
+      <CenaPronta id="lb-dieselpunk-cena" nome="Quadra dieselpunk" traz="Uma fábrica e um arranha-céu onde se entra, a avenida, o trem que cruza e o pátio das chaminés." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porAQuadra} />
+      <CenaPronta id="lb-frostpunk-cena" nome="Bairro do gerador" masculino traz="O gerador numa cratera de neve com as casas em volta, as caldeiras, a estufa, os silos e a muralha com o portão." presa="Uma das camadas que ele usa está presa pelo cadeado." onPor={(hora) => porBairroDoGerador(hora, true)} antesDePor={adiantarBairroDoGerador} />
     </>
   )
 }

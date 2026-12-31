@@ -713,6 +713,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'volante.guindaste': () => ({}),
   'passagem.mover': () => ({ abrir: true }),
   'quadro.prender': () => ({ texto: 'Vi isto ontem' }),
+  'plataforma.ir': () => ({ piso: 1 }),
   'trem.subir': (_, sala) => ({ n: vagaoDaAna(sala) }),
   'casa.bater': () => NA_PORTA,
   'canhao.pegar': () => ({ propId: CANHAO.id }),
