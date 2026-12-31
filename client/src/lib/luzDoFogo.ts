@@ -241,6 +241,8 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   caminhaoAntigo: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true },
   meiaLagarta: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true },
   tanqueDeGuerra: { alcanceEmCasas: 2.5, cor: 0xffecc8, forca: 0.45, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['medio'] },
+  // A cidade que anda (31/12/2026): as janelas dela clareiam em volta do casco. Em ruína e queimada, está às escuras.
+  cidadeQueAnda: { alcanceEmCasas: 13, cor: 0xffdca4, forca: 0.5, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['deEsteiras', 'dePernas'] },
   // A base de transmissão por fora (30/12/2026): a lanterna da torre dá a volta devagar, com um facho de cada lado; o holofote varre de um lado ao
   // outro. Nos dois, o facho e a peça desenhada andam pela mesma conta (`fachoDoFarol.ts`).
   torreFarol: { alcanceEmCasas: 10, cor: 0xfff0d0, forca: 0.7, fumacaEBrasas: false, semTremer: true, facho: { fachos: 2, abertura: 0.4, voltaEmSegundos: 12, forca: 0.75 } },

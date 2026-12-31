@@ -486,8 +486,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // E os 16 da base de transmissão por fora (30/12/2026): 713.
     // E as 11 dos pontos turísticos (30/12/2026): 724. E os 10 do vulcão (30/12/2026): 734. E as 16 do dieselpunk (31/12/2026): 750.
     // E as 26 da Marinha (31/12/2026): 776. E as 17 da 2ª parte dos pontos turísticos (31/12/2026): 793.
-    // E as 6 das megaestruturas (31/12/2026): 799.
-    expect(new Set(desenhos).size).toBe(799)
+    // E as 9 das megaestruturas (31/12/2026): 802.
+    expect(new Set(desenhos).size).toBe(802)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

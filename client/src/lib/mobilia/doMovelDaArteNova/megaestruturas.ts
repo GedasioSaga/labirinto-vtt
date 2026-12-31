@@ -109,4 +109,15 @@ export const FICHAS_DAS_MEGAS: Readonly<Record<IdDaMega, MovelDaArteNova>> = {
     versoes: [{ id: 'aberta', nome: 'Aberta, polegar à direita' }, { id: 'abertaEsquerda', nome: 'Aberta, polegar à esquerda' }, { id: 'fechada', nome: 'Fechada' }, { id: 'partida', nome: 'Partida' }],
     riscos: [linha(-0.4, -0.96, 0.4, -0.96, 0.5, 0.1, -0.5, 0.1, -0.4, -0.96), anel(0, -0.34, 0.32, 0.36), ...[-0.38, -0.13, 0.13, 0.38].map((x) => linha(x - 0.09, 0.1, x - 0.09, 0.9, x + 0.09, 0.9, x + 0.09, 0.1)), linha(0.48, -0.5, 0.94, -0.16, 0.84, 0, 0.5, -0.16)],
   },
+  cidadeQueAnda: {
+    ...DAS_MEGAS,
+    barra: true,
+    rotulo: 'Cidade que anda',
+    artigo: 'uma cidade que anda',
+    tamanho: { largura: 24, altura: 16 },
+    alturaDaSombra: 2.2,
+    palavras: ['cidade', 'móvel', 'esteira', 'lagarta', 'pernas', 'veículo', 'fortaleza', 'vapor', 'chaminés', 'tração', ...DO_TEMA],
+    versoes: [{ id: 'deEsteiras', nome: 'De esteiras' }, { id: 'dePernas', nome: 'De pernas' }, { id: 'emRuina', nome: 'Em ruína' }, { id: 'queimada', nome: 'Queimada' }],
+    riscos: [linha(-0.84, -0.66, 0.64, -0.66, 0.84, -0.44, 0.94, 0, 0.84, 0.44, 0.64, 0.66, -0.84, 0.66, -0.92, 0.5, -0.92, -0.5, -0.84, -0.66), anel(0.78, 0, 0.11, 0.16), anel(-0.03, 0, 0.07, 0.1), ...[-0.8, 0.8].map((y) => linha(-0.86, y, 0.74, y)), linha(-0.8, 0, 0.64, 0), ...[-0.6, -0.3, 0.1, 0.4].map((x) => linha(x, -0.5, x, 0.5))],
+  },
 }

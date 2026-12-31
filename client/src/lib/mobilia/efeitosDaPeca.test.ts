@@ -71,8 +71,9 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       // Toda versão da tabela existe no catálogo: um id errado deixaria a máquina sem chave.
       const ids = versoesDoMovel(tipo)?.opcoes.map((opcao) => opcao.id) ?? []
       for (const versao of Object.keys(EFEITOS_DA_PECA[tipo] ?? {})) expect(ids, tipo).toContain(versao)
-      for (const { nome, ligado, valor, aoContrario } of efeitosEmVigor(prop)) {
-        expect([ligado, valor, aoContrario], `${tipo}: ${nome}`).toEqual([true, faixaDoEfeito(nome).padrao, false])
+      for (const { nome, ligado, valor, aoContrario, doEfeito } of efeitosEmVigor(prop)) {
+        // O gigante de pedra dorme até o mestre querer: respirar, soltar bafo, abrir os olhos e tremer nascem desligados.
+        expect([ligado, valor, aoContrario], `${tipo}: ${nome}`).toEqual([doEfeito.nasceDesligado !== true, faixaDoEfeito(nome).padrao, false])
       }
     }
     expect(luzDoObjeto(peca('caldeiraDeFornalha'))).toBe(LUZ_DOS_OBJETOS.caldeiraDeFornalha)
@@ -143,6 +144,8 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       'turbogerador/girando', 'motorADiesel/girando', 'prensaHidraulica/batendo', 'prensaHidraulica/gasta', 'fornoDeFundicao/aceso', 'fornoDeFundicao/gasto', 'letreiroDeco/aceso', 'letreiroDeco/gasto',
       'sirene/tocando', 'bombaDeGasolina/nova', 'bombaDeGasolina/gasta', 'caminhaoAntigo/deLona', 'caminhaoAntigo/deCarga', 'caminhaoAntigo/deTanque', 'meiaLagarta/aberta', 'meiaLagarta/deLona',
       'tanqueDeGuerra/medio', 'mesaDeComando/deUsina', 'holofoteDeVigia/deBusca',
+      // As megaestruturas (31/12/2026): as janelas da cidade que anda.
+      'cidadeQueAnda/deEsteiras', 'cidadeQueAnda/dePernas',
     ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)

@@ -515,7 +515,7 @@ describe('TOOL_VARIANTS', () => {
       // O dieselpunk (31/12/2026), todas da arte nova.
       ['Dieselpunk', 16],
       // As megaestruturas (31/12/2026), também todas da arte nova.
-      ['Megaestruturas', 6],
+      ['Megaestruturas', 9],
       ['Canos e engrenagens', 9],
       // Os dirigíveis (30/12/2026): 6 que voam, a torre de atracar e 5 peças avulsas; e as 10 das bases no céu.
       ['Céu e dirigíveis', 22],

@@ -222,6 +222,11 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   'esqueletoGigante/desmontado': [15, 14, 15, 14], vitrineDeMuseu: [32, 32, 31, 32], barracaDaFeira: [47, 49, 26, 49], 'barracaDaFeira/brinquedos': [47, 49, 27, 49],
   arcoDeLanternas: [46, 51, 44, 51], 'arcoDeLanternas/compridas': [48, 51, 45, 51], 'arcoDeLanternas/estrelas': [46, 51, 40, 51], torreDeLuz: [42, 70, 66, 70],
   'torreDeLuz/aro': [50, 59, 71, 59], placarDoEstadio: [42, 43, 41, 43], 'placarDoEstadio/madeira': [46, 43, 39, 43],
+  // As megaestruturas (31/12/2026): a barragem, o canhão dela, o rosto do colosso e a cidade que anda.
+  barragemReta: [76, 86, 68, 86], barragemTorre: [81, 71, 74, 71], 'barragemTorre/semEscada': [81, 71, 80, 71],
+  paramentoDaBarragem: [64, 64, 7, 64], 'paramentoDaBarragem/comTubos': [64, 64, 52, 64], 'paramentoDaBarragem/vertedouro': [89, 64, 73, 64], 'paramentoDaBarragem/gasto': [64, 64, 7, 87],
+  canhaoDeBarragem: [49, 44, 48, 39], 'canhaoDeBarragem/coberto': [69, 65, 68, 63], rostoDoColosso: [21, 15, 31, 15], 'rostoDoColosso/partido': [21, 1, 31, 15],
+  cidadeQueAnda: [0, 0, 0, 12], 'cidadeQueAnda/dePernas': [9, 1, 8, 12], 'cidadeQueAnda/queimada': [9, 1, 8, 12],
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

@@ -1028,6 +1028,7 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       paramentoDaBarragem: [],
       canhaoDeBarragem: [],
       rostoDoColosso: [],
+      cidadeQueAnda: [],
       maoDoColosso: [],
       // A Marinha de guerra (31/12/2026): só as duas tintas do mestre.
       muralhaReta: [],

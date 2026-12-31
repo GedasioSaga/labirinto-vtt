@@ -157,7 +157,7 @@ export const IDS_DOS_PASSEIOS = [
 export type IdDoPasseio = (typeof IDS_DOS_PASSEIOS)[number]
 
 /** As peças das megaestruturas (31/12/2026): a ponte sobre o vão, a sombra comprida de quem é grande demais, e a muralha-barragem com o canhão dela, e o rosto e a mão do castelo-gigante. */
-export const IDS_DAS_MEGAS = ['ponteDeTrelica', 'sombraDeColosso', 'barragemReta', 'barragemTorre', 'paramentoDaBarragem', 'canhaoDeBarragem', 'rostoDoColosso', 'maoDoColosso'] as const
+export const IDS_DAS_MEGAS = ['ponteDeTrelica', 'sombraDeColosso', 'barragemReta', 'barragemTorre', 'paramentoDaBarragem', 'canhaoDeBarragem', 'rostoDoColosso', 'maoDoColosso', 'cidadeQueAnda'] as const
 export type IdDaMega = (typeof IDS_DAS_MEGAS)[number]
 
 /** A peça é dos dirigíveis? */

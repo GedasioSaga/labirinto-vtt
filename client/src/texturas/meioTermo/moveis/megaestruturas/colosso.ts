@@ -81,7 +81,7 @@ const PELE: readonly Ponto[] = [[-148, -64], [148, -64], [158, 24], [130, 138], 
 /** O pedaço do lado esquerdo de quem olha que foi embora. */
 const PEDACO: Forma = poligono([[-320, -210], [-196, -180], [-150, -118], [-166, -66], [-118, -22], [-136, 28], [-104, 74], [-150, 118], [-146, 176], [-210, 214], [-320, 180]])
 /** O meio de cada olho. */
-export const OLHOS: readonly Ponto[] = [[-92, -4], [92, -4]]
+const OLHOS: readonly Ponto[] = [[-92, -4], [92, -4]]
 
 function porCabeca(o: Obra, t: Tintas, partida: boolean): void {
   const { corpo, faixa, gasto } = t

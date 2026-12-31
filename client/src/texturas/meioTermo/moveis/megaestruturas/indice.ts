@@ -5,10 +5,11 @@ import type { MontarMovel } from '../contexto'
 import type { VersaoDaMaquina, VersoesDaMaquina } from '../vapor/apoio'
 import type { VersoesDesenhadas } from '../versoes'
 import { barragemReta, barragemTorre, canhaoDeBarragem, paramentoDaBarragem } from './barragem'
+import { cidadeQueAnda } from './cidadeQueAnda'
 import { maoDoColosso, rostoDoColosso } from './colosso'
 import { ponteDeTrelica, sombraDeColosso } from './ponteESombra'
 
-const VERSOES: Readonly<Record<IdDaMega, VersoesDaMaquina>> = { ponteDeTrelica, sombraDeColosso, barragemReta, barragemTorre, paramentoDaBarragem, canhaoDeBarragem, rostoDoColosso, maoDoColosso }
+const VERSOES: Readonly<Record<IdDaMega, VersoesDaMaquina>> = { ponteDeTrelica, sombraDeColosso, barragemReta, barragemTorre, paramentoDaBarragem, canhaoDeBarragem, rostoDoColosso, maoDoColosso, cidadeQueAnda }
 
 /** A versão da peça com o que ela mexe; `undefined` = a de fábrica. `null` = o tipo ou a versão não são daqui. */
 export function versaoDaMega(tipo: TipoMobilia, versao: string | undefined): VersaoDaMaquina | null {

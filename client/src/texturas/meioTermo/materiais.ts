@@ -1336,7 +1336,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   arquibancadaDeFormatura: [], armarioDeArmas: [], bancadaDeRancho: [], painelDeComando: [],
   minaMaritima: [], periscopio: [], quadroDePatentes: [], rampaDeBarcos: [], celaDoMar: [], sireneDeAlarme: [], boiaDeAmarrar: [],
   // As megaestruturas (31/12/2026): as duas tintas do mestre também.
-  ponteDeTrelica: [], sombraDeColosso: [], barragemReta: [], barragemTorre: [], paramentoDaBarragem: [], canhaoDeBarragem: [], rostoDoColosso: [], maoDoColosso: [],
+  ponteDeTrelica: [], sombraDeColosso: [], barragemReta: [], barragemTorre: [], paramentoDaBarragem: [], canhaoDeBarragem: [], rostoDoColosso: [], maoDoColosso: [], cidadeQueAnda: [],
   casaNaCinza: [lugar('telha', 'Telhado', ['barro', 'ardosia', ...MADEIRAS], 'barro'), lugar('madeira', 'Vigas', MADEIRAS, 'nogueira'), lugar('pedra', 'Pedra', ROCHAS, 'granito')],
   // O dieselpunk (31/12/2026).
   chamineDeFabrica: [lugar('corpo', 'Tijolo', ['barro', ...PEDRAS], 'barro'), lugar('friso', 'Cintas', METAIS_DO_VAPOR, 'ferroNegro')],

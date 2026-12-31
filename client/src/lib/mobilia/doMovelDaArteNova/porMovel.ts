@@ -353,5 +353,6 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     canhaoDeBarragem: valor(m.canhaoDeBarragem),
     rostoDoColosso: valor(m.rostoDoColosso),
     maoDoColosso: valor(m.maoDoColosso),
+    cidadeQueAnda: valor(m.cidadeQueAnda),
   }
 }

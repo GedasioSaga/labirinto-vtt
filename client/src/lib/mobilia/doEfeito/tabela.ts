@@ -155,6 +155,13 @@ const DO_COLOSSO: EfeitosDaVersao = {
   janela: { ...luz('Olhos acesos', ponto(-92, -1, 42, 46, { achata: 0.7 }), ponto(92, -1, 42, 46, { achata: 0.7 })), nasceDesligado: true },
   tremor: { nome: 'O chão treme', nasceDesligado: true },
 }
+/** Um clarão por quarteirão, no meio de uma janela dele, e o da vidraça da ponte de comando. */
+const JANELAS_DA_CIDADE: readonly (readonly [number, number])[] = [[-400, -157], [-335, 126], [-239, -162], [-229, 133], [-86, -161], [-96, 128], [72, -154], [82, 128], [238, -150], [240, 123], [367, -114], [373, 124]]
+const DA_CIDADE: EfeitosDaVersao = {
+  giro: { nome: 'Engrenagem da popa', barra: 'Rapidez' },
+  fumaca: FUMACA,
+  janela: vidroAceso('Janelas acesas', ...JANELAS_DA_CIDADE.map(([x, y]) => ponto(x, y, 92, 60)), ponto(574, 4, 90, 80)),
+}
 
 export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Record<string, EfeitosDaVersao>>>>> = {
   // ---------- as de antes, só com a chave ----------
@@ -263,4 +270,5 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   arcoDeLanternas: { redondas: NO_VENTO, compridas: NO_VENTO, estrelas: NO_VENTO },
   // ---------- as megaestruturas ----------
   rostoDoColosso: { inteiro: DO_COLOSSO },
+  cidadeQueAnda: { deEsteiras: DA_CIDADE, dePernas: DA_CIDADE, queimada: { fumaca: FUMACA_PRETA } },
 }
