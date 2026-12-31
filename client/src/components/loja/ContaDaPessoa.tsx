@@ -1,7 +1,6 @@
 /** AS PESSOAS da loja, na tela do mestre: o humor e o caixa de agora, as encomendas à espera dele e a conta de cada ficha, esteja ou não na loja. */
 import { useId, useState } from 'react'
 import { LOJA_NOME_MAX, novaMercadoria, precoEmMoedas } from '../../lib/loja'
-import { Icone } from '../../loja/Icone'
 import { PRIMEIRO_DIA } from '../../regras/colheita/registro'
 import type { LojaAoVivo } from '../../regras/loja/aoVivo'
 import { AMIZADE_MAX, casaCompleta } from '../../regras/loja/casa'

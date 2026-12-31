@@ -43,7 +43,7 @@ function lojaCom(vitrine: VitrineDaLoja, loja: LojaItem[], tokens: Token[]) {
     vendas.push(feito.venda)
     return null
   }
-  const assentar = (quem: string, passo: Passo): string | null => {
+  const assentar = (passo: Passo): string | null => {
     const negocio = passo.eventos.find((e): e is NegocioFechado => e.t === 'fechou')
     if (negocio !== undefined) return gravar(negocio, passo.mundo)
     memoria = memoriaDe(passo.mundo, memoria)
@@ -56,9 +56,9 @@ function lojaCom(vitrine: VitrineDaLoja, loja: LojaItem[], tokens: Token[]) {
     caixa: (): number => caixaDeHoje(pino().vitrine?.livro, dia, comoEscrever(map, pino(), dia).caixa),
     hoje: () => dia,
     mapa: () => map,
-    faz: (quem: string, gesto: GestoDela) => assentar(quem, agir(mundo(), quem, gesto)),
-    aceita: (quem: string) => assentar(quem, agirDoMestre(mundo(), quem, { t: 'aceita' })),
-    testa: (quem: string, dado: number) => assentar(quem, agirComODado(mundo(), quem, { dado, bonus: 0 })),
+    faz: (quem: string, gesto: GestoDela) => assentar(agir(mundo(), quem, gesto)),
+    aceita: (quem: string) => assentar(agirDoMestre(mundo(), quem, { t: 'aceita' })),
+    testa: (quem: string, dado: number) => assentar(agirComODado(mundo(), quem, { dado, bonus: 0 })),
     passar: (dias: number) => void (dia += dias),
     mudar: (change: ItemChange) => void (map = applyItemChange(map, change)),
     mestre: (gesto: EscritaDoMestre): string | null => {
@@ -76,8 +76,8 @@ function lojaCom(vitrine: VitrineDaLoja, loja: LojaItem[], tokens: Token[]) {
     },
     /** Põe na bandeja e fecha a conta que ela está vendo. */
     compra: (quem: string, m: string, fiado?: true): string | null => {
-      const erro = assentar(quem, agir(mundo(), quem, { t: 'por', m }))
-      return erro ?? assentar(quem, agir(mundo(), quem, { t: 'pagar', saldo: contaDe(mundo(), quem).saldo, ...(fiado === undefined ? {} : { fiado }) }))
+      const erro = assentar(agir(mundo(), quem, { t: 'por', m }))
+      return erro ?? assentar(agir(mundo(), quem, { t: 'pagar', saldo: contaDe(mundo(), quem).saldo, ...(fiado === undefined ? {} : { fiado }) }))
     },
   }
 }
