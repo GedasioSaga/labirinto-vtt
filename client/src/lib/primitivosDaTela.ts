@@ -44,7 +44,7 @@ const SETAS = new Set(['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'])
 export function andarPelosRadios(evento: KeyboardEvent<HTMLElement>): void {
   const pontas = evento.key === 'Home' || evento.key === 'End'
   if (!SETAS.has(evento.key) && !pontas) return
-  const radios = Array.from(evento.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'))
+  const radios = Array.from(evento.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)'))
   const atual = radios.findIndex((radio) => radio === evento.target)
   if (atual < 0) return
   const passo = SETAS_QUE_VOLTAM.has(evento.key) ? -1 : 1

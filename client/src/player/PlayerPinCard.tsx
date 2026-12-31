@@ -469,7 +469,7 @@ export function PlayerPinCard({
       >
         {dePapel && <CorpoDoPapel pin={pin} foto={foto} longe={longeParaLer} jeito={pinoNovo?.jeito ?? jeito} />}
         {!dePapel && escada === null && foto !== null && <img className="pp-pincard__image" src={foto} alt={altDaImagem} />}
-        {escada === null && foto !== null && onVerAnimacao !== undefined && (
+        {escada === null && onVerAnimacao !== undefined && (
           <button type="button" className="pp-pincard__ver-animacao" onClick={onVerAnimacao}>
             Ver animação
           </button>

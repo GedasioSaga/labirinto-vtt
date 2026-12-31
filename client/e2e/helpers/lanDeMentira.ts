@@ -227,15 +227,12 @@ export interface JogadoraQueEntra {
   retomaAssento?: boolean
 }
 
-/** A jogadora abre o `player.html`, digita o código e o nome e entra; o socket dela fala com o mestre pela rede de mentira. */
-export async function jogadoraEntra(browser: Browser, baseURL: string, rede: RedeDeMentira, jogadora: JogadoraQueEntra): Promise<Page> {
-  const contexto = await browser.newContext({ baseURL, viewport: jogadora.viewport, hasTouch: jogadora.toque === true })
-  contextosDeJogador.push(contexto)
-  const page = await contexto.newPage()
+/** O socket desta página fala com o mestre pela rede de mentira. */
+async function ligarAoMestre(page: Page, rede: RedeDeMentira, clientId: string): Promise<void> {
   await page.routeWebSocket(
     (url) => url.pathname === '/ws',
     (ws) => {
-      rede.sockets.set(jogadora.clientId, ws)
+      rede.sockets.set(clientId, ws)
       ws.onMessage((bruto) => {
         const texto = typeof bruto === 'string' ? bruto : bruto.toString('utf8')
         const lida: unknown = JSON.parse(texto)
@@ -245,12 +242,38 @@ export async function jogadoraEntra(browser: Browser, baseURL: string, rede: Red
             rede.mestre.evaluate(({ c, t }) => {
               const msg: unknown = JSON.parse(t)
               window.__apEmitirTauri?.('net:message', { clientId: c, msg })
-            }, { c: jogadora.clientId, t: texto }),
+            }, { c: clientId, t: texto }),
           )
           .catch(() => undefined)
       })
     },
   )
+}
+
+export interface TvQueEntra {
+  clientId: string
+  /** O que o mestre lê em "Tela da mesa": traz o código da sala e a chave da tela. */
+  endereco: string
+  viewport: { width: number; height: number }
+}
+
+/** A TV abre o endereço dela e entra sozinha. Fecha com `fecharAsJogadoras`. */
+export async function tvEntra(browser: Browser, baseURL: string, rede: RedeDeMentira, tv: TvQueEntra): Promise<Page> {
+  const contexto = await browser.newContext({ baseURL, viewport: tv.viewport })
+  contextosDeJogador.push(contexto)
+  const page = await contexto.newPage()
+  await ligarAoMestre(page, rede, tv.clientId)
+  await segurarOVite(page, 'tv')
+  await page.goto(`/player.html${new URL(tv.endereco).search}`)
+  return page
+}
+
+/** A jogadora abre o `player.html`, digita o código e o nome e entra; o socket dela fala com o mestre pela rede de mentira. */
+export async function jogadoraEntra(browser: Browser, baseURL: string, rede: RedeDeMentira, jogadora: JogadoraQueEntra): Promise<Page> {
+  const contexto = await browser.newContext({ baseURL, viewport: jogadora.viewport, hasTouch: jogadora.toque === true })
+  contextosDeJogador.push(contexto)
+  const page = await contexto.newPage()
+  await ligarAoMestre(page, rede, jogadora.clientId)
   if (jogadora.antesDeAbrir !== undefined) await jogadora.antesDeAbrir(page)
   // Depois do `antesDeAbrir`: quem já segurou o vite ali (e anota) fica com a página (`vigiaDoVite.ts`).
   await segurarOVite(page, 'jogadora')

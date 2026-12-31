@@ -6,6 +6,7 @@
  * Os casos moram em `lib/campanhaInteira.idaEVolta.test.ts` (a trava de publicação). Campo novo do mapa ou da aventura
  * entra aqui, na cena do assunto dele.
  */
+import { CENARIO_PADRAO } from '../../cenario/catalogo'
 import { conjuntoNovo, type ConjuntoSalvo } from '../../conjuntos/conjuntosSalvos'
 import { documentoNovo } from '../../documentos/biblioteca'
 import { VIVA_DE_FABRICA } from '../agua/viva'
@@ -380,6 +381,11 @@ const TESOURO_NO_FAROL = ((): Pin => {
     ...base,
     nome: 'Baú do faroleiro',
     description: 'A tampa está inchada de sal.',
+    // A animação de lugar (31/12/2026) com todas as escolhas trocadas.
+    cenario: {
+      ...CENARIO_PADRAO, quando: 'sempre', duracaoS: 4.2,
+      lugar: { animacao: 'tocha-na-caverna', linha: 'Debaixo da escada', texto: true, forca: 1.4, cor: '#c99a3c', letreiro: 'brasa', particulas: 1.6, volume: 0.5, camera: 'cima', volta: 'inteira' },
+    },
     ...(base.estilo === undefined ? {} : { estilo: { ...base.estilo, forma: 'cristal', material: 'vidro', icone: 'chave', semSombra: true } }),
     regra: { ...base.regra, lembrete: 'O mapa está no fundo falso', grupo: 'segredos', soPara: ['p_nara'], escondido: { casas: 3 }, depois: 'lembranca', pedeItem: 'Chave de latão' },
     mesa: { acharam: ['p_nara'], abriram: ['p_nara'], destrancado: true, notas: { p_nara: 'Voltar com a chave' } },

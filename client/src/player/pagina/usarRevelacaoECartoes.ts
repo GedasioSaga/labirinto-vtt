@@ -6,9 +6,11 @@ import type { SessionProps } from './tipos'
 import type { usarMenusNotasECaminho } from './usarMenusNotasECaminho'
 import type { usarFichasEInventario } from './usarFichasEInventario'
 import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
-import { useCallback, useRef, useEffect } from 'react'
+import { useCallback, useRef, useEffect, useState } from 'react'
 import { type RevelacaoAberta, comOCartaoDeAgora, revelacaoDoLerAgora, cenarioQueAbreAoChegar, revelacaoAoChegar, useRelerCenario, atenderReleitura } from '../cenarioNaTela'
-import { deveTocarCenario, marcarCenarioVisto } from '../../cenario/jaVisto'
+import { deveTocarCenario, jaViuCenario, marcarCenarioVisto } from '../../cenario/jaVisto'
+import { aquecerNaEntrada } from '../../cenario/lugares/aquecerNaFolga'
+import { comoToca } from '../../cenario/lugares/escolhas'
 import { avisarPistasNovas, guardarVerbetes, pistaAberta } from '../verbetesNaTela'
 import { pinoDoVerbete } from '../../net/protocolo/verbetesRevelados'
 import { useCadernoNaTela } from '../cadernoNaTela'
@@ -47,10 +49,18 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
   const revelacaoNaTelaRef = useRef(false)
   /** O pino cujo cartão abre quando a revelação dele fechar (`openPinCard`); `null` = nenhum. */
   const cartaoDepoisDaRevelacaoRef = useRef<string | null>(null)
+  /** O cartão que o mestre mostrou e que já pode aparecer: o que traz uma animação de lugar espera ela fechar. */
+  const [mostradaLivre, setMostradaLivre] = useState<number | null>(null)
+  const mostradaRef = useRef<number | undefined>(undefined)
+  const soltarAMostrada = useCallback((proxima?: number) => {
+    if (mostradaRef.current !== undefined) setMostradaLivre(mostradaRef.current)
+    mostradaRef.current = proxima
+  }, [])
   const fecharRevelacao = useCallback(() => {
     const pinId = revelacaoPinoRef.current
     revelacaoPinoRef.current = undefined
     revelacaoNaTelaRef.current = false
+    soltarAMostrada()
     setRevelacao(null)
     if (pinId !== undefined) connection.cenarioLido(pinId)
     const cartao = cartaoDepoisDaRevelacaoRef.current
@@ -77,6 +87,7 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
       // Já na ref: duas aberturas antes do próximo render avisam a do meio também.
       revelacaoPinoRef.current = dados.pinId
       revelacaoNaTelaRef.current = true
+      soltarAMostrada(dados.mostrada)
       pistaAberta(dados.pinId)
       leituraRef.current += 1
       setRevelacao({ ...dados, leitura: leituraRef.current })
@@ -123,6 +134,8 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
   // "AO CHEGAR": a ficha encostou num "!" que abre sozinho; uma vez por pino nesta tela (`jaVisto`).
   const pinosDoRecorte = state.map?.pins
   const mapaDoRecorte = state.map?.id
+  // Toda jogadora prepara a placa ao entrar, tenha ou não pino com animação: o preparo não pode contar que há um.
+  useEffect(() => aquecerNaEntrada(), [])
   useEffect(() => {
     if (revelacaoAbertaRef.current || mapaDoRecorte === undefined) return
     const pino = cenarioQueAbreAoChegar(pinosDoRecorte, (pinId) => !deveTocarCenario({ quando: 'primeira' }, mapaDoRecorte, pinId))
@@ -173,12 +186,18 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
       // PINO NOVO (31/12/2026): o papel dele já é o que se lê; a tela cheia só toca com a animação do lugar que o mestre pôs, e o papel vem depois.
       const novo = pino?.estilo !== undefined
       const dados = pino === undefined || (novo && pino.cenario === undefined) ? null : revelacaoDoPino(pino)
-      if (pino !== undefined && dados !== null && mapaId !== undefined && deveTocarCenario(dados, mapaId, pinId)) {
-        marcarCenarioVisto(mapaId, pinId)
-        setOpenPinId(null)
-        cartaoDepoisDaRevelacaoRef.current = novo || cartaoTemOQueFazer(pino) ? pinId : null
-        abrirRevelacao({ ...dados, pinId })
-        return
+      if (pino !== undefined && dados !== null && mapaId !== undefined) {
+        const { lugar } = dados
+        const como = lugar !== undefined ? comoToca(lugar.cenario, jaViuCenario(mapaId, pinId)) : deveTocarCenario(dados, mapaId, pinId) ? 'inteira' : 'nada'
+        if (como !== 'nada') {
+          marcarCenarioVisto(mapaId, pinId)
+          setOpenPinId(null)
+          // A animação de lugar que não escreveu o texto deixa a leitura para o cartão.
+          const faltaLer = lugar !== undefined && dados.descricao !== '' && lugar.cenario.lugar?.texto !== true
+          cartaoDepoisDaRevelacaoRef.current = novo || faltaLer || cartaoTemOQueFazer(pino) ? pinId : null
+          abrirRevelacao({ ...dados, pinId, ...(como === 'curta' ? { curta: true } : {}) })
+          return
+        }
       }
       setOpenPinId(pinId)
     },
@@ -194,6 +213,22 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
     [connection, abrirOCartao],
   )
   useAcontecimentosDosPinos(state.pinoAconteceu, state.map?.pins, abrirOCartao)
+  // A CENA QUE O MESTRE MOSTROU de um pino que ela não tem na tela: a animação do lugar toca antes, e o cartão espera.
+  const mostrou = state.pinoAconteceu?.dados.cartao?.cenario?.lugar === undefined ? undefined : state.pinoAconteceu
+  useEffect(() => {
+    const cartao = mostrou?.dados.cartao
+    if (mostrou === undefined || cartao === undefined) return
+    const { vez, dados: { pinId } } = mostrou
+    const mapaId = connection.getState().map?.id
+    const dados = revelacaoDoPino({ kind: 'exclamacao', ...cartao })
+    const como = dados?.lugar === undefined || mapaId === undefined ? 'nada' : comoToca(dados.lugar.cenario, jaViuCenario(mapaId, pinId))
+    if (dados === null || mapaId === undefined || como === 'nada') {
+      setMostradaLivre(vez)
+      return
+    }
+    marcarCenarioVisto(mapaId, pinId)
+    abrirRevelacao({ ...dados, mostrada: vez, ...(como === 'curta' ? { curta: true } : {}) })
+  }, [mostrou, connection, abrirRevelacao])
   // A ficha pode sumir do recorte (andou para o escuro, o mestre a escondeu)
   // ou virar do jogador com o cartão aberto: aí o cartão fecha sozinho.
   const openToken =
@@ -243,7 +278,8 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
   // "MOSTRAR AGORA A…": o cartão que o mestre abriu nesta tela. Ocupa o lugar
   // do cartão do pino (e da escolha e da ficha): fechá-lo fecha também o que
   // o jogador tinha aberto, para não revelar um cartão esquecido atrás.
-  const shownPin = state.shownPin ?? null
+  const mostrado = state.shownPin ?? null
+  const shownPin = mostrado !== null && mostrado.id === mostrou?.vez && mostradaLivre !== mostrado.id ? null : mostrado
   const closeShownPin = useCallback(() => {
     connection.dismissShownPin()
     closePin()

@@ -9,7 +9,6 @@ import {
   CENARIO_DURACAO_MAX_S,
   CENARIO_DURACAO_MIN_S,
   CENARIO_DURACAO_NATURAL_S,
-  CENARIO_PADRAO,
   MOVIMENTOS,
   cenarioComEstilo,
   type CenarioDoPino,
@@ -17,23 +16,34 @@ import {
 } from './catalogo'
 import { CenarioPreviewDialog } from './CenarioPreviewDialog'
 import { useEstilosDeCenario } from './estilosDeCenario'
+import { aquecerNaFolga } from './lugares/aquecerNaFolga'
+import type { IdDoLugar } from './lugares/dados'
+import { AjustesDoLugar } from './lugares/tela/AjustesDoLugar'
+import { BandejaDeLugares } from './lugares/tela/BandejaDeLugares'
+import { PreviaDoLugar } from './lugares/tela/PreviaDoLugar'
+import { UsarEmTodos } from './lugares/tela/UsarEmTodos'
+import { usarEscolhaDoLugar } from './lugares/tela/usarEscolhaDoLugar'
 import { PreviaDoCenario } from './PreviaDoCenario'
 import './previaDoCenario.css'
 
 interface CenarioSectionProps {
   cenario: CenarioDoPino | undefined
-  /** A imagem do pino; sem ela não há o que animar. */
+  /** A imagem do pino; sem ela, o nome vira o assunto das animações de lugar, e a moldura não tem o que mostrar. */
   imagem: string | null
   /** "Nome do local" e descrição do pino: a prévia mostra a revelação inteira. Ausentes = painel vazio. */
   nome?: string
   descricao?: string
-  onChange: (cenario: CenarioDoPino | undefined) => void
+  /** A animação de lugar que combina com o pino; ausente, a do "!" de antes. */
+  combina?: IdDoLugar
+  /** A moldura só toca no pino "!": nos outros ela nem aparece na bandeja. */
+  comMoldura?: boolean
+  /** Presente = as escolhas podem ir para os outros pinos do mapa. */
+  pinId?: string
+  /** `chave`: mudanças seguidas do mesmo campo viram um passo só do Ctrl+Z. */
+  onChange: (cenario: CenarioDoPino | undefined, chave?: string) => void
 }
 
-type Quando = 'nao' | CenarioDoPino['quando']
-
-const QUANDO: readonly OpcaoDoSel<Quando>[] = [
-  { valor: 'nao', rotulo: 'Não, só o cartão' },
+const QUANDO: readonly OpcaoDoSel<CenarioDoPino['quando']>[] = [
   { valor: 'primeira', rotulo: 'Só da primeira vez' },
   { valor: 'sempre', rotulo: 'Sempre' },
 ]
@@ -71,50 +81,50 @@ const CAMERAS: readonly OpcaoDoSeg<MovimentoId>[] = MOVIMENTOS.map((m) => ({ val
 const PANORAMICA = ''
 
 /**
- * ANIMAÇÃO DO CENÁRIO na ficha do pino "!": a prévia viva no topo (Assistir,
- * Ver grande, a duração), o estilo, a câmera e os efeitos da panorâmica, a
- * duração e quando o jogador vê (nunca, só da primeira vez, sempre).
+ * ANIMAÇÃO DO CENÁRIO na ficha do pino. No alto, a bandeja: nenhuma, uma das
+ * catorze animações de lugar ou a moldura de antes. Embaixo, a prévia e as
+ * escolhas do que foi escolhido. Desligar é escolher "Nenhuma": uma coisa, um lugar.
  */
-export function CenarioSection({ cenario, imagem, nome = '', descricao = '', onChange }: CenarioSectionProps) {
+export function CenarioSection({ cenario, imagem, nome = '', descricao = '', combina = 'quadro-na-parede', comMoldura = true, pinId, onChange }: CenarioSectionProps) {
   const tituloId = useId()
-  const [grande, setGrande] = useState(false)
-  const quando: Quando = cenario?.quando ?? 'nao'
-
-  function escolherQuando(valor: Quando) {
-    if (valor === quando) return
-    if (valor === 'nao') onChange(undefined)
-    else onChange({ ...(cenario ?? CENARIO_PADRAO), quando: valor })
-  }
+  const { valor, escolher } = usarEscolhaDoLugar(cenario, combina, onChange)
+  const lugar = cenario?.lugar
+  useEffect(() => aquecerNaFolga(), [])
 
   return (
     <section className="lb-cenario-secao" aria-labelledby={tituloId}>
       <h3 id={tituloId} className="lb-label">
         Animação do Cenário
       </h3>
-      {imagem === null ? (
-        <Nota>Coloque uma imagem no pino para animar o cenário.</Nota>
-      ) : (
+      {imagem === null && <Nota>Sem imagem, o nome vira o assunto. Com uma imagem no pino, ela é revelada.</Nota>}
+      <BandejaDeLugares valor={valor} combina={combina} imagem={imagem} cor={lugar?.cor} moldura={comMoldura || valor === 'antes' ? (imagem === null ? 'sem imagem' : 'pode') : undefined} aoEscolher={escolher} />
+      {cenario !== undefined && lugar !== undefined && valor !== 'nenhuma' && valor !== 'antes' && (
         <>
-          {cenario !== undefined && (
-            <>
-              <PreviaDoCenario imagem={imagem} cenario={cenario} nome={nome} descricao={descricao} onVerGrande={() => setGrande(true)} />
-              <CamposDoCenario cenario={cenario} onChange={onChange} />
-            </>
-          )}
-          <CampoSel rotulo="Quando o jogador vê" opcoes={QUANDO} valor={quando} onChange={escolherQuando} />
-          {cenario !== undefined && (
-            <>
-              <p className="lb-travel__hint">
-                {cenario.quando === 'sempre'
-                  ? 'Toca toda vez que o jogador abre este pino; depois vem o cartão.'
-                  : 'Toca na primeira vez que o jogador abre este pino; depois, só o cartão (com "Ver animação").'}
-              </p>
-              <CenarioPreviewDialog aberto={grande} imagem={imagem} cenario={cenario} nome={nome} descricao={descricao} onClose={() => setGrande(false)} />
-            </>
-          )}
+          <PreviaDoLugar imagem={imagem} cenario={cenario} animacao={valor} nome={nome} descricao={descricao} />
+          <AjustesDoLugar cenario={cenario} animacao={valor} aoMudar={onChange} />
+          {pinId !== undefined && <UsarEmTodos key={pinId} pinId={pinId} />}
         </>
       )}
+      {cenario !== undefined && lugar === undefined && imagem !== null && <MolduraDeAntes cenario={cenario} imagem={imagem} nome={nome} descricao={descricao} onChange={onChange} />}
     </section>
+  )
+}
+
+/** A moldura que o programa já tinha: a prévia viva (Assistir, Ver grande, a duração), o estilo, a câmera, os efeitos e quando o jogador vê. */
+function MolduraDeAntes({ cenario, imagem, nome, descricao, onChange }: { cenario: CenarioDoPino; imagem: string; nome: string; descricao: string; onChange: (cenario: CenarioDoPino) => void }) {
+  const [grande, setGrande] = useState(false)
+  return (
+    <>
+      <PreviaDoCenario imagem={imagem} cenario={cenario} nome={nome} descricao={descricao} onVerGrande={() => setGrande(true)} />
+      <CamposDoCenario cenario={cenario} onChange={onChange} />
+      <CampoSel rotulo="Quando o jogador vê" opcoes={QUANDO} valor={cenario.quando} onChange={(quando) => quando !== cenario.quando && onChange({ ...cenario, quando })} />
+      <p className="lb-travel__hint">
+        {cenario.quando === 'sempre'
+          ? 'Toca toda vez que o jogador abre este pino; depois vem o cartão.'
+          : 'Toca na primeira vez que o jogador abre este pino; depois, só o cartão (com "Ver animação").'}
+      </p>
+      <CenarioPreviewDialog aberto={grande} imagem={imagem} cenario={cenario} nome={nome} descricao={descricao} onClose={() => setGrande(false)} />
+    </>
   )
 }
 

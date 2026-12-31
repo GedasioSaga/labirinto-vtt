@@ -12,7 +12,14 @@ import { revelacaoDoVerbete } from './verbetesNaTela'
  */
 
 /** A revelação aberta; `pinId` = veio de um pino (fechar avisa o host que ele leu). */
-export type RevelacaoAberta = DadosDaRevelacao & { readonly pinId?: string }
+export type RevelacaoAberta = DadosDaRevelacao & {
+  readonly pinId?: string
+  /** Animação de lugar: quem já viu vê a de 1 segundo; e o texto escrito junto, quando ele é o motivo de abrir. */
+  readonly curta?: boolean
+  readonly escreve?: boolean
+  /** Veio de um cartão que o mestre mostrou (`shownPin`): ele espera por ela. */
+  readonly mostrada?: number
+}
 
 /**
  * A revelação na tela: `leitura` é nova a cada abertura e entra no `key` do
@@ -57,14 +64,14 @@ export function revelacaoDoLerAgora(
   const verbete = verbetes.find((um) => pinoDoVerbete(um.id) === lido.pinId)
   if (verbete !== undefined) return { ...revelacaoDoVerbete(verbete), pinId: lido.pinId }
   const doPino = pino === undefined ? null : revelacaoDoPino(pino)
-  const base = doPino !== null && doPino.imagem !== null ? { ...doPino, nome: lido.nome.trim(), descricao: lido.texto.trim() } : soOPainel(lido.nome, lido.texto)
-  return { ...base, pinId: lido.pinId }
+  const base = doPino !== null && (doPino.imagem !== null || doPino.lugar !== undefined) ? { ...doPino, nome: lido.nome.trim(), descricao: lido.texto.trim() } : soOPainel(lido.nome, lido.texto)
+  return { ...base, pinId: lido.pinId, escreve: true }
 }
 
 /** A revelação do "Ao chegar": a do pino, ou só o painel quando ele não tem animação. */
 export function revelacaoAoChegar(pino: Pin): RevelacaoAberta {
   const doPino = revelacaoDoPino(pino)
-  return { ...(doPino ?? soOPainel(pino.nome ?? '', pino.description)), pinId: pino.id }
+  return { ...(doPino ?? soOPainel(pino.nome ?? '', pino.description)), pinId: pino.id, escreve: true }
 }
 
 /** O próximo "!" do recorte que abre sozinho (a ficha chegou), fora os que esta tela já abriu. */

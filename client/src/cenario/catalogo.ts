@@ -1,3 +1,5 @@
+import { lerLugar, mesmoLugar, type EscolhasDoLugar } from './lugares/escolhas'
+
 /**
  * ANIMAÇÃO DO CENÁRIO — a animação 2D sobre a imagem do pino "!" (panorâmica
  * com névoa, raios e partículas). O mestre escolhe no painel do pino; o
@@ -71,6 +73,8 @@ export interface CenarioDoPino {
   raios: boolean
   particulas: boolean
   som: boolean
+  /** Uma das catorze animações de lugar (`lugares/`), no lugar da moldura. Ausente = tudo como era. */
+  lugar?: EscolhasDoLugar
 }
 
 /** O que o mestre ganha ao ligar a animação: o movimento da fortaleza, com tudo ligado. */
@@ -111,6 +115,8 @@ export function parseCenario(valor: unknown): CenarioDoPino | undefined {
   // Estilo torto some e fica a panorâmica: o id vira chave de busca no registro
   // e texto na tela ("Não instalado (id)"), então só a forma curta atravessa.
   if (idDeEstiloDeCenarioValido(v.estilo)) lido.estilo = v.estilo
+  const lugar = lerLugar(v.lugar)
+  if (lugar !== undefined) lido.lugar = lugar
   return lido
 }
 
@@ -133,7 +139,8 @@ export function sameCenario(a: CenarioDoPino | undefined, b: CenarioDoPino | und
     a.nevoa === b.nevoa &&
     a.raios === b.raios &&
     a.particulas === b.particulas &&
-    a.som === b.som
+    a.som === b.som &&
+    mesmoLugar(a.lugar, b.lugar)
   )
 }
 
