@@ -241,7 +241,7 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   torreDoRelogio: { alcanceEmCasas: 3, cor: 0xffe8c4, forca: 0.6, fumacaEBrasas: false, semTremer: true },
   arcoDeLanternas: { alcanceEmCasas: 3.4, cor: 0xffd8a0, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   barracaDaFeira: { alcanceEmCasas: 2.4, cor: 0xffd8a0, forca: 0.7, fumacaEBrasas: false, semTremer: true },
-  torreDeLuz: { alcanceEmCasas: 11, cor: 0xfff6e0, forca: 0.8, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['quatro', 'aro'] },
+  torreDeLuz: { alcanceEmCasas: 18, cor: 0xfff6e0, forca: 0.8, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['quatro', 'aro'] },
   placarDoEstadio: { alcanceEmCasas: 2.4, cor: 0xffe6b8, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['eletrico'] },
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },

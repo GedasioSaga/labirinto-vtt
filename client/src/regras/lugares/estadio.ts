@@ -35,7 +35,12 @@ export function plantaDoEstadio(tamanho: TamanhoDoLugar, semente: number): Plant
 
   // O muro, com o portão do túnel e os dos lados.
   const cantos = oval(0, 5)
-  o.cercar(cantos, { material: 'pedra-de-fortaleza', espessura: 26 })
+  // As quinas ficam embaixo das torres de luz: ali o muro é grade, e a luz delas entra no campo.
+  for (const [i, de] of cantos.entries()) {
+    const ate = cantos[(i + 1) % cantos.length]
+    const quina = Math.min(Math.abs(de[0] - ate[0]), Math.abs(de[1] - ate[1])) > 0.2
+    o.muro({ de, ate, material: 'pedra-de-fortaleza', espessura: 26, ...(quina ? { vazado: true as const } : {}) })
+  }
   for (const em of [[cx, cy + my], [cx - mx, cy], [cx + mx, cy]] as const) o.porta({ em, vao: 2, tipo: 'gate' })
 
   o.peca('campoDoEstadio', [cx, cy], { vezes: doCampo, versao: 'gramado', folga: 0 })
