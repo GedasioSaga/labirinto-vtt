@@ -30,7 +30,10 @@ export function todosVivos(medida: MedidaDaMalha): BlocosVivos {
 }
 
 /** Os blocos em que alguma destas listas (uma por célula da malha) tem algum valor. */
-export function blocosVivos(medida: MedidaDaMalha, ...listas: readonly Lista[]): BlocosVivos {
+export const blocosVivos = (medida: MedidaDaMalha, ...listas: readonly Lista[]): BlocosVivos => vivosEm(null, medida, ...listas)
+
+/** O mesmo, lendo só os blocos de `onde`: quem chama sabe que fora deles as listas são zero. */
+export function vivosEm(onde: BlocosVivos | null, medida: MedidaDaMalha, ...listas: readonly Lista[]): BlocosVivos {
   const v = semNenhum(medida)
   const { L, A, colunas, vivo } = v
   for (const lista of listas) {
@@ -43,7 +46,7 @@ export function blocosVivos(medida: MedidaDaMalha, ...listas: readonly Lista[]):
     for (let j = 0; j < A; j += 1) {
       const linha = (j >> 5) * colunas
       for (let c = 0; c < colunas; c += 1) {
-        if (vivo[linha + c] === 1) continue
+        if (vivo[linha + c] === 1 || onde?.vivo[linha + c] === 0) continue
         const fim = (j * L + Math.min(L, (c + 1) * LADO_VIVO)) / n
         let q = (j * L + c * LADO_VIVO) / n
         while (q < fim && valores[q] === 0) q += 1

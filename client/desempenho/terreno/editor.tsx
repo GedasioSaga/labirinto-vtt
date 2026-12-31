@@ -152,7 +152,8 @@ async function arrastar(nome: string, pontos: readonly Lugar[], passo = 1): Prom
   }
   novaFase(`${nome}: soltar`)
   ponteiro('pointerup', pontos[pontos.length - 1])
-  await sossegar()
+  // A água espera a mão parar para se refazer: sem esta folga o peso dela caía na fase numa rodada e fora dela na outra.
+  await sossegar(60)
   novaFase('fora')
   await sossegar(20)
 }
