@@ -142,7 +142,7 @@ export function criarJogadora({ q, som, aoChamar }) {
     diario.dataset.aberta = String(noDiario)
     if (!noDiario) return
     repor(diario, el('div', { class: 'diario__topo' }, el('h2', { texto: 'Diário' }), botaoIc('Fechar', 'fechar', () => { noDiario = false; avisar() }, { class: 'bt-ic bt-ic--tinta', k: 'fechar-diario' })),
-      el('div', { class: 'diario__folhas rola', 'data-rola': 'diario' }, r.diario.length ? r.diario.map((d) => el('article', { class: 'folha', 'data-resolvido': d.resolvido }, el('h3', {}, iconeSvg(d.icone, ICONES), d.nome), partesDoTexto(d.texto).map((t) => el('p', { texto: t })), el('footer', { texto: `${d.cena}${d.resolvido ? ', resolvido' : ''}` }))) : el('p', { class: 'diario__vazio', texto: 'Ainda em branco. As pistas e missões que você ler ficam guardadas aqui.' })))
+      el('div', { class: 'diario__folhas rola', 'data-rola': 'diario' }, r.diario.length ? r.diario.map((d) => el('article', { class: 'folha', 'data-resolvido': d.resolvido }, el('h3', {}, iconeSvg(d.icone, ICONES), d.nome), partesDoTexto(d.texto).map((t) => el('p', { texto: t })), d.nota ? el('p', { class: 'folha__nota', texto: d.nota }) : null, el('footer', { texto: `${d.cena}${d.resolvido ? ', resolvido' : ''}` }))) : el('p', { class: 'diario__vazio', texto: 'Ainda em branco. As pistas e missões que você ler ficam guardadas aqui.' })))
   }
 
   /** Pino que ela nunca teve na tela: finca, faz uma onda e fica com o ponto de novo até ela abrir. */

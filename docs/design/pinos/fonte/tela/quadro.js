@@ -2,7 +2,7 @@
 // recebe uma VISTA pronta (vistas.js) e devolve os gestos.
 import { FORMAS } from '../arte/pinos.js'
 import { ALTURA, LARGURA } from '../conta/cenas.js'
-import { ESPACO, degrauDoZoom, juntar, leque } from '../conta/juntar.js'
+import { degrauDoZoom, juntar, leque, raioDoMonte } from '../conta/juntar.js'
 import { DPR, colar, imagemDoPino, nomeDoPino, quandoFotoChegar, selo, sombraDoPino } from './pintura.js'
 import { imagens } from './nucleo.js'
 
@@ -62,7 +62,7 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
   function irPara(x, y, e = Math.max(q.cam.e, 52)) {
     const f = q.folga
     const para = { e, x: x + (f.lado - f.esquerda) / 2 / e, y: y + (f.baixo - f.cima) / 2 / e }
-    if (q.calmo) { q.cam = para; prender() } else alvo = { de: { ...q.cam }, para, t0: performance.now(), dura: 340 }
+    if (q.calmo) { q.cam = para; prender() } else alvo = { de: { ...q.cam }, para, t0: performance.now(), dura: 280 }
     pedir()
   }
 
@@ -71,8 +71,9 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
     if (!q.vista) return
     const antes = onde
     degrau = degrauDoZoom(q.cam.e)
-    const soltos = new Set([...q.sel, ...(q.arrastando ?? [])])
-    grupos = juntar(q.vista.pinos, ESPACO / degrau, soltos)
+    // O aberto, os escolhidos e o que está na mão nunca somem dentro de um monte.
+    const soltos = new Set([...q.sel, ...(q.arrastando ?? []), ...q.vista.pinos.filter((p) => p.aberto).map((p) => p.id)])
+    grupos = juntar(q.vista.pinos, raioDoMonte(degrau, q.vista.pinos.length), soltos)
     onde = new Map()
     const t = performance.now()
     for (const g of grupos) {
@@ -118,7 +119,7 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
       const [aw, ah] = [a.caixa[2] * q.cam.e, a.caixa[3] * q.cam.e]
       if (v.mestre) {
         ctx.save(); ctx.beginPath(); ctx.roundRect(ax, ay, aw, ah, 10); ctx.fillStyle = 'rgba(18, 13, 9, 0.46)'; ctx.fill(); ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(246, 203, 132, 0.6)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore()
-        const n = nomeDoPino(`${a.nome}: fechada para eles`)
+        const n = nomeDoPino(`${a.nome}: fechada para eles`, 300)
         ctx.save(); ctx.translate(ax + aw / 2, ay + 4); colar(ctx, n); ctx.restore()
       } else { const t = fundos.get(`cena:${v.cena}-${a.id}`); if (t) { ctx.globalAlpha = a.op ?? 1; const [bx, by] = a.tampa; const [tx, ty] = tela(bx, by); ctx.drawImage(t, tx, ty, (t.width / 52) * q.cam.e, (t.height / 52) * q.cam.e); ctx.globalAlpha = 1 } }
     }
@@ -192,7 +193,7 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
     let sx = x + (meio[0] + raio * 0.78) * e
     const sy = y + (meio[1] - raio * 0.92) * e
     for (const [icone, fundo, tinta] of p.selos) { ctx.save(); ctx.translate(sx - lado / 2, sy - lado / 2); colar(ctx, selo(icone, fundo, tinta, lado), lado / 24); ctx.restore(); sx += lado * 0.82 }
-    p.vistos.forEach((cor, i) => { const r = Math.max(2.6, 4.4 * e); ctx.beginPath(); ctx.arc(x + meio[0] * e + (i - (p.vistos.length - 1) / 2) * r * 2.3, y + (meio[1] + raio + 3) * e, r, 0, 7); ctx.fillStyle = cor; ctx.fill(); ctx.strokeStyle = '#fff3d8'; ctx.lineWidth = 1.2; ctx.stroke() })
+    p.vistos.forEach((cor, i) => { const r = Math.max(3.8, 5.4 * e); ctx.beginPath(); ctx.arc(x + meio[0] * e + (i - (p.vistos.length - 1) / 2) * r * 2.3, y + (meio[1] + raio + 3) * e, r, 0, 7); ctx.fillStyle = cor; ctx.fill(); ctx.strokeStyle = '#fff3d8'; ctx.lineWidth = 1.2; ctx.stroke() })
     if (p.novo) { const r = 5; ctx.beginPath(); ctx.arc(x + (meio[0] + raio * 0.8) * e, y + (meio[1] - raio * 0.85) * e, r, 0, 7); ctx.fillStyle = '#ffd27a'; ctx.fill(); ctx.strokeStyle = '#5a3d1c'; ctx.lineWidth = 1.6; ctx.stroke() }
     desenhados.push({ tipo: 'pino', id: p.id, x: x + meio[0] * e, y: y + meio[1] * e, r: Math.max(AO_ALCANCE, (raio + 3) * e), pe: emPe ? [x, y] : null, base: [x, y] })
   }
@@ -263,12 +264,14 @@ export function criarQuadro(canvas, { gestos = null, vivo = true } = {}) {
     chao(v)
     for (const d of v.portas) porta(d)
     const pe = (p) => FORMAS[p.forma].emPe
-    const soltos = grupos.filter((g) => g.ids.length === 1).map((g) => q.vista.porId.get(g.ids[0]))
+    const fios = v.fios.map((f) => [f, fio(f, k)])
+    const [abertos, soltos] = [[], []]
+    for (const g of grupos) if (g.ids.length === 1) { const p = q.vista.porId.get(g.ids[0]); (p.aberto ? abertos : soltos).push(p) }
     for (const p of soltos) if (!pe(p)) pino(p, t, k)
     for (const f of v.fichas) ficha(f)
-    const fios = v.fios.map((f) => [f, fio(f, k)])
     const emPe = [...soltos.filter(pe).map((p) => [p.y, () => pino(p, t, k)]), ...grupos.filter((g) => g.ids.length > 1).map((g) => [g.y, () => monte(g, k)])].sort((a, b) => a[0] - b[0])
     for (const [, fn] of emPe) fn()
+    for (const p of abertos) pino(p, t, k)
     nomes(k)
     for (const [f, pontos] of fios) for (const { x, y, passo } of pontos) if (passo) { ctx.beginPath(); ctx.arc(x - 21 * k / PINO, y + 2, 8.5, 0, 7); ctx.fillStyle = passo.feito ? f.cor : '#2a1e14'; ctx.fill(); ctx.strokeStyle = passo.feito ? '#fff0cf' : f.cor; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = '#fff6e2'; ctx.font = "600 11px 'Bahnschrift', 'Segoe UI', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(passo.n), x - 21 * k / PINO, y + 2.6) }
     ondas = ondas.filter((o) => t - o.t0 < o.dura)

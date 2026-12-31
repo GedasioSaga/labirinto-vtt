@@ -1,5 +1,5 @@
 // O MUNDO DE EXEMPLO: três cenas já com pinos, para mexer sem começar do zero, e o gerador de mesa cheia (300 pinos), sempre igual pela semente.
-import { CENAS, IDS_DE_CENA } from './cenas.js'
+import { CENAS } from './cenas.js'
 import { IDS_DE_INTENCAO, INTENCOES } from './intencoes.js'
 import { cravar, criarMapa, ligarNaTrilha, mudar, mudarTrilha, novaTrilha } from './mapa.js'
 import { novaRegra, novoFazer, novoQuando } from './regras.js'
@@ -20,7 +20,7 @@ const faz = (tipo, resto) => ({ ...novoFazer(tipo), ...resto })
 const PINOS = [
   ['quadro', 'missao', 'vila', 16.4, 10.4, { nome: 'Quadro de avisos', texto: 'Procura-se quem encontre o sino da torre. Ele sumiu na noite da feira e ninguém ouviu nada.\n\nPaga-se em prata. Falar na praça.' }],
   ['estatua', 'algo', 'vila', 10.6, 11.2, { nome: 'A estátua sem rosto', texto: 'O rosto foi raspado há pouco tempo. Ainda há pó de pedra no chão.', nomeMeu: 'O rosto é o do dono do salão' }],
-  ['pegadas', 'pista', 'vila', 6.9, 14.9, { nome: 'Pegadas fundas', texto: 'Alguém passou por aqui carregando peso. As marcas vão para o lado da ponte.' }],
+  ['pegadas', 'pista', 'vila', 8.5, 13.6, { nome: 'Pegadas fundas', texto: 'Alguém passou por aqui carregando peso. As marcas vão para o lado da ponte.' }],
   ['bolsa', 'tesouro', 'vila', 5.7, 16.4, { nome: 'Bolsa no espantalho', texto: 'Dentro da palha há uma bolsa de couro.', escondido: true, acharA: 2 }],
   ['temperos', 'loja', 'vila', 24.1, 15.9, { nome: 'Barraca de temperos', texto: 'Canela, sal grosso e uma erva que ninguém explica para que serve.' }],
   ['carroceira', 'alguem', 'vila', 28.4, 14.9, { nome: 'A dona da carroça', texto: '“Se vai para a caverna, leve luz. A minha apagou na entrada.”\n\n“O sino? Ouvi uma coisa pesada rolando, lá pelo poço.”' }],
@@ -77,4 +77,3 @@ export function encher(mundo, cena, total, semente = 41) {
   }
   return { ...mundo, mapa: { ...mapa, ultimo: mundo.mapa.ultimo } }
 }
-export const cenaSeguinte = (cena) => IDS_DE_CENA[(IDS_DE_CENA.indexOf(cena) + 1) % IDS_DE_CENA.length]

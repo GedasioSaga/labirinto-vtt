@@ -6,13 +6,14 @@ import { CENAS, IDS_DE_CENA } from '../conta/cenas.js'
 import { CORES_DE_TRILHA, TAMANHOS, apagarTrilha, guardarMeu, ligarNaTrilha, mudar, mudarTrilha, novaTrilha, progresso } from '../conta/mapa.js'
 import { estadoDoMestre } from '../conta/quemve.js'
 import { FAZERES, MODELOS, QUANDOS, SONS_DO_PINO, fraseDaRegra, novaRegra, novoFazer, novoQuando, oQueFalta, pinoDoModelo } from '../conta/regras.js'
+import { fraseDeQuem, fraseDoEstado } from './cartao.js'
 import { acabouGesto, app, avisar, botao, botaoIc, el, evento, fazer, ic, liga, noJogo, palavra, recado, repor, seg, soltar } from './nucleo.js'
 import { iconeSvg, miniatura } from './pintura.js'
 
 const ABAS = [['aparencia', 'Aparência'], ['acontece', 'O que acontece'], ['quem', 'Quem vê'], ['caminho', 'Caminho']]
 const FORMAS_COM_MATERIAL = new Set(['alfinete', 'placa', 'bandeira', 'papel', 'runa', 'moeda', 'lacre'])
 
-export function criarGaveta({ som }) {
+export function criarGaveta({ som, irAte }) {
   const no = el('aside', { class: 'gaveta', 'aria-label': 'Mais escolhas', inert: true })
   let [busca, frase, mostrada] = ['', 0, null]
   const pino = () => app.mundo.mapa.pinos[app.aberto]
@@ -119,11 +120,12 @@ export function criarGaveta({ som }) {
       soltar([{ tipo: 'cartao', pino: p.id, quem: null, para: [id] }])
     }
     return [
+      el('p', { class: 'resumo' }, fraseDeQuem(app.mundo, p), ' ', el('span', { texto: fraseDoEstado(app.mundo, p) })),
       bloco('Este pino é para', seg('Quem vê', [['todos', 'Todos'], ['alguns', 'Alguns'], ['tem', 'Quem tem…'], ['mestre', 'Só eu']], p.quem.modo, (v) => trocar({ modo: v }), 'modo'),
         p.quem.modo === 'alguns' ? el('div', { class: 'pessoas' }, pessoas.map((x) => ficha(x, p.quem.pessoas.includes(x[0]), () => trocar({ pessoas: p.quem.pessoas.includes(x[0]) ? p.quem.pessoas.filter((y) => y !== x[0]) : [...p.quem.pessoas, x[0]] }), `alguns-${x[0]}`))) : null,
         p.quem.modo === 'tem' ? [el('label', { class: 'gr-campo' }, el('span', { class: 'gr-campo__rot', texto: 'Uma perícia ou um item' }), campo('Perícia ou item', p.quem.tem, (v) => trocar({ tem: v }, 'tem', 'texto'), { placeholder: 'Percepção, Chave de ferro…' })), el('div', { class: 'sugestoes' }, tudoQueTem.map((t) => el('button', { type: 'button', class: 'etiqueta etiqueta--clara', k: `sug-${t}`, texto: t, ao: { click: () => trocar({ tem: t }) } })))] : null),
       p.quem.modo === 'mestre' ? el('p', { class: 'gr-nota', texto: 'Nada deste pino sai do seu computador: nem o nome, nem o lugar.' }) : [
-        bloco('Escondido', liga('Escondido até alguém achar', p.escondido, (v) => mudarEste({ escondido: v }), { k: 'escondido' }),
+        bloco('Para achar', liga('Escondido até alguém achar', p.escondido, (v) => mudarEste({ escondido: v }), { k: 'escondido' }),
           p.escondido ? el('p', { class: 'frase__quando frase__quando--solta' }, el('span', { texto: 'Acha quem' }), palavra('Como se acha', [[1, 'passar a 1 casa'], [2, 'passar a 2 casas'], [3, 'passar a 3 casas'], [5, 'passar a 5 casas'], [0, 'uma frase fizer aparecer']], p.acharA, (v) => mudarEste({ acharA: Number(v) }), 'achar-a')) : null),
         bloco('Trancado', seg('Tranca', [['nao', 'Aberto'], ['senha', 'Pede uma palavra'], ['item', 'Pede um item']], p.tranca?.tipo ?? 'nao', (v) => mudarEste({ tranca: v === 'nao' ? null : { tipo: v, valor: p.tranca?.valor ?? '' } }), 'tranca'),
           p.tranca ? campo(p.tranca.tipo === 'item' ? 'Qual item' : 'Qual palavra', p.tranca.valor, (v) => mudarEste({ tranca: { ...p.tranca, valor: v } }, 'tranca', 'texto'), { placeholder: p.tranca.tipo === 'item' ? 'Chave de ferro' : 'A palavra que abre' }) : null),
@@ -146,8 +148,8 @@ export function criarGaveta({ som }) {
         const ligando = app.ligando === t.id
         return el('section', { class: 'trilha', estilo: { '--cor': t.cor } },
           el('div', { class: 'trilha__topo' }, campo(`Nome do caminho ${t.id}`, t.nome, (v) => fazer(mudarTrilha(app.mundo.mapa, t.id, { nome: v }), `trilha-${t.id}`, 'texto'), { class: 'trilha__nome' }), botaoIc('Apagar o caminho', 'lixo', () => { app.ligando = null; fazer(apagarTrilha(app.mundo.mapa, t.id)) }, { class: 'bt-ic bt-ic--mini', k: `apagar-${t.id}` })),
-          el('div', { class: 'trilha__anda', role: 'img', 'aria-label': `${feitos} de ${total} passos feitos` }, passos.map((s, i) => el('span', { class: 'trilha__passo', 'data-feito': s.feito, 'data-aqui': s.id === p.id, texto: String(i + 1), title: mapa.pinos[s.id].nome || 'pino sem nome' }))),
-          el('p', { class: 'gr-nota', texto: total === 0 ? 'Vazio. Ligue os pinos na ordem.' : feitos === total ? 'O grupo passou por todos.' : `O grupo passou por ${feitos} de ${total}. Falta “${mapa.pinos[proximo].nome || 'pino sem nome'}”.` }),
+          el('div', { class: 'trilha__anda' }, passos.map((s, i) => el('button', { type: 'button', class: 'trilha__passo', k: `passo-${t.id}-${s.id}`, 'data-feito': s.feito, 'data-aqui': s.id === p.id, ao: { click: () => irAte(s.id, 'caminho') } }, el('i', { texto: String(i + 1) }), el('span', { texto: mapa.pinos[s.id].nome || 'pino sem nome' }), el('small', { texto: s.feito ? 'passaram' : mapa.pinos[s.id].cena === app.cena ? '' : CENAS[mapa.pinos[s.id].cena].nome })))),
+          el('p', { class: 'gr-nota', texto: total === 0 ? 'Vazio. Ligue os pinos na ordem.' : feitos === total ? 'O grupo passou por todos.' : `O grupo passou por ${feitos} de ${total}. O próximo é “${mapa.pinos[proximo].nome || 'pino sem nome'}”.` }),
           el('div', { class: 'linha' }, botao(t.pinos.includes(p.id) ? 'Tirar este pino' : 'Pôr este pino no fim', null, () => fazer(ligarNaTrilha(app.mundo.mapa, t.id, p.id)), { class: 'gr-bt gr-bt--mini', k: `este-${t.id}` }), botao(ligando ? 'Pronto' : 'Ligar clicando no mapa', ligando ? 'certo' : 'fio', () => { app.ligando = ligando ? null : t.id; avisar() }, { class: 'gr-bt gr-bt--mini', k: `ligar-${t.id}`, 'aria-pressed': String(ligando) })),
           seg('O que eles veem do fio', [['mestre', 'Só eu vejo'], ['fio', 'Veem por onde passaram'], ['conta', 'E quantos faltam']], t.mostrar, (v) => fazer(mudarTrilha(app.mundo.mapa, t.id, { mostrar: v })), `mostrar-${t.id}`),
           el('div', { class: 'cores cores--mini' }, CORES_DE_TRILHA.map((cor) => el('button', { type: 'button', class: 'cor', k: `tc-${t.id}-${cor}`, 'aria-label': `Cor do fio ${cor}`, 'aria-pressed': String(t.cor === cor), estilo: { '--cor': cor }, ao: { click: () => fazer(mudarTrilha(app.mundo.mapa, t.id, { cor })) } }))))

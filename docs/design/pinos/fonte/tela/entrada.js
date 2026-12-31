@@ -18,6 +18,9 @@ import { vistaDela, vistaDoMestre } from './vistas.js'
 
 const MESA_CHEIA = 300
 const FALA_POR = 6500
+/** As mesmas larguras do estilo.css. */
+const LARGURA_DA_LISTA = 328
+const LARGURA_DA_GAVETA = 392
 const som = criarSom()
 const canvas = el('canvas', { class: 'mapa', tabindex: '0', 'aria-label': 'O mapa' })
 const topo = el('header', { class: 'topo' })
@@ -48,13 +51,13 @@ function cravarAqui(x, y, { qual, extra = null, serie = false, abrir = true }) {
 }
 const soltarNoMapa = (x, y) => { const { qual, extra } = app.mao; cravarAqui(x, y, { qual, extra }) }
 
-function abrirPino(id) { app.sel = new Set(); app.aberto = id; app.gaveta = null; avisar() }
+function abrirPino(id, gaveta = null) { app.sel = new Set(); app.aberto = id; app.gaveta = gaveta; avisar() }
 /** Vai até o pino, acende e abre. Se ele mora noutra cena, troca de cena. */
-function irAte(id) {
+function irAte(id, gaveta = null) {
   const p = app.mundo.mapa.pinos[id]
   app.cena = p.cena
   if (!app.mundo.mapa.camadas.find((c) => c.id === p.camada).ligada) fazer(mudarCamada(app.mundo.mapa, p.camada, { ligada: true }))
-  abrirPino(id)
+  abrirPino(id, gaveta)
   q.irPara(p.x, p.y)
   q.animar(id, 'abana', { graus: 10 })
 }
@@ -96,7 +99,7 @@ q.canvas = canvas
 q.folga = { cima: 6, baixo: 104, lado: 0, esquerda: 0 }
 
 const cartao = criarCartao({ q, som, aoTerminar: terminar })
-const gaveta = criarGaveta({ som })
+const gaveta = criarGaveta({ som, irAte })
 const bandeja = criarBandeja({ q, pegar, soltarNoMapa })
 const lista = criarLista({ irAte, som })
 const jogadora = criarJogadora({ q, som, aoChamar: (c) => { falas.push({ texto: `${c.quem} chama o grupo: ${c.nome.toLowerCase()}.`, icone: 'fala', forte: true, em: performance.now() }); chamado = c } })
@@ -194,18 +197,24 @@ palco.append(fala, lista.no, gaveta.no, espelho, bandeja.no, lista.lote, cartao.
 document.body.append(ajuda)
 
 // ---------------------------------------------------------------- redesenhar
-let cenaDeAntes = null
+let [cenaDeAntes, gavetaDeAntes] = [null, null]
 ouvir((porQue) => {
   document.body.dataset.tela = app.tela
   document.body.dataset.calmo = String(app.calmo)
+  palco.dataset.gaveta = String(mestre() && app.gaveta !== null)
+  palco.dataset.lista = String(mestre() && app.lista)
   q.calmo = app.calmo
   // Quem manda na cena da tela dela é onde ela está.
   if (!mestre()) app.cena = app.mundo.jogo.pessoas[app.quem].cena
   const pesado = porQue === 'tudo'
   if (mestre()) {
     q.sel = app.sel
-    q.folga.lado = app.lista ? 328 : 0
+    q.folga.lado = app.lista ? LARGURA_DA_LISTA : 0
+    q.folga.esquerda = app.gaveta ? LARGURA_DA_GAVETA : 0
     q.trocarVista(vistaDoMestre(app))
+    // A gaveta abriu em cima do pino: o mapa anda só o bastante para ele aparecer ao lado dela.
+    if (app.gaveta && !gavetaDeAntes) { const { x, y } = app.mundo.mapa.pinos[app.aberto]; if (q.cabeca(app.aberto).x < LARGURA_DA_GAVETA + 40) q.irPara(x, y, q.cam.e) }
+    gavetaDeAntes = app.gaveta
   }
   if (pesado) { montarTopo(); montarMenu() }
   if (pesado || porQue === 'texto') { cartao.desenhar(porQue); gaveta.desenhar(porQue) } else cartao.colocar()
@@ -234,6 +243,9 @@ function escapar() {
   if (app.sel.size) { app.sel = new Set(); avisar(); return }
   if (app.lista) { app.lista = false; avisar() }
 }
+// Quem abre pelo teclado abre dezenas de vezes: o painel aparece na hora, sem deslizar.
+addEventListener('keydown', () => { document.body.dataset.tecla = 'true' }, true)
+addEventListener('pointerdown', () => { document.body.dataset.tecla = 'false' }, true)
 addEventListener('keydown', (e) => {
   if (ajuda.open) return
   const comando = e.ctrlKey || e.metaKey

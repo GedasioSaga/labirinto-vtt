@@ -83,19 +83,22 @@ export function selo(icone, fundo, tinta, lado) {
     noCanvas(ctx, p.passos)
   }))
 }
-const LETRA_DO_NOME = "600 13px 'Sitka Text', 'Sitka Display', Constantia, Georgia, serif"
+const LETRA_DO_NOME = "600 13px 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
 const regua = document.createElement('canvas').getContext('2d')
 regua.font = LETRA_DO_NOME
 /** O nome embaixo do pino: letra clara com contorno escuro, para ler em qualquer chão. Comprido demais termina em reticências. */
-export function nomeDoPino(texto) {
+export function nomeDoPino(texto, cabe = 168) {
   return guardar(`nome|${texto}`, () => {
     let t = texto
-    while (t.length > 4 && regua.measureText(t).width > 168) t = `${t.replace('…', '').slice(0, -1).trimEnd()}…`
+    while (t.length > 4 && regua.measureText(t).width > cabe) t = `${t.replace('…', '').slice(0, -1).trimEnd()}…`
     const w = Math.ceil(regua.measureText(t).width) + 12
     return tela(-w / 2, 0, w, 21, DPR, (ctx) => {
       ctx.font = LETRA_DO_NOME; ctx.textAlign = 'center'; ctx.lineJoin = 'round'
-      ctx.strokeStyle = 'rgba(28, 19, 14, 0.82)'; ctx.lineWidth = 3.6; ctx.strokeText(t, 0, 14.5)
-      ctx.fillStyle = '#fbf1dc'; ctx.fillText(t, 0, 14.5)
+      // Contorno fino mais uma sombra macia: só o contorno deixava um pontinho claro no meio de cada "o".
+      ctx.shadowColor = 'rgba(28, 19, 14, 0.95)'; ctx.shadowBlur = 3 * DPR
+      ctx.strokeStyle = 'rgba(28, 19, 14, 0.7)'; ctx.lineWidth = 2; ctx.strokeText(t, 0, 14.5)
+      ctx.fillStyle = '#fbf1dc'; ctx.fillText(t, 0, 14.5); ctx.fillText(t, 0, 14.5)
+      ctx.shadowColor = 'transparent'; ctx.fillText(t, 0, 14.5)
     })
   })
 }

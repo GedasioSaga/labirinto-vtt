@@ -66,7 +66,7 @@ export function recorte(mundo, pessoa) {
     // Só o protótipo precisa disto: a cena é uma imagem pronta, e a página troca o pedaço fechado pela pintura sem o segredo. No programa, o que está
     // fechado simplesmente não é mandado.
     fechadas: CENAS[cena].areas.filter((a) => a.escondida && !jogo.areas[`${cena}.${a.id}`]).map((a) => a.id),
-    diario: (jogo.diario[pessoa] ?? []).filter((id) => mapa.pinos[id]).map((id) => { const p = mapa.pinos[id]; return { nome: p.nome, texto: p.texto, icone: p.icone, cor: p.cor, cena: CENAS[p.cena].nome, resolvido: (jogo.resolvidos[id] ?? []).length > 0 } }),
+    diario: (jogo.diario[pessoa] ?? []).filter((id) => mapa.pinos[id]).map((id) => { const p = mapa.pinos[id]; return { nome: p.nome, texto: p.texto, nota: jogo.notas[`${pessoa}.${id}`] ?? '', icone: p.icone, cor: p.cor, cena: CENAS[p.cena].nome, resolvido: (jogo.resolvidos[id] ?? []).length > 0 } }),
   }
 }
 /** O cartão que abre na tela dela: só na hora em que abre, e só o que é dela. */

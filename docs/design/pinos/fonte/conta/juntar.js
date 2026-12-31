@@ -1,9 +1,12 @@
 // JUNTAR EM MONTE: pinos que se atropelam na tela viram um monte com número. A conta é em casas do mapa, e não em pixels: arrastar o mapa nunca
 // muda um monte, só o zoom muda. A ordem da lista também não importa.
 /** Quantos pixels cada pino precisa em volta para não atropelar o vizinho. */
-export const ESPACO = 38
+const ESPACO = 50
 /** Os degraus do zoom: a conta só se refaz ao passar de um para outro. */
 export const degrauDoZoom = (escala) => 2 ** (Math.floor(Math.log2(escala) * 3) / 3)
+
+/** O raio de um monte, em casas. Com a mesa muito cheia ele cresce: melhor sessenta montes que se leem do que cento e tantos de dois em dois. */
+export const raioDoMonte = (escala, quantos) => (ESPACO / escala) * Math.min(1.7, Math.max(1, Math.sqrt(quantos / 110)))
 
 /** `raio` em casas. Cada grupo: { ids, x, y }, com o meio dos seus pinos. Quem está em `soltos` nunca entra em monte. */
 export function juntar(pinos, raio, soltos = new Set()) {

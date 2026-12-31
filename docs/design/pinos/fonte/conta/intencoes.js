@@ -1,7 +1,7 @@
 // O MESTRE ESCOLHE A INTENÇÃO, e o pino já nasce com forma, cor, ícone e comportamento. Tudo isso se troca depois.
 
 export const INTENCOES = {
-  algo: { nome: 'Tem algo aqui', tecla: '1', forma: 'alfinete', cor: '#d59a3a', material: 'esmalte', icone: 'exclamacao', camada: 'geral', modelo: 'placa', dica: 'O pino de sempre: ela toca e lê.' },
+  algo: { nome: 'Tem algo aqui', curto: 'Algo aqui', tecla: '1', forma: 'alfinete', cor: '#d59a3a', material: 'esmalte', icone: 'exclamacao', camada: 'geral', modelo: 'placa', dica: 'O pino de sempre: ela toca e lê.' },
   pista: { nome: 'Pista', tecla: '2', forma: 'papel', cor: '#4f6f9c', material: 'esmalte', icone: 'lupa', camada: 'pistas', modelo: 'pista', dica: 'Quem lê guarda no diário.' },
   tesouro: { nome: 'Tesouro', tecla: '3', forma: 'moeda', cor: '#d59a3a', material: 'latao', icone: 'bau', camada: 'geral', modelo: 'bau', dica: 'Dá um item e some depois.' },
   perigo: { nome: 'Perigo', tecla: '4', forma: 'placa', cor: '#a94a40', material: 'madeira', icone: 'caveira', camada: 'geral', modelo: 'perigo', dica: 'Avisa assim que alguém chega perto.' },

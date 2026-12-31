@@ -4,7 +4,7 @@ import test from 'node:test'
 import { procurar } from './busca.js'
 import { encher, jogoNovo, mundoDeExemplo } from './exemplo.js'
 import { criarHistorico } from './historico.js'
-import { ESPACO, juntar, leque } from './juntar.js'
+import { juntar, leque, raioDoMonte } from './juntar.js'
 import { apagar, cravar, criarMapa, estiloDe, mover, mudar, progresso } from './mapa.js'
 import { estadoDoMestre, estadoPara, recorte } from './quemve.js'
 import { MODELOS, acontecer, fraseDaRegra, novaRegra, novoFazer, regrasDoModelo } from './regras.js'
@@ -23,15 +23,15 @@ test('juntar em monte: ninguém some, a ordem não muda nada e o leque não enca
   const pinos = mapa.ordem.map((id) => mapa.pinos[id]).filter((p) => p.cena === 'vila')
   let antes = 0
   for (const escala of [16, 32, 64, 128]) {
-    const grupos = juntar(pinos, ESPACO / escala)
+    const grupos = juntar(pinos, raioDoMonte(escala, 300))
     assert.deepEqual(grupos.flatMap((g) => g.ids).sort(), pinos.map((p) => p.id).sort())
-    assert.deepEqual(juntar([...pinos].reverse(), ESPACO / escala), grupos)
+    assert.deepEqual(juntar([...pinos].reverse(), raioDoMonte(escala, 300)), grupos)
     assert.ok(grupos.length > antes, `de perto há mais pinos soltos (${escala}: ${grupos.length})`)
     antes = grupos.length
   }
-  assert.ok(juntar(pinos, ESPACO / 16).length < 130, 'de longe viram montes')
-  const solto = juntar(pinos, ESPACO / 16).find((g) => g.ids.length > 2).ids[1]
-  assert.ok(juntar(pinos, ESPACO / 16, new Set([solto])).some((g) => g.ids.length === 1 && g.ids[0] === solto), 'o pino aberto não entra em monte')
+  assert.ok(juntar(pinos, raioDoMonte(32, 300)).length < 100, 'com o mapa inteiro na tela, 300 pinos viram menos de cem montes')
+  const solto = juntar(pinos, raioDoMonte(16, 300)).find((g) => g.ids.length > 2).ids[1]
+  assert.ok(juntar(pinos, raioDoMonte(16, 300), new Set([solto])).some((g) => g.ids.length === 1 && g.ids[0] === solto), 'o pino aberto não entra em monte')
   for (const n of [2, 5, 9, 14, 30]) { const l = leque(n); l.forEach((a, i) => l.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 36, `leque de ${n}`))) }
 })
 
@@ -130,7 +130,7 @@ test('300 pinos: tudo o que roda a cada gesto cabe num quadro', () => {
   const pinos = mundo.mapa.ordem.map((id) => mundo.mapa.pinos[id]).filter((p) => p.cena === 'vila')
   assert.equal(pinos.length, 300)
   assert.equal(new Set(pinos.map((p) => p.nome)).size, 300, 'nenhum nome repetido')
-  const conta = () => { juntar(pinos, ESPACO / 30); recorte(mundo, 'azul'); procurar(mundo, { texto: 'baú de' }); acontecer(mundo, { tipo: 'andar', quem: 'azul', x: 12, y: 12 }) }
+  const conta = () => { juntar(pinos, raioDoMonte(30, 300)); recorte(mundo, 'azul'); procurar(mundo, { texto: 'baú de' }); acontecer(mundo, { tipo: 'andar', quem: 'azul', x: 12, y: 12 }) }
   for (let i = 0; i < 20; i++) conta()
   const tempos = Array.from({ length: 40 }, () => { const t = performance.now(); conta(); return performance.now() - t }).sort((a, b) => a - b)
   assert.ok(tempos[37] < 16, `p95 de ${tempos[37].toFixed(1)} ms`)

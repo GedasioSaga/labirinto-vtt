@@ -1,7 +1,7 @@
 // O passeio: usa a página de verdade, só com mouse e teclado, com ritmo de gente (250 ms de atraso, mão que erra um pouco), e mede.
 // Rodar da raiz do repositório: node docs/design/pinos/fonte/passeio.cjs <pasta> [medir] [fotos] [tudo]
 //   Abre o navegador uma vez só. `medir`: cravar e escrever, achar um entre 100, e 300 pinos (p95 do quadro e a tarefa mais longa).
-//   `fotos`: as telas e a folha de contato do pino entrando. `tudo`: junta também cada painel aberto, numa folha só, para conferir o desenho.
+//   `fotos`: as telas e a folha de contato do pino entrando. `tudo`: guarda também cada painel aberto, para conferir o desenho.
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -72,6 +72,16 @@ async function medir(navegador) {
     conta.cravar.push({ jeito: porTecla ? 'tecla' : 'bandeja', segundos: Number(((Date.now() - t0) / 1000).toFixed(1)), certo })
     await mao.pausa(500)
   }
+  // Uma imagem do computador solta no mapa vira um pino com a foto na cabeça. E a tela dela não pode levar nada do que é só do mestre.
+  conta.imagemSolta = await estado(p, async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 60, height: 40 }); c.getContext('2d').fillRect(0, 0, 60, 40)
+    const dataTransfer = new DataTransfer(); dataTransfer.items.add(new File([await new Promise((f) => { c.toBlob(f) })], 'retrato_antigo.png', { type: 'image/png' }))
+    document.querySelector('.palco').dispatchEvent(new DragEvent('drop', { dataTransfer, clientX: 1200, clientY: 330, bubbles: true, cancelable: true }))
+    await new Promise((f) => { setTimeout(f, 500) })
+    const { mapa } = window.pinos.app.mundo; const u = mapa.pinos[mapa.ordem.at(-1)]
+    return u.nome === 'retrato antigo' && u.naCabeca && Boolean(u.imagem)
+  })
+  await mao.tecla('Escape')
   conta.poucos = await trecho(p)
   // Achar um entre 100: abre a busca, escreve o começo do nome, olha a lista e escolhe.
   await estado(p, () => window.pinos.encherAte(100))
@@ -100,7 +110,7 @@ async function medir(navegador) {
   for (let i = 0; i < 30; i++) await p.mouse.move(400 + ((i * 97) % 1100), 200 + ((i * 53) % 600), { steps: 3 })
   const monte = await estado(p, () => { const { q } = window.pinos; const g = q.vista.pinos.map((x) => q.onde(x.id)).find((y) => y.ids.length > 2 && y.ids.length < 9); const [x, y] = q.tela(g.x, g.y); return { x, y: y + 40 } })
   await mao.noMapa(monte.x, monte.y); await mao.pausa(500); conta.leque = await estado(p, () => window.pinos.q.leque !== null); await mao.tecla('Escape')
-  const solto = await estado(p, () => { const { q } = window.pinos; const x = q.vista.pinos.find((v) => q.onde(v.id).ids.length === 1 && v.x > 12 && v.x < 28 && v.y > 6 && v.y < 18); const c = q.cabeca(x.id); return { x: c.x, y: c.y + 48, id: x.id, em: [x.x, x.y] } })
+  const solto = await estado(p, () => { const { q } = window.pinos; const x = q.vista.pinos.find((v) => q.onde(v.id).ids.length === 1 && q.vista.pinos.every((o) => o === v || Math.hypot(o.x - v.x, o.y - v.y) > 1.6) && v.x > 12 && v.x < 28 && v.y > 6 && v.y < 18); const c = q.cabeca(x.id); return { x: c.x, y: c.y + 48, id: x.id, em: [x.x, x.y] } })
   await p.mouse.move(solto.x, solto.y, { steps: 6 }); await p.mouse.down(); await p.mouse.move(solto.x + 160, solto.y + 60, { steps: 30 }); await p.mouse.up()
   conta.arrastou = await estado(p, (s) => window.pinos.app.mundo.mapa.pinos[s.id].x > s.em[0] + 2, solto)
   await mao.tecla('l'); await mao.pausa(400); await p.mouse.move(1750, 600); for (let i = 0; i < 20; i++) { await p.mouse.wheel(0, 240); await p.waitForTimeout(30) } await mao.tecla('l')
@@ -108,8 +118,9 @@ async function medir(navegador) {
   await mao.clicar(k('tela-jogadora')); await mao.pausa(700)
   await mao.noMapa(700, 560); await p.waitForTimeout(1800); await mao.tecla('Escape'); await mao.noMapa(1100, 700); await p.waitForTimeout(1800)
   conta.jogadora = await trecho(p)
+  conta.semSegredo = await estado(p, () => { const { app, q } = window.pinos; const dela = JSON.stringify(q.vista.pinos.concat(q.vista.fios)); const { mapa } = app.mundo; const seus = mapa.ordem.map((id) => mapa.pinos[id]).filter((x) => x.quem.modo === 'mestre' || x.escondido); return seus.length > 0 && seus.every((x) => !dela.includes(`"${x.id}"`) && !(x.nomeMeu && dela.includes(x.nomeMeu))) })
   await p.close()
-  conta.passou = p.erros.length === 0 && conta.leque && conta.arrastou && conta.cravar.every((c) => c.certo && c.segundos <= TETO.cravar) && conta.achar.every((c) => c.certo && c.segundos <= TETO.achar) && [conta.trezentos, conta.jogadora].every((c) => c.p95 <= TETO.p95) && [conta.poucos, conta.cem, conta.encher, conta.trezentos, conta.jogadora].every((c) => c.tarefaMaisLonga < TETO.tarefa)
+  conta.passou = p.erros.length === 0 && conta.imagemSolta && conta.semSegredo && conta.leque && conta.arrastou && conta.cravar.every((c) => c.certo && c.segundos <= TETO.cravar) && conta.achar.every((c) => c.certo && c.segundos <= TETO.achar) && [conta.trezentos, conta.jogadora].every((c) => c.p95 <= TETO.p95) && [conta.poucos, conta.cem, conta.encher, conta.trezentos, conta.jogadora].every((c) => c.tarefaMaisLonga < TETO.tarefa)
   return conta
 }
 
@@ -124,29 +135,31 @@ async function folha(pecas, w, h, colunas, arquivo) {
 /** O pino entrando, quadro a quadro: o tempo da página é parado e andado na mão, para a foto não atrasar o movimento. */
 async function contato(p, arquivo) {
   await estado(p, () => { const { q } = window.pinos; q.enquadrar(); window.relogio = performance.now(); performance.now = () => window.relogio })
-  await p.keyboard.press('3')
-  await p.mouse.move(1010, 700, { steps: 3 })
+  await p.keyboard.press('1')
+  await p.mouse.move(1240, 700, { steps: 3 })
   await p.mouse.down(); await p.mouse.up()
   const pecas = []
   for (const t of [0, 40, 80, 120, 140, 170, 210, 250, 300, 350, 420, 500, 600, 700, 780]) {
     await estado(p, (v) => { window.relogio0 ??= window.relogio; window.relogio = window.relogio0 + v; window.pinos.q.pedir() }, t)
     await p.waitForTimeout(60)
-    pecas.push([`${t} ms`, await p.screenshot({ clip: { x: 880, y: 560, width: 260, height: 190 } })])
+    pecas.push([`${t} ms`, await p.screenshot({ clip: { x: 1130, y: 590, width: 340, height: 190 } })])
   }
-  await folha(pecas, 260, 190, 5, arquivo)
+  await folha(pecas, 340, 190, 5, arquivo)
+  await p.reload(); await p.waitForSelector('.furo'); await p.waitForTimeout(1200)
 }
 async function fotos(navegador, pasta, tudo) {
   const p = await abrir(navegador)
   const mao = criarMao(p, semente(9))
   const abrirNoMapa = async (nome) => { const c = await cabeca(p, nome); await p.mouse.move(c.x, c.y, { steps: 4 }); await mao.apertar(); await mao.pausa(420) }
-  const paineis = []
-  const guardar = async (nome) => { if (tudo) paineis.push([nome, await p.screenshot()]) }
+  let n = 0
+  const guardar = async (nome, de = p) => { if (tudo) await foto(de, path.join(pasta, `painel-${String(++n).padStart(2, '0')}-${nome.replaceAll(/[ ,]+/g, '-')}.jpg`)) }
   await guardar('abriu')
   await abrirNoMapa('Barraca de temperos')
   await foto(p, path.join(pasta, 'mestre-1920.jpg'))
   if (tudo) {
     await p.click(k('mais')); await mao.pausa(400); await guardar('aparência')
     for (const [aba, nome] of [['acontece', 'o que acontece'], ['quem', 'quem vê'], ['caminho', 'caminho']]) { await p.click(k(`aba-${aba}`)); await mao.pausa(200); await guardar(nome) }
+    await p.click(k('aba-acontece')); await p.click(k('exp-0')); await mao.pausa(450); await guardar('espelho'); await p.click(k('fechar-espelho'))
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape')
     await p.keyboard.press('5'); await p.mouse.move(1300, 650, { steps: 5 }); await mao.pausa(250); await guardar('na mão'); await p.keyboard.press('Escape')
     await p.click(k('acervo')); await mao.pausa(300); await guardar('do Acervo'); await p.keyboard.press('Escape')
@@ -167,12 +180,11 @@ async function fotos(navegador, pasta, tudo) {
     await abrirNoMapa('O salão'); await mao.pausa(700); await guardar('ela, salão'); await abrirNoMapa('Laje solta'); await mao.pausa(500); await guardar('ela, laje'); await p.keyboard.press('Escape'); await abrirNoMapa('O baú da cripta'); await mao.pausa(300); await guardar('ela, trancado'); await p.keyboard.press('Escape')
   }
   await p.click(k('tela-mestre')); await mao.pausa(500); await p.click(k('cena-vila')); await mao.pausa(500)
+  await contato(p, path.join(pasta, 'cravar-quadro-a-quadro.jpg'))
   await p.click(k('teste')); await p.click(k('encher')); await mao.pausa(700)
   const g = await estado(p, () => { const { q } = window.pinos; const m = q.vista.pinos.map((x) => q.onde(x.id)).filter((y) => y.ids.length > 4 && y.ids.length < 9 && y.y > 7 && y.y < 18)[0]; const [x, y] = q.tela(m.x, m.y); return { x, y: y + 40 } })
   await p.mouse.move(g.x, g.y, { steps: 4 }); await mao.apertar(); await mao.pausa(500)
   await foto(p, path.join(pasta, '300-pinos-e-leque.jpg'))
-  await p.keyboard.press('Escape')
-  await contato(p, path.join(pasta, 'cravar-quadro-a-quadro.jpg'))
   const erros = p.erros
   await p.close()
   const m = await abrir(navegador, 1366, 768)
@@ -186,7 +198,6 @@ async function fotos(navegador, pasta, tudo) {
   await foto(m, path.join(pasta, 'jogadora-1366.jpg'))
   erros.push(...m.erros)
   await m.close()
-  if (tudo) for (let i = 0; i * 8 < paineis.length; i++) await folha(paineis.slice(i * 8, i * 8 + 8), 960, 540, 2, path.join(pasta, `paineis-${i + 1}.jpg`))
   return erros
 }
 
