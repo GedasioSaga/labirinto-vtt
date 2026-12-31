@@ -1,8 +1,10 @@
-// AS REGRAS DA CASA (31/12/2026): só cliques e teclas. O mestre liga o fiado, a encomenda, a amizade, o caixa e o leilão; a primeira jogadora
-// leva fiado, encomenda, paga o sinal e a conta, sai da loja e dá um lance; a segunda entra na mesa com o leilão correndo, cobre e leva.
+// AS REGRAS DA CASA (31/12/2026): só cliques e teclas. O mestre liga o fiado, a encomenda, a amizade, o caixa, o leilão e a disputa; a primeira
+// jogadora leva fiado, encomenda e paga o sinal e a conta; outra quer a mesma última peça e a leva no lance; a primeira sai da loja e dá um lance
+// no leilão; a terceira entra na mesa com o leilão correndo, cobre e leva.
 //
 // O QUE PROVA: as moedas das duas bolsas mais as do caixa são as mesmas do começo ao fim; a peça vai para uma mochila só; o caixa e o teto de
-// quem o mestre pôs no leilão não passam pelo fio; sair da loja não deixa endereço de som quebrado. No máximo duas páginas abertas por vez.
+// quem o mestre pôs no leilão não passam pelo fio; sair da loja não deixa endereço de som quebrado; a última em disputa não se paga pela etiqueta.
+// Duas páginas abertas por vez, e três só enquanto as duas disputam a peça.
 //
 // COMO RODAR: npx playwright test e2e/task-jornada-loja-casa.spec.ts --workers=1 --trace=off --reporter=line
 // Fotos (só layout, dados inventados): LOJA_PROVAS=<pasta fora do repositório>
@@ -19,6 +21,7 @@ test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 const CHAVE = 'TESTE-CLAUDE Loja com regras da casa'
 const LARA = 'Lara'
 const BIA = 'Bia'
+const NINA = 'Nina'
 const TELA = { width: 1920, height: 1080 }
 const PROVAS = process.env.LOJA_PROVAS ?? ''
 const GRADE = 50
@@ -28,8 +31,9 @@ const BOLSA = 300
 const CAIXA = 613
 const TETO = 137
 const PRECO_DA_CORDA = 45
+const PRECO_DO_LAMPIAO = 60
 
-const ficha = (id: string, name: string, x: number): Token => ({ id, characterId: null, name, x, y: 325, size: 1, image: null, color: '#e0c060', moedas: BOLSA })
+const ficha = (id: string, name: string, x: number, y = 325): Token => ({ id, characterId: null, name, x, y, size: 1, image: null, color: '#e0c060', moedas: BOLSA })
 
 function disco(): Record<string, string> {
   const pasta = `C:/appdata/maps/${CHAVE}`
@@ -38,10 +42,10 @@ function disco(): Record<string, string> {
     ...createEmptyMap(CHAVE, CHAVE, 20, 12, GRADE),
     externa: true,
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: w / 2, cy: h / 2, w, h }, op: 'add', modifiers: {} }],
-    tokens: [ficha('lara', LARA, 425), ficha('bia', BIA, 525)],
+    tokens: [ficha('lara', LARA, 425), ficha('bia', BIA, 525), ficha('nina', NINA, 475, 375)],
     pins: [{
       id: 'banca', x: PONTO.x, y: PONTO.y, kind: 'exclamacao', nome: 'Armazém do porto', description: 'Cheira a corda nova.', image: null, vitrine: { cenario: 'taverna' },
-      loja: [{ id: 'corda', nome: 'Corda de seda', preco: String(PRECO_DA_CORDA), estoque: 4 }, { id: 'elmo', nome: 'Elmo do almirante', preco: '180', estoque: 1 }, { id: 'lampiao', nome: 'Lampião', preco: '60', estoque: 2 }],
+      loja: [{ id: 'corda', nome: 'Corda de seda', preco: String(PRECO_DA_CORDA), estoque: 4 }, { id: 'elmo', nome: 'Elmo do almirante', preco: '180', estoque: 1 }, { id: 'lampiao', nome: 'Lampião', preco: String(PRECO_DO_LAMPIAO), estoque: 1 }],
     }],
   }
   return {
@@ -88,6 +92,19 @@ function escutar(rede: RedeDeMentira, clientId: string): string[] {
   return recebido
 }
 
+async function entraNaLoja(ela: Page): Promise<Locator> {
+  await ela.getByRole('button', { name: 'Fechar painel' }).click()
+  const noDela = await naTela(ela, PONTO.x, PONTO.y)
+  await ela.mouse.click(noDela.x, noDela.y)
+  await ela.getByRole('dialog', { name: 'Armazém do porto' }).getByRole('button', { name: 'Fechar' }).click()
+  await ela.getByRole('button', { name: 'Entrar na loja' }).click()
+  const vitrine = ela.locator('.loja-dela').first()
+  await expect(vitrine.locator('.nicho')).toHaveCount(3, { timeout: 60_000 })
+  await pintou(vitrine)
+  return vitrine
+}
+const olhaDePerto = (vitrine: Locator, nome: string): Promise<void> => vitrine.locator('.nicho', { hasText: nome }).locator('.peca').click()
+
 async function mestreAbreALoja(mestre: Page): Promise<Locator> {
   await pickTool(mestre, 'Selecionar')
   const noPonto = await naTela(mestre, PONTO.x, PONTO.y)
@@ -104,7 +121,7 @@ test.afterEach(async () => {
   await fecharAsJogadoras()
 })
 
-test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance; a outra chega no meio do leilão, cobre e leva', async ({ page: mestre, browser, baseURL }) => {
+test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance; duas disputam a última; a que chega no meio do leilão cobre e leva', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(600_000)
   mestre.setDefaultTimeout(30_000)
   mestre.setDefaultNavigationTimeout(180_000)
@@ -137,22 +154,15 @@ test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance;
   await foto(mestre, '1-mestre-regras-da-casa')
 
   // 2. A primeira entra, lê a amizade dela, leva a corda fiado e encomenda uma coisa que não está na vitrine.
-  await lara.getByRole('button', { name: 'Fechar painel' }).click()
-  const noDela = await naTela(lara, PONTO.x, PONTO.y)
-  await lara.mouse.click(noDela.x, noDela.y)
-  await lara.getByRole('dialog', { name: 'Armazém do porto' }).getByRole('button', { name: 'Fechar' }).click()
-  await lara.getByRole('button', { name: 'Entrar na loja' }).click()
-  const vitrine = lara.locator('.loja-dela').first()
-  await expect(vitrine.locator('.nicho')).toHaveCount(3, { timeout: 60_000 })
+  const vitrine = await entraNaLoja(lara)
   await expect(vitrine.getByText('Aqui você é: Estranho')).toBeVisible()
-  await pintou(vitrine)
-  await vitrine.locator('.nicho', { hasText: 'Corda de seda' }).locator('.peca').click()
+  await olhaDePerto(vitrine, 'Corda de seda')
   await vitrine.getByRole('button', { name: 'Pôr na bandeja' }).click()
   await expect(vitrine.getByRole('button', { name: 'Pendurar a conta' })).toBeEnabled()
   await foto(lara, '2-jogadora-vitrine-amizade-e-fiado')
   await vitrine.getByRole('button', { name: 'Pendurar a conta' }).click()
   await expect.poll(async () => (await noMapa(mestre)).mochilas[0], { timeout: 20_000 }).toEqual(['Corda de seda'])
-  expect(await noMapa(mestre)).toMatchObject({ bolsas: [BOLSA, BOLSA], deve: PRECO_DA_CORDA })
+  expect(await noMapa(mestre)).toMatchObject({ bolsas: [BOLSA, BOLSA, BOLSA], deve: PRECO_DA_CORDA })
   await vitrine.getByRole('button', { name: /^Caderno/ }).click()
   const caderno = vitrine.getByRole('dialog', { name: 'Caderno da loja' })
   await expect(caderno.getByText('Você deve 45. Vence em 7 dias.')).toBeVisible()
@@ -168,18 +178,54 @@ test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance;
   await foto(mestre, '3-mestre-encomenda-e-contas')
   await pedido.getByRole('button', { name: 'Aceitar assim' }).click()
   await expect(caderno.getByText('Sai por 60. Chega em 3 dias.')).toBeVisible()
+  await expect(caderno.getByText('Sino rachado'), 'ela lê o nome da coisa escrita à mão').toBeVisible()
   await foto(lara, '4-jogadora-caderno-encomenda')
   await caderno.getByRole('button', { name: 'Pagar o sinal de 30' }).click()
   await expect(caderno.getByText('Chega em 3 dias.')).toBeVisible()
   await caderno.getByRole('button', { name: 'Pagar tudo' }).click()
   await expect(caderno.getByText('Você não deve nada aqui.')).toBeVisible()
   const comUma = BOLSA - 30 - PRECO_DA_CORDA
-  await expect.poll(() => noMapa(mestre)).toMatchObject({ bolsas: [comUma, BOLSA], deve: 0, caixa: CAIXA + 30 + PRECO_DA_CORDA })
+  await expect.poll(() => noMapa(mestre)).toMatchObject({ bolsas: [comUma, BOLSA, BOLSA], deve: 0, caixa: CAIXA + 30 + PRECO_DA_CORDA })
   await caderno.getByRole('button', { name: 'Fechar o caderno' }).click()
+
+  // 4. As duas querem o último lampião: a etiqueta não o leva, e quem dá o maior lance fica com ele.
+  await loja.getByRole('tab', { name: 'Regras da casa' }).click()
+  await loja.getByRole('switch', { name: /^Disputa pela última/ }).click()
+  await loja.getByRole('radio', { name: 'Quem der mais' }).click()
+  await loja.getByRole('button', { name: 'Fechar a loja' }).click()
+  const nina = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-nina', nome: NINA, viewport: TELA, espera: 180_000 })
+  nina.setDefaultTimeout(30_000)
+  await mestreAtribui(mestre, NINA, NINA)
+  const daNina = await entraNaLoja(nina)
+  await olhaDePerto(vitrine, 'Lampião')
+  await olhaDePerto(daNina, 'Lampião')
+  await expect(vitrine.getByText('Alguém mais está olhando. É a última.')).toBeVisible()
+  await foto(lara, '9-jogadora-alguem-mais-quer')
+  await daNina.getByRole('button', { name: 'Pôr na bandeja' }).click()
+  await expect(daNina.getByRole('button', { name: /^Pagar/ })).toBeDisabled()
+  await expect(daNina.getByRole('button', { name: 'Pendurar a conta' })).toBeDisabled()
+  await foto(nina, '10-jogadora-so-no-lance')
+  await daNina.getByRole('button', { name: 'Disputar no lance' }).click()
+  const disputaDaNina = nina.getByRole('dialog', { name: 'Disputa: Lampião' })
+  const disputaDaLara = lara.getByRole('dialog', { name: 'Disputa: Lampião' })
+  await expect(disputaDaNina.getByRole('button', { name: 'O maior lance é seu' })).toBeVisible()
+  await expect(disputaDaLara.locator('.plaquinha', { hasText: NINA })).toBeVisible()
+  await foto(lara, '11-jogadora-disputa')
+  loja = await mestreAbreALoja(mestre)
+  const naDisputa = loja.getByRole('article', { name: 'Disputa pela última' })
+  await expect(naDisputa.getByText(new RegExp(`^${NINA} na frente`))).toBeVisible()
+  await pintou(loja)
+  await foto(mestre, '12-mestre-disputa')
+  await naDisputa.getByRole('button', { name: 'Bater agora' }).click()
+  await disputaDaNina.getByRole('button', { name: 'Guardar na mochila' }).click()
+  await expect(disputaDaLara.getByText(`Levou: ${NINA}`)).toBeVisible()
+  await disputaDaLara.getByRole('button', { name: 'Fechar' }).last().click()
+  await expect.poll(() => noMapa(mestre)).toMatchObject({ bolsas: [comUma, BOLSA, BOLSA - PRECO_DO_LAMPIAO], mochilas: [['Corda de seda'], [], ['Lampião']], caixa: CAIXA + 30 + PRECO_DA_CORDA + PRECO_DO_LAMPIAO })
+  await nina.context().close()
   await vitrine.getByRole('button', { name: 'Sair', exact: true }).click()
   await expect(vitrine).toHaveCount(0)
 
-  // 4. O leilão: ela já está no mapa, e a peça aparece por cima. Dá o primeiro lance, recolhe e volta.
+  // 5. O leilão: ela já está no mapa, e a peça aparece por cima. Dá o primeiro lance, recolhe e volta.
   await loja.locator('.nicho', { hasText: 'Elmo do almirante' }).locator('.peca').click()
   await loja.getByRole('tab', { name: 'Coisa' }).click()
   await loja.getByText('Pôr em leilão', { exact: true }).click()
@@ -201,7 +247,7 @@ test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance;
   expect(quebrados, 'nenhum som foi solto antes de acabar').toEqual([])
   await fecharAsJogadoras()
 
-  // 5. A outra chega no meio: vê o lance da primeira, cobre com folga, e o mestre bate o martelo.
+  // 6. A outra chega no meio: vê o lance da primeira, cobre com folga, e o mestre bate o martelo.
   await loja.getByRole('button', { name: 'Fechar a loja' }).click()
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: 180_000 })
   bia.setDefaultTimeout(30_000)
@@ -224,13 +270,13 @@ test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance;
   await leilaoDaBia.getByRole('button', { name: 'Guardar na mochila' }).click()
   await expect(leilaoDaBia).toHaveCount(0)
 
-  // 6. A conta: a peça foi para uma mochila só, e nenhuma moeda nasceu nem sumiu.
+  // 7. A conta: a peça foi para uma mochila só, e nenhuma moeda nasceu nem sumiu.
   const fim = await noMapa(mestre)
-  expect(fim).toMatchObject({ mochilas: [['Corda de seda'], ['Elmo do almirante']], elmos: 0, deve: 0 })
+  expect(fim).toMatchObject({ mochilas: [['Corda de seda'], ['Elmo do almirante'], ['Lampião']], elmos: 0, deve: 0 })
   expect(fim.bolsas[1]).toBeLessThanOrEqual(BOLSA - 100)
-  expect(fim.bolsas[0] + fim.bolsas[1] + (fim.caixa ?? 0)).toBe(BOLSA * 2 + CAIXA)
+  expect(fim.bolsas.reduce((soma, bolsa) => soma + bolsa, fim.caixa ?? 0)).toBe(BOLSA * 3 + CAIXA)
 
-  // 7. O segredo não passou pelo fio.
+  // 8. O segredo não passou pelo fio.
   for (const recebido of [paraLara, paraBia]) {
     const daLoja = recebido.filter((x) => x.includes('"type":"loja.'))
     expect(daLoja.length).toBeGreaterThan(0)
