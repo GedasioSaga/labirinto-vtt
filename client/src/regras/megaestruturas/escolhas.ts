@@ -1,0 +1,56 @@
+/** O QUE O MESTRE ESCOLHE NUMA MEGAESTRUTURA, com os nomes da tela, os limites de cada uma e o que vem de fábrica. Puro. */
+import type {
+  BrilhoDoPoco, EscolhasDaMega, EstadoDaMega, HoraDaMega, MaterialDaMega, OQueSeMexe, TamanhoDaMega, TipoDeMega,
+} from '../../types/mapa/megaestruturas'
+
+export const NOMES_DAS_MEGAS: Readonly<Record<TipoDeMega, { readonly nome: string; readonly oQueE: string }>> = {
+  torreFabrica: { nome: 'Torre-fábrica no buraco', oQueE: 'Um poço enorme com vapor no fundo, a cidade em volta da beira e quatro pontes até a torre: fundição embaixo, máquinas, comando e pouso no alto.' },
+}
+export const NOMES_DOS_TAMANHOS_DA_MEGA: Readonly<Record<TamanhoDaMega, string>> = { pequena: 'Menor', media: 'Normal', grande: 'Maior' }
+export const NOMES_DOS_MATERIAIS_DA_MEGA: Readonly<Record<MaterialDaMega, string>> = { pedra: 'Pedra', ferro: 'Ferro', latao: 'Latão' }
+export const NOMES_DOS_ESTADOS_DA_MEGA: Readonly<Record<EstadoDaMega, string>> = { funcionando: 'Funcionando', parada: 'Parada', emRuina: 'Em ruína', destruida: 'Destruída' }
+export const NOMES_DAS_HORAS_DA_MEGA: Readonly<Record<HoraDaMega, string>> = { comoEsta: 'Como está', dia: 'Dia', noite: 'Noite' }
+export const NOMES_DOS_BRILHOS: Readonly<Record<BrilhoDoPoco, string>> = { brasa: 'Brasa', verde: 'Verde', nenhum: 'Escuro' }
+
+/** As cores prontas da faixa e da tinta das paredes. */
+export const CORES_DA_MEGA = [
+  { cor: '#8a5a3c', nome: 'Cobre' }, { cor: '#59646c', nome: 'Chumbo' }, { cor: '#8c3a34', nome: 'Vermelho' }, { cor: '#4d6b46', nome: 'Verde' }, { cor: '#bb9a4d', nome: 'Dourado' }, { cor: '#35618f', nome: 'Azul' },
+] as const // as const: a lista é fixa
+
+/** De quanto a quanto vai cada número, por tipo. `null` = ela não tem. */
+export interface LimitesDaMega {
+  readonly andares: readonly [number, number]
+  readonly canhoes: readonly [number, number] | null
+  readonly chamines: readonly [number, number] | null
+}
+export const LIMITES_DA_MEGA: Readonly<Record<TipoDeMega, LimitesDaMega>> = {
+  torreFabrica: { andares: [3, 5], canhoes: [0, 4], chamines: [0, 8] },
+}
+export const TETO_DA_GENTE_DA_MEGA = 60
+/** As barras de "O que se mexe". */
+export const LIMITES_DO_QUE_SE_MEXE = { forca: [0.4, 1.4], velocidade: [0.25, 3] } as const // as const: são os limites, e não números quaisquer
+export const MEXE_DE_FABRICA: OQueSeMexe = { ligado: true, forca: 1, velocidade: 1 }
+
+const DE_FABRICA: Readonly<Record<TipoDeMega, Pick<EscolhasDaMega, 'andares' | 'material' | 'cor' | 'canhoes' | 'chamines' | 'gente' | 'brilho'>>> = {
+  torreFabrica: { andares: 4, material: 'ferro', cor: CORES_DA_MEGA[0].cor, canhoes: 2, chamines: 5, gente: 24, brilho: 'brasa' },
+}
+
+export const MEGA_DE_FABRICA: EscolhasDaMega = {
+  tipo: 'torreFabrica', tamanho: 'media', estado: 'funcionando', mexe: MEXE_DE_FABRICA, canhoesDeQuem: 'grupo', hora: 'comoEsta', entrada: 0, semente: 7, ...DE_FABRICA.torreFabrica,
+}
+
+/** Trocar o tipo leva as quantidades e o material de fábrica dele: os de uma barragem não servem a uma torre. O resto do que ele escolheu fica. */
+export function comOTipoDeMega({ tamanho, estado, mexe, canhoesDeQuem, hora, entrada, semente }: EscolhasDaMega, tipo: TipoDeMega): EscolhasDaMega {
+  return { tipo, tamanho, estado, mexe, canhoesDeQuem, hora, entrada, semente, ...DE_FABRICA[tipo] }
+}
+
+const NOMES: Readonly<Record<TipoDeMega, readonly [string, string, string]>> = {
+  torreFabrica: ['Torre', 'Fornalha', 'Coluna'],
+}
+const COMPLEMENTOS = ['do Poço Fundo', 'da Brasa', 'do Último Turno', 'dos Mil Degraus', 'da Névoa Quente', 'de Ferro Velho', 'do Sino Rouco', 'da Fuligem', 'das Quatro Pontes', 'do Vento Preto', 'da Boca do Mundo', 'dos Fundidores', 'da Lua de Cobre', 'do Longo Inverno'] as const // as const: a lista é fixa
+
+/** O nome que ela ganha sozinha. */
+export function nomeDaMega({ tipo, semente }: Pick<EscolhasDaMega, 'tipo' | 'semente'>): string {
+  const s = Math.abs(Math.floor(semente))
+  return `${NOMES[tipo][s % 3]} ${COMPLEMENTOS[(s * 5 + 2) % COMPLEMENTOS.length]}`
+}
