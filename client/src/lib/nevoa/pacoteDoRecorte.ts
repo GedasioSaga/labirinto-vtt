@@ -318,6 +318,10 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // LUGARES PRONTOS (30/12/2026): a lista, a semente e quem visita são do mestre; vão as peças que ela conhece, como as outras.
   lugares: 'fica',
   basesDaMarinha: 'fica',
+  // PINO DE INTENÇÃO (31/12/2026): as camadas e os caminhos são do mestre; vai o fio pelos pinos que ela já abriu (`fiosPara`).
+  pinosDoMapa: 'fica',
+  trilhasDePinos: 'fica',
+  fiosVistos: 'vai',
   casasVistas: 'vai',
   quintalVisto: 'vai',
   gradeDasCasas: 'vai',

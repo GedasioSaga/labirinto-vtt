@@ -5,6 +5,7 @@ import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
 import { comCurvaNova } from '../regras/paredeCurva/noMapa'
 import { pecaDeUsoDeCopia } from '../regras/pecaDeUsoDeCopia'
+import { pinoDeCopia } from '../regras/pinos/mesa'
 import { bancosMovidos } from './agua/bancos'
 import { novoIdDeCarimbo } from './carimbos'
 import { moverCelulas } from './terrenoNaSelecao'
@@ -483,10 +484,10 @@ function ajustesDoCassino(cassino: CassinoDaCena | undefined): Pick<MapData, 'ca
  * Pino da cena copiada: id novo e SOLTO. Um pino de viagem ligado leva a um
  * par que só volta para o ORIGINAL (mão dupla, `lib/pinTravel.ts`); a cópia
  * herdando `destino` teria uma ida sem volta, e a chegada oculta sem origem
- * ficaria escondida do jogador para sempre.
+ * ficaria escondida do jogador para sempre. O pino novo nasce sem ter sido achado, lido nem usado.
  */
 function cloneLoosePin(pin: Pin): Pin {
-  const { destino: _destino, saidas: _saidas, soChegada: _soChegada, escolhas: _escolhas, ...rest } = pin
+  const { destino: _destino, saidas: _saidas, soChegada: _soChegada, escolhas: _escolhas, ...rest } = pinoDeCopia(pin)
   return { ...rest, id: crypto.randomUUID() }
 }
 

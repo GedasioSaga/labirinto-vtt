@@ -26,6 +26,7 @@ import { comCarimbos, comCarimbosImportados, ehTipoImportado, TETO_DE_CARIMBOS }
 import { type SelectionSet, type SelectionItem } from '../../lib/selectionModel'
 import { semAvisoUsado } from '../../regras/avisoDeUso'
 import { semMarcas } from './fatiaDaAutomacao'
+import { pinoDeCopia } from '../../regras/pinos/mesa'
 import { movedRoomIds } from './selecao'
 import { nascemNoPiso } from '../../lib/pisos'
 import { reparentRooms } from './ajudantes'
@@ -575,7 +576,7 @@ export function comACurvaInteira(next: MapData, source: MapData, originalId: str
  */
 export function comoNuncaPuxado(cloned: CloneableEntity): CloneableEntity {
   if (cloned.kind === 'prop') return { kind: 'prop', entity: pecaDeUsoDeCopia(objetoDeCopia(semTerSidoPuxada(cloned.entity))) }
-  if (cloned.kind === 'pin') return { kind: 'pin', entity: semTerSidoPuxada(cloned.entity) }
+  if (cloned.kind === 'pin') return { kind: 'pin', entity: pinoDeCopia(semTerSidoPuxada(cloned.entity)) }
   return cloned
 }
 

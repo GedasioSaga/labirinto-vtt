@@ -262,6 +262,7 @@ function App() {
           setFogo,
           setBolha,
           setAlavanca,
+          setRightOpen,
           setPuzzles,
           setTunnel,
           setTableScreens,
@@ -840,7 +841,7 @@ function App() {
     paginaDaBatalhaDBT, esperandoNaBatalha, handleCreateScene, scenePeople, waitingSince, notificarPontes, handleDuplicateScene, handleDeleteScene, sceneAlarm,
     setSceneAlarm, pausedScenes, handleToggleScenePause, configuringSceneId, andarDaCena, configuringSecao, setSceneVisionCells, setSceneDark, setSceneOffFloor,
     setTipoDeMapa, setWorldMap, setRelevo, setNomesDosLugares, setNuvens, definirTemaDoAndar, usarTemaDoAndarEmTodos, cenasExpandidas, setResetZoomRequest, mapaTemPisos,
-    mundoNoEditor, garantirAventuraDoMapa, exportImageState, handleExportImage, diceRolls
+    mundoNoEditor, garantirAventuraDoMapa, exportImageState, handleExportImage, diceRolls, visaoDeTeste
   })
 }
 

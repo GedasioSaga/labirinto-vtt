@@ -22,6 +22,9 @@ const OPCOES_DO_QUANDO: readonly OpcaoDoSeg<QuandoDoCenario>[] = [
   { valor: 'mandar', rotulo: 'Quando eu mandar' },
 ]
 
+/** No pino novo, abrir ao chegar é uma frase dele (O que acontece). */
+const OPCOES_NO_PINO_NOVO = OPCOES_DO_QUANDO.filter(({ valor }) => valor !== 'chegar')
+
 const AJUDA_DO_QUANDO: Record<QuandoDoCenario, string> = {
   tocar: 'O ! aparece no mapa. Quem tocar nele lê o texto.',
   chegar: 'Abre sozinho, uma vez para cada jogador, quando a ficha dele chega perto.',
@@ -88,7 +91,7 @@ export function CenarioDoPinoNaFicha({ pinId, candidatos }: CenarioDoPinoNaFicha
 
   return (
     <div className="lb-cenario-ficha" role="group" aria-label="Cenário: o jogador lê">
-      <CampoSeg rotulo="Quando abre para o jogador" nomeAcessivel="Quando abre para o jogador" opcoes={OPCOES_DO_QUANDO} valor={quando} onChange={trocarQuando} />
+      <CampoSeg rotulo="Quando abre para o jogador" nomeAcessivel="Quando abre para o jogador" opcoes={pin.estilo === undefined ? OPCOES_DO_QUANDO : OPCOES_NO_PINO_NOVO} valor={quando} onChange={trocarQuando} />
       <p className="lb-cenario-ficha__ajuda" id={quandoId}>
         {AJUDA_DO_QUANDO[quando]}
       </p>

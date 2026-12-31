@@ -12,6 +12,7 @@ import { drawSelosDasPortas, fechaduraDoSelo } from '../../pixi/drawDoors'
 import { visibleLights, visibleProps, visibleRegions, visibleStairs, visibleTokens } from '../../lib/layers'
 import { tokenReachesDoor } from '../../lib/doorReach'
 import { pinSizeFloorFor, pinSizeScale } from '../../lib/pins'
+import { pintarPinosNovos } from '../pinos/pinosNaCena'
 import { visiblePins } from '../../lib/layers'
 import { cofresAbertosAVista } from '../../pixi/selosDosObjetos'
 import { portaAVistaAntesEDepois } from '../quandoTocarSom'
@@ -459,8 +460,9 @@ export function criarCamadasDoMapa(
     // CAMADAS (fatia 4b): o pino de camada escolhida desenha no nó dela, com renderer próprio.
     const camadas = contextoDoJogador(latestRef.current.map)
     // A PORTA DO VEÍCULO vai por cima do casco: debaixo dele, a jogadora não achava por onde entrar.
-    const portas = pins.filter((p) => p.doVeiculo !== undefined)
-    const resto = portas.length === 0 ? pins : pins.filter((p) => p.doVeiculo === undefined)
+    const portas = pins.filter((p) => p.doVeiculo !== undefined && p.estilo === undefined)
+    const deAntes = pintarPinosNovos(scene, latestRef.current.map, pins)
+    const resto = portas.length === 0 ? deAntes : deAntes.filter((p) => p.doVeiculo === undefined)
     for (const { no, itens } of distribuir(resto, scene.pilha.nosDaFaixa('pins'), (p: Pin) => camadas.camadaDe('pino', p))) {
       scene.pinosPorNo.de(no).draw(no, itens, null, undefined, sizeScale, sizeFloor)
     }

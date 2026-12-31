@@ -13,6 +13,7 @@ import { pecaQueAbre } from '../abreEFecha/tabela'
 import { verbosNaFrase } from '../abreEFecha/textos'
 import { ehRalo } from '../ralo'
 import type { GestoDoAcionavel, NomeNaFrase } from './frases'
+import { nomeDoLugarEscondido } from './lugarEscondido'
 
 /** Os nomes que moram fora do mapa: os estados da aventura e os cronômetros da mesa. */
 export interface NomesDeFora {
@@ -124,5 +125,17 @@ export function nomeDoAlvo(map: MapData, efeito: EfeitoDaAutomacao, fora: NomesD
       const estado = fora.estados?.find((e) => e.id === efeito.alvo)
       return estado === undefined ? null : { artigo: 'o', nome: estado.nome }
     }
+    case 'revelar':
+      return nomeDoLugarEscondido(map, efeito.alvo)
+    // Os outros do pino: o alvo é ele mesmo, que não some.
+    case 'mostrar':
+    case 'som':
+    case 'darItem':
+    case 'guardar':
+    case 'aparecer':
+    case 'batalha':
+    case 'avisarMestre':
+    case 'levar':
+      return { artigo: 'o', nome: 'pino' }
   }
 }

@@ -42,7 +42,7 @@ export function addPin(map: MapData, pin: Pin): MapData {
 export function updatePin(
   map: MapData,
   id: string,
-  patch: Partial<Pick<Pin, 'kind' | 'vitrine' | 'icon' | 'semHaste' | 'cor' | 'escala' | 'description' | 'nome' | 'image' | 'locked' | 'destino' | 'passagem' | 'passe' | 'mudo' | 'motivo' | 'rotulo' | 'saidas' | 'item' | 'abreCom' | 'presoA' | 'portaLigada' | 'aguaLigada' | 'mudaOMundo' | 'minigame' | 'marco' | 'lerDePerto' | 'segredo' | 'colecao' | 'loja' | 'daVista' | 'transicao' | 'cenario'>>,
+  patch: Partial<Pick<Pin, 'kind' | 'vitrine' | 'icon' | 'semHaste' | 'cor' | 'escala' | 'description' | 'nome' | 'image' | 'locked' | 'destino' | 'passagem' | 'passe' | 'mudo' | 'motivo' | 'rotulo' | 'saidas' | 'item' | 'abreCom' | 'presoA' | 'portaLigada' | 'aguaLigada' | 'mudaOMundo' | 'minigame' | 'marco' | 'lerDePerto' | 'segredo' | 'colecao' | 'loja' | 'daVista' | 'transicao' | 'cenario' | 'estilo' | 'regra' | 'mesa'>>,
 ): MapData {
   const pin = map.pins.find((p) => p.id === id)
   if (!pin) return map
@@ -119,7 +119,9 @@ export function updatePin(
     // Transição especial: tirar de quem nunca teve, ou gravar a mesma de novo, não é mudança.
     sameTransicao(next.transicao, pin.transicao) &&
     // Animação do cenário: gravar a mesma de novo, ou tirar de quem nunca teve, não é mudança.
-    sameCenario(next.cenario, pin.cenario)
+    sameCenario(next.cenario, pin.cenario) &&
+    // O PINO DE INTENÇÃO: a cara, as frases e o andamento, por valor.
+    JSON.stringify([next.estilo, next.regra, next.mesa]) === JSON.stringify([pin.estilo, pin.regra, pin.mesa])
   ) {
     return map
   }
