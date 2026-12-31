@@ -236,5 +236,5 @@ export function riscarForma(pena: PenaDoRelevo, forma: FormaDoRelevo, medida: Me
     riscar(pena, () => tracejado(pena, fechar(contornoDoPenhasco(forma)), ...DO_PENHASCO), cor, grossura)
   } else if (forma.tipo === 'rio') riscar(pena, () => linha(pena, emPontos(fioDoRio(forma.linha))), cor, grossura)
   else if (forma.tipo === 'passagem' || forma.tipo === 'ponte') riscar(pena, () => void pena.g.poly(naTela(cantosDaFaixa(forma), pena.grade), true), cor, grossura)
-  else for (const volta of voltasDaMancha(forma.celulas, medida)) riscar(pena, () => void pena.g.poly(naTela(volta, pena.grade), true), cor, grossura)
+  else for (const volta of forma.tipo === 'muralha' ? forma.altos : voltasDaMancha(forma.celulas, medida)) riscar(pena, () => void pena.g.poly(naTela(volta, pena.grade), true), cor, grossura)
 }

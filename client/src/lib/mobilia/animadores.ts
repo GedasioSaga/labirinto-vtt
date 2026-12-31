@@ -234,6 +234,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   // O dieselpunk (31/12/2026): o que gira, bate, anda e bombeia, e a fumaça preta. A torre de concreto é versão da de antes.
   'chamineDeFabrica', 'turbogerador', 'motorADiesel', 'esteiraDeCarga', 'prensaHidraulica', 'fornoDeFundicao', 'ponteRolante', 'sirene', 'relogioDePonto', 'bombaDePetroleo',
   'tanqueDeGuerra', 'aviaoAHelice',
+  // A Marinha de guerra (31/12/2026): a vela do radar no alto da torre de comando.
+  'torreDeComando',
   // A 2ª parte (31/12/2026): os ponteiros da torre, a água e o vapor das termas, os bichos, as lanternas e a corrida.
   'torreDoRelogio', 'piscinaDeTermas', 'bichoDoZoologico', 'arcoDeLanternas', 'corridaDeAnimais',
 ]

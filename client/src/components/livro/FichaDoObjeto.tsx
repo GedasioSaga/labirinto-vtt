@@ -34,6 +34,8 @@ import { resumoDoAlarme, SECAO_DO_ALARME } from '../vida/rotulosDoAlarme'
 import { alarmeLigado, alcanceDoAlarme } from '../../regras/vida/alarme'
 import { canhaoLigado, ehPecaDeCanhao, resolverCanhao } from '../../regras/canhao'
 import { CanhaoDoObjetoFicha } from '../canhao/CanhaoDoObjetoFicha'
+import { ehPecaDeMuralha } from '../../regras/muralha/geometria'
+import { MuralhaDoObjeto, resumoDaMuralha } from '../muralha/MuralhaDoObjeto'
 import { resumoDoCanhao, SECAO_DO_CANHAO } from '../canhao/rotulosDoCanhao'
 import { ehRalo, raloPadrao } from '../../regras/ralo'
 import { RaloDoObjetoFicha } from '../ralo/RaloDoObjetoFicha'
@@ -204,6 +206,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehPecaDeCanhao(prop.mobilia) && (
           <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
             <CanhaoDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* MURALHA COM ANDAR (31/12/2026): a altura em que se anda e onde o canhão fica. */}
+        {ehPecaDeMuralha(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="muralha" titulo="Muralha" icone="parede" padrao resumo={resumoDaMuralha(prop)}>
+            <MuralhaDoObjeto prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* VIRAR VEÍCULO (V3 dos veículos, 26/12/2026): o bote, o carro e as outras peças que andam (`regras/veiculo/corpo.ts`). */}

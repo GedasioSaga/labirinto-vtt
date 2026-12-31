@@ -117,6 +117,8 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     'dirigivelDeGomos', 'dirigivelDeCarga', 'dirigivelDeGuerra',
     // As peças de 5 a 12 casas dos pontos turísticos (30/12/2026).
     'montanhaRussa', 'picadeiro', 'arquibancadaEmArco', 'palcoDeTeatro', 'fonteDancante',
+    // A Marinha de guerra (31/12/2026): a muralha com andar e as peças de 5 a 13 casas.
+    'muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao', 'bateriaEmArco', 'docaSeca', 'guindasteDeCais', 'torreDeComando', 'rampaDeBarcos', 'celaDoMar',
     // E as da 2ª parte deles (31/12/2026): de 4 a 20 casas de comprido.
     'torreDoRelogio', 'piscinaDeTermas', 'quadraDeAreia', 'esqueletoGigante', 'arquibancadaLonga', 'campoDoEstadio', 'corridaDeAnimais', 'torreDeLuz',
   ]

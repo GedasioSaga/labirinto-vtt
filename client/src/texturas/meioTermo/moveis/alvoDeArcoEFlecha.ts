@@ -158,7 +158,8 @@ const FLECHAS: readonly Flecha[] = [
   { x: -12.4, y: 1.6, ang: 1.5, comp: 8.6, pena: PENA_AZUL },
 ]
 
-export const montarAlvoDeArcoEFlecha: MontarMovel = (c, cena) => {
+/** `comDisco` falso = só o cavalete, para o alvo de tiro da Marinha pôr a prancha dele (`versoes/daMarinhaVersoes.ts`). */
+const alvo = (comDisco: boolean): MontarMovel => (c, cena) => {
   const { peca: P } = c
   const mad = c.m.madeira
   const e = Math.min(c.w, c.h) / CASA
@@ -194,6 +195,7 @@ export const montarAlvoDeArcoEFlecha: MontarMovel = (c, cena) => {
   L.push(P(naPegada(barra(-meiaTravessa, TRAVESSA, meiaTravessa, TRAVESSA, LARGURA_DA_TRAVESSA)), mad, { tabua: 0, bisel: 1, tom: 0.9, semente: 948, projeta: { dist: 0.9, forca: 0.26 } }))
   for (const lado of [-1, 1]) L.push(P(naPegada(elipse(xDoPe(lado, TRAVESSA), TRAVESSA, 0.75, 0.75)), mad, { tabua: 0, bisel: 0.6, tom: 0.6, contorno: 0.1, semente: 949 }))
 
+  if (!comDisco) return
   // O disco: a grossura por trás (a palha crua, mais escura) e a frente pintada.
   const ry = RAIO * ACHATADO
   L.push(P(naPegada(elipse(0, MEIO_DO_DISCO - GROSSURA, RAIO, ry)), PALHA, { bisel: 1.2, tom: 0.72, contorno: 0.28, textura: texDoDisco(0, (MEIO_DO_DISCO - GROSSURA) * e, RAIO * e, e, false), semente: 950 }))
@@ -221,3 +223,6 @@ export const montarAlvoDeArcoEFlecha: MontarMovel = (c, cena) => {
     L.push(P(naPegada(elipse(fimX, fimY, 0.75, 0.75)), BURACO, { bisel: 0.5, contorno: 0 }))
   }
 }
+
+export const montarAlvoDeArcoEFlecha = alvo(true)
+export const montarCavaleteDoAlvo = alvo(false)

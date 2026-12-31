@@ -292,6 +292,12 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   armarioDeFerro: { rotulo: 'Versão', opcoes: [{ id: 'novo', nome: 'Novo' }, { id: 'enferrujado', nome: 'Enferrujado' }, { id: 'arrombado', nome: 'Arrombado' }] },
   gerador: { rotulo: 'Versão', opcoes: [{ id: 'novo', nome: 'Novo' }, { id: 'gasto', nome: 'Gasto' }, { id: 'queimado', nome: 'Queimado' }] },
   ouricoAntitanque: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'enferrujado', nome: 'Enferrujado' }, { id: 'partido', nome: 'Com um braço partido' }] },
+  // As bases da Marinha (31/12/2026): a 1ª de cada uma é a de antes, igual.
+  beliche: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'daTropa', nome: 'Da tropa' }] },
+  sinoNoSuporte: { rotulo: 'Versão', opcoes: [{ id: 'daPraca', nome: 'Da praça' }, { id: 'deAlarme', nome: 'De alarme' }] },
+  caixasDeMunicao: { rotulo: 'Versão', opcoes: [{ id: 'deCampanha', nome: 'De campanha' }, { id: 'daMarinha', nome: 'Da Marinha' }] },
+  pilhaDeBalasDeCanhao: { rotulo: 'Versão', opcoes: [{ id: 'noQuadro', nome: 'No quadro de madeira' }, { id: 'noBerco', nome: 'No berço de ferro' }] },
+  alvoDeArcoEFlecha: { rotulo: 'Versão', opcoes: [{ id: 'dePalha', nome: 'De palha' }, { id: 'deTiro', nome: 'De tiro' }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.

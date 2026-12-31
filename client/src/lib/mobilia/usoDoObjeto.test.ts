@@ -66,6 +66,8 @@ const DEPOIS_DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number
   ['bancadaDeRadio', 'mesa', undefined], ['consoleDeControle', 'mesa', undefined], ['mesaDeComando', 'mesa', undefined], ['bancadaDeInventor', 'mesa', undefined],
   // Os pontos turísticos (30/12/2026).
   ['bilheteria', 'balcao', undefined], ['poltronasDeTeatro', 'assento', 3],
+  // A Marinha (31/12/2026).
+  ['bancadaDeRancho', 'mesa', 8],
   // A 2ª parte deles (31/12/2026).
   ['quiosqueDePalha', 'balcao', undefined], ['barracaDaFeira', 'balcao', undefined],
 ]

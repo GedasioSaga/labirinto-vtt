@@ -1,5 +1,5 @@
 import { isDoorPassable } from '../lib/collision'
-import type { Segment } from '../lib/linhaDeVisao'
+import { trechoSegura, type Olho, type Segment } from '../lib/linhaDeVisao'
 import { construcoesQueContem } from '../lib/obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { visionSegments } from '../lib/visibility'
@@ -9,6 +9,8 @@ import { culatraDoCanhao } from './bocaDoCanhao'
 import { marcarMureta } from './muretaDoCanhao'
 import { oQueCobreOPonto } from './cidade/paredes'
 import { mapaComVaoDasPortas } from './vaoDaPorta'
+import { alturaNoPonto } from './relevo/altura'
+import { ALTURA_DO_OLHO } from './relevo/medidas'
 import { semQuemVaiNoTunel } from './ferrovia/naCena'
 import { acharCanhao, naveDoCanhao } from './veiculo/canhoesDeBordo'
 import { cascoDe, fichasNoAr } from './veiculo/noAr'
@@ -26,6 +28,18 @@ import { cascoDe, fichasNoAr } from './veiculo/noAr'
  * (`SessaoDoCanhao.mapaDaBala`). Quem a bala pega são as fichas do mapa inteiro, separadas dela só pelas paredes desse mapa
  * (`daBala`): a que ninguém conhece não salva ninguém nem segura a porta de trás.
  */
+
+/**
+ * De que altura o tiro sai: a do chão embaixo do MEIO da peça. O cano que passa da beira da muralha tem a boca por cima do chão de baixo, e medir ali
+ * faria a própria beira segurar a bala. No andar sem relevo, o ponto dado, sem mais nada.
+ */
+function comAAltura(map: MapData, peca: Prop & { readonly alturaDoTiro?: number }, ponto: Ponto): Olho {
+  if (map.alturas === undefined || (peca.alturaDoTiro ?? 0) > 0) return ponto
+  return { x: ponto.x, y: ponto.y, olho: alturaNoPonto(map, peca, pisoDe(peca)) + ALTURA_DO_OLHO }
+}
+
+/** De onde a bala sai: a boca no chão e, no relevo, a altura do canhão. A altura fica na conta: não viaja com o tiro. */
+export const origemDoTiro = (map: MapData, peca: Prop): Olho => comAAltura(map, peca, bocaDoCanhao(peca))
 
 const guardados = new WeakMap<MapData, Map<string, readonly TrechoDoTiro[]>>()
 
@@ -50,7 +64,9 @@ export function paredesDoTiro(map: MapData, peca: Prop): readonly TrechoDoTiro[]
   const seguram = visionSegments(mapaComVaoDasPortas(doPiso), undefined, new Set([peca.id, ...construcoesQueContem(doPiso.props, map.grid, bocaDoCanhao(peca)), ...oQueCobreOPonto(doPiso, bocaDoCanhao(peca)).map((c) => c.lugar)]))
   const paredes = marcarMureta(seguram.map((s): TrechoDoTiro => (portas.has(linhaDe(s)) ? { ...s, porta: true } : s)), peca, map.grid)
   // A peça que atravessa a muralha já tem a boca do lado de fora: a mureta dela ficou para trás.
-  const atravessa = distanciaAteAParede(culatraDoCanhao(peca, CULATRA_PARA_DENTRO_CASAS * map.grid), bocaDoCanhao(peca), paredes) !== null
+  const culatra = comAAltura(map, peca, culatraDoCanhao(peca, CULATRA_PARA_DENTRO_CASAS * map.grid))
+  // A beira de onde ele atira não é parede: em cima da muralha o cano passa dela sem atravessar nada.
+  const atravessa = distanciaAteAParede(culatra, bocaDoCanhao(peca), paredes.filter((s) => trechoSegura(s, 0, 'olho', culatra))) !== null
   const doTiro = atravessa ? paredes.map((s): TrechoDoTiro => ({ ...s, jaFora: true })) : paredes
   porPeca.set(peca.id, doTiro)
   return doTiro
@@ -72,8 +88,9 @@ export interface TiroNoMapa {
 export function quedasNoMapa(c: CanhaoResolvido, tiro: TiroNoMapa & { readonly miradas?: readonly Ponto[] }, map: MapData, peca: Prop): readonly Ponto[] {
   if (tiro.rumos === undefined) return tiro.quedas
   const paredes = paredesDoTiro(map, peca)
+  const origem = comAAltura(map, peca, tiro.origem)
   return tiro.rumos.map((ate, i) => {
-    const parou = paradaDaBala(c, tiro.origem, ate, paredes, map.grid)
+    const parou = paradaDaBala(c, origem, ate, paredes, map.grid)
     return parou === ate ? (tiro.miradas?.[i] ?? ate) : parou
   })
 }
@@ -84,7 +101,8 @@ export function portasArrombadas(c: Pick<CanhaoResolvido, 'forma' | 'paraNaPared
   if (peca === undefined || !c.arrombaPorta || !c.paraNaParede || c.forma === 'arco' || (c.altura ?? 0) > 0) return []
   const paredes = paredesDoTiro(daBala, peca)
   const portas = mapaDoPiso(daBala, pisoDe(peca)).walls.filter((w): w is Wall & { door: DoorState } => w.door !== null && arrombavel(w.door))
-  const batidas = (tiro.rumos ?? tiro.quedas).flatMap((ate) => portas.filter((w) => bateNaPorta(tiro.origem, ate, w, paredes, map.grid)))
+  const origem = comAAltura(map, peca, tiro.origem)
+  const batidas = (tiro.rumos ?? tiro.quedas).flatMap((ate) => portas.filter((w) => bateNaPorta(origem, ate, w, paredes, map.grid)))
   return [...new Set(batidas.map((w) => w.id))]
 }
 
@@ -99,7 +117,7 @@ export function pegosPelasBalas(c: CanhaoResolvido, tiro: TiroNoMapa, map: MapDa
   const nave = naveDoCanhao(map, tiro.peca)
   const noAr = c.altura > 0 || c.modelo === 'antiaereo' ? null : fichasNoAr(map)
   const alvos = semQuemVaiNoTunel(map).tokens.filter((t) => pisoDe(t) === piso && noAr?.has(t.id) !== true && (nave === null || cascoDe(map, t.id) !== nave))
-  return atingidos(c, tiro.origem, tiro.quedas, alvos, map.grid, paredesDoTiro(daBala, peca))
+  return atingidos(c, comAAltura(map, peca, tiro.origem), tiro.quedas, alvos, map.grid, paredesDoTiro(daBala, peca))
 }
 
 /** Passo da procura de um rumo livre dentro da abertura do cano, em graus. */
@@ -115,7 +133,7 @@ export function temRumoLivre(map: MapData, peca: Prop): boolean {
   if (c.forma === 'arco' || !c.paraNaParede || c.altura > 0) return true
   const comPortasAbertas = !c.arrombaPorta ? map : { ...map, walls: map.walls.map((w) => (w.door !== null && arrombavel(w.door) ? { ...w, door: { ...w.door, open: true, locked: false } } : w)) }
   const paredes = paredesDoTiro(comPortasAbertas, peca)
-  const origem = bocaDoCanhao(peca)
+  const origem = origemDoTiro(map, peca)
   const meia = c.abertura / 2
   const frente = frenteDaPeca(peca)
   for (let graus = -meia; graus <= meia; graus += PASSO_DO_RUMO_GRAUS) {

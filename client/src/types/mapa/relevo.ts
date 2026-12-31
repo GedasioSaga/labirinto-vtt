@@ -111,7 +111,30 @@ export interface LagoDoRelevo {
   pintado?: ManchaDeCelulas
 }
 
-export type FormaDoRelevo = MontanhaDoRelevo | PenhascoDoRelevo | PinceladaDoRelevo | TintaDoRelevo | PassagemDoRelevo | PonteDoRelevo | RioDoRelevo | LagoDoRelevo
+/** Uma faixa reta em que se anda: a escada da torre (`a` embaixo) ou a passarela do portão. */
+export interface FaixaDaMuralha {
+  readonly a: PontoDoRelevo
+  readonly b: PontoDoRelevo
+  readonly largura: number
+}
+
+/**
+ * A muralha com andar em cima (31/12/2026). A altura nasce da peça (`objeto`) e a segue: quem a refaz é `regras/muralha/seguir.ts`. Ausente o
+ * `objeto`, ela vale sozinha.
+ */
+export interface MuralhaDoRelevo {
+  id: string
+  tipo: 'muralha'
+  /** `Prop.id`. */
+  objeto?: string
+  /** Os contornos do chão andável lá em cima. */
+  altos: PontoDoRelevo[][]
+  altura: number
+  escadas?: FaixaDaMuralha[]
+  passarela?: FaixaDaMuralha
+}
+
+export type FormaDoRelevo = MontanhaDoRelevo | PenhascoDoRelevo | PinceladaDoRelevo | TintaDoRelevo | PassagemDoRelevo | PonteDoRelevo | RioDoRelevo | LagoDoRelevo | MuralhaDoRelevo
 
 /** O que os controles do andar mudam. Os números vão de 0 a 1. */
 export interface CaraDoRelevo {
