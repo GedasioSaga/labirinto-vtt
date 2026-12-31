@@ -128,6 +128,11 @@ export interface FloorPiece extends NoPiso, NaCamada {
    */
   soPintura?: true
   /**
+   * SÓ NO DESENHO, nunca no arquivo: a mancha de calor (`regras/calor/derrete.ts`), que é a neve deste material derretida. O terreno a pinta logo acima
+   * dessa neve e só onde ela está.
+   */
+  derrete?: string
+  /**
    * EMBAIXO DE TUDO (P35): o material desta peça é pintado embaixo do Liso, das salas, dos desenhos e das Texturas, e não acima
    * deles. É o chão de um mapa inteiro que não tapa o que já está nele. Só vale com material. Ausente = acima, como sempre.
    */

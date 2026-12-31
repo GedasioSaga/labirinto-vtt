@@ -286,6 +286,20 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'patio-rosa-dos-ventos-gasto': '749e321463ad8f13b9192c1a25aa0dc93ea5a17be60e33203bde9b54b8d03e72',
   'concreto-do-cais': 'ba76242079f050f60109cc6f29a3aa0d08856bbd4435e1f62a2a4c133dae6d07',
   'concreto-do-cais-molhado': '8cde6f68aecab01889cb3cb7660a57ffcc27d092118bc3f90fe4617a893a6841',
+  // O frostpunk (31/12/2026).
+  'neve-de-rua': '2419d3cb57010f714aae96ceeef261fe05b6a2c6656fdacf670e777343e1994c',
+  'neve-de-rua-com-treno': 'b5e607d4b34c0031e6524ec879ec31b8cf848629ff726feeea003512ce1cf4e7',
+  'gelo-rachado': 'c7d66e5188f0ecc268027d771b0a9368ac0acddb0b2764fab1420ab577fb5a30',
+  'gelo-rachado-com-neve': '499d484b9ef415521e098bd12ab3554a71f22fda8b2db332f4f1206eb005e784',
+  'passarela-com-neve': '91a6a2562086a3ee8fcef50304670af6a060e3b668985f2a9358b4ee9eb46225',
+  'passarela-com-neve-em-pe': 'ab94344aef1846bca59ab1f8bf222fdb3df51608bf37be8161e13a12f542e45d',
+  'chapa-aquecida': '78c51046eca72746a694850eb5c713399b82654ec740043d990b40def99dcf74',
+  'chapa-aquecida-fria': '748c39d624e2749b359713fc11b61bb0297553d132e47a4b5205effa94a89bde',
+  'grelha-com-gelo': '0790407cc032b939caf047474693a3d892d6f2e1deb7d692c08fa0ea72726dd8',
+  'grelha-com-gelo-apagada': '5f0c95bcdfb1aaea283d7184d7aedb6930b468daa9080e154afde1e10d719e43',
+  'terra-congelada': '314d36c66620822cd09f2a7dd47847595f1ee9c150503c1461b068db295ed121',
+  'terra-congelada-com-geada': '5095232b91b445e4c749b56436949abc00d6887c443fbcd7aaaf8316b512f787',
+  'neve-derretida': 'dd4395aba3de1b037167a830deeee089b2a70680a49d78b23f69394f62e2e4a5',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {

@@ -345,5 +345,18 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     torreDeLuz: valor(m.torreDeLuz),
     placarDoEstadio: valor(m.placarDoEstadio),
     corridaDeAnimais: valor(m.corridaDeAnimais),
+    geradorCentral: valor(m.geradorCentral),
+    torreDeCalor: valor(m.torreDeCalor),
+    siloComFaixa: valor(m.siloComFaixa),
+    tuboGigante: valor(m.tuboGigante),
+    portaoDeEngrenagem: valor(m.portaoDeEngrenagem),
+    postoDeCarvao: valor(m.postoDeCarvao),
+    serrariaAVapor: valor(m.serrariaAVapor),
+    trenoAVapor: valor(m.trenoAVapor),
+    casaDeLata: valor(m.casaDeLata),
+    panelaoDoRefeitorio: valor(m.panelaoDoRefeitorio),
+    sinoDeTurno: valor(m.sinoDeTurno),
+    geloPendurado: valor(m.geloPendurado),
+    automatoDeQuatroPatas: valor(m.automatoDeQuatroPatas),
   }
 }

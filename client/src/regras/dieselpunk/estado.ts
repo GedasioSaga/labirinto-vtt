@@ -8,7 +8,16 @@ import { versaoAcesa } from '../../lib/mobilia/luminosos'
 import type { TipoMobilia } from '../../types/map'
 import type { NomeDoEfeito } from '../../types/mapa/objetos'
 import type { AndarDaPlanta, ObjetoDaPlanta, PlantaDoLugar } from '../lugares/planta'
-import type { PedidoDaIndustria } from './obra'
+import type { EscolhasDoLugar } from '../../types/mapa/lugares'
+
+type PedidoDoEstado = Pick<EscolhasDoLugar, 'estado' | 'hora'>
+
+/** O que cada tema troca: a versão quebrada e a apagada de cada peça, e o que só acende de noite. */
+export interface TrocasDoEstado {
+  readonly quebrada: Readonly<Partial<Record<TipoMobilia, string>>>
+  readonly apagada: Readonly<Partial<Record<TipoMobilia, string>>>
+  readonly deNoite: ReadonlySet<TipoMobilia>
+}
 
 const QUEBRADA: Readonly<Partial<Record<TipoMobilia, string>>> = {
   chamineDeFabrica: 'quebrada', turbogerador: 'queimado', motorADiesel: 'partido', esteiraDeCarga: 'parada', prensaHidraulica: 'travada', fornoDeFundicao: 'apagado', ponteRolante: 'parada',
@@ -39,22 +48,25 @@ function naVersao(objeto: ObjetoDaPlanta, versao: string | undefined): ObjetoDaP
   return { ...objeto, versao, vezes: objeto.vezes * Math.min(1, era.width / fica.width, era.height / fica.height) }
 }
 
+/** O dieselpunk; o frostpunk soma as dele a estas (`regras/frostpunk/estado.ts`). */
+export const TROCAS_DA_INDUSTRIA: TrocasDoEstado = { quebrada: QUEBRADA, apagada: APAGADA, deNoite: DE_NOITE }
+
 const semALampada = (objeto: ObjetoDaPlanta): ObjetoDaPlanta =>
   versaoAcesa(objeto.tipo, objeto.versao) ? { ...objeto, mais: { ...objeto.mais, luminoso: { ...objeto.mais?.luminoso, desligado: true } } } : objeto
 
-function noEstado(objeto: ObjetoDaPlanta, { estado, hora }: PedidoDaIndustria): ObjetoDaPlanta {
+function noEstado(objeto: ObjetoDaPlanta, { estado, hora }: PedidoDoEstado, { quebrada, apagada, deNoite }: TrocasDoEstado): ObjetoDaPlanta {
   const { tipo } = objeto
-  if (estado === 'parada' || estado === 'emRuina') return semALampada(semOsEfeitos(naVersao(objeto, (estado === 'emRuina' ? QUEBRADA[tipo] : undefined) ?? APAGADA[tipo]), () => true))
+  if (estado === 'parada' || estado === 'emRuina') return semALampada(semOsEfeitos(naVersao(objeto, (estado === 'emRuina' ? quebrada[tipo] : undefined) ?? apagada[tipo]), () => true))
   if (hora === 'noite') return objeto
-  if (tipo === 'lampiao') return naVersao(objeto, APAGADA.lampiao)
-  return DE_NOITE.has(tipo) ? semOsEfeitos(objeto, (nome) => nome === 'janela') : objeto
+  if (tipo === 'lampiao') return naVersao(objeto, apagada.lampiao)
+  return deNoite.has(tipo) ? semOsEfeitos(objeto, (nome) => nome === 'janela') : objeto
 }
 
 /** Parada, só passa gente; em ruína, ninguém. */
-const quemFica = (gente: AndarDaPlanta['gente'], estado: PedidoDaIndustria['estado']): AndarDaPlanta['gente'] => (estado === 'emRuina' ? [] : estado === 'parada' ? gente.filter((g) => g.fazer !== 'trabalha') : gente)
+const quemFica = (gente: AndarDaPlanta['gente'], estado: PedidoDoEstado['estado']): AndarDaPlanta['gente'] => (estado === 'emRuina' ? [] : estado === 'parada' ? gente.filter((g) => g.fazer !== 'trabalha') : gente)
 
-export function comOEstado(planta: PlantaDoLugar, pedido: PedidoDaIndustria): PlantaDoLugar {
-  const muda = <T extends Pick<AndarDaPlanta, 'objetos' | 'gente'>>(andar: T): T => ({ ...andar, objetos: andar.objetos.map((objeto) => noEstado(objeto, pedido)), gente: quemFica(andar.gente, pedido.estado) })
+export function comOEstado(planta: PlantaDoLugar, pedido: PedidoDoEstado, trocas = TROCAS_DA_INDUSTRIA): PlantaDoLugar {
+  const muda = <T extends Pick<AndarDaPlanta, 'objetos' | 'gente'>>(andar: T): T => ({ ...andar, objetos: andar.objetos.map((objeto) => noEstado(objeto, pedido, trocas)), gente: quemFica(andar.gente, pedido.estado) })
   const { andares, elevadores, trem, ...resto } = muda(planta)
   const emRuina = pedido.estado === 'emRuina'
   // Em ruína o elevador não está mais lá, e sobra a escada; o trem só anda sozinho com o pátio funcionando.
