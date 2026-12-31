@@ -1,8 +1,9 @@
 /**
  * O RELEVO SEM O QUE O MESTRE ESCONDE: a mesma conta para a tela da jogadora e para o que a segura, como na caverna
  * (`cavernaEscondida.ts`). Onde há segredo, ela tem de ver o que veria se ele não existisse:
- * - a montanha, o penhasco, a pincelada, a escada e a ponte que MORAM na zona oculta ou na sala secreta fechada saem inteiros; o
- *   que só passa por elas fica inteiro;
+ * - a montanha, a escada e a ponte que MORAM na zona oculta ou na sala secreta fechada saem inteiras, e as que passam por elas ficam
+ *   inteiras: a altura da montanha sai do meio e do raio dela, e cortada ela mudaria de forma do lado de fora;
+ * - o penhasco e o rio vão como caminho; a pincelada, a tinta e o lago, casa por casa; o alto da muralha, como área (`formaNoLugar.ts`);
  * - o andar em que a sala secreta foi assentada sai com ela, e o morro segue como se ali não houvesse sala;
  * - o rio e o lago que não vão para a tela dela levam junto a garganta que cavaram: canal sem água contaria que ali corre um rio.
  * O resto do relevo é refeito sem eles, pela conta de sempre. Pura.
@@ -11,13 +12,13 @@ import type { Agua, MapData, Region, RegionPoint } from '../../types/map'
 import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas, FormaDoRelevo, ManchaDeCelulas, PatamarDoRelevo } from '../../types/mapa/relevo'
 import { LADO_DO_BLOCO, lugarDoBloco } from '../../regras/caverna/malha'
 import type { Ponto } from '../../regras/cidade/contas'
-import { colunaDe, gravarBlocoVisto, lerBlocoVisto, lerMancha, linhaDe } from '../../regras/relevo/celulas'
+import { celula, colunaDe, gravarBlocoVisto, gravarMancha, lerBlocoVisto, lerMancha, linhaDe } from '../../regras/relevo/celulas'
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { degrausDaMontanha, degrausDoPenhasco } from '../../regras/relevo/montanha'
 import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
-import { moraEm } from '../agua/recorte'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
+import { formaNoLugar, type FormaNoLugar } from './formaNoLugar'
 import { lugaresDaLinha, mesmaPassagem, mora } from './trechosDoRelevo'
 
 /** O que ela conhece do relevo do andar: a cara de agora, com as passagens em pedaços vistos, e as células. */
@@ -64,11 +65,76 @@ function lugaresDe(f: Exclude<FormaDoRelevo, FormaComAgua>): Ponto[] {
   return o
 }
 
-function semOQueMora(alturas: AlturasDoPiso[], escondido: Lugar, secas: ReadonlySet<string>, patamarSai: (p: PatamarDoRelevo) => boolean): AlturasDoPiso[] {
+const ORIGEM: RegionPoint = { x: 0, y: 0 }
+const emPx = (pontos: readonly Ponto[], grade: number): RegionPoint[] => pontos.map(([x, y]) => ({ x: x * grade, y: y * grade }))
+const emQuadrados = (pontos: readonly RegionPoint[], grade: number): Ponto[] => pontos.map(({ x, y }) => [x / grade, y / grade])
+
+/** A mancha como ela é para quem não sabe do lugar; `null` = nada. */
+function manchaDeFora(mancha: ManchaDeCelulas, grade: number, forma: FormaNoLugar): ManchaDeCelulas | null {
+  const tem = new Set(lerMancha(mancha) ?? [])
+  const caixa = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
+  for (const q of tem) {
+    caixa.minX = Math.min(caixa.minX, colunaDe(q))
+    caixa.maxX = Math.max(caixa.maxX, colunaDe(q))
+    caixa.minY = Math.min(caixa.minY, linhaDe(q))
+    caixa.maxY = Math.max(caixa.maxY, linhaDe(q))
+  }
+  const deDentro = tem.size === 0 ? [] : forma.casas({ lado: grade / 2, origem: ORIGEM, caixa, em: (x, y) => (tem.has(celula(x, y)) ? true : undefined) })
+  if (deDentro.every(({ x, y, tem: fica }) => tem.has(celula(x, y)) === (fica === true))) return mancha
+  for (const { x, y, tem: fica } of deDentro) {
+    if (fica === true) tem.add(celula(x, y))
+    else tem.delete(celula(x, y))
+  }
+  return gravarMancha(tem)
+}
+
+/** A forma do relevo num lugar fechado; `null` = não vai. */
+function formaDeFora(f: FormaDoRelevo, grade: number, forma: FormaNoLugar): FormaDoRelevo | null {
+  if (!temAgua(f)) {
+    const lugares = emPx(lugaresDe(f), grade)
+    if (forma.mora(lugares, lugares)) return null
+  }
+  switch (f.tipo) {
+    case 'pincel':
+    case 'tinta':
+    case 'lago': {
+      const celulas = manchaDeFora(f.celulas, grade, forma)
+      if (celulas === null || celulas === f.celulas) return celulas === null ? null : f
+      if (f.tipo !== 'lago') return { ...f, celulas }
+      const { pintado: _oPintado, ...lago } = f
+      return { ...lago, celulas }
+    }
+    case 'penhasco':
+    case 'rio': {
+      const linha = emPx(f.linha, grade)
+      const ficam = forma.pontas(linha)
+      return ficam === null ? null : ficam === linha ? f : { ...f, linha: emQuadrados(ficam, grade) }
+    }
+    case 'muralha': {
+      const altos = f.altos.flatMap((alto) => {
+        const anel = emPx(alto, grade)
+        const deFora = forma.contorno(anel)
+        return deFora === null ? [] : [deFora === anel ? alto : emQuadrados(deFora, grade)]
+      })
+      return altos.length === 0 ? null : altos.length === f.altos.length && altos.every((alto, i) => alto === f.altos[i]) ? f : { ...f, altos }
+    }
+    case 'montanha':
+    case 'passagem':
+    case 'ponte':
+      return f
+  }
+}
+
+/** `forma` = a regra do lugar fechado; `null` com o pincel de revelar, em que sai o que tem a maior parte lá. */
+function semOQueMora(alturas: AlturasDoPiso[], escondido: Lugar, secas: ReadonlySet<string>, patamarSai: (p: PatamarDoRelevo) => boolean, forma: FormaNoLugar | null): AlturasDoPiso[] {
   const novas = alturas.map((piso) => {
-    const formas = piso.formas.filter((f) => (temAgua(f) ? !secas.has(f.agua) : !mora(lugaresDe(f), piso.grade, escondido)))
+    const formas = piso.formas.flatMap((f): FormaDoRelevo[] => {
+      if (temAgua(f) && secas.has(f.agua)) return []
+      const deFora = forma !== null ? formaDeFora(f, piso.grade, forma) : temAgua(f) || !mora(lugaresDe(f), piso.grade, escondido) ? f : null
+      return deFora === null ? [] : [deFora]
+    })
     const patamares = piso.patamares?.filter((p) => !patamarSai(p) && !mora(espalhadas(p.celulas), piso.grade, escondido))
-    if (formas.length === piso.formas.length && patamares?.length === piso.patamares?.length) return piso
+    if (formas.length === piso.formas.length && formas.every((f, i) => f === piso.formas[i]) && patamares?.length === piso.patamares?.length) return piso
     return { ...piso, formas, ...(patamares === undefined ? {} : { patamares }) }
   })
   return novas.every((a, i) => a === alturas[i]) ? alturas : novas
@@ -91,12 +157,12 @@ function guardado(alturas: AlturasDoPiso[], chave: string, cortar: () => Alturas
 
 const NENHUM = (): boolean => false
 
-/** `chave` diz qual é a zona, e `aguaMora`, se a água é de lá. */
-export function alturasSemAZona(map: MapaDoAndar, chave: string, escondido: Lugar, aguaMora: (agua: Agua) => boolean): AlturasDoPiso[] | undefined {
+/** `chave` diz qual é a zona, e `aguaMora`, se a água é de lá. `forma`: a regra dela; ausente ou `null`, vale a maioria. */
+export function alturasSemAZona(map: MapaDoAndar, chave: string, escondido: Lugar, aguaMora: (agua: Agua) => boolean, forma: FormaNoLugar | null = null): AlturasDoPiso[] | undefined {
   const { alturas } = map
   if (alturas === undefined) return undefined
   const secas = aguasQueSaem(map, aguaMora)
-  return guardado(alturas, `zona:${chave}|${[...secas].join(',')}`, () => semOQueMora(alturas, escondido, secas, NENHUM))
+  return guardado(alturas, `zona:${chave}|${[...secas].join(',')}`, () => semOQueMora(alturas, escondido, secas, NENHUM, forma))
 }
 
 /** Sem o que é das salas secretas que seguem fechadas, e sem o rio e o lago que a jogadora não recebe. `veOChao`: a camada em que a água mora. */
@@ -104,11 +170,12 @@ export function alturasSemASecreta(map: MapaDoAndar, fechadas: readonly Region[]
   const { alturas, grid } = map
   if (alturas === undefined) return undefined
   const naSala: Lugar = (p) => fechadas.some((r) => dentroDoAnel(p, r.points))
-  const secas = aguasQueSaem(map, (agua) => !veOChao || (fechadas.length > 0 && moraEm(agua, grid, naSala)))
+  const forma = formaNoLugar(fechadas, naSala, grid)
+  const secas = aguasQueSaem(map, (agua) => !veOChao || forma.agua(agua) === null)
   if (fechadas.length === 0 && secas.size === 0) return alturas
   const ids = new Set(fechadas.map((r) => r.id))
   return guardado(alturas, `secreta:${chaveDosObjetos(fechadas.map((r) => r.points))}|${[...secas].join(',')}`, () =>
-    semOQueMora(alturas, naSala, secas, ({ sala }) => sala !== undefined && ids.has(sala)))
+    semOQueMora(alturas, naSala, secas, ({ sala }) => sala !== undefined && ids.has(sala), forma))
 }
 
 // ---------------------------------------------------------------- a lembrança

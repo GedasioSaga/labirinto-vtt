@@ -810,7 +810,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       version: SAVED_TABLE_VERSION,
       code: 'SALA42',
       seats: [
-        { name: 'Ana', tokenIds: ['t_luffy'], visionRadius: 6, sceneKey: 'map_vila' },
+        { name: 'Ana', tokenIds: ['t_luffy'], visionRadius: 6, sceneKey: 'map_vila', premioDaDanca: { npc: 'Dona Ziza', texto: 'Chave de latão', itemId: 'item_premio' } },
         { name: 'Bia', tokenIds: ['t_nami'], visionRadius: null, sceneKey: null },
       ],
     }
@@ -823,6 +823,14 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
         {
           name: 'Ana',
           scenes: [{ mapId: vila.id, width: vila.width, height: vila.height, grid: vila.grid, explored: encodeExploration(exploracao), doors: [{ wallId: 'w_porta', open: true, locked: false, kind: 'normal' }], moveis: [['p_bau', '0123456789abcdef']] }],
+          pisosDeCima: [{
+            piso: 1, mapId: vila.id, width: vila.width, height: vila.height, grid: vila.grid, explored: encodeExploration(exploracao), doors: [],
+            deCima: { moveis: [['p_mesa_de_baixo', 'mesa']], explored: encodeExploration(exploracao), telhados: encodeExploration(createExploration(vila)), doors: [{ wallId: 'w_porta', open: false, locked: true, kind: 'gate' }], secretasFechadas: [{ id: 'r_porao', points: [{ x: 0, y: 0 }, { x: 64, y: 0 }, { x: 64, y: 64 }] }], comodos: ['r_quarto'], paredes: [{ id: 'w_porta', x1: 0, y1: 64, x2: 64, y2: 64 }] },
+            aberturas: [{
+              abertura: { id: 'a_sacada', tipo: 'sacada', pontos: [{ x: 0, y: 0 }, { x: 64, y: 0 }, { x: 64, y: 64 }], fundo: 'andar', mostrar: 'parada', deOnde: 'beira', altura: 'media', cenaDeBaixo: 'cena_porao' },
+              olho: { x: 32, y: 96 }, salas: [{ id: 'r_porao', points: [{ x: 0, y: 0 }, { x: 64, y: 0 }, { x: 64, y: 64 }], fillColor: '#553322' }], paredes: [{ id: 'w_porao', x1: 0, y1: 0, x2: 64, y2: 0, regionId: 'r_porao' }],
+            }],
+          }],
         },
       ],
     }

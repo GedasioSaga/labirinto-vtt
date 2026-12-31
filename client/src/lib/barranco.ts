@@ -792,7 +792,10 @@ export function barrancoParaJogador(
   const q = b.quadrado
   const centro = (x: number, y: number): RegionPoint => ({ x: b.origem.x + (x + 0.5) * q, y: b.origem.y + (y + 0.5) * q })
   const { quadradoMora, rampaMora } = oQueMoraNoBarranco(b, piso, grid, mora)
-  const quadrados = b.quadrados.filter((c) => doPiso(c) && !quadradoMora(c) && !escondido(centro(c.x, c.y)) && VIZINHOS.some(([dx, dy]) => conhece(centro(c.x + dx, c.y + dy))))
+  // Linha a linha, sempre: a ordem em que o mestre os pintou é só dele.
+  const quadrados = b.quadrados
+    .filter((c) => doPiso(c) && !quadradoMora(c) && !escondido(centro(c.x, c.y)) && VIZINHOS.some(([dx, dy]) => conhece(centro(c.x + dx, c.y + dy))))
+    .sort((c, d) => c.y - d.y || c.x - d.x)
   const meioVao = (RAMPA_EM_QUADRADOS * QUADRADO_DO_PROTOTIPO * escala) / 2
   const rampas = b.rampas.filter(
     (r) =>

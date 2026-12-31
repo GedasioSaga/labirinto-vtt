@@ -112,13 +112,14 @@ describe('tela da mesa com pisos', () => {
 })
 
 describe('mesa guardada com pisos', () => {
-  it('só o térreo de cada cena é gravado: a memória do 1º piso não volta como a do térreo', () => {
+  it('o térreo e os pisos de cima são gravados à parte: a memória do 1º piso não volta como a do térreo', () => {
     const world = mundo(torre())
     const { s } = mesa(world)
     const gravado = s.savedExploration()
     // Ana, no térreo, grava a Torre como sempre.
     expect(gravado.find((seat) => seat.name === 'Ana')?.scenes.map((scene) => scene.mapId)).toEqual(['torre'])
-    // Bia só tem memória do 1º piso: nada dela vai para o arquivo com o id da Torre.
-    expect(gravado.find((seat) => seat.name === 'Bia')).toBeUndefined()
+    // Bia só tem memória do 1º piso: ela vai com o número do piso, e nada dela entra como térreo.
+    const daBia = gravado.find((seat) => seat.name === 'Bia')
+    expect([daBia?.scenes, daBia?.pisosDeCima?.map(({ mapId, piso }) => [mapId, piso])]).toEqual([[], [['torre', 1]]])
   })
 })
