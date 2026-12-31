@@ -11,6 +11,7 @@
  *
  * Puro: o número de cada figurante à vista entra e sai (`NumerosDaGente`), e quem guarda é a sessão.
  */
+import { debaixoDaPonte } from '../../regras/relevo/genteNaPonte'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { AreaDeGente } from '../../types/mapa/vida'
 import { pisoDe } from '../pisoDaEntidade'
@@ -134,7 +135,10 @@ function figuranteAVista(e: EntradaDaGenteParaJogador): (f: Figurante) => boolea
     .map((zona) => ({ points: zona.points, reveladas: unveiledCellsOf(zona) }))
   // A rua pintada não tem Sala nem camada: vale o piso dela, e o resto (visão, teto, sala secreta, zona oculta) é igual.
   const areaNoLugar = (area: AreaDeGente | undefined): boolean => area !== undefined && (area.mancha === undefined ? salasVistas.has(area.sala) : pisoDe(area.mancha) === piso)
+  // Debaixo do piso da ponte ninguém é visto de cima; quem atravessa por ela aparece.
+  const embaixo = debaixoDaPonte(mapa, piso)
   return (f) => {
+    if (embaixo?.(f) === true) return false
     if (f.morador !== undefined ? !moradorNoLugar(f) : !areaNoLugar(areas.get(f.area))) return false
     const p: RegionPoint = { x: f.x, y: f.y }
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false
