@@ -23,6 +23,7 @@ import { aindaEComoNasceu, contarACidade, lugarDaCidade, marcaDaCidade, ruasDaOb
 import { idsDosMarcos } from '../../regras/cidade/pronta/marDaObra'
 import { comALeva, type LevaDaObra } from '../../regras/cidade/pronta/obra'
 import { casasDaComum } from '../../regras/cidade/pronta/planta'
+import { PONTOS_PRESOS, pontosPresos } from '../../regras/lugares/cadeado'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade, CidadeDoMapa, CidadePronta, EscolhasDaCidade } from '../../types/mapa/cidade'
 import type { MarDaCidade, TipoDaCidade } from '../../types/mapa/cidadeDoMar'
@@ -349,6 +350,12 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
   const mexida = daMesma !== undefined && !trocar && map.cidade !== undefined && !aindaEComoNasceu(map)
   const perguntar = (): LugarDaCidade => ({ tipo: 'perguntar', sai: contarACidade(map) })
   const livre = mexida ? perguntar() : lugarDaCidade(map, casasDoBotao(escolhas, botao), escolhas, trocar, daVez)
+  if (livre.tipo !== 'semLugar' && livre.sai !== 'nada' && pontosPresos(map)) {
+    useObraDaCidade.setState({ pergunta: null })
+    dizer(PONTOS_PRESOS)
+    acertarACara()
+    return
+  }
   // A cidade do botão sai sozinha; o ponto turístico em que ele mexeu, só com a resposta dele.
   const nosPontos = !trocar && livre.tipo === 'nasce' && livre.sai !== 'nada' && pontosComAMaoDele(map).length > 0
   const lugar = nosPontos ? perguntar() : livre
@@ -384,6 +391,10 @@ export function comecarVazio(): void {
   useObraDaCidade.setState({ pergunta: null })
   if (map.cidade === undefined) {
     dizer('Não há cidade neste mapa.')
+    return
+  }
+  if (pontosPresos(map)) {
+    dizer(PONTOS_PRESOS)
     return
   }
   const sai = contarACidade(map)

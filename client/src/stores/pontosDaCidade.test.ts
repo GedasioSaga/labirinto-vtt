@@ -18,7 +18,7 @@ import { useMapStore } from './mapStore'
 
 vi.stubGlobal('Worker', undefined)
 const { erguerACidade } = await import('./cidade/fazerACidade')
-const { useObraDaCidade } = await import('./cidade/obra')
+const { comecarVazio, useObraDaCidade } = await import('./cidade/obra')
 const { ligarRuasVivas } = await import('./cidade/ruasVivas')
 const { pontosComAMaoDele, porOsPontos, usePontosDaCidade } = await import('./pontosDaCidade')
 
@@ -147,6 +147,18 @@ describe('os pontos turísticos da cidade', () => {
     await assentar()
     expect(agora().map).toBe(dele)
     expect(useObraDaCidade.getState().pergunta).toMatchObject({ nosPontos: true, semente: 4242, sai: { pontos: 4 } })
+
+    // Com os Objetos presos nada sai: nem para outra cidade, com a palavra dele ou sem, nem para o mapa vazio.
+    const preso: MapData = { ...nasceu, lockedLayers: ['objetos'] }
+    useMapStore.setState({ map: preso })
+    for (const gesto of [() => erguerACidade('pronta', false, 4242), () => erguerACidade('pronta', true, 99), comecarVazio]) {
+      useFerramentaDoBairro.getState().dizer('')
+      gesto()
+      await assentar()
+      expect(agora().map).toBe(preso)
+      expect(useFerramentaDoBairro.getState().recado).toContain('presa pelo cadeado')
+    }
+    useMapStore.setState({ map: dele })
 
     const semPontos = await erguer(false, 4242, true)
     expect(semPontos.lugares).toBeUndefined()
