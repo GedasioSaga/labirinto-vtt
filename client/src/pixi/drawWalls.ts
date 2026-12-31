@@ -3,6 +3,7 @@ import type { Wall, WallThickness, WallThicknessPreset } from '../types/map'
 import { SELECTION_COLOR } from './constants'
 import { alignToPixel, pixelGrid, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
+import { cadeiasSuaves, juntaSuave, paralelaDaCadeia, pontosDaCadeia } from '../lib/cadeiaSuave'
 import { desenharGrade } from './gradeDePrisao'
 
 /**
@@ -165,12 +166,14 @@ function sameStyle(a: WallVisualStyle, b: WallVisualStyle): boolean {
  * linhas com colunas inteiras de pixel; numa diagonal o deslocamento é < 1 px.
  */
 function alignChain<T extends WallWithStyle>(chain: readonly T[], pixel: PixelGrid): T[] {
-  return chain.map((wall) => ({
+  // O vértice de dentro da linha suave não anda: levar cada um ao seu pixel faria a curva tremer.
+  const suave = chain.map((wall, i) => i > 0 && juntaSuave(chain[i - 1], wall))
+  return chain.map((wall, i) => ({
     ...wall,
-    x1: alignToPixel(wall.x1, pixel),
-    y1: alignToPixel(wall.y1, pixel),
-    x2: alignToPixel(wall.x2, pixel),
-    y2: alignToPixel(wall.y2, pixel),
+    x1: suave[i] ? wall.x1 : alignToPixel(wall.x1, pixel),
+    y1: suave[i] ? wall.y1 : alignToPixel(wall.y1, pixel),
+    x2: suave[i + 1] ? wall.x2 : alignToPixel(wall.x2, pixel),
+    y2: suave[i + 1] ? wall.y2 : alignToPixel(wall.y2, pixel),
   }))
 }
 
@@ -187,11 +190,11 @@ function hasRegionEdge(wall: WallWithStyle): wall is RegionEdgeWall {
  * docs/DOSSIE-FEEDBACK-F4.md). A cadeia quebra quando:
  *  1. `regionEdgeIndex` não é consecutivo (aresta apagada no meio);
  *  2. `breaksBetween(anterior, próxima)` diz que sim (estilo diferente, porta…).
- * Parede sem `regionId`+`regionEdgeIndex` é cadeia de 1.
+ * Parede sem `regionId`+`regionEdgeIndex` é cadeia de 1, menos a CURVA: os pedaços dela são uma linha só (`lib/cadeiaSuave.ts`).
  */
 export function groupWallChains<T extends WallWithStyle>(walls: T[], breaksBetween: (previous: T, next: T) => boolean): T[][] {
   const byRegion = new Map<string, (T & RegionEdgeWall)[]>()
-  const chains: T[][] = []
+  const soltas: T[] = []
 
   for (const wall of walls) {
     if (hasRegionEdge(wall)) {
@@ -199,9 +202,10 @@ export function groupWallChains<T extends WallWithStyle>(walls: T[], breaksBetwe
       list.push(wall)
       byRegion.set(wall.regionId, list)
     } else {
-      chains.push([wall])
+      soltas.push(wall)
     }
   }
+  const chains = cadeiasSuaves(soltas, breaksBetween)
 
   for (const group of byRegion.values()) {
     const sorted = [...group].sort((a, b) => a.regionEdgeIndex - b.regionEdgeIndex)
@@ -317,23 +321,30 @@ export function drawWalls(
   if (highlightedRegionId !== null) drawRegionWallsOutline(graphics, walls, highlightedRegionId, cameraScale, rendererResolution)
   // Parede com porta: a moldura de seleção vem de drawDoors, em volta do retângulo
   // (60% do vão). Contornar o vão inteiro aqui deixaria pontas amarelas soltas.
-  const selected = selectedWallId === null ? undefined : walls.find((wall) => wall.id === selectedWallId && wall.door === null)
-  if (selected) drawWallSelectionOutline(graphics, selected, cameraScale, rendererResolution)
+  for (const cadeia of cadeiasEscolhidas(walls, selectedWallId)) drawWallSelectionOutline(graphics, cadeia, cameraScale, rendererResolution)
   for (const { walls: run, style } of groupWallsForPath(walls, cameraScale, rendererResolution, marcarPassagem)) {
     traceWallChain(graphics, alignChain(run, style.pixel))
     graphics.stroke({ width: style.width, color: style.color, alpha: style.alpha, cap: style.cap, join: style.join })
   }
-  for (const wall of walls) {
+  for (const cadeia of cadeiasDasMarcas(walls, (wall) => isInvisivel(wall) || isJanela(wall) || (marcarPassagem && isPassagem(wall)))) {
+    const [wall] = cadeia
     // A invisível vem antes: janela ou passagem invisível continua invisível.
     if (isInvisivel(wall)) {
-      if (marcarPassagem) drawParedeInvisivel(graphics, wall, cameraScale, rendererResolution)
+      if (marcarPassagem) drawParedeInvisivel(graphics, cadeia, cameraScale, rendererResolution)
     } else if (isJanela(wall)) {
       // GRADE DE PRISÃO (MT10): só com a obra do Meio-Termo ligada; desligada, a janela de sempre.
-      if (wall.grade === true && meioTermoLigado()) desenharGrade(graphics, wall, cameraScale)
-      else drawJanela(graphics, wall, cameraScale, rendererResolution)
+      if (wall.grade === true && meioTermoLigado()) desenharGrade(graphics, cadeia, cameraScale)
+      else drawJanela(graphics, cadeia, cameraScale, rendererResolution)
     }
-    else if (marcarPassagem && isPassagem(wall)) drawPassagem(graphics, wall, resolveWallStyle(wall, cameraScale, rendererResolution), cameraScale)
+    else drawPassagem(graphics, cadeia, resolveWallStyle(wall, cameraScale, rendererResolution), cameraScale)
   }
+}
+
+/** As paredes de desenho próprio (`marcada`), com os pedaços de cada curva juntos: o tracejado e os fios da janela não recomeçam a cada um. */
+function cadeiasDasMarcas(walls: readonly WallWithStyle[], marcada: (wall: WallWithStyle) => boolean): WallWithStyle[][] {
+  const mesmaMarca = (a: WallWithStyle, b: WallWithStyle): boolean =>
+    a.hidden === b.hidden && a.janela === b.janela && a.grade === b.grade && a.blocksMove === b.blocksMove && a.thickness === b.thickness && a.wallKind === b.wallKind && wallColorFor(a) === wallColorFor(b)
+  return cadeiasSuaves(walls.filter(marcada), (a, b) => !mesmaMarca(a, b))
 }
 
 /**
@@ -343,9 +354,9 @@ export function drawWalls(
  */
 export function drawWallMarks(graphics: Graphics, walls: WallWithStyle[], cameraScale = 1, rendererResolution = 1): void {
   graphics.clear()
-  for (const wall of walls) {
-    if (isInvisivel(wall)) drawParedeInvisivel(graphics, wall, cameraScale, rendererResolution)
-    else if (isPassagem(wall)) drawPassagem(graphics, wall, resolveWallStyle(wall, cameraScale, rendererResolution), cameraScale)
+  for (const cadeia of cadeiasDasMarcas(walls, (wall) => isInvisivel(wall) || isPassagem(wall))) {
+    if (isInvisivel(cadeia[0])) drawParedeInvisivel(graphics, cadeia, cameraScale, rendererResolution)
+    else drawPassagem(graphics, cadeia, resolveWallStyle(cadeia[0], cameraScale, rendererResolution), cameraScale)
   }
 }
 
@@ -357,29 +368,35 @@ const PASSAGEM_VAO_SCREEN_PX = 6
  * Parede que deixa passar, como o mestre a vê: a mesma cor e espessura, em
  * traços. Pixi não tem tracejado nativo, então cada traço é um segmento.
  */
-function drawPassagem(graphics: Graphics, wall: WallWithStyle, style: WallVisualStyle, cameraScale: number): void {
-  if (!traceTracejado(graphics, wall, PASSAGEM_TRACO_SCREEN_PX, PASSAGEM_VAO_SCREEN_PX, cameraScale)) return
+function drawPassagem(graphics: Graphics, cadeia: readonly WallWithStyle[], style: WallVisualStyle, cameraScale: number): void {
+  if (!traceTracejado(graphics, cadeia, PASSAGEM_TRACO_SCREEN_PX, PASSAGEM_VAO_SCREEN_PX, cameraScale)) return
   graphics.stroke({ width: style.width, color: style.color, alpha: style.alpha, cap: 'butt' })
 }
 
 /**
  * Abre os traços de uma linha tracejada (px de TELA, o mesmo ritmo em
  * qualquer zoom) sem chamar `stroke()`. `false` quando a parede não tem
- * comprimento e não há o que traçar.
+ * comprimento e não há o que traçar. Na curva o ritmo segue de um pedaço para
+ * o outro: `andado` é onde o pedaço começa na linha inteira.
  */
-function traceTracejado(graphics: Graphics, wall: WallWithStyle, tracoPx: number, vaoPx: number, cameraScale: number): boolean {
-  const length = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1)
-  if (!(length > 0)) return false
+function traceTracejado(graphics: Graphics, cadeia: readonly WallWithStyle[], tracoPx: number, vaoPx: number, cameraScale: number): boolean {
   const scale = usableScale(cameraScale)
   const traco = tracoPx / scale
   const passo = traco + vaoPx / scale
-  const ux = (wall.x2 - wall.x1) / length
-  const uy = (wall.y2 - wall.y1) / length
-  for (let inicio = 0; inicio < length; inicio += passo) {
-    const fim = Math.min(inicio + traco, length)
-    graphics.moveTo(wall.x1 + ux * inicio, wall.y1 + uy * inicio).lineTo(wall.x1 + ux * fim, wall.y1 + uy * fim)
+  let andado = 0
+  for (const wall of cadeia) {
+    const length = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1)
+    if (!(length > 0)) continue
+    const ux = (wall.x2 - wall.x1) / length
+    const uy = (wall.y2 - wall.y1) / length
+    for (let t = Math.floor(andado / passo) * passo - andado; t < length; t += passo) {
+      const inicio = Math.max(0, t)
+      const fim = Math.min(t + traco, length)
+      if (fim > inicio) graphics.moveTo(wall.x1 + ux * inicio, wall.y1 + uy * inicio).lineTo(wall.x1 + ux * fim, wall.y1 + uy * fim)
+    }
+    andado += length
   }
-  return true
+  return andado > 0
 }
 
 /**
@@ -398,10 +415,10 @@ function isInvisivel(wall: Pick<Wall, 'door' | 'hidden'>): boolean {
   return wall.door === null && wall.hidden === true
 }
 
-function drawParedeInvisivel(graphics: Graphics, wall: WallWithStyle, cameraScale: number, rendererResolution: number): void {
+function drawParedeInvisivel(graphics: Graphics, cadeia: readonly WallWithStyle[], cameraScale: number, rendererResolution: number): void {
+  const [wall] = cadeia
   const pixel = pixelGrid(usableScale(cameraScale), rendererResolution, WALL_SCREEN_PX.thin)
-  const [alinhada] = alignChain([wall], pixel)
-  if (!traceTracejado(graphics, alinhada, PAREDE_INVISIVEL_TRACO_SCREEN_PX, PAREDE_INVISIVEL_VAO_SCREEN_PX, cameraScale)) return
+  if (!traceTracejado(graphics, alignChain(cadeia, pixel), PAREDE_INVISIVEL_TRACO_SCREEN_PX, PAREDE_INVISIVEL_VAO_SCREEN_PX, cameraScale)) return
   graphics.stroke({ width: strokeWidthInWorld(pixel), color: wallColorFor(wall), alpha: PAREDE_INVISIVEL_ALPHA, cap: 'butt' })
 }
 
@@ -422,30 +439,39 @@ function isJanela(wall: Pick<Wall, 'door' | 'janela'>): boolean {
  * mesma cor clara (símbolo de janela de planta). Nunca preenchimento nem
  * hachura: fica dentro do visual de minimapa.
  */
-function drawJanela(graphics: Graphics, wall: WallWithStyle, cameraScale: number, rendererResolution: number): void {
-  const length = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1)
-  if (!(length > 0)) return
+function drawJanela(graphics: Graphics, cadeia: readonly WallWithStyle[], cameraScale: number, rendererResolution: number): void {
+  const [wall] = cadeia
+  const linha = pontosDaCadeia(cadeia)
+  if (cadeia.length === 1 && !(Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) > 0)) return
   const scale = usableScale(cameraScale)
   const pixel = pixelGrid(scale, rendererResolution, WALL_SCREEN_PX.thin)
   const half = JANELA_GAP_SCREEN_PX / 2 / scale
-  const nx = (-(wall.y2 - wall.y1) / length) * half
-  const ny = ((wall.x2 - wall.x1) / length) * half
   const width = strokeWidthInWorld(pixel)
   const alpha = wallAlphaFor(wall)
   for (const side of [1, -1]) {
-    const [line] = alignChain([{ ...wall, x1: wall.x1 + nx * side, y1: wall.y1 + ny * side, x2: wall.x2 + nx * side, y2: wall.y2 + ny * side }], pixel)
-    graphics.moveTo(line.x1, line.y1).lineTo(line.x2, line.y2)
+    const fio = paralelaDaCadeia(linha, half * side)
+    traceWallChain(graphics, alignChain(cadeia.map((w, i) => ({ ...w, x1: fio[i].x, y1: fio[i].y, x2: fio[i + 1].x, y2: fio[i + 1].y })), pixel))
     graphics.stroke({ width, color: wallColorFor(wall), alpha, cap: 'butt' })
   }
 }
 
+/**
+ * A parede escolhida, pronta para o contorno: a curva inteira, numa cadeia por lado de cada porta (a porta tem a moldura dela, em `drawDoors`).
+ * Porta escolhida ou nenhuma parede: nada.
+ */
+export function cadeiasEscolhidas<T extends WallWithStyle>(walls: readonly T[], selectedWallId: string | null): T[][] {
+  const escolhida = selectedWallId === null ? undefined : walls.find((wall) => wall.id === selectedWallId && wall.door === null)
+  if (escolhida === undefined) return []
+  const { curva } = escolhida
+  return cadeiasSuaves(curva === undefined ? [escolhida] : walls.filter((wall) => wall.curva?.id === curva.id && wall.door === null), () => false)
+}
+
 /** Traço mais largo em `SELECTION_COLOR` sob a parede. Ponta reta (`butt`)
  *  vira `square` no contorno: sem isso as duas pontas ficariam sem moldura. */
-function drawWallSelectionOutline(graphics: Graphics, wall: WallWithStyle, cameraScale: number, rendererResolution: number): void {
-  const style = resolveWallStyle(wall, cameraScale, rendererResolution)
+function drawWallSelectionOutline(graphics: Graphics, cadeia: readonly WallWithStyle[], cameraScale: number, rendererResolution: number): void {
+  const style = resolveWallStyle(cadeia[0], cameraScale, rendererResolution)
   const width = style.width + 2 * selectionOutlineWidth(cameraScale)
-  const [aligned] = alignChain([wall], style.pixel)
-  graphics.moveTo(aligned.x1, aligned.y1).lineTo(aligned.x2, aligned.y2)
+  traceWallChain(graphics, alignChain(cadeia, style.pixel))
   graphics.stroke({ width, color: SELECTION_COLOR, cap: style.cap === 'butt' ? 'square' : 'round', join: style.join })
 }
 

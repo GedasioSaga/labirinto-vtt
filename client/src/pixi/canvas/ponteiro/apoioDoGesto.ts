@@ -181,8 +181,9 @@ export function criarApoioDoGesto(ctx: ContextoDoApoioDoGesto) {
   const cloneForAltDrag = (input: CloneableEntity): string => {
     const cloned = cloneEntity(input, { dx: 0, dy: 0 })
     // Sala: as paredes vinculadas vão junto (senão a cópia sai só com o chão).
+    // Parede curva: a cópia traz a curva inteira.
     // Token de NPC: a cópia ganha ficha própria (cada um com a própria vida), sem passo, no Ctrl+Z do gesto.
-    comFichaPropriaNasCopias(() => useMapStore.getState().insertClonedEntityLive(cloned, input.kind === 'region' ? input.entity.id : undefined))
+    comFichaPropriaNasCopias(() => useMapStore.getState().insertClonedEntityLive(cloned, input.kind === 'region' || input.kind === 'wall' ? input.entity.id : undefined))
     return cloned.entity.id
   }
 

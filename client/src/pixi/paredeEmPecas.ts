@@ -3,6 +3,7 @@ import { AJUSTE_DO_RELEVO } from '../lib/relevo'
 import { sombrasNovasLigadas } from '../lib/sombra'
 import { COR, FORMATO_DA_IMAGEM, materialDoCatalogo, MATERIAIS_DA_PAREDE, PONTO, RAMPA, type ReceitaDaParede } from '../texturas/paredes/catalogo'
 import type { MaterialDaParede } from '../types/map'
+import { trechosDasCurvas, type NaCurva } from './curvaDaParede'
 import { analisarEncontros, type Pilar, type Trecho, type TrechoDeEntrada } from './encontrosDaParede'
 import { montarFaixa } from './faixaDaParede'
 
@@ -281,15 +282,17 @@ interface Corpo {
   readonly h: number
   readonly c0: (t: number) => number
   readonly c1: (t: number) => number
+  /** O pedaço de parede curva: a régua dos blocos é a da curva inteira. */
+  readonly naCurva?: NaCurva
 }
 
-function corpoDe(t: Trecho): Corpo | null {
+function corpoDe(t: Trecho, naCurva?: NaCurva): Corpo | null {
   const [p0, p1] = t.pontas
   const c0 = (lado: number): number => p0.recuo + p0.k * lado
   const c1 = (lado: number): number => t.comp - p1.recuo + p1.k * lado
   // Os dois pilares das pontas comeram o trecho inteiro: não sobra corpo.
   if (c1(0) - c0(0) < 0.5) return null
-  return { t, q: { ax: t.ax, ay: t.ay, dx: t.dx, dy: t.dy }, h: t.h, c0, c1 }
+  return { t, q: { ax: t.ax, ay: t.ay, dx: t.dx, dy: t.dy }, h: t.h, c0, c1, naCurva }
 }
 
 /** A luz na aresta com normal (nx, ny): 1 de frente para a luz, -1 de costas. */
@@ -416,17 +419,22 @@ interface Peca {
   readonly tB: number
 }
 
-/** O bisel nas quatro arestas da peça, com a largura `b`; `reforcoA` e `reforcoB` valem nas arestas do lado -t e +t. */
-function biselDaPeca(m: Montagem, q: Quadro, p: Peca, b: number, forcaDaLuz: number, forcaDoEscuro: number, reforcoA: number, reforcoB: number, reforcoDaPonta: number): void {
+/**
+ * O bisel nas quatro arestas da peça, com a largura `b`; `reforcoA` e `reforcoB` valem nas arestas do lado -t e +t. `segue`: a ponta em que o bloco
+ * continua no pedaço seguinte da curva não é aresta.
+ */
+function biselDaPeca(m: Montagem, q: Quadro, p: Peca, b: number, forcaDaLuz: number, forcaDoEscuro: number, reforcoA: number, reforcoB: number, reforcoDaPonta: number, segue: readonly [boolean, boolean] = [false, false]): void {
   const luzDoLado = luzNa(-q.dy, q.dx)
   const luzDaPonta = luzNa(q.dx, q.dy)
   const { sA0, sA1, sB0, sB1, tA, tB } = p
   const iA = tA + b
   const iB = tB - b
-  aresta(m, q, sA0, tA, sA1, tA, sA1 - b, iA, sA0 + b, iA, -luzDoLado, forcaDaLuz * reforcoA, forcaDoEscuro * reforcoA)
-  aresta(m, q, sB0, tB, sB1, tB, sB1 - b, iB, sB0 + b, iB, luzDoLado, forcaDaLuz * reforcoB, forcaDoEscuro * reforcoB)
-  aresta(m, q, sA0, tA, sB0, tB, sB0 + b, iB, sA0 + b, iA, -luzDaPonta, forcaDaLuz * reforcoDaPonta, forcaDoEscuro * reforcoDaPonta)
-  aresta(m, q, sA1, tA, sB1, tB, sB1 - b, iB, sA1 - b, iA, luzDaPonta, forcaDaLuz * reforcoDaPonta, forcaDoEscuro * reforcoDaPonta)
+  const b0 = segue[0] ? 0 : b
+  const b1 = segue[1] ? 0 : b
+  aresta(m, q, sA0, tA, sA1, tA, sA1 - b1, iA, sA0 + b0, iA, -luzDoLado, forcaDaLuz * reforcoA, forcaDoEscuro * reforcoA)
+  aresta(m, q, sB0, tB, sB1, tB, sB1 - b1, iB, sB0 + b0, iB, luzDoLado, forcaDaLuz * reforcoB, forcaDoEscuro * reforcoB)
+  if (!segue[0]) aresta(m, q, sA0, tA, sB0, tB, sB0 + b, iB, sA0 + b, iA, -luzDaPonta, forcaDaLuz * reforcoDaPonta, forcaDoEscuro * reforcoDaPonta)
+  if (!segue[1]) aresta(m, q, sA1, tA, sB1, tB, sB1 - b, iB, sA1 - b, iA, luzDaPonta, forcaDaLuz * reforcoDaPonta, forcaDoEscuro * reforcoDaPonta)
 }
 
 /**
@@ -495,24 +503,30 @@ function folgaDaPonta(tipo: Trecho['pontas'][0]['tipo'], junta: number): number 
 
 /** O topo do trecho: as tampas das pontas soltas, as fiadas de peças com o bisel e os detalhes do material. */
 function topoDoTrecho(m: Montagem, c: Corpo, receita: ReceitaDaParede, k: number, iMaterial: number): void {
-  const { t: trecho, q, h, c0, c1 } = c
+  const { t: trecho, q, h, c0, c1, naCurva } = c
   const [p0, p1] = trecho.pontas
+  const [segueAntes, segueDepois] = naCurva?.continua ?? [false, false]
   const g = receita.junta * k
   const luzDoLado = luzNa(-q.dy, q.dx)
   const luzDaPonta = luzNa(q.dx, q.dy)
-  // A reta da parede: a semente sai do ângulo e da distância à origem; o S anda ao longo dela.
-  const semente = mistura(Math.round(Math.atan2(q.dy, q.dx) * 2000), Math.round((-q.ax * q.dy + q.ay * q.dx) * 2), iMaterial + 1)
-  const s0 = q.ax * q.dx + q.ay * q.dy
+  // A reta da parede: a semente sai do ângulo e da distância à origem; o S anda ao longo dela. Na curva, a semente sai da âncora e o S anda pela curva.
+  const semente = naCurva !== undefined ? mistura(Math.round(naCurva.ancora.x * 2), Math.round(naCurva.ancora.y * 2), iMaterial + 1) : mistura(Math.round(Math.atan2(q.dy, q.dx) * 2000), Math.round((-q.ax * q.dy + q.ay * q.dx) * 2), iMaterial + 1)
+  const s0 = naCurva?.s0 ?? q.ax * q.dx + q.ay * q.dy
   const livre = c1(0) - c0(0)
   const tampas = Number(p0.tipo === 'solta') + Number(p1.tipo === 'solta')
-  let tampa = Math.max(2 * h * TAMPA.porEspessura, TAMPA.minimo * k)
+  const tampaInteira = Math.max(2 * h * TAMPA.porEspessura, TAMPA.minimo * k)
+  let tampa = tampaInteira
   // Parede curta: as tampas dividem o que há.
   if (tampas > 0 && livre < tampas * tampa + 6 * k) tampa = Math.max(PEQUENO, livre / tampas - (tampas === 2 ? g / 2 : 0))
   if (p0.tipo === 'solta') tampaDoTrecho(m, q, receita, k, { sA0: c0(-h), sB0: c0(h), sA1: c0(0) + tampa, sB1: c0(0) + tampa, tA: -h, tB: h }, acaso(semente, 17, Math.round(s0)))
   if (p1.tipo === 'solta') tampaDoTrecho(m, q, receita, k, { sA0: c1(0) - tampa, sB0: c1(0) - tampa, sA1: c1(-h), sB1: c1(h), tA: -h, tB: h }, acaso(semente, 19, Math.round(s0 + trecho.comp)))
-  const inicio = (t: number): number => (p0.tipo === 'solta' ? c0(0) + tampa + g : c0(t) + folgaDaPonta(p0.tipo, g))
-  const fim = (t: number): number => (p1.tipo === 'solta' ? c1(0) - tampa - g : c1(t) - folgaDaPonta(p1.tipo, g))
-  if (fim(0) - inicio(0) < 1.5 * k) return
+  const inicio = (t: number): number => (p0.tipo === 'solta' ? c0(0) + tampa + g : c0(t) + (segueAntes ? 0 : folgaDaPonta(p0.tipo, g)))
+  const fim = (t: number): number => (p1.tipo === 'solta' ? c1(0) - tampa - g : c1(t) - (segueDepois ? 0 : folgaDaPonta(p1.tipo, g)))
+  // O pedaço de curva pode ser curto: o bloco dele continua no vizinho.
+  const menorPeca = naCurva === undefined ? 1.5 * k : PEQUENO
+  if (fim(0) - inicio(0) < menorPeca) return
+  /** O ponto da régua (contada do começo deste trecho) está neste trecho? Na parede reta, sempre. */
+  const aqui = (s: number): boolean => naCurva === undefined || ((s >= 0 || !segueAntes) && (s < trecho.comp || !segueDepois))
   const fiadas = fiadasDaReceita(receita, (2 * h) / k)
   const fundura = (2 * h) / fiadas
   const passo = Math.min(receita.passo.max, Math.max(receita.passo.min, (receita.passo.porFundura * fundura) / k)) * k
@@ -526,32 +540,43 @@ function topoDoTrecho(m: Montagem, c: Corpo, receita: ReceitaDaParede, k: number
     const tMeio = (tA + tB) / 2
     const de = inicio(tMeio)
     const ate = fim(tMeio)
-    if (ate - de < 1.5 * k) continue
-    const juntas = juntasDaFiada(semente, f, passo, receita.varia, receita.funde, (f % 2) * 0.5, s0 + de + minimo, s0 + ate - minimo)
+    if (ate - de < menorPeca) continue
+    // Onde a fiada começa e acaba: neste trecho ou, na curva, nas pontas da curva inteira.
+    const daFiada = naCurva === undefined ? s0 + de : naCurva.de + (naCurva.deSolta ? tampaInteira + g : 0)
+    const ateAFiada = naCurva === undefined ? s0 + ate : naCurva.ate - (naCurva.ateSolta ? tampaInteira + g : 0)
+    const juntas = juntasDaFiada(semente, f, passo, receita.varia, receita.funde, (f % 2) * 0.5, daFiada + minimo, ateAFiada - minimo)
     for (let b = 0; b <= juntas.length; b += 1) {
       const esq = b > 0 ? juntas[b - 1] : null
       const dir = b < juntas.length ? juntas[b] : null
-      const casa = esq !== null ? esq.i : Math.floor((s0 + de) / passo) ^ 0x2545f491
+      const casa = esq !== null ? esq.i : Math.floor(daFiada / passo) ^ 0x2545f491
       const sorte = (n: number): number => acaso(semente, f * 131 + n, casa)
       const tA2 = tA + (f > 0 ? g / 2 + tremor * sorte(3) : 0)
       const tB2 = tB - (f < fiadas - 1 ? g / 2 + tremor * sorte(4) : 0)
       const sEsq = esq !== null ? esq.s - s0 + g / 2 + tremor * 0.6 * sorte(5) : null
       const sDir = dir !== null ? dir.s - s0 - g / 2 - tremor * 0.6 * sorte(6) : null
-      let sA0 = sEsq ?? inicio(tA2)
-      let sB0 = sEsq ?? inicio(tB2)
-      let sA1 = sDir ?? fim(tA2)
-      let sB1 = sDir ?? fim(tB2)
+      // Na curva o bloco pode começar num pedaço e acabar noutro: aqui sai só a parte deste.
+      const veioDeAntes = segueAntes && (sEsq === null || sEsq <= inicio(tMeio))
+      const segueAdiante = segueDepois && (sDir === null || sDir >= fim(tMeio))
+      if (naCurva !== undefined && ((sDir !== null && sDir <= inicio(tMeio)) || (sEsq !== null && sEsq >= fim(tMeio)))) continue
+      let sA0 = veioDeAntes || sEsq === null ? inicio(tA2) : sEsq
+      let sB0 = veioDeAntes || sEsq === null ? inicio(tB2) : sEsq
+      let sA1 = segueAdiante || sDir === null ? fim(tA2) : sDir
+      let sB1 = segueAdiante || sDir === null ? fim(tB2) : sDir
       if (sA1 < sA0) sA0 = sA1 = (sA0 + sA1) / 2
       if (sB1 < sB0) sB0 = sB1 = (sB0 + sB1) / 2
-      const comprimento = (sA1 - sA0 + sB1 - sB0) / 2
-      if (comprimento < 0.8 * k) continue
+      const daqui = (sA1 - sA0 + sB1 - sB0) / 2
+      if (daqui < (naCurva === undefined ? 0.8 * k : PEQUENO)) continue
+      // O bloco inteiro, na régua contada do começo deste trecho.
+      const doBloco = veioDeAntes ? (sEsq ?? daFiada - s0) : sA0
+      const aoFimDoBloco = segueAdiante ? (sDir ?? ateAFiada - s0) : sA1
+      const comprimento = veioDeAntes || segueAdiante ? aoFimDoBloco - doBloco : daqui
       // A face: uma janela na faixa de tom sorteada, começando num x sorteado.
       const faixa = Math.min(F.faixas - 1, Math.floor(sorte(1) * F.faixas))
       // O desenho de passo certo (a janela) começa e acaba no meio de um vão: a faixa estica um nada para caber.
       const modulo = receita.modulo
       const xDaFolha = modulo === undefined ? sorte(2) * F.lado : Math.floor((sorte(2) * F.lado) / modulo) * modulo
       const estica = modulo === undefined ? 1 : (Math.max(1, Math.round(comprimento / (modulo * k))) * modulo * k) / comprimento
-      const sRef = Math.min(sA0, sB0)
+      const sRef = veioDeAntes ? doBloco : Math.min(sA0, sB0)
       const u = (s: number): number => (xDaFolha + ((s - sRef) * estica) / k) / F.lado
       const v = rolica
         ? (t: number): number => (faixa * F.faixa + F.sobraDaFaixa + (MIOLO_DA_FAIXA * (t - tA)) / fundura) / F.lado
@@ -569,21 +594,22 @@ function topoDoTrecho(m: Montagem, c: Corpo, receita: ReceitaDaParede, k: number
         rampaNoQuadro(m, q, aClaro, tClaro, bClaro, tClaro, bClaro, meio, aClaro, meio, RAMPA.luz, receita.luz * forca)
         rampaNoQuadro(m, q, aEscuro, tEscuro, bEscuro, tEscuro, bEscuro, meio, aEscuro, meio, RAMPA.bisel, receita.sombra * forca)
       } else if (receita.bisel > 0) {
-        biselDaPeca(m, q, peca, Math.min(receita.bisel * k, 0.3 * comprimento, 0.3 * altura), receita.luz, receita.sombra, f === 0 ? REFORCO_DA_BORDA : 1, f === fiadas - 1 ? REFORCO_DA_BORDA : 1, 1)
+        biselDaPeca(m, q, peca, Math.min(receita.bisel * k, 0.3 * comprimento, 0.3 * altura), receita.luz, receita.sombra, f === 0 ? REFORCO_DA_BORDA : 1, f === fiadas - 1 ? REFORCO_DA_BORDA : 1, 1, [veioDeAntes, segueAdiante])
       }
       if (receita.detalhe === 'pregos') {
         // Dois pregos em cada emenda de tábua (um só na tábua estreita).
         const lados = altura < 7 * k ? [0] : [-0.24, 0.24]
         for (const lado of lados) {
-          if (esq !== null && comprimento > 14 * k) disco(m, q, sA0 + 3.2 * k, tMeio + lado * altura, 2.4 * k, PONTO.escuro)
-          if (dir !== null && comprimento > 14 * k) disco(m, q, sA1 - 3.2 * k, tMeio + lado * altura, 2.4 * k, PONTO.escuro)
+          if (esq !== null && comprimento > 14 * k && aqui(doBloco + 3.2 * k)) disco(m, q, doBloco + 3.2 * k, tMeio + lado * altura, 2.4 * k, PONTO.escuro)
+          if (dir !== null && comprimento > 14 * k && aqui(aoFimDoBloco - 3.2 * k)) disco(m, q, aoFimDoBloco - 3.2 * k, tMeio + lado * altura, 2.4 * k, PONTO.escuro)
         }
       } else if (receita.detalhe === 'rebites') {
         // Rebites nas duas bordas da chapa: o escuro por baixo, para o lado da sombra, e a cabeça clara.
         const quantos = Math.max(2, Math.round(comprimento / (13 * k)))
         const linhas = altura < 9 * k ? [tMeio] : [tA2 + 2.8 * k, tB2 - 2.8 * k]
         for (let r = 0; r < quantos; r += 1) {
-          const s = sA0 + 3.2 * k + ((comprimento - 6.4 * k) * r) / (quantos - 1)
+          const s = doBloco + 3.2 * k + ((comprimento - 6.4 * k) * r) / (quantos - 1)
+          if (!aqui(s)) continue
           for (const t of linhas) {
             disco(m, q, s, t, 3.6 * k, PONTO.escuro, DIRECAO_DA_SOMBRA.x * 0.6 * k, DIRECAO_DA_SOMBRA.y * 0.6 * k)
             disco(m, q, s, t, 2.6 * k, PONTO.claro)
@@ -591,11 +617,11 @@ function topoDoTrecho(m: Montagem, c: Corpo, receita: ReceitaDaParede, k: number
         }
       } else if (receita.detalhe === 'amarras') {
         // O nó do bambu: um fio claro de cada lado da junta.
-        if (esq !== null) rampaNoQuadro(m, q, sA0 + 0.2 * k, tA2, sA0 + 0.2 * k, tB2, sA0 + 2 * k, tB2, sA0 + 2 * k, tA2, RAMPA.claro, 0.5)
-        if (dir !== null) rampaNoQuadro(m, q, sA1 - 0.2 * k, tA2, sA1 - 0.2 * k, tB2, sA1 - 2 * k, tB2, sA1 - 2 * k, tA2, RAMPA.claro, 0.5)
-      } else if (receita.detalhe === 'barbante' && comprimento > 12 * k) {
+        if (esq !== null && !veioDeAntes) rampaNoQuadro(m, q, sA0 + 0.2 * k, tA2, sA0 + 0.2 * k, tB2, sA0 + 2 * k, tB2, sA0 + 2 * k, tA2, RAMPA.claro, 0.5)
+        if (dir !== null && !segueAdiante) rampaNoQuadro(m, q, sA1 - 0.2 * k, tA2, sA1 - 0.2 * k, tB2, sA1 - 2 * k, tB2, sA1 - 2 * k, tA2, RAMPA.claro, 0.5)
+      } else if (receita.detalhe === 'barbante' && comprimento > 12 * k && aqui((doBloco + aoFimDoBloco) / 2)) {
         // O barbante no meio do feixe, com a sombrinha dele do lado contrário ao da luz.
-        const meio = (sA0 + sA1) / 2
+        const meio = (doBloco + aoFimDoBloco) / 2
         const para = luzDaPonta > 0 ? -1 : 1
         rampaNoQuadro(m, q, meio + para * 0.7 * k, tA2, meio + para * 0.7 * k, tB2, meio + para * 2.2 * k, tB2, meio + para * 2.2 * k, tA2, RAMPA.bisel, 0.45)
         chapadoNoQuadro(m, q, meio - 0.7 * k, tA2, meio + 0.7 * k, tA2, meio + 0.7 * k, tB2, meio - 0.7 * k, tB2, uDaCela(COR.claro), V_DA_COR)
@@ -605,8 +631,9 @@ function topoDoTrecho(m: Montagem, c: Corpo, receita: ReceitaDaParede, k: number
   if (receita.detalhe === 'amarras') {
     // As amarras do bambu: uma corda atravessando os colmos de tempos em tempos, com o fio de luz do lado claro.
     const para = luzDaPonta > 0 ? 1 : -1
-    for (const amarra of juntasDaFiada(semente ^ 0x1b873593, 99, 104 * k, 0.3, 0, 0, s0 + inicio(0) + 6 * k, s0 + fim(0) - 6 * k)) {
+    for (const amarra of juntasDaFiada(semente ^ 0x1b873593, 99, 104 * k, 0.3, 0, 0, (naCurva?.de ?? s0 + inicio(0)) + 6 * k, (naCurva?.ate ?? s0 + fim(0)) - 6 * k)) {
       const s = amarra.s - s0
+      if (!aqui(s)) continue
       chapadoNoQuadro(m, q, s - 1.4 * k, -h, s + 1.4 * k, -h, s + 1.4 * k, h, s - 1.4 * k, h, uDaCela(COR.escuro), V_DA_COR)
       rampaNoQuadro(m, q, s + para * 1.4 * k, -h, s + para * 1.4 * k, h, s + para * 0.2 * k, h, s + para * 0.2 * k, -h, RAMPA.claro, 0.4)
     }
@@ -723,7 +750,8 @@ interface Grupo {
  * Função pura: a mesma lista dá a mesma malha (com as sombras novas da cena ligadas, sem as duas sombras).
  */
 export function montarParedes(entradas: readonly TrechoDeEntrada[], grid: number): MalhaEmPecas[] {
-  const { trechos, pilares } = analisarEncontros(entradas)
+  const { trechos, pilares, suaves } = analisarEncontros(entradas)
+  const curvas = trechosDasCurvas(suaves)
   const k = Number.isFinite(grid) && grid > 0 ? grid / F.casa : 1
   const grupos = new Map<string, Grupo>()
   const grupoDe = ({ material, alpha, corDaFaixa }: Pick<TrechoDeEntrada, 'material' | 'alpha' | 'corDaFaixa'>): Grupo => {
@@ -738,7 +766,8 @@ export function montarParedes(entradas: readonly TrechoDeEntrada[], grid: number
   const corpos: { c: Corpo; g: Grupo }[] = []
   for (const t of trechos) {
     if (!t.entrada.desenha) continue
-    const c = corpoDe(t)
+    const daCurva = curvas.get(t)
+    const c = corpoDe(daCurva?.trecho ?? t, daCurva?.naCurva)
     if (c !== null) corpos.push({ c, g: grupoDe(t.entrada) })
   }
   const visiveis = pilares.filter((p) => p.desenha).map((p) => ({ p, g: grupoDe(p) }))
