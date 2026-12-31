@@ -35,7 +35,7 @@ function lerOQueAbriu(v: unknown): Pick<LugarNoMapa, 'abriu'> {
 
 function lerLugar(v: unknown): LugarNoMapa[] {
   if (!isRecord(v)) return []
-  const { id, semente, x, y, largura, altura, placa, piso, pecas, daCidade } = v
+  const { id, semente, x, y, largura, altura, placa, piso, pecas, daCidade, noMar } = v
   const [tipo, tamanho, cor] = [daLista(TIPOS_DE_LUGAR, v.tipo), daLista(TAMANHOS_DO_LUGAR, v.tamanho), daLista(CORES_DO_LUGAR, v.cor)]
   const [entrada, gente] = [daLista(ENTRADAS_DO_LUGAR, v.entrada), daLista(GENTES_DO_LUGAR, v.gente)]
   if (tipo === undefined || tamanho === undefined || cor === undefined || entrada === undefined || gente === undefined) return []
@@ -46,6 +46,7 @@ function lerLugar(v: unknown): LugarNoMapa[] {
     pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca),
     ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}),
     ...(daCidade === true ? { daCidade: true as const } : {}),
+    ...(noMar === true ? { noMar: true as const } : {}),
     ...lerOQueAbriu(v.abriu),
   }]
 }

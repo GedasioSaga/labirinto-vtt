@@ -11,7 +11,15 @@ const APELIDOS: Readonly<Record<TipoDeLugar, readonly string[]>> = {
   jardim: ['praça', 'coreto', 'fonte', 'labirinto', 'lago', 'bosque'],
   teatroAberto: ['anfiteatro', 'concha', 'palco', 'show', 'espetáculo'],
   teatroFechado: ['ópera', 'palco', 'plateia', 'cortina', 'espetáculo'],
-  arena: ['coliseu', 'gladiador', 'arquibancada', 'torneio', 'estádio', 'luta'],
+  arena: ['coliseu', 'gladiador', 'arquibancada', 'torneio', 'luta'],
+  mirante: ['torre', 'relógio', 'luneta', 'vista', 'observatório', 'farol'],
+  termas: ['banho', 'piscina', 'sauna', 'spa', 'vapor', 'águas quentes'],
+  praia: ['areia', 'mar', 'guarda-sol', 'quiosque', 'vôlei', 'bote', 'balneário'],
+  zoologico: ['bicho', 'animais', 'recinto', 'jaula', 'aquário', 'reserva'],
+  museu: ['esqueleto', 'dinossauro', 'exposição', 'galeria', 'vitrine', 'história'],
+  feiraNoturna: ['mercado', 'barraca', 'lanterna', 'comida', 'noite', 'festival', 'quermesse'],
+  estadio: ['campo', 'futebol', 'arquibancada', 'jogo', 'placar', 'ginásio'],
+  pistaDeCorrida: ['corrida', 'hipódromo', 'cavalo', 'aposta', 'jóquei', 'animais'],
 }
 
 export interface LugarAchado {

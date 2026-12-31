@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
+import { corridaNaTela } from '../regras/corrida/corrida'
 import { comOLugar, plantaDoLugar, virarPonto } from '../regras/lugares/montar'
 import type { MapData, Token } from '../types/map'
 import type { EscolhasDoLugar } from '../types/mapa/lugares'
@@ -27,9 +28,9 @@ const no = (p: readonly [number, number]): { x: number; y: number } => {
 }
 
 /** Tudo o que sai pelo fio para uma jogadora com a ficha em `em`, e o último mapa que ela recebeu. */
-function oQueSai(em: { x: number; y: number }, comPorta: boolean): { readonly fio: string; readonly recebido: MapData | undefined } {
+function oQueSai(em: { x: number; y: number }, comPorta: boolean, daCena: MapData = map): { readonly fio: string; readonly recebido: MapData | undefined } {
   const heroi: Token = { id: 'heroi', characterId: null, name: 'Heroi', ...em, size: 1, image: null }
-  const cena: MapData = { ...map, tokens: [heroi], walls: map.walls.map((w) => (w.door === null ? w : { ...w, door: { ...w.door, open: comPorta } })) }
+  const cena: MapData = { ...daCena, tokens: [heroi], walls: daCena.walls.map((w) => (w.door === null ? w : { ...w, door: { ...w.door, open: comPorta } })) }
   const mundo: HostWorld = { open: { sceneId: 'cena', name: 'Cidade', map: cena }, background: [] }
   let k = 0
   const s = createHostSession({ code: CODE, visionRadius: 2000, now: () => 1_000_000, randomId: () => `id-${(k += 1)}` })
@@ -59,5 +60,20 @@ describe('o lugar pronto na tela da jogadora', () => {
     for (const { fio } of [fora, dentro]) {
       for (const isca of ['918273', '"lugares"', 'zona-secreta-do-parque', 'Porta do circo', '"gente"', '"daCidade"']) expect(fio, isca).not.toContain(isca)
     }
+  })
+
+  it('com a largada dada, chega onde cada animal está nos próximos 4 s, e nunca quem ganha, a semente nem o tempo', () => {
+    const corre: EscolhasDoLugar = { tipo: 'pistaDeCorrida', tamanho: 'medio', cor: 'azul', entrada: 0, gente: 'cheia', semente: 918273 }
+    const feita = comOLugar(createEmptyMap('cena-pista', 'Pista', 80, 70, G), 0, corre, { em: [12, 12] }, () => `peca-${(n += 1)}`)
+    if (feita === null) throw new Error('a pista não coube')
+    const corrida = { animais: 5, voltas: 3, segundos: 31, vencedor: 4, semente: 736455 }
+    const largada = { n: 1, desde: 987_654_321, passo: 3 }
+    const cena: MapData = { ...feita.map, props: feita.map.props.map((p) => (p.mobilia === 'corridaDeAnimais' ? { ...p, corrida, largada } : p)) }
+    const planta = plantaDoLugar(corre)
+    const { fio, recebido } = oQueSai({ x: feita.lugar.x + planta.entrada[0] * G, y: feita.lugar.y + (planta.entrada[1] - 1) * G }, true, cena)
+    const pista = recebido?.props.find((p) => p.mobilia === 'corridaDeAnimais')
+    expect(pista?.corridaNaTela).toEqual(corridaNaTela(corrida, largada))
+    expect(pista?.corridaNaTela?.nos.map((dele) => dele.length)).toEqual([5, 5, 5, 5, 5])
+    for (const isca of ['918273', '736455', '987654321', '"vencedor"', '"corrida"', '"largada"', '"segundos":31', '"lugares"', '"gente"']) expect(fio, isca).not.toContain(isca)
   })
 })

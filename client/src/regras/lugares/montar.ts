@@ -222,7 +222,7 @@ export const nomeNaPlaca = (map: MapData, lugar: LugarNoMapa): string => map.pro
 
 /** O que se compara de uma peça: tudo o que o mestre muda nela. Fora o id e os que apontam para ele, e a porta aberta ou fechada, que muda jogando. */
 function semOsIds(peca: object): object {
-  const { id: _id, sala: _sala, regionId: _daSala, door, zona: _zona, ...resto } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
+  const { id: _id, sala: _sala, regionId: _daSala, door, zona: _zona, largada: _largada, ...resto } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
   if (!isRecord(door)) return resto
   const { open: _aberta, ...porta } = door
   return { ...resto, door: porta }

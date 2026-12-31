@@ -10,6 +10,8 @@ import { particulasDoMestre } from '../../../lib/particulasDaCena'
 import { cenaInterior, luzAcesaNoPeriodo, periodoDaCena } from '../../../lib/periodo'
 import { mapaDoPiso } from '../../../lib/pisos'
 import { definirPeriodoDaSombra } from '../../../lib/sombra'
+import { horaQueSeMostra } from '../../../regras/relogio'
+import { definirHoraDaCena } from '../../horaDaCena'
 import { carregarBytesDoMestre } from '../../../lib/sons/aoVivo/carregadorDoMestre'
 import { temaDoPiso } from '../../../lib/temasDoAmbiente'
 import { pecasLisas } from '../../../lib/terrenoDoChao'
@@ -320,6 +322,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     // A SOMBRA ÚNICA (Fase 6, `lib/sombra.ts`): mais fraca à tarde e à noite; sem tinta é dia.
     const periodo = tinta?.periodo ?? 'dia'
     definirPeriodoDaSombra(periodo)
+    definirHoraDaCena(horaQueSeMostra({ periodo, hora: ceu?.hora }))
     const vista: Vista = { x: ctx.world.position.x, y: ctx.world.position.y, escala: ctx.world.scale.x, largura: ctx.app.screen.width, altura: ctx.app.screen.height }
     ctx.sombrasNoEditor.quadro({ mapa: doPiso, piso: pisoAtivo, periodo, hora: ceu?.hora, comoJogador, vista })
     clarosDasJanelas.atualizar(doPiso, { periodo, hora: ceu?.hora })

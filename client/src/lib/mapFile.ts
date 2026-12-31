@@ -97,6 +97,7 @@ import { desafiosDoArquivo, documentosDoArquivo } from './doMapFile/desafiosDoAr
 import { comMatoLido } from './doMapFile/matoDoArquivo'
 import { fichaComCorpoDoArquivo } from './doMapFile/corpoDoArquivo'
 import { lerPinoDoArquivo, semNotaDoMestre } from './doMapFile/pinoDoArquivo'
+import { semLargadas } from './mobilia/relogioECorrida'
 import { movelComPlantaDoArquivo, paredeComPlantaDoArquivo, salaComPlantaDoArquivo } from './doMapFile/marcasDaPlanta'
 import { lerPecasDoFormato36 } from './doMapFile/formato36'
 import { camposNovosDoMapa, fichaDoFormato8, objetoDoFormato8, paredeDoFormato8, salaDoFormato8 } from './doMapFile/camposDoFormato8'
@@ -124,7 +125,9 @@ export function serializeMap(mapa: MapData, destino: DestinoDoMapa = 'arquivo'):
   const daEnchente = comEnchentesParaGravar(mapa, Date.now())
   // A NUVEM DO FRASCO DE GÁS some em segundos: não vai ao arquivo (`regras/nuvemDoGas.ts`).
   const gas = gasSemNuvens(daEnchente.gas)
-  const map = comVersaoDoFormato(gas === daEnchente.gas ? daEnchente : { ...daEnchente, gas }, destino)
+  // A LARGADA DA CORRIDA só existe com o app aberto: no arquivo os animais estão no box.
+  const props = semLargadas(daEnchente.props) ?? daEnchente.props
+  const map = comVersaoDoFormato(gas === daEnchente.gas && props === daEnchente.props ? daEnchente : { ...daEnchente, gas, props }, destino)
   // CAMADAS: `modeloCamadas` é cópia em memória do modelo da aventura (para o Ctrl+Z); não vai ao arquivo.
   if (map.modeloCamadas === undefined) return JSON.stringify(map)
   const { modeloCamadas: _soEmMemoria, ...semModelo } = map
