@@ -2,6 +2,7 @@ import type { Abismo, Agua, RegionPoint } from '../../types/map'
 import { caixaDoAbismo, profundidadeDoAbismo } from '../abismo'
 import { caixaDaAgua, pontoNaAgua } from './forma'
 import { ehAguaDeEsgoto } from './corpos'
+import { AJUSTE_PADRAO, ajustesDaAgua } from './dados'
 import { pontoNoLeitoDoRecorte } from './regra'
 
 /**
@@ -19,7 +20,7 @@ import { pontoNoLeitoDoRecorte } from './regra'
  *
  * O mestre testa com a forma da água (`pontoNaAgua`); o jogador, com o recorte
  * dele (`pontoNoLeitoDoRecorte`): ele não vê cachoeira de água que não conhece. A lava
- * fica de fora. Os dois contam o trecho seco pela comporta: a cortina do rio seco
+ * também cai, devagar (30/12/2026). Os dois contam o trecho seco pela comporta: a cortina do rio seco
  * continua achada e some no tempo da água (`secoNoRio`, em `pixi/cachoeiraDoMapa.ts`).
  * Com o `pontoNoRecorte` (que pula o seco), a da jogadora sumia quando o recorte
  * seco chegava, antes de a água passar (15/12/2026).
@@ -53,8 +54,16 @@ export interface Cortina {
    * rumo da queda. Ausente = a parede do abismo, que desce reto na tela.
    */
   rumo?: readonly [number, number]
-  /** Só a do relevo: a correnteza e a espuma da água dela, 1 = o padrão. */
+  /** A do relevo e a de lava: a correnteza e a espuma da água dela, 1 = o padrão. */
   corrente?: readonly [correnteza: number, espuma: number]
+  /** Ausente = água. */
+  liquido?: 'lava'
+}
+
+/** A pressa e a espuma da água, com 1 = o padrão, e o líquido quando é lava: o que o desenho precisa saber dela. */
+export function jeitoDaQueda(agua: Agua): Pick<Cortina, 'corrente' | 'liquido'> {
+  const { velocidade, espuma } = ajustesDaAgua(agua)
+  return { corrente: [(velocidade * 100) / AJUSTE_PADRAO.velocidade, (espuma * 100) / AJUSTE_PADRAO.espuma], ...(agua.liquido === 'lava' ? { liquido: 'lava' } : {}) }
 }
 
 /** Passo das colunas, em casas (PLANO seção 5). */
@@ -88,11 +97,10 @@ function trechosNaColuna(aneis: readonly (readonly RegionPoint[])[], x: number):
 
 export type AguaNoPonto = (x: number, y: number) => Agua | null
 
-/** A água (não lava) em que o ponto está, testada só nas que tocam a caixa; a do mestre ou a do recorte. */
+/** A água em que o ponto está, testada só nas que tocam a caixa; a do mestre ou a do recorte. */
 export function aguaNoPontoDe(aguas: readonly Agua[], grid: number, jogador: boolean): (caixa: { minX: number; minY: number; maxX: number; maxY: number }) => AguaNoPonto {
-  const candidatas = aguas.filter((a) => a.liquido !== 'lava')
   return (caixa) => {
-    const perto = candidatas.filter((a) => {
+    const perto = aguas.filter((a) => {
       if (jogador) return true
       const c = caixaDaAgua(a, grid)
       return c.x1 >= caixa.minX && c.x0 <= caixa.maxX && c.y1 >= caixa.minY && c.y0 <= caixa.maxY
@@ -145,7 +153,7 @@ function cortinasDasColunas(
       colunas.push(...depois)
     }
     const agua = trecho[0].agua
-    saida.push({ tipo, aguaId: agua.id, cor: rgb01(agua.cor), esgoto: ehAguaDeEsgoto(agua), descida, centro, meia, colunas })
+    saida.push({ tipo, aguaId: agua.id, cor: rgb01(agua.cor), esgoto: ehAguaDeEsgoto(agua), descida, centro, meia, colunas, ...(agua.liquido === 'lava' ? jeitoDaQueda(agua) : {}) })
   }
   return saida
 }

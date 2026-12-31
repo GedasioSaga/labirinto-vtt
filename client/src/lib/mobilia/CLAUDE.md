@@ -258,4 +258,5 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   A lente da torre-farol e a cabeça do holofote de vigia andam pela mesma conta da luz do mapa (`lib/fachoDoFarol.ts`; `varre` = vai e volta em vez de dar a volta).
   A antena parabólica grande e a torre de hastes com cabos são versões das que já existiam (`colossal` e `grande`), e não peças novas; só nessas
   versões elas têm as duas tintas (`COM_TINTA_NA_VERSAO`, por isso `aceitaPintura` pede a versão).
+- VULCÃO E LAVA (30/12/2026, `docs/planos/vulcoes/LISTA.md`): fichas em `doMovelDaArteNova/vulcao.ts`, desenho em `texturas/meioTermo/moveis/vulcao/`, grupo `vulcao`. A lava acesa é o efeito `fornalha` ('Lava acesa' ou 'Brasa', com a barra 'Força do calor'); os pontos do clarão (`doEfeito/tabela.ts`) têm de cair em cima do fundido de cada versão, e não numa placa da crosta. A cor delas passa da régua de saturação do catálogo de propósito (`tresQuartos.test.ts` diz quanto).
 - Testes: `steampunk.test.ts` (busca, versões, grupos, emenda do cano), `efeitosDaPeca.test.ts` e `pixi/maquinasAndando.test.ts` (o movimento a cada 0,1 s).

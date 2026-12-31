@@ -249,6 +249,13 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'claro-de-sol': 'de0df9fb916e817b853dc9ec8252b434e37bde8c92f0ace1f0db8632ea18e666',
   'claro-de-sol-dia': '8fb1e3e28b15e5da3b4e03df3500e84266d4b6ceaaf013a2062c71777fa0223e',
   'claro-de-sol-luar': '91eba9265c182fdf2a476c7b3dadd5bc762b1e6dd98026d7c78aa215041a1fa8',
+  // O vulcão (30/12/2026).
+  'crosta-com-brasa': '553f1a4ea9454894159d68aced934753cf19ff088c785d2ecf5f91a59c04c8ae',
+  'crosta-com-brasa-viva': '45d2a4989155ac4bec5521a7dc31211dae53ce55bdf717209ae48045c73640be',
+  'cinza-funda': '3fe6a3e88534d2d571578756c38973704b378205dba283446b2beda4d89c55c8',
+  'cinza-funda-com-pedras': 'e922efbc98c919ff953d0fec9b23adcefdb2d756250871673a1f03e1bcf4e610',
+  obsidiana: 'a0fd4f0a2f2058bb1f3cdaa7d762fcc77910ffe152f7db5ad3caf039e2ad5e0c',
+  'obsidiana-com-brasa': 'bdc3d22008740a50f4e3d88dc0086b548aaf25238a1b653b176de824f26df265',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {

@@ -47,8 +47,8 @@ describe('as bases no céu (30/12/2026)', () => {
     for (const [nome, tipo] of NA_BUSCA) expect.soft(acharObjetos(itens, nome).map((item) => item.tipo), nome).toContain(tipo)
     for (const [nome, id] of PLATAFORMAS_NA_BUSCA) expect.soft(acharPlataformasProntas(nome).map((p) => p.id), nome).toEqual([id])
     for (const tipo of IDS_DAS_BASES_NO_CEU) expect.soft(versoesDoMovel(tipo)?.opcoes.length ?? 0, tipo).toBeGreaterThanOrEqual(3)
-    // As que vieram depois entram no fim da lista.
-    const paredes = MATERIAIS_DA_PAREDE.slice(-3, -1).map(({ id }) => id)
+    // As que vieram depois entram no fim da lista: a da base de transmissão e as duas do vulcão.
+    const paredes = MATERIAIS_DA_PAREDE.slice(-5, -3).map(({ id }) => id)
     expect(paredes).toEqual(['ferro-com-vitral-ambar', 'parapeito-de-latao'])
     for (const id of paredes) expect([urlDoMaterial(id), urlDaAmostra(id)].every((url) => typeof url === 'string' && url.length > 0), id).toBe(true)
   })

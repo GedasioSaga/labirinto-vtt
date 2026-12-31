@@ -3,6 +3,7 @@
  * recuado o bastante para caber a face e ainda sobrar chão, e puxado para o norte. Puro.
  */
 import type { MontanhaDoRelevo, PenhascoDoRelevo } from '../../types/mapa/relevo'
+import type { VulcaoDaMontanha } from '../../types/mapa/vulcao'
 import { caixaDosPontos, comprimento, dentroDoContorno, entre, sorte, type Ponto } from '../cidade/contas'
 import { BEIRAS, larguraDaFace } from './medidas'
 
@@ -30,6 +31,8 @@ export interface DegrausDaForma {
   /** Quantos andares couberam, e o meio de cada um: é por onde as escadas sobem. */
   readonly coube: number
   readonly meios: readonly MeioDoAndar[]
+  /** 1 = a boca do vulcão: o chão dela já vem mais baixo em `degrau`. Ausente = não é vulcão, ou o topo é pequeno demais. */
+  readonly boca?: Uint8Array
 }
 
 /** A altura de cada andar acima do chão da montanha, do pé ao topo. */
@@ -77,6 +80,10 @@ function paraDentro(dentro: Uint8Array, L: number, A: number): Float32Array {
   return d
 }
 
+/** O vulcão afina menos que a montanha: o alto dele tem de caber a cratera, e ela é quase redonda. */
+const APERTO_DO_VULCAO = 0.12
+const TORTO_DA_BOCA = 0.45
+
 const montanhasProntas = new WeakMap<MontanhaDoRelevo, DegrausDaForma>()
 
 /** A forma não muda depois de feita: a conta sai uma vez só. */
@@ -98,21 +105,39 @@ export function degrausDaMontanha(m: MontanhaDoRelevo): DegrausDaForma {
     const recuo = n === 0 ? 0 : larguraDaFace(alturas[n] - baixo, BEIRAS.indexOf(m.beira)) + SOBRA_DO_ANDAR
     if (n > 0) {
       // O que sobra da largura é repartido entre os andares; o meio sobe para o norte: na frente fica o patamar largo.
-      const livre = Math.max(0, m.raio - RAIO_DO_TOPO - recuo * (alturas.length - 1)) * 0.3
+      const livre = Math.max(0, m.raio - RAIO_DO_TOPO - recuo * (alturas.length - 1)) * (m.vulcao === undefined ? 0.3 : APERTO_DO_VULCAO)
       const passo = recuo + livre / Math.max(1, alturas.length - 1)
       raio -= passo
       cy -= Math.min(3.4, passo * 0.42)
       if (raio < RAIO_DO_TOPO * 0.75) break
     }
-    const { dentro, quantas } = andarDaMontanha(m, n, cy, raio, { i0, j0, L }, antes, recuo)
+    const daBoca = m.vulcao !== undefined && n === alturas.length - 1
+    const { dentro, quantas } = andarDaMontanha(daBoca ? { ...m, irregular: m.irregular * TORTO_DA_BOCA } : m, n, cy, raio, { i0, j0, L }, antes, recuo)
     if (quantas < MENOR_ANDAR) break
     for (let q = 0; q < dentro.length; q += 1) if (dentro[q] === 1) degrau[q] = alturas[n]
     antes = paraDentro(dentro, L, L)
     meios.push({ x: m.x, y: cy, raio, altura: alturas[n], baixo })
   }
-  const feita = { i0, j0, L, A: L, degrau, coube: meios.length, meios }
+  const boca = m.vulcao === undefined || antes === null ? null : abrirABoca(degrau, antes, m.vulcao)
+  const feita = { i0, j0, L, A: L, degrau, coube: meios.length, meios, ...(boca === null ? {} : { boca }) }
   montanhasProntas.set(m, feita)
   return feita
+}
+
+/** Abaixa o miolo do topo. A borda sobra em volta com a mesma largura, e a pedra de dentro sai da conta das faces, como a de fora. */
+function abrirABoca(degrau: Uint8Array, daBorda: Float32Array, { cratera, fundo }: VulcaoDaMontanha): Uint8Array | null {
+  const borda = daBorda.reduce((a, b) => Math.max(a, b), 0) * (1 - cratera)
+  const boca = new Uint8Array(degrau.length)
+  let quantas = 0
+  for (let q = 0; q < boca.length; q += 1) {
+    if (daBorda[q] === 0 || daBorda[q] < borda) continue
+    boca[q] = 1
+    quantas += 1
+  }
+  if (quantas < MENOR_ANDAR) return null
+  // 0 é "fora da montanha": a boca nunca chega ao pé dela.
+  for (let q = 0; q < boca.length; q += 1) if (boca[q] === 1) degrau[q] = Math.max(1, degrau[q] - fundo)
+  return boca
 }
 
 function andarDaMontanha(m: MontanhaDoRelevo, n: number, cy: number, raio: number, { i0, j0, L }: { readonly i0: number; readonly j0: number; readonly L: number }, antes: Float32Array | null, recuo: number): { readonly dentro: Uint8Array; readonly quantas: number } {

@@ -6,8 +6,9 @@
  * O campo do mapa chama-se `alturas`: `map.relevo` já é outra coisa (o continente desenhado com relevo).
  */
 import type { NoPiso } from './pisos'
+import type { VulcaoDaMontanha } from './vulcao'
 
-export type MaterialDoRelevo = 'grama' | 'terra' | 'pedra' | 'areia' | 'neve' | 'vulcanica' | 'gelo'
+export type MaterialDoRelevo = 'grama' | 'terra' | 'pedra' | 'areia' | 'neve' | 'vulcanica' | 'gelo' | 'cinza'
 export type BeiraDoRelevo = 'rochosa' | 'aPique' | 'emDegraus'
 export type PontoDoRelevo = readonly [x: number, y: number]
 
@@ -34,6 +35,8 @@ export interface MontanhaDoRelevo {
   material?: MaterialDoRelevo
   escadas: boolean
   semente: number
+  /** Ausente = montanha comum. */
+  vulcao?: VulcaoDaMontanha
 }
 
 export interface PenhascoDoRelevo {

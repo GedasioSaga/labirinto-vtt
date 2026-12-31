@@ -13,6 +13,8 @@ export interface PecaVistaDeCima {
    * Ausente = o giro é sorteado no clique.
    */
   readonly ladoCerto?: true
+  /** O que está quente no desenho acende e pulsa por cima dele (`brasaDaArte`, em `carimbos/arte.ts`). */
+  readonly brasa?: true
 }
 
 export interface FamiliaVistaDeCima {
@@ -44,5 +46,8 @@ const cordao = (quina: string): TracoDoCarimbo => ({ ...FITA, fio: { meia: 0.39,
 export const CORDAO = cordao('hera-em-cordao-quina')
 export const CORDAO_TRES_PONTAS = cordao('hera-em-cordao-quina-tres-pontas')
 export const CORDAO_SECO = cordao('hera-em-cordao-quina-seca')
+/** O veio de lava: ponta com ponta, e um nó em cada quina. O largo também se põe sozinho. */
+export const VEIO: TracoDoCarimbo = { ...cordao('veio-de-lava-no'), espaco: 0.77 }
+export const VEIO_LARGO: TracoDoCarimbo = { ...VEIO, preferido: false }
 /** Uma atrás da outra, com vão entre elas e no rumo da mão: a folha que desce a corrente. */
 export const FILA: TracoDoCarimbo = { espaco: 1.2, rumo: true }

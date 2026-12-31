@@ -42,6 +42,7 @@ import type { BordasNoEditor } from '../bordas/bordasNoEditor'
 import type { TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import type { CavernaNoMapa } from '../caverna/cavernaNoMapa'
 import { faixasDoRelevo, type RelevoNoCanvas } from '../relevo/relevoNoMapa'
+import type { ErupcaoNoCanvas } from '../erupcao/erupcaoNoMapa'
 import type { CidadeNoMapa } from '../cidade/cidadeNoMapa'
 import type { CarimbosComCopas } from '../copas/carimbosComCopas'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
@@ -128,6 +129,7 @@ export interface ContextoDasReacoesDoMapa {
   readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
   readonly cidadeNoMapa: Pick<CidadeNoMapa, 'quintal' | 'telhados'>
   readonly cavernaNoMapa: Pick<CavernaNoMapa, 'chao' | 'rocha'>
+  readonly erupcaoNoMapa: Pick<ErupcaoNoCanvas, 'faixas'>
   readonly relevoNoMapa: Pick<RelevoNoCanvas, 'base' | 'chao' | 'pedra' | 'pontes' | 'pontesPorCima'>
 }
 
@@ -463,7 +465,7 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     const camadas = contextoDeCamadas(ctx.sceneState().map)
     const mostra = camadas.mestreVe('terreno')
     ctx.cidadeNoMapa.telhados.renderable = camadas.mestreVe('telhados')
-    for (const no of [ctx.texturas.camada, ctx.pinturaDeCima.camadas.sobreOChao, ctx.pinturaDeCima.camadas.naCaverna, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cavernaNoMapa.chao, ctx.cavernaNoMapa.rocha, ...faixasDoRelevo(ctx.relevoNoMapa), ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
+    for (const no of [ctx.texturas.camada, ctx.pinturaDeCima.camadas.sobreOChao, ctx.pinturaDeCima.camadas.naCaverna, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cavernaNoMapa.chao, ctx.cavernaNoMapa.rocha, ...faixasDoRelevo(ctx.relevoNoMapa), ...ctx.erupcaoNoMapa.faixas, ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
   }
   aplicarOlhoDoTerreno()
   const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(

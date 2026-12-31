@@ -2,7 +2,7 @@ import { direcaoDaRotacao } from '../lib/batalha/area'
 import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import { moveCrossesWall } from '../lib/collision'
-import { danoDoCeuNaFicha } from '../regras/chuvaDeFogo'
+import { danoQueCaiNaFicha } from '../regras/danoDoCeu'
 import { dentroDoMapa } from '../regras/bordaDoMapa'
 import { fichaNaLuz } from '../lib/luzNaFicha'
 import { casasDeMetal as casasDosObjetosMetalicos } from '../lib/metalDoMapa'
@@ -440,10 +440,10 @@ export const mesaDaAventura: MesaDaBatalha = {
     return map === null ? null : fichaNaLuz(map, tokenId, periodoDaSessao(useAdventureStore.getState()))
   },
 
-  // CHUVA DE FOGO (mecânica 7): o "Dano a céu aberto" da cena, para quem começa a vez fora de abrigo.
+  // A chuva de fogo (mecânica 7) e as pedras do vulcão: o "Dano a céu aberto" da cena, para quem começa a vez fora de abrigo.
   danoDoCeu: (sceneKey, tokenId) => {
     const map = mapaDaCena(sceneKey)
     const token = map?.tokens.find((candidato) => candidato.id === tokenId)
-    return map === null || token === undefined ? 0 : danoDoCeuNaFicha(map, token)
+    return map === null || token === undefined ? { dano: 0, de: '' } : danoQueCaiNaFicha(map, token)
   },
 }

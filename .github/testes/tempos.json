@@ -150,6 +150,7 @@
  "src/regras/interior/posicaoValida.test.ts": 17,
  "src/regras/interior/quantidade.test.ts": 14,
  "src/regras/interior/quantidadeDasArrumacoes.test.ts": 318,
+ "src/regras/relevo/vulcao.robo.test.ts": 16,
  "src/sonsJanela/janelaMinimizada.test.ts": 5,
  "src/stores/adventureStore.mapaDeDentro.test.ts": 2,
  "src/stores/cidade/abrirCasa.robo.test.ts": 25,

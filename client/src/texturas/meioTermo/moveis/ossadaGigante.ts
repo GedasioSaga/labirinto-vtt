@@ -13,10 +13,15 @@
  *
  * Desenhada em 224 x 168 px (4 x 3 casas); esticada, escala pelo menor lado e fica no meio. Material: `ossos` (pedra:
  * osso de partida; obsidiana e granito dão a ossada de pedra do inferno). A areia e o escuro dos buracos são fixos.
+ *
+ * Duas versões a mais desde 30/12/2026 (o tema dos vulcões), com os mesmos ossos: a PETRIFICADA, em basalto rachado e com
+ * cinza no lugar da areia; e a EM BRASA, que é ela com o fogo nas rachas e no fundo das órbitas.
  */
 import { capsula, cadeia, elipse, elipseGirada, menos, poligono, uniao, type Forma, type Ponto } from './formas'
 import { contato, ruido, SOMBRA_X, SOMBRA_Y, type Cena, type MaterialDaPeca, type OpcoesDaPeca, type Textura } from './motor'
 import { G, type ContextoDoMovel, type MontarMovel } from './contexto'
+import { misturar, passoSuave, type Rgb } from '../../ruido'
+import { acesaEm, CINZA, JUNTA_FRIA, LAVA_CLARA, LAVA_VIVA, pintarFogo } from './vulcao/apoio'
 
 /** A pegada do desenho (px do protótipo): 4 x 3 casas. */
 const LARGURA_DO_DESENHO = 4 * G
@@ -59,6 +64,10 @@ const PATAS: readonly { readonly raiz: Ponto; readonly joelho: Ponto; readonly p
 // ---------- as cores fixas ----------
 
 const AREIA: MaterialDaPeca = { classe: 'liso', rgb: [0xc8, 0xb0, 0x86] }
+/** A cinza do vulcão, no lugar da areia; e o basalto em que o osso do mestre virou, com o quanto entra na cor dele. */
+const BASALTO_DO_OSSO: Rgb = [0x5c, 0x54, 0x55]
+const CINZA_NO_CHAO: MaterialDaPeca = { classe: 'liso', rgb: misturar(CINZA, BASALTO_DO_OSSO, 0.7) }
+const QUANTO_DE_BASALTO = 0.8
 /** O fundo das órbitas, das narinas e do tutano das pontas partidas. */
 const FUNDO: MaterialDaPeca = { classe: 'liso', rgb: [0x4c, 0x40, 0x34] }
 
@@ -83,6 +92,23 @@ function texDoOsso(k: number): Textura {
   }
 }
 
+/** O osso de pedra: as rachas do basalto, escuras ou (`quente`) com o fogo por dentro, em manchas para a ossada não arder por igual. */
+function texDoOssoDePedra(k: number, quente: boolean): Textura {
+  return (_u, _v, x, y, p, s) => {
+    const xd = x / k
+    const yd = y / k
+    s[3] += ruido(xd * 0.9 + p.semente * 0.37, yd * 0.9) * 0.1 + ruido(xd * 0.16, yd * 0.16 + 3) * 0.13
+    const racha = Math.abs(ruido(xd * 0.17 + 5, yd * 0.17 + 9) + 0.5 * ruido(xd * 0.44 + 2, yd * 0.44))
+    const mancha = passoSuave(-0.35, 0.3, ruido(xd * 0.035 + 7, yd * 0.035 + 2))
+    pintarFogo(s, 1 - racha / (quente ? 0.05 + 0.11 * mancha : 0.05), mancha, quente)
+  }
+}
+
+/** O fundo da órbita em brasa: o laranja no meio e o escuro da beira. */
+const texDaOrbitaAcesa: Textura = (_u, _v, _x, _y, _p, s) => {
+  s[4] = 0.95
+}
+
 /** A areia: o grão e a ondinha do vento. */
 function texDaAreia(k: number): Textura {
   return (_u, _v, x, y, _p, s) => {
@@ -97,7 +123,13 @@ interface Desenho {
   readonly cena: Cena
   readonly k: number
   readonly osso: Textura
+  /** O material dos ossos: o do mestre ou, nas de pedra, ele puxado para o basalto. */
+  readonly material: MaterialDaPeca
+  readonly jeito: JeitoDaOssada
+  readonly acesa: boolean
 }
+
+export type JeitoDaOssada = 'naAreia' | 'petrificada' | 'emBrasa'
 
 function por(d: Desenho, forma: Forma, mat: MaterialDaPeca, o: OpcoesDaPeca = {}): void {
   const projeta = o.projeta === undefined ? undefined : { ...o.projeta, dist: o.projeta.dist * d.k }
@@ -110,7 +142,7 @@ function osso(d: Desenho, forma: Forma, altura: number, o: OpcoesDaPeca): void {
   const dy = SOMBRA_Y * altura
   const caida: Forma = { b: [forma.b[0] + dx, forma.b[1] + dy, forma.b[2] + dx, forma.b[3] + dy], d: (x, y) => forma.d(x - dx, y - dy) }
   d.cena.sombras.push({ forma: escalar(caida, d.k), z: 0, suave: 1.8, forca: 0.26 })
-  por(d, forma, d.c.m.ossos, { tabua: 0, contorno: 0.32, textura: d.osso, ...o })
+  por(d, forma, d.material, { tabua: 0, contorno: 0.32, textura: d.osso, ...o })
 }
 
 /** Um osso que afina: os pontos do eixo e o raio de cada trecho (cápsulas emendadas numa forma só). */
@@ -162,7 +194,7 @@ function espinha(d: Desenho): void {
     // A vértebra: o corpo redondo e as asinhas dos lados; por cima, o espinho do dorso, mais claro.
     const corpo = uniao(elipse(x, y, meia, meia * 1.2), capsula(x, y - meia * 1.85, x, y + meia * 1.85, 1.5))
     osso(d, corpo, 9, { bisel: 2, tom: 1.02, semente: 1540 + i, projeta: { dist: 1.4, forca: 0.3 } })
-    por(d, capsula(x - 1.6, y, x + 1.4, y, 1.25), d.c.m.ossos, { tabua: 0, bisel: 0.9, contorno: 0.22, tom: 1.12, textura: d.osso, semente: 1560 + i })
+    por(d, capsula(x - 1.6, y, x + 1.4, y, 1.25), d.material, { tabua: 0, bisel: 0.9, contorno: 0.22, tom: 1.12, textura: d.osso, semente: 1560 + i })
   })
   // O rabo: as vértebras afinando, numa curva para o sudeste.
   for (let i = 0; i < 9; i += 1) {
@@ -208,7 +240,7 @@ function cranio(d: Desenho): void {
   for (let i = 0; i < 7; i += 1) {
     const x = -100 + i * 4.5
     const y = 23.6 - i * 0.95
-    por(d, poligono([[x - 1.3, y], [x + 1.3, y], [x, y - 3.3]]), d.c.m.ossos, { tabua: 0, bisel: 0.6, contorno: 0.28, tom: 1.12, textura: d.osso, semente: 1621 + i })
+    por(d, poligono([[x - 1.3, y], [x + 1.3, y], [x, y - 3.3]]), d.material, { tabua: 0, bisel: 0.6, contorno: 0.28, tom: 1.12, textura: d.osso, semente: 1621 + i })
   }
   // Os chifres: saem de trás da cabeça, abrem para os lados e enrolam para a frente, curtos e grossos (como os do carneiro).
   for (const s of [-1, 1]) {
@@ -242,9 +274,13 @@ function cranio(d: Desenho): void {
   osso(d, cabeca, 20, { bisel: 5, contorno: 0.34, tom: 1.04, semente: 1640, projeta: { dist: 2.4, forca: 0.34 } })
   d.cena.sombras.push(contato(escalar(cabeca, d.k), 0.26))
   // A crista do nariz, mais clara; as órbitas fundas, as narinas e a racha da testa.
-  por(d, capsula(-103, 0, -71, 0, 2.5), d.c.m.ossos, { tabua: 0, bisel: 1.8, contorno: 0, tom: 1.12, alfa: 0.7, textura: d.osso, semente: 1641 })
+  por(d, capsula(-103, 0, -71, 0, 2.5), d.material, { tabua: 0, bisel: 1.8, contorno: 0, tom: 1.12, alfa: 0.7, textura: d.osso, semente: 1641 })
   for (const s of [-1, 1]) {
     por(d, menos(elipseGirada(-78, s * 9.5, 5.4, 4, s * 0.35), elipse(-80, s * 7.2, 2.9, 1.9)), FUNDO, { tabua: 0, bisel: 1.6, contorno: 0.2, alfa: 0.88, semente: 1642 + (s > 0 ? 1 : 0) })
+    if (d.acesa) {
+      por(d, elipseGirada(-78.6, s * 9.8, 3.6, 2.5, s * 0.35), { classe: 'liso', rgb: LAVA_VIVA }, { tabua: 0, bisel: 0, contorno: 0, alfa: 0.9, suave: 0.8 * d.k, textura: texDaOrbitaAcesa, semente: 1650 + s })
+      por(d, elipseGirada(-79, s * 10, 1.7, 1.1, s * 0.35), { classe: 'liso', rgb: LAVA_CLARA }, { tabua: 0, bisel: 0, contorno: 0, alfa: 0.95, suave: 0.5 * d.k, textura: texDaOrbitaAcesa, semente: 1653 + s })
+    }
     por(d, elipseGirada(-103.5, s * 3.2, 2, 1.25, s * 0.3), FUNDO, { tabua: 0, bisel: 0.8, contorno: 0.1, alfa: 0.8, semente: 1644 + (s > 0 ? 1 : 0) })
   }
   por(d, cadeia([[-65, -8], [-61.5, -2.5], [-63.5, 3]], 0.5), FUNDO, { tabua: 0, bisel: 0.2, contorno: 0, alfa: 0.55, semente: 1646 })
@@ -262,25 +298,35 @@ function soltos(d: Desenho): void {
   })
 }
 
-/** A areia do vento: os montes macios que enterram as pontas de costelas do sul e encostam na queixada. */
+/** A areia do vento (nas de pedra, a cinza): os montes macios que enterram as pontas de costelas do sul e encostam na queixada. */
 function areia(d: Desenho): void {
   const tex = texDaAreia(d.k)
   const sul = uniao(elipseGirada(-2, 51, 27, 9.5, -0.06), uniao(elipse(20, 46, 17, 8.5), elipse(-22, 56, 13, 7)))
   // Como o pó dos Ossos de hoje: chata, de beira macia e quase opaca, a ponta das costelas some debaixo dela.
   const macia: OpcoesDaPeca = { tabua: 0, bisel: 0, contorno: 0, tom: 1.02, alfa: 0.92, suave: 2.6 * d.k, textura: tex }
-  por(d, sul, AREIA, { ...macia, semente: 1680 })
-  por(d, elipseGirada(-82, 31, 15, 6, 0.22), AREIA, { ...macia, semente: 1681 })
+  const monte = d.jeito === 'naAreia' ? AREIA : CINZA_NO_CHAO
+  por(d, sul, monte, { ...macia, semente: 1680 })
+  por(d, elipseGirada(-82, 31, 15, 6, 0.22), monte, { ...macia, semente: 1681 })
 }
 
-/** OSSADA GIGANTE: o crânio de chifres, a espinha, as costelas, a bacia, as patas e o rabo, meio enterrados na areia. */
-export const montarOssadaGigante: MontarMovel = (c, cena) => {
-  const k = Math.min(c.w / LARGURA_DO_DESENHO, c.h / ALTURA_DO_DESENHO)
-  const d: Desenho = { c, cena, k, osso: texDoOsso(k) }
-  soltos(d)
-  patas(d)
-  costelas(d)
-  espinha(d)
-  bacia(d)
-  areia(d)
-  cranio(d)
+/** O crânio de chifres, a espinha, as costelas, a bacia, as patas e o rabo, meio enterrados na areia ou na cinza. */
+export function ossadaGiganteCom(jeito: JeitoDaOssada): MontarMovel {
+  return (c, cena) => {
+    const k = Math.min(c.w / LARGURA_DO_DESENHO, c.h / ALTURA_DO_DESENHO)
+    const acesa = jeito === 'emBrasa' && acesaEm(c)
+    const dePedra = jeito !== 'naAreia'
+    const material: MaterialDaPeca = dePedra ? { classe: 'liso', rgb: misturar(c.m.ossos.rgb, BASALTO_DO_OSSO, QUANTO_DE_BASALTO) } : c.m.ossos
+    if (dePedra) cena.corDoPiso = JUNTA_FRIA
+    const d: Desenho = { c, cena, k, osso: dePedra ? texDoOssoDePedra(k, acesa) : texDoOsso(k), material, jeito, acesa }
+    soltos(d)
+    patas(d)
+    costelas(d)
+    espinha(d)
+    bacia(d)
+    areia(d)
+    cranio(d)
+  }
 }
+
+/** OSSADA GIGANTE: a da areia, a 1ª versão. */
+export const montarOssadaGigante: MontarMovel = ossadaGiganteCom('naAreia')
