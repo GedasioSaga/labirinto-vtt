@@ -10,7 +10,7 @@
  */
 import type { AutomacaoDoAcionavel, DeNovoDaLista, EfeitoDaAutomacao } from '../../types/map'
 import type { VerbosNaFrase } from '../abreEFecha/textos'
-import { CADA_S_DA_ESTEIRA, RODADAS_DA_ESTEIRA, SEGUNDOS_DO_RELOGIO, VERBOS_DA_COMPORTA, VERBOS_DA_ENCHENTE, VERBOS_DA_LUZ, VERBOS_DA_PASSAGEM, VERBOS_DA_PORTA, VERBOS_DO_GAS, VERBOS_DO_NIVEL, VERBOS_DO_PERIGO, VERBOS_DO_RALO, VERBOS_DO_RELOGIO } from './limites'
+import { CADA_S_DA_ESTEIRA, RODADAS_DA_ESTEIRA, SEGUNDOS_DO_RELOGIO, SONS_DO_PINO, VERBOS_DA_COMPORTA, VERBOS_DA_ENCHENTE, VERBOS_DA_LUZ, VERBOS_DA_PASSAGEM, VERBOS_DA_PORTA, VERBOS_DO_GAS, VERBOS_DO_NIVEL, VERBOS_DO_PERIGO, VERBOS_DO_RALO, VERBOS_DO_RELOGIO } from './limites'
 import { comoVolta } from './plano'
 
 /** Como a frase diz uma coisa: o artigo e o nome ("a" + "Grande Comporta", "o" + "Canal do coletor"). */
@@ -59,6 +59,15 @@ const SUMIDO: Readonly<Record<EfeitoDaAutomacao['tipo'], NomeNaFrase>> = {
   versao: { artigo: 'o', nome: 'objeto que sumiu' },
   ralo: { artigo: 'o', nome: 'ralo que sumiu' },
   passagem: { artigo: 'a', nome: 'grade que sumiu' },
+  revelar: { artigo: 'a', nome: 'área que sumiu' },
+  mostrar: { artigo: 'o', nome: 'pino' },
+  som: { artigo: 'o', nome: 'pino' },
+  darItem: { artigo: 'o', nome: 'pino' },
+  guardar: { artigo: 'o', nome: 'pino' },
+  aparecer: { artigo: 'o', nome: 'pino' },
+  batalha: { artigo: 'o', nome: 'pino' },
+  avisarMestre: { artigo: 'o', nome: 'pino' },
+  levar: { artigo: 'o', nome: 'pino' },
 }
 
 const com = (n: NomeNaFrase): string => `${n.artigo} ${n.nome}`
@@ -113,6 +122,25 @@ export function partesDoEfeito(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | nu
     case 'ralo':
       // "sugar o gás com o ralo de masmorra", "parar o ralo de masmorra": o verbo é o botão que alterna.
       return efeito.valor === 'sugar' ? { verbo: 'sugar', resto: `o gás com ${com(n)}` } : { verbo: 'parar', resto: com(n) }
+    // Os do pino (`regras/pinos/frases.ts` os diz com mais detalhe na ficha dele).
+    case 'mostrar':
+      return { verbo: efeito.valor === 'partes' ? 'contar' : 'mostrar', resto: { cartao: 'o cartão', partes: 'o texto por partes', foto: 'a foto na tela toda' }[efeito.valor] }
+    case 'som':
+      return { verbo: 'tocar', resto: SONS_DO_PINO[efeito.valor] ?? 'um som' }
+    case 'darItem':
+      return { verbo: 'dar', resto: efeito.valor.trim() === '' ? 'um item' : `“${efeito.valor.trim()}”` }
+    case 'guardar':
+      return { verbo: 'guardar', resto: 'no diário' }
+    case 'aparecer':
+      return { verbo: 'fazer', resto: 'este pino aparecer' }
+    case 'batalha':
+      return { verbo: 'começar', resto: 'uma batalha' }
+    case 'avisarMestre':
+      return { verbo: 'avisar', resto: 'só a mim' }
+    case 'revelar':
+      return { verbo: 'revelar', resto: com(n) }
+    case 'levar':
+      return { verbo: 'levar', resto: 'para outra cena' }
   }
 }
 
@@ -182,6 +210,8 @@ export function verboDaVolta(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | null
       return 'volta à versão de antes'
     case 'ralo':
       return efeito.valor === 'sugar' ? 'para de sugar' : 'volta a sugar'
+    case 'revelar':
+      return 'esconde de novo'
     default:
       return null
   }

@@ -1609,7 +1609,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 52 a que tem a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 59 a que tem o vulcão em erupção, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo e ponte, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 67 a que tem os pinos por intenção, a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 59 a que tem o vulcão em erupção, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo e ponte, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1719,6 +1719,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"atmosfera"', '"raioFere"', NOME_DA_ATMOSFERA_GUARDADA,
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
+      '"pinosDoMapa"', '"trilhasDePinos"', '"soPara"', 'O mapa está no fundo falso', 'Chave de latão',
     ]
     // Peças calculadas de funções ainda NEUTRAS: a frente dona (entre parênteses) troca a linha dela quando as encher.
     const aindaNeutro = ['"areasVistas"' /* G */]

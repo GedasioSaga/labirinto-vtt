@@ -125,6 +125,7 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
   let [abafado, alvoAbafado] = [0, 0]
   let deriva: [number, number, number, number] = [0.13, 0.57, 0.71, 0.29]
   let tempo = 0
+  let ultimoQuadro: number | null = null
   let vezes = 0
 
   void aquecerOCeu(renderer).then((ok) => {
@@ -205,8 +206,11 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
 
   const claraoAgora = (t: number): number => (clarao === null ? 0 : brilhoDoClarao(t - clarao.inicio, semMovimento()) * clarao.forca * (vazia() ? SEM_ATMOSFERA : mostrando).clarao)
 
-  function quadro(relogioDoPixi: Pick<Ticker, 'deltaMS'>): void {
-    const [agora, dt, parada] = [Date.now(), Math.min(0.1, relogioDoPixi.deltaMS / 1000), semMovimento()]
+  function quadro(): void {
+    const [agora, parada] = [Date.now(), semMovimento()]
+    // O passo sai do mesmo relógio que o resto daqui: no primeiro quadro depois de acordar nada anda.
+    const dt = ultimoQuadro === null ? 0 : Math.min(0.1, Math.max(0, agora - ultimoQuadro) / 1000)
+    ultimoQuadro = agora
     const t = agora / 1000
     contarNumeros(agora)
     if (cena.efeitos) raioDoRelogio(t)
@@ -232,6 +236,7 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
   function acordar(): void {
     if (acordado || destruido) return
     acordado = true
+    ultimoQuadro = null
     relogio.add(quadro)
   }
   function dormir(): void {

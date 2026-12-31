@@ -11,6 +11,7 @@
 import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
 import type { MapData } from '../../types/map'
 import type { Cronometro } from '../cronometro'
+import type { EfeitoDoPino } from './doPino'
 
 /**
  * O que a regra pura não aplica sozinha: vai numa lista, na ordem em que os efeitos rodaram, e quem roda o mundo
@@ -27,6 +28,8 @@ export type EventoDaSessao =
   | { tipo: 'avisar'; para: 'quemTocou' | 'sala'; salaId?: string; frase: string; som?: string }
   /** Efeito 9: a esteira da sala `salaId` anda `rodadas` vezes, uma a cada `cadaS` segundos (a primeira na hora). */
   | { tipo: 'esteira'; salaId: string; rodadas: number; cadaS: number }
+  /** Efeitos 15 a 21 e 23, os do pino: a sessão os executa (`net/sessao/pinosNaSessao.ts`), na ordem da lista. */
+  | { tipo: 'pino'; efeito: EfeitoDoPino }
 
 export interface MundoDaAutomacao {
   /**

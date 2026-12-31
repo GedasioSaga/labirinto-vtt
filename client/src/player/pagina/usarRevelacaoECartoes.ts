@@ -14,6 +14,7 @@ import { pinoDoVerbete } from '../../net/protocolo/verbetesRevelados'
 import { useCadernoNaTela } from '../cadernoNaTela'
 import { NO_NOTES, cartaoTemOQueFazer } from './constantes'
 import { revelacaoDoPino } from '../../cenario/revelacao/doPino'
+import { useAcontecimentosDosPinos } from '../pinos/doPinoNovo'
 
 type EntradaDeUsarRevelacaoECartoes = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'setOpenPinId' | 'revelacao' | 'setRevelacao' | 'setOpenItemNoChaoId' | 'state' | 'setPinChoiceIds' | 'pinChoiceIds' | 'openClueId' | 'setOpenClueId'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'setOpenTokenId' | 'openTokenId'> & Pick<ReturnType<typeof usarFichasEInventario>, 'ownTokens' | 'map'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'openPin'>
 
@@ -152,7 +153,7 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
   // Estável: o quadro do espiar religa o Escape quando `onClose` muda.
   const closePeek = useCallback(() => connection.dismissPeek(), [connection])
   // MINHAS PISTAS: abrir o cartão do pino é ler — o host guarda a pista no Caderno.
-  const openPinCard = useCallback(
+  const abrirOCartao = useCallback(
     (pinId: string) => {
       setOpenTokenId(null)
       setOpenItemNoChaoId(null)
@@ -169,11 +170,13 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
       const estado = connection.getState()
       const pino = estado.map?.pins.find((p) => p.id === pinId)
       const mapaId = estado.map?.id
-      const dados = pino === undefined ? null : revelacaoDoPino(pino)
+      // PINO NOVO (31/12/2026): o papel dele já é o que se lê; a tela cheia só toca com a animação do lugar que o mestre pôs, e o papel vem depois.
+      const novo = pino?.estilo !== undefined
+      const dados = pino === undefined || (novo && pino.cenario === undefined) ? null : revelacaoDoPino(pino)
       if (pino !== undefined && dados !== null && mapaId !== undefined && deveTocarCenario(dados, mapaId, pinId)) {
         marcarCenarioVisto(mapaId, pinId)
         setOpenPinId(null)
-        cartaoDepoisDaRevelacaoRef.current = cartaoTemOQueFazer(pino) ? pinId : null
+        cartaoDepoisDaRevelacaoRef.current = novo || cartaoTemOQueFazer(pino) ? pinId : null
         abrirRevelacao({ ...dados, pinId })
         return
       }
@@ -181,6 +184,16 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
     },
     [connection, abrirRevelacao],
   )
+  // PINO NOVO (31/12/2026): o toque pergunta ao mestre, e o cartão abre com a resposta dele. O de antes abre na hora, como sempre.
+  const openPinCard = useCallback(
+    (pinId: string) => {
+      const novo = connection.getState().map?.pins.some(({ id, estilo }) => id === pinId && estilo !== undefined) === true
+      if (novo) connection.mandarPino({ type: 'pino.tocar', pinId })
+      else abrirOCartao(pinId)
+    },
+    [connection, abrirOCartao],
+  )
+  useAcontecimentosDosPinos(state.pinoAconteceu, state.map?.pins, abrirOCartao)
   // A ficha pode sumir do recorte (andou para o escuro, o mestre a escondeu)
   // ou virar do jogador com o cartão aberto: aí o cartão fecha sozinho.
   const openToken =

@@ -22,10 +22,15 @@ import { pecasDesenhadasNoAcervo } from '../../../puzzles/maquinas/pecasNoAcervo
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useDocumentosStore } from '../../../stores/documentosStore'
 import { useMapStore } from '../../../stores/mapStore'
+import { useMaoDosPinos } from '../../../stores/maoDosPinosStore'
+import { ultimoPassoNasOutrasCenas } from '../../../stores/trilhasDasCenas'
+import { ligarNaTrilha } from '../../../regras/pinos/trilha'
 import type { LugarDoDesafio, MapData, Pin } from '../../../types/map'
 import { raioDoToqueNoPapel } from '../../drawDocumentos'
 import { findPropAt } from '../../propInteraction'
-import type { Camera, Point } from '../../world'
+import type { CamadaDePinos } from '../../pinos/camadaDePinos'
+import { MAX_SCALE, zoomToScale, type Camera, type Point } from '../../world'
+import type { CameraOrigin } from '../../../stores/followStore'
 import { SELECT_ALL_RECT } from '../teclado'
 import { PIN_TAP_TOLERANCE_PX } from './folgas'
 
@@ -47,7 +52,12 @@ export interface ContextoDoAlvoDoClique {
   readonly gesto: EstadoDoGesto
   readonly pinosNoToque: (map: MapData) => PinosNoToque | undefined
   readonly selosDoPiso: (map: MapData) => Pin[]
+  readonly pinosNovos: Pick<CamadaDePinos, 'pinoEm' | 'tocar'>
+  readonly applyCamera: (next: Camera, origin: CameraOrigin) => void
 }
+
+/** Quanto o mapa se aproxima ao tocar num monte grande demais para um leque. */
+const APROXIMA_O_MONTE = 1.9
 
 export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
   /**
@@ -183,8 +193,30 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
   const pinAt = (map: MapData, point: Point) => {
     // Com o mapa (não só `hiddenLayers`): o olho do mestre na camada do PINO, a escolhida ou Anotações.
     const clickable = visiblePins(ctx.doPisoEmEdicao(map).pins, map).filter((pin) => !pin.hidden)
+    // O pino novo responde pelo desenho dele (`pixi/pinos/camadaDePinos.ts`); o que está dentro de um monte não responde sozinho.
+    const novo = ctx.pinosNovos.pinoEm(point)
+    const achado = novo === null ? undefined : clickable.find(({ id }) => id === novo)
+    if (achado !== undefined) return achado
     // O alvo é o pino como aparece: crescido no zoom afastado, com a folga limitada ao tamanho dele.
-    return findPinAt(clickable, point, pinTapTolerance(PIN_TAP_TOLERANCE_PX, ctx.camera.scale), pinSizeScale(ctx.camera.scale), pinSizeFloor(ctx.camera.scale))
+    return findPinAt(clickable.filter(({ estilo }) => estilo === undefined), point, pinTapTolerance(PIN_TAP_TOLERANCE_PX, ctx.camera.scale), pinSizeScale(ctx.camera.scale), pinSizeFloor(ctx.camera.scale))
+  }
+
+  /** O monte abre em leque; o que não cabe num leque aproxima o mapa. Com o leque aberto, o clique fora dele só o fecha. */
+  const tocarNosPinos = (point: Point): boolean => {
+    // "Ligar clicando no mapa": o clique num pino o põe no fio, ou tira.
+    const { ligando } = useMaoDosPinos.getState()
+    const { map, mudarPinosNoMapa } = useMapStore.getState()
+    const tocado = ligando === null ? null : pinAt(map, point)
+    if (ligando !== null && tocado !== null) {
+      mudarPinosNoMapa((agora) => ligarNaTrilha(agora, ligando, tocado.id, ultimoPassoNasOutrasCenas(ligando)))
+      return true
+    }
+    return ctx.pinosNovos.tocar(point, (centro) => {
+      const { x, y, scale } = ctx.camera
+      if (scale >= MAX_SCALE * 0.98) return false
+      ctx.applyCamera(zoomToScale(ctx.camera, { x: centro.x * scale + x, y: centro.y * scale + y }, Math.min(MAX_SCALE, scale * APROXIMA_O_MONTE)), 'gesto')
+      return true
+    })
   }
 
   /**
@@ -287,5 +319,5 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
     return expandToGroup(groups, item, (member) => !presa(member) && selectionHas(reachable, member))
   }
 
-  return { hitTestMap, seloAt, papelAt, marcarDesafioNoClique, marcarPapelNoClique, pinAt, abrirETalvezArrastarPino, itemDoTerrenoNoClique, clickSelectMap, selectionOnClick }
+  return { tocarNosPinos, hitTestMap, seloAt, papelAt, marcarDesafioNoClique, marcarPapelNoClique, pinAt, abrirETalvezArrastarPino, itemDoTerrenoNoClique, clickSelectMap, selectionOnClick }
 }

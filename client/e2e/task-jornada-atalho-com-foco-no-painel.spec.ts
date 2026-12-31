@@ -35,6 +35,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { abrirOsRecursosDoPino } from './helpers/pinoNovo'
 import { pickTool } from './helpers/tools'
 import { canvasDoMapa } from './helpers/canvasDoMapa'
 
@@ -168,6 +169,7 @@ test('(b) com o pino selecionado e o foco no painel dele, ? troca o tipo do pino
   await clicarNoMapa(page, ONDE_CRAVAR_O_PINO)
   await pickTool(page, 'Selecionar')
   await clicarNoMapa(page, ONDE_CRAVAR_O_PINO)
+  await abrirOsRecursosDoPino(page)
 
   const tipo = page.getByRole('radiogroup', { name: 'Tipo do pino' })
   await expect(tipo, 'tocar o pino com Selecionar não abriu o painel dele').toBeVisible({ timeout: TELA_MS })

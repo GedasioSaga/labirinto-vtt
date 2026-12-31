@@ -8,6 +8,7 @@ import type { SelectableHit } from '../../../lib/selectionHitTest'
 import type { SelectionItem, SelectionSet } from '../../../lib/selectionModel'
 import type { GuideOverlay, SmartGuide } from '../../../lib/smartGuides'
 import type { CameraOrigin } from '../../../stores/followStore'
+import type { CamadaDePinos } from '../../pinos/camadaDePinos'
 import type { FloorPiece, MapData, Pin, Region, TipoMobilia, Token, Wall } from '../../../types/map'
 import type { DrawingTool } from '../../../types/tools'
 import type { criarGestoDoAbismo } from '../../abismoNoEditor'
@@ -147,6 +148,9 @@ export interface ContextoDoPonteiro {
   laserPointer: Point | null
   readonly marcarDesafioNoClique: (map: MapData, ponto: Point) => boolean
   readonly marcarPapelNoClique: (map: MapData, ponto: Point) => boolean
+  /** OS PINOS NOVOS: o toque no monte ou com o leque aberto; `true` = o clique parou aqui. */
+  readonly tocarNosPinos: (ponto: Point) => boolean
+  readonly pinosNovos: CamadaDePinos
   readonly marqueeHint: ReturnType<typeof createMarqueeHintRenderer>
   readonly measurementIndicatorRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>
   readonly menuDoTokenRef: { readonly current: { tem: (tokenId: string) => boolean; abrir: (tokenId: string, x: number, y: number) => void } | undefined }

@@ -16,6 +16,7 @@ import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Token, Wall } from '../src/types/map'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
+import { abrirOsRecursosDoPino } from './helpers/pinoNovo'
 import { pickTool } from './helpers/tools'
 
 test.use({ trace: 'off', video: 'off' })
@@ -311,6 +312,7 @@ test('Água alta e baixa: a Alta barra a ponte, a Baixa deixa passar, e a alavan
   await mestre.mouse.click(naAlavanca.x, naAlavanca.y)
   await pickTool(mestre, 'Selecionar')
   await mestre.mouse.click(naAlavanca.x, naAlavanca.y)
+  await abrirOsRecursosDoPino(mestre)
   await mestre.getByRole('radiogroup', { name: 'Tipo do pino' }).getByRole('radio', { name: /Alavanca/ }).click()
   await mestre.getByRole('combobox', { name: 'Liga a' }).selectOption({ label: 'Lago 1' })
   await expect.poll(async () => (await lerAsAguas(mestre)).ligada, { message: '"Liga a" deveria ligar a alavanca ao lago', timeout: ESPERA }).not.toBeNull()

@@ -21,6 +21,7 @@ import type { PastilhasDasFichas } from '../condicoes/pastilhas'
 import type { LeiturasDoJogador } from '../../types/cenarioEFalas'
 import type { PapeisDosDocumentos } from '../../documentos/recorte'
 import type { Exploration } from '../exploration'
+import type { PinoPorAchar } from './pinoNovoParaJogador'
 import type { VisionRadius } from './raio'
 import type { Segment } from '../visibility'
 
@@ -212,6 +213,8 @@ export interface PlayerMapView {
    * agora" a todos alcança. NÃO SAI pela rede. Ausente = nenhum.
    */
   perguntasCaladas?: string[]
+  /** PINOS NOVOS: os escondidos que ela ainda não achou e que só isso segura (`pinoNovoParaJogador.ts`). NÃO SAI pela rede. Ausente = nenhum. */
+  pinosPorAchar?: PinoPorAchar[]
   /**
    * VULTO SEM DONO (0.6.39): ids das fichas deste recorte que saíram sem o rosto
    * (longe, no escuro) ou com outro nome posto pelo mestre. O host não pode

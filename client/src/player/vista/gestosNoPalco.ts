@@ -1,6 +1,7 @@
 /** Os gestos no palco da tela do jogador: toque, arrasto da câmera e da ficha, pinça, roda, sinal, laser, régua, nota, botão direito e toque longo (saíram do efeito do `PlayerView.tsx`, Fase 3). */
 import type { FederatedPointerEvent } from 'pixi.js'
 import { escolhaDoToque } from '../pinChooser'
+import { tocarNosPinos } from '../pinos/pinosNaCena'
 import { panBy, zoomAt } from '../../pixi/world'
 import { resolveMapWheel } from '../../pixi/wheelGesture'
 import { fireLongPress } from '../playerLongPress'
@@ -330,6 +331,8 @@ export function ligarGestosNoPalco(
         if (alvo !== null) mira(alvo)
         return
       }
+      // PINOS NOVOS: o monte abre em leque; com o leque aberto, o toque fora dele só o fecha.
+      if (tocarNosPinos(scene, drag.startX, drag.startY)) return
       // Mais de um pino sob o dedo: o jogador escolhe ("Aqui há 2 coisas").
       const escolha = escolhaDoToque(pinsAtScreen(scene, drag.startX, drag.startY))
       if (escolha.tipo === 'escolher' && latestRef.current.onPinsChoose !== undefined) {

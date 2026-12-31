@@ -99,6 +99,8 @@ import { AcervoDeItensPanel } from './AcervoDeItensPanel'
 import { AcervoDePuzzlesPanel } from './acervoDePuzzles/AcervoDePuzzlesPanel'
 import { AcervoDosJeitos } from './vida/AcervoDosJeitos'
 import { pinKindShowsIcon } from '../lib/pins'
+import { FichaDoPinoAberto } from './pinos/FichaDoPinoAberto'
+import { useColocacaoDoPreludio } from '../stores/colocacaoDoPreludio'
 import { DEFAULT_TEXT_FONT_FAMILY } from '../lib/drawingFactory'
 import { panelHeadingTool } from '../lib/toolProperties'
 import { useLayoutEffect, useRef } from 'react'
@@ -224,6 +226,7 @@ export function PropertiesPanel({
   // selecionados: a página não pode dizer "Nada selecionado" em cima do cartão deles.
   const algoSelecionado = selection.selection !== null || concealZone !== null || pinSelected
   // PINO SELECIONADO (fatia 12): a cabeça com o tipo, o nome e o Excluir, e a ficha própria.
+  const colocandoDoPreludio = useColocacaoDoPreludio((s) => s.pendente !== null)
   const pinoAberto = pinSelected && pin.pinId !== undefined && pin.description !== null ? { pinId: pin.pinId, description: pin.description } : null
   const ferramentaDaFicha = panelHeadingTool(activeTool, algoSelecionado)
   // A faixa da seleção remonta quando o item muda (o menu aberto não passa de um item para o outro).
@@ -594,18 +597,24 @@ export function PropertiesPanel({
               grade de ícones não faria nada nelas, então `iconChoice` fica
               nulo para as duas. */}
           {pinoAberto !== null ? (
-            <FichaDoPino
-              key={pinoAberto.pinId}
-              {...pin}
+            <FichaDoPinoAberto
               pinId={pinoAberto.pinId}
-              description={pinoAberto.description}
-              iconChoice={pinKindShowsIcon(pin.kind) ? { ...pinIcon, pinSelected } : null}
-              quemVe={groups.has('playerVisibility') ? playerSecret : null}
-              estadoDoPino={estadoDoPino}
+              deAntes={
+                <FichaDoPino
+                  key={pinoAberto.pinId}
+                  {...pin}
+                  pinId={pinoAberto.pinId}
+                  description={pinoAberto.description}
+                  iconChoice={pinKindShowsIcon(pin.kind) ? { ...pinIcon, pinSelected } : null}
+                  quemVe={groups.has('playerVisibility') ? playerSecret : null}
+                  estadoDoPino={estadoDoPino}
+                />
+              }
             />
           ) : (
             <>
-              <PinControls {...pin} iconChoice={pinKindShowsIcon(pin.kind) ? { ...pinIcon, pinSelected } : null} />
+              {/* Sem pino aberto, quem escolhe o próximo é a bandeja (`components/pinos/`); aqui só a espera do Prelúdio usa o tipo e o ícone. */}
+              {colocandoDoPreludio && <PinControls {...pin} iconChoice={pinKindShowsIcon(pin.kind) ? { ...pinIcon, pinSelected } : null} />}
               {estadoDoPino}
             </>
           )}

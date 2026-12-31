@@ -14,6 +14,7 @@ import { hasEnterText } from '../../lib/roomText'
 import { seloDoObjetoNoPonto } from '../../pixi/selosDosObjetos'
 import { regioesComContagem } from '../../lib/portasPorAtravessar'
 import { findTapTarget, type TapTarget } from '../tapTarget'
+import { pinosDeAntes, pinoNovoNoPonto } from '../pinos/pinosNaCena'
 import { findOtherTokenAt, findTappedOtherToken, portaSobAFicha } from '../tokenCard'
 import { DOOR_TAP_TOLERANCE_PX } from './constantes'
 import { folhagemFechada } from './copasNaCena'
@@ -53,7 +54,9 @@ export function criarToquesNaTela(
   function tapTargetAtScreen(scene: Scene, screenX: number, screenY: number): TapTarget {
     const map = latestRef.current.map
     const point = scene.world.toLocal({ x: screenX, y: screenY })
-    return findTapTarget(visiblePins(map.pins ?? [], map.hiddenLayers), portasNoPonto(scene, point), point, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
+    const novo = pinoNovoNoPonto(scene, map, point)
+    if (novo !== null) return { kind: 'pin', pinId: novo }
+    return findTapTarget(pinosDeAntes(visiblePins(map.pins ?? [], map.hiddenLayers)), portasNoPonto(scene, point), point, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
   }
 
   /**
@@ -67,8 +70,10 @@ export function criarToquesNaTela(
     const scale = scene.camera.scale
     // O pino à vista (no tamanho desenhado) ou, no lance de uma escada que leva a outro
     // andar, o pino invisível dela ("Subir"/"Descer"). Escada sem ligação não tem pino no recorte.
+    const novo = pinoNovoNoPonto(scene, map, point)
+    if (novo !== null) return novo
     const pin =
-      findPinAt(visiblePins(map.pins ?? [], map.hiddenLayers), point, pinTapTolerance(DOOR_TAP_TOLERANCE_PX, scale), pinSizeScale(scale), pinSizeFloor(scale)) ??
+      findPinAt(pinosDeAntes(visiblePins(map.pins ?? [], map.hiddenLayers)), point, pinTapTolerance(DOOR_TAP_TOLERANCE_PX, scale), pinSizeScale(scale), pinSizeFloor(scale)) ??
       findStairPinAt({ stairs: map.stairs, pins: map.pins ?? [], hiddenLayers: map.hiddenLayers }, point, DOOR_TAP_TOLERANCE_PX / scale)
     return pin === null ? null : pin.id
   }
@@ -252,8 +257,9 @@ export function criarToquesNaTela(
     const map = latestRef.current.map
     const point = scene.world.toLocal({ x: screenX, y: screenY })
     const scale = scene.camera.scale
+    const novo = pinoNovoNoPonto(scene, map, point)
     const ids = findPinsAt(
-      visiblePins(map.pins ?? [], map.hiddenLayers),
+      pinosDeAntes(visiblePins(map.pins ?? [], map.hiddenLayers)),
       point,
       pinTapTolerance(DOOR_TAP_TOLERANCE_PX, scale),
       pinSizeScale(scale),
@@ -261,6 +267,7 @@ export function criarToquesNaTela(
     ).map(
       (pin) => pin.id,
     )
+    if (novo !== null) ids.unshift(novo)
     // O pino invisível da escada que leva a outro andar entra por último, como em `pinAtScreen`.
     const stairPin = findStairPinAt({ stairs: map.stairs, pins: map.pins ?? [], hiddenLayers: map.hiddenLayers }, point, DOOR_TAP_TOLERANCE_PX / scale)
     return stairPin === null || ids.includes(stairPin.id) ? ids : [...ids, stairPin.id]

@@ -10,6 +10,7 @@ import type { NaCamada, PlayerSecret } from './camadas'
 import type { GatilhoDoMundo, RegraDeEstado } from './estadoDoMundo'
 import type { DadosDoItem, PinItem } from './itens'
 import type { NoPiso } from './pisos'
+import type { EstiloDoPino, PinoNaMesa, PinoNaTela, RegraDoPino } from './pinosDeIntencao'
 
 /**
  * "!" (aqui tem algo), "?" (investigue aqui), o pino de VIAGEM (a passagem
@@ -637,6 +638,14 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    * a CABINE DE TRANSPORTE chamada pelo jogador, que mora na aventura.
    */
   cabineContinua?: string
+  /** O PINO DE INTENÇÃO (31/12/2026): a cara nova. Ausente = o pino de antes, com o desenho e o efeito dele. Grava o formato 67. */
+  estilo?: EstiloDoPino
+  /** As frases e para quem ele existe. Só do mestre. */
+  regra?: RegraDoPino
+  /** Quem achou, quem abriu, usado, resolvido e as notas. Só do mestre; quem escreve é a sessão. */
+  mesa?: PinoNaMesa
+  /** SÓ NO RECORTE: como ela está com o pino novo. Nunca no arquivo. */
+  naMesa?: PinoNaTela
 }
 
 /**
@@ -695,4 +704,8 @@ export interface PinCard {
   icon?: PinIcon
   description: string
   image: string | null
+  /** PINO NOVO mostrado a quem não o tem na tela: a cara e o nome, sem lugar nenhum. */
+  nome?: string
+  cor?: string
+  estilo?: EstiloDoPino
 }

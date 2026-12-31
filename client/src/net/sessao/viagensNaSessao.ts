@@ -8,7 +8,7 @@ import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { type Token, type MapData, type Pin, type TokenContract } from '../../types/map'
 import { exitPassageOf, isArrivalOnly, travelExitOf, resolvePinTravel, SAIDA_PRINCIPAL, acceptsLockedExitRequest, exitLabelsOf, sameDestination } from '../../lib/pinTravel'
 import { keyForPin } from '../../lib/doorKey'
-import { isLockClosed } from '../../lib/pinLock'
+import { estaTrancado } from '../../regras/pinos/quemVe'
 import { cabineNaParada, cabineAposViagem, cabineDaParada } from '../../lib/cabine'
 import { leaveVehicle, vehicleDrivenBy, vehicleOf } from '../../lib/vehicle'
 import { cenasDeDentro } from '../../lib/veiculo/mapaDeDentro'
@@ -204,9 +204,9 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
       }
       if (keyHolder === null && !passaCadeado) return unavailable
     }
-    // Fechadura com segredo ainda fechada: ninguém passa, pelo mesmo `unavailable`.
+    // Fechadura com segredo ainda fechada, ou o item que o pino pede ainda por mostrar: ninguém passa, pelo mesmo `unavailable`.
     // Quem abre é a combinação certa (`handlePinAnswer`), não o pedido.
-    if (isLockClosed(pin)) return unavailable
+    if (estaTrancado(pin)) return unavailable
     // Chegada oculta (mão única) não leva de volta. O recorte já não a manda,
     // mas a recusa não depende da névoa: mesmo motivo genérico.
     if (isArrivalOnly(pin)) return unavailable

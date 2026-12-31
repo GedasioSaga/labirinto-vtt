@@ -31,6 +31,7 @@ export type PedidosDeNotasEPistas = Pick<
   | 'dismissNote'
   | 'dismissShownPin'
   | 'cenarioLido'
+  | 'mandarPino'
   | 'dismissAwayNotes'
   | 'markNotebookRead'
   | 'openRoomText'
@@ -73,6 +74,11 @@ export function criarPedidosDeNotasEPistas(ctx: ContextoDasNotasEPistas): Pedido
       return ctx.send({ type: 'cenario.lido', pinId })
     },
 
+    mandarPino(message) {
+      if (ctx.state.status !== 'playing' || !(ctx.state.map?.pins ?? []).some(({ id }) => id === message.pinId)) return false
+      return ctx.send(message)
+    },
+
     dismissAwayNotes() {
       const shown = ctx.state.awayNotes
       if (shown === undefined) return
@@ -102,7 +108,8 @@ export function criarPedidosDeNotasEPistas(ctx: ContextoDasNotasEPistas): Pedido
       const pin = ctx.state.map?.pins.find((p) => p.id === pinId)
       // Cartão vazio ("O mestre ainda não escreveu nada") não é pista: nem pede.
       // "?" FALAS (P5): o "?" com entradas tem o texto nelas, e o `description` vem vazio.
-      if (pin === undefined || (pin.description.trim() === '' && !isPlayerSafePinImage(pin.image) && pin.falasVisiveis === undefined)) return false
+      // Pino novo: quem conta a leitura é o toque (`mandarPino`); o `clue.read` contaria outra vez.
+      if (pin === undefined || pin.estilo !== undefined || (pin.description.trim() === '' && !isPlayerSafePinImage(pin.image) && pin.falasVisiveis === undefined)) return false
       return ctx.send({ type: 'clue.read', pinId })
     },
 
