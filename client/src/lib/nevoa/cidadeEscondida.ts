@@ -6,7 +6,7 @@
  */
 import { LADO_DO_BLOCO, blocoCom, lerBlocoDoQuintal, lugarDoBloco, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { dentroDaBorda, type BordaDoMapa } from '../../regras/bordaDoMapa'
-import { dentroDoContorno, pontoMaisPerto } from '../../regras/cidade/contas'
+import { dentroDoContorno, pontoMaisPerto, type Cantos } from '../../regras/cidade/contas'
 import { MEIO_AQUEDUTO, cantosDoMonumento } from '../../regras/cidade/imperio/obstaculos'
 import { pilhaPrincipal } from '../../regras/cidade/imperio/pilhasDaCidade'
 import { ehPortaDeObra, portasSemPredio } from '../../regras/cidade/imperio/portasDasObras'
@@ -37,11 +37,12 @@ const doCampo = (p: PecaDoQuintal, bairros: CidadeDoMapa['bairros']): boolean =>
 
 /**
  * O bloco sem as peças do lugar escondido; `null` = não sobrou nenhuma. Nada saiu: o próprio bloco. `bairros`: o escondido é a
- * zona oculta, e o campo em volta deles fica; ausente = a sala secreta, onde ela não vê nem o chão.
+ * zona oculta, e o campo em volta deles fica; ausente = a sala secreta, onde ela não vê nem o chão. `lotes`: os dos monumentos que
+ * saíram (`lotesQueSairam`), com o jardim e o piso deles.
  */
-export function blocoSemOEscondido(bloco: BlocoDoQuintal, grade: number, escondido: Escondido, bairros?: CidadeDoMapa['bairros']): BlocoDoQuintal | null {
+export function blocoSemOEscondido(bloco: BlocoDoQuintal, grade: number, escondido: Escondido, bairros?: CidadeDoMapa['bairros'], lotes: readonly Cantos[] = []): BlocoDoQuintal | null {
   const pecas = lerBlocoDoQuintal(bloco)
-  const restam = pecas.filter((p) => !escondido(pontoDaPeca(p, grade)) || (bairros !== undefined && doCampo(p, bairros)))
+  const restam = pecas.filter((p) => !lotes.some((lote) => dentroDoContorno(lote, p.x, p.y)) && (!escondido(pontoDaPeca(p, grade)) || (bairros !== undefined && doCampo(p, bairros))))
   if (restam.length === pecas.length) return bloco
   return restam.length === 0 ? null : blocoCom(bloco.id, restam)
 }
@@ -127,6 +128,16 @@ function obrasForaDeLa(cidade: CidadeDoMapa, chave: string, mora: Mora, naZona: 
   })
 }
 
+/** O terreno de cada monumento de que não ficou parte nenhuma em `obras`. */
+export function lotesQueSairam({ obras: antes = [], monumentos = [] }: ObrasDaCidade, { obras = [] }: Pick<CidadeDoMapa, 'obras'>): readonly Cantos[] {
+  if (obras.length === antes.length) return []
+  const ficaram = new Set(obras)
+  return monumentos.map((m) => cantosDoMonumento(m)).filter((lote) => {
+    const dele = antes.filter(([[, x, y]]) => dentroDoContorno(lote, x, y))
+    return dele.length > 0 && !dele.some((o) => ficaram.has(o))
+  })
+}
+
 const NENHUM: ReadonlySet<string> = new Set()
 
 /**
@@ -177,7 +188,8 @@ function semOQueMoraLa(cidade: CidadeDoMapa, chave: string, mora: Mora, escondid
   const { grade } = cidade
   const { obras, monumentos } = obrasForaDeLa(cidade, chave, mora, bordaNaZona !== undefined)
   const casas = cidade.casas.filter((c) => !casaMora(lugarDaCasa(c), grade, mora))
-  const quintal = cidade.quintal.flatMap((b) => blocoSemOEscondido(b, grade, escondido, bordaNaZona === undefined ? undefined : cidade.bairros) ?? [])
+  const lotes = bordaNaZona === undefined ? [] : lotesQueSairam(cidade, { obras })
+  const quintal = cidade.quintal.flatMap((b) => blocoSemOEscondido(b, grade, escondido, bordaNaZona === undefined ? undefined : cidade.bairros, lotes) ?? [])
   const { muralhas } = cidade
   const muros = muralhas?.flatMap((m) => (bordaNaZona === undefined ? muralhaSemAsDeLa(m, grade, mora) : muralhaComAZona(m, grade, mora, escondido, bordaNaZona)) ?? [])
   const mesmosMuros = muros === undefined || muralhas === undefined || (muros.length === muralhas.length && muros.every((m, i) => m === muralhas[i]))

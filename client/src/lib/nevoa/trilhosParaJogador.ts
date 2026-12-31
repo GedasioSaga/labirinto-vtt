@@ -47,8 +47,9 @@ interface PedacoAVista {
 
 /**
  * A RÉGUA ÚNICA do trilho em lugar escondido, para o recorte e para a sala secreta que o mestre apaga: a que termina lá dentro acaba na
- * entrada; a que só atravessa segue inteira, como o rio e a trilha; `null` = nada dela aparece. Vários lugares saem na ordem da lista,
- * cada um do que o anterior deixou: a linha que atravessa a sala e acaba na zona colada nela para na entrada da sala.
+ * entrada; a que só atravessa segue inteira, como o rio e a trilha; a que só passa um pouco das duas paredes mora lá; `null` = nada dela
+ * aparece. Vários lugares saem na ordem da lista, cada um do que o anterior deixou: a linha que atravessa a sala e acaba na zona colada
+ * nela para na entrada da sala.
  */
 function pedacoAVista(linha: LinhaDoTrilho, escondidos: readonly Escondido[], grid: number): PedacoAVista | null {
   const n = linha.pos.length - 1
@@ -68,6 +69,11 @@ function pedacoAVista(linha: LinhaDoTrilho, escondidos: readonly Escondido[], gr
       if (quantasFora * 2 >= fora.length) continue
       // A última amostra da volta é a primeira de novo.
       ;[a, b] = maiorPedacoAberto(fora.slice(0, -1))
+    } else {
+      const [entra, sai] = [fora.indexOf(false), fora.lastIndexOf(false)]
+      // De amostra de fora a amostra de fora, como a sobra logo abaixo.
+      const pontas = [noS(de + Math.max(0, entra - 1)) - noS(de), noS(ate) - noS(Math.min(ate, de + sai + 1))]
+      if (quantasFora * 2 < fora.length && !fora.slice(entra, sai).includes(true) && pontas.every((sobra) => sobra < SOBRA_MINIMA * grid)) return null
     }
     if (noS(de + b) - noS(de + a) < SOBRA_MINIMA * grid) return null
     inteira = inteira && !volta && a === 0 && b === fora.length - 1
