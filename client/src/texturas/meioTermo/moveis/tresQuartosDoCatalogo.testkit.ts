@@ -119,6 +119,8 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     'montanhaRussa', 'picadeiro', 'arquibancadaEmArco', 'palcoDeTeatro', 'fonteDancante',
     // A Marinha de guerra (31/12/2026): a muralha com andar e as peças de 5 a 13 casas.
     'muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao', 'bateriaEmArco', 'docaSeca', 'guindasteDeCais', 'torreDeComando', 'rampaDeBarcos', 'celaDoMar',
+    // O frostpunk (31/12/2026): as de 4 a 10 casas.
+    'geradorCentral', 'tuboGigante', 'portaoDeEngrenagem', 'serrariaAVapor', 'siloComFaixa', 'casaDeLata',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai

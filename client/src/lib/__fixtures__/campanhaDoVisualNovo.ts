@@ -25,6 +25,7 @@ import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import { linhaDaAgua } from '../../regras/relevo/noMapa'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
+import type { LugarNoMapa } from '../../types/mapa/lugares'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
 import type { Estacao } from '../../types/mapa/estacoes'
 import type { Trem } from '../../types/mapa/trens'
@@ -388,6 +389,14 @@ const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua
 const PONTE_DO_FAROL = obraDoFarol('rua_da_ponte', [{ x: 200, y: 160 }, { x: 760, y: 160 }], { travessia: 'pedra', deAntes: 'auto', trechos: [['pedra', 110, 450]] })
 const CAIS_DO_FAROL = obraDoFarol('rua_do_cais', [{ x: 64, y: 256 }, { x: 320, y: 256 }], { feitio: 'cais', mar: -1, trechos: [['cais', 0, 256]] })
 
+/** O frostpunk (31/12/2026): o gerador com o calor da ficha, a neve no telhado e o lugar pronto com a neve e o calor que o mestre pediu. */
+const GERADOR_DO_FRIO = movel('p_gerador_do_frio', 'geradorCentral', 14, 3, { mobiliaVersao: 'baixo', efeitos: { calor: { valor: 7 } } })
+const CASA_NEVADA = sala('r_casa_nevada', 'Casa nevada', retangulo(11, 6, 3, 3), { room: { shape: 'rect', name: 'Casa nevada', telhado: { forma: 'duasAguas', neve: 45 } } })
+const LUGAR_DO_FRIO: LugarNoMapa = {
+  id: 'lugar_do_frio', tipo: 'postoNaNevasca', tamanho: 'pequeno', cor: 'azul', entrada: 1, gente: 'pouca', semente: 77, estado: 'parada', hora: 'noite', neve: 'pouca', calor: 7,
+  x: 11 * CASA, y: 2 * CASA, largura: 6 * CASA, altura: 8 * CASA, pecas: [{ tipo: 'sala', id: 'r_casa_nevada' }, { tipo: 'objeto', id: 'p_gerador_do_frio' }],
+}
+
 export function cenaDoFarol(): MapData {
   return {
     ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA),
@@ -396,7 +405,9 @@ export function cenaDoFarol(): MapData {
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
-    props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO],
+    props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO, GERADOR_DO_FRIO],
+    regions: [CASA_NEVADA],
+    lugares: [LUGAR_DO_FRIO],
     pins: [ALAVANCA_SEM_AVISO],
     // O mato na beira só desta água, desta trilha, deste caminho e das pintadas (24/12/2026).
     bordas: { beira: { ligado: true, valor: 50 }, pintada: { ligado: false, valor: 50 } },
