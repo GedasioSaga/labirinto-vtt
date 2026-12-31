@@ -153,7 +153,7 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
     ouvintes.aoTrovejar?.(doRaio.forca, doRaio.atraso)
   }
 
-  function cairAgora({ numero, forca, atraso, ponto: sabido, jaAcendeu = false, mudo = false }: RaioNaFila, t: number): void {
+  function cairAgora({ numero, forca, atraso, ponto: sabido, jaAcendeu = false, mudo }: RaioNaFila, t: number): void {
     // O lugar pode ter chegado enquanto ele esperava a vez.
     const ponto = sabido ?? (numero === undefined ? undefined : lugares.get(numero))
     if (numero !== undefined) {
@@ -167,7 +167,7 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
       // Com o botão do mouse apertado, a tela que anda levaria junto o que ele arrasta.
       const treme = (vazia() ? SEM_ATMOSFERA : mostrando).tremor * forca * (ponto === undefined ? 0.5 : 1)
       if (treme > 0.02 && cena.efeitos && !semMovimento() && !tela.matches(':active')) tremer(tela, false, TREMOR.seguros.map((k) => k * TREMOR.ate * treme), TREMOR.duracaoMs)
-      if (!mudo) trovejar(forca, atraso, ponto)
+      if (mudo !== true) trovejar(forca, atraso, ponto)
     }
     if (ponto !== undefined && cena.efeitos) raios.cair({ ...ponto, forca, semente }, t)
   }

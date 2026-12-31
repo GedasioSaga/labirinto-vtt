@@ -21,7 +21,7 @@ const mapa = (partes: Partial<MapData> = {}): MapData => ({ ...createEmptyMap('m
 const quadrado: FormaDaArea = { tipo: 'retangulo', x: 500, y: 500, largura: 400, altura: 400 }
 const area = (partes: Partial<AreaDeRaios> = {}): AreaDeRaios => ({ ...areaNova('a', quadrado, 0), ...partes })
 const cantos = (x1: number, y1: number, x2: number, y2: number) => [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }]
-const casa = (extra: Partial<Region> = {}): Region => ({ id: 'casa', points: cantos(450, 450, 950, 950), tag: '', fillColor: '#2b2b2b', fillPattern: 'solid', data: {}, room: { width: 10, height: 10, roof: true }, ...extra })
+const casa = (extra: Partial<Region> = {}): Region => ({ id: 'casa', points: cantos(450, 450, 950, 950), tag: '', fillColor: '#2b2b2b', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Casa', roof: true }, ...extra })
 const paredes: Wall[] = cantos(450, 450, 950, 950).map((p, i, todos) => ({ id: `p${i}`, x1: p.x, y1: p.y, x2: todos[(i + 1) % 4].x, y2: todos[(i + 1) % 4].y, blocksLight: true, blocksMove: true, door: null }))
 const objeto = (mobilia: Prop['mobilia'], x: number, y: number, extra: Partial<Prop> = {}): Prop => ({ id: mobilia ?? 'o', src: '', x, y, width: 50, height: 50, linkedMapPath: null, mobilia, ...extra })
 const naRocha = (map: MapData): MapData => {
