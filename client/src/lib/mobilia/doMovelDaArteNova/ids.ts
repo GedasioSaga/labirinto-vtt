@@ -139,7 +139,8 @@ export type IdDoVulcao = (typeof IDS_DO_VULCAO)[number]
 export const IDS_DA_MARINHA_DE_GUERRA = [
   'muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao', 'porticoDeEntrada', 'bateriaEmArco', 'canhaoGiratorioDuplo', 'casamata', 'torreDeComando',
   'docaSeca', 'guindasteDeCais', 'portaoDoMar', 'correnteDoPorto', 'estatuaDoAlmirante', 'obstaculosDeTreino', 'arquibancadaDeFormatura', 'armarioDeArmas',
-  'bancadaDeRancho', 'painelDeComando',
+  'bancadaDeRancho', 'painelDeComando', 'minaMaritima', 'periscopio', 'quadroDePatentes', 'rampaDeBarcos', 'celaDoMar', 'sireneDeAlarme',
+  'boiaDeAmarrar',
 ] as const
 export type IdDaMarinhaDeGuerra = (typeof IDS_DA_MARINHA_DE_GUERRA)[number]
 

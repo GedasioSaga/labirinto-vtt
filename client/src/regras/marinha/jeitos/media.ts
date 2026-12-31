@@ -54,7 +54,7 @@ export function baseMedia(jeito: 'patio' | 'doca', semente: number, [W, H]: Pont
   }
   if (faltam > 0) o.faltou(faltam === 1 ? 'uma bateria' : `${faltam} baterias`)
   enfeitar(o, muro, patio, [
-    ...(daDoca ? [E.radar] : [E.estatua, E.antena]), E.mastro, E.altoFalantes, E.treino, E.holofotes(4), E.caixaDAgua, E.canteiros(daDoca ? 2 : 4), E.gerador, E.sacos(3), E.bancos(4), E.morteiros(3),
+    ...(daDoca ? [E.radar] : [E.estatua, E.antena]), E.mastro, E.altoFalantes, E.treino, E.sino, E.alvos(2), E.holofotes(4), E.caixaDAgua, E.canteiros(daDoca ? 2 : 4), E.gerador, E.sacos(3), E.bancos(4), E.morteiros(3),
   ])
   cargas(o, muro, daDoca ? 9 : 6)
   if (noMar) pedrasDaCosta(o, terra, 16)

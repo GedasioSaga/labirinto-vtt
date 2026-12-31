@@ -321,4 +321,11 @@ export const PERFIS_DA_ARTE_NOVA = {
   armarioDeArmas: DE_MESA,
   bancadaDeRancho: DE_MESA,
   painelDeComando: DE_MESA,
+  minaMaritima: DE_MESA,
+  periscopio: DE_MESA,
+  quadroDePatentes: DE_MESA,
+  rampaDeBarcos: DE_MESA,
+  celaDoMar: DE_MESA,
+  sireneDeAlarme: DE_MESA,
+  boiaDeAmarrar: DE_MESA,
 } as const satisfies Record<IdDaArteNova, PerfilDoTresQuartos>

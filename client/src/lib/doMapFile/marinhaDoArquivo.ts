@@ -4,14 +4,17 @@ import {
   type BaseNoMapa, type JeitoDaBase, type PecaDaBase,
 } from '../../types/mapa/marinha'
 import type { MapData } from '../../types/map'
+import { nomeDaBase } from '../../regras/marinha/escolhas'
 import { isRecord } from '../fio/validar'
+import { LETRAS_DO_PORTICO } from '../mobilia/letreiros'
 import { normalizarImagemDaPintura } from '../mobilia/pintura'
 
 const TETO_DE_BASES = 60
 /** A ilha inteira põe perto de duas mil. */
 const TETO_DE_PECAS = 8000
 export const TETO_DA_GUARNICAO = 60
-export const TETO_DO_NOME_DA_BASE = 40
+/** O nome vai na placa do pórtico: o que não cabe nela não entra na lista. */
+export const TETO_DO_NOME_DA_BASE = LETRAS_DO_PORTICO
 /** A peça que recebe a imagem do mestre no pátio: é por ela que o recorte da imagem é conferido. */
 export const PECA_DA_IMAGEM = 'circuloDePouso'
 
@@ -47,11 +50,12 @@ function lerBase(v: unknown): BaseNoMapa[] {
   const [estado, entrada] = [daLista(ESTADOS_DA_BASE, v.estado), daLista(ENTRADAS_DA_BASE, v.entrada)]
   if (jeito === undefined || tamanho === undefined || emblema === undefined || canhoesDeQuem === undefined || entorno === undefined || hora === undefined || estado === undefined || entrada === undefined) return []
   const { id, nome, x, y, largura, altura, semente, faixa, telhado, guarnicao, marca, placa, piso, pecas } = v
-  if (!texto(id) || !texto(nome, TETO_DO_NOME_DA_BASE) || !cor(faixa) || !cor(telhado) || !texto(marca) || !Array.isArray(pecas)) return []
+  if (!texto(id) || typeof nome !== 'string' || !cor(faixa) || !cor(telhado) || !texto(marca) || !Array.isArray(pecas)) return []
   if (!numero(x) || !numero(y) || !numero(largura) || !numero(altura) || !numero(semente) || !numero(guarnicao) || largura <= 0 || altura <= 0) return []
   const [predios, canhoes, imagem] = [contagem(PREDIOS_DA_BASE, v.predios), contagem(LUGARES_DO_CANHAO, v.canhoes), normalizarImagemDaPintura(PECA_DA_IMAGEM, v.imagem)]
+  // O nome que o mestre apagou volta ao da semente: sem isso a base sairia da lista, com as peças dela no mapa.
   return [{
-    id, nome, tipo, jeito, tamanho, faixa, telhado, emblema, ...(imagem === undefined ? {} : { imagem }),
+    id, nome: nome.trim() === '' ? nomeDaBase({ tipo, semente }) : nome.slice(0, TETO_DO_NOME_DA_BASE), tipo, jeito, tamanho, faixa, telhado, emblema, ...(imagem === undefined ? {} : { imagem }),
     ...(predios === undefined ? {} : { predios }), ...(canhoes === undefined ? {} : { canhoes }), canhoesDeQuem, entorno, hora,
     guarnicao: Math.min(TETO_DA_GUARNICAO, Math.max(0, Math.floor(guarnicao))), estado, entrada, semente: Math.floor(semente), x, y, largura, altura, marca,
     ...(texto(placa) ? { placa } : {}), pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca),

@@ -42,7 +42,7 @@ export function baseSimples(jeito: 'vigia' | 'fortim', semente: number, [W, H]: 
     if ((jeito === 'fortim' && bateria(o, em, alvo, 'canhaoLongo', 5, praiaLivre)) || bateria(o, em, alvo, 'casamata', 5, praiaLivre)) faltam -= 1
   }
   if (faltam > 0) o.faltou(faltam === 1 ? 'uma bateria' : `${faltam} baterias`)
-  enfeitar(o, muro, patio, [E.mastro, E.holofotes(2), jeito === 'vigia' ? E.sinais : E.morteiros(2), E.sacos(2), E.gerador, E.bancos(1)])
+  enfeitar(o, muro, patio, [E.mastro, E.holofotes(2), jeito === 'vigia' ? E.sinais : E.morteiros(2), E.sacos(2), E.gerador, E.sino, E.bancos(1)])
   cargas(o, muro, 3)
   if (noMar) pedrasDaCosta(o, terra, 9)
   verdeEmVolta(o, terra, 16, praiaLivre, 0.15)

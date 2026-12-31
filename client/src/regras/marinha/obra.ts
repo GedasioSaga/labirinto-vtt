@@ -65,8 +65,6 @@ export interface ObjetoDaBase {
   readonly canhao?: true
   /** Leva o nome da base no letreiro. */
   readonly placa?: true
-  /** Leva o emblema que o mestre escolheu. */
-  readonly emblema?: true
   readonly andar?: number
 }
 
@@ -135,7 +133,6 @@ export interface JeitoDoObjeto {
   readonly folga?: number
   readonly canhao?: true
   readonly placa?: true
-  readonly emblema?: true
   readonly andar?: number
 }
 
@@ -213,11 +210,11 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   }
   const cabe = (tipo: TipoMobilia, em: Ponto, { giro, versao, lados, folga }: JeitoDoObjeto = {}): boolean => cabeCaixa(em, lados ?? tamanho(tipo, versao), giro, folga)
   /** Põe a peça sem perguntar: quem chama já sabe que cabe, ou a quer em cima de outra (o canhão na muralha). */
-  const peca = (tipo: TipoMobilia, em: Ponto, { giro = 0, versao, lados = tamanho(tipo, versao), canhao, placa, emblema, andar }: JeitoDoObjeto = {}): void => {
+  const peca = (tipo: TipoMobilia, em: Ponto, { giro = 0, versao, lados = tamanho(tipo, versao), canhao, placa, andar }: JeitoDoObjeto = {}): void => {
     if (andar === undefined) ocupados.push(ocupar(em, lados, giro))
     objetos.push({
       tipo, em: [curto(em[0]), curto(em[1])], giro: girado(giro), lados: [curto(lados[0]), curto(lados[1])], ...(versao === undefined ? {} : { versao }),
-      ...(canhao === undefined ? {} : { canhao }), ...(placa === undefined ? {} : { placa }), ...(emblema === undefined ? {} : { emblema }), ...(andar === undefined ? {} : { andar }),
+      ...(canhao === undefined ? {} : { canhao }), ...(placa === undefined ? {} : { placa }), ...(andar === undefined ? {} : { andar }),
     })
   }
   /** Põe a peça aqui ou no lugar livre mais perto, até `ate` casas; `null` = não coube. `serve` = onde ela pode ficar. */

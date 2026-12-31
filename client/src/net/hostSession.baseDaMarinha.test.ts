@@ -41,6 +41,7 @@ function oQueSai(em: { readonly x: number; readonly y: number }): { readonly fio
   const comMapa = saida.map((o) => o.msg).filter((m): m is Extract<HostMessage, { type: 'snapshot' | 'delta' }> => m.type === 'snapshot' || m.type === 'delta')
   return { fio: JSON.stringify([...entrada, ...saida]), recebido: JSON.parse(JSON.stringify(comMapa[comMapa.length - 1] ?? {})).map }
 }
+const NO_PATIO: ReadonlySet<string> = new Set(['estatuaDoAlmirante', 'obstaculosDeTreino', 'posteDeAltoFalantes', 'sireneDeAlarme', 'holofoteDeVigia', 'pilhaDeBalasDeCanhao', 'laranjeiraEmCanteiro', 'bancoDePraca', 'sacosDeAreia', 'geradorDeFora', 'caixaDAguaElevada'])
 const tipos = (m: MapData | undefined): (string | undefined)[] => (m?.props ?? []).map((p) => p.mobilia)
 
 describe('a base da Marinha na tela da jogadora', () => {
@@ -53,7 +54,9 @@ describe('a base da Marinha na tela da jogadora', () => {
     expect(portao.recebido?.gente ?? [], 'a gente vista do portão').toEqual([])
 
     const noAlto = oQueSai(map.props.filter((p) => p.mobilia === 'muralhaReta').reduce((m, p) => (Math.hypot(p.x - portico.x, p.y - portico.y) < Math.hypot(m.x - portico.x, m.y - portico.y) ? p : m)))
-    expect(tipos(noAlto.recebido)).toContain('estatuaDoAlmirante')
+    // Qual peça do pátio aparece muda com a planta: o que vale é o alto mostrar bem mais do que o portão.
+    const doPatio = (m: MapData | undefined): number => tipos(m).filter((t) => t !== undefined && NO_PATIO.has(t)).length
+    expect(doPatio(noAlto.recebido), 'o pátio visto do alto').toBeGreaterThan(doPatio(portao.recebido) + 2)
     expect(tipos(noAlto.recebido), 'a cama da cela vista do alto').not.toContain('catreDeFerro')
 
     const cama = peca('catreDeFerro')

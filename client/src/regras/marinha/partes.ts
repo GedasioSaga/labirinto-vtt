@@ -77,6 +77,8 @@ export function porCais(o: Obra, { caixa, ponta, raiz }: Pick<ReturnType<typeof 
   if (bote && cabeNaAgua(doBote)) o.peca('bote', doBote, { giro: girado(apontarPara(raiz, ponta) + o.torto(0, 6)) })
   const daBoia = naAgua(-2, (meia + 3) * -lado)
   if (cabeNaAgua(daBoia)) o.peca('boiaDeSinal', daBoia)
+  const deAmarrar = naAgua(4.6, (meia + 3.4) * -lado)
+  if (cabeNaAgua(deAmarrar)) o.peca('boiaDeAmarrar', deAmarrar)
   // Na beira do cais: o que se carrega e descarrega.
   const naBeira = (d: number, t: number): Ponto => naAgua(d, t)
   if (meia > 1.5) {
@@ -92,7 +94,7 @@ export function porPatio(o: Obra, em: Ponto, raio: number, portao: Ponto): void 
   const faixa = (x0: number, y0: number, x1: number, y1: number, material: string): void => o.canteiro([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], material, 0)
   if (portao[1] - em[1] > raio) faixa(em[0] - meia, em[1] + raio * 0.5, em[0] + meia, portao[1] - 2, 'laje-de-base-faixa-azul-em-pe')
   if (Math.abs(portao[0] - em[0]) > 1) faixa(Math.min(em[0], portao[0]) - meia, portao[1] - 2.25, Math.max(em[0], portao[0]) + meia, portao[1] - 1.75, 'laje-de-base-faixa-azul')
-  o.peca('circuloDePouso', em, { emblema: true, lados: [raio * 1.7, raio * 1.7] })
+  o.peca('circuloDePouso', em, { lados: [raio * 1.7, raio * 1.7] })
   o.caminho(1.3, null, [portao, [em[0], Math.min(portao[1], em[1] + raio)]])
   o.visita(em)
 }
@@ -180,7 +182,10 @@ export const ENFEITES_DO_PATIO = {
   sacos: (n: number): Enfeite => e('sacosDeAreia', n, { jeito: { versao: 'emCurva' } }),
   tanque: e('tanqueDeCombustivel', 1, { noMuro: true }),
   caixaDAgua: e('caixaDAguaElevada', 1, { noMuro: true, jeito: { folga: 0.8 } }),
-  morteiros: (n: number): Enfeite => e('pilhaDeBalasDeCanhao', n),
+  morteiros: (n: number): Enfeite => e('pilhaDeBalasDeCanhao', n, { jeito: { versao: 'noBerco' } }),
+  sirene: e('sireneDeAlarme', 1, { deFrente: true }),
+  sino: e('sinoNoSuporte', 1, { deFrente: true, jeito: { versao: 'deAlarme' } }),
+  alvos: (n: number): Enfeite => e('alvoDeArcoEFlecha', n, { noMuro: true, jeito: { versao: 'deTiro' } }),
   comando: e('torreDeComando', 1, { deFrente: true, jeito: { versao: 'nova', folga: 1.2 } }),
 } as const // as const: cada um tem a forma dele
 

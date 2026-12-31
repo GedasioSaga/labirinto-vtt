@@ -96,7 +96,7 @@ export function comOTipo(escolhas: EscolhasDaBase, tipo: TipoDeBase): EscolhasDa
 
 const NOMES = {
   simples: ['Posto', 'Vigia', 'Fortim'],
-  media: ['Base', 'Guarnição', 'Destacamento'],
+  media: ['Base', 'Guarnição', 'Batalhão'],
   gigante: ['Arsenal', 'Quartel', 'Estaleiro'],
   fortaleza: ['Fortaleza', 'Forte', 'Cidadela'],
   ilha: ['Ilha', 'Ilha', 'Porto'],

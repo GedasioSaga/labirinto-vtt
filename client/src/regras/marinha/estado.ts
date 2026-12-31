@@ -11,11 +11,11 @@ type Versoes = Readonly<Partial<Record<TipoMobilia, string>>>
 const GASTAS: Versoes = {
   muralhaReta: 'gasta', muralhaPortao: 'gasta', torreaoComFaixa: 'gasto', muralhaTorre: 'gasta', bateriaEmArco: 'gasta', casamata: 'gasta', torreDeComando: 'gasta', guindasteDeCais: 'gasto', torreFarol: 'gasta', circuloDePouso: 'gasta',
   obstaculosDeTreino: 'gasto', arquibancadaDeFormatura: 'gasta', holofoteDeVigia: 'gasto', bandeiraComprida: 'gasta', tapeteComBarra: 'gasto', bancadaDeRancho: 'limpa', armarioDeArmas: 'vazio', painelDeComando: 'desligado',
-  consoleDeControle: 'desligado', geradorDeFora: 'enferrujado', docaSeca: 'vazia', posteDeAltoFalantes: 'torto',
+  consoleDeControle: 'desligado', geradorDeFora: 'enferrujado', docaSeca: 'vazia', posteDeAltoFalantes: 'torto', periscopio: 'recolhido',
 }
 const QUEBRADAS: Versoes = {
   ...GASTAS, muralhaReta: 'rompida', portaoDaBase: 'arrombado', portaoDoMar: 'arrombado', correnteDoPorto: 'partida', canhaoGiratorioDuplo: 'quebrado', estatuaDoAlmirante: 'derrubada', holofoteDeVigia: 'quebrado',
-  bancadaDeRancho: 'revirada', armarioDeArmas: 'arrombado', painelDeComando: 'quebrado', antenaMastro: 'torta', torreDeHastes: 'enferrujada', antenaGiratoria: 'enferrujada',
+  bancadaDeRancho: 'revirada', armarioDeArmas: 'arrombado', painelDeComando: 'quebrado', antenaMastro: 'torta', torreDeHastes: 'enferrujada', antenaGiratoria: 'enferrujada', periscopio: 'quebrado', sireneDeAlarme: 'quebrada',
 }
 /** Quanto da base muda, em cada estado. */
 const PARTE: Readonly<Record<EstadoDaBase, { readonly gastas: number; readonly quebradas: number; readonly semTeto: number; readonly entulho: number; readonly mato: number }>> = {
@@ -55,8 +55,8 @@ export function comOEstado(planta: PlantaDaBase, { estado, semente, emblema }: P
     if (quebrada !== undefined && a < quebradas && !escada(o)) return { ...o, versao: quebrada }
     const gasta = GASTAS[o.tipo]
     if (gasta !== undefined && b < gastas && !escada(o) && (estado !== 'emUso' || DE_QUEM_USA.has(o.tipo))) return o.tipo === 'muralhaTorre' ? o : { ...o, versao: gasta }
-    // O emblema nosso numa torre ou outra, e nunca em todas.
-    if (o.tipo === 'muralhaPortao' && emblema !== 'nenhum') return { ...o, versao: 'comEmblema' }
+    // O portão só tem lugar para o nosso emblema: com a imagem do mestre ou sem nenhum, ele fica liso.
+    if (o.tipo === 'muralhaPortao' && emblema === 'nosso') return { ...o, versao: 'comEmblema' }
     return o
   })
   const predios = planta.predios.map((p) => (sorte() < semTeto && p.tipo !== 'torre' ? { ...p, semTeto: true as const } : p)) // as const: a marca só existe ligada

@@ -199,6 +199,8 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   guindasteDeCais: [22, 49, 22, 55], portaoDoMar: [49, 59, 48, 59], 'portaoDoMar/aberto': [49, 59, 58, 59], correnteDoPorto: [9, 12, 9, 12], 'correnteDoPorto/comBoias': [9, 12, 12, 12],
   estatuaDoAlmirante: [26, 32, 11, 32], 'estatuaDoAlmirante/derrubada': [4, 6, 49, 40], obstaculosDeTreino: [26, 15, 26, 12], arquibancadaDeFormatura: [53, 52, 12, 52],
   armarioDeArmas: [29, 29, 33, 29], bancadaDeRancho: [14, 21, 13, 21], 'bancadaDeRancho/revirada': [14, 21, 24, 21], painelDeComando: [34, 34, 20, 34],
+  minaMaritima: 11, periscopio: [40, 50, 46, 50], 'periscopio/recolhido': [11, 11, 17, 11], 'periscopio/quebrado': [40, 50, 45, 40], quadroDePatentes: 7, rampaDeBarcos: [8, 13, 7, 0],
+  celaDoMar: [39, 39, 33, 39], 'celaDoMar/arrombada': [39, 39, 52, 39], sireneDeAlarme: [42, 53, 42, 53], 'sireneDeAlarme/quebrada': [46, 53, 32, 32], boiaDeAmarrar: 8,
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

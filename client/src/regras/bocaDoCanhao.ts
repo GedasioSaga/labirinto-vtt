@@ -30,6 +30,8 @@ const NO_DESENHO: Readonly<Record<string, BocaNoDesenho | undefined>> = {
   canhaoDeMuralha: { ao: 1.45, alto: 0.85, largura: 3, altura: 1.5 },
   // Dois canos: o meio entre eles.
   canhaoGiratorioDuplo: { ao: 1.9, alto: 0.5, largura: 4, altura: 2 },
+  // A casamata: a boca é a do cano que sai da fresta.
+  casamata: { ao: 2.16, alto: 0.55, largura: 4.4, altura: 3.4 },
   canhaoLongo: { ao: 3.9, alto: 2.35, largura: 8, altura: 1 },
   canhaoDeCasamata: { ao: 2.4, alto: 0.95, largura: 5, altura: 2 },
   canhao: { ao: 0.9, largura: 2, altura: 1 },

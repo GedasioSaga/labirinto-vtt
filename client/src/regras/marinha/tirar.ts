@@ -6,7 +6,7 @@ import { comAsMuralhasNoLugar } from '../muralha/seguir'
 import { cenaDoRelevo, comOGestoNoRelevo } from '../relevo/noMapa'
 
 export function semABase(map: MapData, base: BaseNoMapa): MapData {
-  const ids = new Set(base.pecas.map((p) => p.id))
+  const ids = new Set(base.pecas.filter((p) => p.tipo !== 'relevo').map((p) => p.id))
   const fica = <T extends { readonly id: string }>(lista: readonly T[]): T[] => lista.filter(({ id }) => !ids.has(id))
   const bases = (map.basesDaMarinha ?? []).filter((b) => b.id !== base.id)
   const { basesDaMarinha: _antes, ...resto } = map
@@ -19,9 +19,12 @@ export function semABase(map: MapData, base: BaseNoMapa): MapData {
     ...(map.gente === undefined ? {} : { gente: map.gente.filter((area) => !ids.has(area.id) && !ids.has(area.sala)) }),
     ...(bases.length === 0 ? {} : { basesDaMarinha: bases }),
   }
-  const semMorro = (map.alturas ?? []).filter((a) => a.formas.some((f) => ids.has(f.id))).map(pisoDe).reduce((atual, piso) => {
+  // O número da forma do relevo recomeça em cada andar: o '1' do térreo não é o '1' de cima, que pode ser do mestre.
+  const morros = new Map<number, Set<string>>()
+  for (const { tipo, id, piso = pisoDe(base) } of base.pecas) if (tipo === 'relevo') morros.set(piso, (morros.get(piso) ?? new Set<string>()).add(id))
+  const semMorro = [...morros].reduce((atual, [piso, saem]) => {
     const { piso: andar } = cenaDoRelevo(atual, piso)
-    return comOGestoNoRelevo(atual, piso, { piso: { ...andar, formas: andar.formas.filter((f) => !ids.has(f.id)) }, id: null, avisos: [] }).map
+    return comOGestoNoRelevo(atual, piso, { piso: { ...andar, formas: andar.formas.filter((f) => !saem.has(f.id)) }, id: null, avisos: [] }).map
   }, sem)
   return comAsMuralhasNoLugar(semMorro)
 }

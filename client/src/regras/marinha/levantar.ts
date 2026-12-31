@@ -3,12 +3,13 @@ import { corProntaDaAgua } from '../../lib/agua/dados'
 import { buildRegionFromPoints, buildRoomEdgeWalls, buildWallFromDraft } from '../../lib/drawingFactory'
 import { addDoorOnWall, createEmptyMap, setRoomRoofStyle } from '../../lib/mapFactory'
 import { criarMovel } from '../../lib/mobilia'
+import { normalizarImagemDaPintura } from '../../lib/mobilia/pintura'
 import { aceitaPintura, camposDaPintura, pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { comPeriodoFixo } from '../../lib/periodo'
 import { buildStairFromDraft } from '../../lib/stairs'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
-import type { Agua, Carimbo, FloorPiece, FloorShape, MapData, Prop, Region, Stair, TipoMobilia, Wall } from '../../types/map'
+import type { Agua, Carimbo, FloorPiece, FloorShape, MapData, MaterialDaParede, Prop, Region, Stair, TipoMobilia, Wall } from '../../types/map'
 import type { BaseNoMapa, EntradaDaBase, EscolhasDaBase, PecaDaBase, TipoDePecaDaBase } from '../../types/mapa/marinha'
 import type { AreaDeGente } from '../../types/mapa/vida'
 import { canhaoPadraoDaPeca } from '../canhao'
@@ -23,14 +24,24 @@ import { marcaDaBase } from './marca'
 import type { ObjetoDaBase, PlantaDaBase, PredioNaPlanta } from './obra'
 
 /** O muro fino barra quem anda e deixa ver por cima. */
-const MURO = { material: 'pedra-branca-com-faixa', semFaixa: 'concreto', espessura: 0.9 } as const // as const: ids fixos
+const MURO = { material: 'pedra-branca-com-faixa', espessura: 0.9 } as const // as const: id fixo
 const PAREDE_DO_PREDIO = { material: 'concreto', espessura: 0.3 } as const // as const: id fixo
 const PAREDE_DA_TORRE = { material: 'pedra-de-fortaleza', espessura: 0.6 } as const // as const: id fixo
 const PAREDE_DA_CASA = { material: 'taipa', espessura: 0.28 } as const // as const: id fixo
+/** O terraço da torre tem ameia em vez de parede: é por ela que se vê e se atira. */
+const PARAPEITO_DO_TERRACO = { material: 'pedra-com-ameias-brancas', espessura: 0.7 } as const // as const: id fixo
+const PAREDE_DE_GALA = { material: 'azul-marinho-com-rodape', espessura: 0.36 } as const // as const: id fixo
+const PAREDE_DE_CHAPA = { material: 'casco-rebitado', espessura: 0.36 } as const // as const: id fixo
+/** Os prédios que se reconhecem pela parede; os outros são de concreto. */
+const PAREDE_DE_CADA: Readonly<Partial<Record<PredioNaPlanta['tipo'], { readonly material: MaterialDaParede; readonly espessura: number }>>> = {
+  torre: PAREDE_DA_TORRE, casa: PAREDE_DA_CASA, comando: PAREDE_DE_GALA, almirante: PAREDE_DE_GALA, hangar: PAREDE_DE_CHAPA, oficina: PAREDE_DE_CHAPA,
+}
 const DIVISORIA = 0.2
 /** O que tem letreiro nunca fica de cabeça para baixo; o mastro e o farol não giram. */
 const COM_LETREIRO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['porticoDeEntrada'])
 const DE_FRENTE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['mastroComBandeiraDaMarinha', 'antenaMastro', 'torreDeHastes', 'mastroDeSinais', 'torreFarol', 'circuloDePouso', 'boiaDeSinal'])
+/** As peças que mostram o emblema, com a versão sem ele. A gasta já o perdeu. */
+const SEM_EMBLEMA: Readonly<Partial<Record<TipoMobilia, string>>> = { circuloDePouso: 'lisa', torreFarol: 'lisa', bandeiraComprida: 'lisa', tapeteComBarra: 'liso' }
 /** A cor do telhado escolhida vale para o que tem telhado de telha, pedra e chapa; a palha da vila fica como é. */
 const TETO_PINTADO: ReadonlySet<ModeloDoTeto> = new Set<ModeloDoTeto>(['telhas', 'ardosia', 'metal', 'tabuinhas'])
 const TETOS_DA_VILA: readonly ModeloDoTeto[] = ['telhas', 'palha', 'tabuinhas', 'telhas', 'madeira']
@@ -85,7 +96,7 @@ export function levantarABase(map: MapData, { piso, escolhas, planta, origem: [o
     const daCasa = p.tipo === 'casa'
     const modelo = daCasa ? TETOS_DA_VILA[(casasDaVila + escolhas.semente) % TETOS_DA_VILA.length] : p.teto
     if (daCasa) casasDaVila += 1
-    const parede = p.tipo === 'torre' ? PAREDE_DA_TORRE : daCasa ? PAREDE_DA_CASA : PAREDE_DO_PREDIO
+    const parede = p.tipo === 'torre' && semTeto ? PARAPEITO_DO_TERRACO : (PAREDE_DE_CADA[p.tipo] ?? PAREDE_DO_PREDIO)
     const sala: Region = { ...buildRegionFromPoints(novoId(), cantos), room: { shape: 'rect', name: p.nome, roof: !semTeto, nameHiddenFromPlayers: true }, ...andar }
     const deFora = buildRoomEdgeWalls(sala.id, cantos, cantos.map(novoId)).map((w): Wall => ({ ...w, material: parede.material, thickness: parede.espessura * grid, ...andar, ...(p.tipo === 'torre' && semTeto ? { blocksLight: false } : {}) }))
     const deDentro = p.divisorias.map(([a, b]): Wall => ({ ...buildWallFromDraft(novoId(), no(a), no(b)), material: parede.material, thickness: DIVISORIA * grid, ...andar }))
@@ -112,7 +123,7 @@ export function levantarABase(map: MapData, { piso, escolhas, planta, origem: [o
   }
   planta.predios.forEach(levantarPredio)
   const deFabrica = faixa.toLowerCase() === CORES_DA_FAIXA[0].cor
-  const muros = planta.muros.map((m): Wall => ({ ...buildWallFromDraft(novoId(), no(m.de), no(m.ate)), material: deFabrica ? MURO.material : MURO.semFaixa, thickness: MURO.espessura * grid, blocksLight: false, blocksMove: true, ...doAndar() }))
+  const muros = planta.muros.map((m): Wall => ({ ...buildWallFromDraft(novoId(), no(m.de), no(m.ate)), material: MURO.material, ...(deFabrica ? {} : { color: faixa }), thickness: MURO.espessura * grid, blocksLight: false, blocksMove: true, ...doAndar() }))
   const walls = [...casa.walls, ...muros]
 
   let placa: string | undefined
@@ -120,8 +131,9 @@ export function levantarABase(map: MapData, { piso, escolhas, planta, origem: [o
     const base = criarMovel(o.tipo, no(o.em), grid, novoId())
     const virado = DE_FRENTE.has(o.tipo) ? 0 : (o.giro + entrada * 90) % 360
     const graus = COM_LETREIRO.has(o.tipo) && virado > 90 && virado < 270 ? (virado + 180) % 360 : virado
-    const comEmblema = o.emblema === true && o.versao !== 'gasta'
-    const versao = comEmblema ? (emblema === 'nenhum' ? 'lisa' : emblema === 'imagem' && imagem !== undefined ? 'imagemSua' : 'comEmblema') : o.versao
+    const semEmblema = SEM_EMBLEMA[o.tipo]
+    const daImagem = semEmblema === undefined || o.versao !== undefined || emblema !== 'imagem' ? undefined : normalizarImagemDaPintura(o.tipo, imagem)
+    const versao = semEmblema === undefined || o.versao !== undefined ? o.versao : emblema === 'nenhum' ? semEmblema : daImagem === undefined ? 'comEmblema' : 'imagemSua'
     // A 1ª versão não vai ao arquivo: gravada aqui, a base aberta do disco pareceria mexida.
     const gravada = normalizarVersaoDoMovel(o.tipo, versao)
     const antes = pinturaEmVigor({ mobilia: o.tipo, ...(gravada === undefined ? {} : { mobiliaVersao: gravada }) })
@@ -130,7 +142,7 @@ export function levantarABase(map: MapData, { piso, escolhas, planta, origem: [o
     return {
       ...base, width: Math.round(o.lados[0] * grid * 100) / 100, height: Math.round(o.lados[1] * grid * 100) / 100, ...doAndar(o.andar), ...(graus === 0 ? {} : { rotation: graus }), ...(gravada === undefined ? {} : { mobiliaVersao: gravada }),
       ...(campos.cor === null ? {} : { mobiliaCor: campos.cor }), ...(campos.corDaLinha === null ? {} : { mobiliaCorDaLinha: campos.corDaLinha }),
-      ...(versao === 'imagemSua' && imagem !== undefined ? { mobiliaImagem: imagem } : {}), ...(o.placa === true ? { luminoso: { texto: dados.nome } } : {}),
+      ...(daImagem === undefined ? {} : { mobiliaImagem: daImagem }), ...(o.placa === true ? { luminoso: { texto: dados.nome } } : {}),
       ...(o.canhao !== true || canhoesDeQuem === 'enfeite' || QUEBRADOS.has(versao ?? '') ? {} : { canhao: { ...canhaoPadraoDaPeca(o.tipo), ...(canhoesDeQuem === 'inimigo' ? { lado: 'inimigo', quem: 'mestre' } as const : {}) } }), // as const: dois valores da lista
     }
   }
@@ -158,7 +170,11 @@ export function levantarABase(map: MapData, { piso, escolhas, planta, origem: [o
   }
   const morros: string[] = []
   for (const m of planta.morros) {
-    const { map: comMorro, id } = comOGestoNoRelevo(feito, piso, porMontanha(cenaDoRelevo(feito, piso), { ...no(m.em), raio: m.raio * grid, semente: escolhas.semente, altura: m.altura, andares: m.andares, escadas: true }))
+    const cena = cenaDoRelevo(feito, piso)
+    // O relevo se mede em quadrados do mapa em que ele nasceu, e não em px.
+    const { grade } = cena.piso
+    const { x, y } = no(m.em)
+    const { map: comMorro, id } = comOGestoNoRelevo(feito, piso, porMontanha(cena, { x: x / grade, y: y / grade, raio: (m.raio * grid) / grade, semente: escolhas.semente, altura: m.altura, andares: m.andares, escadas: true }))
     feito = comMorro
     if (id !== null) morros.push(id)
   }
@@ -171,7 +187,7 @@ export function levantarABase(map: MapData, { piso, escolhas, planta, origem: [o
     ...de('relevo', morros.map((id) => ({ id, piso }))),
   ]
   const base: BaseNoMapa = {
-    ...escolhas, id: dados.id, nome: dados.nome, x: ox * grid, y: oy * grid, largura: largura * grid, altura: altura * grid, ...(placa === undefined ? {} : { placa }), marca: marcaDaBase(feito, pecas), pecas, ...doAndar(),
+    ...escolhas, id: dados.id, nome: dados.nome, x: ox * grid, y: oy * grid, largura: largura * grid, altura: altura * grid, ...(placa === undefined ? {} : { placa }), marca: marcaDaBase(feito, pecas, piso), pecas, ...doAndar(),
   }
   return { map: { ...feito, basesDaMarinha: [...(feito.basesDaMarinha ?? []).filter((b) => b.id !== base.id), base] }, base }
 }

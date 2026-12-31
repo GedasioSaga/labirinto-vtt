@@ -305,5 +305,12 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     armarioDeArmas: valor(m.armarioDeArmas),
     bancadaDeRancho: valor(m.bancadaDeRancho),
     painelDeComando: valor(m.painelDeComando),
+    minaMaritima: valor(m.minaMaritima),
+    periscopio: valor(m.periscopio),
+    quadroDePatentes: valor(m.quadroDePatentes),
+    rampaDeBarcos: valor(m.rampaDeBarcos),
+    celaDoMar: valor(m.celaDoMar),
+    sireneDeAlarme: valor(m.sireneDeAlarme),
+    boiaDeAmarrar: valor(m.boiaDeAmarrar),
   }
 }

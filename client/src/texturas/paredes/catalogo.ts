@@ -465,6 +465,26 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     descricao: 'Vidro vulcânico negro-violeta em blocos lascados, com rachaduras acesas em algumas pedras.',
     receita: { fiadasAte: [15, 44], passo: { porFundura: 1.9, min: 15, max: 34 }, varia: 0.45, funde: 0.15, junta: 1.2, tremor: 0, bisel: 1.6, luz: 0.5, sombra: 0.32, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
   },
+  // As bases da Marinha (31/12/2026), no FIM pela semente das juntas. Montam como as da casa de máquinas: a almofada, a emenda da chapa e o dente
+  // da ameia caem inteiros na peça.
+  {
+    id: 'azul-marinho-com-rodape',
+    nome: 'Azul-marinho com rodapé',
+    descricao: 'Parede de dentro pintada de azul-marinho, com almofadas rasas, friso de latão e rodapé branco dos dois lados.',
+    receita: DA_CASA_DE_MAQUINAS,
+  },
+  {
+    id: 'casco-rebitado',
+    nome: 'Casco rebitado',
+    descricao: 'Chapa cinza de costado de navio, com fiadas de rebite, emendas aparafusadas e um pouco de ferrugem.',
+    receita: DA_CASA_DE_MAQUINAS,
+  },
+  {
+    id: 'pedra-com-ameias-brancas',
+    nome: 'Pedra com ameias brancas',
+    descricao: 'Muro de laje com um dente branco a cada meia casa, dos dois lados, e a seteira entre eles.',
+    receita: { ...DA_CASA_DE_MAQUINAS, modulo: 32 },
+  },
 ]
 
 /** O que a lista mostra: os antigos, só para a parede que ainda os usa. */

@@ -26,10 +26,10 @@ import { contato, ruido, SOMBRA_X, SOMBRA_Y, type Cena, type MaterialDaPeca, typ
 import { PREGO, QUARTO, type ContextoDoMovel, type MontarMovel } from './contexto'
 
 /** A tinta verde-oliva dos caixotes (saturação HSV ~0,32) e a madeira crua que aparece na lasca. */
-const VERDE: MaterialDaPeca = { classe: 'liso', rgb: [0x6a, 0x73, 0x4e] }
+export const VERDE: MaterialDaPeca = { classe: 'liso', rgb: [0x6a, 0x73, 0x4e] }
 const MADEIRA_DA_LASCA: Rgb = [0xae, 0x92, 0x68]
 /** A tinta do estêncil: amarelo-palha, meio transparente (a tinta verde aparece por baixo). */
-const ESTENCIL: MaterialDaPeca = { classe: 'liso', rgb: [0xd8, 0xc8, 0x86] }
+export const ESTENCIL: MaterialDaPeca = { classe: 'liso', rgb: [0xd8, 0xc8, 0x86] }
 const TINTA: OpcoesDaPeca = { tabua: 0, bisel: 0, contorno: 0, alfa: 0.82, suave: 0.25 }
 /** As ferragens (fechos), o latão dos cartuchos e o cobre da ponta. */
 const FERRO: MaterialDaPeca = { classe: 'metal', rgb: rgb(tomDoMeio('ferro', 0.95)) }
@@ -38,7 +38,7 @@ const COBRE: MaterialDaPeca = { classe: 'metal', rgb: [0xa8, 0x74, 0x56] }
 /** O fundo do caixote aberto, na sombra das paredes. */
 const FUNDO: MaterialDaPeca = { classe: 'liso', rgb: [0x3e, 0x3c, 0x2e] }
 /** A lata de munição: chapa de ferro pintada de oliva mais cinza que o caixote. */
-const LATA: MaterialDaPeca = { classe: 'metal', rgb: [0x63, 0x69, 0x51] }
+export const LATA: MaterialDaPeca = { classe: 'metal', rgb: [0x63, 0x69, 0x51] }
 /** O escuro em que o pixel escuro demais é levantado: o oliva na sombra (com a nogueira, a junta saía marrom). */
 const ESCURO_DO_OLIVA: Rgb = [0x3e, 0x42, 0x30]
 

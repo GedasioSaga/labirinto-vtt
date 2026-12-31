@@ -24,9 +24,9 @@ import { naOrdemDeDesenho } from './vistaTresQuartos'
  */
 
 const GRADE = 40
-/** As seis cores da rocha enrugada e a escorada; depois delas, as três da casa de máquinas (`steampunk.test.ts`) e as seis com a pedra da caverna. */
+/** As seis cores da rocha enrugada e a escorada; depois delas, as três da casa de máquinas (`steampunk.test.ts`) as seis com a pedra da caverna e as três da Marinha no fim. */
 const PAREDES_DO_SUBSOLO = 7
-const PAREDES_DEPOIS = 14
+const PAREDES_DEPOIS = 17
 
 /** Os nomes do pedido que são peça do menu Objeto. Vários são nomes do dia a dia de uma versão, não o rótulo da peça. */
 const NA_BUSCA_DO_OBJETO: readonly (readonly [string, TipoMobilia])[] = [

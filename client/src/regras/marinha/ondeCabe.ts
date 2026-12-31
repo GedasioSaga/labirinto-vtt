@@ -2,7 +2,8 @@
 import { MAP_SIDE_MAX } from '../../lib/mapFactory'
 import type { MapData } from '../../types/map'
 import type { Ponto } from '../cidade/contas'
-import { ocupacaoDoMapa, contador } from '../lugares/terrenoLivre'
+import { ocupacaoDoMapa, contador, type Ocupacao } from '../lugares/terrenoLivre'
+import { alturaNoPonto } from '../relevo/altura'
 import { semChaoNenhum } from '../relevo/noMapa'
 
 export interface Queda {
@@ -12,19 +13,33 @@ export interface Queda {
   readonly vazio: boolean
 }
 
-const vazio = (map: MapData): boolean => semChaoNenhum(map) && map.walls.length === 0 && map.props.length === 0 && (map.carimbos ?? []).length === 0 && map.lines.length === 0
+/** Nada do mestre: nem chão, nem peça, nem ficha, nem morro. */
+const vazio = (map: MapData): boolean =>
+  semChaoNenhum(map) && [map.walls, map.props, map.lines, map.tokens, map.pins, map.lights, map.stairs, map.markers, map.carimbos ?? []].every((lista) => lista.length === 0) && (map.alturas ?? []).every((andar) => andar.formas.length === 0)
+
+/** A beira do relevo do mestre toma a casa: no plano, em cima ou embaixo, a base cabe. */
+function comAsBeiras(map: MapData, piso: number, { colunas, linhas, m }: Ocupacao): void {
+  if (map.alturas === undefined) return
+  const altura = (c: number, l: number): number => alturaNoPonto(map, { x: (c + 0.5) * map.grid, y: (l + 0.5) * map.grid }, piso)
+  let deCima = Array.from({ length: colunas }, (_, c) => altura(c, 0))
+  for (let l = 0; l < linhas; l += 1) {
+    const daqui = l === 0 ? deCima : Array.from({ length: colunas }, (_, c) => altura(c, l))
+    for (let c = 0; c < colunas; c += 1) if (daqui[c] !== deCima[c] || (c > 0 && daqui[c] !== daqui[c - 1])) m[l * colunas + c] = 1
+    deCima = daqui
+  }
+}
 
 export function ondeCaiABase(map: MapData, piso: number, [w, h]: Ponto, alvo: Ponto): Queda | null {
   const [L, A] = [Math.ceil(map.width), Math.ceil(map.height)]
   if (vazio(map)) return { em: [Math.max(0, Math.floor((L - w) / 2)), Math.max(0, Math.floor((A - h) / 2))], cresceu: w > L || h > A, vazio: true }
   if (w <= L && h <= A) {
     const ocupado = ocupacaoDoMapa(map, piso)
-    // As outras bases são da Marinha, e não estão na conta comum: o terreno delas inteiro é delas. O morro também.
+    // As outras bases são da Marinha, e não estão na conta comum: o terreno delas inteiro é delas.
     const tomar = (x0: number, y0: number, x1: number, y1: number): void => {
       for (let l = Math.max(0, Math.floor(y0)); l < Math.min(ocupado.linhas, Math.ceil(y1)); l += 1) ocupado.m.fill(1, l * ocupado.colunas + Math.max(0, Math.floor(x0)), l * ocupado.colunas + Math.min(ocupado.colunas, Math.ceil(x1)))
     }
     for (const b of map.basesDaMarinha ?? []) tomar(b.x / map.grid, b.y / map.grid, (b.x + b.largura) / map.grid, (b.y + b.altura) / map.grid)
-    for (const { formas } of map.alturas ?? []) for (const f of formas) if (f.tipo === 'montanha') tomar((f.x - f.raio) / map.grid, (f.y - f.raio) / map.grid, (f.x + f.raio) / map.grid, (f.y + f.raio) / map.grid)
+    comAsBeiras(map, piso, ocupado)
     const conta = contador(ocupado)
     let melhor: { readonly em: Ponto; readonly d: number } | null = null
     const passo = Math.max(1, Math.round(Math.max(L, A) / 160))

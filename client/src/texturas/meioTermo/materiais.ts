@@ -1330,6 +1330,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   muralhaReta: [], muralhaQuina: [], muralhaTorre: [], muralhaPortao: [], porticoDeEntrada: [], bateriaEmArco: [], canhaoGiratorioDuplo: [], casamata: [],
   torreDeComando: [], docaSeca: [], guindasteDeCais: [], portaoDoMar: [], correnteDoPorto: [], estatuaDoAlmirante: [], obstaculosDeTreino: [],
   arquibancadaDeFormatura: [], armarioDeArmas: [], bancadaDeRancho: [], painelDeComando: [],
+  minaMaritima: [], periscopio: [], quadroDePatentes: [], rampaDeBarcos: [], celaDoMar: [], sireneDeAlarme: [], boiaDeAmarrar: [],
   casaNaCinza: [lugar('telha', 'Telhado', ['barro', 'ardosia', ...MADEIRAS], 'barro'), lugar('madeira', 'Vigas', MADEIRAS, 'nogueira'), lugar('pedra', 'Pedra', ROCHAS, 'granito')],
 }
 

@@ -283,6 +283,12 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   carrossel: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 6, altura: 6 } }, { id: 'doisAndares', nome: 'De dois andares', tamanho: { largura: 6, altura: 6 } }, { id: 'enferrujado', nome: 'Enferrujado, parado', tamanho: { largura: 6, altura: 6 } }] },
   coreto: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 5, altura: 5 } }, { id: 'deFerro', nome: 'De ferro', tamanho: { largura: 5, altura: 5 } }] },
   barracaDeJogosDaFeira: { rotulo: 'Versão', opcoes: [{ id: 'pequena', nome: 'Pequena' }, { id: 'tiroAoAlvo', nome: 'Tiro ao alvo', tamanho: { largura: 3, altura: 2 } }, { id: 'argolas', nome: 'Argolas', tamanho: { largura: 3, altura: 2 } }, { id: 'pescaria', nome: 'Pescaria', tamanho: { largura: 3, altura: 2 } }] },
+  // As bases da Marinha (31/12/2026): a 1ª de cada uma é a de antes, igual.
+  beliche: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'daTropa', nome: 'Da tropa' }] },
+  sinoNoSuporte: { rotulo: 'Versão', opcoes: [{ id: 'daPraca', nome: 'Da praça' }, { id: 'deAlarme', nome: 'De alarme' }] },
+  caixasDeMunicao: { rotulo: 'Versão', opcoes: [{ id: 'deCampanha', nome: 'De campanha' }, { id: 'daMarinha', nome: 'Da Marinha' }] },
+  pilhaDeBalasDeCanhao: { rotulo: 'Versão', opcoes: [{ id: 'noQuadro', nome: 'No quadro de madeira' }, { id: 'noBerco', nome: 'No berço de ferro' }] },
+  alvoDeArcoEFlecha: { rotulo: 'Versão', opcoes: [{ id: 'dePalha', nome: 'De palha' }, { id: 'deTiro', nome: 'De tiro' }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.

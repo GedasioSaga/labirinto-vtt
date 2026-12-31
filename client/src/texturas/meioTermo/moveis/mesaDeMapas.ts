@@ -13,7 +13,8 @@ import { COURO_AZUL, COURO_PARDO, dentro, DO_PONTEIRO, FUNDO_DO_MOSTRADOR, LATAO
 import { caixa, elipse } from './formas'
 import type { MaterialDaPeca } from './motor'
 
-const ALTO = 32
+/** O alto do tampo, em px de 56 por casa. */
+export const ALTO = 32
 
 /** A mesa com o mapa aberto, segura nos cantos por pesos de latão. */
 export function porMesaComMapa(o: Obra, a: number, b: number, tampo: Rgb | MaterialDaPeca, metal: Rgb): void {

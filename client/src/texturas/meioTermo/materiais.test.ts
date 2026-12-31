@@ -1040,6 +1040,13 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       armarioDeArmas: [],
       bancadaDeRancho: [],
       painelDeComando: [],
+      minaMaritima: [],
+      periscopio: [],
+      quadroDePatentes: [],
+      rampaDeBarcos: [],
+      celaDoMar: [],
+      sireneDeAlarme: [],
+      boiaDeAmarrar: [],
       casaNaCinza: ['telha:barro', 'madeira:nogueira', 'pedra:granito'],
     })
   })

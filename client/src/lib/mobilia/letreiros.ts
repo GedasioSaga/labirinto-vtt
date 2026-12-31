@@ -43,8 +43,10 @@ export interface LetreiroDoTipo {
 /** O nome fica no mesmo lugar nas três versões que voam; no destruído, no pedaço de casco que sobrou inteiro. */
 const nomeNoCasco = (lugar: LugarDoLetreiro, caido: LugarDoLetreiro): LetreiroDoTipo => ({ rotulo: 'Nome no casco', estilo: 'pintada', letras: 24, deFabrica: '', lugares: { novo: lugar, gasto: lugar, avariado: lugar, [DESTRUIDO]: caido } })
 
-/** A tábua do portal do passeio, por dentro das lâmpadas. */
+/** Quantas letras cabem na placa do pórtico da base: é também o tamanho do nome dela. */
+export const LETRAS_DO_PORTICO = 28
 const NA_PLACA_DO_PORTICO: LugarDoLetreiro = { x: 0, y: 0.18, largura: 2.86, altura: 0.5, alto: 1.27, giro: 0 }
+/** A tábua do portal do passeio, por dentro das lâmpadas. */
 const NA_TABUA: LugarDoLetreiro = { x: 0, y: -0.04, largura: 3.5, altura: 0.6, alto: 0.93, giro: 0 }
 
 const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
@@ -107,7 +109,7 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
   porticoDeEntrada: {
     rotulo: 'Nome da base',
     estilo: 'pintada',
-    letras: 28,
+    letras: LETRAS_DO_PORTICO,
     deFabrica: '',
     lugares: { comPlaca: NA_PLACA_DO_PORTICO, gasto: { ...NA_PLACA_DO_PORTICO, giro: 0.07 } },
   },

@@ -3,7 +3,7 @@
  * porto. Px de 56 por casa. A PROA fica à direita, como em todo barco do programa; o navio é nosso, sem bandeira nem nome de lugar nenhum.
  */
 import { ACO, naRepeticao, sorteado, type Obra, type Pincel } from '../apoioDaLoja'
-import { dentro, LATAO, noEmblema, puxar } from '../apoioDaTransmissao'
+import { dentro, LATAO, puxar } from '../apoioDaTransmissao'
 import { corDoVidro, ESPUMA } from '../basesNoCeu/apoio'
 import { mais, rgbDe, type Cor } from '../dirigiveis/apoio'
 import { barra, caixa, cadeia, capsula, elipse, menos, poligono, uniao, type Forma, type Ponto } from '../formas'
@@ -46,8 +46,8 @@ function porNavio(o: Obra, corpo: Cor, faixa: Cor, ligado: boolean, z: number): 
   o.chapa(comFolga(doCasco(-6), 8), z + 0.3, FULIGEM, 1, { camada: 2, alfa: 0.36, contorno: 0, bisel: 0, suave: 9 })
   o.bloco(casco, z, z + 30, corpo, 2, { camada: 3, bisel: 3, contorno: 0.6, frente: 0.94, pincel: juntos(faixaNoLado(z + 14, z + 22, faixa), comTempo(0.12, 2)) })
   o.bloco(doCasco(8), z + 26, z + 31, CONVES, 4, { camada: 3, bisel: 1.6, contorno: 0.52, pincel: emTabuas(8, 5) })
-  // O emblema da casa no convés da proa e a âncora com o cabrestante.
-  o.chapa(elipse(170, 0, 27, 27), z + 31.4, faixa, 6, { camada: 4, contorno: 0.4, pincel: (x, y, s) => puxar(s, rgbDe(corpo), noEmblema(x - 170, y, 24) * 0.94) })
+  // O círculo de carga pintado no convés da proa, sem emblema, e a âncora com o cabrestante.
+  o.chapa(elipse(170, 0, 27, 27), z + 31.4, faixa, 6, { camada: 4, contorno: 0.4, pincel: (x, y, s) => puxar(s, rgbDe(corpo), dentro(2.4 - Math.abs(Math.hypot(x - 170, y) - 18), 1) * 0.94) })
   o.bloco(elipse(226, 0, 9, 9), z + 31, z + 40, LATAO, 8, { camada: 5, bisel: 2.6, contorno: 0.54, metal: 0.36 })
   for (const [i, y] of [-11, 11].entries()) o.bloco(capsula(232, y * 0.6, 256, y, 2.2), z + 31, z + 34, FERRO, 9 + i, { camada: 5, bisel: 1, contorno: 0.5, metal: 0.3 })
   porTorreta(o, 96, z + 31, corpo, faixa, 12)

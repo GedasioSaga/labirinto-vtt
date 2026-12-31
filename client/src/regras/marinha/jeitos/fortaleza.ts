@@ -90,7 +90,7 @@ export function fortaleza(jeito: 'aneis' | 'estrela', semente: number, [W, H]: P
   if (faltam > 0) o.faltou(faltam === 1 ? 'uma bateria' : `${faltam} baterias`)
   const patio: Ponto = [entra.dentro[0], entra.dentro[1] + 0.5]
   enfeitar(o, dentro, patio, [E.mastro, E.canteiros(2), E.holofotes(2), E.morteiros(2)])
-  enfeitar(o, fora, meio, [E.estatua, E.treino, E.caixaDAgua, E.sinais, E.hastes, E.altoFalantes, E.holofotes(8), E.gerador, E.morteiros(8), E.sacos(4), E.canteiros(4), E.bancos(3)], entreOsMuros)
+  enfeitar(o, fora, meio, [E.estatua, E.treino, E.caixaDAgua, E.sinais, E.hastes, E.altoFalantes, E.sirene, E.alvos(3), E.holofotes(8), E.gerador, E.morteiros(8), E.sacos(4), E.canteiros(4), E.bancos(3)], entreOsMuros)
   cargas(o, fora, 14)
   if (noMar) pedrasDaCosta(o, rocha, 46)
   verdeEmVolta(o, rocha, 16, (p) => !dentroDoContorno(comFolga(fora, 4.5), p[0], p[1]), 0)

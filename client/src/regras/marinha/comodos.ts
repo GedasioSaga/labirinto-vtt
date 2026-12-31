@@ -26,11 +26,11 @@ interface Arrumacao {
 const i = (tipo: TipoMobilia, quantos = 1, versao?: string, vao?: number): Item => ({ tipo, quantos, ...(versao === undefined ? {} : { versao }), ...(vao === undefined ? {} : { vao }) })
 
 export const USOS_DO_COMODO = {
-  guerra: { chao: 'taco-espinha', meio: { tipo: 'mesaDeMapas', versao: 'completa', cadeiras: 'cadeiraDeEspaldarAlto', tapete: 'tapeteComBarra' }, parede: [i('painelDeComando', 1, 'ligado'), i('bandeiraComprida', 2), i('mapaDeParede'), i('estanteDeRolos'), i('estanteDeLivros'), i('globoTerrestre'), i('radarDeParede')] },
-  gabinete: { chao: 'taco-espinha', meio: { tipo: 'escrivaninha', cadeiras: 'poltrona', tapete: 'tapeteComBarra' }, parede: [i('estanteDeLivros', 2), i('bandeiraComprida', 2), i('cofre'), i('navioNaGarrafa'), i('globoTerrestre'), i('sofa'), i('mapaDeParede')] },
+  guerra: { chao: 'taco-espinha', meio: { tipo: 'mesaDeMapas', versao: 'deGuerra', cadeiras: 'cadeiraDeEspaldarAlto', tapete: 'tapeteComBarra' }, parede: [i('painelDeComando', 1, 'ligado'), i('bandeiraComprida', 2), i('mapaDeParede'), i('estanteDeRolos'), i('estanteDeLivros'), i('globoTerrestre'), i('periscopio', 1, 'emUso'), i('radarDeParede')] },
+  gabinete: { chao: 'taco-espinha', meio: { tipo: 'escrivaninha', cadeiras: 'poltrona', tapete: 'tapeteComBarra' }, parede: [i('estanteDeLivros', 2), i('quadroDePatentes'), i('bandeiraComprida', 2), i('cofre'), i('navioNaGarrafa'), i('globoTerrestre'), i('sofa'), i('mapaDeParede')] },
   quarto: { chao: 'assoalho-claro', meio: undefined, parede: [i('camaDeDossel'), i('criadoMudo', 1), i('guardaRoupa'), i('espelhoDeParede'), i('bauDeViagem'), i('poltrona')] },
   mapas: { chao: 'taco-espinha', meio: { tipo: 'mesaDeNavegacao', cadeiras: 'banqueta' }, parede: [i('estanteDeRolos', 2), i('mapaDeParede'), i('bussolaDeAmpulheta'), i('telescopio'), i('pilhaDeLivros')] },
-  dormitorio: { chao: 'assoalho-claro', meio: { tipo: 'mesaQuadrada', cadeiras: 'banqueta' }, parede: [i('beliche', 5, undefined, 0.6), i('armarioDeFerro', 2), i('beliche', 5, undefined, 0.6), i('bauDeViagem', 2), i('cabideDeParede')] },
+  dormitorio: { chao: 'assoalho-claro', meio: { tipo: 'mesaQuadrada', cadeiras: 'banqueta' }, parede: [i('beliche', 5, 'daTropa', 0.6), i('armarioDeFerro', 2), i('beliche', 5, 'daTropa', 0.6), i('bauDeViagem', 2), i('cabideDeParede')] },
   banho: { chao: 'azulejo-branco', parede: [i('chuveiroColetivo', 3, undefined, 0.2), i('piaDupla'), i('vasoSanitarioModerno', 2), i('cestoDeRoupa')] },
   refeitorio: { chao: 'lajotas', meio: { tipo: 'bancadaDeRancho', versao: 'servida', fileiras: [5.2, 3] }, parede: [i('aparador', 2), i('barrilNoCavalete'), i('bandeiraComprida', 2), i('quadroDeAvisos'), i('prateleiraDePotes')] },
   cozinha: { chao: 'lajotas', meio: { tipo: 'mesaDeCorte' }, parede: [i('fogaoALenhaDeFerro', 2), i('pia'), i('prateleiraDePratos'), i('barril', 2), i('sacosDeGrao'), i('ganchoComCarne')] },
@@ -38,9 +38,9 @@ export const USOS_DO_COMODO = {
   leitos: { chao: 'azulejo-branco', meio: { tipo: 'carrinhoDeEmergencia' }, parede: [i('leitoHospitalar', 4, undefined, 1.1), i('armarioDeRemedios'), i('leitoHospitalar', 4, undefined, 1.1), i('pia'), i('biomboHospitalar')] },
   cirurgia: { chao: 'azulejo-branco', meio: { tipo: 'mesaDeCirurgia' }, parede: [i('armarioDeRemedios', 2), i('pia'), i('bandejaDeInstrumentos'), i('suporteDeSoro'), i('cilindroDeOxigenio')] },
   remedios: { chao: 'azulejo-branco', parede: [i('gaveteiroDeBoticario'), i('prateleiraDeFrascos', 2), i('armarioDeRemedios'), i('mesa')] },
-  armas: { chao: 'concreto', meio: { tipo: 'bancadaDeFerramentas' }, parede: [i('armarioDeArmas', 4, 'cheio', 0.2), i('caixasDeMunicao', 2), i('suporteDeArmas', 2), i('manequimComArmadura')] },
-  municao: { chao: 'concreto', parede: [i('caixasDeMunicao', 3), i('pilhaDeBalasDeCanhao', 3, undefined, 0.3), i('barrilDePolvora', 3, undefined, 0.2), i('prateleiraDeDeposito')] },
-  polvora: { chao: 'concreto', meio: { tipo: 'barrilDePolvora', fileiras: [1.9, 1.7] }, parede: [i('pilhaDeBalasDeCanhao', 4, undefined, 0.4), i('caixasDeMunicao', 3), i('placaDePerigo')] },
+  armas: { chao: 'concreto', meio: { tipo: 'bancadaDeFerramentas' }, parede: [i('armarioDeArmas', 4, 'cheio', 0.2), i('caixasDeMunicao', 2, 'daMarinha'), i('suporteDeArmas', 2), i('manequimComArmadura')] },
+  municao: { chao: 'concreto', parede: [i('caixasDeMunicao', 3, 'daMarinha'), i('pilhaDeBalasDeCanhao', 3, 'noBerco', 0.3), i('barrilDePolvora', 3, undefined, 0.2), i('prateleiraDeDeposito')] },
+  polvora: { chao: 'concreto', meio: { tipo: 'barrilDePolvora', fileiras: [1.9, 1.7] }, parede: [i('pilhaDeBalasDeCanhao', 4, 'noBerco', 0.4), i('caixasDeMunicao', 3, 'daMarinha'), i('placaDePerigo')] },
   guarda: { chao: 'lajotas-escuras', meio: { tipo: 'mesaDoCarcereiro', cadeiras: 'cadeira' }, parede: [i('quadroDeChaves'), i('armarioDeArmas', 1, 'cheio'), i('bancoDePedra'), i('lanternaGradeada')] },
   cela: { chao: 'tijolo-de-cela', parede: [i('catreDeFerro'), i('latrinaDeCela'), i('grilhoesDeParede'), i('esteiraDePalha')] },
   radio: { chao: 'taco-espinha', meio: { tipo: 'mesaDeComunicacoes', cadeiras: 'cadeiraGiratoria' }, parede: [i('bancadaDeRadio'), i('painelDeComando', 1, 'ligado'), i('radarDeParede'), i('consoleDeControle', 1, 'ligado'), i('mapaDeParede'), i('rackDeServidor')] },
@@ -51,7 +51,7 @@ export const USOS_DO_COMODO = {
   salaDaCasa: { chao: 'assoalho-claro', meio: { tipo: 'mesa', cadeiras: 'cadeira' }, parede: [i('lareira'), i('fogao'), i('pia'), i('armario'), i('estanteDeLivros'), i('barril')] },
   quartoDaCasa: { chao: 'assoalho-claro', parede: [i('camaDeCasal'), i('criadoMudo'), i('guardaRoupa'), i('bau')] },
   saguao: { chao: 'laje-de-base', meio: { tipo: 'estatuaDoAlmirante', versao: 'deBronze' }, parede: [i('bandeiraComprida', 4, undefined, 1.6), i('armarioDeArmas', 2, 'cheio'), i('bancoDeEncosto', 2), i('quadroDeAvisos')] },
-  mirante: { chao: 'laje-de-base', meio: { tipo: 'mastroDeSinais', versao: 'comBandeiras' }, parede: [i('telescopio', 2), i('caixasDeMunicao'), i('lanternaDeSinais', 2), i('bancoDeEncosto')] },
+  mirante: { chao: 'laje-de-base', meio: { tipo: 'mastroDeSinais', versao: 'comBandeiras' }, parede: [i('telescopio', 2), i('caixasDeMunicao', 1, 'daMarinha'), i('lanternaDeSinais', 2), i('bancoDeEncosto')] },
 } as const satisfies Record<string, Arrumacao>
 export type UsoDoComodo = keyof typeof USOS_DO_COMODO
 

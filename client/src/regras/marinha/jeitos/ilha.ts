@@ -116,7 +116,7 @@ export function ilhaInteira(jeito: 'baia' | 'pico' | 'comprida', semente: number
   const peDoMorro = andando(morro, largo, raio + 1.6)
   trilha(largo, peDoMorro, 1, 'terra-batida')
   o.visita(peDoMorro)
-  o.peca('torreFarol', farol, { emblema: true, lados: [6.4, 6.4], versao: 'comEmblema' })
+  o.peca('torreFarol', farol, { lados: [6.4, 6.4] })
   o.visita(andando(farol, vemDe, 4.6))
   const patio: Ponto = [daBase[0], daBase[1] + m.lados[1] * H * 0.2]
   porPatio(o, patio, 4.8, portao)
@@ -140,7 +140,7 @@ export function ilhaInteira(jeito: 'baia' | 'pico' | 'comprida', semente: number
     if (bateria(o, em, paraFora(em, a, b, 20), i % 2 === 0 ? 'casamata' : 'canhaoLongo', 6, (p) => dentroDoContorno(costa, p[0], p[1]) && daBeira(costa, p) > 4)) faltam -= 1
   }
   if (faltam > 0) o.faltou(faltam === 1 ? 'uma bateria' : `${faltam} baterias`)
-  enfeitar(o, muro, patio, [E.estatua, E.mastro, E.antena, E.treino, E.altoFalantes, E.holofotes(4), E.caixaDAgua, E.canteiros(3), E.gerador, E.sacos(3), E.bancos(3), E.morteiros(3)])
+  enfeitar(o, muro, patio, [E.estatua, E.mastro, E.antena, E.treino, E.altoFalantes, E.sirene, E.alvos(2), E.holofotes(4), E.caixaDAgua, E.canteiros(3), E.gerador, E.sacos(3), E.bancos(3), E.morteiros(3)])
   const foraDaBase = (p: Ponto): boolean => !dentroDoContorno(comFolga(muro, 4), p[0], p[1]) && longe(p, morro) > raio + 1.5
   enfeitar(o, volta(largo, 13, 9), largo, [{ tipo: 'pilhaDeCaixas', quantos: 2 }, { tipo: 'barrisEmDuasCamadas', quantos: 2 }, { tipo: 'cordasEnroladas', quantos: 2 }, { tipo: 'conteiner', quantos: 2 }], foraDaBase)
   enfeitar(o, daVila, vila, [E.bancos(3), { tipo: 'fogueira', quantos: 1 }, { tipo: 'barril', quantos: 4 }, { tipo: 'bote', quantos: 1 }], terraDaVila)

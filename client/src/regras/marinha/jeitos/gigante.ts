@@ -65,7 +65,7 @@ export function baseGigante(jeito: 'estaleiro' | 'quartel', semente: number, [W,
   }
   if (faltam > 0) o.faltou(faltam === 1 ? 'uma bateria' : `${faltam} baterias`)
   enfeitar(o, anel, patio, [E.estatua, E.mastro, E.sinais, E.altoFalantes, E.canteiros(4), E.bancos(4), E.gerador])
-  enfeitar(o, muro, esquina, [E.arquibancada, E.treino, E.treino, E.comando, E.antena, E.hastes, E.radar, E.caixaDAgua, E.tanque, E.holofotes(9), E.altoFalantes, E.canteiros(5), E.sacos(5), E.bancos(5), E.morteiros(6)], entreOsMuros)
+  enfeitar(o, muro, esquina, [E.arquibancada, E.treino, E.treino, E.comando, E.antena, E.hastes, E.radar, E.caixaDAgua, E.tanque, E.holofotes(9), E.altoFalantes, E.sirene, E.alvos(3), E.canteiros(5), E.sacos(5), E.bancos(5), E.morteiros(6)], entreOsMuros)
   // Os contêineres do estaleiro, em pilhas tortas perto das docas.
   if (estaleiro) o.vezes(7, () => void o.perto('conteiner', [W / 2 + rx * o.entre(0.2, 0.7), H / 2 + ry * o.entre(-0.8, 0.7)], { giro: o.escolhe([0, 90, 4, 86]), folga: 0.3 }, 4, (p) => dentroDoContorno(comFolga(muro, -3), p[0], p[1])))
   o.vezes(estaleiro ? 2 : 1, (i) => {

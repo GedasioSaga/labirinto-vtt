@@ -7,6 +7,7 @@ import type { MontarMovel } from '../contexto'
 import type { VersaoDaMaquina, VersoesDaMaquina } from '../vapor/apoio'
 import type { VersoesDesenhadas } from '../versoes'
 import { bateriaEmArco, canhaoGiratorioDuplo, casamata, porticoDeEntrada, torreDeComando } from './defesa'
+import { boiaDeAmarrar, celaDoMar, minaMaritima, periscopio, quadroDePatentes, rampaDeBarcos, sireneDeAlarme } from './miudezas'
 import { muralhaPortao, muralhaQuina, muralhaReta, muralhaTorre } from './muralha'
 import { correnteDoPorto, docaSeca, guindasteDeCais, portaoDoMar } from './porto'
 import { armarioDeArmas, arquibancadaDeFormatura, bancadaDeRancho, estatuaDoAlmirante, obstaculosDeTreino, painelDeComando } from './quartel'
@@ -14,6 +15,7 @@ import { armarioDeArmas, arquibancadaDeFormatura, bancadaDeRancho, estatuaDoAlmi
 const VERSOES: Readonly<Record<IdDaMarinhaDeGuerra, VersoesDaMaquina>> = {
   muralhaReta, muralhaQuina, muralhaTorre, muralhaPortao, porticoDeEntrada, bateriaEmArco, canhaoGiratorioDuplo, casamata, torreDeComando, docaSeca,
   guindasteDeCais, portaoDoMar, correnteDoPorto, estatuaDoAlmirante, obstaculosDeTreino, arquibancadaDeFormatura, armarioDeArmas, bancadaDeRancho, painelDeComando,
+  minaMaritima, periscopio, quadroDePatentes, rampaDeBarcos, celaDoMar, sireneDeAlarme, boiaDeAmarrar,
 }
 
 /** A versão da peça com o que ela mexe; `undefined` = a de fábrica. `null` = o tipo ou a versão não são daqui. */
