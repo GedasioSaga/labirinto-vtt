@@ -553,5 +553,8 @@
  * 31/12/2026 (a atmosfera), tudo aditivo. Mestre -> jogador: `raio` (`protocoloDoRaio.ts`), com o lugar só a quem o vê. Campo novo no mapa do
  * recorte: `atmosferaNaTela`, só os números que a tela desenha, e `atmosferaSeca`, onde ela não entra por ser sala só de paredes, nas casas que a
  * jogadora conhece. A página antiga ignora os três: a cena fica como era sem atmosfera.
+ *
+ * 31/12/2026 (o mapa do mundo, `protocoloDoMundo.ts`), aditivo. Mestre -> jogador: `mundo.folha`, a folha já cortada no que o grupo conhece. O
+ * recorte daquela cena vai como papel vazio, só com as fichas: é o que a página antiga mostra.
  */
 export const PROTOCOL_VERSION = 1

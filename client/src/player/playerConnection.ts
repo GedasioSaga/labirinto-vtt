@@ -49,6 +49,7 @@ import { criarVolanteNaConexao } from './conexao/volanteNaConexao'
 import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
 import { criarDespachoDoFundo } from './conexao/despachoDoFundo'
+import { criarDespachoDoMundo } from './conexao/despachoDoMundo'
 import { criarEcoNaConexao } from './conexao/ecoNaConexao'
 import { criarRaioNaConexao } from './conexao/raioNaConexao'
 import { criarTremNaConexao } from './conexao/tremNaConexao'
@@ -497,6 +498,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharVista } = criarDespachoDaVista(ctx)
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
   const { despacharFundo } = criarDespachoDoFundo(ctx)
+  const { despacharMundo } = criarDespachoDoMundo(ctx)
   const { despacharEco } = criarEcoNaConexao(ctx)
   const { despacharRaio } = criarRaioNaConexao(ctx)
   const { despacharAvistamento } = criarAvistamentoNaConexao(ctx)
@@ -600,6 +602,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'fundo.pedacos':
         despacharFundo(data)
+        return
+      case 'mundo.folha':
+        despacharMundo(data)
         return
       case 'eco.lugar':
         despacharEco(data)

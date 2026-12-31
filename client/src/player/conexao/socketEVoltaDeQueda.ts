@@ -31,6 +31,7 @@ const NADA_ACESO: Partial<PlayerState> = {
   vistaDoPredio: undefined,
   viagem: undefined,
   fundo: undefined,
+  folhaDoMundo: undefined,
   destinations: undefined,
   wait: undefined,
   laser: undefined,

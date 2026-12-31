@@ -32,6 +32,7 @@ import { pinosDosDesafios } from './desafios'
 import { type PapeisDosDocumentos } from '../documentos/recorte'
 import { type OneWayExits } from './pinTravel'
 import { vistaDosMoveisParaJogador } from './mobilia'
+import { semOMundo } from './nevoa/mundoParaJogador'
 import { roomHasRoof } from './roomOps'
 import { comPiso, editandoUmPiso, mapaDoPiso, pisoDe } from './pisos'
 import { cobertasDoPisoDeCima } from './abrigoDoAmbiente'
@@ -297,6 +298,8 @@ function recorteDoGrupo(
   fichasDeJogador: ReadonlySet<string> | undefined = watchTargets,
 ): PlayerMapView {
   const { pinAudiences, enteredRooms, playerId, loans, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered: lembrancaInteira, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, leituras, papeis, pastilhas, fichasDoPersonagem, preludio, paredesEsbarradas, moveisDeAntes } = only
+  // O MAPA DO MUNDO vira papel vazio aqui, no começo de todo recorte: do grupo, dela, da TV e de quem olha de longe.
+  mapaCompleto = semOMundo(mapaCompleto)
   const olhoDeCima = deCima !== null
   // O PORTÃO SECRETO da muralha (P32) sai antes de tudo: daqui para baixo só há muro ali.
   const mapaDoMestre = semPortoesSecretos(mapaCompleto)

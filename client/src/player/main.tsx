@@ -1,5 +1,5 @@
 import './pagina/ordemDosEstilos'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { themeCss } from '../theme'
 import { contaLembrada, createPlayerConnection, esquecerContaLembrada } from './playerConnection'
 import type { PlayerConnectionOptions } from './playerConnection'
@@ -71,6 +71,9 @@ export { welcomeName } from './pagina/memoriaDaEntrada'
 // janela da Visão de jogador (`visaoDeTeste/entrada.tsx`) reusa o `Session`.
 
 // Mesmas custom properties `--lb-*` do editor (ver main.tsx da raiz), antes do primeiro render.
+/** O mapa do mundo traz o pintor inteiro: só baixa em quem entra num. */
+const MundoNaPagina = lazy(() => import('./mundo/MundoNaPagina'))
+
 const themeStyle = document.createElement('style')
 themeStyle.id = 'lb-theme'
 themeStyle.textContent = themeCss()
@@ -361,6 +364,12 @@ export function Session(props: SessionProps) {
             corpoNaTela={efeitosDoCorpo}
           />
           </>
+        )}
+        {/* MAPA DO MUNDO: a folha cortada no que o grupo conhece, por cima do papel vazio da cena. */}
+        {otherFloor === null && state.folhaDoMundo !== undefined && state.folhaDoMundo.lugar === state.place && (
+          <Suspense fallback={null}>
+            <MundoNaPagina mundo={state.folhaDoMundo} zoomStep={zoomStep} />
+          </Suspense>
         )}
         <CorpoNaTela efeitos={efeitosDoCorpo} />
         <SomDaViagemDela viagem={state.viagem} paisagem={fora?.paisagem} />

@@ -9,6 +9,10 @@
 .lb-mundo-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .gr-bt .lb-mundo-ic { width: 16px; height: 16px; }
 
+/* Na página da jogadora ele fica no lugar do mapa da cena: os painéis dela passam por cima. */
+.lb-mundo-vidro--dela { z-index: auto; }
+.lb-mundo-falha { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 12px 18px; border-radius: 8px; background: #17130e; color: #eceae4; font-size: 14px; }
+
 /* ---- por cima do mapa ---- */
 .lb-mundo-espera {
   position: absolute; left: 50%; top: 64px; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 18px;
