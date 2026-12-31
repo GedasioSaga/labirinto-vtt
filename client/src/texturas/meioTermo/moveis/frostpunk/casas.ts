@@ -4,7 +4,7 @@
  */
 import { passoSuave, type Rgb } from '../../../ruido'
 import { naRepeticao } from '../apoioDaLoja'
-import { dentro, puxar } from '../apoioDaTransmissao'
+import { dentro } from '../apoioDaTransmissao'
 import { sorte } from '../basesNoCeu/apoio'
 import { ACO_ESCURO, noConeAlto, porCacos, sujo } from '../dieselpunk/apoio'
 import { barra, caixa, elipse, menos, poligono, uniao, type Forma } from '../formas'

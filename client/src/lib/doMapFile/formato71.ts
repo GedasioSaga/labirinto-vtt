@@ -36,4 +36,4 @@ export const usaCampoDoFormato71 = ({ lugares, props, tokens, walls, regions }: 
   (lugares ?? []).some((l) => ehDoFrostpunk(l.tipo)) ||
   [...props, ...tokens.flatMap(({ corpo }) => corpo?.objeto ?? [])].some(ehObjetoNovo) ||
   (walls ?? []).some((w) => w.material !== undefined && PAREDES_NOVAS.has(w.material)) ||
-  (regions ?? []).some((r) => r.telhado?.neve !== undefined)
+  (regions ?? []).some((r) => r.room?.telhado?.neve !== undefined)

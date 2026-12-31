@@ -200,7 +200,11 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   dirigivelPequeno: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(188, 0, 20, 15)), bandeira: TREMULA }, ponto(-36, -20, 28, 16), ponto(10, -14, 34, 16), ponto(-72, -34, 20, 14)),
   dirigivelDeCarga: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(304, 0, 32, 30), ponto(-356, 0, 22, 16)), bandeira: TREMULA }, ponto(-100, 8, 60, 6), ponto(-52, 56, 46, 6), ponto(66, 124, 48, 16), ponto(-60, -116, 36, 18)),
   dirigivelDeGuerra: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(-354, 26, 18, 18), ponto(-354, -26, 18, 18), ponto(352, 0, 22, 20)), bandeira: TREMULA }, ponto(-112, 0, 56, 18), ponto(-44, 22, 64, 18), ponto(-66, -30, 46, 18), ponto(300, 34, 38, 12)),
-  balaoDeCesto: quemVoa({ janela: lanternas(ponto(-111, 0, 26, 20)), bandeira: TREMULA }, ponto(-52, 14, 34, 8), ponto(-22, -20, 24, 6), ponto(98, 74, 24, 4)),
+  balaoDeCesto: {
+    ...quemVoa({ janela: lanternas(ponto(-111, 0, 26, 20)), bandeira: TREMULA }, ponto(-52, 14, 34, 8), ponto(-22, -20, 24, 6), ponto(98, 74, 24, 4)),
+    // Amarrado na neve: só a lanterna.
+    deExploracao: { janela: lanternas(ponto(-111, 0, 26, 20)) },
+  },
   planadorAVapor: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(78, 0, 18, 22)) }, ponto(-28, 4, 34, 14), ponto(4, 8, 22, 12), ponto(-66, 62, 22, 4)),
   heliceDeAeronave: { girando: GIRO_SO },
   motorDeAeronave: { ligado: GIRA_E_SOLTA_VAPOR, gasto: GIRA_E_SOLTA_VAPOR, avariado: FUMACA_SO },

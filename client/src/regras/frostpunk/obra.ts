@@ -2,11 +2,12 @@
  * A OBRA DE UM LUGAR DO FROSTPUNK: a da indústria (`dieselpunk/obra.ts`) com o que o frio pede a mais, a neve que cresce do calor para a beira, a casa
  * de lata virada para o gerador, já mobiliada, as placas de neve nos cantos e o gelo pendurado nas paredes. Pura.
  */
+import { buildFormaLivre } from '../../lib/floorTool'
 import type { TipoMobilia } from '../../types/map'
 import type { EscolhasDoLugar, NeveDoLugar, TipoDoFrostpunk } from '../../types/mapa/lugares'
-import type { Ponto } from '../cidade/contas'
+import { dentroDoContorno, type Ponto } from '../cidade/contas'
 import { comodo, obraDaIndustria, type Comodo } from '../dieselpunk/obra'
-import type { JeitoDaPeca, PlantaDoLugar, SalaDaPlanta } from '../lugares/planta'
+import type { ChaoDaPlanta, JeitoDaPeca, PlantaDoLugar, SalaDaPlanta } from '../lugares/planta'
 import { BARRACAO, LATA, LATA_ENFERRUJADA, type Cara } from './cara'
 
 export { comodo, type Comodo }
@@ -67,21 +68,35 @@ export function obraDoFrio(pedido: PedidoDoFrio, largura: number, altura: number
     const neve = Math.min(100, Math.max(5, Math.round((100 * frio * (0.6 + 0.4 * longe(em)) * o.entre(0.86, 1.1)) / 5) * 5))
     return { ...cara, vestir: { ...cara.vestir, telhado: { ...cara.vestir.telhado, neve } } }
   }
+  let comManchas = false
   const terreno = (): void => {
+    comManchas = frio > 0
     o.terreno(frio === 0 ? 'terra-congelada' : frio < 0.5 ? 'terra-congelada-com-geada' : 'neve', 0.8)
-    // Um chão de uma cor só fica chapado: a terra que o vento limpou, ou a neve que começou a juntar.
-    if (frio === 0) return
-    for (let i = 0; i < 3 + Math.round((largura * altura) / 420); i += 1) mancha([o.entre(3, largura - 3), o.entre(3, altura - 3)], o.entre(1.6, 3.4), frio < 0.5 ? 'neve' : i % 3 === 0 ? 'terra-congelada-com-geada' : 'neve-de-cacos')
   }
-  /** Uma mancha de contorno torto; a que passaria da beira do terreno encolhe. */
-  const mancha = ([x, y]: Ponto, raio: number, material: string, dentro = false): void => {
+  /** O contorno torto de uma mancha; a que passaria da beira do terreno encolhe. */
+  const contornoTorto = ([x, y]: Ponto, raio: number): Ponto[] => {
     const [f1, f2] = [o.entre(0, 6), o.entre(0, 6)]
-    const pontos = Array.from({ length: LADOS_DA_MANCHA }, (_nada, i): Ponto => {
+    return Array.from({ length: LADOS_DA_MANCHA }, (_nada, i): Ponto => {
       const a = (i / LADOS_DA_MANCHA) * Math.PI * 2
       const r = raio * (1 + 0.2 * Math.sin(2 * a + f1) + 0.12 * Math.sin(3 * a + f2))
       return [Math.min(largura - 0.8, Math.max(0.8, x + Math.cos(a) * r)), Math.min(altura - 0.8, Math.max(0.8, y + Math.sin(a) * r * 0.8))]
     })
-    o.canteiro(pontos, material, 0.9, dentro)
+  }
+  const mancha = (em: Ponto, raio: number, material: string, dentro = false): void => o.canteiro(contornoTorto(em, raio), material, 0.9, dentro)
+  /**
+   * Um chão de uma cor só fica chapado: a terra que o vento limpou, ou a neve que começou a juntar. Entram por baixo das ruas, com o meio num chão
+   * que ninguém ocupou, e por isso só depois de tudo pronto.
+   */
+  const pronta: typeof o.pronta = (...tudo) => {
+    const planta = o.pronta(...tudo)
+    if (!comManchas) return planta
+    const manchas = Array.from({ length: 3 + Math.round((largura * altura) / 380) }, (_nada, i): ChaoDaPlanta[] => {
+      const em: Ponto = [o.entre(2.4, largura - 2.4), o.entre(2.4, altura - 2.4)]
+      const forma = buildFormaLivre(contornoTorto(em, o.entre(1.5, 3.2)).map(([x, y]) => ({ x, y })))
+      if (forma === null || !o.cabe('barril', em) || planta.salas.some((s) => dentroDoContorno(s.pontos, em[0], em[1]))) return []
+      return [{ forma, material: frio < 0.5 ? 'neve' : i % 3 === 0 ? 'terra-congelada-com-geada' : 'neve-de-cacos', borda: 0.9 }]
+    }).flat()
+    return { ...planta, chaos: [...planta.chaos.slice(0, 1), ...manchas, ...planta.chaos.slice(1)] }
   }
   /** A rua batida, com a faixa livre. */
   const rua = (meia: number, pontos: readonly Ponto[], material = 'neve-de-rua'): void => o.alameda(meia, frio === 0 ? 'terra-batida-fria' : material, pontos, 0.7)
@@ -146,7 +161,7 @@ export function obraDoFrio(pedido: PedidoDoFrio, largura: number, altura: number
       o.solto(c, tipo, [o.entre(c.x0 + 1, c.x1 - 1), o.entre(c.y0 + 1, c.y1 - 1)], { versao, vezes: vezes * o.entre(0.9, 1.15), giro: o.entre(0, 360), folga: 0.25 }, 3)
     }
   }
-  return { ...o, poste, tralha, frio, terreno, mancha, rua, passarela, quarto, casa, nevado, reservarParede, neveNosCantos, geloNasParedes, beiraBrava }
+  return { ...o, pronta, poste, tralha, frio, terreno, mancha, rua, passarela, quarto, casa, nevado, reservarParede, neveNosCantos, geloNasParedes, beiraBrava }
 }
 
 export type ObraDoFrio = ReturnType<typeof obraDoFrio>
