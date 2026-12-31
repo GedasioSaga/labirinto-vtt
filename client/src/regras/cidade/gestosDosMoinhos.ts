@@ -9,7 +9,7 @@ import { MENOR_MOINHO, MOINHOS_DE_FABRICA, QUANTOS_MOINHOS } from './estilo'
 import { abrirEEncher, type TracoDaRua } from './gestosDaRua'
 import { aguaEm } from './mar/campo'
 import { campoDaCena } from './mar/campoDaCena'
-import { CASAS_COMUNS, MARCAS, MODELO, X, Y } from './modelos'
+import { MARCAS, MODELO, X, Y, ehArmazem } from './modelos'
 import { semMudar, type ResultadoDoGesto } from './resultado'
 import { RAIO_DO_MOINHO, linhaDaMuralha, type CenaDaCidade } from './terreno'
 
@@ -202,7 +202,7 @@ function lugaresParaMoinho(cena: CenaDaCidade, maior: number, zona?: Caixa): { r
         const terra = dono(x, y)
         const moradores = moradoresDe.get(terra) ?? 0
         if (moradores === 0) continue
-        const vizinhas = casas.perto([x - PERTO_DE_CASA, y - PERTO_DE_CASA, x + PERTO_DE_CASA, y + PERTO_DE_CASA]).map((c) => ({ armazem: c[MODELO] >= CASAS_COMUNS, d: comprimento(c[X] - x, c[Y] - y) }))
+        const vizinhas = casas.perto([x - PERTO_DE_CASA, y - PERTO_DE_CASA, x + PERTO_DE_CASA, y + PERTO_DE_CASA]).map((c) => ({ armazem: ehArmazem(c[MODELO]), d: comprimento(c[X] - x, c[Y] - y) }))
         const tira = vizinhas.reduce((n, { armazem, d }) => (d >= raio + (armazem ? MEIO_ARMAZEM : 2.6) ? n : n + (armazem ? PESO_DO_ARMAZEM : PESO_DA_CASA)), 0)
         const daAgua = campo === null ? LONGE_DO_MAR : aguaEm(campo, x, y)
         achados.push({ x, y, terra, moradores, raio, nota: tira + (teto - raio) * 3 + Math.max(0, LONGE_DO_MAR - daAgua) * 0.22 + (vizinhas.some(({ d }) => d < PERTO_DE_CASA) ? 0 : 6) + sorte(41, Math.round(x), Math.round(y)) * 2.4 })

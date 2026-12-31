@@ -107,6 +107,11 @@ function nitidezNaTela(casaNaTela: number): number {
 
 const cruza = (a: CaixaDoPe, x0: number, y0: number, x1: number, y1: number): boolean => a.x1 > x0 && a.x0 < x1 && a.y1 > y0 && a.y0 < y1
 
+/** Cada bloco que a caixa toca. `lado` = o do bloco, em px do mundo. */
+function porBloco(caixa: CaixaDoPe, lado: number, fazer: (coluna: number, linha: number) => void): void {
+  for (let l = Math.floor(caixa.y0 / lado); l <= Math.floor(caixa.y1 / lado); l += 1) for (let c = Math.floor(caixa.x0 / lado); c <= Math.floor(caixa.x1 / lado); c += 1) fazer(c, l)
+}
+
 /** O traço que não escurece nada: a faixa sem largura, o sol sem comprimento. */
 const tracoVazio = (traco: TracoDaSombra): boolean => (traco.tipo === 'pe' ? traco.largura : traco.sol.comprimento) <= 0
 
@@ -213,24 +218,33 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
     ctx.pedir()
   })
 
+  /** Os blocos que alguma peça toca, contados uma vez por cena. O resto do mapa não tem o que pintar: num mapa de mil casas de lado, pôr os 14 mil na fila a cada quadro segurava a tela. */
+  let comPeca: { readonly da: CenaDosBlocos; readonly blocos: ReadonlyMap<string, readonly [coluna: number, linha: number]> } | null = null
+  function blocosComPeca(daCena: CenaDosBlocos): ReadonlyMap<string, readonly [coluna: number, linha: number]> {
+    if (comPeca !== null && comPeca.da.pecas === daCena.pecas && comPeca.da.grid === daCena.grid && mesmoTraco(comPeca.da.traco, daCena.traco)) return comPeca.blocos
+    const achados = new Map<string, readonly [number, number]>()
+    const lado = LADO * daCena.grid
+    const { comPe, tapetes, corpos, telhados } = daCena.pecas
+    for (const lista of [comPe, tapetes, corpos, telhados]) for (const peca of lista) porBloco(alcanceDaSombra(peca.caixa, peca.altura, daCena.traco, daCena.grid), lado, (c, l) => achados.set(`${c}|${l}`, [c, l]))
+    comPeca = { da: daCena, blocos: achados }
+    return achados
+  }
+
   /** Marca para refazer o que a sombra desta peça toca, bloco a bloco. */
   function sujar(peca: PecaComPe, daCena: CenaDosBlocos): void {
     const caixa = alcanceDaSombra(peca.caixa, peca.altura, daCena.traco, daCena.grid)
-    const lado = LADO * daCena.grid
-    for (let l = Math.floor(caixa.y0 / lado); l <= Math.floor(caixa.y1 / lado); l += 1) {
-      for (let c = Math.floor(caixa.x0 / lado); c <= Math.floor(caixa.x1 / lado); c += 1) {
-        const bloco = blocos.get(`${c}|${l}`)
-        if (bloco === undefined || bloco.nitidez === 0) continue
-        const escala = bloco.nitidez / daCena.grid
-        const n = ladoEmPx(LADO, bloco.nitidez)
-        const px = (mundo: number, casa: number): number => mundo * escala - casa * LADO * bloco.nitidez + BEIRADA
-        const x = Math.max(0, Math.floor(px(caixa.x0, c)))
-        const y = Math.max(0, Math.floor(px(caixa.y0, l)))
-        const w = Math.min(n, Math.ceil(px(caixa.x1, c))) - x
-        const h = Math.min(n, Math.ceil(px(caixa.y1, l))) - y
-        if (w > 0 && h > 0) somarPedaco(bloco, { x, y, w, h }, n)
-      }
-    }
+    porBloco(caixa, LADO * daCena.grid, (c, l) => {
+      const bloco = blocos.get(`${c}|${l}`)
+      if (bloco === undefined || bloco.nitidez === 0) return
+      const escala = bloco.nitidez / daCena.grid
+      const n = ladoEmPx(LADO, bloco.nitidez)
+      const px = (mundo: number, casa: number): number => mundo * escala - casa * LADO * bloco.nitidez + BEIRADA
+      const x = Math.max(0, Math.floor(px(caixa.x0, c)))
+      const y = Math.max(0, Math.floor(px(caixa.y0, l)))
+      const w = Math.min(n, Math.ceil(px(caixa.x1, c))) - x
+      const h = Math.min(n, Math.ceil(px(caixa.y1, l))) - y
+      if (w > 0 && h > 0) somarPedaco(bloco, { x, y, w, h }, n)
+    })
   }
 
   /** Junta o pedaço novo aos que ele encosta (o móvel que andou um pouco: o lugar velho e o novo são um só). */
@@ -404,21 +418,19 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
       const daVista = blocosDaVista(vista, cena)
       const nitidez = nitidezNaTela(vista.escala * cena.grid)
       const inicio = performance.now()
+      const aVista = (c: number, l: number): boolean => c >= daVista.c0 && c <= daVista.c1 && l >= daVista.l0 && l <= daVista.l1
+      for (const [chave, [coluna, linha]] of blocosComPeca(cena)) {
+        if (aVista(coluna, linha) && !blocos.has(chave)) blocos.set(chave, { coluna, linha, chao: { pixels: null, sprite: null }, tapete: { pixels: null, sprite: null }, deBaixo: { pixels: null, sprite: null }, nitidez: 0, pendentes: [], pintadoEm: -Infinity })
+      }
+      // O bloco de onde a última peça saiu ainda está aqui, e se apaga.
       const fila: Bloco[] = []
-      for (let l = daVista.l0; l <= daVista.l1; l += 1) {
-        for (let c = daVista.c0; c <= daVista.c1; c += 1) {
-          const chave = `${c}|${l}`
-          let bloco = blocos.get(chave)
-          if (bloco === undefined) {
-            bloco = { coluna: c, linha: l, chao: { pixels: null, sprite: null }, tapete: { pixels: null, sprite: null }, deBaixo: { pixels: null, sprite: null }, nitidez: 0, pendentes: [], pintadoEm: -Infinity }
-            blocos.set(chave, bloco)
-          }
-          if (bloco.nitidez < nitidez) {
-            bloco.nitidez = nitidez
-            sujarInteiro(bloco)
-          }
-          if (bloco.pendentes.length > 0) fila.push(bloco)
+      for (const bloco of blocos.values()) {
+        if (!aVista(bloco.coluna, bloco.linha)) continue
+        if (bloco.nitidez < nitidez) {
+          bloco.nitidez = nitidez
+          sujarInteiro(bloco)
         }
+        if (bloco.pendentes.length > 0) fila.push(bloco)
       }
       if (fila.length === 0) return false
       // Primeiro o que ainda não tem nada, do meio da tela para fora; depois o que está velho há mais tempo.

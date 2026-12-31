@@ -25,6 +25,9 @@ const SOMBRA_NO_FERRO = [15, 14, 19]
 /** O que o tempo já cobriu pela metade. */
 const MEIO_ENTERRADO = /^(ossada|sucata|placa|chapa|engrenagem|torreEmRuina|muroEmRuina)/
 
+/** Quanto do pixel é da cidade que tem chão próprio: sem ele, nada. */
+const SEM_CIDADE = () => 0
+
 export function criarPintorDoTerreno({ cor, desenharPeca }) {
   const areia = criarPintorDaAreia({ cor })
   /** O chão como ele ficou sem a cidade: é com ele que a areia cobre a rua e enterra a placa. */
@@ -232,10 +235,10 @@ export function criarPintorDoTerreno({ cor, desenharPeca }) {
    * Línguas de areia que o vento empurra pela rua da borda. Fina: a rua continua aparecendo. `daRua` e `doChao`: a distância
    * até a beira da rua e o calçamento dela, por pixel; na areia de ferro o beco de terra batida é da cor do ferro.
    */
-  function invadir(T, { daRua = null, doChao = null, poupa = null }) {
+  function invadir(T, { daRua = null, doChao = null, poupa = null, dentro: daCidade = SEM_CIDADE }) {
     const { invade, qual } = cena.terreno
     engolirAsPontas(T, poupa)
-    if (daRua && qual === 'ferro' && !cena.estilo) for (let q = 0; q < S * S; q += 1) if (daRua[q] < 0.5 && doChao[q] < 2) {
+    if (daRua && qual === 'ferro' && !cena.estilo) for (let q = 0; q < S * S; q += 1) if (daRua[q] < 0.5 && doChao[q] < 2 && daCidade(q) < 0.5) {
       const cinza = (cor[q * 3] + cor[q * 3 + 1] + cor[q * 3 + 2]) / 3
       for (let e = 0; e < 3; e += 1) cor[q * 3 + e] = mistura(cor[q * 3 + e], cinza * TERRA_DE_FERRO[e], 0.8)
     }
@@ -257,7 +260,7 @@ export function criarPintorDoTerreno({ cor, desenharPeca }) {
         let a = suave(0.02, 0.42, lingua + 0.34 + invade * 0.3 - (f / ate) * 0.95) * Math.min(1, f / 3)
         // Na cidade que enche o mapa, o vento deixa areia no asfalto do meio também.
         if (poeira) a = Math.max(a, suave(0.16, 0.7, lingua * 0.62 + ruido(w * 0.035 + 5, c * 0.05) * 0.9 + invade * 0.5 - 0.06) * 0.62)
-        a *= Math.min(1, dentro)
+        a *= Math.min(1, dentro) * (1 - daCidade(q))
         if (a <= 0) continue
         // A beira de baixo da língua tem um fio de sombra: é o que lhe dá corpo.
         const corpo = suave(0.1, 0.5, a)
@@ -285,7 +288,7 @@ export function criarPintorDoTerreno({ cor, desenharPeca }) {
   }
 
   /** O monte de areia no pé do muro e das casas de fora: alto do lado de onde o vento vem. */
-  function encostar(T) {
+  function encostar(T, daCidade = SEM_CIDADE) {
     const { invade, qual } = cena.terreno
     if (invade <= 0 || T.passo > 0.5) return
     const [clara, escura] = SOLTA[qual]
@@ -328,7 +331,7 @@ export function criarPintorDoTerreno({ cor, desenharPeca }) {
         const h = 1 - d / (larga + 0.001)
         if (h <= 0) continue
         const o = q * 3
-        const a = suave(0, 0.3, h) * 0.92
+        const a = suave(0, 0.3, h) * 0.92 * (1 - daCidade(q))
         const luz = suave(0, 0.35, h) * (1 + ruido(x * 7, y * 7) * 0.1 + Math.sin(d * 15 + ruido(x, y) * 6) * 0.03)
         for (let e = 0; e < 3; e += 1) cor[o + e] = mistura(cor[o + e], mistura(escura[e], mistura(clara[e], chao[o + e], 0.3) * 1.04, luz), a)
       }
@@ -379,7 +382,7 @@ export function criarPintorDoTerreno({ cor, desenharPeca }) {
   }
 
   /** A areia que cobre metade do que está caído: volta o chão de antes por cima da peça. */
-  function soterrar(T, e) {
+  function soterrar(T, e, daCidade = SEM_CIDADE) {
     if (!MEIO_ENTERRADO.test(e.peca)) return
     const r = 3.2 * e.tam
     const [k, meio] = [sorte(712, Math.round(e.x), Math.round(e.y)) * 60, sorte(713, Math.round(e.x), Math.round(e.y))]
@@ -387,7 +390,7 @@ export function criarPintorDoTerreno({ cor, desenharPeca }) {
     const [co, si] = [Math.cos(a0) / r, Math.sin(a0) / r]
     cadaPixel(T, [e.x - r, e.y - r, e.x + r, e.y + r], (q, x, y) => {
       const [dx, dy] = [x - e.x, y - e.y]
-      const a = suave(0.1, 0.3, (dx * co + dy * si) * 1.1 + ruido(x * 0.6 + k, y * 0.6) * 0.9 + ruido(x * 2.6, y * 2.6) * 0.22)
+      const a = suave(0.1, 0.3, (dx * co + dy * si) * 1.1 + ruido(x * 0.6 + k, y * 0.6) * 0.9 + ruido(x * 2.6, y * 2.6) * 0.22) * (1 - daCidade(q))
       if (a > 0) {
         const o = q * 3
         for (let c = 0; c < 3; c += 1) cor[o + c] = mistura(cor[o + c], chao[o + c], a)

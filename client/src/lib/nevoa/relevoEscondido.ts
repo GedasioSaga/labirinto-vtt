@@ -15,7 +15,6 @@ import { colunaDe, gravarBlocoVisto, lerBlocoVisto, lerMancha, linhaDe } from '.
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { degrausDaMontanha, degrausDoPenhasco } from '../../regras/relevo/montanha'
 import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
-import { curvaGuardada } from '../agua/forma'
 import { moraEm } from '../agua/recorte'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
@@ -105,7 +104,7 @@ export function alturasSemASecreta(map: MapaDoAndar, fechadas: readonly Region[]
   const { alturas, grid } = map
   if (alturas === undefined) return undefined
   const naSala: Lugar = (p) => fechadas.some((r) => dentroDoAnel(p, r.points))
-  const secas = aguasQueSaem(map, (agua) => !veOChao || (fechadas.length > 0 && moraEm(curvaGuardada(agua, grid), naSala)))
+  const secas = aguasQueSaem(map, (agua) => !veOChao || (fechadas.length > 0 && moraEm(agua, grid, naSala)))
   if (fechadas.length === 0 && secas.size === 0) return alturas
   const ids = new Set(fechadas.map((r) => r.id))
   return guardado(alturas, `secreta:${chaveDosObjetos(fechadas.map((r) => r.points))}|${[...secas].join(',')}`, () =>

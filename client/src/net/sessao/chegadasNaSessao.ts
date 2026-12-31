@@ -407,7 +407,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
 
   function oQueElaConhece(playerId: string, to: MapData, piso: number): QuemChega {
     const memory = existingMemory(playerId, to, piso)
-    return { playerId, secretReveals, salasDescobertas: memory?.secretRooms, paredesEsbarradas: esbarradasNoLugar(to.walls, memory?.paredesReveladas), fichasDela: ownership[playerId] ?? [] }
+    return { playerId, secretReveals, salasDescobertas: memory?.secretRooms, paredesEsbarradas: esbarradasNoLugar(to.walls, memory?.paredesReveladas), portasVistas: memory?.doors, fichasDela: ownership[playerId] ?? [] }
   }
 
   /** O chão embaixo do veículo que voa, como a tela de quem o pilota mostra (`lib/nevoa/pousoDela.ts`). */

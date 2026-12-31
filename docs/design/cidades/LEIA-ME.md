@@ -13,10 +13,44 @@ A cidade murada que abre primeiro é a mesma de antes. O que dá para fazer nela
 7. **Abrir uma casa:** dois cliques nela, ou o botão do cartão. Só você vê os cômodos.
 8. **Ver como jogadora:** a mesma cidade pela névoa. As setas andam, e toda casa responde "Trancada".
 
-## O que há de novo: o formato da cidade, a água, os bairros e o ambiente
+## O que há de novo: o chão de dentro, a barragem, os canhões no muro e as obras grandes
 
-Tudo está no cartão **A cidade** (tecla Esc, com nada escolhido). As cidades de antes continuam iguais: o formato
-**Um centro** é o de sempre, casa por casa.
+Tudo está no cartão **A cidade** (tecla Esc, com nada escolhido). As cidades de antes continuam iguais.
+
+**O jeito mais rápido de ver:** em **Cidades com obras grandes**, logo abaixo do formato, clique em cada desenho. As
+escolhas dele aparecem nos controles, e um Ctrl+Z traz a cidade de antes.
+
+1. **Chão de dentro e chão de fora, separados.** **Terreno em volta** é o de fora. **Chão da cidade** é o de dentro: Igual ao
+   de fora, Grama, Terra batida, Areia, Areia de ferro, Pedra, Laje, Metal, Neve ou Cinza. Todo par vale, como areia dentro e
+   areia de ferro fora. A passagem de um para o outro fica na linha da muralha; sem muralha ela é suave, e a régua diz
+   quanto. Ruas, quintais e praças combinam com o chão. No cartão do **bairro** dá para pôr outro chão só ali.
+2. **Pedra e Metal**, novos dos dois lados. Pedra é lajedo rachado, com seixos, blocos soltos e musgo. Metal são chapas com
+   rebite, grades, ferrugem, tubos no chão e um brilho que muda com a hora do dia.
+3. **Barragem:** um muro alto de través no rio, de pedra, madeira ou metal, com torres, passarela e comportas. Escolha quantas
+   comportas há e quantas estão abertas: em cada uma a água cai em lâmina e espuma no pé. Atrás fica o lago cheio; na frente,
+   o rio baixo. A casa de máquinas tem roda d'água.
+4. **Nível da água:** seca (o leito aparece), normal, cheia ou inundada (só telhados e morros ficam de fora). **Romper a
+   barragem** solta a onda, que atravessa a cidade em uns cinco segundos. Ctrl+Z traz tudo de volta.
+5. **Canhões em cima da muralha:** no bloco **Em cima das muralhas** escolha canhão pequeno, comprido ou de torre, catapulta
+   ou balista, quantos, e se ficam só nas torres ou também entre elas. Eles viram para fora. Para pôr ou tirar **um a um**,
+   clique na muralha, ligue **Pôr e tirar com o clique** e clique em cima do muro. O **andar em cima** mostra piso, ameias e
+   escada, e os **guardas** têm a chave deles. Isto ainda é o protótipo: no programa os canhões da muralha vêm depois.
+6. **Porto fechado:** dois molhes com torre na ponta, a corrente que sobe entre elas, estátuas gigantes na boca, docas em
+   pente e armazéns compridos. **Baía dentro da muralha:** uma bacia de cais com porta de água que abre.
+7. **Segunda muralha:** lisa, recortada em dentes ou em estrela, com vala (seca ou com água) e barranco. Perto da beira do
+   mapa ela nasce por dentro da que já existe.
+8. **Cidadela no morro:** degraus, castelo, templo ou jardim em cima, avenida reta com arcos e um canal ao lado.
+9. **Canais nas ruas** em grade, com árvores na beira e ponte em cada cruzamento; **mangue** de canais tortos ao lado da
+   cidade; **vilas na estrada**, com cerca e largo.
+10. **Mapa mais leve:** arrastar a cidade moderna ficou mais solto.
+
+As obras grandes e as armas valem na murada, na costeira e no império; o nível da água, também no arquipélago. A moderna, a
+sci-fi, a montanhosa e a subterrânea ganham só o chão, porque a água delas é feita de outro jeito. Cada obra liga e desliga, e
+ao desligar as casas que ela tirou voltam. Quando uma obra não cabe naquela cidade, a tela diz por quê.
+
+## O que já havia no formato da cidade, na água, nos bairros e no ambiente
+
+O formato **Um centro** é o de sempre, casa por casa.
 
 **O jeito mais rápido de ver:** em **Cidades prontas**, clique em cada desenho. Depois aperte **Sortear tudo** algumas
 vezes. Os dois põem as escolhas deles nos controles, para você continuar dali, e um Ctrl+Z traz a cidade de antes.
@@ -231,10 +265,10 @@ Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Outra cidade pronta" sorteia outra do 
 
 Três perguntas para você responder depois de brincar:
 
-1. Qual formato ficou mais bonito e qual ficou mais fraco? Diga o que falta no mais fraco.
-2. Abra os bairros na miniatura e mude dois ou três: cada um parece um lugar diferente do outro, ou ainda é a mesma cidade
-   com outra cor?
-3. Em Ruas acesas, com a cidade inteira na tela, a luz está boa, fraca ou forte demais? Diga onde parou a alça.
+1. Ponha um chão dentro e outro fora, em três pares que você usaria. Qual ficou bom e qual não parece o que o nome diz?
+2. Rompa a barragem com a cidade inteira na tela: a onda está rápida, lenta ou no ponto? O que faltou para dar medo?
+3. Ponha canhões na muralha, primeiro pela quantidade e depois um a um com o clique. Achou sozinho onde ligar? E qual obra
+   grande você usaria primeiro numa sessão?
 
 ---
 
@@ -251,4 +285,7 @@ Para quem mexe no código: `node docs/design/cidades/fonte/montar.cjs` refaz o `
 cidade, e de cada estilo no império, que mora em `fonte/imperio/`. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/`, o estilo branco em `fonte/branca/` os formatos em `fonte/formatos/` (o plano de cada um é conta pura, em `planos.js`; o da moderna e da sci-fi sai do mesmo plano em `fonte/hoje/formatoDeHoje.js`) e o terreno em `fonte/terreno/`: a conta dele (`escolhasDoTerreno.js`, `relevoDaAreia.js`, `magnetismo.js`, `vidaDoTerreno.js`) é pura, sem tela, para ir inteira ao programa depois. Uma
 receita também vira foto: `folha.cjs <pasta> receita "arquipelago 5 ligacao=barco estilo=branca" jpg`. A moderna e a sci-fi moram em `fonte/hoje/`; a montanhosa e a subterrânea, em `fonte/altas/`, e
 usam a rocha dos protótipos do relevo e das cavernas. As fotos de lugares reais que guiaram o desenho estão em
-`REFERENCIAS.md`. O `index.html` pode ter até 3,75 MiB (eram 3,25): as peças do deserto e da areia de ferro entraram nele.
+`REFERENCIAS.md`. O `index.html` pode ter até 4 MiB (eram 3,75): as obras grandes e os chãos novos entraram nele.
+O chão mora em `fonte/chao/` e as obras grandes e as armas em `fonte/grandes/`: são peças de altura (`solidos.js`) que um pintor só
+desenha, com a sombra delas. Os testes são `chaoDaCidade.test.mjs`, `obrasGrandes.test.mjs` e `armasNaMuralha.test.mjs`, com 100
+sementes cada (`SEMENTES=6` encurta).

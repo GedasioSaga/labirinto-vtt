@@ -5,18 +5,21 @@
  *
  * A MURALHA (P32) entra na mesma lista, peça por peça: o trecho segura como uma casa, a torre como um cilindro de oito
  * lados, e a passagem do portão não segura nada: ali quem fecha é a parede com a porta.
+ *
+ * O MONUMENTO (P57) também, parte por parte (`imperio/obrasDePe.ts`): o prédio dele é oco, com um vão em cada porta que o mapa tem ali.
  */
 import type { Segment } from '../../lib/linhaDeVisao'
-import type { CasaLeve, CasaVista, PecaDoMuro } from '../../types/mapa/cidade'
+import type { CasaLeve, CasaVista, ObraDaCapital, PecaDoMuro } from '../../types/mapa/cidade'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { comARochaDeParede, rochaNoPonto, type MapaComCaverna } from '../caverna/paredes'
 import type { FichaNoRelevo } from '../relevo/altura'
 import type { MapaComAlturas } from '../relevo/dePe'
 import { comORelevoDeParede, pedraNoPonto } from '../relevo/paredes'
 import { Blocos, dentroDoContorno, type Caixa, type Ponto } from './contas'
+import { nomeDoCorpo, obrasDoMapa, partesDePe, type VaoDaObra } from './imperio/obrasDePe'
 import { PORTAO, cantosDoLugar, lugarDaCasa, lugarDaPeca, lugarDaVista, voltaDoCirculo, type LugarDaCasa } from './modelos'
 
-export type MapaComCasas = Pick<MapData, 'grid'> & Partial<Pick<MapData, 'cidade' | 'casasVistas' | 'gradeDasCasas'>> & MapaComCaverna & MapaComAlturas
+export type MapaComCasas = Pick<MapData, 'grid'> & Partial<Pick<MapData, 'cidade' | 'casasVistas' | 'gradeDasCasas' | 'walls'>> & MapaComCaverna & MapaComAlturas
 
 const PREFIXO = 'casa-leve:'
 /** Lado do bloco do índice, em casas da grade. */
@@ -33,8 +36,10 @@ export interface CasaDePe {
   /** Os cantos em px de mundo. Os 4 da casa: trás-esquerda, trás-direita, frente-direita, frente-esquerda. */
   readonly cantos: readonly Ponto[]
   readonly paredes: readonly Wall[]
-  /** É uma peça de muralha: não tem dono, telhado nem porta em que se bata. */
+  /** É uma peça de muralha ou de monumento: não tem dono nem porta em que se bata. */
   readonly muro?: true
+  /** Um prédio ou uma arena: anda-se lá dentro, e as paredes seguram dos dois lados. */
+  readonly oco?: true
 }
 
 export interface CidadeDePe {
@@ -52,7 +57,7 @@ export function nomeDoLugar(x: number, y: number): string {
 export const nomeDaPeca = (x: number, y: number): string => `${LETRA_DO_MURO}${nomeDoLugar(x, y)}`
 
 const deCadaCasa = new WeakMap<CasaLeve | CasaVista | PecaDoMuro, { readonly grade: number; readonly casa: CasaDePe }>()
-const deCadaLista = new WeakMap<object, { readonly grade: number; readonly casas: readonly (CasaLeve | CasaVista)[]; readonly cidade: CidadeDePe }>()
+const deCadaLista = new WeakMap<object, { readonly grade: number; readonly casas: readonly (CasaLeve | CasaVista)[]; readonly obras: readonly ObraDaCapital[]; readonly portas: string; readonly cidade: CidadeDePe }>()
 
 /** A casa ou a peça, de pé. `tipo` = o da peça de muralha; ausente = casa. */
 function levantar(lugar: LugarDaCasa, grade: number, tipo?: number): CasaDePe {
@@ -81,28 +86,57 @@ function guardada(chave: CasaLeve | CasaVista | PecaDoMuro, grade: number, fazer
 const casaDePe = (casa: CasaLeve | CasaVista, grade: number): CasaDePe =>
   guardada(casa, grade, () => ('c' in casa ? levantar(lugarDaVista(casa), grade, casa.m?.[0]) : levantar(lugarDaCasa(casa), grade)))
 
+const portasDaLista = new WeakMap<readonly Wall[], { readonly texto: string; readonly vaos: readonly VaoDaObra[] }>()
+/** Onde há porta, em px de mundo. Abrir ou fechar não muda o lugar dela: o texto é o mesmo. */
+function portasDe(walls: readonly Wall[] = []): { readonly texto: string; readonly vaos: readonly VaoDaObra[] } {
+  const antes = portasDaLista.get(walls)
+  if (antes !== undefined) return antes
+  const vaos = walls.flatMap((w): VaoDaObra[] => (w.door === null ? [] : [[[w.x1, w.y1], [w.x2, w.y2]]]))
+  const novas = { texto: vaos.join('|'), vaos }
+  portasDaLista.set(walls, novas)
+  return novas
+}
+
+/** As partes dos monumentos, de pé. O vão se abre onde há porta: a porta apagada fecha a parede. */
+function obrasDePe(obras: readonly ObraDaCapital[], vaos: readonly VaoDaObra[], grade: number): CasaDePe[] {
+  const emCasas = vaos.map(([[ax, ay], [bx, by]]): VaoDaObra => [[ax / grade, ay / grade], [bx / grade, by / grade]])
+  return partesDePe(obras, emCasas).map(({ corpo, feitio, contorno, trechos }): CasaDePe => {
+    const lugar = nomeDoCorpo(corpo)
+    return {
+      lugar, muro: true, cantos: contorno.map(([x, y]): Ponto => [x * grade, y * grade]), ...(feitio === 'solido' ? {} : { oco: true }),
+      paredes: trechos.map(({ a, b }, i): Wall => ({ id: `${PREFIXO}${lugar}:${i}`, x1: a[0] * grade, y1: a[1] * grade, x2: b[0] * grade, y2: b[1] * grade, blocksLight: true, blocksMove: true, door: null })),
+    }
+  })
+}
+
 const caixaDosCantos = (cantos: readonly Ponto[]): Caixa => [Math.min(...cantos.map((c) => c[0])), Math.min(...cantos.map((c) => c[1])), Math.max(...cantos.map((c) => c[0])), Math.max(...cantos.map((c) => c[1]))]
 
 /** As casas leves e as peças de muralha deste mapa; `null` = nenhuma. A mesma lista devolve o MESMO objeto. */
 export function casasDoMapa(map: MapaComCasas): CidadeDePe | null {
   const lista = map.cidade?.casas ?? map.casasVistas
   const muralhas = map.cidade?.muralhas ?? []
-  if (lista === undefined || (lista.length === 0 && muralhas.length === 0)) return null
+  const obras = obrasDoMapa(map)
+  if (lista === undefined || (lista.length === 0 && muralhas.length === 0 && obras.length === 0)) return null
   const grade = map.cidade?.grade ?? map.gradeDasCasas ?? map.grid
   const chave = muralhas.length === 0 ? lista : muralhas
+  const { texto: portas, vaos } = obras.length === 0 ? portasDe() : portasDe(map.walls)
   const pronta = deCadaLista.get(chave)
-  if (pronta !== undefined && pronta.grade === grade && pronta.casas === lista) return pronta.cidade
-  const casas = [...lista.map((c) => casaDePe(c, grade)), ...muralhas.flatMap((m) => m.pecas.map((p) => guardada(p, grade, () => levantar(lugarDaPeca(p), grade, p[0]))))]
+  if (pronta !== undefined && pronta.grade === grade && pronta.casas === lista && pronta.obras === obras && pronta.portas === portas) return pronta.cidade
+  const casas = [
+    ...lista.flatMap((c) => ('c' in c && c.o !== undefined ? [] : [casaDePe(c, grade)])),
+    ...muralhas.flatMap((m) => m.pecas.map((p) => guardada(p, grade, () => levantar(lugarDaPeca(p), grade, p[0])))),
+    ...obrasDePe(obras, vaos, grade),
+  ]
   const indice = new Blocos<CasaDePe>(BLOCO * grade)
   for (const casa of casas) indice.por(caixaDosCantos(casa.cantos), casa)
   const cidade = { casas, paredes: casas.flatMap((c) => c.paredes), indice }
-  deCadaLista.set(chave, { grade, casas: lista, cidade })
+  deCadaLista.set(chave, { grade, casas: lista, obras, portas, cidade })
   return cidade
 }
 
-/** Tudo o que segura e está em cima do ponto (px de mundo): uma casa, ou as peças de muralha que se encontram ali. */
+/** Tudo o que segura e está em cima do ponto (px de mundo): uma casa, ou as peças de muralha que se encontram ali. O prédio oco não: anda-se nele. */
 export function oQueCobreOPonto(map: MapaComCasas, p: RegionPoint): readonly CasaDePe[] {
-  return casasDoMapa(map)?.indice.perto([p.x, p.y, p.x, p.y]).filter((c) => c.paredes.length > 0 && dentroDoContorno(c.cantos, p.x, p.y)) ?? []
+  return casasDoMapa(map)?.indice.perto([p.x, p.y, p.x, p.y]).filter((c) => c.oco !== true && c.paredes.length > 0 && dentroDoContorno(c.cantos, p.x, p.y)) ?? []
 }
 
 /** A casa leve debaixo do ponto (px de mundo), ou `null`. Muralha não é casa. */

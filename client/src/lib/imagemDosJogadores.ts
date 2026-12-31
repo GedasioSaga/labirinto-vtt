@@ -20,6 +20,7 @@ import { pinosDosDesafios } from './desafios'
 import { salasFechadasPara } from './nevoa/escondidoDela'
 import { faseDasZonasOcultas } from './nevoa/faseDasZonasOcultas'
 import { paredesComoElaConhece } from './nevoa/paredesDaPortaSecreta'
+import { comAsAparadas } from './nevoa/soltaNaSecreta'
 import { wallWithPlayerDoor, withoutLock } from './nevoa/pecasParaJogador'
 import { estacoesParaJogador } from './nevoa/estacoesParaJogador'
 import { trilhosSemOSegredo } from './nevoa/trilhosParaJogador'
@@ -61,8 +62,7 @@ export interface ParedesDaImagem {
 
 /** As paredes como o jogador as conhece: a porta secreta e o lado da sala secreta viram parede lisa, e o de dentro some. */
 export function paredesDaImagem(map: MapData, salas: ReturnType<typeof salasFechadasPara>): ParedesDaImagem {
-  const walls = paredesComoElaConhece(map.walls, salas.secretRoomIds, salas.playerRegions)
-    .filter((w) => !salas.daSalaSecreta(w))
+  const walls = comAsAparadas(paredesComoElaConhece(map.walls, salas.secretRoomIds, salas.playerRegions).filter((w) => !salas.daSalaSecreta(w)), salas.soltas)
     // O cadeado e o "abre com" são do mestre: a trancada chega ao jogador como porta fechada comum.
     .map((w) => (w.door === null ? w : wallWithPlayerDoor({ ...w, door: withoutLock(w.door) })))
   const temParedeNoLugar = (w: Wall): boolean =>

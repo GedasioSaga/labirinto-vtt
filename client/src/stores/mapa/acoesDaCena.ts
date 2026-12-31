@@ -7,6 +7,7 @@
  */
 import type { MapData, Token, FeitioDaParede, MaterialDaParede, MapScale, MeasurementMode, DrawingCap, DrawingDash, PinIcon, PinKind, RoomMeta, MovementRules, HazardKind, AreaTriggerKind, SceneFloor, NivelAlerta, TipoDePerigo, ParedesDoDesenho, TracoDePenhasco, RegionPoint as PontoDoMundo, Carimbo, Periodo, AmbienteDoPeriodo, NeblinaDoMapa, QuantidadeDeParticulas, EfeitoDoAmbiente } from '../../types/map'
 import type { ModoDoBarulho } from '../../types/mapa/vida'
+import type { TempestadeDeFerro } from '../../types/mapa/ambiente'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
 import type { LuzViva } from '../../types/mapa/luzViva'
 import { type PatchDoDesafio } from '../../lib/desafios'
@@ -55,6 +56,8 @@ export interface ComoGuardar {
   readonly juntar?: string
   /** A pilha do desfazer como ficou no passo a que este gesto pertence (a borracha que tirou paredes e casas). Mudou: passo próprio. */
   readonly noPasso?: readonly MapData[]
+  /** A tempestade que chega com a areia de ferro, se é ela que o gesto põe no mapa. */
+  readonly tempestade?: TempestadeDeFerro
 }
 
 export interface AcoesDaCena {

@@ -7,6 +7,8 @@
  *
  * A memória (o que ela já viu) fica no mestre e nunca vai no pacote.
  */
+import { grandesConhecidas, marcarAsGrandes } from './grandes/vistaDasGrandes.js'
+import { soloConhecido } from './chao/chaoDaCena.js'
 import { comprimento, curto, dentroDoContorno, medirLinha, varrerContorno, varrerLinha } from './contas.js'
 import { cantosDaCasa, casasDoChao, ehEscavada, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
 import { aguaEm, beiraEm, campoDoEstado, casasPorQuadrado } from './agua.js'
@@ -69,6 +71,7 @@ function chaoDoEstado(estado) {
     }
     for (const t of torres) varrerContorno(M, Array.from({ length: 12 }, (_, k) => [t.x + Math.cos((k / 12) * VOLTA) * t.raio, t.y + Math.sin((k / 12) * VOLTA) * t.raio]), (q) => { M.m[q] = PAREDE })
   }
+  if (estado.grandes) marcarAsGrandes(estado, M, PAREDE)
   const ruas = estado.ruas.flatMap((r, k) => partes[k].chao.flatMap((l) => {
     const linha = l.map((p) => p.map(curto))
     return linha.slice(1).map((b, i) => ({ linha: emOrdem(linha[i], b), largura: r.largura, chao: r.chao }))
@@ -198,6 +201,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   if (estado.tema) {
     const r = vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve })
     if (estado.terreno) Object.assign(r.pacote, { terreno: terrenoDaCena(estado), campo: campoDaCena(estado) })
+    Object.assign(r.pacote, soloConhecido(estado, lembra.pisado))
     return r
   }
   const tocados = new Set()
@@ -244,6 +248,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   const estilo = estiloDe(estado)
   if (estilo) pacote.estilo = tintasDoEstilo(estilo)
   if (estado.terreno) Object.assign(pacote, { terreno: terrenoDaCena(estado), campo: campoDaCena(estado) })
+  Object.assign(pacote, soloConhecido(estado, lembra.pisado), grandesConhecidas(estado, lembra, ve))
   if (estado.hora) Object.assign(pacote, { hora: estado.hora, luz: estado.luz })
   // Quanto venta só se nota num moinho: antes de ver um, o pacote não fala nele.
   if (pacote.enfeites.some((e) => e.tipo === 'moinho')) pacote.vento = ventoDoEstado(estado)

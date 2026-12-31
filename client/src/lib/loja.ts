@@ -53,7 +53,8 @@ function coisaDaMercadoria(value: unknown): LojaItem['acervo'] {
  * escolha. Agora a fonte é o número, e `LojaItem.preco` guarda só uma de três
  * formas (o disco antigo é convertido por `precoLido`, na leitura):
  *
- *   ''          sem preço próprio: segue o Acervo de agora; a digitada sai grátis
+ *   ''          sem preço próprio: segue o Acervo de agora. Sem preço lá também: na loja com vitrine espera o mestre
+ *               (`esperaPreco`), e na de antes sai grátis
  *   só dígitos  o preço próprio desta banca, em berries (0 = grátis)
  *   outro texto o preço antigo que não virou número ("uma vela"): o mestre
  *               confere e, até lá, a coisa do Acervo com preço vende por
@@ -184,6 +185,19 @@ export function precoEmMoedas(item: Pick<LojaItem, 'preco' | 'acervo'>): number 
   return precoProprio(item) ?? precoSemOProprio(item)
 }
 
+/** Falta o preço: nem o mestre escreveu um, nem o Acervo tem. O 0 escrito é um preço: grátis. */
+export function semPreco(item: Pick<LojaItem, 'preco' | 'acervo'>): boolean {
+  return precoLido(item.preco, item.acervo) === '' && (item.acervo === undefined || precoDaCoisa(item.acervo) === null)
+}
+
+/**
+ * A mercadoria ainda é só do mestre, porque falta o preço dela: nenhuma jogadora a vê nem a compra. Só na loja que já tem vitrine; na de
+ * antes, a sem preço continua saindo grátis.
+ */
+export function esperaPreco(pin: Pick<Pin, 'vitrine'>, item: Pick<LojaItem, 'preco' | 'acervo'>): boolean {
+  return pin.vitrine !== undefined && semPreco(item)
+}
+
 /** "120 berries" com o separador de milhar do Brasil. */
 export function precoEmBerries(preco: number): string {
   return `${preco.toLocaleString('pt-BR')} ${preco === 1 ? 'berry' : 'berries'}`
@@ -238,7 +252,7 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
 /**
  * O que o JOGADOR recebe da banca: cada mercadoria com nome escrito, só com
  * id, nome, preço, estoque e o que o cartão mostra da coisa do Acervo. Mercadoria sem nome (o mestre ainda escrevendo)
- * ou debaixo do balcão (`escondida`) não sai; pino de viagem, alavanca e minigame não são banca. `null` = nada a mostrar.
+ * nem preço (`esperaPreco`), ou debaixo do balcão (`escondida`), não sai; pino de viagem, alavanca e minigame não são banca. `null` = nada a mostrar.
  *
  * Quem chama responde por o jogador PODER ver o pino: o recorte da névoa
  * (`lib/fogFilter.ts`) só chama isto para pino que já passou. O cartão do
@@ -248,9 +262,9 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
  * Não consulta o Acervo de agora: a coisa já vem trocada por `mercadoriaDeAgora` em `regras/reveladoNoPino.ts`, ANTES
  * de o Prelúdio tirar o que ela não pode ler. Trocada aqui, depois dele, voltaria inteira.
  */
-export function lojaParaJogador(pin: Pick<Pin, 'kind' | 'loja'>): LojaItem[] | null {
+export function lojaParaJogador(pin: Pick<Pin, 'kind' | 'loja' | 'vitrine'>): LojaItem[] | null {
   if (pin.kind === 'viagem' || pin.kind === 'alavanca' || pin.kind === 'minigame') return null
-  const itens = (lerLojaDoArquivo(pin.loja) ?? []).filter((item) => item.nome.trim() !== '' && item.escondida !== true).slice(0, LOJA_ITENS_NO_RECORTE)
+  const itens = (lerLojaDoArquivo(pin.loja) ?? []).filter((item) => item.nome.trim() !== '' && item.escondida !== true && !esperaPreco(pin, item)).slice(0, LOJA_ITENS_NO_RECORTE)
   return itens.length === 0 ? null : itens.map(mercadoriaParaJogador)
 }
 
@@ -349,7 +363,7 @@ export function sameLoja(a: readonly LojaItem[] | undefined, b: readonly LojaIte
   )
 }
 
-/** A mercadoria em branco que o painel acrescenta (sem preço próprio: digitada, sai grátis até o mestre escrever um). */
+/** A mercadoria em branco que o painel acrescenta, ainda sem nome e sem preço. */
 export function novaMercadoria(id: string): LojaItem {
   return { id, nome: '', preco: '' }
 }

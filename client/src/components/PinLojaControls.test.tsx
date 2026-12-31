@@ -60,14 +60,13 @@ describe('PinLojaControls', () => {
 
   const XAROPE: LojaItem = { id: 'x', nome: 'Xarope', preco: '1 moeda', estoque: 3 }
 
-  it('ligar a loja já traz uma mercadoria em branco para escrever; desligar tira a loja', () => {
-    proximo = 0
+  it('ligar a loja a faz nascer vazia; desligar tira a loja', () => {
     const onChange = vi.fn()
     render(null, onChange)
     const ligar = container.querySelector<HTMLInputElement>('input[type="checkbox"]')
     if (ligar === null) throw new Error('sem chave da loja')
     act(() => ligar.click())
-    expect(onChange).toHaveBeenLastCalledWith([{ id: 'item-1', nome: '', preco: '' }])
+    expect(onChange).toHaveBeenLastCalledWith([])
     render([XAROPE], onChange)
     const desligar = container.querySelector<HTMLInputElement>('input[type="checkbox"]')
     if (desligar === null) throw new Error('sem chave da loja')
@@ -113,14 +112,14 @@ describe('PinLojaControls', () => {
     expect(onChange).toHaveBeenLastCalledWith([{ id: 'x', nome: 'Xarope', preco: '1 moeda' }])
   })
 
-  it('"+ Mercadoria" acrescenta no fim; "Tirar" tira só aquela, e tirar a última desliga a loja', () => {
+  it('"+ Mercadoria" acrescenta no fim; "Tirar" tira só aquela, e sem a última ela continua loja, vazia', () => {
     proximo = 0
     const onChange = vi.fn()
     render([XAROPE], onChange)
     act(() => botao('+ Mercadoria').click())
     expect(onChange).toHaveBeenLastCalledWith([XAROPE, { id: 'item-1', nome: '', preco: '' }])
     act(() => botao('Tirar Xarope').click())
-    expect(onChange).toHaveBeenLastCalledWith(undefined)
+    expect(onChange).toHaveBeenLastCalledWith([])
   })
 })
 

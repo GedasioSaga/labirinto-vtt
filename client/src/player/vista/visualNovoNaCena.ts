@@ -96,14 +96,14 @@ export type FaixaDoVisualNovo =
 export function montarVisualNovoNaCena(
   el: HTMLElement,
   mascaras: { readonly conhecido: Graphics; readonly visao: Graphics },
-  ctx: { readonly app: Application; readonly desenho: DesenhoSobPedido; readonly terreno: Container; readonly leve: boolean; readonly buscar: ContextoDasSombrasNaCena['buscar']; readonly temImagem: () => boolean; readonly escala: () => number },
+  ctx: { readonly app: Application; readonly desenho: DesenhoSobPedido; readonly terreno: Container; readonly terrenoDeBaixo: Container; readonly leve: boolean; readonly buscar: ContextoDasSombrasNaCena['buscar']; readonly temImagem: () => boolean; readonly escala: () => number },
 ): { readonly faixas: Readonly<Record<FaixaDoVisualNovo, Container>>; readonly partes: PartesDoVisualNovo } {
-  const { app, desenho, terreno, leve, buscar, temImagem, escala } = ctx
+  const { app, desenho, terreno, terrenoDeBaixo, leve, buscar, temImagem, escala } = ctx
   const { claroDasJanelasMask, claroDasJanelas, clarosDasJanelas } = montarClarosDasJanelasNaCena(mascaras.conhecido)
   const { sombrasDoChaoMask, sombrasDoChao, sombrasDasFichas, sombras } = montarSombrasNaCena(el, mascaras.conhecido, { app, leve, pedir: () => desenho.pedir(), buscar, temImagem })
   const { bordasMask, bordasContainer, bordas } = montarBordasNaCena(el, mascaras.conhecido)
   const { trilhosMask, trilhosContainer, trilhos } = montarTrilhosNaCena(el, mascaras.conhecido)
-  const { cidade, ...faixasDaCidade } = montarCidadeNaCena(el, { conhecido: mascaras.conhecido, terreno }, () => desenho.pedir(), { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta })
+  const { cidade, ...faixasDaCidade } = montarCidadeNaCena(el, { conhecido: mascaras.conhecido, terreno, terrenoDeBaixo }, () => desenho.pedir(), { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta })
   const { caverna, ...faixasDaCaverna } = montarCavernaNaCena(el, mascaras.conhecido, () => desenho.pedir())
   const { alturas, faixas: faixasDasAlturas } = montarAlturasNaCena(el, mascaras, () => desenho.pedir())
   const { trens, ...faixasDosTrens } = montarTrensNaCena(el, mascaras.visao, { relogio: desenho.relogio, buscar })

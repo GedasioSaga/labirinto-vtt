@@ -15,6 +15,7 @@ import { mesmasFormasVisiveis, type FormasVisiveis } from '../lib/mudarFicha'
 import { mesmasPastilhas, type PastilhasDasFichas } from '../lib/condicoes/pastilhas'
 import { mesmasAurasDasFormas } from '../lib/batalha/transformacao'
 import type { TipoDeAura } from '../lib/auras'
+import { NENHUMA_AGUA } from '../lib/nevoa/aguaLembrada'
 import { ficaNaLembranca } from '../lib/nevoa/moveisLembrados'
 import { pecasQueSairam } from '../lib/nevoa/ruaEmTrechos'
 import type { HostMessage } from './protocol'
@@ -238,7 +239,7 @@ export function samePlan(a: PlanMemory, b: PlanMemory): boolean {
     if (left.size !== right.size) return false
     for (const [id, item] of left) if (right.get(id) !== item) return false
     return true
-  }) && mesmosOpcionais(a.construcoes, b.construcoes) && mesmosOpcionais(a.casas, b.casas) && mesmosOpcionais(a.quintal, b.quintal) && a.caverna?.blocos === b.caverna?.blocos && a.caverna?.cara === b.caverna?.cara && a.relevo?.blocos === b.relevo?.blocos && a.relevo?.cara === b.relevo?.cara && a.mar === b.mar && a.ruas === b.ruas
+  }) && mesmosOpcionais(a.construcoes, b.construcoes) && mesmosOpcionais(a.casas, b.casas) && mesmosOpcionais(a.quintal, b.quintal) && a.caverna?.blocos === b.caverna?.blocos && a.caverna?.cara === b.caverna?.cara && a.relevo?.blocos === b.relevo?.blocos && a.relevo?.cara === b.relevo?.cara && (a.aguas ?? NENHUMA_AGUA) === (b.aguas ?? NENHUMA_AGUA) && a.terreno === b.terreno && a.ruas === b.ruas && a.areia === b.areia
 }
 
 /** Os campos opcionais da planta (construções, casas do bairro e os fundos delas): ausente conta como vazio. */

@@ -491,12 +491,9 @@ export interface MapData {
   alturaDosPisos?: AlturaDeUmPiso[]
   /**
    * O CÉU das nuvens (`lib/nuvens.ts`, `ceuDoMapa`), em px de mundo. Só existe
-   * no RECORTE do jogador, e só com as nuvens ligadas: o host o calcula SÓ do
-   * chão que o recorte manda (acabamento do relevo, 10/10/2026). Tirado do chão
-   * inteiro, a caixa entregaria até onde vai o chão da zona oculta, da sala
-   * secreta e da névoa. Quando o chão dele cresce, a nuvem segue de onde
-   * estava (`pixi/drawNuvens.ts`), sem pular. O arquivo do mapa não o lê nem
-   * grava (o mestre sempre calcula o dele).
+   * no RECORTE do jogador, e só com as nuvens ligadas: é o retângulo do mapa
+   * (31/12/2026), o mesmo para todos e do começo ao fim da sessão. O arquivo do
+   * mapa não o lê nem grava (o mestre sempre calcula o dele, pelo chão).
    */
   ceuDasNuvens?: { x: number; y: number; largura: number; altura: number }
   /**

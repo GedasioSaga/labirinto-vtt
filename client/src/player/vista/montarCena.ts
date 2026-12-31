@@ -339,7 +339,7 @@ export function montarCena(
   peekedRoofs.eventMode = 'none'
   const peekMask = new Graphics()
   // O VISUAL NOVO (goal de 22/12/2026, `visualNovoNaCena.ts`): sombras, claro da janela, bordas, áreas, telhado de dentro e vídeos.
-  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, terreno: terrenoContainer, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo), escala: () => sceneRef.current?.camera.scale ?? 1 })
+  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, terreno: terrenoContainer, terrenoDeBaixo: terreno.fundo, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo), escala: () => sceneRef.current?.camera.scale ?? 1 })
   const portasNoTelhado = new Graphics()
   portasNoTelhado.label = 'portasNoTelhado'
   portasNoTelhado.eventMode = 'none'
