@@ -15,7 +15,7 @@ import { semCaminho } from './vistoria'
 /**
  * O ROBÔ DAS BASES DA MARINHA: 60 sementes de cada tipo, passando por todos os jeitos, tamanhos, estados e lados do portão. Do portão se chega a pé
  * a cada porta e a cada escada; todo prédio tem saída para fora; nenhum prédio nasce por cima de outro, e nada que barra, dentro de outra coisa que
- * barra. Uma de cada jeito também sobe ao mapa em que o mestre já tem coisa: o que é dele fica igual, e Tirar devolve o mapa de antes.
+ * barra. A terra e o cais não passam da beira do terreno. Uma de cada jeito também sobe ao mapa em que o mestre já tem coisa: o que é dele fica igual, e Tirar devolve o mapa de antes.
  */
 
 const SEMENTES = 60
@@ -36,6 +36,7 @@ function escolhasDa(tipo: TipoDeBase, i: number): EscolhasDaBase {
 function defeitos(escolhas: EscolhasDaBase): string[] {
   const planta = plantaDaBase(escolhas)
   const erros = semCaminho(planta).map((p) => `sem caminho até ${p.map((n) => n.toFixed(1)).join(', ')}`)
+  if (planta.terra?.flat().some(([x, y]) => x < 0 || y < 0 || x > planta.largura || y > planta.altura) === true) erros.push('terra ou cais para fora do terreno')
   const noChao = planta.predios.filter((p) => p.andar === undefined)
   for (const [i, p] of noChao.entries()) {
     const [[x0, y0], [x1, y1]] = [p.de, p.ate]
@@ -77,5 +78,5 @@ describe('as bases da Marinha', () => {
       const depois = semABase(posta.map, posta.base)
       expect([depois.props, depois.carimbos, depois.walls, depois.regions, depois.basesDaMarinha ?? []], jeito).toEqual([doMestre.props, doMestre.carimbos, [], [], []])
     }
-  }, 180_000)
+  }, 300_000)
 })

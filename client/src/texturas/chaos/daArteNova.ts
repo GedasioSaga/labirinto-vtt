@@ -32,6 +32,7 @@ import * as pisoDeLatao from './pisoDeLatao'
 import * as gradeSobreANuvem from './gradeSobreANuvem'
 import * as mosaicoDoCeu from './mosaicoDoCeu'
 import * as pedraDoCeu from './pedraDoCeu'
+import * as daMarinha from './daMarinha'
 import * as lajeDeBase from './lajeDeBase'
 import * as terraBatida from './terraBatida'
 import * as tunelComRodas from './tunelComRodas'
@@ -87,6 +88,11 @@ export const VULCANICAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [pedraVulc
 /** O vulcão (30/12/2026): a crosta rachada, a cinza funda e a obsidiana. No fim da lista. */
 export const CHAOS_DO_VULCAO: readonly DefinicaoDeTextura[] = [
   doVulcao.crostaComBrasa, doVulcao.crostaViva, doVulcao.cinzaFunda, doVulcao.cinzaFundaComPedras, doVulcao.obsidianaPolida, doVulcao.obsidianaComBrasa,
+]
+
+/** A Marinha (31/12/2026): o convés claro, a chapa antiderrapante, o pátio com a rosa dos ventos e o concreto do cais. No fim da lista. */
+export const CHAOS_DA_MARINHA: readonly DefinicaoDeTextura[] = [
+  daMarinha.convesClaro, daMarinha.convesCinzento, daMarinha.chapaCinza, daMarinha.chapaAzul, daMarinha.patioPintado, daMarinha.patioGasto, daMarinha.cimentoSeco, daMarinha.cimentoMolhado,
 ]
 
 export const NEVES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [

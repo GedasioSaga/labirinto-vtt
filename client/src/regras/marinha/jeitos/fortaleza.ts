@@ -55,7 +55,7 @@ export function fortaleza(jeito: 'aneis' | 'estrela', semente: number, [W, H]: P
   }
   o.caminho(1.6, null, [doPortao, doOutroLado])
   if (noMar && caisDoNorte !== null) {
-    porCais(o, caisDoNorte, 'laje-de-base')
+    porCais(o, caisDoNorte, 'concreto-do-cais')
     const doMar = anel.portoes.find((p) => doNorte !== null && longe(p.em, doNorte) < 1)
     if (doMar !== undefined) o.caminho(1.8, 'laje-de-base', [doMar.fora, caisDoNorte.raiz], 0.3)
     // O portão do mar fecha a água ao lado do cais, com a corrente do outro lado.

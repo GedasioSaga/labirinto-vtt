@@ -28,14 +28,14 @@ export function baseGigante(jeito: 'estaleiro' | 'quartel', semente: number, [W,
   o.canteiro(comFolga(anel, -0.2), 'laje-de-base', 0.3)
   const fino = muroFino(o, muro, { nus: 2, semMuro: lestes })
   const grosso = anelDeMuralha(o, anel, { portoes: [0], escadaCada: 2 })
-  if (noMar) porCais(o, cais, 'laje-de-base')
+  if (noMar) porCais(o, cais, 'concreto-do-cais')
   const fora: Ponto = [portao[0], noMar ? cais.raiz[1] : H - 1]
   o.caminho(2.2, 'laje-de-base', [fino.portoes[0]?.fora ?? portao, fora], 0.3)
   o.caminho(2.2, null, [portao, fora])
   const oPortao = fino.portoes[0]
   if (oPortao !== undefined) porticoComNome(o, oPortao, 2.6)
   docas.forEach((d, i) => {
-    o.canteiro(d.caixa, 'laje-de-base', 0)
+    o.canteiro(d.caixa, 'concreto-do-cais', 0)
     porDoca(o, d, K, i === 0 ? 'comNavio' : 'alagada')
   })
   // A rua larga: do portão ao do anel, e dela para as docas.

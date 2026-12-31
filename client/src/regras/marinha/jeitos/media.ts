@@ -25,7 +25,7 @@ export function baseMedia(jeito: 'patio' | 'doca', semente: number, [W, H]: Pont
   o.canteiro(comFolga(muro, -0.2), 'laje-de-base', 0.3)
   const fino = muroFino(o, muro, { nus: 1, semMuro: [...doNorte, ...(daDoca && !doNorte.includes(doLeste) ? [doLeste] : [])] })
   const grosso = anelDeMuralha(o, muro, { portoes: [], escadaCada: 1, semMuralha: muro.map((_, i) => i).filter((i) => !doNorte.includes(i)) })
-  if (noMar) porCais(o, cais, 'laje-de-base')
+  if (noMar) porCais(o, cais, 'concreto-do-cais')
   const fora: Ponto = [portao[0], noMar ? cais.raiz[1] : H - 1]
   o.caminho(1.8, 'laje-de-base', [fino.portoes[0]?.fora ?? portao, fora], 0.3)
   o.caminho(1.8, null, [portao, fora])
@@ -34,7 +34,7 @@ export function baseMedia(jeito: 'patio' | 'doca', semente: number, [W, H]: Pont
   const patio: Ponto = daDoca ? [meio[0] - W * 0.12, meio[1] + 3] : [meio[0] + o.torto(0, 2), meio[1] + 3]
   porPatio(o, patio, daDoca ? 4 : 5.2, portao)
   if (doca !== null) {
-    o.canteiro(doca.caixa, 'laje-de-base', 0)
+    o.canteiro(doca.caixa, 'concreto-do-cais', 0)
     const em = porDoca(o, doca, K, 'comNavio')
     o.caminho(1.2, null, [patio, andando(em, patio, (13 * K) / 2 + 2)])
   }

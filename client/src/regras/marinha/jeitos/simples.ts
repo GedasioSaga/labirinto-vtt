@@ -11,14 +11,14 @@ export function baseSimples(jeito: 'vigia' | 'fortim', semente: number, [W, H]: 
   const muro = poligonoDoMuro(o, meio, jeito === 'vigia' ? [W / 2 - 7.5, H / 2 - 7.5] : [W / 2 - 8.5, H / 2 - 8.5], jeito === 'vigia' ? 6 : 7, 10, 0.6, jeito === 'vigia' ? 3.6 : 4.4)
   const portao = andando(muro[0], muro[1], longe(muro[0], muro[1]) / 2)
   const terra = terraTorta(o, [W / 2, H / 2 - 1], [W / 2 - 2.6, H / 2 - 3.4], 0.4, 3.8)
-  const cais = comCais(terra, portao, [0, 1], 3, 5)
+  const cais = comCais(terra, portao, [0, 1], 3, 4.6)
   porTerra(o, noMar ? cais.contorno : terra, noMar)
   o.canteiro(comFolga(muro, -0.2), 'laje-de-base', 0.3)
   // A torre com a escada fica num canto do fundo (vigia) ou no meio do muro do fundo (fortim), sempre virada para o pátio.
   const canto = jeito === 'vigia' ? muro[o.sorte() < 0.5 ? 2 : muro.length - 1] : andando(muro[3], muro[4], longe(muro[3], muro[4]) / 2)
   const daTorre = andando(canto, meio, 2.6)
   const anel = muroFino(o, muro.map((p) => p), { nus: 2 })
-  if (noMar) porCais(o, cais, 'conves')
+  if (noMar) porCais(o, cais, 'conves-de-navio-cinzento')
   const fora: Ponto = [portao[0], noMar ? cais.raiz[1] : H - 1]
   o.caminho(1.4, 'cascalho', [anel.portoes[0]?.fora ?? portao, fora], 0.4)
   o.caminho(1.4, null, [portao, fora])

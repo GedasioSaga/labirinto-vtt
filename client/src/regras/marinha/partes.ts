@@ -64,7 +64,7 @@ export function porTerra(o: Obra, contorno: readonly Ponto[], noMar: boolean, { 
 }
 
 /** O chão do cais, com um bote e uma boia ao lado dele. */
-export function porCais(o: Obra, { caixa, ponta, raiz }: Pick<ReturnType<typeof comCais>, 'caixa' | 'ponta' | 'raiz'>, material: 'conves' | 'laje-de-base', bote = true): void {
+export function porCais(o: Obra, { caixa, ponta, raiz }: Pick<ReturnType<typeof comCais>, 'caixa' | 'ponta' | 'raiz'>, material: 'conves-de-navio-cinzento' | 'concreto-do-cais', bote = true): void {
   o.canteiro(caixa, material, 0)
   const meia = longe(caixa[0], caixa[3]) / 2
   o.caminho(Math.max(0.8, meia - 0.7), null, [raiz, ponta])

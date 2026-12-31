@@ -32,9 +32,9 @@ const MATOS = ['touceira-de-capim', 'moita-em-roseta', 'touceira-de-capim-tripla
 /** Só o que tem a versão gasta muda na Em uso; a peça que diz o que a base faz (o navio, o painel) continua inteira. */
 const DE_QUEM_USA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['muralhaReta', 'torreaoComFaixa', 'obstaculosDeTreino', 'holofoteDeVigia', 'bateriaEmArco', 'guindasteDeCais'])
 
-/** O entulho que fechou o caminho de alguma porta sai: primeiro o de perto dela, depois o de mais longe, e por fim todo ele. */
+/** O que fechou o caminho de alguma porta sai (o entulho, a coisa solta do pátio): primeiro o de perto dela, depois o de mais longe, e por fim tudo. */
 const PERTO_DA_PORTA = [3, 8, Infinity]
-function semFechar(planta: PlantaDaBase, restos: readonly ObjetoDaBase[]): readonly ObjetoDaBase[] {
+export function semFechar(planta: PlantaDaBase, restos: readonly ObjetoDaBase[]): readonly ObjetoDaBase[] {
   let ficam = restos
   for (const raio of PERTO_DA_PORTA) {
     const presas = semCaminho({ ...planta, objetos: [...planta.objetos, ...ficam] })

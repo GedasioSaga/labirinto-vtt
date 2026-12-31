@@ -53,8 +53,15 @@ export function ilhaInteira(jeito: 'baia' | 'pico' | 'comprida', semente: number
   const muro = poligonoDoMuro(o, daBase, [m.lados[0] * W, m.lados[1] * H], 7, 22, 0.5, 3.4)
   const n = muro.length
   const portao = andando(muro[0], muro[1], longe(muro[0], muro[1]) / 2)
-  const porto = comCais(costa, no(m.porto), para(m.rumoDoPorto), 5, 12)
-  const segundo = comCais(porto.contorno, [no(m.porto)[0] + (espelho ? 13 : -13), no(m.porto)[1]], para(m.rumoDoPorto), 3, 8)
+  // Na ilha menor o mar em volta é curto: o cais encolhe para não passar da beira do terreno.
+  const caisQueCabe = (contorno: readonly Ponto[], de: Ponto, largura: number, comprido: number): ReturnType<typeof comCais> => {
+    const rumo = para(m.rumoDoPorto)
+    const { ponta } = comCais(contorno, de, rumo, largura, 0)
+    const ateABeira = Math.min(...([[ponta[0], rumo[0], W], [ponta[1], rumo[1], H]] as const).map(([p, r, lado]) => (r === 0 ? Infinity : (r > 0 ? lado - p : p) / Math.abs(r)))) // as const: dois trios
+    return comCais(contorno, de, rumo, largura, Math.max(3, Math.min(comprido, ateABeira - 2.4)))
+  }
+  const porto = caisQueCabe(costa, no(m.porto), 5, 12)
+  const segundo = caisQueCabe(porto.contorno, [no(m.porto)[0] + (espelho ? 13 : -13), no(m.porto)[1]], 3, 8)
   const K = 1.4
   const doca = m.doca === undefined ? null : comCais(segundo.contorno, no(m.doca.em), para(m.doca.rumo), 5.4 * K + 1, 2.5)
   porTerra(o, (doca ?? segundo).contorno, true, { faixa: 3.4 })
@@ -79,10 +86,10 @@ export function ilhaInteira(jeito: 'baia' | 'pico' | 'comprida', semente: number
   const grosso = anelDeMuralha(o, muro, { portoes: [], escadaCada: 1, semMuralha: muro.map((_, i) => i).filter((i) => !doNorte.includes(i)) })
   const oPortao = fino.portoes[0]
   if (oPortao !== undefined) porticoComNome(o, oPortao, 2.6)
-  porCais(o, porto, 'laje-de-base')
-  porCais(o, segundo, 'conves')
+  porCais(o, porto, 'concreto-do-cais')
+  porCais(o, segundo, 'conves-de-navio-cinzento')
   if (doca !== null) {
-    o.canteiro(doca.caixa, 'laje-de-base', 0)
+    o.canteiro(doca.caixa, 'concreto-do-cais', 0)
     porDoca(o, doca, K, 'comNavio')
   }
   // As trilhas: do porto à base e à vila, da vila ao farol, e da estrada ao pé do morro. Tortas, porque ninguém as traçou com régua.
