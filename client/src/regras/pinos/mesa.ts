@@ -1,6 +1,7 @@
 /** O ANDAMENTO DO PINO NA MESA: quem achou, quem abriu, usado, destrancado, resolvido e a nota de cada uma. Cada função devolve o mesmo pino quando nada muda. */
 import type { Pin } from '../../types/map'
 import type { PinoNaMesa } from '../../types/mapa/pinosDeIntencao'
+import { pinoSemOLivro } from '../loja/livro'
 
 const somar = (lista: readonly string[] | undefined, fichas: readonly string[]): string[] | null => {
   const novas = fichas.filter((id) => lista?.includes(id) !== true)
@@ -35,8 +36,10 @@ export function comNota(pin: Pin, fichas: readonly string[], nota: string): Pin 
   }
   return JSON.stringify(notas) === JSON.stringify(pin.mesa?.notas ?? {}) ? pin : comMesa(pin, { notas })
 }
-/** A cópia do pino nasce sem andamento, e as frases dela sem ter rodado. */
-export function pinoDeCopia(pin: Pin): Pin {
+/** A cópia do pino nasce sem andamento, as frases dela sem ter rodado, e a loja dela sem o livro da outra (dívida, amizade, caixa). */
+export const pinoDeCopia = (pin: Pin): Pin => pinoSemOLivro(comoNovo(pin))
+/** "Começar de novo": o pino volta a ser como quando nasceu. */
+export function comoNovo(pin: Pin): Pin {
   if (pin.estilo === undefined) return pin
   const { mesa: _mesa, ...resto } = pin
   const frases = pin.regra?.frases?.map((frase) => {
@@ -45,5 +48,4 @@ export function pinoDeCopia(pin: Pin): Pin {
   })
   return { ...resto, ...(pin.regra === undefined || frases === undefined ? {} : { regra: { ...pin.regra, frases } }) }
 }
-/** "Começar de novo": o pino volta a ser como quando nasceu. */
-export const comoNovo = pinoDeCopia
+

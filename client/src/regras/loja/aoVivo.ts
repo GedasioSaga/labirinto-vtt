@@ -30,7 +30,7 @@ export interface PessoaAoVivo {
   saldo: number
   negocio: NegocioAoVivo | null
   /** A compra que espera o mestre. */
-  pagando: { saldo: number } | null
+  pagando: { saldo: number; fiado?: true } | null
   /** A loja não vende alguma coisa a ela hoje. */
   brigou: boolean
   caiu: boolean
@@ -49,6 +49,19 @@ export interface LojaAoVivo {
   pessoas: PessoaAoVivo[]
   /** O que aconteceu, do mais novo ao mais antigo. */
   diario: LinhaDoDiario[]
+  /** O leilão que corre agora, com o teto de cada um que o mestre pôs. */
+  leilao?: LeilaoAoVivo
+}
+
+export interface LeilaoAoVivo {
+  coisa: string
+  /** O lance que está na frente; `null` = ninguém ofereceu ainda. */
+  naFrente: { nome: string; valor: number } | null
+  minimo: number
+  lances: { nome: string; valor: number }[]
+  npcs: { nome: string; teto: number }[]
+  /** É a disputa pela última, e não o leilão que o mestre abriu. */
+  disputa: boolean
 }
 
 function olhandoO(mundo: MundoDaLoja, p: PessoaNaLoja): string | null {

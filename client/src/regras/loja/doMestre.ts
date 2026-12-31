@@ -21,7 +21,9 @@ export function comALoja(map: MapData, pinId: string, { nome, itens, vitrine }: 
     ...map,
     pins: map.pins.map((pin) => {
       if (pin.id !== pinId) return pin
-      const novo: Pin = { ...pin, loja: itens, vitrine }
+      // O livro é desta loja: usar um modelo por cima dela não apaga dívida nem amizade, e o modelo não traz as de outra.
+      const { livro: _outro, ...arrumada } = vitrine
+      const novo: Pin = { ...pin, loja: itens, vitrine: { ...arrumada, ...(pin.vitrine?.livro === undefined ? {} : { livro: pin.vitrine.livro }) } }
       if (nome === (pin.nome ?? '')) return novo
       if (nome.trim() === '') delete novo.nome
       else novo.nome = nome.trim()
@@ -59,20 +61,25 @@ function encaixar(itens: readonly LojaItem[], linhas: readonly LojaItem[], prate
 }
 const ehA = (loja: LojaDoMestre, id: string | undefined): string => prateleiraDe({ prateleira: id }, prateleirasDe(loja))
 
-/** O que já está na loja ganha mais uma, em vez de aparecer repetido. `ids`: onde cada coisa ficou. */
-export function porNaLoja(loja: LojaDoMestre, vindas: readonly LojaItem[], onde: OndePor = {}): { loja: LojaDoMestre; ids: string[]; novas: number } {
+/**
+ * O que já está na loja ganha mais uma, em vez de aparecer repetido. Vindo várias de uma vez, a que já estava fica como estava (`repetidas`):
+ * quem arrasta uma pilha do Acervo quer pôr o que falta, e não somar um em cada. `ids`: onde cada coisa ficou.
+ */
+export function porNaLoja(loja: LojaDoMestre, vindas: readonly LojaItem[], onde: OndePor = {}): { loja: LojaDoMestre; ids: string[]; novas: number; repetidas: number } {
   const casa = ehA(loja, onde.prateleira)
   const conta = contaOCostume(loja.vitrine)
   const itens = [...loja.itens]
   const novas: LojaItem[] = []
   const ids: string[] = []
+  let repetidas = 0
   for (const vinda of vindas) {
     const repetida = (item: LojaItem): boolean => vinda.acervo !== undefined && item.acervo?.itemId === vinda.acervo.itemId
     const lista = itens.some(repetida) ? itens : novas
     const i = lista.findIndex(repetida)
     if (i >= 0) {
       const igual = lista[i]
-      if (igual.estoque !== undefined) {
+      if (vindas.length > 1) repetidas++
+      else if (igual.estoque !== undefined) {
         const estoque = Math.min(LOJA_ESTOQUE_MAX, igual.estoque + 1)
         lista[i] = { ...igual, estoque, ...(igual.comum !== undefined || conta ? { comum: Math.max(igual.comum ?? 1, estoque) } : {}) }
       }
@@ -82,7 +89,7 @@ export function porNaLoja(loja: LojaDoMestre, vindas: readonly LojaItem[], onde:
       ids.push(vinda.id)
     }
   }
-  return { loja: { ...loja, itens: encaixar(itens, novas, casa, onde.antesDe, prateleirasDe(loja)) }, ids, novas: novas.length }
+  return { loja: { ...loja, itens: encaixar(itens, novas, casa, onde.antesDe, prateleirasDe(loja)) }, ids, novas: novas.length, repetidas }
 }
 
 export function moverMercadorias(loja: LojaDoMestre, ids: readonly string[], { prateleira, antesDe }: OndePor): LojaDoMestre {
@@ -116,6 +123,8 @@ export interface MudancaNaCoisa {
   /** `null` = como a loja quiser. */
   expor?: 'pe' | 'moldura' | null
   defeito?: string
+  /** A partir de que faixa da amizade aparece; `null` = para todo mundo. */
+  faixa?: string | null
 }
 const comSinal = (item: LojaItem, chave: 'escondida' | 'destaque' | 'novidade', ligado: boolean | undefined): LojaItem => {
   if (ligado === undefined) return item
@@ -125,7 +134,7 @@ const comSinal = (item: LojaItem, chave: 'escondida' | 'destaque' | 'novidade', 
   return novo
 }
 /** `conta`: a loja mede o estoque contra o costume, e o número que o mestre escreve passa a ser o costume. */
-function mudada(item: LojaItem, { nome, preco, estoque, escondida, destaque, novidade, expor, defeito }: MudancaNaCoisa, conta: boolean): LojaItem {
+function mudada(item: LojaItem, { nome, preco, estoque, escondida, destaque, novidade, expor, defeito, faixa }: MudancaNaCoisa, conta: boolean): LojaItem {
   const novo = comSinal(comSinal(comSinal({ ...item }, 'escondida', escondida), 'destaque', destaque), 'novidade', novidade)
   if (nome !== undefined && cleanItemName(nome) !== '') novo.nome = nome.slice(0, LOJA_NOME_MAX)
   if (preco !== undefined) novo.preco = preco
@@ -138,6 +147,8 @@ function mudada(item: LojaItem, { nome, preco, estoque, escondida, destaque, nov
   }
   if (expor === null) delete novo.expor
   else if (expor !== undefined) novo.expor = expor
+  if (faixa === null) delete novo.faixa
+  else if (faixa !== undefined) novo.faixa = faixa
   if (defeito !== undefined) {
     if (defeito.trim() === '') delete novo.defeito
     else novo.defeito = defeito.trim().slice(0, LOJA_DEFEITO_MAX)

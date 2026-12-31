@@ -14,7 +14,7 @@ export type JeitoDaLoja = 'generoso' | 'avarento' | 'orgulhoso' | 'medroso' | 'a
 /** As escolhas da aba Regras (`regras/loja/escolhas.ts`). */
 export type ChaveDaRegra =
   | 'cena' | 'pechincha' | 'paciencia' | 'conversa' | 'balanca' | 'vender' | 'compraTudo' | 'troca' | 'recompra' | 'escassez' | 'eventos' | 'renova' | 'novidade' | 'balcao' | 'fila'
-  | 'mestreResponde' | 'esperaVoce'
+  | 'mestreResponde' | 'esperaVoce' | 'caixa' | 'amizade' | 'fiado' | 'encomenda' | 'pericia' | 'disputa' | 'leilao'
 
 export interface PrateleiraDaLoja {
   id: string
@@ -34,6 +34,71 @@ export interface NoticiaDaLoja {
   categoria: string
   pct: number
   ligada?: true
+}
+
+/** Uma faixa da amizade, com o nome que o mestre escreve. `de`: a partir de quantos pontos; `desconto` na etiqueta e `folga` na pechincha, em %. */
+export interface FaixaDaAmizade {
+  id: string
+  nome: string
+  de: number
+  desconto: number
+  folga: number
+}
+
+/** Os valores das REGRAS DA CASA (31/12/2026) além do número de cada regra. Só o que difere da fábrica (`regras/loja/casa.ts`). */
+export interface RegrasDaCasa {
+  caixa?: { volta?: number; quandoAcaba?: 'espera' | 'troca' }
+  amizade?: { faixas?: FaixaDaAmizade[]; porCompra?: number; porPresente?: number }
+  fiado?: { prazo?: number; quemNaoPaga?: 'nada' | 'sobe' | 'naoVende'; sobe?: number }
+  encomenda?: { sinal?: number }
+  pericia?: { nome?: string; muda?: 'paciencia' | 'piso' }
+  disputa?: { modo?: 'antes' | 'lance' }
+  leilao?: { passo?: number }
+}
+
+/** O que uma ficha levou para pagar depois. */
+export interface FiadoDaLoja {
+  id: string
+  valor: number
+  /** O dia do calendário em que levou, e o último dia para pagar. */
+  dia: number
+  vence: number
+}
+
+/** A conta de uma ficha na loja. `de`: o personagem, ou o token quando não há personagem ligado. */
+export interface ContaNaLoja {
+  de: string
+  nome: string
+  /** De 0 a 100. Ausente = 0. */
+  amizade?: number
+  /** O dia em que subiu por comprar e por presentear. */
+  subiuEm?: { compra?: number; presente?: number }
+  /** Até quanto ela pode dever. Ausente = o da regra. */
+  limite?: number
+  fiados?: FiadoDaLoja[]
+}
+
+/** `pedida`: espera o mestre. `proposta`: espera o sinal dela. `feita`: sinal pago, chega no dia `chega`. */
+export interface EncomendaDaLoja {
+  id: string
+  de: string
+  nome: string
+  /** O que ela pediu, com as palavras dela. */
+  texto: string
+  estado: 'pedida' | 'proposta' | 'feita' | 'recusada'
+  item?: LojaItem
+  preco?: number
+  sinal?: number
+  dias?: number
+  chega?: number
+}
+
+/** O LIVRO da loja: o que muda com as vendas e não é estoque. Só do mestre; escrito na mesma gravação da bolsa (`regras/loja/livro.ts`). */
+export interface LivroDaLoja {
+  /** Quanto havia, e em que dia se contou. Ausente = cheio. */
+  caixa?: { tem: number; dia: number }
+  contas?: ContaNaLoja[]
+  encomendas?: EncomendaDaLoja[]
 }
 
 /** Tudo opcional: ausente = o de fábrica, e não fica no arquivo. */
@@ -59,6 +124,8 @@ export interface VitrineDaLoja {
   senha?: string
   /** O dia do calendário em que o estoque foi renovado pela última vez. */
   renovouNoDia?: number
+  casa?: RegrasDaCasa
+  livro?: LivroDaLoja
 }
 
 /** A loja inteira como o mestre a arruma: o que a tela dele muda e o que um modelo guarda. */

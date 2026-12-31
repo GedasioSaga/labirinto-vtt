@@ -48,6 +48,7 @@ import { usaCampoDoFormato67, type MapaDoFormato67 } from './doMapFile/formato67
 import { usaCampoDoFormato66, type MapaDoFormato66 } from './doMapFile/formato66'
 import { usaCampoDoFormato65, type MapaDoFormato65 } from './doMapFile/formato65'
 import { usaCampoDoFormato68, type MapaDoFormato68 } from './doMapFile/formato68'
+import { usaCampoDoFormato74, type MapaDoFormato74 } from './doMapFile/formato74'
 import { usaCampoDoFormato50, type MapaDoFormato50 } from './doMapFile/formato50'
 import { usaCampoDoFormato53, type MapaDoFormato53 } from './doMapFile/formato53'
 import { usaCampoDoFormato56, type MapaDoFormato56 } from './doMapFile/formato56'
@@ -123,7 +124,8 @@ function usaCampoDoFormato7(map: Pick<MapData, 'props' | 'pins'>): boolean {
 }
 
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
-function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato21 & MapaDoFormato22 & MapaDoFormato23 & MapaDoFormato24 & MapaDoFormato25 & MapaDoFormato26 & MapaDoFormato27 & MapaDoFormato28 & MapaDoFormato29 & MapaDoFormato30 & MapaDoFormato31 & MapaDoFormato33 & MapaDoFormato34 & MapaDoFormato35 & MapaDoFormato36 & MapaDoFormato37 & MapaDoFormato38 & MapaDoFormato39 & MapaDoFormato41 & MapaDoFormato42 & MapaDoFormato43 & MapaDoFormato44 & MapaDoFormato45 & MapaDoFormato47 & MapaDoFormato48 & MapaDoFormato49 & MapaDoFormato50 & MapaDoFormato52 & MapaDoFormato53 & MapaDoFormato55 & MapaDoFormato56 & MapaDoFormato58 & MapaDoFormato59 & MapaDoFormato60 & MapaDoFormato61 & MapaDoFormato62 & MapaDoFormato64 & MapaDoFormato63 & MapaDoFormato65 & MapaDoFormato66 & MapaDoFormato67 & MapaDoFormato68): number | null {
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato21 & MapaDoFormato22 & MapaDoFormato23 & MapaDoFormato24 & MapaDoFormato25 & MapaDoFormato26 & MapaDoFormato27 & MapaDoFormato28 & MapaDoFormato29 & MapaDoFormato30 & MapaDoFormato31 & MapaDoFormato33 & MapaDoFormato34 & MapaDoFormato35 & MapaDoFormato36 & MapaDoFormato37 & MapaDoFormato38 & MapaDoFormato39 & MapaDoFormato41 & MapaDoFormato42 & MapaDoFormato43 & MapaDoFormato44 & MapaDoFormato45 & MapaDoFormato47 & MapaDoFormato48 & MapaDoFormato49 & MapaDoFormato50 & MapaDoFormato52 & MapaDoFormato53 & MapaDoFormato55 & MapaDoFormato56 & MapaDoFormato58 & MapaDoFormato59 & MapaDoFormato60 & MapaDoFormato61 & MapaDoFormato62 & MapaDoFormato64 & MapaDoFormato63 & MapaDoFormato65 & MapaDoFormato66 & MapaDoFormato67 & MapaDoFormato68 & MapaDoFormato74): number | null {
+  if (usaCampoDoFormato74(map)) return 74
   if (usaCampoDoFormato68(map)) return 68
   if (usaCampoDoFormato67(map)) return 67
   if (usaCampoDoFormato66(map)) return 66
