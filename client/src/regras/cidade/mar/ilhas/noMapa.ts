@@ -10,9 +10,10 @@ import type { BairroDoMapa } from '../../../../types/mapa/cidade'
 import type { ConteudoDaIlha, TerraDoMar } from '../../../../types/mapa/cidadeDoMar'
 import { gasOndePassa } from '../../../gas'
 import { caixaDosPontos, dentroDoContorno, distanciaDaLinha, type Ponto } from '../../contas'
+import { ehPortaDeObra } from '../../imperio/portasDasObras'
 import { enfeitesDoMar } from '../escolhas'
 import { X, Y, naPonte } from '../../modelos'
-import { marComTerra } from '../../obstaculos'
+import { marComTerra, marDaCosta } from '../../obstaculos'
 import { comOsMarcos, idDaLuz, marcosDoMapa } from '../../pronta/marDaObra'
 import { MATERIAL_DA_RUA, assinaturaDaRua, pecaDaRua, ruasDaTela, serveDeRua } from '../../ruas'
 import type { RuaDaCena } from '../../terreno'
@@ -39,9 +40,9 @@ export function medidaDoMar(agua: Agua, { width, height, grid }: Pick<MapData, '
   return mar
 }
 
-/** As terras do mar do térreo; `null` = o mapa não tem mar com terra. */
+/** As terras do mar do térreo; `null` = o mapa não tem mar com terra, ou a água dele é o canal da capital. */
 export function terrasDaTela(map: MapaDoMar): TerrasDoMar | null {
-  const agua = marComTerra(map)
+  const agua = marDaCosta(map)
   return agua === undefined ? null : terrasDoMar(medidaDoMar(agua, map, gradeDaqui(map)))
 }
 
@@ -187,7 +188,7 @@ function oQueVaiJunto(map: MapData, ilha: LugarDaIlha): AreaSelection {
   const mar = marComTerra(map)
   return {
     regions,
-    walls: ids(map.walls, (w) => w.desenhoId === undefined && !portoes.has(w.id) && (w.regionId === undefined || regions.includes(w.regionId)) && dentro({ x: w.x1, y: w.y1 }) && dentro({ x: w.x2, y: w.y2 })),
+    walls: ids(map.walls, (w) => w.desenhoId === undefined && !portoes.has(w.id) && !ehPortaDeObra(w.id) && (w.regionId === undefined || regions.includes(w.regionId)) && dentro({ x: w.x1, y: w.y1 }) && dentro({ x: w.x2, y: w.y2 })),
     lights: ids(map.lights, dentro), tokens: ids(map.tokens, dentro), props: ids(map.props, dentro),
     stairs: ids(map.stairs, (s) => peloMeio({ stairs: [s.id] })), drawings: ids(map.drawings, (d) => peloMeio({ drawings: [d.id] })),
     carimbos: ids(map.carimbos, dentro), pins: ids(map.pins, dentro),
@@ -201,8 +202,11 @@ function oQueVaiJunto(map: MapData, ilha: LugarDaIlha): AreaSelection {
 export function prendeOGiro(map: MapData, em: Ponto): boolean {
   const terras = terrasDaTela(map)
   const terra = terras === null ? null : ilhaNoPonto(terras, em)
-  if (terra === null) return false
-  const lugar = lugarDaIlha(map, terra.p, [])
+  return terra !== null && prendeOGiroAqui(map, lugarDaIlha(map, terra.p, []))
+}
+
+/** O mesmo, no lugar que quem chama já mediu: a ilha ou o monumento. */
+export function prendeOGiroAqui(map: MapData, lugar: LugarDaIlha): boolean {
   const { walls, regions, drawings, stairs, aguas, riscosDoBarranco, abismos, trilhos, pecasDeChao } = oQueVaiJunto(map, lugar)
   return [walls, regions, drawings, stairs, aguas, riscosDoBarranco, abismos, trilhos, pecasDeChao].some((lista) => lista !== undefined && lista.length > 0)
     || temElevador(map, lugar) || zonasDela(map, lugar).some((z) => (z.unveiledCells?.length ?? 0) > 0)
@@ -268,6 +272,14 @@ function levarCorredor(peca: FloorPiece, leva: (p: Ponto) => Ponto): FloorPiece 
   }) } }
 }
 
+/** Leva com o lugar tudo o que há nele e não é da cidade. `passo` em px do mundo. */
+export function levarOQueHa(map: MapData, lugar: LugarDaIlha, passo: PassoDaIlha): MapData {
+  const naTela: PassoNaTela = { leva: levarPonto(passo), dx: passo.dx, dy: passo.dy, giroEmGraus: (passo.giro * 180) / Math.PI }
+  const junto = oQueVaiJunto(map, lugar)
+  const comOLaco = passo.giro === 0 ? levarReto(map, junto, passo.dx, passo.dy) : levarGirando(map, junto, naTela)
+  return { ...levarOResto(comOLaco, lugar, naTela), concealZones: levarAsZonas(map, lugar, naTela) }
+}
+
 /** A pedra do penhasco está a menos disto da margem dela, em casas. */
 const NA_MARGEM = 1
 
@@ -284,10 +296,7 @@ export function comAIlha(map: MapData, ilha: IlhaMexida): MapData {
   let levado = map
   if (naTela !== undefined && leva !== null && eram.length > 0) {
     const lugar = lugarDaIlha(map, eram[0], ruasDaTela(map).map(({ rua }) => rua).filter((r) => r.obra !== undefined && andam.has(r.id)))
-    const passo: PassoNaTela = { leva, dx: naTela.dx, dy: naTela.dy, giroEmGraus: (naTela.giro * 180) / Math.PI }
-    const junto = oQueVaiJunto(map, lugar)
-    const comOLaco = naTela.giro === 0 ? levarReto(map, junto, naTela.dx, naTela.dy) : levarGirando(map, junto, passo)
-    levado = { ...levarOResto(comOLaco, lugar, passo), concealZones: levarAsZonas(map, lugar, passo) }
+    levado = levarOQueHa(map, lugar, naTela)
   }
 
   const margens = eram.map((p) => ({ p, caixa: caixaDosPontos(p, NA_MARGEM) }))

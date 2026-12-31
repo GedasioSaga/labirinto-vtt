@@ -1,5 +1,5 @@
 import { carriedItemsOf, type ItemChange } from '../../lib/items'
-import { mercadoriaParaEntregar, precoDoAcervoDeAgora, precoEmBerries } from '../../lib/loja'
+import { esperaPreco, mercadoriaParaEntregar, precoDoAcervoDeAgora, precoEmBerries } from '../../lib/loja'
 import { pinoComPrecosDeHoje } from '../../regras/loja/precosDeHoje'
 import type { AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import { pinMasterLabel } from '../../lib/pins'
@@ -57,7 +57,7 @@ interface Atendido {
 }
 
 /** O que o lojista compra e repõe só olha a prateleira: o preço de algo debaixo do balcão contaria que ele existe. */
-const prateleira = (pin: Pin): NonNullable<Pin['loja']> => (pin.loja ?? []).filter((item) => item.escondida !== true)
+const prateleira = (pin: Pin): NonNullable<Pin['loja']> => (pin.loja ?? []).filter((item) => item.escondida !== true && !esperaPreco(pin, item))
 
 export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
   const ultimoPedido = new Map<string, number>()

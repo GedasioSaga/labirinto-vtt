@@ -14,11 +14,11 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
     return barradoPelaCamada(travada === null ? [] : [travada]) || terrenoBarrado()
   }
   return {
-    porACidade: (resposta, { juntar, noPasso } = {}) => {
+    porACidade: (resposta, { juntar, noPasso, tempestade } = {}) => {
       if (resposta.igual || barrada()) return false
-      if (noPasso !== undefined && noPasso === get().past) set((s) => ({ map: comACidade(s.map, resposta), future: [] }))
+      if (noPasso !== undefined && noPasso === get().past) set((s) => ({ map: comACidade(s.map, resposta, tempestade), future: [] }))
       // A cidade só existe no térreo, mesmo com o mestre construindo noutro andar: o portão nasce nele.
-      else withHistory((m) => comACidade(m, resposta), juntar, 0)
+      else withHistory((m) => comACidade(m, resposta, tempestade), juntar, 0)
       return true
     },
     mudarNaObra: (mudar, noPasso) => {

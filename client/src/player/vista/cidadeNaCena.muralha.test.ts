@@ -1,6 +1,7 @@
 /**
  * A MURALHA NA TELA DA JOGADORA (P32): o recorte de verdade entra na cena. O pintor recebe cada peça inteira, o portão fica por
- * cima da passarela já na primeira tela, e a porta dele se mexe e soa como as outras, só com a jogadora olhando.
+ * cima da passarela já na primeira tela, e a porta dele se mexe e soa como as outras, só com a jogadora olhando. No fim, o véu dos
+ * monumentos que ela só lembra (P57).
  */
 import { Container, Graphics, Ticker } from 'pixi.js'
 import { expect, it, vi } from 'vitest'
@@ -9,9 +10,11 @@ import { createEmptyMap } from '../../lib/mapFactory'
 import { cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
 import type { EventoDeSomDaPorta } from '../../portas/somDePorta'
 import { caminho } from '../../regras/cidade/cidadeGrande.testkit'
+import { emNumeros } from '../../regras/cidade/imperio/corpos'
 import { MURALHA_PADRAO } from '../../regras/cidade/muralha'
 import { cenaDoMapa, comACidade, contaDoGesto } from '../../regras/cidade/noMapa'
 import type { DoorState, MapData, RegionPoint } from '../../types/map'
+import type { CasaVista } from '../../types/mapa/cidade'
 import { montarCidadeNaCena } from './cidadeNaCena'
 
 // Quem pinta fica de fora: aqui só se olha a cena.
@@ -42,7 +45,7 @@ it('a peça chega inteira ao pintor, o portão fica entre a passarela e o véu, 
   const sons: EventoDeSomDaPorta['tipo'][] = []
   const ticker = new Ticker()
   let agora = 1000
-  const { cidade, cidadeTelhados } = montarCidadeNaCena(document.createElement('div'), { conhecido: new Graphics(), terreno: new Container() }, () => undefined, {
+  const { cidade, cidadeTelhados } = montarCidadeNaCena(document.createElement('div'), { conhecido: new Graphics(), terreno: new Container(), terrenoDeBaixo: new Container() }, () => undefined, {
     ticker,
     reducedMotion: () => false,
     now: () => agora,
@@ -86,5 +89,21 @@ it('a peça chega inteira ao pintor, o portão fica entre a passarela e o véu, 
   expect(cara({ cor: '#12ab34' })).toContain(0x12ab34)
   expect(cara({ kind: 'double', cor: '#12ab34' })).toContain(0x12ab34)
   expect(cara({ locked: true, fechadura: { tipo: 'senha', dificuldade: 'normal' } }).length).toBeGreaterThan(grade.length)
+
+  // O palácio em cima da plataforma dele, uma coluna na beira do palácio e uma torre longe.
+  const parte = (x: number, y: number, w: number, d: number): CasaVista => ({ id: `o${x}_${y}`, c: [x, y, 0, 0, 0, 0], o: [emNumeros({ f: 0, x, y, giro: 0, w, d, z0: 0, z1: 4, topo: 'telha', tom: [120, 80, 60] })] })
+  const lembrados = [parte(20, 10, 16, 12), parte(20.5, 10, 8, 6), parte(24, 10.2, 2, 2), parte(36, 4, 6, 6)]
+  /** Quantas vezes o véu cobre o meio da plataforma, do palácio, da coluna e da torre, e dois pontos sem nada. */
+  const veus = (nome: string, visao: RegionPoint[][], ana: readonly [number, number]): number[] => {
+    const map: MapData = { ...vazio, id: nome, casasVistas: lembrados, tokens: [{ id: 'ana', characterId: null, name: 'ana', x: ana[0] * G, y: ana[1] * G, size: 1, image: null }] }
+    cidade.atualizar(map, true, { visao, porAtravessar: [] })
+    cidade.escurecer(map, visao, 0.5)
+    const pedacos = (cidadeTelhados.getChildByLabel('veuDasObras', true)?.children ?? []).flatMap((no) => (no instanceof Graphics && no.visible ? no.context.instructions : [])).flatMap((i) => (i.action === 'fill' ? i.data.path.shapePath.shapePrimitives : []))
+    return [[13, 5], [18, 11], [24.3, 10.4], [38.5, 1.5], [30, 10], [36, 8]].map(([x, y]) => pedacos.filter(({ shape }) => shape.contains(x, y)).length)
+  }
+  expect(veus('longe', [], [2, 2])).toEqual([1, 1, 1, 1, 0, 0])
+  expect(veus('à vista', tudoAVista, [2, 2])).toEqual([0, 0, 0, 0, 0, 0])
+  // Lá dentro o telhado está aberto: o véu taparia o chão em que ela pisa.
+  expect(veus('dentro', [], [19, 10])).toEqual([0, 0, 0, 1, 0, 0])
   cidadeTelhados.destroy({ children: true })
 })

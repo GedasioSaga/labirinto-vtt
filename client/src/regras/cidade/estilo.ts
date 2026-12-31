@@ -9,7 +9,7 @@ import { isRecord } from '../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../faixa'
 import { entre, sorte } from './contas'
 import { ruido } from './mar/curvas'
-import { CASAS_COMUNS, MODELO, MODELOS, X, Y } from './modelos'
+import { MODELO, MODELOS, X, Y, ehArmazem } from './modelos'
 
 export type Cor = readonly [r: number, g: number, b: number]
 type Opcao<T> = { readonly id: T; readonly nome: string }
@@ -115,8 +115,9 @@ export interface VesteDaCasa {
 /** O sorteio da casa branca: `k` de 0 a 4. */
 const sorteDaVeste = (x: number, y: number, k: number): number => sorte(131, Math.round(x * 8), Math.round(y * 8), k)
 
-/** A tinta das casas de telha vai até 29: daqui em diante ela diz a forma da casa branca. */
+/** A tinta das casas de telha vai até 29. Entre estas duas ela diz a forma da casa branca, e dali em diante é da capital (`modelos.ts`). */
 const PRIMEIRA_BRANCA = 100
+const DEPOIS_DA_BRANCA = 200
 const [COM_TERRACO, COM_FAIXA] = [FORMAS.length, FORMAS.length * 2]
 
 /** A tinta que se vê da casa branca: a forma, o terraço e a faixa, e nada das escolhas. É ela que vai no telhado que a jogadora conhece. */
@@ -127,12 +128,12 @@ export function tintaBranca(estilo: EstiloBranco, casa: CasaLeve): number {
   const h = sorteDaVeste(x, y, 0)
   const cupula = estilo.cupulas * (quadrada ? 0.34 : 0.1)
   const cone = quadrada && Math.min(w, d) >= 5 ? estilo.cones * 0.36 : 0
-  const forma: FormaDaVeste = modelo >= CASAS_COMUNS ? 'armazem' : h < cupula ? 'cupula' : h < cupula + cone ? 'cone' : h < cupula + cone + estilo.abobadas * 0.36 ? 'abobada' : 'reto'
+  const forma: FormaDaVeste = ehArmazem(modelo) ? 'armazem' : h < cupula ? 'cupula' : h < cupula + cone ? 'cone' : h < cupula + cone + estilo.abobadas * 0.36 ? 'abobada' : 'reto'
   const terraco = forma === 'reto' && sorteDaVeste(x, y, 3) < estilo.terracos * 1.1
   return PRIMEIRA_BRANCA + FORMAS.indexOf(forma) + (terraco ? COM_TERRACO : 0) + (sorteDaVeste(x, y, 4) < 0.4 ? COM_FAIXA : 0)
 }
 
-export const ehTintaBranca = (tinta: number): boolean => tinta >= PRIMEIRA_BRANCA
+export const ehTintaBranca = (tinta: number): boolean => tinta >= PRIMEIRA_BRANCA && tinta < DEPOIS_DA_BRANCA
 
 /** A veste da casa neste lugar, com esta tinta. A encosta sobe e desce em ondas largas: a fileira de cima passa por cima da de baixo. */
 export function vesteDaTinta(tinta: number, x: number, y: number): VesteDaCasa {

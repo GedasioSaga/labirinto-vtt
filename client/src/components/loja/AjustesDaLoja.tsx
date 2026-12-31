@@ -1,6 +1,6 @@
 /** OS AJUSTES DO MESTRE, em abas: o lugar, a coisa escolhida, o mundo, as pessoas e as regras. Cada coisa tem um lugar só para mexer nela. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { LOJA_DEFEITO_MAX, LOJA_ESTOQUE_MAX, LOJA_NOME_MAX, mercadoriaDeAgora, precoEmMoedas, precoSemOProprio } from '../../lib/loja'
+import { LOJA_DEFEITO_MAX, LOJA_ESTOQUE_MAX, LOJA_NOME_MAX, mercadoriaDeAgora, precoEmMoedas, precoSemOProprio, semPreco } from '../../lib/loja'
 import { FotoDaCoisa } from '../../loja/FotoDaCoisa'
 import { Icone } from '../../loja/Icone'
 import { nitidezDaTela, type Fotos } from '../../loja/palco/fotos'
@@ -152,7 +152,7 @@ function Modelos({ loja, mudar, avisar }: Pick<Props, 'loja' | 'mudar' | 'avisar
   const [nome, setNome] = useState('')
   const guardarEsta = async (): Promise<void> => {
     try {
-      const novo = await guardar(nome, loja)
+      const novo = await guardar(nome, { ...loja, itens: loja.itens.filter((item) => item.nome.trim() !== '') })
       if (novo === null) return avisar(nome.trim() === '' ? 'Dê um nome ao modelo.' : 'Você já tem 20 lojas guardadas. Apague uma para guardar outra.', true)
       setNome('')
       avisar(`Loja guardada: ${novo.nome}.`)
@@ -209,14 +209,15 @@ function UmaCoisa({ fotos, item, loja, regras, mudar, aoTirar, avisar }: Props &
   const muda = (x: M.MudancaNaCoisa): void => mudar((l) => M.mudarMercadorias(l, [item.id], x))
   const coisa = useMemo(() => coisaDaLoja(item), [item])
   const doAcervo = item.acervo !== undefined
-  const preco = precoEmMoedas(item)
+  const falta = semPreco(item)
+  const preco = falta ? null : precoEmMoedas(item)
   const hoje = preco === null ? '' : precoDeHoje(item, preco, regras, loja)
   return (
     <>
       <div className="coisa-aberta"><FotoDaCoisa fotos={fotos} coisa={coisa} lado={190} modo="livre" jeito={item.expor} /></div>
       <Texto rotulo="Nome da coisa" valor={item.nome} max={LOJA_NOME_MAX} aoMudar={(nome) => muda({ nome })} />
       <div className="duas duas--campos">
-        <Preco rotulo="Preço" valor={item.preco} dica={doAcervo ? `${precoSemOProprio(item)} (Acervo)` : '0'} aoMudar={(texto) => {
+        <Preco rotulo="Preço" valor={item.preco} dica={falta ? 'Sem preço' : doAcervo ? `${precoSemOProprio(item)} (Acervo)` : '0'} aoMudar={(texto) => {
           const novo = M.precoEscrito(texto)
           if (novo === undefined) avisar(SO_MOEDAS_INTEIRAS, true)
           else if (novo !== item.preco) muda({ preco: novo })
@@ -224,7 +225,8 @@ function UmaCoisa({ fotos, item, loja, regras, mudar, aoTirar, avisar }: Props &
         {item.estoque !== undefined && <Numero rotulo="Quantas há" valor={String(item.estoque)} max={LOJA_ESTOQUE_MAX} aoMudar={(texto) => texto !== '' && muda({ estoque: Number(texto) })} />}
       </div>
       {hoje !== '' && <p className="gr-nota">{hoje}</p>}
-      {preco === null && <p className="gr-nota gr-nota--forte">Este preço está em texto. Escreva um número: até lá ela não sai à venda.</p>}
+      {falta && <p className="gr-nota gr-nota--forte">Sem preço, os jogadores não veem esta coisa. Escreva um número; para dar de graça, 0.</p>}
+      {!falta && preco === null && <p className="gr-nota gr-nota--forte">Este preço está em texto. Escreva um número: até lá ela não sai à venda.</p>}
       <Liga rotulo="Não acaba" nota="Sem contar quantas restam." ligado={item.estoque === undefined} aoMudar={(semFim) => muda({ estoque: semFim ? null : 1 })} />
       <Liga rotulo="Em destaque" nota="Maior, no meio da vitrine. Até três por página." ligado={item.destaque === true} aoMudar={(destaque) => muda({ destaque })} />
       <Liga rotulo="Escondida, debaixo do balcão" nota={regras.balcao.liga ? 'Só aparece para quem disser a senha.' : 'Ninguém vê. Com “Debaixo do balcão” ligado, aparece para quem disser a senha.'} ligado={item.escondida === true} aoMudar={(escondida) => muda({ escondida })} />

@@ -6,16 +6,21 @@ import { portoesDePe, type PortaoDePe } from '../../regras/cidade/portoes'
 import { aquecerAConta } from '../../stores/cidade/fazerACidade'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { pegarOnda } from '../../stores/cidade/onda'
+import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import type { MovimentoDasPortas } from '../animadorDePortas'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { cidadeDoMapa } from './cenaDaCidade'
 import { criarCidadeNoPalco } from './cidadeNoPalco'
+import { criarNomesDosMonumentos, nomesDaCidade } from './nomesDosMonumentos'
 import { criarPortoesNoPalco } from './portoesNoPalco'
+import { criarTelhadosAbertos, prediosAMostra } from './telhadosAbertos'
 
 export interface CidadeNoMapa {
   /** As ruas da cidade: moram dentro da camada do terreno, por cima dele. */
   readonly ruas: Container
+  /** As dunas em volta dela: a faixa mais funda do chão. */
+  readonly terreno: Container
   /** A faixa `cidadeQuintal`: a terra pisada e os fundos das casas. */
   readonly quintal: Container
   /** A faixa `cidadeTelhados`. */
@@ -55,6 +60,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     },
     aoGirar: pedirQuadro,
   })
+  const terreno = faixaDaCidade('cidadeTerreno', palco.terreno)
   const ruas = faixaDaCidade('cidadeRuas', palco.ruas)
   const quintal = faixaDaCidade('cidadeQuintal', palco.quintal)
   const telhados = faixaDaCidade('cidadeTelhados', palco.telhados)
@@ -103,8 +109,10 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
   /** As ruas são chão: somem com a camada dele, e no mapa que se pinta inteiro numa imagem elas já estão na imagem. */
   const ruasAMostra = ({ map }: ReturnType<typeof useMapStore.getState>): boolean => contextoDeCamadas(map).mestreVe('chao') && map.floorStyle.renderMode !== 'raster'
   ruas.visible = ruasAMostra(useMapStore.getState())
+  terreno.visible = ruas.visible
   const pararDasRuas = useMapStore.subscribe(ruasAMostra, (sim) => {
     ruas.visible = sim
+    terreno.visible = sim
   })
 
   const pararDaFerramenta = useMapStore.subscribe((s) => s.activeTool === 'bairro', (naMao) => {
@@ -121,9 +129,35 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
 
+  // O TELHADO DO MONUMENTO (P57) some com qualquer ficha lá dentro, e com a chave Ver por dentro do cartão dele.
+  const abertos = criarTelhadosAbertos(palco.telhados)
+  const nomes = criarNomesDosMonumentos()
+  telhados.addChild(nomes.no)
+  function mostrarOsAbertos(): void {
+    const agora = useMapStore.getState()
+    const daqui = prediosAMostra(agora.map, agora.pisoAtivo)
+    abertos.abrir(daqui)
+    nomes.mostrar(agora.pisoAtivo === 0 ? nomesDaCidade(agora.map) : [], daqui)
+  }
+  mostrarOsAbertos()
+  const pararDosTelhados = useMapStore.subscribe(
+    (s) => [s.map.cidade?.obras, s.map.cidade?.monumentos, s.map.tokens, s.pisoAtivo] as const, // as const: a lista do que se compara
+    () => {
+      mostrarOsAbertos()
+      pedirQuadro()
+    },
+    { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
+  )
+
+  const pararDeOlhar = useFerramentaDoBairro.subscribe((s, antes) => {
+    if (s.verPorDentro === antes.verPorDentro && (s.escolhido === antes.escolhido || !s.verPorDentro)) return
+    mostrarOsAbertos()
+    pedirQuadro()
+  })
+
   refazer()
   const parar = useMapStore.subscribe(
-    (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo] as const,
+    (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo, s.map.ambiente?.vento] as const,
     mudou,
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
@@ -132,9 +166,17 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     pararDosPortoes()
     pararDasRuas()
     pararDaFerramenta()
+    pararDosTelhados()
+    pararDeOlhar()
     if (quadro !== null) cancelAnimationFrame(quadro)
     portoes.destruir()
     palco.destruir()
   })
-  return { ruas, quintal, telhados, ajustarAVista: palco.ajustarAVista }
+  return {
+    terreno, ruas, quintal, telhados,
+    ajustarAVista: (vista) => {
+      palco.ajustarAVista(vista)
+      nomes.ajustarOZoom(vista, el.clientWidth)
+    },
+  }
 }

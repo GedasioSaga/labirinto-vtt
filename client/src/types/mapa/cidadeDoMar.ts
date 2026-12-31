@@ -3,11 +3,15 @@
  * píer, o cais e a balsa são ruas da cidade com os trechos de obra anotados (`FloorPiece.obra`).
  */
 
+export type TipoComMar = 'costeira' | 'arquipelago'
 /** Ausente na cidade = murada, a de sempre. */
-export type TipoDaCidade = 'costeira' | 'arquipelago'
+export type TipoDaCidade = TipoComMar | 'imperio'
 
-/** O que o mestre pôs na água: a rua que é cais, píer ou quebra-mar inteira. `costao` = as pedras do penhasco. */
-export type FeitioDaObra = 'cais' | 'pier' | 'quebramar' | 'costao'
+/** O que o mestre pôs na água: a rua que é cais, píer ou quebra-mar inteira. `costao` = as pedras do penhasco; `canal` = a parede de pedra do canal da capital. */
+export type FeitioDaObra = 'cais' | 'pier' | 'quebramar' | FeitioDaBeira
+/** Estes nascem com a água e ficam na margem dela: não são rua, e o mestre não os puxa. */
+export type FeitioDaBeira = 'costao' | 'canal'
+export type FeitioDoMestre = Exclude<FeitioDaObra, FeitioDaBeira>
 
 /** Como a rua passa por cima da água. `nada` = ela para numa beira e continua na outra. */
 export type TravessiaDaRua = 'madeira' | 'pedra' | 'casas' | 'balsa' | 'barco' | 'nada'
@@ -100,4 +104,6 @@ export interface MarDaCidade extends EscolhasDoMar {
   /** O maior navio fica sempre encostado. */
   readonly navio: boolean
   readonly terras?: readonly TerraDoMar[]
+  /** É o canal da capital: a beira toda é de pedra, e a terra dos lados não é ilha. Ausente = o mar. */
+  readonly canal?: true
 }

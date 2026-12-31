@@ -53,6 +53,8 @@ it('digitar o nome da mercadoria nova não fecha a lista nem tira o foco; depois
   clicar(/^Armazém/)
   clicar(/^Abrir a loja/)
   clicar(/^Pôr mercadorias no balcão/)
+  expect([useMapStore.getState().map.pins[0]?.loja, useMapStore.getState().map.pins[0]?.vitrine], 'a loja nasce vazia, já com a vitrine').toEqual([[], {}])
+  clicar(/^\+ Mercadoria/)
   const campo = [...container.querySelectorAll('label')].find((l) => l.textContent === 'Mercadoria 1')?.control
   const lista = campo?.closest('details')
   act(() => campo?.focus())

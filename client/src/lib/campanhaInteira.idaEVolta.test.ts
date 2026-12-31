@@ -1626,7 +1626,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 59], [FAROL, 52]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 59], [FAROL, 60]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1704,6 +1704,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"trens"', NOME_DO_TREM, 'trem_do_porto', 'vagao_do_ferro', '"noTunel"',
       '"estacoes"', NOME_DA_ESTACAO_OCULTA, 'estacao_da_vila', 'estacao_oculta', '"esperaS"', '"passaDireto"', 'metro_da_vila', 'carro_da_ponta',
       '"cidade"', '"terras"', '"tem"', '"bairros"', NOME_DO_BAIRRO, 'rua_do_bairro', '"vazios"', '"proximo"', '"paleta"', '"marcas"',
+      '"monumentos"', '"aquedutos"', '"obras"', '"classe"', '"muralhas"', 'Templo do Farol',
       '"cavernas"', '"ligacoes"', '"pronta"', '"marca"', '"corda"',
       '"alturas"', '"formas"', '"patamares"', '"neveAcimaDe"', '"veLonge"', 't_guarda_da_ponte', '"vulcao"', '"quantoDano"', '"erupcaoNaTela"', 'agua_do_vulcao',
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,

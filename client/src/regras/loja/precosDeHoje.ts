@@ -1,4 +1,4 @@
-import { mercadoriaDeAgora, precoEmMoedas } from '../../lib/loja'
+import { mercadoriaDeAgora, precoEmMoedas, semPreco } from '../../lib/loja'
 import type { Pin } from '../../types/map'
 import { comAsMudadas } from './escolhas'
 import { precoDaEtiqueta } from './precos'
@@ -19,7 +19,7 @@ export function pinoComPrecosDeHoje(pin: Pin): Pin {
     ...pin,
     loja: loja.map((item) => {
       const preco = precoEmMoedas(item)
-      if (preco === null) return item
+      if (preco === null || semPreco(item)) return item
       const hoje = precoDaEtiqueta(mundo, { preco, qtd: item.estoque ?? Number.POSITIVE_INFINITY, comum: item.comum ?? item.estoque ?? 1, novidade: item.novidade === true, coisa: { tipo: mercadoriaDeAgora(item).acervo?.categoria ?? '' } })
       return { ...item, preco: String(hoje) }
     }),

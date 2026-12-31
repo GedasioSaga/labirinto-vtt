@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import { casasAbertas } from '../../regras/cidade/abertas'
 import { CASAS_PARA_ENCHER, QUANTAS_RUAS_GRANDES, QUANTOS_BAIRROS, TAMANHO_DA_PRONTA, TRACADOS } from '../../regras/cidade/pronta/escolhas'
-import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
+import { bairrosEmTexto, casasEmTexto, monumentosEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
 import { TIPOS_DE_CIDADE } from '../../regras/cidade/mar/escolhas'
 import { PALETAS } from '../../regras/cidade/modelos'
 import { NOME_DA_BRANCA, brancaEAzul } from '../../regras/cidade/pronta/brancaEAzul'
@@ -12,7 +12,7 @@ import { erguerABranca, erguerACidade } from '../../stores/cidade/fazerACidade'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade, EscolhasDaCidade, PaletaDoBairro } from '../../types/mapa/cidade'
-import type { TipoDaCidade } from '../../types/mapa/cidadeDoMar'
+import type { TipoComMar } from '../../types/mapa/cidadeDoMar'
 import { CollapsibleSection } from '../CollapsibleSection'
 import { PontosTuristicos } from '../lugares/PontosTuristicos'
 import { Toggle } from '../Toggle'
@@ -22,7 +22,9 @@ import { EscolhasDaCosta } from './EscolhasDaCosta'
 import { EscolhasDasCasas } from './EscolhasDasCasas'
 import { EscolhasDasIlhas } from './EscolhasDasIlhas'
 import { EscolhasDasLuzes } from './EscolhasDasLuzes'
+import { EscolhasDoImperio, ImperiosProntos } from './EscolhasDoImperio'
 import { EscolhasDosMoinhos } from './EscolhasDosMoinhos'
+import { EscolhasDoTerreno } from './EscolhasDoTerreno'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
 import { Regua } from './Regua'
 import { Semente } from './Semente'
@@ -35,9 +37,11 @@ import { Semente } from './Semente'
 const milhar = (n: number): string => n.toLocaleString('pt-BR')
 const lados = (largura: number, altura: number): string => `${milhar(largura)} × ${milhar(altura)}`
 
+const UMA_CAPITAL = 'Um mapa tem uma capital só, e já há uma aqui.'
+
 /** O que o clique no botão vai fazer com o mapa. */
 function oQueVaiAcontecer(map: MapData, casas: number, lugar: LugarDaCidade): string {
-  if (lugar.tipo === 'perguntar') return 'Não cabe ao lado da cidade que está aqui. Antes de trocar, a pergunta aparece.'
+  if (lugar.tipo === 'perguntar') return `${lugar.umaCapital === true ? UMA_CAPITAL : 'Não cabe ao lado da cidade que está aqui.'} Antes de trocar, a pergunta aparece.`
   if (lugar.tipo === 'semLugar') return lugar.porCausaDe === 'imagem' ? 'Não cabe ao lado da imagem de fundo.' : 'Não cabe ao lado do que já está no mapa.'
   const cabem = lugar.casas < casas ? `Aqui cabem ${milhar(lugar.casas)}. ` : ''
   const daQueSai = ficaNoLugarDela(map, lugar) ? 'A nova fica no lugar da que está aqui. ' : 'A que está aqui sai, e a nova nasce ao lado do que você fez. '
@@ -65,7 +69,7 @@ function OQueVai({ id, botao, escolhas, antes = '', depois = '' }: { readonly id
   return <p className="lb-field__hint lb-field__hint--fixa" id={id}>{`${antes}${frase}${depois}`}</p>
 }
 
-function BotaoDaBranca({ tipo, escolhas }: { readonly tipo: TipoDaCidade; readonly escolhas: EscolhasDaCidade }) {
+function BotaoDaBranca({ tipo, escolhas }: { readonly tipo: TipoComMar; readonly escolhas: EscolhasDaCidade }) {
   const dela = useMemo(() => brancaEAzul(escolhas, tipo), [escolhas, tipo])
   return (
     <>
@@ -93,8 +97,10 @@ function Erguendo({ feitas, total }: { readonly feitas: number; readonly total: 
   )
 }
 
-function Pergunta({ botao, sai, semente, nosPontos }: PerguntaDaCidade) {
-  const porque = nosPontos === true ? 'Você mudou algo num ponto turístico desta cidade, e ele sai com ela.' : semente === undefined ? 'Não cabe ao lado.' : 'Você mudou esta cidade, e refazer apaga essas mudanças.'
+function Pergunta({ botao, sai, semente, nosPontos, umaCapital }: PerguntaDaCidade) {
+  const porque = umaCapital === true ? UMA_CAPITAL
+    : nosPontos === true ? 'Você mudou algo num ponto turístico desta cidade, e ele sai com ela.'
+      : semente === undefined ? 'Não cabe ao lado.' : 'Você mudou esta cidade, e refazer apaga essas mudanças.'
   const fica = sai.abertas > 0 ? 'As fichas, as outras salas e os objetos fora das casas abertas ficam.' : sai.pontos > 0 ? 'As fichas, as outras salas e os outros objetos ficam.' : 'Salas, fichas e objetos ficam.'
   const deixar = useRef<HTMLButtonElement>(null)
   useEffect(() => deixar.current?.focus(), [])
@@ -184,9 +190,14 @@ function EscolhasDaCidadeInteira() {
   return (
     <CollapsibleSection id="cidade-escolhas" title="Escolhas da cidade" defaultOpen={false} headingLevel={3} lazy>
       {escolhas.tipo === undefined && <EscolhasDaMurada escolhas={escolhas} mudar={mudar} />}
-      {escolhas.estilo === undefined && <CoresDosTelhados valor={escolhas.telhados} aoMudar={(telhados) => mudar({ telhados })} />}
-      <Regua id="lb-cidade-juntas" rotulo="Distância entre as casas" menos="Espaçadas" mais="Juntas" valor={escolhas.juntas} aoMudar={(juntas) => mudar({ juntas })} />
-      <div className="lb-field"><Toggle label="Praça no centro" checked={escolhas.praca} onChange={(praca) => mudar({ praca })} /></div>
+      {escolhas.estilo === undefined && escolhas.tipo !== 'imperio' && <CoresDosTelhados valor={escolhas.telhados} aoMudar={(telhados) => mudar({ telhados })} />}
+      {/* Na capital, quem mora no bairro dá a distância, e no meio dela está o palácio. */}
+      {escolhas.tipo !== 'imperio' && (
+        <>
+          <Regua id="lb-cidade-juntas" rotulo="Distância entre as casas" menos="Espaçadas" mais="Juntas" valor={escolhas.juntas} aoMudar={(juntas) => mudar({ juntas })} />
+          <div className="lb-field"><Toggle label="Praça no centro" checked={escolhas.praca} onChange={(praca) => mudar({ praca })} /></div>
+        </>
+      )}
       <div className="lb-field"><Toggle label="Campo em volta" checked={escolhas.campo} onChange={(campo) => mudar({ campo })} /></div>
     </CollapsibleSection>
   )
@@ -210,16 +221,19 @@ export function CartaoDaCidade() {
   const ocupado = obra !== null
   return (
     <>
-      <Cabeca titulo="A cidade">{quantas === 0 ? 'Nenhuma casa ainda' : `${casasEmTexto(quantas)} em ${bairrosEmTexto(cidade?.bairros.length ?? 0)}`}</Cabeca>
+      <Cabeca titulo="A cidade">{quantas === 0 ? 'Nenhuma casa ainda' : `${casasEmTexto(quantas)} em ${bairrosEmTexto(cidade?.bairros.length ?? 0)}${cidade?.imperio === undefined ? '' : `, com ${monumentosEmTexto(cidade.monumentos?.length ?? 0)}`}`}</Cabeca>
       <p className="lb-field__hint">Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa casa abrem e fecham o telhado.</p>
       <Escolha rotulo="Tipo de cidade" opcoes={TIPOS_DE_CIDADE} valor={escolhas.tipo ?? 'murada'} aoEscolher={mudarTipo} />
-      {tipo !== undefined && !ocupado && <BotaoDaBranca tipo={tipo} escolhas={escolhas} />}
+      {tipo === 'imperio' && !ocupado && <ImperiosProntos />}
+      {tipo !== undefined && tipo !== 'imperio' && !ocupado && <BotaoDaBranca tipo={tipo} escolhas={escolhas} />}
       {tipo === 'costeira' && <EscolhasDaCosta />}
       {tipo === 'arquipelago' && <EscolhasDasIlhas />}
+      {tipo === 'imperio' && <EscolhasDoImperio />}
       {!ocupado && (
         <>
-          <EscolhasDasCasas />
-          <EscolhasDosMoinhos />
+          <EscolhasDoTerreno />
+          {tipo !== 'imperio' && <EscolhasDasCasas />}
+          {tipo !== 'imperio' && <EscolhasDosMoinhos />}
           <EscolhasDasLuzes />
           <PontosTuristicos />
           <Semente />

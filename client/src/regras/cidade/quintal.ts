@@ -8,7 +8,9 @@ import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { campoDaCidade, temChaoForaDosBairros } from './campo'
 import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho, moitaDaSorte } from './copas'
+import { campoDeAreia, plantasDaTerra } from './emVolta/naCidade'
 import { giroDoMoinho } from './estilo'
+import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio'
 import { campoDaCena } from './mar/campoDaCena'
 import { portoDaCidade } from './mar/porto'
 import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
@@ -44,10 +46,19 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
     if (conta(bairro)) patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas))
   })
   for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas, cena.estilo, fica)
+  plantasDaTerra(cena, pecas, 0, false)
   const nosBairros = pecas.length
-  if (onde === undefined || temChaoForaDosBairros(cena, onde)) campoDaCidade(cena, pecas)
+  if (onde === undefined || temChaoForaDosBairros(cena, onde)) {
+    campoDaCidade(cena, pecas)
+    campoDeAreia(cena, pecas, (x, y, raio, h) => arvoreDaTerra(cena, x, y, raio, h) ?? copaDoTamanho(x, y, raio, h))
+  }
   const noCampo = pecas.length - nosBairros
-  portoDaCidade(cena, pecas)
+  if (cena.mar?.deCais !== true) portoDaCidade(cena, pecas)
+  if (cena.imperio !== undefined) {
+    const daCapital = pecas.length
+    vidaDoImperio(cena, pecas)
+    plantasDaTerra(cena, pecas, daCapital, true)
+  }
   for (const [, x, y, tam] of cena.moinhos?.lugares ?? []) pecas.push({ tipo: 'objeto', peca: 'moinho', x, y, giro: giroDoMoinho(x, y), tam })
   return { pecas, patios, noCampo }
 }
@@ -82,7 +93,7 @@ export function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes:
   const reservar = (P: readonly Ponto[]): void => varrerContorno(M, P, riscar(M, RESERVADO))
   const reservarCirculo = (x: number, y: number, r: number): void => reservar(Array.from({ length: 10 }, (_, k): Ponto => [x + Math.cos((k / 10) * VOLTA) * r, y + Math.sin((k / 10) * VOLTA) * r]))
   const copa = (x: number, y: number, raio: number, h: number): void => {
-    pecas.push((cena.estilo === undefined ? null : arvoreDoSul(cena.estilo, x, y, raio)) ?? copaDoTamanho(x, y, raio, h))
+    pecas.push(arvoreDaTerra(cena, x, y, raio, h) ?? copaDoTamanho(x, y, raio, h))
     reservarCirculo(x, y, raio * 0.75)
   }
   /** Peça comprida: a pintada deitada ou a em pé, com o giro que sobra; assim a luz nela erra no máximo 45 graus. */
@@ -212,6 +223,10 @@ export function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes:
   arvores()
   return quantos
 }
+
+/** A árvore da cidade branca ou a da capital, no lugar da de sempre; `null` = a de sempre. */
+export const arvoreDaTerra = ({ estilo, imperio }: Pick<CenaDaCidade, 'estilo' | 'imperio'>, x: number, y: number, raio: number, h: number): PecaDoQuintal | null =>
+  (imperio !== undefined ? arvoreDoImperio(imperio.estilo, x, y, raio, h) : estilo === undefined ? null : arvoreDoSul(estilo, x, y, raio))
 
 /** O que fica atrás da casa e o chão que ocupa, em casas. */
 function coisaDosFundos(s: number): readonly [nome: Deitavel, frente: number, fundo: number] | null {

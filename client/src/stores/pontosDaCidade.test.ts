@@ -2,9 +2,11 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { aguaQueBarraNoPonto } from '../lib/agua/regra'
-import { caixasSeTocam, dentroDoContorno, distanciaAoTrecho, type Caixa, type Ponto } from '../regras/cidade/contas'
+import { caixasSeTocam, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, retangulosSeTocam, type Caixa, type Ponto } from '../regras/cidade/contas'
+import { MEIO_AQUEDUTO, cantosDoMonumento } from '../regras/cidade/imperio/obstaculos'
 import { casasDoMapa } from '../regras/cidade/paredes'
 import { aindaEComoNasceu } from '../regras/cidade/pronta/lugar'
+import { terrenoLivre } from '../regras/lugares/terrenoLivre'
 import type { MapData } from '../types/map'
 import type { TipoDaCidade } from '../types/mapa/cidadeDoMar'
 import { useFerramentaDoBairro } from './ferramentaDoBairro'
@@ -13,7 +15,7 @@ import { useMapStore } from './mapStore'
 /**
  * OS PONTOS TURÍSTICOS DA CIDADE, pela store e pela obra de verdade, com a escuta das ruas ligada como no programa: desligados, a cidade é a de
  * sempre; ligados, a mesma cidade ganha os lugares, no mesmo passo do desfazer. Só dentro da muralha saem casas: o quarteirão que o jardim ou o
- * teatro abre, e que volta quando ele sai. No arquipélago as ilhas ficam cheias de casa: nada entra, a cidade fica igual e o aviso diz.
+ * teatro abre, e que volta quando ele sai. Na capital, os monumentos, o aqueduto e as portas deles são os mesmos antes e depois. No arquipélago as ilhas ficam cheias de casa: nada entra, a cidade fica igual e o aviso diz.
  */
 
 vi.stubGlobal('Worker', undefined)
@@ -23,6 +25,8 @@ const { ligarRuasVivas } = await import('./cidade/ruasVivas')
 const { pontosComAMaoDele, porOsPontos, usePontosDaCidade } = await import('./pontosDaCidade')
 
 const G = 50
+/** O menor pedaço que ainda é um lugar: o que cabe num pátio. */
+const UM_LUGAR: Ponto = [5, 4]
 const agora = () => useMapStore.getState()
 
 async function erguer(ligado: boolean, semente: number, trocar = false): Promise<MapData> {
@@ -46,9 +50,21 @@ async function assentar(): Promise<void> {
   }, { timeout: 30_000, interval: 25 })
 }
 
+/** O que faz da cidade uma capital: nenhum ponto turístico mexe nisso. */
+const daCapital = ({ cidade }: Pick<MapData, 'cidade'>): Record<string, unknown> => ({ imperio: cidade?.imperio, monumentos: cidade?.monumentos, aquedutos: cidade?.aquedutos, obras: cidade?.obras })
+
+/** Em que monumento ou aqueduto cai um lugar de `w` por `h` casas com este canto. */
+function naCapital({ cidade }: MapData, [x, y]: Ponto, [w, h]: Ponto): string[] {
+  const P = cantosDoMonumento({ x: x + w / 2, y: y + h / 2, giro: 0, w, d: h })
+  return [
+    ...(cidade?.monumentos ?? []).filter((m) => retangulosSeTocam(P, cantosDoMonumento(m), 0)).map((m) => m.tipo),
+    ...(cidade?.aquedutos ?? []).filter(({ p }) => p.some((b, k) => k > 0 && distanciaDoRetangulo(P, p[k - 1], b) <= MEIO_AQUEDUTO)).map(() => 'aqueduto'),
+  ]
+}
+
 /** A cidade sem os ids sorteados: casas, bairros, ruas e muros. A ordem das ruas na lista não conta: a das pontes muda de uma obra para a outra. */
 const daCidade = ({ cidade, floor }: MapData): unknown => ({
-  casas: cidade?.casas, bairros: cidade?.bairros.map((b) => b.contorno), muros: cidade?.muralhas?.map((m) => m.p), ruas: floor.filter((p) => p.rua === true).map((p) => JSON.stringify(p.shape)).sort(),
+  casas: cidade?.casas, ...daCapital({ cidade }), bairros: cidade?.bairros.map((b) => b.contorno), muros: cidade?.muralhas?.map((m) => m.p), ruas: floor.filter((p) => p.rua === true).map((p) => JSON.stringify(p.shape)).sort(),
 })
 
 describe('os pontos turísticos da cidade', () => {
@@ -60,7 +76,7 @@ describe('os pontos turísticos da cidade', () => {
   afterEach(() => parar())
   afterAll(() => vi.unstubAllGlobals())
 
-  it.each<[TipoDaCidade | 'murada', number]>([['murada', 4242], ['costeira', 1], ['costeira', 7], ['arquipelago', 4242]])('%s, semente %i: a cidade é a mesma, os lugares só caem no livre e saem num Ctrl+Z', async (tipo, semente) => {
+  it.each<[TipoDaCidade | 'murada', number]>([['murada', 4242], ['costeira', 1], ['costeira', 7], ['arquipelago', 4242], ['imperio', 4242], ['imperio', 7]])('%s, semente %i: a cidade é a mesma, os lugares só caem no livre e saem num Ctrl+Z', async (tipo, semente) => {
     useObraDaCidade.getState().mudarTipo(tipo)
     const vazio = agora().map
     const sem = await erguer(false, semente)
@@ -71,9 +87,20 @@ describe('os pontos turísticos da cidade', () => {
     const lugares = com.lugares ?? []
     const abriram = lugares.flatMap((l) => l.abriu?.casas ?? [])
     expect(aindaEComoNasceu(com), 'a chave do cartão não conta como mudança do mestre').toBe(true)
-    expect(useFerramentaDoBairro.getState().recado, 'o recado da obra some').toMatch(/^Nasceram \d+ casas/)
+    expect(useFerramentaDoBairro.getState().recado, 'o recado da obra some').toMatch(/^Nasceram [\d.]+ casas/)
     expect(agora().past).toHaveLength(1)
-    if (tipo !== 'murada') expect(daCidade(com)).toEqual(daCidade(sem))
+    if (tipo === 'imperio') {
+      expect(com.cidade?.monumentos?.length ?? 0, 'a capital nasceu sem monumento').toBeGreaterThan(3)
+      expect(daCapital(com), 'os pontos mexeram nos monumentos').toEqual(daCapital(sem))
+      expect(com.cidade?.grade).toBe(G)
+      // O lugar que o mestre põe à mão, com a tela em cima de cada monumento: o pátio e a areia da arena parecem livres, e não são.
+      const caiEm = (com.cidade?.monumentos ?? []).flatMap((m) => {
+        const canto = terrenoLivre(com, 0, UM_LUGAR, [m.x, m.y])
+        return canto === null ? ['nenhum terreno'] : naCapital(com, canto, UM_LUGAR)
+      })
+      expect(caiEm, 'o lugar posto à mão caiu em cima da capital').toEqual([])
+    }
+    if (tipo === 'costeira' || tipo === 'arquipelago') expect(daCidade(com)).toEqual(daCidade(sem))
     else {
       const saiu = new Set(abriram.map((c) => c[0]))
       expect(com.cidade?.casas).toEqual(sem.cidade?.casas.filter((c) => !saiu.has(c[0])))
@@ -98,6 +125,8 @@ describe('os pontos turísticos da cidade', () => {
       expect(caixas.some((outra, j) => j !== i && caixasSeTocam(outra, caixa)), `${l.tipo} sobre outro lugar`).toBe(false)
       const sobreCasa = (casasDoMapa(com)?.casas ?? []).filter(({ cantos }) => cantos.some(([x, y]) => x > caixa[0] && x < caixa[2] && y > caixa[1] && y < caixa[3]))
       expect(sobreCasa.length, `${l.tipo} sobre casa`).toBe(0)
+      const [w, h] = [l.largura / G, l.altura / G]
+      expect(naCapital(com, [l.x / G, l.y / G], [w, h]), `${l.tipo} em cima da capital`).toEqual([])
       for (const { shape } of com.floor.filter((p) => p.rua === true)) {
         if (shape.kind !== 'corridor') continue
         const pisa = shape.points.some((p) => p.x > caixa[0] && p.x < caixa[2] && p.y > caixa[1] && p.y < caixa[3])
@@ -119,10 +148,12 @@ describe('os pontos turísticos da cidade', () => {
     const fora = new Set((trocada.lugares ?? []).flatMap((l) => (l.abriu?.casas ?? []).map((c) => c[0])))
     expect(new Set(trocada.cidade?.casas.map((c) => c[0]))).toEqual(new Set(sem.cidade?.casas.map((c) => c[0]).filter((n) => !fora.has(n))))
     expect(aindaEComoNasceu(trocada)).toBe(true)
+    expect(daCapital(trocada)).toEqual(daCapital(sem))
     for (const l of trocada.lugares ?? []) agora().tirarLugar(l.id)
     await assentar()
     expect(new Set(agora().map.cidade?.casas.map((c) => c.join()))).toEqual(new Set(sem.cidade?.casas.map((c) => c.join())))
     expect(aindaEComoNasceu(agora().map), 'sem os lugares ela é a de antes').toBe(true)
+    expect(daCapital(agora().map)).toEqual(daCapital(sem))
     useMapStore.setState({ map: com, past: [vazio], future: [] })
 
     const de = await erguer(true, semente, true)
