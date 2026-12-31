@@ -1,6 +1,6 @@
 /** A leitura tolerante das MEGAESTRUTURAS (`types/mapa/megaestruturas.ts`) do `map.json`: a torta sai sozinha, e as peças dela ficam no mapa como peças comuns. */
 import {
-  BRILHOS_DO_POCO, DONOS_DO_CANHAO_DA_MEGA, ENTRADAS_DA_MEGA, ESTADOS_DA_MEGA, HORAS_DA_MEGA, MATERIAIS_DA_MEGA, PECAS_DA_MEGA, TAMANHOS_DA_MEGA, TIPOS_DE_MEGA,
+  BASES_DA_CIDADE, BRILHOS_DO_POCO, DONOS_DO_CANHAO_DA_MEGA, ENTRADAS_DA_MEGA, ESTADOS_DA_MEGA, HORAS_DA_MEGA, MATERIAIS_DA_MEGA, PECAS_DA_MEGA, TAMANHOS_DA_MEGA, TIPOS_DE_MEGA,
   type MegaNoMapa, type OQueSeMexe, type PecaDaMega,
 } from '../../types/mapa/megaestruturas'
 import type { MapData } from '../../types/map'
@@ -53,7 +53,7 @@ function lerMega(v: unknown): MegaNoMapa[] {
   const tipo = daLista(TIPOS_DE_MEGA, v.tipo)
   if (tipo === undefined) return []
   const [tamanho, material, estado, hora] = [daLista(TAMANHOS_DA_MEGA, v.tamanho), daLista(MATERIAIS_DA_MEGA, v.material), daLista(ESTADOS_DA_MEGA, v.estado), daLista(HORAS_DA_MEGA, v.hora)]
-  const [canhoesDeQuem, entrada, brilho] = [daLista(DONOS_DO_CANHAO_DA_MEGA, v.canhoesDeQuem), daLista(ENTRADAS_DA_MEGA, v.entrada), daLista(BRILHOS_DO_POCO, v.brilho)]
+  const [canhoesDeQuem, entrada, brilho, base] = [daLista(DONOS_DO_CANHAO_DA_MEGA, v.canhoesDeQuem), daLista(ENTRADAS_DA_MEGA, v.entrada), daLista(BRILHOS_DO_POCO, v.brilho), daLista(BASES_DA_CIDADE, v.base)]
   if (tamanho === undefined || material === undefined || estado === undefined || hora === undefined || canhoesDeQuem === undefined || entrada === undefined) return []
   const { id, nome, x, y, largura, altura, semente, andares, canhoes, chamines, comportas, gente, marca, placa, piso, pecas } = v
   if (!texto(id) || typeof nome !== 'string' || !cor(v.cor) || !texto(marca) || !Array.isArray(pecas)) return []
@@ -64,7 +64,7 @@ function lerMega(v: unknown): MegaNoMapa[] {
     id, nome: nome.trim() === '' ? nomeDaMega({ tipo, semente }) : nome.slice(0, TETO_DO_NOME_DA_MEGA), tipo, tamanho, andares: entre(Math.floor(andares), limites.andares), material, cor: v.cor, estado,
     mexe: lerOQueSeMexe(v.mexe), canhoes: contagem(canhoes, limites.canhoes), canhoesDeQuem, chamines: contagem(chamines, limites.chamines), hora, gente: entre(Math.floor(gente), [0, TETO_DA_GENTE_DA_MEGA]),
     entrada, semente: Math.floor(semente), ...(brilho === undefined ? {} : { brilho }), ...(tipo === 'barragem' && numero(comportas) ? { comportas: entre(Math.floor(comportas), LIMITES_DAS_COMPORTAS) } : {}),
-    ...(tipo === 'casteloGigante' && v.respira === true ? { respira: true } : {}), ...(tipo === 'casteloGigante' && v.acordado === true ? { acordado: true } : {}), x, y, largura, altura, marca, ...(texto(placa) ? { placa } : {}),
+    ...(tipo === 'casteloGigante' && v.respira === true ? { respira: true } : {}), ...(tipo === 'casteloGigante' && v.acordado === true ? { acordado: true } : {}), ...(tipo === 'cidadeQueAnda' && base !== undefined ? { base } : {}), x, y, largura, altura, marca, ...(texto(placa) ? { placa } : {}),
     pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca), ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}), ...lerCrescimento(v.cresceu),
   }]
 }

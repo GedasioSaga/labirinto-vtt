@@ -53,6 +53,20 @@ const DESENHO: Readonly<Record<TipoDeMega, ReactNode>> = {
       {[casa(5, 7, 24), casa(6, 27, -18), casa(42, 14, 80), casa(41, 27, 20), casa(34, 24, -30)]}
     </>
   ),
+  cidadeQueAnda: (
+    <>
+      <path d="M0 6.2h10M0 27.8h10M0 3.6h6M0 30.4h6" stroke={FERRO} strokeWidth="1.3" opacity="0.55" />
+      <path d="M8 3.4h28v5H8zM8 25.6h28v5H8z" fill={VAO} />
+      <path d="M10 3.4v5M13 3.4v5M16 3.4v5M19 3.4v5M22 3.4v5M25 3.4v5M28 3.4v5M31 3.4v5M34 3.4v5M10 25.6v5M13 25.6v5M16 25.6v5M19 25.6v5M22 25.6v5M25 25.6v5M28 25.6v5M31 25.6v5M34 25.6v5" stroke={LAJE} strokeWidth="0.8" />
+      <path d="M7 6.4h27l10 6.6v8l-10 6.6H7z" fill={FERRO} stroke={VAO} strokeWidth="0.8" />
+      <path d="M9 8.8h23.6l8.4 5.6v5.2l-8.4 5.6H9z" fill={LAJE} />
+      <path d="M9 17h29" stroke={RUA} strokeWidth="1.8" />
+      {[casa(16, 11, 0), casa(21, 12.6, 90), casa(26, 11, 0), casa(31, 13, 20), casa(16, 23, 0), casa(21, 21.4, 90), casa(26, 23, 0), casa(31, 21, -20)]}
+      {[[11.4, 12], [11.4, 22]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" fill={VAO} stroke={COBRE} strokeWidth="1" />)}
+      {oito(37.4, 17, 2.4, CLARO)}
+      {oito(37.4, 17, 1.1, BRASA)}
+    </>
+  ),
 }
 
 /** O retrato dela no cartão da escolha. O nome vem ao lado: o desenho é só para o olho. */

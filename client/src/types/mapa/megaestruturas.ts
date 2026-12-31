@@ -6,7 +6,7 @@
 import type { CrescimentoDoMapa } from './marinha'
 import type { NoPiso } from './pisos'
 
-export const TIPOS_DE_MEGA = ['torreFabrica', 'barragem', 'casteloGigante'] as const
+export const TIPOS_DE_MEGA = ['torreFabrica', 'barragem', 'casteloGigante', 'cidadeQueAnda'] as const
 export type TipoDeMega = (typeof TIPOS_DE_MEGA)[number]
 
 export const TAMANHOS_DA_MEGA = ['pequena', 'media', 'grande'] as const
@@ -22,6 +22,9 @@ export type DonoDoCanhaoDaMega = (typeof DONOS_DO_CANHAO_DA_MEGA)[number]
 /** Para que lado do mapa a entrada dá: sul, oeste, norte ou leste, em quartos de volta no sentido do relógio. */
 export const ENTRADAS_DA_MEGA = [0, 1, 2, 3] as const
 export type EntradaDaMega = (typeof ENTRADAS_DA_MEGA)[number]
+/** Em cima de que a cidade anda. */
+export const BASES_DA_CIDADE = ['esteiras', 'pernas'] as const
+export type BaseDaCidade = (typeof BASES_DA_CIDADE)[number]
 export const BRILHOS_DO_POCO = ['brasa', 'verde', 'nenhum'] as const
 export type BrilhoDoPoco = (typeof BRILHOS_DO_POCO)[number]
 
@@ -67,6 +70,8 @@ export interface EscolhasDaMega {
   readonly respira?: true
   /** Só no castelo-gigante: os olhos acendem, e o chão treme de tempo em tempo. */
   readonly acordado?: true
+  /** Só na cidade que anda: as esteiras ou as pernas do veículo. O que fica no mapa de dentro é o convés dela. */
+  readonly base?: BaseDaCidade
 }
 
 export const PECAS_DA_MEGA = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agua', 'gente', 'escada', 'abismo', 'plataforma', 'ficha'] as const

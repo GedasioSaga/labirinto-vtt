@@ -8,6 +8,8 @@ const DE_TODAS = ['megaestrutura', 'mega', 'estrutura', 'colossal', 'colosso', '
 const APELIDOS: Readonly<Record<TipoDeMega, readonly string[]>> = {
   torreFabrica: ['poço', 'abismo', 'fundição', 'chaminé', 'usina', 'vapor', 'pontes', 'dirigível', 'heliponto'],
   barragem: ['represa', 'barragem', 'comporta', 'água', 'rio', 'reservatório', 'turbina', 'canhão', 'muralha', 'vale', 'hidrelétrica'],
+  casteloGigante: ['castelo', 'gigante', 'fortaleza', 'palácio', 'estátua', 'trono', 'corpo', 'rosto', 'mão', 'pedra'],
+  cidadeQueAnda: ['veículo', 'cidade', 'móvel', 'esteira', 'pernas', 'convés', 'fortaleza', 'casco', 'máquina', 'vapor', 'caminhante'],
 }
 
 export interface MegaAchada {

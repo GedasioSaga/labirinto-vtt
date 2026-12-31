@@ -2,16 +2,16 @@ import { useId, useState } from 'react'
 import { TETO_DO_NOME_DA_MEGA } from '../../lib/doMapFile/megaestruturasDoArquivo'
 import { viewportCenterWorld } from '../../pixi/world'
 import {
-  CORES_DA_MEGA, LIMITES_DA_MEGA, LIMITES_DAS_COMPORTAS, LIMITES_DO_QUE_SE_MEXE, nomeDaMega, NOMES_DAS_HORAS_DA_MEGA, NOMES_DAS_MEGAS, NOMES_DOS_BRILHOS, NOMES_DOS_ESTADOS_DA_MEGA, NOMES_DOS_MATERIAIS_DA_MEGA, NOMES_DOS_TAMANHOS_DA_MEGA,
+  CORES_DA_MEGA, LIMITES_DA_MEGA, LIMITES_DAS_COMPORTAS, LIMITES_DO_QUE_SE_MEXE, nomeDaMega, NOMES_DAS_BASES, NOMES_DAS_HORAS_DA_MEGA, NOMES_DAS_MEGAS, NOMES_DOS_BRILHOS, NOMES_DOS_ESTADOS_DA_MEGA, NOMES_DOS_MATERIAIS_DA_MEGA, NOMES_DOS_TAMANHOS_DA_MEGA,
   TETO_DA_GENTE_DA_MEGA,
 } from '../../regras/megaestruturas/escolhas'
 import { SEM_ESPACO_PARA_A_MEGA } from '../../regras/megaestruturas/montar'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { escolhasDaMega, sortearSemente, TETO_DA_SEMENTE_DA_MEGA, useFerramentaDasMegas } from '../../stores/ferramentaDasMegas'
 import { useMapStore } from '../../stores/mapStore'
-import { porAMega, refazerAMega, type VoltaDoPedidoDaMega } from '../../stores/megaestruturas/fazerAMega'
+import { porACidade, porAMega, refazerAMega, type VoltaDaCidade, type VoltaDoPedidoDaMega } from '../../stores/megaestruturas/fazerAMega'
 import {
-  BRILHOS_DO_POCO, ESTADOS_DA_MEGA, HORAS_DA_MEGA, MATERIAIS_DA_MEGA, TAMANHOS_DA_MEGA, TIPOS_DE_MEGA,
+  BASES_DA_CIDADE, BRILHOS_DO_POCO, ESTADOS_DA_MEGA, HORAS_DA_MEGA, MATERIAIS_DA_MEGA, TAMANHOS_DA_MEGA, TIPOS_DE_MEGA,
   type DonoDoCanhaoDaMega, type EntradaDaMega, type EscolhasDaMega, type MegaNoMapa, type MudancaNaMega,
 } from '../../types/mapa/megaestruturas'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
@@ -32,6 +32,8 @@ import './megaestruturas.css'
 
 const comNome = <T extends string>(ids: readonly T[], nomes: Readonly<Record<T, string>>): readonly { readonly id: T; readonly nome: string }[] => ids.map((id) => ({ id, nome: nomes[id] }))
 const ENTRADAS: readonly { readonly id: EntradaDaMega; readonly nome: string }[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À esquerda' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À direita' }]
+/** Na cidade que anda, o giro é para onde ela anda: a frente do veículo e a do convés. */
+const FRENTES: readonly { readonly id: EntradaDaMega; readonly nome: string }[] = [{ id: 0, nome: 'À direita' }, { id: 1, nome: 'Embaixo' }, { id: 2, nome: 'À esquerda' }, { id: 3, nome: 'Em cima' }]
 const DONOS: readonly { readonly id: DonoDoCanhaoDaMega; readonly nome: string }[] = [{ id: 'grupo', nome: 'Do grupo' }, { id: 'inimigo', nome: 'Inimigo' }, { id: 'enfeite', nome: 'Só enfeite' }]
 const PRESA = 'Uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 const PASSO_DA_GENTE = 2
@@ -42,20 +44,33 @@ function meioDaTela(): { x: number; y: number } {
   return viewportCenterWorld(useMapStore.getState().camera, quadro?.clientWidth ?? window.innerWidth, quadro?.clientHeight ?? window.innerHeight)
 }
 
-const irAte = ({ x, y, largura, altura, piso = 0 }: MegaNoMapa): void => {
+const irAte = ({ x, y, largura, altura, piso = 0 }: Pick<MegaNoMapa, 'x' | 'y' | 'largura' | 'altura' | 'piso'>): void => {
   // Ela inteira na tela: o zoom só afasta quando não cabe.
   useAdventureStore.getState().goToPoint(null, { x: x + largura / 2, y: y + altura / 2 }, { minX: x, minY: y, maxX: x + largura, maxY: y + altura })
   useMapStore.getState().setPisoAtivo(piso)
 }
 
-/** O recado de um gesto. A que entrou é mostrada. */
-function contar(volta: VoltaDoPedidoDaMega, pronto: (mega: MegaNoMapa) => string): string {
+function porQueNao(volta: Extract<VoltaDoPedidoDaMega, string>): string {
   if (volta === 'presa') return PRESA
   if (volta === 'semEspaco') return SEM_ESPACO_PARA_A_MEGA
-  if (volta === 'sumiu') return 'Ela não está mais no mapa.'
-  if (volta === 'cenaTrocada') return 'A cena mudou antes de ela ficar pronta, e ela não entrou.'
+  return volta === 'sumiu' ? 'Ela não está mais no mapa.' : 'A cena mudou antes de ela ficar pronta, e ela não entrou.'
+}
+
+/** O recado de um gesto. A que entrou é mostrada. */
+function contar(volta: VoltaDoPedidoDaMega, pronto: (mega: MegaNoMapa) => string): string {
+  if (typeof volta === 'string') return porQueNao(volta)
   irAte(volta.mega)
   return [pronto(volta.mega), ...volta.avisos].join(' ')
+}
+
+function contarACidade(volta: VoltaDaCidade): string {
+  if (typeof volta === 'string') return volta === 'presa' ? 'A camada Fichas está presa pelo cadeado.' : porQueNao(volta)
+  irAte(volta.terreno)
+  const { nome, comConves, cresceu } = volta
+  const dela = comConves
+    ? `${nome} no mapa, e a cena "${nome} por dentro" criada com o convés. Os jogadores entram pela porta presa nela. Para tirar, apague o veículo; a cena fica em Cenas.`
+    : `${nome} no mapa. Falta o convés: selecione o veículo e use Criar o convés pronto na ficha dele.`
+  return cresceu ? `${dela} O mapa cresceu para ela caber.` : dela
 }
 
 /** O nome apagado pelo mestre mostra o que a semente dá: é o que ela terá ao reabrir o mapa. */
@@ -72,6 +87,9 @@ export function Megaestruturas() {
   const { tipo } = escolhas
   const limites = LIMITES_DA_MEGA[tipo]
   const daVez = megas?.find((m) => m.id === mudando)
+  const ehCidade = tipo === 'cidadeQueAnda'
+  // A cidade que anda é um veículo com o convés dentro: uma parada não vira ela, nem o convés vira outra.
+  const tipos = TIPOS_DE_MEGA.filter((t) => daVez === undefined || (t === 'cidadeQueAnda') === (daVez.tipo === 'cidadeQueAnda'))
   const pronta = CORES_DA_MEGA.find((c) => c.cor === escolhas.cor.toLowerCase())
 
   /** Um pedido por vez: o botão espera o de antes. */
@@ -85,12 +103,22 @@ export function Megaestruturas() {
     if (typeof volta !== 'string') largarAMega()
   }
 
+  async function porCidade(): Promise<void> {
+    setFazendo(true)
+    setRecado('Levantando…')
+    const volta = await porACidade(escolhas, meioDaTela(), nome)
+    setFazendo(false)
+    setRecado(contarACidade(volta))
+    if (typeof volta !== 'string') largarAMega()
+  }
+
   function refazerComAsEscolhas(id: string): void {
     setPerguntando(null)
     void fazer(() => refazerAMega(id, escolhas, nome), (mega) => `${mega.nome} refeita com as escolhas novas.`)
   }
   function porOuRefazer(): void {
-    if (daVez === undefined) void fazer(() => porAMega(escolhas, meioDaTela(), nome), (mega) => `${mega.nome} no mapa. Ctrl+Z tira tudo.`)
+    if (daVez === undefined && ehCidade) void porCidade()
+    else if (daVez === undefined) void fazer(() => porAMega(escolhas, meioDaTela(), nome), (mega) => `${mega.nome} no mapa. Ctrl+Z tira tudo.`)
     else if (useMapStore.getState().megaMexida(daVez.id)) setPerguntando(daVez.id)
     else refazerComAsEscolhas(daVez.id)
   }
@@ -108,13 +136,15 @@ export function Megaestruturas() {
           rotulo="Megaestrutura"
           className="lb-megas__cartoes"
           opcaoClassName="lb-lugares__cartao"
-          opcoes={TIPOS_DE_MEGA.map((t) => ({ valor: t, nome: NOMES_DAS_MEGAS[t].nome }))}
+          opcoes={tipos.map((t) => ({ valor: t, nome: NOMES_DAS_MEGAS[t].nome }))}
           valor={tipo}
           aoEscolher={trocarTipo}
           desenhar={(t) => <><MiniaturaDaMega tipo={t} /><span>{NOMES_DAS_MEGAS[t].nome}</span></>}
         />
         <p className="lb-field__hint">{NOMES_DAS_MEGAS[tipo].oQueE}</p>
       </div>
+      {/* O convés que já está no mapa não anda: em que ela anda é do veículo, na versão dele. */}
+      {escolhas.base !== undefined && daVez === undefined && <Escolha rotulo="Anda sobre" opcoes={comNome(BASES_DA_CIDADE, NOMES_DAS_BASES)} valor={escolhas.base} aoEscolher={(base) => mudar({ base })} />}
       <Escolha rotulo="Tamanho" opcoes={comNome(TAMANHOS_DA_MEGA, NOMES_DOS_TAMANHOS_DA_MEGA)} valor={escolhas.tamanho} aoEscolher={(tamanho) => mudar({ tamanho })} />
       <Regua id={idDosAndares} rotulo="Andares" limites={limites.andares} passo={1} dizer={(n) => `${n} andares`} valor={escolhas.andares} aoMudar={(andares) => mudar({ andares })} />
       <Escolha rotulo="Material" opcoes={comNome(MATERIAIS_DA_MEGA, NOMES_DOS_MATERIAIS_DA_MEGA)} valor={escolhas.material} aoEscolher={(material) => mudar({ material })} />
@@ -146,7 +176,8 @@ export function Megaestruturas() {
       {escolhas.canhoes > 0 && <Escolha rotulo="Canhões de quem" opcoes={DONOS} valor={escolhas.canhoesDeQuem} aoEscolher={(canhoesDeQuem) => mudar({ canhoesDeQuem })} />}
       <Escolha rotulo="Hora da cena" opcoes={comNome(HORAS_DA_MEGA, NOMES_DAS_HORAS_DA_MEGA)} valor={escolhas.hora} aoEscolher={(hora) => mudar({ hora })} />
       <Regua id={idDaGente} rotulo="Gente de fundo" limites={[0, TETO_DA_GENTE_DA_MEGA]} passo={PASSO_DA_GENTE} dizer={(n) => (n === 0 ? 'Ninguém' : `${n} pessoas`)} valor={escolhas.gente} aoMudar={(gente) => mudar({ gente })} />
-      <Escolha rotulo="Entrada" opcoes={ENTRADAS} valor={escolhas.entrada} aoEscolher={(entrada) => mudar({ entrada })} />
+      {/* Virar só o convés deixaria o chão passando para o lado errado: a frente dele é a do veículo. */}
+      {(!ehCidade || daVez === undefined) && <Escolha rotulo={ehCidade ? 'Frente' : 'Entrada'} opcoes={ehCidade ? FRENTES : ENTRADAS} valor={escolhas.entrada} aoEscolher={(entrada) => mudar({ entrada })} />}
       <div className="lb-field">
         <label className="lb-label" htmlFor={idDoNome}>Nome</label>
         <input id={idDoNome} className="lb-input" type="text" autoComplete="off" maxLength={TETO_DO_NOME_DA_MEGA} placeholder={nomeDaMega(escolhas)} value={nome} onChange={(evento) => nomear(evento.target.value)} />
