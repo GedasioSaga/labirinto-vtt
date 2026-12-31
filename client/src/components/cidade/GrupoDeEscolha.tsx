@@ -13,7 +13,7 @@ export function GrupoDeEscolha<T extends string | number>({ rotulo, className, o
   readonly className: string
   readonly opcaoClassName: string
   readonly opcoes: readonly Opcao<T>[]
-  readonly valor: T
+  readonly valor: T | null
   readonly aoEscolher: (valor: T) => void
   /** O que aparece no lugar do nome, que passa a ser só o rótulo da opção. */
   readonly desenhar?: (valor: T) => ReactNode

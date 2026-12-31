@@ -7,7 +7,7 @@ import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { ehDaPraca } from './becos'
 import { Blocos, CASA, LIVRE, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, medirLinha, mistura, naMalha, sorte, type Malha, type Ponto } from './contas'
-import { BAIRRO, CASAS_COMUNS, MODELOS, X, Y, lugarDaCasa } from './modelos'
+import { BAIRRO, MODELOS, ehArmazem, X, Y, lugarDaCasa } from './modelos'
 import { caixaDaRua, type CenaDaCidade } from './terreno'
 
 /** Acima disto a cidade tem um anexo por casa em vez de quatro: é o que segura 10.000 casas lisas. */
@@ -91,7 +91,7 @@ export function vidaBranca(cena: CenaDaCidade, bairro: BairroDoMapa, estilo: Est
       }
     }
     // A trepadeira pega na quina ou na beira da parede e cai para a rua.
-    for (let k = 0; k < (modelo >= CASAS_COMUNS ? 0 : cheia ? 1 : 3); k += 1) {
+    for (let k = 0; k < (ehArmazem(modelo) ? 0 : cheia ? 1 : 3); k += 1) {
       if (q(40 + k) > estilo.flores * 0.95) continue
       const lado = Math.floor(q(50 + k) * 4)
       const f = (q(60 + k) - 0.5) * 0.8

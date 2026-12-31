@@ -5,7 +5,11 @@
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
+import type { ClasseDoBairro, EnfeitesDoImperio } from '../../types/mapa/imperio'
+import type { TerrenoDaCidade } from '../../types/mapa/terrenoDaCidade'
 import { arredoresMudaram, type GestoDosArredores } from './arredores'
+import { JEITO_DA_CLASSE, paletaDaClasse } from './imperio/estilos'
+import { avisoDosMonumentos, mudarMonumento, porMonumento, type GestoDoMonumento, type PorMonumento } from './imperio/gestosDoImperio'
 import { tracarBecos, type FazerRua } from './becos'
 import { longeDeTudo } from './campo'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
@@ -36,9 +40,11 @@ const TOLERANCIA_DO_CONTORNO = 0.6
 
 export type GestoDoBairro =
   /** `estilo` = o do cartão, quando este bairro é o começo da cidade: no mapa que já tem uma, vale o dela. */
-  | { readonly tipo: 'contornar'; readonly contorno: readonly Ponto[]; readonly semente: number; readonly escolhas: EscolhasDoBairro; readonly paleta: PaletaDoBairro; readonly estilo?: EstiloBranco }
+  | { readonly tipo: 'contornar'; readonly contorno: readonly Ponto[]; readonly semente: number; readonly escolhas: EscolhasDoBairro; readonly paleta: PaletaDoBairro; readonly estilo?: EstiloBranco; readonly classe?: ClasseDoBairro }
   | { readonly tipo: 'escolhas'; readonly bairro: number; readonly muda: Partial<EscolhasDoBairro> }
   | { readonly tipo: 'paleta'; readonly bairro: number; readonly paleta: PaletaDoBairro }
+  /** Só na capital: quem mora ali. O telhado, o tamanho e o aperto das casas vão juntos. */
+  | { readonly tipo: 'classe'; readonly bairro: number; readonly classe: ClasseDoBairro }
   | { readonly tipo: 'sortear'; readonly bairro: number; readonly semente: number }
   | { readonly tipo: 'encher'; readonly bairro: number }
   /** `muralhas` = as que a borracha pegou na mesma passada. */
@@ -52,7 +58,19 @@ export interface GestoDoEstilo {
   readonly estilo: EstiloBranco | null
 }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoNaIlha | GestoNoMar
+/** O verde, a riqueza e as bandeiras da capital: nenhuma pedra sai do lugar. */
+export interface GestoDosEnfeites {
+  readonly tipo: 'mudarImperio'
+  readonly muda: Partial<EnfeitesDoImperio>
+}
+
+/** O que há em volta da cidade. `null` = a grama de sempre. */
+export interface GestoDoTerreno {
+  readonly tipo: 'mudarTerreno'
+  readonly terreno: TerrenoDaCidade | null
+}
+
+export type GestoDaCidade = GestoDoMonumento | PorMonumento | GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoDosEnfeites | GestoDoTerreno | GestoNaIlha | GestoNoMar
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
 export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' | 'moverIlha' | 'refazerIlha' | 'apagarIlha' | GestoNoMar['tipo'] }> | MudancaDaRua | PedidoNaIlha | PedidoNoMar
 
@@ -116,7 +134,7 @@ function contornar(cena: CenaDaCidade, gesto: Extract<GestoDoBairro, { tipo: 'co
   const [x0, y0, x1, y1] = contorno.length > 2 ? caixaDosPontos(contorno) : [0, 0, 0, 0]
   if (x1 - x0 < LADO_MINIMO || y1 - y0 < LADO_MINIMO) return semMudar(cena, 'O bairro ficou pequeno demais: precisa de pelo menos 8 x 8 quadrados.')
   const escolhas: EscolhasDoBairro = { ...gesto.escolhas, campo: gesto.escolhas.campo ?? longeDeTudo(cena, contorno) }
-  const bairro: BairroDoMapa = { id: cena.proximo, contorno, semente: gesto.semente, escolhas, paleta: gesto.paleta, vazios: [], ruasDele: [] }
+  const bairro: BairroDoMapa = { id: cena.proximo, contorno, semente: gesto.semente, escolhas, paleta: gesto.paleta, vazios: [], ruasDele: [], ...(gesto.classe === undefined ? {} : { classe: gesto.classe }) }
   const r = refazerComAPraca({ ...cena, bairros: [...cena.bairros, bairro], proximo: cena.proximo + 1 }, bairro)
   // A casa que a praça tirou nem chegou a aparecer: nasceram as que ficaram, as mesmas que o cartão conta.
   const ficaram = r.cena.casas.filter((c) => c[BAIRRO] === bairro.id).length
@@ -192,8 +210,25 @@ function mudarEstilo(cena: CenaDaCidade, { estilo }: GestoDoEstilo): ResultadoDo
   return semMudar(estilo === null ? resto : { ...resto, estilo })
 }
 
+function mudarImperio(cena: CenaDaCidade, { muda }: GestoDosEnfeites): ResultadoDoGesto {
+  if (cena.imperio === undefined) return semMudar(cena)
+  const imperio = { ...cena.imperio, ...muda }
+  return JSON.stringify(imperio) === JSON.stringify(cena.imperio) ? semMudar(cena) : semMudar({ ...cena, imperio })
+}
+
+function mudarTerreno(cena: CenaDaCidade, { terreno }: GestoDoTerreno): ResultadoDoGesto {
+  const { emVolta: antes, ...resto } = cena
+  if (JSON.stringify(antes ?? null) === JSON.stringify(terreno)) return semMudar(cena)
+  return semMudar(terreno === null ? resto : { ...resto, emVolta: terreno })
+}
+
 export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoDoGesto {
   switch (gesto.tipo) {
+    case 'mudarImperio': return mudarImperio(cena, gesto)
+    case 'mudarMonumento':
+    case 'apagarMonumento': return mudarMonumento(cena, gesto)
+    case 'porMonumento': return porMonumento(cena, gesto)
+    case 'mudarTerreno': return mudarTerreno(cena, gesto)
     case 'mudarEstilo': return mudarEstilo(cena, gesto)
     case 'mudarMoinhos': return mudarMoinhos(cena, gesto)
     case 'contornar': {
@@ -210,7 +245,10 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
     case 'puxarRua':
     case 'mudarLigacao':
     case 'mudarRua':
-    case 'apagarRua':
+    case 'apagarRua': {
+      const r = acertarAsPracas(fazerGestoDaRua(cena, gesto))
+      return { ...r, avisos: [...r.avisos, ...avisoDosMonumentos(cena, r.cena)] }
+    }
     case 'ruasMudaram': return acertarAsPracas(fazerGestoDaRua(cena, gesto))
     case 'puxarMuralha':
     case 'muralhaEmVolta':
@@ -226,6 +264,7 @@ function noBairro(cena: CenaDaCidade, gesto: Exclude<GestoDoBairro, { tipo: 'con
   switch (gesto.tipo) {
     case 'escolhas': return mudarEscolhas(cena, bairro, gesto.muda)
     case 'paleta': return gesto.paleta === bairro.paleta ? semMudar(cena) : { ...semMudar({ ...cena, bairros: comBairro(cena, { ...bairro, paleta: gesto.paleta }) }), bairro: bairro.id }
+    case 'classe': return cena.imperio === undefined || gesto.classe === bairro.classe ? semMudar(cena) : refazerComAPraca(cena, { ...bairro, classe: gesto.classe, paleta: paletaDaClasse(cena.imperio.estilo, gesto.classe), escolhas: { ...bairro.escolhas, ...JEITO_DA_CLASSE[gesto.classe] } })
     case 'sortear': return refazerComAPraca(cena, { ...bairro, semente: gesto.semente })
     case 'encher': return encherVazios(cena, bairro)
     case 'apagarBairro': return apagarBairro(cena, bairro)

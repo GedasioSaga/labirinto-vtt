@@ -4,6 +4,7 @@ import { pisoDe } from '../../lib/pisos'
 import { casaAbertaNoPonto } from '../../regras/cidade/abertas'
 import { ehDaPraca } from '../../regras/cidade/becos'
 import { comprimento, dentroDoContorno, distanciaDaLinha } from '../../regras/cidade/contas'
+import { obraNoPonto } from '../../regras/cidade/imperio/obstaculos'
 import { pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import { N, PORTAO, TORRE, cantosDoLugar, casaNoPonto, lugarDaPeca } from '../../regras/cidade/modelos'
 import { pecaNoPonto, quemFicaNaPraca, type PecaNoMapa } from '../../regras/cidade/pecasDaPraca'
@@ -67,6 +68,18 @@ export function muralhaNoPonto(map: MapData, p: RegionPoint): { readonly id: num
   return null
 }
 
+/** O monumento que a Selecionar pega aqui. O que o mestre pôs dentro dele, a porta e a sala vêm antes. */
+export function monumentoNaSeta(map: MapData, p: RegionPoint): number | null {
+  if (map.cidade?.monumentos === undefined || camadaOcultaDoMestre(map, 'telhados') !== null) return null
+  const grade = gradeDaCidade(map)
+  const obra = obraNoPonto(map.cidade, p.x / grade, p.y / grade)
+  if (obra?.tipo !== 'monumento') return null
+  const perto = (q: RegionPoint, folga: number): boolean => comprimento(q.x - p.x, q.y - p.y) <= folga * map.grid
+  const doMestre = map.props.some((o) => perto(o, Math.max(o.width, o.height) / map.grid / 2 + 0.2)) || [...map.lights, ...map.pins].some((o) => perto(o, 1))
+    || map.walls.some((w) => distanciaDaLinha([[w.x1, w.y1], [w.x2, w.y2]], p.x, p.y) <= 0.6 * map.grid) || map.regions.some((r) => dentroDoContorno(r.points.map((q) => [q.x, q.y] as const), p.x, p.y)) // as const: o par de cada canto
+  return doMestre ? null : obra.id
+}
+
 /** A peça pintada na praça neste ponto: o chafariz, a barraca, o banco. A que a festa tirou do lugar não está lá para clicar. */
 export function pecaDaPracaNoPonto(map: MapData, p: RegionPoint): PecaNoMapa | null {
   if (map.cidade === undefined || camadaOcultaDoMestre(map, 'telhados') !== null) return null
@@ -78,6 +91,9 @@ export function noPonto(map: MapData, p: RegionPoint): EscolhidoNaCidade | null 
   const [x, y] = [p.x / grade, p.y / grade]
   const casa = casaDaCidadeNoPonto(map, p)
   if (casa !== null) return { tipo: 'casa', n: casa[N] }
+  // O monumento passa por cima da rua e do muro. O aqueduto não tem cartão.
+  const obra = map.cidade === undefined ? null : obraNoPonto(map.cidade, x, y)
+  if (obra?.tipo === 'monumento') return { tipo: 'monumento', id: obra.id }
   const muralha = muralhaNoPonto(map, p)
   if (muralha !== null) return { tipo: 'muralha', id: muralha.id }
   const peca = pecaDaPracaNoPonto(map, p)

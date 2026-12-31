@@ -5,6 +5,7 @@ import { casaPeloNumero } from '../../regras/cidade/abertas'
 import { comprimento, enxugar, mistura, type Ponto } from '../../regras/cidade/contas'
 import { linhaPuxada } from '../../regras/cidade/gestosDaMuralha'
 import { casasNoCaminho, type TracoDaRua } from '../../regras/cidade/gestosDaRua'
+import { cantosDoMonumento } from '../../regras/cidade/imperio/obstaculos'
 import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
 import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
@@ -100,6 +101,9 @@ function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: numb
   } else if (coisa.tipo === 'muralha') {
     const muralha = map.cidade?.muralhas?.find((m) => m.id === coisa.id)
     if (muralha !== undefined) for (const lado of [1, -1]) riscar(pena, naTela(beiraDoMuro(muralha, (lado * muralha.largura) / 2), grade), { fechada: muralha.fechada, cor, grossura, alpha })
+  } else if (coisa.tipo === 'monumento') {
+    const monumento = map.cidade?.monumentos?.find((m) => m.id === coisa.id)
+    if (monumento !== undefined) riscar(pena, naTela(cantosDoMonumento(monumento), grade), { fechada: true, cor, grossura, alpha })
   } else {
     const bairro = map.cidade?.bairros.find((b) => b.id === coisa.id)
     if (bairro !== undefined) riscar(pena, naTela(bairro.contorno, grade), { fechada: true, cor, grossura, alpha, tracejado: true })
@@ -182,7 +186,7 @@ export function riscarQuinas({ g, z }: Pena, p: readonly Ponto[], grade: number,
   }
 }
 
-/** A ilha na mão do mestre: a margem onde ela vai ficar e as ligações se esticando. Onde não cabe, tudo fica vermelho. */
+/** A ilha na mão do mestre, ou o monumento da capital: a margem onde ela vai ficar e as ligações se esticando. Onde não cabe, tudo fica vermelho. */
 export function riscarAIlhaPuxada(pena: Pena, grade: number, { margem, ligacoes, cabe }: { readonly margem: readonly Ponto[]; readonly ligacoes: readonly (readonly [Ponto, Ponto])[]; readonly cabe: boolean }): void {
   const cor = cabe ? LATAO : BRASA
   const { g } = pena
@@ -192,10 +196,10 @@ export function riscarAIlhaPuxada(pena: Pena, grade: number, { margem, ligacoes,
   for (const ligacao of ligacoes) riscar(pena, naTela(ligacao, grade), { fechada: false, cor, tracejado: true })
 }
 
-/** A alça redonda no meio da ilha, com as quatro pontas de quem anda para todo lado. */
 /** A peça da praça na mão, onde ela vai cair. */
 export const riscarAPeca = (pena: Pena, grade: number, contorno: readonly Ponto[]): void => riscar(pena, naTela(contorno, grade), { fechada: true, cor: LATAO, grossura: 2.5 })
 
+/** A alça redonda no meio da ilha ou do monumento, com as quatro pontas de quem anda para todo lado. */
 export function riscarAlcaDaIlha({ g, z }: Pena, { x, y }: RegionPoint, cor: number): void {
   g.circle(x, y, 13 * z)
   g.fill({ color: cor })

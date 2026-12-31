@@ -34,7 +34,7 @@ export function criarAtendente(agora: () => number): (pedido: PedidoDaObra) => L
     if (pedido.obra === 'comecar') {
       // O texto é o do `cenaDaObra`, que a própria página acabou de montar.
       const cena = JSON.parse(pedido.cena) as CenaDaCidade
-      obra = comecarAObra(cena, plantaDaCidade(pedido.casas, pedido.escolhas, pedido.semente, pedido.lados), pedido.origem, enfeitesDoMar(pedido.escolhas), pedido.escolhas)
+      obra = comecarAObra(cena, plantaDaCidade(pedido.casas, pedido.escolhas, pedido.semente, pedido.lados), pedido.origem, enfeitesDoMar(pedido.escolhas), pedido.escolhas, pedido.semente)
     }
     if (obra === null) return null
     const comeco = agora()

@@ -4,10 +4,10 @@
  */
 import { corProntaDaAgua } from '../../../lib/agua/dados'
 import type { Agua, FloorPiece, Light, MapData, Prop } from '../../../types/map'
-import type { MarDaCidade, ObraDaRua } from '../../../types/mapa/cidadeDoMar'
+import type { FeitioDaBeira, MarDaCidade, ObraDaRua } from '../../../types/mapa/cidadeDoMar'
 import { curto, medirLinha, numeroDoTexto, type Ponto } from '../contas'
 import { aneisDoCampo, trechosDePenhasco, type MarEmCasas } from '../mar/aneisDoMar'
-import { aguaEm, fazerCampo, ladoDaAgua, type CampoDoMar, type FormaDoMar } from '../mar/campo'
+import { CAIS, FALESIA, aguaEm, fazerCampo, ladoDaAgua, type CampoDoMar, type FormaDoMar } from '../mar/campo'
 import { campoDaCena } from '../mar/campoDaCena'
 import { obraNoMar } from '../mar/travessias'
 import { pecaDaRua, ruaDoMestre } from '../ruas'
@@ -42,9 +42,9 @@ export function idDaRua(traco: readonly Ponto[], [ox, oy]: Ponto, ocupados: Set<
 const comAObra = (peca: FloorPiece, obra: ObraDaRua | undefined): FloorPiece => (obra === undefined ? peca : { ...peca, obra })
 
 /** As pedras de cada trecho da margem que não tem areia nem calçamento. */
-export const pedrasDoPenhasco = (campo: CampoDoMar, aneis: MarEmCasas['ilhas'], grade: number, origem: Ponto, ocupados: Set<string>): FloorPiece[] => trechosDePenhasco(campo, aneis).flatMap((linha): FloorPiece[] => {
+export const pedrasDoPenhasco = (campo: CampoDoMar, aneis: MarEmCasas['ilhas'], grade: number, origem: Ponto, ocupados: Set<string>, feitio: FeitioDaBeira = 'costao'): FloorPiece[] => trechosDePenhasco(campo, aneis, feitio === 'canal' ? CAIS : FALESIA).flatMap((linha): FloorPiece[] => {
   const peca = pecaDaRua(idDaRua(linha, origem, ocupados), linha, LARGURA_DO_PENHASCO, CHAO_DO_PENHASCO, grade, true)
-  return peca === null ? [] : [{ ...peca, obra: { feitio: 'costao', trechos: [['costao', 0, Math.round(medirLinha(linha).total * grade * 10) / 10]], mar: ladoDaAgua((x, y) => aguaEm(campo, x, y) > 0, linha, LARGURA_DO_PENHASCO) } }]
+  return peca === null ? [] : [{ ...peca, obra: { feitio, trechos: [[feitio, 0, Math.round(medirLinha(linha).total * grade * 10) / 10]], mar: ladoDaAgua((x, y) => aguaEm(campo, x, y) > 0, linha, LARGURA_DO_PENHASCO) } }]
 })
 
 /**
@@ -77,11 +77,12 @@ export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho:
   const [ox, oy] = origem
   const levar = (xy: readonly number[]): number[] => xy.map((v, i) => curto(v + (i % 2 === 0 ? ox : oy)))
   const [fimX, fimY] = [antes.terreno?.largura ?? ox + planta.largura, antes.terreno?.altura ?? oy + planta.altura]
-  const formas = [...desenho.formas, ...praiasDaEmenda(planta, origem, [fimX, fimY])]
-  const { ilhas, bancos } = aneisDoCampo(fazerCampo({ ...desenho, formas }, planta.largura, planta.altura))
+  const deCais = desenho.deCais === true ? { deCais: true } as const : {} // as const: o campo é `true`, e não um boolean qualquer
+  const formas = desenho.deCais === true ? desenho.formas : [...desenho.formas, ...praiasDaEmenda(planta, origem, [fimX, fimY])]
+  const { ilhas, bancos } = aneisDoCampo(fazerCampo({ ...desenho, formas }, planta.largura, planta.altura, [], desenho.deCais === true ? { beiraEm: () => CAIS, exata: true } : {}))
   const noFim = (fim: number, doMapa: number): number => (fim < Math.floor(doMapa) ? fim - TERRA_NA_EMENDA : fim)
   const [x0, y0, x1, y1] = [ox > 0 ? ox + TERRA_NA_EMENDA : 0, oy > 0 ? oy + TERRA_NA_EMENDA : 0, noFim(ox + planta.largura, fimX), noFim(oy + planta.altura, fimY)]
-  const aneis: MarEmCasas = { contorno: [x0, y0, x1, y0, x1, y1, x0, y1], ilhas: ilhas.map(levar), bancos: bancos.map(levar) }
+  const aneis: MarEmCasas = { contorno: [x0, y0, x1, y0, x1, y1, x0, y1], ilhas: ilhas.map(levar), bancos: bancos.map(levar), ...deCais }
   let cena: CenaDaCidade = {
     ...antes,
     mar: { ...aneis, largura: fimX, altura: fimY, enfeites, ...(desenho.armazens === undefined ? {} : { armazens: desenho.armazens }) },
@@ -99,7 +100,7 @@ export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho:
   if (campo === null) return { cena, doCais: [], mar: { ...aneis, penhascos: [], marcos: [] } }
   const obras = new Map(feitas.map(({ rua, feitio }) => [rua.id, obraNoMar(campo, { linha: rua.linha, largura: rua.largura, feitio }, cena.grade)]))
   cena = { ...cena, ruas: cena.ruas.map((r) => (obras.has(r.id) ? { ...r, obra: obras.get(r.id) } : r)) }
-  const penhascos = pedrasDoPenhasco(campo, aneis.ilhas, cena.grade, origem, ocupados)
+  const penhascos = pedrasDoPenhasco(campo, aneis.ilhas, cena.grade, origem, ocupados, desenho.deCais === true ? 'canal' : 'costao')
   return {
     cena, doCais: feitas.map(({ peca, rua }) => comAObra(peca, obras.get(rua.id))),
     mar: { ...aneis, penhascos, marcos: desenho.marcos.map((m) => ({ ...m, x: curto(m.x + ox), y: curto(m.y + oy) })) },
@@ -146,6 +147,9 @@ type CorDoMar = Pick<Agua, 'cor' | 'corPronta'>
 const MAR_FUNDO: CorDoMar = { cor: corProntaDaAgua('mar'), corPronta: 'mar' }
 /** O mar da cidade branca e azul: puxado para o azul do protótipo aprovado, porque a Turquesa pronta sai esverdeada no mar fundo. */
 export const MAR_DO_SUL: CorDoMar = { cor: '#40aac6' }
+
+/** A água do canal da capital: verde de rio, quase parada. */
+export const AGUA_DO_CANAL: CorDoMar = { cor: corProntaDaAgua('rio'), corPronta: 'rio' }
 
 /** O mapa com a água, o penhasco e os marcos. A água é um mar comum do programa, que barra quem anda a pé. */
 export function comOMar(map: MapData, { contorno, ilhas, bancos, penhascos, marcos }: MarDaLeva, grade: number, { agua: id }: Pick<MarDaCidade, 'agua'>, cor = MAR_FUNDO): MapData {

@@ -11,18 +11,18 @@ import type { FloorPiece, MapData, Wall } from '../../../types/map'
 import type { CidadeDoMapa, EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { casasAbertas, semAsCasasAbertas } from '../abertas'
 import { LARGURA_DO_CAMPO, temCampo } from '../campo'
+import { CHAOS_EM_VOLTA, type ChaoEmVolta } from '../emVolta/chaoEmVolta'
+import { tempestadeSoNoFerro } from '../emVolta/tempestade'
 import { caixaDosPontos, caixasSeTocam, entre, numeroDoTexto, type Caixa, type Ponto } from '../contas'
 import { TETO_DE_CASAS } from '../encher'
+import { ehPortaDeObra, semAsPortasDasObras } from '../imperio/portasDasObras'
 import { assinaturaDaRua, ruasDosBairros } from '../ruas'
 import { marComTerra } from '../obstaculos'
 import { caixasDoMestre, vaoLivre } from './coisasDoMestre'
-import { CASAS_DA_GRANDE, type Terreno } from './plano'
+import { type Terreno } from './plano'
 import { semOsLugares } from '../../lugares/tirar'
-import { casasDaComum, casasNaCidade, maiorQueCabe, terrenoDaPlanta } from './planta'
+import { casasDaComum, casasNaCidade, ehDaComum, maiorQueCabe, terrenoDaPlanta } from './planta'
 
-/** O chão da cidade pronta. A branca e azul nasce no capim seco do sul. */
-export type GramaDaCidade = 'grama-calma' | 'grama-seca'
-const GRAMAS: readonly GramaDaCidade[] = ['grama-calma', 'grama-seca']
 /** Entre a cidade do mestre e a que nasce ao lado, em casas. */
 const ENTRE_AS_CIDADES = 8
 /** Com menos vagas que isto não vale erguer outra ao lado. */
@@ -34,6 +34,9 @@ const PERTO_DA_BORDA = 100
 /** O mapa cresce de tanto em tanto, e o que passa de 300 quadrados, de 100 em 100. */
 const PASSO_DO_MAPA = 50
 const MAPA_PEQUENO = 300
+
+/** A cidade traz água com terra dentro: o mar, ou o canal da capital. */
+export const temMar = ({ tipo, imperio }: Pick<EscolhasDaCidade, 'tipo' | 'imperio'>): boolean => tipo !== undefined && (tipo !== 'imperio' || imperio?.canal === true)
 
 export interface CidadeQueSai {
   /** Com as abertas. */
@@ -63,7 +66,8 @@ export type LugarDaCidade =
       /** Onde a grama entra, em quadros do mapa: ele todo, ou só o lado novo do mapa que tem imagem de fundo. */
       readonly grama: Caixa
     }
-  | { readonly tipo: 'perguntar'; readonly sai: CidadeQueSai }
+  /** `umaCapital` = haveria lugar ao lado, mas o mapa já tem a capital dele. */
+  | { readonly tipo: 'perguntar'; readonly sai: CidadeQueSai; readonly umaCapital?: true }
   /** O que o mestre já tem enche o maior mapa: a imagem de fundo dele ou, para a cidade com mar, o que ele pôs. */
   | { readonly tipo: 'semLugar'; readonly porCausaDe: 'imagem' | 'coisas' }
 
@@ -90,19 +94,20 @@ const resumos = new WeakMap<CidadeDoMapa, string>()
 function resumoDaCidade(cidade: CidadeDoMapa): string {
   const guardado = resumos.get(cidade)
   if (guardado !== undefined) return guardado
-  const { bairros, casas, muralhas = [], abertas = [] } = cidade
+  const { bairros, casas, muralhas = [], abertas = [], monumentos = [], aquedutos = [] } = cidade
   const novo = [
     resumo(bairros.flatMap(({ id, nome, contorno, semente, escolhas: e, paleta, vazios, ruasDele, praca, quemMora }) =>
       [id, nome, contorno, semente, e.aperto, e.torto, e.tamanho, e.becos, e.patio, e.campo === true, e.praca === true, paleta, vazios, ruasDele, praca?.x, praca?.y, praca?.raio, ...(praca?.pecas?.flatMap((p) => [p.peca, p.x, p.y]) ?? []), quemMora?.zona, quemMora?.porCasa])),
     resumo(casas),
     resumo(muralhas.flatMap((m) => [m.id, m.p, m.fechada, m.largura, m.cadaTorre, m.quina, m.portoes])),
     resumo(abertas.map((a) => a.sala)),
+    ...(monumentos.length + aquedutos.length === 0 ? [] : [resumo([...monumentos.flatMap((m) => [m.id, m.tipo, m.x, m.y, m.giro, m.w, m.d, m.nome, m.nomeEscondido === true]), ...aquedutos.flatMap((a) => [a.id, a.p])])]),
   ].join('.')
   resumos.set(cidade, novo)
   return novo
 }
 
-const idsDosPortoes = (cidade: CidadeDoMapa): string[] => (cidade.muralhas ?? []).flatMap((m) => m.portoes.map(([id]) => id))
+const idsDosPortoes = (cidade: CidadeDoMapa): string[] => [...(cidade.muralhas ?? []).flatMap((m) => m.portoes.map(([id]) => id)), ...(cidade.monumentos ?? []).flatMap((m) => (m.portas ?? []).map(([id]) => id))]
 
 /** A parede por inteiro, com os campos sempre na mesma ordem: salvar e reabrir pode trocar a deles. */
 const paredeEmTexto = (parede: Wall | undefined): string => JSON.stringify(parede, (_campo, valor: unknown) => (isRecord(valor) ? Object.fromEntries(Object.entries(valor).sort()) : valor)) ?? ''
@@ -125,7 +130,7 @@ export function marcaDaCidade(map: MapaComCidade, objetos: readonly string[] = m
     resumoDaCidade(cidade),
     // A ordem das ruas no chão depende de quantos bairros vieram em cada leva, e não do que elas são.
     resumo(floor.filter((p) => p.rua === true).map((p) => `${p.id}${assinaturaDaRua(p)}`).sort()),
-    resumo(portoes.map((id) => paredeEmTexto(paredes.get(id)))),
+    resumo([...portoes.map((id) => paredeEmTexto(paredes.get(id))), ...walls.filter((w) => ehPortaDeObra(w.id)).map(paredeEmTexto).sort()]),
     ...resumoDoMar(map, objetos),
   ].join('.')
 }
@@ -180,7 +185,7 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   const pedidas = casasNaCidade(escolhas, casasPedidas, semente)
   const comImagem = map.background.type === 'image'
   /** A cidade comum com mar tem um tamanho só, o da costa ou o das ilhas: ela nasce desse tamanho ou não nasce, por pequena que seja. */
-  const comum = escolhas.tipo !== undefined && pedidas < CASAS_DA_GRANDE
+  const comum = escolhas.tipo !== undefined && ehDaComum(pedidas, escolhas)
   // O mar cobriria o que o mestre fez: a cidade com mar nasce ao lado, como a que encontra uma imagem de fundo.
   const semEla = escolhas.tipo === undefined || sai === 'nada' ? map : semACidade(map, sai)
   const aoLadoDeTudo = comImagem || (escolhas.tipo !== undefined && temCoisaDoMestre(semEla))
@@ -225,7 +230,7 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
           return Math.max(...cantosLivres(lados).map(([x, y]) => Math.min((teto - x) / lados[0], (teto - y) / lados[1])))
         }
         // Nem a menor das grandes coube: sobra a comum, do tamanho dela.
-        return comEstas(comum ? pedidas : maiorQueCabe(pedidas, sobra) ?? casasDaComum(escolhas)) ?? semLugar
+        return comEstas(comum ? pedidas : maiorQueCabe(escolhas, pedidas, sobra) ?? casasDaComum(escolhas)) ?? semLugar
       }
       for (let casas = pedidas; casas >= MENOS_QUE_ISTO_NAO_VALE; casas -= PASSO_DO_ENCOLHER) {
         const lugar = comEstas(casas)
@@ -241,8 +246,9 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
 
   const deAgora = contarACidade(map)
   const casas = Math.min(pedidas, TETO_DE_CASAS - deAgora.casas)
-  // Um mapa tem um mar com terra só: a segunda cidade com mar toma o lugar da primeira.
-  if (casas < (comum ? pedidas : MENOS_QUE_ISTO_NAO_VALE) || (escolhas.tipo !== undefined && marComTerra(map) !== undefined)) return { tipo: 'perguntar', sai: deAgora }
+  // Um mapa tem um mar com terra só, e uma capital só, com um estilo e uma riqueza: a segunda toma o lugar da primeira.
+  if (escolhas.tipo === 'imperio' && cidade.imperio !== undefined) return { tipo: 'perguntar', sai: deAgora, umaCapital: true }
+  if (casas < (comum ? pedidas : MENOS_QUE_ISTO_NAO_VALE) || (temMar(escolhas) && marComTerra(map) !== undefined)) return { tipo: 'perguntar', sai: deAgora }
   const lados = terrenoDaPlanta(casas, escolhas, semente)
   const [x0, y0, x1, y1] = caixaDaCidade(cidade)
   // Além da cidade dele, o mapa tem parede, objeto ou rua à mão? O mar passa ao lado disso também.
@@ -258,7 +264,9 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
  * O mapa sem a cidade: bairros, casas, muralhas com os portões, as ruas, o mar e os faróis. `aDoBotao` deixa a rua que o mestre puxou antes dela; `tudo`,
  * que só sai com a palavra dele, leva essa também. Sala, ficha, objeto e Caminho comum ficam.
  */
-export function semACidade(antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapData {
+export const semACidade = (antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapData => tempestadeSoNoFerro(tirarACidade(antes, qual))
+
+function tirarACidade(antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapData {
   const comPontos = semAsCasasAbertas(antes, casasAbertas(antes))
   const map = semOsLugares(comPontos, (comPontos.lugares ?? []).filter((l) => l.daCidade === true))
   const { cidade, ...resto } = map
@@ -266,7 +274,7 @@ export function semACidade(antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapD
   const portoes = new Set(idsDosPortoes(cidade))
   const [dosBairros, daObra] = [ruasDosBairros(cidade), new Set(cidade.pronta?.ruas)]
   const fica = (p: FloorPiece): boolean => !dosBairros.has(p.id) && (p.rua !== true || (qual === 'aDoBotao' && !daObra.has(p.id)))
-  const limpo: MapData = { ...resto, walls: map.walls.filter((w) => !portoes.has(w.id)), floor: map.floor.filter(fica) }
+  const limpo: MapData = { ...resto, walls: semAsPortasDasObras(map.walls.filter((w) => !portoes.has(w.id))), floor: map.floor.filter(fica) }
   if (cidade.mar === undefined) return limpo
   const { aguas = [], ...semAgua } = limpo
   const [ficam, dosMarcos] = [aguas.filter((a) => a.id !== cidade.mar?.agua), new Set(cidade.pronta?.objetos)]
@@ -283,11 +291,11 @@ export function ruasDaObra({ cidade, floor }: Pick<MapData, 'cidade' | 'floor'>,
 function gramaDeAntes({ cidade, floor, width, height, grid }: MapData): FloorPiece | undefined {
   const tapaOMapa = ({ shape: s, rotation = 0 }: FloorPiece): boolean =>
     s.kind === 'rect' && rotation === 0 && s.cx - s.w / 2 <= 0 && s.cy - s.h / 2 <= 0 && s.cx + s.w / 2 >= width * grid && s.cy + s.h / 2 >= height * grid
-  return floor.find((p) => p.noFundo === true && GRAMAS.some((g) => g === p.material) && (p.id === cidade?.pronta?.grama || tapaOMapa(p)))
+  return floor.find((p) => p.noFundo === true && CHAOS_EM_VOLTA.some((g) => g === p.material) && (p.id === cidade?.pronta?.grama || tapaOMapa(p)))
 }
 
 /** O mapa em que a obra começa. `novoId` = o da grama, quando ainda não há uma. A grama vai até a borda do mapa, embaixo de tudo o que o mestre fez. */
-export function terrenoDaObra(map: MapData, { largura, altura, sai, grama: [x0, y0, x1, y1] }: Extract<LugarDaCidade, { tipo: 'nasce' }>, novoId: string, material: GramaDaCidade = 'grama-calma'): { readonly map: MapData; readonly grama: string } {
+export function terrenoDaObra(map: MapData, { largura, altura, sai, grama: [x0, y0, x1, y1] }: Extract<LugarDaCidade, { tipo: 'nasce' }>, novoId: string, material: ChaoEmVolta = 'grama-calma'): { readonly map: MapData; readonly grama: string } {
   const { grid } = map
   const id = gramaDeAntes(map)?.id ?? novoId
   const limpo = sai === 'nada' ? map : semACidade(map, sai)
