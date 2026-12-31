@@ -211,7 +211,7 @@ export function luzesDoMapa(luzes: readonly Light[], obstaculos: Segment[], fato
     if (l.apagada === true || !(l.radius > 0) || forca <= 0) continue
     const chave = `${l.id}|${l.x}|${l.y}|${l.radius}`
     const guardado = cache?.get(chave)
-    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: l.x, y: l.y }, obstaculos, l.radius, 'luz')
+    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: l.x, y: l.y, ...(l.porCimaDoRelevo === true ? { olho: Infinity } : {}) }, obstaculos, l.radius, 'luz')
     cache?.set(chave, { obstaculos, poligono })
     if (poligono.length < 3) continue
     // O cache guarda a volta inteira: girar o cone não refaz o raycast.

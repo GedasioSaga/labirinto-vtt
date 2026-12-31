@@ -608,6 +608,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       velocidade: f.velocidade,
       ondas: f.ondas,
       espuma: f.espuma,
+      ...f.viva,
+      ...(f.liquido === 'lava' && f.dano !== undefined ? { dano: f.dano } : {}),
       ...(f.liquido === 'lava' ? {} : matoDaNova(f.mato, f.corPronta)),
       ...extra,
     }

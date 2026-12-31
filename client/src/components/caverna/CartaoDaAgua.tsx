@@ -1,4 +1,5 @@
 import { corProntaDaLavaPelaCor, ehCorProntaDaAgua, LARGURA_DO_RIO, liquidoDa, nomeDaAgua, type Liquido } from '../../lib/agua/dados'
+import { SEM_VIVA, vivaDa } from '../../lib/agua/viva'
 import type { CaraDaAgua, PincelDaAgua } from '../../regras/caverna/aguaDaCaverna'
 import { PINCEL_DA_CAVERNA } from '../../regras/caverna/gestos'
 import { aguaTocada } from '../../regras/caverna/luzDaCaverna'
@@ -6,9 +7,12 @@ import { SEM_MATO, useFerramentaDaCaverna } from '../../stores/ferramentaDaCaver
 import { useMapStore } from '../../stores/mapStore'
 import type { Agua } from '../../types/map'
 import { SeletorDeCor } from '../AguaControls'
+import { AguaVivaNoCartao } from '../AguaViva'
+import { LavaQueFereNoCartao } from '../LavaQueFere'
 import { ApagarNoFim, Cabeca } from '../cidade/Cabeca'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
+import { SomDaQuedaNoCartao } from '../SomDaQueda'
 import { Toggle } from '../Toggle'
 import { ReguaDeMedida } from './ReguaDeMedida'
 
@@ -62,8 +66,21 @@ export function JeitoDaAguaNoCartao({ cara, tipo, mudar }: CaraNoCartao & { read
       {!lava && <ReguaDaAgua id="espuma" rotulo="Espuma" valor={cara.espuma ?? 0} aoMudar={medida('espuma')} />}
       <ReguaDaAgua id="margem" rotulo={lava ? 'Chão torrado na beira' : 'Chão molhado na beira'} valor={cara.margemMolhada ?? 0} aoMudar={medida('margemMolhada')} />
       {lava && <ReguaDaAgua id="brilho" rotulo="Brilho da lava" valor={cara.brilhoDaLava ?? 0} aoMudar={medida('brilhoDaLava')} />}
+      <AguaVivaNoCartao prefixo="lb-caverna-agua" viva={cara} tipo={tipo} liquido={liquidoDa(cara)} aoMudar={mudar} />
+      {lava && <LavaQueFereNoCartao prefixo="lb-caverna-agua" dano={cara.dano} aoMudar={(dano, juntar) => mudar({ dano }, juntar)} />}
       {tipo === 'lago' && !lava && <Toggle label="Água parada" checked={cara.parada === true} onChange={(liga) => mudar({ parada: liga ? true : undefined })} />}
       {!lava && <Toggle label="Mato na beira" checked={cara.mato?.ligado !== false} onChange={(liga) => mudar({ mato: liga ? undefined : SEM_MATO })} />}
+    </>
+  )
+}
+
+/** O rio que atravessa os degraus da caverna: cai neles, com som se o mestre quiser. */
+function QuedaDoRioNoCartao({ cara, mudar }: CaraNoCartao) {
+  return (
+    <>
+      <Toggle label="Cai em cada degrau" checked={cara.cai === true} onChange={(liga) => mudar({ cai: liga ? true : undefined })} />
+      <p className="lb-field__hint">{cara.cai === true ? 'Do alto para o chão, e do chão para o fundo, o rio despenca.' : 'Desligada, o rio passa liso por cima do degrau.'}</p>
+      {cara.cai === true && <SomDaQuedaNoCartao som={cara.som} liquido={liquidoDa(cara)} aoMudar={(som, juntar) => mudar({ som }, juntar)} />}
     </>
   )
 }
@@ -74,6 +91,7 @@ function CaraDaAguaNoCartao({ cara, tipo, mudar }: CaraNoCartao & { readonly tip
     <>
       <CorDaAguaNoCartao cara={cara} mudar={mudar} />
       <JeitoDaAguaNoCartao cara={cara} tipo={tipo} mudar={mudar} />
+      {tipo === 'rio' && <QuedaDoRioNoCartao cara={cara} mudar={mudar} />}
       <BarraNoCartao cara={cara} mudar={mudar} />
     </>
   )
@@ -95,8 +113,8 @@ export function CartaoDaAgua() {
           <p className="lb-label lb-cidade-titulo">Líquido</p>
           <GrupoDeEscolha rotulo="Líquido" className="lb-seg" opcaoClassName="lb-seg__option" opcoes={LIQUIDOS} valor={liquidoDa(escolhida)} aoEscolher={(liquido) => {
             // A outra cara vem junto: a água não fica laranja, nem a lava azul.
-            const { cor, corPronta, margemMolhada, brilhoDaLava } = agua.caras[liquido]
-            mudarAgua(id, { liquido: liquido === 'lava' ? 'lava' : undefined, cor, corPronta, margemMolhada, brilhoDaLava })
+            const { cor, corPronta, margemMolhada, brilhoDaLava, ...outra } = agua.caras[liquido]
+            mudarAgua(id, { liquido: liquido === 'lava' ? 'lava' : undefined, cor, corPronta, margemMolhada, brilhoDaLava, ...SEM_VIVA, ...vivaDa(outra) })
           }} />
         </div>
         {tipo === 'rio' && <Regua id="lb-caverna-agua-largura" rotulo="Largura do rio" limites={[LARGURA_DO_RIO.min, LARGURA_DO_RIO.max]} passo={0.25} dizer={emCasas} valor={escolhida.largura ?? LARGURA_DO_RIO.padrao} aoMudar={(largura, juntar) => mudarAgua(id, { largura }, `largura-${juntar}`)} />}

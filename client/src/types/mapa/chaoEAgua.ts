@@ -256,6 +256,14 @@ export interface TracoDeAreia {
  * suave sai deles (`lib/agua/forma.ts`). Campo novo e opcional: o app antigo
  * (0.5.61) ignora a lista e, se salvar, a perde.
  */
+export interface DanoDaLava {
+  readonly ligado: boolean
+  /** Pontos de vida, de 1 a 20. */
+  readonly quanto: number
+  /** Fora da luta, de quantos em quantos segundos a Caixa do mestre pergunta de novo. */
+  readonly aCadaS: number
+}
+
 export interface Agua extends PlayerSecret, NoPiso {
   id: string
   tipo: TipoDeAgua
@@ -290,9 +298,12 @@ export interface Agua extends PlayerSecret, NoPiso {
   /**
    * TERRA NO MAR (P46): as ilhas e a costa, em anéis como os de `bancos` ([x, y, x, y...] em px de mundo, a terra do lado de
    * dentro do de fora, e o anel dentro de outro é lagoa). Aqui aparece o chão do mapa; a areia de `bancos` pinta a praia por
-   * cima. A água de verdade é o contorno, menos a terra, menos a areia. Pode passar do contorno. Só no mar; pede o formato 48.
+   * cima. A água de verdade é o contorno, menos a terra, menos a areia. Pode passar do contorno. No mar pede o formato 48; no lago, onde é o
+   * chão seco que a Caverna deixou cercado, pede o 73.
    */
   ilhas?: number[][]
+  /** O rio da Caverna que cai: em cada degrau que ele atravessa há uma queda (`lib/agua/quedasDaCena.ts`). Ausente = passa liso, como antes. */
+  cai?: true
   /** Lago e mar: o contorno liga os pontos por linhas retas (retângulo, ponto a ponto). Ausente = curva suave. */
   reto?: true
   /**
@@ -323,6 +334,13 @@ export interface Agua extends PlayerSecret, NoPiso {
   margemMolhada?: number
   /** Só na lava: o claro que ela joga em volta, 0 a 100. Ausente = nenhum, como sempre. Grava o formato 45. */
   brilhoDaLava?: number
+  /** A ÁGUA VIVA (`lib/agua/viva.ts`), 0 a 100: quanto o fundo escurece, os veios de luz que andam, a beira torta e a névoa no pé da queda. Ausente = o desenho de sempre. */
+  funda?: number
+  veios?: number
+  beiraQuebrada?: number
+  nevoaDaQueda?: number
+  /** SÓ NA LAVA, só do mestre (`regras/lavaQueFere.ts`): fere quem está nela. Ausente = não fere. Nunca vai à jogadora. */
+  dano?: DanoDaLava
   /** O som das quedas deste rio no relevo (30/12/2026). Ausente = caladas, como sempre. Quem joga só o recebe se conhece uma queda. */
   som?: SomDoObjeto
   /** SÓ NO APP, nunca no arquivo: a água de mentira do mar do fundo da cena (`lib/agua/areiaDoFundo.ts`): só a areia e o raso em volta dela se desenham. */

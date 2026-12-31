@@ -12,7 +12,7 @@
  *   volta 1: deixaria a aventura por salvar e cancelaria o "Voltar no tempo");
  *   quem grava o restante de agora é o Salvar (`doApp/arquivoDoEditor.tsx`).
  */
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Botao } from '../components/grimorio/Botao'
 import { Pop } from '../components/grimorio/Pop'
 import { IconeDoLivro } from '../components/livro/icones'
@@ -21,6 +21,9 @@ import { acoesDevidas, comoTremeAoZerar, estaRodando, formatarTempo, proximoZero
 import type { EstadoDoMundo } from '../lib/estadoDoMundo'
 import type { HostBridge } from '../net/hostBridge'
 import { useAdventureStore } from '../stores/adventureStore'
+import { useMapStore } from '../stores/mapStore'
+import { acionaveisDaCena } from '../regras/automacao/alavancasDoMapa'
+import { acionarDoMestre } from './automacaoNoApp'
 import { useCronometroStore } from '../stores/cronometroStore'
 
 /** O que o abalo do zero diz quando não há frase (com a frase, a tela treme junto dela, sem recado). */
@@ -69,6 +72,7 @@ export function VigiaDoCronometro(props: VigiaDoCronometroProps) {
             // Com a frase, o tremor vai no próprio cronômetro (`treme`, cronometroNoHost.ts): um evento só.
             if (acao.tipo === 'tremer' && comoTremeAoZerar(cronometro) === 'recado') tremer(hostBridgeRef.current, cronometro)
             else if (acao.tipo === 'pausar' && cronometro.cena !== null) pausarCena(cronometro.cena)
+            else if (acao.tipo === 'acionar' && acao.acionavel !== null) acionarDoMestre({ acionavel: acao.acionavel, ...(cronometro.cena === null ? {} : { sceneId: cronometro.cena }) })
             else if (acao.tipo === 'estado') useAdventureStore.getState().trocarEstadoDoMundo(acao.estadoId, acao.valor, fichasDosJogadores())
           }
         }
@@ -134,6 +138,9 @@ export function AtalhoDoCronometro({ cenaAberta, estados }: AtalhoDoCronometroPr
   const gatilho = useRef<HTMLButtonElement>(null)
   const lista = useCronometroStore((estado) => estado.lista)
   const agora = useAgoraDoCronometro(lista.some(estaRodando))
+  const mapa = useMapStore((estado) => estado.map)
+  // Só com o painel aberto, e só quem tem o que acionar.
+  const acionaveis = useMemo(() => (aberto ? acionaveisDaCena(mapa).filter(({ automacao }) => (automacao?.efeitos.length ?? 0) > 0) : []), [aberto, mapa])
   return (
     <div className="gr-linha crm-atalho">
       <Botao ref={gatilho} tamanho="p" aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto((agora) => !agora)}>
@@ -144,7 +151,7 @@ export function AtalhoDoCronometro({ cenaAberta, estados }: AtalhoDoCronometroPr
         <PastilhaDoCronometro key={cronometro.id} cronometro={cronometro} agora={agora} />
       ))}
       <Pop aberto={aberto} gatilho={gatilho} onFechar={() => setAberto(false)} lado="esq" tipo="dialogo" rotulo="Cronômetro" titulo="Cronômetro">
-        <PainelDoCronometro cenaAberta={cenaAberta} estados={estados} />
+        <PainelDoCronometro cenaAberta={cenaAberta} estados={estados} acionaveis={acionaveis} />
       </Pop>
     </div>
   )

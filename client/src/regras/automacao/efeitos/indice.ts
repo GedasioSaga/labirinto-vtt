@@ -14,7 +14,7 @@ import { APLICADORES_DA_FATIA_C } from './registroC'
 import { APLICADORES_DA_FATIA_D } from './registroD'
 import { APLICADORES_DO_PINO } from './registroE'
 
-/** Os 23 aplicadores, um por tipo de efeito (o ralo e a passagem são de `registroD.ts`; os do pino, de `registroE.ts`). */
+/** Os 24 aplicadores, um por tipo de efeito (o ralo, a passagem e o vulcão são de `registroD.ts`; os do pino, de `registroE.ts`). */
 export const APLICADORES_DA_AUTOMACAO: RegistroDeEfeitos = { ...APLICADORES_DA_FATIA_B, ...APLICADORES_DA_FATIA_C, ...APLICADORES_DA_FATIA_D, ...APLICADORES_DO_PINO }
 
 /** O aplicador do tipo; ausente (registro mexido por fora) = o passo não roda nem marca. */

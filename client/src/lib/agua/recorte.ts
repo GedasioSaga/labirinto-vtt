@@ -7,6 +7,7 @@ import { areiaParaJogador } from './entorno'
 import type { AguaMudada, AguasVelhas } from '../nevoa/aguaLembrada'
 import { idOpaco } from '../nevoa/idOpaco'
 import { numeroDaCelula } from './celulasDoRecorte'
+import { vivaDa } from './viva'
 import { type PorProva, recorteDaArea, recorteDasVersoes, type VersaoDoMar } from './recorteDaArea'
 import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
 
@@ -268,6 +269,8 @@ export function aguaParaJogador(
   // A MARGEM MOLHADA e o BRILHO DA LAVA: os números; onde eles caem a página dela conta pelo pedaço que recebeu.
   if (agua.margemMolhada !== undefined) saida.margemMolhada = agua.margemMolhada
   if (agua.liquido === 'lava' && agua.brilhoDaLava !== undefined) saida.brilhoDaLava = agua.brilhoDaLava
+  // A ÁGUA VIVA: só a cara, os mesmos quatro números do mestre.
+  Object.assign(saida, vivaDa(agua))
   // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): não são segredo, o jogador vê a água coberta ou baixa. A alavanca
   // ligada a ela (`Pin.aguaLigada`) mora no pino e nunca vem por aqui.
   if (noInstante.nivel === 'alta') saida.nivel = 'alta'

@@ -20,8 +20,8 @@ import { escuroDaCaverna } from '../../../regras/caverna/escuro'
 import { foraDaRocha } from '../../../regras/caverna/luzNaRocha'
 import { pecasDaRocha } from '../../../regras/caverna/paredes'
 import { lavaAcesa, luzesDaLava } from '../../../regras/luz/lavaQueClareia'
-import { quedasDoAndar } from '../../../lib/agua/cachoeiraNoRelevo'
-import { pecasDoRelevo, relevoDoAndar, soORelevo } from '../../../regras/relevo/dePe'
+import { quedasDaCena } from '../../../lib/agua/quedasDaCena'
+import { pecasDoRelevo } from '../../../regras/relevo/dePe'
 import { periodoDaSessao, useAdventureStore } from '../../../stores/adventureStore'
 import { comAtmosferaDaCampanha } from '../../../stores/atmosferaDaCampanha'
 import type { MapStoreState } from '../../../stores/mapa/estado'
@@ -376,8 +376,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     ctx.aguaDoMapa.setMargem(map.bordas?.margem)
     ctx.cachoeiraDoMapa.acordar()
     // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
-    // As do relevo só com a pedra dele à vista: sem ela, a cortina cairia num chão liso.
-    const quedas = contextoDeCamadas(map).mestreVe('terreno') ? quedasDoAndar(relevoDoAndar(soORelevo(map), pisoAtivo), map.grid, aguasDoPiso) : undefined
+    // As do relevo e as da caverna, só com a pedra à vista: sem ela, a cortina cairia num chão liso.
+    const quedas = contextoDeCamadas(map).mestreVe('terreno') ? quedasDaCena(map, aguasDoPiso, pisoAtivo) : undefined
     ctx.cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), quedas, piso: pisoAtivo, grid: map.grid })
     ctx.aguaDoMapa.setPeriodo(periodoDaNeblina)
     // AREIA NO MAR DO FUNDO: só no térreo; com o pincel na mão, pronta para a prévia antes da primeira areia.

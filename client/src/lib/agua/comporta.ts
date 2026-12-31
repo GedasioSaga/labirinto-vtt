@@ -16,7 +16,8 @@ import { curvaGuardada, pontoMaisPerto } from './forma'
  * - RIO EM ANEL: não tem foz, a água sai pela volta inteira. Fechou uma comporta, o anel inteiro seca, começando
  *   nela e dando a volta (decisão do Claude, 14/12/2026: parar a correnteza e deixar a água cheia mentiria que a
  *   comporta faz algo).
- * - Comporta fora de rio, lago, mar e lava: nada muda (a lava não é água; a comporta não a segura).
+ * - Comporta fora de rio, no lago e no mar: nada muda.
+ * - O RIO DE LAVA também (31/12/2026): o trecho cortado vira crosta fria, que não barra, não fere e não clareia.
  * - A comporta escondida no editor (`hidden`) não corta: o mestre nem a vê. A secreta, a da zona oculta e a da sala
  *   secreta cortam (é o mundo): o recorte do jogador leva só o rio seco, nunca a comporta.
  */
@@ -60,7 +61,7 @@ export interface CorteDoRio {
  * o rio seco do recorte (`RecorteDaAgua.seco`).
  */
 export function corteDoRio(agua: Agua, props: readonly Prop[] | undefined, grid: number): CorteDoRio | null {
-  if (agua.tipo !== 'rio' || agua.recorte !== undefined || agua.liquido === 'lava' || props === undefined || !(grid > 0)) return null
+  if (agua.tipo !== 'rio' || agua.recorte !== undefined || props === undefined || !(grid > 0)) return null
   const piso = pisoDe(agua)
   // O meio da comporta sobre a água, ou a meia casa dela (comporta de 2 casas num rio fino, posta um tico de lado).
   const alcance = Math.max((larguraDoRio(agua) * grid) / 2, grid / 2)

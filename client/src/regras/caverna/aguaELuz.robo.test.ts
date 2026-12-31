@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { recorteDaArea } from '../../lib/agua/recorteDaArea'
-import { curvaGuardada } from '../../lib/agua/forma'
+import { meioDaCortina } from '../../lib/agua/cachoeiraNoRelevo'
+import { curvaGuardada, pontoNaAgua } from '../../lib/agua/forma'
+import { quedasDaCena } from '../../lib/agua/quedasDaCena'
 import { areaComSinal } from '../../lib/agua/aneis'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { criarMovel } from '../../lib/mobilia'
 import { computeVisibility, visionSegments } from '../../lib/visibility'
 import type { Agua, MapData } from '../../types/map'
@@ -131,4 +134,39 @@ describe('a água e a luz da caverna em 200 sementes', () => {
     }
     expect(quantas).toBeGreaterThan(SEMENTES)
   }, 120_000)
+
+  it('o rio novo cai em cada degrau que atravessa e o antigo passa liso; o chão cercado fica ilha seca, ida e volta no arquivo', () => {
+    // Três salas lado a lado, de 16 por 24 células: o alto, o chão e o fundo.
+    const map = comGestos(1, (c) => {
+      const celulas = c.celulas.slice()
+      for (let j = 10; j < 34; j += 1) for (let i = 10; i < 58; i += 1) celulas[j * c.L + i] = i < 26 ? CHAO + 1 : i < 42 ? CHAO : CHAO - 1
+      return { cena: { ...c, celulas }, caixa: [4, 4, 30, 18] }
+    })
+    const c = daCena(map)
+    const rio = (cai?: true): Agua[] => [...pintarAgua(c, [[6, 7], [17, 7], [28, 7]], pincel({ tipo: 'rio', cara: { cor: '#2f6670', cai } })).aguas]
+    const quedas = (aguas: Agua[]) => quedasDaCena({ ...map, aguas }, aguas, 0)
+    expect(quedas(rio()).length).toBe(0)
+    const cai = rio(true)
+    const lugares = quedas(cai).map((q) => meioDaCortina(q)[0] / GRID)
+    expect(lugares.map((x) => Math.round(x))).toEqual([13, 21])
+    expect(quedas(cai).every((q) => (q.rumo?.[0] ?? 0) > 0.9 && q.colunas.filter((k) => k.comAgua).length > 4)).toBe(true)
+    expect(quedas(deserializeMap(serializeMap({ ...map, aguas: cai })).aguas ?? [])).toHaveLength(2)
+
+    // Um anel de água no chão do meio, com 3 quadrados de seco no meio dele, e um laguinho dentro da ilha.
+    const volta = Array.from({ length: 33 }, (_, k): Ponto => [17 + Math.cos((k / 16) * Math.PI) * 3, 11 + Math.sin((k / 16) * Math.PI) * 3])
+    const p = pincel({ largura: 1.5 })
+    const comIlha = pintarAgua(c, volta, p)
+    expect(comIlha.aviso).toBeUndefined()
+    expect(comIlha.aguas.map((a) => a.ilhas?.length)).toEqual([1])
+    const seca = ([lago]: readonly Agua[]): boolean => !pontoNaAgua(lago, GRID, 17 * GRID, 11 * GRID) && pontoNaAgua(lago, GRID, 20 * GRID, 11 * GRID)
+    expect(seca(comIlha.aguas)).toBe(true)
+    expect(pintarAgua({ ...c, aguas: comIlha.aguas }, volta, p).aguas).toBe(comIlha.aguas)
+    const lido = deserializeMap(serializeMap({ ...map, aguas: [...comIlha.aguas] }))
+    expect([lido.aguas, seca(lido.aguas ?? [])]).toEqual([comIlha.aguas, true])
+    // O Alt no meio do lago cheio faz a mesma ilha, e o pingo pequeno demais avisa em vez de sumir calado.
+    const cheio = pintarAgua(c, [[17, 11], [17.2, 11]], pincel({ largura: 7 }))
+    const furado = tirarAgua({ ...c, aguas: cheio.aguas }, [[17, 11]], 3, p.novoId)
+    expect(furado.aguas.map((a) => a.ilhas?.length)).toEqual([1])
+    expect(tirarAgua({ ...c, aguas: cheio.aguas }, [[17, 11]], 1, p.novoId).aviso).toContain('pequeno demais')
+  })
 })

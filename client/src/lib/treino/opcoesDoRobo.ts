@@ -117,6 +117,13 @@ export interface OpcoesDoRobo {
   /** O valor da opção `raio`: o dano de um raio na cena aberta. Ausente ou 0 = nenhum. */
   readonly danoDoRaio?: number
   /**
+   * A LAVA QUE FERE (31/12/2026): ligada, com uma lava que fere na cena aberta, ela pega um por rodada, em média, em quem a semente sortear no
+   * começo da vez (a arena não tem lava no chão). Sem dano no pedido, nada muda.
+   */
+  readonly lava: boolean
+  /** O valor da opção `lava`: o maior dano de uma lava da cena aberta (`danoDaLavaNaCena`). Ausente ou 0 = nenhuma. */
+  readonly danoDaLava?: number
+  /**
    * O CANHÃO (25/12/2026): ligada, cada lado usa o canhão dele na cena aberta (`canhaoNaLuta.ts`), um tiro por rodada, na
    * vez de quem ganha mais atirando do que golpeando; o tiro gasta a Simples, como na mesa. Sem canhão no pedido, nada muda.
    */
@@ -183,10 +190,10 @@ export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRo
 ]
 
 /** As chaves liga/desliga do menu (todas as opções menos a estratégia, que é o seletor). */
-export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia' | 'danoDoCeu' | 'danoDoRaio' | 'canhoes' | 'danoDaQueda'>
+export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia' | 'danoDoCeu' | 'danoDoRaio' | 'danoDaLava' | 'canhoes' | 'danoDaQueda'>
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, raio: false, canhao: false, quedaDoVeiculo: false, contornar: false, queda: true, escudoAcimaDoMaximo: true, estrategia: 'simples' }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, raio: false, lava: false, canhao: false, quedaDoVeiculo: false, contornar: false, queda: true, escudoAcimaDoMaximo: true, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -222,6 +229,8 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   chuvaDeFogo: true,
   // 31/12: o raio que o mestre solta e fere, só aqui.
   raio: true,
+  // 31/12: a lava que fere da cena aberta, só aqui.
+  lava: true,
   // 25/12: o canhão ligado na cena aberta, só aqui.
   canhao: true,
   // 30/12: a queda do veículo que está no ar na cena aberta, só aqui.
@@ -271,6 +280,7 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   // Mecânica 7 (15/12): a chuva de fogo da cena aberta.
   { chave: 'chuvaDeFogo', rotulo: 'Chuva de fogo e vulcão', frase: 'com o "Dano a céu aberto" da chuva de fogo ou o dano das pedras do vulcão ligado na cena aberta, todo mundo perde esse dano no começo da vez (a arena não tem teto)' },
   { chave: 'raio', rotulo: 'Raio do mestre', frase: 'com "O raio que eu soltar machuca" ligado na atmosfera da cena aberta, um raio cai por rodada, em média, em quem estiver começando a vez (a arena não tem teto)' },
+  { chave: 'lava', rotulo: 'Lava que fere', frase: 'com "Esta lava fere" ligado numa lava da cena aberta, alguém começa a vez nela uma vez por rodada, em média, e perde esse dano (a arena não tem lava no chão)' },
   { chave: 'canhao', rotulo: 'Canhão', frase: 'com um canhão ligado na cena aberta, cada lado atira com o dele uma vez por rodada, quando o tiro tira mais que o golpe (gasta a ação simples)' },
   { chave: 'quedaDoVeiculo', rotulo: 'Queda do dirigível', frase: 'com um veículo no ar na cena aberta e o dano da queda ligado nele, todo mundo começa a luta tendo caído uma vez' },
   { chave: 'contornar', rotulo: 'Dá a volta', frase: 'com o mapa, quando quem está no caminho (o caído também) tapa as casas mais perto do alvo, anda dando a volta em vez de passar a vez' },
