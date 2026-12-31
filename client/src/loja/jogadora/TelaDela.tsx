@@ -33,7 +33,6 @@ const PUNHADO = 30
 const MEIO_DO_PALCO = 1200
 const EM_LISTA = 'loja.lista'
 
-
 export interface PropsDaTelaDela {
   pinId: string
   vitrine: VitrineParaEla

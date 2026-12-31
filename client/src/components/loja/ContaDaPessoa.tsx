@@ -15,7 +15,7 @@ import { applyItemsInScene, useAdventureStore } from '../../stores/adventureStor
 import { ponteDaLoja } from '../../stores/lojaAoVivoStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { ContaNaLoja, EncomendaDaLoja, LojaDoMestre } from '../../types/mapa/loja'
-import { Bloco, Campo, Faixa, Numero, Preco, Texto } from './campos'
+import { Bloco, Campo, Faixa, Numero, Preco } from './campos'
 import type { Avisar } from './tipos'
 
 const CAIXA_ESCRITO_MAX = 999_999

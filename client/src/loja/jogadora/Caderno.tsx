@@ -13,7 +13,7 @@ export const novidadesNoCaderno = ({ encomendas = [], fiado }: Pick<MesaDela, 'e
   encomendas.filter(({ estado, falta }) => estado === 'proposta' || estado === 'recusada' || (estado === 'feita' && falta === 0)).length + (fiado !== undefined && fiado.vence < 0 ? 1 : 0)
 /** O botão do caderno só existe quando há o que ler ou fazer nele. */
 export const temCaderno = (tem: readonly ChaveNaTela[], { encomendas = [], fiado }: Pick<MesaDela, 'encomendas' | 'fiado'>): boolean =>
-  (['recompra', 'balcao', 'fiado', 'encomenda'] as const).some((chave) => tem.includes(chave)) || encomendas.length > 0 || fiado !== undefined
+  tem.some((chave) => chave === 'recompra' || chave === 'balcao' || chave === 'fiado' || chave === 'encomenda') || encomendas.length > 0 || fiado !== undefined
 
 interface Props {
   tem: readonly ChaveNaTela[]
