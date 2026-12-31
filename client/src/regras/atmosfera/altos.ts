@@ -27,6 +27,7 @@ export interface PontoAlto extends RegionPoint {
   /** Em casas. */
   readonly altura: number
   readonly tipo: 'paraRaios' | 'objeto' | 'torre' | 'predio' | 'telhado'
+  readonly piso: number
   /** O objeto do mapa, quando é um. */
   readonly prop?: string
   /** O contorno do telhado, quando é um: quem vê a volta dele vê o raio, mesmo sem ver dentro. */
@@ -44,16 +45,19 @@ function monumentosAltos(map: MapData): PontoAlto[] {
   return obrasDoMapa(map).flatMap(([base, ...empilhados]): PontoAlto[] => {
     const topo = empilhados.map(doNumeros).reduce((alto, c) => (c.z1 > alto.z1 ? c : alto), doNumeros(base))
     if (topo.z1 < MONUMENTO_ALTO) return []
-    return [{ x: topo.x * grade, y: topo.y * grade, altura: 4, tipo: 'predio', telhado: contornoDoCorpo(doNumeros(base)).map(([x, y]) => ({ x: x * grade, y: y * grade })) }]
+    return [{ x: topo.x * grade, y: topo.y * grade, altura: 4, tipo: 'predio', piso: 0, telhado: contornoDoCorpo(doNumeros(base)).map(([x, y]) => ({ x: x * grade, y: y * grade })) }]
   })
 }
 
-/** `true` no ponto que tem o céu da atmosfera em cima: fora de sala fechada (de telhado ou só de paredes), de baixo do piso de cima e da caverna. */
-export function criarTesteDoCeuAberto(map: MapData, piso: number): (p: RegionPoint) => boolean {
+/**
+ * `true` no ponto que tem o céu da atmosfera em cima: fora de sala fechada (de telhado ou só de paredes), de baixo do piso de cima e da caverna.
+ * `salasSemAtmosfera`: até quantos quadrados o espaço só de paredes é sala na cena sem atmosfera.
+ */
+export function criarTesteDoCeuAberto(map: MapData, piso: number, salasSemAtmosfera = 0): (p: RegionPoint) => boolean {
   const abrigado = criarTesteDoAbrigo(abrigoDoMestreNoPiso(map, piso))
   // A caverna e a sala só de paredes só fecham o céu da atmosfera: a chuva de fogo e o que o mestre liga no Ambiente continuam a cair onde ele pôs.
   const caverna = celulasDaCaverna(map, piso)
-  const naSalaDeParedes = criarTesteDoAbrigo({ secas: salasDeParedes(map, piso), portas: [] })
+  const naSalaDeParedes = criarTesteDoAbrigo({ secas: salasDeParedes(map, piso, salasSemAtmosfera), portas: [] })
   return (p) => !abrigado(p) && !naSalaDeParedes(p) && (caverna === null || !noEscuroDaCaverna(caverna, p.x, p.y))
 }
 
@@ -77,15 +81,16 @@ export function pontosAltos(map: MapData): readonly PontoAlto[] {
     const altura = alturaDoObjetoQueBarra(prop)
     const paraRaios = prop.mobilia === 'paraRaios'
     if (prop.hidden === true || (!paraRaios && altura < ALTURA_QUE_CHAMA_RAIO)) continue
-    if (paraRaios || ceuAberto(pisoDe(prop), prop)) pontos.push({ x: prop.x, y: prop.y, altura, tipo: paraRaios ? 'paraRaios' : 'objeto', prop: prop.id })
+    if (paraRaios || ceuAberto(pisoDe(prop), prop)) pontos.push({ x: prop.x, y: prop.y, altura, tipo: paraRaios ? 'paraRaios' : 'objeto', piso: pisoDe(prop), prop: prop.id })
   }
   const grade = map.cidade?.grade ?? map.grid
-  for (const { pecas } of map.cidade?.muralhas ?? []) for (const [tipo, x, y] of pecas) if (tipo === TORRE_DA_MURALHA) pontos.push({ x: x * grade, y: y * grade, altura: ALTURA_QUE_CHAMA_RAIO, tipo: 'torre' })
+  for (const { pecas } of map.cidade?.muralhas ?? []) for (const [tipo, x, y] of pecas) if (tipo === TORRE_DA_MURALHA) pontos.push({ x: x * grade, y: y * grade, altura: ALTURA_QUE_CHAMA_RAIO, tipo: 'torre', piso: 0 })
   pontos.push(...monumentosAltos(map))
-  for (const { room, points, hidden } of map.regions) {
+  for (const sala of map.regions) {
+    const { room, points, hidden } = sala
     if (room === undefined || hidden === true || points.length < 3) continue
-    if (room.predio !== undefined) pontos.push({ ...meioDaSala(points), altura: 4, tipo: 'predio', telhado: points })
-    else if (room.roof === true) pontos.push({ ...meioDaSala(points), altura: 1.8, tipo: 'telhado', telhado: points })
+    if (room.predio !== undefined) pontos.push({ ...meioDaSala(points), altura: 4, tipo: 'predio', piso: pisoDe(sala), telhado: points })
+    else if (room.roof === true) pontos.push({ ...meioDaSala(points), altura: 1.8, tipo: 'telhado', piso: pisoDe(sala), telhado: points })
   }
   listas.set(map.props, { regions: map.regions, cidade: map.cidade, walls: map.walls, cavernas: map.cavernas, daTela: map.atmosferaNaTela, pontos })
   return pontos
@@ -96,6 +101,13 @@ export function telhadoEmCima(map: MapData, ponto: RegionPoint, piso: number): r
   const sala = map.regions.filter((r) => pisoDe(r) === piso && r.room?.roof === true && r.points.length >= 3 && pointInPolygonInclusive(ponto, r.points, 0)).at(-1)
   if (sala !== undefined || piso !== 0) return sala?.points
   return prediosDoMapa(map).flatMap(({ contornos }) => contornos).find((contorno) => dentroDoPredio({ contornos: [contorno] }, ponto))
+}
+
+/** O objeto e o telhado embaixo do raio: o que está escondido de uma jogadora não chama raio na tela dela. */
+export function oQueEstaEmbaixo(map: MapData, ponto: RegionPoint, piso: number): { alvo?: string; telhado?: readonly RegionPoint[] } {
+  const objeto = map.props.filter((p) => pisoDe(p) === piso && Math.abs(p.x - ponto.x) <= p.width / 2 && Math.abs(p.y - ponto.y) <= p.height / 2).at(-1)
+  const telhado = telhadoEmCima(map, ponto, piso)
+  return { ...(objeto === undefined ? {} : { alvo: objeto.id }), ...(telhado === undefined ? {} : { telhado }) }
 }
 
 const TENTATIVAS = 24

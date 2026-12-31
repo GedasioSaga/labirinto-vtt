@@ -26,6 +26,7 @@ import type { EncaixeNaGrade, GridSettings, GridShape, MapScale, MeasurementMode
 import type { Desafio } from './mapa/desafios'
 import type { AtmosferaNaTela, AtmosferaPorHora } from './mapa/atmosfera'
 import type { MundoDaCena } from './mapa/mundo'
+import type { AreaDeRaios } from './mapa/raiosNaArea'
 import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './mapa/terreno'
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
@@ -412,6 +413,11 @@ export interface MapData {
    * cena comum. Nunca vai ao jogador: ele recebe a folha já cortada (`net/protocoloDoMundo.ts`). Grava o formato 76.
    */
   mundo?: MundoDaCena
+  /**
+   * RAIOS NUMA ÁREA (31/12/2026, `types/mapa/raiosNaArea.ts`): os lugares em que o mestre faz cair raio, com as escolhas de cada um. Ausente =
+   * nenhum. Abrem parados. Nunca vão ao jogador, nem que existem. Grava o formato 79.
+   */
+  areasDeRaios?: AreaDeRaios[]
   /**
    * AMBIENTE PINTADO (`lib/ambiente.ts`): as pinceladas do pincel do Ambiente
    * de cada efeito (menos a neblina, que segue em `neblinaPintada`), na ordem

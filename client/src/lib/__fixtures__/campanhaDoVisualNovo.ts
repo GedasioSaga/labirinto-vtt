@@ -21,6 +21,7 @@ import { deFabrica, deFabricaNoTamanho } from '../../regras/mundo/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { asObras, cenaDoMapa } from '../../regras/cidade/noMapa'
 import type { AtmosferaPorHora } from '../../types/mapa/atmosfera'
+import type { AreaDeRaios } from '../../types/mapa/raiosNaArea'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { MundoDaCena } from '../../types/mapa/mundo'
 import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
@@ -430,6 +431,12 @@ const PLANETA: MundoDaCena = {
   conhecido: [{ tipo: 'abriu', pts: [760, 700], raio: 120 }, { tipo: 'reino', id: 2 }, { tipo: 'andou', pts: [760, 700, 800, 720], raio: 64 }], grupo: { x: 800, y: 720 }, minutos: 4_320, faixa: 80, ritmo: { pe: 28 },
   pinos: { 'lugar-dele-1': 'pin_do_forte' }, sementesDasCidades: { 'lugar-dele-1': 4_321 },
 }
+/** Os raios numa área (31/12/2026): as três formas, com cada escolha numa delas. */
+const AREAS_DO_FAROL: AreaDeRaios[] = [
+  { id: 'raios_no_mar', forma: { tipo: 'retangulo', x: 64, y: 64, largura: 320, altura: 192 }, porMinuto: 30, forca: 0.4, duraS: 90, soNosAltos: true },
+  { id: 'raios_no_farol', forma: { tipo: 'circulo', x: 640, y: 512, raio: 160 }, porMinuto: 6, forca: 1, fere: { dano: 12, casas: 2 }, semSom: true },
+  { id: 'raios_no_terraco', piso: 1, forma: { tipo: 'mao', pontos: [{ x: 0, y: 0 }, { x: 128, y: 32 }, { x: 64, y: 160 }] }, porMinuto: 12, forca: 0.9 },
+]
 export const NOME_DA_ATMOSFERA_GUARDADA = 'O dia em que o farol apagou'
 
 export function cenaDoFarol(): MapData {
@@ -438,6 +445,7 @@ export function cenaDoFarol(): MapData {
     luzViva: { realce: { ligado: true, valor: 45 }, brilho: { ligado: false, valor: 35 }, janelas: { ligado: true, valor: 80 }, anoitecer: { ligado: true, valor: 8 } },
     tokens: [ficha('t_nara', 'Nara', 5, 8, { characterId: 'p_nara' })],
     atmosfera: ATMOSFERA_DO_FAROL,
+    areasDeRaios: AREAS_DO_FAROL,
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },

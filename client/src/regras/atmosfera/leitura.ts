@@ -46,7 +46,7 @@ function lerNumeros(valor: unknown): Partial<NumerosDaAtmosfera> {
   return lidos
 }
 
-function lerRaioQueFere(valor: unknown): RaioQueFere | undefined {
+export function lerRaioQueFere(valor: unknown): RaioQueFere | undefined {
   if (!ehObjeto(valor) || !ehNumero(valor.dano) || !ehNumero(valor.casas)) return undefined
   const { dano, casas } = LIMITES_DO_JOGO
   return { dano: Math.round(entre(valor.dano, dano.minimo, dano.maximo)), casas: Math.round(entre(valor.casas, casas.minimo, casas.maximo)) }

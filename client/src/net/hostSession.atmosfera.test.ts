@@ -172,6 +172,18 @@ describe('a atmosfera na sala', () => {
     expect(mesa.cair(map, { alvo: 'torre' })['bia-de-novo']).toEqual(semLugar)
   })
 
+  it('a área de raios fica com o mestre: a tela dela é a mesma com e sem ela, e o raio que cai lá é igual ao do clique', () => {
+    const comum = { atmosfera: DA_CENA, walls: muro, props: [torre()] }
+    const sem = abrir(mapa(comum))
+    const areasDeRaios = [{ id: 'canto-do-raio', forma: { tipo: 'circulo' as const, x: 625, y: 225, raio: 150 }, porMinuto: 33, forca: 0.5, fere: { dano: 41, casas: 2 } }]
+    const map = mapa({ ...comum, areasDeRaios })
+    const com = abrir(map)
+    for (const quem of ['bia', 'duda', 'tv']) expect(com.primeira.get(quem)?.map, quem).toEqual(sem.primeira.get(quem)?.map)
+    // Atrás do muro ela lê força e distância, e "sem som" chega sem o lugar.
+    expect(com.cair(map, { alvo: 'torre' }).bia).toEqual(semLugar)
+    expect(com.cair(map, { alvo: 'torre', forca: 0.5, mudo: true }).bia).toEqual({ ...semLugar, forca: semLugar.forca / 2, mudo: true })
+  })
+
   describe('na Visão de jogador', () => {
     afterEach(() => {
       semAventura()
