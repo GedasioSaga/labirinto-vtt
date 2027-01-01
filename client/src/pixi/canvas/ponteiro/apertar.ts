@@ -194,6 +194,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // MESMO ponto (`eSegundoToqueNoMesmoPonto`) — dois cliques em lugares
   // diferentes continuam sendo dois vértices, por mais rápidos que
   // sejam.
+  ctx.gesto.tinhaTracadoAoApertar = ctx.hasPointDraft()
   if (event.button === 0 && ctx.eSegundoToqueNoMesmoPonto(event.global.x, event.global.y)) {
     // O primeiro dos dois pode já ter fechado a forma, no canto de partida: o segundo é o eco dele, e não o começo de outra.
     if (ctx.fecharTracadoPontoAPonto(activeTool) || performance.now() - ctx.gesto.fechadoPorDoisToquesEmMs <= FECHAMENTO_DOIS_TOQUES_JANELA_MS) {

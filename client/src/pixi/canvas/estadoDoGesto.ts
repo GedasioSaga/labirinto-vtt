@@ -320,6 +320,12 @@ export interface EstadoDoGesto {
    */
   fechadoPorDoisToquesEmMs: number
   /**
+   * Já havia um traçado aberto quando o botão desceu? O que nasceu e acabou
+   * no mesmo arrasto (a ponte da caverna) não fechou por clique: o aperto
+   * seguinte ali, na ponta dela, é outro gesto.
+   */
+  tinhaTracadoAoApertar: boolean
+  /**
    * O botão DIREITO apaga com o pincel de blocos (decisão do usuário,
    * 15/09/2026). O menu de contexto do navegador nasce do mesmo botão e
    * abriria por cima do gesto — some só onde o gesto existe, para o clique
@@ -441,6 +447,7 @@ export function criarEstadoDoGesto(): EstadoDoGesto {
     textEditingReplacesAll: false,
     ultimoToqueDoTracado: null,
     fechadoPorDoisToquesEmMs: Number.NEGATIVE_INFINITY,
+    tinhaTracadoAoApertar: false,
     portaDoCliqueDireito: null,
     tokenDoCliqueDireito: false,
     selecaoDoCliqueDireito: false,
