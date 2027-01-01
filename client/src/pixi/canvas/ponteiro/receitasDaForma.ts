@@ -10,8 +10,10 @@ import { pinturaPorLugar } from '../../../regras/formaDoTraco/porLugar'
 import { AVISO_PINCEL_SEM_ZONA } from '../../../components/labels'
 import { barrancoOuVazio, degrauNasCasas, NIVEL_MAXIMO, nivelNoPonto, RAIO_DO_PINCEL_DA_AREA } from '../../../lib/barranco'
 import { findConcealZoneAt } from '../../../lib/concealZones'
+import { canInteract } from '../../../lib/itemTransform'
 import { DEFAULT_CONCEAL_ZONE_NAME } from '../../../lib/mapFactory'
 import { unidadeDoRelevo } from '../../../lib/relevo'
+import { selectionSingle } from '../../../lib/selectionModel'
 import { raioDoPincelDeTextura } from '../../../lib/texturas'
 import { tracadoDaSalaLivre } from '../../../lib/tracadoDaSalaLivre'
 import { useFerramentaDoBarranco } from '../../../stores/ferramentaDoBarranco'
@@ -19,7 +21,7 @@ import { useFerramentaDoGas } from '../../../stores/ferramentaDoGas'
 import { usePincelDaNeblina } from '../../../stores/pincelDaNeblina'
 import type { ParteDaPintura } from '../../../stores/mapa/acoesDaCena'
 import { useFerramentaDoAbismo } from '../../../stores/ferramentaDoAbismo'
-import type { Abismo, ConcealZone, MapData } from '../../../types/map'
+import type { Abismo, ConcealZone, MapData, Region } from '../../../types/map'
 import type { GestoDoAbismo } from '../../abismoNoEditor'
 import { AVISO_DO_CHAO, AVISO_DO_LIMITE } from '../../barrancoNoEditor'
 import { avisoDoCarimbo, carimbosNaArea } from '../../carimboNoEditor'
@@ -48,6 +50,7 @@ const CASAS_DE_GAS = 250_000
 /** Quantos quadrados de barranco uma área sobe ou desce de uma vez: cada um é guardado, e a beira deles é refeita. */
 const QUADRADOS_DO_BARRANCO = 40_000
 const AREA_GRANDE = 'Essa área é grande demais para pintar de uma vez. Faça em partes.'
+const INTEIRA = { zona: 'a zona inteira', abismo: 'o abismo inteiro', região: 'a região inteira' } as const
 const BURACO_NO_MEIO = 'Isso abriria um buraco no meio, e a área não guarda buraco. Tire a partir da beira.'
 export const CONTORNO_CRUZADO = 'O traço passou por cima dele mesmo. Faça o contorno sem cruzar.'
 
@@ -82,6 +85,13 @@ function zonaNaMao(): ConcealZone | undefined {
   return useFormaDasFerramentas.getState().mexer === 'nao' || selectedConcealZoneId === null ? undefined : map.concealZones.find((z) => z.id === selectedConcealZoneId)
 }
 
+/** O mesmo na região escolhida. A Sala fica de fora: as paredes e as portas dela moram nas arestas. */
+function regiaoNaMao(): Region | undefined {
+  const { map, selection } = useMapStore.getState()
+  const escolhida = useFormaDasFerramentas.getState().mexer === 'nao' ? null : selectionSingle(selection)
+  return escolhida?.kind !== 'region' ? undefined : map.regions.find((r) => r.id === escolhida.id && r.room === undefined && canInteract(r))
+}
+
 const tamanhoComum = (): number => useFormaDasFerramentas.getState().tamanho
 
 export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): ReceitaDaForma | null {
@@ -101,7 +111,7 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
   })
 
   /** SOMAR E TIRAR na área escolhida: o pincel mexe no contorno dela em vez de fazer outra. Alt faz o contrário só neste traço. */
-  const comPincelNoContorno = (nome: 'zona' | 'abismo', comoApagar: string, anel: () => readonly Point[] | undefined, gravar: (pedacos: Point[][]) => void): ReceitaDaForma => {
+  const comPincelNoContorno = (nome: keyof typeof INTEIRA, comoApagar: string, anel: () => readonly Point[] | undefined, gravar: (pedacos: Point[][]) => void): ReceitaDaForma => {
     const tira = (alt: boolean): boolean => (useFormaDasFerramentas.getState().mexer === 'tirar') !== alt
     return {
       forma: () => 'pincel',
@@ -113,7 +123,7 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
         const antes = anel()
         if (antes === undefined || area.tipo !== 'pincel') return
         const { pedacos, buraco } = mexerNoContorno(antes, area.traco.map(([x, y]) => ({ x: x * grid, y: y * grid })), (area.tamanho / 2) * grid, tira(alt), grid)
-        if (pedacos.length === 0) ctx.avisar(`O pincel cobriu ${nome === 'zona' ? 'a zona inteira' : 'o abismo inteiro'}. ${comoApagar}`)
+        if (pedacos.length === 0) ctx.avisar(`O pincel cobriu ${INTEIRA[nome]}. ${comoApagar}`)
         else if (buraco) ctx.avisar(BURACO_NO_MEIO)
         // Somar longe da beira não pode criar outra área calada: o pincel tem de encostar nela.
         else if (!tira(alt) && pedacos.length > 1) ctx.avisar('Comece o pincel dentro da área escolhida, ou encostado nela.')
@@ -128,7 +138,12 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
     case 'wall':
       return deContorno(ctx.commitFreeWalls)
     case 'region':
-      return deContorno(ctx.commitRegion)
+      return regiaoNaMao() === undefined
+        ? deContorno(ctx.commitRegion)
+        : comPincelNoContorno('região', 'Para apagar a região, use Apagar, no alto da ficha.', () => regiaoNaMao()?.points, (pedacos) => {
+            const regiao = regiaoNaMao()
+            if (regiao !== undefined) useMapStore.getState().mudarFormaDaRegiao(regiao.id, pedacos)
+          })
     case 'floor':
       return deContorno(ctx.commitFormaLivre, { tira: () => useMapStore.getState().floorOp === 'subtract' })
     case 'texturas':

@@ -298,6 +298,28 @@ it('a zona escolhida perde e ganha pedaço com o pincel: partir faz duas, buraco
   expect(agora().concealZones.map((z) => z.id)).toEqual(['longa'])
 })
 
+it('a região escolhida perde e ganha pedaço com o pincel: o lado que não mudou fica com a parede dele, a porta não some, e partir faz duas iguais', async () => {
+  await abre('region')
+  const { points } = zona('praça', [10, 10])
+  act(() => useMapStore.getState().addRegion({ id: 'praça', points, tag: 'region', fillColor: '#335577', fillPattern: 'solid', data: {}, secret: true }))
+  act(() => useMapStore.getState().linkRegionWalls('praça'))
+  act(() => useMapStore.setState((s) => ({ past: [], map: { ...s.map, walls: s.map.walls.map((w) => (w.regionEdgeIndex === 0 ? { ...w, door: { kind: 'normal', open: false, secret: false } } : w)) } })))
+  const [deCima, , deBaixo] = agora().walls.map((w) => w.id)
+  act(() => useMapStore.getState().setSelection([{ kind: 'region', id: 'praça' }]))
+  act(() => useFormaDasFerramentas.getState().mudarMexer('tirar'))
+  // Morde o canto de cima à direita: o lado de baixo não mudou.
+  arrasta([[20, 8], [20, 9]])
+  const daBorda = (): (string | undefined)[] => agora().walls.map((w) => w.regionId)
+  expect([agora().regions.length, passos(), agora().walls.some((w) => w.id === deBaixo), agora().walls.some((w) => w.id === deCima)]).toEqual([1, 1, true, false])
+  expect([agora().walls.filter((w) => w.door !== null).length, new Set(daBorda()).size]).toEqual([1, 1])
+  arrasta([[14, 5], [14, 12], [14, 21]])
+  expect([agora().regions.length, passos(), agora().regions.every((r) => r.secret === true && r.fillColor === '#335577')]).toEqual([2, 2, true])
+  expect([agora().walls.filter((w) => w.door !== null).length, new Set(daBorda()).size]).toEqual([1, 2])
+  act(() => useMapStore.getState().undo())
+  act(() => useMapStore.getState().undo())
+  expect(agora().regions).toEqual([expect.objectContaining({ id: 'praça', points })])
+})
+
 it('a área alta por forma aumenta a que já existe, sobe mais um degrau de dentro dela, e Descer ou Alt baixa um degrau de tudo o que cobre', async () => {
   await abre('barranco')
   act(() => useMapStore.setState({ barrancoModo: 'area' }))

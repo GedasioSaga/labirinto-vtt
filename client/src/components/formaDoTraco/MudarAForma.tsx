@@ -12,15 +12,28 @@ const MEXER: readonly { readonly id: MexerNaForma; readonly nome: string }[] = [
 ]
 
 /**
- * SOMAR E TIRAR PEDAÇO DA ÁREA ESCOLHIDA, com o pincel, na ficha dela. Ligar põe na mão a ferramenta da área, que é quem tem o gesto; fechar a ficha
- * desliga, para o próximo clique escolher outra em vez de pintar.
+ * SOMAR E TIRAR PEDAÇO DA ÁREA ESCOLHIDA, com o pincel, na ficha dela. Ligar põe na mão a ferramenta da área, que é quem tem o gesto; fechar a ficha ou
+ * largar a ferramenta (outra na mão, Esc) desliga, para o próximo clique escolher outra em vez de pintar.
  */
-function MudarAForma({ ferramenta, nome }: { readonly ferramenta: DrawingTool; readonly nome: string }) {
+function MudarAForma({ ferramenta, nome, pegar }: {
+  readonly ferramenta: DrawingTool
+  readonly nome: string
+  /** Como a ferramenta vai para a mão, quando não é só trocar. Aí, parar de mexer volta à Selecionar. */
+  readonly pegar?: () => void
+}) {
   const { mexer, tamanho, mudarMexer, mudarTamanho } = useFormaDasFerramentas()
+  const naMao = useMapStore((s) => s.activeTool === ferramenta)
   const escolher = (valor: MexerNaForma): void => {
-    if (valor !== 'nao') useMapStore.getState().setActiveTool(ferramenta)
+    const { setActiveTool } = useMapStore.getState()
+    if (valor === 'nao') {
+      if (pegar !== undefined) setActiveTool('select')
+    } else if (pegar !== undefined) pegar()
+    else setActiveTool(ferramenta)
     mudarMexer(valor)
   }
+  useEffect(() => {
+    if (!naMao) useFormaDasFerramentas.getState().mudarMexer('nao')
+  }, [naMao])
   useEffect(() => () => useFormaDasFerramentas.getState().mudarMexer('nao'), [])
   return (
     <>
@@ -43,5 +56,13 @@ function MudarAForma({ ferramenta, nome }: { readonly ferramenta: DrawingTool; r
   )
 }
 
+/** Trocar de ferramenta solta o que está escolhido no mapa: a região volta a ficar escolhida, para a ficha dela não fechar. */
+function pegarARegiao(): void {
+  const { selection, setActiveTool, setSelection } = useMapStore.getState()
+  setActiveTool('region')
+  setSelection(selection)
+}
+
+export const MudarAFormaDaRegiao = () => <MudarAForma ferramenta="region" nome="região" pegar={pegarARegiao} />
 export const MudarAFormaDaZona = () => <MudarAForma ferramenta="concealZone" nome="zona" />
 export const MudarAFormaDoAbismo = () => <MudarAForma ferramenta="abismo" nome="abismo" />

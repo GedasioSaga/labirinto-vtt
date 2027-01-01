@@ -35880,6 +35880,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Lago, rio ou mar: com o relevo ligado, fica plana, sem virar morro, e não segura penhasco. A gente das ruas pintadas dá a volta nela.</p>
 </div>
+<div class="lb-field">
+<p class="lb-label lb-cidade-titulo">Mudar a forma</p>
+<div class="lb-cidade-opcoes" role="radiogroup" aria-label="Mudar a forma">
+<button type="button" role="radio" aria-checked="true" tabindex="0" class="lb-cidade-opcao">Não mexer</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" class="lb-cidade-opcao">Somar</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" class="lb-cidade-opcao">Tirar</button>
+</div>
+</div>
 <div class="lb-movimento">
 <label class="lb-switch">
 <span>Terreno difícil</span>
