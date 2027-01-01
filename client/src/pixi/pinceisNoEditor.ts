@@ -212,7 +212,7 @@ export function criarGestoDoPenhasco(dep: DependenciasDoPincel): GestoDePincel {
 }
 
 /** O que a tela diz depois de soltar o gesto da ferramenta Texturas, ou `null` quando pintou. */
-function avisoDaTextura(resultado: ResultadoDaTextura): string | null {
+export function avisoDaTextura(resultado: ResultadoDaTextura): string | null {
   switch (resultado) {
     case 'nada-a-apagar':
       return AVISO_TEXTURA_NADA_A_APAGAR

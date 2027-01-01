@@ -20,6 +20,8 @@ type Pincel = CanvasRenderingContext2D
 
 /** A figura vai para longe; só a sombra borrada dela cai na tela (o mesmo truque do relevo). */
 const LONGE = 16384
+/** O traço de um ponto só precisa andar um fio para o canvas desenhar a ponta redonda dele. */
+const QUASE_NADA = 0.01
 
 function novaTela(largura: number, altura: number): Tela {
   const tela = document.createElement('canvas')
@@ -79,11 +81,12 @@ function pintarForma(g: Pincel, forma: FormaDoPasso, caixa: Caixa, escala: numbe
     g.lineJoin = 'round'
     g.lineWidth = miolo * 2
     g.beginPath()
-    if (forma.pontos.length === 1) {
+    if (forma.pontos.length === 1 && forma.outros === undefined) {
       g.arc(forma.pontos[0].x, forma.pontos[0].y, miolo, 0, Math.PI * 2)
       g.fill()
     } else {
-      caminhoDaLinha(g, forma.pontos, false)
+      // Num traço só: onde os pedaços da mesma pincelada se cruzam, a tinta não soma.
+      for (const pontos of [forma.pontos, ...(forma.outros ?? [])]) caminhoDaLinha(g, pontos.length === 1 ? [pontos[0], { x: pontos[0].x + QUASE_NADA, y: pontos[0].y }] : pontos, false)
       g.stroke()
     }
     g.restore()

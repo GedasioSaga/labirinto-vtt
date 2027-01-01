@@ -4,6 +4,23 @@
  */
 import type { AreaDoTraco } from '../../../regras/formaDoTraco/formaDoTraco'
 import { contornoDaArea, seCruza } from '../../../regras/formaDoTraco/contorno'
+import { casasNoAnel } from '../../../regras/formaDoTraco/casas'
+import { mexerNoContorno } from '../../../regras/formaDoTraco/mexer'
+import { pinceladasQueEnchem } from '../../../regras/formaDoTraco/pinceladas'
+import { AVISO_PINCEL_SEM_ZONA } from '../../../components/labels'
+import { findConcealZoneAt } from '../../../lib/concealZones'
+import { DEFAULT_CONCEAL_ZONE_NAME } from '../../../lib/mapFactory'
+import { unidadeDoRelevo } from '../../../lib/relevo'
+import { raioDoPincelDeTextura } from '../../../lib/texturas'
+import { useFerramentaDoGas } from '../../../stores/ferramentaDoGas'
+import { usePincelDaNeblina } from '../../../stores/pincelDaNeblina'
+import type { ParteDaPintura } from '../../../stores/mapa/acoesDaCena'
+import { useFerramentaDoAbismo } from '../../../stores/ferramentaDoAbismo'
+import type { Abismo, ConcealZone, MapData } from '../../../types/map'
+import type { GestoDoAbismo } from '../../abismoNoEditor'
+import { avisoDoCarimbo, carimbosNaArea } from '../../carimboNoEditor'
+import { avisoDoPincel, raioDoPincelDeNeblina } from '../../neblinaNoEditor'
+import { avisoDaTextura } from '../../pinceisNoEditor'
 import { formaNaMao, useFormaDasFerramentas, type FormaDaFerramenta } from '../../../stores/formaDasFerramentas'
 import { useMapStore } from '../../../stores/mapStore'
 import type { DrawingTool } from '../../../types/tools'
@@ -17,15 +34,35 @@ export interface ContextoDasReceitas {
   readonly commitFreeWalls: (pontos: Point[]) => void
   readonly commitRegion: (pontos: Point[]) => void
   readonly commitFormaLivre: (pontos: Point[]) => void
-  readonly avisar: (texto: string) => void
+  readonly avisar: (texto: string | null) => void
+  readonly doPisoEmEdicao: (map: MapData) => MapData
+  readonly abismo: Pick<GestoDoAbismo, 'clicar' | 'porContorno'>
 }
 
+/** Quantas casas de gás uma área põe de uma vez. */
+const CASAS_DE_GAS = 250_000
+const AREA_GRANDE = 'Essa área é grande demais para pintar de uma vez. Faça em partes.'
+const BURACO_NO_MEIO = 'Isso abriria um buraco no meio, e a área não guarda buraco. Tire a partir da beira.'
 export const CONTORNO_CRUZADO = 'O traço passou por cima dele mesmo. Faça o contorno sem cruzar.'
 
 /** O contorno em px de mundo. O círculo sai com um lado a cada 10 graus: cada canto é uma alça, e numa sala é uma parede. */
 function contorno(area: AreaDoTraco, forma: FormaDaFerramenta): Point[] {
   const anel = contornoDaArea(area, useMapStore.getState().map.grid)
   return forma === 'circulo' ? anel.filter((_, k) => k % 2 === 0) : anel
+}
+
+/** A área vira as pinceladas que a enchem, em px de mundo: a mesma coisa que a mão faria com o pincel. Vários pedaços são um Ctrl+Z só. */
+function pincelar<R>(area: AreaDoTraco, pintar: (pincelada: { raio: number; pontos: Point[] }, parte: ParteDaPintura | undefined) => R): R[] {
+  const { grid } = useMapStore.getState().map
+  const pinceladas = pinceladasQueEnchem(area)
+  const id = crypto.randomUUID()
+  return pinceladas.map(({ pontos, raio }, n) => pintar({ raio: raio * grid, pontos: pontos.map(([x, y]) => ({ x: x * grid, y: y * grid })) }, pinceladas.length > 1 ? { id, n } : undefined))
+}
+
+/** Com a zona escolhida e "Somar" ou "Tirar" ligado, o pincel mexe nela em vez de fazer outra. */
+function zonaNaMao(): ConcealZone | undefined {
+  const { map, selectedConcealZoneId } = useMapStore.getState()
+  return useFormaDasFerramentas.getState().mexer === 'nao' || selectedConcealZoneId === null ? undefined : map.concealZones.find((z) => z.id === selectedConcealZoneId)
 }
 
 const tamanhoComum = (): number => useFormaDasFerramentas.getState().tamanho
@@ -46,6 +83,28 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
     ...mais,
   })
 
+  /** SOMAR E TIRAR na área escolhida: o pincel mexe no contorno dela em vez de fazer outra. Alt faz o contrário só neste traço. */
+  const comPincelNoContorno = (nome: 'zona' | 'abismo', comoApagar: string, anel: () => readonly Point[] | undefined, gravar: (pedacos: Point[][]) => void): ReceitaDaForma => {
+    const tira = (alt: boolean): boolean => (useFormaDasFerramentas.getState().mexer === 'tirar') !== alt
+    return {
+      forma: () => 'pincel',
+      tamanho: tamanhoComum,
+      encaixa: false,
+      tira,
+      fazer(area, { alt }) {
+        const { grid } = useMapStore.getState().map
+        const antes = anel()
+        if (antes === undefined || area.tipo !== 'pincel') return
+        const { pedacos, buraco } = mexerNoContorno(antes, area.traco.map(([x, y]) => ({ x: x * grid, y: y * grid })), (area.tamanho / 2) * grid, tira(alt), grid)
+        if (pedacos.length === 0) ctx.avisar(`O pincel cobriu ${nome === 'zona' ? 'a zona inteira' : 'o abismo inteiro'}. ${comoApagar}`)
+        else if (buraco) ctx.avisar(BURACO_NO_MEIO)
+        // Somar longe da beira não pode criar outra área calada: o pincel tem de encostar nela.
+        else if (!tira(alt) && pedacos.length > 1) ctx.avisar('Comece o pincel dentro da área escolhida, ou encostado nela.')
+        else gravar(pedacos)
+      },
+    }
+  }
+
   switch (tool) {
     case 'roomFree':
       return deContorno((pontos) => (useMapStore.getState().roomFreeKind === 'parede' ? ctx.commitFreeWalls(pontos) : ctx.commitFreeRoom(pontos, true)))
@@ -55,6 +114,114 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
       return deContorno(ctx.commitRegion)
     case 'floor':
       return deContorno(ctx.commitFormaLivre, { tira: () => useMapStore.getState().floorOp === 'subtract' })
+    case 'texturas':
+      return {
+        forma,
+        tamanho: () => {
+          const { map, texturaTamanho } = useMapStore.getState()
+          return (raioDoPincelDeTextura(unidadeDoRelevo(map), texturaTamanho) * 2) / map.grid
+        },
+        encaixa: true,
+        tira: (alt) => (useMapStore.getState().texturaModo === 'borracha') !== alt,
+        fazer(area, { alt }) {
+          const { texturaModo, texturaForca: forca, texturaEscolhida: textura, pintarTextura } = useMapStore.getState()
+          const apaga = (texturaModo === 'borracha') !== alt
+          const feitos = pincelar(area, (p, parte) => pintarTextura(apaga ? { tipo: 'borracha', forca, ...p } : { tipo: 'pincel', textura, forca, ...p }, parte))
+          if (!feitos.includes('pintou')) ctx.avisar(feitos[0] === undefined ? null : avisoDaTextura(feitos[0]))
+        },
+      }
+    case 'neblina':
+      return {
+        forma,
+        tamanho: () => {
+          const { map } = useMapStore.getState()
+          return (raioDoPincelDeNeblina(map, usePincelDaNeblina.getState().tamanho) * 2) / map.grid
+        },
+        encaixa: true,
+        tira: (alt) => (usePincelDaNeblina.getState().modo === 'borracha') !== alt,
+        fazer(area, { alt }) {
+          const { modo, forca, densidade, cor, efeito } = usePincelDaNeblina.getState()
+          const { pintarNeblina, pintarAmbiente } = useMapStore.getState()
+          const tipo = (modo === 'borracha') !== alt ? 'borracha' : 'pincel'
+          const daMao = { tipo, forca, cor: efeito === 'neblina' || efeito === 'fumaca' ? (cor ?? undefined) : undefined } as const
+          const feitos = pincelar(area, (p, parte) => (efeito === 'neblina' ? pintarNeblina({ ...daMao, ...p, densidade }, parte) : pintarAmbiente({ ...daMao, ...p, efeito }, parte)))
+          if (!feitos.includes('ok')) ctx.avisar(feitos[0] === undefined ? null : avisoDoPincel(feitos[0], efeito))
+        },
+      }
+    case 'gas':
+      return {
+        forma,
+        tamanho: () => {
+          const { map } = useMapStore.getState()
+          return (useFerramentaDoGas.getState().tamanho * (map.gas?.casa ?? map.grid)) / map.grid
+        },
+        encaixa: true,
+        tira: (alt) => alt || useFerramentaDoGas.getState().modo === 'borracha',
+        fazer(area, { alt }) {
+          const { map, pintarGas } = useMapStore.getState()
+          const { modo, cor } = useFerramentaDoGas.getState()
+          const casas = casasNoAnel(contornoDaArea(area, map.grid), map.gas?.casa ?? map.grid, CASAS_DE_GAS)
+          if (casas === null) ctx.avisar(AREA_GRANDE)
+          else if (casas.length > 0) pintarGas({ casas, modo: alt ? 'borracha' : modo, cor })
+        },
+      }
+    case 'revealBrush':
+      return {
+        forma,
+        tamanho: () => useMapStore.getState().revealBrushWidth,
+        encaixa: true,
+        tira: (alt) => (useMapStore.getState().revealBrushMode === 'esconder') !== alt,
+        fazer(area, { alt }) {
+          const { map, revealBrushMode, paintRevealBrush, paintRevealArea } = useMapStore.getState()
+          const modo = (revealBrushMode === 'esconder') !== alt ? 'esconder' : 'revelar'
+          const achou =
+            area.tipo === 'pincel'
+              ? paintRevealBrush(area.traco.map(([x, y]) => ({ x: x * map.grid, y: y * map.grid })), (area.tamanho / 2) * map.grid, modo)
+              : paintRevealArea(contornoDaArea(area, map.grid), modo)
+          if (achou === 'grande') ctx.avisar(AREA_GRANDE)
+          else if (!achou && modo === 'revelar') ctx.avisar(AVISO_PINCEL_SEM_ZONA)
+        },
+      }
+    case 'carimbos':
+      return {
+        forma,
+        tamanho: tamanhoComum,
+        encaixa: true,
+        tira: (alt) => (useMapStore.getState().carimboModo === 'borracha') !== alt,
+        fazer(area, { alt }) {
+          const { map, carimboModo, carimbar, apagarCarimbosNaArea } = useMapStore.getState()
+          const anel = contornoDaArea(area, map.grid)
+          if (anel.length < 3) return
+          if ((carimboModo === 'borracha') !== alt) {
+            ctx.avisar(avisoDoCarimbo(apagarCarimbosNaArea(anel)))
+            return
+          }
+          const novos = carimbosNaArea(ctx.doPisoEmEdicao(map), anel)
+          ctx.avisar(novos.length > 0 ? avisoDoCarimbo(carimbar(novos)) : 'Não coube nenhum objeto nessa área. Aumente a área, ou diminua o tamanho deles.')
+        },
+      }
+    case 'abismo': {
+      const novo = deContorno(ctx.abismo.porContorno, { clicou: ctx.abismo.clicar })
+      const escolhido = (): Abismo | undefined => useMapStore.getState().map.abismos?.find((a) => a.id === useFerramentaDoAbismo.getState().escolhido)
+      return useFormaDasFerramentas.getState().mexer === 'nao' || escolhido() === undefined
+        ? novo
+        : comPincelNoContorno('abismo', 'Para apagar o abismo, use Apagar o abismo.', () => escolhido()?.pontos, (pedacos) => {
+            const abismo = escolhido()
+            if (abismo !== undefined) useMapStore.getState().mudarFormaDoAbismo(abismo.id, pedacos)
+          })
+    }
+    case 'concealZone': {
+      const nova = deContorno((points) => useMapStore.getState().addConcealZone({ id: crypto.randomUUID(), name: DEFAULT_CONCEAL_ZONE_NAME, revealed: false, points }), {
+        // O clique continua abrindo a zona debaixo dele, ou fechando a ficha no vazio, como no retângulo.
+        clicou: (ponto) => useMapStore.getState().setSelectedConcealZone(findConcealZoneAt(ctx.doPisoEmEdicao(useMapStore.getState().map).concealZones, ponto)?.id ?? null),
+      })
+      return zonaNaMao() === undefined
+        ? nova
+        : comPincelNoContorno('zona', 'Para apagar a zona, use Excluir zona.', () => zonaNaMao()?.points, (pedacos) => {
+            const zona = zonaNaMao()
+            if (zona !== undefined) useMapStore.getState().mudarFormaDaZona(zona.id, pedacos)
+          })
+    }
     default:
       return null
   }

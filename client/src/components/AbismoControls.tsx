@@ -4,11 +4,8 @@ import { pisoDe } from '../lib/pisos'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDoAbismo, type BrilhoEscolhido, type ModoDoAbismo } from '../stores/ferramentaDoAbismo'
 import { Segmentado } from './BarrancoControls'
-
-const MODOS: Array<{ valor: ModoDoAbismo; rotulo: string }> = [
-  { valor: 'contornar', rotulo: 'Contornar' },
-  { valor: 'pincel', rotulo: 'Pincel' },
-]
+import { FazerCom } from './formaDoTraco/FazerCom'
+import { MudarAFormaDoAbismo } from './formaDoTraco/MudarAForma'
 
 const PINCEIS: Array<{ valor: PincelDaArea; rotulo: string }> = [
   { valor: 'fino', rotulo: 'Fino' },
@@ -23,7 +20,7 @@ const BRILHOS: Array<{ valor: BrilhoEscolhido; rotulo: string }> = [
 ]
 
 const DICA_DO_MODO: Readonly<Record<ModoDoAbismo, string>> = {
-  contornar: 'Arraste em volta do buraco para contornar a boca. Clique num abismo contornado para escolher; Delete apaga, Esc solta.',
+  contornar: 'Clique num abismo contornado para escolher; Delete apaga, Esc solta.',
   pincel: 'Pinte para cavar o buraco. Segure Alt para tapar: tapar no meio deixa uma ilha de chão.',
 }
 
@@ -36,7 +33,7 @@ const DICA_DO_BRILHO: Readonly<Record<ModoDoAbismo, string>> = {
  * Painel do Abismo (`lib/abismo.ts` e `lib/abismoPintado.ts`), no molde do
  * `BarrancoControls`: o jeito de desenhar (contornar a boca ou cavar com o
  * pincel), a grossura do pincel, o brilho do fundo e, com um abismo contornado
- * escolhido (clique nele no Contornar), o brilho dele na hora e o botão de
+ * escolhido (clique nele fora do Pincel), o brilho dele na hora e o botão de
  * apagar. Lê e escreve a store direto: preferência da ferramenta e os abismos
  * da cena aberta.
  */
@@ -69,8 +66,7 @@ export function AbismoControls() {
 
   return (
     <section className="lb-section">
-      <h2 className="lb-eyebrow">Desenhar</h2>
-      <Segmentado rotulo="Desenhar" opcoes={MODOS} valor={modo} aoEscolher={setModo} />
+      <FazerCom ferramenta="abismo" aoEscolher={(forma) => setModo(forma === 'pincel' ? 'pincel' : 'contornar')} />
       <p className="lb-field__hint">{DICA_DO_MODO[modo]}</p>
       {modo === 'pincel' && (
         <>
@@ -84,6 +80,7 @@ export function AbismoControls() {
       {escolhido !== undefined && (
         <>
           <h2 className="lb-eyebrow">Abismo escolhido</h2>
+          <MudarAFormaDoAbismo key={escolhido.id} />
           <div className="lb-section__row">
             <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={apagarEscolhido} aria-keyshortcuts="Delete">
               Apagar o abismo

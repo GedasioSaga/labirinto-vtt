@@ -2,7 +2,7 @@
 import * as perigo from '../../lib/perigo'
 import { adicionarDesafio, atualizarDesafio, removerDesafio } from '../../lib/desafios'
 import { comBarcoEmDia } from '../../puzzles/barco/noMapa'
-import { paintRevealBrush as paintRevealBrushOnMap } from '../../lib/concealBrush'
+import { comFormaDaZona, paintRevealArea as paintRevealAreaOnMap, paintRevealBrush as paintRevealBrushOnMap } from '../../lib/concealBrush'
 import * as mapFactory from '../../lib/mapFactory'
 import { mudarTelhado, telhadoDeFabrica, vestirTelhado } from '../../lib/telhado/telhadoDaSala'
 import { amarrarAoEstado as amarrarNoMapa } from '../../lib/estadoDoMundo'
@@ -257,6 +257,17 @@ export function criarFatiaDasSalasEPinos(ctx: ContextoDaStore) {
       const result = paintRevealBrushOnMap(map, stroke, radius, mode, pisoAtivo)
       if (result.map !== map) withHistory(() => result.map)
       return result.hitZone
+    },
+    paintRevealArea: (ring, mode) => {
+      const { map, pisoAtivo } = get()
+      const result = paintRevealAreaOnMap(map, ring, mode, pisoAtivo)
+      if (result === null) return 'grande'
+      if (result.map !== map) withHistory(() => result.map)
+      return result.hitZone
+    },
+    mudarFormaDaZona: (id, pedacos) => {
+      const proximo = comFormaDaZona(get().map, id, pedacos, () => crypto.randomUUID())
+      if (proximo !== get().map) withHistory(() => proximo)
     },
   } satisfies Partial<MapStoreState>
 }

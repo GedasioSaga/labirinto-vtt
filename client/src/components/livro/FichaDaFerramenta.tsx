@@ -231,7 +231,7 @@ function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] 
 }
 
 /** As ferramentas de canto a canto: o "Fazer com" vem logo depois do primeiro grupo delas. As outras o têm nos controles de sempre. */
-const FORMA_DA_FICHA: Partial<Record<DrawingTool, FerramentaComForma>> = { roomFree: 'sala', region: 'regiao' }
+const FORMA_DA_FICHA: Partial<Record<DrawingTool, FerramentaComForma>> = { roomFree: 'sala', region: 'regiao', concealZone: 'zonaOculta' }
 
 function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; variantes: ToolVariantBindings }) {
   const { opcoes, marcada, escolher } = eixoDaVariante(grupo, variantes, iconeDaOpcao)

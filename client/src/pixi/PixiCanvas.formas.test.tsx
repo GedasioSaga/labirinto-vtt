@@ -4,10 +4,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
 import { createEmptyMap } from '../lib/mapFactory'
 import { FORMAS_DA, useFormaDasFerramentas, type FerramentaComForma, type FormaDaFerramenta } from '../stores/formaDasFerramentas'
+import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
+import { useFerramentaDoAbismo } from '../stores/ferramentaDoAbismo'
+import { useFerramentaDoGas } from '../stores/ferramentaDoGas'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { useTracadoDaParede } from '../stores/tracadoDaParede'
-import type { MapData } from '../types/map'
+import type { ConcealZone, MapData } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import { PixiCanvas } from './PixiCanvas'
 
@@ -149,7 +152,8 @@ const passos = (): number => useMapStore.getState().past.length
 async function abre(tool: DrawingTool): Promise<void> {
   useFormaDasFerramentas.setState(useFormaDasFerramentas.getInitialState(), true)
   useTracadoDaParede.setState(useTracadoDaParede.getInitialState(), true)
-  useMapStore.setState({ map: createEmptyMap('m_formas', 'Formas', 60, 40, GRADE), selection: [], selectedPinId: null, past: [], future: [], pisoAtivo: 0, activeTool: tool, camera: { x: 0, y: 0, scale: 1 } })
+  useFerramentaDaAgua.setState(useFerramentaDaAgua.getInitialState(), true)
+  useMapStore.setState({ map: createEmptyMap('m_formas', 'Formas', 60, 60, GRADE), selection: [], selectedPinId: null, past: [], future: [], pisoAtivo: 0, activeTool: tool, camera: { x: 0, y: 0, scale: 1 } })
   await monta()
 }
 /** O gesto de cada forma, por volta de `x0,y0`: 8 por 6 quadrados. */
@@ -168,33 +172,97 @@ const GESTO: Readonly<Record<FormaDaFerramenta, (x0: number, y0: number) => void
 interface Ferramenta {
   readonly nome: string
   readonly tool: DrawingTool
-  readonly lista: FerramentaComForma
+  readonly formas: readonly FormaDaFerramenta[]
+  /** Põe a forma na mão; `k` é a ordem dela. */
+  readonly escolhe: (forma: FormaDaFerramenta, k: number) => void
   readonly antes?: () => void
   /** O que esta ferramenta põe no mapa, contado. */
   readonly conta: (map: MapData) => number
+  /** Um gesto põe vários (os objetos espalhados), e não um. */
+  readonly varios?: true
 }
 
+/** O canto de cada forma na folha: três por fileira, sem uma encostar na outra. */
+const lugar = (k: number): Lugar => [3 + (k % 3) * 18, 3 + Math.floor(k / 3) * 16]
+const comuns = (lista: FerramentaComForma): Pick<Ferramenta, 'formas' | 'escolhe'> => ({ formas: FORMAS_DA[lista], escolhe: (forma) => useFormaDasFerramentas.getState().escolher(lista, forma) })
+const zona = (id: string, [x, y]: Lugar): ConcealZone => ({ id, name: id, revealed: false, points: [[x - 2, y - 2], [x + 10, y - 2], [x + 10, y + 8], [x - 2, y + 8]].map(([px, py]) => ({ x: px * GRADE, y: py * GRADE })) })
+/** Uma por forma: pintar com outra cor é outro gás. */
+const CORES = ['#aa0000', '#00aa00', '#0000aa', '#aaaa00', '#00aaaa', '#aa00aa']
+
 const FERRAMENTAS: readonly Ferramenta[] = [
-  { nome: 'Sala livre', tool: 'roomFree', lista: 'sala', conta: (m) => m.regions.filter((r) => r.room !== undefined).length },
-  { nome: 'Região', tool: 'region', lista: 'regiao', conta: (m) => m.regions.length },
-  { nome: 'Chão', tool: 'floor', lista: 'chao', antes: () => useMapStore.setState({ floorShapeKind: 'livre' }), conta: (m) => (m.floor ?? []).length },
+  { nome: 'Sala livre', tool: 'roomFree', ...comuns('sala'), conta: (m) => m.regions.filter((r) => r.room !== undefined).length },
+  { nome: 'Região', tool: 'region', ...comuns('regiao'), conta: (m) => m.regions.length },
+  { nome: 'Chão', tool: 'floor', ...comuns('chao'), antes: () => useMapStore.setState({ floorShapeKind: 'livre' }), conta: (m) => (m.floor ?? []).length },
+  { nome: 'Texturas', tool: 'texturas', ...comuns('texturas'), conta: (m) => (m.texturas ?? []).length },
+  {
+    nome: 'Água',
+    tool: 'agua',
+    formas: ['mao', 'retangulo', 'circulo', 'poligono', 'pincel'],
+    escolhe: (forma) => {
+      const agua = useFerramentaDaAgua.getState()
+      agua.setTipo('lago')
+      agua.escolher(null)
+      if (forma !== 'linha') agua.setForma(forma === 'poligono' ? 'pontos' : forma)
+    },
+    conta: (m) => (m.aguas ?? []).length,
+  },
+  { nome: 'Zona oculta', tool: 'concealZone', ...comuns('zonaOculta'), conta: (m) => m.concealZones.length },
+  {
+    nome: 'Revelar',
+    tool: 'revealBrush',
+    ...comuns('revelar'),
+    antes: () => useMapStore.setState((s) => ({ map: { ...s.map, concealZones: FORMAS_DA.revelar.map((forma, k) => zona(forma, lugar(k))) } })),
+    conta: (m) => m.concealZones.filter((z) => (z.unveiledCells ?? []).length > 0).length,
+  },
+  { nome: 'Carimbos', tool: 'carimbos', ...comuns('carimbos'), conta: (m) => (m.carimbos ?? []).length, varios: true },
+  { nome: 'Abismo', tool: 'abismo', formas: FORMAS_DA.abismo, escolhe: (forma) => {
+    useFormaDasFerramentas.getState().escolher('abismo', forma)
+    useFerramentaDoAbismo.getState().setModo(forma === 'pincel' ? 'pincel' : 'contornar')
+  }, conta: (m) => (m.abismos ?? []).length + (m.abismoPintado === undefined ? 0 : 1) },
+  { nome: 'Clima', tool: 'neblina', ...comuns('clima'), conta: (m) => (m.neblinaPintada ?? []).length },
+  { nome: 'Gás', tool: 'gas', formas: FORMAS_DA.gas, escolhe: (forma, k) => {
+    useFormaDasFerramentas.getState().escolher('gas', forma)
+    useFerramentaDoGas.getState().escolherCor(CORES[k])
+  }, conta: (m) => m.gas?.gases.length ?? 0 },
 ]
 
-it.each(FERRAMENTAS)('$nome: cada forma do seletor põe uma coisa só no mapa, e um Ctrl+Z a tira', async ({ tool, lista, antes, conta }) => {
+it.each(FERRAMENTAS)('$nome: cada forma do seletor põe uma coisa só no mapa, e um Ctrl+Z a tira', async ({ tool, formas, escolhe, antes, conta, varios }) => {
   await abre(tool)
   act(() => antes?.())
-  for (const [k, forma] of FORMAS_DA[lista].entries()) {
+  for (const [k, forma] of formas.entries()) {
     act(() => {
       useMapStore.getState().setActiveTool(tool)
-      useFormaDasFerramentas.getState().escolher(lista, forma)
+      escolhe(forma, k)
     })
     const [tinha, passosAntes] = [conta(agora()), passos()]
-    GESTO[forma](3 + (k % 3) * 14, 3 + Math.floor(k / 3) * 12)
-    expect([forma, conta(agora()) - tinha, passos() - passosAntes]).toEqual([forma, 1, 1])
+    GESTO[forma](...lugar(k))
+    const entraram = conta(agora()) - tinha
+    expect([forma, varios === true ? entraram > 1 : entraram, passos() - passosAntes]).toEqual([forma, varios === true ? true : 1, 1])
     act(() => useMapStore.getState().undo())
     expect([forma, conta(agora())]).toEqual([forma, tinha])
     act(() => useMapStore.getState().redo())
   }
+})
+
+it('a zona escolhida perde e ganha pedaço com o pincel: partir faz duas, buraco no meio é recusado, e cada gesto é um Ctrl+Z', async () => {
+  await abre('concealZone')
+  act(() => useMapStore.setState((s) => ({ map: { ...s.map, concealZones: [zona('longa', [10, 10])] } })))
+  clica([10, 10])
+  expect(useMapStore.getState().selectedConcealZoneId).toBe('longa')
+  act(() => useFormaDasFerramentas.getState().mudarMexer('tirar'))
+  // Um clique no meio abriria um buraco: nada muda, e a tela diz por quê.
+  clica([14, 13])
+  expect([agora().concealZones.length, passos(), useToastStore.getState().toasts.length]).toEqual([1, 0, 1])
+  arrasta([[14, 5], [14, 12], [14, 21]])
+  expect([agora().concealZones.length, passos()]).toEqual([2, 1])
+  expect(agora().concealZones.every((z) => !z.revealed && z.name === 'longa')).toBe(true)
+  // Alt soma: a ponte entre as duas não junta a outra, mas a escolhida cresce até onde o pincel foi.
+  const [caixa] = agora().concealZones
+  arrasta([[10, 10], [10, 4]], { alt: true })
+  expect(Math.min(...agora().concealZones[0].points.map((p) => p.y))).toBeLessThan(Math.min(...caixa.points.map((p) => p.y)) - 3 * GRADE)
+  act(() => useMapStore.getState().undo())
+  act(() => useMapStore.getState().undo())
+  expect(agora().concealZones.map((z) => z.id)).toEqual(['longa'])
 })
 
 it('Shift iguala os lados, Esc desiste, Backspace tira o último canto, dois cliques e Enter fecham, e a Parede faz a volta inteira num passo', async () => {

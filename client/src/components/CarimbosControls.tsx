@@ -20,6 +20,8 @@ import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { PinImageDrop } from './PinImageDrop'
 import { Toggle } from './Toggle'
+import { FazerCom } from './formaDoTraco/FazerCom'
+import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
 import { BotaoProcurarAnimacoes } from './ProcurarAnimacoes'
 import { BibliotecaDeCarimbos } from './carimbos/BibliotecaDeCarimbos'
 import './CarimbosControls.css'
@@ -54,6 +56,7 @@ const SEM_IMPORTADOS: readonly CarimboImportado[] = []
 export function CarimbosControls() {
   const modo = useMapStore((s) => s.carimboModo)
   const setModo = useMapStore((s) => s.setCarimboModo)
+  const forma = useFormaDasFerramentas((s) => s.forma.carimbos)
   const escolhido = useMapStore((s) => s.carimboEscolhido)
   const tamanho = useMapStore((s) => s.carimboTamanho)
   const setTamanho = useMapStore((s) => s.setCarimboTamanho)
@@ -128,6 +131,7 @@ export function CarimbosControls() {
         ))}
       </div>
       <p className="lb-field__hint">{dicaDoModo}</p>
+      {modo !== 'traco' && <FazerCom ferramenta="carimbos" />}
 
       {modo !== 'borracha' && (
         <>
@@ -203,8 +207,8 @@ export function CarimbosControls() {
             De um objeto ao outro, em % do tamanho dele. Cada carimbo começa no espaço dele: a sebe, emendada.
           </p>
         </div>
-      ) : (
-        // No Traço os objetos caem no caminho da mão, sem largura: o controle some (o Alt apaga na largura de sempre).
+      ) : forma !== 'pincel' ? null : (
+        // No Traço os objetos caem no caminho da mão, sem largura: o controle some (o Alt apaga na largura de sempre). Numa área fechada, também.
         <div className="lb-field">
           <div className="lb-section__row">
             <label className="lb-label" htmlFor="lb-carimbo-largura">

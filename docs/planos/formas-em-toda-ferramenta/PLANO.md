@@ -44,6 +44,8 @@ Pedido de 31/12/2026: onde dá para criar por pincel ou por formato (círculo, q
 
 - `regras/formaDoTraco/contorno.ts`: a área num anel só, em px do mapa, com a ponta da mão aparada; `seCruza` acusa o anel torcido.
 - `regras/formaDoTraco/pinceladas.ts`: a área cheia de pinceladas, para o que só guarda pincelada (texturas, clima).
+  Um caminho só por pedaço, com ponto de raio em raio: o recorte julga cada pincelada inteira.
+- `regras/formaDoTraco/casas.ts`: as casas de dentro da área, para revelar e para o gás.
 - `regras/formaDoTraco/mexer.ts`: soma ou tira um traço de um contorno que já existe.
 - `pixi/canvas/ponteiro/porForma.ts`: um gesto só no editor. Cada ferramenta é uma receita curta em `receitasDaForma.ts`.
 - `pixi/formaDoTraco/previaDaForma.ts`: a prévia, com o tamanho em quadrados.
@@ -54,7 +56,7 @@ O recorte (`lib/nevoa`) não muda. A área feita por forma tem de sair para o jo
 
 1. meio na névoa: vai só o pedaço conhecido, com a folga de um raio;
 2. toda na névoa: não vai nada;
-3. passa por uma zona oculta, mora nela ou acaba na beira dela: o mapa dele é igual ao sem nada ali dentro;
+3. passa por uma zona oculta: sai como a pincelada à mão, sem ponto novo; mora nela, mesmo passando um pouco da beira: não vai nada;
 4. sala secreta fechada: a pintura que mora nela não vai;
 5. sala à mão marcada secreta: não vai, nem a parede;
 6. zona redonda, côncava e de pincel: some dentro, aparece na reentrância;

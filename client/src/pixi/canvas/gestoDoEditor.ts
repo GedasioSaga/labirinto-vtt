@@ -220,7 +220,11 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     commitFreeWalls: (pontos) => commitFreeWalls(pontos),
     commitRegion: (pontos) => commitRegion(pontos),
     commitFormaLivre: (pontos) => porPecaDeChao(buildFormaLivre(pontos)),
-    avisar: avisarSemRepetir,
+    avisar: (texto) => {
+      if (texto !== null) avisarSemRepetir(texto)
+    },
+    doPisoEmEdicao,
+    abismo: gestoDoAbismo,
   }
   const porForma = criarPorForma({
     rascunho: draftGraphics,

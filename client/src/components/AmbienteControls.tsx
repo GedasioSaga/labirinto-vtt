@@ -24,6 +24,8 @@ import { useAdventureStore } from '../stores/adventureStore'
 import { comAtmosferaDaCampanha } from '../stores/atmosferaDaCampanha'
 import { useMapStore } from '../stores/mapStore'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
+import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
+import { FazerCom } from './formaDoTraco/FazerCom'
 import type { EfeitoDoAmbiente, FrequenciaDoRelampago, TipoDeFolhas } from '../types/map'
 import { AvisoDaAtmosfera } from './atmosfera/AvisoDaAtmosfera'
 import { ChuvaDeFogoControls } from './ChuvaDeFogoControls'
@@ -76,7 +78,7 @@ const SOBRE: Record<EfeitoDoPainel, string> = {
 const SOBRE_O_GAS = 'Um gás colorido, largo e rente ao chão, que anda devagar com o vento pela cena inteira, mesmo com fogo no mapa. Entra em casa só pela porta aberta.'
 
 const MODOS: Array<{ modo: ModoDaNeblina; rotulo: string }> = [
-  { modo: 'pincel', rotulo: 'Pincel' },
+  { modo: 'pincel', rotulo: 'Pintar' },
   { modo: 'borracha', rotulo: 'Borracha' },
 ]
 
@@ -306,6 +308,7 @@ function PincelDoAmbiente({ efeito, temPintada }: { efeito: EfeitoDoPainel; temP
   const forcaId = useId()
   const densidadeId = useId()
   const borracha = modo === 'borracha'
+  const forma = useFormaDasFerramentas((s) => s.forma.clima)
   return (
     <>
       <h2 className="lb-eyebrow">Pincel</h2>
@@ -319,15 +322,18 @@ function PincelDoAmbiente({ efeito, temPintada }: { efeito: EfeitoDoPainel; temP
       <p className="lb-field__hint">
         {borracha ? 'Arraste por cima do que foi pintado para tirar.' : `Arraste por cima do mapa para pintar ${NOMES_NA_FRASE[efeito]}. Segure Alt para apagar.`}
       </p>
-      <div className="lb-field">
-        <div className="lb-section__row">
-          <label className="lb-label" htmlFor={tamanhoId}>
-            Tamanho do pincel
-          </label>
-          <span className="lb-num">{tamanho}</span>
+      <FazerCom ferramenta="clima" />
+      {(forma === 'pincel' || forma === 'linha') && (
+        <div className="lb-field">
+          <div className="lb-section__row">
+            <label className="lb-label" htmlFor={tamanhoId}>
+              Tamanho do pincel
+            </label>
+            <span className="lb-num">{tamanho}</span>
+          </div>
+          <input id={tamanhoId} className="lb-range" type="range" min={TAMANHO_DO_PINCEL_MIN} max={TAMANHO_DO_PINCEL_MAX} step={2} value={tamanho} onChange={(event) => setTamanho(Number(event.target.value))} />
         </div>
-        <input id={tamanhoId} className="lb-range" type="range" min={TAMANHO_DO_PINCEL_MIN} max={TAMANHO_DO_PINCEL_MAX} step={2} value={tamanho} onChange={(event) => setTamanho(Number(event.target.value))} />
-      </div>
+      )}
       <div className="lb-field">
         <div className="lb-section__row">
           <label className="lb-label" htmlFor={forcaId}>

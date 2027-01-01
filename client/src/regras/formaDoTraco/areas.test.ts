@@ -27,7 +27,7 @@ const longe = (caminhos: readonly { pontos: readonly Ponto[] }[], x: number, y: 
   Math.min(...caminhos.flatMap(({ pontos }) => pontos.map((b, k) => distanciaAoTrecho(x, y, pontos[Math.max(0, k - 1)][0], pontos[Math.max(0, k - 1)][1], b[0], b[1]))))
 
 describe('a área do gesto vira o dado que a ferramenta guarda', () => {
-  it.each(Object.entries(AREAS))('%s: a pincelada enche, num caminho só, sem pintar o vizinho', (_, area) => {
+  it.each(Object.entries(AREAS))('%s: a pincelada enche, num caminho só, sem pintar o vizinho', (nome, area) => {
     const caminhos = pinceladasQueEnchem(area)
     expect(caminhos).toHaveLength(1)
     const [{ pontos, raio }] = caminhos
@@ -48,7 +48,8 @@ describe('a área do gesto vira o dado que a ferramenta guarda', () => {
         expect(raio - beira(x, y)).toBeLessThanOrEqual(0.3)
       }
     }
-    expect(comprimentoDoCaminho(pontos) / (raio / 4)).toBeLessThanOrEqual(PONTOS_DO_CAMINHO)
+    // O peso que a jogadora recebe, um ponto a cada quarto de raio: a praça enorme não pesa mais que a sala.
+    expect(comprimentoDoCaminho(pontos) / (raio / 4)).toBeLessThanOrEqual(nome.startsWith('corredor') ? PONTOS_DO_CAMINHO : 2_600)
   })
 
   it('um contorno só: a mão sem a ponta que sobrou, o pincel com até 96 cantos, e o pincel que soma e tira sem mexer no canto de longe', () => {

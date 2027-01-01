@@ -168,7 +168,7 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Tirar o último ponto', combo: { keys: ['Backspace'] }, action: { kind: 'undoDraftPoint' }, when: { hasPointDraft: true } },
     { what: 'Cancelar o traço', combo: { keys: ['Esc'] }, action: { kind: 'cancel' } },
     // PAREDE CURVA: fora do mapa de teclas, com a ferramenta Parede na mão (`tracadoDaTecla`, stores/tracadoDaParede.ts).
-    { what: 'Parede: Reta, Curva ou À mão', combo: { keys: ['Shift+1 a 3'] } },
+    { what: 'Parede: Reta, Curva, À mão, Retângulo, Círculo ou Polígono', combo: { keys: ['Shift+1 a 6'] } },
     { what: 'Parede: arco de círculo ao dar a barriga', combo: { keys: ['Shift'], hold: true } },
     // CIDADE: fora do mapa de teclas, quem ouve é o gesto do bairro (`TECLA_DO_MODO`, pixi/bairroNoEditor.ts).
     { what: 'Bairro: Mover, Bairro, Rua, Muralha ou Apagar', combo: { keys: ['1 a 5'] } },

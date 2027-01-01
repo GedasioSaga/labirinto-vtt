@@ -558,6 +558,16 @@ export interface Spray {
   terminar: (ponto: RegionPoint | null) => void
 }
 
+/** O spray da lata também enche uma área fechada de uma vez ("Fazer com" Retângulo, Círculo, Polígono ou À mão). */
+export interface SprayDeLata extends Spray {
+  /** Espalha pela área, com o espaço e as recusas de sempre. `dentro` diz o que é a área na caixa dada. */
+  naArea: (caixa: { minX: number; minY: number; maxX: number; maxY: number }, dentro: (p: RegionPoint) => boolean) => void
+}
+
+/** Lugares sorteados por objeto que caberia na caixa: o bastante para encher como o arrasto repetido, sem passar do teto. */
+const TENTATIVAS_POR_VAGA = 8
+const TENTATIVAS_NA_AREA_MAX = 40_000
+
 /** O giro com que o objeto nasce: sorteado, para dois não saírem iguais; zero no que tem lado certo (a sujeira do pé da parede). */
 function giroDeNascenca(tipo: string, sorteio: Sorteio): () => number {
   return carimboDeCima(tipo)?.ladoCerto === true ? () => 0 : () => normalizarGiro(sorteio() * 360)
@@ -574,7 +584,7 @@ const TENTATIVAS_POR_PASSO = 5
  * Uma grade de baldes deixa a conferência perto de constante por ponto, para
  * mil objetos não pesarem no arrasto.
  */
-export function criarSpray(opcoes: OpcoesDoSpray): Spray {
+export function criarSpray(opcoes: OpcoesDoSpray): SprayDeLata {
   const sorteio = opcoes.sorteio ?? Math.random
   const novoId = opcoes.novoId ?? novoIdDeCarimbo
   const fator = fatorDeEspaco(opcoes.densidade)
@@ -622,20 +632,24 @@ export function criarSpray(opcoes: OpcoesDoSpray): Spray {
     giro: giro(),
   })
 
+  const tentar = (p: RegionPoint): Carimbo | null => {
+    if (opcoes.aceita !== undefined && !opcoes.aceita(p)) return null
+    const novo = criar(p, VARIACAO_DO_SPRAY)
+    if (!cabe(novo, novo.tamanho)) return null
+    guardar(novo)
+    soltos.push(novo)
+    vagas -= 1
+    espalhou = true
+    return novo
+  }
+
   const tentarEm = (centro: RegionPoint, nascidos: Carimbo[]) => {
     for (let i = 0; i < TENTATIVAS_POR_PASSO && vagas > 0; i++) {
       // Ponto uniforme no disco (raiz do sorteio: sem amontoar no meio).
       const angulo = sorteio() * Math.PI * 2
       const distancia = Math.sqrt(sorteio()) * opcoes.raio
-      const p = { x: centro.x + Math.cos(angulo) * distancia, y: centro.y + Math.sin(angulo) * distancia }
-      if (opcoes.aceita !== undefined && !opcoes.aceita(p)) continue
-      const novo = criar(p, VARIACAO_DO_SPRAY)
-      if (!cabe(novo, novo.tamanho)) continue
-      guardar(novo)
-      soltos.push(novo)
-      nascidos.push(novo)
-      vagas -= 1
-      espalhou = true
+      const novo = tentar({ x: centro.x + Math.cos(angulo) * distancia, y: centro.y + Math.sin(angulo) * distancia })
+      if (novo !== null) nascidos.push(novo)
     }
   }
 
@@ -669,6 +683,14 @@ export function criarSpray(opcoes: OpcoesDoSpray): Spray {
     espalhou: () => espalhou,
     // O spray espalha a cada passo da mão: soltar não acrescenta nada.
     terminar: () => undefined,
+    naArea: ({ minX, minY, maxX, maxY }, dentro) => {
+      const espaco = Math.max(1, opcoes.tamanho * fator)
+      const tentativas = Math.min(TENTATIVAS_NA_AREA_MAX, Math.ceil(((maxX - minX) * (maxY - minY)) / (espaco * espaco)) * TENTATIVAS_POR_VAGA)
+      for (let i = 0; i < tentativas && vagas > 0; i++) {
+        const p = { x: minX + sorteio() * (maxX - minX), y: minY + sorteio() * (maxY - minY) }
+        if (dentro(p)) tentar(p)
+      }
+    },
   }
 }
 

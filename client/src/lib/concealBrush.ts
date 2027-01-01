@@ -1,6 +1,7 @@
 import type { ConcealZone, MapData, RegionPoint } from '../types/map'
 import { pointInRing } from './floorContour'
 import { pisoDe } from './pisos'
+import { caixaDoAnel, casasNoAnel } from '../regras/formaDoTraco/casas'
 
 /**
  * PINCEL DE REVELAR E ESCONDER (item 11 de docs/features-candidatas-2026-09-21.md).
@@ -156,12 +157,58 @@ export interface RevealBrushResult {
  */
 export function paintRevealBrush(map: MapData, stroke: readonly RegionPoint[], radius: number, mode: RevealBrushMode, piso: number): RevealBrushResult {
   const cells = strokeCells(stroke, radius)
-  if (cells.length === 0) return { map, hitZone: false }
+  return cells.length === 0 ? { map, hitZone: false } : paintCells(map, () => cells, mode, piso)
+}
+
+/** Quantas células uma área pode revelar de uma vez: acima disto o arquivo pesa e soltar o ponteiro trava a tela. */
+export const REVEAL_AREA_MAX_CELLS = 100_000
+
+/**
+ * O MESMO com uma área fechada no lugar do traço: as células com o centro dentro do anel E da zona. Só o pedaço comum aos dois é percorrido. `null` =
+ * passa de `REVEAL_AREA_MAX_CELLS`, e nada muda.
+ */
+export function paintRevealArea(map: MapData, ring: readonly RegionPoint[], mode: RevealBrushMode, piso: number): RevealBrushResult | null {
+  let cabem = REVEAL_AREA_MAX_CELLS
+  const porZona = new Map<string, string[]>()
+  for (const zone of map.concealZones ?? []) {
+    if (!isPaintable(zone, piso)) continue
+    const casas = casasNoAnel(ring, REVEAL_BRUSH_CELL, cabem, caixaDoAnel(zone.points))
+    if (casas === null) return null
+    cabem -= casas.length
+    porZona.set(zone.id, casas.map(([col, row]) => `${col},${row}`))
+  }
+  return paintCells(map, (zone) => porZona.get(zone.id) ?? [], mode, piso)
+}
+
+/**
+ * A ZONA COM OUTRA FORMA (Somar e Tirar com o pincel). O primeiro pedaço fica com ela; cada um dos outros vira uma zona igual, para nada sair do escuro
+ * sem o mestre mandar. A célula revelada que ficou fora da forma nova sai da lista. Zona que não existe ou forma sem área devolve o MESMO mapa.
+ */
+export function comFormaDaZona(map: MapData, id: string, pedacos: readonly RegionPoint[][], novoId: () => string): MapData {
+  const formas = pedacos.filter((p) => p.length >= 3)
+  if (formas.length === 0 || !map.concealZones.some((z) => z.id === id)) return map
+  return {
+    ...map,
+    concealZones: map.concealZones.flatMap((zone) =>
+      zone.id !== id
+        ? [zone]
+        : formas.map((points, k) => {
+            const dentro = [...unveiledCellsOf(zone)].filter((key) => {
+              const centro = cellCenter(key)
+              return centro !== null && pointInRing(centro, points)
+            })
+            return withCells({ ...zone, id: k === 0 ? zone.id : novoId(), points }, new Set(dentro))
+          }),
+    ),
+  }
+}
+
+function paintCells(map: MapData, cellsFor: (zone: ConcealZone) => readonly string[], mode: RevealBrushMode, piso: number): RevealBrushResult {
   let hitZone = false
   let changed = false
   const zones = (map.concealZones ?? []).map((zone) => {
     if (!isPaintable(zone, piso)) return zone
-    const inside = cells.filter((key) => {
+    const inside = cellsFor(zone).filter((key) => {
       const center = cellCenter(key)
       return center !== null && pointInRing(center, zone.points)
     })

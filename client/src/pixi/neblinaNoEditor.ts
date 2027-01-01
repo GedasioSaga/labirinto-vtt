@@ -269,6 +269,13 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
   }
 }
 
+/** O que a tela diz depois de pintar ou apagar; `null` = deu certo. */
+export function avisoDoPincel(resultado: ResultadoDaNeblina, efeito: EfeitoDoPainel): string | null {
+  if (resultado === 'cheio') return AVISOS_DA_NEBLINA[resultado]
+  if (resultado !== 'sem-neblina') return null
+  return efeito === 'neblina' ? AVISOS_DA_NEBLINA[resultado] : `Não há ${NOME_PINTADO[efeito]} pintada aqui para a borracha tirar.`
+}
+
 export interface GestoDaNeblina {
   /** Começa a pincelada no ponto; Alt troca pincel e borracha só nela. */
   comecar: (p: RegionPoint, altKey: boolean) => void
@@ -348,8 +355,8 @@ export function criarGestoDaNeblina(dep: { rascunho: Graphics; avisar: (texto: s
         efeito === 'neblina'
           ? useMapStore.getState().pintarNeblina({ tipo, forca, raio, pontos: feitos, densidade, cor })
           : useMapStore.getState().pintarAmbiente({ efeito, tipo, forca, raio, pontos: feitos, cor })
-      if (resultado === 'sem-neblina') dep.avisar(efeito === 'neblina' ? AVISOS_DA_NEBLINA[resultado] : `Não há ${NOME_PINTADO[efeito]} pintada aqui para a borracha tirar.`)
-      if (resultado === 'cheio') dep.avisar(AVISOS_DA_NEBLINA[resultado])
+      const aviso = avisoDoPincel(resultado, efeito)
+      if (aviso !== null) dep.avisar(aviso)
     },
     cancelar() {
       if (pontos.length === 0) return
