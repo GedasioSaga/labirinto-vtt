@@ -73,6 +73,7 @@ describe('as cenas prontas na lista dos lugares', () => {
     expect(doMestre()).toEqual(antes)
     refazerEmLevas(id, { hora: 'noite' })
     expect(doMestre(), 'de noite').toEqual(antes)
+    expect(store().pecasMexidas(id), 'o trem da quadra que ficou de fora não é uma mudança dele').toBe(0)
     refazerEmLevas(id, {}, [100, 70])
     expect([doMestre(), daLista(id).x], 'em outro canto').toEqual([antes, 100 * G])
   })

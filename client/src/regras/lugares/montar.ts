@@ -349,7 +349,8 @@ export function deNovo(map: MapData, lugar: LugarNoMapa, muda: Partial<EscolhasD
 
 /** Quantas peças do lugar estão diferentes das de `igual`, campo por campo, ou saíram do mapa; `null` = não há como casar umas com as outras. */
 export function mexidasEntre(map: MapData, { pecas, placa }: LugarNoMapa, igual: Feito, conta: (peca: PecaDoLugar) => boolean = () => true): number | null {
-  const novas = igual.lugar.pecas
+  // O trem que não coube na linha ficou de fora quando o lugar nasceu: não foi o mestre que o tirou.
+  const novas = pecas.some((p) => p.tipo === 'trem') ? igual.lugar.pecas : igual.lugar.pecas.filter((p) => p.tipo !== 'trem')
   if (novas.length !== pecas.length || novas.some((p, i) => p.tipo !== pecas[i].tipo)) return null
   // O letreiro de um lugar posto antes de 31/12/2026 não tem a tinta do lugar: não foi o mestre que a tirou.
   const semTinta = map.props.some((p) => p.id === placa && p.mobiliaCor === undefined)
