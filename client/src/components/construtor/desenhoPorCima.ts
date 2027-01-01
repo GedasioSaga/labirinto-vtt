@@ -2,7 +2,7 @@
  * O QUE SE DESENHA POR CIMA DO MAPA NO CONSTRUTOR: a resposta de cada gesto no mesmo quadro do mouse. A conta do worker leva um instante; o
  * traço, a alça, a casa na mão e o que já foi pedido (`esperando`) aparecem antes dela. É tela do mestre: não entra no mapa nem vai à jogadora.
  */
-import { caixaDosPontos, comprimento, type Ponto } from '../../regras/cidade/contas'
+import { caixaDosPontos, comprimento, type Caixa, type Ponto } from '../../regras/cidade/contas'
 import { curva } from '../../regras/cidade/mar/curvas'
 import { PREDIOS, SOLTAS, ZONAS, AREAS, tipoDeRua } from '../../regras/construtor/catalogo'
 import { encaixe } from '../../regras/construtor/casas'
@@ -15,9 +15,13 @@ import { COLUNAS, type Olhar, type QuarteiraoVisto } from '../../regras/construt
 import { linhasDaGrade } from '../../regras/construtor/ruas'
 import type { Casa, ChaoDaRua, Escolhido } from '../../regras/construtor/tipos'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
+import { genteDoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
+import { npcDoMapa, rodaDoNpc } from '../../stores/construtor/genteDaTela'
 import { contornoDoGesto, raioDoChao } from '../../stores/construtor/gestosDaTela'
 import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type OQueNasce } from '../../stores/construtor/maoDoConstrutor'
+import { useMapStore } from '../../stores/mapStore'
 import { formaDaMao, type Acao, type Fantasma, type MaoNoMapa } from './maoNoMapa'
+import { desenharQuantos, desenharVista } from './vistas/desenharVista'
 
 const [LATAO, CREME, RUIM, BOM] = ['#f3ba66', '#fff3da', '#f0897f', '#b9d98a']
 const [TINTA, DISCO, BORDA] = ['#1c1608', 'rgba(35, 27, 18, 0.96)', 'rgba(20, 14, 8, 0.85)']
@@ -28,6 +32,7 @@ const MUITOS = 60
 /** Quanto da rua, de cada lado, os lotes ocupam no rascunho. */
 const LOTES = 13
 const AGUA = '#5d93ad'
+const GENTE = '#f6e3a0'
 const corDoChao = (material: string): string => MATERIAIS_DA_MAO.find((m) => m.id === material)?.cor ?? CREME
 const corDe = (tipo: OQueNasce): string => (ehArea(tipo) ? AREAS[tipo].cor : ZONAS[tipo].cor)
 const fechar = (p: readonly Ponto[]): readonly Ponto[] => [...p, p[0]]
@@ -67,7 +72,7 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
   ctx.lineCap = 'round'
   const px = 1 / vista.escala
   const estado = useMaoDoConstrutor.getState()
-  const { selecao, esperando, recado } = useConstrutorStore.getState()
+  const { selecao, esperando, recado, npc: npcEscolhido } = useConstrutorStore.getState()
 
   const caminho = (p: readonly Ponto[], fecha = false): void => {
     ctx.beginPath()
@@ -236,15 +241,16 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     contornar(CREME, 1.2, [5, 5])
   }
   function corDoTraco(): { readonly cor: string; readonly tirando: boolean } {
-    const { gaveta, zonas, verde, chao } = estado
-    const tirando = gaveta === 'apagar' || (gaveta === 'chao' && chao.faz === 'tira') || (gaveta === 'verde' && verde.faz === 'tira') || (gaveta === 'zonas' && (zonas.modo === 'tirar' || zonas.modo === 'diminuir'))
+    const { gaveta, zonas, verde, chao, gente } = estado
+    const tirando = gaveta === 'apagar' || (gaveta === 'gente' && gente.faz === 'tira') || (gaveta === 'chao' && chao.faz === 'tira') || (gaveta === 'verde' && verde.faz === 'tira') || (gaveta === 'zonas' && (zonas.modo === 'tirar' || zonas.modo === 'diminuir'))
     if (tirando) return { cor: RUIM, tirando }
+    if (gaveta === 'gente') return { cor: GENTE, tirando }
     if (gaveta === 'chao') return { cor: chao.faz === 'alaga' ? AGUA : corDoChao(chao.faz === 'aterra' ? 'areia' : chao.material), tirando }
     if (gaveta === 'verde') return { cor: verde.faz === 'devolve' ? CREME : BOM, tirando }
     const noBairro = zonas.zona === 0 ? null : (olhar?.pega('zonas', zonas.zona) ?? null)
     return { cor: zonas.modo === 'refazer' ? CREME : corDe(noBairro?.tipo ?? zonas.tipo), tirando }
   }
-  const raioDaGaveta = (): number => (estado.gaveta === 'verde' ? estado.verde.raio : estado.gaveta === 'chao' ? raioDoChao() : estado.gaveta === 'apagar' ? estado.apagar.raio : estado.zonas.raio)
+  const raioDaGaveta = (): number => (estado.gaveta === 'verde' ? estado.verde.raio : estado.gaveta === 'gente' ? estado.gente.raio : estado.gaveta === 'chao' ? raioDoChao() : estado.gaveta === 'apagar' ? estado.apagar.raio : estado.zonas.raio)
   const ondeDo = (forma: FormaDoTraco, pontos: readonly Ponto[]): Onde =>
     forma === 'pincel' ? { como: 'pincel', linha: pontos, raio: raioDaGaveta() } : forma === 'quarteirao' ? { como: 'quarteirao', em: pontos[0] } : { como: 'forma', contorno: contornoDoGesto(forma, pontos, 32) }
 
@@ -286,6 +292,7 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     if (g.tipo === 'refazerQuarteirao') return mancha(g.onde, CREME, false)
     if (g.tipo === 'plantar') return mancha(g.onde, BOM, false)
     if (g.tipo === 'arrancar' || g.tipo === 'limparQuarteirao') return mancha(g.onde, RUIM, true)
+    if (g.tipo === 'pintarGente') return mancha(g.onde, g.quanto > 0 ? GENTE : RUIM, g.quanto < 0)
     if (g.tipo === 'devolver') return mancha(g.onde, CREME, false)
     if (g.tipo === 'porChao') return mancha(g.onde, corDoChao(g.material), false)
     if (g.tipo === 'tirarChao') return mancha(g.onde, RUIM, true)
@@ -379,6 +386,23 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     contornar(LATAO, 0.5)
   }
 
+  // -------------------------------------------------------------- o NPC solto
+
+  function oNpc(id: string | null, cor: string, largo: number): void {
+    const npc = npcDoMapa(id)
+    if (npc === null) return
+    const { x, y, r } = rodaDoNpc(npc)
+    roda(x, y, r + 3 * px)
+    contornar(cor, largo)
+  }
+  function oNpcNoAr(id: string, [x, y]: Ponto): void {
+    const npc = npcDoMapa(id)
+    if (npc === null) return
+    roda(x, y, rodaDoNpc(npc).r)
+    encher(npc.color ?? LATAO, 0.72)
+    contornar(CREME, 2)
+  }
+
   // -------------------------------------------------------------- as alças
 
   function bolinha(x: number, y: number, cor: string, r = 5): void {
@@ -448,9 +472,18 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
 
   // -------------------------------------------------------------- a ordem do que se vê
 
+  const aVista: Caixa = [-vista.x / vista.escala, -vista.y / vista.escala, (canvas.width / vista.dpr - vista.x) / vista.escala, (canvas.height / vista.dpr - vista.y) / vista.escala]
+  const conta = olhar === null || (estado.vista === null && estado.gaveta !== 'gente') ? null : genteDoConstrutor(useMapStore.getState().map)
+  if (olhar !== null && estado.vista !== null) desenharVista(ctx, aVista, olhar, conta, estado.vista)
+  if (olhar !== null && estado.gaveta === 'gente') desenharQuantos(ctx, aVista, px, olhar, conta)
   esperando.forEach(rascunho)
   escolhidos()
   const { acao } = mao
+  if (acao?.tipo === 'npc' && acao.andou) oNpcNoAr(acao.id, acao.em)
+  else {
+    oNpc(npcEscolhido, LATAO, 2.4)
+    if (acao === null && mao.npc !== npcEscolhido) oNpc(mao.npc, CREME, 1.6)
+  }
   if (acao === null && mao.perto !== null) {
     if (mao.perto.quarteirao !== null) oQuarteirao(olhar?.quarteirao(...mao.perto.quarteirao) ?? null, CREME)
     for (const item of mao.perto.itens) if (!selecao.itens.some((s) => s.tabela === item.tabela && s.id === item.id)) marcar(item, CREME, 1.4)
@@ -477,6 +510,11 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     const { cor, tirando } = corDoTraco()
     if (forma === 'pincel') mancha(ondeDo(forma, [[mao.onde.x, mao.onde.y]]), cor, tirando)
     else if (forma === 'quarteirao') oQuarteirao(mao.quarteirao, cor)
+    else if (estado.gaveta === 'gente' && estado.gente.faz === 'npc' && estado.pedido === null && mao.npc === null) {
+      roda(mao.onde.x, mao.onde.y, rodaDoNpc({ x: 0, y: 0, size: 1 }).r)
+      encher(LATAO, 0.3)
+      contornar(CREME, 1.8)
+    }
   }
   if (estado.pedido?.tipo === 'trecho' && estado.pedido.de !== null) bolinha(...estado.pedido.de, RUIM, 6)
   if (acao?.tipo === 'mover' && acao.andou && mao.fantasma === null && mao.onde !== null) deslocado(selecao.itens, mao.onde.x - acao.de.x, mao.onde.y - acao.de.y)

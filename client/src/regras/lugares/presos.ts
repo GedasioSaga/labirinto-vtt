@@ -13,7 +13,7 @@ import type { AreaDeGente } from '../../types/mapa/vida'
 /** O lugar de antes e o refeito dele. */
 export type ParDeLugares = readonly [era: LugarNoMapa, ficou: LugarNoMapa]
 
-const salasDele = ({ pecas }: LugarNoMapa): string[] => pecas.filter((p) => p.tipo === 'sala').map((p) => p.id)
+const salasDele = ({ pecas }: LugarNoMapa): string[] => pecas.filter((p) => p.tipo === 'sala' && p.doMestre !== true).map((p) => p.id)
 
 /** A mesma planta tem as mesmas Salas, na mesma ordem: o lugar só virou, mudou de canto, de hora ou de cor. */
 export const mesmasSalas = (era: LugarNoMapa, ficou: LugarNoMapa): boolean =>
@@ -25,15 +25,24 @@ const oQueAponta = (m: MapData): readonly (readonly object[])[] => [
   m.bancasDaFeira ?? [], m.festaNoMapa ?? [], m.desafios ?? [], m.documentos ?? [], m.moradia?.casas ?? [], m.moradia?.lojas ?? [], m.vidaDaCena === undefined ? [] : [m.vidaDaCena],
 ]
 
-/** Quantas coisas que não são do lugar apontam para uma peça dele. `salasFicam` = as presas a uma Sala não contam: elas continuam ali. */
-export function quantosPresos(map: MapData, { pecas }: LugarNoMapa, salasFicam: boolean): number {
+/** O que não é do lugar e aponta para uma peça dele. `salasFicam` = as presas a uma Sala não contam. */
+function presosA(map: MapData, pecas: readonly { readonly id: string }[], salasFicam: boolean): object[] {
   const ids = new Set(pecas.map((p) => p.id))
   // Troca-se o número de cada peça, e o que mudou apontava para ela: o campo novo que guardar um id já entra na conta.
   const outro = new Map([...ids].map((id) => [id, `${id}-outro`]))
   const [agora, trocado] = [oQueAponta(map), oQueAponta(comIdsNovos(map, { wall: outro, prop: outro, agua: outro, ...(salasFicam ? {} : { region: outro }) }))]
   const ehDoLugar = (coisa: object): boolean => 'id' in coisa && typeof coisa.id === 'string' && ids.has(coisa.id)
-  return agora.reduce((soma, lista, qual) => soma + lista.filter((coisa, i) => coisa !== trocado[qual][i] && !ehDoLugar(coisa) && JSON.stringify(coisa) !== JSON.stringify(trocado[qual][i])).length, 0)
+  return agora.flatMap((lista, qual) => lista.filter((coisa, i) => coisa !== trocado[qual][i] && !ehDoLugar(coisa) && JSON.stringify(coisa) !== JSON.stringify(trocado[qual][i])))
 }
+
+/** Diz se algo que não é do lugar aponta para a peça com este número. */
+export function quemEApontada(map: MapData, pecas: readonly { readonly id: string }[]): (id: string) => boolean {
+  const presos = JSON.stringify(presosA(map, pecas, false))
+  return (id) => presos.includes(`"${id}"`)
+}
+
+/** Quantas coisas que não são do lugar apontam para uma peça dele. `salasFicam` = as presas a uma Sala não contam: elas continuam ali. */
+export const quantosPresos = (map: MapData, { pecas }: Pick<LugarNoMapa, 'pecas'>, salasFicam: boolean): number => presosA(map, pecas, salasFicam).length
 
 /** A gente que o mestre pôs nas `salas`, com o pedaço pintado seguindo a Sala que andou. */
 function genteDoMestre(antes: MapData, depois: MapData, pares: readonly ParDeLugares[], salas: ReadonlySet<string>): AreaDeGente[] {

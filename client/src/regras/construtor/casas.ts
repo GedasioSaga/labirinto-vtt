@@ -73,6 +73,7 @@ export interface JeitoDoPredio {
 }
 /** O passo de ouro espalha as sementes: duas casas postas em seguida não saem parecidas. */
 const PASSO_DE_OURO = 0.6180339887
+export const sementeNova = (n: number): number => 1 + Math.floor(((n * PASSO_DE_OURO) % 1) * 1e8)
 export function porPredio(c: Cidade, idDoPredio: string, { x, y, giro }: LugarNaBeira, jeito: JeitoDoPredio): Feito<number> {
   const predio = PREDIOS.find((p) => p.id === idDoPredio)
   if (predio === undefined) throw new Error(`O catálogo não tem o prédio ${idDoPredio}.`)
@@ -82,7 +83,7 @@ export function porPredio(c: Cidade, idDoPredio: string, { x, y, giro }: LugarNa
     const cores = predio.estilo === undefined ? jeito.cores : undefined
     const loja = jeito.loja ?? predio.loja
     const zona = zonaDaCasa(c, { tipo: uso, estilo, cores }, [x, y])
-    const semente = 1 + Math.floor(((c.mesa.proximo * PASSO_DE_OURO) % 1) * 1e8)
+    const semente = sementeNova(c.mesa.proximo)
     const roupa = vestirCasa({ ...zona, tipo: uso, estilo, cores: cores ?? zona.cores }, { w, d, semente, andares, telhado: estilo === 'medieval' || estilo === 'imperio' ? predio.telhado : undefined })
     return assentar(c, { id: 0, rua: 0, lado: 'e', t: 0, x, y, giro, w, d, q: 0, zona: zona.id, uso, semente, mao: true, trancada: false, aberta: false, ...roupa, ...(loja === undefined ? {} : { loja }) }).id
   })
@@ -287,7 +288,8 @@ export function colar(c: Cidade, { dePontos, soltos, zonas, meio }: Copia, [x, y
         postos.push({ tabela: 'plantas', id: c.mesa.poe('plantas', { ...r, id: 0, x: u, y: v, mao: true }).id })
         continue
       }
-      const casa: Casa = { ...r, id: 0, x: u, y: v, zona: nova(r.zona), mao: true, trancada: false, pessoas: undefined }
+      const pessoas = r.pessoas?.semente === undefined ? undefined : { semente: r.pessoas.semente }
+      const casa: Casa = { ...r, id: 0, x: u, y: v, zona: nova(r.zona), mao: true, trancada: false, ponto: undefined, pessoas }
       if (porQueNaoCabe(c, casa) === null) postos.push({ tabela: 'casas', id: assentar(c, casa).id })
     }
     if (postos.length === 0) throw new Recusa('Não cabe nada do que você copiou aqui. Tente um lugar mais vazio.')

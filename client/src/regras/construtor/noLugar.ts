@@ -3,6 +3,7 @@
  * são do mapa (`regras/cidade/doLugar/`), a mesa é do Construtor, e daqui os dois saem no mesmo passo: um gesto, um Ctrl+Z. Puro.
  */
 import type { MapData } from '../../types/map'
+import type { Cidade as CidadeDaPopulacao } from '../../types/populacao'
 import type { BlocoDoQuintal, CidadeDoMapa } from '../../types/mapa/cidade'
 import type { GrupoDoLugar, TiradoDaCidade } from '../../types/mapa/tiradoDaCidade'
 import { LADO_DO_BLOCO, lerBlocoDoQuintal, lugarDoBloco } from '../cidade/blocoDoQuintal'
@@ -18,6 +19,7 @@ import { chaoPequeno, comOChaoDaMao, type FormaDoChao } from './chaoNaMao'
 import type { Cidade } from './cidade'
 import { fazer, naoDa, valorDe } from './fazer'
 import { contornoDoTraco, fazerGesto, FORMA_PEQUENA, naMancha, type Ficou, type GestoDoConstrutor, type Onde } from './gestos'
+import { fazerNaGente } from './gestosDaGente'
 import { copiarTudo, type CopiaComBairro } from './levar'
 import { Recusa } from './mesa'
 import { fazerNoMoinho } from './moinhoNoConstrutor'
@@ -192,8 +194,10 @@ function comTirado(map: MapData, tirado: TiradoDaCidade | undefined): MapData {
 const gruposQueSaem = (g: GestoDoConstrutor): readonly GrupoDoLugar[] | null =>
   (g.tipo === 'arrancar' ? (g.grupos ?? PLANTAS_DO_LUGAR) : g.tipo === 'limparQuarteirao' && g.plantas ? PLANTAS_DO_LUGAR : null)
 
-/** Todo gesto do Construtor passa por aqui. `map` = o mapa de onde ele parte. */
-export function fazerNoLugar(c: Cidade, map: MapData, g: GestoDoConstrutor, prancheta: CopiaComBairro | null): FeitoNoLugar {
+/** Todo gesto do Construtor passa por aqui. `map` = o mapa de onde ele parte; `cidades` = as da População, só para os de gente. */
+export function fazerNoLugar(c: Cidade, map: MapData, g: GestoDoConstrutor, prancheta: CopiaComBairro | null, cidades: readonly CidadeDaPopulacao[] = []): FeitoNoLugar {
+  const daGente = fazerNaGente(c, map, cidades, g)
+  if (daGente !== null) return daGente
   const doMoinho = fazerNoMoinho(map, g, prancheta)
   if (doMoinho !== null) return doMoinho
   if (g.tipo === 'porChao' || g.tipo === 'tirarChao') return mexerNoChao(c, map, g)

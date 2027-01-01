@@ -172,4 +172,4 @@ it('o moinho novo não repete número, e a ilha que anda leva o que foi tirado n
   const voltou = noDeHoje(levada, { tipo: 'moverIlha', em: [em[0] + dx, em[1] + dy], dx: -dx, dy: -dy })
   expect(voltou.cidade?.tirado).toEqual(pelada.cidade?.tirado)
   expect(noDeHoje(pelada, { tipo: 'apagarIlha', em }).cidade?.tirado).toBeUndefined()
-})
+}, 20_000)

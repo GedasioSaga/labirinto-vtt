@@ -7,8 +7,9 @@ import {
 import { SEM_ESPACO_PARA_A_BASE } from '../../regras/marinha/montar'
 import { escolhasDaBase, TETO_DA_SEMENTE_DA_BASE, useFerramentaDaMarinha } from '../../stores/ferramentaDaMarinha'
 import { pegarABase, porABase, refazerABase, type VoltaDoPedido } from '../../stores/marinha/fazerABase'
-import type { CantoDoMapa, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
+import type { CantoDoMapa, ModoDeRefazer, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
 import { useMapStore } from '../../stores/mapStore'
+import { pegarParaLevar } from '../../stores/lugares/inteiroNaMao'
 import { irAte, meioDaTela, mostrar } from '../../stores/lugares/naTela'
 import {
   ESTADOS_DA_BASE, JEITOS_DA_BASE, LUGARES_DO_CANHAO, PREDIOS_DA_BASE, TAMANHOS_DA_BASE, TIPOS_DE_BASE,
@@ -20,6 +21,7 @@ import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
 import { CollapsibleSection } from '../CollapsibleSection'
 import { EncaixeDaPintura } from '../EncaixeDaPintura'
+import { PerguntaDoGuardar } from '../lugares/PerguntaDoGuardar'
 import { MiniaturaDaBase } from './MiniaturaDaBase'
 import '../cidade/cidade.css'
 import '../lugares/lugares.css'
@@ -36,14 +38,16 @@ const HORAS: readonly { readonly id: HoraDaBase; readonly nome: string }[] = [{ 
 const ENTRADAS: readonly { readonly id: EntradaDaBase; readonly nome: string }[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À esquerda' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À direita' }]
 const EMBLEMAS: readonly { readonly id: EmblemaDaBase; readonly nome: string }[] = [{ id: 'nosso', nome: 'O nosso' }, { id: 'imagem', nome: 'Imagem sua' }, { id: 'nenhum', nome: 'Nenhum' }]
 const DONOS: readonly { readonly id: DonoDoCanhao; readonly nome: string }[] = [{ id: 'grupo', nome: 'Do grupo' }, { id: 'inimigo', nome: 'Inimigo' }, { id: 'enfeite', nome: 'Só enfeite' }]
-const PRESA = 'Uma das camadas da base está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
+const PRESA = 'A base está trancada, ou uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 const PASSO_DA_GUARNICAO = 2
+const MEXEU = 'Você mudou algo nesta base. Refazer troca o resto dela: o que você mexeu fica ou sai?'
 
 /** O recado de um gesto. A base que entrou é mostrada. */
 function contar(volta: VoltaDoPedido, pronto: (base: BaseNoMapa) => string): string {
   if (volta === 'presa') return PRESA
   if (volta === 'semEspaco') return SEM_ESPACO_PARA_A_BASE
   if (volta === 'sumiu') return 'Esta base não está mais no mapa.'
+  if (volta === 'naoDaParaGuardar') return 'Esta base foi feita numa versão antiga, e não dá para saber o que você mexeu nela. Ela ficou como estava: Montar do zero a troca inteira.'
   if (volta === 'cenaTrocada') return 'A cena mudou antes de a base ficar pronta, e ela não entrou.'
   mostrar(volta.base)
   return [pronto(volta.base), ...volta.avisos].join(' ')
@@ -76,9 +80,9 @@ export function BasesDaMarinha() {
     largarABase()
   }
 
-  function refazerComAsEscolhas(id: string): void {
+  function refazerComAsEscolhas(id: string, modo: ModoDeRefazer): void {
     setPerguntando(null)
-    void fazer(() => refazerABase(id, escolhas, nome), (base) => `${base.nome} refeita com as escolhas novas.`)
+    void fazer(() => refazerABase(id, escolhas, nome, modo), (base) => `${base.nome} refeita com as escolhas novas.`)
   }
   /** Com a sombra na mão, põe a que está desenhada: `estas` são as escolhas dela. */
   function por(onde: PontoDoMapa | CantoDoMapa, estas = escolhas): void {
@@ -88,7 +92,7 @@ export function BasesDaMarinha() {
   function refazerADaVez(): void {
     if (daVez === undefined) return
     if (useMapStore.getState().baseMexida(daVez.id)) setPerguntando(daVez.id)
-    else refazerComAsEscolhas(daVez.id)
+    else refazerComAsEscolhas(daVez.id, 'guardando')
   }
 
   return (
@@ -155,7 +159,7 @@ export function BasesDaMarinha() {
         <p className="lb-field__hint">O mesmo número repete a mesma base, com as mesmas escolhas.</p>
       </div>
       {daVez !== undefined && perguntando === daVez.id
-        ? <PerguntaDoRefazer nome={nomeNaTela(daVez)} aoRefazer={() => refazerComAsEscolhas(daVez.id)} aoDeixar={() => setPerguntando(null)} />
+        ? <PerguntaDoGuardar nome={nomeNaTela(daVez)} frase={MEXEU} aoGuardar={() => refazerComAsEscolhas(daVez.id, 'guardando')} aoDoZero={() => refazerComAsEscolhas(daVez.id, 'doZero')} aoDesistir={() => setPerguntando(null)} />
         : daVez !== undefined
           ? <button type="button" className="lb-btn lb-btn--primary lb-btn--block" disabled={fazendo} onClick={refazerADaVez}>Refazer com estas escolhas</button>
           : (
@@ -265,18 +269,6 @@ function Contagens<T extends string>({ titulo, linhas, mudarPara, deFabrica }: {
 /** O nome apagado pelo mestre mostra o que a semente dá: é o que a base terá ao reabrir o mapa. */
 const nomeNaTela = (base: BaseNoMapa): string => (base.nome.trim() === '' ? nomeDaBase(base) : base.nome)
 
-function PerguntaDoRefazer({ nome, aoRefazer, aoDeixar }: { readonly nome: string; readonly aoRefazer: () => void; readonly aoDeixar: () => void }) {
-  return (
-    <div className="lb-lugares__pergunta" role="alertdialog" aria-label={`Refazer ${nome}`}>
-      <p className="lb-field__hint">Você mudou algo nesta base, e refazer apaga essas mudanças.</p>
-      <div className="lb-lugares__botoes lb-marinha__resposta">
-        <button type="button" className="lb-btn" onClick={aoRefazer}>Refazer assim mesmo</button>
-        <button type="button" className="lb-btn" autoFocus onClick={aoDeixar}>Deixar</button>
-      </div>
-    </div>
-  )
-}
-
 /** O que aconteceu com o mapa que tinha crescido para a base que saiu agora. */
 function oTamanho({ cresceu }: BaseNoMapa): string {
   if (cresceu === undefined) return ''
@@ -295,10 +287,10 @@ function BaseDoMapa({ base, nova, ocupada, fazer, dizer }: { readonly base: Base
     if (nova) item.current?.scrollIntoView({ block: 'nearest' })
   }, [nova])
   const nome = nomeNaTela(base)
-  function refazer(): void {
+  function refazer(modo: ModoDeRefazer): void {
     setPergunta(false)
     // Cada Refazer sorteia outra planta, no mesmo terreno e com as mesmas escolhas.
-    void fazer(() => refazerABase(base.id, { ...escolhasDaBase(base), semente: Math.floor(Math.random() * TETO_DA_SEMENTE_DA_BASE) }), () => `${nome} de novo, com outra planta.`)
+    void fazer(() => refazerABase(base.id, { ...escolhasDaBase(base), semente: Math.floor(Math.random() * TETO_DA_SEMENTE_DA_BASE) }, undefined, modo), () => `${nome} de novo, com outra planta.`)
   }
   function tirar(): void {
     if (!tirarBase(base.id)) dizer(PRESA)
@@ -308,13 +300,14 @@ function BaseDoMapa({ base, nova, ocupada, fazer, dizer }: { readonly base: Base
     <li ref={item} className="lb-lugares__item" data-escolhido={nova || undefined}>
       <input className="lb-input" type="text" aria-label={`Nome da base ${NOMES_DOS_TIPOS[base.tipo].nome}`} maxLength={TETO_DO_NOME_DA_BASE} placeholder={nome} value={base.nome} onChange={(evento) => renomearBase(base.id, evento.target.value)} />
       {pergunta ? (
-        <PerguntaDoRefazer nome={nome} aoRefazer={refazer} aoDeixar={() => setPergunta(false)} />
+        <PerguntaDoGuardar nome={nome} frase={MEXEU} aoGuardar={() => refazer('guardando')} aoDoZero={() => refazer('doZero')} aoDesistir={() => setPergunta(false)} />
       ) : (
         <div className="lb-lugares__botoes">
           <button type="button" className="lb-btn" aria-label={`Ir até ${nome}`} onClick={() => irAte(base)}>Ir</button>
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarABase(base)}>Mudar</button>
-          <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (baseMexida(base.id) ? setPergunta(true) : refazer())}>Refazer</button>
+          <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (baseMexida(base.id) ? setPergunta(true) : refazer('guardando'))}>Refazer</button>
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={tirar}>Tirar</button>
+          <button type="button" className="lb-btn lb-lugares__levar" aria-label={`Levar ${nome} para outro canto`} title="Vai inteira, com tudo o que você mexeu nela" disabled={ocupada} onClick={() => pegarParaLevar({ qual: 'base', id: base.id })}>Levar para outro canto</button>
         </div>
       )}
     </li>

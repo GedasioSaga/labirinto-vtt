@@ -5,7 +5,7 @@
  */
 import type { Agua, MapData } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cidade'
-import type { Zona as ZonaDaPopulacao } from '../../types/populacao'
+import type { Cidade as CidadeDaPopulacao, Zona as ZonaDaPopulacao } from '../../types/populacao'
 import { casasAbertas } from '../cidade/abertas'
 import { comprimento, numeroDoTexto, type Ponto } from '../cidade/contas'
 import { COR, GIRO, MODELO, N, PALETAS, PINTURA, PINTURAS, X, Y, medidaDoModelo } from '../cidade/modelos'
@@ -13,6 +13,7 @@ import { assinaturaDaRua, chaoDosLugares, serveDeRua } from '../cidade/ruas'
 import { pisoDe } from '../../lib/pisos'
 import { meioDoContorno } from './arruar'
 import { dosDados, emDados, type DadosDaCidade } from './dados'
+import { segurarOsConhecidos } from './genteDoMapa'
 import { guardarOsVazios, noConstrutor, type EloDaCidade, type NoConstrutor } from './deHoje'
 import { eloAberto, type ConstrutorNoMapa, type EloGuardado } from './guardado'
 import { VAGO } from './lugares'
@@ -73,8 +74,18 @@ export function comOConstrutor(map: MapData, elo: EloDaCidade, dados: DadosDaCid
 
 // ---------------------------------------------------------------- abrir
 
-/** `zonas` = as da População, só para a cidade que o Construtor ainda não conhece. */
-export function* abrirDoMapa(map: MapData, zonas: readonly ZonaDaPopulacao[] = []): Generator<undefined, NoConstrutor, undefined> {
+/** `cidades` = as da População: dizem de que tipo é o bairro que o Construtor ainda não conhece, e quem o grupo já conhece não sai da casa dele. */
+export function* abrirDoMapa(map: MapData, cidades: readonly CidadeDaPopulacao[] = []): Generator<undefined, NoConstrutor, undefined> {
+  const aberto = yield* lerOMapa(map, cidades.flatMap((c) => c.zonas))
+  const { cidade } = aberto
+  cidade.mesa.abre('Abrir a cidade')
+  const prendeu = segurarOsConhecidos(cidade, { map, cidades })
+  cidade.mesa.fecha()
+  cidade.mesa.feitos = []
+  // A foto já leva as famílias presas: abrir não muda o mapa, e o próximo gesto as grava.
+  return prendeu ? { ...aberto, foto: emDados(cidade).tabelas } : aberto
+}
+function* lerOMapa(map: MapData, zonas: readonly ZonaDaPopulacao[]): Generator<undefined, NoConstrutor, undefined> {
   const guardado = map.cidade?.construtor
   if (guardado === undefined) return yield* noConstrutor(map, zonas)
   const elo = eloAberto(guardado.elo, map.cidade?.grade ?? map.grid)
@@ -141,7 +152,7 @@ function* lerDeNovo(map: MapData, { dados, elo: guardado }: ConstrutorNoMapa, zo
         const antes = osMuros.get(m.id)
         return antes === undefined ? m : mesma.muros.has(m.id) ? antes : { ...antes, ...m, nome: antes.nome }
       }),
-      plantas: eram.plantas, npcs: eram.npcs.filter((n) => quemMora.has(n.casa)),
+      plantas: eram.plantas, npcs: eram.npcs.map((n) => (n.casa === 0 || quemMora.has(n.casa) ? n : { ...n, casa: 0 })),
     },
   })
   // O lote da casa que a outra ferramenta tirou fica vazio, como em toda abertura.

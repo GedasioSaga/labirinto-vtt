@@ -4,7 +4,7 @@
  */
 import { CHAOS, ESTILOS, OBRAS, PLANTAS, PONTES, TELHADOS, TRACADOS, ZONAS } from './catalogo'
 import { MATERIAIS_GUARDADOS } from '../cidade/modelos'
-import { LADOS, type AguaDaCidade, type Area, type Casa, type Muro, type Npc, type Obra, type Planta, type Registros, type Rua, type Tabela, type Zona } from './tipos'
+import { LADOS, MAIS_LUGARES_NA_CASA, type AguaDaCidade, type Area, type Casa, type Muro, type Npc, type Obra, type Planta, type Registros, type Rua, type Tabela, type Zona } from './tipos'
 
 /** Mais longe que isto, em casas da grade, não há mapa nenhum. */
 const MAIOR_LUGAR = 20_000
@@ -47,10 +47,16 @@ const largura = entre(0.05, MAIOR_LADO)
 const faixas = lista(lista(numero, 4, 4), 0, MAIS_PONTOS)
 const tipoDeZona = umDe(Object.keys(ZONAS))
 
-const genteDaZona = ficha({ porCasa: talvez(par(entre(0, 1000))), oficios: talvez(registro(chave, numero, MAIS_OFICIOS)), sai: talvez(numero), volta: talvez(numero), movimento: talvez(numero), riqueza: talvez(numero), perigo: talvez(numero) })
+const genteDaZona = ficha({ porCasa: talvez(par(entre(0, 1000))), contava: talvez(entre(0, 1000)), oficios: talvez(registro(chave, numero, MAIS_OFICIOS)), sai: talvez(numero), volta: talvez(numero), movimento: talvez(numero), riqueza: talvez(numero), perigo: talvez(numero) })
 const telhado = ficha({ forma: opcaoDe(TELHADOS), cor, material: umDe(MATERIAIS_GUARDADOS), atraves: booleano, chamine: booleano, mansarda: booleano, parede: talvez(lista(entre(0, 255), 3, 3)), h: numero })
-const pessoa = ficha({ nome: talvez(texto), ela: talvez(booleano), oficio: talvez(chave), jeito: talvez(texto) })
-const pessoas = ficha({ quantos: talvez(entre(0, 1000)), mudou: talvez(registro(chave, pessoa, MAIS_PESSOAS)) })
+/** As horas em que alguém sai e volta passam da meia-noite: 25 é uma da manhã do outro dia. */
+const [idade, hora] = [entre(0, 200), entre(-12, 48)]
+const pessoa = ficha({ nome: talvez(texto), ela: talvez(booleano), oficio: talvez(chave), jeito: talvez(texto), idade: talvez(idade), sai: talvez(hora), volta: talvez(hora), nota: talvez(texto) })
+const pessoaPosta = ficha({ nome: texto, ela: booleano, oficio: chave, jeito: texto, idade, sai: hora, volta: hora, nota: talvez(texto) })
+const pessoas = ficha({
+  semente: talvez(numero), quantos: talvez(entre(0, MAIS_LUGARES_NA_CASA)), mudou: talvez(registro(chave, pessoa, MAIS_LUGARES_NA_CASA)), fora: talvez(lista(chave, 0, MAIS_LUGARES_NA_CASA)), vieram: talvez(registro(chave, pessoaPosta, MAIS_PESSOAS)),
+  familia: talvez(ficha({ zona: texto, moram: lista(inteiro(0), 0, MAIS_PESSOAS), fora: talvez(lista(inteiro(0), 0, MAIS_LUGARES_NA_CASA)) })),
+})
 
 const CAMPOS: Readonly<Record<Tabela, Readonly<Record<string, Confere>>>> = {
   ruas: { id: inteiro(1), p: pontos(2), tipo: chave, largura, chao: opcaoDe(CHAOS), reta: talvez(booleano), travessia: opcaoDe(PONTES), faixas: ficha({ e: faixas, d: faixas }), da: talvez(inteiro(0)), grande: talvez(booleano), semLotes: talvez(booleano), nome: talvez(texto), conhecida: talvez(booleano) } satisfies Campos<Rua>,
@@ -60,14 +66,14 @@ const CAMPOS: Readonly<Record<Tabela, Readonly<Record<string, Confere>>>> = {
   } satisfies Campos<Zona>,
   casas: {
     id: inteiro(1), rua: inteiro(0), lado: umDe(LADOS), t: numero, x: lugar, y: lugar, giro: numero, w: entre(0.5, MAIOR_LADO), d: entre(0.5, MAIOR_LADO), q: entre(0, MAIOR_LADO), zona: inteiro(0), uso: tipoDeZona, semente: numero, mao: booleano, trancada: booleano, aberta: booleano,
-    verde: talvez(regua), andares: entre(0, MAIOR_ALTURA), telhado, loja: talvez(chave), nome: talvez(texto), pessoas: talvez(pessoas), solta: talvez(booleano), caminho: talvez(ouNulo(pontos(2))), semRua: talvez(booleano),
+    verde: talvez(regua), andares: entre(0, MAIOR_ALTURA), telhado, loja: talvez(chave), nome: talvez(texto), pessoas: talvez(pessoas), ponto: talvez(texto), solta: talvez(booleano), caminho: talvez(ouNulo(pontos(2))), semRua: talvez(booleano),
   } satisfies Campos<Casa>,
   areas: { id: inteiro(1), tipo: umDe(['praca', 'plantacao']), p: pontos(3), semente: numero, meio: talvez(chave), barracas: talvez(booleano), arvores: talvez(booleano), lavoura: talvez(chave), giro: talvez(numero), cerca: talvez(booleano), nome: talvez(texto), conhecida: talvez(booleano) } satisfies Campos<Area>,
   aguas: { id: inteiro(1), qual: umDe(['mar', 'rio', 'lago', 'terra']), faz: umDe(['agua', 'terra']), p: pontos(2), raio: talvez(entre(0, MAIOR_LUGAR)), folga: talvez(numero), beira: umDe(['praia', 'falesia', 'cais']), ordem: numero, nome: talvez(texto) } satisfies Campos<AguaDaCidade>,
   obras: { id: inteiro(1), feitio: umDe(Object.keys(OBRAS)), p: pontos(2), largura, chao: opcaoDe(CHAOS), reta: booleano, nome: talvez(texto) } satisfies Campos<Obra>,
   muros: { id: inteiro(1), p: pontos(2), fechada: booleano, largura, cadaTorre: entre(0, MAIOR_LUGAR), quina: entre(0, 360), nome: texto } satisfies Campos<Muro>,
   plantas: { id: inteiro(1), grupo: umDe([...Object.keys(PLANTAS), 'solta']), qual: talvez(chave), peca: chave, x: lugar, y: lugar, giro: numero, tam: entre(0.05, 20), r: entre(0, MAIOR_LADO), mao: booleano } satisfies Campos<Planta>,
-  npcs: { id: inteiro(1), nome: texto, oficio: chave, ela: booleano, jeito: texto, casa: inteiro(0) } satisfies Campos<Npc>,
+  npcs: { id: inteiro(1), nome: texto, oficio: chave, ela: booleano, jeito: texto, casa: inteiro(0), ficha: talvez(texto) } satisfies Campos<Npc>,
 }
 
 /** Este registro serve nesta tabela, campo por campo? */

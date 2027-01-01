@@ -6,8 +6,9 @@ import {
 } from '../../regras/megaestruturas/escolhas'
 import { SEM_ESPACO_PARA_A_MEGA } from '../../regras/megaestruturas/montar'
 import { escolhasDaMega, sortearSemente, TETO_DA_SEMENTE_DA_MEGA, useFerramentaDasMegas } from '../../stores/ferramentaDasMegas'
-import type { CantoDoMapa, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
+import type { CantoDoMapa, ModoDeRefazer, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
 import { useMapStore } from '../../stores/mapStore'
+import { pegarParaLevar } from '../../stores/lugares/inteiroNaMao'
 import { irAte, meioDaTela, mostrar } from '../../stores/lugares/naTela'
 import { pegarAMega, porACidade, porAMega, refazerAMega, type VoltaDaCidade, type VoltaDoPedidoDaMega } from '../../stores/megaestruturas/fazerAMega'
 import {
@@ -19,6 +20,7 @@ import { Chave, Escolha } from '../cidade/Escolha'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
 import { CollapsibleSection } from '../CollapsibleSection'
+import { PerguntaDoGuardar } from '../lugares/PerguntaDoGuardar'
 import { MiniaturaDaMega } from './MiniaturaDaMega'
 import '../cidade/cidade.css'
 import '../lugares/lugares.css'
@@ -35,13 +37,15 @@ const ENTRADAS: readonly { readonly id: EntradaDaMega; readonly nome: string }[]
 /** Na cidade que anda, o giro é para onde ela anda: a frente do veículo e a do convés. */
 const FRENTES: readonly { readonly id: EntradaDaMega; readonly nome: string }[] = [{ id: 0, nome: 'À direita' }, { id: 1, nome: 'Embaixo' }, { id: 2, nome: 'À esquerda' }, { id: 3, nome: 'Em cima' }]
 const DONOS: readonly { readonly id: DonoDoCanhaoDaMega; readonly nome: string }[] = [{ id: 'grupo', nome: 'Do grupo' }, { id: 'inimigo', nome: 'Inimigo' }, { id: 'enfeite', nome: 'Só enfeite' }]
-const PRESA = 'Uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
+const PRESA = 'Ela está trancada, ou uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 const PASSO_DA_GENTE = 2
+const MEXEU = 'Você mudou algo nela. Refazer troca o resto: o que você mexeu fica ou sai?'
 const porCento = (n: number): string => `${Math.round(n * 100)}%`
 
 function porQueNao(volta: Extract<VoltaDoPedidoDaMega, string>): string {
   if (volta === 'presa') return PRESA
   if (volta === 'semEspaco') return SEM_ESPACO_PARA_A_MEGA
+  if (volta === 'naoDaParaGuardar') return 'Ela foi feita numa versão antiga, e não dá para saber o que você mexeu nela. Ela ficou como estava: Montar do zero a troca inteira.'
   return volta === 'sumiu' ? 'Ela não está mais no mapa.' : 'A cena mudou antes de ela ficar pronta, e ela não entrou.'
 }
 
@@ -106,9 +110,9 @@ export function Megaestruturas() {
     if (typeof volta !== 'string') largarAMega()
   }
 
-  function refazerComAsEscolhas(id: string): void {
+  function refazerComAsEscolhas(id: string, modo: ModoDeRefazer): void {
     setPerguntando(null)
-    void fazer(() => refazerAMega(id, escolhas, nome), (mega) => `${mega.nome} refeita com as escolhas novas.`)
+    void fazer(() => refazerAMega(id, escolhas, nome, modo), (mega) => `${mega.nome} refeita com as escolhas novas.`)
   }
   /** Com a sombra na mão, põe a que está desenhada: `estas` são as escolhas dela. */
   function por(onde: PontoDoMapa | CantoDoMapa, estas = escolhas): void {
@@ -119,7 +123,7 @@ export function Megaestruturas() {
   function refazerADaVez(): void {
     if (daVez === undefined) return
     if (useMapStore.getState().megaMexida(daVez.id)) setPerguntando(daVez.id)
-    else refazerComAsEscolhas(daVez.id)
+    else refazerComAsEscolhas(daVez.id, 'guardando')
   }
 
   return (
@@ -198,7 +202,7 @@ export function Megaestruturas() {
         <p className="lb-field__hint">O mesmo número repete a mesma, com as mesmas escolhas.</p>
       </div>
       {daVez !== undefined && perguntando === daVez.id
-        ? <PerguntaDoRefazer nome={nomeNaTela(daVez)} aoRefazer={() => refazerComAsEscolhas(daVez.id)} aoDeixar={() => setPerguntando(null)} />
+        ? <PerguntaDoGuardar nome={nomeNaTela(daVez)} frase={MEXEU} aoGuardar={() => refazerComAsEscolhas(daVez.id, 'guardando')} aoDoZero={() => refazerComAsEscolhas(daVez.id, 'doZero')} aoDesistir={() => setPerguntando(null)} />
         : daVez !== undefined
           ? <button type="button" className="lb-btn lb-btn--primary lb-btn--block" disabled={fazendo} onClick={refazerADaVez}>Refazer com estas escolhas</button>
           : (
@@ -238,18 +242,6 @@ function OQueSeMexeNela({ escolhas, aoMudar }: { readonly escolhas: EscolhasDaMe
   )
 }
 
-function PerguntaDoRefazer({ nome, aoRefazer, aoDeixar }: { readonly nome: string; readonly aoRefazer: () => void; readonly aoDeixar: () => void }) {
-  return (
-    <div className="lb-lugares__pergunta" role="alertdialog" aria-label={`Refazer ${nome}`}>
-      <p className="lb-field__hint">Você mudou algo nela, e refazer apaga essas mudanças.</p>
-      <div className="lb-lugares__botoes lb-marinha__resposta">
-        <button type="button" className="lb-btn" onClick={aoRefazer}>Refazer assim mesmo</button>
-        <button type="button" className="lb-btn" autoFocus onClick={aoDeixar}>Deixar</button>
-      </div>
-    </div>
-  )
-}
-
 /** O que aconteceu com o mapa que tinha crescido para a que saiu agora. */
 function oTamanho({ cresceu }: MegaNoMapa): string {
   if (cresceu === undefined) return ''
@@ -268,22 +260,23 @@ function MegaDoMapa({ mega, nova, ocupada, fazer, dizer }: { readonly mega: Mega
     if (nova) item.current?.scrollIntoView({ block: 'nearest' })
   }, [nova])
   const nome = nomeNaTela(mega)
-  function refazer(): void {
+  function refazer(modo: ModoDeRefazer): void {
     setPergunta(false)
     // Cada Refazer sorteia outra planta, no mesmo terreno e com as mesmas escolhas.
-    void fazer(() => refazerAMega(mega.id, { ...escolhasDaMega(mega), semente: sortearSemente() }), () => `${nome} de novo, com outra planta.`)
+    void fazer(() => refazerAMega(mega.id, { ...escolhasDaMega(mega), semente: sortearSemente() }, undefined, modo), () => `${nome} de novo, com outra planta.`)
   }
   return (
     <li ref={item} className="lb-lugares__item" data-escolhido={nova || undefined}>
       <input className="lb-input" type="text" aria-label={`Nome de ${NOMES_DAS_MEGAS[mega.tipo].nome}`} maxLength={TETO_DO_NOME_DA_MEGA} placeholder={nome} value={mega.nome} onChange={(evento) => renomearMega(mega.id, evento.target.value)} />
       {pergunta ? (
-        <PerguntaDoRefazer nome={nome} aoRefazer={refazer} aoDeixar={() => setPergunta(false)} />
+        <PerguntaDoGuardar nome={nome} frase={MEXEU} aoGuardar={() => refazer('guardando')} aoDoZero={() => refazer('doZero')} aoDesistir={() => setPergunta(false)} />
       ) : (
         <div className="lb-lugares__botoes">
           <button type="button" className="lb-btn" aria-label={`Ir até ${nome}`} onClick={() => irAte(mega)}>Ir</button>
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarAMega(mega)}>Mudar</button>
-          <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (megaMexida(mega.id) ? setPergunta(true) : refazer())}>Refazer</button>
+          <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (megaMexida(mega.id) ? setPergunta(true) : refazer('guardando'))}>Refazer</button>
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={() => dizer(tirarMega(mega.id) ? `${nome} saiu do mapa.${oTamanho(mega)} Ctrl+Z traz de volta.` : PRESA)}>Tirar</button>
+          <button type="button" className="lb-btn lb-lugares__levar" aria-label={`Levar ${nome} para outro canto`} title="Vai inteira, com tudo o que você mexeu nela" disabled={ocupada} onClick={() => pegarParaLevar({ qual: 'mega', id: mega.id })}>Levar para outro canto</button>
         </div>
       )}
       <details className="lb-megas__mexe">

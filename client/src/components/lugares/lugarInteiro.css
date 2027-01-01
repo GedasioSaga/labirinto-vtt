@@ -1,0 +1,5 @@
+/* O LUGAR INTEIRO PEGO: o contorno dele, sem tapar o que há dentro. No arrasto ele ganha a cor da sombra (`sombraDoLugar.css`): verde cabe, vermelho não. */
+.lb-inteiro:not([data-estado]) {
+  --lb-sombra-cor: var(--lb-color-brass);
+  background: none;
+}

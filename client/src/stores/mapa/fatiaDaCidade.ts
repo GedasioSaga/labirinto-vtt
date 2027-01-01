@@ -4,6 +4,7 @@ import { pecasPorCimaDaPintura } from '../../lib/pinturaDeCima'
 import { comCasasMostradas, comPortaDaCasaAberta, comTelhadoFechado } from '../../regras/cidade/abertas'
 import { comACasaAberta } from '../../regras/cidade/abrirCasa'
 import { comACidade } from '../../regras/cidade/noMapa'
+import { comQuemMora } from '../../regras/cidade/quemMora'
 import type { MapStoreState } from './estado'
 import type { ContextoDaStore } from './contexto'
 
@@ -73,12 +74,7 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
       withHistory((m) => ({ ...m, cidade: { ...cidade, bairros: cidade.bairros.map((b) => (b === bairro ? novo : b)) } }), juntar)
     },
     mudarQuemMora: (id, quemMora, juntar) => {
-      const { cidade } = get().map
-      const bairro = cidade?.bairros.find((b) => b.id === id)
-      if (cidade === undefined || bairro === undefined || (bairro.quemMora?.zona === quemMora?.zona && bairro.quemMora?.porCasa === quemMora?.porCasa)) return
-      const { quemMora: _antes, ...resto } = bairro
-      const novo = quemMora === null ? resto : { ...resto, quemMora }
-      withHistory((m) => ({ ...m, cidade: { ...cidade, bairros: cidade.bairros.map((b) => (b === bairro ? novo : b)) } }), juntar)
+      if (comQuemMora(get().map, id, quemMora) !== get().map) withHistory((m) => comQuemMora(m, id, quemMora), juntar)
     },
   } satisfies Partial<MapStoreState>
 }

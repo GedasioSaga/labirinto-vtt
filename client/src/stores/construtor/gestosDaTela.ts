@@ -66,7 +66,11 @@ export function concluirTraco(forma: FormaDoTraco, pontos: readonly Ponto[]): vo
     const { oQue, raio } = mao().apagar
     fazerNoConstrutor({ tipo: 'limparQuarteirao', onde: ondeDoTraco(forma, pontos, raio), casas: oQue !== 'plantas', plantas: oQue !== 'casas' })
   }
-  if (gaveta !== 'selecionar' && !fica[gaveta] && zonas.zona === 0) {
+  else if (gaveta === 'gente') {
+    const { faz, raio, quanto } = mao().gente
+    fazerNoConstrutor({ tipo: 'pintarGente', onde: ondeDoTraco(forma, pontos, raio), quanto: faz === 'tira' ? -quanto : quanto })
+  }
+  if (gaveta !== 'selecionar' && gaveta !== 'vistas' && !fica[gaveta] && zonas.zona === 0) {
     const { itens } = useConstrutorStore.getState().selecao
     abrir('selecionar')
     useConstrutorStore.getState().escolher(itens)

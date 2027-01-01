@@ -5,6 +5,7 @@
  * zona nesta cidade com os mesmos valores. Sem nenhuma, o bloco não aparece.
  */
 import { useId } from 'react'
+import { ehDoBairro } from '../../regras/construtor/genteNaRua'
 import { zonaDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { nomeDoLugar } from '../../regras/populacao/rua/nome'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -21,7 +22,7 @@ export function GenteSemZona({ cidade }: { cidade: Cidade }) {
   const gente = useMapStore((s) => s.map.gente)
   const regions = useMapStore((s) => s.map.regions)
   const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao))
-  const semZona = (gente ?? []).filter((a) => zonaDaArea(a, zonas) === null)
+  const semZona = (gente ?? []).filter((a) => zonaDaArea(a, zonas) === null && !ehDoBairro(a))
   if (semZona.length === 0) return null
   const salas = semZona.map((a) => ({ area: a, nome: nomeDoLugar({ gente, regions }, a.sala) || R.SALA_SEM_NOME, quantidade: a.quantidade }))
   return (
