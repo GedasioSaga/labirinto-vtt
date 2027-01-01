@@ -25,11 +25,11 @@ const muro = (map: MapData): readonly number[] => {
   const w = map.walls.find((p) => p.id === 'muro') ?? expect.fail('sem muro')
   return [w.x1, w.y1, w.x2, w.y2].map((v) => v / G)
 }
-/** De quem está na ponta do muro, onde fica cada coisa: é isto que não pode mudar quando o conjunto gira e cresce. */
+/** De quem está na ponta do muro, onde fica cada coisa: é isto que não pode mudar quando o conjunto gira e cresce. Em ordem, porque a sala reta conta os cantos a partir do de cima à esquerda. */
 const distancias = (map: MapData, vezes = 1): number[] => {
   const [mx, my] = muro(map)
   const pontos = [...(map.regions[0].points), ...map.props.slice(0, 1), ...map.lights]
-  return pontos.map((p) => Math.round(Math.hypot(p.x / G - mx, p.y / G - my) * vezes * 1000) / 1000)
+  return pontos.map((p) => Math.round(Math.hypot(p.x / G - mx, p.y / G - my) * vezes * 1000) / 1000).sort((a, b) => a - b)
 }
 
 describe('girar e crescer várias peças juntas', () => {
