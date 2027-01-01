@@ -47,13 +47,14 @@ const casos = [
 
 it('a planta tirada ou levada só muda quando ela vê o lugar; longe, na zona oculta e noutro piso, nada conta que o mestre mexeu', () => {
   for (const { nome, map, aqui, longe, lugares } of casos) {
-    const a = (de: Lugar, raio: number): SoltaNatural => {
-      const perto = lugares.find((e) => Math.hypot(e.x - de[0], e.y - de[1]) < raio)
+    // O meio do salão é chão limpo: as plantas da caverna nascem perto da parede, ainda à vista dela.
+    const a = (de: Lugar): SoltaNatural => {
+      const perto = [3, 5, 7, 9].map((raio) => lugares.find((e) => Math.hypot(e.x - de[0], e.y - de[1]) < raio)).find((e) => e !== undefined)
       if (perto === undefined) throw new Error(`esperava uma planta perto de ${de.join(', ')}`)
       return esperada(map, [perto.x, perto.y])
     }
-    const perto = a(nome === 'relevo' ? [16, 20] : aqui, 3)
-    const deLa = a(nome === 'relevo' ? [32, 20] : longe, 3)
+    const perto = a(nome === 'relevo' ? [16, 20] : aqui)
+    const deLa = a(nome === 'relevo' ? [32, 20] : longe)
     const tirada = semANatural(map, 0, perto)
     const como = (passos: readonly Passo[]): unknown => dela(tela(passos))
 
