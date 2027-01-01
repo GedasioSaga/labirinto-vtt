@@ -170,7 +170,11 @@ const TRACE_GROUP: ShortcutGroup = {
     // PAREDE CURVA: fora do mapa de teclas, com a ferramenta Parede na mão (`tracadoDaTecla`, stores/tracadoDaParede.ts).
     { what: 'Parede: Reta, Curva ou À mão', combo: { keys: ['Shift+1 a 3'] } },
     { what: 'Parede: arco de círculo ao dar a barriga', combo: { keys: ['Shift'], hold: true } },
-    // CIDADE: fora do mapa de teclas, quem ouve é o gesto do bairro (`TECLA_DO_MODO`, pixi/bairroNoEditor.ts).
+    // CONSTRUTOR: fora do mapa de teclas, com o botão Cidade na mão (`components/construtor/tecladoDoConstrutor.ts`).
+    { what: 'Cidade: Selecionar, Bairros, Ruas, Prédios, Verde ou Apagar', combo: { keys: ['1 a 6'] } },
+    { what: 'Cidade: girar a casa na mão ou o que está escolhido', combo: { keys: ['R'] } },
+    { what: 'Cidade: pôr uma cópia ao lado', combo: { keys: ['Ctrl+D'] } },
+    // CIDADE PRONTA: fora do mapa de teclas, quem ouve é o gesto do bairro (`TECLA_DO_MODO`, pixi/bairroNoEditor.ts).
     { what: 'Bairro: Mover, Bairro, Rua, Muralha ou Apagar', combo: { keys: ['1 a 5'] } },
       { what: 'Bairro, onde há mar: Cais ou Água', combo: { keys: ['6 e 7'] } },
     { what: 'Bairro, no Império: Monumento', combo: { keys: ['8'] } },

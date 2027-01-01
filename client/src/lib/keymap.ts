@@ -266,8 +266,10 @@ export const TOOL_SHORTCUTS: Record<DrawingTool, string> = {
   agua: '',
   // Trilhos: sem letra, como a Água; mora no botão Objeto.
   trilhos: '',
-  // Bairro: idem; é o botão Cidade da barra.
+  // Bairro: idem; é a Cidade pronta, dentro do Construtor.
   bairro: '',
+  // Construtor: idem; é o botão Cidade da barra.
+  construtor: '',
   // Caverna: idem; mora no botão Sala.
   caverna: '',
   poca: '',

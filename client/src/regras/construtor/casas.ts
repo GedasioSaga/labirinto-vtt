@@ -2,12 +2,12 @@
 import { caixaDosPontos, curto, distanciaAoTrecho, medirLinha, type Caixa, type Ponto } from '../cidade/contas'
 import { FRENTES, PREDIOS, type Medida } from './catalogo'
 import { giroCurto, type Cidade, type Motivo } from './cidade'
-import { fazer } from './fazer'
+import { fazer, valorDe } from './fazer'
 import { giraEmVolta, pontosCurtos } from './indice'
 import { VAGO, caixasDaLinha, cantosDaCasa, linhaDaRua, naBeira, terrenoDaCasa, type LugarNaBeira } from './lugares'
 import { Recusa, type GestoFeito } from './mesa'
 import { DELE, EM_VOLTA_DA_RUA, tirarRua } from './ruas'
-import type { AguaDaCidade, Area, Casa, Escolhido, EstiloDaCasa, Faixa, FaixasDaRua, Feito, Muro, Obra, Planta, Rua, Telhado, Zona } from './tipos'
+import type { AguaDaCidade, Area, Casa, Escolhido, EstiloDaCasa, Faixa, FaixasDaRua, Feito, Lado, Muro, Obra, Planta, Rua, Segmento, Telhado, Zona } from './tipos'
 import { nomeDaCasa, telhadoDe, trocarTelhado, vestirCasa } from './vestir'
 import { bairroComCasas, pintarFaixa, zonaPara, type JeitoDaZona } from './zonas'
 
@@ -23,8 +23,14 @@ const SOBRA_DO_LOTE = 0.6
 /** A zona de uma casa posta à mão: dentro de um bairro, é a dele. */
 const zonaDaCasa = (c: Cidade, jeito: JeitoDaZona, [x, y]: Ponto): Zona => bairroComCasas(c, x, y) ?? zonaPara(c, jeito, [x, y])
 
+/** O que o encaixe lê: a cidade no worker e o olhar da tela servem, e por isso o rascunho cai onde a casa vai ficar. */
+export interface RuasPorPerto {
+  readonly ruas: { readonly perto: (caixa: Caixa) => readonly Segmento[] }
+  readonly exige: (tabela: 'ruas', id: number) => Rua
+  readonly enderecoNaRua: (id: number, x: number, y: number) => { readonly lado: Lado; readonly t: number }
+}
 /** Encosta uma casa na rua mais perto, de frente para ela; longe de rua, fica onde está. */
-export function encaixe(c: Cidade, x: number, y: number, w: number, d: number, giro = 0, alcance = 13): LugarNaBeira & { readonly rua: number } {
+export function encaixe(c: RuasPorPerto, x: number, y: number, w: number, d: number, giro = 0, alcance = 13): LugarNaBeira & { readonly rua: number } {
   let melhor: { readonly m: number; readonly id: number } | null = null
   for (const s of c.ruas.perto([x - alcance, y - alcance, x + alcance, y + alcance])) {
     const m = distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) - s.r
@@ -119,6 +125,11 @@ export function mudarCasa(c: Cidade, id: number, partes: PartesDaCasa, nome = 'M
     return assentar(c, { ...nova, x: partes.x ?? atras.x, y: partes.y ?? atras.y, telhado: noTamanho(telhado, nova.w, nova.d) }).id
   })
 }
+/** As escolhidas juntas, num Ctrl+Z só. A trancada fica como está. */
+export const mudarCasas = (c: Cidade, casas: readonly { readonly id: number; readonly partes: PartesDaCasa }[]): Feito<number[]> =>
+  fazer(c, 'Mudar as casas', null, () => casas.map(({ id, partes }) => (c.exige('casas', id).trancada ? id : valorDe(mudarCasa(c, id, partes)))))
+export const trancarCasas = (c: Cidade, ids: readonly number[], trancada: boolean): Feito<number[]> =>
+  fazer(c, trancada ? 'Trancar as casas' : 'Destrancar as casas', null, () => ids.map((id) => valorDe(trancarCasa(c, id, trancada))))
 /** O telhado de uma casa que mudou de medida: a cumeeira acompanha o lado comprido, e o resto é o que ela já tinha. */
 const noTamanho = (antes: Telhado, w: number, d: number): Telhado => ({ ...antes, atraves: telhadoDe(antes.forma, { material: antes.material, cor: antes.cor, w, d }).atraves })
 

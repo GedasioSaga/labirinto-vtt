@@ -3,8 +3,8 @@
  * atravessa para o worker como está. A tabela "gesto da tela -> ficha" fica em `stores/CLAUDE.md`. Medida em casas da grade. Puro.
  */
 import type { Ponto } from '../cidade/contas'
-import { apagarBairro, encherVazios, formaAMao, formaDoPincel, moverPontoDoBairro, mudarBairro, porBairro, porPontoNoBairro, refazerBairro, somarForma, tirarPontoDoBairro, type JeitoDoBairro } from './bairro'
-import { encaixe, girarCasa, moverCasa, mudarCasa, porPredio, trancarCasa, type JeitoDoPredio, type PartesDaCasa } from './casas'
+import { apagarBairro, encherVazios, formaAMao, formaDoPincel, moverPontoDoBairro, mudarBairro, mudarForma, porBairro, porPontoNoBairro, refazerBairro, somarForma, tirarPontoDoBairro, type JeitoDoBairro } from './bairro'
+import { encaixe, girarCasa, moverCasa, mudarCasa, mudarCasas, porPredio, trancarCasa, trancarCasas, type JeitoDoPredio, type PartesDaCasa } from './casas'
 import { PREDIOS } from './catalogo'
 import type { Cidade } from './cidade'
 import { naoDa } from './fazer'
@@ -54,6 +54,9 @@ export type GestoDoConstrutor =
   | { readonly tipo: 'girarCasa'; readonly id: number; readonly giro: number }
   | { readonly tipo: 'mudarCasa'; readonly id: number; readonly partes: PartesDaCasa }
   | { readonly tipo: 'trancarCasa'; readonly id: number; readonly trancada: boolean }
+  /** Várias de uma vez, num passo só do desfazer. */
+  | { readonly tipo: 'mudarCasas'; readonly casas: readonly { readonly id: number; readonly partes: PartesDaCasa }[] }
+  | { readonly tipo: 'trancarCasas'; readonly ids: readonly number[]; readonly trancada: boolean }
   // A praça e a plantação
   | { readonly tipo: 'desenharArea'; readonly area: TipoDeArea; readonly onde: Onde; readonly jeito?: Partial<Area> }
   | { readonly tipo: 'mudarArea'; readonly id: number; readonly partes: Partial<Area> }
@@ -124,6 +127,8 @@ function alvosDe(g: GestoDoConstrutor): readonly Escolhido[] {
     case 'mudarRua': case 'dividirRua': case 'apagarTrecho': return um('ruas')(g.id)
     case 'juntarRuas': return [...um('ruas')(g.id), ...um('ruas')(g.com)]
     case 'moverCasa': case 'girarCasa': case 'mudarCasa': case 'trancarCasa': return um('casas')(g.id)
+    case 'mudarCasas': return g.casas.flatMap(({ id }) => um('casas')(id))
+    case 'trancarCasas': return g.ids.flatMap(um('casas'))
     case 'mudarArea': return um('areas')(g.id)
     case 'mudarPlanta': return um('plantas')(g.id)
     case 'mudarAgua': return um('aguas')(g.id)
@@ -150,7 +155,10 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
       const contorno = contornoDoTraco(g.traco)
       return contorno === null ? naoDa(FORMA_PEQUENA) : ficou(somarForma(c, g.id, { contorno }, g.mais), um('zonas'))
     }
-    case 'mudarBairro': return ficou(mudarBairro(c, g.id, g.partes, g.nome ?? 'Mudar o bairro'), um('zonas'))
+    case 'mudarBairro':
+      // A beira arredondada é forma: as ruas e as casas se acomodam na volta nova.
+      if (bairro !== null && temForma(bairro) && g.partes.curva !== undefined) return ficou(mudarForma(c, g.id, g.partes, g.nome), um('zonas'))
+      return ficou(mudarBairro(c, g.id, g.partes, g.nome ?? 'Mudar o bairro'), um('zonas'))
     case 'refazerBairro': return ficou(refazerBairro(c, g.id), um('zonas'))
     case 'encherBairro': return ficou(encherVazios(c, g.id), um('zonas'))
     case 'apagarBairro': return ficou(apagarBairro(c, g.id), nenhum)
@@ -181,6 +189,8 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
     }
     case 'girarCasa': return ficou(girarCasa(c, g.id, g.giro), um('casas'))
     case 'mudarCasa': return ficou(mudarCasa(c, g.id, g.partes), um('casas'))
+    case 'mudarCasas': return ficou(mudarCasas(c, g.casas), (ids) => ids.flatMap(um('casas')))
+    case 'trancarCasas': return ficou(trancarCasas(c, g.ids, g.trancada), (ids) => ids.flatMap(um('casas')))
     case 'trancarCasa': return ficou(trancarCasa(c, g.id, g.trancada), um('casas'))
     case 'desenharArea': return naForma(c, g.onde, (forma) => ficou(fazerArea(c, g.area, forma, g.jeito), um('areas')))
     case 'mudarArea': return ficou(mudarLugar(c, g.id, g.partes, 'Mudar o lugar'), um('areas'))

@@ -1,0 +1,756 @@
+/*
+ * O CONSTRUTOR DE CIDADE: a barra embaixo com a gaveta em cima, a ficha na página da esquerda e o que fica preso ao mapa. O couro, o papel e o
+ * latão são os do programa. Movimento só no que ele aperta ou no que aparece de vez em quando; o que segue o mouse não anima.
+ */
+.lb-ctr-ic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lb-ctr-ponto {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+/* ------------------------------------------------------------ a barra */
+
+/* Com a Cidade na mão, a barra de atalhos e o balão de dica dariam lugar errado: a gaveta diz o que a ferramenta faz. */
+.lb-editor__base:has(.lb-ctr-pe) :is(.bm-barra, .lb-hint) {
+  display: none;
+}
+.lb-editor__base:has(.lb-ctr-pe) {
+  flex-direction: column;
+  align-items: center;
+}
+.lb-ctr-pe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+.lb-ctr-pe > * {
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: 14px;
+  pointer-events: auto;
+}
+.lb-ctr-categorias {
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  background: linear-gradient(180deg, var(--lb-gr-couro-3), var(--lb-gr-couro-2) 45%, var(--lb-gr-couro-1));
+  box-shadow: var(--lb-shadow-float), inset 0 0 0 1px var(--lb-gr-filete);
+}
+.lb-ctr-categoria {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 92px;
+  height: 56px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: var(--lb-font-size-md);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lb-ctr-categoria .lb-ctr-ic {
+  width: 23px;
+  height: 23px;
+}
+.lb-ctr-risco {
+  width: 1px;
+  margin: 8px 4px;
+  background: var(--lb-gr-filete-forte);
+}
+.lb-ctr-categoria--pronta {
+  color: var(--lb-color-brass-bright);
+}
+
+/* O que aperta afunda um pouco; o marcado é a placa de latão da ferramenta armada. */
+.lb-ctr-pe button,
+.lb-ctr-ficha button:not(.lb-toggle),
+.lb-ctr-por-cima button {
+  transition:
+    transform 140ms var(--lb-gr-ease-out),
+    background-color var(--lb-motion-fast) ease,
+    color var(--lb-motion-fast) ease;
+}
+:is(.lb-ctr-categoria, .lb-ctr-bt, .lb-ctr-quadro, .lb-ctr-forma, .lb-ctr-chapa, .lb-ctr-cor):active:not(:disabled) {
+  transform: scale(0.97);
+}
+:is(.lb-ctr-categoria, .lb-ctr-bt)[aria-pressed='true'],
+:is(.lb-ctr-quadro, .lb-ctr-forma)[aria-checked='true'] {
+  background: linear-gradient(180deg, var(--lb-gr-latao-1), var(--lb-gr-latao-2) 45%, var(--lb-gr-latao-3));
+  color: var(--lb-color-brass-contrast);
+  font-weight: var(--lb-font-weight-semibold);
+}
+:is(.lb-ctr-categoria, .lb-ctr-bt, .lb-ctr-quadro, .lb-ctr-forma, .lb-ctr-chapa, .lb-ctr-cor, .lb-ctr-campo, .lb-ctr-contador button, .lb-ctr-trilha button, .lb-ctr-bairros button, .lb-ctr-fechar):focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+/* ------------------------------------------------------------ a gaveta */
+
+.lb-ctr-gaveta {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-height: min(44vh, 400px);
+  padding: 12px 16px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lb-gr-filete-forte) transparent;
+  background: linear-gradient(180deg, var(--lb-gr-papel-alto), var(--lb-gr-papel-baixo));
+  box-shadow: var(--lb-shadow-float), inset 0 0 0 1px var(--lb-gr-filete);
+  opacity: 1;
+  transition: opacity 150ms var(--lb-gr-ease-out), transform 150ms var(--lb-gr-ease-out);
+}
+@starting-style {
+  .lb-ctr-gaveta {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.lb-ctr-gaveta[data-gaveta='selecionar'] {
+  padding: 9px 16px;
+}
+.lb-ctr-alto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+}
+.lb-ctr-alto > :last-child {
+  flex: none;
+}
+.lb-ctr-dica,
+.lb-ctr-nota {
+  margin: 0;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.lb-ctr-dica {
+  max-width: 100ch;
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-md);
+}
+.lb-ctr-nota {
+  color: var(--lb-color-parchment-dim);
+  font-size: 13px;
+}
+.lb-ctr-pecas {
+  flex: none;
+  margin: 0 -6px;
+  padding: 2px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lb-gr-filete-forte) transparent;
+}
+.lb-ctr-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px 20px;
+  align-items: flex-start;
+}
+.lb-ctr-controles > .lb-field {
+  margin: 0;
+}
+.lb-ctr-controles > .lb-field:has(> .lb-range) {
+  width: 168px;
+}
+.lb-ctr-controles > .lb-toggle,
+.lb-ctr-controles > .lb-ctr-bt {
+  align-self: flex-end;
+  width: auto;
+}
+.lb-ctr-controles .lb-cidade-opcoes,
+.lb-ctr-controles .lb-cidade-opcoes:has(> :nth-child(4)) {
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  width: fit-content;
+}
+.lb-ctr-controles .lb-cidade-opcao {
+  padding: 4px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.lb-ctr-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 220px;
+}
+
+/* ------------------------------------------------------------ as peças */
+
+.lb-ctr-bt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--lb-gr-cartao-alto);
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete-forte);
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lb-ctr-bt--perigo {
+  color: #f0897f;
+}
+:is(.lb-ctr-bt, .lb-ctr-cor, .lb-ctr-contador button):disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.lb-ctr-quadros {
+  display: flex;
+  gap: 8px;
+}
+.lb-ctr-quadro {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 108px;
+  padding: 5px 5px 7px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.lb-ctr-quadro img,
+.lb-ctr-quadro__nada {
+  display: block;
+  width: 98px;
+  height: 62px;
+  border-radius: 7px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.lb-ctr-quadro__nada {
+  background: var(--lb-gr-campo);
+}
+.lb-ctr-quadros--pequenos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.lb-ctr-quadros--pequenos .lb-ctr-quadro {
+  width: auto;
+  padding: 4px 3px 6px;
+  font-size: 12px;
+}
+.lb-ctr-quadros--pequenos :is(img, .lb-ctr-quadro__nada) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 184 / 116;
+}
+
+/* A mesma cara do seletor de formas do relevo: uma caixa funda, e a escolhida em latão. */
+.lb-ctr-formas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 10px;
+  background: var(--lb-color-stone-sunken);
+}
+.lb-ctr-forma {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lb-ctr-forma .lb-ctr-ic {
+  width: 16px;
+  height: 16px;
+}
+.lb-ctr-chapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lb-ctr-chapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 0 11px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete-forte);
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lb-ctr-chapa[aria-checked='true'] {
+  background: var(--lb-color-brass-soft);
+  box-shadow: inset 0 0 0 1.5px var(--lb-color-brass);
+  color: var(--lb-color-parchment);
+}
+.lb-ctr-tons {
+  display: flex;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.lb-ctr-tons i {
+  width: 8px;
+  height: 16px;
+}
+.lb-ctr-cores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.lb-ctr-cor {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+.lb-ctr-cor[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--lb-gr-papel-baixo), 0 0 0 4px var(--lb-color-brass-bright);
+}
+.lb-ctr-cor--outra {
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#c0705a, #d8b45a, #7f9c5e, #5a93a4, #8a78b0, #c0705a);
+  color: #fff;
+}
+.lb-ctr-cor--outra .lb-ctr-ic {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+}
+.lb-ctr-cor--outra input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.lb-ctr-cor--outra:focus-within {
+  box-shadow: var(--lb-shadow-focus);
+}
+.lb-ctr-linha-de-campo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lb-ctr-linha-de-campo .lb-label {
+  margin: 0;
+}
+.lb-ctr-campo {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--lb-gr-campo);
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete-forte);
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-size: 13px;
+}
+.lb-ctr-campo::placeholder {
+  color: var(--lb-color-parchment-faint);
+}
+.lb-ctr-campo option {
+  background: var(--lb-gr-papel-alto);
+  color: var(--lb-color-parchment);
+}
+.lb-ctr-linha-de-campo .lb-ctr-campo {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 60%;
+}
+.lb-ctr-contador {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--lb-gr-campo);
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete-forte);
+}
+.lb-ctr-contador button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  cursor: pointer;
+}
+.lb-ctr-contador .lb-ctr-ic {
+  width: 15px;
+  height: 15px;
+}
+.lb-ctr-contador output {
+  min-width: 28px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.lb-ctr-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ------------------------------------------------------------ a ficha */
+
+.lb-ctr-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lb-ctr-ficha .lb-field {
+  margin: 0;
+}
+.lb-ctr-ficha > .lb-ctr-bt {
+  align-self: flex-start;
+}
+.lb-ctr-cabeca {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.lb-ctr-cabeca > .lb-ctr-ponto {
+  width: 14px;
+  height: 14px;
+  margin-top: 6px;
+}
+.lb-ctr-cabeca > div {
+  flex: 1;
+  min-width: 0;
+}
+.lb-ctr-cabeca h2 {
+  margin: 0;
+  font: 400 21px/1.2 var(--lb-font-display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.lb-ctr-cabeca p {
+  margin: 2px 0 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: 13px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.lb-ctr-fechar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -3px -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  cursor: pointer;
+}
+.lb-ctr-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-top: 14px;
+  border-top: 1px solid var(--lb-gr-filete);
+}
+.lb-ctr-secao h3 {
+  margin: 0;
+  color: var(--lb-color-brass-bright);
+  font: 400 17px/1.2 var(--lb-font-display);
+}
+.lb-ctr-acoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lb-ctr-acoes .lb-ctr-bt {
+  gap: 5px;
+  padding: 0 4px;
+}
+.lb-ctr-trilha {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 -6px;
+  padding: 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: 13px;
+  list-style: none;
+}
+.lb-ctr-trilha li + li::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 7px 2px 3px;
+  border: solid var(--lb-color-parchment-faint);
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
+}
+.lb-ctr-trilha b {
+  color: var(--lb-color-brass-bright);
+  font-weight: var(--lb-font-weight-semibold);
+}
+.lb-ctr-trilha button {
+  min-height: 28px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--lb-gr-filete-forte);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.lb-ctr-bairros {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+.lb-ctr-bairros button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 9px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--lb-color-parchment);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lb-ctr-bairros span {
+  overflow-wrap: anywhere;
+}
+.lb-ctr-bairros small {
+  grid-column: 2;
+  color: var(--lb-color-parchment-dim);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------ por cima do mapa */
+
+[data-construtor] canvas[data-camera] {
+  cursor: var(--lb-ctr-cursor, default) !important; /* o mapa escreve o cursor dele no próprio elemento */
+}
+.lb-ctr-por-cima {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lb-ctr-tela {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lb-ctr-barrinha,
+.lb-ctr-recusa {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.lb-ctr-barrinha {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 11px;
+  background: rgba(27, 22, 16, 0.97);
+  box-shadow: var(--lb-shadow-float), inset 0 0 0 1px var(--lb-gr-filete-latao);
+  pointer-events: auto;
+  transition: opacity 110ms var(--lb-gr-ease-out);
+  will-change: transform;
+}
+.lb-ctr-barrinha .lb-ctr-bt:not([aria-pressed='true']) {
+  background: none;
+  box-shadow: none;
+}
+.lb-ctr-barrinha .lb-ctr-bt:focus-visible {
+  box-shadow: var(--lb-shadow-focus);
+}
+/* Com a mão ocupada ela sai da frente, sem mudar de lugar. */
+.lb-ctr-barrinha:empty,
+.lb-ctr-barrinha[data-fora],
+[data-construtor='ocupado'] .lb-ctr-barrinha {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.lb-ctr-recusa,
+.lb-ctr-pedido,
+.lb-ctr-abrindo {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(27, 22, 16, 0.97);
+  box-shadow: var(--lb-shadow-float);
+  font-size: var(--lb-font-size-md);
+  line-height: 1.4;
+}
+.lb-ctr-recusa {
+  max-width: 340px;
+  color: #f0897f;
+  text-wrap: pretty;
+  transition: opacity 140ms var(--lb-gr-ease-out);
+}
+.lb-ctr-recusa[data-vazia] {
+  visibility: hidden;
+  opacity: 0;
+}
+.lb-ctr-pedido,
+.lb-ctr-abrindo,
+.lb-ctr-convite {
+  position: absolute;
+  top: 78px;
+  /* No meio do mapa que sobra entre os dois livros. */
+  left: calc(50% + (var(--lb-livroesq-espaco, 0px) - var(--lb-coldir-espaco, 0px)) / 2);
+  translate: -50% 0;
+}
+.lb-ctr-pedido {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--lb-shadow-float), inset 0 0 0 1px var(--lb-color-brass);
+  color: var(--lb-color-brass-bright);
+  pointer-events: auto;
+}
+.lb-ctr-abrindo {
+  font: 400 20px/1.2 var(--lb-font-display);
+  /* A cidade pequena abre antes disto: o aviso só aparece quando há o que esperar. */
+  transition: opacity 160ms var(--lb-gr-ease-out) 180ms;
+}
+@starting-style {
+  .lb-ctr-abrindo {
+    opacity: 0;
+  }
+}
+.lb-ctr-convite {
+  box-sizing: border-box;
+  width: 430px;
+  max-width: calc(100% - 2 * var(--lb-livroesq-espaco, 0px));
+  min-width: 320px;
+  padding: 18px 22px 20px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--lb-gr-papel-alto), var(--lb-gr-papel-baixo));
+  box-shadow: var(--lb-shadow-float), inset 0 0 0 1px var(--lb-gr-filete-latao);
+  text-align: center;
+}
+.lb-ctr-convite h2 {
+  margin: 0;
+  font: 400 25px/1.2 var(--lb-font-display);
+}
+.lb-ctr-convite p {
+  margin: 7px 0 14px;
+  color: var(--lb-color-parchment-dim);
+  text-wrap: balance;
+}
+.lb-ctr-convite .lb-ctr-linha {
+  justify-content: center;
+}
+.lb-ctr-convite button {
+  pointer-events: auto;
+}
+[data-construtor='ocupado'] .lb-ctr-convite {
+  visibility: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.lb-ctr-categoria, .lb-ctr-bt):hover:not(:disabled, [aria-pressed='true']),
+  :is(.lb-ctr-quadro, .lb-ctr-forma, .lb-ctr-chapa):hover:not([aria-checked='true']),
+  :is(.lb-ctr-contador button, .lb-ctr-bairros button, .lb-ctr-fechar):hover:not(:disabled) {
+    background: var(--lb-gr-hover-forte);
+    color: var(--lb-color-parchment);
+  }
+}
+
+/* Na janela menor a barra encosta, e a gaveta rola em vez de tapar o mapa. */
+@container lb-base (max-width: 860px) {
+  .lb-ctr-categoria {
+    min-width: 74px;
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  .lb-ctr-gaveta {
+    max-height: 36vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-ctr-pe *,
+  .lb-ctr-gaveta,
+  .lb-ctr-ficha *,
+  .lb-ctr-por-cima * {
+    transition-property: opacity, background-color, color !important;
+  }
+  .lb-ctr-gaveta {
+    transform: none !important;
+  }
+}

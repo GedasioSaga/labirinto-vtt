@@ -91,6 +91,7 @@ import { GasControls } from './GasControls'
 import { ZonaControls } from './gente/ZonaControls'
 import { CartaoDaSetaNaCaverna, FichaDaCaverna } from './caverna/FichaDaCaverna'
 import { CartaoDaSeta, CartaoDoBairro } from './cidade/CartaoDoBairro'
+import { FichaNoPainel } from './construtor/naTelaDoEditor'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { CarimbosControls } from './CarimbosControls'
 import { PinControls } from './PinControls'
@@ -607,6 +608,9 @@ export function PropertiesPanel({
         </ToolPropertiesSection>
         <ToolPropertiesSection group="bairro" groups={groups}>
           <CartaoDoBairro />
+        </ToolPropertiesSection>
+        <ToolPropertiesSection group="construtor" groups={groups}>
+          <FichaNoPainel />
         </ToolPropertiesSection>
         <ToolPropertiesSection group="caverna" groups={groups}>
           <FichaDaCaverna />
