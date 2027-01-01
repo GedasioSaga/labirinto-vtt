@@ -81,6 +81,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     if (useMapStore.getState().activeTool === 'bairro' || useMapStore.getState().activeTool === 'select') ctx.gestoDoBairro.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'caverna') ctx.gestoDaCaverna.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'relevo') ctx.gestoDoRelevo.pairar(worldPoint)
+    ctx.porForma.pairar(worldPoint, event)
     // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).
     if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.gestoDoMuroDeFogo.pairar(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'prop', event.altKey))
     // PAREDE CURVA: a barriga da parede que está na mão segue o ponteiro solto.
@@ -588,6 +589,12 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
       ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
     }
+    return
+  }
+
+  if (ctx.gesto.mode === 'painting-forma') {
+    ctx.desenharAnelDoPincel(ctx.toWorldPoint(event.global.x, event.global.y))
+    ctx.porForma.mover(pontosDoMovimento(ctx, event), event)
     return
   }
 

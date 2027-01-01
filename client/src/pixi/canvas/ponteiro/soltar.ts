@@ -224,6 +224,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-relevo') ctx.gestoDoRelevo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-forma') ctx.porForma.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event)
   if (ctx.gesto.mode === 'painting-muro-de-fogo') {
     const pontoDoMuro = ctx.toWorldPoint(event.global.x, event.global.y)
     ctx.gestoDoMuroDeFogo.soltar(pontoDoMuro, ctx.applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))

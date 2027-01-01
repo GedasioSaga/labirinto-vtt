@@ -10,6 +10,7 @@ import { useMapStore } from '../../../stores/mapStore'
 import { usePincelDaNeblina } from '../../../stores/pincelDaNeblina'
 import { useToastStore } from '../../../stores/toastStore'
 import type { MapData } from '../../../types/map'
+import type { DrawingTool } from '../../../types/tools'
 import type { criarGestoDoAbismo } from '../../abismoNoEditor'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import { criarGestoDosBlocos } from '../../blocosNoEditor'
@@ -53,6 +54,8 @@ export interface ContextoDosGestosDoPincel {
   readonly texturas: ReturnType<typeof createTexturasRenderer>
   readonly carimbos: ReturnType<typeof createCarimbosRenderer>
   readonly doPisoEmEdicao: (map: MapData) => MapData
+  /** O pincel da forma nova na mão (`porForma.ts`); `null` = ela não tem pincel; `undefined` = vale o anel da ferramenta. */
+  readonly raioDaForma: (tool: DrawingTool) => number | null | undefined
 }
 
 export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
@@ -118,7 +121,8 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
     // Carimbos: o anel é a largura do spray (e da borracha) — onde os objetos vão cair. No Traço os
     // objetos caem no caminho da mão, sem largura: o anel só aparece na borracha do Alt, durante o gesto.
     const apagandoNoTraco = ctx.gesto.mode === 'painting-carimbo' && gestoDoCarimbo.semSpray()
-    const raio =
+    const daForma = ctx.raioDaForma(activeTool)
+    const raio = daForma !== undefined ? daForma :
       activeTool === 'carimbos'
         ? carimboModo === 'traco' && !apagandoNoTraco
           ? null
@@ -175,5 +179,5 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
     const piece = pecaDeChaoNoPiso(map, pisoAtivo, point)
     return piece ? { kind: 'floor', id: piece.id, draggable: true } : null
   }
-  return { passadaDaBorracha, gestoDoPincelDeRevelar, gestoDoPenhasco, desenharAnelDoPincel, gestoDaTextura, gestoDoCarimbo, gestoDosBlocos, floorHitAt }
+  return { avisarSemRepetir, passadaDaBorracha, gestoDoPincelDeRevelar, gestoDoPenhasco, desenharAnelDoPincel, gestoDaTextura, gestoDoCarimbo, gestoDosBlocos, floorHitAt }
 }

@@ -1,4 +1,9 @@
 import { criarTracoCurvo } from './ponteiro/tracoCurvo'
+import { criarPorForma } from './ponteiro/porForma'
+import { type ContextoDasReceitas, receitaDaForma } from './ponteiro/receitasDaForma'
+import { buildFormaLivre } from '../../lib/floorTool'
+import { useFormaDasFerramentas } from '../../stores/formaDasFerramentas'
+import { useTracadoDaParede } from '../../stores/tracadoDaParede'
 import type { DesenhoPorPontos } from '../../lib/pontosChave'
 import { trilhoNoClique } from '../../lib/pisoEmEdicao'
 import { findSelectableAt } from '../../lib/selectionHitTest'
@@ -195,8 +200,9 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     get texturas() { return texturas },
     get carimbos() { return carimbos },
     doPisoEmEdicao,
+    raioDaForma: (tool) => porForma.raio(tool),
   }
-  const { passadaDaBorracha, gestoDoPincelDeRevelar, gestoDoPenhasco, desenharAnelDoPincel, gestoDaTextura, gestoDoCarimbo, gestoDosBlocos, floorHitAt } = criarGestosDoPincel(contextoDosGestosDoPincel)
+  const { avisarSemRepetir, passadaDaBorracha, gestoDoPincelDeRevelar, gestoDoPenhasco, desenharAnelDoPincel, gestoDaTextura, gestoDoCarimbo, gestoDosBlocos, floorHitAt } = criarGestosDoPincel(contextoDosGestosDoPincel)
   const tracoCurvo = criarTracoCurvo({
     get camera() { return cena.camera },
     draftGraphics,
@@ -208,8 +214,27 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
       else dimensionLabelRenderer.show(angleIndicatorContainer, ponto, texto, computeViewport())
     },
   })
+  // UM GESTO SÓ PARA AS FORMAS de toda ferramenta. As receitas chamam o que nasce logo abaixo, e só na hora de soltar.
+  const contextoDasReceitas: ContextoDasReceitas = {
+    commitFreeRoom: (pontos, ficaNaMao) => commitFreeRoom(pontos, ficaNaMao),
+    commitFreeWalls: (pontos) => commitFreeWalls(pontos),
+    commitRegion: (pontos) => commitRegion(pontos),
+    commitFormaLivre: (pontos) => porPecaDeChao(buildFormaLivre(pontos)),
+    avisar: avisarSemRepetir,
+  }
+  const porForma = criarPorForma({
+    rascunho: draftGraphics,
+    escala: () => cena.camera.scale,
+    applySnap,
+    dizer: (texto, ponto) => {
+      if (texto === null) dimensionLabelRenderer.hide()
+      else dimensionLabelRenderer.show(angleIndicatorContainer, ponto, texto, computeViewport())
+    },
+    receita: (tool) => receitaDaForma(tool, contextoDasReceitas),
+  })
   const contextoDosRascunhos: ContextoDosRascunhos = {
     tracoCurvo,
+    porForma,
     onRoomCreatedRef,
     openNameEditor,
     hoverGraphics,
@@ -254,8 +279,17 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     gestoDoCarimbo,
     gestoDosBlocos,
   }
-  const { clearDrafts, floorDraftFromDrag, encherAreaFechada, drawCorridorDraft, acrescentarAoCaminho, finishRegion, commitRegion, finishCorridor, finishPolygon, finishPath, drawPathPreview, addPathPoint, showPathPreview, forgetLastPathPoint, drawRegionDraftPreview, cantoDoTracado, mostrarPreviaDoTracado, hasPointDraft, fazTracadoPontoAPonto, fecharTracadoPontoAPonto } = criarRascunhosDoTracado(contextoDosRascunhos)
+  const { clearDrafts, floorDraftFromDrag, encherAreaFechada, drawCorridorDraft, acrescentarAoCaminho, finishRegion, commitRegion, commitFreeRoom, commitFreeWalls, porPecaDeChao, finishCorridor, finishPolygon, finishPath, drawPathPreview, addPathPoint, showPathPreview, forgetLastPathPoint, drawRegionDraftPreview, cantoDoTracado, mostrarPreviaDoTracado, hasPointDraft, fazTracadoPontoAPonto, fecharTracadoPontoAPonto } = criarRascunhosDoTracado(contextoDosRascunhos)
   tardias.clearDrafts = clearDrafts
+  // Trocar de forma no meio do traço desiste dele, como trocar de ferramenta.
+  const desligarTrocaDeForma = [
+    useFormaDasFerramentas.subscribe((s, antes) => {
+      if (s.forma !== antes.forma) clearDrafts()
+    }),
+    useTracadoDaParede.subscribe((s, antes) => {
+      if (s.tracado !== antes.tracado && useMapStore.getState().activeTool === 'wall') clearDrafts()
+    }),
+  ]
 
   /**
    * Este `pointerdown` é o SEGUNDO toque de um duplo clique no mesmo
@@ -277,6 +311,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     get gestoDoBairro() { return gestoDoBairro },
     get gestoDaCaverna() { return gestoDaCaverna },
     get gestoDoRelevo() { return gestoDoRelevo },
+    porForma,
     get gestoDoMuroDeFogo() { return gestoDoMuroDeFogo },
     contaGotasArmado,
     el,
@@ -341,6 +376,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     gestoDoBairro,
     gestoDaCaverna,
     gestoDoRelevo,
+    porForma,
     gestoDoMuroDeFogo,
     angleIndicatorContainer,
     areaMarqueeGraphics,
@@ -539,6 +575,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     gestoDoBairro,
     gestoDaCaverna,
     gestoDoRelevo,
+    porForma,
     gestoDoMuroDeFogo,
     gestoDoBarranco,
     escolhaNoCanvas,
@@ -596,7 +633,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   }
   el.addEventListener('wheel', onWheel, { passive: false })
   // O que a limpeza (`limpezaDoEditor.ts`) usa daqui.
-  return { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
+  return { desligarMenuDaParede, desligarSinalDeGesto, desligarTrocaDeForma, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
     unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribeModoDaCaverna, unsubscribeModoDoRelevo, unsubscribePisoDoRascunho,
     unsubscribeRascunhoDaZona

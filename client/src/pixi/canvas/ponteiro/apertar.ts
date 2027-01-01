@@ -201,6 +201,12 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     }
   }
 
+  // FORMA NOVA NA MÃO, em qualquer ferramenta (`porForma.ts`): sem ela, cada uma segue no gesto de sempre, aqui embaixo.
+  if (event.button === 0 && ctx.porForma.comecar(activeTool, worldPoint, event)) {
+    ctx.gesto.mode = 'painting-forma'
+    return
+  }
+
   if (activeTool === 'wall') {
     // A parede que está na mão, à espera da barriga: este clique a grava.
     if (ctx.tracoCurvo.confirmar(worldPoint, event)) return

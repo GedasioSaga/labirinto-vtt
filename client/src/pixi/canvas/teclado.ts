@@ -1,3 +1,4 @@
+import type { PorForma } from './ponteiro/porForma'
 import type { EstadoDoGesto } from './estadoDoGesto'
 import type { Container, Graphics } from 'pixi.js'
 import { ATRIBUTO_COLA_IMAGEM } from '../../components/PinImageDrop'
@@ -152,6 +153,7 @@ export interface ContextoDoTeclado {
   readonly gestoDosTrilhos: Pick<GestoDosTrilhos, 'pontosDoTracado'>
   readonly gestoDoBairro: Pick<GestoDoBairroNoEditor, 'quinasDoTracado'>
   readonly gestoDaCaverna: Pick<GestoDaCavernaNoEditor, 'pontosDoTracado'>
+  readonly porForma: Pick<PorForma, 'quantosCantos'>
   readonly gestoDoRelevo: Pick<GestoDoRelevoNoEditor, 'pontosDoTracado'>
   readonly gestoDoMuroDeFogo: Pick<ReturnType<typeof criarGestoDoMuroDeFogo>, 'pontosDoTracado'>
   readonly gestoDoBarranco: Pick<ReturnType<typeof criarGestoDoBarranco>, 'virarEscolhido'>
@@ -418,7 +420,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     if (event.key === 'Enter' && ctx.hasPointDraft()) {
       if (!ehCampoEditavel(event.target)) {
         event.preventDefault()
-        if (ctx.gesto.corridorDraftPoints.length > 0) ctx.finishCorridor()
+        if (ctx.porForma.quantosCantos() > 0) ctx.fecharTracadoPontoAPonto(useMapStore.getState().activeTool)
+        else if (ctx.gesto.corridorDraftPoints.length > 0) ctx.finishCorridor()
         // Água: com menos de 3 cantos o Enter avisa e deixa o traçado aberto, como o do Polígono.
         else if (gestoDaAgua.cantosDoTracado() > 0) gestoDaAgua.fecharPontoAPonto()
         else if (ctx.gestoDosTrilhos.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('trilhos')

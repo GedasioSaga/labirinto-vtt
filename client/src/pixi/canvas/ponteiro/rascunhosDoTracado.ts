@@ -31,6 +31,7 @@ import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { desbotarNoCaminho } from '../../bairro/riscos'
 import type { criarGestoDoBarranco } from '../../barrancoNoEditor'
 import type { TracoCurvo } from './tracoCurvo'
+import type { PorForma } from './porForma'
 import type { criarGestoDosBlocos } from '../../blocosNoEditor'
 import type { criarGestoDoCarimbo } from '../../carimboNoEditor'
 import type { createAngleIndicatorRenderer } from '../../drawAngleIndicator'
@@ -102,6 +103,7 @@ export interface ContextoDosRascunhos {
   readonly measurementIndicatorRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>
   readonly mostrarPontaPuxada: (ancoras: readonly Point[], ponta: Point) => void
   readonly onRoomCreatedRef: RefObject<((regionId: string) => void) | undefined>
+  readonly porForma: Pick<PorForma, 'cancelar' | 'quantosCantos' | 'pega' | 'fechar'>
   readonly openNameEditor: (next: NameEditorState) => void
   readonly pontasDaLinhaLivre: (pontos: Point[], soltos: readonly Point[]) => Point[]
   readonly pontoComGrude: (guiado: { point: Point; guides: SmartGuide[]; }, ancoras: readonly Point[], candidatas: readonly AreaBounds[], event: GuideKeys) => { point: Point; guides: SmartGuide[]; }
@@ -160,6 +162,8 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (ctx.gesto.mode === 'painting-caverna') ctx.gesto.mode = 'idle'
     ctx.gestoDoRelevo.cancelar()
     if (ctx.gesto.mode === 'painting-relevo') ctx.gesto.mode = 'idle'
+    ctx.porForma.cancelar()
+    if (ctx.gesto.mode === 'painting-forma') ctx.gesto.mode = 'idle'
     // Muro de fogo: idem — o traço cancelado não vira muro.
     ctx.gestoDoMuroDeFogo.cancelar()
     if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gesto.mode = 'idle'
@@ -359,6 +363,12 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     ctx.esconderPontaPuxada()
   }
 
+  /** O contorno fechado que já vem pronto (`porForma.ts`) vira paredes, com o mesmo encontro das vizinhas. */
+  const commitFreeWalls = (pontos: Point[]) => {
+    const { wallKind, addWalls } = useMapStore.getState()
+    addWalls(buildFreeWallsFromPoints(() => crypto.randomUUID(), pontos, true, wallKind), ctx.vizinhasDoContorno(pontos, true, pontos, []))
+  }
+
   /**
    * Põe a região no mapa — ponto a ponto (duplo clique/Enter) ou retângulo
    * de um arrasto só, os dois caminhos passam por aqui para não existir
@@ -394,12 +404,12 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    *
    * `pontos.length` paredes: uma por aresta, inclusive as inclinadas.
    */
-  const commitFreeRoom = (points: Point[]) => {
+  const commitFreeRoom = (points: Point[], ficaNaMao = false) => {
     const { roomFillColor, regionFillPattern } = useMapStore.getState()
     if (!isValidFreeRoomDraft(points)) return
     const wallIds = points.map(() => crypto.randomUUID())
     const result = buildFreeRoomFromPoints(crypto.randomUUID(), wallIds, points, roomFillColor, regionFillPattern)
-    ctx.addRoomWithNesting(result, ctx.vizinhasDoContorno(points, true, ctx.gesto.regionDraftPoints, ctx.gesto.regionDraftSoltos))
+    ctx.addRoomWithNesting(result, ctx.vizinhasDoContorno(points, true, ficaNaMao ? points : ctx.gesto.regionDraftPoints, ctx.gesto.regionDraftSoltos))
     // Traçado fechado = gesto terminado, volta para Selecionar. As outras
     // Salas são um arrasto só (soltar o botão já termina, e o próximo
     // arrasto é outra sala); esta tem um FIM explícito — Enter ou duplo
@@ -407,19 +417,24 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     // polígono novo: nem dá pra tirar a seleção clicando no vazio, nem dá
     // pra arrastar o que acabou de nascer. `setActiveTool('select')`
     // preserva a seleção (mapStore: "Selecionar mantém"), então o painel
-    // continua no que a pessoa acabou de desenhar.
-    useMapStore.getState().setActiveTool('select')
+    // continua no que a pessoa acabou de desenhar. A sala feita por forma
+    // (`porForma.ts`) é um arrasto, e fica com a ferramenta na mão como as
+    // outras Salas de arrasto.
+    if (!ficaNaMao) useMapStore.getState().setActiveTool('select')
     // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
     ctx.onRoomCreatedRef.current?.(result.region.id)
     if (result.region.room) ctx.openNameEditor({ kind: 'room', regionId: result.region.id, value: result.region.room.name })
   }
 
+  const porPecaDeChao = (shape: FloorShape | null) => {
+    const { floorOp, floorCamada, addFloorPiece } = useMapStore.getState()
+    if (shape) addFloorPiece(comTerreno(pecaNaCamada(buildFloorPiece(crypto.randomUUID(), shape, floorOp), floorCamada), useTerrenoStore.getState()))
+  }
+
   /** Duplo clique ou Enter: vira peça se houver 2+ pontos distintos; sempre limpa o rascunho. */
   const finishCorridor = (forma?: FloorShapeKind) => {
-    const { floorOp, floorCamada, addFloorPiece } = useMapStore.getState()
     // Na troca de forma com o traço aberto, vale a forma em que ele foi feito.
-    const shape = formaDoTraco(ctx.gesto.corridorDraftPoints, forma)
-    if (shape) addFloorPiece(comTerreno(pecaNaCamada(buildFloorPiece(crypto.randomUUID(), shape, floorOp), floorCamada), useTerrenoStore.getState()))
+    porPecaDeChao(formaDoTraco(ctx.gesto.corridorDraftPoints, forma))
     ctx.gesto.corridorDraftPoints = []
     ctx.gesto.caminhoArrastando = false
     ctx.gesto.caminhoPontosNoArrasto = 0
@@ -636,6 +651,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
 
   /** Rascunho feito clique a clique aberto: Região, Área poligonal, Caminho ou Chão corredor. */
   const hasPointDraft = () =>
+    ctx.porForma.quantosCantos() > 0 ||
     ctx.gesto.regionDraftPoints.length > 0 ||
     ctx.gesto.polygonDraftPoints.length > 0 ||
     ctx.gesto.pathDraftPoints.length > 0 ||
@@ -670,9 +686,12 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * um arrasto e simplesmente não têm traçado aberto para fechar.
    */
   const fazTracadoPontoAPonto = (tool: DrawingTool): boolean =>
+    ctx.porForma.quantosCantos() > 0 ||
     tool === 'path' || tool === 'polygon' || tool === 'floor' || tool === 'agua' || tool === 'trilhos' || tool === 'bairro' || tool === 'caverna' || tool === 'relevo' || ctx.usaTracadoPontoAPonto(tool) || (tool === 'mobilia' && tracaMuroDeFogoPontoAPonto())
 
   const contagemDoTracado = (tool: DrawingTool): { tem: number; minimo: number; oQue: string } | null => {
+    // Polígono de qualquer ferramenta (`porForma.ts`).
+    if (ctx.porForma.quantosCantos() > 0 && ctx.porForma.pega(tool)) return { tem: ctx.porForma.quantosCantos(), minimo: PONTOS_DO_POLIGONO, oQue: 'O polígono' }
     if (tool === 'mobilia') {
       // Muro de fogo ponto a ponto (`muroDeFogoNoEditor.ts`): dois cantos já dão um muro.
       const tem = ctx.gestoDoMuroDeFogo.pontosDoTracado()
@@ -767,7 +786,8 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
       return true
     }
 
-    if (tool === 'path') finishPath()
+    if (ctx.porForma.quantosCantos() > 0) ctx.porForma.fechar()
+    else if (tool === 'path') finishPath()
     else if (tool === 'polygon') finishPolygon()
     else if (tool === 'floor') finishCorridor()
     else if (tool === 'agua') ctx.gestoDaAgua.fecharPontoAPonto()
@@ -780,5 +800,5 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     return true
   }
 
-  return { clearDrafts, floorDraftFromDrag, encherAreaFechada, drawCorridorDraft, acrescentarAoCaminho, finishRegion, commitRegion, finishCorridor, finishPolygon, finishPath, drawPathPreview, addPathPoint, showPathPreview, forgetLastPathPoint, drawRegionDraftPreview, cantoDoTracado, mostrarPreviaDoTracado, hasPointDraft, fazTracadoPontoAPonto, fecharTracadoPontoAPonto }
+  return { clearDrafts, floorDraftFromDrag, encherAreaFechada, drawCorridorDraft, acrescentarAoCaminho, finishRegion, commitRegion, commitFreeRoom, commitFreeWalls, porPecaDeChao, finishCorridor, finishPolygon, finishPath, drawPathPreview, addPathPoint, showPathPreview, forgetLastPathPoint, drawRegionDraftPreview, cantoDoTracado, mostrarPreviaDoTracado, hasPointDraft, fazTracadoPontoAPonto, fecharTracadoPontoAPonto }
 }

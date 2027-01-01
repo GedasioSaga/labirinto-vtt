@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react'
+import { Fragment, type ComponentType, type ReactNode } from 'react'
 import type { DrawingTool } from '../../types/tools'
 import { TOOL_SHORTCUTS } from '../../lib/keymap'
 import { CAMADAS_DO_CHAO } from '../../lib/camadasDoChao'
@@ -32,6 +32,9 @@ import { acharMegas, escolherMega } from '../megaestruturas/acharMegas'
 import { Megaestruturas } from '../megaestruturas/Megaestruturas'
 import { MiniaturaDaMega } from '../megaestruturas/MiniaturaDaMega'
 import { MiniaturaDoLugar } from '../lugares/MiniaturaDoLugar'
+import { FazerCom } from '../formaDoTraco/FazerCom'
+import { FORMAS } from '../formaDoTraco/dicas'
+import { useFormaNaMao, type FerramentaComForma } from '../../stores/formaDasFerramentas'
 import { FrestasDoMapa } from './FrestasDoMapa'
 import { TracadoDaParede } from './TracadoDaParede'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
@@ -227,6 +230,9 @@ function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] 
   ]
 }
 
+/** As ferramentas de canto a canto: o "Fazer com" vem logo depois do primeiro grupo delas. As outras o têm nos controles de sempre. */
+const FORMA_DA_FICHA: Partial<Record<DrawingTool, FerramentaComForma>> = { roomFree: 'sala', region: 'regiao' }
+
 function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; variantes: ToolVariantBindings }) {
   const { opcoes, marcada, escolher } = eixoDaVariante(grupo, variantes, iconeDaOpcao)
   // Os 48 objetos não cabem numa grade só: grupos, busca e "Usados há pouco" (pedido de 10/11/2026).
@@ -297,12 +303,16 @@ export function FichaDaFerramenta({ ferramenta, variantes, children }: FichaDaFe
   const paredeSolta = ferramenta === 'roomFree' && variantes?.roomFreeKind.value === 'parede'
   // PENHASCO fora do continente: a dica fala de região, não de costa.
   const penhascoForaDoContinente = useMapStore((s) => ferramenta === 'penhasco' && !isContinente(s.map))
-  const dica = paredeSolta
+  // Com uma das formas novas na mão, a cabeça fala do gesto dela, e não do de sempre.
+  const forma = useFormaNaMao(ferramenta)
+  const comForma = ferramenta === 'floor' ? (variantes?.floorShapeKind.value === 'livre' ? 'chao' : undefined) : FORMA_DA_FICHA[ferramenta]
+  const dica = forma !== null ? FORMAS[forma].dica : paredeSolta
     ? DICA_DA_FICHA_SALA_LIVRE_PAREDE
     : penhascoForaDoContinente
       ? DICA_DA_FICHA_PENHASCO_FORA_DO_CONTINENTE
       : (DICAS_DA_FICHA[ferramenta] ?? '')
   const grupos = variantes === undefined ? [] : variantesDaFicha(ferramenta).filter((grupo) => grupoValeAgora(grupo, variantes))
+  const depoisDe = ferramenta === 'floor' ? 'floorShapeKind' : grupos[0]?.storeKey
   const nota = NOTAS_DA_FICHA[ferramenta]
   return (
     <div className="lb-ficha-ferramenta">
@@ -317,7 +327,13 @@ export function FichaDaFerramenta({ ferramenta, variantes, children }: FichaDaFe
       <div className="gr-ficha gr-ficha--plana">
         <div className="gr-ficha__dentro">
           {ferramenta === 'wall' && <TracadoDaParede />}
-          {variantes !== undefined && grupos.map((grupo) => <CampoDaVariante key={`${grupo.storeKey}:${grupo.label}`} grupo={grupo} variantes={variantes} />)}
+          {comForma !== undefined && grupos.length === 0 && <FazerCom ferramenta={comForma} comTamanho />}
+          {variantes !== undefined && grupos.map((grupo) => (
+            <Fragment key={`${grupo.storeKey}:${grupo.label}`}>
+              <CampoDaVariante grupo={grupo} variantes={variantes} />
+              {comForma !== undefined && grupo.storeKey === depoisDe && <FazerCom ferramenta={comForma} comTamanho />}
+            </Fragment>
+          ))}
           {children}
           {nota !== undefined && <Nota ir={IR_DA_NOTA[ferramenta]}>{nota}</Nota>}
           {ferramenta === 'floor' && (

@@ -32,7 +32,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     unsubscribeSeloAberto, unsubscribeCassino, unsubscribeShapes, unsubscribeSistemas, unsubscribeStraightenGhost, unsubscribeTelhados,
     unsubscribeTerritorio, unsubscribeTokens, unsubscribeTravelLinks, unsubscribeVidaDasFichas,
     unsubscribeVistaDosMoveis, unsubscribeSombras, wallsGraphics, zoomDaRoda } = cena
-  const { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
+  const { desligarMenuDaParede, desligarSinalDeGesto, desligarTrocaDeForma, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
     unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribeModoDaCaverna, unsubscribeModoDoRelevo, unsubscribePisoDoRascunho,
     unsubscribeRascunhoDaZona } = ligado
@@ -122,6 +122,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribePisoDoRascunho()
   unsubscribeRascunhoDaZona()
   desligarSinalDeGesto()
+  desligarTrocaDeForma.forEach((desligar) => desligar())
   // Os nós criados pela pilha soltam os renderers deles (portas, móveis, luzes).
   pilha.destruir()
   // Antes do app.destroy: os gradientes de luz não são filhos da cena.
