@@ -23,6 +23,7 @@ import { comAIlha, comAsAssinaturas, medidaDoMar, prendeOGiro } from './mar/ilha
 import { ehOCanal, marComTerra, obstaculosDoCampo, obstaculosDoMapa } from './obstaculos'
 import { comAsMuralhas, comAsPortas, type PortasDoGesto } from './portoes'
 import { ESCOLHAS_DA_CIDADE } from './pronta/escolhas'
+import { semMarcaNaPecaNova } from './pecasDaPraca'
 import { aindaEComoNasceu, marcaDaCidade } from './pronta/lugar'
 import { enfeitesDoImperio } from './imperio/escolhas'
 import { mesmasObras } from './imperio/pilhasDaCidade'
@@ -279,7 +280,8 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   const casas = eramAbertas.size === 0 ? resposta.cidade.casas : resposta.cidade.casas.filter((c) => !eramAbertas.has(c[N]))
   const abertas = casasAbertas(map)
   const antiga = map.cidade?.pronta
-  const { mar, luzes, ruasAcesas, corDaHora, construtor, tirado } = map.cidade ?? {}
+  const { mar, luzes, ruasAcesas, corDaHora, construtor } = map.cidade ?? {}
+  const tirado = semMarcaNaPecaNova(map.cidade?.tirado, map.cidade?.bairros ?? [], resposta.cidade.bairros, resposta.cidade.estilo)
   const nova = resposta.ilha === undefined ? resposta.cidade : { ...resposta.cidade, bairros: comAsAssinaturas(resposta.cidade.bairros, doMapa.floor, floor) }
   const comLuzes = luzes === undefined && ruasAcesas === undefined && corDaHora === undefined ? nova : { ...nova, ...(luzes === undefined ? {} : { luzes }), ...(ruasAcesas === undefined ? {} : { ruasAcesas }), ...(corDaHora === undefined ? {} : { corDaHora }) }
   // Trocar a cara da cidade do botão não a faz do mestre: a próxima ainda pode tomar o lugar dela, e repetir esta traz a cara de agora.

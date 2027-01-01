@@ -499,7 +499,7 @@ function apagarIlha(cena: CenaDaCidade, { em, marcos }: ApagarIlha & Pick<OQueOM
   })
   const soltas = terras.todas.filter((t) => t.ehIlha).length > 2 ? [...vizinhas].filter((t) => !ligadas(t)).length : 0
   const nota = `Ilha apagada.${soltas === 0 ? '' : soltas === 1 ? ' Uma ilha ficou sem ligação: puxe uma rua até ela.' : ` ${soltas} ilhas ficaram sem ligação: puxe uma rua até elas.`}`
-  return { ...semMudar(r.cena, ...caminhosNaAgua(cena, r.cena)), obras: r.obras, ruasQueSaem: [...dela.inteiras, ...acabam], sairam: dela.casas.size, ilha: { ...aneis, terras: anotadas, eram: margensDe(daVez), pedras: [], ruas: [], ligam, saem: marcos.filter((m) => terras.donoDe(m.x, m.y, 3) === ilha), marcos: [], nota } }
+  return { ...semMudar(r.cena, ...caminhosNaAgua(cena, r.cena)), obras: r.obras, ruasQueSaem: [...dela.inteiras, ...acabam], sairam: dela.casas.size, ilha: { ...aneis, terras: anotadas, eram: margensDe(daVez), sumiu: true, pedras: [], ruas: [], ligam, saem: marcos.filter((m) => terras.donoDe(m.x, m.y, 3) === ilha), marcos: [], nota } }
 }
 
 export function fazerGestoNaIlha(cena: CenaDaCidade, gesto: GestoNaIlha): ResultadoDoGesto {
