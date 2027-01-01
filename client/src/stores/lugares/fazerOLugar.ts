@@ -1,11 +1,12 @@
 /** PÔR E MUDAR UM LUGAR PRONTO: o gesto inteiro, do pedido ao recado que a tela mostra. A conta mora em `regras/lugares/` e a gravação em `mapa/fatiaDosLugares.ts`. */
 import { oQuePrende } from '../../regras/lugares/cadeado'
 import { SEM_ESPACO } from '../../regras/lugares/montar'
+import { NOME_DO_TIPO } from '../../regras/lugares/nomes'
 import { cidadeDaCena } from '../../regras/populacao/quemE'
-import type { EscolhasDoLugar, TipoDeLugar } from '../../types/mapa/lugares'
+import type { EscolhasDoLugar, HoraDoLugar, TipoDeCena, TipoDeLugar } from '../../types/mapa/lugares'
 import { useAdventureStore } from '../adventureStore'
 import { useFerramentaDosLugares } from '../ferramentaDosLugares'
-import type { LugarFeito } from '../mapa/fatiaDosLugares'
+import type { CantoDoMapa, LugarFeito, PontoDoMapa } from '../mapa/fatiaDosLugares'
 import { contarEGravar } from '../mapa/levasNaTela'
 import { useMapStore } from '../mapStore'
 import { cenaAbertaDaVida } from '../vidaStore'
@@ -44,19 +45,25 @@ export function trocarOLugar(id: string, tipo: TipoDeLugar, muda: Partial<Pick<E
   return true
 }
 
-/** Põe o lugar das escolhas da tela no terreno livre mais perto de `alvo` (px de mundo). O próximo do mesmo tipo já sai diferente. */
-export async function porOLugar(alvo: { readonly x: number; readonly y: number }, nomeDoTipo: string): Promise<void> {
-  const { escolhas, nome, sortearOutra, nomear, escolher } = useFerramentaDosLugares.getState()
+/** Põe um lugar, ou uma cena pronta: ele já nasce escolhido na lista, e a câmera o mostra inteiro. */
+export async function porEsteLugar(escolhas: EscolhasDoLugar, onde: PontoDoMapa | CantoDoMapa, nome = ''): Promise<void> {
   const { adiantarLugar, porLugar } = useMapStore.getState()
   const zona = zonaDoParque()
   const dados = { ...(nome.trim() === '' ? {} : { nome: nome.trim() }), ...(zona === undefined ? {} : { zona }) }
-  await contarEGravar(() => adiantarLugar(escolhas, alvo, dados), () => {
-    const feito = porLugar(escolhas, alvo, dados, true)
-    if (feito !== null && feito !== 'semEspaco') {
-      sortearOutra()
-      nomear('')
-      escolher(feito.lugar.id)
-    }
-    contar(feito, escolhas.tipo, `${nomeDoTipo} no mapa. Ctrl+Z tira tudo.`)
+  await contarEGravar(() => adiantarLugar(escolhas, onde, dados), () => {
+    const feito = porLugar(escolhas, onde, dados, true)
+    if (feito !== null && feito !== 'semEspaco') useFerramentaDosLugares.getState().escolher(feito.lugar.id)
+    contar(feito, escolhas.tipo, `${NOME_DO_TIPO[escolhas.tipo]} no mapa. Ctrl+Z tira tudo.`)
   })
 }
+
+/** O lugar das escolhas da tela, no terreno livre mais perto de `alvo` (px de mundo). O próximo do mesmo tipo já sai diferente. */
+export async function porOLugar(alvo: PontoDoMapa): Promise<void> {
+  const { escolhas, nome, sortearOutra, nomear } = useFerramentaDosLugares.getState()
+  await porEsteLugar(escolhas, alvo, nome)
+  sortearOutra()
+  nomear('')
+}
+
+/** A cena pronta dos botões da ferramenta Chão. */
+export const porACena = (tipo: TipoDeCena, hora: HoraDoLugar, alvo: PontoDoMapa): Promise<void> => porEsteLugar({ ...useFerramentaDosLugares.getState().escolhas, tipo, hora }, alvo)

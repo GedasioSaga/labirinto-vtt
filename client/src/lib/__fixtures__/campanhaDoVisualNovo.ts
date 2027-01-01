@@ -498,6 +498,12 @@ const LUGAR_DO_FRIO: LugarNoMapa = {
   x: 11 * CASA, y: 2 * CASA, largura: 6 * CASA, altura: 8 * CASA, pecas: [{ tipo: 'sala', id: 'r_casa_nevada' }, { tipo: 'objeto', id: 'p_gerador_do_frio' }],
 }
 
+/** Uma cena pronta na lista, com tudo o que só ela guarda. */
+const CENA_DA_COSTA: LugarNoMapa = {
+  id: 'cena_da_costa', tipo: 'baseDeTransmissao', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: 31, hora: 'noite', nome: 'Vigia da costa', dentro: ['lugar_do_frio'], pos: ['fundo', 'hora', 'ar'], cresceu: { de: [30, 20], para: [60, 46] },
+  x: 2 * CASA, y: 2 * CASA, largura: 60 * CASA, altura: 46 * CASA, pecas: [{ tipo: 'agua', id: 'mar_do_farol' }, { tipo: 'risco', id: 'risco_da_costa' }],
+}
+
 export function cenaDoFarol(): MapData {
   return {
     ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA),
@@ -510,7 +516,7 @@ export function cenaDoFarol(): MapData {
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
     props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO, GERADOR_DO_FRIO],
     regions: [CASA_NEVADA],
-    lugares: [LUGAR_DO_FRIO],
+    lugares: [LUGAR_DO_FRIO, CENA_DA_COSTA],
     pins: [ALAVANCA_SEM_AVISO, TESOURO_NO_FAROL],
     pinosDoMapa: { grupos: { segredos: { oculto: true }, comercio: { semEles: true } }, semMontes: true },
     trilhasDePinos: [{ id: 'trilha_do_farol', nome: 'As luzes do farol', cor: '#4d8a93', mostrar: 'conta', passos: [{ pinId: ALAVANCA_SEM_AVISO.id, n: 2 }, { pinId: TESOURO_NO_FAROL.id, n: 3 }] }],

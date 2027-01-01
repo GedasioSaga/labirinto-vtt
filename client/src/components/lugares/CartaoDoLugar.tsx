@@ -7,7 +7,7 @@ import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/
 import { COM_GENTE, refazerOLugar, trocarOLugar } from '../../stores/lugares/fazerOLugar'
 import { irAte } from '../../stores/lugares/naTela'
 import { useMapStore } from '../../stores/mapStore'
-import type { EscolhasDoLugar, LugarNoMapa } from '../../types/mapa/lugares'
+import { ehCena, type EscolhasDoLugar, type LugarNoMapa } from '../../types/mapa/lugares'
 import { CamposDoLugar, escolhasNaFrase } from './CamposDoLugar'
 
 /**
@@ -59,6 +59,11 @@ export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
       },
     })
   }
+  /** Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. A cena pronta tem um só, e volta a ele. */
+  const refazerDeNovo = (): void =>
+    ehCena(lugar.tipo)
+      ? refazer({}, 'Refazer põe de novo', `${nome} de novo, como nasceu.`)
+      : refazer({ semente: Math.floor(Math.random() * TETO_DA_SEMENTE_DO_LUGAR) }, 'Refazer sorteia outro arranjo para', `${nome} de novo, com outro arranjo.`)
   const refazerMudando = (muda: Partial<EscolhasDoLugar>): void => refazer(muda, 'Mudar isto refaz', `${nome}: ${escolhasNaFrase(lugar.tipo, muda)}.`)
   function trocar({ cor, gente }: Partial<EscolhasDoLugar>): void {
     const muda = { ...(cor === undefined ? {} : { cor }), ...(gente === undefined ? {} : { gente }) }
@@ -112,8 +117,7 @@ export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
         <div className="lb-lugares__botoes lb-lugares__botoes--do-mapa">
           <button type="button" className="lb-btn" aria-label={`Ir até ${nome}`} onClick={() => irAte(lugar)}>Ir</button>
           <button type="button" className="lb-btn" aria-label={`Mudar ${nome}`} aria-expanded={aberto} onClick={() => escolher(aberto ? null : lugar.id)}>Mudar</button>
-          {/* Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. */}
-          <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} onClick={() => refazer({ semente: Math.floor(Math.random() * TETO_DA_SEMENTE_DO_LUGAR) }, 'Refazer sorteia outro arranjo para', `${nome} de novo, com outro arranjo.`)}>Refazer</button>
+          <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} onClick={refazerDeNovo}>Refazer</button>
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} onClick={tirar}>Tirar</button>
         </div>
       )}

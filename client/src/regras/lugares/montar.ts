@@ -12,7 +12,8 @@ import { criarMovel } from '../../lib/mobilia'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import type { Agua, Carimbo, FloorPiece, FloorShape, MapData, Prop, Region, TipoMobilia, Wall } from '../../types/map'
 import type { AreaDeGente } from '../../types/mapa/vida'
-import { ehDoDieselpunk, ehDoFrostpunk, PECAS_DO_LUGAR, temEstado, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type PecaDoLugar, type TipoDePasseio, type TipoDePecaDoLugar } from '../../types/mapa/lugares'
+import { ehCena, ehDoDieselpunk, ehDoFrostpunk, PECAS_DO_LUGAR, temEstado, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type LugarNoMapa, type PecaDoLugar, type TipoDePasseio, type TipoDePecaDoLugar } from '../../types/mapa/lugares'
+import { LADOS_DA_CENA } from '../cenaPronta/lados'
 import { distanciaAoTrecho, type Ponto } from '../cidade/contas'
 import { manchaDasCasas } from '../populacao/rua/mancha'
 import { plantaDaIndustria } from '../dieselpunk/plantas'
@@ -68,7 +69,11 @@ const DA_ESCOLHA: Readonly<Record<GenteDoLugar, number>> = { nenhuma: 0, pouca: 
 const DE_FRENTE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['rodaGigante', 'torreDoRelogio'])
 const COM_LETREIRO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['portalDoPasseio', 'letreiroDeco', 'placarDoEstadio'])
 
+/** A cena pronta não tem planta (`cenaPronta/cenas.ts` a levanta): daqui só sai o terreno dela. */
+const terrenoDaCena = ([largura, altura]: Ponto): PlantaDoLugar => ({ largura, altura, chaos: [], salas: [], muros: [], portas: [], objetos: [], arvores: [], aguas: [], gente: [], entrada: [largura / 2, altura], visitas: [] })
+
 export function plantaDoLugar({ tipo, tamanho, semente, chamines, estado, hora, neve, calor }: Omit<EscolhasDoLugar, 'cor' | 'entrada' | 'gente'>): PlantaDoLugar {
+  if (ehCena(tipo)) return terrenoDaCena(LADOS_DA_CENA[tipo])
   if (ehDoDieselpunk(tipo)) return plantaDaIndustria({ tipo, tamanho, semente, chamines, estado, hora })
   return ehDoFrostpunk(tipo) ? plantaDoFrio({ tipo, tamanho, semente, estado, hora, neve, calor }) : PLANTAS[tipo](tamanho, semente)
 }
@@ -247,6 +252,9 @@ function genteDaPlanta(planta: PlantaDoLugar, { gente, tamanho, entrada }: Escol
   })
 }
 
+/** Onde pôr: no livre mais perto de `alvo` (px de mundo), ou com o canto exatamente em `em` (em casas). `noMar` = a praia ali está na beira de um mar do mapa. */
+export type OndePor = { readonly alvo: { readonly x: number; readonly y: number } } | { readonly em: Ponto; readonly noMar?: boolean }
+
 export interface LugarPosto {
   readonly map: MapData
   readonly lugar: LugarNoMapa
@@ -270,7 +278,7 @@ function oQueNaoCoube({ chamines }: EscolhasDoLugar, planta: PlantaDoLugar, luga
 }
 
 /** Onde o lugar cai: no livre mais perto; sem ele, no lado novo do mapa, à direita ou embaixo. */
-function ondeCai(map: MapData, piso: number, lados: Ponto, alvo: Ponto, outrosPisos: readonly number[]): { readonly em: Ponto; readonly cresceu: boolean } | null {
+export function ondeCai(map: MapData, piso: number, lados: Ponto, alvo: Ponto, outrosPisos: readonly number[]): { readonly em: Ponto; readonly cresceu: boolean } | null {
   const livre = terrenoLivre(map, piso, lados, alvo, outrosPisos)
   if (livre !== null) return { em: livre, cresceu: false }
   const [w, h] = lados
@@ -280,7 +288,7 @@ function ondeCai(map: MapData, piso: number, lados: Ponto, alvo: Ponto, outrosPi
 }
 
 /** O mapa com o lugar no terreno livre mais perto de `alvo` (px de mundo), ou exatamente em `em` (casas); `null` = não cabe em mapa nenhum. */
-export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar, onde: { readonly alvo: { readonly x: number; readonly y: number } } | { readonly em: Ponto }, novoId: () => string, { nome, ...herdado }: Herdado = {}): LugarPosto | null {
+export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar, onde: OndePor, novoId: () => string, { nome, ...herdado }: Herdado = {}): LugarPosto | null {
   const planta = plantaDoLugar(escolhas)
   if (escolhas.tipo === 'praia' && 'alvo' in onde) {
     const beira = naBeiraDoMar(map, piso, escolhas.tamanho, (entrada) => ladosDoLugar(planta, entrada), [onde.alvo.x / map.grid, onde.alvo.y / map.grid], escolhas.entrada)
@@ -288,12 +296,12 @@ export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar,
   }
   const cai = 'em' in onde ? { em: onde.em, cresceu: false } : ondeCai(map, piso, ladosDoLugar(planta, escolhas.entrada), [onde.alvo.x / map.grid, onde.alvo.y / map.grid], (planta.andares ?? []).map((a) => piso + a.desnivel))
   if (cai === null) return null
-  const feito = levantar(map, piso, escolhas, planta, cai.em, { id: novoId(), nome: nome ?? nomeDoLugar(escolhas.tipo, escolhas.semente), ...herdado }, novoId)
+  const feito = levantar(map, piso, escolhas, planta, cai.em, { id: novoId(), nome: nome ?? nomeDoLugar(escolhas.tipo, escolhas.semente), ...herdado, ...('em' in onde && onde.noMar === true ? { noMar: true } : {}) }, novoId)
   return { ...feito, avisos: [...(cai.cresceu ? [O_MAPA_CRESCEU] : []), ...oQueNaoCoube(escolhas, planta, feito.lugar)] }
 }
 
-/** O nome que está no letreiro agora: é ele que manda, porque o mestre também o muda na ficha do objeto. */
-export const nomeNaPlaca = (map: MapData, lugar: LugarNoMapa): string => map.props.find((p) => p.id === lugar.placa)?.luminoso?.texto ?? nomeDoLugar(lugar.tipo, lugar.semente)
+/** O nome que está no letreiro agora: é ele que manda, porque o mestre também o muda na ficha do objeto. A cena pronta não tem letreiro, e guarda o dela. */
+export const nomeNaPlaca = (map: MapData, lugar: LugarNoMapa): string => lugar.nome ?? map.props.find((p) => p.id === lugar.placa)?.luminoso?.texto ?? nomeDoLugar(lugar.tipo, lugar.semente)
 
 /** O que muda jogando, sem ninguém mexer no lugar: o andar do elevador, onde o trem está e a corrida que está correndo. */
 const DO_JOGO: Readonly<Partial<Record<TipoDePecaDoLugar, readonly string[]>>> = { plataforma: ['atual', 'viagem'], trem: ['pos', 'sentido', 'trilho'], objeto: ['largada'] }
@@ -314,9 +322,17 @@ function semOsIds(peca: object, tipo: TipoDePecaDoLugar): object {
 const emOrdem = (_campo: string, valor: unknown): unknown =>
   isRecord(valor) ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => (a < b ? -1 : 1))) : typeof valor === 'number' ? Math.round(valor * 100) / 100 : valor
 
+/** Os dois valores dizem a mesma coisa, seja qual for a ordem dos campos. */
+export const mesmoValor = (a: unknown, b: unknown): boolean => JSON.stringify(a, emOrdem) === JSON.stringify(b, emOrdem)
+
+/** As listas do mapa em que moram as peças dos lugares. */
+export const listasDasPecas = (m: MapData): Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> => ({
+  chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [], escada: m.stairs, plataforma: m.plataformas ?? [], trilho: m.trilhos ?? [], trem: m.trens ?? [], risco: m.barranco?.riscos ?? [],
+})
+
 /** Acha cada peça da lista do lugar no mapa; `undefined` = ela não está mais lá. */
 export function achadorDePecas(m: MapData): (peca: PecaDoLugar) => { readonly id: string } | undefined {
-  const porTipo: Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> = { chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [], escada: m.stairs, plataforma: m.plataformas ?? [], trilho: m.trilhos ?? [], trem: m.trens ?? [] }
+  const porTipo = listasDasPecas(m)
   const achadas = new Map(PECAS_DO_LUGAR.map((qual) => [qual, new Map(porTipo[qual].map((peca) => [peca.id, peca]))]))
   return ({ tipo, id }) => achadas.get(tipo)?.get(id)
 }

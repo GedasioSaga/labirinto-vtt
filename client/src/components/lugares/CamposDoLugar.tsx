@@ -1,11 +1,11 @@
 import { corDaTinta, TINTAS_DA_INDUSTRIA } from '../../regras/dieselpunk/cores'
 import { corDoPano, TINTAS_DO_LUGAR } from '../../regras/lugares/cores'
-import { CORES_DO_LUGAR, ehDoFrostpunk, temEstado, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type TamanhoDoLugar, type TipoDeLugar } from '../../types/mapa/lugares'
+import { CORES_DO_LUGAR, ehCena, ehDoFrostpunk, temEstado, type EntradaDoLugar, type EscolhasDoLugar, type GenteDoLugar, type TamanhoDoLugar, type TipoDeLugar } from '../../types/mapa/lugares'
 import { emQuadrados, Escolha } from '../cidade/Escolha'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
-import { EscolhasDaIndustria, NOME_DA_HORA, NOME_DO_ESTADO } from './EscolhasDaIndustria'
+import { EscolhasDaIndustria, HORAS, NOME_DA_HORA, NOME_DO_ESTADO } from './EscolhasDaIndustria'
 import { EscolhasDoFrostpunk, NOME_DA_NEVE, NOME_DO_ESTADO_NO_FRIO } from './EscolhasDoFrostpunk'
-import { AO_LADO_DA_COR, temaDoTipo } from './temas'
+import { AO_LADO_DA_COR, O_QUE_TRAZ, temaDoTipo } from './temas'
 
 /** AS ESCOLHAS DE UM LUGAR PRONTO, as mesmas antes de pôr e no cartão do lugar que já está no mapa: tamanho, cor, entrada, gente e o que cada tema tem. */
 
@@ -19,6 +19,7 @@ const nomeEntre = <T,>(opcoes: readonly { readonly id: T; readonly nome: string 
 
 /** As escolhas dadas, numa linha só e em minúsculas: "médio, vinho, entrada embaixo, gente média". */
 export function escolhasNaFrase(tipo: TipoDeLugar, escolhas: Partial<EscolhasDoLugar>): string {
+  if (ehCena(tipo)) return NOME_DA_HORA[escolhas.hora ?? 'dia'].toLocaleLowerCase('pt-BR')
   const { tamanho, cor, entrada, gente, estado, neve, hora } = escolhas
   return [
     ...(tamanho === undefined ? [] : [nomeEntre(TAMANHOS, tamanho)]),
@@ -43,6 +44,15 @@ interface CamposDoLugarProps {
 
 export function CamposDoLugar({ escolhas, mudar, jaPosto }: CamposDoLugarProps) {
   const tema = temaDoTipo(escolhas.tipo)
+  // A cena pronta é feita à mão: dela só se troca a hora.
+  if (ehCena(escolhas.tipo) || tema === 'cenas') {
+    return (
+      <>
+        <Escolha rotulo="Hora" opcoes={HORAS} valor={escolhas.hora ?? 'dia'} aoEscolher={(hora) => mudar({ hora })} />
+        {jaPosto !== true && ehCena(escolhas.tipo) && <p className="lb-field__hint">{O_QUE_TRAZ[escolhas.tipo]}</p>}
+      </>
+    )
+  }
   const industria = temEstado(escolhas.tipo)
   const tintas = tintasDoTipo(escolhas.tipo)
   return (
