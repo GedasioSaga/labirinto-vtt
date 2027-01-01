@@ -10,7 +10,7 @@
  */
 import { noTamanhoComOsDeCima, selecaoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import { aguaTrancada } from '../../regras/relevo/aguaTrancada'
-import type { CamadaId, MapData } from '../../types/map'
+import type { BrilhoDoAbismo, CamadaId, MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { ficaEmCima } from '../doMobilia/catalogo'
@@ -26,6 +26,8 @@ export type MudancaEmMassa =
   | { readonly tipo: 'cor'; readonly cor: string | null }
   /** As duas tintas, só nos objetos que pintam (`lib/mobilia/pinturaDoObjeto.ts`). */
   | { readonly tipo: 'pintura'; readonly pintura: PinturaDoObjeto }
+  /** Só nos abismos; `null` = sem brilho. */
+  | { readonly tipo: 'brilho'; readonly brilho: BrilhoDoAbismo | null }
   /** 0,1 a 10, em volta do centro de cada item. */
   | { readonly tipo: 'tamanho'; readonly fator: number }
   | { readonly tipo: 'cadeado'; readonly travado: boolean }
@@ -45,6 +47,10 @@ export interface ResumoDosVarios {
   readonly soltosComCor: number
   readonly comTamanho: number
   readonly soltosComTamanho: number
+  /** O tamanho de todos eles é só a largura (rios e trilhos). */
+  readonly soLargura: boolean
+  /** O brilho dos abismos escolhidos; `null` = nenhum abismo. */
+  readonly brilho: BrilhoDoAbismo | 'nenhum' | 'misturado' | null
   /** Quantos entram na conta do cadeado: a ficha de jogador solta não entra. */
   readonly comCadeado: number
   readonly travados: number
@@ -92,6 +98,12 @@ function pinturaDosVarios(map: MapData, selecao: SelectionSet): ResumoDosVarios[
   return agora === null ? null : { agora, quantos: queDaoCor.length, soltos: soltos.length, primeiro: queDaoCor[0]?.mobilia }
 }
 
+function brilhoDosVarios(map: MapData, selecao: SelectionSet): ResumoDosVarios['brilho'] {
+  const ids = new Set(selecao.filter((s) => s.kind === 'abismo').map((s) => s.id))
+  const [brilho, ...outros] = new Set((map.abismos ?? []).filter((a) => ids.has(a.id)).map((a) => a.brilho ?? ('nenhum' as const))) // `as const`: o nome, e não um texto qualquer
+  return brilho === undefined ? null : outros.length > 0 ? 'misturado' : brilho
+}
+
 /** O item com a mudança, ou o MESMO item quando o tipo não a aceita, o cadeado o segura ou nada mudou. */
 function comAMudanca<T>(map: MapData, item: T, regra: RegraDoTipo<T>, mudanca: MudancaEmMassa): T {
   if (map.lockedLayers.length > 0 && regra.camadaQueSegura(map, item) !== null) return item
@@ -102,6 +114,7 @@ function comAMudanca<T>(map: MapData, item: T, regra: RegraDoTipo<T>, mudanca: M
     return cor === undefined || !cor.aceita(item) || (mudanca.cor === null && !cor.temFabrica) ? item : cor.com(item, mudanca.cor)
   }
   if (mudanca.tipo === 'pintura') return regra.pintura?.(item, mudanca.pintura) ?? item
+  if (mudanca.tipo === 'brilho') return regra.brilho?.(item, mudanca.brilho) ?? item
   if (!Number.isFinite(mudanca.fator)) return item
   const fator = Math.min(FATOR_MAX, Math.max(FATOR_MIN, mudanca.fator))
   return regra.tamanho?.aceita(item) === true ? regra.tamanho.com(item, fator, map) : item
@@ -281,6 +294,7 @@ export function resumoDosVarios(map: MapData, selecao: SelectionSet, fichasDeJog
   let soltosComCor = 0
   let comTamanho = 0
   let soltosComTamanho = 0
+  let soLargura = true
   let comCadeado = 0
   let travados = 0
   let jogadoresFora = 0
@@ -295,6 +309,7 @@ export function resumoDosVarios(map: MapData, selecao: SelectionSet, fichasDeJog
     if (travado) travados += 1
     if (regra.tamanho?.aceita(item) === true) {
       comTamanho += 1
+      if (regra.tamanho.ehLargura?.(item) !== true) soLargura = false
       if (!travado) soltosComTamanho += 1
     }
     if (regra.cor === undefined || !regra.cor.aceita(item)) return
@@ -316,6 +331,8 @@ export function resumoDosVarios(map: MapData, selecao: SelectionSet, fichasDeJog
     soltosComCor,
     comTamanho,
     soltosComTamanho,
+    soLargura,
+    brilho: brilhoDosVarios(map, selecao),
     comCadeado,
     travados,
     jogadoresFora,
