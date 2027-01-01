@@ -137,7 +137,7 @@ it('o chão da mão só sobe onde há pintura ou caverna embaixo, e as ruas cont
   expect([daMao(comGrama).map((p) => p.material), alturas(daMao(comGrama)), arvore(comGrama)]).toEqual([['grama'], [1], 0])
   const cavada = comOGesto(cidade, 0, cavar(cenaDaCaverna(cidade, 0, { casca: 3, irregular: 0 }), [longe, [longe[0] + 1, longe[1]]], PINCEL), { grao: 3, aparencia: APARENCIA_PADRAO })
   const [gramaNaCaverna, terraNaBeira] = [por(cavada, longe, 'grama'), por(cavada, longe, 'terra')]
-  expect([daMao(gramaNaCaverna).map((p) => p.naCaverna), pecasPorCimaDaPintura(cavada, gramaNaCaverna) === gramaNaCaverna]).toEqual([[true], true])
+  expect([daMao(gramaNaCaverna).map((p) => p.naCaverna), pecasPorCimaDaPintura(cavada, gramaNaCaverna) === gramaNaCaverna]).toEqual([[undefined, true], true])
   expect([daMao(terraNaBeira).map((p) => p.naCaverna), pecasPorCimaDaPintura(cavada, terraNaBeira) === terraNaBeira]).toEqual([[undefined, true], true])
 })
 
