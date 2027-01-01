@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RegionPoint } from '../../types/map'
 import { areaDoContorno, dentroDoContorno, distanciaAoTrecho, type Ponto } from '../cidade/contas'
-import { contornoDaArea, seCruza } from './contorno'
+import { CANTOS_SEM_PAREDE, contornoDaArea, contornoQueCabe, seCruza } from './contorno'
 import { areaDoTraco, celulasDaArea, type AreaDoTraco } from './formaDoTraco'
 import { mexerNoContorno } from './mexer'
 import { comprimentoDoCaminho, pinceladasQueEnchem, PONTOS_DO_CAMINHO } from './pinceladas'
@@ -52,7 +52,7 @@ describe('a área do gesto vira o dado que a ferramenta guarda', () => {
     expect(comprimentoDoCaminho(pontos) / (raio / 4)).toBeLessThanOrEqual(nome.startsWith('corredor') ? PONTOS_DO_CAMINHO : 3_500)
   })
 
-  it('um contorno só: a mão sem a ponta que sobrou, o pincel com até 96 cantos, e o pincel que soma e tira sem mexer no canto de longe', () => {
+  it('um contorno só: a mão sem a ponta que sobrou, o pincel nos cantos que cabem, e o pincel que soma e tira sem mexer no canto de longe', () => {
     // A mão começa em (0,0), dá a volta e passa 2 quadrados além da linha por onde começou.
     const mao = contornoDaArea(pelaForma('mao', [0, 0], [10, 0], [10, 10], [2, 10], [2, -2]), 50)
     expect(seCruza(mao)).toBe(false)
@@ -60,9 +60,9 @@ describe('a área do gesto vira o dado que a ferramenta guarda', () => {
     expect(seCruza([{ x: 0, y: 0 }, { x: 50, y: 50 }, { x: 50, y: 0 }, { x: 0, y: 50 }])).toBe(true)
 
     const onda = Array.from({ length: 200 }, (_, k): Ponto => [k / 2, 10 + Math.sin(k / 3) * 6])
-    const pincel = contornoDaArea({ tipo: 'pincel', traco: onda, tamanho: 3 }, 50)
+    const pincel = contornoQueCabe({ tipo: 'pincel', traco: onda, tamanho: 3 }, 50, CANTOS_SEM_PAREDE) ?? []
     expect(pincel.length).toBeGreaterThan(20)
-    expect(pincel.length).toBeLessThanOrEqual(96)
+    expect(pincel.length).toBeLessThanOrEqual(CANTOS_SEM_PAREDE)
     expect(seCruza(pincel)).toBe(false)
 
     const sala: RegionPoint[] = [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 500 }, { x: 0, y: 500 }]
@@ -75,5 +75,24 @@ describe('a área do gesto vira o dado que a ferramenta guarda', () => {
     const partida = mexerNoContorno(sala, [{ x: 400, y: -100 }, { x: 400, y: 600 }], 50, true, 50)
     expect(partida.pedacos.map(area).map(Math.round)).toEqual([expect.closeTo(275_000, -3), expect.closeTo(175_000, -3)])
     expect(mexerNoContorno(sala, [{ x: 500, y: 250 }], 75, true, 50)).toMatchObject({ buraco: true })
+  })
+
+  it('o traço comprido do pincel não entorta: ou a beira fica no lugar, ou ele não cabe; e a linha reta é exata', () => {
+    const onda = (comprido: number): Ponto[] => Array.from({ length: comprido * 2 }, (_, k) => [k / 2, 10 + Math.sin(k / 6) * 6])
+    const cabem = [50, 100, 200, 400].map((comprido) => {
+      const traco = onda(comprido)
+      const anel = contornoQueCabe({ tipo: 'pincel', traco, tamanho: 3 }, 50, CANTOS_SEM_PAREDE)
+      for (const [k, a] of (anel ?? []).entries()) {
+        const b = anel?.[(k + 1) % anel.length] ?? a
+        // A beira e o meio de cada lado: a 1,5 quadrado do traço, com um quinto disso de folga.
+        for (const [x, y] of [[a.x, a.y], [(a.x + b.x) / 2, (a.y + b.y) / 2]]) expect(Math.abs(longe([{ pontos: traco }], x / 50, y / 50) - 1.5)).toBeLessThan(0.45)
+      }
+      return anel !== null
+    })
+    expect(cabem).toEqual([true, true, true, false])
+
+    const reta = contornoDaArea({ tipo: 'pincel', traco: [[0, 0], [1000, 1000]], tamanho: 4 }, 50)
+    expect(reta.length).toBeLessThan(30)
+    expect(areaDoContorno(reta.map((p): Ponto => [p.x / 50, p.y / 50])) / (1000 * Math.SQRT2 * 4 + Math.PI * 4)).toBeCloseTo(1, 2)
   })
 })

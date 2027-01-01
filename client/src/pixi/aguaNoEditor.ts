@@ -14,7 +14,7 @@ import { apertoNaLinha, arrastarBolinha, bolinhaNaLinha, bolinhasDaForma, meiosD
 import { aguaRedonda, anelDoRio, raioMinimoDoAnel, tracoComReta } from '../lib/agua/formasRapidas'
 import { escolhaParaGravar, matoDaAguaNova } from '../regras/bordas/escolhaDoMato'
 import { ehOCanal, marComTerra } from '../regras/cidade/obstaculos'
-import { contornoDaArea } from '../regras/formaDoTraco/contorno'
+import { CANTOS_SEM_PAREDE, contornoQueCabe, TRACO_COMPRIDO } from '../regras/formaDoTraco/contorno'
 import { fazerNaCidade } from '../stores/cidade/fazerACidade'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
 import { aguaOuAreiaNoPonto, marDebaixo, pintandoOFundo, pintarAreia, tracoAoVivo, type AreiaAoVivo, type MarDoTraco } from './areiaNoEditor'
@@ -647,7 +647,9 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
   function criarDoPincel(traco: readonly RegionPoint[], raio: number): void {
     const casa = grid()
     const area = { tipo: 'pincel', traco: traco.map((p) => [p.x / casa, p.y / casa] as const), tamanho: (raio * 2) / casa } as const
-    criarDaMao(contornoDaArea(area, casa))
+    const contorno = contornoQueCabe(area, casa, CANTOS_SEM_PAREDE)
+    if (contorno === null) dep.avisar(TRACO_COMPRIDO)
+    else criarDaMao(contorno)
   }
 
   function criarRetangulo(de: RegionPoint, ate: RegionPoint): void {

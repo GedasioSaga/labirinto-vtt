@@ -6,19 +6,19 @@ import { aplicarTraco, campoDoContorno, gradeQueCobre, simplificarAnel } from '.
 import { marchingSquares, signedArea } from '../../lib/floorContour'
 import type { RegionPoint } from '../../types/map'
 import { caixaDosPontos, distanciaAoTrecho } from '../cidade/contas'
-import { anelEnxuto } from './contorno'
+import { anelEnxuto, CANTOS_SEM_PAREDE, FOLGA_NO_PINCEL } from './contorno'
 
 export interface ContornoMexido {
   /** Os pedaços que sobraram, do maior para o menor; vazio = o pincel tirou tudo. */
   readonly pedacos: RegionPoint[][]
   /** O pincel abriu um buraco no meio, que o contorno não guarda. */
   readonly buraco: boolean
+  /** O contorno novo tem cantos demais, e perder algum entortaria a área: nada a gravar. */
+  readonly comprido: boolean
 }
 
 /** Farelo menor que isto, em quadrados, não conta nem como pedaço nem como buraco. */
 const PEDACO_QUE_CONTA = 0.5
-/** O contorno mexido muitas vezes tem mais recortes que o recém-criado. */
-const CANTOS_DO_MEXIDO = 240
 
 /** A grade come a quina do canto: onde o pincel não chegou, o canto de antes volta ao lugar. */
 function comOsCantosDeAntes(anel: readonly RegionPoint[], antes: readonly RegionPoint[], intocado: (p: RegionPoint) => boolean, perto: number): RegionPoint[] {
@@ -33,7 +33,7 @@ function comOsCantosDeAntes(anel: readonly RegionPoint[], antes: readonly Region
 
 /** `anel` com o traço do pincel a mais, ou a menos (`tira`). */
 export function mexerNoContorno(anel: readonly RegionPoint[], traco: readonly RegionPoint[], raio: number, tira: boolean, grid: number): ContornoMexido {
-  if (anel.length < 3 || traco.length === 0) return { pedacos: [anel.slice()], buraco: false }
+  if (anel.length < 3 || traco.length === 0) return { pedacos: [anel.slice()], buraco: false, comprido: false }
   const [minX, minY, maxX, maxY] = caixaDosPontos((tira ? anel : [...anel, ...traco]).map((p) => [p.x, p.y] as const))
   const g = gradeQueCobre({ minX, minY, maxX, maxY }, grid, tira ? 0 : raio)
   const valores = campoDoContorno(anel.flatMap((p) => [p.x, p.y]), g, 2 * g.passo)
@@ -48,8 +48,9 @@ export function mexerNoContorno(anel: readonly RegionPoint[], traco: readonly Re
     const a = traco[Math.max(0, k - 1)]
     return distanciaAoTrecho(p.x, p.y, a.x, a.y, b.x, b.y) > raio + 2 * g.passo
   })
-  return {
-    pedacos: deFora.map(({ pontos }) => anelEnxuto(comOsCantosDeAntes(simplificarAnel(pontos, g.passo * 0.6), anel, intocado, 2 * g.passo), grid, CANTOS_DO_MEXIDO)),
-    buraco: deFora.length < aneis.length,
-  }
+  // O contorno que já tinha cantos demais continua podendo mudar: o limite dele é o que ele tinha.
+  const maximo = Math.max(CANTOS_SEM_PAREDE, anel.length)
+  const pedacos = deFora.map(({ pontos }) => anelEnxuto(comOsCantosDeAntes(simplificarAnel(pontos, g.passo * 0.6), anel, intocado, 2 * g.passo), grid, maximo, raio * FOLGA_NO_PINCEL))
+  const cabem = pedacos.filter((p) => p !== null)
+  return { pedacos: cabem, buraco: deFora.length < aneis.length, comprido: cabem.length < pedacos.length }
 }

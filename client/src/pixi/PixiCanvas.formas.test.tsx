@@ -298,6 +298,23 @@ it('a zona escolhida perde e ganha pedaço com o pincel: partir faz duas, buraco
   expect(agora().concealZones.map((z) => z.id)).toEqual(['longa'])
 })
 
+it('a linha do Revelar que atravessa o mapa: a comprida pinta num passo, e a que passa do limite avisa em vez de travar', async () => {
+  await abre('revealBrush')
+  const tudo = [[0, 0], [1000, 0], [1000, 1000], [0, 1000]].map(([x, y]) => ({ x: x * GRADE, y: y * GRADE }))
+  act(() => useMapStore.setState((s) => ({ map: { ...s.map, concealZones: [{ id: 'z', name: 'z', revealed: false, points: tudo }] } })))
+  act(() => useFormaDasFerramentas.getState().escolher('revelar', 'linha'))
+  act(() => useMapStore.setState({ revealBrushWidth: 1 }))
+  const medidas = vi.spyOn(Math, 'hypot')
+  arrasta([[10, 10], [310, 310]])
+  // Varrer a caixa da linha media a distância de milhões de células.
+  expect(medidas.mock.calls.length).toBeLessThan(100_000)
+  const abertas = agora().concealZones[0].unveiledCells?.length ?? 0
+  expect([passos(), abertas > 15_000, abertas < 20_000]).toEqual([1, true, true])
+  act(() => useMapStore.setState({ revealBrushWidth: 4 }))
+  arrasta([[10, 10], [990, 990]])
+  expect([passos(), useToastStore.getState().toasts.length]).toEqual([1, 1])
+})
+
 it('a região escolhida perde e ganha pedaço com o pincel: o lado que não mudou fica com a parede dele, a porta não some, e partir faz duas iguais', async () => {
   await abre('region')
   const { points } = zona('praça', [10, 10])

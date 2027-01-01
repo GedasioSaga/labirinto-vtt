@@ -3,7 +3,7 @@
  * dado de sempre daquela ferramenta (contorno, parede, pincelada, casas), e cada gesto é um Ctrl+Z.
  */
 import type { AreaDoTraco } from '../../../regras/formaDoTraco/formaDoTraco'
-import { contornoDaArea, seCruza } from '../../../regras/formaDoTraco/contorno'
+import { CANTOS_COM_PAREDE, CANTOS_SEM_PAREDE, contornoDaArea, contornoQueCabe, seCruza, TRACO_COMPRIDO } from '../../../regras/formaDoTraco/contorno'
 import { casasNoAnel } from '../../../regras/formaDoTraco/casas'
 import { mexerNoContorno } from '../../../regras/formaDoTraco/mexer'
 import { pinturaPorLugar } from '../../../regras/formaDoTraco/porLugar'
@@ -54,10 +54,10 @@ const INTEIRA = { zona: 'a zona inteira', abismo: 'o abismo inteiro', região: '
 const BURACO_NO_MEIO = 'Isso abriria um buraco no meio, e a área não guarda buraco. Tire a partir da beira.'
 export const CONTORNO_CRUZADO = 'O traço passou por cima dele mesmo. Faça o contorno sem cruzar.'
 
-/** O contorno em px de mundo. O círculo sai com um lado a cada 10 graus: cada canto é uma alça, e numa sala é uma parede. */
-function contorno(area: AreaDoTraco, forma: FormaDaFerramenta): Point[] {
-  const anel = contornoDaArea(area, useMapStore.getState().map.grid)
-  return forma === 'circulo' ? anel.filter((_, k) => k % 2 === 0) : anel
+/** O contorno em px de mundo; `null` = não cabe em `maximo` cantos. O círculo sai com um lado a cada 10 graus: cada canto é uma alça, e numa sala é uma parede. */
+function contorno(area: AreaDoTraco, forma: FormaDaFerramenta, maximo: number): Point[] | null {
+  const anel = contornoQueCabe(area, useMapStore.getState().map.grid, maximo)
+  return forma === 'circulo' && anel !== null ? anel.filter((_, k) => k % 2 === 0) : anel
 }
 
 /**
@@ -102,9 +102,10 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
     tamanho: tamanhoComum,
     encaixa: true,
     fazer(area, feito) {
-      const pontos = contorno(area, feito.forma)
-      if (pontos.length < 3) return
-      if (seCruza(pontos)) ctx.avisar(CONTORNO_CRUZADO)
+      const pontos = contorno(area, feito.forma, tool === 'roomFree' || tool === 'wall' ? CANTOS_COM_PAREDE : CANTOS_SEM_PAREDE)
+      if (pontos === null) ctx.avisar(TRACO_COMPRIDO)
+      else if (pontos.length < 3) return
+      else if (seCruza(pontos)) ctx.avisar(CONTORNO_CRUZADO)
       else fazer(pontos)
     },
     ...mais,
@@ -122,8 +123,9 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
         const { grid } = useMapStore.getState().map
         const antes = anel()
         if (antes === undefined || area.tipo !== 'pincel') return
-        const { pedacos, buraco } = mexerNoContorno(antes, area.traco.map(([x, y]) => ({ x: x * grid, y: y * grid })), (area.tamanho / 2) * grid, tira(alt), grid)
-        if (pedacos.length === 0) ctx.avisar(`O pincel cobriu ${INTEIRA[nome]}. ${comoApagar}`)
+        const { pedacos, buraco, comprido } = mexerNoContorno(antes, area.traco.map(([x, y]) => ({ x: x * grid, y: y * grid })), (area.tamanho / 2) * grid, tira(alt), grid)
+        if (comprido) ctx.avisar(TRACO_COMPRIDO)
+        else if (pedacos.length === 0) ctx.avisar(`O pincel cobriu ${INTEIRA[nome]}. ${comoApagar}`)
         else if (buraco) ctx.avisar(BURACO_NO_MEIO)
         // Somar longe da beira não pode criar outra área calada: o pincel tem de encostar nela.
         else if (!tira(alt) && pedacos.length > 1) ctx.avisar('Comece o pincel dentro da área escolhida, ou encostado nela.')
@@ -204,12 +206,10 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
         encaixa: true,
         tira: (alt) => (useMapStore.getState().revealBrushMode === 'esconder') !== alt,
         fazer(area, { alt }) {
-          const { map, revealBrushMode, paintRevealBrush, paintRevealArea } = useMapStore.getState()
+          const { map, revealBrushMode, paintRevealArea } = useMapStore.getState()
           const modo = (revealBrushMode === 'esconder') !== alt ? 'esconder' : 'revelar'
-          const achou =
-            area.tipo === 'pincel'
-              ? paintRevealBrush(area.traco.map(([x, y]) => ({ x: x * map.grid, y: y * map.grid })), (area.tamanho / 2) * map.grid, modo)
-              : paintRevealArea(contornoDaArea(area, map.grid), modo)
+          // Pela área também na linha: o traço do pincel varre a caixa inteira de cada trecho, e a diagonal do mapa travava a tela.
+          const achou = paintRevealArea(contornoDaArea(area, map.grid), modo)
           if (achou === 'grande') ctx.avisar(AREA_GRANDE)
           else if (!achou && modo === 'revelar') ctx.avisar(AVISO_PINCEL_SEM_ZONA)
         },

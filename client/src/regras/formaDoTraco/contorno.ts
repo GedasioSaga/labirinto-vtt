@@ -10,10 +10,17 @@ import { caixaDosPontos, comprimento, cruzamentoDosTrechos, type Ponto } from '.
 import type { AreaDoTraco } from './formaDoTraco'
 import type { Volta } from './voltas'
 
-/** Cantos demais pesam em toda parede, toda visão e todo arquivo: o contorno perde detalhe até caber aqui. */
-export const CANTOS_DO_CONTORNO = 96
+/** Cantos demais pesam em toda parede, toda visão e todo arquivo. Na sala e na parede, cada canto é uma parede. */
+export const CANTOS_COM_PAREDE = 128
+export const CANTOS_SEM_PAREDE = 240
+/** O que a tela diz quando o traço do pincel não cabe num contorno só. */
+export const TRACO_COMPRIDO = 'Esse traço ficou comprido demais para uma área só. Faça em partes.'
 /** O quanto a beira pode sair do lugar, em quadrados, para perder os pontos que sobram. */
 const FOLGA_DA_BEIRA = 0.12
+/** O mesmo no traço comprido do pincel, em raios dele: mais que isto e o corredor sai torto. */
+export const FOLGA_NO_PINCEL = 0.2
+/** Lados de cada ponta redonda da linha reta. */
+const LADOS_DA_PONTA = 12
 /** A ponta que passou do fecho é tremor; mais que esta fração da volta já é desenho. */
 const PONTA_QUE_SOBRA = 0.2
 
@@ -49,28 +56,53 @@ export function semPontaPassada(volta: Volta): Ponto[] {
   return [...volta]
 }
 
-/** Tira pontos até caber em `maximo`, dobrando a folga a cada volta. */
-export function anelEnxuto(anel: readonly RegionPoint[], grid: number, maximo = CANTOS_DO_CONTORNO): RegionPoint[] {
-  let folga = FOLGA_DA_BEIRA * grid
-  let enxuto = anel.slice()
+const noArquivo = (anel: readonly RegionPoint[]): RegionPoint[] => anel.map((p) => ({ x: arredondar(p.x), y: arredondar(p.y) }))
+
+/** Tira pontos até caber em `maximo`, dobrando a folga a cada volta. `null` = nem com a beira saindo `folgaMaxima` px do lugar cabe. */
+export function anelEnxuto(anel: readonly RegionPoint[], grid: number, maximo: number, folgaMaxima: number): RegionPoint[] | null {
+  const teto = Math.max(folgaMaxima, FOLGA_DA_BEIRA * grid)
+  let [enxuto, folga] = [anel, FOLGA_DA_BEIRA * grid]
   while (enxuto.length > maximo) {
+    if (folga > teto) return null
     enxuto = simplificarAnel(anel, folga)
-    folga *= 2
+    folga = folga < teto ? Math.min(teto, folga * 2) : Infinity
   }
-  return enxuto.map((p) => ({ x: arredondar(p.x), y: arredondar(p.y) }))
+  return noArquivo(enxuto)
 }
 
-/** O contorno da área em px de mundo, com até `maximo` cantos; vazio = não há área. */
-export function contornoDaArea(area: AreaDoTraco, grid: number, { maximo = CANTOS_DO_CONTORNO }: { readonly maximo?: number } = {}): RegionPoint[] {
-  if (area.tipo === 'contorno') {
-    const volta = area.voltas[0] ?? []
-    return anelEnxuto(semPontaPassada(volta).map(([x, y]) => ({ x: x * grid, y: y * grid })), grid, maximo)
-  }
+/** A linha reta com as duas pontas redondas, exata: a conta pela grade, que o traço torto usa, pesa com o mapa inteiro na caixa. */
+function anelDaReta([ax, ay]: Ponto, [bx, by]: Ponto, raio: number): Ponto[] {
+  const rumo = Math.atan2(by - ay, bx - ax)
+  const ponta = (x: number, y: number, de: number): Ponto[] =>
+    Array.from({ length: LADOS_DA_PONTA + 1 }, (_, k): Ponto => {
+      const a = de + (k / LADOS_DA_PONTA) * Math.PI
+      return [x + Math.cos(a) * raio, y + Math.sin(a) * raio]
+    })
+  return [...ponta(bx, by, rumo - Math.PI / 2), ...ponta(ax, ay, rumo + Math.PI / 2)]
+}
+
+/** O contorno como o gesto deu, sem limite de cantos. */
+function anelDoGesto(area: AreaDoTraco, grid: number): RegionPoint[] {
+  const emPx = (volta: Volta): RegionPoint[] => volta.map(([x, y]) => ({ x: x * grid, y: y * grid }))
+  if (area.tipo === 'contorno') return emPx(semPontaPassada(area.voltas[0] ?? []))
+  const semSobra = (anel: readonly RegionPoint[]): RegionPoint[] => simplificarAnel(anel, FOLGA_DA_BEIRA * grid)
+  if (area.traco.length <= 2) return area.traco.length === 0 ? [] : semSobra(emPx(anelDaReta(area.traco[0], area.traco[area.traco.length - 1], area.tamanho / 2)))
   const aneis = contornosDoPincel(area.traco.map(([x, y]) => ({ x: x * grid, y: y * grid })), (area.tamanho / 2) * grid, grid * quadradoDaConta(area.traco, area.tamanho)).map((xy) =>
     Array.from({ length: xy.length / 2 }, (_, k): RegionPoint => ({ x: xy[k * 2], y: xy[k * 2 + 1] })),
   )
-  const deFora = aneis.reduce<RegionPoint[]>((maior, anel) => (signedArea(anel) > Math.max(0, signedArea(maior)) ? anel : maior), [])
-  return anelEnxuto(simplificarAnel(deFora, FOLGA_DA_BEIRA * grid), grid, maximo)
+  return semSobra(aneis.reduce<RegionPoint[]>((maior, anel) => (signedArea(anel) > Math.max(0, signedArea(maior)) ? anel : maior), []))
+}
+
+/** O contorno da área em px de mundo, sem limite de cantos: para quem só enche casas com ele. Vazio = não há área. */
+export function contornoDaArea(area: AreaDoTraco, grid: number): RegionPoint[] {
+  return noArquivo(anelDoGesto(area, grid))
+}
+
+/** O contorno que o mapa guarda, com até `maximo` cantos. `null` = o traço do pincel é comprido demais para caber sem entortar. */
+export function contornoQueCabe(area: AreaDoTraco, grid: number, maximo: number): RegionPoint[] | null {
+  // A volta inteira à mão sempre cabe: os cantos dão conta dela. O pincel tem duas beiras, e uma não pode chegar na outra.
+  const folga = area.tipo === 'pincel' ? (area.tamanho / 2) * FOLGA_NO_PINCEL * grid : Infinity
+  return anelEnxuto(anelDoGesto(area, grid), grid, maximo, folga)
 }
 
 const lado = (a: RegionPoint, b: RegionPoint, p: RegionPoint): number => Math.sign((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x))
