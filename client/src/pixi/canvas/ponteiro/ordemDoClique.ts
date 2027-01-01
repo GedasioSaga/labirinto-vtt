@@ -4,9 +4,11 @@
  */
 import { gestoNoPino } from '../../../lib/camadas/trava'
 import { pecaDeChaoNoPiso, trilhoNoClique } from '../../../lib/pisoEmEdicao'
+import { genteNoPonto, noChaoNoPonto } from '../../../lib/noChaoDaSelecao'
 import { findSelectableAt } from '../../../lib/selectionHitTest'
 import { EMPTY_SELECTION, selectionHas, type SelectionItem } from '../../../lib/selectionModel'
 import { mesmaMancha } from '../../../regras/manchas/achar'
+import { ehGenteDoBairro } from '../../../regras/populacao/rua/doBairro'
 import { dedoNaEscolhida, escolherMancha, manchasNoDedo, useManchaEscolhida } from '../../../stores/manchaEscolhida'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData } from '../../../types/map'
@@ -53,7 +55,7 @@ function pecasNoPonto(ctx: ContextoDoPonteiro, p: Point): readonly SelectionItem
   const pinosNoToque = ctx.pinosNoToque(map)
   const achadas: SelectionItem[] = []
   const trilho = trilhoNoClique(map, pisoAtivo, p, pinosNoToque)
-  if (trilho !== null) achadas.push({ kind: 'trilho', id: trilho.id })
+  if (trilho !== null) achadas.push({ kind: trilho.kind, id: trilho.id })
   let resta = ctx.clickSelectMap(map)
   while (achadas.length < MAXIMO_DE_PECAS) {
     const alvo = findSelectableAt(resta, p, pinosNoToque)
@@ -62,16 +64,27 @@ function pecasNoPonto(ctx: ContextoDoPonteiro, p: Point): readonly SelectionItem
     achadas.push(item)
     resta = sem(resta, item)
   }
+  const nova = (item: SelectionItem): boolean => !selectionHas(achadas, item)
+  // A plataforma e a poça debaixo da mesa: por cima da sala, como na tela.
+  const naSala = achadas.findIndex((i) => i.kind === 'region')
+  achadas.splice(naSala < 0 ? achadas.length : naSala, 0, ...noChaoNoPonto(map, pisoAtivo, p).filter(nova))
   const chao = chaoNoClique(ctx, map, p)
   if (chao !== null) achadas.push({ kind: chao.kind, id: chao.id })
   const doTerreno = trilho === null ? ctx.itemDoTerrenoNoClique(map, p, false) : null
-  if (doTerreno !== null) achadas.push(doTerreno)
+  if (doTerreno !== null && nova(doTerreno)) achadas.push(doTerreno)
   return achadas
+}
+
+/** A gente da rua debaixo do dedo. */
+function genteNoDedo(p: Point): SelectionItem | null {
+  const { map, pisoAtivo } = useMapStore.getState()
+  const area = genteNoPonto(map, pisoAtivo, p)
+  return area === null ? null : { kind: 'gente', id: area.id }
 }
 
 function comoCoisa(ctx: ContextoDoPonteiro, item: SelectionItem): CoisaNoPonto {
   const { map, selection } = useMapStore.getState()
-  return { escolhida: selectionHas(selection, item), duploClique: item.kind !== 'floor', escolher: () => useMapStore.getState().setSelection(ctx.selectionOnClick(map, item)) }
+  return { escolhida: selectionHas(selection, item), duploClique: item.kind !== 'floor' && item.kind !== 'gente', escolher: () => useMapStore.getState().setSelection(ctx.selectionOnClick(map, item)) }
 }
 
 function pinos(ctx: ContextoDoPonteiro, p: Point): readonly CoisaNoPonto[] {
@@ -103,8 +116,9 @@ interface LinhaDaOrdem {
 /** De cima para baixo. O papel, o selo e a zona oculta têm o aperto deles, antes de tudo isto (`apertarNaSelecao.ts`). */
 const ORDEM: readonly LinhaDaOrdem[] = [
   { oQue: 'pino', noPonto: pinos },
-  { oQue: 'ficha, móvel, luz, desenho, parede, escada, carimbo, sala, água e trilho', noPonto: (ctx, _p, pecas) => pecas.filter((i) => !ehChao(useMapStore.getState().map, i)).map((i) => comoCoisa(ctx, i)) },
+  { oQue: 'ficha, móvel, luz, desenho, parede, escada, carimbo, trilho, plataforma, poça, sala e água', noPonto: (ctx, _p, pecas) => pecas.filter((i) => !ehChao(useMapStore.getState().map, i)).map((i) => comoCoisa(ctx, i)) },
   { oQue: 'planta ou pedra solta', noPonto: (ctx, p) => ctx.gestoDasSoltas.noPonto(p) },
+  { oQue: 'gente da rua', noPonto: (ctx, p) => [genteNoDedo(p) ?? []].flat().map((i) => comoCoisa(ctx, i)) },
   { oQue: 'área pintada e Chão', noPonto: (ctx, _p, pecas) => pecas.filter((i) => ehChao(useMapStore.getState().map, i)).map((i) => comoCoisa(ctx, i)) },
   { oQue: 'mancha pintada', noPonto: (_ctx, p) => manchas(p) },
   { oQue: 'pedra, passagem e ponte do relevo', noPonto: (ctx, p) => (ctx.gestoDoRelevo.temRelevoEm(p) ? ctx.gestoDoRelevo.noPonto(p) : []) },
@@ -153,10 +167,17 @@ const PELO_CORPO: ReadonlySet<ModoDoGesto> = new Set<ModoDoGesto>([
   'dragging-area-selection', 'dragging-room-label', 'dragging-pin',
 ])
 
-/** O soltar fechou um clique parado, de novo no mesmo lugar, em cima de uma peça? */
+/** O aperto pegou o Chão para o arrasto; parado, o clique é da gente que anda em cima dele. */
+function oChaoCedeAGente(p: Point): boolean {
+  const { map, selection } = useMapStore.getState()
+  return selection.length === 1 && ehChao(map, selection[0]) && genteNoDedo(p) !== null
+}
+
+/** O soltar fechou um clique parado, de novo no mesmo lugar, em cima de uma peça? Ou no Chão, com gente em cima. */
 export function cliqueDeNovoNaPeca(ctx: ContextoDoPonteiro, p: Point): boolean {
   const { apertoDaSeta: de, descerNoClique, mode, travelPress } = ctx.gesto
-  if (de === null || descerNoClique === null || travelPress !== null || !PELO_CORPO.has(mode)) return false
+  if (de === null || travelPress !== null || !PELO_CORPO.has(mode)) return false
+  if (descerNoClique === null && !oChaoCedeAGente(de)) return false
   return Math.hypot(p.x - de.x, p.y - de.y) < REGION_DRAG_THRESHOLD / ctx.camera.scale
 }
 
@@ -172,6 +193,14 @@ export function soltarOQueNaoEstaNoDedo(ctx: ContextoDoPonteiro, p: Point): void
 export function pegarAlcaDoTerreno(ctx: ContextoDoPonteiro, p: Point, alt: boolean): ModoDoGesto | null {
   if (ctx.gestoDoRelevo.pegarAlcaNaSeta(p, alt)) return 'painting-relevo'
   return ctx.gestoDaCaverna.pegarAlcaNaSeta(p, alt) ? 'painting-caverna' : null
+}
+
+/** A gente da rua já escolhida, sozinha, debaixo do dedo. A do bairro não anda. */
+export function aGenteVaiComAMao(p: Point, porCima: Pick<SelectionItem, 'kind' | 'id'> | null): boolean {
+  const { map, selection } = useMapStore.getState()
+  const [unica] = selection
+  if (selection.length !== 1 || unica.kind !== 'gente' || ehGenteDoBairro(unica)) return false
+  return (porCima === null || ehChao(map, porCima)) && genteNoDedo(p)?.id === unica.id
 }
 
 /** Só anda o que já está escolhido: quem aperta em cima da montanha para laçar não a leva junto. A peça que está por cima ganha a mão. */

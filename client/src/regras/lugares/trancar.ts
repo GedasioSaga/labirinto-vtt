@@ -10,7 +10,7 @@ import { comCadaTipo, TIPOS_DO_EDITOR, TODOS_OS_TIPOS, type ItemDoEditor } from 
 import type { Inteiro } from './inteiro'
 
 /** A água, o risco, o abismo e o trilho não têm cadeado próprio: quem os segura é a camada. */
-const SEM_CADEADO: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['agua', 'barranco', 'abismo', 'trilho', 'zone'])
+const SEM_CADEADO: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['agua', 'barranco', 'abismo', 'trilho', 'zone', 'poca', 'plataforma', 'gente'])
 const fechada = (p: object): boolean => 'locked' in p && p.locked === true
 
 export function estaTrancado(map: MapData, { pecas }: Pick<Inteiro, 'pecas'>): boolean {

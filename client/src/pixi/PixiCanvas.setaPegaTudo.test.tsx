@@ -6,6 +6,9 @@ import { buildRectDrawing } from '../lib/drawingFactory'
 import { createEmptyMap } from '../lib/mapFactory'
 import { CHAO, ROCHA } from '../regras/caverna/malha'
 import { celulaDoMapa } from '../regras/caverna/noMapa'
+import { ehDoBairro } from '../regras/construtor/genteNaRua'
+import { ehGenteDoBairro } from '../regras/populacao/rua/doBairro'
+import { manchaDasCasas } from '../regras/populacao/rua/mancha'
 import { meioDaForma } from '../regras/relevo/aMao/editar'
 import { useFerramentaDaCaverna } from '../stores/ferramentaDaCaverna'
 import { useFerramentaDoRelevo } from '../stores/ferramentaDoRelevo'
@@ -13,6 +16,7 @@ import { useManchaEscolhida } from '../stores/manchaEscolhida'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData } from '../types/map'
+import type { AreaDeGente } from '../types/mapa/vida'
 import { PixiCanvas } from './PixiCanvas'
 import { comMontanha, comSaloes, plantasDoRelevo, soltosDaCaverna } from './soltas/soltas.testkit'
 
@@ -230,6 +234,51 @@ it('com a seta, o clique de novo desce da peça para a mancha e a montanha, que 
   expect([montanhas().length, passos()]).toEqual([0, 1])
   desfaz()
   expect(agora().alturas).toEqual(pronta.alturas)
+}, ESPERA_DO_PINTOR_MS)
+
+it('com a seta, a poça, a plataforma e a gente da rua se escolhem, andam, entram no laço e se copiam; a gente do bairro do Construtor só se escolhe', async () => {
+  const gente = (id: string, coluna: number): AreaDeGente => {
+    const mancha = manchaDasCasas([[coluna, 5], [coluna + 1, 5]], { casa: GRADE })
+    if (mancha === null) throw new Error('mancha vazia')
+    return { id, sala: id, quantidade: 4, ligada: false, mancha }
+  }
+  const rua: MapData = {
+    ...createEmptyMap('m_rua', 'Rua', 60, 44, GRADE),
+    offFloor: 'free',
+    pocas: [{ id: 'poca', ...em([5, 5]), raio: 1, liquido: 'agua' }],
+    plataformas: [{ id: 'elevador', ...em([10, 4]), largura: 2 * GRADE, altura: 2 * GRADE, paradas: [0, 1], atual: 0, segundos: 3, aparencia: 'madeira' }],
+    gente: [gente('rua-1', 15), gente('bairro-1', 20)],
+  }
+  await abre(rua)
+  const ids = (): readonly string[] => useMapStore.getState().selection.map((i) => i.id)
+  const onde = (): readonly (number | undefined)[] => [agora().pocas?.[0]?.x, agora().plataformas?.[0]?.x].map((x) => Math.round((x ?? NaN) / GRADE)).concat(agora().gente?.[0]?.mancha?.coluna ?? NaN)
+  expect(onde()).toEqual([5, 10, 15])
+
+  clica([5, 5])
+  expect(ids()).toEqual(['poca'])
+  clica([11, 5])
+  expect(ids()).toEqual(['elevador'])
+  clica([15.5, 5.5])
+  expect([ids(), passos(), ferramenta()]).toEqual([['rua-1'], 0, 'select'])
+  arrasta([[15.5, 5.5], [15.8, 5.5], [16.1, 5.5], [18.5, 5.5]])
+  expect([onde(), passos()]).toEqual([[5, 10, 18], 1])
+  desfaz()
+
+  clica([20.5, 5.5])
+  expect(ids()).toEqual(['bairro-1'])
+  tecla('ArrowRight')
+  tecla('Delete')
+  expect([agora().gente, passos()]).toEqual([rua.gente, 0])
+  expect(['bairro-1', 'rua-1'].map((id) => ehGenteDoBairro({ id }))).toEqual(['bairro-1', 'rua-1'].map((id) => ehDoBairro({ id })))
+
+  arrasta([[3, 2], [12, 7], [23, 9]])
+  expect(ids()).toEqual(['poca', 'elevador', 'rua-1'])
+  arrasta([[8, 5], [9, 5], [10, 5]])
+  expect([onde(), passos()]).toEqual([[7, 12, 17], 1])
+  desfaz()
+  tecla('d', { code: 'KeyD', ctrlKey: true })
+  const copia = agora().gente?.at(-1)
+  expect([agora().pocas?.length, agora().plataformas?.length, agora().gente?.length, copia?.sala === copia?.id, passos()]).toEqual([2, 2, 3, true, 1])
 }, ESPERA_DO_PINTOR_MS)
 
 it('com a seta, o salão se escolhe e se leva; a rocha do mapa todo não se pega, e o arrasto no salão solto é o laço', async () => {

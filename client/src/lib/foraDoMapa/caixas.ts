@@ -9,6 +9,7 @@ import { stairCenterlineSamples } from '../stairCurve'
 import { caixaDaAguaNaSelecao, caixaDosPontos } from '../terrenoNaSelecao'
 import type { EntidadePorTipo } from '../tiposDoEditor'
 import { caixaDoTrilho } from '../trilhosNaSelecao'
+import { caixaDaGente, caixaDaPlataforma, caixaDaPoca } from '../noChaoDaSelecao'
 import { caixaDaParede } from './casasNaBorda'
 import { juntarCaixas } from './encostadas'
 
@@ -32,6 +33,9 @@ const CAIXAS: { readonly [K in SelectionKind]: (item: EntidadePorTipo[K], grid: 
   barranco: (risco) => caixaDosPontos(risco.pontos),
   abismo: caixaDoAbismo,
   trilho: caixaDoTrilho,
+  poca: caixaDaPoca,
+  plataforma: caixaDaPlataforma,
+  gente: caixaDaGente,
   floor: pieceBounds,
 }
 

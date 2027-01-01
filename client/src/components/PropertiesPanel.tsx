@@ -85,6 +85,7 @@ import { TexturasControls } from './TexturasControls'
 import { AmbienteControls } from './AmbienteControls'
 import { AguaControls } from './AguaControls'
 import { TrilhoEscolhido, TrilhosControls } from './TrilhosControls'
+import { FichaDoQueEstaNoChao } from './livro/FichaDoQueEstaNoChao'
 import { useFerramentaDosTrilhos } from '../stores/ferramentaDosTrilhos'
 import { apagarOTrilho } from '../stores/mudarOsTrilhos'
 import { PocaControls } from './PocaControls'
@@ -499,6 +500,7 @@ export function PropertiesPanel({
           />
         )}
         {trilhoSelecionado !== null && !subFichaAberta && <TrilhoEscolhido trilho={trilhoSelecionado} />}
+        {!subFichaAberta && <FichaDoQueEstaNoChao />}
         {/* O pino fica fora do resumo da seleção: a cabeça dele sai do próprio pino (fatia 12). */}
         {pinoAberto !== null && selection.selection === null && (
           <CabecaDaSelecao

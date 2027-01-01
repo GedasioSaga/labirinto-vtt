@@ -17,6 +17,7 @@ import { findPinAt, pinSizeFloor, pinSizeScale, pinTapTolerance } from '../../..
 import { findConcealZoneForSelect } from '../../../lib/selectionHitTest'
 import { selectionFromAreaSelection, selectionHas, type SelectionItem, selectionOfItem, type SelectionSet } from '../../../lib/selectionModel'
 import { terrenoNoPonto } from '../../../lib/terrenoNaSelecao'
+import { genteNoPonto, noChaoNoPonto } from '../../../lib/noChaoDaSelecao'
 import { minigameDoLugar } from '../../../puzzles/maquinas/sugestao'
 import { pecasDesenhadasNoAcervo } from '../../../puzzles/maquinas/pecasNoAcervo'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
@@ -268,7 +269,13 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
       const zona = findConcealZoneForSelect(doPiso, worldPoint, ctx.pinosNoToque(map))
       if (zona !== null) return { kind: 'zone', id: zona.id }
     }
-    const achado = terrenoNoPonto(doPiso, useMapStore.getState().pisoAtivo, worldPoint, true)
+    const { pisoAtivo } = useMapStore.getState()
+    const achado = terrenoNoPonto(doPiso, pisoAtivo, worldPoint, true)
+    // A plataforma e a poça ficam por cima da água. A gente da rua, sem o Shift, tem a vez dela na ordem do clique.
+    const [noChao] = noChaoNoPonto(doPiso, pisoAtivo, worldPoint)
+    if (noChao !== undefined && (achado === null || achado.acerto.kind === 'agua')) return noChao
+    const gente = comShift && achado === null ? genteNoPonto(doPiso, pisoAtivo, worldPoint) : null
+    if (gente !== null) return { kind: 'gente', id: gente.id }
     if (achado === null || achado.travada !== null || achado.acerto.kind === 'carimbo') return null
     const { acerto } = achado
     // A água do rio e do lago do relevo é deles: o clique escolhe a forma, com os pontos e a ficha dela (`ordemDoClique.ts`).

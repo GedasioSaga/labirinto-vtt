@@ -16,6 +16,7 @@ import { selectionToAreaSelection, type SelectionItem } from '../../lib/selectio
 import { aguaPresaNoLugar } from '../../lib/terrenoNaSelecao'
 import { comCadaTipo, TIPOS_DO_EDITOR, TODOS_OS_TIPOS, type EntidadePorTipo, type TipoDoEditor } from '../../lib/tiposDoEditor'
 import { comRamaisDosMovidos } from '../../lib/trilhosNaSelecao'
+import { genteNaConta, pocaNaConta } from '../../lib/noChaoDaSelecao'
 import type { Drawing, FloorPiece, MapData, RegionPoint } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 
@@ -160,6 +161,12 @@ const FAZ: { readonly [K in SelectionKind]: (peca: EntidadePorTipo[K], conta: Co
   barranco: (r, { leva }) => ({ ...r, pontos: r.pontos.map(leva) }),
   abismo: (a, { leva }) => ({ ...a, pontos: a.pontos.map(leva), ...(a.ilhas === undefined ? {} : { ilhas: a.ilhas.map((i) => i.map(leva)) }) }),
   trilho: (t, { leva }) => ({ ...t, pontos: t.pontos.map(leva) }),
+  poca: (p, { leva, k }) => pocaNaConta(p, leva, k),
+  plataforma: (p, conta) => {
+    const { x, y, w, h } = dePe(p.x, p.y, p.largura, p.altura, conta)
+    return { ...p, x, y, largura: w, altura: h }
+  },
+  gente: (a, { leva, k }) => genteNaConta(a, leva, k),
   floor: chao,
 }
 

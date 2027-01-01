@@ -142,6 +142,12 @@ export function selectionIdentity(summary: SelectionSummary, items: SelectedItem
       return { icon: 'abismo', type: 'Abismo', name: null }
     case 'trilho':
       return { icon: 'trilhos', type: 'Trilho', name: null }
+    case 'poca':
+      return { icon: 'agua', type: 'Poça', name: null }
+    case 'plataforma':
+      return { icon: 'stair', type: 'Plataforma', name: null }
+    case 'gente':
+      return { icon: 'token', type: 'Gente da rua', name: null }
   }
 }
 

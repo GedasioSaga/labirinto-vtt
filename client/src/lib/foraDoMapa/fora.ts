@@ -69,11 +69,19 @@ const SEGUE_OUTRA: { readonly [K in SelectionKind]: (item: EntidadePorTipo[K]) =
   barranco: sozinha,
   abismo: sozinha,
   trilho: sozinha,
+  poca: deOutraConta,
+  plataforma: deOutraConta,
+  gente: deOutraConta,
   floor: sozinha,
 }
 
 function sozinha(): boolean {
   return false
+}
+
+/** A poça é contada por `semSelecao.ts`; a plataforma e a gente, só por quem leva um lugar inteiro (`regras/lugares/inteiro.ts`). Aqui, contariam em dobro. */
+function deOutraConta(): boolean {
+  return true
 }
 
 /** Nem encosta na borda: o grosso do mapa, que a conta das casas não precisa olhar. */

@@ -18,6 +18,8 @@ const NOMES: Readonly<Record<TipoDeFora, readonly [string, string]>> = {
   barranco: ['barranco', 'barrancos'],
   floor: ['peça de chão', 'peças de chão'],
   poca: ['poça', 'poças'],
+  plataforma: ['plataforma', 'plataformas'],
+  gente: ['área de gente', 'áreas de gente'],
   gas: ['gás', 'gases'],
   papel: ['papel', 'papéis'],
   selo: ['selo de jogo', 'selos de jogo'],

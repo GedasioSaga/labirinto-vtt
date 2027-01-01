@@ -41,6 +41,7 @@ import { leaveVehiclesLeftBehind, withRiders } from './vehicle'
 import { caixaDoCarimbo, carimboPorId, moverCarimbos } from './carimbos'
 import { abismosDoPiso, caixaDoAbismo, CAMADA_DO_ABISMO, moverAbismos } from './abismo'
 import { caixasDosTrilhos, CAMADA_DOS_TRILHOS, comTrilhosMovidos, idsDosTrilhosNaArea } from './trilhosNaSelecao'
+import { caixasNoChao, comNoChaoMovido, idsNoChaoNaArea } from './noChaoDaSelecao'
 import { isStairPin } from './stairTravel'
 import {
   CAMADA_DA_AGUA,
@@ -417,6 +418,10 @@ export interface AreaSelection {
   /** ABISMO (16/11/2026, `lib/abismo.ts`): mora em Terreno, como o risco do Barranco. Ausente = nenhum. */
   abismos?: string[]
   trilhos?: string[]
+  pocas?: string[]
+  plataformas?: string[]
+  /** Só a gente da rua (`lib/noChaoDaSelecao.ts`). */
+  gente?: string[]
   /**
    * PEÇA DE CHÃO (18/11/2026): entra na seleção pelo Shift+clique e pelo grupo
    * (o laço não a pega), e sem este campo o arrasto do conjunto levava a mesa
@@ -451,6 +456,9 @@ export function isAreaSelectionEmpty(selection: AreaSelection): boolean {
     (selection.riscosDoBarranco ?? []).length === 0 &&
     (selection.abismos ?? []).length === 0 &&
     (selection.trilhos ?? []).length === 0 &&
+    (selection.pocas ?? []).length === 0 &&
+    (selection.plataformas ?? []).length === 0 &&
+    (selection.gente ?? []).length === 0 &&
     (selection.pecasDeChao ?? []).length === 0
   )
 }
@@ -555,6 +563,7 @@ export function selectEntitiesInArea(map: MapData, rect: AreaRect, pinos?: Pinos
     ...(riscosDoBarranco.length > 0 ? { riscosDoBarranco } : {}),
     ...(abismos.length > 0 ? { abismos } : {}),
     ...(trilhos.length > 0 ? { trilhos } : {}),
+    ...idsNoChaoNaArea(map, piso, inArea),
   }
 }
 
@@ -646,7 +655,7 @@ export function areaSelectionBounds(map: MapData, selection: AreaSelection): Are
       if (caixa !== null) bounds.push(caixa)
     }
   }
-  bounds.push(...caixasDosTrilhos(map, selection.trilhos))
+  bounds.push(...caixasDosTrilhos(map, selection.trilhos), ...caixasNoChao(map, selection))
   // PEÇA DE CHÃO: a caixa da forma (`pieceBounds`), a mesma do arrasto da peça sozinha.
   if (selection.pecasDeChao !== undefined && selection.pecasDeChao.length > 0) {
     const ids = new Set(selection.pecasDeChao)
@@ -874,6 +883,7 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
     if (abismos !== next.abismos) next = { ...next, abismos }
   }
   if (camadaMexivel(next, CAMADA_DOS_TRILHOS)) next = comTrilhosMovidos(next, selection.trilhos, dx, dy)
+  next = comNoChaoMovido(next, selection, dx, dy)
   // PEÇA DE CHÃO: a travada fica, e a de blocos anda em célula inteira
   // (`moveFloorPiece`); nada andou, o mesmo mapa.
   for (const pecaId of selection.pecasDeChao ?? []) next = moveFloorPiece(next, pecaId, dx, dy)

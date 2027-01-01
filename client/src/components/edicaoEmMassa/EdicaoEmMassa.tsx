@@ -37,6 +37,9 @@ const NOME_DO_TIPO: Readonly<Record<SelectionKind, string>> = {
   barranco: 'Barrancos',
   abismo: 'Abismos',
   trilho: 'Trilhos',
+  poca: 'Poças',
+  plataforma: 'Plataformas',
+  gente: 'Gente da rua',
 }
 
 /** O passo dos botões de tamanho: 10% para mais ou para menos. */

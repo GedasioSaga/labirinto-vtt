@@ -104,6 +104,9 @@ const ENTITY_LABELS: Record<SelectionKind, EntityLabel> = {
   barranco: { um: 'risco de barranco', varios: 'riscos de barranco', feminino: false },
   abismo: { um: 'abismo', varios: 'abismos', feminino: false },
   trilho: { um: 'trilho', varios: 'trilhos', feminino: false },
+  poca: { um: 'poça', varios: 'poças', feminino: true },
+  plataforma: { um: 'plataforma', varios: 'plataformas', feminino: true },
+  gente: { um: 'área de gente', varios: 'áreas de gente', feminino: true },
 }
 
 /** Sala é uma `Region` COM `room` (`types/map.ts`), e quem a apagou leu "Sala"

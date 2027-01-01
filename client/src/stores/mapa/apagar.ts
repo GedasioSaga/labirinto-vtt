@@ -3,12 +3,16 @@ import { comOSegredoDeBaixo } from '../../regras/interior/oQueEstaEmCima'
 import * as mapFactory from '../../lib/mapFactory'
 import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
 import { semOsTrilhos } from '../../lib/trilhosNaSelecao'
+import { semNoChao } from '../../lib/noChaoDaSelecao'
+import { ehGenteDoBairro } from '../../regras/populacao/rua/doBairro'
 import { semCarimbos } from '../../lib/carimbos'
 import type { SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
 import { ficouAVistaPorDescoberta, type OQueAMesaViu, quantosViraramSecretos, semChaveNaSala } from '../../regras/salaSecretaApagada'
 import { useToastStore } from '../toastStore'
 import { CHAVE_DO_SEGREDO, CHAVE_DOS_TRAVADOS, textoDosQueViraramSecretos, textoDosTravadosQueFicaram } from './textos'
+
+const GENTE_DO_BAIRRO_FICA = 'A gente das ruas do bairro fica: quem a muda é a ficha do bairro, no Construtor.'
 
 /**
  * O mapa sem os itens. Despacho por `item.kind`, que reusa mapFactory direto (as mesmas funções que os removers de 1 item
@@ -25,6 +29,7 @@ export function semOsItens(map: MapData, itens: SelectionSet, viu: OQueAMesaViu)
   const riscos = new Set<string>()
   const abismos = new Set<string>()
   const trilhos = new Set<string>()
+  const noChao = new Set<string>()
   const objetos: string[] = []
   for (const item of itens) {
     switch (item.kind) {
@@ -43,6 +48,9 @@ export function semOsItens(map: MapData, itens: SelectionSet, viu: OQueAMesaViu)
       case 'barranco': riscos.add(item.id); break
       case 'abismo': abismos.add(item.id); break
       case 'trilho': trilhos.add(item.id); break
+      case 'poca':
+      case 'plataforma':
+      case 'gente': noChao.add(item.id); break
       default: {
         // Exaustivo pelo compilador: tipo novo em `SelectionKind` sem regra de apagar não compila.
         const semRegra: never = item.kind
@@ -50,7 +58,9 @@ export function semOsItens(map: MapData, itens: SelectionSet, viu: OQueAMesaViu)
       }
     }
   }
-  return comOSegredoDeBaixo(map, semOsTrilhos(semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos), trilhos), objetos, viu.descobertas)
+  // A gente do bairro fica: o Delete que não apaga nada tem de dizer por quê.
+  if ((next.gente ?? []).some((a) => noChao.has(a.id) && ehGenteDoBairro(a))) useToastStore.getState().push('info', GENTE_DO_BAIRRO_FICA)
+  return comOSegredoDeBaixo(map, semNoChao(semOsTrilhos(semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos), trilhos), noChao), objetos, viu.descobertas)
 }
 
 /** "1 item travado ficou. Destrave para apagar.": um aviso só, mesmo com a borracha arrastada por várias mesas. */

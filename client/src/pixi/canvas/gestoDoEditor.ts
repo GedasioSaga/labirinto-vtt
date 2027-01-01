@@ -527,7 +527,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     if (state.selectedPinId !== null && pinAt(state.map, ponto)?.id === state.selectedPinId) return true
     if (state.selection.length === 0) return false
     const trilho = trilhoNoClique(state.map, state.pisoAtivo, ponto, pinosNoToque(state.map))
-    if (trilho !== null) return selectionHas(state.selection, { kind: 'trilho', id: trilho.id })
+    if (trilho !== null) return selectionHas(state.selection, { kind: trilho.kind, id: trilho.id })
     const alvo = findSelectableAt(clickSelectMap(state.map), ponto, pinosNoToque(state.map)) ?? floorHitAt(state.map, ponto)
     return alvo !== null && selectionHas(state.selection, { kind: alvo.kind, id: alvo.id })
   }

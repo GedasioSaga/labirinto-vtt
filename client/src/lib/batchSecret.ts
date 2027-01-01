@@ -39,6 +39,10 @@ function secretKindOf(kind: SelectionKind): SecretKind | null {
     case 'abismo':
     // O trilho tem o "Oculta para jogadores" no painel dele, como a água.
     case 'trilho':
+    // A poça e a plataforma também; a gente da rua não se oculta.
+    case 'poca':
+    case 'plataforma':
+    case 'gente':
       return null
   }
 }

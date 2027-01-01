@@ -82,7 +82,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // A placa ou a plataforma da estação: abre a ficha dela e, arrastada, corre pela linha. Antes do corpo da linha já escolhida, que levaria
   // tudo junto; dentro de um conjunto com a linha, o arrasto é do conjunto.
   const naLinha = activeTool === 'select' && event.button === 0 && !event.shiftKey && !event.altKey && !isFreeMoveModifier(event) ? trilhoNoClique(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) : null
-  const noConjunto = naLinha !== null && selection.length > 1 && selectionHas(selection, { kind: 'trilho', id: naLinha.id })
+  const noConjunto = naLinha !== null && selection.length > 1 && selectionHas(selection, { kind: naLinha.kind, id: naLinha.id })
   if (naLinha?.estacao !== undefined && naLinha.travada === null && !noConjunto && ctx.arrastoDaEstacao.apertar(naLinha.estacao, worldPoint, { x: event.global.x, y: event.global.y })) {
     ctx.gesto.mode = 'dragging-estacao'
     ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
@@ -200,7 +200,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   if (activeTool === 'select' && isFreeMoveModifier(event)) {
     const trilho = trilhoNoClique(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map))
     const ctrlHit: SelectionItem | null =
-      trilho !== null ? { kind: 'trilho', id: trilho.id } : (findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? ctx.floorHitAt(map, worldPoint))
+      trilho !== null ? { kind: trilho.kind, id: trilho.id } : (findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? ctx.floorHitAt(map, worldPoint))
     const pressedOnSelected = ctrlHit ? selectionHas(selection, { kind: ctrlHit.kind, id: ctrlHit.id }) : false
     if (ctrlStartsMarquee(event, pressedOnSelected)) {
       const travada = camadaTravadaNoPiso(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) !== null
@@ -419,7 +419,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
-  // TRILHO: por cima da sala e do chão na tela, e no clique também. Ele cai no ramo do vazio, lá embaixo, como a água: o clique o
+  // TRILHO, PLATAFORMA E POÇA: por cima da sala e do chão na tela, e no clique também. Ele cai no ramo do vazio, lá embaixo, como a água: o clique o
   // escolhe, e já escolhido ele anda no arrasto.
   const noTrilho = trilhoNoClique(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) !== null
   const hit = noTrilho ? null : (findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? chaoNoClique(ctx, map, worldPoint))
@@ -428,6 +428,16 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   const comAMao = activeTool === 'select' && event.button === 0 && !event.shiftKey && !event.altKey && !noTrilho && !noTelhado ? levarOEscolhido(ctx, worldPoint, hit) : null
   if (comAMao !== null) {
     ctx.gesto.mode = comAMao
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.updateCursor()
+    return
+  }
+  // A GENTE DA RUA já escolhida, do mesmo jeito: ela é do tamanho da rua.
+  if (activeTool === 'select' && event.button === 0 && !event.shiftKey && !event.altKey && !noTrilho && !noTelhado && aGenteVaiComAMao(worldPoint, hit)) {
+    ctx.gesto.mode = 'dragging-area-selection'
+    ctx.gesto.areaSelectionDragBefore = map
+    segurarNoArrasto([])
+    ctx.gesto.bodyGuideDrag = ctx.startSelectionGuideDrag(worldPoint)
     ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     ctx.updateCursor()
     return
