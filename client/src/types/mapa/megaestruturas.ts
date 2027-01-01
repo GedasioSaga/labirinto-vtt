@@ -82,6 +82,8 @@ export interface PecaDaMega {
   readonly tipo: TipoDePecaDaMega
   readonly id: string
   readonly piso?: number
+  /** Ficou de outro arranjo porque o mestre mexeu nela (`PecaDoLugar.doMestre`). */
+  readonly doMestre?: true
 }
 
 export interface MegaNoMapa extends EscolhasDaMega, NoPiso {

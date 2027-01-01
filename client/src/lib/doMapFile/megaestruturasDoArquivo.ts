@@ -24,7 +24,7 @@ const contagem = (v: number, faixa: readonly [number, number] | null): number =>
 function lerPeca(v: unknown): PecaDaMega[] {
   if (!isRecord(v) || !texto(v.id)) return []
   const tipo = daLista(PECAS_DA_MEGA, v.tipo)
-  return tipo === undefined ? [] : [{ tipo, id: v.id, ...(numero(v.piso) && Number.isInteger(v.piso) ? { piso: v.piso } : {}) }]
+  return tipo === undefined ? [] : [{ tipo, id: v.id, ...(numero(v.piso) && Number.isInteger(v.piso) ? { piso: v.piso } : {}), ...(v.doMestre === true ? { doMestre: true as const } : {}) }]
 }
 
 function lerOQueSeMexe(v: unknown): OQueSeMexe {

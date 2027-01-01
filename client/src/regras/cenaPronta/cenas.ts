@@ -91,19 +91,19 @@ function fimDoMarDela(map: MapData, { tipo, x, y, pecas }: Cena): Ponto {
 }
 
 /** A cena levantada de novo num mapa vazio, no mesmo canto: é com ela que se compara o que está no mapa. */
-function deNovo(map: MapData, cena: Cena): LugarPosto {
+export function cenaDeNovo(map: MapData, cena: Cena): LugarPosto {
   let n = 0
   return levantar(createEmptyMap('cena', '', map.width, map.height, map.grid), cena.piso ?? 0, cena, [cena.x / map.grid, cena.y / map.grid], { id: cena.id, nome: cena.nome ?? '', fimDoMar: fimDoMarDela(map, cena) }, () => `n${(n += 1)}`)
 }
 
-const ESCOLHAS: readonly (keyof EscolhasDoLugar)[] = ['tipo', 'tamanho', 'cor', 'entrada', 'gente', 'semente', 'chamines', 'estado', 'hora', 'neve', 'calor']
+export const ESCOLHAS: readonly (keyof EscolhasDoLugar)[] = ['tipo', 'tamanho', 'cor', 'entrada', 'gente', 'semente', 'chamines', 'estado', 'hora', 'neve', 'calor']
 
 /**
  * Quantas coisas o mestre perde se a cena for refeita: as peças dela e dos lugares de dentro que ele mudou ou apagou, e o que ele prendeu a elas. O
  * lugar de dentro que ele refez, renomeou, tirou ou levou para longe conta um. `null` = não dá para contar.
  */
 export function cenaMexida(map: MapData, cena: Cena): number | null {
-  const igual = deNovo(map, cena)
+  const igual = cenaDeNovo(map, cena)
   const dela = lugaresDeDentro(map, cena)
   const conta = lugaresDeDentro(igual.map, igual.lugar).map((era): number | null => {
     // Os de dentro são cada um de um tipo, e é por ele que se acham: o que saiu dela não deixa buraco na lista.
@@ -131,7 +131,7 @@ function semOQueElaPos(map: MapData, { ladoDeFora, periodoFixo, ambiente }: MapD
 
 /** O mapa sem a cena e sem os lugares que nasceram nela. O que o mestre acrescentou por cima fica, e o mapa que cresceu para ela volta ao tamanho de antes. */
 export function semACena(map: MapData, cena: Cena): MapData {
-  return comOTamanhoDeAntes(semOQueElaPos(tirados(map, [cena, ...lugaresDeDentro(map, cena)]), deNovo(map, cena).map, cena.pos ?? []), cena)
+  return comOTamanhoDeAntes(semOQueElaPos(tirados(map, [cena, ...lugaresDeDentro(map, cena)]), cenaDeNovo(map, cena).map, cena.pos ?? []), cena)
 }
 
 /** O que o mestre pintou por cima do chão da cena continua por cima do dela refeita. */
@@ -142,7 +142,7 @@ function comOChaoPorCima(antes: readonly FloorPiece[], depois: readonly FloorPie
 }
 
 /** A mesma cena de novo, no mesmo canto, com o mesmo número e no mesmo lugar da lista. As linhas de trem e as Salas guardam o delas. */
-export function cenaRefeita(map: MapData, cena: Cena, muda: Partial<EscolhasDoLugar>, novoId: () => string): LugarPosto {
+export function cenaRefeita(map: MapData, cena: Cena, muda: Partial<EscolhasDoLugar>, novoId: () => string, comAsSalas = comAsSalasDeAntes): LugarPosto {
   const lista = map.lugares ?? []
   const eram = lugaresDeDentro(map, cena)
   const dela = new Set([cena, ...eram].flatMap((l) => l.pecas.map((p) => p.id)))
@@ -155,6 +155,6 @@ export function cenaRefeita(map: MapData, cena: Cena, muda: Partial<EscolhasDoLu
   const filhas = lugaresDeDentro(posta.map, lugar)
   const outros = (posta.map.lugares ?? []).filter((l) => l.id !== cena.id && !filhas.includes(l))
   const pares = eram.flatMap((era): ParDeLugares[] => filhas.filter((l) => l.tipo === era.tipo).map((ficou) => [era, ficou]))
-  const feito = comAsSalasDeAntes(map, { ...posta.map, floor: comOChaoPorCima(map.floor, posta.map.floor, dela), lugares: [...outros.slice(0, vez), lugar, ...filhas, ...outros.slice(vez)] }, [[cena, lugar], ...pares])
+  const feito = comAsSalas(map, { ...posta.map, floor: comOChaoPorCima(map.floor, posta.map.floor, dela), lugares: [...outros.slice(0, vez), lugar, ...filhas, ...outros.slice(vez)] }, [[cena, lugar], ...pares])
   return { ...posta, map: feito, lugar: feito.lugares?.find((l) => l.id === cena.id) ?? lugar }
 }

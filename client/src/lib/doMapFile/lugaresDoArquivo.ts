@@ -20,7 +20,7 @@ const daLista = <T,>(lista: readonly T[], v: unknown): T | undefined => lista.fi
 function lerPeca(v: unknown): PecaDoLugar[] {
   if (!isRecord(v) || !texto(v.id)) return []
   const tipo = daLista(PECAS_DO_LUGAR, v.tipo)
-  return tipo === undefined ? [] : [{ tipo, id: v.id }]
+  return tipo === undefined ? [] : [{ tipo, id: v.id, ...(v.doMestre === true ? { doMestre: true as const } : {}) }]
 }
 
 function lerBeco(v: unknown): BecoCortado[] {

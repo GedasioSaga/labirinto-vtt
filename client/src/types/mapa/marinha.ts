@@ -77,6 +77,8 @@ export interface PecaDaBase {
   readonly tipo: TipoDePecaDaBase
   readonly id: string
   readonly piso?: number
+  /** Ficou de outro arranjo porque o mestre mexeu nela (`PecaDoLugar.doMestre`). */
+  readonly doMestre?: true
 }
 
 /** O tamanho do mapa, em quadrados, antes e depois de ele crescer para a base caber. */

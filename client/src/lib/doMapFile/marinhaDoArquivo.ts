@@ -38,7 +38,7 @@ function contagem<K extends string>(chaves: readonly K[], v: unknown): Partial<R
 function lerPeca(v: unknown): PecaDaBase[] {
   if (!isRecord(v) || !texto(v.id)) return []
   const tipo = daLista(PECAS_DA_BASE, v.tipo)
-  return tipo === undefined ? [] : [{ tipo, id: v.id, ...(numero(v.piso) && Number.isInteger(v.piso) ? { piso: v.piso } : {}) }]
+  return tipo === undefined ? [] : [{ tipo, id: v.id, ...(numero(v.piso) && Number.isInteger(v.piso) ? { piso: v.piso } : {}), ...(v.doMestre === true ? { doMestre: true as const } : {}) }]
 }
 
 /** O tamanho do mapa antes e depois da base, ou da cena pronta. Torto, ela fica e o mapa não volta sozinho. */

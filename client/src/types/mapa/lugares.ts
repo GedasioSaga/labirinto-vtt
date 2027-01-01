@@ -63,6 +63,8 @@ export type TipoDePecaDoLugar = (typeof PECAS_DO_LUGAR)[number]
 export interface PecaDoLugar {
   readonly tipo: TipoDePecaDoLugar
   readonly id: string
+  /** Ficou de outro arranjo porque o mestre mexeu nela, e a planta de hoje não a tem: anda, tranca e sai com o lugar, e Refazer a guarda. Sempre no fim da lista. */
+  readonly doMestre?: true
 }
 
 /** Um beco do bairro que parou na beira do lugar, como ele era antes. */
