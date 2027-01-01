@@ -7586,45 +7586,40 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="lb-terreno-ar-dica" class="lb-field__hint">O chão flutua sobre as nuvens, com a lateral à mostra e a beira que segura quem joga.</p>
 </div>
 <div class="lb-field">
-<span class="lb-label" id="lb-ceu-cena">Base no céu pronta</span>
-<div class="ceu-exemplo" role="group" aria-labelledby="lb-ceu-cena">
+<span class="lb-label" id="lb-cena-baseNoCeu">Base no céu pronta</span>
+<div class="ceu-exemplo" role="group" aria-labelledby="lb-cena-baseNoCeu">
 <button type="button" class="lb-btn lb-btn--block">De dia</button>
 <button type="button" class="lb-btn lb-btn--block">De noite</button>
 </div>
-<p class="lb-field__hint">Plataformas, pontes, prédios e cascatas. Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
-<p class="lb-field__hint" role="status">
-</p>
+<p class="lb-field__hint">Plataformas, pontes, prédios e cascatas. Clique no mapa onde ela vai ficar, e Ctrl+Z tira tudo.</p>
 </div>
 <div class="lb-field">
-<span class="lb-label" id="lb-transmissao-cena">Base de transmissão pronta</span>
-<div class="ceu-exemplo" role="group" aria-labelledby="lb-transmissao-cena">
+<span class="lb-label" id="lb-cena-baseDeTransmissao">Base de transmissão pronta</span>
+<div class="ceu-exemplo" role="group" aria-labelledby="lb-cena-baseDeTransmissao">
 <button type="button" class="lb-btn lb-btn--block">De dia</button>
 <button type="button" class="lb-btn lb-btn--block">De noite</button>
 </div>
-<p class="lb-field__hint">Uma base murada à beira do mar, com torre-farol, antenas e sala de rádio. Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
-<p class="lb-field__hint" role="status">
-</p>
+<p class="lb-field__hint">Uma base murada à beira do mar, com torre-farol, antenas e sala de rádio. Clique no mapa onde ela vai ficar, e Ctrl+Z tira tudo.</p>
 </div>
 <div class="lb-field">
-<span class="lb-label" id="lb-dieselpunk-cena">Quadra dieselpunk pronta</span>
-<div class="ceu-exemplo" role="group" aria-labelledby="lb-dieselpunk-cena">
+<span class="lb-label" id="lb-cena-quadraDieselpunk">Quadra dieselpunk pronta</span>
+<div class="ceu-exemplo" role="group" aria-labelledby="lb-cena-quadraDieselpunk">
 <button type="button" class="lb-btn lb-btn--block">De dia</button>
 <button type="button" class="lb-btn lb-btn--block">De noite</button>
 </div>
-<p class="lb-field__hint">Uma fábrica e um arranha-céu onde se entra, a avenida, o trem que cruza e o pátio das chaminés. Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
-<p class="lb-field__hint" role="status">
-</p>
+<p class="lb-field__hint">Uma fábrica e um arranha-céu onde se entra, a avenida, o trem que cruza e o pátio das chaminés. Clique no mapa onde ela vai ficar, e Ctrl+Z tira tudo.</p>
 </div>
 <div class="lb-field">
-<span class="lb-label" id="lb-frostpunk-cena">Bairro do gerador pronto</span>
-<div class="ceu-exemplo" role="group" aria-labelledby="lb-frostpunk-cena">
+<span class="lb-label" id="lb-cena-bairroDoGerador">Bairro do gerador pronto</span>
+<div class="ceu-exemplo" role="group" aria-labelledby="lb-cena-bairroDoGerador">
 <button type="button" class="lb-btn lb-btn--block">De dia</button>
 <button type="button" class="lb-btn lb-btn--block">De noite</button>
 </div>
-<p class="lb-field__hint">O gerador numa cratera de neve com as casas em volta, as caldeiras, a estufa, os silos e a muralha com o portão. Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
+<p class="lb-field__hint">O gerador numa cratera de neve com as casas em volta, as caldeiras, a estufa, os silos e a muralha com o portão. Clique no mapa onde ela vai ficar, e Ctrl+Z tira tudo.</p>
+</div>
+<p class="lb-field__hint">Depois de postas, elas ficam em Lugares prontos, na ferramenta Objeto.</p>
 <p class="lb-field__hint" role="status">
 </p>
-</div>
 </section>
 <p class="gr-nota">Cor do chão, contorno e moldura do mapa ficam no marcador Cena. <button type="button" class="gr-link">Ir para Cena</button>
 </p>
