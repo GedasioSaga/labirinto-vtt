@@ -33,6 +33,8 @@ import { criarVitrine, type Vitrine } from './vitrineDasTexturas'
  */
 
 export const ESPERA_DAS_TEXTURAS_MS = 250
+/** Com a mão parada a pintura começa na tarefa seguinte, e não dentro do soltar: as duas contas juntas davam uma travada só. */
+export const LOGO_DEPOIS_MS = 0
 
 /** Lado mínimo do ladrilho no mapa, em células: num mapa pequeno de masmorra a copa não vira grão. */
 const LADRILHO_MINIMO_EM_CELULAS = 3
@@ -84,7 +86,7 @@ export interface OpcoesDasTexturas {
    * ainda está sendo feito (a pintura entrou sem elas, e este aviso volta quando chegarem).
    */
   aoAssentar?: (faltam: ReadonlySet<string>) => void
-  /** O editor: a mudança que chega com a mão parada (o que se soltou, o clique) pinta na hora; só as seguidas esperam. */
+  /** O editor: a mudança que chega com a mão parada (o que se soltou, o clique) pinta logo; só as seguidas esperam. */
   naHora?: boolean
   /** Os testes trocam a pintura das máscaras e o ladrilho (não há canvas no jsdom). */
   rasterizar?: (plano: PlanoDasTexturas, cancelado: () => boolean) => Promise<HTMLCanvasElement[] | null>
@@ -739,8 +741,8 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
       })
     }
     // Sem nada no palco (abriu a cena) não há o que esperar; na edição, espera a mão parar.
-    if (cenaNova || pilha.children.length === 0 || maoParada) comecar()
-    else espera = setTimeout(comecar, esperaMs)
+    if (cenaNova || pilha.children.length === 0) comecar()
+    else espera = setTimeout(comecar, maoParada ? LOGO_DEPOIS_MS : esperaMs)
   }
 
   async function pintarAParte(entrada: EntradaDasTexturas): Promise<Container | null> {

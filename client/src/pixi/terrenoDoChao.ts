@@ -9,7 +9,7 @@ import { pedirTerreno } from '../lib/terrenoNoWorker'
 import { criarPlataformasNoAr, temGradeVazada } from './ceu/plataformasNoAr'
 import { NADA_LEVADO, chaoLevado, juntar, seTocam, type ChaoLevado } from './chaoLevado'
 import { pintarLisa, temBuracoDepois } from './chaoLiso'
-import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
+import { LOGO_DEPOIS_MS, createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
 import { salasNoTerreno, type MapaComSalasNoTerreno } from './entradasDaPintura'
 
 /**
@@ -441,8 +441,8 @@ function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPa
     }
     const maoParada = opcoes.naHora === true && performance.now() - ultimoPedido > ESPERA_DO_TERRENO_MS
     ultimoPedido = performance.now()
-    if (cenaNova || maoParada) pintar()
-    else pendente = setTimeout(pintar, ESPERA_DO_TERRENO_MS)
+    if (cenaNova) pintar()
+    else pendente = setTimeout(pintar, maoParada ? LOGO_DEPOIS_MS : ESPERA_DO_TERRENO_MS)
   }
 
   const entradaContada = async (entrada: EntradaDoTerreno): Promise<EntradaDasTexturas | null> => {
