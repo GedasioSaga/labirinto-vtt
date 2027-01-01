@@ -2,7 +2,7 @@
 import type { MapData } from '../../types/map'
 import { lerBlocoDoQuintal, type PecaDoQuintal } from '../cidade/blocoDoQuintal'
 import type { Ponto } from '../cidade/contas'
-import { grupoDaPeca } from '../cidade/doLugar/grupos'
+import { grupoDaPeca, PLANTAS_DO_LUGAR } from '../cidade/doLugar/grupos'
 import { quintalQueSeVe } from '../cidade/doLugar/queSeVe'
 import { criarAtendente } from './atender'
 import type { GestoDoConstrutor } from './gestos'
@@ -30,7 +30,7 @@ export function construtorNoMapa(inicio: MapData): ConstrutorDeMentira {
 }
 
 const naRoda = ([x, y]: Ponto, r: number) => (p: PecaDoQuintal): boolean => Math.hypot(p.x - x, p.y - y) <= r
-const VERDES: ReadonlySet<string | null> = new Set(['arvores', 'moitas', 'flores', 'pedras', 'rocas'])
+const VERDES: ReadonlySet<string | null> = new Set(PLANTAS_DO_LUGAR)
 /** O que está verde, com o meio a até `r` casas dali, como a cidade se vê. */
 export const verdesPerto = (map: MapData, em: Ponto, r: number): PecaDoQuintal[] =>
   map.cidade === undefined ? [] : quintalQueSeVe(map.cidade).flatMap((b) => lerBlocoDoQuintal(b)).filter((p) => VERDES.has(grupoDaPeca(p)) && naRoda(em, r)(p))
