@@ -17,9 +17,9 @@ export type CorPronta = CorProntaDaAgua | CorProntaDaLava
 /**
  * Como a água nasce (pedido "MAR MAIS FÁCIL", 13/11/2026). O retângulo é só do
  * lago e do mar; o CÍRCULO (08/12/2026) vale para os três: lago e mar redondos,
- * e o rio em anel.
+ * e o rio em anel. O PINCEL (31/12/2026) pinta a área do lago e do mar.
  */
-export type FormaDaAgua = 'mao' | 'retangulo' | 'pontos' | 'circulo'
+export type FormaDaAgua = 'mao' | 'retangulo' | 'pontos' | 'circulo' | 'pincel'
 
 /** Com uma água escolhida: `null` = bolinhas no contorno; `agua` = Mais/Menos água; `areia` = Pôr/Tirar areia (só mar). */
 export type PincelDaAgua = 'agua' | 'areia'
@@ -47,7 +47,7 @@ interface FerramentaDaAgua {
   dano?: DanoDaLava
   /** O mato na beira da próxima água. Ausente = o mestre não escolheu (`matoDaAguaNova`). */
   mato?: MatoDaBeira
-  /** À mão, retângulo (lago e mar), ponto a ponto ou círculo. */
+  /** À mão, retângulo e pincel (lago e mar), ponto a ponto ou círculo. */
   forma: FormaDaAgua
   /** A água escolhida (clique numa água com a ferramenta), ou `null`. */
   escolhida: string | null

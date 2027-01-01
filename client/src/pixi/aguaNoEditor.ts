@@ -14,6 +14,7 @@ import { apertoNaLinha, arrastarBolinha, bolinhaNaLinha, bolinhasDaForma, meiosD
 import { aguaRedonda, anelDoRio, raioMinimoDoAnel, tracoComReta } from '../lib/agua/formasRapidas'
 import { escolhaParaGravar, matoDaAguaNova } from '../regras/bordas/escolhaDoMato'
 import { ehOCanal, marComTerra } from '../regras/cidade/obstaculos'
+import { contornoDaArea } from '../regras/formaDoTraco/contorno'
 import { fazerNaCidade } from '../stores/cidade/fazerACidade'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
 import { aguaOuAreiaNoPonto, marDebaixo, pintandoOFundo, pintarAreia, tracoAoVivo, type AreiaAoVivo, type MarDoTraco } from './areiaNoEditor'
@@ -134,6 +135,8 @@ type Gesto =
    * `areia` e `bancos`: a areia do começo, que anda junto (a mesma regra do arrasto do conjunto, `moverAguas`).
    */
   | { tipo: 'mover'; id: string; base: RegionPoint[]; antes: RegionPoint[]; areia: AreiaDaAgua; marcadas: number[]; de: RegionPoint; chave: string; mexeu: boolean }
+  /** O pincel que faz um lago ou um mar novo. */
+  | { tipo: 'pincel-novo'; raio: number; traco: RegionPoint[] }
   /** O apertar já fez o que tinha de fazer (Alt+clique tirou a bolinha): o soltar não faz nada. */
   | { tipo: 'feito' }
   /** O traço do pincel "Mais água / Menos água" na escolhida. */
@@ -145,6 +148,12 @@ type Gesto =
 function corEmNumero(hex: string): number {
   const v = Number.parseInt(hex.slice(1, 7), 16)
   return Number.isFinite(v) ? v : 0x4b87a8
+}
+
+/** O canto de chegada com o Shift: o retângulo de lados iguais, no lado maior do arrasto. */
+function deLadosIguais(de: RegionPoint, p: RegionPoint): RegionPoint {
+  const lado = Math.max(Math.abs(p.x - de.x), Math.abs(p.y - de.y))
+  return { x: de.x + Math.sign(p.x - de.x || 1) * lado, y: de.y + Math.sign(p.y - de.y || 1) * lado }
 }
 
 /** O retângulo e o ponto a ponto nascem de linhas retas: a curva suave de 4 pontos viraria uma bolha. */
@@ -255,8 +264,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
   }
   const formaDoTipo = (): FormaDaAgua => {
     const f = useFerramentaDaAgua.getState()
-    // O rio é à mão ou ponto a ponto (pedido de 13/11/2026); o retângulo é só do lago e do mar.
-    return f.tipo === 'rio' && f.forma === 'retangulo' ? 'mao' : f.forma
+    // O rio é à mão ou ponto a ponto (pedido de 13/11/2026); o retângulo e o pincel são só do lago e do mar.
+    return f.tipo === 'rio' && (f.forma === 'retangulo' || f.forma === 'pincel') ? 'mao' : f.forma
   }
   /** O rascunho é do gesto (traço, retângulo, cantos): o contorno da escolhida espera. A bolinha e o mover desenham a escolhida. */
   const temRascunho = (): boolean =>
@@ -265,6 +274,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     gesto.tipo === 'retangulo' ||
     gesto.tipo === 'circulo' ||
     gesto.tipo === 'canto' ||
+    gesto.tipo === 'pincel-novo' ||
     gesto.tipo === 'pincel-agua' ||
     gesto.tipo === 'pincel-areia'
 
@@ -506,9 +516,11 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     }
   }
 
+  const raioDoPainel = (): number => (useFerramentaDaAgua.getState().tamanho * grid()) / 2
+
   /** O pincel do painel: na água escolhida (o id) ou no mar do fundo (`null`), e o raio em px de mundo. `null` = bolinhas (ou o rio). */
   function pincelNaMao(): { qual: 'agua' | 'areia'; mar: MarDoTraco; raio: number } | null {
-    const raio = (useFerramentaDaAgua.getState().tamanho * grid()) / 2
+    const raio = raioDoPainel()
     const agua = escolhidaNoPiso()
     if (agua === undefined) return pintandoOFundo() ? { qual: 'areia', mar: null, raio } : null
     const qual = pincelDa(agua)
@@ -631,6 +643,13 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     porAguaNova(pontos, {})
   }
 
+  /** A área pintada vira o contorno do lago ou do mar novo. */
+  function criarDoPincel(traco: readonly RegionPoint[], raio: number): void {
+    const casa = grid()
+    const area = { tipo: 'pincel', traco: traco.map((p) => [p.x / casa, p.y / casa] as const), tamanho: (raio * 2) / casa } as const
+    criarDaMao(contornoDaArea(area, casa))
+  }
+
   function criarRetangulo(de: RegionPoint, ate: RegionPoint): void {
     const r = retanguloDaAgua(de, ate, borda())
     const minimo = grid() * CLIQUE_ATE
@@ -733,6 +752,11 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         desenharCantos()
         return
       }
+      if (forma === 'pincel') {
+        gesto = { tipo: 'pincel-novo', raio: raioDoPainel(), traco: [{ x: p.x, y: p.y }] }
+        desenharPincelada(gesto.traco, gesto.raio, corDoGesto(gesto))
+        return
+      }
       if (forma === 'retangulo') {
         gesto = { tipo: 'retangulo', de: { x: p.x, y: p.y }, ate: { x: p.x, y: p.y } }
         desenharRetangulo(gesto.de, gesto.ate)
@@ -760,7 +784,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         gesto.bruto.push({ x: p.x, y: p.y })
         desenharTraco(gesto.bruto)
       } else if (gesto.tipo === 'retangulo') {
-        gesto.ate = { x: p.x, y: p.y }
+        gesto.ate = teclas.shift === true ? deLadosIguais(gesto.de, p) : { x: p.x, y: p.y }
         desenharRetangulo(gesto.de, gesto.ate)
       } else if (gesto.tipo === 'circulo') {
         gesto.ate = { x: p.x, y: p.y }
@@ -775,7 +799,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         const pontos = arrastarBolinha(gesto.base, gesto.marcadas, gesto.k, naBordaDoMapa(p, borda()), gesto.fechada)
         marcarBolinhas(pontos, gesto.marcadas)
         mudarNoQuadro(gesto.id, comAnelFechado(pontos, gesto.anel), gesto.chave)
-      } else if (gesto.tipo === 'pincel-agua' || gesto.tipo === 'pincel-areia') {
+      } else if (gesto.tipo === 'pincel-agua' || gesto.tipo === 'pincel-areia' || gesto.tipo === 'pincel-novo') {
         const u = gesto.traco[gesto.traco.length - 1]
         // Um ponto a cada quarto de raio: o traço não guarda cada passo do mouse.
         if (Math.hypot(p.x - u.x, p.y - u.y) < gesto.raio / 4) return
@@ -827,8 +851,14 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         else criarDaMao(g.bruto)
       } else if (g.tipo === 'escolher') {
         escolherNoPonto(g.em)
+      } else if (g.tipo === 'pincel-novo') {
+        if (p !== null) g.traco.push({ x: p.x, y: p.y })
+        // Um clique numa água a escolhe, e com uma escolhida a solta; no chão, pinta uma poça do tamanho do pincel.
+        const clique = extensao(g.traco) < grid() * CLIQUE_ATE
+        if (clique && (useFerramentaDaAgua.getState().escolhida !== null || aguaOuAreiaNoPonto(aguasDoPiso(), grid(), g.traco[0].x, g.traco[0].y) !== null)) escolherNoPonto(g.traco[0])
+        else criarDoPincel(g.traco, g.raio)
       } else if (g.tipo === 'retangulo') {
-        const ate = p ?? g.ate
+        const ate = p === null ? g.ate : teclas.shift === true ? deLadosIguais(g.de, p) : p
         if (extensao([g.de, ate]) < grid() * CLIQUE_ATE) escolherNoPonto(g.de)
         else criarRetangulo(g.de, ate)
       } else if (g.tipo === 'circulo') {
@@ -839,8 +869,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       desenharEscolhida()
     },
     teclas(teclas) {
-      // Só o traço à mão (Ctrl) e o círculo (Shift) leem as teclas; o resto espera o mouse andar.
-      if (ultimoDoPonteiro === null || (gesto.tipo !== 'mao' && gesto.tipo !== 'circulo')) return
+      // Só o traço à mão (Ctrl), o círculo e o retângulo (Shift) leem as teclas; o resto espera o mouse andar.
+      if (ultimoDoPonteiro === null || (gesto.tipo !== 'mao' && gesto.tipo !== 'circulo' && gesto.tipo !== 'retangulo')) return
       api.mover(ultimoDoPonteiro, teclas)
     },
     pairar(p) {
@@ -900,7 +930,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     },
     raioDoPincel() {
       const pincel = pincelNaMao()
-      return pincel === null ? null : pincel.raio
+      if (pincel !== null) return pincel.raio
+      return escolhidaNoPiso() === undefined && formaDoTipo() === 'pincel' ? raioDoPainel() : null
     },
     soltarEscolhida() {
       const f = useFerramentaDaAgua.getState()
