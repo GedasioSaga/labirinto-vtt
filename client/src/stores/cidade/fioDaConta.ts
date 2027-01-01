@@ -1,6 +1,7 @@
-/** O FIO DA CONTA (P35): o worker da cidade, um só, dividido entre os gestos do mestre (`fazerACidade.ts`) e a cidade pronta (`obra.ts`). */
+/** O FIO DA CONTA (P35): o worker da cidade, um só, dividido entre os gestos do mestre (`fazerACidade.ts`), a cidade pronta (`obra.ts`) e o Construtor (`stores/construtor`). */
 import type { PedidoDaCidade, VoltaDaConta } from '../../regras/cidade/conta.worker'
 import type { PedidoDaObra } from '../../regras/cidade/pronta/atender'
+import type { PedidoDoConstrutor } from '../../regras/construtor/atender'
 
 interface OuvinteDoFio {
   readonly aoVoltar: (volta: VoltaDaConta) => void
@@ -40,7 +41,7 @@ function abrir(): Worker | null {
 }
 
 /** Manda ao worker; `false` = não há worker, e quem pediu faz a conta aqui. */
-export function mandarAoFio(pedido: PedidoDaCidade | PedidoDaObra): boolean {
+export function mandarAoFio(pedido: PedidoDaCidade | PedidoDaObra | PedidoDoConstrutor): boolean {
   const fio = abrir()
   fio?.postMessage(pedido)
   return fio !== null

@@ -11,8 +11,8 @@ import { blocoCom, lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/ci
 import type { PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
 import { pilhasDaCidade, type PilhaNoMapa } from '../../regras/cidade/imperio/pilhasDaCidade'
 import { Blocos, dentroDoContorno, retangulosSeTocam } from '../../regras/cidade/contas'
-import { tintaBranca } from '../../regras/cidade/estilo'
-import { cantosDoLugar, contornoVisto, lugarDaVista, tintaDaCasa } from '../../regras/cidade/modelos'
+import { tintaQueSeVe } from '../../regras/cidade/estilo'
+import { cantosDoLugar, contornoVisto, lugarDaVista } from '../../regras/cidade/modelos'
 import { nomeDaPeca, nomeDoLugar } from '../../regras/cidade/paredes'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa, PecaDoMuro } from '../../types/mapa/cidade'
@@ -85,11 +85,10 @@ const deCadaCidade = new WeakMap<CidadeDoMapa, { readonly casas: ReadonlyMap<str
 export function cidadeInteira(cidade: CidadeDoMapa): { readonly casas: ReadonlyMap<string, CasaVista>; readonly quintal: ReadonlyMap<string, BlocoDoQuintal> } {
   const antes = deCadaCidade.get(cidade)
   if (antes !== undefined) return antes
-  const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
+  const tinta = tintaQueSeVe(cidade)
   const pecas = (cidade.muralhas ?? []).flatMap((m) => m.pecas.map(vistaDaPeca))
   const obras = pilhasDaCidade(cidade).map(vistaDaPilha)
-  const { estilo } = cidade
-  const casas = [...cidade.casas.map((c) => vistaDaCasa(c, estilo === undefined ? tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]) : tintaBranca(estilo, c))), ...pecas, ...obras].sort(porLugar)
+  const casas = [...cidade.casas.map((c) => vistaDaCasa(c, tinta(c))), ...pecas, ...obras].sort(porLugar)
   const nova = { casas: new Map(casas.map((c) => [c.id, c])), quintal: new Map([...cidade.quintal].sort(porLugar).map((b) => [b.id, b])) }
   deCadaCidade.set(cidade, nova)
   return nova
