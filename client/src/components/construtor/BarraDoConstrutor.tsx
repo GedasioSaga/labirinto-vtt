@@ -6,8 +6,9 @@ import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type GavetaDoConstrutor 
 import { pegarACidade } from '../../stores/pegarACidade'
 import { Escolha } from '../cidade/Escolha'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
+import { EscolhaDaForma } from '../formaDoTraco/EscolhaDaForma'
 import { Toggle } from '../Toggle'
-import { Botao, Contador, Icone, Lista, Medida, Paletas, Quadros, emCasas, emPalavras, miniatura, oQueSeDesenha, type NomeDoIcone } from './pecas'
+import { Botao, Contador, Icone, Lista, Medida, Paletas, Quadros, TRACOS, emCasas, emPalavras, miniatura, oQueSeDesenha } from './pecas'
 import { useOlhar } from './useOlhar'
 import './construtor.css'
 
@@ -97,27 +98,12 @@ function DicaEFica({ gaveta, dica }: { readonly gaveta: Exclude<GavetaDoConstrut
   )
 }
 
-function Formas({ formas, valor, aoEscolher }: { readonly formas: readonly FormaDoTraco[]; readonly valor: FormaDoTraco; readonly aoEscolher: (forma: FormaDoTraco) => void }) {
-  return (
-    <div className="lb-field">
-      <p className="lb-label lb-cidade-titulo">Fazer com</p>
-      <GrupoDeEscolha
-        rotulo="Fazer com"
-        className="lb-ctr-formas"
-        opcaoClassName="lb-ctr-forma"
-        opcoes={formas.map((f) => ({ valor: f, nome: FORMAS[f].nome }))}
-        valor={valor}
-        aoEscolher={aoEscolher}
-        desenhar={(f) => (
-          <>
-            <Icone nome={f satisfies NomeDoIcone} />
-            <span>{FORMAS[f].nome}</span>
-          </>
-        )}
-      />
-    </div>
-  )
-}
+/** O seletor de formas do programa. A dica da escolhida já está na frase do alto da gaveta. */
+const Formas = ({ formas, valor, aoEscolher }: { readonly formas: readonly FormaDoTraco[]; readonly valor: FormaDoTraco; readonly aoEscolher: (forma: FormaDoTraco) => void }) => (
+  <div className="lb-ctr-formas">
+    <EscolhaDaForma formas={[]} extras={formas.map((f) => ({ valor: f, nome: FORMAS[f].nome, traco: TRACOS[f], dica: FORMAS[f].dica }))} valor={valor} aoEscolher={aoEscolher} />
+  </div>
+)
 
 function EstiloECores() {
   const { estilo, cores, vestir } = useMaoDoConstrutor(useShallow((s) => ({ estilo: s.estilo, cores: s.cores, vestir: s.vestir })))

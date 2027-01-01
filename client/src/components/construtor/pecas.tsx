@@ -8,7 +8,7 @@ import type { OQueNasce } from '../../stores/construtor/maoDoConstrutor'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
 
-const TRACOS = {
+export const TRACOS = {
   selecionar: 'M5 3l13 9-6 1.2L9.4 19z',
   ruas: 'M8 21 10.5 3M16 21 13.5 3M12 5v2M12 11v2M12 17v2',
   zonas: 'M4 9l8-5 8 5v11H4zM4 9h16M12 9v11',

@@ -44,7 +44,7 @@ import type { LuzViva } from './mapa/luzViva'
 import type { BlocoDeBordas, BordasDoMapa } from './mapa/bordas'
 import type { BlocoDeTrilhos, Trilho } from './mapa/ferrovia'
 import type { Trem } from './mapa/trens'
-import type { BlocoDoQuintal, CasaVista, CidadeDoMapa } from './mapa/cidade'
+import type { BlocoDoQuintal, CasaVista, CidadeDoMapa, NomeVisto } from './mapa/cidade'
 import type { EstiloVisto } from './mapa/estiloDaCidade'
 import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa } from './mapa/caverna'
 import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas } from './mapa/relevo'
@@ -691,6 +691,8 @@ export interface MapData {
   casasVistas?: CasaVista[]
   /** SÓ NO RECORTE DO JOGADOR: os fundos dessas casas que ele conhece. Nunca no arquivo. */
   quintalVisto?: BlocoDoQuintal[]
+  /** SÓ NO RECORTE DO JOGADOR: os nomes de bairro, rua e praça que o mestre contou a ele. Nunca no arquivo. */
+  nomesVistos?: NomeVisto[]
   /** SÓ NO RECORTE DO JOGADOR: o tamanho da casa da grade da cidade, em px, quando difere de `grid`. */
   gradeDasCasas?: number
   /** SÓ NO RECORTE DO JOGADOR: as tintas da cidade branca e azul (`types/mapa/estiloDaCidade.ts`), quando ele conhece alguma coisa dela. Nunca no arquivo. */

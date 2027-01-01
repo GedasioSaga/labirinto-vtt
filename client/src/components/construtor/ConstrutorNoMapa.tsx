@@ -8,6 +8,7 @@ import { BarrinhaDoConstrutor } from './BarrinhaDoConstrutor'
 import { ligarAoMapa } from './ligarAoMapa'
 import { Botao } from './pecas'
 import { useCidadeAberta, useOlhar } from './useOlhar'
+import '../relevo/barrinha.css'
 import './construtor.css'
 
 const MAPA_DO_MESTRE = '.lb-editor__canvas canvas[data-camera]'
@@ -48,7 +49,7 @@ function PorCima({ alvo, caixa }: { readonly alvo: HTMLElement; readonly caixa: 
   return (
     <div className="lb-ctr-por-cima">
       <canvas ref={tela} className="lb-ctr-tela" aria-hidden="true" />
-      <div ref={barrinha} className="lb-ctr-barrinha"><BarrinhaDoConstrutor /></div>
+      <div ref={barrinha} className="lb-forma__barra lb-ctr-barrinha"><BarrinhaDoConstrutor /></div>
       <Recusa onde={recusa} />
       <NoAlto />
     </div>

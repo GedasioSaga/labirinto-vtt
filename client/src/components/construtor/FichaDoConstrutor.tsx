@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { AREAS, CHAOS, CORES_DE_TELHADO, LAVOURAS, MATERIAIS, MEIOS_DE_PRACA, PLANTAS, PONTES, RUAS, SOLTAS, TELHADOS, ZONAS, tituloDaZona, type Opcao } from '../../regras/construtor/catalogo'
 import { outraMedida } from '../../regras/construtor/casas'
 import type { PartesDaCasa } from '../../regras/construtor/casas'
-import type { ComNome } from '../../regras/construtor/ruas'
+import type { ComNome, QueElaConhece } from '../../regras/construtor/ruas'
 import { bairroDaCasa } from '../../regras/construtor/naTela'
 import type { Olhar } from '../../regras/construtor/olhar'
 import type { Area, Casa, Escolhido, Planta, Rua, Tabela, TipoDeLote, Zona } from '../../regras/construtor/tipos'
@@ -94,6 +94,14 @@ function Trilha({ olhar, bairro, casa = null }: { readonly olhar: Olhar; readonl
   )
 }
 
+/** Desligada de fábrica: o nome é só do mestre até ele contar. */
+const NaVistaDela = ({ tabela, id, qual, conhecida = false }: { readonly tabela: QueElaConhece; readonly id: number; readonly qual: string; readonly conhecida?: boolean }) => (
+  <Secao titulo="Na vista da jogadora">
+    <Toggle label={`A jogadora conhece ${qual}`} checked={conhecida} onChange={(v) => fazerNoConstrutor({ tipo: 'darAConhecer', tabela, id, conhecida: v })} />
+    <p className="lb-ctr-nota">Ligada, o nome que você escreveu aparece para ela nos pedaços que ela já viu. Desligada, só você lê.</p>
+  </Secao>
+)
+
 // ---------------------------------------------------------------- a cidade
 
 const MAIS_BAIRROS = 40
@@ -178,6 +186,7 @@ function DoBairro({ olhar, zona: z }: { readonly olhar: Olhar; readonly zona: Zo
           <p className="lb-ctr-nota">O que você moveu, trancou ou mudou à mão fica como está.</p>
         </Secao>
       )}
+      <NaVistaDela tabela="zonas" id={z.id} qual="este bairro" conhecida={z.conhecida} />
       <div className="lb-ctr-linha">
         <Botao ic="refaz" texto="Refazer" titulo="Outras ruas e outras casas" ao={() => fazerNoConstrutor({ tipo: 'refazerBairro', id: z.id })} />
         {!comForma && <Botao ic="laco" texto="Dar contorno" titulo="Desenha uma beira que se puxa, em volta do que você pintou" ao={() => fazerNoConstrutor({ tipo: 'darForma', id: z.id })} />}
@@ -278,6 +287,7 @@ function DaRua({ rua }: { readonly rua: Rua }) {
       <Secao titulo="O que nasce dos dois lados">
         <Chapas rotulo="O que nasce dos dois lados" opcoes={[...LOTES, 'nada']} valor={null} aoEscolher={dosLados} />
       </Secao>
+      <NaVistaDela tabela="ruas" id={id} qual="esta rua" conhecida={rua.conhecida} />
       <Secao titulo="Mexer na rua">
         <div className="lb-ctr-linha">
           <Botao ic="dividir" texto="Dividir" ao={() => pedir({ tipo: 'dividir', id })} />
@@ -316,6 +326,7 @@ function DaArea({ area }: { readonly area: Area }) {
           <Toggle label="Cerca em volta" checked={area.cerca === true} onChange={(cerca) => mudar({ cerca })} />
         </Secao>
       )}
+      <NaVistaDela tabela="areas" id={id} qual={praca ? 'esta praça' : 'esta plantação'} conhecida={area.conhecida} />
       <CopiarEApagar apagar={praca ? 'Apagar a praça' : 'Apagar a plantação'} />
     </>
   )

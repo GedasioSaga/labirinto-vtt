@@ -555,6 +555,9 @@
  * mestre -> jogador: `pino.acontece`, só a quem a frase alcança. A página antiga desenha o pino pelo tipo de sempre, e o `clue.read` dela conta
  * como toque.
  *
+ * 31/12/2026 (os nomes da cidade), aditivo. Campo novo no mapa do recorte: `nomesVistos`, o nome de bairro, rua e praça que o mestre contou, no
+ * pedaço que ela conhece. A página antiga o ignora e fica sem o nome.
+ *
  * 31/12/2026 (a atmosfera), tudo aditivo. Mestre -> jogador: `raio` (`protocoloDoRaio.ts`), com o lugar só a quem o vê. Campo novo no mapa do
  * recorte: `atmosferaNaTela`, só os números que a tela desenha, e `atmosferaSeca`, onde ela não entra por ser sala só de paredes, nas casas que a
  * jogadora conhece. A página antiga ignora os três: a cena fica como era sem atmosfera.

@@ -93,16 +93,16 @@
     background-color var(--lb-motion-fast) ease,
     color var(--lb-motion-fast) ease;
 }
-:is(.lb-ctr-categoria, .lb-ctr-bt, .lb-ctr-quadro, .lb-ctr-forma, .lb-ctr-chapa, .lb-ctr-cor):active:not(:disabled) {
+:is(.lb-ctr-categoria, .lb-ctr-bt, .lb-ctr-quadro, .lb-ctr-chapa, .lb-ctr-cor):active:not(:disabled) {
   transform: scale(0.97);
 }
 :is(.lb-ctr-categoria, .lb-ctr-bt)[aria-pressed='true'],
-:is(.lb-ctr-quadro, .lb-ctr-forma)[aria-checked='true'] {
+:is(.lb-ctr-quadro)[aria-checked='true'] {
   background: linear-gradient(180deg, var(--lb-gr-latao-1), var(--lb-gr-latao-2) 45%, var(--lb-gr-latao-3));
   color: var(--lb-color-brass-contrast);
   font-weight: var(--lb-font-weight-semibold);
 }
-:is(.lb-ctr-categoria, .lb-ctr-bt, .lb-ctr-quadro, .lb-ctr-forma, .lb-ctr-chapa, .lb-ctr-cor, .lb-ctr-campo, .lb-ctr-contador button, .lb-ctr-trilha button, .lb-ctr-bairros button, .lb-ctr-fechar):focus-visible {
+:is(.lb-ctr-categoria, .lb-ctr-bt, .lb-ctr-quadro, .lb-ctr-chapa, .lb-ctr-cor, .lb-ctr-campo, .lb-ctr-contador button, .lb-ctr-trilha button, .lb-ctr-bairros button, .lb-ctr-fechar):focus-visible {
   outline: none;
   box-shadow: var(--lb-shadow-focus);
 }
@@ -275,36 +275,15 @@
   aspect-ratio: 184 / 116;
 }
 
-/* A mesma cara do seletor de formas do relevo: uma caixa funda, e a escolhida em latão. */
-.lb-ctr-formas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 3px;
-  border: 1px solid var(--lb-color-line-strong);
-  border-radius: 10px;
-  background: var(--lb-color-stone-sunken);
+/* O seletor de formas do programa, deitado na gaveta: a dica dele já está na frase do alto. */
+.lb-ctr-formas .lb-field {
+  margin: 0;
 }
-.lb-ctr-forma {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--lb-color-parchment-dim);
-  font: inherit;
-  font-size: 13px;
-  white-space: nowrap;
-  cursor: pointer;
+.lb-ctr-formas .lb-field__hint {
+  display: none;
 }
-.lb-ctr-forma .lb-ctr-ic {
-  width: 16px;
-  height: 16px;
+.lb-ctr-formas .lb-forma-do-traco {
+  grid-auto-columns: 44px;
 }
 .lb-ctr-chapas {
   display: flex;
@@ -619,22 +598,10 @@
   left: 0;
 }
 .lb-ctr-barrinha {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 11px;
-  background: rgba(27, 22, 16, 0.97);
-  box-shadow: var(--lb-shadow-float), inset 0 0 0 1px var(--lb-gr-filete-latao);
-  pointer-events: auto;
-  transition: opacity 110ms var(--lb-gr-ease-out);
   will-change: transform;
 }
-.lb-ctr-barrinha .lb-ctr-bt:not([aria-pressed='true']) {
-  background: none;
-  box-shadow: none;
-}
-.lb-ctr-barrinha .lb-ctr-bt:focus-visible {
-  box-shadow: var(--lb-shadow-focus);
+.lb-ctr-barrinha .lb-ctr-perigo {
+  color: #f0897f;
 }
 /* Com a mão ocupada ela sai da frente, sem mudar de lugar. */
 .lb-ctr-barrinha:empty,
@@ -725,7 +692,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   :is(.lb-ctr-categoria, .lb-ctr-bt):hover:not(:disabled, [aria-pressed='true']),
-  :is(.lb-ctr-quadro, .lb-ctr-forma, .lb-ctr-chapa):hover:not([aria-checked='true']),
+  :is(.lb-ctr-quadro, .lb-ctr-chapa):hover:not([aria-checked='true']),
   :is(.lb-ctr-contador button, .lb-ctr-bairros button, .lb-ctr-fechar):hover:not(:disabled) {
     background: var(--lb-gr-hover-forte);
     color: var(--lb-color-parchment);

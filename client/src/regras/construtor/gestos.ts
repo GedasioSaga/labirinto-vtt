@@ -11,7 +11,7 @@ import { naoDa } from './fazer'
 import { apagarTudo, colarTudo, girarTudo, moverTudo, type CopiaComBairro } from './levar'
 import { temForma } from './lugares'
 import { apagarNaMancha, darForma, encherPedaco, fazerArea, mudarLugar, puxarRua, puxarRuas } from './noBairro'
-import { apagarTrecho, darNome, dividirRua, juntarRuas, moverPontoDaRua, mudarRua, porPontoNaRua, tirarPontoDaRua, type ComNome, type JeitoDaRua } from './ruas'
+import { apagarTrecho, darAConhecer, darNome, dividirRua, juntarRuas, moverPontoDaRua, mudarRua, porPontoNaRua, tirarPontoDaRua, type ComNome, type JeitoDaRua, type QueElaConhece } from './ruas'
 import { arrancar, comerArea, moverPonto, mudarAgua, mudarMuro, mudarObra, mudarPlanta, plantar, porAgua, porMuro, porObra, porPonto, porSolta, tirarPonto, type FormaDaMancha, type JeitoDaAgua, type JeitoDoMuro, type TabelaDeForma } from './terreno'
 import type { AguaDaCidade, Area, Escolhido, Feito, FeitioDaObra, GrupoDePlanta, Muro, Obra, Planta, QualAgua, Rua, Tabela, TipoDeArea, Zona } from './tipos'
 import { apagarZona, manchaDoContorno, manchaDoQuarteirao, manchaDoTraco, pintarZona, refazerPedaco, type JeitoDaZona, type Mancha } from './zonas'
@@ -83,6 +83,7 @@ export type GestoDoConstrutor =
   | { readonly tipo: 'copiar'; readonly selecao: readonly Escolhido[] }
   | { readonly tipo: 'colar'; readonly em: Ponto }
   | { readonly tipo: 'darNome'; readonly tabela: ComNome; readonly id: number; readonly nome: string }
+  | { readonly tipo: 'darAConhecer'; readonly tabela: QueElaConhece; readonly id: number; readonly conhecida: boolean }
 
 export type TabelaComPontos = 'zonas' | 'ruas' | TabelaDeForma
 /** O que fica selecionado depois do gesto. */
@@ -123,7 +124,7 @@ function naForma(c: Cidade, onde: Onde, fazer: (forma: FormaDaMancha) => Ficou):
 function alvosDe(g: GestoDoConstrutor): readonly Escolhido[] {
   switch (g.tipo) {
     case 'somarAoBairro': case 'mudarBairro': case 'refazerBairro': case 'encherBairro': case 'apagarBairro': case 'darForma': return um('zonas')(g.id)
-    case 'puxarPonto': case 'porPonto': case 'tirarPonto': case 'darNome': return um(g.tabela)(g.id)
+    case 'puxarPonto': case 'porPonto': case 'tirarPonto': case 'darNome': case 'darAConhecer': return um(g.tabela)(g.id)
     case 'mudarRua': case 'dividirRua': case 'apagarTrecho': return um('ruas')(g.id)
     case 'juntarRuas': return [...um('ruas')(g.id), ...um('ruas')(g.com)]
     case 'moverCasa': case 'girarCasa': case 'mudarCasa': case 'trancarCasa': return um('casas')(g.id)
@@ -211,5 +212,6 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
     case 'copiar': return { ok: true, valor: g.selecao }
     case 'colar': return prancheta === null ? naoDa(NADA_COPIADO) : colarTudo(c, prancheta, g.em)
     case 'darNome': return ficou(darNome(c, g.tabela, g.id, g.nome), um(g.tabela))
+    case 'darAConhecer': return ficou(darAConhecer(c, g.tabela, g.id, g.conhecida), um(g.tabela))
   }
 }

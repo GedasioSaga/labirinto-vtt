@@ -6,10 +6,18 @@ import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
 import { apagarOEscolhido, duplicarOEscolhido, girarOEscolhido, refazerOQuarteirao, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
 import { PASSO_DO_GIRO } from './maoNoMapa'
-import { Botao } from './pecas'
+import { Icone, type NomeDoIcone } from './pecas'
 import { useEscolhidos, useOlhar } from './useOlhar'
 
 export const MAIS_ANDARES = 20
+
+/** O botão da barrinha do relevo: a mesma peça ao lado do que está escolhido, seja forma ou casa. */
+const Botao = ({ ic, texto, titulo, ao, perigo = false, ligado, parado = false }: { readonly ic: NomeDoIcone; readonly texto: string; readonly titulo?: string; readonly ao: () => void; readonly perigo?: boolean; readonly ligado?: boolean; readonly parado?: boolean }) => (
+  <button type="button" className={`lb-forma__botao${perigo ? ' lb-ctr-perigo' : ''}`} title={titulo} aria-pressed={ligado} disabled={parado} aria-disabled={parado || undefined} onClick={ao}>
+    <Icone nome={ic} />
+    {texto}
+  </button>
+)
 const Copiar = () => <Botao ic="copiar" texto="Copiar" titulo="Põe uma cópia ao lado. Ctrl+D" ao={duplicarOEscolhido} />
 const Apagar = ({ texto = 'Apagar' }: { readonly texto?: string }) => <Botao ic="apagar" texto={texto} titulo="Delete" perigo ao={apagarOEscolhido} />
 

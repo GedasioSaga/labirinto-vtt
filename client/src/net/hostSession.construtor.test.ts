@@ -50,7 +50,47 @@ function telaDaAna(map: MapData): { readonly tela: MapData; readonly fio: string
 }
 const retalhos = (map: MapData, qual: RetalhoDoChao['qual']): RetalhoDoChao[] => (map.quintalVisto ?? []).flatMap(lerBlocoDoQuintal).flatMap((p) => (p.tipo === 'retalho' && p.qual === qual ? [p] : []))
 
+/** O mesmo lugar com nomes: um bairro em volta dela e a rua dele, com a chave ligada; outro longe, também ligado; e o que ele não contou. */
+function comNomes(): MapData {
+  const map = desenhado()
+  const aqui = ateOFim(abrirDoMapa(map))
+  const { mesa } = aqui.cidade
+  const bairro = { estilo: 'medieval', cores: 'barro', andares: null, tamanho: 0.5, aperto: 0.5, quintal: 0.5, semente: 8, gente: null } as const // as const: os nomes fechados do catálogo
+  mesa.gesto('Dar nomes', () => {
+    mesa.poe('zonas', { ...bairro, id: mesa.novoId(), tipo: 'vazio', nome: 'Vila do Farol', p: retangulo(4, 4, 30, 16), conhecida: true })
+    mesa.poe('zonas', { ...bairro, id: mesa.novoId(), tipo: 'vazio', nome: 'Bairro Distante', p: retangulo(44, 2, 66, 18), conhecida: true })
+    mesa.poe('zonas', { ...bairro, id: mesa.novoId(), tipo: 'vazio', nome: 'Ninho dos Falsários', p: retangulo(5, 5, 12, 12) })
+  })
+  return paraHoje(map, aqui, aqui.cidade).map
+}
+
 describe('o construtor no fio', () => {
+  it('o nome só vai com a chave ligada, no pedaço que ela já viu, e a TV da mesa recebe o mesmo', () => {
+    const { tela, fio } = telaDaAna(comNomes())
+    expect(tela.nomesVistos?.map((n) => n.nome)).toEqual(['Vila do Farol'])
+    // O meio do que ela conhece, e não o do bairro: a beira longe dele não sai do mestre.
+    const [farol] = tela.nomesVistos ?? []
+    expect(Math.hypot((farol?.x ?? 0) - AQUI[0] * G, (farol?.y ?? 0) - AQUI[1] * G)).toBeLessThan(RAIO)
+    expect(farol?.lado).toBeLessThan(26 * G * 0.75)
+    expect(fio).not.toContain('"conhecida"')
+
+    const world = { ...comNomes(), tokens: [{ id: 'ana', characterId: null, name: 'ana', x: AQUI[0] * G, y: AQUI[1] * G, size: 1, image: null }] }
+    let n = 0
+    const CHAVE = 'chave-da-tv-0123456789abcdef'
+    const s = createHostSession({ code: 'CD12AB', visionRadius: RAIO, now: () => 0, tableKey: CHAVE, randomId: () => `id-${(n += 1)}` })
+    const [welcome] = s.handleMessage('ana', { type: 'join', code: 'CD12AB', name: 'ana' }, world).outbound.map((o) => o.msg)
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'ana')
+    s.setTableScene(world.id)
+    const naTv = [...s.handleMessage('tv', { type: 'join', code: 'CD12AB', name: 'Mesa', role: 'table', tableKey: CHAVE }, world).outbound, ...s.broadcast(world).outbound].filter((o) => o.clientId === 'tv').map((o) => o.msg)
+    const daTv = JSON.stringify(naTv)
+    expect(daTv).toContain('Vila do Farol')
+    for (const nome of ['Bairro Distante', 'Ninho dos Falsários', 'Largo das Redes', 'Largo do Segredo']) {
+      expect(fio, nome).not.toContain(nome)
+      expect(daTv, nome).not.toContain(nome)
+    }
+  })
+
   it('ela recebe só os pedaços que vê, e nada do que é do mestre', () => {
     const { tela, fio } = telaDaAna(desenhado())
     const [lavoura, praca] = [retalhos(tela, 'verdura'), retalhos(tela, 'praca')]
