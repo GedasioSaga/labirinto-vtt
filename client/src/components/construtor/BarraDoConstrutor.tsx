@@ -101,7 +101,7 @@ function DicaEFica({ gaveta, dica }: { readonly gaveta: Exclude<GavetaDoConstrut
 /** O seletor de formas do programa. A dica da escolhida já está na frase do alto da gaveta. */
 const Formas = ({ formas, valor, aoEscolher }: { readonly formas: readonly FormaDoTraco[]; readonly valor: FormaDoTraco; readonly aoEscolher: (forma: FormaDoTraco) => void }) => (
   <div className="lb-ctr-formas">
-    <EscolhaDaForma formas={[]} extras={formas.map((f) => ({ valor: f, nome: FORMAS[f].nome, traco: TRACOS[f], dica: FORMAS[f].dica }))} valor={valor} aoEscolher={aoEscolher} />
+    <EscolhaDaForma<FormaDoTraco> formas={[]} extras={formas.map((f) => ({ valor: f, nome: FORMAS[f].nome, traco: TRACOS[f], dica: FORMAS[f].dica }))} valor={valor} aoEscolher={aoEscolher} />
   </div>
 )
 

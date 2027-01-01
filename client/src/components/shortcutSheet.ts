@@ -171,9 +171,7 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Parede: Reta, Curva ou À mão', combo: { keys: ['Shift+1 a 3'] } },
     { what: 'Parede: arco de círculo ao dar a barriga', combo: { keys: ['Shift'], hold: true } },
     // CONSTRUTOR: fora do mapa de teclas, com o botão Cidade na mão (`components/construtor/tecladoDoConstrutor.ts`).
-    { what: 'Cidade: Selecionar, Bairros, Ruas, Prédios, Verde ou Apagar', combo: { keys: ['1 a 6'] } },
-    { what: 'Cidade: girar a casa na mão ou o que está escolhido', combo: { keys: ['R'] } },
-    { what: 'Cidade: pôr uma cópia ao lado', combo: { keys: ['Ctrl+D'] } },
+    { what: 'Cidade: trocar de gaveta, de Selecionar a Apagar', combo: { keys: ['1 a 6'] } },
     // CIDADE PRONTA: fora do mapa de teclas, quem ouve é o gesto do bairro (`TECLA_DO_MODO`, pixi/bairroNoEditor.ts).
     { what: 'Bairro: Mover, Bairro, Rua, Muralha ou Apagar', combo: { keys: ['1 a 5'] } },
       { what: 'Bairro, onde há mar: Cais ou Água', combo: { keys: ['6 e 7'] } },

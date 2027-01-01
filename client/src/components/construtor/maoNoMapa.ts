@@ -142,7 +142,7 @@ export class MaoNoMapa {
     else if (alca.tipo === 'mover') this.acao = { ...comum, tipo: 'mover', alvo: item, ja: true }
     else if (alca.tipo === 'lado') this.acao = { ...comum, tipo: 'lado', id: item.id, lado: alca.lado }
     else if (alca.tipo === 'tam') this.acao = { ...comum, tipo: 'tam', id: item.id, tam: null }
-    else if (temPontos(item.tabela)) this.acao = { ...comum, tipo: 'ponto', tabela: item.tabela, id: item.id, k: alca.k, novo: alca.tipo === 'novo', comecou: [alca.x, alca.y], para: [alca.x, alca.y] }
+    else if ((alca.tipo === 'ponto' || alca.tipo === 'novo') && temPontos(item.tabela)) this.acao = { ...comum, tipo: 'ponto', tabela: item.tabela, id: item.id, k: alca.k, novo: alca.tipo === 'novo', comecou: [alca.x, alca.y], para: [alca.x, alca.y] }
   }
 
   /** `pontos`: todos os que o mouse passou desde o último quadro. */
