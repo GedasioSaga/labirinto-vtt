@@ -80,6 +80,8 @@ function oQueConta(tipo: TipoDePeca, peca: object): object {
   if (campos.abreEFecha !== undefined || campos.cortaAgua !== undefined) delete campos.mobiliaVersao
   // A zona é a do Parque da cidade, que muda sem ninguém mexer no lugar.
   if (tipo === 'gente' && campos.fazer === 'passeia') delete campos.zona
+  // O mar que vai até a borda do mapa muda com o tamanho dele.
+  if (tipo === 'agua' && campos.reto === true) delete campos.pontos
   if (Array.isArray(campos.vagoes)) campos.vagoes = campos.vagoes.map((v: unknown) => sem(v, 'id'))
   if (isRecord(campos.automacao)) {
     const { puxada: _puxada, efeitos, ...resto } = campos.automacao

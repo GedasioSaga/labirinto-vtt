@@ -2,6 +2,9 @@
 import { isLayerLocked } from '../../lib/layers'
 import { TETO_DO_NOME_DA_MEGA } from '../../lib/doMapFile/megaestruturasDoArquivo'
 import { cidadeNoMapa, comASaidaNaRua, type CidadeNoMapa } from '../../regras/megaestruturas/cidadeNoMapa'
+import { NAO_DA_PARA_GUARDAR } from '../../regras/lugares/guardando/lugar'
+import type { ObraQueNasceu } from '../../regras/lugares/guardando/obra'
+import { megaGuardando } from '../../regras/megaestruturas/guardando'
 import { megaMexida } from '../../regras/megaestruturas/marca'
 import { comAMega, comAMegaRefeita, comONome, comOMovimento } from '../../regras/megaestruturas/montar'
 import type { PlantaDaMega } from '../../regras/megaestruturas/obra'
@@ -18,16 +21,17 @@ export interface MegaFeita {
   readonly mega: MegaNoMapa
   readonly avisos: readonly string[]
 }
-/** `presa` = o cadeado de uma camada segurou. */
-export type RecusaDaMega = 'semEspaco' | 'presa' | 'sumiu'
+/** `presa` = o cadeado de uma camada segurou. `naoDaParaGuardar` = a planta dela mudou numa versão nova, e nada muda no mapa. */
+export type RecusaDaMega = 'semEspaco' | 'presa' | 'sumiu' | 'naoDaParaGuardar'
 
 export interface AcoesDasMegas {
   /** Põe a megaestrutura no terreno livre mais perto do ponto, ou no canto apontado, no andar em edição. Com `emPedacos`, em levas (`levasNaTela.ts`). */
   porMega: (escolhas: EscolhasDaMega, planta: PlantaDaMega, onde: OndeCai, nome: string, emPedacos?: boolean) => MegaFeita | RecusaDaMega
   /** Põe a cidade que anda: só o veículo. O convés é a cena de dentro dele (`criarMapaDeDentro`). */
   porCidadeQueAnda: (escolhas: EscolhasDaMega, onde: OndeCai, nome: string) => Omit<CidadeNoMapa, 'map'> | RecusaDaMega
-  refazerMega: (id: string, escolhas: EscolhasDaMega, planta: PlantaDaMega, nome?: string, emPedacos?: boolean) => MegaFeita | RecusaDaMega
-  /** O mestre mudou ou apagou algo do que ela pôs? Refazer apagaria essas mudanças. */
+  /** `nasceu` = a de hoje como o botão a fez: com ela, o que o mestre mexeu fica (`regras/megaestruturas/guardando.ts`). Sem ela, tudo do zero. */
+  refazerMega: (id: string, escolhas: EscolhasDaMega, planta: PlantaDaMega, nome?: string, emPedacos?: boolean, nasceu?: ObraQueNasceu) => MegaFeita | RecusaDaMega
+  /** O mestre mudou ou apagou algo do que ela pôs? Refazer pergunta antes. */
   megaMexida: (id: string) => boolean
   tirarMega: (id: string) => boolean
   renomearMega: (id: string, nome: string) => void
@@ -60,12 +64,16 @@ export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPe
       withHistory(() => feito, undefined, pisoAtivo)
       return volta
     },
-    refazerMega: (id, escolhas, planta, nome, emPedacos) => {
+    refazerMega: (id, escolhas, planta, nome, emPedacos, nasceu) => {
       acabarAsLevas()
       const mega = achar(id)
       if (mega === undefined) return 'sumiu'
       if (barrado() || seguraOTrancado(get().map, { qual: 'mega', id })) return 'presa'
-      const posta = comAMegaRefeita(get().map, mega, escolhas, planta, novoId, nome?.slice(0, TETO_DO_NOME_DA_MEGA))
+      const doNome = nome?.slice(0, TETO_DO_NOME_DA_MEGA)
+      const guardada = nasceu === undefined ? NAO_DA_PARA_GUARDAR : megaGuardando(get().map, mega, nasceu, escolhas, planta, novoId, doNome)
+      // Sem nada mexido, não há o que guardar: ela se refaz inteira.
+      if (nasceu !== undefined && guardada === NAO_DA_PARA_GUARDAR && megaMexida(get().map, mega)) return guardada
+      const posta = guardada === NAO_DA_PARA_GUARDAR ? comAMegaRefeita(get().map, mega, escolhas, planta, novoId, doNome) : guardada
       if (posta === null) return 'semEspaco'
       const feito = comASaidaNaRua(posta.map, mega, posta.mega)
       withHistory(() => feito, undefined, 'cadaUmNoSeu', emPedacos)

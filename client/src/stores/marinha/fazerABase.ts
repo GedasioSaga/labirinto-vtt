@@ -7,11 +7,13 @@ import type { PedidoDaBase, VoltaDaBase } from '../../regras/marinha/conta.worke
 import type { PlantaDaBase } from '../../regras/marinha/obra'
 import type { OndeCai } from '../../regras/lugares/terrenoLivre'
 import { nomeDaBase } from '../../regras/marinha/escolhas'
+import { baseDeNovo } from '../../regras/marinha/guardando'
 import { ladosVirados } from '../../regras/marinha/levantar'
 import { plantaDaBase } from '../../regras/marinha/planta'
 import type { EscolhasDaBase } from '../../types/mapa/marinha'
-import { useFerramentaDaMarinha } from '../ferramentaDaMarinha'
+import { escolhasDaBase, useFerramentaDaMarinha } from '../ferramentaDaMarinha'
 import { criarPegada } from '../lugares/naMaoComConta'
+import type { ModoDeRefazer } from '../mapa/fatiaDosLugares'
 import type { BaseFeita, RecusaDaBase } from '../mapa/fatiaDaMarinha'
 import { levarAoFim, umQuadro } from '../mapa/levasNaTela'
 import { useMapStore } from '../mapStore'
@@ -58,14 +60,14 @@ function planejar(escolhas: EscolhasDaBase): Promise<PlantaDaBase> {
 
 export type VoltaDoPedido = BaseFeita | RecusaDaBase | 'cenaTrocada'
 
-async function naMesmaCena(escolhas: EscolhasDaBase, por: (planta: PlantaDaBase) => BaseFeita | RecusaDaBase): Promise<VoltaDoPedido> {
+async function naMesmaCena(escolhas: EscolhasDaBase, por: (planta: PlantaDaBase) => BaseFeita | RecusaDaBase | Promise<VoltaDoPedido>): Promise<VoltaDoPedido> {
   const { map: { id: cena }, pisoAtivo } = useMapStore.getState()
   const planta = await planejar(escolhas)
   // A planta acabou de chegar do worker: levantá-la é outra tarefa.
   await umQuadro()
   const agora = useMapStore.getState()
   if (agora.map.id !== cena || agora.pisoAtivo !== pisoAtivo) return 'cenaTrocada'
-  const volta = por(planta)
+  const volta = await por(planta)
   if (typeof volta !== 'string') await levarAoFim()
   return volta
 }
@@ -73,8 +75,21 @@ async function naMesmaCena(escolhas: EscolhasDaBase, por: (planta: PlantaDaBase)
 export const porABase = (escolhas: EscolhasDaBase, onde: OndeCai, nome: string): Promise<VoltaDoPedido> =>
   naMesmaCena(escolhas, (planta) => useMapStore.getState().porBase(escolhas, planta, onde, nome, true))
 
-export const refazerABase = (id: string, escolhas: EscolhasDaBase, nome?: string): Promise<VoltaDoPedido> =>
-  naMesmaCena(escolhas, (planta) => useMapStore.getState().refazerBase(id, escolhas, planta, nome, true))
+/**
+ * De novo com estas escolhas. Guardando, a planta de antes também é feita, e a base de antes se levanta num quadro só dela: é com ela que se vê o que o
+ * mestre mexeu.
+ */
+export async function refazerABase(id: string, escolhas: EscolhasDaBase, nome?: string, modo: ModoDeRefazer = 'guardando'): Promise<VoltaDoPedido> {
+  const { map } = useMapStore.getState()
+  const era = modo === 'guardando' ? map.basesDaMarinha?.find((b) => b.id === id) : undefined
+  const deAntes = era === undefined ? null : planejar(escolhasDaBase(era))
+  return naMesmaCena(escolhas, async (planta) => {
+    const nasceu = era === undefined || deAntes === null ? undefined : baseDeNovo(map, era, await deAntes)
+    if (nasceu !== undefined) await umQuadro()
+    if (useMapStore.getState().map.id !== map.id) return 'cenaTrocada'
+    return useMapStore.getState().refazerBase(id, escolhas, planta, nome, true, nasceu)
+  })
+}
 
 /** A base das escolhas da tela vai para a mão, do tamanho que ela terá; o que se passa aqui a põe onde ele clicar. */
 export const pegarABase = criarPegada({
