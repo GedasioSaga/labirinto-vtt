@@ -24,7 +24,8 @@ export type GestoDoMoinho =
   | { readonly tipo: 'porMoinho'; readonly em: Ponto; readonly como?: Partial<JeitoDoMoinho> }
   | { readonly tipo: 'mudarMoinho'; readonly id: number; readonly muda: Partial<JeitoDoMoinho> & { readonly em?: Ponto } }
   /** A cópia nasce ao lado, no lugar mais perto em que couber. */
-  | { readonly tipo: 'copiarMoinho' | 'tirarMoinho'; readonly id: number }
+  | { readonly tipo: 'copiarMoinho'; readonly id: number }
+  | { readonly tipo: 'tirarMoinho'; readonly id: number }
 
 const SUMIU = 'Este moinho não está mais no mapa.'
 const CHEIO = `Este mapa já tem ${LUGARES_PARA_MOINHO} moinhos, o máximo.`

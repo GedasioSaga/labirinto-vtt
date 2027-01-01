@@ -829,7 +829,7 @@ export function criarPintor(): PintorDaCidade {
     for (const e of naOrdem) if (e.tipo === 'objeto' && e.peca === 'campanario') daBranca.campanario(T, e, tintas)
     for (const e of naOrdem) {
       const m = moinhoDaPeca(e)
-      if (m === null) continue
+      if (m === null || e.tipo !== 'objeto') continue
       // A tela só gira as que não estão paradas: as outras já entram pintadas aqui.
       const pas = girando && !m.parado ? null : e.peca === 'moinho' ? e.giro : giroDoMoinho(m.x, m.y)
       daBranca.moinho(T, m, branco ? tintas : null, pas, m.rumo)

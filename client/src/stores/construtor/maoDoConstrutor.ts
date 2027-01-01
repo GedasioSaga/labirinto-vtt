@@ -26,7 +26,7 @@ interface JeitoDeCadaGaveta {
   readonly apagar: { readonly forma: FormaDoTraco; readonly oQue: 'plantas' | 'casas' | 'tudo'; readonly raio: number }
 }
 /** O que a ficha pediu e só termina com um clique no mapa. */
-export type PedidoDoConstrutor = { readonly tipo: 'colar' | 'mover' } | { readonly tipo: 'dividir' | 'juntar'; readonly id: number } | { readonly tipo: 'trecho'; readonly id: number; readonly de: Ponto | null }
+export type PedidoDoConstrutor = { readonly tipo: 'colar' } | { readonly tipo: 'mover' } | { readonly tipo: 'dividir' | 'juntar'; readonly id: number } | { readonly tipo: 'trecho'; readonly id: number; readonly de: Ponto | null }
 
 interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly gaveta: GavetaDoConstrutor
