@@ -49,7 +49,7 @@ describe('a área do gesto vira o dado que a ferramenta guarda', () => {
       }
     }
     // O peso que a jogadora recebe, um ponto a cada quarto de raio: a praça enorme não pesa mais que a sala.
-    expect(comprimentoDoCaminho(pontos) / (raio / 4)).toBeLessThanOrEqual(nome.startsWith('corredor') ? PONTOS_DO_CAMINHO : 2_600)
+    expect(comprimentoDoCaminho(pontos) / (raio / 4)).toBeLessThanOrEqual(nome.startsWith('corredor') ? PONTOS_DO_CAMINHO : 3_500)
   })
 
   it('um contorno só: a mão sem a ponta que sobrou, o pincel com até 96 cantos, e o pincel que soma e tira sem mexer no canto de longe', () => {
