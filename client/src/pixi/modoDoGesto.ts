@@ -107,6 +107,8 @@ export type ModoDoGesto =
   | 'resizing-papel'
   // Trem (`ferrovia/arrastoDoTrem.ts`): o vagão segura (toque abre a barra, arrasto leva o trem pela linha).
   | 'dragging-trem'
+  // Estação (`ferrovia/arrastoDaEstacao.ts`): a placa e a plataforma abrem a ficha dela, e o arrasto a leva pela linha.
+  | 'dragging-estacao'
   // Selo do desafio (`seloNoMapaGesture.ts`): o corpo segura (toque abre a ficha, arrasto move o posto num ponto) e o chip de canto muda o tamanho.
   | 'dragging-selo'
   | 'resizing-selo'

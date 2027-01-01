@@ -90,6 +90,9 @@
 .lb-mundo-gaveta > .gr-subgrupo__dentro { padding-left: 10px; margin-left: 3px; border-left: 1px solid var(--lb-color-line-strong); }
 .lb-mundo-receita { word-break: break-all; }
 .lb-mundo-nota { margin: 4px 0 0; }
+.lb-mundo-painel > .lb-mundo-nota { margin: 0; font-size: 13px; line-height: 1.4; color: var(--lb-color-parchment-dim); text-wrap: pretty; }
+.lb-mundo-pergunta { display: grid; gap: 7px; padding: 12px; border: 1px solid var(--lb-color-brass); border-radius: 10px; background: #1d1812; }
+.lb-mundo-pergunta p { margin: 0 0 4px; font-size: 13px; line-height: 1.45; text-wrap: pretty; }
 .lb-mundo-elo { padding: 0; border: 0; background: none; cursor: pointer; color: var(--lb-color-brass); text-decoration: underline; text-underline-offset: 2px; border-radius: 3px; font: inherit; }
 .lb-mundo-temas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .lb-mundo-tema { display: grid; justify-items: center; gap: 1px; padding: 5px 2px; border-radius: 8px; background: none; cursor: pointer; font-size: 11px; color: var(--lb-color-parchment-dim); border: 1px solid var(--lb-color-line); transition: background-color 110ms ease, transform 110ms cubic-bezier(0.23, 1, 0.32, 1); }

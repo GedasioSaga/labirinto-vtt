@@ -105,6 +105,8 @@ function Botao({ nome, dica, traco, ligado, aoClicar }: { readonly nome: string;
 }
 
 /** Os que são um clique, iguais em toda forma. */
+export const Maior = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Maior" dica="Aumenta um pouco a cada clique" traco="M12 5v14M5 12h14" aoClicar={aoClicar} />
+export const Menor = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Menor" dica="Diminui um pouco a cada clique" traco="M5 12h14" aoClicar={aoClicar} />
 export const Copiar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Copiar" dica="Ctrl+D" traco="M9 9h11v11H9zM5 15H4V4h11v1" aoClicar={aoClicar} />
 export const Apagar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Apagar" dica="Delete" traco="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" aoClicar={aoClicar} />
 export const MaisEscolhas = ({ dica, aoClicar }: { readonly dica: string; readonly aoClicar: () => void }) => <Botao nome="Mais escolhas" dica={dica} traco="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" aoClicar={aoClicar} />
@@ -172,8 +174,8 @@ function Puxador({ nome, dica, traco, onde, parado, aoPegar, levar, largar, pela
   )
 }
 
-export function Mover({ mover, ...resto }: Omit<DoPuxador, 'levar'> & { readonly mover: (passo: Ponto) => () => void }) {
-  return <Puxador {...resto} nome="Mover" dica="Pegue e arraste. As setas andam um quadrado." traco="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5" levar={(de, ate) => mover([ate[0] - de[0], ate[1] - de[1]])} />
+export function Mover({ mover, dica = 'Pegue e arraste. As setas andam um quadrado.', ...resto }: Omit<DoPuxador, 'levar'> & { readonly mover: (passo: Ponto) => () => void; readonly dica?: string }) {
+  return <Puxador {...resto} nome="Mover" dica={dica} traco="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5" levar={(de, ate) => mover([ate[0] - de[0], ate[1] - de[1]])} />
 }
 
 /** `girar` em radianos, em volta do meio. */

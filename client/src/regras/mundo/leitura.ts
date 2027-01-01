@@ -57,6 +57,7 @@ function gestoDe(v: unknown): GestoDoMundo | null {
     case 'tirar': return id ? { tipo, id } : null
     case 'unir': { const a = numero(g.a, 0, 999), b = numero(g.b, 0, 999); return a !== undefined && b !== undefined ? { tipo, a, b } : null }
     case 'separar': return noPonto ? { tipo, x, y } : null
+    case 'estrada': { const a = texto(g.a, 80), b = texto(g.b, 80), pts = Array.isArray(g.pts) && g.pts.length === 0 ? [] : pontos(g.pts); return a && b && a !== b && pts ? { tipo, a, b, pts, ...(g.fora === true && { fora: true }) } : null }
     default: return null
   }
 }

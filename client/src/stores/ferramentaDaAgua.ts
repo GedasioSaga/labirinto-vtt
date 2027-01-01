@@ -67,6 +67,7 @@ interface FerramentaDaAgua {
   setViva: (viva: AguaViva) => void
   setDano: (dano: DanoDaLava) => void
   setMato: (mato: MatoDaBeira) => void
+  /** Larga também o pincel da água escolhida: o próximo traço faz outra água. */
   setForma: (forma: FormaDaAgua) => void
   escolher: (id: string | null) => void
   setPincel: (pincel: PincelDaAgua | null) => void
@@ -123,7 +124,7 @@ export const useFerramentaDaAgua = create<FerramentaDaAgua>((set, get) => ({
   setDano: (dano) => set({ dano }),
   setViva: (viva) => set({ viva: { ...get().viva, ...viva } }),
   setMato: (mato) => set({ mato }),
-  setForma: (forma) => set({ forma }),
+  setForma: (forma) => set({ forma, pincel: null }),
   // Escolher outra água volta às bolinhas: o pincel de antes não pinta a água nova sem o mestre pedir.
   escolher: (id) => set(id === get().escolhida ? { escolhida: id } : { escolhida: id, pincel: null, areiaNoFundo: false }),
   setPincel: (pincel) => set({ pincel }),

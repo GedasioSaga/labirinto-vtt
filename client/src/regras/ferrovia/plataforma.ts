@@ -123,13 +123,17 @@ export function pecasDaEstacao(estacao: Estacao, trilhos: readonly Trilho[] | un
 
 const cantosDe = ([ax, ay, bx, by, cx, cy, dx, dy]: FatiaDaPlataforma): RegionPoint[] => [{ x: ax, y: ay }, { x: bx, y: by }, { x: cx, y: cy }, { x: dx, y: dy }]
 
-/** O ponto está onde se espera o trem, em alguma estação deste piso? */
-function naPlataforma({ estacoes, trilhos, grid }: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>, piso: number, p: RegionPoint): boolean {
+export function pontoNosPedacos(pedacos: readonly PedacoDaPlataforma[], p: RegionPoint, grid: number): boolean {
   // Um pedaço tem uma casa por duas: mais longe que isto do meio dele, o ponto está fora.
   const perto = FUNDO * grid
+  return pedacos.some(({ forma, meio }) => Math.abs(meio.x - p.x) <= perto && Math.abs(meio.y - p.y) <= perto && pointInPolygonInclusive(p, cantosDe(forma)))
+}
+
+/** O ponto está onde se espera o trem, em alguma estação deste piso? */
+function naPlataforma({ estacoes, trilhos, grid }: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>, piso: number, p: RegionPoint): boolean {
   return (estacoes ?? []).some((e) => {
     const pecas = pecasDaEstacao(e, trilhos, grid)
-    return pecas !== null && pecas.piso === piso && pecas.espera.some(({ forma, meio }) => Math.abs(meio.x - p.x) <= perto && Math.abs(meio.y - p.y) <= perto && pointInPolygonInclusive(p, cantosDe(forma)))
+    return pecas !== null && pecas.piso === piso && pontoNosPedacos(pecas.espera, p, grid)
   })
 }
 

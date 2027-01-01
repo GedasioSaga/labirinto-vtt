@@ -4,10 +4,13 @@
  * Nada mudou: o MESMO item (a store não empilha passo vazio no Ctrl+Z).
  */
 import { tamanhoNaturalDoTipo } from '../../carimbos/catalogo'
-import type { CamadaId, Drawing, Light, MapData, Pin, Prop, Region, Stair, Token, Wall } from '../../types/map'
+import { bitolaValida } from '../../regras/ferrovia/tabelas'
+import type { BrilhoDoAbismo, CamadaId, Drawing, Light, MapData, Pin, Prop, Region, Stair, Token, Wall } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
+import { CAMADA_DO_ABISMO } from '../abismo'
+import { LARGURA_DO_RIO, larguraDoRio } from '../agua/dados'
 import { faixaDoTamanhoDoCarimbo } from '../alcasDoCarimbo'
-import { camadaTravadaDoItem } from '../camadas/trava'
+import { camadaTravada, camadaTravadaDoItem } from '../camadas/trava'
 import { comMudancaDoCarimbo } from '../carimbos'
 import { isLocked } from '../itemTransform'
 import { comAparenciaDoMovel, mesmaAparenciaDoMovel, normalizarCorDoMovel } from '../mobilia'
@@ -15,8 +18,11 @@ import { aceitaPintura, camposDaPintura, type PinturaDoObjeto } from '../mobilia
 import { PIN_ESCALA_MAX, PIN_ESCALA_MIN, corDoPinoParaGravar, escalaDoPino, escalaDoPinoParaGravar, normalizarCorDoPino } from '../pins'
 import { unidadeDoRelevo } from '../relevo'
 import type { EntidadePorTipo } from '../tiposDoEditor'
+import { aguaPresaNoLugar, CAMADA_DA_AGUA, CAMADA_DO_BARRANCO } from '../terrenoNaSelecao'
 import { selectedTokenColor } from '../tokenColor'
 import { TOKEN_SIZE_MIN_SQUARES, tetoDoTamanho, tokenSizeInSquares } from '../tokenSize'
+import { CAMADA_DOS_TRILHOS } from '../trilhosNaSelecao'
+import { abismoNoTamanho, aguaNoTamanho, riscoNoTamanho, zonaNoTamanho } from './formaNoTamanho'
 import { movelAceitaCor } from './materialDoMovel'
 
 export interface RegraDaCor<T> {
@@ -32,8 +38,15 @@ export interface RegraDoTipo<T> {
   readonly cor?: RegraDaCor<T>
   /** As duas tintas de quem tem cor à escolha; quem não tem volta o MESMO item. */
   readonly pintura?: (item: T, pintura: PinturaDoObjeto) => T
-  readonly tamanho?: { readonly aceita: (item: T) => boolean; readonly com: (item: T, fator: number, map: MapData) => T }
-  /** Ausente = o tipo não tem cadeado (a zona, a água, o barranco e o abismo). */
+  /** O brilho no fundo, que é a cor do abismo; `null` = sem brilho. */
+  readonly brilho?: (item: T, brilho: BrilhoDoAbismo | null) => T
+  readonly tamanho?: {
+    readonly aceita: (item: T) => boolean
+    /** O tamanho deste item é só a largura dele: o rio e o trilho, que mantêm o traçado. */
+    readonly ehLargura?: (item: T) => boolean
+    readonly com: (item: T, fator: number, map: MapData) => T
+  }
+  /** Ausente = o tipo não tem cadeado (a zona, a água, o barranco, o abismo e o trilho). */
   readonly cadeado?: { readonly travado: (item: T) => boolean; readonly com: (item: T, travado: boolean) => T }
   /** A camada travada que segura o item, ou `null`. */
   readonly camadaQueSegura: (map: MapData, item: T) => CamadaId | null
@@ -232,9 +245,50 @@ export const REGRAS_POR_TIPO: { readonly [K in SelectionKind]: RegraDoTipo<Entid
     camadaQueSegura: (map, peca) => camadaTravadaDoItem(map, 'peca', peca),
   },
   stair: { cadeado: cadeadoComum<Stair>(), camadaQueSegura: (map, escada) => camadaTravadaDoItem(map, 'escada', escada) },
-  zone: { camadaQueSegura: () => null },
-  agua: { camadaQueSegura: () => null },
-  barranco: { camadaQueSegura: () => null },
-  abismo: { camadaQueSegura: () => null },
-  trilho: { camadaQueSegura: () => null },
+  zone: { tamanho: { aceita: sempre, com: (zona, fator, map) => zonaNoTamanho(zona, fator, map.grid) }, camadaQueSegura: () => null },
+  agua: {
+    cor: {
+      aceita: sempre,
+      agora: (agua) => agua.cor.toLowerCase(),
+      temFabrica: false,
+      com: (agua, cor) => {
+        if (cor === null || cor === agua.cor) return agua
+        const { corPronta: _antes, ...resto } = agua
+        return { ...resto, cor }
+      },
+    },
+    tamanho: {
+      // A da sala que inunda tem o desenho da sala.
+      aceita: (agua) => agua.enchente === undefined,
+      ehLargura: (agua) => agua.tipo === 'rio',
+      com: (agua, fator, map) => {
+        if (aguaPresaNoLugar(map, agua.id)) return agua
+        if (agua.tipo !== 'rio') return aguaNoTamanho(agua, fator, map.grid)
+        const largura = escalado(larguraDoRio(agua), fator, LARGURA_DO_RIO.min, LARGURA_DO_RIO.max)
+        return largura === larguraDoRio(agua) ? agua : { ...agua, largura }
+      },
+    },
+    camadaQueSegura: (map) => camadaTravada(map, CAMADA_DA_AGUA),
+  },
+  barranco: { tamanho: { aceita: sempre, com: (risco, fator, map) => riscoNoTamanho(risco, fator, map.grid) }, camadaQueSegura: (map) => camadaTravada(map, CAMADA_DO_BARRANCO) },
+  abismo: {
+    brilho: (abismo, brilho) => {
+      if ((abismo.brilho ?? null) === brilho) return abismo
+      const { brilho: _antes, ...resto } = abismo
+      return brilho === null ? resto : { ...resto, brilho }
+    },
+    tamanho: { aceita: sempre, com: (abismo, fator, map) => abismoNoTamanho(abismo, fator, map.grid) },
+    camadaQueSegura: (map) => camadaTravada(map, CAMADA_DO_ABISMO),
+  },
+  trilho: {
+    tamanho: {
+      aceita: sempre,
+      ehLargura: sempre,
+      com: (trilho, fator) => {
+        const bitola = bitolaValida(trilho.bitola * fator)
+        return bitola === trilho.bitola ? trilho : { ...trilho, bitola }
+      },
+    },
+    camadaQueSegura: (map) => camadaTravada(map, CAMADA_DOS_TRILHOS),
+  },
 }

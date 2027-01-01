@@ -1,4 +1,5 @@
 import type { MapData } from '../types/map'
+import type { Estacao } from '../types/mapa/estacoes'
 import type { SelectionKind } from '../types/tools'
 import type { SelectionSet } from '../lib/selectionModel'
 import { EMPTY_SELECTION } from '../lib/selectionModel'
@@ -180,6 +181,13 @@ export interface EscolhaNoCanvas {
   copiar: () => boolean
 }
 
+/** A estação com a ficha aberta, da única linha escolhida. */
+function estacaoNaMao(conjunto: SelectionSet): Estacao | undefined {
+  const { estacao } = useFerramentaDosTrilhos.getState()
+  const linha = conjunto.length === 1 && conjunto[0].kind === 'trilho' ? conjunto[0].id : null
+  return useMapStore.getState().map.estacoes?.find((e) => e.id === estacao && e.trilho === linha)
+}
+
 export function criarEscolhaNoCanvas(dep: {
   barranco: Pick<GestoDoBarranco, 'apagarEscolhido'>
   abismo: Pick<GestoDoAbismo, 'apagarEscolhido'>
@@ -243,6 +251,14 @@ export function criarEscolhaNoCanvas(dep: {
       if (activeTool === 'poca' && dep.poca.apagarEscolhida()) return
       // Daqui em diante nada mudou: o retrato vale para o pino, a zona e o conjunto.
       const escolha = lerEscolhaDoEditor()
+      // A ESTAÇÃO com a ficha aberta sai sozinha: a linha dela é que está no conjunto, e sairia inteira.
+      const estacao = estacaoNaMao(escolha.conjunto)
+      if (estacao !== undefined) {
+        const { map: antes, apagarEstacao } = useMapStore.getState()
+        apagarEstacao(estacao.id)
+        if (useMapStore.getState().map !== antes) useToastStore.getState().push('info', 'Estação apagada — Ctrl+Z desfaz')
+        return
+      }
       const { map, pisoAtivo, removeConcealZone, removePapelNoMapa } = useMapStore.getState()
       // O PAPEL NO CHÃO escolhido (20/11/2026) mora fora de `selection`, como o
       // pino: Delete o tira do MAPA, e o documento continua na biblioteca (o

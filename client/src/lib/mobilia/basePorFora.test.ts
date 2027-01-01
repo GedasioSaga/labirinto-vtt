@@ -45,7 +45,7 @@ describe('a base de transmissão por fora (30/12/2026)', () => {
     for (const tipo of IDS_DA_BASE_POR_FORA) expect.soft([temTextura(tipo), (versoesDoMovel(tipo)?.opcoes.length ?? 0) >= 3], tipo).toEqual([true, true])
 
     const antes = useMapStore.getState().map
-    expect(useMapStore.getState().porBaseDeTransmissao('noite')).toEqual([])
+    expect(useMapStore.getState().porLugar({ tipo: 'baseDeTransmissao', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: 1, hora: 'noite' }, { x: 0, y: 0 })).toMatchObject({ avisos: [] })
     const { map } = useMapStore.getState()
     expect([map.periodoFixo, map.ladoDeFora?.paisagem, map.aguas?.length, map.regions.map((r) => r.room?.name)]).toEqual(['noite', 'marAberto', 1, ['Sala de rádio']])
     // A sala de rádio sai mobiliada com as bancadas dela, e as peças novas estão todas no pátio ou no muro (menos a radiografia, que é do hospital).

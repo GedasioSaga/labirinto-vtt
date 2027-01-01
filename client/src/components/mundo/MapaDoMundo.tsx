@@ -5,6 +5,7 @@ import { outroNome } from '../../regras/mundo/nomes'
 import { useMapStore } from '../../stores/mapStore'
 import { type PalcoDoMundo, useTelaDoMundo } from '../../stores/mundo/telaDoMundo'
 import { BarraDaViagem } from './BarraDaViagem'
+import { BarrinhaDoMundo } from './BarrinhaDoMundo'
 import { NOME_MAXIMO } from './CampoDeNome'
 import { Icone } from './Icone'
 import { criarPalcoDoMestre } from './palcoDoMestre'
@@ -53,7 +54,8 @@ export default function MapaDoMundo({ obstaculos }: { obstaculos: () => Bounds[]
     const doMapa = criarPalcoDoMestre(canvas, beirada)
     const ouvir = (e: KeyboardEvent): void => {
       const alvo = e.target instanceof HTMLElement ? e.target : null
-      if (e.ctrlKey || e.metaKey || e.altKey || alvo?.closest('dialog, [role="dialog"], [role="menu"]')) return
+      const copia = (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'd'
+      if (((e.ctrlKey || e.metaKey) && !copia) || e.altKey || alvo?.closest('dialog, [role="dialog"], [role="menu"]')) return
       if (alvo && isEditableTarget(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
       if (!doMapa.tecla(e, e.type === 'keyup')) return
       e.preventDefault()
@@ -74,6 +76,7 @@ export default function MapaDoMundo({ obstaculos }: { obstaculos: () => Bounds[]
       <canvas ref={tela} className="lb-mundo-mapa" tabIndex={0} data-pronto={!fazendo || undefined} aria-label="Mapa do mundo. As setas andam, mais e menos aproximam, zero mostra a folha inteira." />
       <div className="lb-mundo-espera" role="status" data-visivel={demora || undefined}><i aria-hidden="true" />{demora ? 'Refazendo o mundo' : ''}</div>
       <BarraDaViagem />
+      {palco && <BarrinhaDoMundo palco={palco} />}
       {palco && <NomeNoMapa palco={palco} />}
     </div>
   )

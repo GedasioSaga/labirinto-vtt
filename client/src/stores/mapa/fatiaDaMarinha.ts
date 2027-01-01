@@ -4,6 +4,7 @@ import { TETO_DO_NOME_DA_BASE } from '../../lib/doMapFile/marinhaDoArquivo'
 import { baseMexida } from '../../regras/marinha/marca'
 import { comABase, comABaseRefeita, comONome } from '../../regras/marinha/montar'
 import type { PlantaDaBase } from '../../regras/marinha/obra'
+import type { OndeCai } from '../../regras/lugares/terrenoLivre'
 import { semABase } from '../../regras/marinha/tirar'
 import type { BaseNoMapa, EscolhasDaBase } from '../../types/mapa/marinha'
 import type { ContextoDaStore } from './contexto'
@@ -19,8 +20,8 @@ export interface BaseFeita {
 export type RecusaDaBase = 'semEspaco' | 'presa' | 'sumiu'
 
 export interface AcoesDaMarinha {
-  /** Põe a base no terreno livre mais perto de `alvo` (px de mundo), no andar em edição. */
-  porBase: (escolhas: EscolhasDaBase, planta: PlantaDaBase, alvo: { readonly x: number; readonly y: number }, nome: string, emPedacos?: boolean) => BaseFeita | RecusaDaBase
+  /** Põe a base no terreno livre mais perto do ponto, ou no canto apontado, no andar em edição. */
+  porBase: (escolhas: EscolhasDaBase, planta: PlantaDaBase, onde: OndeCai, nome: string, emPedacos?: boolean) => BaseFeita | RecusaDaBase
   refazerBase: (id: string, escolhas: EscolhasDaBase, planta: PlantaDaBase, nome?: string, emPedacos?: boolean) => BaseFeita | RecusaDaBase
   /** O mestre mudou ou apagou algo do que esta base pôs? Refazer apagaria essas mudanças. */
   baseMexida: (id: string) => boolean
@@ -34,11 +35,11 @@ export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoP
   const novoId = (): string => crypto.randomUUID()
   const achar = (id: string): BaseNoMapa | undefined => get().map.basesDaMarinha?.find((b) => b.id === id)
   return {
-    porBase: (escolhas, planta, alvo, nome, emPedacos) => {
+    porBase: (escolhas, planta, onde, nome, emPedacos) => {
       if (barrado()) return 'presa'
       acabarAsLevas()
       const { map, pisoAtivo } = get()
-      const posta = comABase(map, pisoAtivo, escolhas, planta, alvo, novoId, nome.slice(0, TETO_DO_NOME_DA_BASE))
+      const posta = comABase(map, pisoAtivo, escolhas, planta, onde, novoId, nome.slice(0, TETO_DO_NOME_DA_BASE))
       if (posta === null) return 'semEspaco'
       withHistory(() => posta.map, undefined, 'cadaUmNoSeu', emPedacos)
       return { base: posta.base, avisos: posta.avisos }

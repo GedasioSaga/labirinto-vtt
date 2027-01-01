@@ -90,6 +90,7 @@ export type GestureMode =
   | 'resizing-papel'
   // Trem (pixi/ferrovia/arrastoDoTrem.ts): segurar/arrastar pela linha.
   | 'dragging-trem'
+  | 'dragging-estacao'
   // Selo do desafio (pixi/seloNoMapaGesture.ts): segurar/arrastar o corpo e o chip de canto.
   | 'dragging-selo'
   | 'resizing-selo'
@@ -457,6 +458,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'dragging-pin':
     case 'dragging-papel':
     case 'dragging-trem':
+    case 'dragging-estacao':
     case 'dragging-selo':
     case 'dragging-wall-body':
     case 'dragging-region-body':

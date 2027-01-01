@@ -31,7 +31,7 @@ export function beiraDoConhecido(chao: ArrayLike<number>, semente: number): Beir
 export const opacidade = (v: number): number => suave(0.62, 0.4, v)
 
 /** Em volta de onde o grupo começa, a folha já nasce aberta: papel em branco inteiro não diz nada a ninguém. */
-const RAIO_DO_COMECO = 170
+export const RAIO_DO_COMECO = 170
 /** De onde o grupo parte enquanto o mestre não o pôs em lugar nenhum: a primeira capital, ou o primeiro lugar que houver. */
 export const comecoDoGrupo = (mundo: Pick<Mundo, 'lugares'>): Lugar | undefined => mundo.lugares.find((l) => l.tipo === 'capital') ?? mundo.lugares[0]
 /** O chão que o grupo conhece agora: o começo e tudo o que o mestre abriu, fechou e fez andar depois. */

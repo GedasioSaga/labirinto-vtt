@@ -21,6 +21,10 @@ export const NOME_DO_TIPO: Readonly<Record<TipoDeLugar, string>> = {
   estadio: 'Estádio',
   pistaDeCorrida: 'Pista de corrida',
   ...NOME_DO_FRIO,
+  baseNoCeu: 'Base no céu',
+  baseDeTransmissao: 'Base de transmissão',
+  quadraDieselpunk: 'Quadra dieselpunk',
+  bairroDoGerador: 'Bairro do gerador',
 }
 
 /** O que o letreiro mostra. */
@@ -43,6 +47,11 @@ const NOMES: Readonly<Record<TipoDeLugar, readonly string[]>> = {
   estadio: ['Estádio da Cidade', 'Estádio do Sol', 'Grande Estádio', 'Estádio das Torres', 'Estádio da Praça', 'Estádio dos Campeões'],
   pistaDeCorrida: ['Pista do Galope', 'Pista Dourada', 'Pista da Poeira', 'Grande Prêmio', 'Pista dos Velozes', 'Pista da Chegada'],
   ...NOMES_DO_FRIO,
+  // As cenas não têm letreiro nem semente: o nome só aparece na lista do mestre.
+  baseNoCeu: [NOME_DO_TIPO.baseNoCeu],
+  baseDeTransmissao: [NOME_DO_TIPO.baseDeTransmissao],
+  quadraDieselpunk: [NOME_DO_TIPO.quadraDieselpunk],
+  bairroDoGerador: [NOME_DO_TIPO.bairroDoGerador],
 }
 
 export function nomeDoLugar(tipo: TipoDeLugar, semente: number): string {

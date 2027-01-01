@@ -29,6 +29,13 @@ const AREA_CATEGORY_LABELS: ReadonlyArray<{ key: keyof AreaSelection; singular: 
   { key: 'stairs', singular: 'escada', plural: 'escadas' },
   { key: 'drawings', singular: 'desenho', plural: 'desenhos' },
   { key: 'carimbos', singular: 'carimbo', plural: 'carimbos' },
+  { key: 'pins', singular: 'pino', plural: 'pinos' },
+  { key: 'zonas', singular: 'zona oculta', plural: 'zonas ocultas' },
+  { key: 'aguas', singular: 'água', plural: 'águas' },
+  { key: 'riscosDoBarranco', singular: 'barranco', plural: 'barrancos' },
+  { key: 'abismos', singular: 'abismo', plural: 'abismos' },
+  { key: 'trilhos', singular: 'trilho', plural: 'trilhos' },
+  { key: 'pecasDeChao', singular: 'peça de chão', plural: 'peças de chão' },
 ]
 
 /**
@@ -42,7 +49,7 @@ const AREA_CATEGORY_LABELS: ReadonlyArray<{ key: keyof AreaSelection; singular: 
 export function AreaSelectionControls({ selection, onClear, grouped = false, onGroup, onUngroup }: AreaSelectionControlsProps) {
   if (!selection || isAreaSelectionEmpty(selection)) return null
 
-  // `?? []`: os carimbos são opcionais na seleção (ausente = nenhum).
+  // `?? []`: do carimbo em diante, cada tipo é opcional na seleção (ausente = nenhum).
   const total = AREA_CATEGORY_LABELS.reduce((sum, { key }) => sum + (selection[key] ?? []).length, 0)
   const parts = AREA_CATEGORY_LABELS.filter(({ key }) => (selection[key] ?? []).length > 0).map(({ key, singular, plural }) => {
     const count = (selection[key] ?? []).length

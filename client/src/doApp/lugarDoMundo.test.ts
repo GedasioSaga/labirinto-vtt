@@ -5,9 +5,11 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
+import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { lerReceita } from '../regras/cidade/receita'
 import { deFabrica } from '../regras/mundo/escolhas'
 import { lerMundoDaCena } from '../regras/mundo/leitura'
+import { trocarTipoDoLugar } from '../regras/mundo/lugarNaMao'
 import { fazerMundo } from '../regras/mundo/mundo'
 import { PLANTAS, plantaDoLugar } from '../regras/mundo/plantas'
 import { subscribeToTravelLinks, useAdventureStore } from '../stores/adventureStore'
@@ -84,6 +86,25 @@ it('trocar de mundo leva os pinos dos lugares e deixa a volta; usar a receita do
   expect([cena().pinos, agora().map.pins]).toEqual([undefined, []])
   aventura().switchScene(daMina)
   expect(origem()).toMatchObject({ lugarId: null, nomeDoMundo: 'Mapa do mundo' })
+})
+
+it('a mina que vira cidade guarda o nome, a nota e a cena, e leva o pino quando anda; cada gesto é um Ctrl+Z', () => {
+  const lugar = mundo.lugares.find((l) => l.tipo === 'mina') ?? mundo.lugares.find((l) => l.tipo === 'ruina')
+  if (!lugar) throw new Error('este mundo devia ter uma mina ou uma ruína')
+  abrirLugarDoMundo(lugar.id, null)
+  voltarAoMundo(origem())
+  agora().mudarMundo((c) => ({ ...c, notas: { [lugar.id]: 'tem um túnel' } }))
+  const antes = agora().map
+  agora().mudarMundo((c) => trocarTipoDoLugar(c, mundo, lugar, 'cidade'))
+  agora().mudarMundo((c) => ({ ...c, gestos: (c.gestos ?? []).map((g) => (g.tipo === 'lugar' ? { ...g, x: g.x + 20 } : g)) }))
+  expect(agora().map.pins.map((p) => p.x), 'o pino anda no mesmo gesto').toEqual([lugar.x + 20])
+  agora().gestoNoMundo({ tipo: 'estrada', a: lugar.id, b: vila.id, pts: [500, 500] })
+  const gravado = serializeMap(agora().map), lido = deserializeMap(gravado)
+  expect(JSON.parse(gravado).versaoDoFormato).toBe(87)
+  expect(lido.mundo).toMatchObject({ pinos: antes.mundo?.pinos, notas: { [lugar.id]: 'tem um túnel' }, nomes: { [lugar.id]: lugar.nome } })
+  expect(lido.pins.map((p) => p.x)).toEqual([lugar.x + 20])
+  for (let i = 0; i < 3; i += 1) agora().undo()
+  expect([agora().map.mundo, agora().map.pins]).toEqual([antes.mundo, antes.pins])
 })
 
 it('o traço que passou longe da folha volta do arquivo, preso na beira; e toda planta do mundo é receita que o gerador lê', () => {

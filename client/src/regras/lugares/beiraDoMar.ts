@@ -10,8 +10,8 @@ import { FAIXA_DE_MAR } from './praia'
 import { contador, ocupacaoDoMapa, type Ocupacao } from './terrenoLivre'
 
 /** Quanto da faixa tem de ser água, e quanto da areia pode estar molhado: a beira de verdade é torta. */
-const MAR_NA_FAIXA = 0.85
-const MAR_NA_AREIA = 0.05
+export const MAR_NA_FAIXA = 0.85
+export const MAR_NA_AREIA = 0.05
 
 type Retangulo = readonly [c: number, l: number, w: number, h: number]
 

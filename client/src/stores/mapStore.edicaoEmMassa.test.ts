@@ -60,6 +60,49 @@ describe('editar vários de uma vez', () => {
     expect(mapa().props).toEqual(postes)
   })
 
+  it('rios, lagos, trilhos, barrancos, abismos e zonas também mudam em massa, no que cada um tem, e a camada trancada os segura', () => {
+    const quadrado = [[100, 100], [300, 100], [300, 300], [100, 300]].map(([x, y]) => ({ x, y }))
+    const reta = (y: number) => [{ x: 50, y }, { x: 950, y }]
+    const terreno: MapData = {
+      ...VAZIO,
+      aguas: [
+        { id: 'rio', tipo: 'rio', pontos: reta(500), cor: '#3f7fa6', corPronta: 'rio' },
+        { id: 'rio2', tipo: 'rio', pontos: reta(600), cor: '#3f7fa6', largura: 5 },
+        { id: 'lago', tipo: 'lago', pontos: quadrado, cor: '#3f7fa6', ilhas: [[150, 150, 250, 150, 250, 250, 150, 250]] },
+      ],
+      trilhos: [{ id: 'trilho', pontos: reta(700), tipo: 'carga', bitola: 1.2 }, { id: 'trilho2', pontos: reta(800), tipo: 'metro', bitola: 1 }],
+      barranco: { quadrado: GRADE, origem: { x: 0, y: 0 }, riscos: [{ id: 'risco', pontos: quadrado, lado: 1 }], quadrados: [], rampas: [] },
+      abismos: [{ id: 'abismo', pontos: quadrado }, { id: 'abismo2', pontos: quadrado, brilho: 'verde' }],
+      concealZones: [{ id: 'zona', name: 'Zona', points: quadrado, revealed: false }],
+    }
+    const escolher = (...itens: readonly (readonly [SelectionSet[number]['kind'], string])[]): void => loja().setSelection(itens.map(([kind, id]) => ({ kind, id })))
+    loja().loadMap(terreno)
+    const aberto = mapa()
+    escolher(['agua', 'rio'], ['agua', 'rio2'], ['trilho', 'trilho'], ['trilho', 'trilho2'])
+    loja().mudarCorDosVarios(AZUL)
+    expect(mapa().aguas?.map((a) => [a.cor, a.corPronta])).toEqual([[AZUL, undefined], [AZUL, undefined], ['#3f7fa6', undefined]])
+    loja().mudarTamanhoDosVarios(1.5)
+    expect([mapa().aguas?.map((a) => a.largura), mapa().trilhos?.map((t) => t.bitola)]).toEqual([[3, 6, undefined], [1.8, 1.5]])
+    expect([mapa().trilhos?.[0].pontos, loja().past.length]).toEqual([reta(700), 2])
+
+    escolher(['agua', 'lago'], ['barranco', 'risco'], ['abismo', 'abismo'], ['abismo', 'abismo2'], ['zone', 'zona'])
+    loja().mudarTamanhoDosVarios(1.5)
+    const maior = [[50, 50], [350, 50], [350, 350], [50, 350]].map(([x, y]) => ({ x, y }))
+    expect([mapa().aguas?.[2].pontos, mapa().barranco?.riscos[0].pontos, mapa().abismos?.[0].pontos, mapa().concealZones[0].points]).toEqual([maior, maior, maior, maior])
+    expect(mapa().aguas?.[2].ilhas).toEqual([[125, 125, 275, 125, 275, 275, 125, 275]])
+    loja().mudarBrilhoDosVarios('brasa')
+    expect([mapa().abismos?.map((a) => a.brilho), loja().past.length]).toEqual([['brasa', 'brasa'], 4])
+
+    for (let i = 0; i < 4; i += 1) loja().undo()
+    expect(mapa()).toEqual(aberto)
+    loja().loadMap({ ...terreno, versaoDasCamadas: 2, lockedLayers: ['terreno', 'chao'] })
+    const trancado = mapa()
+    escolher(['agua', 'rio'], ['trilho', 'trilho'], ['abismo', 'abismo'])
+    loja().mudarCorDosVarios(AZUL)
+    loja().mudarTamanhoDosVarios(2)
+    expect([mapa() === trancado, loja().past]).toEqual([true, []])
+  })
+
   it('cor, tamanho e cadeado mudam em todos, um passo cada, e o travado só aceita o cadeado', () => {
     const aberto = mapa()
 

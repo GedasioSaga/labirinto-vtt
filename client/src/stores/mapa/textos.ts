@@ -13,6 +13,7 @@ export const PORTA_TIRADA_TEXT = 'Porta tirada; a parede ficou inteira — Ctrl+
 /** O "Tamanho" de vários que não mudou ninguém: todos já no limite do tipo deles (22/12/2026, item 26). */
 export const JA_NO_MAIOR_TAMANHO_TEXT = 'Já estão no maior tamanho.'
 export const JA_NO_MENOR_TAMANHO_TEXT = 'Já estão no menor tamanho.'
+export const LINHA_SE_SOLTOU_TEXT = 'Uma linha de trem que não estava escolhida se soltou: para se ligarem, as linhas precisam da mesma bitola.'
 
 /** Um aviso só dos travados que ficaram, por mais vezes que o mestre aperte Delete. */
 export const CHAVE_DOS_TRAVADOS = 'travados-ficaram'

@@ -6,10 +6,10 @@
 import { buildCorridorShape, buildFloorShapeFromDrag, buildFormaLivre } from '../../lib/floorTool'
 import type { Carimbo, FloorPiece, FloorShape, MapData, PlataformaNoAr } from '../../types/map'
 import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
+import { LADOS_DA_CENA } from '../cenaPronta/lados'
 import { MATERIAL_DA_CARA } from './plataforma'
 
-export const LARGURA_DA_BASE = 60
-export const ALTURA_DA_BASE = 48
+const [LARGURA_DA_BASE, ALTURA_DA_BASE] = LADOS_DA_CENA.baseNoCeu
 
 interface Chao {
   readonly forma: FloorShape | null
@@ -99,22 +99,22 @@ const FUNDO: Readonly<Record<HoraDaCena, NonNullable<MapData['ladoDeFora']>>> = 
   noite: { paisagem: 'nuvens', altura: 'media', vida: 50, hora: 'noite', cor: '#2f4a78' },
 }
 
-/** O mapa com a base no céu por cima, no andar dado. */
-export function comABaseNoCeu(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string): CenaFeita {
+/** O mapa com a base no céu por cima, no andar dado, com o canto em `canto` (em casas). */
+export function comABaseNoCeu(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string, canto: Ponto = [0, 0]): CenaFeita {
   const { grid } = map
   const doPiso = piso === 0 ? {} : { piso }
   const chaos = CHAOS.flatMap(({ forma, flutua, giro, material }): FloorPiece[] => forma === null ? [] : [{
-    id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid), ...doPiso, flutua, material: material ?? MATERIAL_DA_CARA[flutua.cara],
+    id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid, canto), ...doPiso, flutua, material: material ?? MATERIAL_DA_CARA[flutua.cara],
     ...(giro === undefined ? {} : { rotation: giro }),
   }])
-  const objeto = (o: ObjetoDaCena) => objetoNoMapa(o, grid, piso, novoId)
+  const objeto = (o: ObjetoDaCena) => objetoNoMapa(o, grid, piso, novoId, canto)
   const daHora = hora === 'noite' ? 'daNoite' : 'branca'
   const nuvens = NUVENS.map(([em, vezes, rente]) => objeto({ tipo: 'nuvemSolta', em, vezes, versao: rente && hora === 'dia' ? 'rente' : daHora }))
-  const arvores = ARVORES.map(([tipo, [x, y], casas]): Carimbo => ({ id: novoId(), tipo, x: x * grid, y: y * grid, tamanho: casas * grid, giro: 0, ...doPiso }))
+  const arvores = ARVORES.map(([tipo, [x, y], casas]): Carimbo => ({ id: novoId(), tipo, x: (canto[0] + x) * grid, y: (canto[1] + y) * grid, tamanho: casas * grid, giro: 0, ...doPiso }))
   const comPecas: MapData = {
     ...map,
-    width: Math.max(map.width, LARGURA_DA_BASE),
-    height: Math.max(map.height, ALTURA_DA_BASE),
+    width: Math.max(map.width, canto[0] + LARGURA_DA_BASE),
+    height: Math.max(map.height, canto[1] + ALTURA_DA_BASE),
     floor: [...map.floor, ...chaos],
     props: [...map.props, ...OBJETOS.map(objeto), ...nuvens],
     carimbos: [...(map.carimbos ?? []), ...arvores],

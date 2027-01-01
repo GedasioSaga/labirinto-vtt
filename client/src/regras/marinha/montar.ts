@@ -9,7 +9,8 @@ import type { Ponto } from '../cidade/contas'
 import { nomeDaBase } from './escolhas'
 import { ladosVirados, levantarABase } from './levantar'
 import { baseMexida, coisasEmCima, marcaDaBase } from './marca'
-import { ondeCaiABase, type Queda } from './ondeCabe'
+import { noCanto, type OndeCai } from '../lugares/terrenoLivre'
+import { ondeCaiABase, vazio, type Queda } from './ondeCabe'
 import type { PlantaDaBase } from './obra'
 import { semABase } from './tirar'
 
@@ -38,8 +39,9 @@ function oQueFaltou({ faltou }: PlantaDaBase): string[] {
   return [`Não coube tudo: ficou de fora ${[...conta].map(([nome, n]) => (n === 1 ? nome : `${nome} (${n})`)).join(', ')}.`]
 }
 
-export function comABase(map: MapData, piso: number, escolhas: EscolhasDaBase, planta: PlantaDaBase, alvo: { readonly x: number; readonly y: number }, novoId: () => string, nome = ''): BasePosta | null {
-  const queda = ondeCaiABase(map, piso, ladosVirados(planta, escolhas.entrada), [alvo.x / map.grid, alvo.y / map.grid])
+export function comABase(map: MapData, piso: number, escolhas: EscolhasDaBase, planta: PlantaDaBase, onde: OndeCai, novoId: () => string, nome = ''): BasePosta | null {
+  const lados = ladosVirados(planta, escolhas.entrada)
+  const queda: Queda | null = 'em' in onde ? { ...noCanto(map, onde.em, lados), vazio: vazio(map) } : ondeCaiABase(map, piso, lados, [onde.x / map.grid, onde.y / map.grid])
   if (queda === null) return null
   const mar = planta.terra === null ? null : queda.vazio && piso === 0 ? 'ateABorda' : 'anel'
   const chao = mar === 'ateABorda' && map.ladoDeFora === undefined ? { ...map, ladoDeFora: { ...MAR_ABERTO } } : map

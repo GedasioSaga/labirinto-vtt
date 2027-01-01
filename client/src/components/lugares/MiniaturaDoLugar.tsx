@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ehDoDieselpunk, ehDoFrostpunk, type TipoDeLugar } from '../../types/mapa/lugares'
+import { ehCena, ehDoDieselpunk, ehDoFrostpunk, type TipoDeCena, type TipoDeLugar } from '../../types/mapa/lugares'
 
 /** O que cada lugar tem de mais fácil de reconhecer, visto de cima. As cores são de mapa (relva, areia, lona), não da interface. */
 const DESENHO: Readonly<Record<TipoDeLugar, ReactNode>> = {
@@ -252,12 +252,57 @@ const DESENHO: Readonly<Record<TipoDeLugar, ReactNode>> = {
       <path d="M21.6 24h4.8L28 34h-8zM22 0h4v9h-4z" fill="#aebccb" />
     </>
   ),
+  baseNoCeu: (
+    <>
+      <path d="M4 27h10M31 6h12M36 29h9" stroke="#f4f8fb" strokeWidth="4.4" strokeLinecap="round" />
+      <path d="M13 12l9 4M28 17l9-6M20 20l-6 7" stroke="#8a5a3a" strokeWidth="2.2" />
+      <circle cx="24" cy="17" r="7.4" fill="#5c6067" />
+      <circle cx="24" cy="17" r="3.4" fill="#b0743a" />
+      <path d="M5 7h10v8H5zM35 6h9v9h-9z" fill="#6d7178" />
+      <circle cx="13" cy="28" r="4.6" fill="#55803f" />
+    </>
+  ),
+  baseDeTransmissao: (
+    <>
+      <path d="M0 6c12-3 27-5 34 1s7 15 1 20-20 2-26 7H0z" fill="#8f9a6a" />
+      <path d="M10 11 24 8l9 6-2 11-15 3-7-7z" fill="#c9c6ba" stroke="#8b8a82" strokeWidth="1.6" />
+      <path d="M21 25V13M17.6 25h6.8" stroke="#b23b3b" strokeWidth="2.2" />
+      <path d="M17 13a5.4 5.4 0 0 1 8 0M14.4 10.6a9 9 0 0 1 13.2 0" fill="none" stroke="#35373c" strokeWidth="1.3" />
+    </>
+  ),
+  quadraDieselpunk: (
+    <>
+      <path d="M0 20h48M25 0v34" stroke="#3b3a36" strokeWidth="5.4" />
+      <path d="M0 20h48" stroke="#c9b98a" strokeWidth="0.7" strokeDasharray="3 3" />
+      <path d="M3 4h17v11H3z" fill="#7c3b34" />
+      <path d="M31 3h12v12H31z" fill="#a9843f" />
+      <path d="M34 6h6v6h-6z" fill="#d8b464" />
+      <path d="M0 29h48" stroke="#26262a" strokeWidth="2" />
+      <circle cx="6" cy="26" r="2.4" fill="#8f8c80" />
+      <circle cx="13" cy="26" r="2" fill="#8f8c80" />
+      <circle cx="36" cy="26" r="2.4" fill="#8f8c80" />
+    </>
+  ),
+  bairroDoGerador: (
+    <>
+      <circle cx="24" cy="14" r="11.4" fill="#aebccb" stroke="#7e8fa1" strokeWidth="1.4" />
+      <circle cx="24" cy="14" r="4" fill="#35373c" />
+      <circle cx="24" cy="14" r="2" fill="#e08a3c" />
+      {[20, 80, 140, 200, 260, 320].map((g) => <path key={g} d="M22.2 4.6h3.6v2.6h-3.6z" fill="#6b4636" transform={`rotate(${g} 24 14)`} />)}
+      <path d="M2 30h17M29 30h17" stroke="#7c3b34" strokeWidth="3" />
+      <path d="M20 27h8v6h-8z" fill="#5c6067" />
+      <path d="M3 6h5v4H3zM40 8h5v4h-5z" fill="#6b4636" />
+    </>
+  ),
 }
+
+/** O que há em volta de cada cena pronta: o céu, o mar, o asfalto e a neve. */
+const EM_VOLTA: Readonly<Record<TipoDeCena, string>> = { baseNoCeu: '#9cc3dd', baseDeTransmissao: '#4c86a0', quadraDieselpunk: '#57544c', bairroDoGerador: '#cfdbe5' }
 
 /** O retrato de um lugar no cartão da escolha. O nome vem ao lado: o desenho é só para o olho. */
 export const MiniaturaDoLugar = ({ tipo }: { readonly tipo: TipoDeLugar }) => (
   <svg className="lb-lugares__retrato" viewBox="0 0 48 34" aria-hidden="true" focusable="false">
-    <rect width="48" height="34" rx="4" fill={ehDoDieselpunk(tipo) ? '#57544c' : ehDoFrostpunk(tipo) ? '#cfdbe5' : '#7fa45c'} />
+    <rect width="48" height="34" rx="4" fill={ehCena(tipo) ? EM_VOLTA[tipo] : ehDoDieselpunk(tipo) ? '#57544c' : ehDoFrostpunk(tipo) ? '#cfdbe5' : '#7fa45c'} />
     {DESENHO[tipo]}
   </svg>
 )

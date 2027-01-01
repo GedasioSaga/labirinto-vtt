@@ -54,6 +54,19 @@ describe('AguaControls', () => {
     expect(palco.textContent).toContain('dois cliques ou o primeiro canto fecham')
   })
 
+  it('com um lago escolhido, as formas do próximo ficam à vista, uma vez só, e clicar numa larga o pincel dele sem soltá-lo', () => {
+    const lago = (): boolean => useFerramentaDaAgua.getState().escolhida === 'lago'
+    useFerramentaDaAgua.setState({ tipo: 'lago', escolhida: 'lago' })
+    act(() => raiz.render(<AguaControls />))
+    expect(palco.textContent).toContain('Fazer o próximo lago com')
+    expect(rotulos().filter((r) => r === 'Retângulo')).toHaveLength(1)
+    act(() => botao('Pincel de água').click())
+    expect(botao('À mão').getAttribute('aria-checked'), 'o pincel da escolhida está na mão').toBe('false')
+    act(() => botao('Retângulo').click())
+    expect([useFerramentaDaAgua.getState().forma, useFerramentaDaAgua.getState().pincel, lago()]).toEqual(['retangulo', null, true])
+    expect(botao('Bolinhas').getAttribute('aria-checked')).toBe('true')
+  })
+
   it('no mar escolhido há pincel de água e de areia; no lago, só o de água', () => {
     act(() => useFerramentaDaAgua.getState().escolher('mar'))
     act(() => raiz.render(<AguaControls />))

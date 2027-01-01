@@ -51,6 +51,9 @@ function oQueSai(map: MapData, em: Em, piso: number, comPorta: boolean): { reado
 /** O que mora em cada andar e em nenhum outro. */
 const SO_LA = { terreo: 'relogioDePe', escritorios: 'mesaDeMapas', diretoria: 'cofre', subsolo: 'beliche' } as const // as const: são tipos de peça
 
+/** O nome que o mestre deu à quadra: só ele o vê. */
+const NOME_DA_QUADRA = 'Covil do contrabando'
+
 describe('os lugares do dieselpunk na tela da jogadora', () => {
   it('de fora só o telhado e a chaminé, dentro a esteira, e em cada andar só o que é dele', () => {
     // Pelo gesto do mestre, no app: a store põe no andar em edição o que nasce, e os andares do lugar não podem cair todos nele.
@@ -62,8 +65,12 @@ describe('os lugares do dieselpunk na tela da jogadora', () => {
       expect(map.lugares?.map((lugar) => foiMexido(map, lugar)), tipo).toEqual([false])
     }
     useMapStore.setState({ map: createEmptyMap('cena', 'Cena', 60, 60, G), pisoAtivo: 0 })
-    useMapStore.getState().porQuadraDieselpunk('noite')
-    expect(new Set(useMapStore.getState().map.floor.map((p) => p.piso ?? 0)), 'a quadra').toEqual(new Set([0, 1, 2]))
+    useMapStore.getState().porLugar({ tipo: 'quadraDieselpunk', tamanho: 'medio', cor: 'azul', entrada: 0, gente: 'media', semente: SEMENTE, hora: 'noite' }, { x: 0, y: 0 }, { nome: NOME_DA_QUADRA })
+    const comQuadra = useMapStore.getState().map
+    expect(new Set(comQuadra.floor.map((p) => p.piso ?? 0)), 'a quadra').toEqual(new Set([0, 1, 2]))
+    expect(comQuadra.lugares?.[0]).toMatchObject({ nome: NOME_DA_QUADRA, pos: ['fundo', 'hora', 'ar'] })
+    const naAvenida = oQueSai(comQuadra, { x: 39.8 * G, y: 33.2 * G }, 0, false)
+    for (const isca of [NOME_DA_QUADRA, '"dentro"', '"pos"', 'quadraDieselpunk', '"lugares"', String(SEMENTE)]) expect(naAvenida.fio, `${isca} na avenida`).not.toContain(isca)
 
     const fabrica = montar('fabricaDeMotores')
     const deFora = oQueSai(fabrica.map, fabrica.no(fabrica.planta.entrada), 0, false)

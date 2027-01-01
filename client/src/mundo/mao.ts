@@ -10,6 +10,7 @@ import { enxugar } from '../regras/mundo/receita'
 import type { Rotulo } from '../regras/mundo/rotulos'
 import type { Lugar, Mundo } from '../regras/mundo/tipos'
 import type { Escolhido, IdDaFerramenta, OpcoesDaMao } from './ferramentas'
+import type { FormaNoMapa } from './formaEscolhida'
 import type { Vista } from './vista'
 
 export interface OpcoesDaFerramenta {
@@ -25,6 +26,10 @@ export interface OpcoesDaFerramenta {
   aoRevelar: (c: ConhecidoDoMundo) => void
   aoPorPeca: (id: PecaDaFolha, x: number, y: number) => void
   aoEscolher: (q: Escolhido | null) => void
+  /** O clique que não caiu em lugar nem em nome: o palco acha o que está ali. */
+  aoPegar?: (x: number, y: number) => void
+  /** O que já está escolhido se arrasta pelo mapa; o resto só se pega com um clique, e arrastar por cima anda o mapa. Quem só olha não tem. */
+  forma?: FormaNoMapa
   aoEditar: (id: string) => void
   aoMedir: (x: number, y: number) => void
 }
@@ -42,6 +47,8 @@ interface Traco {
   peca?: { id: PecaDaFolha; dx: number; dy: number; w: number; h: number }
   reino?: number
   agora?: [number, number]
+  /** O ponto da forma escolhida que a mão puxa, ou `null` para a forma inteira. */
+  puxa?: { alca: number | null }
 }
 export type Mao = ReturnType<typeof criarMao>
 
@@ -51,11 +58,11 @@ const PECAS: readonly PecaDaFolha[] = ['titulo', 'legenda', 'rosa', 'escala']
 /** Do alto do título até o subtítulo, em `u`. */
 const ALTURA_DO_TITULO = 88
 const PRENDE_DEPOIS_DE = 4
+export const novoId = (t: string): string => `${t}-${crypto.randomUUID().slice(0, 13)}`
 
 export function criarMao(op: OpcoesDaFerramenta) {
-  const { canvas, vista, mundo, opcoes, soOlhar, recado } = op
+  const { canvas, vista, mundo, opcoes, soOlhar, recado, forma } = op
   let atual: IdDaFerramenta = 'mao', traco: Traco | null = null, guardado: Traco | null = null, aponta: [number, number] | null = null, espera: ((x: number, y: number) => void) | null = null, espaco = false
-  const novoId = (t: string): string => `${t}-${crypto.randomUUID().slice(0, 13)}`
   const emTerra = (x: number, y: number): boolean => (mundo()?.terra[celula(GROSSA, x, y)] ?? 0) > 0
   const cursorDaVez = (): string => (atual === 'mao' && !espera ? 'grab' : 'crosshair')
 
@@ -89,9 +96,11 @@ export function criarMao(op: OpcoesDaFerramenta) {
     if (e.button !== 0 || espaco || atual === 'mao' || soOlhar() || espera) {
       t.tipo = 'mao'
       if (m && e.button === 0 && !espaco && !soOlhar()) {
-        const l = lugarEm(x, y), id = l ? undefined : pecaEm(x, y)
-        if (l) t.lugar = l
+        const alca = espera ? null : (forma?.alcaEm(x, y) ?? null), l = alca === null ? lugarEm(x, y) : undefined, id = l || alca !== null ? undefined : pecaEm(x, y)
+        if (alca !== null) t.puxa = { alca }
+        else if (l) t.lugar = l
         else if (id) { const p = m.pecas[id]; t.peca = { id, dx: x - p.x, dy: y - p.y, w: p.w, h: p.h } }
+        else if (!espera && forma?.noCorpo(x, y)) t.puxa = { alca: null }
       }
     } else if (atual === 'fronteira') {
       t.reino = m?.reinos.de[celula(GROSSA, x, y)] ?? -1
@@ -103,11 +112,12 @@ export function criarMao(op: OpcoesDaFerramenta) {
   function mexer(e: PointerEvent): void {
     const aqui = vista.paraMundo(e.clientX, e.clientY)
     aponta = aqui
-    if (!traco) { if (atual !== 'mao') vista.pedirQuadro(); else if (!soOlhar() && !espera) canvas.style.cursor = lugarEm(...aqui) || pecaEm(...aqui) ? 'pointer' : 'grab'; return }
+    if (!traco) { if (atual !== 'mao') vista.pedirQuadro(); else if (!soOlhar() && !espera) canvas.style.cursor = (forma?.alcaEm(...aqui) ?? null) !== null ? 'move' : lugarEm(...aqui) || pecaEm(...aqui) ? 'pointer' : forma?.noCorpo(...aqui) ? 'move' : 'grab'; return }
     if (!traco.andou && Math.hypot(e.clientX - traco.x0, e.clientY - traco.y0) < PRENDE_DEPOIS_DE) return
     traco.andou = true
     if (traco.tipo === 'mao') {
-      if (traco.lugar || traco.peca) traco.agora = aqui
+      if (traco.puxa) forma?.levar(traco.puxa.alca, aqui[0] - traco.x, aqui[1] - traco.y)
+      else if (traco.lugar || traco.peca) traco.agora = aqui
       else { canvas.style.cursor = 'grabbing'; vista.mover(e.clientX - traco.ux, e.clientY - traco.uy) }
     } else { const juntos = e.getCoalescedEvents(); for (const q of juntos.length ? juntos : [e]) { const [a, b] = vista.paraMundo(q.clientX, q.clientY), n = traco.pts.length; if (Math.hypot(a - traco.pts[n - 2], b - traco.pts[n - 1]) > 2.5) traco.pts.push(a, b) } }
     traco.ux = e.clientX; traco.uy = e.clientY
@@ -119,10 +129,11 @@ export function criarMao(op: OpcoesDaFerramenta) {
     traco = null
     canvas.style.cursor = cursorDaVez()
     vista.pedirQuadro()
-    if (e.type === 'pointercancel') return
+    if (e.type === 'pointercancel') { forma?.largar(); return }
     const [x, y] = vista.paraMundo(e.clientX, e.clientY)
     if (t.tipo !== 'mao') aplicar(t, x, y)
     else if (!t.andou) void clicar(t)
+    else if (t.puxa) forma?.soltar(t.puxa.alca, x - t.x, y - t.y)
     else if (t.lugar) largarLugar(t.lugar, x, y)
     else if (t.peca) op.aoPorPeca(t.peca.id, Math.round(naFolha(x - t.peca.dx)), Math.round(naFolha(y - t.peca.dy)))
   }
@@ -149,7 +160,8 @@ export function criarMao(op: OpcoesDaFerramenta) {
     const n = await nomeEm(t.x, t.y)
     if (n?.reino !== undefined) op.aoEscolher({ reino: n.reino })
     else if (n?.id.startsWith('reino-')) op.aoEscolher({ reino: Number(n.id.slice(6)) })
-    else op.aoEscolher(n?.lugar ? { lugar: n.lugar } : null)
+    else if (n?.lugar) op.aoEscolher({ lugar: n.lugar })
+    else op.aoPegar?.(t.x, t.y)
   }
   function aplicar(t: Traco, px: number, py: number): void {
     // O mouse continua preso ao mapa por cima do livro, e o traço vai parar muito fora do papel: o ponto fica na beira que o arquivo aceita.
@@ -206,13 +218,14 @@ export function criarMao(op: OpcoesDaFerramenta) {
   canvas.addEventListener('dblclick', (e) => void doisCliques(e), { signal })
   return {
     qual: () => atual,
-    trocar(id: IdDaFerramenta): void { atual = id; traco = null; espera = null; canvas.style.cursor = cursorDaVez(); vista.pedirQuadro() },
+    trocar(id: IdDaFerramenta): void { atual = id; traco = null; forma?.largar(); espera = null; canvas.style.cursor = cursorDaVez(); vista.pedirQuadro() },
     /** O próximo clique no mapa responde a uma pergunta (onde nasce o reino novo, com quem unir). */
     perguntar(f: (x: number, y: number) => void): void { espera = f; canvas.style.cursor = 'crosshair' },
-    desistir(): boolean { const havia = Boolean(espera || traco); espera = null; traco = null; canvas.style.cursor = cursorDaVez(); vista.pedirQuadro(); return havia },
+    desistir(): boolean { const havia = Boolean(espera || traco); espera = null; traco = null; forma?.largar(); canvas.style.cursor = cursorDaVez(); vista.pedirQuadro(); return havia },
     comEspaco(v: boolean): void { espaco = v; if (!traco) canvas.style.cursor = v ? 'grab' : cursorDaVez() },
     /** O rastro fica na tela até o mundo novo aparecer; sem isso o traço sumiria por um segundo. */
     soltarRastro(): void { guardado = null; vista.pedirQuadro() },
+    largarLugar,
     fechar: () => vida.abort(),
   }
 }

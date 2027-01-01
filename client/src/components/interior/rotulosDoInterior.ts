@@ -5,7 +5,7 @@
 import { ROTULO_MOBILIA } from '../../lib/mobilia'
 import type { NadaEmCima } from '../../regras/interior/acabamento/nadaEmCima'
 import type { FaltaDoArranjo, QuantidadeDoInterior } from '../../regras/interior/arranjo'
-import { MOTIVO_DO_GRUPO, type Citacao, type CitadoQueFicou } from '../../regras/interior/citados'
+import { MOTIVO_DO_GRUPO, MOTIVO_DO_LUGAR, type Citacao, type CitadoQueFicou } from '../../regras/interior/citados'
 import type { ModeloDeInterior } from '../../regras/interior/modelos'
 import { varianteDoModelo } from '../../regras/interior/variantes'
 import type { ModoDoInterior } from '../../regras/interior/aplicar'
@@ -213,6 +213,7 @@ export function cabecaDoAviso(quantos: number): string {
 /** O que o mestre deu ao móvel, pelo campo do mapa (`oQueOMestreDeu`). O campo sem nome aqui cai no `ALGO_QUE_VOCE_MUDOU`. */
 const NOME_DO_MOTIVO: Readonly<Record<string, string>> = {
   [MOTIVO_DO_GRUPO]: 'o grupo salvo',
+  [MOTIVO_DO_LUGAR]: 'o lugar que você deu a ele',
   secret: 'estar oculto para os jogadores',
   hidden: 'estar escondido no mapa',
   locked: 'a trava',

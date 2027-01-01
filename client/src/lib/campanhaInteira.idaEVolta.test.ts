@@ -1613,7 +1613,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 77 a que tem os pinos por intenção com a animação do lugar, a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 81 a que tem o vulcão em erupção, a lava que fere, o rio que cai, o relevo sem árvores e a montanha mexida à mão, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo, ponte e um salão trancado, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 77 a que tem os pinos por intenção com a animação do lugar, a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 81 a que tem o vulcão em erupção, a lava que fere, o rio que cai, o relevo sem árvores e a montanha mexida à mão, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo, ponte e um salão trancado, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC, no 85 a que tem uma cena pronta na lista dos lugares) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()

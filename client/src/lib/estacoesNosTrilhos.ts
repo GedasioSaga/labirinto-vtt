@@ -10,7 +10,7 @@ import { ALCANCE_DO_CLIQUE } from '../regras/ferrovia/estacao'
 import { caminhoDoTrem } from '../regras/ferrovia/fila'
 import { linhaDoTrilho, lugarNaLinha, maisPerto, posDoS } from '../regras/ferrovia/linha'
 import { daquiDoPercurso, noPercurso, percursoDoTrem, type Percurso } from '../regras/ferrovia/percurso'
-import { pecasDaEstacao, PLATAFORMA } from '../regras/ferrovia/plataforma'
+import { pecasDaEstacao, PLATAFORMA, pontoNosPedacos } from '../regras/ferrovia/plataforma'
 
 /** O mapa com estas estações; a lista vazia tira o campo, e o mapa volta a gravar como antes de haver estação. */
 export function comEstacoes(map: MapData, estacoes: Estacao[]): MapData {
@@ -64,14 +64,39 @@ export function longeDaPonta(estacao: Pick<Estacao, 'trilho' | 'pos' | 'lado' | 
   return la === null ? null : { onde: { trilho: la.trilho, pos: la.pos, lado: la.sentido }, casas: Math.round(Math.min(s, total - s) / grid) }
 }
 
-/** A estação cuja placa está neste ponto, num mapa de um piso só: até uma casa do meio dela. */
-export function estacaoDaPlaca({ estacoes = [], trilhos, grid }: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>, ponto: RegionPoint): Estacao | null {
+/** A estação deste ponto, num mapa de um piso só: a placa, até uma casa do meio dela, ou o piso da plataforma. */
+export function estacaoNoPonto({ estacoes = [], trilhos, grid }: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>, ponto: RegionPoint): Estacao | null {
   return (
     estacoes.find((e) => {
-      const placa = pecasDaEstacao(e, trilhos, grid)?.placa
-      return placa !== undefined && Math.hypot(placa.x - ponto.x, placa.y - ponto.y) <= grid
+      const pecas = pecasDaEstacao(e, trilhos, grid)
+      return pecas !== null && (Math.hypot(pecas.placa.x - ponto.x, pecas.placa.y - ponto.y) <= grid || pontoNosPedacos(pecas.pedacos, ponto, grid))
     }) ?? null
   )
+}
+
+/** O percurso da estação e onde ela está nele; `null` = a linha não está mais aqui. */
+function daEstacao({ trilhos, grid }: Pick<MapData, 'trilhos' | 'grid'>, { trilho, pos, lado }: Estacao) {
+  const percurso = percursoDoTrem(trilhos, trilho, grid)
+  // O lado vai como sentido, como em `comEstacoesNosTrilhos`.
+  const aqui = percurso === null || trilhos === undefined ? null : noPercurso(percurso, trilhos, { trilho, pos, sentido: lado }, grid)
+  return percurso === null || trilhos === undefined || aqui === null ? null : { percurso, trilhos, aqui }
+}
+
+/** Quanto a estação está à frente, pela linha, do ponto em que o mestre a pegou: sem isto ela pularia para debaixo do ponteiro. */
+export function folgaDaEstacao(map: Pick<MapData, 'trilhos' | 'grid'>, estacao: Estacao, ponto: RegionPoint): number | null {
+  const dela = daEstacao(map, estacao)
+  const perto = dela === null ? null : maisPerto(dela.percurso.linha, ponto)
+  return dela === null || perto === null ? null : dela.aqui.s - perto.s
+}
+
+/** A estação levada pela linha até o ponteiro, do mesmo lado do trilho e sem a plataforma passar da ponta. Passa para a linha ligada a esta. */
+export function estacaoPelaLinha(map: Pick<MapData, 'trilhos' | 'trens' | 'grid'>, estacao: Estacao, ponto: RegionPoint, folga: number): Estacao {
+  const dela = daEstacao(map, estacao)
+  const perto = dela === null ? null : maisPerto(dela.percurso.linha, ponto)
+  const la = dela === null || perto === null ? null : daquiDoPercurso(dela.percurso, dela.trilhos, perto.s + folga, dela.aqui.rumo, map.grid)
+  if (la === null) return estacao
+  const nova: Estacao = { ...estacao, trilho: la.trilho, pos: la.pos, lado: la.sentido }
+  return { ...nova, ...longeDaPonta(nova, map)?.onde }
 }
 
 const mesmoLugar = (a: Estacao, b: Estacao): boolean => a.trilho === b.trilho && a.pos === b.pos && a.lado === b.lado

@@ -20,6 +20,7 @@ import { comAsMarcasNoLugar } from '../../regras/interior/planta/oQueOMestreMudo
 import type { LayerId, MapData } from '../../types/map'
 import { camadaRecusa as recusaDasCamadas } from './ajudantes'
 import { avisarDoSegredo } from './apagar'
+import { lembrarOndeOMobiliarPos, ondeOMobiliarPos } from '../ondeOMobiliarPos'
 import type { ContextoDaStore } from './contexto'
 import { oQueAMesaViu } from './oQueAMesaViu'
 import {
@@ -127,13 +128,14 @@ function semMapa<R extends { readonly map: unknown }>(resultado: R): Omit<R, 'ma
 export function criarFatiaDoInterior(ctx: ContextoDaStore) {
   const camadaRecusa = (camadas: readonly LayerId[]): boolean => recusaDasCamadas(ctx.get().map, camadas)
 
-  /** O pedido com as salas secretas que algum jogador já achou: o prato que ele vê não some com a mesa trocada. */
-  const comOQueJaViram = <P extends { readonly fora?: ListasDeFora }>(pedido: P): P => ({ ...pedido, fora: { ...pedido.fora, descobertas: oQueAMesaViu(ctx.get().map).descobertas } })
+  /** O pedido com as salas secretas que algum jogador já achou (o prato que ele vê não some com a mesa trocada) e o lugar de cada móvel posto. */
+  const comOQueJaViram = <P extends { readonly fora?: ListasDeFora }>(pedido: P): P => ({ ...pedido, fora: { ...pedido.fora, descobertas: oQueAMesaViu(ctx.get().map).descobertas, lugares: ondeOMobiliarPos() } })
 
   /** Um cômodo: o resultado entra no passo da `chave`, com os móveis no piso da sala (não no piso em edição). */
   const umComodo = (pedido: PedidoDoInterior, chave: string): ResultadoDaEscolha => {
     const resultado = mobiliarSala(ctx.get().map, comOQueJaViram(pedido), novoId)
     if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map, chave, resultado.piso)
+    lembrarOndeOMobiliarPos(ctx.get().map, resultado.salaId, resultado.postos)
     return semMapa(resultado)
   }
 
@@ -210,6 +212,7 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
             // A casa é de um piso só: todos os móveis nascem nele.
             if (mudou) ctx.withHistory((agora) => ({ ...agora, props }), undefined, resultados[0]?.piso)
           })
+          for (const { salaId, postos } of resultados) lembrarOndeOMobiliarPos(ctx.get().map, salaId, postos)
           limparSelecao()
           return resultados
         },

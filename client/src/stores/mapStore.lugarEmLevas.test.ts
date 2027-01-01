@@ -27,13 +27,13 @@ const GESTOS = {
   fabricaDeMotores: (emPedacos: boolean) => void store().porLugar(escolhas('fabricaDeMotores'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
   bunker: (emPedacos: boolean) => void store().porLugar(escolhas('bunker'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
   arranhaCeu: (emPedacos: boolean) => void store().porLugar(escolhas('arranhaCeu'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
-  quadra: (emPedacos: boolean) => void store().porQuadraDieselpunk('noite', emPedacos),
+  quadra: (emPedacos: boolean) => void store().porLugar({ ...escolhas('quadraDieselpunk'), hora: 'noite' }, { x: 40 * G, y: 40 * G }, undefined, emPedacos),
   minaDeCarvao: (emPedacos: boolean) => void store().porLugar(escolhas('minaDeCarvao'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
   postoNaNevasca: (emPedacos: boolean) => void store().porLugar(escolhas('postoNaNevasca'), { x: 40 * G, y: 40 * G }, undefined, emPedacos),
   bairroDoGerador: (emPedacos: boolean) => {
     // Como no painel: a conta num quadro e as levas depois dela.
-    store().adiantarBairroDoGerador('noite')
-    store().porBairroDoGerador('noite', emPedacos)
+    store().adiantarLugar({ ...escolhas('bairroDoGerador'), hora: 'noite' }, { x: 40 * G, y: 40 * G })
+    store().porLugar({ ...escolhas('bairroDoGerador'), hora: 'noite' }, { x: 40 * G, y: 40 * G }, undefined, emPedacos)
   },
 } as const // as const: a chave é o nome que o erro mostra
 
@@ -74,6 +74,6 @@ describe('o lugar pronto, a quadra e o bairro em levas', () => {
     store().undo()
     expect([store().map, store().proximaLeva()]).toEqual([doMestre, false])
     store().redo()
-    expect(store().map.lugares?.map((l) => store().lugarMexido(l.id))).toEqual([false, false])
+    expect(store().map.lugares?.map((l) => store().pecasMexidas(l.id))).toEqual([0, 0])
   })
 })

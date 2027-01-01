@@ -41,8 +41,8 @@ function lerPeca(v: unknown): PecaDaBase[] {
   return tipo === undefined ? [] : [{ tipo, id: v.id, ...(numero(v.piso) && Number.isInteger(v.piso) ? { piso: v.piso } : {}) }]
 }
 
-/** O tamanho do mapa antes e depois da base. Torto, a base fica e o mapa não volta sozinho. */
-function lerCrescimento(v: unknown): Pick<BaseNoMapa, 'cresceu'> {
+/** O tamanho do mapa antes e depois da base, ou da cena pronta. Torto, ela fica e o mapa não volta sozinho. */
+export function lerCrescimento(v: unknown): Pick<BaseNoMapa, 'cresceu'> {
   const lados = (par: unknown): readonly [number, number] | null => {
     if (!Array.isArray(par)) return null
     const [largura, altura]: readonly unknown[] = par

@@ -10,7 +10,9 @@ import { FINA, Fila, GROSSA, acaso, celula, cortarCantos, distancias, entre, noT
 import { pedacos } from './terreno'
 
 export interface Fluxo { cheio: Float32Array; para: Int32Array; ordem: number[] }
-interface Nascente { k: number; topo: number; x: number }
+interface Nascente { k: number; topo: number; x: number; chave: string }
+/** O rio que ele riscou, pelo lugar da nascente: o traço não tem número, e o nome vai por ela. */
+export const chaveDoRio = (pts: ArrayLike<number>): string => `rio-da-mao-${Math.round(pts[0])}-${Math.round(pts[1])}`
 
 const VX = [1, -1, 0, 0, 1, 1, -1, -1], VY = [0, 0, 1, -1, 1, -1, 1, -1]
 
@@ -95,7 +97,7 @@ export function cavarRios(gestos: readonly GestoDoMundo[], terra: Float32Array, 
     while (k >= 0 && terra[k]) { if (!celulas.includes(k)) celulas.push(k); k = antes.para[k] }
     const n = celulas.length, topo = altura[celulas[0]]
     celulas.forEach((c, i) => { const alvo = 1 + (n - i) * 0.15; altura[c] = Math.min(altura[c], alvo) })
-    nascentes.push({ k: celulas[0], topo, x: celulas[0] % w })
+    nascentes.push({ k: celulas[0], topo, x: celulas[0] % w, chave: chaveDoRio(g.pts) })
   }
   return nascentes
 }
@@ -147,6 +149,28 @@ export function fazerRios(semente: number, e: EscolhasDoMundo, terra: Float32Arr
       return { id, pts: cortarCantos(pts, 2, false), nosPts: pts, larg, alt, vazao: r.vazao, foz: r.foz, nos: r.nos }
     }),
   }
+}
+
+const RIO_TIRADO = 'rio-do-sorteio-'
+/** O rio sorteado se conhece por onde passa, no curso de baixo: a nascente anda um pouco a cada desenho, e o leito fica. */
+export const idDoRio = ({ nos }: Pick<Rio, 'nos'>): string => `${RIO_TIRADO}${nos[Math.floor(nos.length * 0.6)]}`
+/** Até onde o leito pode ter andado, em células. */
+const LEITO_PERTO = 3
+export function rioDoId(rios: readonly Rio[], id: string): Rio | undefined {
+  const k = id.startsWith(RIO_TIRADO) ? Number(id.slice(RIO_TIRADO.length)) : Number.NaN, { w } = GROSSA
+  if (!Number.isInteger(k)) return undefined
+  let melhor: Rio | undefined, d = LEITO_PERTO + 0.01
+  for (const r of rios) if (!r.dele) for (const n of r.nos) { const q = Math.hypot(n % w - k % w, Math.floor(n / w) - Math.floor(k / w)); if (q < d) { d = q; melhor = r } }
+  return melhor
+}
+/** Marca os rios que nasceram da mão e seca os que ele tirou. O afluente vai junto: sem onde desaguar, ele pararia no meio do chão. */
+export function secarRios(gestos: readonly GestoDoMundo[], rios: readonly Rio[], nascentes: readonly Nascente[], vazao: Float32Array): Rio[] {
+  for (const n of nascentes) { const r = rios.find((q) => !q.dele && q.nos.includes(n.k)); if (r) r.dele = n.chave }
+  const saem = new Set<Rio>()
+  for (const g of gestos) { const r = g.tipo === 'tirar' ? rioDoId(rios, g.id) : undefined; if (r) saem.add(r) }
+  // O `Set` cresce durante a volta, e ela passa também por quem entrou: o afluente do afluente sai.
+  for (const r of saem) { const leito = new Set(r.nos.slice(0, -1)); for (const q of rios) if (!q.dele && !q.foz && leito.has(q.nos[q.nos.length - 1])) saem.add(q); for (const k of leito) vazao[k] = 0 }
+  return saem.size ? rios.filter((r) => !saem.has(r)) : [...rios]
 }
 
 /** Largura do rio num ponto `i` do traço já suavizado. */
