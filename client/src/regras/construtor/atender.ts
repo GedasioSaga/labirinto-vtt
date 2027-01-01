@@ -64,7 +64,7 @@ export interface VoltaDoConstrutor {
  * O que o Construtor lê do que o mestre constrói, e tudo o que ele pode escrever: mudou um destes por fora, a cidade se relê. A ficha, o pino, a
  * poça e o que mais anda sozinho ficam de fora: valem como estavam na leitura, e o remendo nunca toca neles.
  */
-export const LIDOS = ['id', 'width', 'height', 'grid', 'cidade', 'floor', 'aguas', 'walls', 'regions', 'props', 'stairs', 'drawings', 'lugares', 'trilhos', 'abismos', 'abismoPintado', 'penhascos', 'barranco'] as const satisfies readonly (keyof MapData)[] // as const: a lista é fechada, e cada nome é um campo do mapa
+export const LIDOS = ['id', 'width', 'height', 'grid', 'cidade', 'floor', 'aguas', 'walls', 'regions', 'props', 'stairs', 'drawings', 'lugares', 'trilhos', 'abismos', 'abismoPintado', 'penhascos', 'barranco', 'texturas', 'cavernas'] as const satisfies readonly (keyof MapData)[] // as const: a lista é fechada, e cada nome é um campo do mapa
 const soOsLidos = (map: MapData): Readonly<Record<string, unknown>> => Object.fromEntries(LIDOS.map((campo) => [campo, map[campo]]))
 
 interface Revisao {
@@ -146,8 +146,8 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
         return { como: 'recusado', frase: AVISO_DO_TETO, onde: null }
       }
     }
-    // Só o lugar mudou: nenhuma casa nem rua se refaz.
-    const volta = naMesa ? paraHoje(map, partida.em, cidade) : { ...partida.em, map, proximo: mesa.proximo }
+    // Só o lugar mudou: nenhuma casa nem rua se refaz. O moinho novo gastou um número da cidade sem passar pela mesa.
+    const volta = naMesa ? paraHoje(map, partida.em, cidade) : { ...partida.em, map, proximo: Math.max(mesa.proximo, map.cidade?.proximo ?? 1) }
     // A casa de cima da ponte e o portão ganharam número na conta: a próxima casa daqui começa depois deles.
     mesa.proximo = Math.max(mesa.proximo, volta.proximo)
     if (sobre === de) largarOMeio(sobre, daTela)
