@@ -22,6 +22,9 @@
  *   3. Textos proibidos: arquivo que casa com `de` não escreve `texto` no código
  *      (comentário não conta), a não ser os de `permitidos`. Não tem linha de
  *      base: achou, reprova.
+ *   4. Arquivo chamado que não existe: estilo, imagem, som ou dado importado por
+ *      caminho relativo tem de estar lá. O compilador não confere esses imports, e
+ *      um estilo que mudou de pasta derrubava a tela com tudo verde (01/01/2027).
  *
  * SAÍDA: os problemas novos e, no fim, sempre as duas contagens (tudo que existe,
  * base incluída) e o veredito "GUARDA OK" ou "GUARDA REPROVOU: <motivo>".
@@ -47,6 +50,8 @@ const SAIDA_ERRO = 2
 const MAX_PROBLEMAS_LISTADOS = 30
 const EXTENSOES_COM_IMPORT = ['.ts', '.tsx']
 const SUFIXOS_DE_RESOLUCAO = ['', '.ts', '.tsx', '.d.ts', '.js', '.jsx', '/index.ts', '/index.tsx', '/index.js']
+/** O que não é código e o compilador deixa passar mesmo sem existir. */
+const RE_NAO_CODIGO = /\.(?:css|json|webp|png|jpe?g|svg|gif|avif|mp3|ogg|wav|webm|mp4|woff2?|ttf|wasm|glsl|txt|html)$/i
 const SOBRE_A_BASE =
   'Gerado por scripts/guarda-do-codigo.cjs. Não edite à mão para subir número: a base só desce ' +
   '(rode --atualizar-base depois de encolher um arquivo ou tirar um import proibido).'
@@ -365,6 +370,16 @@ function pacoteProibido(padrao, pacote) {
   return pacote === padrao || pacote.startsWith(padrao + '/')
 }
 
+/** Os imports relativos de estilo, imagem, som e dado que não estão no disco. */
+function acharArquivosQueFaltam(arquivo, texto) {
+  return extrairImports(texto).flatMap(({ especificador, indice }) => {
+    const alvo = especificador.replace(/[?#].*$/, '')
+    if (!/^\.{1,2}\//.test(alvo) || !RE_NAO_CODIGO.test(alvo)) return []
+    const caminho = path.posix.normalize(path.posix.join(path.posix.dirname(arquivo), alvo))
+    return fs.existsSync(path.join(RAIZ, caminho)) ? [] : [{ arquivo, linha: linhaDoIndice(texto, indice), caminho }]
+  })
+}
+
 /** Cada linha do código (fora de comentário) que escreve um texto proibido. */
 function acharTextosProibidos(regras, arquivo, texto) {
   const achados = []
@@ -394,16 +409,17 @@ function medir(config) {
   /** muro -> chave "arquivo -> alvo" -> primeira ocorrência */
   const violacoes = new Map(config.muros.map((muro) => [muro.id, new Map()]))
   const textos = []
+  const faltam = []
   for (const arquivo of deLogica) {
     const naExcecao = casaAlgum(config.excecoes, arquivo)
-    const muros = EXTENSOES_COM_IMPORT.some((ext) => arquivo.endsWith(ext))
-      ? config.muros.filter((muro) => casaAlgum(muro.de, arquivo))
-      : []
+    const temImport = EXTENSOES_COM_IMPORT.some((ext) => arquivo.endsWith(ext))
+    const muros = temImport ? config.muros.filter((muro) => casaAlgum(muro.de, arquivo)) : []
     const regrasDeTexto = config.textosProibidos.filter((regra) => casaAlgum(regra.de, arquivo) && !casaAlgum(regra.permitidos, arquivo))
-    if (naExcecao && muros.length === 0 && regrasDeTexto.length === 0) continue
+    if (naExcecao && !temImport && regrasDeTexto.length === 0) continue
     const texto = fs.readFileSync(path.join(RAIZ, arquivo), 'utf8')
     if (!naExcecao) tamanhos.set(arquivo, contarLinhas(texto))
     textos.push(...acharTextosProibidos(regrasDeTexto, arquivo, texto))
+    if (temImport) faltam.push(...acharArquivosQueFaltam(arquivo, texto))
     if (muros.length === 0) continue
     for (const { especificador, indice } of extrairImports(texto)) {
       const alvo = resolverImport(especificador, arquivo, config, arquivosConhecidos)
@@ -418,7 +434,7 @@ function medir(config) {
       }
     }
   }
-  return { arquivosDeLogica: deLogica.length, tamanhos, violacoes, textos }
+  return { arquivosDeLogica: deLogica.length, tamanhos, violacoes, textos, faltam }
 }
 
 // ---------- base: criar e abaixar ----------
@@ -491,6 +507,8 @@ function comparar(config, base, medicao) {
     problemas.push(`${arquivo}:${linha} texto proibido [${regra}]: ${descricao}`)
   }
 
+  for (const { arquivo, linha, caminho } of medicao.faltam) problemas.push(`${arquivo}:${linha} importa ${caminho}, que não existe`)
+
   let melhorias = 0
   for (const [arquivo, gravado] of base.tamanho) {
     const atual = medicao.tamanhos.get(arquivo)
@@ -506,6 +524,7 @@ function comparar(config, base, medicao) {
   if (cresceram > 0) motivos.push(`${plural(cresceram, 'arquivo da base cresceu', 'arquivos da base cresceram')}`)
   if (importsNovos > 0) motivos.push(`${plural(importsNovos, 'import proibido novo', 'imports proibidos novos')}`)
   if (medicao.textos.length > 0) motivos.push(plural(medicao.textos.length, 'texto proibido', 'textos proibidos'))
+  if (medicao.faltam.length > 0) motivos.push(plural(medicao.faltam.length, 'arquivo importado que não existe', 'arquivos importados que não existem'))
   return { problemas, motivos, melhorias }
 }
 
@@ -526,6 +545,7 @@ function imprimirRelatorio(config, medicao, resultado, segundos) {
   console.log(`${acima} arquivos de lógica acima de ${config.limite} linhas`)
   console.log(`${proibidos} imports proibidos`)
   console.log(`${medicao.textos.length} textos proibidos`)
+  console.log(`${medicao.faltam.length} arquivos importados que não existem`)
   console.log(resultado.motivos.length === 0 ? 'GUARDA OK' : `GUARDA REPROVOU: ${resultado.motivos.join('; ')}`)
 }
 
