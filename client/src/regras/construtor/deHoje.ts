@@ -183,13 +183,16 @@ export function* guardarOsVazios(c: Cidade): Generator<undefined, void, undefine
     yield* c.lotesAosPoucos()
     const vagas = c.vagas()
     if (vagas.length === 0) return
-    for (const { rua: id, lado, s, w } of vagas) {
+    for (const vaga of vagas) {
+      const { rua: id, lado, s, w } = vaga
       const rua = c.exige('ruas', id)
       const { total } = medirLinha(linhaDaRua(rua))
       // Da segunda vez em diante sobra só nesga entre dois vazios: a beira inteira em volta dela se fecha mais larga a cada vez.
       const meia = (w / 2 + vez * w) / total
       const beira = pintarFaixa(rua.faixas[lado], s / total - meia, s / total + meia, () => [VAGO, 0])
       c.mesa.troca('ruas', id, { faixas: lado === 'e' ? { ...rua.faixas, e: beira } : { ...rua.faixas, d: beira } })
+      // Sem isto o lote que este espremia só aparecia no primeiro gesto, e uma casa nascia longe da mão dele.
+      c.largarOLote(vaga)
     }
     yield
   }

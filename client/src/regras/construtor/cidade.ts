@@ -247,6 +247,11 @@ export class Cidade {
     this.sujos.push(caixa)
   }
 
+  /** Este lote não vai ter casa: o da outra rua que ele espremia se refaz. */
+  largarOLote({ P }: Lote): void {
+    this.sujar(caixaDosPontos(P))
+  }
+
   private sujarLinha(linha: readonly Ponto[], folga: number): void {
     for (let i = 0; i < linha.length - 1; i += 8) this.sujar(caixaDosPontos(linha.slice(i, i + 9), folga))
   }
