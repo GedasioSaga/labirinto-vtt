@@ -1,0 +1,65 @@
+# OLHAR NA TELA fora do PC do dono (01/01/2027). Um ramo tela/<nome> traz os roteiros em client/e2e/tela/, e eles só existem nesse ramo.
+# Cada roteiro roda numa máquina, e as fotos e o registro dele saem como artefato, para quem conduz ver. Não trava versão.
+# Sem placa de vídeo: serve para ver e para usar, e não para medir o peso.
+name: Tela
+
+on:
+  push:
+    branches: ['tela/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tela-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      roteiros: ${{ steps.lista.outputs.roteiros }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { sparse-checkout: client/e2e/tela }
+      - id: lista
+        working-directory: client/e2e/tela
+        run: echo "roteiros=$(ls *.spec.ts | sed 's/\.spec\.ts$//' | jq -R . | jq -sc .)" | tee -a "$GITHUB_OUTPUT"
+
+  olhar:
+    needs: quais
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        roteiro: ${{ fromJson(needs.quais.outputs.roteiros) }}
+    steps:
+      # A cópia do projeto às vezes trava de vez no Windows: desiste em 5 min e tenta outra.
+      - uses: actions/checkout@v7
+        id: copia
+        timeout-minutes: 5
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.copia.outcome != 'success'
+        timeout-minutes: 5
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --no-shell chromium
+      - name: Olhar
+        working-directory: client
+        shell: bash
+        run: |
+          mkdir -p e2e/tela/saida/fotos
+          npx playwright test "e2e/tela/$ROTEIRO.spec.ts" --workers=1 --retries=0 --trace=off --timeout=1500000 --reporter=list 2>&1 | tee e2e/tela/saida/tela.txt
+          exit "${PIPESTATUS[0]}"
+        env:
+          ROTEIRO: ${{ matrix.roteiro }}
+          RODADA: gh
+          PROVA_FOTOS: e2e/tela/saida/fotos
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'olhar-${{ matrix.roteiro }}', path: client/e2e/tela/saida, retention-days: 7 }
