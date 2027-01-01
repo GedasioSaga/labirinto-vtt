@@ -23,8 +23,8 @@ interface Olhada {
   /** O número da ilha de cada célula; 0 = nenhuma. */
   readonly dono: Int32Array
   readonly moram: readonly number[]
-  /** Por lista do mapa e por quais saem. */
-  readonly prontas: WeakMap<Blocos, Map<string, Blocos>>
+  /** Por lista do mapa. */
+  readonly prontas: WeakMap<Blocos, Blocos>
 }
 
 const MAX_OLHADAS = 8
@@ -65,36 +65,28 @@ function olhar(blocos: Blocos, medida: MedidaDaMalha, grade: number, lugar: Luga
   if (pronta !== undefined) return pronta
   const malha = malhaInteira(blocos, medida, falta)
   const dono = manchas(medida, (q) => malha[q] !== SEM && malha[q] !== DESCONHECIDA)
-  const olhada = { malha, dono, moram: asQueMoram(malha, dono, medida, grade, lugar), prontas: new WeakMap<Blocos, Map<string, Blocos>>() }
+  const olhada = { malha, dono, moram: asQueMoram(malha, dono, medida, grade, lugar), prontas: new WeakMap<Blocos, Blocos>() }
   if (daLista.size >= MAX_OLHADAS) daLista.clear()
   daLista.set(chave, olhada)
   return olhada
 }
 
 /**
- * Os blocos sem as cavernas que cabem no lugar; nada saiu: a própria lista. `fichas`: aquela em que uma ficha dela pisa fica.
- * `doMapa`: para a lembrança, os blocos do mapa de agora, porque o que sai dele sai dela também.
+ * Os blocos sem as cavernas que cabem no lugar; nada saiu: a própria lista. Vale também para quem está em cima dela, como a parede e a
+ * Sala que moram na zona: o lugar segue o chão de antes de ponta a ponta. `doMapa`: para a lembrança, os blocos do mapa de agora, porque o que sai dele sai dela também.
  */
-export function blocosSemAsIlhas(blocos: Blocos, map: Pick<MapData, 'width' | 'height' | 'grid'>, grade: number, lugar: LugarDaCaverna, fichas: readonly RegionPoint[], falta: number = SEM, doMapa: Blocos = blocos): Blocos {
+export function blocosSemAsIlhas(blocos: Blocos, map: Pick<MapData, 'width' | 'height' | 'grid'>, grade: number, lugar: LugarDaCaverna, falta: number = SEM, doMapa: Blocos = blocos): Blocos {
   const medida = medidaDaMalha(map, grade)
   const dela = olhar(blocos, medida, grade, lugar, falta)
   const agora = doMapa === blocos ? dela : olhar(doMapa, medida, grade, lugar, SEM)
   if (dela.moram.length === 0 && agora.moram.length === 0) return blocos
-  const pisadas = fichas.flatMap(({ x, y }) => {
-    const [i, j] = [Math.floor((x / grade) * CELULAS), Math.floor((y / grade) * CELULAS)]
-    return i >= 0 && j >= 0 && i < medida.L && j < medida.A ? [j * medida.L + i] : []
-  })
-  const doMapaSaem = new Set(agora.moram.filter((ilha) => !pisadas.some((q) => agora.dono[q] === ilha)))
-  const qual = [...doMapaSaem].join()
-  const prontas = dela.prontas.get(doMapa) ?? new Map<string, Blocos>()
-  dela.prontas.set(doMapa, prontas)
-  const pronta = prontas.get(qual)
+  const pronta = dela.prontas.get(doMapa)
   if (pronta !== undefined) return pronta
+  const doMapaSaem = new Set(agora.moram)
   const soDela = new Set(agora === dela ? [] : dela.moram)
   if (soDela.size > 0) for (let q = 0; q < dela.dono.length; q += 1) if (agora.dono[q] !== 0 && !doMapaSaem.has(agora.dono[q])) soDela.delete(dela.dono[q])
   const nova = dela.malha.map((v, q) => (v !== DESCONHECIDA && (doMapaSaem.has(agora.dono[q]) || soDela.has(dela.dono[q])) ? SEM : v))
   const cortados = comCelulas(blocos, nova, medida, undefined, falta)
-  if (prontas.size >= MAX_OLHADAS) prontas.clear()
-  prontas.set(qual, cortados)
+  dela.prontas.set(doMapa, cortados)
   return cortados
 }

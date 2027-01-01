@@ -172,7 +172,7 @@ function semColunasDaZona(malha: Uint8Array, medida: MedidaDaMalha, grade: numbe
  */
 export function blocosSemAZona(inteiros: Blocos, map: Tamanho, grade: number, zona: LugarDaCaverna, fichas: readonly RegionPoint[], falta: number = SEM, deAgora: Blocos = inteiros): Blocos {
   const { chave, escondido } = zona
-  const blocos = blocosSemAsIlhas(inteiros, map, grade, zona, fichas, falta, deAgora)
+  const blocos = blocosSemAsIlhas(inteiros, map, grade, zona, falta, deAgora)
   const medida = medidaDaMalha(map, grade)
   const cortes = naZonaDe.get(blocos) ?? new Map<string, NaZona>()
   naZonaDe.set(blocos, cortes)
@@ -272,7 +272,7 @@ const semSecretaDe = new WeakMap<Blocos, Map<string, Blocos>>()
 function blocosSemASecreta(inteiros: Blocos, map: Tamanho, grade: number, fechadas: readonly Region[], secreta: LugarDaCaverna): Blocos {
   const salas = fechadas.flatMap((r) => celulasDoContorno(r.points, grade) ?? [])
   if (salas.length === 0) return inteiros
-  const blocos = blocosSemAsIlhas(inteiros, map, grade, secreta, [])
+  const blocos = blocosSemAsIlhas(inteiros, map, grade, secreta)
   const cortes = semSecretaDe.get(blocos) ?? new Map<string, Blocos>()
   semSecretaDe.set(blocos, cortes)
   const chave = `${chaveDosObjetos(fechadas)}|${map.width}x${map.height}`
