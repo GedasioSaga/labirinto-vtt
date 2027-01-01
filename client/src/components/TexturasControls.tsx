@@ -26,10 +26,12 @@ import { useToastStore } from '../stores/toastStore'
 import { PinImageDrop } from './PinImageDrop'
 import { BotaoProcurarAnimacoes } from './ProcurarAnimacoes'
 import { BordaDaTextura } from './bordas/BordaDaTextura'
+import { FazerCom } from './formaDoTraco/FazerCom'
+import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
 import './TexturasControls.css'
 
 const MODOS: Array<{ modo: ModoDaTextura; rotulo: string; dica: string }> = [
-  { modo: 'pincel', rotulo: 'Pincel', dica: 'Arraste por cima do mapa para pintar a textura. Segure Alt para apagar.' },
+  { modo: 'pincel', rotulo: 'Pintar', dica: 'Arraste por cima do mapa para pintar a textura. Segure Alt para apagar.' },
   { modo: 'balde', rotulo: 'Balde', dica: 'Clique dentro de uma área fechada por paredes, de uma sala ou de um desenho pintado para enchê-la. Segure Alt para apagar.' },
   { modo: 'borracha', rotulo: 'Borracha', dica: 'Arraste por cima de uma textura para tirá-la. O desenho de baixo volta a aparecer.' },
 ]
@@ -295,6 +297,7 @@ function lembrarForma(memoria: ReadonlyMap<string, string>, grupos: readonly Gru
  */
 export function TexturasControls() {
   const modo = useMapStore((s) => s.texturaModo)
+  const forma = useFormaDasFerramentas((s) => s.forma.texturas)
   const setModo = useMapStore((s) => s.setTexturaModo)
   const escolhida = useMapStore((s) => s.texturaEscolhida)
   const setEscolhida = useMapStore((s) => s.setTexturaEscolhida)
@@ -469,6 +472,7 @@ export function TexturasControls() {
         ))}
       </div>
       <p className="lb-field__hint">{dicaDoModo}</p>
+      {modo !== 'balde' && <FazerCom ferramenta="texturas" />}
 
       {modo !== 'borracha' && (
         <>
@@ -549,7 +553,7 @@ export function TexturasControls() {
         </>
       )}
 
-      {modo !== 'balde' && (
+      {modo !== 'balde' && (forma === 'pincel' || forma === 'linha') && (
         <div className="lb-field">
           <div className="lb-section__row">
             <label className="lb-label" htmlFor="lb-textura-tamanho">

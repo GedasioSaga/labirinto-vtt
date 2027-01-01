@@ -13,6 +13,7 @@ import { Nota } from './grimorio/Nota'
 import { FichaLembrada } from './livro/FichaLembrada'
 import { RevealToControls, type RevealToControlsProps } from './PlayerSecretControls'
 import { Toggle } from './Toggle'
+import { MudarAFormaDaZona } from './formaDoTraco/MudarAForma'
 import './livro/fichaDoItem.css'
 
 export interface ConcealZoneControlsProps {
@@ -84,6 +85,7 @@ export function ConcealZoneControls({ id, name, onNameChange, revealed, onReveal
             </Nota>
           )}
           {reveal !== null && !revealed && <RevealToControls {...reveal} />}
+          <MudarAFormaDaZona key={id} />
         </section>
       </Essencial>
       {estado !== undefined && (

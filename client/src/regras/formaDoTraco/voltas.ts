@@ -97,13 +97,18 @@ export function caixaDasDuas(a: Omit<CelulasNaCaixa, 'dentro'>, b: Omit<CelulasN
 export function comEstas(a: CelulasNaCaixa, b: CelulasNaCaixa, tira: boolean): CelulasNaCaixa {
   const caixa = tira ? a : caixaDasDuas(a, b)
   const [de, outra] = [naCaixa(a, caixa), naCaixa(b, caixa)]
-  return { ...de, dentro: de.dentro.map((v, q) => (outra.dentro[q] === 1 ? (tira ? 0 : 1) : v)) }
+  // De laço, aqui e embaixo: a área que cobre o mapa tem milhões de células, e o `map` do vetor levava o triplo.
+  const dentro = de.dentro.slice()
+  for (let q = 0; q < dentro.length; q += 1) if (outra.dentro[q] === 1) dentro[q] = tira ? 0 : 1
+  return { ...de, dentro }
 }
 
 /** Só o que está nas duas. */
 export function soNasDuas(a: CelulasNaCaixa, b: CelulasNaCaixa): CelulasNaCaixa {
   const outra = naCaixa(b, a)
-  return { ...a, dentro: a.dentro.map((v, q) => v & outra.dentro[q]) }
+  const dentro = a.dentro.slice()
+  for (let q = 0; q < dentro.length; q += 1) dentro[q] &= outra.dentro[q]
+  return { ...a, dentro }
 }
 
 export const mapearVoltas = (voltas: readonly Volta[], f: (p: Ponto) => Ponto): Ponto[][] => voltas.map((volta) => volta.map(f))

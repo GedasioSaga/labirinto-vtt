@@ -327,25 +327,47 @@ export function smoothRegion(map: MapData, regionId: string): MapData {
   const region = map.regions.find((r) => r.id === regionId)
   if (!region) return map
 
-  const smoothedPoints = chaikinSmooth(simplifyPolygon(region.points), 1)
+  return comContornosNovos(map, region, [{ ...region, points: chaikinSmooth(simplifyPolygon(region.points), 1) }])
+}
 
-  const mapWithSmoothedPoints: MapData = {
-    ...map,
-    regions: map.regions.map((r) => (r.id === regionId ? { ...r, points: smoothedPoints } : r)),
+/**
+ * A REGIÃO COM OUTRA FORMA (Somar e Tirar com o pincel, na ficha dela). O primeiro pedaço fica com ela, e cada um dos outros vira uma região igual, com
+ * o segredo e a aparência dela. A Sala não passa por aqui: as paredes, as portas e as salas de dentro dela pedem outra conta.
+ */
+export function comFormaDaRegiao(map: MapData, regionId: string, pedacos: readonly RegionPoint[][], novoId: () => string): MapData {
+  const region = map.regions.find((r) => r.id === regionId)
+  const formas = pedacos.filter((p) => p.length >= 3)
+  if (region === undefined || region.room !== undefined || formas.length === 0) return map
+  return comContornosNovos(map, region, formas.map((points, k) => ({ ...region, id: k === 0 ? regionId : novoId(), points })))
+}
+
+/** O contorno guarda uma casa decimal: dois cantos mais perto que isto são o mesmo. */
+const MESMO_CANTO_PX = 0.1
+
+/**
+ * `region` dá lugar a `novas`. Com parede na borda, cada lado que não mudou fica com a dele, e os outros ganham parede nova. Portas não somem: voltam no
+ * ponto mais perto do contorno novo, com o mesmo tamanho, tipo e estado.
+ */
+function comContornosNovos(map: MapData, region: Region, novas: readonly Region[]): MapData {
+  const comNovas: MapData = { ...map, regions: map.regions.flatMap((r) => (r.id === region.id ? novas : [r])) }
+  const antigas = map.walls.filter((w) => w.regionId === region.id)
+  if (antigas.length === 0) return comNovas
+
+  const mesmo = (a: Point, b: Point): boolean => Math.hypot(a.x - b.x, a.y - b.y) <= MESMO_CANTO_PX
+  const noLadoDeAntes = (w: Wall): Wall | undefined => {
+    if (w.regionEdgeIndex === undefined) return undefined
+    const [a, b] = [region.points[w.regionEdgeIndex], region.points[(w.regionEdgeIndex + 1) % region.points.length]]
+    for (const { id, points } of novas) {
+      const lado = points.findIndex((p, k) => mesmo(p, a) && mesmo(points[(k + 1) % points.length], b))
+      if (lado >= 0) return { ...w, regionId: id, regionEdgeIndex: lado }
+    }
+    return undefined
   }
-
-  const hadLinkedWalls = map.walls.some((w) => w.regionId === regionId)
-  if (!hadLinkedWalls) return mapWithSmoothedPoints
-
-  const mapWithoutOldWalls: MapData = {
-    ...mapWithSmoothedPoints,
-    walls: mapWithSmoothedPoints.walls.filter((w) => w.regionId !== regionId),
-  }
-
-  // Portas não somem ao suavizar: voltam no ponto mais perto do contorno novo,
-  // com o mesmo tamanho, tipo e estado.
-  const doors = map.walls.filter((w) => w.regionId === regionId && w.door !== null)
-  return doors.reduce((acc, doorWall) => restoreDoorOnRegion(acc, regionId, doorWall), linkRegionWalls(mapWithoutOldWalls, regionId))
+  const ficam = antigas.flatMap((w) => noLadoDeAntes(w) ?? [])
+  const ficou = new Set(ficam.map((w) => w.id))
+  const ids = new Set(novas.map((r) => r.id))
+  const comParedes = novas.reduce((acc, r) => linkRegionWalls(acc, r.id), { ...comNovas, walls: [...map.walls.filter((w) => w.regionId !== region.id), ...ficam] })
+  return antigas.filter((w) => w.door !== null && !ficou.has(w.id)).reduce((acc, porta) => restoreDoorOnRegion(acc, ids, porta), comParedes)
 }
 
 function distancePointToSegment(p: Point, a: Point, b: Point): number {
@@ -356,7 +378,7 @@ function distancePointToSegment(p: Point, a: Point, b: Point): number {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
 }
 
-function restoreDoorOnRegion(map: MapData, regionId: string, doorWall: Wall): MapData {
+function restoreDoorOnRegion(map: MapData, regionIds: ReadonlySet<string>, doorWall: Wall): MapData {
   const door = doorWall.door
   if (!door) return map
   const mid = { x: (doorWall.x1 + doorWall.x2) / 2, y: (doorWall.y1 + doorWall.y2) / 2 }
@@ -364,7 +386,7 @@ function restoreDoorOnRegion(map: MapData, regionId: string, doorWall: Wall): Ma
   let best: Wall | null = null
   let bestDistance = Infinity
   for (const w of map.walls) {
-    if (w.regionId !== regionId || w.door !== null) continue
+    if (w.regionId === undefined || !regionIds.has(w.regionId) || w.door !== null) continue
     const d = distancePointToSegment(mid, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })
     if (d < bestDistance) {
       best = w

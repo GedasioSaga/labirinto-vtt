@@ -31,7 +31,7 @@ export {
   setDoorSemEspiar, revealSecretPassage, addDoorOnWall, addOpeningOnWall,
 } from './fabricaDoMapa/portas'
 export {
-  addRegion, removeRegion, addRoom, updateRegionPoint, insertRegionPoint, removeRegionPoint, linkRegionWalls, smoothRegion, reparentRoom, moveRegion,
+  addRegion, removeRegion, addRoom, updateRegionPoint, insertRegionPoint, removeRegionPoint, linkRegionWalls, smoothRegion, comFormaDaRegiao, reparentRoom, moveRegion,
   rotateRegion, alignQuarterTurnToGrid, normalizeRectRoomOrder, resizeRoomDimensions, resizeRoomCornerLive, pecasDaPlantaDaCasa,
 } from './fabricaDoMapa/salas'
 export type { PivoDoGiro } from './fabricaDoMapa/salas'

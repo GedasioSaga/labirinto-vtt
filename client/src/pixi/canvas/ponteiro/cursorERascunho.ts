@@ -1,3 +1,4 @@
+import type { PorForma } from './porForma'
 import type { EstadoDoGesto } from '../estadoDoGesto'
 import { CORRIDOR_DISCARDED_TEXT, FORMA_LIVRE_DESCARTADA_TEXT } from '../../../components/labels'
 import type { PapelDesenhado } from '../../../documentos/noMapa'
@@ -64,6 +65,7 @@ export interface ContextoDoCursorERascunho {
   readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoBairro: GestoDoBairroNoEditor
   readonly gestoDaCaverna: GestoDaCavernaNoEditor
+  readonly porForma: Pick<PorForma, 'tirarUltimo'>
   readonly gestoDoRelevo: GestoDoRelevoNoEditor
   readonly gestoDoMuroDeFogo: ReturnType<typeof criarGestoDoMuroDeFogo>
   readonly contaGotasArmado: () => boolean
@@ -126,6 +128,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     ctx.gestoDoBairro.tirarUltimaQuina()
     ctx.gestoDaCaverna.tirarUltimoPonto()
     ctx.gestoDoRelevo.tirarUltimoPonto()
+    ctx.porForma.tirarUltimo()
     ctx.gestoDoMuroDeFogo.tirarUltimoPonto()
   }
 

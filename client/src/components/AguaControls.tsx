@@ -1,5 +1,5 @@
 import { useMapStore } from '../stores/mapStore'
-import { TAMANHO_DO_PINCEL_DA_AGUA, useFerramentaDaAgua, type CorPronta, type FormaDaAgua } from '../stores/ferramentaDaAgua'
+import { TAMANHO_DO_PINCEL_DA_AGUA, useFerramentaDaAgua, type CorPronta } from '../stores/ferramentaDaAgua'
 import type { Agua, TipoDeAgua } from '../types/map'
 import {
   AJUSTE_PADRAO,
@@ -23,6 +23,9 @@ import { escolhaParaGravar, matoDaAguaNova, matoQueVale, motivoSemMato } from '.
 import { AguaVivaNoCartao } from './AguaViva'
 import { LavaQueFereNoCartao } from './LavaQueFere'
 import { Toggle } from './Toggle'
+import { EscolhaDaForma, type FormaAMais } from './formaDoTraco/EscolhaDaForma'
+import { FORMAS } from './formaDoTraco/dicas'
+import type { FormaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
 import { MovidaPor } from './aoAcionar/MovidaPor'
 import { MatoDaBeiraControls } from './bordas/MatoDaBeiraControls'
 import { umPassoPorEscolha } from './umPassoPorEscolha'
@@ -55,25 +58,17 @@ const LIQUIDOS: readonly { id: Liquido; nome: string }[] = [
   { id: 'lava', nome: 'Lava' },
 ]
 
-/** Como a água nasce: o lago e o mar com as quatro formas, o rio à mão, ponto a ponto ou em anel (13/11 e 08/12/2026). */
-const FORMAS: readonly { id: FormaDaAgua; nome: string }[] = [
-  { id: 'mao', nome: 'À mão' },
-  { id: 'retangulo', nome: 'Retângulo' },
-  { id: 'circulo', nome: 'Círculo' },
-  { id: 'pontos', nome: 'Ponto a ponto' },
+/** O lago e o mar nascem com as formas de toda ferramenta (o "Ponto a ponto" deles virou Polígono em 31/12/2026). */
+const FORMAS_DA_AREA: readonly FormaDoTraco[] = ['mao', 'retangulo', 'circulo', 'poligono', 'pincel']
+
+/** O rio não é área: nasce de um caminho, à mão ou ponto a ponto, ou em anel. */
+const FORMAS_DO_RIO: readonly FormaAMais<'mao' | 'pontos' | 'circulo'>[] = [
+  { valor: 'mao', nome: 'À mão', traco: 'M4 18c4-10 7 2 10-5s3-8 6-8', dica: 'Arraste o traço no sentido da correnteza. Segure Ctrl para o traço sair reto.' },
+  { valor: 'pontos', nome: 'Ponto a ponto', traco: FORMAS.linha.traco, dica: 'Clique cada ponto do rio, no sentido da correnteza. Duplo clique ou Enter termina; Esc cancela.' },
+  { valor: 'circulo', nome: 'Círculo', traco: FORMAS.circulo.traco, dica: 'Arraste do centro para fora: o rio fecha em anel, e a correnteza dá a volta.' },
 ]
 
-function dicaDaForma(tipo: TipoDeAgua, forma: FormaDaAgua): string {
-  if (tipo === 'rio') {
-    if (forma === 'pontos') return 'Clique cada ponto do rio, no sentido da correnteza. Duplo clique ou Enter termina; Esc cancela.'
-    if (forma === 'circulo') return 'Arraste do centro para fora: o rio fecha em anel, e a correnteza dá a volta.'
-    return 'Arraste o traço no sentido da correnteza. Segure Ctrl para o traço sair reto.'
-  }
-  if (forma === 'retangulo') return 'Arraste de um canto ao outro.'
-  if (forma === 'circulo') return 'Arraste de um canto ao outro. Com Shift, sai redondo.'
-  if (forma === 'pontos') return 'Clique em cada canto. Duplo clique ou Enter fecha; Esc cancela.'
-  return 'Arraste o contorno; ao soltar, a área fecha.'
-}
+const NENHUMA_FORMA: readonly FormaDoTraco[] = []
 /** Lista vazia fixa: o seletor da store não pode devolver um array novo a cada leitura. */
 const NENHUMA: readonly Agua[] = []
 
@@ -571,9 +566,6 @@ export function AguaControls() {
   // Com o pincel do fundo na mão, o traço pinta areia: o resto do painel não teria efeito.
   if (fundoDeMar && f.areiaNoFundo) return <AreiaDoFundo pintando />
 
-  // O rio não tem retângulo: com ele na preferência, o rio traça à mão (o mesmo de `aguaNoEditor.ts`).
-  const formas = f.tipo === 'rio' ? FORMAS.filter((forma) => forma.id !== 'retangulo') : FORMAS
-  const formaVista: FormaDaAgua = f.tipo === 'rio' && f.forma === 'retangulo' ? 'mao' : f.forma
   const lava = f.liquido === 'lava'
   return (
     <>
@@ -593,22 +585,15 @@ export function AguaControls() {
           </div>
         </div>
         <SeletorDeLiquido id="lb-agua-liquido" liquido={f.liquido} dica={lava ? LAVA_BARRA : undefined} onChange={f.setLiquido} />
-        <div className="lb-field">
-          <span className="lb-label" id="lb-agua-forma">
-            Forma
-          </span>
-          <div className="lb-seg" role="radiogroup" aria-labelledby="lb-agua-forma">
-            {formas.map((forma) => (
-              <button key={forma.id} type="button" role="radio" aria-checked={forma.id === formaVista} className="lb-seg__option" onClick={() => f.setForma(forma.id)}>
-                {forma.nome}
-              </button>
-            ))}
-          </div>
-          <p className="lb-field__hint">
-            {dicaDaForma(f.tipo, formaVista)}
-            {f.tipo === 'mar' && !lava ? ` ${AREIA_SOZINHA}` : ''}
-          </p>
-        </div>
+        {f.tipo === 'rio' ? (
+          // O rio não tem retângulo nem pincel: com um deles na preferência, o rio traça à mão (o mesmo de `aguaNoEditor.ts`).
+          <EscolhaDaForma valor={f.forma === 'retangulo' || f.forma === 'pincel' ? 'mao' : f.forma} formas={NENHUMA_FORMA} extras={FORMAS_DO_RIO} aoEscolher={(v) => f.setForma(v === 'poligono' ? 'pontos' : v)} />
+        ) : (
+          <EscolhaDaForma valor={f.forma === 'pontos' ? 'poligono' : f.forma} formas={FORMAS_DA_AREA} aoEscolher={(v) => f.setForma(v === 'poligono' ? 'pontos' : v)}>
+            {f.forma === 'pincel' && <TamanhoDoPincel />}
+            {f.tipo === 'mar' && !lava && <p className="lb-field__hint">{AREIA_SOZINHA}</p>}
+          </EscolhaDaForma>
+        )}
         <SeletorDeCor id="lb-agua-cor" liquido={f.liquido} cor={f.cor} corPronta={f.corPronta} onChange={f.setCor} />
         <Medidas
           prefixo="lb-agua"

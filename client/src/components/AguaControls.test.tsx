@@ -33,23 +33,25 @@ afterEach(() => {
   palco.remove()
 })
 
-const rotulos = (): string[] => Array.from(palco.querySelectorAll<HTMLButtonElement>('button[role="radio"]')).map((b) => b.textContent ?? '')
+/** O botão que só tem desenho diz o nome pelo rótulo. */
+const nomeDo = (b: HTMLButtonElement): string => b.getAttribute('aria-label') ?? b.textContent ?? ''
+const rotulos = (): string[] => Array.from(palco.querySelectorAll<HTMLButtonElement>('button[role="radio"]')).map(nomeDo)
 const botao = (texto: string): HTMLButtonElement => {
-  const achado = Array.from(palco.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent === texto)
+  const achado = Array.from(palco.querySelectorAll<HTMLButtonElement>('button')).find((b) => nomeDo(b) === texto)
   if (achado === undefined) throw new Error(`sem o botão ${texto}`)
   return achado
 }
 
 describe('AguaControls', () => {
-  it('a forma (à mão, retângulo, ponto a ponto) aparece no lago e no mar; o rio tem à mão e ponto a ponto', () => {
+  it('as formas de toda ferramenta aparecem no lago e no mar; o rio tem à mão, ponto a ponto e círculo', () => {
     act(() => raiz.render(<AguaControls />))
     expect(rotulos()).toEqual(expect.arrayContaining(['À mão', 'Ponto a ponto']))
     expect(rotulos()).not.toContain('Retângulo')
     act(() => botao('Mar').click())
-    expect(rotulos()).toEqual(expect.arrayContaining(['À mão', 'Retângulo', 'Ponto a ponto']))
-    act(() => botao('Ponto a ponto').click())
+    expect(rotulos()).toEqual(expect.arrayContaining(['À mão', 'Retângulo', 'Círculo', 'Polígono', 'Pincel']))
+    act(() => botao('Polígono').click())
     expect(useFerramentaDaAgua.getState().forma).toBe('pontos')
-    expect(palco.textContent).toContain('Duplo clique ou Enter fecha')
+    expect(palco.textContent).toContain('dois cliques ou o primeiro canto fecham')
   })
 
   it('no mar escolhido há pincel de água e de areia; no lago, só o de água', () => {

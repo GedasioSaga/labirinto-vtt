@@ -102,7 +102,7 @@ export function gradeQueCobre(caixa: RetanguloDoMapa, grid: number, folga: numbe
  * beira a distância até ela pelas linhas e colunas da grade (o meio da célula
  * não vira escada). Cada aresta do contorno entra só nas linhas que cruza.
  */
-function campoDoContorno(xy: readonly number[], g: Grade, teto: number): Float32Array {
+export function campoDoContorno(xy: readonly number[], g: Grade, teto: number): Float32Array {
   const { cols, rows, x0, y0, passo } = g
   const valores = new Float32Array(cols * rows).fill(teto)
   const n = xy.length / 2
