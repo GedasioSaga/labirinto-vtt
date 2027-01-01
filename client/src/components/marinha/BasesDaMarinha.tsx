@@ -9,6 +9,7 @@ import { escolhasDaBase, TETO_DA_SEMENTE_DA_BASE, useFerramentaDaMarinha } from 
 import { pegarABase, porABase, refazerABase, type VoltaDoPedido } from '../../stores/marinha/fazerABase'
 import type { CantoDoMapa, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
 import { useMapStore } from '../../stores/mapStore'
+import { pegarParaLevar } from '../../stores/lugares/inteiroNaMao'
 import { irAte, meioDaTela, mostrar } from '../../stores/lugares/naTela'
 import {
   ESTADOS_DA_BASE, JEITOS_DA_BASE, LUGARES_DO_CANHAO, PREDIOS_DA_BASE, TAMANHOS_DA_BASE, TIPOS_DE_BASE,
@@ -36,7 +37,7 @@ const HORAS: readonly { readonly id: HoraDaBase; readonly nome: string }[] = [{ 
 const ENTRADAS: readonly { readonly id: EntradaDaBase; readonly nome: string }[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À esquerda' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À direita' }]
 const EMBLEMAS: readonly { readonly id: EmblemaDaBase; readonly nome: string }[] = [{ id: 'nosso', nome: 'O nosso' }, { id: 'imagem', nome: 'Imagem sua' }, { id: 'nenhum', nome: 'Nenhum' }]
 const DONOS: readonly { readonly id: DonoDoCanhao; readonly nome: string }[] = [{ id: 'grupo', nome: 'Do grupo' }, { id: 'inimigo', nome: 'Inimigo' }, { id: 'enfeite', nome: 'Só enfeite' }]
-const PRESA = 'Uma das camadas da base está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
+const PRESA = 'A base está trancada, ou uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 const PASSO_DA_GUARNICAO = 2
 
 /** O recado de um gesto. A base que entrou é mostrada. */
@@ -315,6 +316,7 @@ function BaseDoMapa({ base, nova, ocupada, fazer, dizer }: { readonly base: Base
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarABase(base)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (baseMexida(base.id) ? setPergunta(true) : refazer())}>Refazer</button>
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={tirar}>Tirar</button>
+          <button type="button" className="lb-btn lb-lugares__levar" aria-label={`Levar ${nome} para outro canto`} title="Vai inteira, com tudo o que você mexeu nela" disabled={ocupada} onClick={() => pegarParaLevar({ qual: 'base', id: base.id })}>Levar para outro canto</button>
         </div>
       )}
     </li>

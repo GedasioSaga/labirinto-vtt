@@ -16,13 +16,15 @@ export const DONO_DA_SOMBRA = 'lugarNaMao'
 
 export interface LugarNaMao {
   /** Quem pôs na mão: o painel dele refaz a sombra quando uma escolha muda. */
-  readonly dono: 'lugar' | 'cena' | 'levar' | 'base' | 'mega'
+  readonly dono: 'lugar' | 'cena' | 'levar' | 'copia' | 'base' | 'mega'
   readonly nome: string
   /** O tamanho de verdade, já virado, em casas. */
   readonly lados: Ponto
   /** O lado da porta, para a marca na sombra; `null` = não tem lado. */
   readonly porta: { readonly lado: EntradaDoLugar; readonly nome: string } | null
   readonly praia?: TamanhoDoLugar
+  /** A praia que usa o mar do mapa não trouxe o dela: longe de outra beira, ficaria sem água. */
+  readonly soNoMar?: true
   /** Os andares em que ele põe alguma coisa, a contar do dele, que é o 0. */
   readonly desniveis: readonly number[]
   /** O andar dele, quando não é o que está aberto na tela. */
@@ -52,10 +54,13 @@ function oQueFica(map: MapData, { semEle }: LugarNaMao): MapData {
   return semOQueAnda.fica
 }
 
+const SO_NA_BEIRA = 'Esta praia usa o mar do mapa: leve para a beira de um mar.'
+
 /** O que está na mão cabe com o canto em `em`? */
 export function contaNaMao(lugar: LugarNaMao, map: MapData, pisoAtivo: number, em: Ponto): ContaDaSombra {
   const piso = lugar.piso ?? pisoAtivo
-  return conferir(prepararTerreno(oQueFica(map, lugar), lugar.desniveis.map((d) => piso + d)), em, lugar.lados, lugar.praia === undefined || lugar.porta === null ? undefined : { entrada: lugar.porta.lado, tamanho: lugar.praia })
+  const conta = conferir(prepararTerreno(oQueFica(map, lugar), lugar.desniveis.map((d) => piso + d)), em, lugar.lados, lugar.praia === undefined || lugar.porta === null ? undefined : { entrada: lugar.porta.lado, tamanho: lugar.praia })
+  return lugar.soNoMar === true && conta.cabe && !conta.noMar ? { ...conta, cabe: false, cresce: false, semMapa: true, porque: SO_NA_BEIRA } : conta
 }
 
 export const useSombraDoLugar = create<SombraDoLugar>()((set, get) => {

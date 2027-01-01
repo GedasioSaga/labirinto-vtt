@@ -98,7 +98,7 @@ export function alignableUnitCount(map: MapData, items: readonly SelectionItem[]
  * devolve a lista original. Passageiro sem o veículo na seleção continua
  * descendo ao andar, e veículo sem o passageiro na seleção continua levando.
  */
-function detachSelectedRiders(map: MapData, items: readonly SelectionItem[]): MapData {
+export function detachSelectedRiders(map: MapData, items: readonly SelectionItem[]): MapData {
   const tokenIds = new Set(selectionToAreaSelection(items).tokens)
   let next = map
   for (const id of tokenIds) {
@@ -112,7 +112,7 @@ function detachSelectedRiders(map: MapData, items: readonly SelectionItem[]): Ma
  * Devolve a lista de passageiros de cada veículo que `detachSelectedRiders`
  * mexeu. Nada andou: o MESMO `original` (a store não empilha passo vazio).
  */
-function restoreBoarding(original: MapData, detached: MapData, moved: MapData): MapData {
+export function restoreBoarding(original: MapData, detached: MapData, moved: MapData): MapData {
   if (moved === detached) return original
   if (detached === original) return moved
   const originalById = new Map(original.tokens.map((t) => [t.id, t]))
