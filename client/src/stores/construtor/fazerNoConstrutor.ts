@@ -6,12 +6,13 @@
 import { soOsQueExistem } from '../../regras/construtor/escolha'
 import { criarAtendente, LIDOS, type PedidoDoConstrutor, type VoltaDoConstrutor } from '../../regras/construtor/atender'
 import type { DadosDaCidade } from '../../regras/construtor/dados'
+import { marcaDosConhecidos, type ContaDaGente } from '../../regras/construtor/genteDoMapa'
 import type { GestoDoConstrutor } from '../../regras/construtor/gestos'
 import { olharDe } from '../../regras/construtor/olhar'
 import { ehDoLugar, plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import { mapaRemendado } from '../../regras/construtor/remendo'
 import type { MapData } from '../../types/map'
-import type { Zona as ZonaDaPopulacao } from '../../types/populacao'
+import type { Cidade as CidadeDaPopulacao } from '../../types/populacao'
 import { mandarAoFio, ouvirOFio } from '../cidade/fioDaConta'
 import { useMapStore } from '../mapStore'
 import { useConstrutorStore } from './construtorStore'
@@ -30,11 +31,14 @@ interface Revisao {
   readonly numero: number
   readonly map: MapData
   readonly dados: DadosDaCidade
+  /** Quem mora: depois de um Ctrl+Z o placar volta junto com o mapa. */
+  readonly gente?: ContaDaGente
 }
 
 const AVISO_DA_CENA_TROCADA = 'A cena mudou antes de a cidade ficar pronta: o último gesto nela não valeu.'
 const TRANCADA = 'A camada da cidade está trancada. Destranque Telhados e Terreno para mexer.'
 const REVISOES_GUARDADAS = 60
+const NENHUMA: readonly CidadeDaPopulacao[] = []
 
 let fila: Pedido[] = []
 let emCurso: Pedido | null = null
@@ -42,7 +46,11 @@ let contador = 0
 let revisoes: readonly Revisao[] = []
 /** O arrasto no meio: cada passo dele parte da revisão em que ele começou. */
 let arrasto: { readonly juntar: string; readonly de: number; /** A planta do lugar que o primeiro passo tornou dele: nos outros ela volta a ser chamada como era. */ era?: { readonly id: number; readonly virou: number } } | null = null
-let zonas: readonly ZonaDaPopulacao[] = []
+let cidades = NENHUMA
+/** As cidades da População que o atendente tem. `null` = nenhuma ainda. */
+let enviadas: readonly CidadeDaPopulacao[] | null = null
+/** Quem era conhecido na última leitura: com um novo, o próximo gesto relê o mapa, para a família dele não trocar de casa. */
+let conhecidos = ''
 /** Sem worker, a mesma conta corre aqui. */
 let daPagina: ((pedido: PedidoDoConstrutor) => VoltaDoConstrutor) | null = null
 
@@ -52,6 +60,8 @@ const guardar = (nova: Revisao): void => {
   revisoes = [nova, ...revisoes].filter((r, k) => k < REVISOES_GUARDADAS || r.numero === arrasto?.de)
 }
 
+/** Quem mora na cidade deste mapa; `null` = ainda não contada. */
+export const genteDoConstrutor = (map: MapData): ContaDaGente | null => revisaoDe(map)?.gente ?? null
 /** Os registros da cidade deste mapa, para desenhar alça e achar o que há no clique; `null` = ainda não aberta (`acordarOConstrutor`). */
 export const dadosDoConstrutor = (map: MapData): DadosDaCidade | null => revisaoDe(map)?.dados ?? null
 
@@ -61,6 +71,7 @@ ouvirOFio({
   },
   aoQuebrar: () => {
     revisoes = []
+    enviadas = null
     if (emCurso !== null) fila.unshift(emCurso)
     emCurso = null
     andar()
@@ -77,11 +88,21 @@ function mandar(pedido: Pedido): void {
   contador += 1
   pedido.numero = contador
   pedido.base = map
-  const naTela = revisaoDe(map)
-  if (pedido.gesto === null && naTela !== undefined) {
+  const marca = marcaDosConhecidos({ map, cidades })
+  const noMeioDoArrasto = arrasto !== null && arrasto.juntar === pedido.juntar
+  const achada = revisaoDe(map)
+  const naTela = pedido.gesto !== null && marca !== conhecidos && !noMeioDoArrasto ? undefined : achada
+  const populacao = cidades === enviadas ? {} : { populacao: cidades }
+  if (pedido.gesto === null && achada !== undefined && cidades === enviadas) {
     acabar()
     return
   }
+  enviadas = cidades
+  if (pedido.gesto === null && achada !== undefined) {
+    enviar({ numero: contador, construtor: { ...populacao, conta: achada.numero } })
+    return
+  }
+  if (naTela === undefined) conhecidos = marca
   // A revisão que nasce de ler o mapa tem o número do pedido com sinal trocado: nenhum gesto dá esse número.
   const sobre = naTela?.numero ?? -contador
   const continua = arrasto !== null && arrasto.juntar === pedido.juntar && naTela !== undefined && revisoes.some((r) => r.numero === arrasto?.de)
@@ -91,10 +112,15 @@ function mandar(pedido: Pedido): void {
   const conta: PedidoDoConstrutor = {
     numero: contador,
     construtor: {
-      ...(naTela === undefined ? { abre: { mapa: JSON.stringify(map), zonas, revisao: sobre } } : {}),
+      ...populacao,
+      ...(naTela === undefined ? { abre: { mapa: JSON.stringify(map), revisao: sobre } } : {}),
       ...(pedido.gesto === null ? {} : { faz: { gesto: pedido.gesto, sobre, de: arrasto?.de ?? sobre, revisao: contador } }),
     },
   }
+  enviar(conta)
+}
+
+function enviar(conta: PedidoDoConstrutor): void {
   if (mandarAoFio(conta)) return
   daPagina ??= criarAtendente()
   receber(daPagina(conta))
@@ -121,7 +147,7 @@ function dizer(frase: string, onde: VoltaDoConstrutor['construtor']['fez'] | nul
   useConstrutorStore.setState({ recado: { frase, onde: onde?.como === 'recusado' ? onde.onde : null } })
 }
 
-function receber({ numero, construtor: { aberta, fez } }: VoltaDoConstrutor): void {
+function receber({ numero, construtor: { aberta, gente, fez } }: VoltaDoConstrutor): void {
   const pedido = emCurso
   // O mapa lido vale mesmo se o gesto que o pediu já foi trocado por outro: mas só para o mapa de quem pediu.
   if (pedido === null || pedido.numero !== numero) return
@@ -139,6 +165,7 @@ function receber({ numero, construtor: { aberta, fez } }: VoltaDoConstrutor): vo
   }
   if (fez.como === 'recusado') dizer(fez.frase, fez)
   else if (fez.como === 'feito') aplicar(pedido, fez)
+  if (gente !== undefined) revisoes = revisoes.map((r) => (r.numero === gente.revisao ? { ...r, gente: gente.conta } : r))
   acabar()
 }
 
@@ -166,9 +193,12 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, avis
   if (pedido.gesto?.tipo !== 'copiar') useConstrutorStore.getState().escolher(ficou)
 }
 
-/** Lê a cidade do mapa no worker, antes do primeiro gesto. A tela chama ao abrir a ferramenta; `daPopulacao` = as zonas da População da aventura. */
-export function acordarOConstrutor(daPopulacao: readonly ZonaDaPopulacao[] = []): void {
-  zonas = daPopulacao
+/**
+ * Lê a cidade do mapa no worker, antes do primeiro gesto. A tela chama ao abrir a ferramenta, e de novo quando a População muda: aí, com o mapa
+ * já lido, só a gente se conta outra vez.
+ */
+export function acordarOConstrutor(daPopulacao: readonly CidadeDaPopulacao[] = NENHUMA): void {
+  cidades = daPopulacao
   const { map } = useMapStore.getState()
   fila.push({ gesto: null, juntar: undefined, cena: map.id, numero: 0, base: map })
   andar()

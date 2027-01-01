@@ -10,6 +10,7 @@ import { encaixe, girarCasa, moverCasa, mudarCasa, mudarCasas, porPredio, tranca
 import { PREDIOS } from './catalogo'
 import type { Cidade } from './cidade'
 import { naoDa } from './fazer'
+import type { GestoDaGente } from './gestosDaGente'
 import { apagarTudo, colarTudo, girarTudo, moverTudo, type CopiaComBairro } from './levar'
 import { temForma } from './lugares'
 import { apagarNaMancha, darForma, encherPedaco, fazerArea, mudarLugar, puxarRua, puxarRuas } from './noBairro'
@@ -81,6 +82,8 @@ export type GestoDoConstrutor =
   | { readonly tipo: 'mudarPlanta'; readonly id: number; readonly partes: Partial<Planta> }
   /** O moinho é do mapa, e não da mesa (`moinhoNoConstrutor.ts`). */
   | GestoDoMoinho
+  // Quem mora, quem trabalha e quem anda na rua (`gestosDaGente.ts`)
+  | GestoDaGente
   // A água, a obra e a muralha
   | { readonly tipo: 'desenharAgua'; readonly qual: QualAgua; readonly linha: readonly Ponto[]; readonly jeito?: JeitoDaAgua }
   | { readonly tipo: 'mudarAgua'; readonly id: number; readonly partes: Partial<AguaDaCidade> }
@@ -214,8 +217,9 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
     case 'comerArea': return ficou(comerArea(c, g.linha, g.raio), nenhum)
     case 'plantar': return naMancha(c, g.onde, (mancha) => ficou(plantar(c, g.grupo, mancha, g.quanto), nenhum))
     case 'arrancar': return naMancha(c, g.onde, (mancha) => ficou(arrancar(c, mancha, g.grupos === null ? null : daMao(g.grupos)), nenhum))
-    // As marcas do lugar, o chão e o moinho são do mapa, e quem os muda é `noLugar.ts`: na mesa nada muda.
-    case 'devolver': case 'plantasEmVolta': case 'porChao': case 'tirarChao': case 'porMoinho': case 'mudarMoinho': case 'copiarMoinho': case 'tirarMoinho': return { ok: true, valor: [] }
+    // As marcas do lugar, o chão e o moinho são do mapa, e a gente pede a População: quem os muda é `noLugar.ts`. Aqui nada muda.
+    case 'devolver': case 'plantasEmVolta': case 'porChao': case 'tirarChao': case 'porMoinho': case 'mudarMoinho': case 'copiarMoinho': case 'tirarMoinho':
+    case 'mudarGente': case 'mudarPessoa': case 'porMorador': case 'tirarMorador': case 'levarMorador': case 'pintarGente': case 'npcNaCasa': case 'tirarNpc': case 'ligarAZona': case 'genteNaRua': return { ok: true, valor: [] }
     case 'porPeca': return ficou(porSolta(c, g.qual, g.em, g.giro), um('plantas'))
     case 'mudarPlanta': return ficou(mudarPlanta(c, g.id, g.partes), um('plantas'))
     case 'desenharAgua': return ficou(porAgua(c, g.qual, g.linha, g.jeito), um('aguas'))
