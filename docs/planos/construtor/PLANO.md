@@ -150,4 +150,7 @@ fica no meio do pedaço que ELA conhece, para não contar o tamanho nem o meio d
 - C3: o losango no meio da rua põe o ponto onde a mão soltou; antes ele entrava na linha e a rua não dobrava.
 - C3: a gaveta se arruma em colunas e vai até um terço da tela; o que não cabe rola dentro dela.
 - C3: a cidade se pinta do meio da vista para fora, com o telhado antes do chão em cada lugar, e quem conta e quem pinta aquecem ao pegar o botão Cidade.
+- C3: o lado esquerdo e o direito da rua são os de quem anda do começo ao fim dela; antes os dois nomes estavam trocados.
+- C3: um clique parado no losango não põe ponto: era um passo do desfazer que não mudava nada à vista.
+- C3: quando há mais para rolar na gaveta, a beira dela se apaga, embaixo e do lado.
 - C1: se a conta quebrar, o gesto é recusado com uma frase, nada muda no mapa e o próximo gesto relê a cidade.

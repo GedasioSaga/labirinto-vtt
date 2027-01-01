@@ -69,21 +69,17 @@ function DoQuarteirao({ olhar, em }: { readonly olhar: Olhar; readonly em: reado
 }
 
 function DoBairro({ zona: { id, p }, vazios }: { readonly zona: Zona; readonly vazios: number }) {
-  const naBeira = useMaoDoConstrutor((s) => (s.zonas.zona === id ? s.zonas.modo : null))
-  const { mexerNaBeira, largarABeira } = useMaoDoConstrutor.getState()
-  const beira = (
-    <>
-      <Botao ic="mais" texto="Aumentar" titulo="Pintar para fora da beira" ligado={naBeira === 'aumentar'} ao={() => mexerNaBeira(id, true)} />
-      <Botao ic="menos" texto="Diminuir" titulo="Pintar por cima da beira" ligado={naBeira === 'diminuir'} ao={() => mexerNaBeira(id, false)} />
-    </>
-  )
-  if (naBeira !== null) return <>{beira}<Botao ic="certo" texto="Pronto" ao={() => { largarABeira() }} /></>
+  const naBeira = useMaoDoConstrutor((s) => s.zonas.zona === id)
+  const { mexerNaBeira } = useMaoDoConstrutor.getState()
+  // Ele pinta a beira, e é em cima dela que a barrinha fica: Aumenta, Diminui e Pronto já estão na gaveta.
+  if (naBeira) return null
   const refazer = <Botao ic="refaz" texto="Refazer" titulo="Outras ruas e outras casas. O que você mexeu à mão fica" ao={() => fazerNoConstrutor({ tipo: 'refazerBairro', id })} />
   if (p === undefined) return <>{refazer}<Botao ic="laco" texto="Dar contorno" titulo="Desenha uma beira que se puxa, em volta do que você pintou" ao={() => fazerNoConstrutor({ tipo: 'darForma', id })} /><Apagar /></>
   return (
     <>
       {refazer}
-      {beira}
+      <Botao ic="mais" texto="Aumentar" titulo="Pintar para fora da beira" ao={() => mexerNaBeira(id, true)} />
+      <Botao ic="menos" texto="Diminuir" titulo="Pintar por cima da beira" ao={() => mexerNaBeira(id, false)} />
       {vazios > 0 && <Botao ic="predios" texto={vazios === 1 ? 'Encher 1 vazio' : `Encher ${vazios} vazios`} titulo="Põe casa nos lugares que ficaram vazios" ao={() => fazerNoConstrutor({ tipo: 'encherBairro', id })} />}
       <Copiar />
       <Apagar />
