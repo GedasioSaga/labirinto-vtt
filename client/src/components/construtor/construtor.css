@@ -397,6 +397,15 @@
   min-width: 0;
   max-width: 60%;
 }
+/* A página da esquerda é estreita: três botões por linha só cabem com menos folga dos lados. */
+.lb-ctr-ficha .lb-ctr-bt {
+  gap: 5px;
+  padding-inline: 7px;
+}
+.lb-ctr-ficha .lb-ctr-linha-de-campo .lb-ctr-campo {
+  max-width: 66%;
+  padding-inline: 8px 2px;
+}
 /* Na gaveta o rótulo fica em cima, como o dos vizinhos. */
 .lb-ctr-controles .lb-ctr-linha-de-campo {
   flex-direction: column;

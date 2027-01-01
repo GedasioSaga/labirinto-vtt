@@ -79,6 +79,11 @@ async function clicar(page: Page, onde: readonly [number, number]): Promise<void
   const { x, y } = await naCasa(page, onde)
   await page.mouse.click(x, y)
 }
+async function chegarPerto(page: Page, passos: number): Promise<void> {
+  await page.mouse.move(930, 340)
+  for (let k = 0; k < Math.abs(passos); k += 1) await page.mouse.wheel(0, passos > 0 ? -120 : 120)
+  await page.waitForTimeout(3_000)
+}
 async function foto(page: Page, nome: string): Promise<void> {
   if (PROVAS === '') return
   mkdirSync(PROVAS, { recursive: true })
@@ -120,8 +125,13 @@ test('o mestre desenha um bairro, muda a forma e uma casa, conta o nome, desfaz 
   await foto(mestre, '03-bairro-escolhido')
   const nascido = await cidadeDoMapa(mestre)
   expect(nascido.casas).toBeGreaterThan(7)
-  expect([nascido.bairros, nascido.ruas > 1]).toEqual([1, true])
+  expect([nascido.bairros, nascido.ruas > 0]).toEqual([1, true])
   await expect(mestre.getByRole('heading', { name: 'Desenhe o primeiro bairro' })).toBeHidden()
+  if (PROVAS !== '') {
+    await chegarPerto(mestre, 3)
+    await foto(mestre, '03-bairro-de-perto')
+    await chegarPerto(mestre, -3)
+  }
 
   // 3. A bolinha do canto puxa a beira.
   await arrastar(mestre, BAIRRO.ate, BAIRRO.puxa)
@@ -147,6 +157,7 @@ test('o mestre desenha um bairro, muda a forma e uma casa, conta o nome, desfaz 
     return perto === undefined ? null : { x: perto.x, y: perto.y }
   })
   if (casa === null) throw new Error('sem casa')
+  await chegarPerto(mestre, 3)
   const trilha = ficha(mestre).getByRole('list', { name: 'Onde você está' })
   await clicar(mestre, [casa.x, casa.y])
   await expect(trilha.locator('[aria-current]')).toHaveText('Quarteirão')

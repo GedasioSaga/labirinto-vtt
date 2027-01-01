@@ -204,6 +204,7 @@ export function ligarAoMapa(alvo: HTMLElement, caixa: HTMLElement, { tela, barri
       naGaveta()
     }),
     useMapStore.subscribe((agora, antesDele) => {
+      if (agora.map.id !== antesDele.map.id) useConstrutorStore.getState().escolher([])
       if (agora.map !== antesDele.map) naGaveta()
     }),
   ]
@@ -214,6 +215,8 @@ export function ligarAoMapa(alvo: HTMLElement, caixa: HTMLElement, { tela, barri
     doTamanho.disconnect()
     cancelAnimationFrame(quadro)
     for (const parar of soltar) parar()
+    // Ao pegar a Cidade de novo, o primeiro clique é o bairro outra vez: o escolhido de antes não fica esperando.
+    useConstrutorStore.getState().escolher([])
     delete caixa.dataset.construtor
     caixa.style.removeProperty('--lb-ctr-cursor')
   }
