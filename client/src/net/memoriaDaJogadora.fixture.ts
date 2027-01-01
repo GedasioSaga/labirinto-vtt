@@ -112,7 +112,7 @@ function fotoDaTela(tela: PlayerViewContent, andares: readonly { rotulo: string;
   return partes.join(' | ')
 }
 
-export type Guardado = Required<Pick<HostSessionOptions, 'restoreSeats' | 'restoreExploration' | 'restoreNevoaDoGrupo'>>
+export type Guardado = Pick<HostSessionOptions, 'restoreSeats' | 'restoreExploration' | 'restoreNevoaDoGrupo'>
 
 export interface Mesa {
   readonly s: HostSession
