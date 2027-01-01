@@ -3,7 +3,8 @@
  * quando ela vê o lugar de novo: arrancar o mato longe dela não chega. Pura.
  */
 import { DO_SORTEIO, ENFEITES } from '../../regras/caverna/enfeites'
-import { DESCONHECIDA, comAJanela, comCelulas, ehAberta, gravarBloco, lerBloco, lerBlocos, malhaDaJanela, malhaInteira, type JanelaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
+import { CELULAS, DESCONHECIDA, LADO_DO_BLOCO, chaveDoBloco, comAJanela, comCelulas, ehAberta, gravarBloco, lerBloco, lerBlocos, lugarDoBloco, malhaDaJanela, malhaInteira, type JanelaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
+import type { RegionPoint } from '../../types/map'
 import type { BlocoDaCaverna, EnfeiteDaCaverna, EnfeitesDaCaverna } from '../../types/mapa/caverna'
 
 type Blocos = readonly BlocoDaCaverna[]
@@ -50,6 +51,59 @@ export function enfeitesQueVe(doMestre: Enfeites, lembrados: Enfeites, pedaco: J
     const [agora, malha] = [malhaDaJanela(lerBlocos(dele, DO_SORTEIO), pedaco), malhaDaJanela(lerBlocos(lista, DO_SORTEIO), pedaco)]
     for (let q = 0; q < malha.length; q += 1) if (vistas[q] === 1) malha[q] = agora[q]
     return comAJanela(lista, malha, pedaco, DO_SORTEIO)
+  })
+}
+
+const MAX_LUGARES = 8
+const semOLugarDe = new WeakMap<EnfeitesDaCaverna, Map<string, Enfeites>>()
+
+/** As marcas fora de um lugar escondido: nele vale a régua, como em qualquer chão. `chave` diz qual é ele; nada mudou: as mesmas. */
+export function enfeitesForaDe(enfeites: Enfeites, grade: number, chave: string, escondido: (p: RegionPoint) => boolean): Enfeites {
+  if (enfeites === undefined) return undefined
+  const prontos = semOLugarDe.get(enfeites) ?? new Map<string, Enfeites>()
+  semOLugarDe.set(enfeites, prontos)
+  const qual = `${chave}|${grade}`
+  if (prontos.has(qual)) return prontos.get(qual)
+  const lado = grade / CELULAS
+  const feitos = trocarCada(enfeites, (_que, lista) => {
+    const ficam = lista.flatMap((bloco): Blocos => {
+      const marcas = lerBloco(bloco)
+      if (marcas === null) return []
+      const [i0, j0] = (lugarDoBloco(bloco.id) ?? [0, 0]).map((v) => v * LADO_DO_BLOCO)
+      const deFora = marcas.map((m, q) => (m !== DO_SORTEIO && escondido({ x: (i0 + (q % LADO_DO_BLOCO) + 0.5) * lado, y: (j0 + Math.floor(q / LADO_DO_BLOCO) + 0.5) * lado }) ? DO_SORTEIO : m))
+      if (deFora.every((m, q) => m === marcas[q])) return [bloco]
+      return deFora.every((m) => m === DO_SORTEIO) ? [] : [gravarBloco(bloco.id, deFora)]
+    })
+    return ficam.length === lista.length && ficam.every((b, k) => b === lista[k]) ? lista : ficam
+  })
+  if (prontos.size >= MAX_LUGARES) prontos.clear()
+  prontos.set(qual, feitos)
+  return feitos
+}
+
+/** O que um lugar escondido só tapou na lembrança, de volta: `tapados` são os de `antes` sem ele. */
+export function enfeitesTapadosDeVolta(agora: Enfeites, antes: Enfeites, tapados: Enfeites): Enfeites {
+  if (antes === tapados || antes === undefined) return agora
+  return trocarCada(agora, (que, lista) => {
+    const [velhas, semEle] = [antes[que] ?? [], lerBlocos(tapados?.[que] ?? [], DO_SORTEIO)]
+    const daqui = new Map(lista.map((b) => [b.id, b]))
+    let mudou = false
+    for (const velha of velhas) {
+      const marcas = lerBloco(velha)
+      if (marcas === null) continue
+      const [coluna, linha] = lugarDoBloco(velha.id) ?? [0, 0]
+      const tapadas = semEle.blocos.get(chaveDoBloco(coluna, linha))?.celulas
+      const atual = daqui.get(velha.id)
+      const dela = atual === undefined ? null : lerBloco(atual)
+      const juntas = marcas.map((m, q) => {
+        const [tapada, agoraAli] = [tapadas?.[q] ?? DO_SORTEIO, dela?.[q] ?? DO_SORTEIO]
+        return m !== tapada && agoraAli === tapada ? m : agoraAli
+      })
+      if (juntas.every((m, q) => m === (dela?.[q] ?? DO_SORTEIO))) continue
+      mudou = true
+      daqui.set(velha.id, gravarBloco(velha.id, juntas))
+    }
+    return mudou ? [...daqui.values()] : lista
   })
 }
 

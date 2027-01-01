@@ -34,7 +34,7 @@ import { clippedIslandId, drawingAreaRing, floorOutsideZones } from './recorteNa
 import { reguaDasSalas, salasSemAZona } from './salasForaDaZona'
 import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
-import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, passagensSemAZona, type CavernaLembrada } from './cavernaEscondida'
+import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, enfeitesSemAZona, passagensSemAZona, type CavernaLembrada } from './cavernaEscondida'
 import { DESCONHECIDA } from '../../regras/caverna/malha'
 import { relevosDoMapa, soORelevo } from '../../regras/relevo/dePe'
 import { alturasSemAZona, comORelevoDeVolta, lembradoSemAZona, type RelevoLembrado } from './relevoEscondido'
@@ -357,7 +357,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const cavernaCortada = (lembrada: CavernaLembrada): CavernaLembrada => {
     const { grade: daCaverna } = lembrada.cara
     const blocos = blocosSemAZona(lembrada.blocos, map, daCaverna, { chave, escondido, noAnel }, dela, DESCONHECIDA, map.cavernas?.find((c) => c.grade === daCaverna)?.blocos)
-    const cara = passagensSemAZona(lembrada.cara, linhasDaCaverna(map), linhasDaCaverna(cortado), escondido)
+    const cara = enfeitesSemAZona(passagensSemAZona(lembrada.cara, linhasDaCaverna(map), linhasDaCaverna(cortado), escondido), { chave, escondido, noAnel })
     if (blocos === lembrada.blocos && cara === lembrada.cara) return lembrada
     const tapada = { cara, blocos }
     voltas.push((plan) => (plan.caverna === undefined ? plan : { ...plan, caverna: comOTapadoDeVolta(plan.caverna, lembrada, tapada, map) }))
