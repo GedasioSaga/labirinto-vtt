@@ -14,6 +14,7 @@ export const TRACOS = {
   zonas: 'M4 9l8-5 8 5v11H4zM4 9h16M12 9v11',
   predios: 'M4 20V11l5-4 5 4v9M14 20V5h6v15M3 20h18M8 20v-4h2v4M17 9v.1M17 13v.1',
   verde: 'M12 21v-7M12 14c-4 0-6.5-2.2-6.5-5.3S8 3 12 3s6.5 2.6 6.5 5.7S16 14 12 14zM12 11l2.5-2.5',
+  chao: 'M3 15.5 12 11l9 4.5-9 4.5zM7.5 8.5 12 3.5l4.5 5M12 3.5V11M9.5 15.5h.1M13.5 16.5h.1',
   apagar: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5',
   mais: 'M5 12h14M12 5v14',
   menos: 'M5 12h14',
@@ -53,6 +54,11 @@ const MINIATURAS = new Map(Object.entries(ARQUIVOS).map(([caminho, url]) => [cam
 export const miniatura = (nome: string): string | null => MINIATURAS.get(nome) ?? null
 /** O chão que fica vazio: capim com a beira tracejada. */
 const CHAO_VAZIO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 116"><path fill="#7f8b5c" d="M0 0h184v116H0z"/><path fill="#76824f" d="M0 74q46-18 92 0t92 0v42H0z"/><path fill="none" stroke="#fff3da" stroke-width="4" stroke-dasharray="13 10" stroke-linejoin="round" d="M32 24h120v68H32z"/></svg>')}`
+
+const PINTAS = [[24, 30, 7], [70, 18, 4], [118, 34, 6], [158, 22, 5], [44, 66, 5], [92, 60, 8], [140, 72, 6], [20, 98, 5], [76, 96, 6], [124, 102, 4], [166, 94, 7]]
+/** Um pedaço de chão na cor do material, com umas pintas: no mapa quem o pinta é a textura dele. */
+export const quadroDeChao = (cor: string): string =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 116"><path fill="${cor}" d="M0 0h184v116H0z"/><g fill="#1c130a" opacity=".16">${PINTAS.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.5}" ry="${r}"/>`).join('')}</g><path fill="#fff3da" opacity=".12" d="M0 40q46-20 92 0t92 0v26q-46 20-92 0t-92 0z"/></svg>`)}`
 
 export interface OpcaoComQuadro<T extends string> {
   readonly id: T

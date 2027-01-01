@@ -8,11 +8,14 @@ import type { GrupoDoLugar, TiradoDaCidade } from '../../types/mapa/tiradoDaCida
 import { LADO_DO_BLOCO, lerBlocoDoQuintal, lugarDoBloco, type PecaDoQuintal } from '../cidade/blocoDoQuintal'
 import type { Ponto } from '../cidade/contas'
 import { grupoDaPeca, PLANTAS_DO_LUGAR, raioDaPeca } from '../cidade/doLugar/grupos'
-import { celulasDoGesto, comEmVolta, FICA, marcar, marcarAPeca, SEGUE, TIRADA, type ManchaDoLugar } from '../cidade/doLugar/marcas'
+import { celulasDoGesto, codigoEm, comEmVolta, FICA, marcar, marcarAPeca, SEGUE, TIRADA, type ManchaDoLugar } from '../cidade/doLugar/marcas'
 import { quintalQueSeVe } from '../cidade/doLugar/queSeVe'
+import { aguaEm } from '../cidade/mar/campo'
+import { cenaDoMapa, comACidade, contaDoGesto } from '../cidade/noMapa'
+import { chaoPequeno, comOChaoDaMao, type FormaDoChao } from './chaoNaMao'
 import type { Cidade } from './cidade'
 import { fazer, naoDa, valorDe } from './fazer'
-import { fazerGesto, naMancha, type Ficou, type GestoDoConstrutor } from './gestos'
+import { contornoDoTraco, fazerGesto, FORMA_PEQUENA, naMancha, type Ficou, type GestoDoConstrutor, type Onde } from './gestos'
 import { copiarTudo, type CopiaComBairro } from './levar'
 import { Recusa } from './mesa'
 import { fazerNoMoinho } from './moinhoNoConstrutor'
@@ -34,6 +37,10 @@ export interface FeitoNoLugar {
 const NADA_A_DEVOLVER = 'Nada foi tirado aqui: não há o que devolver.'
 const NADA_EM_VOLTA = 'Esta cidade já está assim.'
 const SUMIU = 'Isto não está mais no mapa.'
+const SEM_CHAO = 'Não há chão seu aqui para tirar.'
+const JA_E_ASSIM = 'O chão aqui já é este.'
+const NA_AGUA = 'Aqui é água, e o chão ficaria embaixo dela. Para criar terra, escolha Terra no mar.'
+const METADE_NA_AGUA = 'O pedaço que caiu na água ficou embaixo dela. Para criar terra ali, escolha Terra no mar.'
 const FEITO: Ficou = { ok: true, valor: [] }
 
 // ---------------------------------------------------------------- o pincel
@@ -122,6 +129,58 @@ function comAsDoLugar(c: Cidade, map: MapData, cidade: CidadeDoMapa, g: GestoDoC
   return copia === undefined ? { feito, map: feito.ok ? comTirado(map, tirado) : map } : { feito, map, copia }
 }
 
+// ---------------------------------------------------------------- o chão
+
+function formaDoChao(onde: Onde, mancha: ManchaDoLugar): FormaDoChao {
+  if (onde.como === 'pincel') return { mancha, pincel: onde }
+  const contorno = onde.como === 'quarteirao' ? null : contornoDoTraco(onde)
+  return contorno === null ? { mancha } : { mancha, contorno }
+}
+/** Com mais água que isto o chão não apareceria; com menos que o outro, é só a beira do pincel na praia. */
+const [QUASE_TUDO, UM_POUCO] = [0.8, 0.15]
+/** Em quantos lugares da mancha, de lado a lado, se pergunta se ali é água. */
+const PERGUNTAS = 9
+/** Que parte da mancha está dentro da água, de 0 a 1. */
+function naAgua(c: Cidade, { caixa: [x0, y0, x1, y1], dentro }: ManchaDoLugar): number {
+  const campo = c.campo()
+  const em = (k: number, de: number, ate: number): number => de + ((k + 0.5) / PERGUNTAS) * (ate - de)
+  const pontos = Array.from({ length: PERGUNTAS * PERGUNTAS }, (_, k): Ponto => [em(k % PERGUNTAS, x0, x1), em(Math.floor(k / PERGUNTAS), y0, y1)]).filter(([x, y]) => dentro(x, y))
+  return pontos.length === 0 ? 0 : pontos.filter(([x, y]) => aguaEm(campo, x, y) > 0).length / pontos.length
+}
+/** As plantas ficam em cima do chão novo: também as que o campo plantaria ali. A que ele já tirou continua fora. */
+function queFicam(tirado: TiradoDaCidade | undefined, mancha: ManchaDoLugar): TiradoDaCidade | undefined {
+  if (tirado?.emVolta !== undefined) return tirado
+  return PLANTAS_DO_LUGAR.reduce((marcas, grupo) => marcar(marcas, celulasDoGesto({ caixa: mancha.caixa, dentro: (x, y) => mancha.dentro(x, y) && codigoEm(tirado, grupo, x, y) === SEGUE }), [grupo], FICA), tirado)
+}
+/** O campo não planta em cima de terra: com a terra fora, ele volta a plantar naquele lugar. */
+function comOCampoDeVolta(map: MapData, { caixa }: ManchaDoLugar): MapData {
+  return map.cidade === undefined ? map : comACidade(map, contaDoGesto(cenaDoMapa(map), { tipo: 'arredoresMudaram', onde: caixa }))
+}
+
+function mexerNoChao(c: Cidade, map: MapData, g: Extract<GestoDoConstrutor, { readonly tipo: 'porChao' | 'tirarChao' }>): FeitoNoLugar {
+  let depois = map
+  let molhado = 0
+  const feito = naMancha(c, g.onde, (mancha) => {
+    const forma = formaDoChao(g.onde, mancha)
+    if (chaoPequeno(forma)) return naoDa(FORMA_PEQUENA)
+    if (g.tipo === 'porChao') molhado = naAgua(c, mancha)
+    if (molhado > QUASE_TUDO) return naoDa(NA_AGUA)
+    const { floor, saiu } = comOChaoDaMao(map, forma, g.tipo === 'porChao' ? g.material : null)
+    const comChao: MapData = floor === map.floor ? map : { ...map, floor }
+    const { cidade } = map
+    if (g.tipo === 'tirarChao') {
+      if (comChao === map) return naoDa(SEM_CHAO)
+      depois = comOCampoDeVolta(comTirado(comChao, cidade === undefined ? undefined : devolverNaMancha(cidade, saiu, PLANTAS_DO_LUGAR)), mancha)
+      return FEITO
+    }
+    // As que ele plantou estão na mesa: saem por lá, no mesmo passo.
+    const daMesa = g.plantas && fazerGesto(c, { tipo: 'arrancar', onde: g.onde, grupos: PLANTAS_DO_LUGAR }).ok
+    depois = comTirado(comChao, cidade === undefined ? undefined : g.plantas ? tirarNaMancha(cidade, mancha, PLANTAS_DO_LUGAR).tirado : queFicam(cidade.tirado, mancha))
+    return depois === map && !daMesa ? naoDa(JA_E_ASSIM) : FEITO
+  })
+  return { feito, map: feito.ok ? depois : map, ...(feito.ok && molhado > UM_POUCO ? { aviso: METADE_NA_AGUA } : {}) }
+}
+
 // ---------------------------------------------------------------- a porta
 
 function comTirado(map: MapData, tirado: TiradoDaCidade | undefined): MapData {
@@ -138,6 +197,7 @@ const gruposQueSaem = (g: GestoDoConstrutor): readonly GrupoDoLugar[] | null =>
 export function fazerNoLugar(c: Cidade, map: MapData, g: GestoDoConstrutor, prancheta: CopiaComBairro | null): FeitoNoLugar {
   const doMoinho = fazerNoMoinho(map, g, prancheta)
   if (doMoinho !== null) return doMoinho
+  if (g.tipo === 'porChao' || g.tipo === 'tirarChao') return mexerNoChao(c, map, g)
   const noMapa = map.cidade
   const tirado = noMapa?.tirado
   if (g.tipo === 'devolver') {

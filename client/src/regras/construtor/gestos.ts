@@ -71,6 +71,10 @@ export type GestoDoConstrutor =
   | { readonly tipo: 'arrancar'; readonly onde: Onde; readonly grupos: readonly GrupoDoLugar[] | null }
   /** As que ele tinha tirado do lugar voltam a nascer aqui. */
   | { readonly tipo: 'devolver'; readonly onde: Onde; readonly grupos: readonly GrupoDoLugar[] | null }
+  /** O chão que ele põe com a mão, por baixo das ruas e das casas (`chaoNaMao.ts`). `plantas` = as de baixo saem. */
+  | { readonly tipo: 'porChao'; readonly onde: Onde; readonly material: string; readonly plantas: boolean }
+  /** Tira o chão que ele pôs, de qualquer material, e as plantas dali voltam. */
+  | { readonly tipo: 'tirarChao'; readonly onde: Onde }
   /** O que nasce fora de todo bairro. `bairro` nulo = em volta da cidade inteira. `tira` falso as devolve. */
   | { readonly tipo: 'plantasEmVolta'; readonly bairro: number | null; readonly tira: boolean }
   | { readonly tipo: 'porPeca'; readonly qual: string; readonly em: Ponto; readonly giro?: number }
@@ -99,7 +103,7 @@ export type TabelaComPontos = 'zonas' | 'ruas' | TabelaDeForma
 export type Ficou = Feito<readonly Escolhido[]>
 
 const SEM_QUARTEIRAO = 'As ruas não fecham um quarteirão aqui. Desenhe a forma.'
-const FORMA_PEQUENA = 'A forma ficou pequena demais. Arraste mais longe.'
+export const FORMA_PEQUENA = 'A forma ficou pequena demais. Arraste mais longe.'
 const SUMIU = 'Isto não está mais no mapa.'
 const NADA_COPIADO = 'Não há nada copiado. Selecione e copie primeiro.'
 
@@ -110,7 +114,7 @@ const ficou = <V>(feito: Feito<V>, escolhe: (valor: V) => readonly Escolhido[]):
 const DA_MAO: readonly Planta['grupo'][] = ['arvore', 'palmeira', 'oliveira', 'moita', 'flor', 'pedra', 'solta']
 const daMao = (grupos: readonly GrupoDoLugar[]): ReadonlySet<Planta['grupo']> => new Set(DA_MAO.filter((g) => grupos.includes(GRUPO_NO_LUGAR[g])))
 
-const contornoDoTraco = (t: Traco): readonly Ponto[] | null => (t.como === 'mao' ? formaAMao(t.linha) : t.como === 'pincel' ? formaDoPincel(t.linha, t.raio) : t.contorno)
+export const contornoDoTraco = (t: Traco): readonly Ponto[] | null => (t.como === 'mao' ? formaAMao(t.linha) : t.como === 'pincel' ? formaDoPincel(t.linha, t.raio) : t.contorno)
 
 export function naMancha(c: Cidade, onde: Onde, fazer: (mancha: Mancha) => Ficou): Ficou {
   if (onde.como === 'pincel') return onde.linha.length === 0 ? naoDa(FORMA_PEQUENA) : fazer(manchaDoTraco(onde.linha, onde.raio))
@@ -210,8 +214,8 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
     case 'comerArea': return ficou(comerArea(c, g.linha, g.raio), nenhum)
     case 'plantar': return naMancha(c, g.onde, (mancha) => ficou(plantar(c, g.grupo, mancha, g.quanto), nenhum))
     case 'arrancar': return naMancha(c, g.onde, (mancha) => ficou(arrancar(c, mancha, g.grupos === null ? null : daMao(g.grupos)), nenhum))
-    // As marcas do lugar e o moinho são do mapa, e quem os muda é `noLugar.ts`: na mesa nada muda.
-    case 'devolver': case 'plantasEmVolta': case 'porMoinho': case 'mudarMoinho': case 'copiarMoinho': case 'tirarMoinho': return { ok: true, valor: [] }
+    // As marcas do lugar, o chão e o moinho são do mapa, e quem os muda é `noLugar.ts`: na mesa nada muda.
+    case 'devolver': case 'plantasEmVolta': case 'porChao': case 'tirarChao': case 'porMoinho': case 'mudarMoinho': case 'copiarMoinho': case 'tirarMoinho': return { ok: true, valor: [] }
     case 'porPeca': return ficou(porSolta(c, g.qual, g.em, g.giro), um('plantas'))
     case 'mudarPlanta': return ficou(mudarPlanta(c, g.id, g.partes), um('plantas'))
     case 'desenharAgua': return ficou(porAgua(c, g.qual, g.linha, g.jeito), um('aguas'))

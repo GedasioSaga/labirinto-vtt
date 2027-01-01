@@ -6,6 +6,7 @@ import { caixaDosPontos, comprimento, type Ponto } from '../../regras/cidade/con
 import { curva } from '../../regras/cidade/mar/curvas'
 import { PREDIOS, SOLTAS, ZONAS, AREAS, tipoDeRua } from '../../regras/construtor/catalogo'
 import { encaixe } from '../../regras/construtor/casas'
+import { MATERIAIS_DA_MAO } from '../../regras/construtor/chaoNaMao'
 import type { GestoDoConstrutor, Onde } from '../../regras/construtor/gestos'
 import { circulo } from '../../regras/construtor/indice'
 import { cantosDaCasa, contornoDoBairro, linhaDaRua, linhaDoMuro, portaDaCasa } from '../../regras/construtor/lugares'
@@ -14,7 +15,7 @@ import { COLUNAS, type Olhar, type QuarteiraoVisto } from '../../regras/construt
 import { linhasDaGrade } from '../../regras/construtor/ruas'
 import type { Casa, ChaoDaRua, Escolhido } from '../../regras/construtor/tipos'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
-import { contornoDoGesto } from '../../stores/construtor/gestosDaTela'
+import { contornoDoGesto, raioDoChao } from '../../stores/construtor/gestosDaTela'
 import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type OQueNasce } from '../../stores/construtor/maoDoConstrutor'
 import { formaDaMao, type Acao, type Fantasma, type MaoNoMapa } from './maoNoMapa'
 
@@ -26,6 +27,8 @@ const TELHADO_DE_RASCUNHO = '#b0755a'
 const MUITOS = 60
 /** Quanto da rua, de cada lado, os lotes ocupam no rascunho. */
 const LOTES = 13
+const AGUA = '#5d93ad'
+const corDoChao = (material: string): string => MATERIAIS_DA_MAO.find((m) => m.id === material)?.cor ?? CREME
 const corDe = (tipo: OQueNasce): string => (ehArea(tipo) ? AREAS[tipo].cor : ZONAS[tipo].cor)
 const fechar = (p: readonly Ponto[]): readonly Ponto[] => [...p, p[0]]
 
@@ -233,14 +236,15 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     contornar(CREME, 1.2, [5, 5])
   }
   function corDoTraco(): { readonly cor: string; readonly tirando: boolean } {
-    const { gaveta, zonas, verde } = estado
-    const tirando = gaveta === 'apagar' || (gaveta === 'verde' && verde.faz === 'tira') || (gaveta === 'zonas' && (zonas.modo === 'tirar' || zonas.modo === 'diminuir'))
+    const { gaveta, zonas, verde, chao } = estado
+    const tirando = gaveta === 'apagar' || (gaveta === 'chao' && chao.faz === 'tira') || (gaveta === 'verde' && verde.faz === 'tira') || (gaveta === 'zonas' && (zonas.modo === 'tirar' || zonas.modo === 'diminuir'))
     if (tirando) return { cor: RUIM, tirando }
+    if (gaveta === 'chao') return { cor: chao.faz === 'alaga' ? AGUA : corDoChao(chao.faz === 'aterra' ? 'areia' : chao.material), tirando }
     if (gaveta === 'verde') return { cor: verde.faz === 'devolve' ? CREME : BOM, tirando }
     const noBairro = zonas.zona === 0 ? null : (olhar?.pega('zonas', zonas.zona) ?? null)
     return { cor: zonas.modo === 'refazer' ? CREME : corDe(noBairro?.tipo ?? zonas.tipo), tirando }
   }
-  const raioDaGaveta = (): number => (estado.gaveta === 'verde' ? estado.verde.raio : estado.gaveta === 'apagar' ? estado.apagar.raio : estado.zonas.raio)
+  const raioDaGaveta = (): number => (estado.gaveta === 'verde' ? estado.verde.raio : estado.gaveta === 'chao' ? raioDoChao() : estado.gaveta === 'apagar' ? estado.apagar.raio : estado.zonas.raio)
   const ondeDo = (forma: FormaDoTraco, pontos: readonly Ponto[]): Onde =>
     forma === 'pincel' ? { como: 'pincel', linha: pontos, raio: raioDaGaveta() } : forma === 'quarteirao' ? { como: 'quarteirao', em: pontos[0] } : { como: 'forma', contorno: contornoDoGesto(forma, pontos, 32) }
 
@@ -283,6 +287,9 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     if (g.tipo === 'plantar') return mancha(g.onde, BOM, false)
     if (g.tipo === 'arrancar' || g.tipo === 'limparQuarteirao') return mancha(g.onde, RUIM, true)
     if (g.tipo === 'devolver') return mancha(g.onde, CREME, false)
+    if (g.tipo === 'porChao') return mancha(g.onde, corDoChao(g.material), false)
+    if (g.tipo === 'tirarChao') return mancha(g.onde, RUIM, true)
+    if (g.tipo === 'desenharAgua' && g.qual === 'lago') return mancha({ como: 'forma', contorno: g.linha }, AGUA, false)
     if (g.tipo === 'puxarRua') return fita(g.linha, g.jeito.tipo, g.jeito.largura, g.jeito.nascem === undefined ? null : ZONAS[g.jeito.nascem.tipo].cor)
     if (g.tipo === 'puxarRuas') return g.linhas.forEach((linha) => fita(linha, g.jeito.tipo, g.jeito.largura, null))
     if (g.tipo === 'porCasa') {

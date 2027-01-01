@@ -306,8 +306,9 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): 
   const texto = faltaChao ? SEM_CHAO_EM_VOLTA : `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
   // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.
   if (gesto.tipo !== 'arredoresMudaram') dizer(texto)
-  // Com a Selecionar, ou com o pincel da Água, o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.
-  const semLinhaDoRecado = useMapStore.getState().activeTool === 'select' || (gesto.tipo === 'puxarABeira' && useMapStore.getState().activeTool === 'agua')
+  // Com a Selecionar, com o pincel da Água ou com o Construtor, o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.
+  const { activeTool } = useMapStore.getState()
+  const semLinhaDoRecado = activeTool === 'select' || activeTool === 'construtor' || (gesto.tipo === 'puxarABeira' && activeTool === 'agua')
   if (texto !== '' && gesto.tipo !== 'ruasMudaram' && semLinhaDoRecado) {
     useToastStore.getState().push('info', texto.includes('Ctrl+Z') ? texto : `${texto} Ctrl+Z desfaz.`, undefined, { chave: 'cidade-gesto' })
   }

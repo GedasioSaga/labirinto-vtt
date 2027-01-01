@@ -76,9 +76,9 @@ const mesmo = (a: Escolhido, b: Escolhido): boolean => a.tabela === b.tabela && 
 
 /** A forma da gaveta aberta, ou `null` quando o clique é de escolher. */
 export function formaDaMao(): FormaDoTraco | null {
-  const { gaveta, pedido, ruas, zonas, verde, apagar } = mao()
+  const { gaveta, pedido, ruas, zonas, verde, chao, apagar } = mao()
   if (pedido !== null || gaveta === 'selecionar' || gaveta === 'predios') return null
-  return { ruas, zonas, verde, apagar }[gaveta].forma
+  return { ruas, zonas, verde, chao, apagar }[gaveta].forma
 }
 
 export class MaoNoMapa {

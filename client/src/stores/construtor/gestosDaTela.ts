@@ -3,6 +3,9 @@
  * gaveta aberta. A barrinha, a ficha, o teclado e o mapa chamam os mesmos gestos daqui. Quem faz a conta é `fazerNoConstrutor`.
  */
 import { comprimento, entre, type Ponto } from '../../regras/cidade/contas'
+import { PINCEL_DO_MAR } from '../../regras/cidade/mar/acomodar'
+import { marDaCosta } from '../../regras/cidade/obstaculos'
+import { formaDoPincel } from '../../regras/construtor/bairro'
 import { tipoDeRua } from '../../regras/construtor/catalogo'
 import type { Onde } from '../../regras/construtor/gestos'
 import { circulo } from '../../regras/construtor/indice'
@@ -12,6 +15,7 @@ import { ehMoinhoDoLugar, numeroDoMoinho, plantasDoLugar } from '../../regras/co
 import { anelDaRua, linhasDaGrade } from '../../regras/construtor/ruas'
 import type { Casa, Escolhido, Lado, Planta } from '../../regras/construtor/tipos'
 import type { JeitoDaZona } from '../../regras/construtor/zonas'
+import { fazerNaCidade } from '../cidade/fazerACidade'
 import { useMapStore } from '../mapStore'
 import { useConstrutorStore } from './construtorStore'
 import { dadosDoConstrutor, fazerNoConstrutor, selecaoQueExiste } from './fazerNoConstrutor'
@@ -57,7 +61,8 @@ export function concluirTraco(forma: FormaDoTraco, pontos: readonly Ponto[]): vo
     const { grupo, faz, sai, quanto, raio } = mao().verde
     const onde = ondeDoTraco(forma, pontos, raio)
     fazerNoConstrutor(faz === 'planta' ? { tipo: 'plantar', grupo, onde, quanto } : { tipo: faz === 'tira' ? 'arrancar' : 'devolver', onde, grupos: sai === 'tudo' ? null : [sai] })
-  } else if (gaveta === 'apagar') {
+  } else if (gaveta === 'chao') mexerNoChao(forma, pontos)
+  else if (gaveta === 'apagar') {
     const { oQue, raio } = mao().apagar
     fazerNoConstrutor({ tipo: 'limparQuarteirao', onde: ondeDoTraco(forma, pontos, raio), casas: oQue !== 'plantas', plantas: oQue !== 'casas' })
   }
@@ -66,6 +71,27 @@ export function concluirTraco(forma: FormaDoTraco, pontos: readonly Ponto[]): vo
     abrir('selecionar')
     useConstrutorStore.getState().escolher(itens)
   }
+}
+
+const SEM_MAR = 'Este mapa não tem mar para virar terra. Para pôr chão, escolha Põe.'
+const temMar = (): boolean => marDaCosta(useMapStore.getState().map) !== undefined
+/** A conta da costa aceita pincel até certo tamanho: a tela desenha o que ela vai usar. */
+export function raioDoChao(): number {
+  const { faz, raio } = mao().chao
+  return (faz === 'aterra' || faz === 'alaga') && temMar() ? entre(raio, PINCEL_DO_MAR.minimo / 2, PINCEL_DO_MAR.maximo / 2) : raio
+}
+/** O mar é da conta da costa, que acerta a praia e as casas em volta. Sem mar, a água que ele pinta é um lago. */
+function mexerNoChao(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
+  const { faz, material, plantas } = mao().chao
+  const raio = raioDoChao()
+  const onde = ondeDoTraco(forma, pontos, raio)
+  if (faz === 'poe') return fazerNoConstrutor({ tipo: 'porChao', onde, material, plantas })
+  if (faz === 'tira') return fazerNoConstrutor({ tipo: 'tirarChao', onde })
+  const contorno = contornoDoGesto(forma, pontos)
+  if (temMar()) return fazerNaCidade({ tipo: 'puxarABeira', traco: contorno, faz: faz === 'aterra' ? 'terra' : 'agua', jeito: forma === 'pincel' ? 'pincel' : 'contorno', tamanho: raio * 2, beira: 'praia' })
+  if (faz === 'aterra') return avisar(SEM_MAR)
+  const linha = forma === 'pincel' ? formaDoPincel(pontos, raio) : contorno
+  return linha === null ? undefined : fazerNoConstrutor({ tipo: 'desenharAgua', qual: 'lago', linha })
 }
 
 function fazerRua(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
