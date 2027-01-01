@@ -5,9 +5,10 @@ import type { ZoomStepRequest } from '../playerZoom'
 import { criarPalcoDaJogadora } from './palcoDaJogadora'
 
 const DEGRAU = 1.3
+const SETAS: Readonly<Record<string, readonly [number, number] | undefined>> = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] }
 
-/** O mapa do mundo na tela da jogadora, por cima do mapa da cena e por baixo dos painéis dela. */
-export default function MundoNaPagina({ mundo, zoomStep }: { mundo: MundoRecebido; zoomStep: ZoomStepRequest }) {
+/** O mapa do mundo na tela da jogadora, por cima do mapa da cena e por baixo dos painéis dela. `comSetas`: com o foco nele, as setas andam. */
+export default function MundoNaPagina({ mundo, zoomStep, comSetas = false }: { mundo: MundoRecebido; zoomStep: ZoomStepRequest; comSetas?: boolean }) {
   const tela = useRef<HTMLCanvasElement>(null), palco = useRef<ReturnType<typeof criarPalcoDaJogadora> | null>(null), visto = useRef(zoomStep.seq)
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
@@ -24,7 +25,10 @@ export default function MundoNaPagina({ mundo, zoomStep }: { mundo: MundoRecebid
   }, [zoomStep])
   return (
     <div className="lb-mundo-vidro lb-mundo-vidro--dela">
-      <canvas ref={tela} className="lb-mundo-mapa" aria-label="Mapa do mundo: só o que o grupo conhece." />
+      <canvas
+        ref={tela} className="lb-mundo-mapa" tabIndex={comSetas ? 0 : undefined} aria-label={`Mapa do mundo: só o que o grupo conhece.${comSetas ? ' As setas andam.' : ''}`}
+        onKeyDown={(e) => { const seta = comSetas ? SETAS[e.key] : undefined; if (!seta) return; e.preventDefault(); palco.current?.mover(...seta) }}
+      />
       {erro && <p className="lb-mundo-falha" role="alert">{erro}</p>}
     </div>
   )
