@@ -334,8 +334,10 @@ export class MaoNoMapa {
 
   private soltarPonto({ tabela, id, k, novo, para, andou }: Extract<Acao, { tipo: 'ponto' }>): void {
     useMaoDoConstrutor.setState({ clicou: para })
+    // Um clique parado não muda nada que se veja: gastar um Ctrl+Z com ele confunde.
+    if (!andou) return
     if (novo) fazerNoConstrutor({ tipo: 'porPonto', tabela, id, k, em: para })
-    else if (andou) fazerNoConstrutor({ tipo: 'puxarPonto', tabela, id, k, em: para })
+    else fazerNoConstrutor({ tipo: 'puxarPonto', tabela, id, k, em: para })
   }
   /** Dois cliques num ponto, ou o botão direito nele, tiram ele. Devolve se havia ponto ali. */
   private tirarOPonto(p: PontoDoMouse): boolean {

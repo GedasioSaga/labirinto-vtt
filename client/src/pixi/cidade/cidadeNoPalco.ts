@@ -212,8 +212,6 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
       a = { chave, andar, nivel, i, j, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], textura: null, versao: -1, precisa: valeDesde, usadoEm: 0 }
       guardados.set(chave, a)
     }
-    relogio += 1
-    a.usadoEm = relogio
     return a
   }
 
@@ -249,7 +247,12 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMuda
         for (const andar of andaresDa(cidade)) lista.push({ a: azulejo(andar, nivel, i, j), d: d + l * ESPERA_DO_ANDAR[andar] })
       }
     }
-    return lista.sort((a, b) => a.d - b.d).map(({ a }) => a)
+    return lista.sort((a, b) => a.d - b.d).map(({ a }) => {
+      // É por esta ordem que `repartir` manda pintar: do meio da vista para fora, o telhado antes do chão dele.
+      relogio += 1
+      a.usadoEm = relogio
+      return a
+    })
   }
 
   // ---------------------------------------------------------------- os lugares
