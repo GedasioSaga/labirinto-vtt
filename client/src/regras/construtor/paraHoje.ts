@@ -23,7 +23,7 @@ import type { Cidade } from './cidade'
 import { pontosQueSeguem } from './curvaDeHoje'
 import { comOConstrutor } from './combinar'
 import { emDados, type DadosDaCidade } from './dados'
-import { DA_PRACA, TRAVESSIAS_DE_HOJE, type EloDaCidade, type EmComum } from './deHoje'
+import { DA_PRACA, materialDoChao, TRAVESSIAS_DE_HOJE, type EloDaCidade, type EmComum } from './deHoje'
 import { meioDoContorno } from './arruar'
 import { temSoDele } from './guardado'
 import { juntarCaixas } from './indice'
@@ -115,12 +115,12 @@ const travessiaDe = (r: NoChao): Rua['travessia'] => (ehObra(r) ? 'auto' : r.tra
 function pecaMudada(peca: FloorPiece, antes: NoChao, depois: NoChao, grade: number): FloorPiece {
   const mesmaForma = iguais([antes.p, antes.largura, antes.reta], [depois.p, depois.largura, depois.reta])
   const comForma: FloorPiece = mesmaForma ? peca : { ...peca, shape: formaDaRua(depois, grade) }
-  const comChao: FloorPiece = antes.chao === depois.chao ? comForma : { ...comForma, material: depois.chao, rua: true }
+  const comChao: FloorPiece = antes.chao === depois.chao ? comForma : { ...comForma, material: materialDoChao(depois.chao), rua: true }
   return travessiaDe(antes) === travessiaDe(depois) ? comChao : comATravessia(comChao, travessiaDe(depois))
 }
 
 function pecaNova(r: NoChao, id: string, grade: number): FloorPiece | null {
-  const crua = pecaDaRua(id, r.p, r.largura, r.chao, grade, true)
+  const crua = pecaDaRua(id, r.p, r.largura, materialDoChao(r.chao), grade, true)
   if (crua === null) return null
   const peca: FloorPiece = { ...crua, shape: formaDaRua(r, grade) }
   return ehObra(r) ? { ...peca, obra: { feitio: r.feitio, trechos: [] } } : comATravessia(peca, r.travessia)

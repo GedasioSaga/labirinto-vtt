@@ -137,5 +137,6 @@ lugar dela, e os da rua e da água nova são resumos do número, e não o númer
 - C1: a altura do telhado que só o Construtor tem vai até 5,5 casas: acima disso ele sairia da caixa que o palco repinta. A peça "torre" do
   protótipo é a torre em ruína do programa, e a pedra grande é o rochedo que já existe: o quintal não tem essas duas imagens.
 - C1: a casa vestida à mão vence o estilo branco da cidade, nas duas telas.
+- C1: o asfalto do Construtor é o "Asfalto com óleo" que o programa já tem; o catálogo não tem o do protótipo.
 - C1: o gesto que passa do teto de 10 mil casas é recusado inteiro, com a frase que a cidade já usa.
 - C1: se a conta quebrar, o gesto é recusado com uma frase, nada muda no mapa e o próximo gesto relê a cidade.

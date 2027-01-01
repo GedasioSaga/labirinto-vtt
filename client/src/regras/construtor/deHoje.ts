@@ -82,14 +82,19 @@ const zonaSolta = (id: number, estilo: EstiloDaCasa, cores: string): Zona => ({ 
 
 const emCasas = (pontos: readonly { readonly x: number; readonly y: number }[], grade: number): Ponto[] => pontosCurtos(pontos.map((p): Ponto => [p.x / grade, p.y / grade]))
 
+/** O asfalto do Construtor no catálogo de texturas do programa. Os outros chãos têm lá o mesmo nome. */
+const ASFALTO_DE_HOJE = 'asfalto-com-oleo'
+export const materialDoChao = (chao: Rua['chao']): string => (chao === 'asfalto' ? ASFALTO_DE_HOJE : chao)
+/** O caminho de um material que a cidade não calça é desenhado como está; só o dia em que ele trocar o chão o muda. */
+export const chaoDoMaterial = (material: string | undefined): Rua['chao'] => (material === ASFALTO_DE_HOJE ? 'asfalto' : (CHAOS_DA_RUA.find((c) => c === material) ?? 'paralelepipedo'))
+
 /** A linha e a largura de uma peça de rua, como o Construtor guarda. */
 function linhaDaPeca({ shape, material }: FloorPiece, grade: number): Pick<Rua, 'p' | 'largura' | 'chao' | 'reta'> | null {
   if (shape.kind !== 'corridor' || shape.points.length < 2) return null
   const pontos = emCasas(shape.points, grade)
   return {
     p: shape.suave === true && pontos.length > 2 ? pontosQueSeguem(pontos, emCasas(pontosDoCorredor(shape), grade), (p) => curva(p)) : pontos, largura: Math.round((Math.max(...shape.points.map((p) => p.width)) / grade) * 100) / 100,
-    // O caminho de um material que a cidade não calça é desenhado como está; só o dia em que ele trocar o chão o muda.
-    chao: CHAOS_DA_RUA.find((c) => c === material) ?? 'paralelepipedo', reta: shape.suave !== true,
+    chao: chaoDoMaterial(material), reta: shape.suave !== true,
   }
 }
 
