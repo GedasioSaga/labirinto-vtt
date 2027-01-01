@@ -92,6 +92,10 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
     ctx.arrastoDoTrem.soltar()
     ctx.gesto.mode = 'idle'
   }
+  if (ctx.gesto.mode === 'dragging-estacao') {
+    ctx.arrastoDaEstacao.soltar()
+    ctx.gesto.mode = 'idle'
+  }
   // Selo do desafio solto fora do canvas: o arrasto fecha igual; o toque fora não abre nada.
   if (ctx.gesto.mode === 'resizing-selo') {
     ctx.seloGesture.soltarAlca()

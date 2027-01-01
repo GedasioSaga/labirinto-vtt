@@ -17,6 +17,7 @@ import { findConcealZoneForSelect, findSelectableAt } from '../../../lib/selecti
 import { EMPTY_SELECTION, selectionHas, selectionOfItem, selectionToAreaSelection, type SelectionItem, type SelectionSet } from '../../../lib/selectionModel'
 import { isStairPin } from '../../../lib/stairTravel'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
+import { useFerramentaDosTrilhos } from '../../../stores/ferramentaDosTrilhos'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData, Pin } from '../../../types/map'
@@ -66,6 +67,19 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     ctx.updateCursor()
     return
   }
+
+  // A placa ou a plataforma da estação: abre a ficha dela e, arrastada, corre pela linha. Antes do corpo da linha já escolhida, que levaria
+  // tudo junto; dentro de um conjunto com a linha, o arrasto é do conjunto.
+  const naLinha = activeTool === 'select' && event.button === 0 && !event.shiftKey && !event.altKey && !isFreeMoveModifier(event) ? trilhoNoClique(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) : null
+  const noConjunto = naLinha !== null && selection.length > 1 && selectionHas(selection, { kind: 'trilho', id: naLinha.id })
+  if (naLinha?.estacao !== undefined && naLinha.travada === null && !noConjunto && ctx.arrastoDaEstacao.apertar(naLinha.estacao, worldPoint, { x: event.global.x, y: event.global.y })) {
+    ctx.gesto.mode = 'dragging-estacao'
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.updateCursor()
+    return
+  }
+  // O clique na própria linha é dela: a ficha de uma estação aberta antes fecha.
+  if (naLinha !== null) useFerramentaDosTrilhos.getState().abrirEstacao(null)
 
   /** O pino ou o selo sob o clique tapa o meio do dono, e o dono ainda não está escolhido: este clique é do dono. */
   const cedeAoDono = (preso: Pin): boolean => {

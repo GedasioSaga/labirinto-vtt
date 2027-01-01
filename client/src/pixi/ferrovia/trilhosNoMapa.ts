@@ -1,11 +1,13 @@
-import { AlphaFilter, Container } from 'pixi.js'
+import { AlphaFilter, Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import { mapaDoPiso } from '../../lib/pisos'
 import { blocosDosTrilhos } from '../../regras/ferrovia/blocos'
+import { pecasDaEstacao } from '../../regras/ferrovia/plataforma'
 import { useFerramentaDosTrilhos } from '../../stores/ferramentaDosTrilhos'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData, TipoDoTrilho, Trilho } from '../../types/map'
-import { SECRET_ITEM_ALPHA } from '../constants'
+import type { Estacao } from '../../types/mapa/estacoes'
+import { SECRET_ITEM_ALPHA, SELECTION_COLOR } from '../constants'
 import { aquecerPinturas } from './atlasDosTrilhos'
 import { criarEstacoesDoMapa } from './desenhoDasEstacoes'
 import { criarDesenhoDosTrilhos, type DesenhoDosTrilhos } from './desenhoDosTrilhos'
@@ -15,7 +17,12 @@ export interface TrilhosNoMapa {
   ajustarAVista: (vista: Caixa | null) => void
   /** Mostra estas linhas no lugar das do mapa, no meio de um arrasto; `null` volta às do mapa. */
   prever: (trilhos: readonly Trilho[] | null) => void
+  /** Mostra esta estação aqui, no meio do arrasto dela; `null` volta à do mapa. */
+  preverEstacao: (estacao: Estacao | null) => void
 }
+
+/** Em casas. */
+const LARGURA_DO_CONTORNO = 0.08
 
 interface LinhasDesenhadas {
   readonly no: Container
@@ -83,6 +90,20 @@ function desenharAsLinhas(tunel: boolean): LinhasDesenhadas {
   }
 }
 
+/** O contorno da estação com a ficha aberta: o da plataforma inteira ou, sem ela, um anel na placa. */
+function contornarEstacao(g: Graphics, estacao: Estacao | undefined, trilhos: readonly Trilho[], grid: number): void {
+  g.clear()
+  const pecas = estacao === undefined ? null : pecasDaEstacao(estacao, trilhos, grid)
+  if (pecas === null) return
+  const formas = pecas.pedacos.map(({ forma }) => forma)
+  // Pela beira do trilho na ida e pelo fundo na volta.
+  const beira = formas.flatMap(([ax, ay, bx, by]) => [ax, ay, bx, by])
+  const fundo = [...formas].reverse().flatMap(([, , , , cx, cy, dx, dy]) => [cx, cy, dx, dy])
+  if (formas.length === 0) g.circle(pecas.placa.x, pecas.placa.y, grid)
+  else g.poly([...beira, ...fundo])
+  g.stroke({ width: LARGURA_DO_CONTORNO * grid, color: SELECTION_COLOR, join: 'round' })
+}
+
 /** OS TRILHOS NO EDITOR (28/12/2026): os do piso em edição, com o túnel tracejado. Assina a store sozinho e se desliga com a camada. */
 export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
   const camada = new Container()
@@ -96,6 +117,17 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
   camada.addChild(estacoes.no)
   let vista: Caixa | null = null
   let previa: readonly Trilho[] | null = null
+  let estacaoNaMao: Estacao | null = null
+  const contorno = new Graphics()
+  camada.addChild(contorno)
+
+  function contornar(trilhos: readonly Trilho[], estacoesDaqui: readonly Estacao[] | undefined): void {
+    const { map, activeTool, selection } = useMapStore.getState()
+    const { estacao: aberta, escolhido } = useFerramentaDosTrilhos.getState()
+    const linha = activeTool === 'trilhos' ? escolhido : selection.length === 1 && selection[0].kind === 'trilho' ? selection[0].id : null
+    // A da prévia pode ter passado para a linha ligada, e a escolhida ainda é a de antes.
+    contornarEstacao(contorno, estacoesDaqui?.find((e) => e.id === aberta && (e.trilho === linha || e === estacaoNaMao)), trilhos, map.grid)
+  }
 
   function refazer(): void {
     const { map, pisoAtivo } = useMapStore.getState()
@@ -111,7 +143,11 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
       }
       desenho.atualizar(trilhos, map.grid)
     }
-    estacoes.atualizar({ trilhos: trilhos === map.trilhos ? map.trilhos : [...trilhos], estacoes: map.estacoes, grid: map.grid })
+    const daqui = trilhos === map.trilhos ? map.trilhos : [...trilhos]
+    const naMao = estacaoNaMao
+    const comAPrevia = naMao === null ? map.estacoes : map.estacoes?.map((e) => (e.id === naMao.id ? naMao : e))
+    estacoes.atualizar({ trilhos: daqui, estacoes: comAPrevia, grid: map.grid })
+    contornar(daqui, comAPrevia)
     el.dataset.trilhos = String(desenho?.quantos() ?? 0)
   }
 
@@ -134,9 +170,19 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
     refazer,
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
+  const recontornar = (): void => {
+    const { map, pisoAtivo } = useMapStore.getState()
+    if (map.estacoes !== undefined) contornar(mapaDoPiso(map, pisoAtivo).trilhos ?? [], map.estacoes)
+  }
+  const pararDeContornar = [
+    useMapStore.subscribe((s) => [s.selection, s.activeTool] as const, recontornar, { equalityFn: (a, b) => a.every((v, i) => v === b[i]) }),
+    useFerramentaDosTrilhos.subscribe((s, antes) => {
+      if (s.estacao !== antes.estacao || s.escolhido !== antes.escolhido) recontornar()
+    }),
+  ]
   camada.on('destroyed', () => {
     parar()
-    for (const largar of pararDeAquecer) largar()
+    for (const largar of [...pararDeAquecer, ...pararDeContornar]) largar()
     quente?.largar()
     quente = null
     desenho?.destruir()
@@ -151,6 +197,10 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
     },
     prever(trilhos) {
       previa = trilhos
+      refazer()
+    },
+    preverEstacao(estacao) {
+      estacaoNaMao = estacao
       refazer()
     },
   }

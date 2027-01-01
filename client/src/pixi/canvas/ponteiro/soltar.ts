@@ -451,6 +451,10 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
     if (solto?.tipo === 'toque') useTrensStore.getState().abrir(solto.tremId)
     ctx.gesto.mode = 'idle'
   }
+  if (ctx.gesto.mode === 'dragging-estacao') {
+    ctx.arrastoDaEstacao.soltar()
+    ctx.gesto.mode = 'idle'
+  }
   // SELO DO DESAFIO: o mesmo do papel — o chip e o arrasto viram um Ctrl+Z só;
   // o corpo solto sem andar é o toque, que abre a ficha na página Jogos.
   if (ctx.gesto.mode === 'resizing-selo') {
