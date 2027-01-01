@@ -13,7 +13,7 @@ import { conhecidosDaZona } from '../populacao/mudadoNoCenso'
 import { OFICIOS, type OndeTrabalha } from './catalogo'
 import type { Cidade } from './cidade'
 import { RIQUEZA } from './deHoje'
-import { casasLidas, CRIANCA, fichaDaGente, gostaDaTaverna, moradores, nomeDoOficio, npcsDaCasa, numeros, type CidadeLida, type Morador } from './gente'
+import { casasLidas, CRIANCA, fichaDaGente, gostaDaTaverna, moradores, nomeDoOficio, numeros, type CidadeLida, type Morador } from './gente'
 import type { Casa, FamiliaDoCenso, FichaDaGente, Zona } from './tipos'
 
 /** De onde vem a gente: o mapa diz que bairro é de que zona, e as cidades da População dizem quem são. */
@@ -86,7 +86,7 @@ function moradorDoCenso(p: PessoaDoCenso, casa: Casa, k: number, ficha: Pick<Fic
   }
 }
 
-/** Quem mora nesta casa. Os personagens do mestre ficam à parte (`npcsDaCasa`). */
+/** Quem mora nesta casa. Os personagens do mestre ficam à parte (`npcsDaCasa`, em `gente.ts`). */
 export function quemMora(c: CidadeLida, de: DeOndeVem, casa: Casa): readonly Morador[] {
   const ligacao = ligacaoDoBairro(de, casa.zona)
   if (ligacao === null) return moradores(c, casa)
@@ -126,7 +126,6 @@ export function contarAGente(c: CidadeLida, de: DeOndeVem): ContaDaGente {
     }),
   }
 }
-export const quantosNaCasa = (c: CidadeLida, de: DeOndeVem, casa: Casa): number => quemMora(c, de, casa).length + npcsDaCasa(c, casa.id).length
 
 // ---------------------------------------------------------------- abrir
 

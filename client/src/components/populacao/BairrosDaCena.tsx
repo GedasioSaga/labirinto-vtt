@@ -18,6 +18,7 @@ import { nomeDaZona } from '../gente/rotulosDaZona'
 import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
 import { ChevronDownIcon } from '../icons'
+import './bairros.css'
 import { quantos } from './rotulosDaPopulacao'
 
 /** Quantas pessoas a lista mostra de cada vez: um bairro tem milhares. */
@@ -28,10 +29,10 @@ function verNoMapa(olhar: Olhar, item: Escolhido): void {
   const { cidade, grid } = useMapStore.getState().map
   const grade = cidade?.grade ?? grid
   const casa = item.tabela === 'casas' ? olhar.pega('casas', item.id) : null
-  const [x0, y0, x1, y1] = casa === null ? olhar.caixaDe(item) : [casa.x - casa.w, casa.y - casa.d, casa.x + casa.w, casa.y + casa.d]
+  const caixa = casa === null ? olhar.caixaDe([item]) : ([casa.x, casa.y, casa.x, casa.y] as const) // as const: os quatro lados da caixa
   pegarACidade()
   useConstrutorStore.getState().escolher([item])
-  useAdventureStore.getState().goToPoint(null, { x: ((x0 + x1) / 2) * grade, y: ((y0 + y1) / 2) * grade })
+  if (caixa !== null) useAdventureStore.getState().goToPoint(null, { x: ((caixa[0] + caixa[2]) / 2) * grade, y: ((caixa[1] + caixa[3]) / 2) * grade })
 }
 
 export default function BairrosDaCena() {
@@ -64,10 +65,10 @@ function Bairro({ olhar, zona, casas, pessoas, aberto, aoAbrir }: { readonly olh
   return (
     <li className="pop-zona">
       <button type="button" className="pop-zona__cab" aria-expanded={aberto} aria-controls={corpo} onClick={aoAbrir}>
-        <span className="pop-zona__ponto" style={{ background: ZONAS[zona.tipo].cor }} />
+        <span className="pop-bairro__ponto" style={{ background: ZONAS[zona.tipo].cor }} />
         <span className="pop-zona__txt">
           <b>{tituloDaZona(zona)}</b>
-          <small>{`${quantos(casas, 'casa', 'casas')}, ${RIQUEZA_EM_PALAVRAS(riqueza)} e ${PERIGO_EM_PALAVRAS(perigo)}`}</small>
+          <small className="pop-moradia__estado">{`${quantos(casas, 'casa', 'casas')}, ${RIQUEZA_EM_PALAVRAS(riqueza)} e ${PERIGO_EM_PALAVRAS(perigo)}`}</small>
         </span>
         <span className="pop-zona__num">{pessoas.toLocaleString('pt-BR')}<small>{pessoas === 1 ? 'pessoa' : 'pessoas'}</small></span>
         <span className="pop-zona__seta"><ChevronDownIcon /></span>
@@ -101,7 +102,7 @@ function Pessoas({ olhar, bairro }: { readonly olhar: Olhar; readonly bairro: nu
     <>
       <ul className="pop-pessoas" aria-label="Quem mora aqui">
         {gente.map(({ casa, pessoa }) => (
-          <li key={`${casa.id}-${chaveDoMorador(pessoa)}`} className="pop-sala">
+          <li key={`${casa.id}-${chaveDoMorador(pessoa)}`} className="pop-sala pop-bairro__pessoa">
             <span className="pop-sala__nome">{pessoa.nome}<small>{`${nomeDoOficio(pessoa)}, ${pessoa.idade} anos`}</small></span>
             <Botao variante="fantasma" tamanho="p" aria-label={`Ver a casa de ${pessoa.nome}`} onClick={() => verNoMapa(olhar, { tabela: 'casas', id: casa.id })}>Ver a casa</Botao>
           </li>

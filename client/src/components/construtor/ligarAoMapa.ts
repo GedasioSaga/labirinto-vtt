@@ -13,8 +13,8 @@ import { caixaDaEscolha, desenharPorCima, type VistaDoMapa } from './desenhoPorC
 import { MaoNoMapa, type PontoDoMouse } from './maoNoMapa'
 import { teclar } from './tecladoDoConstrutor'
 
-/** O que o alto da tela ocupa, em pixels: o nome da cena e os botões do mapa. */
-const ALTO_DA_TELA = 64
+/** O que o alto da tela ocupa, em pixels: o nome da cena, os botões do mapa e o placar da cidade. */
+const ALTO_DA_TELA = 118
 /** A barrinha fica embaixo do escolhido; quando não cabe, em cima das alças. */
 const [EMBAIXO, EM_CIMA] = [16, 62]
 const BORDA = 8

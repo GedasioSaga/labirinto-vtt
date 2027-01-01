@@ -110,7 +110,7 @@ const npcsDoChao = (): readonly Token[] => useMapStore.getState().map.tokens.fil
 export function npcEm(x: number, y: number, folga: number): Token | null {
   const grade = gradeDaCidade()
   const { grid } = useMapStore.getState().map
-  return npcsDoChao().findLast((t) => comprimento(t.x / grade - x, t.y / grade - y) <= tokenRadiusFor(grid, t.size) / grade + folga) ?? null
+  return [...npcsDoChao()].reverse().find((t) => comprimento(t.x / grade - x, t.y / grade - y) <= tokenRadiusFor(grid, t.size) / grade + folga) ?? null
 }
 export const npcDoMapa = (id: string | null): Token | null => (id === null ? null : (npcsDoChao().find((t) => t.id === id) ?? null))
 /** O meio e o tamanho do NPC, em quadrados da cidade. */

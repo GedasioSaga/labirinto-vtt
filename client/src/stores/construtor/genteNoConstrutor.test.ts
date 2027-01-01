@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { MaoNoMapa } from '../../components/construtor/maoNoMapa'
 import { teclar } from '../../components/construtor/tecladoDoConstrutor'
 import { createEmptyMap } from '../../lib/mapFactory'
-import { quantosNaCasa, quemMora } from '../../regras/construtor/genteDoMapa'
+import { quemMora } from '../../regras/construtor/genteDoMapa'
 import { chaveDoMorador, type Morador } from '../../regras/construtor/gente'
 import type { Casa } from '../../regras/construtor/tipos'
 import { pessoaDoCenso } from '../../regras/populacao/censo'
@@ -28,7 +28,7 @@ const casas = (): readonly Casa[] => olhar().dados.tabelas.casas
 const gente = (casa: Casa): readonly Morador[] => quemMora(olhar(), deOndeVem(), olhar().pega('casas', casa.id) ?? casa)
 const nomes = (casa: Casa): readonly string[] => gente(casa).map((p) => p.nome)
 const bairro = (): number => useMapStore.getState().map.cidade?.bairros[0]?.id ?? 0
-const ctrl = (key: string): boolean => teclar(new KeyboardEvent('keydown', { key, ctrlKey: true }), new MaoNoMapa())
+const ctrl = (key: string): boolean => teclar(new KeyboardEvent('keydown', { key, ctrlKey: true }), new MaoNoMapa({ px: () => 1, livre: () => [0, 0, 1, 1] }))
 
 /** Faz uma coisa, confere que foi um passo só e que o Ctrl+Z devolve o mapa de antes. */
 function umPasso(faz: () => void, confere: () => void): void {
@@ -58,7 +58,7 @@ it('pintar, mudar e levar gente são um Ctrl+Z cada, e o placar acompanha', () =
   umPasso(() => fazerNoConstrutor({ tipo: 'pintarGente', onde: { como: 'forma', contorno: volta }, quanto: 2 }), () => {
     expect(nomes(casa).slice(0, antes.length)).toEqual(antes)
     expect(nomes(casa)).toHaveLength(antes.length + 2)
-    expect(quantosNaCasa(genteDoConstrutor(useMapStore.getState().map), casa.id)).toBe(antes.length + 2)
+    expect(genteDoConstrutor(useMapStore.getState().map)?.porCasa.find(([id]) => id === casa.id)?.[1]).toBe(antes.length + 2)
   })
   umPasso(() => mudarQuemMora(casa, gente(casa)[0], { nome: 'Bento Maré' }), () => expect(nomes(casa)[0]).toBe('Bento Maré'))
   umPasso(() => fazerNoConstrutor({ tipo: 'levarMorador', casa: casa.id, chave: chaveDoMorador(gente(casa)[0]), para: outra.id }), () => {
@@ -78,7 +78,7 @@ it('no bairro ligado à População, o nome mudado na casa é o do Censo, e o Ct
   const [pessoa] = gente(casa)
   const noCenso = (): string | undefined => {
     const agora = cidade()
-    return agora === undefined ? undefined : pessoaDoCenso(agora, zona, pessoa.k)?.nome
+    return agora === undefined ? undefined : pessoaDoCenso(agora, agora.zonas[0], pessoa.k).nome
   }
   expect(noCenso()).toBe(pessoa.nome)
   const mapa = passos()

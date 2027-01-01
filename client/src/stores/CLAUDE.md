@@ -257,6 +257,11 @@ O estado vivo do app do mestre, em stores zustand.
   | Pôr terra, areia, pedra ou grama; tirar o chão dele | `porChao`, `tirarChao`. Terra no mar e água com mar são da conta da costa (`fazerNaCidade`, `puxarABeira`); água sem mar é um lago (`desenharAgua`) |
   | Moinho: pôr, mover, girar, tamanho, parar, copiar, apagar | `porPeca` com `moinho`; `mudarMoinho`; os de qualquer peça com `idDoMoinho(n)` (`regras/construtor/pegarDoLugar.ts`) |
   | Água, obra (píer, cais, quebra-mar) e muralha | `desenharAgua`, `porObra`, `porMuro`; `mudarAgua`, `mudarObra`, `mudarMuro` |
+  | Quem mora: mais ou menos gente (pincel, + e -), tirar, levar para outra casa | `pintarGente`, `porMorador`, `tirarMorador`, `levarMorador` |
+  | Nome, idade, ofício, horário, jeito e anotação de um morador | `mudarQuemMora` (`construtor/genteDaTela.ts`): `mudarPessoa` no mapa ou, no bairro ligado, `mudarPessoaDoCenso` na campanha |
+  | Ficha da gente do bairro; de que zona ela vem; gente na rua | `mudarGente`, `ligarAZona`, `genteNaRua` |
+  | Personagem do mestre numa casa; NPC solto: pôr, mover, copiar, apagar | `npcNaCasa`, `tirarNpc`; `porNpcAqui`, `moverNpc`, `copiarNpc`, `apagarNpc` (a ficha é um `Token.npc`; escolhido em `construtorStore.npc`) |
+  | Abrir a loja da casa; pegar o que traz um ofício | `abrirALoja`, `pegarOficio` (`construtor/genteDaTela.ts`) |
   | Clique, Shift e clique, clique no quarteirão | `escolher`, `alternar`, `escolherQuarteirao` (na store, sem passo do desfazer) |
   | Mover, girar e apagar o que está selecionado | `mover`, `girar`, `apagar` com `selecaoQueExiste()` |
   | Ctrl+C e Ctrl+V | `copiar` (não muda o mapa), `colar` |

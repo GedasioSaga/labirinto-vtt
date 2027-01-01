@@ -424,6 +424,7 @@ export class MaoNoMapa {
       return fazerNoConstrutor({ tipo: 'juntarRuas', id: pedido.id, com: alvo.id })
     }
     pedir(null)
+    if (pedido.tipo !== 'trecho' && pedido.tipo !== 'dividir') return undefined
     return fazerNoConstrutor(pedido.tipo === 'trecho' ? { tipo: 'apagarTrecho', id: pedido.id, de: pedido.de ?? em, ate: em } : { tipo: 'dividirRua', id: pedido.id, em })
   }
 
