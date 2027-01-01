@@ -17,7 +17,7 @@ import {
 import type { LargoDaCidade } from '../../types/mapa/formatoDaCidade'
 import { barradoDoImperio, riscarOImperio } from './imperio/obstaculos'
 import type { MarEmCasas } from './mar/aneisDoMar'
-import { aguaEm, molhaNaMalha, type CampoDoMar } from './mar/campo'
+import { aguaEm, molhaNaMalha, type CampoDoMar, type FormaDoMar } from './mar/campo'
 import { campoDaCena } from './mar/campoDaCena'
 import { medidaDoModelo, TORRE, X, Y, cantosDaCasa } from './modelos'
 

@@ -1,9 +1,11 @@
 /**
- * OS NOMES QUE O MESTRE ESCREVEU: o bairro, a rua, a praça e a plantação, cada um com os pontos por onde se espalha. O nome nunca nasce
+ * OS NOMES QUE O MESTRE ESCREVEU: o bairro, a rua, a praça, a plantação, a água, o cais e a muralha, cada um com os pontos por onde se espalha. O nome nunca nasce
  * sozinho; e só vai à jogadora o que ele marcou como conhecido dela, no pedaço que ela já viu (`lib/nevoa/nomesParaJogador.ts`). Puro.
  */
 import { caixaDosPontos, comprimento, dentroDoContorno, type Ponto } from '../cidade/contas'
-import { contornoDoBairro, linhaDaRua, temForma } from './lugares'
+import { medidorDaForma, tracoDaForma } from '../cidade/mar/campo'
+import { contornoDoBairro, linhaDaRua, linhaDoMuro, temForma } from './lugares'
+import type { AguaDaCidade } from './tipos'
 import type { ConstrutorNoMapa } from './tiposDoArquivo'
 
 export interface LugarComNome {
@@ -11,6 +13,8 @@ export interface LugarComNome {
   readonly conhecida: boolean
   /** Em casas da grade da cidade. */
   readonly pontos: readonly Ponto[]
+  /** A peça de chão ou a água do mapa que ele é. Ausente = o lugar não é uma peça só. */
+  readonly peca?: string
 }
 
 /** Quantos pontos de lado uma forma ganha, e de quantas em quantas casas anda uma rua. */
@@ -32,13 +36,37 @@ const naLinha = (linha: readonly Ponto[]): readonly Ponto[] =>
     return Array.from({ length: partes }, (_, k) => [ax + ((x - ax) * (k + 0.5)) / partes, ay + ((y - ay) * (k + 0.5)) / partes])
   })
 
+/** O chão ao lado do cais e da muralha: é dali que eles se veem, e não do meio da pedra. */
+const SOBRA_DO_LADO = 0.5
+function comOsLados(linha: readonly Ponto[], largura: number): readonly Ponto[] {
+  const fora = largura / 2 + SOBRA_DO_LADO
+  return linha.slice(1).flatMap((b, i): Ponto[] => {
+    const a = linha[i]
+    const anda = comprimento(b[0] - a[0], b[1] - a[1])
+    if (anda === 0) return []
+    const [nx, ny] = [(-(b[1] - a[1]) / anda) * fora, ((b[0] - a[0]) / anda) * fora]
+    return naLinha([a, b]).flatMap(([x, y]): Ponto[] => [[x, y], [x + nx, y + ny], [x - nx, y - ny]])
+  })
+}
+
+/** Onde é esta água que se vê, e não outra por cima dela: o nome do mar não aparece na ilha, nem o do lago no rio que o corta. */
+function soOndeManda(agua: AguaDaCidade, todas: readonly AguaDaCidade[]): readonly Ponto[] {
+  const pontos = agua.raio === undefined ? naForma(tracoDaForma(agua)) : naLinha(tracoDaForma(agua))
+  const porCima = todas.filter((a) => a.id !== agua.id && (a.ordem > agua.ordem || (a.ordem === agua.ordem && todas.indexOf(a) > todas.indexOf(agua)))).map(medidorDaForma)
+  return pontos.filter(([x, y]) => !porCima.some((fundo) => fundo(x, y) > 0))
+}
+
 const prontos = new WeakMap<ConstrutorNoMapa, readonly LugarComNome[]>()
 /** Sem nome escrito, não entra. */
 export function lugaresComNome(construtor: ConstrutorNoMapa): readonly LugarComNome[] {
   const antes = prontos.get(construtor)
   if (antes !== undefined) return antes
-  const { zonas, ruas, areas, casas } = construtor.dados.tabelas
-  const lugar = ({ nome = '', conhecida = false }: { readonly nome?: string; readonly conhecida?: boolean }, pontos: () => readonly Ponto[]): LugarComNome[] => (nome.trim() === '' ? [] : [{ nome: nome.trim(), conhecida, pontos: pontos() }])
+  const { zonas, ruas, areas, casas, aguas, obras, muros } = construtor.dados.tabelas
+  const pecaDe = new Map([...construtor.elo.pecas, ...construtor.elo.aguas].map(([registro, peca]) => [registro, peca]))
+  const lugar = ({ id, nome = '', conhecida = false }: { readonly id: number; readonly nome?: string; readonly conhecida?: boolean }, pontos: () => readonly Ponto[]): LugarComNome[] => {
+    const peca = pecaDe.get(id)
+    return nome.trim() === '' ? [] : [{ nome: nome.trim(), conhecida, pontos: pontos(), ...(peca === undefined ? {} : { peca }) }]
+  }
   const novos = [
     ...zonas.flatMap((z) => lugar(z, () => {
       if (temForma(z)) return naForma(contornoDoBairro(z))
@@ -49,6 +77,9 @@ export function lugaresComNome(construtor: ConstrutorNoMapa): readonly LugarComN
     })),
     ...ruas.flatMap((r) => lugar(r, () => naLinha(linhaDaRua(r)))),
     ...areas.flatMap((a) => lugar(a, () => naForma(a.p))),
+    ...aguas.flatMap((a) => lugar(a, () => soOndeManda(a, aguas))),
+    ...obras.flatMap((o) => lugar(o, () => comOsLados(linhaDaRua(o), o.largura))),
+    ...muros.flatMap((m) => lugar(m, () => comOsLados(linhaDoMuro(m), m.largura))),
   ].filter((l) => l.pontos.length > 0)
   prontos.set(construtor, novos)
   return novos
