@@ -13,6 +13,8 @@ import { buildStairFromDraft, isValidStairDraft, stairStepWidthForPreset } from 
 import { comTerreno } from '../../../lib/terrenoDoChao'
 import { PONTOS_DO_POLIGONO } from '../../../regras/formaDoTraco/formaDoTraco'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
+import { useFerramentaDaCaverna } from '../../../stores/ferramentaDaCaverna'
+import { useFerramentaDoRelevo } from '../../../stores/ferramentaDoRelevo'
 import { useFechaduraDoMestreStore } from '../../../stores/fechaduraDoMestreStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
@@ -23,10 +25,24 @@ import { useTrensStore } from '../../../stores/trensStore'
 import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
 import { LIGHT_CLICK_THRESHOLD, REGION_DRAG_THRESHOLD, TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
+import type { RegionPoint } from '../../../types/map'
 import type { ContextoDoPonteiro } from './contexto'
 import { acabarACurva } from './passoDaFicha'
 import { soltarPincelDaZona } from './pincelDaZona'
 import { soltarPincelDoConjunto } from './pincelDoConjunto'
+
+/** O clique na planta que já estava escolhida é de quem está embaixo dela: a montanha, no Relevo, ou o salão, na Caverna. Só no Mover: nos outros modos o clique cria. */
+function soltarAPlanta(ctx: ContextoDoPonteiro, p: RegionPoint): void {
+  if (!ctx.gestoDasSoltas.soltar(p)) return
+  const { activeTool } = useMapStore.getState()
+  if (activeTool === 'relevo' && useFerramentaDoRelevo.getState().modo === 'mover') {
+    ctx.gestoDoRelevo.comecar(p, false, false)
+    ctx.gestoDoRelevo.soltar(p)
+  } else if (activeTool === 'caverna' && useFerramentaDaCaverna.getState().modo === 'mover') {
+    ctx.gestoDaCaverna.comecar(p, false)
+    ctx.gestoDaCaverna.soltar(p)
+  }
+}
 
 /**
  * O POINTERUP DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): fecha o gesto
@@ -223,6 +239,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-agua') ctx.gestoDaAgua.soltar(ctx.toWorldPoint(event.global.x, event.global.y), { shift: event.shiftKey, ctrl: event.ctrlKey })
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event.ctrlKey)
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-solta') soltarAPlanta(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-relevo') ctx.gestoDoRelevo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-forma') ctx.porForma.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event)

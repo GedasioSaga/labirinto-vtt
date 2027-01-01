@@ -1,8 +1,8 @@
-import { ENFEITES, quantoHa } from '../../regras/caverna/enfeites'
+import { TIPOS_DE_ENFEITE, quantoHa } from '../../regras/caverna/enfeites'
 import { useFerramentaDaCaverna, type JeitoDosEnfeites } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import { nasceNaRocha } from '../../texturas/caverna/soltos'
-import type { CavernaDoMapa, EnfeiteDaCaverna } from '../../types/mapa/caverna'
+import type { CavernaDoMapa, TipoDeEnfeite } from '../../types/mapa/caverna'
 import { Toggle } from '../Toggle'
 import { Cabeca } from '../cidade/Cabeca'
 import { Escolha } from '../cidade/Escolha'
@@ -11,7 +11,7 @@ import { FormaDoModo } from './FormaDoModo'
 
 /** AS PLANTAS, OS COGUMELOS E AS PEDRAS DO CHÃO, à vista em todos os modos: cada um com a chave e a régua dele. E o cartão do pincel que os tira e põe num lugar só. */
 
-const NOMES: Readonly<Record<EnfeiteDaCaverna, { readonly nome: string; readonly nenhum: string; readonly muito: string }>> = {
+const NOMES: Readonly<Record<TipoDeEnfeite, { readonly nome: string; readonly nenhum: string; readonly muito: string }>> = {
   plantas: { nome: 'Plantas', nenhum: 'Nenhuma', muito: 'Muitas' },
   cogumelos: { nome: 'Cogumelos e raízes', nenhum: 'Nenhum', muito: 'Muitos' },
   pedras: { nome: 'Pedras', nenhum: 'Nenhuma', muito: 'Muitas' },
@@ -23,21 +23,21 @@ export function PlantasEPedras({ caverna }: { readonly caverna: CavernaDoMapa | 
   const mudarACaverna = useMapStore((s) => s.mudarACaverna)
   const aparencia = caverna?.aparencia ?? daMao
   const ha = quantoHa(aparencia)
-  function mudar(que: EnfeiteDaCaverna, valor: number, juntar?: string): void {
+  function mudar(que: TipoDeEnfeite, valor: number, juntar?: string): void {
     // As que seguiam a régua das plantas ficam com o que valia: mexer numa não leva as outras.
     const { plantas, cogumelos, estalagmites } = ha
     const muda = que === 'pedras' ? { pedras: valor } : { plantas, cogumelos, estalagmites, [que]: valor }
     if (caverna === undefined) setAparencia(muda)
     else mudarACaverna({ aparencia: muda }, juntar)
   }
-  function trocar(que: EnfeiteDaCaverna, ligado: boolean): void {
+  function trocar(que: TipoDeEnfeite, ligado: boolean): void {
     if (!ligado) guardarEnfeite(que, ha[que])
     mudar(que, ligado ? enfeitesDeAntes[que] : 0)
   }
   return (
     <div className="lb-field lb-caverna-enfeites" role="group" aria-label="Plantas e pedras no chão">
       <p className="lb-label lb-cidade-titulo">Plantas e pedras no chão</p>
-      {ENFEITES.map((que) => (
+      {TIPOS_DE_ENFEITE.map((que) => (
         <div key={que}>
           <Toggle label={NOMES[que].nome} checked={ha[que] > 0} onChange={(ligado) => trocar(que, ligado)} />
           <Regua id={`lb-caverna-${que}`} rotulo={`Quanto de ${NOMES[que].nome.toLowerCase()}`} menos={NOMES[que].nenhum} mais={NOMES[que].muito} valor={ha[que]} aoMudar={(v, juntar) => mudar(que, v, juntar)} />
@@ -60,8 +60,8 @@ export function CartaoDosEnfeites({ caverna }: { readonly caverna: CavernaDoMapa
       <div className="lb-field">
         <p className="lb-label lb-cidade-titulo">O que o pincel toca</p>
         <div className="lb-caverna-tocam" role="group" aria-label="O que o pincel toca">
-          {ENFEITES.map((que) => (
-            <button key={que} type="button" className="lb-btn lb-btn--compact" aria-pressed={tocam.includes(que)} onClick={() => setEnfeites({ tocam: ENFEITES.filter((e) => tocam.includes(e) !== (e === que)) })}>
+          {TIPOS_DE_ENFEITE.map((que) => (
+            <button key={que} type="button" className="lb-btn lb-btn--compact" aria-pressed={tocam.includes(que)} onClick={() => setEnfeites({ tocam: TIPOS_DE_ENFEITE.filter((e) => tocam.includes(e) !== (e === que)) })}>
               {NOMES[que].nome}
             </button>
           ))}

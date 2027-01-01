@@ -37,6 +37,7 @@ import { criarPorForma } from './caverna/porForma'
 import { cenaDoGesto, criarPincelada, gravarNaCaverna, terrenoTravado, type CenaDoGesto, type OQuePincela } from './caverna/pincelada'
 import { criarPonteNaMao } from './caverna/ponteNaMao'
 import { riscarPincel, riscarPrevia, type PreviaDaCaverna } from './caverna/riscosDaCaverna'
+import type { GestoDasSoltas } from './soltas/gestoDasSoltas'
 
 /** Quanto a mão pode tremer e ainda ser um clique, em px da tela. */
 const TREMOR_PX = 4
@@ -75,7 +76,7 @@ export interface GestoDaCavernaNoEditor {
 
 const distancia = (a: RegionPoint, b: RegionPoint): number => Math.hypot(a.x - b.x, a.y - b.y)
 
-export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: Graphics; readonly noMapa: Pick<CavernaNoMapa, 'rascunhar' | 'marcarOnda' | 'mostrarPlacas'> }): GestoDaCavernaNoEditor {
+export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly rascunho: Graphics; readonly noMapa: Pick<CavernaNoMapa, 'rascunhar' | 'marcarOnda' | 'mostrarPlacas'>; readonly soltas: Pick<GestoDasSoltas, 'clicar'> }): GestoDaCavernaNoEditor {
   const pincelada = criarPincelada(noMapa)
   const agua = criarAguaNaMao()
   const enfeites = criarEnfeitesNaMao(noMapa)
@@ -358,8 +359,15 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
     return ehAberta(celulaDoMapa(map, pisoAtivo, p)) || noPonto(p, modo() !== 'agua') !== null
   }
 
+  /** A planta, o cogumelo ou a pedra debaixo do dedo: escolhida, a parte da caverna que estava na mão solta. */
+  function escolherPlanta(p: RegionPoint): boolean {
+    if (!soltas.clicar(p)) return false
+    useFerramentaDaCaverna.getState().tocar(null)
+    return true
+  }
+
   /** O clique parado escolhe o que está ali. `false` = não há o que escolher. Quem pinta água ou põe luz em cima da ponte não a escolhe. */
-  const escolherAqui = (p: RegionPoint): boolean => escolherNoPonto(p, modo() !== 'agua' && modo() !== 'luz') || pegarAParteEm(p, modo() === 'mover') === 'pegou'
+  const escolherAqui = (p: RegionPoint): boolean => escolherNoPonto(p, modo() !== 'agua' && modo() !== 'luz') || escolherPlanta(p) || pegarAParteEm(p, modo() === 'mover') === 'pegou'
 
   /** O gesto do modo começa neste ponto. */
   function agir(p: RegionPoint): void {

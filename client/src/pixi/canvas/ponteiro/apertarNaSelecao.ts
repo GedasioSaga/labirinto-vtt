@@ -167,6 +167,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   const noTelhado = activeTool === 'select' && event.button === 0 && ctx.gestoDoBairro.telhadoNaSeta(worldPoint)
   if (activeTool === 'select' && event.button === 0 && !event.shiftKey && !noTelhado) ctx.gestoDoBairro.soltarEscolhido()
   if (activeTool === 'select' && event.button === 0 && !event.shiftKey) {
+    ctx.gestoDasSoltas.largar()
     ctx.gestoDaCaverna.soltarEscolhida()
     ctx.gestoDoRelevo.soltarEscolhido()
   }
@@ -411,6 +412,13 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // escolhe, e já escolhido ele anda no arrasto.
   const noTrilho = trilhoNoClique(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) !== null
   const hit = noTrilho ? null : (findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? ctx.floorHitAt(map, worldPoint))
+  // A PLANTA E A PEDRA do relevo e da caverna: por cima do chão e da sala, e embaixo de tudo o que o mestre pôs.
+  const soNoChao = hit === null || hit.kind === 'region' || hit.kind === 'floor'
+  if (activeTool === 'select' && soNoChao && !noTrilho && event.button === 0 && !event.shiftKey && !event.altKey && ctx.gestoDasSoltas.pegar(worldPoint, true)) {
+    ctx.gesto.mode = 'painting-solta'
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    return
+  }
   if (hit && event.shiftKey) {
     // Onda 4, item 24 — Shift+clique soma/tira ESTE item da seleção,
     // sem iniciar nenhum arrasto neste gesto (o gesto de Shift+clique é

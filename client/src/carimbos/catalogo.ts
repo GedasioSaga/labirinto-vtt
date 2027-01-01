@@ -1,6 +1,6 @@
 import { CARIMBOS_EMBUTIDOS, type DefinicaoDeCarimbo, type SombraDoCarimbo } from './embutidos'
 import { CARIMBOS_NOVOS } from './novos'
-import { CARIMBOS_VISTOS_DE_CIMA } from './pintados/catalogo'
+import { CARIMBOS_VISTOS_DE_CIMA, fichaDaSolta } from './pintados/catalogo'
 import type { DefinicaoDeCima } from './pintados/definicao'
 import { TRACO_PADRAO, tamanhoNatural, type TracoDoCarimbo } from '../lib/carimbos'
 
@@ -48,7 +48,19 @@ export function assinarCarimbos(ouvinte: () => void): () => void {
 
 /** O carimbo do id, ou `null` (importado, ou de um pacote que este aparelho ainda não tem). */
 export function carimboDoCatalogo(id: string): CarimboDoCatalogo | null {
-  return lista.find((c) => c.id === id) ?? null
+  return lista.find((c) => c.id === id) ?? soltaDoCatalogo(id)
+}
+
+const soltas = new Map<string, CarimboDoCatalogo>()
+/** A planta ou pedra que o mestre pegou do chão: a mesma ficha a cada pergunta. */
+function soltaDoCatalogo(id: string): CarimboDoCatalogo | null {
+  const pronta = soltas.get(id)
+  if (pronta !== undefined) return pronta
+  const ficha = fichaDaSolta(id)
+  if (ficha === null) return null
+  const nova: CarimboDoCatalogo = { ...ficha, origem: 'embutido' }
+  soltas.set(id, nova)
+  return nova
 }
 
 /** O tamanho natural do importado, em px do protótipo: o de um pinheiro. */

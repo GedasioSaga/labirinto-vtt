@@ -1,3 +1,4 @@
+import { ehSolta } from '../regras/soltas/tipos'
 import type { Carimbo } from '../types/map'
 import type { Point } from '../pixi/world'
 import { boxCorners, type Corner } from './objectTransform'
@@ -55,7 +56,7 @@ export function centroDoCarimbo(c: Carimbo): Point {
  * a imagem tem (`radianosDoImportado`), para a bolinha sair de onde a imagem aponta.
  */
 export function anguloVisivelDoCarimbo(c: Pick<Carimbo, 'tipo' | 'giro' | 'giroLivre'>): number {
-  if (desenhosDaLinha(c.tipo) > 0) return normalizeRotation(c.giro)
+  if (desenhosDaLinha(c.tipo) > 0 || ehSolta(c.tipo)) return normalizeRotation(c.giro)
   if (!ehTipoImportado(c.tipo)) return normalizeRotation(varianteDoGiro(c.giro) * PASSO_DO_GIRO_DA_BIBLIOTECA)
   return normalizeRotation(c.giroLivre === true ? c.giro : (radianosDoImportado(c) * 180) / Math.PI)
 }

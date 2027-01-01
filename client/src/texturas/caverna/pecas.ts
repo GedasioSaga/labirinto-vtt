@@ -29,12 +29,17 @@ const CENAS = {
 } as const satisfies Readonly<Record<string, () => Cena>>
 
 export type NomeDaPeca = keyof typeof CENAS
+/** A cena desta peça, para quem a pinta fora do azulejo: a que o mestre pegou. */
+export const cenaDaPeca = (nome: NomeDaPeca): Cena => CENAS[nome]()
 
 /** O que tem luz própria não escurece com o lugar. */
 const ACESAS = /^(fungo|cristal|roseta)/
 const LUZ_DA_ACESA = 0.75
 /** Verde de caverna: o das plantas do programa é de sol cheio. */
 const DE_FOLHA = /^(musgo|hera|folha)/
+const puxada = (canal: number, cinza: number): number => (canal * 0.62 + cinza * 0.38) * 0.86
+/** A cor da folha na caverna; a peça que não é folha fica como foi pintada. */
+export const tintaDaFolha = (nome: NomeDaPeca, r: number, g: number, b: number, cinza: number): Rgb => (DE_FOLHA.test(nome) ? [puxada(r, cinza), puxada(g, cinza), puxada(b, cinza)] : [r, g, b])
 
 interface PecaPintada {
   /** Do meio da peça ao canto da imagem, em px do nível 0. */
@@ -103,9 +108,9 @@ export function porPeca(T: Azulejo, cor: Float32Array, claro: Float32Array, nome
         b = tinge[2] * cinza
       } else if (folha) {
         const cinza = r * 0.3 + g * 0.59 + b * 0.11
-        r = (r * 0.62 + cinza * 0.38) * 0.86
-        g = (g * 0.62 + cinza * 0.38) * 0.86
-        b = (b * 0.62 + cinza * 0.38) * 0.86
+        r = puxada(r, cinza)
+        g = puxada(g, cinza)
+        b = puxada(b, cinza)
       }
       const luz = Math.max(claro[j * N + i] * 1.02, acesa)
       cor[c] = cor[c] * (1 - a) + r * luz

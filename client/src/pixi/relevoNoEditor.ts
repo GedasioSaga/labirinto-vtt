@@ -45,6 +45,7 @@ import type { Placa } from './relevo/placasDoRelevo'
 import { reservasDoAndar } from './relevo/relevoDoMapa'
 import type { RelevoNoCanvas } from './relevo/relevoNoMapa'
 import { moldarMontanha, riscarForma, riscarMancha, riscarMontanha, riscarPassagem, riscarPenhasco, riscarPincel, riscarRio, type Maquete } from './relevo/riscosDoRelevo'
+import type { GestoDasSoltas } from './soltas/gestoDasSoltas'
 
 /** Quanto a mão pode tremer e ainda ser um clique, em px da tela. */
 const TREMOR_PX = 4
@@ -186,7 +187,7 @@ function formaPresa(p: RegionPoint): FormaDoRelevo | null {
   return M.pass[celulaEm(M, x, y)] !== 0 || ehPedra(M, celulaEm(M, x, y)) ? forma : null
 }
 
-export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Graphics; readonly noMapa: Pick<RelevoNoCanvas, 'mostrarPlacas' | 'dizerAQueda' | 'plantasPerto'> }): GestoDoRelevoNoEditor {
+export function criarGestoDoRelevo({ rascunho, noMapa, soltas }: { readonly rascunho: Graphics; readonly noMapa: Pick<RelevoNoCanvas, 'mostrarPlacas' | 'dizerAQueda' | 'plantasPerto'>; readonly soltas: Pick<GestoDasSoltas, 'clicar'> }): GestoDoRelevoNoEditor {
   let traco: Traco | null = null
   let aperto: Aperto | null = null
   let cursor: Ponto | null = null
@@ -757,6 +758,7 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       largar()
       if (passou !== null) gravarNoMapa(passou, false)
       else if (solto.tipo === 'mexida') entregarMexida(solto)
+      else if (clique && p !== null && !toque.shift && (toque.tocada !== null || ferramenta().modo === 'mover') && soltas.clicar(p)) ferramenta().escolher(null)
       else if (clique && toque.tocada !== null) pegar(toque.tocada, toque.shift)
       else if (clique && toque.shift && ferramenta().escolhido !== null) ferramenta().dizer('Shift e clique numa forma a soma às escolhidas.')
       else if (solto.tipo === 'caixa' && !clique) entregarCaixa(solto, toque?.shift === true)
