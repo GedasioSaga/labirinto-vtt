@@ -41,9 +41,9 @@ export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
  * Os números do `map.json` abaixo do conhecido que ESTA versão não sabe ler: cada recurso reserva o dele antes de entrar, e entram fora
  * de ordem. O mapa gravado com um deles abre só para leitura, como o de número maior. Quem traz o recurso tira o número daqui, e
  * quem reserva um mais alto põe os que faltam: `versaoDoFormato.automacao.test.ts` confere pelos arquivos `doMapFile/formatoN.ts`.
- * O 18 ficou guardado para o pôquer, que entrou sem campo novo no mapa. O 32 é o da placa de rua, e o 40, o 46, o 51, o 54, o 57, o 70, o 72, o 83, o 88, o 90 e o 92 são de recursos que entram por outros ramos.
+ * O 18 ficou guardado para o pôquer, que entrou sem campo novo no mapa. O 32 é o da placa de rua, e o 40, o 46, o 51, o 54, o 57, o 70, o 72, o 83, o 88 e o 90 são de recursos que entram por outros ramos.
  */
-export const FORMATOS_DO_MAPA_QUE_FALTAM: readonly number[] = [18, 32, 40, 46, 51, 54, 57, 70, 72, 83, 88, 90, 92]
+export const FORMATOS_DO_MAPA_QUE_FALTAM: readonly number[] = [18, 32, 40, 46, 51, 54, 57, 70, 72, 83, 88, 90]
 
 /** Gravar por cima de um arquivo com este número apagaria o que esta versão não conhece. */
 export function formatoDesconhecido(arquivo: ArquivoComFormato, formato: number): boolean {

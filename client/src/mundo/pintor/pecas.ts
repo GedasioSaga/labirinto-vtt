@@ -90,6 +90,8 @@ export function pintarTitulo(g: Pincel, estilo: EstiloDoPintor, mundo: Mundo): v
   escrever(g, fs, Math.min(20, (p.w - 40) / medir(fs, sub, 1)), sub, cx, y + (ouro ? 41 : 32), ouro ? '#dcc790' : estilo.texto, ouro ? 'rgba(4,14,24,0.6)' : null)
 }
 
+/** A tinta das letras soltas some quando o grupo já conhece o mar embaixo delas: um fio de papel em volta a segura. */
+const voltaDaTinta = ({ caixa }: EstiloDoPintor): string | null => (caixa === 'ouro' ? 'rgba(4,14,24,0.6)' : caixa === 'papel' ? 'rgba(243,220,176,0.8)' : null)
 export function pintarRosa(g: Pincel, estilo: EstiloDoPintor, mundo: Mundo): void {
   const p = mundo.pecas.rosa, cx = p.x + p.w / 2, cy = p.y + p.h / 2, R = p.w * 0.36, ouro = estilo.rosa === 'ouro'
   const claro = ouro ? '#f0d79c' : estilo.papel.startsWith('#') ? '#f3dcb0' : '#ffffff', escuro = ouro ? '#8c6428' : estilo.texto, linha = ouro ? '#d3a858' : estilo.texto
@@ -97,15 +99,16 @@ export function pintarRosa(g: Pincel, estilo: EstiloDoPintor, mundo: Mundo): voi
   const ponta = (a: number, r: number, l: number) => { const s = Math.sin(a), c = Math.cos(a); for (const [v, cor] of [[1, escuro], [-1, claro]] as const) { g.fillStyle = cor; g.beginPath(); g.moveTo(cx + c * r, cy + s * r); g.lineTo(cx + Math.cos(a + v * 0.78) * l, cy + Math.sin(a + v * 0.78) * l); g.lineTo(cx, cy); g.closePath(); g.fill(); g.stroke() } }
   g.lineWidth = 0.7; for (let i = 0; i < 4; i += 1) ponta(i * Math.PI / 2 + Math.PI / 4, R * 0.7, R * 0.15); for (let i = 0; i < 4; i += 1) ponta(i * Math.PI / 2, R * 1.08, R * 0.2)
   g.fillStyle = linha; g.beginPath(); g.arc(cx, cy, R * 0.07, 0, 6.29); g.fill()
-  const f = estilo.letra.reino, t = 17; for (const [c, x, y] of [['N', 0, -R * 1.18], ['S', 0, R * 1.18 + t * 0.72], ['L', R * 1.24, t * 0.36], ['O', -R * 1.26, t * 0.36]] as const) escrever(g, f, t, c, cx + x, cy + y, ouro ? '#e8cd8c' : estilo.texto, ouro ? 'rgba(4,14,24,0.6)' : null)
+  const f = estilo.letra.reino, t = 17; for (const [c, x, y] of [['N', 0, -R * 1.18], ['S', 0, R * 1.18 + t * 0.72], ['L', R * 1.24, t * 0.36], ['O', -R * 1.26, t * 0.36]] as const) escrever(g, f, t, c, cx + x, cy + y, ouro ? '#e8cd8c' : estilo.texto, ouro ? 'rgba(4,14,24,0.6)' : voltaDaTinta(estilo))
 }
 
 export function pintarEscala(g: Pincel, estilo: EstiloDoPintor, mundo: Mundo): void {
   const p = mundo.pecas.escala, ouro = estilo.caixa === 'ouro', cor = ouro ? '#e8cd8c' : estilo.texto, util = p.w - 60
   const bruto = util * mundo.km, ordem = 10 ** Math.floor(Math.log10(bruto)), total = [1, 2, 2.5, 5].map((v) => v * ordem).filter((v) => v <= bruto).pop() ?? ordem, L = total / mundo.km, x = p.x + 18, y = p.y + 34
+  if (estilo.caixa === 'papel') { g.fillStyle = 'rgba(243,220,176,0.8)'; g.fillRect(x - 3, y - 3, L + 6, 12) }
   g.strokeStyle = cor; g.lineWidth = 1.2
   for (let i = 0; i < 4; i += 1) { g.fillStyle = i % 2 ? cor : ouro ? 'rgba(4,14,24,0.5)' : estilo.caixa === 'papel' ? '#f3dcb0' : '#ffffff'; g.fillRect(x + i * L / 4, y, L / 4, 6); g.strokeRect(x + i * L / 4, y, L / 4, 6) }
-  for (let i = 0; i <= 4; i += 2) escrever(g, estilo.letra.lugar, 14, `${(total * i / 4).toLocaleString('pt-BR')}${i === 4 ? ' km' : ''}`, x + i * L / 4, y - 7, cor, ouro ? 'rgba(4,14,24,0.6)' : null)
+  for (let i = 0; i <= 4; i += 2) escrever(g, estilo.letra.lugar, 14, `${(total * i / 4).toLocaleString('pt-BR')}${i === 4 ? ' km' : ''}`, x + i * L / 4, y - 7, cor, voltaDaTinta(estilo))
 }
 
 const NA_LEGENDA: readonly TipoDeLugar[] = ['capital', 'cidade', 'porto', 'fortaleza', 'vila', 'mina', 'torre', 'templo', 'ruina', 'misterio']

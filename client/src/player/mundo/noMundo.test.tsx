@@ -16,7 +16,7 @@ afterEach(() => document.documentElement.removeAttribute('style'))
 it('a folha inteira cabe ao lado do painel aberto, e volta ao meio quando ele fecha', async () => {
   const raiz = document.documentElement.style
   raiz.setProperty(PANEL_SPACE_VAR, '498px')
-  const palco = criarPalcoDaJogadora(document.createElement('canvas'), NADA)
+  const palco = criarPalcoDaJogadora(document.createElement('canvas'), NADA, NADA)
   expect(daVista.atual?.beirada().esq).toBe(498)
   raiz.setProperty(PANEL_SPACE_VAR, '0px')
   await vi.waitFor(() => expect(medir).toHaveBeenCalledTimes(1))

@@ -1,3 +1,4 @@
+import type { BotaoDoMundo } from '../mundo/usarMundoDeLonge'
 import type { ComponentProps, RefObject } from 'react'
 import type { PlayerBackpack } from '../PlayerBackpack'
 import type { ClueEntry, OwnTokenElsewhere, PartyMember } from '../../net/protocol'
@@ -64,6 +65,9 @@ export interface PlayerPanelProps {
   andou?: number
   /** A cena dela é um mapa do mundo: as peças que tocam o mapa da cena saem da frente. */
   noMundo?: boolean
+  /** Os mapas do mundo que ela pode abrir daqui, um botão cada. Ausente ou vazio = nenhum. */
+  mundos?: readonly BotaoDoMundo[]
+  onAbrirMundo?: (lugar: string) => void
   /** A peça de medir escolhida em batalha. */
   ferramenta?: FerramentaDeMedida
   onFerramenta?: (ferramenta: FerramentaDeMedida) => void

@@ -15,6 +15,7 @@ import { blocosQueEleAndou } from '../../lib/batalha/caminhoAndado'
 import { buildTokenPhotoData } from '../../lib/tokenPhoto'
 import type { ImagemNoChat } from '../imagemNoCampo'
 import { folhaNaTela } from '../conexao/despachoDoMundo'
+import type { MundoDeLonge } from '../mundo/usarMundoDeLonge'
 import type { SussurroNoChat } from '../PlayerSussurro'
 
 /** Sem conversa ainda: a mesma lista vazia a cada render. */
@@ -22,6 +23,7 @@ const SEM_SUSSURROS: SussurroNoChat['sussurros'] = []
 
 type EntradaDePainelDoJogador = Pick<ReturnType<typeof usarMedidaEConversa>, 'panelRef' | 'barRef' | 'trocarCompartilhar' | 'sendChat' | 'readChat' | 'pedidoDeChat' | 'setChatNaTela'> & Pick<ReturnType<typeof usarFichasEInventario>, 'characters' | 'focusToken' | 'ownHidden' | 'backpack' | 'inventoryList' | 'canOpenInventory' | 'setInventory' | 'map' | 'chatFaces' | 'servePersonagens' | 'setFicha'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'settings' | 'placeNames' | 'renamePlace' | 'signalArmed' | 'setSignalArmed' | 'setMeasureArmed' | 'setLaserArmed' | 'setDestinationArmed' | 'ferramenta' | 'setFerramenta' | 'compartilhar' | 'measureArmed' | 'laserArmed' | 'destinationArmed' | 'setOpenClueId' | 'vistaDBT'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'changeSettings'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'focusOnPoint' | 'setNoteArmed' | 'noteArmed'> & Pick<SessionProps, 'connection' | 'onSignOut'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'chatLog'> & Pick<ReturnType<typeof usarDocumentos>, 'novosDocumentos' | 'gavetaDeDocumentos' | 'alternarGavetaDeDocumentos'> & {
   state: EstadoNaMesa
+  mundoDeLonge: MundoDeLonge
 }
 
 /**
@@ -33,7 +35,7 @@ export function painelDoJogador(ctx: EntradaDePainelDoJogador) {
     setMeasureArmed, setLaserArmed, setDestinationArmed, setNoteArmed, ferramenta, setFerramenta, compartilhar, trocarCompartilhar, measureArmed,
     laserArmed, destinationArmed, noteArmed, connection, ownHidden, setOpenClueId, backpack, inventoryList, canOpenInventory, setInventory, map,
     chatLog, chatFaces, sendChat, readChat, pedidoDeChat, setChatNaTela, onSignOut, servePersonagens, setFicha, novosDocumentos, gavetaDeDocumentos, alternarGavetaDeDocumentos,
-    vistaDBT,
+    vistaDBT, mundoDeLonge,
   } = ctx
   const sussurro: SussurroNoChat = {
     sussurros: state.sussurros ?? SEM_SUSSURROS,
@@ -77,7 +79,10 @@ export function painelDoJogador(ctx: EntradaDePainelDoJogador) {
         setNoteArmed(false)
       }}
       batalha={state.batalha === true}
-      noMundo={folhaNaTela(state) !== undefined}
+      // Com a folha por cima, sinalizar, medir e apontar não alcançam o mapa de baixo.
+      noMundo={folhaNaTela(state) !== undefined || mundoDeLonge.aberto}
+      mundos={mundoDeLonge.botoes}
+      onAbrirMundo={mundoDeLonge.abrir}
       andou={blocosQueEleAndou(state.caminhos)}
       ferramenta={ferramenta}
       onFerramenta={setFerramenta}

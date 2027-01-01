@@ -1,5 +1,6 @@
 import type { CassinoDaCena } from '../types/mapa/cassino'
 import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, StairSegment, FloorPiece, FloorShape, MapData, Pin, Carimbo, ConcealZone, Agua, RiscoDeBarranco, Abismo, Trilho } from '../types/map'
+import type { MundoDaCena } from '../types/mapa/mundo'
 import type { Trem } from '../types/mapa/trens'
 import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
@@ -531,6 +532,11 @@ function tremSemMapaDeDentro({ dentro: _cena, ...trem }: Trem): Trem {
   return trem.vagoes.some((v) => v.sala !== undefined) ? { ...trem, vagoes: trem.vagoes.map(({ sala: _sala, ...v }) => v) } : trem
 }
 
+/** O grupo esteve no mapa original; na cópia, ainda não. */
+function mundoNaoVisitado({ visitado: _visitado, ...mundo }: MundoDaCena): MundoDaCena {
+  return mundo
+}
+
 /**
  * Cópia de um mapa inteiro para ser OUTRA cena da aventura: toda entidade
  * ganha id novo (dois ids iguais em cenas diferentes confundem a travessia de
@@ -593,10 +599,11 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   const pinosQueVem = map.pins.filter((pin) => !isStairPin(pin) && veiculoDaPorta(map, pin) === null)
   const pins = pinosQueVem.map(cloneLoosePin)
   // GRUPOS SALVOS: todo id da cópia é novo, e os grupos apontariam para os ids da cena original. A cópia sai sem grupo.
-  const { grupos: _gruposDaOriginal, cassino, trens, ...semGrupos } = map
+  const { grupos: _gruposDaOriginal, cassino, trens, mundo, ...semGrupos } = map
   const copia: MapData = {
     ...semGrupos,
     ...ajustesDoCassino(cassino),
+    ...(mundo === undefined ? {} : { mundo: mundoNaoVisitado(mundo) }),
     // O metrô da cópia nasce sem mapa de dentro, como o veículo: dois trens não podem ter a mesma cena por dentro.
     ...(trens === undefined ? {} : { trens: trens.map(tremSemMapaDeDentro) }),
     id: mapId,

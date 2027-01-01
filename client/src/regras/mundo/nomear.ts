@@ -1,7 +1,7 @@
 /** NOME DE CADA COISA e o canto de cada peça da folha: troca sem erguer o mundo de novo. */
 import type { IdDoBioma, PecaDaFolha } from '../../types/mapa/mundo'
 import type { AjustesDoMundo, Geografia, Mundo, PecaPosta, Rio, Serra } from './tipos'
-import { ALT, FINA, GROSSA, LARG, amostra, comprimento, distancias, embaralhar, entre, misto, sorte } from './base'
+import { ALT, FINA, GROSSA, LARG, amostra, celula, comprimento, distancias, embaralhar, entre, misto, sorte } from './base'
 import { BIOMAS, N } from './clima'
 import { criarNomeador } from './nomes'
 import { trilhoDeNome } from './rotulos'
@@ -77,7 +77,10 @@ export function nomear(mundo: Mundo, ajustes: AjustesDoMundo): void {
     donos.set(g.rios[g.rios.length - 1], r)
   })
   const distancia: readonly ['mares' | 'regioes' | 'rios' | 'serras', number][] = [['mares', 90], ['regioes', 80], ['rios', 60], ['serras', 60]]
-  if (mundo.batismo) for (const [tipo, longe] of distancia) herdar(g[tipo], mundo.batismo[tipo], longe, tipo, novo)
+  const { batismo, matas = [] } = mundo, levada = (r: ComNome): boolean => matas.some((q) => !q.copia && q.id === r.id)
+  if (batismo) for (const [tipo, longe] of distancia) herdar(g[tipo], tipo === 'regioes' ? batismo.regioes.filter((r) => !r.saiu && !levada(r)) : batismo[tipo], longe, tipo, novo)
+  // A floresta que ele levou de lugar leva o nome: é a que está onde ele a deixou.
+  for (const q of matas) if (!q.copia && !q.fora) { const ali = g.regioes[regiaoDe[celula(GROSSA, q.x, q.y)]], velha = batismo?.regioes.find((v) => v.id === q.id), r = ali?.bioma === N[q.bioma] ? ali : g.regioes.filter((v) => v.bioma === N[q.bioma] && Math.hypot(v.x - q.x, v.y - q.y) < q.raio * q.escala)[0]; if (velha && r) { r.id = q.id; r.nome = novo(q.id, velha.nome) } }
   // O nome preso ao traço dele vale mais que o do lugar: a serra que andou leva o nome. E o que a folha das jogadoras diz é o que está aqui.
   for (const [q, dono] of donos) { const preso = dono.dele && ajustes.nomes?.[dono.dele]; if (dono.dele && preso) { q.id = dono.dele; q.nome = preso } dono.nome = q.nome }
   mundo.geografia = g
@@ -100,15 +103,17 @@ function cercaDeTerra(terra: Float32Array, k0: number): number {
   return bate / 16
 }
 
-/** Título, legenda, rosa e escala vão para os cantos com menos terra. O que ele arrastou fica onde ele deixou. */
+/** Na folha cortada, o quanto o papel em branco vale mais que o mar à vista. Sem papel em branco, as peças ficam nos cantos do mapa do mestre. */
+const VANTAGEM_DO_BRANCO = 0.3
+/** Título, legenda, rosa e escala vão para os cantos com menos terra; na folha cortada, para o papel em branco. O que ele arrastou fica onde ele deixou. */
 export const TAMANHO_DAS_PECAS: Record<PecaDaFolha, [number, number]> = { titulo: [430, 128], legenda: [236, 330], rosa: [150, 150], escala: [330, 56] }
 const QUATRO: readonly PecaDaFolha[] = ['titulo', 'legenda', 'rosa', 'escala']
 export function arrumarPecas(mundo: Mundo, ajustes: AjustesDoMundo): Record<PecaDaFolha, PecaPosta> {
   const vazia: PecaPosta = { x: 0, y: 0, w: 0, h: 0 }, postas: Record<PecaDaFolha, PecaPosta> = { titulo: vazia, legenda: vazia, rosa: vazia, escala: vazia }
-  const { nota, geografia } = mundo, M = 58, usadas: [number, number, number, number][] = []
+  const { nota, geografia, conhecido } = mundo, M = 58, usadas: [number, number, number, number][] = []
   const pesar = (x: number, y: number, w: number, h: number) => {
     let v = 0, n = 0
-    for (let j = 0; j <= 10; j += 1) for (let i = 0; i <= 10; i += 1) { n += 1; if (amostra(nota, FINA, x + w * i / 10, y + h * j / 10) > 0) v += 1 }
+    for (let j = 0; j <= 10; j += 1) for (let i = 0; i <= 10; i += 1) { const a = x + w * i / 10, b = y + h * j / 10; n += 1; if (conhecido && !conhecido[celula(GROSSA, a, b)]) v -= VANTAGEM_DO_BRANCO; else if (amostra(nota, FINA, a, b) > 0) v += 1 }
     for (const [a, b, c, d] of usadas) if (x < c + 14 && x + w > a - 14 && y < d + 14 && y + h > b - 14) v += 1000
     for (const c of [...mundo.redemoinho, ...mundo.furacao, ...mundo.crateras]) if (c.x + c.r > x && c.x - c.r < x + w && c.y + c.r > y && c.y - c.r < y + h) v += 40
     for (const g of geografia.mares) if (g.x > x && g.x < x + w && g.y > y && g.y < y + h) v += 4

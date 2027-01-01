@@ -22,6 +22,8 @@ export interface Sorte {
   um: <T>(lista: readonly T[]) => T
 }
 
+/** De quantas vezes menor a quantas vezes maior fica o que ele pega do sorteio. */
+export const ESCALA_MINIMA = 0.05, ESCALA_MAXIMA = 20
 export const entre = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v)
 export const misto = (a: number, b: number, t: number): number => a + (b - a) * t
 export const suave = (a: number, b: number, v: number): number => { const t = entre((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
@@ -93,18 +95,20 @@ export function criarRuido(semente: number): Ruido {
   return { n, fbm, crista }
 }
 
-/** Fila de prioridade sobre vetores: devolve sempre o índice de menor valor. */
+/** Fila de prioridade sobre vetores: devolve sempre o índice de menor valor. Com `vez`, o empate é de quem tem a menor. */
 export class Fila {
   v: Float64Array
   i: Int32Array
   n: number
   /** O valor do último que saiu. */
   valor = 0
-  constructor(tamanho: number) { this.v = new Float64Array(tamanho); this.i = new Int32Array(tamanho); this.n = 0 }
+  vez?: ArrayLike<number>
+  constructor(tamanho: number, vez?: ArrayLike<number>) { this.v = new Float64Array(tamanho); this.i = new Int32Array(tamanho); this.n = 0; this.vez = vez }
+  passaNaFrente(v: number, i: number, k: number): boolean { return v < this.v[k] || (this.vez !== undefined && v === this.v[k] && this.vez[i] < this.vez[this.i[k]]) }
   por(indice: number, valor: number): void {
     if (this.n >= this.v.length) { const v = new Float64Array(this.n * 2 + 16); v.set(this.v); this.v = v; const i = new Int32Array(this.n * 2 + 16); i.set(this.i); this.i = i }
     let k = this.n; this.n += 1
-    while (k > 0) { const pai = (k - 1) >> 1; if (this.v[pai] <= valor) break; this.v[k] = this.v[pai]; this.i[k] = this.i[pai]; k = pai }
+    while (k > 0) { const pai = (k - 1) >> 1; if (!this.passaNaFrente(valor, indice, pai)) break; this.v[k] = this.v[pai]; this.i[k] = this.i[pai]; k = pai }
     this.v[k] = valor; this.i[k] = indice
   }
   tirar(): number {
@@ -116,8 +120,8 @@ export class Fila {
     for (;;) {
       let f = 2 * k + 1
       if (f >= this.n) break
-      if (f + 1 < this.n && this.v[f + 1] < this.v[f]) f += 1
-      if (this.v[f] >= v) break
+      if (f + 1 < this.n && this.passaNaFrente(this.v[f + 1], this.i[f + 1], f)) f += 1
+      if (v === this.v[f] ? !this.vez || this.vez[i] <= this.vez[this.i[f]] : v < this.v[f]) break
       this.v[k] = this.v[f]; this.i[k] = this.i[f]; k = f
     }
     this.v[k] = v; this.i[k] = i

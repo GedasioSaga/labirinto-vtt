@@ -333,7 +333,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   // SOM PELA PORTA: o som das salas a cada jogadora, depois de cada mudança no mapa (só liga o relógio com sala com som).
   const { esquecerSomPelaPorta } = criarSomPelaPortaNaPonte({ lerSessao: () => session, world, dispatch, reportError })
   // IMAGEM DE FUNDO e MAPA DO MUNDO: só o que cada jogadora já conhece.
-  const { esquecerDesenhos } = criarDesenhosNaPonte({ lerSessao: () => session, world, dispatch, reportError })
+  const { esquecerDesenhos } = criarDesenhosNaPonte({ lerSessao: () => session, world, dispatch, reportError, deTeste: deps.redeDosSons === false })
   // CAMPANHA: a página mostrada, as cartas e a data. A ponte da Visão de jogador não se registra, como nos sons.
   const { receberDaCampanha, esquecerCampanha } = criarCampanhaNaPonte({
     lerSessao: () => session,

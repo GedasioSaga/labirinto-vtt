@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { ESTILOS } from '../../mundo/pintor/estilos'
 import { MODOS } from '../../regras/mundo/caminhos'
 import { AO_TROCAR, ESCOLHAS, type EscolhaDoMundo, GAVETAS, LIGAS, LISTA_DE_ESTILOS, PRONTOS, escolhasDe, escolhasDoPronto, ligasDe } from '../../regras/mundo/escolhas'
-import { FAIXA_MAXIMA, SEMENTE_MAXIMA } from '../../regras/mundo/leitura'
+import { FAIXA_MAXIMA, KM_POR_DIA_MAXIMO, SEMENTE_MAXIMA } from '../../regras/mundo/leitura'
 import { temCoisaDele } from '../../regras/mundo/levarParaOutro'
 import { abrir, guardar } from '../../regras/mundo/receita'
-import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, emKm, kmPorDia } from '../../regras/mundo/viagem'
+import { kmPorDia } from '../../regras/mundo/veiculoNaViagem'
+import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, emKm } from '../../regras/mundo/viagem'
 import { useMapStore } from '../../stores/mapStore'
 import { outroMundo, sortearSemente } from '../../stores/mundo/mundoNovo'
 import { outroMundoGuardando } from '../../stores/mundo/outroGuardando'
@@ -21,7 +22,7 @@ import { FOTO_DO_ESTILO, FOTO_DO_PRONTO } from './fotos'
 import { Icone } from './Icone'
 import { CampoQueConfirma, Gaveta, Quadro } from './pecas'
 
-const FAIXA_MINIMA = 16, KM_POR_DIA_MAXIMO = 1200
+const FAIXA_MINIMA = 16
 const mudar = (f: (c: MundoDaCena) => MundoDaCena, juntar?: string): void => useMapStore.getState().mudarMundo(f, juntar)
 const recado = (texto: string, ruim?: boolean): void => useTelaDoMundo.getState().palco?.recado(texto, ruim)
 
@@ -75,6 +76,7 @@ function Viagem({ cena, km }: { cena: MundoDaCena; km: number }) {
       {ORDEM_DOS_MODOS.map((m) => (
         <Regua key={m} id={`lb-mundo-ritmo-${m}`} rotulo={`${MODOS[m].nome}, por dia`} valor={kmPorDia(cena, m)} limites={[2, KM_POR_DIA_MAXIMO]} passo={2} dizer={emKm} aoMudar={(v, junta) => mudar((c) => ({ ...c, ritmo: { ...c.ritmo, [m]: v } }), junta)} />
       ))}
+      <CampoLiga rotulo="Mostrar o veículo no lugar da bandeira" ajuda="Vale quando o grupo viaja com uma ficha-veículo da campanha. Os jogadores veem igual." ligado={!cena.semVeiculo} onChange={(v) => mudar(({ semVeiculo: _antes, ...c }) => (v ? c : { ...c, semVeiculo: true }))} />
     </Gaveta>
   )
 }
@@ -140,6 +142,7 @@ export function PainelDoMundo({ aoBaixarImagem, aoTrazerGrupo }: { aoBaixarImage
         {LIGAS.map(([id, rotulo]) => <CampoLiga key={id} rotulo={rotulo} ligado={ligas[id]} onChange={(v) => mudar((c) => ({ ...c, ligas: { ...c.ligas, [id]: v } }))} />)}
       </Gaveta>
       <CampoLiga rotulo="Ver como a jogadora" ajuda="Só o que o grupo conhece; o resto fica em papel branco." ligado={verComo} disabled={palco === null} onChange={(v) => palco?.verComo(v)} />
+      <CampoLiga rotulo="O grupo pode consultar este mapa" ajuda={cena.consulta && !cena.visitado ? 'O botão aparece para os jogadores depois que eles passarem por este mapa.' : 'Quem está em outra cena abre o que o grupo conhece dele, pelo painel do jogador.'} ligado={cena.consulta === true} onChange={(v) => mudar(({ consulta: _antes, ...c }) => (v ? { ...c, consulta: true } : c))} />
       {aoTrazerGrupo && <Botao largo title="Os jogadores passam a ver este mapa, só com o que o grupo conhece" onClick={aoTrazerGrupo}><Icone nome="bota" />Trazer o grupo para este mapa</Botao>}
       <Receita cena={cena} />
       <Botao largo onClick={aoBaixarImagem}><Icone nome="baixar" />Baixar imagem (4096 px)</Botao>

@@ -6,6 +6,7 @@
 import type { GestoDoMundo, MundoDaCena } from '../../types/mapa/mundo'
 import { GROSSA, celula } from './base'
 import { nomesPresos } from './naMao'
+import { soltosNoOutro } from './soltos'
 import type { Lugar, Mundo } from './tipos'
 
 /** O que é desenho no papel vale em qualquer continente. O resto cita um lugar ou um reino, e precisa achar o de lá. */
@@ -16,10 +17,17 @@ const EM_CIMA = 40
 const NOME_PERTO = 700
 
 const comAlgo = (o: object | undefined): boolean => o !== undefined && Object.keys(o).length > 0
-export const temCoisaDele = (c: MundoDaCena): boolean => comAlgo(c.gestos) || [c.nomes, c.reinos, c.segredos, c.pinos, c.brasoes, c.sementesDasCidades].some(comAlgo) || Object.values(c.notas ?? {}).some(Boolean)
+export const temCoisaDele = (c: MundoDaCena): boolean => comAlgo(c.gestos) || [c.nomes, c.reinos, c.segredos, c.pinos, c.brasoes, c.sementesDasCidades].some(comAlgo) || c.soltos !== undefined || Object.values(c.notas ?? {}).some(Boolean)
 
+/** A ilha, o lago e a floresta que ele moveu são recortes deste mundo: no outro viram a ilha, o lago e a mancha de clima do mesmo lugar e tamanho. */
+function noChaoDeLa(g: GestoDoMundo): GestoDoMundo[] {
+  if (g.tipo !== 'pedaco' && g.tipo !== 'mata') return DO_CHAO.includes(g.tipo) ? [g] : []
+  if (g.fora) return []
+  const { x, y } = g, raio = Math.max(1, Math.round(g.raio * g.escala))
+  return [g.tipo === 'mata' ? { tipo: 'clima', pts: [x, y], raio, bioma: g.bioma } : g.qual === 'ilha' ? { tipo: 'ilha', x, y, raio } : { tipo: 'lago', x, y, raio, a: 0.4 }]
+}
 /** O primeiro passo: o mundo novo já com o desenho dele, para saber onde há terra e quem está por perto. */
-export const comODesenhoDele = (antes: MundoDaCena, de: Mundo, novo: MundoDaCena): MundoDaCena => ({ ...novo, gestos: (antes.gestos ?? []).filter((g) => DO_CHAO.includes(g.tipo)), nomes: nomesPresos(de, { gestos: antes.gestos }) })
+export const comODesenhoDele = (antes: MundoDaCena, de: Mundo, novo: MundoDaCena): MundoDaCena => ({ ...novo, gestos: (antes.gestos ?? []).flatMap(noChaoDeLa), nomes: nomesPresos(de, { gestos: antes.gestos }) })
 
 type NoPapel = { x: number; y: number } | { pts: Float32Array }
 const meio = (q: NoPapel): [number, number] => ('pts' in q ? [q.pts[Math.floor(q.pts.length / 4) * 2], q.pts[Math.floor(q.pts.length / 4) * 2 + 1]] : [q.x, q.y])
@@ -63,6 +71,7 @@ export function levarParaOutro(antes: MundoDaCena, de: Mundo, base: MundoDaCena,
     notas: comAsChavesDeLa(notas, doMesmoLugar), segredos: comAsChavesDeLa(antes.segredos, doMesmoLugar), pinos: comAsChavesDeLa(antes.pinos, doMesmoLugar), sementesDasCidades: comAsChavesDeLa(antes.sementesDasCidades, doMesmoLugar),
     reinos: comAsChavesDeLa(antes.reinos, reinoDeLa), brasoes: comAsChavesDeLa(antes.brasoes, reinoDeLa), pecas: antes.pecas,
   }
+  const soltos = soltosNoOutro(antes, de, para, novoId)
   const { pinos: _pinos, brasoes: _brasoes, sementesDasCidades: _sementes, ...limpa } = base
-  return { ...limpa, gestos: [...(base.gestos ?? []), ...embaixo, ...postos, ...estradas], ...Object.fromEntries(Object.entries(leva).filter(([, v]) => v !== undefined)) }
+  return { ...limpa, gestos: [...(base.gestos ?? []), ...embaixo, ...postos, ...estradas], ...(soltos && { soltos }), ...Object.fromEntries(Object.entries(leva).filter(([, v]) => v !== undefined)) }
 }
