@@ -3,10 +3,11 @@
  * repintar só aquele pedaço. Pura.
  */
 import type { Caixa } from '../../regras/cidade/contas'
-import { CELULAS, LADO_DO_BLOCO, chaveDoBloco, lerBlocos, lugarDoBloco, type MedidaDaMalha } from '../../regras/caverna/malha'
+import { DO_SORTEIO, ENFEITES } from '../../regras/caverna/enfeites'
+import { CELULAS, LADO_DO_BLOCO, chaveDoBloco, lerBloco, lerBlocos, lugarDoBloco, type MedidaDaMalha } from '../../regras/caverna/malha'
 import { alargar, juntar } from '../../regras/caverna/ruido'
 import type { SalaEmCelulas } from '../../regras/caverna/salas'
-import type { AparenciaDaCaverna, BlocoDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, BlocoDaCaverna, EnfeitesDaCaverna } from '../../types/mapa/caverna'
 import type { TrechoDePassagem } from '../../types/mapa/relevo'
 import { caixaDaPassagem } from './campoDaRocha'
 import { FOLGA_DA_PASSAGEM } from './ligacoes'
@@ -19,6 +20,8 @@ export interface CavernaParaPintar extends MedidaDaMalha {
   readonly falta: number
   readonly grao: number
   readonly aparencia: AparenciaDaCaverna
+  /** O que a mão do mestre tirou ou pôs no chão. No recorte da jogadora, só o dos lugares que ela conhece. */
+  readonly enfeites?: EnfeitesDaCaverna
   readonly salas: readonly SalaEmCelulas[]
   /** Quanto vale um nível, em alturas da regra. */
   readonly degrau: number
@@ -66,12 +69,28 @@ function passagensTrocadas(antes: readonly TrechoDePassagem[], depois: readonly 
   return [...antes.filter((l) => !b.has(texto(l))), ...depois.filter((l) => !a.has(texto(l)))]
 }
 
+/** Onde a mão tirou ou pôs planta e pedra, bloco a bloco, em quadrados. */
+function enfeitesTrocados(antes: EnfeitesDaCaverna = {}, depois: EnfeitesDaCaverna = {}): Caixa[] {
+  if (antes === depois) return []
+  return ENFEITES.flatMap((que) => {
+    const [a, b] = [new Map((antes[que] ?? []).map((v) => [v.id, v])), new Map((depois[que] ?? []).map((v) => [v.id, v]))]
+    return [...new Set([...a.keys(), ...b.keys()])].flatMap((id) => {
+      const [velho, novo, lugar] = [a.get(id), b.get(id), lugarDoBloco(id)]
+      if (lugar === null || velho?.p === novo?.p) return []
+      const caixa = caixaDoBloco(...lugar, velho === undefined ? undefined : (lerBloco(velho) ?? undefined), novo === undefined ? undefined : (lerBloco(novo) ?? undefined), DO_SORTEIO)
+      return caixa === null ? [] : [caixa]
+    })
+  })
+}
+
 export interface MudouNaCaverna {
   readonly sujas: readonly Caixa[]
   /** Mudou a aparência ou o sorteio: o relevo é o mesmo, e a pintura inteira é outra. */
   readonly cara: boolean
   readonly blocos: readonly BlocoDaCaverna[]
   readonly sairam: readonly string[]
+  /** O que a mão tirou ou pôs: `sujas` diz onde. */
+  readonly enfeites: boolean
   readonly salas: boolean
   readonly passagens: boolean
 }
@@ -113,7 +132,9 @@ export function oQueMudou(antes: CavernaParaPintar, depois: CavernaParaPintar): 
   const passagens = antes.passagens === depois.passagens ? [] : passagensTrocadas(antes.passagens, depois.passagens)
   sujas.push(...passagens.map((l) => caixaDaPassagem(l, FOLGA_DA_PASSAGEM)))
   const cara = antes.grao !== depois.grao || (antes.aparencia !== depois.aparencia && daPintura(antes.aparencia) !== daPintura(depois.aparencia))
-  return { sujas, cara, blocos, sairam, salas: trocadas.length > 0, passagens: passagens.length > 0 }
+  const daMao = enfeitesTrocados(antes.enfeites, depois.enfeites)
+  sujas.push(...daMao)
+  return { sujas, cara, blocos, sairam, enfeites: daMao.length > 0, salas: trocadas.length > 0, passagens: passagens.length > 0 }
 }
 
-export const nadaMudou = ({ cara, blocos, sairam, salas, passagens }: MudouNaCaverna): boolean => !cara && !salas && !passagens && blocos.length === 0 && sairam.length === 0
+export const nadaMudou = ({ cara, blocos, sairam, enfeites, salas, passagens }: MudouNaCaverna): boolean => !cara && !enfeites && !salas && !passagens && blocos.length === 0 && sairam.length === 0

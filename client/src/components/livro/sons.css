@@ -551,6 +551,16 @@
 .lb-sons-yt__titulo { font-size: var(--lb-font-size-md); overflow-wrap: anywhere; }
 .lb-sons-yt__detalhe { font: 500 var(--lb-font-size-xs)/1.3 var(--lb-font-utility); color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
 .lb-sons-yt__trecho { display: flex; gap: var(--lb-space-2); }
+/* O formulário ganhou o tipo e a categoria: a janela usa a altura da tela e, na tela baixa, o Guardar fica preso embaixo enquanto o resto rola. */
+.gr-dlg.lb-sons-yt-janela { max-height: calc(100vh - 32px); }
+.lb-sons-yt > .lb-sons-editor__pe {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -18px -20px;
+  padding: 12px 18px 16px;
+  background: var(--lb-gr-papel-baixo);
+}
 .lb-sons-yt__trecho > .gr-campo { flex: 1; min-width: 0; }
 
 /* ---------------------------------------------------------------- movimento reduzido */

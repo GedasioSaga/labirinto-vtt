@@ -1,11 +1,14 @@
 /** A leitura tolerante da CAVERNA (`types/mapa/caverna.ts`) do `map.json`: o bloco torto sai, e o resto dela fica. */
 import { APARENCIA_PADRAO, ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
 import { LIGACOES, TIPOS_DE_LIGACAO } from '../../regras/caverna/apoio'
+import { ENFEITES, MARCA_MAX } from '../../regras/caverna/enfeites'
+import { LARGURA_LIVRE_DO_TUNEL, ROCHA_EM_VOLTA } from '../../regras/caverna/gestos'
 import { caberNaLargura, LIGACOES_MAX } from '../../regras/caverna/ligacoes'
-import { lugarDoBloco, lerBloco } from '../../regras/caverna/malha'
+import { ALTO, FUNDO_DA_CAVERNA, MAIS_ALTO, lugarDoBloco, lerBloco } from '../../regras/caverna/malha'
 import { prontaDoArquivo } from '../../regras/caverna/pronta/escolhas'
+import { LINHA, lerMancha } from '../../regras/relevo/celulas'
 import type { MapData } from '../../types/map'
-import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, LigacaoDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, CavernaPronta, EnfeitesDaCaverna, LigacaoDaCaverna, NascimentoDaPronta, ParteDaCaverna, TipoDeParte } from '../../types/mapa/caverna'
 import type { PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 
@@ -31,6 +34,8 @@ function lerAparencia(v: unknown): AparenciaDaCaverna {
     ...(numero(a.escuro) ? { escuro: fracao(a.escuro, 0) } : {}),
     ...(typeof a.corDoEscuro === 'string' && COR.test(a.corDoEscuro) ? { corDoEscuro: a.corDoEscuro } : {}),
     ...(numero(a.patamares) ? { patamares: fracao(a.patamares, 0) } : {}),
+    ...(numero(a.cogumelos) ? { cogumelos: fracao(a.cogumelos, 0) } : {}),
+    ...(numero(a.estalagmites) ? { estalagmites: fracao(a.estalagmites, 0) } : {}),
   }
 }
 
@@ -51,27 +56,92 @@ function lerLigacoes(v: unknown): LigacaoDaCaverna[] {
   })
 }
 
-function lerCaverna(v: unknown): CavernaDoMapa | null {
-  if (!isRecord(v)) return null
+function lerBlocosDoArquivo(v: unknown, serve: (celulas: Uint8Array) => boolean = () => true): BlocoDaCaverna[] {
   const vistos = new Set<string>()
-  const blocos = lista(v.blocos).slice(0, TETO_DE_BLOCOS).flatMap((b): BlocoDaCaverna[] => {
+  return lista(v).slice(0, TETO_DE_BLOCOS).flatMap((b): BlocoDaCaverna[] => {
     if (!isRecord(b) || typeof b.id !== 'string' || typeof b.p !== 'string' || lugarDoBloco(b.id) === null || vistos.has(b.id)) return []
     const bloco = { id: b.id, p: b.p }
-    if (lerBloco(bloco) === null) return []
+    const celulas = lerBloco(bloco)
+    if (celulas === null || !serve(celulas)) return []
     vistos.add(bloco.id)
     return [bloco]
   })
-  if (blocos.length === 0) return null
+}
+
+/** O que se tirou e se pôs à mão: o bloco com um número que não é marca sai, e ali volta a valer a régua. */
+function lerEnfeites(v: unknown): EnfeitesDaCaverna | null {
+  if (!isRecord(v)) return null
+  const lidos = ENFEITES.flatMap((que) => {
+    const blocos = lerBlocosDoArquivo(v[que], (celulas) => celulas.every((c) => c <= MARCA_MAX))
+    return blocos.length === 0 ? [] : [[que, blocos] as const] // as const: o par, e não uma lista
+  })
+  return lidos.length === 0 ? null : Object.fromEntries(lidos)
+}
+
+const TETO_DE_PARTES = 2_000
+const TETO_DE_PONTOS = 2_000
+const TIPOS_DE_PARTE: readonly TipoDeParte[] = ['salao', 'tunel', 'nivel', 'abismo']
+const NIVEIS: readonly unknown[] = [FUNDO_DA_CAVERNA, ALTO, MAIS_ALTO]
+
+/** A parte torta sai, e o lugar dela continua como está desenhado: o clique a acha de novo. */
+function lerPartes(v: unknown): ParteDaCaverna[] {
+  const vistas = new Set<string>()
+  return lista(v).slice(0, TETO_DE_PARTES).flatMap((p): ParteDaCaverna[] => {
+    if (!isRecord(p) || typeof p.id !== 'string' || !/^p\d{1,6}$/.test(p.id) || vistas.has(p.id) || !isRecord(p.celulas)) return []
+    const que = TIPOS_DE_PARTE.find((t) => t === p.que)
+    const { i, j, w, p: bits } = p.celulas
+    if (que === undefined || !numero(i) || !numero(j) || !numero(w) || i < 0 || j < 0 || w < 1 || i + w > LINHA || typeof bits !== 'string') return []
+    const celulas = { i: Math.trunc(i), j: Math.trunc(j), w: Math.trunc(w), p: bits }
+    if (lerMancha(celulas) === null || (que === 'nivel' && !NIVEIS.includes(p.nivel))) return []
+    vistas.add(p.id)
+    const linha = lista(p.linha).slice(0, TETO_DE_PONTOS).map(ponto).filter((q): q is PontoDoRelevo => q !== null)
+    return [{
+      id: p.id, que, celulas,
+      ...(que === 'nivel' && numero(p.nivel) ? { nivel: p.nivel } : {}),
+      ...(que === 'tunel' && linha.length > 1 && numero(p.largura) ? { linha, largura: Math.min(LARGURA_LIVRE_DO_TUNEL.max, Math.max(LARGURA_LIVRE_DO_TUNEL.min, p.largura)) } : {}),
+      ...(p.trancada === true ? { trancada: p.trancada } : {}),
+    }]
+  })
+}
+
+/** O 2 é o de fábrica, e quem o tem não o guarda. */
+const lerDegrau = (v: unknown): Pick<CavernaDoMapa, 'degrau'> => (v === 1 || v === 3 ? { degrau: v } : {})
+
+/** Como ela era antes da mão do mestre. Com um bloco torto não dá mais para comparar: sai inteiro, e o programa diz que não sabe. */
+function lerNascimento(v: unknown): NascimentoDaPronta | null {
+  if (!isRecord(v)) return null
+  const blocos = lerBlocosDoArquivo(v.blocos)
+  if (blocos.length !== lista(v.blocos).length) return null
   const ligacoes = lerLigacoes(v.ligacoes)
-  const pronta = prontaDoArquivo(v.pronta)
+  return { aparencia: lerAparencia(v.aparencia), ...lerDegrau(v.degrau), ...(ligacoes.length === 0 ? {} : { ligacoes }), blocos }
+}
+
+function lerPronta(v: unknown): CavernaPronta | null {
+  const pronta = prontaDoArquivo(v)
+  const nasceu = pronta === null || !isRecord(v) ? null : lerNascimento(v.nasceu)
+  return pronta === null || nasceu === null ? pronta : { ...pronta, nasceu }
+}
+
+function lerCaverna(v: unknown): CavernaDoMapa | null {
+  if (!isRecord(v)) return null
+  const blocos = lerBlocosDoArquivo(v.blocos)
+  if (blocos.length === 0) return null
+  const enfeites = lerEnfeites(v.enfeites)
+  const ligacoes = lerLigacoes(v.ligacoes)
+  const pronta = lerPronta(v.pronta)
+  const partes = lerPartes(v.partes)
+  const embaixo = partes.length === 0 ? [] : lerBlocosDoArquivo(v.embaixo)
   return {
     ...(numero(v.piso) && Math.trunc(v.piso) !== 0 ? { piso: Math.trunc(v.piso) } : {}),
     grade: numero(v.grade) && v.grade > 0 ? v.grade : 64,
     grao: numero(v.grao) ? Math.trunc(v.grao) : 1,
     aparencia: lerAparencia(v.aparencia),
-    // O 2 é o de fábrica, e quem o tem não o guarda.
-    ...(v.degrau === 1 || v.degrau === 3 ? { degrau: v.degrau } : {}),
+    ...lerDegrau(v.degrau),
+    ...(enfeites === null ? {} : { enfeites }),
     blocos,
+    ...(numero(v.casca) ? { casca: Math.min(ROCHA_EM_VOLTA.max, Math.max(ROCHA_EM_VOLTA.min, Math.round(v.casca))) } : {}),
+    ...(partes.length === 0 ? {} : { partes }),
+    ...(embaixo.length === 0 ? {} : { embaixo }),
     ...(ligacoes.length === 0 ? {} : { ligacoes }),
     ...(pronta === null ? {} : { pronta }),
   }

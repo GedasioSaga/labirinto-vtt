@@ -25,6 +25,8 @@ export interface MudaNaLigacao {
   readonly que?: TipoDeLigacao
   readonly largura?: number
   readonly cor?: string | null
+  /** As duas pontas noutro lugar; cada uma procura o chão firme mais perto. */
+  readonly pontas?: readonly [Ponto, Ponto]
 }
 export type LigacaoPrevista = { readonly ligacao: Omit<LigacaoDaCaverna, 'id'> } | { readonly motivo: string }
 export type MapaComLigacoes = Pick<MapData, 'cavernas' | 'width' | 'height' | 'grid' | 'aguas'> & Partial<Pick<MapData, 'alturas' | 'regions'>>
@@ -94,10 +96,15 @@ export const LIGACOES_MAX = 200
 
 export const ligacoesDoPiso = (map: Pick<MapData, 'cavernas'>, piso: number): readonly LigacaoDaCaverna[] => map.cavernas?.find((c) => pisoDe(c) === piso)?.ligacoes ?? []
 
-/** Troca o tipo, a largura ou a cor. O tipo que não se sustenta ali volta com o motivo. */
+/** Troca as pontas, o tipo, a largura ou a cor. O tipo que não se sustenta ali volta com o motivo. */
 export function mudarLigacao(map: MapData, piso: number, id: string, muda: MudaNaLigacao): { readonly map: MapData } | { readonly motivo: string } {
   const antes = ligacoesDoPiso(map, piso).find((l) => l.id === id)
   if (antes === undefined) return { map }
+  if (muda.pontas !== undefined) {
+    // Sem ela mesma no caminho: a tábua de agora não é chão para a de depois.
+    const prevista = preverLigacao(tirarLigacoes(map, piso, new Set([id])), piso, antes, ...muda.pontas)
+    return 'motivo' in prevista ? prevista : { map: comLigacoes(map, piso, (lista) => lista.map((l) => (l.id === id ? { id, ...prevista.ligacao } : l))) }
+  }
   const { cor: corDeAntes, ...resto } = antes
   const cor = muda.cor === undefined ? corDeAntes : (muda.cor ?? undefined)
   const depois: LigacaoDaCaverna = { ...resto, que: muda.que ?? antes.que, largura: caberNaLargura(muda.largura ?? antes.largura), ...(cor === undefined ? {} : { cor }) }

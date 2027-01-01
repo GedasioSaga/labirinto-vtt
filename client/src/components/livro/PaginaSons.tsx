@@ -18,12 +18,12 @@ import { SOM_DE_AMOSTRA } from '../ControleDeSom'
 import { Botao } from '../grimorio/Botao'
 import { Dialogo } from '../grimorio/Dialogo'
 import { classes, movimentoReduzido } from '../grimorio/comum'
-import { ColarLinkDoYoutube } from './ColarLinkDoYoutube'
+import { ColarLinkDoYoutube, type LugarDoSom } from './ColarLinkDoYoutube'
 import { TituloDaPagina } from './FolhaDoLivro'
 import { IconeDoLivro } from './icones'
 import { SalaFechadaNosSons } from './paginaDosSons/AvisosDosSons'
 import { useAvisosQueVencem } from './paginaDosSons/avisosQueVencem'
-import { contagemDasPartes, gruposDaParte, impedimentoDaLoja, NOME_DA_PARTE } from './paginaDosSons/bibliotecaNaPagina'
+import { categoriaQueServe, contagemDasPartes, gruposDaParte, impedimentoDaLoja, NOME_DA_PARTE } from './paginaDosSons/bibliotecaNaPagina'
 import { AbasDasPartes, CategoriaDeSons, FerramentasDaParte, NovaCategoria } from './paginaDosSons/CategoriasDosSons'
 import { EditorDoSom } from './paginaDosSons/EditorDoSom'
 import { IconeDestacar, IconeLink, IconeParar, IconeTrazerDeVolta } from './paginaDosSons/iconesDosSons'
@@ -336,6 +336,8 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
   const [editando, setEditando] = useState<string | null>(null)
   const [importando, setImportando] = useState<string | null>(null)
   const [colandoLink, setColandoLink] = useState(false)
+  /** A categoria do último som do YouTube guardado: o próximo da mesma parte já nasce nela. */
+  const [ultimaPasta, setUltimaPasta] = useState<string | null>(null)
   const [recusas, setRecusas] = useState<string[]>([])
   const [arquivosDaMidia, setArquivosDaMidia] = useState<ArquivosDaMidia | null>(null)
   const arquivo = useRef<HTMLInputElement>(null)
@@ -488,10 +490,13 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
   const podeColarLink = !carregando && podeGravar && !cheia
 
   /** O som do YouTube entra na biblioteca; a frase da recusa volta ao formulário (o aviso da página fica atrás dele). */
-  const guardarLink = (novo: EfeitoNovo): string | null => {
-    const efeito = useBibliotecaDeSonsStore.getState().adicionarEfeito({ ...novo, parte })
+  const guardarLink = (novo: EfeitoNovo & LugarDoSom): string | null => {
+    const efeito = useBibliotecaDeSonsStore.getState().adicionarEfeito(novo)
     if (efeito === null) return `O som não entrou. ${impedimentoDaLoja() ?? `Confira o nome (1 a ${NOME_DE_SOM_MAX} caracteres) e o trecho.`}`
-    useToastStore.getState().push('info', `${efeito.nome} entrou em ${NOME_DA_PARTE[parte]}.`, AVISO_DE_IMPORTADO_MS, { chave: 'sons:importado' })
+    const categoria = categoriaQueServe(useBibliotecaDeSonsStore.getState().biblioteca, novo.pastaId, novo.parte)
+    useToastStore.getState().push('info', `${efeito.nome} entrou em ${NOME_DA_PARTE[novo.parte]}${categoria === null ? '' : `, na categoria ${categoria.nome}`}.`, AVISO_DE_IMPORTADO_MS, { chave: 'sons:importado' })
+    setUltimaPasta(novo.pastaId)
+    if (novo.parte !== parte) trocarDeParte(novo.parte)
     return null
   }
   // O porquê do Importar parado, logo abaixo dele. Lendo, quem diz é a mensagem no lugar da grade.
@@ -663,8 +668,8 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
         </p>
       )}
 
-      <Dialogo aberto={colandoLink} titulo="Som do YouTube" onFechar={() => setColandoLink(false)} pequeno>
-        {colandoLink && <ColarLinkDoYoutube motor={motor} onGuardar={guardarLink} onFechar={() => setColandoLink(false)} />}
+      <Dialogo aberto={colandoLink} titulo="Som do YouTube" onFechar={() => setColandoLink(false)} pequeno classe="lb-sons-yt-janela">
+        {colandoLink && <ColarLinkDoYoutube biblioteca={biblioteca} lugar={{ parte, pastaId: categoriaQueServe(biblioteca, ultimaPasta, parte)?.id ?? null }} motor={motor} onGuardar={guardarLink} onFechar={() => setColandoLink(false)} />}
       </Dialogo>
 
       <Dialogo aberto={efeitoEditado !== undefined} titulo="Editar som" onFechar={() => setEditando(null)} pequeno>

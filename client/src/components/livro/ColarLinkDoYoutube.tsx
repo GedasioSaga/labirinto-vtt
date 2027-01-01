@@ -1,9 +1,12 @@
 import { useEffect, useId, useState } from 'react'
 import type { MotivoDaRecusa, MotorAoVivo } from '../../lib/sons/aoVivo/motor'
-import { NOME_DE_SOM_MAX, VOLUME_DE_SOM_PADRAO, nomeDeSomLimpo, type EfeitoNovo, type FonteDoSom } from '../../lib/sons/biblioteca'
+import { NOME_DE_SOM_MAX, VOLUME_DE_SOM_PADRAO, nomeDeSomLimpo, type BibliotecaDeSons, type EfeitoNovo, type FonteDoSom, type ParteDosSons } from '../../lib/sons/biblioteca'
 import { lerLinkDoYoutube, segundosDoTempo, textoDoTempo } from '../../lib/sons/youtube/linkDoYoutube'
+import { useBibliotecaDeSonsStore } from '../../stores/bibliotecaDeSonsStore'
 import { Botao } from '../grimorio/Botao'
 import { CampoLiga } from '../grimorio/CampoLiga'
+import { impedimentoDaLoja } from './paginaDosSons/bibliotecaNaPagina'
+import { EscolhaDaCategoria, EscolhaDoTipo } from './paginaDosSons/OndeOSomMora'
 
 /*
  * "COLAR LINK" da aba Sons (Sistema 4, fatia F6): o mestre cola o link de um
@@ -34,21 +37,32 @@ function nomePadrao(video: string): string {
   return `YouTube ${video}`
 }
 
+/** Onde o som vai morar: a parte e a categoria dela (`null` = Sem categoria). */
+export interface LugarDoSom {
+  readonly parte: ParteDosSons
+  readonly pastaId: string | null
+}
+
 export interface ColarLinkDoYoutubeProps {
+  biblioteca: BibliotecaDeSons
+  /** O que já vem escolhido ao abrir. */
+  lugar: LugarDoSom
   /** Só a prova: tocar, parar e os eventos (na janela dos sons, o motor do app pelo fio). */
   motor: Pick<MotorAoVivo, 'assinar' | 'tocar' | 'parar'>
   /** Guarda na biblioteca; devolve a frase da recusa (`null` = entrou). */
-  onGuardar: (novo: EfeitoNovo) => string | null
+  onGuardar: (novo: EfeitoNovo & LugarDoSom) => string | null
   onFechar: () => void
 }
 
-export function ColarLinkDoYoutube({ motor, onGuardar, onFechar }: ColarLinkDoYoutubeProps) {
+export function ColarLinkDoYoutube({ biblioteca, lugar: deInicio, motor, onGuardar, onFechar }: ColarLinkDoYoutubeProps) {
   const [link, setLink] = useState('')
   const [julgarLink, setJulgarLink] = useState(false)
   const [nome, setNome] = useState('')
   const [comeco, setComeco] = useState('')
   const [fim, setFim] = useState('')
   const [loop, setLoop] = useState(false)
+  const [lugar, setLugar] = useState(deInicio)
+  const [novaCategoria, setNovaCategoria] = useState('')
   const [ouvindo, setOuvindo] = useState(false)
   const [recusa, setRecusa] = useState<string | null>(null)
   const idDoLink = useId()
@@ -89,6 +103,13 @@ export function ColarLinkDoYoutube({ motor, onGuardar, onFechar }: ColarLinkDoYo
     if (novo?.inicioS !== undefined && comeco.trim() === '') setComeco(textoDoTempo(novo.inicioS))
   }
 
+  // As categorias são de cada parte: a de antes não vai junto.
+  const mudarTipo = (parte: ParteDosSons) => {
+    if (parte === lugar.parte) return
+    setLugar({ parte, pastaId: null })
+    setNovaCategoria('')
+  }
+
   const ouvir = () => {
     if (ouvindo) {
       motor.parar(INSTANCIA_DA_PROVA_DO_YOUTUBE)
@@ -104,7 +125,14 @@ export function ColarLinkDoYoutube({ motor, onGuardar, onFechar }: ColarLinkDoYo
       setJulgarLink(true)
       return
     }
-    const motivo = onGuardar({ nome: nomeFinal, fonte, loop })
+    const { parte } = lugar
+    // Escreveu o nome da categoria e foi direto ao Guardar: ela nasce junto com o som.
+    const criada = novaCategoria.trim() === '' ? undefined : useBibliotecaDeSonsStore.getState().criarPasta(novaCategoria, parte)
+    if (criada === null) {
+      setRecusa(`A categoria não entrou. ${impedimentoDaLoja() ?? 'O máximo são 50 categorias nas duas partes.'}`)
+      return
+    }
+    const motivo = onGuardar({ nome: nomeFinal, fonte, loop, parte, pastaId: criada?.id ?? lugar.pastaId })
     if (motivo !== null) {
       setRecusa(motivo)
       return
@@ -183,6 +211,9 @@ export function ColarLinkDoYoutube({ motor, onGuardar, onFechar }: ColarLinkDoYo
           onChange={(evento) => setNome(evento.currentTarget.value)}
         />
       </div>
+
+      <EscolhaDoTipo parte={lugar.parte} onEscolher={mudarTipo} />
+      <EscolhaDaCategoria key={lugar.parte} biblioteca={biblioteca} parte={lugar.parte} pastaId={lugar.pastaId} onEscolher={(pastaId) => setLugar({ ...lugar, pastaId })} onImpedido={setRecusa} onEscrever={setNovaCategoria} />
 
       <div className="lb-sons-yt__trecho">
         <div className="gr-campo">
