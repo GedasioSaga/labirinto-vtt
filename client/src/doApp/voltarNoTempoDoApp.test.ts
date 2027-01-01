@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Ponto, PontoCriado, UltimaVolta } from '../lib/pontos/ponteDosPontos'
 import { contarAUltimaVolta, SALA_ABERTA, voltarNoTempo, type PortasDaVolta } from './voltarNoTempoDoApp'
 
@@ -40,6 +40,10 @@ function portasDeMentira(trocas: Partial<PortasDaVolta> = {}): { portas: PortasD
   }
   return { portas, diario }
 }
+
+// O dia do ponto sai sem o ano só no ano dele: com o relógio de verdade, estes textos mudaram na virada para 2027.
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 13, 12) }))
+afterAll(() => void vi.useRealTimers())
 
 describe('voltarNoTempo', () => {
   it('guarda o de agora, avisa o Lobby, marca a volta e só então reinicia', async () => {
