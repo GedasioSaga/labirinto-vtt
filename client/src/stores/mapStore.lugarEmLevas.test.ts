@@ -74,6 +74,6 @@ describe('o lugar pronto, a quadra e o bairro em levas', () => {
     store().undo()
     expect([store().map, store().proximaLeva()]).toEqual([doMestre, false])
     store().redo()
-    expect(store().map.lugares?.map((l) => store().lugarMexido(l.id))).toEqual([false, false])
+    expect(store().map.lugares?.map((l) => store().pecasMexidas(l.id))).toEqual([0, 0])
   })
 })

@@ -14,7 +14,7 @@ interface Props {
   readonly mudar: (muda: Partial<EscolhasDoLugar>) => void
 }
 
-export function EstadoELuz({ escolhas: { estado = 'funcionando', hora = 'dia' }, mudar }: Props) {
+function EstadoELuz({ escolhas: { estado = 'funcionando', hora = 'dia' }, mudar }: Props) {
   return (
     <>
       <Escolha rotulo="Estado" opcoes={ESTADOS} valor={estado} aoEscolher={(novo) => mudar({ estado: novo })} />

@@ -10,3 +10,6 @@ export function cameraDoCanvas(alvo: HTMLElement): Camera | null {
   if (partes === undefined || partes.length < 3 || partes.some((n) => !Number.isFinite(n)) || partes[2] <= 0) return null
   return { x: partes[0], y: partes[1], escala: partes[2] }
 }
+
+/** O canvas do mapa do mestre; `null` = ele ainda não está na tela. */
+export const canvasDoMestre = (): HTMLElement | null => document.querySelector<HTMLElement>('.lb-editor__canvas canvas[data-camera]')

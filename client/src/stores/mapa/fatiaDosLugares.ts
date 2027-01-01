@@ -3,9 +3,10 @@
  * `emPedacos` as peças entram uma leva por quadro (`passoEmLevas.ts`); quem chama as traz com `levarAoFim` (`levasNaTela.ts`).
  */
 import { camadasPresas } from '../../regras/lugares/cadeado'
-import { comOLugar, foiMexido, nomeNaPlaca, refeito, type LugarPosto } from '../../regras/lugares/montar'
+import { comOLugar, nomeNaPlaca, pecasMexidas, refeito, type LugarPosto } from '../../regras/lugares/montar'
 import { tirados } from '../../regras/lugares/quarteirao'
 import { trensNele } from '../../regras/lugares/tirar'
+import { trocado } from '../../regras/lugares/trocar'
 import { nomeEscrito } from '../../regras/lugares/vivos'
 import { naHoraDoLugar } from '../../regras/dieselpunk/noite'
 import { comANevascaDele } from '../../regras/frostpunk/nevasca'
@@ -22,8 +23,8 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
   /** Grava o lugar num passo do desfazer, com a hora que ele pediu à cena. */
   const gravar = ({ map, lugar, avisos }: LugarPosto, hora: EscolhasDoLugar['hora'], emPedacos: boolean | undefined): LugarFeito => {
     const daHora = naHoraDoLugar(map, temEstado(lugar.tipo) ? hora : undefined)
-    // O lugar com subsolo tem andares, e cada peça já vem com o dela.
-    withHistory(() => daHora.map, undefined, temEstado(lugar.tipo) ? 'cadaUmNoSeu' : undefined, emPedacos)
+    // Cada peça já vem com o andar dela, e refazer vale também com outro andar aberto na tela.
+    withHistory(() => daHora.map, undefined, 'cadaUmNoSeu', emPedacos)
     return { lugar, avisos: [...avisos, ...daHora.avisos] }
   }
   const novoId = (): string => crypto.randomUUID()
@@ -49,9 +50,17 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
       const nevando = comANevascaDele(posto.map, escolhas)
       return gravar({ ...posto, map: nevando.map, avisos: [...posto.avisos, ...nevando.avisos] }, escolhas.hora, emPedacos)
     },
-    lugarMexido: (id) => {
+    pecasMexidas: (id, soGente) => {
       const lugar = achar(id)
-      return lugar !== undefined && foiMexido(get().map, lugar)
+      return lugar === undefined ? 0 : pecasMexidas(get().map, lugar, soGente)
+    },
+    trocarLugar: (id, muda, zona) => {
+      const lugar = achar(id)
+      if (lugar === undefined || barrado(lugar.tipo)) return null
+      const feito = trocado(get().map, lugar, muda, novoId, zona)
+      if (feito === null) return 'precisaRefazer'
+      withHistory(() => feito.map, undefined, 'cadaUmNoSeu')
+      return { lugar: feito.lugar, avisos: [] }
     },
     refazerLugar: (id, muda, zona, emPedacos) => {
       acabarAsLevas()
@@ -101,8 +110,10 @@ export interface AcoesDosLugares {
   adiantarRefazer: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string) => void
   /** Põe o lugar no terreno livre mais perto de `alvo` (px de mundo), no andar em edição. `null` = o cadeado segurou. `zona` = a do Parque da cidade desta cena. */
   porLugar: (escolhas: EscolhasDoLugar, alvo: { readonly x: number; readonly y: number }, dados?: { readonly nome?: string; readonly zona?: string }, emPedacos?: boolean) => LugarFeito | 'semEspaco' | null
-  /** O mestre mudou ou apagou algo do que este lugar pôs? Refazer apagaria essas mudanças. */
-  lugarMexido: (id: string) => boolean
+  /** Quantas peças deste lugar o mestre mudou ou apagou: refazer apagaria essas mudanças. `soGente` = só as áreas de gente. `null` = não dá para contar. */
+  pecasMexidas: (id: string, soGente?: boolean) => number | null
+  /** Troca a cor ou a gente sem refazer: o que o mestre mexeu fica. `precisaRefazer` = a planta de hoje é outra. `null` = o cadeado segurou. */
+  trocarLugar: (id: string, muda: Partial<Pick<EscolhasDoLugar, 'cor' | 'gente'>>, zona?: string) => LugarFeito | 'precisaRefazer' | null
   /** `comGente` = há jogador num trem das linhas dele: nada muda, e o aviso da tela oferece tirá-los. */
   refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string, emPedacos?: boolean) => LugarFeito | 'semEspaco' | 'comGente' | null
   /** Põe mais uma leva do passo que entra em pedaços. `false` = não falta nenhuma. */

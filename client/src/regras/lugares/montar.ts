@@ -91,13 +91,15 @@ export function virarPonto({ largura, altura }: Pick<PlantaDoLugar, 'largura' | 
   return entrada === 3 ? [y, largura - x] : [x, y]
 }
 
-interface Feito {
+export interface Feito {
   readonly map: MapData
   readonly lugar: LugarNoMapa
 }
 
 /** O que o lugar novo herda do que estava ali. */
 interface Herdado {
+  /** O mesmo número: o cartão aberto na tela continua sendo o deste lugar. */
+  readonly id?: string
   readonly nome?: string
   readonly zona?: string
   /** Está na beira do mar do mapa: a faixa de mar da planta fica de fora. */
@@ -253,6 +255,9 @@ export interface LugarPosto {
 
 export const SEM_ESPACO = 'Não há espaço para este lugar neste mapa, e ele já está do maior tamanho.'
 export const O_MAPA_CRESCEU = 'Não havia terreno livre deste tamanho, então o mapa cresceu para caber.'
+export const FOI_PARA_O_LADO = 'Não cabia mais ali, e foi para o terreno livre mais perto.'
+/** Quanto o meio do lugar pode andar ao refazer, em casas, sem a tela avisar. */
+const ANDAR_SEM_AVISO = 2
 export const O_TREM_NAO_COUBE = 'O trem do lugar ficou de fora: a linha dele já está ocupada.'
 
 /** O que o mestre pediu e a planta não conseguiu cumprir. */
@@ -295,63 +300,91 @@ const DO_JOGO: Readonly<Partial<Record<TipoDePecaDoLugar, readonly string[]>>> =
 
 /** O que se compara de uma peça: tudo o que o mestre muda nela. Fora o id e os que apontam para ele, e a porta aberta ou fechada, que muda jogando. */
 function semOsIds(peca: object, tipo: TipoDePecaDoLugar): object {
-  const { id: _id, sala: _sala, regionId: _daSala, door, zona: _zona, corrida, ...todos } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
+  const { id: _id, sala: _sala, regionId: _daSala, door, zona, corrida, ...todos } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
   const resto = Object.fromEntries(Object.entries(todos).filter(([campo]) => DO_JOGO[tipo]?.includes(campo) !== true))
   if (Array.isArray(resto.vagoes)) resto.vagoes = resto.vagoes.map((v: unknown) => (isRecord(v) ? { ...v, id: undefined } : v))
   const sem = (ficha: unknown, campo: string): unknown => (isRecord(ficha) ? Object.fromEntries(Object.entries(ficha).filter(([qual]) => qual !== campo)) : undefined)
+  // A zona é a do Parque da cidade, que muda sem ninguém mexer no lugar: só a que não caberia ali é escolha do mestre.
+  const deOutroUso = tipo === 'gente' && resto.fazer !== 'passeia' ? { zona } : {}
   // Cada largada deixa pronto o sorteio da seguinte: correr não é mexer na pista.
-  return { ...resto, door: sem(door, 'open'), corrida: sem(corrida, 'semente') }
+  return { ...resto, ...deOutroUso, door: sem(door, 'open'), corrida: sem(corrida, 'semente') }
 }
 
-/** Os campos sempre na mesma ordem: abrir o arquivo pode trocar a deles. */
-const emOrdem = (_campo: string, valor: unknown): unknown => (isRecord(valor) ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => (a < b ? -1 : 1))) : valor)
+/** Os campos sempre na mesma ordem, porque abrir o arquivo pode trocar a deles, e os números sem a poeira da conta. */
+const emOrdem = (_campo: string, valor: unknown): unknown =>
+  isRecord(valor) ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => (a < b ? -1 : 1))) : typeof valor === 'number' ? Math.round(valor * 100) / 100 : valor
 
-/** O mestre mexeu no que o lugar pôs? Compara, campo por campo, com o que a mesma planta faria no mesmo canto. */
-export function foiMexido(map: MapData, lugar: LugarNoMapa): boolean {
+/** Acha cada peça da lista do lugar no mapa; `undefined` = ela não está mais lá. */
+export function achadorDePecas(m: MapData): (peca: PecaDoLugar) => { readonly id: string } | undefined {
+  const porTipo: Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> = { chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [], escada: m.stairs, plataforma: m.plataformas ?? [], trilho: m.trilhos ?? [], trem: m.trens ?? [] }
+  const achadas = new Map(PECAS_DO_LUGAR.map((qual) => [qual, new Map(porTipo[qual].map((peca) => [peca.id, peca]))]))
+  return ({ tipo, id }) => achadas.get(tipo)?.get(id)
+}
+
+/** O lugar levantado de novo no mesmo canto de um mapa vazio, com outras escolhas ou com as mesmas: é com ele que se compara o que está no mapa. */
+export function deNovo(map: MapData, lugar: LugarNoMapa, muda: Partial<EscolhasDoLugar> = {}, zona?: string): Feito {
   let n = 0
   const limpo = createEmptyMap('lugar', '', map.width, map.height, map.grid)
-  const { x, y, largura, altura, id, pecas, piso = 0, noMar } = lugar
-  const escolhas = soAsEscolhas(lugar)
-  const igual = levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar), ...(noMar === true ? { noMar } : {}) }, () => `n${(n += 1)}`)
-  if (igual.lugar.pecas.length !== pecas.length || igual.lugar.largura !== largura || igual.lugar.altura !== altura) return true
-  // O letreiro de um lugar posto antes de 31/12/2026 não tem a tinta do lugar: não foi o mestre que a tirou.
-  const semTinta = map.props.some((p) => p.id === lugar.placa && p.mobiliaCor === undefined)
-  const traco = (m: MapData, lista: readonly PecaDoLugar[]): string => {
-    const porTipo: Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> = { chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [], escada: m.stairs, plataforma: m.plataformas ?? [], trilho: m.trilhos ?? [], trem: m.trens ?? [] }
-    const achadas = new Map(PECAS_DO_LUGAR.map((qual) => [qual, new Map(porTipo[qual].map((peca) => [peca.id, peca]))]))
-    return JSON.stringify(lista.map((p) => {
-      const peca = achadas.get(p.tipo)?.get(p.id)
-      if (peca === undefined) return null
-      return semOsIds(semTinta && (p.id === lugar.placa || p.id === igual.lugar.placa) ? { ...peca, mobiliaCor: undefined } : peca, p.tipo)
-    }), emOrdem)
-  }
-  if (traco(map, pecas) !== traco(igual.map, igual.lugar.pecas)) return true
-  // A zona é a do Parque da cidade, que muda sem ninguém mexer no lugar: só a que não caberia ali é escolha do mestre.
-  const daqui = new Set(pecas.map((p) => p.id))
-  return (map.gente ?? []).some((area) => daqui.has(area.id) && area.zona !== undefined && area.fazer !== 'passeia')
+  const { x, y, id, piso = 0, noMar } = lugar
+  const escolhas = soAsEscolhas({ ...lugar, ...muda })
+  return levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar), ...(noMar === true ? { noMar } : {}), ...(zona === undefined ? {} : { zona }) }, () => `n${(n += 1)}`)
 }
+
+/** Quantas peças do lugar estão diferentes das de `igual`, campo por campo, ou saíram do mapa; `null` = não há como casar umas com as outras. */
+export function mexidasEntre(map: MapData, { pecas, placa }: LugarNoMapa, igual: Feito, conta: (peca: PecaDoLugar) => boolean = () => true): number | null {
+  const novas = igual.lugar.pecas
+  if (novas.length !== pecas.length || novas.some((p, i) => p.tipo !== pecas[i].tipo)) return null
+  // O letreiro de um lugar posto antes de 31/12/2026 não tem a tinta do lugar: não foi o mestre que a tirou.
+  const semTinta = map.props.some((p) => p.id === placa && p.mobiliaCor === undefined)
+  const leitor = (m: MapData, daPlaca: string | undefined): ((p: PecaDoLugar) => string) => {
+    const achar = achadorDePecas(m)
+    return (p) => {
+      const peca = achar(p)
+      return peca === undefined ? '' : JSON.stringify(semOsIds(semTinta && p.id === daPlaca ? { ...peca, mobiliaCor: undefined } : peca, p.tipo), emOrdem)
+    }
+  }
+  const [daqui, deLa] = [leitor(map, placa), leitor(igual.map, igual.lugar.placa)]
+  return pecas.filter((p, i) => conta(p) && daqui(p) !== deLa(novas[i])).length
+}
+
+/** Quantas peças do lugar o mestre mudou ou apagou (`soGente` = só as áreas de gente). `null` = a planta de hoje é outra, e não dá para contar. */
+export function pecasMexidas(map: MapData, lugar: LugarNoMapa, soGente = false): number | null {
+  const igual = deNovo(map, lugar)
+  if (igual.lugar.largura !== lugar.largura || igual.lugar.altura !== lugar.altura) return null
+  return mexidasEntre(map, lugar, igual, (p) => !soGente || p.tipo === 'gente')
+}
+
+/** O mestre mexeu no que o lugar pôs? */
+export const foiMexido = (map: MapData, lugar: LugarNoMapa): boolean => pecasMexidas(map, lugar) !== 0
 
 /** O mestre mexeu nele ou lhe deu outro nome: trocar este lugar por outro apagaria o que ele fez. */
 export const temAMaoDoMestre = (map: MapData, lugar: LugarNoMapa): boolean => foiMexido(map, lugar) || nomeNaPlaca(map, lugar) !== nomeDoLugar(lugar.tipo, lugar.semente)
 
-/** O lugar de novo no mesmo terreno, com outras escolhas. O que não cabe mais ali procura o livre mais perto. */
-export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>, novoId: () => string, zona?: string): LugarPosto | null {
-  const antes = map.lugares?.find((l) => l.id === id)
+/** O lugar de novo no mesmo terreno, com outras escolhas; o que não cabe mais ali procura o livre mais perto. Com `onde`, no canto que o mestre apontou (em casas). */
+export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>, novoId: () => string, zona?: string, onde?: { readonly em: Ponto; readonly noMar?: boolean }): LugarPosto | null {
+  const vez = (map.lugares ?? []).findIndex((l) => l.id === id)
+  const antes = map.lugares?.[vez]
   if (antes === undefined) return null
   const escolhas = soAsEscolhas({ ...antes, ...muda })
   const nome = nomeNaPlaca(map, antes)
   const linhas = antes.pecas.filter((p) => p.tipo === 'trilho').map((p) => p.id)
-  const dados: Herdado = { chaoDeAntes: map.floor, ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }), ...(linhas.length === 0 ? {} : { linhas }) }
+  const dados: Herdado = { id, chaoDeAntes: map.floor, ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }), ...(linhas.length === 0 ? {} : { linhas }) }
   const [largura, altura] = ladosDoLugar(plantaDoLugar(escolhas), escolhas.entrada).map((lado) => lado * map.grid)
   // A praia que está na beira do mar só fica no mesmo terreno do mesmo jeito: menor ou virada, a faixa dela sairia da água.
   const naBeira = antes.noMar === true && escolhas.tipo === antes.tipo
-  const noMesmo = largura <= antes.largura && altura <= antes.altura && (antes.noMar !== true || (naBeira && escolhas.tamanho === antes.tamanho && escolhas.entrada === antes.entrada))
+  const noMesmo = onde === undefined && largura <= antes.largura && altura <= antes.altura && (antes.noMar !== true || (naBeira && escolhas.tamanho === antes.tamanho && escolhas.entrada === antes.entrada))
+  const [meioX, meioY] = [antes.x + antes.largura / 2, antes.y + antes.altura / 2]
   // Cabendo no terreno que já é dele, fica ali, ainda que o mestre tenha posto algo por cima; o quarteirão aberto continua dele.
-  const em: Ponto = [Math.round((antes.x + (antes.largura - largura) / 2) / map.grid), Math.round((antes.y + (antes.altura - altura) / 2) / map.grid)]
   const posto = noMesmo
-    ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em }, novoId, { ...dados, ...(naBeira ? { noMar: true } : {}) })
-    : comOLugar(tirados(map, [antes]), antes.piso ?? 0, escolhas, { alvo: { x: antes.x + antes.largura / 2, y: antes.y + antes.altura / 2 } }, novoId, dados)
-  if (posto === null || (antes.daCidade !== true && antes.abriu === undefined)) return posto
+    ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em: [Math.round((meioX - largura / 2) / map.grid), Math.round((meioY - altura / 2) / map.grid)] }, novoId, { ...dados, ...(naBeira ? { noMar: true } : {}) })
+    : comOLugar(tirados(map, [antes]), antes.piso ?? 0, escolhas, onde === undefined ? { alvo: { x: meioX, y: meioY } } : { em: onde.em }, novoId, { ...dados, ...(onde?.noMar === true ? { noMar: true } : {}) })
+  if (posto === null) return null
   const lugar: LugarNoMapa = { ...posto.lugar, ...(antes.daCidade === true ? { daCidade: true } : {}), ...(noMesmo && antes.abriu !== undefined ? { abriu: antes.abriu } : {}) }
-  return { ...posto, lugar, map: { ...posto.map, lugares: (posto.map.lugares ?? []).map((l) => (l.id === lugar.id ? lugar : l)) } }
+  const andou = Math.hypot(lugar.x + lugar.largura / 2 - meioX, lugar.y + lugar.altura / 2 - meioY) > ANDAR_SEM_AVISO * map.grid
+  const outros = (posto.map.lugares ?? []).filter((l) => l.id !== id)
+  return {
+    lugar,
+    map: { ...posto.map, lugares: [...outros.slice(0, vez), lugar, ...outros.slice(vez)] },
+    avisos: [...(onde === undefined && andou && !posto.avisos.includes(O_MAPA_CRESCEU) ? [FOI_PARA_O_LADO] : []), ...posto.avisos],
+  }
 }

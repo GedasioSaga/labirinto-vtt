@@ -11,6 +11,12 @@ interface FerramentaDosLugares {
   readonly escolhas: EscolhasDoLugar
   /** O nome que ele escreveu; vazio = o que a semente der. */
   readonly nome: string
+  /** O lugar do mapa com o cartão aberto na lista. */
+  readonly escolhido: string | null
+  /** O que aconteceu no último gesto, embaixo dos botões. */
+  readonly recado: string
+  readonly escolher: (id: string | null) => void
+  readonly dizer: (recado: string) => void
   readonly abrirCom: (tipo: TipoDeLugar) => void
   readonly mudar: (muda: Partial<EscolhasDoLugar>) => void
   readonly nomear: (nome: string) => void
@@ -21,6 +27,10 @@ export const useFerramentaDosLugares = create<FerramentaDosLugares>()((set) => (
   pedido: 0,
   escolhas: { tipo: 'parque', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: sortear() },
   nome: '',
+  escolhido: null,
+  recado: '',
+  escolher: (escolhido) => set({ escolhido }),
+  dizer: (recado) => set({ recado }),
   abrirCom: (tipo) => set((s) => ({ pedido: s.pedido + 1, escolhas: { ...s.escolhas, tipo } })),
   mudar: (muda) => set((s) => ({ escolhas: { ...s.escolhas, ...muda } })),
   nomear: (nome) => set({ nome }),
