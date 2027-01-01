@@ -10,7 +10,7 @@ ao lado do que existe, e os botões antigos só saem na última.
 | B | A conta pura em `client/src/regras/construtor/`, igual ao protótipo, e a cidade de hoje entrando e saindo dela | feito |
 | C1 | O chão da ferramenta, sem tela: arquivo (formato 82), o desenho do que o mapa não sabia guardar, a conta no worker, os gestos e a seleção na store | feito |
 | C2 | A ferramenta Cidade vira o Construtor: barra, gavetas, ficha, barrinha, alças, rascunho do gesto; os nomes que a jogadora conhece | feito |
-| C3 | O uso: cada ferramenta do Construtor usada com a mão, a gaveta mais baixa, a pintura do meio da vista para fora | em obra |
+| C3 | O uso: cada ferramenta do Construtor usada com a mão, a gaveta mais baixa, a pintura do meio da vista para fora | feito |
 | D | A gente: moradores, ofícios, horários, lojas e NPC na mesma ficha; gente na rua; Vistas | |
 | E | Água e muros por pontos: rio, lago, cais, quebra-mar e muralha, com ponte e portão sozinhos | |
 | F | Cidade pronta: todos os tipos e formatos de hoje como ponto de partida, editáveis depois | |
