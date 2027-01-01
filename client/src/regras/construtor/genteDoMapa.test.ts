@@ -8,16 +8,20 @@ import type { CasaLeve } from '../../types/mapa/cidade'
 import type { Cidade as CidadeDaPopulacao } from '../../types/populacao'
 import { comBairro, mapaDeCapim } from '../cidade/cidadeGrande.testkit'
 import { N } from '../cidade/modelos'
-import { comQuemMora, familiasDaZona } from '../cidade/quemMora'
+import { comQuemMora, familiasDaZona, moradoresDaCasa } from '../cidade/quemMora'
 import { mudarPessoaDaCidade } from '../populacao/mudadoNoCenso'
 import { continuarRuas } from './bairro'
 import { crescer } from './casas'
 import { abrirDoMapa } from './combinar'
-import { contarAGente, quemMora } from './genteDoMapa'
+import type { Morador } from './gente'
+import { contarAGente, fichaQueVale, quemMora } from './genteDoMapa'
 import type { GestoDoConstrutor } from './gestos'
+import { copiarTudo } from './levar'
 import { fazerNoLugar } from './noLugar'
 import { paraHoje } from './paraHoje'
 import { ateOFim } from './prontas'
+import type { Zona } from './tipos'
+import { lojaDaCasa } from './vestir'
 
 const ZONA = 'z-cais'
 const zona = (moradores: number): CidadeDaPopulacao['zonas'][number] => ({ id: ZONA, nome: 'Cais', uso: 'moradia', padrao: 'medio', moradores })
@@ -42,14 +46,67 @@ const fez = (map: MapData, cidades: readonly CidadeDaPopulacao[], gesto: GestoDo
   expect(frase, gesto.tipo).toBeNull()
   return depois
 }
-/** O nome de quem mora na casa, como a ficha mostra. */
-const nomes = (map: MapData, cidades: readonly CidadeDaPopulacao[], casa: number): readonly string[] => {
+const gente = (map: MapData, cidades: readonly CidadeDaPopulacao[], casa: number): readonly Morador[] => {
   const { cidade } = ateOFim(abrirDoMapa(map, cidades))
-  return quemMora(cidade, { map, cidades }, cidade.exige('casas', casa)).map((p) => p.nome)
+  return quemMora(cidade, { map, cidades }, cidade.exige('casas', casa))
 }
+/** O nome de quem mora na casa, como a ficha mostra. */
+const nomes = (map: MapData, cidades: readonly CidadeDaPopulacao[], casa: number): readonly string[] => gente(map, cidades, casa).map((p) => p.nome)
+/** O canto fora do bairro, onde cabe uma casa. */
+const LA_FORA = [3, 3] as const // as const: um par de números
 const semConstrutor = ({ cidade, ...map }: MapData): unknown => ({ ...map, cidade: { ...cidade, construtor: undefined } })
 
+/** O mapa com este número no bairro e esta gente guardada pelo Construtor. */
+function comoFoiGravado(map: MapData, porCasa: number, gente: Zona['gente']): MapData {
+  const { cidade } = map
+  if (cidade?.construtor === undefined) throw new Error('esperava o Construtor no mapa')
+  const { dados } = cidade.construtor
+  const zonas = dados.tabelas.zonas.map((z) => (z.id === BAIRRO ? { ...z, gente } : z))
+  return { ...map, cidade: { ...cidade, bairros: cidade.bairros.map((b) => (b.id === BAIRRO ? { ...b, quemMora: { zona: ZONA, porCasa } } : b)), construtor: { ...cidade.construtor, dados: { ...dados, tabelas: { ...dados.tabelas, zonas } } } } }
+}
+
 describe('o bairro ligado à População', () => {
+  it('o número por casa que o mapa de antes guardou não manda em ninguém, e o pedido dele vale até a zona contar outro', () => {
+    const cidades = [vila(900)]
+    const aberto = ateOFim(abrirDoMapa(ligado, cidades))
+    const gravado = paraHoje(ligado, aberto, aberto.cidade).map
+    const comSeis = familiasDaZona(comQuemMora(deAntes, BAIRRO, { zona: ZONA, porCasa: 6 }), zona(900))
+    for (const deAntigamente of [{ porCasa: [4, 4] as const }, null]) { // as const: o par [menos, mais]
+      const velho = comoFoiGravado(gravado, 6, deAntigamente)
+      expect(familiasDaZona(velho, zona(900))).toEqual(comSeis)
+      expect(fichaQueVale({ map: velho, cidades }, { id: BAIRRO, tipo: 'simples', gente: deAntigamente }).porCasa).toEqual([6, 6])
+    }
+    const pediu = fez(ligado, cidades, { tipo: 'mudarGente', id: BAIRRO, partes: { porCasa: [2, 2] } })
+    const guardada = pediu.cidade?.construtor?.dados.tabelas.zonas.find((z) => z.id === BAIRRO)?.gente ?? null
+    expect(fichaQueVale({ map: pediu, cidades }, { id: BAIRRO, tipo: 'simples', gente: guardada }).porCasa).toEqual([2, 2])
+    expect(familiasDaZona(comoFoiGravado(pediu, 6, guardada), zona(900))).toEqual(comSeis)
+  })
+
+  it('a casa levada para fora do bairro leva junto quem o grupo conhece, e a ferraria posta numa casa ganha o ferreiro', () => {
+    const familias = [...familiasDaZona(ligado, zona(900))].filter(([, f]) => f.length === 3)
+    const medida = new Map([...ateOFim(abrirDoMapa(ligado)).cidade.mesa.t.casas.values()].map((c) => [c.id, c.w * c.d]))
+    const [[casa, familia], [outra]] = familias.sort(([a], [b]) => (medida.get(a) ?? 0) - (medida.get(b) ?? 0))
+    const cidades: readonly CidadeDaPopulacao[] = [{ ...vila(900), consultados: [{ zona: ZONA, n: familia[1], oficio: 'lavadeira', memorias: [], desde: 1, vista: 1 }] }]
+    const levada = fez(ligado, cidades, { tipo: 'moverCasa', id: casa, em: LA_FORA, solta: true })
+    expect(ateOFim(abrirDoMapa(levada, cidades)).cidade.exige('casas', casa).zona).not.toBe(BAIRRO)
+    for (const map of [levada, fez(levada, cidades, { tipo: 'refazerBairro', id: BAIRRO })]) {
+      expect(familiasDaZona(map, zona(900)).get(casa)).toEqual(familia)
+      expect(nomes(map, cidades, casa)).toEqual(nomes(ligado, cidades, casa))
+    }
+
+    const conta = (map: MapData) => contarAGente(ateOFim(abrirDoMapa(map, cidades)).cidade, { map, cidades })
+    const ferreiros = (map: MapData): number => new Map(conta(map).faltam).get('ferreiro') ?? 0
+    const comFerraria = fez(ligado, cidades, { tipo: 'mudarCasa', id: outra, partes: { loja: 'ferraria' } })
+    expect(ferreiros(ligado)).toBeGreaterThan(0)
+    expect(ferreiros(comFerraria)).toBe(ferreiros(ligado) - 1)
+    expect(gente(comFerraria, cidades, outra).map((p) => p.nome)).toEqual(nomes(ligado, cidades, outra))
+    const leve = comFerraria.cidade?.casas.find((c) => c[N] === outra)
+    if (leve === undefined) throw new Error('esperava a casa no mapa')
+    expect(moradoresDaCasa(comFerraria, { sessao: 1, cidades: [...cidades] }, leve)).toMatchObject({ tipo: 'familia', pessoas: [{ oficio: expect.stringMatching(/^ferreir[oa]$/) }, {}, {}] })
+    // O ofício que o catálogo não conhece também é trabalho: na vista Ofício, casa com gente nunca fica sem ninguém.
+    expect(conta(ligado).porCasa.filter(([, quantos, onde]) => quantos > 0 && onde === null)).toEqual([])
+  })
+
   it('abrir não troca ninguém de casa, e refazer o bairro deixa quem o grupo conhece onde mora, com o nome e a memória', () => {
     const antes = familiasDaZona(ligado, zona(900))
     const casas = [...antes].filter(([, familia]) => familia.length === 3)
@@ -108,6 +165,30 @@ describe('o bairro ligado à População', () => {
 })
 
 describe('o bairro sem zona', () => {
+  it('quem foi levado não nasce de novo na casa de origem, e outra aparência ou uma cópia da casa não repete nem troca as pessoas', () => {
+    const aberto = ateOFim(abrirDoMapa(deAntes))
+    const [a, b] = [...aberto.cidade.mesa.t.casas.values()].filter((c) => quemMora(aberto.cidade, { map: deAntes, cidades: [] }, c).length > 2).map((c) => c.id)
+    const quantos = gente(deAntes, [], a).length
+    const foi = fez(deAntes, [], { tipo: 'levarMorador', casa: a, chave: String(quantos - 1), para: b })
+    const mexida = fez(fez(foi, [], { tipo: 'porMorador', casa: a, quanto: -1 }), [], { tipo: 'porMorador', casa: a, quanto: 2 })
+    const voltou = fez(mexida, [], { tipo: 'levarMorador', casa: b, chave: `${a}.${quantos - 1}`, para: a })
+    for (const [map, em] of [[mexida, quantos], [voltou, quantos + 1]] as const) { // as const: o mapa e quantos moram
+      expect(gente(map, [], a)).toHaveLength(em)
+      const todos = [a, b].flatMap((casa) => gente(map, [], casa).map((p) => p.chave ?? `${casa}.${p.k}`))
+      expect(new Set(todos).size).toBe(todos.length)
+    }
+
+    const casa = aberto.cidade.exige('casas', a)
+    const outraCara = fez(deAntes, [], { tipo: 'mudarCasa', id: a, partes: { semente: casa.semente + 1, pessoas: { semente: casa.semente } } })
+    expect(nomes(outraCara, [], a)).toEqual(nomes(deAntes, [], a))
+
+    const colada = fazerNoLugar(aberto.cidade, deAntes, { tipo: 'colar', em: LA_FORA }, copiarTudo(aberto.cidade, [{ tabela: 'casas', id: a }])).feito
+    if (!colada.ok) throw new Error(colada.frase)
+    const copia = aberto.cidade.exige('casas', colada.valor[0].id)
+    expect(lojaDaCasa(copia)).toBe(lojaDaCasa(casa))
+    expect(quemMora(aberto.cidade, { map: deAntes, cidades: [] }, copia).map((p) => p.nome)).not.toEqual(nomes(deAntes, [], a))
+  })
+
   it('a pessoa mudada continua a mesma depois de levar e de trazer de volta, e o placar soma igual', () => {
     const aberto = ateOFim(abrirDoMapa(deAntes))
     const [a, b] = [...aberto.cidade.mesa.t.casas.values()].filter((c) => quemMora(aberto.cidade, { map: deAntes, cidades: [] }, c).length > 1).map((c) => c.id)

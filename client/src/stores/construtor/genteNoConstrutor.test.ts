@@ -9,9 +9,10 @@ import type { Casa } from '../../regras/construtor/tipos'
 import { pessoaDoCenso } from '../../regras/populacao/censo'
 import { useAdventureStore } from '../adventureStore'
 import { useMapStore } from '../mapStore'
+import { useTelaDaLojaStore } from '../telaDaLojaStore'
 import { useConstrutorStore } from './construtorStore'
 import { fazerNoConstrutor, genteDoConstrutor } from './fazerNoConstrutor'
-import { apagarNpc, copiarNpc, deOndeVem, moverNpc, mudarQuemMora, porNpcAqui } from './genteDaTela'
+import { abrirALoja, apagarNpc, copiarNpc, deOndeVem, moverNpc, mudarQuemMora, porNpcAqui } from './genteDaTela'
 import { olharDeAgora } from './gestosDaTela'
 import { useMaoDoConstrutor } from './maoDoConstrutor'
 
@@ -88,6 +89,47 @@ it('no bairro ligado à População, o nome mudado na casa é o do Censo, e o Ct
   expect([nomes(casa)[0], noCenso()]).toEqual([pessoa.nome, pessoa.nome])
   expect(ctrl('y')).toBe(true)
   expect(noCenso()).toBe('Rosa do Cais')
+})
+
+it('sem abrir a ferramenta, a régua do cartão de antes não solta quem o grupo conhece nem a gente da rua, e a dona da loja guarda o ofício ao mudar de nome', () => {
+  const populacao = useAdventureStore.getState()
+  const cidadeId = populacao.criarCidade({ nome: 'Vila', semente: 'maré', epoca: 'medieval', moradores: 900 }) ?? ''
+  populacao.criarZona(cidadeId, { nome: 'Cais', uso: 'moradia', padrao: 'medio' })
+  const zona = useAdventureStore.getState().adventure?.populacao?.cidades[0].zonas[0].id ?? ''
+  fazerNoConstrutor({ tipo: 'ligarAZona', id: bairro(), zona, porCasa: 3 })
+  fazerNoConstrutor({ tipo: 'genteNaRua', id: bairro(), quanta: 40 })
+  const [casa, daLoja] = casas().filter((c) => gente(c).length === 3)
+  const n = numeroNoCenso(chaveDoMorador(gente(casa)[2])) ?? -1
+  expect(populacao.consultarPessoa(cidadeId, { zona, n })).toMatchObject({ ok: true, nova: true })
+
+  fazerNoConstrutor({ tipo: 'mudarGente', id: bairro(), partes: { porCasa: [2, 2] } })
+  expect(gente(casa).map(chaveDoMorador)).toContain(`z${n}`)
+  expect(gente(daLoja)).toHaveLength(2)
+  expect(useMapStore.getState().map.gente).toMatchObject([{ zona }])
+
+  fazerNoConstrutor({ tipo: 'mudarCasa', id: daLoja.id, partes: { loja: 'ferraria' } })
+  const [dona] = gente(daLoja)
+  expect(dona.oficio).toBe('ferreiro')
+  mudarQuemMora(daLoja, dona, { nome: 'Rosa do Cais' })
+  expect(gente(daLoja)[0]).toMatchObject({ nome: 'Rosa do Cais', oficio: 'ferreiro' })
+})
+
+it('a loja nasce na porta, anda com a casa e é sempre a mesma, um Ctrl+Z cada', () => {
+  const [{ id }] = casas()
+  const casa = (): Casa => casas().find((c) => c.id === id) ?? casas()[0]
+  const pinos = () => useMapStore.getState().map.pins
+  umPasso(() => abrirALoja(casa()), () => expect(pinos()).toMatchObject([{ secret: true, loja: [] }]))
+  const [pino] = pinos()
+  expect(useTelaDaLojaStore.getState().pinId).toBe(pino.id)
+  const longe = (): number => Math.hypot(pinos()[0].x / 50 - casa().x, pinos()[0].y / 50 - casa().y)
+  const naPorta = longe()
+  umPasso(() => fazerNoConstrutor({ tipo: 'moverCasa', id, em: [75, 30], giro: 1, solta: true }), () => {
+    expect(casa().x).toBeCloseTo(75, 1)
+    expect(longe()).toBeCloseTo(naPorta, 5)
+  })
+  const quantos = passos()
+  abrirALoja(casa())
+  expect([pinos().length, useTelaDaLojaStore.getState().pinId, passos()]).toEqual([1, pino.id, quantos])
 })
 
 it('o NPC solto se põe, se move, se copia e se apaga, um Ctrl+Z cada, e nasce sem nome para os jogadores', () => {

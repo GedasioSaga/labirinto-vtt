@@ -2,7 +2,7 @@
  * A GENTE DA CIDADE NO FIO: duas mesas iguais, uma com moradores, ofícios, horários, riqueza, perigo, personagens nas casas, gente marcada nas ruas
  * e a loja secreta, e a outra sem nada disso. A jogadora e a TV da mesa recebem exatamente as mesmas mensagens das duas.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { alternarOlhoDosJogadores } from '../lib/camadas/estado'
 import { buildPin } from '../lib/mapFactory'
 import type { Figurante } from '../lib/vida/tipos'
@@ -14,10 +14,12 @@ import { fazerNoLugar } from '../regras/construtor/noLugar'
 import { paraHoje } from '../regras/construtor/paraHoje'
 import { ateOFim } from '../regras/construtor/prontas'
 import { lojaNova } from '../regras/loja/regrasDoPino'
+import { useMapStore } from '../stores/mapStore'
 import type { MapData, Token } from '../types/map'
 import type { Cidade as CidadeDaPopulacao } from '../types/populacao'
 import { createHostSession } from './hostSession'
 import type { HostMessage } from './protocol'
+import { criarBancada, semAventura } from './visaoDeTeste/visaoDeTeste.fixture'
 
 const G = 64
 const RAIO = 10 * G
@@ -86,6 +88,9 @@ function noFio(map: MapData, { gente = [], npcs = [] }: { readonly gente?: reado
   return [...entrada, ...patches, ...daTv, ...andando].map((o) => ({ para: o.clientId, msg: o.msg }))
 }
 
+/** O que nunca pode estar no que ela recebe. */
+const SEGREDOS = [ZILDA, 'Rosa do Cais', 'deve dinheiro', 'Viu o navio', ZONA, 'pin_loja', '"construtor"', '"quemMora"', '"npcs"', '"familia"', `bairro-${BAIRRO}`]
+
 describe('a gente da cidade fica com o mestre', () => {
   it.each<readonly [string, (map: MapData) => MapData]>([
     ['casa vista e casa não vista', (map) => map],
@@ -98,7 +103,24 @@ describe('a gente da cidade fica com o mestre', () => {
     expect(com.length).toBeGreaterThan(3)
     expect(com).toEqual(sem)
     const fio = JSON.stringify(com)
-    for (const segredo of [ZILDA, 'Rosa do Cais', 'deve dinheiro', 'Viu o navio', ZONA, 'pin_loja', '"construtor"', '"quemMora"', '"npcs"', '"familia"', `bairro-${BAIRRO}`]) expect(fio, segredo).not.toContain(segredo)
+    for (const segredo of SEGREDOS) expect(fio, segredo).not.toContain(segredo)
+  })
+
+  it('a janela da Visão de jogador recebe o mesmo mapa com e sem ela', async () => {
+    const naJanela = async (map: MapData): Promise<MapData | null> => {
+      semAventura()
+      useMapStore.getState().loadMap({ ...map, tokens: [ficha('ana', PASSOS[1])] })
+      const { controlador, jogarCom } = criarBancada()
+      const janela = await jogarCom('ana')
+      await vi.waitFor(() => expect(janela.conexao().getState().map?.cidade).toBeDefined())
+      const recebido = janela.conexao().getState().map
+      controlador.fechar()
+      return recebido
+    }
+    const com = await naJanela(comGente)
+    expect(com?.cidade?.casas.length).toBeGreaterThan(0)
+    expect(com).toEqual(await naJanela(semGente))
+    for (const segredo of SEGREDOS) expect(JSON.stringify(com), segredo).not.toContain(segredo)
   })
 
   it('quem anda na rua chega só de perto, sem dizer de que bairro é, e o NPC solto só à vista e sem o nome', () => {
