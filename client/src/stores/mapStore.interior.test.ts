@@ -57,6 +57,28 @@ describe('interior: Trocar e Desfazer', () => {
     s().undo()
     expect(s().map).toEqual(antes)
   })
+
+  it('o móvel que o mestre arrastou ou girou fica no Outro, e os novos desviam dele; a sala que andou inteira não segura nenhum', () => {
+    const mexer = (muda: (p: Prop) => Prop): void => useMapStore.setState(({ map }) => ({ map: { ...map, props: map.props.map(muda) } }))
+    const pedir = (vez: number, tirarAntes?: readonly string[]) => s().mobiliarSala({ salaId: 'r-casa', modeloId: 'quarto', modo: 'trocar', vez, outro: tirarAntes !== undefined, tirarAntes }, 'interior:r-casa:2')
+    const primeiro = pedir(1)
+    const [arrastado, girado] = s().map.props.filter((p) => primeiro?.postos.includes(p.id) && p.emCima !== true)
+    mexer((p) => (p.id === arrastado.id ? { ...p, x: 3 * GRADE, y: 2.5 * GRADE } : p.id === girado.id ? { ...p, rotation: (p.rotation ?? 0) + 45 } : p))
+    const ficam = s().map.props.filter((p) => p.id === arrastado.id || p.id === girado.id)
+    const outro = pedir(primeiro?.vez ?? 1, primeiro?.postos)
+    expect(s().map.props.filter((p) => primeiro?.postos.includes(p.id))).toEqual(ficam)
+    expect(outro?.ficaram.map((f) => f.motivos)).toEqual([['lugar'], ['lugar']])
+    const novos = s().map.props.filter((p) => outro?.postos.includes(p.id) && p.emCima !== true)
+    expect(novos.length).toBeGreaterThan(0)
+    for (const p of novos) expect(Math.abs(p.x - 3 * GRADE) < GRADE / 4 && Math.abs(p.y - 2.5 * GRADE) < GRADE / 4).toBe(false)
+
+    // A casa inteira anda duas casas, com o que há nela.
+    s().loadMap(antes)
+    const daCasa = pedir(1)
+    useMapStore.setState(({ map }) => ({ map: { ...map, regions: map.regions.map((r) => ({ ...r, points: r.points.map((p) => ({ ...p, x: p.x + 2 * GRADE })) })), walls: map.walls.map((w) => ({ ...w, x1: w.x1 + 2 * GRADE, x2: w.x2 + 2 * GRADE })), props: map.props.map((p) => ({ ...p, x: p.x + 2 * GRADE })) } }))
+    expect(pedir(daCasa?.vez ?? 1, daCasa?.postos)?.ficaram).toEqual([])
+    expect(s().map.props.some((p) => daCasa?.postos.includes(p.id))).toBe(false)
+  })
 })
 
 /**
