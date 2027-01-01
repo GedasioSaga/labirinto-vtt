@@ -92,7 +92,7 @@ export function bordasVistasDoJogador(map: MapData, olhos: OlhosDasBordas): Bloc
     const beiras = beirasDoBloco(bloco)
     const dele = pecas.filter((p, i) => {
       const beira = beiras.at(i)
-      return beira !== undefined && olhos.conhece(p) && olhos.conhece(beira) && !naoVai(beira) && olhos.aguaPorVer?.(beira) !== true && (!tirado(p) || (p.x < 0 && olhos.moraEmSalaSecreta([p])))
+      return beira !== undefined && olhos.conhece(p) && olhos.conhece(beira) && !naoVai(beira) && olhos.aguaPorVer?.(beira) !== true && (!tirado(p) || olhos.moraEmSalaSecreta([p]))
     })
     if (dele.length === pecas.length) return [bloco]
     if (dele.length === 0) return []

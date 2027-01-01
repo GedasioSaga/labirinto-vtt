@@ -351,7 +351,7 @@ export function terrenoComoElaViu(olhar: OlharNoTerreno): TerrenoLembrado {
   const chaoDoBarranco = antes !== undefined && antes.length === conhecidas.length && antes.every((t, i) => t === conhecidas[i]) ? antes : conhecidas
   const barranco = barrancoDela(olhar, olhar.barrancoNoChao(chaoDoBarranco))
   const abismoPintado = abismoPintadoDela(olhar)
-  const semMato = parte(olhar, casasSemMato(terreno.semMato), lembrado?.semMato && undefined, ondeFicaACasa({ quadrado: grid * LADO_DO_TIRADO, origem: { x: 0, y: 0 } }))
+  const semMato = parte(olhar, casasSemMato(terreno.semMato), lembrado?.semMato, ondeFicaACasa({ quadrado: grid * LADO_DO_TIRADO, origem: { x: 0, y: 0 } }))
   const novo = { texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas, barranco, chaoDoBarranco, abismoPintado, semMato }
   if (
     lembrado !== undefined && texturas === lembrado.texturas && neblinaPintada === lembrado.neblinaPintada && ambientePintado === lembrado.ambientePintado &&

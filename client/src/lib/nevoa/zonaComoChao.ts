@@ -260,7 +260,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(terreno.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(terreno.trilhos, escondido, chave, map.grid) }),
     ...(terreno.pocas === undefined ? {} : { pocas: pocasCortadas(terreno.pocas, chave, (lista) => ficam(lista, foraDaZona)) }),
     // MATO TIRADO À MÃO: o vão limpo dentro da zona contaria que o mestre mexeu ali.
-    ...(terreno.semMato === undefined ? {} : { semMato: semMatoCortado(terreno.semMato, `${chave}|${map.grid}`, (lista) => ficam(lista, (casa) => casa.x >= 0 || foraDaZona(centroDoTirado(casa, map.grid)))) }),
+    ...(terreno.semMato === undefined ? {} : { semMato: semMatoCortado(terreno.semMato, `${chave}|${map.grid}`, (lista) => ficam(lista, (casa) => foraDaZona(centroDoTirado(casa, map.grid)))) }),
     // GÁS PINTADO: dentro da zona vale o que há em volta. Com o pincel, a casa cujo centro está escondido sai (sem casa, o campo some).
     ...(terreno.gas === undefined ? {} : { gas: pintada ? comGasForaDaZona(terreno.gas, chave, foraDaZona).gas : gasPeloLadoDeFora(terreno.gas, pisoDaZona, playerConcealZones, escondido, lembrado) }),
   })
