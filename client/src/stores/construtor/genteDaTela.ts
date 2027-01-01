@@ -2,7 +2,7 @@
  * A GENTE PELA TELA DO CONSTRUTOR: o que o botão da ficha, a etiqueta do placar e o clique no mapa fazem com um morador, com a loja da casa e com
  * o NPC solto na rua. O NPC é a ficha comum do mapa (`Token.npc`): aqui não há cópia do nome nem do lugar dele.
  */
-import { buildPin } from '../../lib/mapFactory'
+import { addPin, buildPin } from '../../lib/mapFactory'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { tokenRadiusFor } from '../../lib/tokenPlacement'
 import { seatTokenCenter } from '../../lib/tokenSize'
@@ -10,11 +10,13 @@ import { snapPointForTarget } from '../../pixi/tokenInteraction'
 import { comprimento, type Ponto } from '../../regras/cidade/contas'
 import { LOJAS, PREDIOS, ZONAS } from '../../regras/construtor/catalogo'
 import { chaveDoMorador, nomeDoOficio, type Morador } from '../../regras/construtor/gente'
-import { ligacaoDoBairro, numeroNoCenso, type DeOndeVem } from '../../regras/construtor/genteDoMapa'
+import { chaveDoOficio, ligacaoDaCasa, numeroNoCenso, type DeOndeVem } from '../../regras/construtor/genteDoMapa'
 import type { PartesDaPessoa } from '../../regras/construtor/gestosDaGente'
+import { dianteDaPorta, lojaDaPorta } from '../../regras/construtor/lojaNaPorta'
 import type { Casa, TipoDeLote } from '../../regras/construtor/tipos'
 import { lojaDaCasa } from '../../regras/construtor/vestir'
-import { ehLoja, lojaNova } from '../../regras/loja/regrasDoPino'
+import { lojaNova } from '../../regras/loja/regrasDoPino'
+import { pessoaDoCenso } from '../../regras/populacao/censo'
 import type { Pin, Token } from '../../types/map'
 import type { LugarDaLoja } from '../../types/mapa/loja'
 import { useAdventureStore } from '../adventureStore'
@@ -37,10 +39,13 @@ const gradeDaCidade = (): number => {
 /** Muda uma pessoa no lugar em que ela mora: a do censo na campanha, a deste mapa na casa. */
 export function mudarQuemMora(casa: Casa, pessoa: Morador, partes: PartesDaPessoa): void {
   const chave = chaveDoMorador(pessoa)
-  const ligacao = ligacaoDoBairro(deOndeVem(), casa.zona)
+  const ligacao = ligacaoDaCasa(deOndeVem(), casa)
   const n = numeroNoCenso(chave)
   if (ligacao === null || n === null) return fazerNoConstrutor({ tipo: 'mudarPessoa', casa: casa.id, chave, partes })
-  const { ela, jeito, oficio, ...iguais } = partes
+  const { ela, jeito, oficio: pedido, ...iguais } = partes
+  // A dona da loja só tem o ofício da loja enquanto ninguém mexe nela (`comODonoDaLoja`): mudou outra coisa, o que estava na tela fica escrito.
+  const daLoja = chaveDoOficio(pessoaDoCenso(ligacao.cidade, ligacao.zona, n).oficio) === pessoa.oficio ? undefined : pessoa.oficio
+  const oficio = pedido === undefined ? daLoja : pedido
   useAdventureStore.getState().mudarPessoaDoCenso(ligacao.cidade.id, { zona: ligacao.zona.id, n }, {
     ...iguais,
     ...(ela === undefined ? {} : { dela: ela }),
@@ -53,29 +58,18 @@ export function mudarQuemMora(casa: Casa, pessoa: Morador, partes: PartesDaPesso
 
 // ---------------------------------------------------------------- a loja da casa
 
-/** Da parede até o ponto que já é a loja desta casa, e da parede da frente até o que nasce: em casas do mapa. */
-const [ENCOSTADO, DIANTE] = [1, 0.75]
 const CENARIO: Readonly<Partial<Record<string, LugarDaLoja>>> = { ferraria: 'ferreiro', taverna: 'taverna', botica: 'boticario', livraria: 'livraria', armazem: 'armazem', emporio: 'armazem' }
 
-/** Quanto o ponto está longe da parede da casa; 0 = dentro dela. Em quadrados da cidade. */
-function longeDaCasa({ x, y, giro, w, d }: Casa, [px, py]: Ponto): number {
-  const [co, si] = [Math.cos(giro), Math.sin(giro)]
-  const [dx, dy] = [px - x, py - y]
-  return comprimento(Math.max(0, Math.abs(dx * co + dy * si) - w / 2), Math.max(0, Math.abs(dy * co - dx * si) - d / 2))
-}
-/** A loja desta casa: o ponto de loja encostado nela. Na primeira vez ele nasce na porta, secreto e sem nome. */
+/** A loja desta casa. Na primeira vez o ponto nasce na porta, secreto e sem nome, e a casa guarda qual é: daí em diante um anda com o outro. */
 export function abrirALoja(casa: Casa): void {
-  const { map, addPin, pisoAtivo, setPisoAtivo } = useMapStore.getState()
-  const grade = gradeDaCidade()
-  const perto = (p: Pin): number => longeDaCasa(casa, [p.x / grade, p.y / grade])
-  const [achada] = map.pins.filter((p) => ehLoja(p) && pisoDe(p) === 0 && perto(p) * grade <= ENCOSTADO * map.grid).sort((a, b) => perto(a) - perto(b))
-  if (achada !== undefined) return useTelaDaLojaStore.getState().abrir(achada.id)
+  const { map, pisoAtivo, setPisoAtivo } = useMapStore.getState()
+  const { abrir } = useTelaDaLojaStore.getState()
+  const achada = lojaDaPorta(map, casa)
+  if (achada !== null) return abrir(achada.id)
   // A casa é do térreo: o ponto nasce lá.
   if (pisoAtivo !== 0) setPisoAtivo(0)
-  const longe = (casa.d / 2) * grade + DIANTE * map.grid
-  const pin = buildPin(`pin_${crypto.randomUUID()}`, { x: casa.x * grade - Math.sin(casa.giro) * longe, y: casa.y * grade + Math.cos(casa.giro) * longe }, 'exclamacao')
-  addPin({ ...pin, ...lojaNova(), vitrine: { cenario: CENARIO[lojaDaCasa(casa) ?? ''] ?? 'liso' }, secret: true })
-  return useTelaDaLojaStore.getState().abrir(pin.id)
+  const pin: Pin = { ...buildPin(`pin_${crypto.randomUUID()}`, dianteDaPorta(map, casa), 'exclamacao'), ...lojaNova(), vitrine: { cenario: CENARIO[lojaDaCasa(casa) ?? ''] ?? 'liso' }, secret: true }
+  return fazerNoConstrutor({ tipo: 'lojaNaPorta', casa: casa.id, ponto: pin.id }, { junto: (m) => addPin(m, pin), aoEntrar: () => abrir(pin.id) })
 }
 
 // ---------------------------------------------------------------- o ofício que falta

@@ -7,11 +7,13 @@ import type { MapData } from '../../types/map'
 import type { CasaLeve } from '../../types/mapa/cidade'
 import type { Cidade as CidadeDaPopulacao } from '../../types/populacao'
 import { comBairro, mapaDeCapim } from '../cidade/cidadeGrande.testkit'
+import type { Ponto } from '../cidade/contas'
 import { N } from '../cidade/modelos'
 import { comQuemMora, familiasDaZona, moradoresDaCasa } from '../cidade/quemMora'
 import { mudarPessoaDaCidade } from '../populacao/mudadoNoCenso'
 import { continuarRuas } from './bairro'
-import { crescer } from './casas'
+import { crescer, porQueNaoCabe } from './casas'
+import type { Cidade } from './cidade'
 import { abrirDoMapa } from './combinar'
 import type { Morador } from './gente'
 import { contarAGente, fichaQueVale, quemMora } from './genteDoMapa'
@@ -20,7 +22,7 @@ import { copiarTudo } from './levar'
 import { fazerNoLugar } from './noLugar'
 import { paraHoje } from './paraHoje'
 import { ateOFim } from './prontas'
-import type { Zona } from './tipos'
+import type { Casa, Zona } from './tipos'
 import { lojaDaCasa } from './vestir'
 
 const ZONA = 'z-cais'
@@ -52,8 +54,10 @@ const gente = (map: MapData, cidades: readonly CidadeDaPopulacao[], casa: number
 }
 /** O nome de quem mora na casa, como a ficha mostra. */
 const nomes = (map: MapData, cidades: readonly CidadeDaPopulacao[], casa: number): readonly string[] => gente(map, cidades, casa).map((p) => p.nome)
-/** O canto fora do bairro, onde cabe uma casa. */
-const LA_FORA = [3, 3] as const // as const: um par de números
+/** O primeiro lugar onde esta casa cabe, dos que `serve` aceita. */
+const ondeCabe = (cidade: Cidade, casa: Casa, serve: (x: number, y: number) => boolean): Ponto | null =>
+  Array.from({ length: 96 * 96 }, (_, k): Ponto => [(k % 96) / 2, Math.floor(k / 96) / 2]).find(([x, y]) => serve(x, y) && porQueNaoCabe(cidade, { ...casa, x, y }) === null) ?? null
+const foraDoBairro = (x: number, y: number): boolean => x < 6 || x > 42 || y < 6 || y > 42
 const semConstrutor = ({ cidade, ...map }: MapData): unknown => ({ ...map, cidade: { ...cidade, construtor: undefined } })
 
 /** O mapa com este número no bairro e esta gente guardada pelo Construtor. */
@@ -68,8 +72,7 @@ function comoFoiGravado(map: MapData, porCasa: number, gente: Zona['gente']): Ma
 describe('o bairro ligado à População', () => {
   it('o número por casa que o mapa de antes guardou não manda em ninguém, e o pedido dele vale até a zona contar outro', () => {
     const cidades = [vila(900)]
-    const aberto = ateOFim(abrirDoMapa(ligado, cidades))
-    const gravado = paraHoje(ligado, aberto, aberto.cidade).map
+    const gravado = fez(ligado, cidades, { tipo: 'mudarGente', id: BAIRRO, partes: { perigo: 0.9 } })
     const comSeis = familiasDaZona(comQuemMora(deAntes, BAIRRO, { zona: ZONA, porCasa: 6 }), zona(900))
     for (const deAntigamente of [{ porCasa: [4, 4] as const }, null]) { // as const: o par [menos, mais]
       const velho = comoFoiGravado(gravado, 6, deAntigamente)
@@ -83,11 +86,15 @@ describe('o bairro ligado à População', () => {
   })
 
   it('a casa levada para fora do bairro leva junto quem o grupo conhece, e a ferraria posta numa casa ganha o ferreiro', () => {
+    const { cidade } = ateOFim(abrirDoMapa(ligado))
     const familias = [...familiasDaZona(ligado, zona(900))].filter(([, f]) => f.length === 3)
-    const medida = new Map([...ateOFim(abrirDoMapa(ligado)).cidade.mesa.t.casas.values()].map((c) => [c.id, c.w * c.d]))
-    const [[casa, familia], [outra]] = familias.sort(([a], [b]) => (medida.get(a) ?? 0) - (medida.get(b) ?? 0))
+    const [{ casa, familia, em }] = familias.flatMap(([id, f]) => {
+      const lugar = ondeCabe(cidade, { ...cidade.exige('casas', id), giro: 0 }, foraDoBairro)
+      return lugar === null ? [] : [{ casa: id, familia: f, em: lugar }]
+    })
     const cidades: readonly CidadeDaPopulacao[] = [{ ...vila(900), consultados: [{ zona: ZONA, n: familia[1], oficio: 'lavadeira', memorias: [], desde: 1, vista: 1 }] }]
-    const levada = fez(ligado, cidades, { tipo: 'moverCasa', id: casa, em: LA_FORA, solta: true })
+    const [outra] = familias.map(([id]) => id).filter((id) => id !== casa && quemMora(cidade, { map: ligado, cidades }, cidade.exige('casas', id)).some((p) => p.idade > 20))
+    const levada = fez(ligado, cidades, { tipo: 'moverCasa', id: casa, em, giro: 0, solta: true })
     expect(ateOFim(abrirDoMapa(levada, cidades)).cidade.exige('casas', casa).zona).not.toBe(BAIRRO)
     for (const map of [levada, fez(levada, cidades, { tipo: 'refazerBairro', id: BAIRRO })]) {
       expect(familiasDaZona(map, zona(900)).get(casa)).toEqual(familia)
@@ -102,7 +109,8 @@ describe('o bairro ligado à População', () => {
     expect(gente(comFerraria, cidades, outra).map((p) => p.nome)).toEqual(nomes(ligado, cidades, outra))
     const leve = comFerraria.cidade?.casas.find((c) => c[N] === outra)
     if (leve === undefined) throw new Error('esperava a casa no mapa')
-    expect(moradoresDaCasa(comFerraria, { sessao: 1, cidades: [...cidades] }, leve)).toMatchObject({ tipo: 'familia', pessoas: [{ oficio: expect.stringMatching(/^ferreir[oa]$/) }, {}, {}] })
+    const naPopulacao = moradoresDaCasa(comFerraria, { sessao: 1, cidades: [...cidades] }, leve)
+    expect(naPopulacao.tipo === 'familia' && naPopulacao.pessoas.map((p) => p.oficio).filter((oficio) => /^ferreir[oa]$/.test(oficio))).toHaveLength(1)
     // O ofício que o catálogo não conhece também é trabalho: na vista Ofício, casa com gente nunca fica sem ninguém.
     expect(conta(ligado).porCasa.filter(([, quantos, onde]) => quantos > 0 && onde === null)).toEqual([])
   })
@@ -182,7 +190,9 @@ describe('o bairro sem zona', () => {
     const outraCara = fez(deAntes, [], { tipo: 'mudarCasa', id: a, partes: { semente: casa.semente + 1, pessoas: { semente: casa.semente } } })
     expect(nomes(outraCara, [], a)).toEqual(nomes(deAntes, [], a))
 
-    const colada = fazerNoLugar(aberto.cidade, deAntes, { tipo: 'colar', em: LA_FORA }, copiarTudo(aberto.cidade, [{ tabela: 'casas', id: a }])).feito
+    const em = ondeCabe(aberto.cidade, { ...casa, id: 0 }, (x, y) => Math.hypot(x - casa.x, y - casa.y) > 8)
+    if (em === null) throw new Error('esperava um lugar para a cópia')
+    const colada = fazerNoLugar(aberto.cidade, deAntes, { tipo: 'colar', em }, copiarTudo(aberto.cidade, [{ tabela: 'casas', id: a }])).feito
     if (!colada.ok) throw new Error(colada.frase)
     const copia = aberto.cidade.exige('casas', colada.valor[0].id)
     expect(lojaDaCasa(copia)).toBe(lojaDaCasa(casa))

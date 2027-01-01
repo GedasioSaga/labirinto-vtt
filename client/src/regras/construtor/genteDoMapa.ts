@@ -7,7 +7,7 @@ import type { MapData } from '../../types/map'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { Cidade as CidadeDaPopulacao, Zona as ZonaDaPopulacao } from '../../types/populacao'
 import { sorte } from '../cidade/contas'
-import { repartirAZona, zonasParaMorar } from '../cidade/quemMora'
+import { comODonoDaLoja, quantosPorCasa, repartirAZona, zonasParaMorar } from '../cidade/quemMora'
 import { pessoaDoCenso, type PessoaDoCenso } from '../populacao/censo'
 import { conhecidosDaZona } from '../populacao/mudadoNoCenso'
 import { OFICIOS, type OndeTrabalha } from './catalogo'
@@ -26,21 +26,30 @@ export interface Ligacao {
   readonly zona: ZonaDaPopulacao
 }
 
-const ligadas = new WeakMap<CidadeDoMapa, { readonly cidades: readonly CidadeDaPopulacao[]; readonly porBairro: ReadonlyMap<number, Ligacao> }>()
-function ligacoes({ map: { cidade }, cidades }: DeOndeVem): ReadonlyMap<number, Ligacao> {
-  if (cidade === undefined) return new Map()
+interface Ligacoes {
+  readonly cidades: readonly CidadeDaPopulacao[]
+  readonly porZona: ReadonlyMap<string, Ligacao>
+  readonly porBairro: ReadonlyMap<number, Ligacao>
+}
+const SEM_CIDADE: Ligacoes = { cidades: [], porZona: new Map(), porBairro: new Map() }
+const ligadas = new WeakMap<CidadeDoMapa, Ligacoes>()
+function ligacoes({ map: { cidade }, cidades }: DeOndeVem): Ligacoes {
+  if (cidade === undefined) return SEM_CIDADE
   const prontas = ligadas.get(cidade)
-  if (prontas !== undefined && prontas.cidades === cidades) return prontas.porBairro
+  if (prontas !== undefined && prontas.cidades === cidades) return prontas
   const porZona = new Map(zonasParaMorar({ sessao: 1, cidades: [...cidades] }).flatMap((c) => c.zonas.map((zona) => [zona.id, { cidade: c.cidade, zona }] as const))) // as const: o par vira entrada do Map
   const porBairro = new Map(cidade.bairros.flatMap((b) => {
     const ligacao = porZona.get(b.quemMora?.zona ?? '')
     return ligacao === undefined ? [] : [[b.id, ligacao] as const] // as const: o par vira entrada do Map
   }))
-  ligadas.set(cidade, { cidades, porBairro })
-  return porBairro
+  const novas = { cidades, porZona, porBairro }
+  ligadas.set(cidade, novas)
+  return novas
 }
 /** A zona da População de que este bairro é; `null` = a gente dele é só deste mapa. */
-export const ligacaoDoBairro = (de: DeOndeVem, bairro: number): Ligacao | null => ligacoes(de).get(bairro) ?? null
+export const ligacaoDoBairro = (de: DeOndeVem, bairro: number): Ligacao | null => ligacoes(de).porBairro.get(bairro) ?? null
+/** A zona de quem mora nesta casa: a da família presa a ela, que vai junto para fora do bairro, ou a do bairro. */
+export const ligacaoDaCasa = (de: DeOndeVem, { zona, pessoas }: Pick<Casa, 'zona' | 'pessoas'>): Ligacao | null => ligacoes(de).porZona.get(pessoas?.familia?.zona ?? '') ?? ligacaoDoBairro(de, zona)
 
 /** Os números do censo que moram na casa, presos a ela ou pela repartição. */
 export function familiaDaCasa({ map }: DeOndeVem, casa: Casa, { zona }: Ligacao): FamiliaDoCenso {
@@ -66,6 +75,7 @@ function pessoa({ cidade, zona }: Ligacao, n: number): PessoaDoCenso {
 
 /** O ofício do censo é uma palavra; o do catálogo daqui, uma chave que sabe onde se trabalha. */
 const CHAVE_DO_OFICIO: ReadonlyMap<string, string> = new Map([[nomeDoOficio({ oficio: CRIANCA, ela: false }), CRIANCA] as const, ...Object.entries(OFICIOS).flatMap(([chave, o]) => (o?.nome ?? []).map((nome) => [nome, chave] as const))]) // as const: o par vira entrada do Map
+export const chaveDoOficio = (palavra: string): string => CHAVE_DO_OFICIO.get(palavra) ?? palavra
 /** De quem tem um ofício que o catálogo não conhece. */
 const [SAI, VOLTA] = [8, 17]
 export const chaveDoCenso = (n: number): string => `z${n}`
@@ -75,7 +85,7 @@ export function numeroNoCenso(chave: string): number | null {
   return Number.isInteger(n) ? n : null
 }
 function moradorDoCenso(p: PessoaDoCenso, casa: Casa, k: number, ficha: Pick<FichaDaGente, 'sai' | 'volta'>): Morador {
-  const oficio = CHAVE_DO_OFICIO.get(p.oficio) ?? p.oficio
+  const oficio = chaveDoOficio(p.oficio)
   const o = OFICIOS[oficio]
   const treme = Math.round((sorte(p.n, 5) - 0.5) * 2)
   const nota = p.mudado?.nota
@@ -86,21 +96,31 @@ function moradorDoCenso(p: PessoaDoCenso, casa: Casa, k: number, ficha: Pick<Fic
   }
 }
 
+const conhecidos = new WeakMap<ZonaDaPopulacao, { readonly cidade: CidadeDaPopulacao; readonly quais: ReadonlySet<number> }>()
+function conhecidosDe({ cidade, zona }: Ligacao): ReadonlySet<number> {
+  const prontos = conhecidos.get(zona)
+  if (prontos !== undefined && prontos.cidade === cidade) return prontos.quais
+  const quais = conhecidosDaZona(cidade, zona.id)
+  conhecidos.set(zona, { cidade, quais })
+  return quais
+}
+
 /** Quem mora nesta casa. Os personagens do mestre ficam à parte (`npcsDaCasa`, em `gente.ts`). */
 export function quemMora(c: CidadeLida, de: DeOndeVem, casa: Casa): readonly Morador[] {
-  const ligacao = ligacaoDoBairro(de, casa.zona)
+  const ligacao = ligacaoDaCasa(de, casa)
   if (ligacao === null) return moradores(c, casa)
   const zona = c.pega('zonas', casa.zona)
   const ficha = zona === null ? { sai: 0, volta: 0 } : fichaDaGente(zona)
   const { moram } = familiaDaCasa(de, casa, ligacao)
-  return moram.filter((n) => n < ligacao.zona.moradores).map((n, k) => moradorDoCenso(pessoa(ligacao, n), casa, k, ficha))
+  const familia = moram.filter((n) => n < ligacao.zona.moradores).map((n) => pessoa(ligacao, n))
+  return comODonoDaLoja(familia, casa.loja, (n) => conhecidosDe(ligacao).has(n)).map((p, k) => moradorDoCenso(p, casa, k, ficha))
 }
 
-/** A ficha da gente do bairro: no ligado, a riqueza é o padrão da zona. */
+/** A ficha da gente do bairro: no ligado, a riqueza é o padrão da zona, e quantos por casa são os que a repartição usa. */
 export function fichaQueVale(de: DeOndeVem, zona: Pick<Zona, 'id' | 'tipo' | 'gente'>): FichaDaGente {
   const ligacao = ligacaoDoBairro(de, zona.id)
   const ficha = fichaDaGente(zona)
-  return ligacao === null ? ficha : { ...ficha, riqueza: RIQUEZA[ligacao.zona.padrao] }
+  return ligacao === null ? ficha : { ...ficha, porCasa: quantosPorCasa(de.map, zona.id) ?? ficha.porCasa, riqueza: RIQUEZA[ligacao.zona.padrao] }
 }
 
 // ---------------------------------------------------------------- a conta da cidade inteira
@@ -112,7 +132,7 @@ export interface ContaDaGente {
   readonly trabalham: number
   readonly faltam: readonly (readonly [oficio: string, quantos: number])[]
   readonly porZona: readonly (readonly [zona: number, casas: number, moradores: number])[]
-  /** Cada casa: quantos moram, e onde trabalha o primeiro dela que trabalha. */
+  /** Cada casa: quantos moram, e onde trabalha o primeiro dela que não é criança. */
   readonly porCasa: readonly (readonly [casa: number, quantos: number, onde: OndeTrabalha | null])[]
 }
 export function contarAGente(c: CidadeLida, de: DeOndeVem): ContaDaGente {
@@ -121,8 +141,9 @@ export function contarAGente(c: CidadeLida, de: DeOndeVem): ContaDaGente {
     casas, moradores: todos, trabalham, faltam, porZona: [...porZona].map(([id, z]) => [id, z.casas, z.moradores] as const), // as const: três números, e não uma lista
     porCasa: [...casasLidas(c)].map((casa) => {
       const gente = quemMora(c, de, casa)
-      const trabalha = gente.find((p) => OFICIOS[p.oficio] !== undefined)
-      return [casa.id, gente.length, trabalha === undefined ? null : (OFICIOS[trabalha.oficio]?.onde ?? null)] as const // as const: os três de uma casa
+      const trabalha = gente.find((p) => p.oficio !== CRIANCA)
+      // O ofício que o catálogo não conhece se faz em casa.
+      return [casa.id, gente.length, trabalha === undefined ? null : (OFICIOS[trabalha.oficio]?.onde ?? 'casa')] as const // as const: os três de uma casa
     }),
   }
 }
@@ -135,13 +156,10 @@ export function contarAGente(c: CidadeLida, de: DeOndeVem): ContaDaGente {
  */
 export function segurarOsConhecidos(c: Cidade, de: DeOndeVem): boolean {
   let prendeu = false
-  const conhecidos = new Map<string, ReadonlySet<number>>()
   for (const casa of [...c.mesa.t.casas.values()]) {
-    const ligacao = ligacaoDoBairro(de, casa.zona)
+    const ligacao = ligacaoDaCasa(de, casa)
     if (ligacao === null || casa.pessoas?.familia?.zona === ligacao.zona.id) continue
-    const { cidade, zona } = ligacao
-    const daqui = conhecidos.get(zona.id) ?? conhecidosDaZona(cidade, zona.id)
-    conhecidos.set(zona.id, daqui)
+    const daqui = conhecidosDe(ligacao)
     if (daqui.size === 0) continue
     const familia = familiaDaCasa(de, casa, ligacao)
     if (!familia.moram.some((n) => daqui.has(n))) continue
@@ -151,7 +169,7 @@ export function segurarOsConhecidos(c: Cidade, de: DeOndeVem): boolean {
   return prendeu
 }
 /** As zonas em que mora alguém conhecido, e quem: mudou, a cidade se relê para prender a família dele. */
-export const marcaDosConhecidos = ({ map, cidades }: DeOndeVem): string => {
-  const ligacoesDaqui = new Map([...ligacoes({ map, cidades }).values()].map((l) => [l.zona.id, l]))
-  return [...ligacoesDaqui.values()].map(({ cidade, zona }) => `${zona.id}:${[...conhecidosDaZona(cidade, zona.id)].sort((a, b) => a - b).join(',')}`).sort().join(' ')
+export const marcaDosConhecidos = (de: DeOndeVem): string => {
+  const ligacoesDaqui = new Map([...ligacoes(de).porBairro.values()].map((l) => [l.zona.id, l]))
+  return [...ligacoesDaqui.values()].map((l) => `${l.zona.id}:${[...conhecidosDe(l)].sort((a, b) => a - b).join(',')}`).sort().join(' ')
 }

@@ -9,8 +9,8 @@ import type { Cidade } from './cidade'
 import type { DadosDaCidade } from './dados'
 import { fazer } from './fazer'
 import { Recusa } from './mesa'
-import type { Area, Casa, Feito, FichaDaGente, Npc, Pessoa, PessoasDaCasa, Registros, Tabela, TipoDeZona, Zona } from './tipos'
-import { lojaDaCasa, tituloDaCasa } from './vestir'
+import { MAIS_LUGARES_NA_CASA, type Area, type Casa, type Feito, type FichaDaGente, type Npc, type Pessoa, type PessoasDaCasa, type Registros, type Tabela, type TipoDeZona, type Zona } from './tipos'
+import { lojaDaCasa, sementeDaGente, tituloDaCasa } from './vestir'
 import type { Mancha } from './zonas'
 
 const JEITOS: readonly string[] = [
@@ -78,12 +78,12 @@ export function quantosAContaDa(casa: Casa, zona: Zona): number {
   if (casa.pessoas?.quantos !== undefined) return casa.pessoas.quantos
   const [menos, mais] = fichaDaCasa(casa, zona).porCasa
   const cabe = Math.max(0.6, Math.min(1.8, ((casa.w * casa.d) / CASA_COMUM) * (0.6 + casa.andares * 0.25)))
-  return Math.max(mais > 0 ? 1 : 0, Math.round((menos + sorte(casa.semente, 71, 1) * (mais - menos)) * (SEM_MEDIDA.has(casa.uso) ? 1 : cabe)))
+  return Math.max(mais > 0 ? 1 : 0, Math.round((menos + sorte(sementeDaGente(casa), 71, 1) * (mais - menos)) * (SEM_MEDIDA.has(casa.uso) ? 1 : cabe)))
 }
 
 function contarGente(casa: Casa, zona: Zona): Morador[] {
   const ficha = fichaDaCasa(casa, zona)
-  const q = (...k: readonly number[]): number => sorte(casa.semente, 71, ...k)
+  const q = (...k: readonly number[]): number => sorte(sementeDaGente(casa), 71, ...k)
   const loja = LOJAS[lojaDaCasa(casa) ?? '']
   const sobrenome = (k: number): string => daLista(SOBRENOMES.medieval, q(k))
   const [familia, outra] = [sobrenome(2), sobrenome(3)]
@@ -170,7 +170,7 @@ const TENTATIVAS = 6
 function pertoDeCasa<L extends Casa | Area>(lista: readonly L[], casa: Casa, k: number): L | null {
   let melhor: { readonly d: number; readonly lugar: L } | null = null
   for (let n = 0; n < Math.min(TENTATIVAS, lista.length); n += 1) {
-    const lugar = lista[Math.floor(sorte(casa.semente, k, 90 + n) * lista.length)]
+    const lugar = lista[Math.floor(sorte(sementeDaGente(casa), k, 90 + n) * lista.length)]
     const [x, y] = 'p' in lugar ? lugar.p[0] : [lugar.x, lugar.y]
     const d = comprimento(x - casa.x, y - casa.y)
     if (melhor === null || d < melhor.d) melhor = { d, lugar }
@@ -269,21 +269,19 @@ export const quantosMoram = (c: Cidade, id: number, quantos: number): Feito<numb
 
 /** O registro sem as listas que ficaram vazias. */
 export const semVazios = (p: PessoasDaCasa): PessoasDaCasa => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && (typeof v === 'number' || Object.keys(v).length > 0))) as PessoasDaCasa // as: são os mesmos campos, sem os vazios
-/** A casa com tantos moradores: entra gente nova no fim, e sai do fim. Quem ele tirou não volta, e quem veio de outra casa sai por último. */
+/**
+ * A casa com tantos moradores: entra gente nova no fim, e sai do fim. O lugar de quem saiu daqui fica vago para sempre: quem ele tirou não volta,
+ * e quem ele levou para outra casa não nasce aqui de novo. Quem veio de outra casa sai por último.
+ */
 export function comQuantos(c: CidadeLida, casa: Casa, alvo: number): PessoasDaCasa {
   const zona = c.pega('zonas', casa.zona)
   const fora = new Set(casa.pessoas?.fora)
   const vieram = Object.entries(casa.pessoas?.vieram ?? {})
   let quantos = zona === null ? 0 : quantosAContaDa(casa, zona)
   let moram = vieram.length + quantos - [...fora].filter((k) => Number(k) < quantos).length
-  for (; moram < alvo; moram += 1) {
-    fora.delete(String(quantos))
-    quantos += 1
-  }
-  while (moram > alvo && quantos > 0) {
-    quantos -= 1
-    if (!fora.delete(String(quantos))) moram -= 1
-  }
+  const daqui = (k: number): number => (fora.has(String(k)) ? 0 : 1)
+  for (; moram < alvo && quantos < MAIS_LUGARES_NA_CASA; quantos += 1) moram += daqui(quantos)
+  for (; moram > alvo && quantos > 0; quantos -= 1) moram -= daqui(quantos - 1)
   return semVazios({ ...casa.pessoas, quantos, fora: [...fora], vieram: Object.fromEntries(vieram.slice(0, Math.min(vieram.length, alvo))) })
 }
 /** Outro nome para a pessoa, do mesmo censo. `h1` e `h2`: dois sorteios de 0 a 1, de quem chama. */

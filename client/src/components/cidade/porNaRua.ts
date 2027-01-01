@@ -40,7 +40,8 @@ export function porNaRua(casa: CasaComPorta, cidade: Cidade, zona: Zona, pessoa:
   if (pisoAtivo !== 0) setPisoAtivo(0)
   const cor = corDaRoupa(valoresDaZona(zona).lugar, pessoa.rosto.roupa, zona.padrao)
   if (criarToken(pessoa.nome, { at: dianteDaPorta(casa), npc: true, cor, censo: censoDaPessoa(cidade, pessoa) }, null) === null) return
-  consultarPessoa(cidade.id, endereco)
+  // O grupo a conhece com o ofício que a casa mostra: o da dona da loja não está no censo até este dia.
+  consultarPessoa(cidade.id, endereco, pessoa.oficio)
   useToastStore.getState().push('info', `${pessoa.nome} está diante da casa. Os jogadores veem a ficha, sem o nome.`)
 }
 

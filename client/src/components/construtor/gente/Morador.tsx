@@ -114,7 +114,7 @@ function NaRua({ casa, pessoa, ligacao: { cidade, zona } }: { readonly casa: Cas
   const tokens = useMapStore((s) => s.map.tokens)
   const n = numeroNoCenso(chaveDoMorador(pessoa))
   if (n === null) return null
-  const p = pessoaDoCenso(cidade, zona, n)
+  const p = { ...pessoaDoCenso(cidade, zona, n), oficio: nomeDoOficio(pessoa) }
   return fichaDaPessoa(tokens, censoDaPessoa(cidade, p)) === undefined
     ? <Botao ic="ruas" texto="Pôr na rua" titulo="Vira uma ficha diante da casa. Os jogadores veem a ficha, sem o nome" ao={() => porNaRua(casa, cidade, zona, p)} />
     : <Botao ic="ruas" texto="Achar no mapa" ao={() => acharNaRua(cidade, p)} />

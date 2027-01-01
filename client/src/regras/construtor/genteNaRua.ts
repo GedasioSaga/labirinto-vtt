@@ -9,8 +9,8 @@ import { QUANTIDADE_MAXIMA_DA_AREA, type AreaDeGente } from '../../types/mapa/vi
 import { caixaDosPontos, dentroDoContorno, distanciaAoTrecho, type Caixa } from '../cidade/contas'
 import { manchaDasCasas } from '../populacao/rua/mancha'
 import type { Cidade } from './cidade'
-import { agora, moradores } from './gente'
-import { ligacaoDoBairro, type DeOndeVem } from './genteDoMapa'
+import { agora } from './gente'
+import { ligacaoDoBairro, quemMora, type DeOndeVem } from './genteDoMapa'
 import { distanciaAoContorno } from './indice'
 import { contornoDoBairro, temForma } from './lugares'
 
@@ -44,8 +44,8 @@ function chaoDoBairro(c: Cidade, bairro: number, porCasa: number): readonly [num
 /** As horas em que a cena pergunta quanta gente há na rua. */
 const [DIA, TARDE, NOITE] = [12, 18, 22]
 /** Que parte dos moradores do bairro está fora de casa em cada hora. */
-function foraDeCasa(c: Cidade, bairro: number): GenteNaHora {
-  const gente = [...c.mesa.t.casas.values()].filter((casa) => casa.zona === bairro).flatMap((casa) => moradores(c, casa))
+function foraDeCasa(c: Cidade, de: DeOndeVem, bairro: number): GenteNaHora {
+  const gente = [...c.mesa.t.casas.values()].filter((casa) => casa.zona === bairro).flatMap((casa) => quemMora(c, de, casa))
   const em = (h: number): number => (gente.length === 0 ? 0 : Math.round((gente.filter((p) => agora(p, h).onde !== 'casa').length / gente.length) * 100))
   return { ligada: true, dia: em(DIA), tarde: em(TARDE), noite: em(NOITE) }
 }
@@ -56,7 +56,7 @@ function areaNova(map: MapData, c: Cidade, de: DeOndeVem, bairro: number, antes:
   const ligacao = ligacaoDoBairro(de, bairro)
   const id = `${PREFIXO}${bairro}`
   const { zona: _zona, porHora: _porHora, ...resto } = antes ?? { id, sala: id, quantidade, senta: SENTA_LIGADO }
-  return { ...resto, quantidade, mancha, ...(ligacao === null ? { porHora: foraDeCasa(c, bairro) } : { zona: ligacao.zona.id }) }
+  return { ...resto, quantidade, mancha, ...(ligacao === null ? { porHora: foraDeCasa(c, de, bairro) } : { zona: ligacao.zona.id }) }
 }
 const comAreas = (map: MapData, gente: AreaDeGente[]): MapData => {
   if (gente.length > 0) return { ...map, gente }

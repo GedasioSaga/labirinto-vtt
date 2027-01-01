@@ -5,16 +5,16 @@
  */
 import type { MapData } from '../../types/map'
 import type { Cidade as CidadeDaPopulacao, Zona as ZonaDaPopulacao } from '../../types/populacao'
-import { comQuemMora, NumerosLivres, repartirAZona } from '../cidade/quemMora'
+import { comQuemMora, NumerosLivres, pedidoDoBairro, repartirAZona, semAFamiliaDeAntes, semOPedido } from '../cidade/quemMora'
 import type { Cidade } from './cidade'
 import { fazer, naoDa } from './fazer'
-import { CASA_CHEIA, chaveDoMorador, comQuantos, moradores, semVazios, type Morador } from './gente'
-import { familiaDaCasa, ligacaoDoBairro, numeroNoCenso, type DeOndeVem, type Ligacao } from './genteDoMapa'
+import { CASA_CHEIA, chaveDoMorador, comQuantos, moradores, quantosAContaDa, semVazios, type Morador } from './gente'
+import { familiaDaCasa, ligacaoDaCasa, ligacaoDoBairro, numeroNoCenso, type DeOndeVem, type Ligacao } from './genteDoMapa'
 import { comGenteNaRua } from './genteNaRua'
 import { naMancha, type Ficou, type GestoDoConstrutor, type Onde } from './gestos'
 import { Recusa } from './mesa'
 import type { FeitoNoLugar } from './noLugar'
-import type { Casa, FamiliaDoCenso, FichaDaGente, Npc, PessoaMudada, PessoaPosta, PessoasDaCasa } from './tipos'
+import { MAIS_LUGARES_NA_CASA, type Casa, type FamiliaDoCenso, type FichaDaGente, type Npc, type PessoaMudada, type PessoaPosta, type PessoasDaCasa } from './tipos'
 import { nomeDaCasa } from './vestir'
 import type { Mancha } from './zonas'
 
@@ -33,6 +33,8 @@ export type GestoDaGente =
   /** Um personagem do mestre passa a morar na casa; com `id` ou com a `ficha` de um que já tem casa, muda de casa. 0 = sem casa. */
   | { readonly tipo: 'npcNaCasa'; readonly casa: number; readonly npc: Partial<Npc> & Pick<Npc, 'nome'> }
   | { readonly tipo: 'tirarNpc'; readonly id: number }
+  /** A loja da casa passa a ser este ponto do mapa. Quem põe o ponto é quem chama, no mesmo passo. */
+  | { readonly tipo: 'lojaNaPorta'; readonly casa: number; readonly ponto: string }
   /** `zona` nula = a gente do bairro passa a ser só deste mapa. */
   | { readonly tipo: 'ligarAZona'; readonly id: number; readonly zona: string | null; readonly porCasa: number }
   /** Gente andando nas ruas do bairro; `quanta` nula ou 0 = ninguém. */
@@ -81,7 +83,7 @@ class Livres {
 }
 
 const comFamilia = (c: Cidade, casa: Casa, familia: FamiliaDoCenso, moram: readonly number[], fora: readonly number[]): void =>
-  gravar(c, casa, { ...casa.pessoas, familia: { zona: familia.zona, moram, ...(fora.length === 0 ? {} : { fora }) } })
+  gravar(c, casa, { ...casa.pessoas, familia: { zona: familia.zona, moram, ...(fora.length === 0 ? {} : { fora: fora.slice(-MAIS_LUGARES_NA_CASA) }) } })
 
 /** Diz quantos entraram ou saíram. */
 function somarDoCenso(c: Cidade, de: DeOndeVem, livres: Livres, casa: Casa, ligacao: Ligacao, quanto: number): number {
@@ -106,7 +108,7 @@ function somarDoCenso(c: Cidade, de: DeOndeVem, livres: Livres, casa: Casa, liga
 // ---------------------------------------------------------------- em qualquer casa
 
 function somar(c: Cidade, de: DeOndeVem, livres: Livres, casa: Casa, quanto: number): number {
-  const ligacao = ligacaoDoBairro(de, casa.zona)
+  const ligacao = ligacaoDaCasa(de, casa)
   if (ligacao !== null) return somarDoCenso(c, de, livres, casa, ligacao, quanto)
   const tem = moradores(c, casa).length
   const fica = Math.max(0, Math.min(CASA_CHEIA, tem + quanto))
@@ -115,7 +117,7 @@ function somar(c: Cidade, de: DeOndeVem, livres: Livres, casa: Casa, quanto: num
 }
 function porQueNaoSoma(de: DeOndeVem, casa: Casa, quanto: number): string {
   if (quanto < 0) return SEM_GENTE
-  const ligacao = ligacaoDoBairro(de, casa.zona)
+  const ligacao = ligacaoDaCasa(de, casa)
   return ligacao === null || familiaDaCasa(de, casa, ligacao).moram.length >= CASA_CHEIA ? CHEIA : todosTemCasa(ligacao.zona)
 }
 
@@ -144,7 +146,7 @@ function semOMorador({ pessoas = {} }: Casa, chave: string): PessoasDaCasa {
   return pessoas.vieram?.[chave] === undefined ? { ...pessoas, fora: [...new Set([...(pessoas.fora ?? []), chave])] } : { ...pessoas, vieram: semAChave(pessoas.vieram, chave) }
 }
 function tirar(c: Cidade, de: DeOndeVem, casa: Casa, chave: string): void {
-  const ligacao = ligacaoDoBairro(de, casa.zona)
+  const ligacao = ligacaoDaCasa(de, casa)
   const n = numeroNoCenso(chave)
   if (ligacao === null) {
     moradorDe(c, casa, chave)
@@ -157,7 +159,7 @@ function tirar(c: Cidade, de: DeOndeVem, casa: Casa, chave: string): void {
 }
 
 function levar(c: Cidade, de: DeOndeVem, sai: Casa, chave: string, entra: Casa): void {
-  const [daqui, dali] = [ligacaoDoBairro(de, sai.zona), ligacaoDoBairro(de, entra.zona)]
+  const [daqui, dali] = [ligacaoDaCasa(de, sai), ligacaoDaCasa(de, entra)]
   if (daqui !== null) {
     if (dali?.zona.id !== daqui.zona.id) throw new Recusa(soNaZona(daqui.zona), { tabela: 'casas', id: entra.id })
     const n = numeroNoCenso(chave)
@@ -176,8 +178,10 @@ function levar(c: Cidade, de: DeOndeVem, sai: Casa, chave: string, entra: Casa):
   const [casaDela, lugar] = deNascenca.split('.')
   gravar(c, sai, semOMorador(sai, chave))
   const { pessoas = {} } = entra
-  // De volta à casa em que nasceu, ela ocupa o lugar dela outra vez, com o que ele mudou.
-  if (Number(casaDela) === entra.id && pessoas.fora?.includes(lugar) === true) gravar(c, entra, { ...pessoas, fora: pessoas.fora.filter((k) => k !== lugar), mudou: { ...pessoas.mudou, [lugar]: posta } })
+  const zona = c.pega('zonas', entra.zona)
+  const aContaVaiAteLa = zona !== null && Number(lugar) < quantosAContaDa(entra, zona)
+  // De volta à casa em que nasceu, ela ocupa o lugar dela outra vez, com o que ele mudou. Se a casa encolheu, ela entra como quem veio de fora.
+  if (Number(casaDela) === entra.id && aContaVaiAteLa && pessoas.fora?.includes(lugar) === true) gravar(c, entra, { ...pessoas, fora: pessoas.fora.filter((k) => k !== lugar), mudou: { ...pessoas.mudou, [lugar]: posta } })
   else gravar(c, entra, { ...pessoas, vieram: { ...pessoas.vieram, [deNascenca]: posta } })
 }
 
@@ -235,15 +239,24 @@ export function fazerNaGente(c: Cidade, map: MapData, cidades: readonly CidadeDa
         return c.pega('casas', casa) === null ? [] : [{ tabela: 'casas', id: casa }]
       }),
     }
+    case 'lojaNaPorta': return {
+      map, feito: c.pega('casas', g.casa) === null ? naoDa('Esta casa não está mais no mapa.') : fazer(c, 'Abrir a loja da casa', null, () => {
+        // Também na casa trancada: a loja não mexe nela, e refazer o bairro não pode levar a casa embora.
+        c.mesa.troca('casas', g.casa, { ponto: g.ponto, mao: true })
+        return [{ tabela: 'casas', id: g.casa }]
+      }),
+    }
     case 'mudarGente': return { map, feito: c.pega('zonas', g.id) === null ? naoDa('Este bairro não está mais no mapa.') : fazer(c, 'Mudar a gente do bairro', null, () => mudarDoBairro(c, de, g.id, g.partes)) }
     case 'ligarAZona': {
       const depois = comQuemMora(map, g.id, g.zona === null ? null : { zona: g.zona, porCasa: g.porCasa })
       if (depois === map) return { map, feito: naoDa('Este bairro já está assim.') }
       const feito = fazer(c, 'Escolher quem mora aqui', null, () => {
-        const zona = c.exige('zonas', g.id)
-        // O número por casa passa a ser o da zona escolhida; de volta à gente daqui, o de costume do tipo do bairro.
-        const { porCasa: _antes, ...resto } = zona.gente ?? {}
-        c.mesa.troca('zonas', g.id, { gente: g.zona === null ? resto : { ...resto, porCasa: [g.porCasa, g.porCasa] } })
+        // Como em `comQuemMora`: o número por casa passa a ser o da zona escolhida, e a família presa de outra zona sai.
+        c.mesa.troca('zonas', g.id, { gente: semOPedido(c.exige('zonas', g.id).gente) })
+        for (const casa of [...c.mesa.t.casas.values()]) {
+          const limpa = casa.zona === g.id ? semAFamiliaDeAntes(casa, g.zona ?? undefined) : casa
+          if (limpa !== casa) c.mesa.troca('casas', casa.id, { pessoas: limpa.pessoas })
+        }
         return [{ tabela: 'zonas' as const, id: g.id }] // as const: o nome da tabela, e não um texto qualquer
       })
       return { feito, map: feito.ok ? depois : map }
@@ -257,8 +270,10 @@ export function fazerNaGente(c: Cidade, map: MapData, cidades: readonly CidadeDa
 }
 function mudarDoBairro(c: Cidade, de: DeOndeVem, id: number, partes: Partial<FichaDaGente> | null): Extract<Ficou, { readonly ok: true }>['valor'] {
   const { gente } = c.exige('zonas', id)
-  // No bairro ligado, quantos por casa é escolha dele para aquela zona: a gente de costume não a desfaz.
-  const daZonaLigada = ligacaoDoBairro(de, id) !== null && gente?.porCasa !== undefined ? { porCasa: gente.porCasa } : null
-  c.mesa.troca('zonas', id, { gente: partes === null ? daZonaLigada : { ...gente, ...partes } })
+  // No bairro ligado, quantos por casa é escolha dele para aquela zona: vai com o número que a zona contava, e a gente de costume não a desfaz.
+  const contava = ligacaoDoBairro(de, id) === null ? undefined : de.map.cidade?.bairros.find((b) => b.id === id)?.quemMora?.porCasa
+  const pedido = contava === undefined ? null : pedidoDoBairro(gente, contava)
+  const deCostume = pedido === null ? null : { porCasa: pedido, contava }
+  c.mesa.troca('zonas', id, { gente: partes === null ? deCostume : { ...gente, ...partes, ...(partes.porCasa === undefined ? {} : { contava }) } })
   return [{ tabela: 'zonas', id }]
 }

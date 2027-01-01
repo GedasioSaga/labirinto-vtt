@@ -107,18 +107,18 @@ describe('a gente da cidade fica com o mestre', () => {
   })
 
   it('a janela da Visão de jogador recebe o mesmo mapa com e sem ela', async () => {
-    const naJanela = async (map: MapData): Promise<MapData | null> => {
+    const naJanela = async (map: MapData): Promise<MapData | undefined> => {
       semAventura()
       useMapStore.getState().loadMap({ ...map, tokens: [ficha('ana', PASSOS[1])] })
       const { controlador, jogarCom } = criarBancada()
       const janela = await jogarCom('ana')
-      await vi.waitFor(() => expect(janela.conexao().getState().map?.cidade).toBeDefined())
+      await vi.waitFor(() => expect(janela.conexao().getState().map?.casasVistas).toBeDefined(), { timeout: 2_000 })
       const recebido = janela.conexao().getState().map
       controlador.fechar()
       return recebido
     }
     const com = await naJanela(comGente)
-    expect(com?.cidade?.casas.length).toBeGreaterThan(0)
+    expect(com?.casasVistas?.length).toBeGreaterThan(0)
     expect(com).toEqual(await naJanela(semGente))
     for (const segredo of SEGREDOS) expect(JSON.stringify(com), segredo).not.toContain(segredo)
   })

@@ -12,7 +12,7 @@ import { nomeDaPeca } from '../../regras/construtor/nomeDaPeca'
 import { ehMoinhoDoLugar, numeroDoMoinho } from '../../regras/construtor/pegarDoLugar'
 import type { Olhar } from '../../regras/construtor/olhar'
 import type { Area, Casa, Escolhido, Planta, Rua, Tabela, TipoDeLote, Zona } from '../../regras/construtor/tipos'
-import { tituloDaCasa, vestirCasa } from '../../regras/construtor/vestir'
+import { sementeDaGente, tituloDaCasa, vestirCasa } from '../../regras/construtor/vestir'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
 import { apagarOEscolhido, avisar, duplicarOEscolhido, encherOQuarteirao, girarOEscolhido, jeitoDe, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, tamanhosDa, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
@@ -244,11 +244,12 @@ function DoQuarteirao({ olhar, em }: { readonly olhar: Olhar; readonly em: reado
 const TELHA_QUE_SE_ESCOLHE: ReadonlySet<string> = new Set(MATERIAIS.map(([id]) => id))
 const TELHADOS_NA_TELA = TELHADOS.map(([id, nome]) => ({ id, nome, img: miniatura(`telhado-${id}`) }))
 function DaCasa({ olhar, casa }: { readonly olhar: Olhar; readonly casa: Casa }) {
-  const { id, trancada: parado, telhado, w, d, semente, andares } = casa
+  const { id, trancada: parado, telhado, w, d, semente, andares, pessoas } = casa
   const mudar = (partes: PartesDaCasa): void => fazerNoConstrutor({ tipo: 'mudarCasa', id, partes })
   const trocar = (): void => {
     const zona = olhar.pega('zonas', casa.zona)
-    if (zona !== null) mudar({ semente: semente + 1, ...vestirCasa(zona, { w, d, semente: semente + 1 }) })
+    // Só a casa muda: quem mora nela, quantos são e o que funciona ali continuam.
+    if (zona !== null) mudar({ semente: semente + 1, pessoas: { ...pessoas, semente: sementeDaGente(casa) }, ...vestirCasa(zona, { w, d, andares, semente: semente + 1 }) })
   }
   return (
     <>

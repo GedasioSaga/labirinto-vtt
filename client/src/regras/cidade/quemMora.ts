@@ -6,10 +6,12 @@
 import type { MapData, Token } from '../../types/map'
 import type { CasaLeve, CidadeDoMapa } from '../../types/mapa/cidade'
 import { TETO_DE_MORADORES_POR_CASA, type CensoDaFicha, type Cidade, type PopulacaoDaCampanha, type Zona } from '../../types/populacao'
+import { LOJAS, OFICIOS } from '../construtor/catalogo'
 import { pessoaDoCenso, type PessoaDoCenso } from '../populacao/censo'
+import { conhecidosDaZona } from '../populacao/mudadoNoCenso'
 import { eZonaDasCasas } from '../populacao/zonaDasCasas'
 import { valoresDaZona } from '../populacao/zonas'
-import type { PessoasDaCasa } from '../construtor/tipos'
+import type { Casa, FichaDaGente } from '../construtor/tipos'
 import { casasAbertas } from './abertas'
 import { sorte } from './contas'
 import { BAIRRO, N } from './modelos'
@@ -80,17 +82,35 @@ export class NumerosLivres {
 
 /** O que o Construtor guarda de cada casa e de cada bairro, e que muda a conta daqui. */
 interface DoConstrutor {
-  readonly pessoas: ReadonlyMap<number, PessoasDaCasa>
-  readonly porCasa: ReadonlyMap<number, readonly [number, number]>
+  /** Só as casas com gente presa ou com loja escolhida por ele, da mais antiga para a mais nova. */
+  readonly casas: ReadonlyMap<number, Casa>
+  readonly gente: ReadonlyMap<number, GenteDoBairro>
 }
-const SEM_CONSTRUTOR: DoConstrutor = { pessoas: new Map(), porCasa: new Map() }
+type GenteDoBairro = Partial<FichaDaGente> | null
+const SEM_CONSTRUTOR: DoConstrutor = { casas: new Map(), gente: new Map() }
+const lidos = new WeakMap<CidadeDoMapa, DoConstrutor>()
 function doConstrutor(cidade: CidadeDoMapa | undefined): DoConstrutor {
   const tabelas = cidade?.construtor?.dados.tabelas
-  if (tabelas === undefined) return SEM_CONSTRUTOR
-  return {
-    pessoas: new Map(tabelas.casas.flatMap((c) => (c.pessoas === undefined ? [] : [[c.id, c.pessoas] as const]))), // as const: o par vira entrada do Map
-    porCasa: new Map(tabelas.zonas.flatMap((z) => (z.gente?.porCasa === undefined ? [] : [[z.id, z.gente.porCasa] as const]))), // as const: o par vira entrada do Map
+  if (cidade === undefined || tabelas === undefined) return SEM_CONSTRUTOR
+  const pronto = lidos.get(cidade)
+  if (pronto !== undefined) return pronto
+  const novo: DoConstrutor = {
+    casas: new Map(tabelas.casas.filter((c) => c.pessoas?.familia !== undefined || c.loja !== undefined).sort((a, b) => a.id - b.id).map((c) => [c.id, c])),
+    gente: new Map(tabelas.zonas.map((z) => [z.id, z.gente])),
   }
+  lidos.set(cidade, novo)
+  return novo
+}
+
+/**
+ * Quantos por casa ele pediu neste bairro ligado; `null` = os da zona. O pedido só vale com o número que a zona contava quando ele o fez
+ * (`FichaDaGente.contava`): o mapa de antes desta conta guardava um número que não mandava em ninguém, e abre com as mesmas famílias.
+ */
+export const pedidoDoBairro = (gente: GenteDoBairro | undefined, porCasa: number): readonly [number, number] | null => (gente?.porCasa !== undefined && gente.contava === porCasa ? gente.porCasa : null)
+/** O mesmo, para a tela: o número da zona quando não há pedido. `null` = o bairro não é de zona nenhuma. */
+export function quantosPorCasa({ cidade }: Pick<MapData, 'cidade'>, bairro: number): readonly [number, number] | null {
+  const daZona = cidade?.bairros.find((b) => b.id === bairro)?.quemMora?.porCasa
+  return daZona === undefined ? null : (pedidoDoBairro(doConstrutor(cidade).gente.get(bairro), daZona) ?? [daZona, daZona])
 }
 
 export interface Reparticao {
@@ -108,8 +128,9 @@ const prontas = new WeakMap<CidadeDoMapa, Map<string, Reparticao>>()
 /**
  * Os moradores da zona repartidos pelas casas de todos os bairros dela. A casa parte da vaga do número dela e anda ao próximo livre, da mais
  * antiga para a mais nova: ninguém mora em duas, e a casa nova ou apagada não troca a família das outras. As que passam dos moradores da zona
- * ficam vazias. Do Construtor vêm, antes, as famílias presas a uma casa (`pessoas.familia`) e, depois, quantos por casa o bairro pede: a
- * família encolhe do fim e cresce com quem ainda não tem casa, e por isso mudar a régua não troca ninguém de lugar.
+ * ficam vazias. Do Construtor vêm, antes, as famílias presas a uma casa (`pessoas.familia`), que são dela em qualquer lugar do mapa, e, depois,
+ * quantos por casa o bairro pede: a família encolhe do fim e cresce com quem ainda não tem casa, e por isso mudar a régua não troca ninguém de
+ * lugar.
  */
 export function repartirAZona(map: Pick<MapData, 'cidade'>, zona: Pick<Zona, 'id' | 'moradores'>): Reparticao {
   const { cidade } = map
@@ -124,22 +145,21 @@ export function repartirAZona(map: Pick<MapData, 'cidade'>, zona: Pick<Zona, 'id
 }
 function contarAReparticao(map: Pick<MapData, 'cidade'>, zona: string, total: number): Reparticao {
   const porBairro = new Map((map.cidade?.bairros ?? []).flatMap((b) => (b.quemMora?.zona === zona ? [[b.id, b.quemMora.porCasa] as const] : []))) // as const: o par vira entrada do Map
-  const casas = [...(map.cidade?.casas ?? []), ...casasAbertas(map).map((a) => a.c)]
-    .flatMap((c) => {
-      const porCasa = porBairro.get(c[BAIRRO])
-      return porCasa === undefined ? [] : [{ n: c[N], bairro: c[BAIRRO], porCasa }]
-    })
-    .sort((a, b) => a.n - b.n)
-  const { pessoas, porCasa: pedido } = doConstrutor(map.cidade)
+  const { casas: doMestre, gente } = doConstrutor(map.cidade)
+  const casas = [...(map.cidade?.casas ?? []), ...casasAbertas(map).map((a) => a.c)].sort((a, b) => a[N] - b[N])
   const familias = new Map<number, readonly number[]>()
   const livres = new NumerosLivres(total)
   const fora = new Set<number>()
-  const soltas = casas.filter(({ n }) => {
-    const presa = pessoas.get(n)?.familia
-    if (presa?.zona !== zona) return true
-    familias.set(n, presa.moram.filter((p) => livres.ocupar(p)))
-    for (const p of presa.fora ?? []) fora.add(p)
-    return false
+  const soltas = casas.flatMap((c) => {
+    const [n, bairro] = [c[N], c[BAIRRO]]
+    const presa = doMestre.get(n)?.pessoas?.familia
+    if (presa?.zona === zona) {
+      familias.set(n, presa.moram.filter((p) => livres.ocupar(p)))
+      for (const p of presa.fora ?? []) fora.add(p)
+      return []
+    }
+    const porCasa = porBairro.get(bairro)
+    return porCasa === undefined ? [] : [{ n, bairro, porCasa }]
   })
   for (const p of fora) livres.ocupar(p)
   for (const { n, porCasa } of soltas) {
@@ -153,20 +173,20 @@ function contarAReparticao(map: Pick<MapData, 'cidade'>, zona: string, total: nu
     }
     familias.set(n, familia)
   }
-  return { ...comOPedido({ soltas, pedido, familias, fora, total }), fora }
+  return { ...comOPedido({ soltas, gente, familias, fora, total }), fora }
 }
 interface AntesDoPedido {
   readonly soltas: readonly { readonly n: number; readonly bairro: number; readonly porCasa: number }[]
-  readonly pedido: DoConstrutor['porCasa']
+  readonly gente: DoConstrutor['gente']
   readonly familias: Map<number, readonly number[]>
   readonly fora: ReadonlySet<number>
   readonly total: number
 }
-function comOPedido({ soltas, pedido, familias, fora, total }: AntesDoPedido): Pick<Reparticao, 'familias' | 'cortados'> {
+function comOPedido({ soltas, gente, familias, fora, total }: AntesDoPedido): Pick<Reparticao, 'familias' | 'cortados'> {
   const cortados = new Map<number, readonly number[]>()
   const crescem: { readonly n: number; readonly porCasa: number; readonly alvo: number }[] = []
   for (const { n, bairro, porCasa } of soltas) {
-    const [menos, mais] = pedido.get(bairro) ?? [porCasa, porCasa]
+    const [menos, mais] = pedidoDoBairro(gente.get(bairro), porCasa) ?? [porCasa, porCasa]
     const alvo = Math.round(menos + sorte(n, 71, 1) * (mais - menos))
     const familia = familias.get(n) ?? []
     if (alvo > porCasa) crescem.push({ n, porCasa, alvo })
@@ -191,6 +211,20 @@ function comOPedido({ soltas, pedido, familias, fora, total }: AntesDoPedido): P
 /** Os números do censo de cada casa que mora na zona, em todos os bairros dela (`repartirAZona`). */
 export const familiasDaZona = (map: Pick<MapData, 'cidade'>, zona: Pick<Zona, 'id' | 'moradores'>): ReadonlyMap<number, readonly number[]> => repartirAZona(map, zona).familias
 
+/** A gente do bairro sem o pedido de quantos por casa: a zona nova chega com o número dela. */
+export function semOPedido(gente: GenteDoBairro): GenteDoBairro {
+  if (gente === null) return null
+  const { porCasa: _era, contava: _contava, ...resto } = gente
+  return resto
+}
+/** Trocar de onde vem a gente do bairro muda quem mora nas casas dele: as famílias presas são da zona de antes, e saem. */
+export function semAFamiliaDeAntes(casa: Casa, zona: string | undefined): Casa {
+  const { pessoas } = casa
+  if (pessoas?.familia === undefined || pessoas.familia.zona === zona) return casa
+  const { familia: _era, ...resto } = pessoas
+  return { ...casa, pessoas: Object.keys(resto).length === 0 ? undefined : resto }
+}
+
 /** O mapa com o bairro ligado a outra zona, ou a nenhuma. O MESMO mapa = nada mudou. */
 export function comQuemMora(map: MapData, id: number, quemMora: { readonly zona: string; readonly porCasa: number } | null): MapData {
   const { cidade } = map
@@ -201,14 +235,23 @@ export function comQuemMora(map: MapData, id: number, quemMora: { readonly zona:
   const bairros = cidade.bairros.map((b) => (b === bairro ? novo : b))
   const { construtor } = cidade
   if (construtor === undefined) return { ...map, cidade: { ...cidade, bairros } }
-  // O Construtor guarda quantos por casa o bairro pede: a zona nova chega com o número dela.
   const { dados } = construtor
-  const zonas = dados.tabelas.zonas.map((z) => {
-    if (z.id !== id) return z
-    const { porCasa: _era, ...gente } = z.gente ?? {}
-    return { ...z, gente: quemMora === null ? gente : { ...gente, porCasa: [quemMora.porCasa, quemMora.porCasa] as const } } // as const: o par [menos, mais]
-  })
-  return { ...map, cidade: { ...cidade, bairros, construtor: { ...construtor, dados: { ...dados, tabelas: { ...dados.tabelas, zonas } } } } }
+  const zonas = dados.tabelas.zonas.map((z) => (z.id === id ? { ...z, gente: semOPedido(z.gente) } : z))
+  const casas = dados.tabelas.casas.map((c) => (c.zona === id ? semAFamiliaDeAntes(c, quemMora?.zona) : c))
+  return { ...map, cidade: { ...cidade, bairros, construtor: { ...construtor, dados: { ...dados, tabelas: { ...dados.tabelas, zonas, casas } } } } }
+}
+
+/** Abaixo disto ninguém é dono de loja. */
+const IDADE_DO_DONO = 14
+/**
+ * A loja que o mestre pôs na casa tem dono: o primeiro adulto da família tem o ofício dela. Não muda quem o grupo já conheceu nem quem ele mudou, e
+ * a loja que a casa sorteou sozinha não muda ninguém: o mapa de antes abre com os mesmos ofícios.
+ */
+export function comODonoDaLoja(familia: readonly PessoaDoCenso[], loja: string | undefined, conhecido: (n: number) => boolean): readonly PessoaDoCenso[] {
+  const oficio = OFICIOS[LOJAS[loja ?? '']?.dono ?? '']
+  const dono = familia.find((p) => p.idade >= IDADE_DO_DONO)
+  if (oficio === undefined || dono === undefined || conhecido(dono.n)) return familia
+  return familia.map((p) => (p === dono ? { ...p, oficio: oficio.nome[p.dela ? 1 : 0] } : p))
 }
 
 export type QuemMoraAqui =
@@ -221,12 +264,16 @@ export type QuemMoraAqui =
 export function moradoresDaCasa(map: Pick<MapData, 'cidade'>, populacao: PopulacaoDaCampanha | undefined, casa: CasaLeve): QuemMoraAqui {
   const cidades = zonasParaMorar(populacao)
   if (cidades.length === 0) return { tipo: 'semPopulacao' }
-  const quemMora = map.cidade?.bairros.find((b) => b.id === casa[BAIRRO])?.quemMora
-  for (const { cidade, zonas } of cidades) {
-    const zona = zonas.find((z) => z.id === quemMora?.zona)
-    if (zona === undefined) continue
-    const familia = familiasDaZona(map, zona).get(casa[N]) ?? []
-    return familia.length === 0 ? { tipo: 'vazia', zona } : { tipo: 'familia', cidade, zona, pessoas: familia.map((n) => pessoaDoCenso(cidade, zona, n)) }
+  const doMestre = doConstrutor(map.cidade).casas.get(casa[N])
+  // A família presa à casa vai com ela, também para fora do bairro.
+  for (const id of [doMestre?.pessoas?.familia?.zona, map.cidade?.bairros.find((b) => b.id === casa[BAIRRO])?.quemMora?.zona]) {
+    for (const { cidade, zonas } of cidades) {
+      const zona = zonas.find((z) => z.id === id)
+      if (zona === undefined) continue
+      const familia = (familiasDaZona(map, zona).get(casa[N]) ?? []).map((n) => pessoaDoCenso(cidade, zona, n))
+      const conhecidos = conhecidosDaZona(cidade, zona.id)
+      return familia.length === 0 ? { tipo: 'vazia', zona } : { tipo: 'familia', cidade, zona, pessoas: comODonoDaLoja(familia, doMestre?.loja, (n) => conhecidos.has(n)) }
+    }
   }
   return { tipo: 'semZona' }
 }

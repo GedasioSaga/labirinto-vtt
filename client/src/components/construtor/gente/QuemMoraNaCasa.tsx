@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { LOJAS } from '../../../regras/construtor/catalogo'
 import { CASA_CHEIA, chaveDoMorador, nomeDoOficio, npcsDaCasa } from '../../../regras/construtor/gente'
-import { ligacaoDoBairro, quemMora } from '../../../regras/construtor/genteDoMapa'
+import { ligacaoDaCasa, ligacaoDoBairro, quemMora } from '../../../regras/construtor/genteDoMapa'
 import type { Olhar } from '../../../regras/construtor/olhar'
 import type { Casa, Npc } from '../../../regras/construtor/tipos'
 import { lojaDaCasa } from '../../../regras/construtor/vestir'
@@ -11,6 +11,7 @@ import { abrirALoja } from '../../../stores/construtor/genteDaTela'
 import { useMapStore } from '../../../stores/mapStore'
 import type { Token } from '../../../types/map'
 import { acharAFicha } from '../../cidade/porNaRua'
+import { nomeDaZona } from '../../gente/rotulosDaZona'
 import { Botao, Contador, Lista, Nome, Secao } from '../pecas'
 import { useCidadesDaPopulacao } from '../useOlhar'
 import { LinhaDoMorador } from './Morador'
@@ -25,7 +26,8 @@ export function QuemMoraNaCasa({ olhar, casa }: { readonly olhar: Olhar; readonl
   const de = { map, cidades }
   const gente = quemMora(olhar, de, casa)
   const npcs = npcsDaCasa(olhar, casa.id)
-  const ligacao = ligacaoDoBairro(de, casa.zona)
+  const ligacao = ligacaoDaCasa(de, casa)
+  const deFora = ligacao === null || ligacao.zona.id === ligacaoDoBairro(de, casa.zona)?.zona.id ? null : nomeDaZona(ligacao.zona.nome, ligacao.zona.padrao)
   const loja = LOJAS[lojaDaCasa(casa) ?? '']
   return (
     <>
@@ -54,6 +56,7 @@ export function QuemMoraNaCasa({ olhar, casa }: { readonly olhar: Olhar; readonl
             })}
           </ul>
         ) : <p className="lb-ctr-nota">{npcs.length === 0 ? 'Ninguém mora aqui.' : 'Além dele, ninguém mora aqui.'}</p>}
+        {deFora !== null && <p className="lb-ctr-nota">{`Esta família é da zona ${deFora} e veio junto com a casa.`}</p>}
         <Contador rotulo="Quantos moram" valor={gente.length} limites={[0, CASA_CHEIA]} parado={casa.trancada} aoMudar={(v) => fazerNoConstrutor({ tipo: 'porMorador', casa: casa.id, quanto: v - gente.length })} />
         {!casa.trancada && <PersonagemSeu key={npcs.length} olhar={olhar} casa={casa} tokens={map.tokens} />}
       </Secao>

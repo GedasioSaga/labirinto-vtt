@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { casasVazias, porCasaDaZona, zonasParaMorar } from '../../regras/cidade/quemMora'
+import { casasVazias, porCasaDaZona, quantosPorCasa, zonasParaMorar } from '../../regras/cidade/quemMora'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
 import { useMapStore } from '../../stores/mapStore'
@@ -22,7 +22,6 @@ export function QuemMoraNoBairro({ bairro }: { readonly bairro: BairroDoMapa }) 
   const cidades = zonasParaMorar(populacao)
   const { id, quemMora } = bairro
   const zona = cidades.flatMap((c) => c.zonas).find((z) => z.id === quemMora?.zona)
-  const quantosPorCasa = cidadeDoMapa?.construtor?.dados.tabelas.zonas.find((z) => z.id === id)?.gente?.porCasa?.[1]
   const vazias = useMemo(() => (zona === undefined ? 0 : casasVazias({ cidade: cidadeDoMapa }, zona, id)), [cidadeDoMapa, zona, id])
   if (cidades.length === 0) {
     return (
@@ -59,7 +58,7 @@ export function QuemMoraNoBairro({ bairro }: { readonly bairro: BairroDoMapa }) 
         </p>
       </div>
       {zona !== undefined && quemMora !== undefined && (
-        <Regua key={`por-casa-${id}-${zona.id}`} id="lb-cidade-por-casa" rotulo="Por casa" limites={LIMITES} passo={1} dizer={contarPessoas} valor={quantosPorCasa ?? quemMora.porCasa} aoMudar={mudarPorCasa} />
+        <Regua key={`por-casa-${id}-${zona.id}`} id="lb-cidade-por-casa" rotulo="Por casa" limites={LIMITES} passo={1} dizer={contarPessoas} valor={quantosPorCasa({ cidade: cidadeDoMapa }, id)?.[1] ?? quemMora.porCasa} aoMudar={mudarPorCasa} />
       )}
     </>
   )

@@ -50,7 +50,7 @@ export function useCidadeAberta(): void {
     const mesmas = pedido.current?.cidades === cidades
     if (!parado || (mesmas && (pedido.current?.map === map || dadosDoConstrutor(map) !== null))) return
     pedido.current = { map, cidades }
-    acordarOConstrutor(cidades)
+    acordarOConstrutor()
   }, [map, cidades, parado])
   // Quem mandou refazer um quarteirão continua nele quando a conta volta.
   const voltarAo = useMaoDoConstrutor((s) => s.voltarAo)

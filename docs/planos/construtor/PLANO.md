@@ -166,6 +166,14 @@ fica no meio do pedaço que ELA conhece, para não contar o tamanho nem o meio d
 - D: a gente na rua é a área pintada que já existia, feita das ruas e praças do bairro, e desligada de fábrica.
 - D: a gaveta Gente entra depois de Prédios. Verde, Chão e Apagar passam para as teclas 6, 7 e 8, e Vistas fica na 9.
 - D: Ofício e Tipo de casa são duas vistas; no protótipo eram uma só, "Trabalho".
-- D: a cópia de uma casa nasce com a gente da conta dela, e não com a da primeira: seriam as mesmas pessoas em dois lugares.
+- D: a cópia de uma casa nasce com outra gente e com a mesma loja: seriam as mesmas pessoas em dois lugares.
+- D: trocar a aparência muda só a casa. Quem mora, quantos são, os andares e o que funciona nela continuam.
+- D: o lugar de quem saiu de uma casa fica vago para sempre: aumentar "Quantos moram" traz gente nova, e não a pessoa que foi levada.
+- D: a casa guarda qual é o ponto da loja dela, e ele anda e gira com ela no mesmo Ctrl+Z. A loja que ele levou para longe da casa fica onde
+  está, e a da casa apagada continua no mapa.
+- D: a família de quem o grupo conhece vai com a casa para fora do bairro e para bairro de outra zona. A ficha diz de que zona ela é.
+- D: a loja que ele põe numa casa do bairro ligado dá o ofício ao primeiro adulto dela que o grupo ainda não conhece. A loja que a casa sorteou
+  não muda ninguém. O ofício entra no censo quando ele muda a pessoa ou a põe na rua; até lá a lista da População mostra o de antes.
+- D: quantos por casa num bairro ligado vale enquanto a zona contar o mesmo número: o mapa de antes abre com as mesmas famílias.
 - D: não há botão "Pôr morador": o + de "Quantos moram" faz isso.
 - D: com as gavetas Gente e Vistas a barrinha do escolhido não aparece: ela tapava a casa vizinha, com o Apagar em cima dela.

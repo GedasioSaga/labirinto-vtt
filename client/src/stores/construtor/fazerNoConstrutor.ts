@@ -8,16 +8,26 @@ import { criarAtendente, LIDOS, type PedidoDoConstrutor, type VoltaDoConstrutor 
 import type { DadosDaCidade } from '../../regras/construtor/dados'
 import { marcaDosConhecidos, type ContaDaGente } from '../../regras/construtor/genteDoMapa'
 import type { GestoDoConstrutor } from '../../regras/construtor/gestos'
+import { comAsLojasNaPorta } from '../../regras/construtor/lojaNaPorta'
 import { olharDe } from '../../regras/construtor/olhar'
 import { ehDoLugar, plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import { mapaRemendado } from '../../regras/construtor/remendo'
 import type { MapData } from '../../types/map'
 import type { Cidade as CidadeDaPopulacao } from '../../types/populacao'
+import { useAdventureStore } from '../adventureStore'
 import { mandarAoFio, ouvirOFio } from '../cidade/fioDaConta'
 import { useMapStore } from '../mapStore'
 import { useConstrutorStore } from './construtorStore'
 
-interface Pedido {
+export interface JeitoDoPedido {
+  /** O nome deste arrasto (`novoArrasto`): os passos dele são um Ctrl+Z só, e cada um vale a partir do começo. */
+  readonly juntar?: string
+  /** O que mais muda no mapa no mesmo Ctrl+Z, quando o gesto dá certo. */
+  readonly junto?: (map: MapData) => MapData
+  /** Depois de o gesto entrar no mapa. */
+  readonly aoEntrar?: () => void
+}
+interface Pedido extends Pick<JeitoDoPedido, 'junto' | 'aoEntrar'> {
   /** `null` = só abrir. */
   gesto: GestoDoConstrutor | null
   readonly juntar: string | undefined
@@ -46,7 +56,8 @@ let contador = 0
 let revisoes: readonly Revisao[] = []
 /** O arrasto no meio: cada passo dele parte da revisão em que ele começou. */
 let arrasto: { readonly juntar: string; readonly de: number; /** A planta do lugar que o primeiro passo tornou dele: nos outros ela volta a ser chamada como era. */ era?: { readonly id: number; readonly virou: number } } | null = null
-let cidades = NENHUMA
+/** As cidades da População de agora. Lidas a cada pedido: o cartão de antes também faz gesto, sem nunca acordar o Construtor. */
+const cidadesDeAgora = (): readonly CidadeDaPopulacao[] => useAdventureStore.getState().adventure?.populacao?.cidades ?? NENHUMA
 /** As cidades da População que o atendente tem. `null` = nenhuma ainda. */
 let enviadas: readonly CidadeDaPopulacao[] | null = null
 /** Quem era conhecido na última leitura: com um novo, o próximo gesto relê o mapa, para a família dele não trocar de casa. */
@@ -85,6 +96,7 @@ function mostrarAFila(): void {
 
 function mandar(pedido: Pedido): void {
   const { map } = useMapStore.getState()
+  const cidades = cidadesDeAgora()
   contador += 1
   pedido.numero = contador
   pedido.base = map
@@ -172,7 +184,11 @@ function receber({ numero, construtor: { aberta, gente, fez } }: VoltaDoConstrut
 function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, aviso }: Extract<VoltaDoConstrutor['construtor']['fez'], { como: 'feito' }>): void {
   if (remendo !== null) {
     let posto: MapData | null = null
-    const entrou = useMapStore.getState().porDoConstrutor((m) => (posto = mapaRemendado(m, remendo)), pedido.juntar)
+    const entrou = useMapStore.getState().porDoConstrutor((m) => {
+      const remendado = comAsLojasNaPorta(m, mapaRemendado(m, remendo))
+      posto = pedido.junto?.(remendado) ?? remendado
+      return posto
+    }, pedido.juntar)
     if (!entrou) {
       dizer(TRANCADA)
       return
@@ -191,27 +207,26 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, avis
   if (arrasto !== null && arrasto.juntar === pedido.juntar && pedido.gesto?.tipo === 'mudarPlanta' && ehDoLugar(pedido.gesto.id) && planta !== undefined) arrasto.era = { id: pedido.gesto.id, virou: planta.id }
   useConstrutorStore.setState({ recado: aviso === undefined ? null : { frase: aviso, onde: null } })
   if (pedido.gesto?.tipo !== 'copiar') useConstrutorStore.getState().escolher(ficou)
+  pedido.aoEntrar?.()
 }
 
 /**
  * Lê a cidade do mapa no worker, antes do primeiro gesto. A tela chama ao abrir a ferramenta, e de novo quando a População muda: aí, com o mapa
  * já lido, só a gente se conta outra vez.
  */
-export function acordarOConstrutor(daPopulacao: readonly CidadeDaPopulacao[] = NENHUMA): void {
-  cidades = daPopulacao
+export function acordarOConstrutor(): void {
   const { map } = useMapStore.getState()
   fila.push({ gesto: null, juntar: undefined, cena: map.id, numero: 0, base: map })
   andar()
 }
 
-/** `juntar` = o nome deste arrasto (`novoArrasto`): os passos dele são um Ctrl+Z só, e cada um vale a partir do começo. */
-export function fazerNoConstrutor(gesto: GestoDoConstrutor, { juntar }: { readonly juntar?: string } = {}): void {
+export function fazerNoConstrutor(gesto: GestoDoConstrutor, { juntar, junto, aoEntrar }: JeitoDoPedido = {}): void {
   const { map } = useMapStore.getState()
   if (juntar !== undefined) {
     fila = fila.filter((p) => p.juntar !== juntar)
     if (emCurso?.juntar === juntar) emCurso = null
   }
-  fila.push({ gesto, juntar, cena: map.id, numero: 0, base: map })
+  fila.push({ gesto, juntar, junto, aoEntrar, cena: map.id, numero: 0, base: map })
   andar()
 }
 

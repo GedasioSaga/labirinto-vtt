@@ -98,7 +98,8 @@ it('sem abrir a ferramenta, a régua do cartão de antes não solta quem o grupo
   const zona = useAdventureStore.getState().adventure?.populacao?.cidades[0].zonas[0].id ?? ''
   fazerNoConstrutor({ tipo: 'ligarAZona', id: bairro(), zona, porCasa: 3 })
   fazerNoConstrutor({ tipo: 'genteNaRua', id: bairro(), quanta: 40 })
-  const [casa, daLoja] = casas().filter((c) => gente(c).length === 3)
+  const [casa, ...outras] = casas().filter((c) => gente(c).length === 3)
+  const daLoja = outras.find((c) => gente(c).slice(0, 2).some((p) => p.idade > 20)) ?? casa
   const n = numeroNoCenso(chaveDoMorador(gente(casa)[2])) ?? -1
   expect(populacao.consultarPessoa(cidadeId, { zona, n })).toMatchObject({ ok: true, nova: true })
 
@@ -108,10 +109,10 @@ it('sem abrir a ferramenta, a régua do cartão de antes não solta quem o grupo
   expect(useMapStore.getState().map.gente).toMatchObject([{ zona }])
 
   fazerNoConstrutor({ tipo: 'mudarCasa', id: daLoja.id, partes: { loja: 'ferraria' } })
-  const [dona] = gente(daLoja)
-  expect(dona.oficio).toBe('ferreiro')
+  const dona = gente(daLoja).find((p) => p.oficio === 'ferreiro')
+  if (dona === undefined) throw new Error('esperava a ferreira na loja')
   mudarQuemMora(daLoja, dona, { nome: 'Rosa do Cais' })
-  expect(gente(daLoja)[0]).toMatchObject({ nome: 'Rosa do Cais', oficio: 'ferreiro' })
+  expect(gente(daLoja)).toContainEqual(expect.objectContaining({ nome: 'Rosa do Cais', oficio: 'ferreiro' }))
 })
 
 it('a loja nasce na porta, anda com a casa e é sempre a mesma, um Ctrl+Z cada', () => {

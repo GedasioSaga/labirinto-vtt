@@ -41,6 +41,8 @@ export interface Telhado {
 /** Quem mora num bairro. */
 export interface FichaDaGente {
   readonly porCasa: readonly [de: number, ate: number]
+  /** Só no bairro ligado à População: com quantos por casa a zona contava quando ele pediu outro tanto. Mudou de lá para cá, ou nunca se escreveu = o pedido não vale mais. */
+  readonly contava?: number
   /** O peso de cada ofício no sorteio. */
   readonly oficios: Readonly<Record<string, number>>
   /** A que horas saem e voltam, a mais ou a menos que o ofício manda. */
@@ -122,8 +124,13 @@ export interface PessoaPosta extends Pessoa {
   readonly nota?: string
 }
 
+/** Até quantos lugares uma casa guarda, com os de quem já saiu. */
+export const MAIS_LUGARES_NA_CASA = 1000
+
 /** O que ele mudou em quem mora na casa. */
 export interface PessoasDaCasa {
+  /** De que número sai a gente daqui. Ausente = do da casa (`Casa.semente`). A casa que trocou de aparência guarda o de antes. */
+  readonly semente?: number
   /** Quantos a conta dá, com os que ele tirou dentro. */
   readonly quantos?: number
   readonly mudou?: Readonly<Record<string, PessoaMudada>>
@@ -134,7 +141,7 @@ export interface PessoasDaCasa {
   /** Só no bairro ligado à População: quem do censo mora aqui, e daqui não sai sozinho. */
   readonly familia?: FamiliaDoCenso
 }
-/** Os números do censo presos a uma casa. Valem só enquanto o bairro dela for desta zona. */
+/** Os números do censo presos a uma casa: vão com ela para onde for, enquanto a zona deles existir na População. */
 export interface FamiliaDoCenso {
   readonly zona: string
   readonly moram: readonly number[]
@@ -168,6 +175,8 @@ export interface Casa {
   readonly loja?: string
   readonly nome?: string
   readonly pessoas?: PessoasDaCasa
+  /** A loja dela no mapa (`Pin.id`). */
+  readonly ponto?: string
   /** Posta à mão: não ocupa lote da rua. */
   readonly solta?: boolean
   /** O caminho de terra da porta até a rua. */
