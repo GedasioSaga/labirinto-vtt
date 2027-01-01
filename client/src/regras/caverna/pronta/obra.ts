@@ -9,6 +9,7 @@ import { criarMovel } from '../../../lib/mobilia'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { MapData, Prop, TipoMobilia, Token } from '../../../types/map'
 import type { AparenciaDaCaverna, EscolhasDaPronta, Quanto, TipoDeLigacao } from '../../../types/mapa/caverna'
+import type { ManchaDeCelulas } from '../../../types/mapa/relevo'
 import { caixaDosPontos, comprimento, entre, mistura, sorte, type Ponto } from '../../cidade/contas'
 import { paredesDoChaoParaAFicha } from '../../movimento/paredes'
 import { ponteDepoisDoPasso } from '../../relevo/altura'
@@ -22,6 +23,7 @@ import { criarLuz, type LuzNaMao, type TipoDeLuz } from '../luzDaCaverna'
 import { ABISMO, CELULAS, CHAO, cadaCelula, celulaNoPonto, comCelulas, ehChaoDePe } from '../malha'
 import { porNivel } from '../niveis'
 import { cenaDaCaverna, type RochaEmVolta } from '../noMapa'
+import { cadaUma, daMancha } from '../partes/celulas'
 import { objetosNoCaminho, reservasDoMapa } from '../reservas'
 import { alargar } from '../ruido'
 import { ladosDaPronta } from './escolhas'
@@ -42,6 +44,8 @@ export interface PedidoDaPronta {
   readonly canto: Ponto
   readonly rocha: RochaEmVolta
   readonly caras: Readonly<Record<Liquido, CaraDaAgua>>
+  /** As partes trancadas da caverna que sai: esta nasce em volta delas. */
+  readonly seguras?: readonly ManchaDeCelulas[]
 }
 
 export interface Obra {
@@ -73,15 +77,16 @@ export interface Obra {
  * Nem túnel nem salão entram na área pintada, na rua, na água ou no traço que o mestre já pôs. A ficha, o objeto e o pino podem ficar de pé
  * dentro da caverna: em volta deles não nasce rocha, e embaixo deles não abre abismo.
  */
-function contornando(map: MapData, piso: number, cena: CenaDaCaverna): CenaDaCaverna {
+function contornando(map: MapData, piso: number, cena: CenaDaCaverna, seguras: readonly ManchaDeCelulas[]): CenaDaCaverna {
   const pintado = reservasDoMapa({ ...map, tokens: [], props: [], pins: [], walls: [] }, piso, map.grid, cena)
+  for (const mancha of seguras) cadaUma(daMancha(mancha), (i, j) => { if (i < cena.L && j < cena.A) pintado[j * cena.L + i] = DE_OUTRO })
   return { ...cena, reservas: cena.reservas.map((v, q) => (pintado[q] === 0 ? v : DE_OUTRO)), fichas: [...cena.fichas, ...objetosNoCaminho(map, piso, map.grid)] }
 }
 
 /** Começa a obra num mapa sem caverna neste andar. */
-export function comecarAObra(map: MapData, { numero, semente, escolhas, piso, canto, rocha, caras }: PedidoDaPronta, novoId: () => string): Obra {
+export function comecarAObra(map: MapData, { numero, semente, escolhas, piso, canto, rocha, caras, seguras = [] }: PedidoDaPronta, novoId: () => string): Obra {
   const { w, h } = ladosDaPronta(escolhas.tamanho)
-  const vazia = contornando(map, piso, cenaDaCaverna(map, piso, { casca: CASCA, irregular: 1 }))
+  const vazia = contornando(map, piso, cenaDaCaverna(map, piso, { casca: CASCA, irregular: 1 }), seguras)
   let conta = 0
   return {
     escolhas, piso, canto, w, h, k: w / 160, caras, novoId, rocha,

@@ -8,7 +8,7 @@ import { ALTO, FUNDO_DA_CAVERNA, MAIS_ALTO, lugarDoBloco, lerBloco } from '../..
 import { prontaDoArquivo } from '../../regras/caverna/pronta/escolhas'
 import { LINHA, lerMancha } from '../../regras/relevo/celulas'
 import type { MapData } from '../../types/map'
-import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, EnfeitesDaCaverna, LigacaoDaCaverna, ParteDaCaverna, TipoDeParte } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, CavernaPronta, EnfeitesDaCaverna, LigacaoDaCaverna, NascimentoDaPronta, ParteDaCaverna, TipoDeParte } from '../../types/mapa/caverna'
 import type { PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 
@@ -104,13 +104,31 @@ function lerPartes(v: unknown): ParteDaCaverna[] {
   })
 }
 
+/** O 2 é o de fábrica, e quem o tem não o guarda. */
+const lerDegrau = (v: unknown): Pick<CavernaDoMapa, 'degrau'> => (v === 1 || v === 3 ? { degrau: v } : {})
+
+/** Como ela era antes da mão do mestre. Com um bloco torto não dá mais para comparar: sai inteiro, e o programa diz que não sabe. */
+function lerNascimento(v: unknown): NascimentoDaPronta | null {
+  if (!isRecord(v)) return null
+  const blocos = lerBlocosDoArquivo(v.blocos)
+  if (blocos.length !== lista(v.blocos).length) return null
+  const ligacoes = lerLigacoes(v.ligacoes)
+  return { aparencia: lerAparencia(v.aparencia), ...lerDegrau(v.degrau), ...(ligacoes.length === 0 ? {} : { ligacoes }), blocos }
+}
+
+function lerPronta(v: unknown): CavernaPronta | null {
+  const pronta = prontaDoArquivo(v)
+  const nasceu = pronta === null || !isRecord(v) ? null : lerNascimento(v.nasceu)
+  return pronta === null || nasceu === null ? pronta : { ...pronta, nasceu }
+}
+
 function lerCaverna(v: unknown): CavernaDoMapa | null {
   if (!isRecord(v)) return null
   const blocos = lerBlocosDoArquivo(v.blocos)
   if (blocos.length === 0) return null
   const enfeites = lerEnfeites(v.enfeites)
   const ligacoes = lerLigacoes(v.ligacoes)
-  const pronta = prontaDoArquivo(v.pronta)
+  const pronta = lerPronta(v.pronta)
   const partes = lerPartes(v.partes)
   const embaixo = partes.length === 0 ? [] : lerBlocosDoArquivo(v.embaixo)
   return {
@@ -118,8 +136,7 @@ function lerCaverna(v: unknown): CavernaDoMapa | null {
     grade: numero(v.grade) && v.grade > 0 ? v.grade : 64,
     grao: numero(v.grao) ? Math.trunc(v.grao) : 1,
     aparencia: lerAparencia(v.aparencia),
-    // O 2 é o de fábrica, e quem o tem não o guarda.
-    ...(v.degrau === 1 || v.degrau === 3 ? { degrau: v.degrau } : {}),
+    ...lerDegrau(v.degrau),
     ...(enfeites === null ? {} : { enfeites }),
     blocos,
     ...(numero(v.casca) ? { casca: Math.min(ROCHA_EM_VOLTA.max, Math.max(ROCHA_EM_VOLTA.min, Math.round(v.casca))) } : {}),

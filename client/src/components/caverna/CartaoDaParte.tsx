@@ -26,7 +26,6 @@ const DICA_DO_CONTORNO: Readonly<Record<MexerNaParte, string>> = {
   tirar: 'O que você cobrir sai dele. Alt aumenta.',
 }
 const ALTURAS = [{ id: MAIS_ALTO, nome: 'Mais alto' }, { id: ALTO, nome: 'Alto' }, { id: FUNDO_DA_CAVERNA, nome: 'Fundo' }, { id: ABISMO, nome: 'Abismo' }]
-const UM_DECIMO = 1.1
 const GIRO = 15
 
 function Botoes({ rotulo, botoes }: { readonly rotulo: string; readonly botoes: readonly { readonly nome: string; readonly faz: () => void }[] }) {
@@ -64,7 +63,7 @@ export function CartaoDaParte({ parte }: { readonly parte: ParteDaCaverna }) {
           {mexer !== 'nada' && <FormaDoModo faz="parte" />}
           {parte.que === 'tunel' && <Regua id="lb-caverna-parte-largura" rotulo="Largura" limites={[LARGURA_LIVRE_DO_TUNEL.min, LARGURA_LIVRE_DO_TUNEL.max]} passo={LARGURA_LIVRE_DO_TUNEL.passo} dizer={quadrados} valor={larguraDaParte(parte)} aoMudar={(largura, juntar) => mudarAParte({ como: 'largura', largura }, juntar)} />}
           {!ehEspaco(parte) && <Escolha rotulo="Altura" opcoes={ALTURAS} valor={codigoDaParte(parte)} aoEscolher={(nivel) => mudarAParte({ como: 'nivel', nivel })} />}
-          <Botoes rotulo="Tamanho" botoes={[{ nome: 'Menor', faz: () => crescerAParte(1 / UM_DECIMO) }, { nome: 'Maior', faz: () => crescerAParte(UM_DECIMO) }]} />
+          <Botoes rotulo="Tamanho" botoes={[{ nome: 'Menor', faz: () => crescerAParte('menor') }, { nome: 'Maior', faz: () => crescerAParte('maior') }]} />
           <Botoes rotulo="Girar" botoes={[{ nome: 'Para a esquerda', faz: () => girarAParte(-GIRO) }, { nome: 'Para a direita', faz: () => girarAParte(GIRO) }, { nome: '90 graus', faz: () => girarAParte(90) }]} />
         </>
       )}

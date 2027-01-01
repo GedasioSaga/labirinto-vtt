@@ -10,10 +10,10 @@ import { celulasDaArea, type AreaDoTraco } from '../../formaDoTraco/formaDoTraco
 import { comEstas, encherVoltas, mapearVoltas, quantasCelulas, voltasExatas, type CelulasNaCaixa, type Volta } from '../../formaDoTraco/voltas'
 import { LARGURA_LIVRE_DO_TUNEL, pegadaDoTunel, type CenaDaCaverna } from '../gestos'
 import { ABISMO, CELULAS, CHAO, manchas } from '../malha'
-import { cavernaDoPiso, cenaDaCaverna, comAsPartes, comOGesto, comTudoNoLugar, larguraDaRocha, type JeitoDeCavar } from '../noMapa'
+import { cavernaDoPiso, cenaDaCaverna, comAsPartes, comOGesto, comTudoNoLugar, larguraQueSeVe, type JeitoDeCavar } from '../noMapa'
 import { distanciaAte } from '../rochaEmVolta'
 import { niveisDentro } from './achar'
-import { celulasDe, ehEspaco, paraMancha, tem } from './celulas'
+import { celulasDe, codigoDaParte, ehEspaco, paraMancha, tem } from './celulas'
 import { novoId, trocarPartes, type CenaDasPartes } from './compor'
 import { levarJunto, oQueVaiJunto, vaiAlguem, type ComoVaoJunto, type VaoJunto } from './dentro'
 
@@ -48,15 +48,16 @@ export interface AndarNaMao extends CenaDasPartes {
 /** Menor que isto, em células, a parte sumiria. */
 const MENOR_PARTE = 6
 export const CADEADO_DA_PARTE = 'Esta parte está trancada. Destranque no cartão para mexer nela.'
+/** A parte de outra, ou o lugar para onde ela iria, está debaixo de um cadeado. */
+export const CADEADO_DO_LADO = 'Há uma parte trancada neste lugar. Destranque-a para mexer aqui.'
 const SUMIRIA = 'Assim ela sumiria inteira. Para tirar, use Apagar.'
 const FECHARIA = 'Mais estreito, ele fecharia no meio do caminho.'
 
 export function andarNaMao(map: MapData, piso: number, jeito: JeitoDeCavar): AndarNaMao | null {
   const caverna = cavernaDoPiso(map, piso)
   if (caverna === undefined) return null
-  const largura = larguraDaRocha(map, piso)
-  const casca = typeof largura === 'number' ? largura : jeito.casca
-  return { map, piso, grade: caverna.grade, cena: cenaDaCaverna(map, piso, { ...jeito, casca }), partes: caverna.partes ?? [], embaixo: caverna.embaixo ?? [], fina: largura !== null }
+  const largura = larguraQueSeVe(map, piso)
+  return { map, piso, grade: caverna.grade, cena: cenaDaCaverna(map, piso, { ...jeito, casca: largura ?? jeito.casca }), partes: caverna.partes ?? [], embaixo: caverna.embaixo ?? [], fina: largura !== null }
 }
 
 const passo = (v: number): number => Math.round(v * CELULAS)
@@ -199,6 +200,26 @@ function trocaDe(andar: AndarNaMao, p: ParteDaCaverna, muda: MudaNaParte): Troca
   }
 }
 
+/** O que estas partes põem nesta célula; `null` = nenhuma passa por ela. */
+function codigoAqui(partes: readonly ParteDaCaverna[], i: number, j: number): number | null {
+  const aqui = partes.filter((p) => tem(celulasDe(p), i, j))
+  const nivel = aqui.filter((p) => !ehEspaco(p)).at(-1)
+  return nivel !== undefined ? codigoDaParte(nivel) : aqui.length > 0 ? CHAO : null
+}
+
+/** A mudança tocaria numa célula de outra parte trancada? Então nada muda: nem o lugar, nem a água e as luzes que iriam junto. */
+function esbarraNoCadeado(partes: readonly ParteDaCaverna[], { saem, entram }: Troca): boolean {
+  const delas = new Set(saem.map((p) => p.id))
+  return partes.some((t) => {
+    if (t.trancada !== true || delas.has(t.id)) return false
+    const c = celulasDe(t)
+    return c.dentro.some((v, q) => {
+      const [i, j] = [c.i0 + (q % c.L), c.j0 + Math.floor(q / c.L)]
+      return v === 1 && codigoAqui(saem, i, j) !== codigoAqui(entram, i, j)
+    })
+  })
+}
+
 /** O que a mudança levaria junto: a store pergunta antes se a camada da água ou dos objetos está com o cadeado. */
 export function vaoComAParte({ map, piso, grade }: AndarNaMao, p: ParteDaCaverna): VaoJunto {
   return oQueVaiJunto(map, piso, grade, [celulasDe(p)])
@@ -213,10 +234,11 @@ export function mudarParte(andar: AndarNaMao, p: ParteDaCaverna, muda: MudaNaPar
   if (typeof troca === 'string') return { map, parte: p, avisos: [troca] }
   const mesma = troca.saem.length === troca.entram.length && troca.saem.every((s, k) => mesmaParte(s, troca.entram[k]))
   if (mesma) return { map, parte: p, avisos: [] }
+  if (esbarraNoCadeado(andar.partes, troca)) return { map, parte: p, avisos: [CADEADO_DO_LADO] }
   const { feito, partes, embaixo } = trocarPartes(andar, troca.saem, troca.entram)
   const caverna = cavernaDoPiso(map, piso)
   if (caverna === undefined) return { map, parte: null, avisos: [] }
-  const com = comAsPartes(comOGesto(map, piso, feito, caverna), piso, { partes, embaixo })
+  const com = comAsPartes(comOGesto(map, piso, feito, caverna), piso, { partes, embaixo }, andar.fina ? cena.casca : undefined)
   const parte = troca.nova === null ? null : (partes.find((n) => n.id === troca.nova?.id) ?? null)
   if (rascunho) return { map: com, parte, avisos: [] }
   const vao = troca.junto === undefined ? null : oQueVaiJunto(map, piso, andar.grade, [celulasDe(p)])

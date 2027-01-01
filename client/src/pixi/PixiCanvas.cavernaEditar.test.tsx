@@ -249,6 +249,18 @@ it('o clique escolhe o salão em qualquer modo; levar, aumentar, trancar, copiar
   expect([celula([19, 8]), celula([35, 8]), passos()]).toEqual([CHAO, CHAO, antesDaCopia + 1])
   tecla('Delete')
   expect([celula([19, 8]), celula([35, 8]), passos()]).toEqual([CHAO, ROCHA, antesDaCopia + 2])
+  // Numa de dois quadrados, um décimo não chega a uma célula: Maior e Menor andam ao menos uma de cada lado.
+  tecla('2', 'Digit2')
+  clicaNoCartao('Retângulo')
+  arrasta([[40, 20], [42, 22]])
+  tecla('1', 'Digit1')
+  clica(em([41, 21]))
+  const naPonta = (): number[] => [celula([42.25, 21]), celula([41, 19.75]), celula([42.75, 21])]
+  expect(naPonta()).toEqual([ROCHA, ROCHA, ROCHA])
+  clicaNoCartao('Maior')
+  expect(naPonta()).toEqual([CHAO, CHAO, ROCHA])
+  clicaNoCartao('Menor')
+  expect(naPonta()).toEqual([ROCHA, ROCHA, ROCHA])
   while (passos() > 1) desfaz()
   expect(agora().cavernas).toEqual(feito.cavernas)
 })

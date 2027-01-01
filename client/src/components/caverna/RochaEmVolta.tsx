@@ -1,5 +1,5 @@
 import { ROCHA_EM_VOLTA } from '../../regras/caverna/gestos'
-import { andarVazio, larguraDaRocha } from '../../regras/caverna/noMapa'
+import { andarVazio, larguraQueSeVe } from '../../regras/caverna/noMapa'
 import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
@@ -40,11 +40,11 @@ export function RochaEmVolta({ caverna }: { readonly caverna: CavernaDoMapa | un
   const mudarARocha = useMapStore((s) => s.mudarARochaDaCaverna)
   const { casca, irregular, dizer } = useFerramentaDaCaverna()
   if (caverna === undefined) return <AntesDoPrimeiroTraco />
-  const largura = larguraDaRocha(map, piso)
+  const largura = larguraQueSeVe(map, piso)
   return (
     <>
       <Chave nome="Rocha no mapa todo" valor={largura === null} aoMudar={(toda) => dizer(mudarARocha(toda ? null : casca, irregular) || !toda ? '' : NAO_HA_LUGAR)} ajuda={largura === null ? 'Desligue para ficar só a rocha em volta do que você cavou. O que está cavado não muda.' : 'Ligue para encher de rocha o que sobra do mapa, menos onde já há alguma coisa.'} />
-      {largura !== null && <Largura valor={largura === 'antiga' ? casca : largura} />}
+      {largura !== null && <Largura valor={largura} />}
     </>
   )
 }

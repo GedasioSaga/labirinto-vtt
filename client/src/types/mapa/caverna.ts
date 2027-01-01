@@ -136,4 +136,13 @@ export interface CavernaPronta {
   aguas: readonly string[]
   /** Um resumo de como ela nasceu: se não bate mais, o mestre a mudou, e trocá-la pede um sim. */
   marca: number
+  nasceu?: NascimentoDaPronta
+}
+
+/**
+ * Como ela era antes da mão do mestre, para trocá-la sem perder o que ele mexeu. Entra na primeira mudança, e dos blocos só guarda os que mudaram
+ * desde então. Ausente = ninguém mexeu, ou mexeram antes de isto existir.
+ */
+export interface NascimentoDaPronta extends Pick<CavernaDoMapa, 'aparencia' | 'degrau' | 'ligacoes'> {
+  blocos: readonly BlocoDaCaverna[]
 }

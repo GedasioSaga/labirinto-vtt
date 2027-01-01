@@ -5,14 +5,14 @@ import type { MapData } from '../../../types/map'
 import type { ParteDaCaverna } from '../../../types/mapa/caverna'
 import { sorte, type Ponto } from '../../cidade/contas'
 import { cavar, encher, porSalao, porTunel, tirar, type CenaDaCaverna, type GestoFeito } from '../gestos'
-import { ABISMO, ALTO, CELULAS, CHAO, DESCONHECIDA, FUNDO_DA_CAVERNA, MAIS_ALTO, ehAberta, malhaInteira, medidaDaMalha } from '../malha'
+import { ABISMO, ALTO, CELULAS, CHAO, DESCONHECIDA, FUNDO_DA_CAVERNA, MAIS_ALTO, ROCHA, SEM, ehAberta, malhaInteira, medidaDaMalha } from '../malha'
 import { porNivel } from '../niveis'
 import { aparenciaNova, cavernaDoPiso, cenaDaCaverna, comARocha, gestoNoMapa } from '../noMapa'
 import { ESCOLHAS_DE_FABRICA } from '../pronta/escolhas'
 import { comAPronta, fazerAPronta } from '../pronta/fazer'
 import { parteNoPonto } from './achar'
 import { celulasDe, codigoDaParte, ehEspaco, tem } from './celulas'
-import { andarNaMao, mudarParte, type MudaNaParte } from './editar'
+import { CADEADO_DO_LADO, andarNaMao, mudarParte, type MudaNaParte } from './editar'
 
 /** O robô das partes: 200 mudanças de semente fixa, com a conta de cada célula conferida por fora. */
 const [EDICOES, LADO, JEITO] = [200, 90, { casca: 3, irregular: 1 }]
@@ -105,6 +105,44 @@ it('200 mudanças: a célula é sempre a conta das partes, o bloco que não mudo
   expect(caverna(lido)).toEqual(caverna(map))
   // Duzentas mudanças, cada uma lida e gravada de novo.
 }, 40_000)
+
+/** A parte deste lugar, mudada. */
+function muda(map: MapData, onde: Ponto, oQue: MudaNaParte): { readonly map: MapData; readonly avisos: readonly string[] } {
+  const [c, andar] = [caverna(map), andarNaMao(map, 0, JEITO)]
+  const parte = c === undefined ? null : parteNoPonto(c, onde)
+  if (andar === null || parte === null || parte === 'grande') throw new Error(`não há parte em ${onde.join()}`)
+  return mudarParte(andar, parte, oQue)
+}
+const quantas = (map: MapData, codigo: number): number => malhaInteira(caverna(map)?.blocos, medidaDaMalha(map, 64)).filter((v) => v === codigo).length
+
+it('a rocha segue a parte que sai: no mapa de rocha fica rocha, a casca vai com ela, e a que o mestre pôs à mão fica; a parte trancada não deixa mexer no que é dela', () => {
+  const vazio = createEmptyMap('m_casca', 'Campo', 60, 40, 64)
+  const salao = (map: MapData, x: number, y: number): MapData => com(map, (c) => porSalao(c, roda(x, y, 6), 'nenhuma', 1))
+  // Ligou a rocha no mapa todo depois: apagar ou levar o salão não deixa buraco. Desligou de novo: não deixa um bloco de pedra.
+  const cheio = comARocha(salao(vazio, 20, 20), 0, null, 1).map
+  expect([cheio, muda(cheio, [20, 20], { como: 'apagar' }).map, muda(cheio, [20, 20], { como: 'mover', dx: 20, dy: 0 }).map].map((m) => quantas(m, SEM))).toEqual([0, 0, 0])
+  const fino = comARocha(comARocha(cheio, 0, 3, 1).map, 0, 3, 1).map
+  expect(caverna(muda(fino, [20, 20], { como: 'apagar' }).map)).toBeUndefined()
+  // Dois salões encostados, apagados um depois do outro: não sobra lasca.
+  const dois = salao(salao(vazio, 20, 20), 31, 20)
+  expect(caverna(muda(muda(dois, [20, 20], { como: 'apagar' }).map, [31, 20], { como: 'apagar' }).map)).toBeUndefined()
+
+  // O mestre encheu de pedra e cavou um salão dentro: trancar não muda nada, e apagar devolve a pedra dele.
+  const pedra = com(vazio, (c) => encher({ ...c, irregular: 0 }, [[5, 5], [55, 5], [55, 35], [5, 35]], 3, true))
+  const dentro = salao(pedra, 30, 20)
+  expect(caverna(muda(dentro, [30, 20], { como: 'trancar', trancada: true }).map)?.blocos).toBe(caverna(dentro)?.blocos)
+  expect(quantas(muda(dentro, [30, 20], { como: 'apagar' }).map, SEM)).toBe(quantas(pedra, SEM))
+  // A gravada antes da largura: vale a rocha que se vê, e não a do cartão.
+  const antiga = gestoNoMapa(vazio, 0, porSalao(cenaDaCaverna(vazio, 0, { casca: 6, irregular: 1 }), roda(30, 20, 6), 'nenhuma', 1), { grao: 7, aparencia: aparenciaNova() }).map
+  const semLista = { ...antiga, cavernas: antiga.cavernas?.map(({ partes: _partes, embaixo: _embaixo, ...c }) => c) }
+  expect(quantas(muda(semLista, [30, 20], { como: 'apagar' }).map, ROCHA)).toBe(0)
+
+  const comNivel = com(muda(dentro, [30, 20], { como: 'trancar', trancada: true }).map, (c) => porNivel({ ...c, reservas: new Uint8Array(c.reservas.length) }, [[30, 20]], 3, ALTO))
+  for (const oQue of [{ como: 'apagar' }, { como: 'mover', dx: 15, dy: 0 }] as const) { // as const: o tipo de cada mudança
+    const foi = muda(comNivel, [30, 20], oQue)
+    expect([foi.map === comNivel, foi.avisos]).toEqual([true, [CADEADO_DO_LADO]])
+  }
+})
 
 it('na pronta e na de antes das partes, escolher não muda nada, e o salão movido leva o que tem dentro e deixa rocha no lugar', () => {
   const [escolhas, tamanho] = [{ ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, 80]

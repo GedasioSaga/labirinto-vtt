@@ -11,7 +11,8 @@ import { comALuz, type DaCaverna, type MudaNaLuz } from '../../regras/caverna/lu
 import { cavernaDoPiso, comACara, comARocha, comEnfeites, comODegrau, comTudoNoLugar, gestoNoMapa, gradeDaCaverna, type CaraNova, type JeitoDeCavar } from '../../regras/caverna/noMapa'
 import { levarJunto } from '../../regras/caverna/partes/dentro'
 import { andarNaMao, mudarParte, vaoComAParte, type MudaNaParte, type ParteMudada } from '../../regras/caverna/partes/editar'
-import { comAPronta, semAPronta, type ProntaFeita } from '../../regras/caverna/pronta/fazer'
+import { oQueOCadeadoSegura } from '../../regras/caverna/pronta/cadeado'
+import { comAPronta, paraAProxima, semAPronta, type ProntaFeita } from '../../regras/caverna/pronta/fazer'
 import { comOQueEraMeu, type OQueFica } from '../../regras/caverna/pronta/guardar'
 import type { LugarDaPronta } from '../../regras/caverna/pronta/lugar'
 import type { Ponto } from '../../regras/cidade/contas'
@@ -165,8 +166,9 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
     cavernaProntaBarrada: prontaBarrada,
     porACavernaPronta: (feita, { largura, altura }, piso, fica) => {
       if (prontaBarrada()) return null
-      const pronta = comAPronta({ ...semAPronta(get().map, piso), width: largura, height: altura }, piso, feita)
-      const { map: novo, avisos } = fica === undefined ? pronta : comOQueEraMeu(pronta.map, piso, fica)
+      const { map } = get()
+      const pronta = comAPronta({ ...paraAProxima(map, piso), width: largura, height: altura }, piso, feita)
+      const { map: novo, avisos } = fica === undefined ? pronta : comOQueEraMeu(pronta.map, piso, { ...fica, seguro: oQueOCadeadoSegura(map, piso) })
       withHistory(() => novo, undefined, piso)
       return avisos
     },
@@ -210,5 +212,5 @@ export interface AcoesDaCaverna {
   /** Uma das camadas que a caverna pronta usa está com o cadeado? Avisa qual. */
   cavernaProntaBarrada: () => boolean
   /** A caverna do botão no lugar da que havia, com o mapa no tamanho dela, num passo só. `fica`: o que passa da que estava aqui para ela. `null` = barrada; senão, quem saiu do lugar. */
-  porACavernaPronta: (feita: ProntaFeita, lugar: Pick<LugarDaPronta, 'largura' | 'altura'>, piso: number, fica?: OQueFica) => readonly string[] | null
+  porACavernaPronta: (feita: ProntaFeita, lugar: Pick<LugarDaPronta, 'largura' | 'altura'>, piso: number, fica?: Omit<OQueFica, 'seguro'>) => readonly string[] | null
 }

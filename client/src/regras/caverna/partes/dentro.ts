@@ -22,11 +22,14 @@ export interface VaoJunto {
   readonly ligacoes: ReadonlySet<string>
 }
 
+/** O ponto, em quadrados, está dentro de alguma destas, ou encostado nela por dentro da parede? */
+export const dentroDe = (celulas: readonly CelulasNaCaixa[]) => ([x, y]: Ponto): boolean => {
+  const [i, j] = [Math.floor(x * CELULAS), Math.floor(y * CELULAS)]
+  return celulas.some((c) => [[0, 0], [NA_BEIRA, 0], [-NA_BEIRA, 0], [0, NA_BEIRA], [0, -NA_BEIRA]].some(([u, v]) => tem(c, i + u, j + v)))
+}
+
 export function oQueVaiJunto(map: MapData, piso: number, grade: number, celulas: readonly CelulasNaCaixa[]): VaoJunto {
-  const dentro = ([x, y]: Ponto): boolean => {
-    const [i, j] = [Math.floor(x * CELULAS), Math.floor(y * CELULAS)]
-    return celulas.some((c) => [[0, 0], [NA_BEIRA, 0], [-NA_BEIRA, 0], [0, NA_BEIRA], [0, -NA_BEIRA]].some(([u, v]) => tem(c, i + u, j + v)))
-  }
+  const dentro = dentroDe(celulas)
   const noMundo = ({ x, y }: RegionPoint): boolean => dentro([x / grade, y / grade])
   return {
     aguas: new Set((map.aguas ?? []).filter((a) => ehDaqui(a, piso) && a.pontos.filter(noMundo).length * 2 > a.pontos.length).map((a) => a.id)),

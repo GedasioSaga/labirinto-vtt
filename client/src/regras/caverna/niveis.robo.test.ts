@@ -22,8 +22,9 @@ import { porNivel } from './niveis'
 import { aparenciaNova, cavernaDoPiso, celulaDoMapa, cenaDaCaverna, comACara, comODegrau, comTudoNoLugar, comoNasce, gestoNoMapa } from './noMapa'
 import { rochaNoPonto } from './paredes'
 import { CAVERNAS_PRONTAS, ESCOLHAS_DE_FABRICA } from './pronta/escolhas'
-import { comAPronta, fazerAPronta, mexida, semAPronta } from './pronta/fazer'
+import { comAPronta, fazerAPronta, semAPronta } from './pronta/fazer'
 import { lugarDaPronta } from './pronta/lugar'
+import { mexida } from './pronta/marca'
 
 /** O robô dos níveis: salões com alto, fundo e abismo, pontes e escadas entre eles, e as contas que a mesa usa. */
 const SEMENTES = 40

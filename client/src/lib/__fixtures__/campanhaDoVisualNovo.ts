@@ -16,7 +16,7 @@ import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
 import type { Agua, Carimbo, CondicaoPropria, FloorPiece, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
 import { APARENCIA_PADRAO } from '../../regras/caverna/aparencia'
-import { ABISMO, ALTO, CHAO, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
+import { ABISMO, ALTO, CHAO, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, SEM, blocoLiso, gravarBloco } from '../../regras/caverna/malha'
 import { TIRADO } from '../../regras/caverna/enfeites'
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { deFabrica, deFabricaNoTamanho } from '../../regras/mundo/escolhas'
@@ -235,7 +235,7 @@ const CAVERNA_DO_ANDAR: CavernaDoMapa = {
     return j >= 2 && j <= 9 && ((i >= 2 && i <= 9) || (i >= 22 && i <= 25)) ? ROCHA : DESCONHECIDA
   }))],
   ligacoes: [{ id: 'c1', que: 'corda', a: [4.25, 3], b: [8.75, 3], largura: 1, cor: '#8a6a3a' }, { id: 'c2', que: 'rampa', a: [9.5, 3], b: [11.5, 3], largura: 1.5 }],
-  pronta: { tipo: 'toca', semente: 7, escolhas: { ...ESCOLHAS_DE_FABRICA, teias: 2 }, pecas: ['p_tocha_da_caverna'], aguas: ['agua_da_caverna'], marca: 11 },
+  pronta: { tipo: 'toca', semente: 7, escolhas: { ...ESCOLHAS_DE_FABRICA, teias: 2 }, pecas: ['p_tocha_da_caverna'], aguas: ['agua_da_caverna'], marca: 11, nasceu: { aparencia: { rocha: 'cinza', enrugada: 0.5, pedras: 0.4, plantas: 0.3, umidade: 0.2, escuro: 0.4 }, degrau: 3, ligacoes: [{ id: 'c1', que: 'corda', a: [4.25, 3], b: [8.75, 3], largura: 1 }], blocos: [gravarBloco('0,0', blocoLiso(ROCHA)), gravarBloco('1,0', blocoLiso(SEM))] } },
 }
 
 /** Um retângulo de células do relevo, em quadrados. */

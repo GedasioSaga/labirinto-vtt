@@ -4,7 +4,7 @@
  */
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, RegionPoint, Token } from '../../types/map'
-import type { AparenciaDaCaverna, CavernaDoMapa, DegrauDaCaverna, EnfeitesDaCaverna, LigacaoDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, DegrauDaCaverna, EnfeitesDaCaverna, LigacaoDaCaverna } from '../../types/mapa/caverna'
 import { cabeDePe, lugarPerto } from '../relevo/altura'
 import { DEGRAU_DE_FABRICA } from '../relevo/comACaverna'
 import { chaoNoPonto, relevoDoAndar } from '../relevo/dePe'
@@ -13,14 +13,15 @@ import { pisoDaPonte } from '../relevo/passagens'
 import { veiculoNoArDe } from '../veiculo/noAr'
 import { APARENCIA_PADRAO } from './aparencia'
 import { LIGACOES } from './apoio'
-import { TRANCADA, encherOResto, type CenaDaCaverna, type GestoFeito } from './gestos'
+import { DE_OUTRO, TRANCADA, encherOResto, type CenaDaCaverna, type GestoFeito } from './gestos'
 import { semApoio, tirarLigacoes } from './ligacoes'
-import { CELULAS, SEM, celulaEm, comCelulas, lerBlocos, malhaInteira, medidaDaMalha } from './malha'
+import { CELULAS, ROCHA, SEM, celulaEm, comCelulas, lerBlocos, malhaInteira, medidaDaMalha } from './malha'
 import { rochaNoPonto } from './paredes'
-import { cadaUma, celulasDe } from './partes/celulas'
+import { cadaUma, celulasDe, cercadas } from './partes/celulas'
 import { emDia, type ComPartes } from './partes/compor'
 import { fichasNoCaminho, reservasDoMapa } from './reservas'
-import { recolher, rochaNoMapaTodo } from './rochaEmVolta'
+import { comARochaDoNascimento } from './pronta/nascimento'
+import { larguraDesenhada, recolher, rochaNoMapaTodo, trocarEmbaixo } from './rochaEmVolta'
 import { naSala, salasDaCaverna } from './salas'
 
 /** Rocha no mapa todo, ou só em volta do que se cava. */
@@ -42,9 +43,15 @@ export function cenaDaCaverna(map: MapData, piso: number, { casca, irregular }: 
   const grade = caverna?.grade ?? map.grid
   const medida = medidaDaMalha(map, grade)
   const reservas = reservasDoMapa(map, piso, grade, medida)
-  // O cadeado da parte segura todo pincel, e não só o de quem a escolheu.
-  for (const p of caverna?.partes ?? []) if (p.trancada === true) cadaUma(celulasDe(p), (i, j) => { if (i < medida.L && j < medida.A) reservas[j * medida.L + i] = TRANCADA })
-  return { ...medida, celulas: malhaInteira(caverna?.blocos, medida), reservas, fichas: fichasNoCaminho(map, piso, grade), casca, irregular }
+  const celulas = malhaInteira(caverna?.blocos, medida)
+  // O cadeado da parte segura todo pincel, e não só o de quem a escolheu. A coluna de rocha no meio dela é dela também.
+  for (const p of caverna?.partes ?? []) {
+    if (p.trancada !== true) continue
+    const trancar = (i: number, j: number): void => { if (i < medida.L && j < medida.A) reservas[j * medida.L + i] = TRANCADA }
+    cadaUma(celulasDe(p), trancar)
+    cadaUma(cercadas(celulasDe(p)), (i, j) => { if (celulas[j * medida.L + i] === ROCHA) trancar(i, j) })
+  }
+  return { ...medida, celulas, reservas, fichas: fichasNoCaminho(map, piso, grade), casca, irregular }
 }
 
 /** O código da caverna do andar neste ponto do mapa (px de mundo); debaixo de uma Sala não há caverna. */
@@ -96,12 +103,12 @@ export function gestoNoMapa(map: MapData, piso: number, feito: GestoFeito, nasce
   return com === map ? { map, avisos: [] } : comTudoNoLugar(comAsPartes(com, piso, emDia(antes ?? {}, antes?.blocos ?? feito.nascida ?? [], feito)), piso)
 }
 
-/** A caverna do andar com esta lista de partes e o que há embaixo delas. */
-export function comAsPartes(map: MapData, piso: number, { partes, embaixo }: ComPartes): MapData {
+/** A caverna do andar com esta lista de partes e o que há embaixo delas. `casca`: a largura da rocha que ela ainda não tinha guardado. */
+export function comAsPartes(map: MapData, piso: number, { partes, embaixo }: ComPartes, casca?: number): MapData {
   const caverna = cavernaDoPiso(map, piso)
-  if (caverna === undefined || (caverna.partes === partes && caverna.embaixo === embaixo)) return map
+  if (caverna === undefined || (casca === undefined && caverna.partes === partes && caverna.embaixo === embaixo)) return map
   const { partes: _partes, embaixo: _embaixo, ...resto } = caverna
-  return comCaverna(map, piso, { ...resto, ...(partes === undefined || partes.length === 0 ? {} : { partes, ...(embaixo === undefined || embaixo.length === 0 ? {} : { embaixo }) }) })
+  return comCaverna(map, piso, { ...resto, ...(casca === undefined ? {} : { casca }), ...(partes === undefined || partes.length === 0 ? {} : { partes, ...(embaixo === undefined || embaixo.length === 0 ? {} : { embaixo }) }) })
 }
 
 /** O recado das ligações que perderam o apoio; `null` = nenhuma. */
@@ -164,6 +171,25 @@ export function larguraDaRocha(map: MapData, piso: number): number | 'antiga' | 
   return rochaNoMapaTodo(caverna.blocos, medida, () => reservasDoMapa(map, piso, caverna.grade, medida)) ? null : 'antiga'
 }
 
+const desenhadas = new WeakMap<readonly BlocoDaCaverna[], number>()
+/** A mesma largura, com a que não foi guardada lida do desenho. */
+export function larguraQueSeVe(map: MapData, piso: number): number | null {
+  const [largura, blocos] = [larguraDaRocha(map, piso), cavernaDoPiso(map, piso)?.blocos]
+  if (largura !== 'antiga' || blocos === undefined) return largura === 'antiga' ? null : largura
+  const lida = desenhadas.get(blocos) ?? larguraDesenhada(cenaDaCaverna(map, piso, { casca: 0, irregular: 0 }))
+  desenhadas.set(blocos, lida)
+  return lida
+}
+
+/** O que há embaixo das partes acompanha a rocha do andar: a que sair dali deixa rocha no mapa de rocha, e nada no que só a tem em volta. */
+function embaixoComARocha(map: MapData, piso: number, { embaixo = [], grade }: CavernaDoMapa, enche: boolean): Pick<CavernaDoMapa, 'embaixo'> {
+  if (embaixo.length === 0) return {}
+  const medida = medidaDaMalha(map, grade)
+  if (!enche) return { embaixo: trocarEmbaixo(embaixo, medida, ROCHA, SEM, () => true) }
+  const reservas = reservasDoMapa(map, piso, grade, medida)
+  return { embaixo: trocarEmbaixo(embaixo, medida, SEM, ROCHA, (q) => reservas[q] !== DE_OUTRO) }
+}
+
 /** A rocha do andar no mapa todo (`null`) ou só até esta largura. O que está cavado não muda. */
 export function comARocha(map: MapData, piso: number, casca: number | null, irregular: number): { readonly map: MapData; readonly avisos: readonly string[] } {
   const caverna = cavernaDoPiso(map, piso)
@@ -172,7 +198,10 @@ export function comARocha(map: MapData, piso: number, casca: number | null, irre
   const { casca: _antes, ...resto } = caverna
   const cena = cenaDaCaverna(map, piso, { casca: casca ?? 0, irregular })
   const feito = casca === null ? encherOResto(cena) : recolher(cena, tinha, casca)
-  return gestoNoMapa(comCaverna(map, piso, casca === null ? resto : { ...resto, casca }), piso, feito, caverna)
+  const pronta = { ...resto, ...(casca === null || tinha === null ? embaixoComARocha(map, piso, caverna, casca === null) : {}), ...(casca === null ? {} : { casca }) }
+  const { map: com, avisos } = gestoNoMapa(comCaverna(map, piso, pronta), piso, feito, caverna)
+  const nova = cavernaDoPiso(com, piso)
+  return { map: nova === undefined ? com : comCaverna(com, piso, comARochaDoNascimento(caverna, nova)), avisos }
 }
 
 /** Quanto vale cada nível do andar. `2` é o de fábrica, e não vai para o arquivo. */

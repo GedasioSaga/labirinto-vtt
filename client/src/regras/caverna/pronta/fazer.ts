@@ -1,10 +1,11 @@
 /** A CAVERNA PRONTA INTEIRA: da semente ao que entra no mapa. É a mesma conta no worker e, sem ele, na página. Pura. */
 import { comAguas } from '../../../lib/agua/dados'
 import type { Agua, MapData, Prop } from '../../../types/map'
-import type { AparenciaDaCaverna, CavernaDoMapa, TipoDaPronta } from '../../../types/mapa/caverna'
+import type { CavernaDoMapa, TipoDaPronta } from '../../../types/mapa/caverna'
 import { ehDaqui } from '../aguaDaCaverna'
-import { DEGRAU_DE_FABRICA } from '../../relevo/comACaverna'
 import { cavernaDoPiso, comTudoNoLugar, semACaverna } from '../noMapa'
+import { NADA_SEGURO, oQueOCadeadoSegura, type Seguro } from './cadeado'
+import { marcaDe } from './marca'
 import { comecarAObra, mapaDaObra, type PedidoDaPronta } from './obra'
 import { NUMERO_DA_RECEITA, RECEITAS } from './receitas'
 
@@ -17,35 +18,18 @@ export interface ProntaFeita {
   readonly pecas: readonly Prop[]
 }
 
-/** Os campos que o resumo sempre leu, nesta ordem. Campo novo da aparência não entra aqui: mudaria o resumo das que já estão gravadas. */
-const CAMPOS_DO_RESUMO: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao', 'escuro', 'corDoEscuro', 'patamares']
-
-/** O resumo de tudo o que o mestre pode mudar nela: o que se cavou, a aparência, o sorteio, o degrau e as pontes. */
-function marcaDe({ blocos, ligacoes = [], grao, aparencia, degrau = DEGRAU_DE_FABRICA, casca, enfeites, partes }: CavernaDoMapa): number {
-  let h = 2166136261
-  const juntar = (texto: string): void => { for (let i = 0; i < texto.length; i += 1) h = Math.imul(h ^ texto.charCodeAt(i), 16777619) }
-  for (const { id, p } of blocos) juntar(`${id}:${p}`)
-  juntar([grao, degrau, ...CAMPOS_DO_RESUMO.map((k) => aparencia[k] ?? '')].join())
-  for (const { que, a, b, largura, cor = '' } of ligacoes) juntar(`${que},${a.join()},${b.join()},${largura},${cor}`)
-  // Só o que ela tem: a pronta gravada antes destas escolhas continua batendo com o resumo dela.
-  for (const [nome, valor] of [['cogumelos', aparencia.cogumelos], ['estalagmites', aparencia.estalagmites], ['casca', casca]] as const) if (valor !== undefined) juntar(`${nome}:${valor}`) // as const: os pares
-  for (const [que, lista] of Object.entries(enfeites ?? {})) for (const { id, p } of lista) juntar(`${que}:${id}:${p}`)
-  for (const { id, trancada = false } of partes ?? []) juntar(`${id}:${trancada}`)
-  return h >>> 0
-}
-
-/** A caverna tem a mão do mestre? A do botão, como nasceu, não tem. */
-export const mexida = (caverna: CavernaDoMapa): boolean => caverna.pronta === undefined || caverna.pronta.marca !== marcaDe(caverna)
-
-/** O mapa sem a caverna deste andar e sem o que nasceu junto com ela, se ela era do botão. O que o mestre pôs depois fica. */
-export function semAPronta(map: MapData, piso: number): MapData {
+/** O mapa sem a caverna deste andar e sem o que nasceu junto com ela, se ela era do botão. O que o mestre pôs depois fica, e o que está `seguro` também. */
+export function semAPronta(map: MapData, piso: number, seguro: Seguro = NADA_SEGURO): MapData {
   const pronta = cavernaDoPiso(map, piso)?.pronta
   const limpo = semACaverna(map, piso)
   if (pronta === undefined) return limpo
-  const [pecas, aguas] = [new Set(pronta.pecas), new Set(pronta.aguas)]
+  const [pecas, aguas] = [new Set(pronta.pecas.filter((id) => !seguro.pecas.has(id))), new Set(pronta.aguas.filter((id) => !seguro.aguas.has(id)))]
   const ficam = (limpo.aguas ?? []).filter((a) => !aguas.has(a.id) || !ehDaqui(a, piso))
   return { ...comAguas(limpo, ficam), props: limpo.props.filter((p) => !pecas.has(p.id)) }
 }
+
+/** O mapa em que a próxima pronta nasce: o que está dentro de uma parte trancada já está lá. */
+export const paraAProxima = (map: MapData, piso: number): MapData => semAPronta(map, piso, oQueOCadeadoSegura(map, piso))
 
 /** `map` já no tamanho em que a pronta cabe, e sem caverna neste andar. */
 export function fazerAPronta(map: MapData, pedido: PedidoDaCaverna, novoId: () => string): ProntaFeita {

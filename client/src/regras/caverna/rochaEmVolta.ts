@@ -5,7 +5,7 @@
 import type { BlocoDaCaverna } from '../../types/mapa/caverna'
 import type { Caixa } from '../cidade/contas'
 import { ROCHA_EM_VOLTA, nada, naoEscreve, pisoNasClareiras, refazer, vivo, type CenaDaCaverna, type GestoFeito } from './gestos'
-import { CELULAS, LADO_DO_BLOCO, ROCHA, SEM, blocoLiso, cadaCelula, chaveDoBloco, ehAberta, lerBlocos, type MedidaDaMalha } from './malha'
+import { CELULAS, LADO_DO_BLOCO, ROCHA, SEM, blocoLiso, cadaCelula, chaveDoBloco, ehAberta, gravarBloco, lerBloco, lerBlocos, lugarDoBloco, type MedidaDaMalha } from './malha'
 import { alargar } from './ruido'
 
 /** A distância anda de célula em célula: 5 de lado, 7 na diagonal, 11 no passo do cavalo. Erra menos de 2%. */
@@ -67,6 +67,27 @@ function larguraMedida(cena: CenaDaCaverna, volta: Caixa, distancia: (q: number)
   return largura
 }
 
+/** A largura que se vê na caverna que não a guardou: é a que vale para a rocha que ainda vai nascer e para a que vai sair. */
+export function larguraDesenhada(cena: CenaDaCaverna): number {
+  const aberta = caixaDoAberto(cena)
+  if (aberta === null) return ROCHA_EM_VOLTA.min
+  const volta = alargar(aberta, ROCHA_EM_VOLTA.max + 1.5)
+  return Math.max(ROCHA_EM_VOLTA.min, larguraMedida(cena, volta, distanciaAte(cena, (q) => ehAberta(cena.celulas[q]), volta)))
+}
+
+/** O que está guardado embaixo das partes, com uma coisa no lugar de outra onde `vale`: a rocha do andar trocou, e embaixo delas também. */
+export function trocarEmbaixo(embaixo: readonly BlocoDaCaverna[], { L, A }: MedidaDaMalha, de: number, para: number, vale: (q: number) => boolean): readonly BlocoDaCaverna[] {
+  return embaixo.map((bloco) => {
+    const [lugar, celulas] = [lugarDoBloco(bloco.id), lerBloco(bloco)]
+    if (lugar === null || celulas === null || !celulas.includes(de)) return bloco
+    const [i0, j0] = [lugar[0] * LADO_DO_BLOCO, lugar[1] * LADO_DO_BLOCO]
+    return gravarBloco(bloco.id, celulas.map((v, q) => {
+      const [i, j] = [i0 + (q % LADO_DO_BLOCO), j0 + Math.floor(q / LADO_DO_BLOCO)]
+      return v === de && i < L && j < A && vale(j * L + i) ? para : v
+    }))
+  })
+}
+
 /** Quanto a borda de fora da rocha treme, como na que nasce com o traço. */
 export const TREME = 0.45
 
@@ -83,8 +104,9 @@ export function recolher(cena: CenaDaCaverna, tinha: number | 'antiga' | null, a
     const distancia = distanciaAte(cena, (q) => ehAberta(cena.celulas[q]), volta)
     const de = tinha === 'antiga' ? larguraMedida(cena, volta, distancia) : tinha
     if (de === null) {
-      const [i0, j0, i1, j1] = volta.map((v) => v * CELULAS)
-      for (let j = 0; j < cena.A; j += 1) for (let i = 0, q = j * cena.L; i < cena.L; i += 1, q += 1) if (celulas[q] === ROCHA && (i < i0 - 1 || i > i1 || j < j0 - 1 || j > j1)) celulas[q] = SEM
+      // As mesmas células que o laço de baixo cobre: uma a menos deixava um fio de pedra em toda a volta.
+      const [i0, j0, i1, j1] = [Math.floor(volta[0] * CELULAS), Math.floor(volta[1] * CELULAS), Math.ceil(volta[2] * CELULAS), Math.ceil(volta[3] * CELULAS)]
+      for (let j = 0; j < cena.A; j += 1) for (let i = 0, q = j * cena.L; i < cena.L; i += 1, q += 1) if (celulas[q] === ROCHA && (i < i0 || i >= i1 || j < j0 || j >= j1)) celulas[q] = SEM
     }
     cadaCelula(cena, volta, (q, x, y) => {
       if ((celulas[q] !== ROCHA && celulas[q] !== SEM) || naoEscreve(cena.reservas[q])) return

@@ -91,12 +91,25 @@ export function girarAParte(graus: number): boolean {
   return mudarAParte({ como: 'transformar', leva: ([x, y]) => [mx + (x - mx) * c - (y - my) * s, my + (x - mx) * s + (y - my) * c] })
 }
 
-/** Do meio para fora: 1,1 = um décimo maior. */
-export function crescerAParte(quanto: number): boolean {
+/** Quanto `Maior` e `Menor` mudam, e o mínimo de cada eixo, em quadrados: uma célula de cada lado. Um décimo de uma parte pequena não chega a uma célula. */
+const [UM_DECIMO, DUAS_CELULAS] = [1.1, 2 / CELULAS]
+const NAO_MUDOU = 'Deste tamanho ela não passa.'
+
+/** Do meio para fora, cada eixo por si: a parte comprida e fina também engorda. */
+export function crescerAParte(para: 'maior' | 'menor'): boolean {
   const parte = parteEscolhida()
   if (parte === null) return false
   const [mx, my] = meioDela(parte)
-  return mudarAParte({ como: 'transformar', leva: ([x, y]) => [mx + (x - mx) * quanto, my + (y - my) * quanto] })
+  const { L, A } = celulasDe(parte)
+  const [fx, fy] = [L, A].map((n) => {
+    const lado = n / CELULAS
+    return para === 'maior' ? Math.max(UM_DECIMO, (lado + DUAS_CELULAS) / lado) : Math.min(1 / UM_DECIMO, Math.max(0, lado - DUAS_CELULAS) / lado)
+  })
+  const { cavernas } = useMapStore.getState().map
+  mudarAParte({ como: 'transformar', leva: ([x, y]) => [mx + (x - mx) * fx, my + (y - my) * fy] })
+  const { recado, dizer } = useFerramentaDaCaverna.getState()
+  if (recado === '' && useMapStore.getState().map.cavernas === cavernas) dizer(NAO_MUDOU)
+  return true
 }
 
 /** A cópia nasce do lado que tem lugar, e fica na mão. */
@@ -120,7 +133,8 @@ export function apagarAEscolhida(): boolean {
   }
   const parte = parteEscolhida()
   if (parte === null) return false
+  const { cavernas } = useMapStore.getState().map
   mudarAParte({ como: 'apagar' })
-  if (useFerramentaDaCaverna.getState().parte === null) useToastStore.getState().push('info', `${SAIU[parte.que]}. Ctrl+Z traz de volta.`)
+  if (useFerramentaDaCaverna.getState().parte === null && useMapStore.getState().map.cavernas !== cavernas) useToastStore.getState().push('info', `${SAIU[parte.que]}. Ctrl+Z traz de volta.`)
   return true
 }
