@@ -50,6 +50,13 @@ export interface VoltaDoConstrutor {
   readonly construtor: RespostaDoConstrutor
 }
 
+/**
+ * O que o Construtor lê do que o mestre constrói, e tudo o que ele pode escrever: mudou um destes por fora, a cidade se relê. A ficha, o pino, a
+ * poça e o que mais anda sozinho ficam de fora: valem como estavam na leitura, e o remendo nunca toca neles.
+ */
+export const LIDOS = ['id', 'width', 'height', 'grid', 'cidade', 'floor', 'aguas', 'walls', 'regions', 'props', 'stairs', 'drawings', 'lugares', 'trilhos', 'abismos', 'abismoPintado', 'penhascos', 'barranco'] as const satisfies readonly (keyof MapData)[] // as const: a lista é fechada, e cada nome é um campo do mapa
+const soOsLidos = (map: MapData): Readonly<Record<string, unknown>> => Object.fromEntries(LIDOS.map((campo) => [campo, map[campo]]))
+
 interface Revisao {
   readonly map: MapData
   readonly em: EmComum
@@ -121,7 +128,7 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
       // No arrasto comprido, a de onde ele partiu é a mais velha e a que mais falta faz.
       if (velha !== de && velha !== sobre) revisoes.delete(velha)
     }
-    return { como: 'feito', revisao, remendo: remendoDe(daTela.map, volta.map), ficou: feito.valor }
+    return { como: 'feito', revisao, remendo: remendoDe(soOsLidos(daTela.map), soOsLidos(volta.map)), ficou: feito.valor }
   }
 
   return ({ numero, construtor: { abre, faz } }) => {

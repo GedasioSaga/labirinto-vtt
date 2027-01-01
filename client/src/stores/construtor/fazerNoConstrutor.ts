@@ -4,7 +4,7 @@
  * Se outra ferramenta mexeu no mapa enquanto a conta corria, o gesto é refeito em cima do de agora.
  */
 import { soOsQueExistem } from '../../regras/construtor/escolha'
-import { criarAtendente, type PedidoDoConstrutor, type VoltaDoConstrutor } from '../../regras/construtor/atender'
+import { criarAtendente, LIDOS, type PedidoDoConstrutor, type VoltaDoConstrutor } from '../../regras/construtor/atender'
 import type { DadosDaCidade } from '../../regras/construtor/dados'
 import type { GestoDoConstrutor } from '../../regras/construtor/gestos'
 import { mapaRemendado } from '../../regras/construtor/remendo'
@@ -32,8 +32,6 @@ interface Revisao {
 
 const AVISO_DA_CENA_TROCADA = 'A cena mudou antes de a cidade ficar pronta: o último gesto nela não valeu.'
 const TRANCADA = 'A camada da cidade está trancada. Destranque Telhados e Terreno para mexer.'
-/** O que o Construtor lê ou escreve no mapa. A ficha que anda não conta. */
-const LIDOS = ['id', 'width', 'height', 'grid', 'cidade', 'floor', 'aguas', 'walls', 'regions', 'props'] as const satisfies readonly (keyof MapData)[] // as const: a lista é fechada, e cada nome é um campo do mapa
 const REVISOES_GUARDADAS = 60
 
 let fila: Pedido[] = []

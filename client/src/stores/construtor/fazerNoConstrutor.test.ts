@@ -51,8 +51,9 @@ it('o último passo do arrasto ganha da resposta atrasada, e o arrasto inteiro �
   // A cidade continua aberta do outro lado: o segundo gesto não leva o mapa de novo.
   expect([velho, novo].map((p) => p.construtor.abre)).toEqual([undefined, undefined])
   const [atrasada, boa] = [atender(velho), atender(novo)]
-  atravessar(boa)
   atravessar(atrasada)
+  expect(useMapStore.getState().map).toBe(antes)
+  atravessar(boa)
   expect(aperto()).toBe(0.9)
   passo(0.7)
   atravessar(atender(daVez()))
