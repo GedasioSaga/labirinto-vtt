@@ -9,11 +9,11 @@ import { buildRoomFromDraft } from '../../lib/drawingFactory'
 import { addRoom } from '../../lib/fabricaDoMapa/salas'
 import { buildCorridorShape, buildFormaLivre } from '../../lib/floorTool'
 import type { Agua, Carimbo, FloorPiece, FloorShape, MapData, RegionPoint, Wall } from '../../types/map'
-import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
+import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type DeAntesDaCena, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
+import { LADOS_DA_CENA } from '../cenaPronta/lados'
 import { mobiliarSala } from '../interior/aplicar'
 
-export const LARGURA_DA_CENA = 60
-export const ALTURA_DA_CENA = 46
+const [LARGURA_DA_CENA, ALTURA_DA_CENA] = LADOS_DA_CENA.baseDeTransmissao
 
 /** A costa, do norte ao sul: a ponta de pedra entra no mar para o leste. */
 const COSTA: readonly Ponto[] = [[0, 9], [7, 6.2], [15, 5.4], [23.6, 4.9], [32, 3], [41, 3.8], [48.5, 8.4], [52.6, 14.6], [54.4, 22], [52.4, 29.6], [48, 35.6], [40.4, 39.8], [31, 40.4], [22.6, 40.2], [15.6, 41.6], [11.4, 43.4], [9.6, 46]]
@@ -133,16 +133,17 @@ const FUNDO: Readonly<Record<HoraDaCena, NonNullable<MapData['ladoDeFora']>>> = 
   noite: { paisagem: 'marAberto', altura: 'rente', vida: 50, cor: MAR.cor, hora: 'noite' },
 }
 
-/** O mapa com a base de transmissão por cima, no andar dado. */
-export function comABaseDeTransmissao(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string): CenaFeita {
+/** O mapa com a base de transmissão por cima, no andar dado, com o canto em `canto` (em casas). `fimDoMar` = até onde o mar vai; ausente, até a beira do mapa. */
+export function comABaseDeTransmissao(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string, canto: Ponto = [0, 0], { fimDoMar }: DeAntesDaCena = {}): CenaFeita {
   const { grid } = map
   const doPiso = piso === 0 ? {} : { piso }
-  const px = ([x, y]: Ponto): RegionPoint => ({ x: x * grid, y: y * grid })
-  const [largura, altura] = [Math.max(map.width, LARGURA_DA_CENA), Math.max(map.height, ALTURA_DA_CENA)]
+  const px = ([x, y]: Ponto): RegionPoint => ({ x: (canto[0] + x) * grid, y: (canto[1] + y) * grid })
+  const [largura, altura] = [Math.max(map.width, canto[0] + LARGURA_DA_CENA), Math.max(map.height, canto[1] + ALTURA_DA_CENA)]
 
-  // O mar vai da costa até a beira do mapa, também no mapa maior que a cena.
-  const mar: Agua = { id: novoId(), tipo: 'mar', ...MAR, reto: true, barra: true, pontos: [...curva(COSTA, PASSOS_DA_COSTA), [COSTA[COSTA.length - 1][0], altura], [largura, altura], [largura, 0], [0, 0]].map((p) => px([p[0], p[1]])), ...doPiso }
-  const floor = CHAOS.flatMap(({ forma, material, borda }): FloorPiece[] => forma === null ? [] : [{ id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid), ...doPiso, material, ...(borda === undefined ? {} : { borda }) }])
+  // No mapa vazio o mar vai da costa até a beira dele, também quando ele é maior que a cena. Entre as coisas do mestre, só até o fim da caixa dela.
+  const [fimX, fimY] = fimDoMar === undefined ? [largura - canto[0], altura - canto[1]] : [fimDoMar[0] - canto[0], fimDoMar[1] - canto[1]]
+  const mar: Agua = { id: novoId(), tipo: 'mar', ...MAR, reto: true, barra: true, pontos: [...curva(COSTA, PASSOS_DA_COSTA), [COSTA[COSTA.length - 1][0], fimY], [fimX, fimY], [fimX, 0], [0, 0]].map((p) => px([p[0], p[1]])), ...doPiso }
+  const floor = CHAOS.flatMap(({ forma, material, borda }): FloorPiece[] => forma === null ? [] : [{ id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid, canto), ...doPiso, material, ...(borda === undefined ? {} : { borda }) }])
 
   // O muro é baixo: barra o passo e deixa ver por cima, e a luz do farol passa.
   const muro = MURO.slice(0, -1).map((a, i): Wall => {
@@ -157,7 +158,7 @@ export function comABaseDeTransmissao(map: MapData, piso: number, hora: HoraDaCe
     ...comSala,
     floor: [...map.floor, ...floor],
     aguas: [...(map.aguas ?? []), mar],
-    props: [...map.props, ...OBJETOS.map((o) => objetoNoMapa(o, grid, piso, novoId))],
+    props: [...map.props, ...OBJETOS.map((o) => objetoNoMapa(o, grid, piso, novoId, canto))],
     carimbos: [...(map.carimbos ?? []), ...CARIMBOS.map(([tipo, em, casas, giro]): Carimbo => ({ id: novoId(), tipo, ...px(em), tamanho: casas * grid, giro, ...doPiso }))],
   }
   const { map: mobiliada } = mobiliarSala(comPecas, { salaId: region.id, modeloId: 'salaDeRadio', modo: 'somar', vez: SALA.vez }, novoId)

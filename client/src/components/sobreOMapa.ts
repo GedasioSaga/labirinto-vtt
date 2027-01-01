@@ -1,10 +1,8 @@
 /** TELA POR CIMA DO MAPA DO MESTRE: o canvas, a câmera que ele publica e o caminho da tela para o mundo. Quem desenha alças e barrinhas presas ao mapa usa daqui. */
 import { useEffect, useState } from 'react'
-import { cameraDoCanvas } from '../lib/canhao/cameraDoMapa'
+import { cameraDoCanvas, canvasDoMestre } from '../lib/canhao/cameraDoMapa'
 import type { Camera } from '../lib/canhao/desenhoDoTiro'
 import type { RegionPoint } from '../types/map'
-
-const MAPA_DO_MESTRE = '.lb-editor__canvas canvas[data-camera]'
 
 /** O canvas do mapa. A cena que abre já com peças monta a tela antes de ele existir: procura a cada quadro até achar. */
 export function useCanvasDoMapa(): HTMLElement | null {
@@ -12,7 +10,7 @@ export function useCanvasDoMapa(): HTMLElement | null {
   useEffect(() => {
     let quadro = 0
     const procurar = (): void => {
-      const achado = document.querySelector<HTMLElement>(MAPA_DO_MESTRE)
+      const achado = canvasDoMestre()
       if (achado === null) quadro = requestAnimationFrame(procurar)
       else setAlvo(achado)
     }

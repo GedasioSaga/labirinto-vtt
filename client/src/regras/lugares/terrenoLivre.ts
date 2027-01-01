@@ -16,6 +16,11 @@ import { caixasDoMestre } from '../cidade/pronta/coisasDoMestre'
 import { terrenoDoBairro } from '../cidade/terreno'
 import { lugaresVivos } from './vivos'
 
+/** Onde pôr: no livre mais perto de um ponto (px de mundo), ou com o canto de cima e da esquerda exatamente em `em` (casas). */
+export type OndeCai = { readonly x: number; readonly y: number } | { readonly em: Ponto }
+/** O que nasce no canto apontado: passando da borda, o mapa cresce. */
+export const noCanto = (map: MapData, em: Ponto, [w, h]: Ponto): { readonly em: Ponto; readonly cresceu: boolean } => ({ em, cresceu: em[0] + w > Math.ceil(map.width) || em[1] + h > Math.ceil(map.height) })
+
 /** Em volta do que já existe, em casas. */
 const FOLGA = 1
 /** Acima disto, em casas de lado, a busca anda de duas em duas. */

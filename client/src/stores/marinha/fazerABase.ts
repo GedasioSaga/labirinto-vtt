@@ -5,8 +5,13 @@
  */
 import type { PedidoDaBase, VoltaDaBase } from '../../regras/marinha/conta.worker'
 import type { PlantaDaBase } from '../../regras/marinha/obra'
+import type { OndeCai } from '../../regras/lugares/terrenoLivre'
+import { nomeDaBase } from '../../regras/marinha/escolhas'
+import { ladosVirados } from '../../regras/marinha/levantar'
 import { plantaDaBase } from '../../regras/marinha/planta'
 import type { EscolhasDaBase } from '../../types/mapa/marinha'
+import { useFerramentaDaMarinha } from '../ferramentaDaMarinha'
+import { criarPegada } from '../lugares/naMaoComConta'
 import type { BaseFeita, RecusaDaBase } from '../mapa/fatiaDaMarinha'
 import { levarAoFim, umQuadro } from '../mapa/levasNaTela'
 import { useMapStore } from '../mapStore'
@@ -65,8 +70,21 @@ async function naMesmaCena(escolhas: EscolhasDaBase, por: (planta: PlantaDaBase)
   return volta
 }
 
-export const porABase = (escolhas: EscolhasDaBase, alvo: { readonly x: number; readonly y: number }, nome: string): Promise<VoltaDoPedido> =>
-  naMesmaCena(escolhas, (planta) => useMapStore.getState().porBase(escolhas, planta, alvo, nome, true))
+export const porABase = (escolhas: EscolhasDaBase, onde: OndeCai, nome: string): Promise<VoltaDoPedido> =>
+  naMesmaCena(escolhas, (planta) => useMapStore.getState().porBase(escolhas, planta, onde, nome, true))
 
 export const refazerABase = (id: string, escolhas: EscolhasDaBase, nome?: string): Promise<VoltaDoPedido> =>
   naMesmaCena(escolhas, (planta) => useMapStore.getState().refazerBase(id, escolhas, planta, nome, true))
+
+/** A base das escolhas da tela vai para a mão, do tamanho que ela terá; o que se passa aqui a põe onde ele clicar. */
+export const pegarABase = criarPegada({
+  dono: 'base',
+  ferramenta: useFerramentaDaMarinha,
+  medir: async (escolhas: EscolhasDaBase) => {
+    const { largura, altura } = await planejar(escolhas)
+    return { largura, altura }
+  },
+  sombraDe: ({ entrada }, medidas) => ({ lados: ladosVirados(medidas, entrada), porta: { lado: entrada, nome: 'portão' }, desniveis: [0] }),
+  nomeDe: nomeDaBase,
+  virarPara: (entrada) => useFerramentaDaMarinha.getState().mudar({ entrada }),
+})

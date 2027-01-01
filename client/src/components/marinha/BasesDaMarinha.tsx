@@ -1,15 +1,15 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { TETO_DA_GUARNICAO, TETO_DO_NOME_DA_BASE } from '../../lib/doMapFile/marinhaDoArquivo'
 import { criarMovel } from '../../lib/mobilia'
-import { viewportCenterWorld } from '../../pixi/world'
 import {
   canhoesDaBase, CORES_DA_FAIXA, CORES_DO_TELHADO_DA_BASE, MAIS_CANHOES, maisPredios, nomeDaBase, NOMES_DOS_CANHOES, NOMES_DOS_ESTADOS, NOMES_DOS_JEITOS, NOMES_DOS_PREDIOS, NOMES_DOS_TAMANHOS, NOMES_DOS_TIPOS, prediosDaBase,
 } from '../../regras/marinha/escolhas'
 import { SEM_ESPACO_PARA_A_BASE } from '../../regras/marinha/montar'
-import { useAdventureStore } from '../../stores/adventureStore'
 import { escolhasDaBase, TETO_DA_SEMENTE_DA_BASE, useFerramentaDaMarinha } from '../../stores/ferramentaDaMarinha'
-import { porABase, refazerABase, type VoltaDoPedido } from '../../stores/marinha/fazerABase'
+import { pegarABase, porABase, refazerABase, type VoltaDoPedido } from '../../stores/marinha/fazerABase'
+import type { CantoDoMapa, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
 import { useMapStore } from '../../stores/mapStore'
+import { irAte, meioDaTela, mostrar } from '../../stores/lugares/naTela'
 import {
   ESTADOS_DA_BASE, JEITOS_DA_BASE, LUGARES_DO_CANHAO, PREDIOS_DA_BASE, TAMANHOS_DA_BASE, TIPOS_DE_BASE,
   type BaseNoMapa, type DonoDoCanhao, type EmblemaDaBase, type EntornoDaBase, type EntradaDaBase, type HoraDaBase, type JeitoDaBase,
@@ -39,24 +39,13 @@ const DONOS: readonly { readonly id: DonoDoCanhao; readonly nome: string }[] = [
 const PRESA = 'Uma das camadas da base está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 const PASSO_DA_GUARNICAO = 2
 
-function meioDaTela(): { x: number; y: number } {
-  const quadro = document.querySelector('.lb-editor__canvas')
-  return viewportCenterWorld(useMapStore.getState().camera, quadro?.clientWidth ?? window.innerWidth, quadro?.clientHeight ?? window.innerHeight)
-}
-
-const irAte = ({ x, y, largura, altura, piso = 0 }: BaseNoMapa): void => {
-  // A base inteira na tela: o zoom só afasta quando ela não cabe.
-  useAdventureStore.getState().goToPoint(null, { x: x + largura / 2, y: y + altura / 2 }, { minX: x, minY: y, maxX: x + largura, maxY: y + altura })
-  useMapStore.getState().setPisoAtivo(piso)
-}
-
 /** O recado de um gesto. A base que entrou é mostrada. */
 function contar(volta: VoltaDoPedido, pronto: (base: BaseNoMapa) => string): string {
   if (volta === 'presa') return PRESA
   if (volta === 'semEspaco') return SEM_ESPACO_PARA_A_BASE
   if (volta === 'sumiu') return 'Esta base não está mais no mapa.'
   if (volta === 'cenaTrocada') return 'A cena mudou antes de a base ficar pronta, e ela não entrou.'
-  irAte(volta.base)
+  mostrar(volta.base)
   return [pronto(volta.base), ...volta.avisos].join(' ')
 }
 
@@ -65,6 +54,8 @@ export function BasesDaMarinha() {
   const bases = useMapStore((s) => s.map.basesDaMarinha)
   const [recado, setRecado] = useState('')
   const [fazendo, setFazendo] = useState(false)
+  /** A que acabou de entrar: a lista a mostra marcada. */
+  const [nova, setNova] = useState<string | null>(null)
   /** A base que espera a resposta: trocar de base desfaz a pergunta. */
   const [perguntando, setPerguntando] = useState<string | null>(null)
   const [idDaSemente, idDoNome, idDaGente] = [useId(), useId(), useId()]
@@ -79,17 +70,24 @@ export function BasesDaMarinha() {
     const volta = await pedir()
     setFazendo(false)
     setRecado(contar(volta, pronto))
+    if (typeof volta === 'string') return
+    setNova(volta.base.id)
     // A próxima do mesmo tipo já sai diferente.
-    if (typeof volta !== 'string') largarABase()
+    largarABase()
   }
 
   function refazerComAsEscolhas(id: string): void {
     setPerguntando(null)
     void fazer(() => refazerABase(id, escolhas, nome), (base) => `${base.nome} refeita com as escolhas novas.`)
   }
-  function porOuRefazer(): void {
-    if (daVez === undefined) void fazer(() => porABase(escolhas, meioDaTela(), nome), (base) => `${base.nome} no mapa. Ctrl+Z tira tudo.`)
-    else if (useMapStore.getState().baseMexida(daVez.id)) setPerguntando(daVez.id)
+  /** Com a sombra na mão, põe a que está desenhada: `estas` são as escolhas dela. */
+  function por(onde: PontoDoMapa | CantoDoMapa, estas = escolhas): void {
+    const { nome: doNome } = useFerramentaDaMarinha.getState()
+    void fazer(() => porABase(estas, onde, doNome), (base) => `${base.nome} no mapa. Ctrl+Z tira tudo.`)
+  }
+  function refazerADaVez(): void {
+    if (daVez === undefined) return
+    if (useMapStore.getState().baseMexida(daVez.id)) setPerguntando(daVez.id)
     else refazerComAsEscolhas(daVez.id)
   }
 
@@ -158,16 +156,19 @@ export function BasesDaMarinha() {
       </div>
       {daVez !== undefined && perguntando === daVez.id
         ? <PerguntaDoRefazer nome={nomeNaTela(daVez)} aoRefazer={() => refazerComAsEscolhas(daVez.id)} aoDeixar={() => setPerguntando(null)} />
-        : (
-            <button type="button" className="lb-btn lb-btn--primary lb-btn--block" disabled={fazendo} onClick={porOuRefazer}>
-              {daVez === undefined ? 'Pôr aqui' : 'Refazer com estas escolhas'}
-            </button>
-          )}
-      <p className="lb-field__hint">Nasce no terreno livre mais perto do meio da tela; no mapa vazio, no meio dele. O que já está no mapa fica como está.</p>
+        : daVez !== undefined
+          ? <button type="button" className="lb-btn lb-btn--primary lb-btn--block" disabled={fazendo} onClick={refazerADaVez}>Refazer com estas escolhas</button>
+          : (
+              <>
+                <button type="button" className="lb-btn lb-btn--primary lb-btn--block" disabled={fazendo} onClick={() => void pegarABase(por)}>Pôr no mapa</button>
+                <p className="lb-field__hint">A sombra dela anda com o mouse: clique onde ela vai ficar. Vermelha, não cabe ali. O que já está no mapa fica como está.</p>
+                <button type="button" className="lb-btn lb-btn--block" disabled={fazendo} onClick={() => por(meioDaTela())}>Pôr no lugar livre mais perto</button>
+              </>
+            )}
       <p className="lb-field__hint" role="status">{recado}</p>
       {bases !== undefined && bases.length > 0 && (
         <ul className="lb-lugares__lista" aria-label="Bases neste mapa">
-          {bases.map((base) => <BaseDoMapa key={base.id} base={base} ocupada={fazendo} fazer={fazer} dizer={setRecado} />)}
+          {bases.map((base) => <BaseDoMapa key={base.id} base={base} nova={nova === base.id} ocupada={fazendo} fazer={fazer} dizer={setRecado} />)}
         </ul>
       )}
     </CollapsibleSection>
@@ -285,10 +286,14 @@ function oTamanho({ cresceu }: BaseNoMapa): string {
 
 type Fazer = (pedir: () => Promise<VoltaDoPedido>, pronto: (base: BaseNoMapa) => string) => Promise<void>
 
-function BaseDoMapa({ base, ocupada, fazer, dizer }: { readonly base: BaseNoMapa; readonly ocupada: boolean; readonly fazer: Fazer; readonly dizer: (recado: string) => void }) {
+function BaseDoMapa({ base, nova, ocupada, fazer, dizer }: { readonly base: BaseNoMapa; readonly nova: boolean; readonly ocupada: boolean; readonly fazer: Fazer; readonly dizer: (recado: string) => void }) {
   const { tirarBase, renomearBase, baseMexida } = useMapStore.getState()
   const mudarABase = useFerramentaDaMarinha((s) => s.mudarABase)
   const [pergunta, setPergunta] = useState(false)
+  const item = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (nova) item.current?.scrollIntoView({ block: 'nearest' })
+  }, [nova])
   const nome = nomeNaTela(base)
   function refazer(): void {
     setPergunta(false)
@@ -300,7 +305,7 @@ function BaseDoMapa({ base, ocupada, fazer, dizer }: { readonly base: BaseNoMapa
     else dizer(`${nome} saiu do mapa.${oTamanho(base)} Ctrl+Z traz de volta.`)
   }
   return (
-    <li className="lb-lugares__item">
+    <li ref={item} className="lb-lugares__item" data-escolhido={nova || undefined}>
       <input className="lb-input" type="text" aria-label={`Nome da base ${NOMES_DOS_TIPOS[base.tipo].nome}`} maxLength={TETO_DO_NOME_DA_BASE} placeholder={nome} value={base.nome} onChange={(evento) => renomearBase(base.id, evento.target.value)} />
       {pergunta ? (
         <PerguntaDoRefazer nome={nome} aoRefazer={refazer} aoDeixar={() => setPergunta(false)} />

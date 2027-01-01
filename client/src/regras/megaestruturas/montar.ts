@@ -11,6 +11,7 @@ import { comOQueSeMexe } from './estado'
 import { ladosVirados, levantarAMega } from './levantar'
 import { coisasEmCima, marcaDaMega, megaMexida } from './marca'
 import type { PlantaDaMega } from './obra'
+import { noCanto, type OndeCai } from '../lugares/terrenoLivre'
 import { livreNosAndares, ondeCaiAMega, type Queda } from './ondeCabe'
 import { semAMega } from './tirar'
 
@@ -39,8 +40,9 @@ function oQueFaltou({ faltou }: PlantaDaMega): string[] {
 const andaresDela = (piso: number, planta: PlantaDaMega): readonly number[] => [piso, ...(planta.andares ?? []).map((a) => piso + a.desnivel)]
 const oNome = (nome: string, escolhas: EscolhasDaMega): string => (nome.trim() === '' ? nomeDaMega(escolhas) : nome.trim())
 
-export function comAMega(map: MapData, piso: number, escolhas: EscolhasDaMega, planta: PlantaDaMega, alvo: { readonly x: number; readonly y: number }, novoId: () => string, nome = ''): MegaPosta | null {
-  const queda = ondeCaiAMega(map, andaresDela(piso, planta), ladosVirados(planta, escolhas.entrada), [alvo.x / map.grid, alvo.y / map.grid])
+export function comAMega(map: MapData, piso: number, escolhas: EscolhasDaMega, planta: PlantaDaMega, onde: OndeCai, novoId: () => string, nome = ''): MegaPosta | null {
+  const lados = ladosVirados(planta, escolhas.entrada)
+  const queda = 'em' in onde ? noCanto(map, onde.em, lados) : ondeCaiAMega(map, andaresDela(piso, planta), lados, [onde.x / map.grid, onde.y / map.grid])
   if (queda === null) return null
   const { map: feito, mega } = levantarAMega(map, { piso, escolhas, planta, origem: queda.em, dados: { id: novoId(), nome: oNome(nome, escolhas) } }, novoId)
   return { map: feito, mega, avisos: [...(queda.cresceu ? [O_MAPA_CRESCEU] : []), ...oQueFaltou(planta)] }

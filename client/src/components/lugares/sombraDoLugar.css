@@ -1,0 +1,88 @@
+/* A SOMBRA DO LUGAR QUE VAI NASCER: o terreno dele andando com o mouse, e a barra com o que fazer. */
+
+.lb-sombra {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lb-sombra__terreno {
+  --lb-sombra-cor: #9fe0a8;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid var(--lb-sombra-cor);
+  background: color-mix(in srgb, var(--lb-sombra-cor) 24%, transparent);
+  /* O traço escuro segura o contorno em cima de neve e de noite. */
+  outline: 1px solid rgba(0, 0, 0, 0.7);
+  /* Andar só muda a camada de lugar, sem pintar de novo. */
+  will-change: transform;
+}
+.lb-sombra__terreno[data-estado='porCima'] { --lb-sombra-cor: #ffd866; }
+/* O vermelho também vem riscado: quem não separa as cores vê que não cabe. */
+.lb-sombra__terreno[data-estado='naoCabe'] {
+  --lb-sombra-cor: #ff7a6b;
+  background: repeating-linear-gradient(-45deg, rgba(255, 90, 75, 0.42) 0 8px, rgba(255, 90, 75, 0.16) 8px 18px);
+}
+
+.lb-sombra__nome {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  width: max-content;
+  max-width: 260px;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: var(--lb-radius-sm);
+  background: rgba(20, 18, 16, 0.92);
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+  text-align: center;
+}
+
+/* A porta fica no meio do lado dela, para fora do terreno. */
+.lb-sombra__porta {
+  position: absolute;
+  padding: 2px 8px;
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-sombra-cor);
+  color: #14120f;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lb-sombra__porta[data-lado='0'] { top: 100%; left: 50%; translate: -50% 0; }
+.lb-sombra__porta[data-lado='1'] { top: 50%; right: 100%; translate: 0 -50%; }
+.lb-sombra__porta[data-lado='2'] { bottom: 100%; left: 50%; translate: -50% 0; }
+.lb-sombra__porta[data-lado='3'] { top: 50%; left: 100%; translate: 0 -50%; }
+
+/* Entre os dois livros e acima da barra de ferramentas, como o aviso de puxar a tela (`../puxar/puxar.css`). */
+.lb-sombra__barra {
+  position: absolute;
+  bottom: 184px;
+  left: calc(var(--lb-livroesq-espaco, var(--lb-layout-livro-do-mestre, 0px)) + var(--lb-layout-edge-gap, 16px));
+  right: calc(var(--lb-coldir-espaco, var(--lb-layout-livro-do-mestre, 0px)) + var(--lb-layout-edge-gap, 16px));
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lb-space-2);
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 4px 6px 4px 14px;
+  border-radius: var(--lb-radius-sm);
+  background: rgba(20, 18, 16, 0.92);
+  box-shadow: inset 0 0 0 1px var(--lb-color-brass-soft), var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+  /* O canto que ele quer pode estar embaixo da barra: só os botões pegam o clique. */
+  pointer-events: none;
+}
+.lb-sombra__barra > p { margin: 0; }
+.lb-sombra__barra > :is(button, label) { flex: none; pointer-events: auto; }
