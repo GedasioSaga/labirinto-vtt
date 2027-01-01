@@ -7,7 +7,7 @@
  * chamadas usadas aqui têm a mesma forma nos dois).
  */
 import type { PedidoDePintura, RespostaDaPintura } from './arteDosPintados'
-import { PINTADOS } from './indice'
+import { desenhoDoTipo } from './indice'
 import { pintarNoQuadro } from './pintarNoQuadro'
 
 const LADO_MAXIMO = 2048
@@ -24,7 +24,7 @@ function ehPedido(valor: unknown): valor is PedidoDePintura {
 }
 
 function pintar(pedido: PedidoDePintura): Uint8ClampedArray | null {
-  const peca = PINTADOS.get(pedido.id)
+  const peca = desenhoDoTipo(pedido.id)
   if (peca === undefined) return null
   const passos = pintarNoQuadro(peca, pedido.variante, pedido.lado)
   for (;;) {

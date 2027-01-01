@@ -27,6 +27,7 @@ import type { GestoDaCavernaNoEditor } from './cavernaNoEditor'
 import type { GestoDoRelevoNoEditor } from './relevoNoEditor'
 import type { PocasNoEditor } from './pocaNoEditor'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
+import { apagarSolta, copiarASolta, largarSolta, useSoltaEscolhida } from '../stores/soltaEscolhida'
 import type { GestoDaAgua } from './aguaNoEditor'
 
 /**
@@ -206,6 +207,7 @@ export function criarEscolhaNoCanvas(dep: {
       dep.agua.soltarEscolhida()
       dep.trilhos.soltarEscolhido()
       dep.bairro.soltarEscolhido()
+      largarSolta()
       dep.caverna.soltarEscolhida()
       dep.relevo.soltarEscolhido()
       // Poça: Esc solta a escolhida.
@@ -234,6 +236,7 @@ export function criarEscolhaNoCanvas(dep: {
     },
     copiar() {
       const { activeTool } = useMapStore.getState()
+      if (!barradoPeloGesto() && useSoltaEscolhida.getState().natural !== null && copiarASolta()) return true
       return (activeTool === 'relevo' || activeTool === 'select') && !barradoPeloGesto() && dep.relevo.copiarEscolhido()
     },
     apagar() {
@@ -241,6 +244,8 @@ export function criarEscolhaNoCanvas(dep: {
       if (barradoPeloGesto()) return
       // As escolhas do terreno: cada gesto confere a dele e devolve `false` sem mexer em nada quando não há o que apagar.
       const { activeTool } = useMapStore.getState()
+      // A planta ou pedra da conta, escolhida sozinha: some só ela. A que já é do mestre sai com o conjunto, embaixo.
+      if (useSoltaEscolhida.getState().natural !== null && apagarSolta()) return
       if (activeTool === 'barranco' && dep.barranco.apagarEscolhido()) return
       if (activeTool === 'abismo' && dep.abismo.apagarEscolhido()) return
       if (activeTool === 'agua' && dep.agua.apagarEscolhida()) return

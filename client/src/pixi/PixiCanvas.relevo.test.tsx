@@ -9,6 +9,7 @@ import { relevoDoAndar } from '../regras/relevo/dePe'
 import { celulaEm } from '../regras/relevo/malha'
 import { useFerramentaDoRelevo } from '../stores/ferramentaDoRelevo'
 import { useMapStore } from '../stores/mapStore'
+import { useSoltaEscolhida } from '../stores/soltaEscolhida'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData } from '../types/map'
 import { PixiCanvas } from './PixiCanvas'
@@ -242,7 +243,9 @@ it('no Mover, arrastar por cima da montanha anda no mapa; só a que já está es
   expect(agora()).toBe(comMontanha)
   expect(useFerramentaDoRelevo.getState().escolhido).toBeNull()
 
+  // A árvore que nasceu ali vem primeiro; o segundo clique passa para a montanha.
   clica(em([22, 22]))
+  if (useSoltaEscolhida.getState().natural !== null) clica(em([22, 22]))
   expect(useFerramentaDoRelevo.getState().escolhido).toBe(montanha.id)
   arrasta([[22, 22], [25, 22], [32, 22]])
   expect(agora().alturas?.[0].formas[0]).toMatchObject({ id: montanha.id, x: montanha.x + 10 })

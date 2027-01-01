@@ -42,6 +42,7 @@ import { SombraDoLugarNoMapa } from '../components/lugares/SombraDoLugarNoMapa'
 import { BarraNoEditor, ConstrutorNoMapa } from '../components/construtor/naTelaDoEditor'
 import { BarrinhaDaForma } from '../components/relevo/BarrinhaDaForma'
 import { BarrinhaDaParte } from '../components/caverna/BarrinhaDaParte'
+import { BarrinhaDaSolta } from '../components/soltas/BarrinhaDaSolta'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { LojaNoEditor } from './lojaNoEditor'
@@ -589,6 +590,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <BarrinhaDaForma />
       {/* A CAVERNA: a barrinha ao lado do salão, túnel, nível ou abismo escolhido. */}
       <BarrinhaDaParte />
+      {/* A PLANTA E A PEDRA do relevo e da caverna, uma de cada vez. */}
+      <BarrinhaDaSolta />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}
       <CassinoNoEditor />
       {/* A LOJA: a vitrine do ponto aberto, por cima do mapa; fechar volta a ele. */}

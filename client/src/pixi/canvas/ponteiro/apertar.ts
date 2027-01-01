@@ -389,6 +389,12 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
+  // A planta ou pedra já escolhida vai com a mão; a que ainda não está, o clique da ferramenta a escolhe (`soltas/gestoDasSoltas.ts`).
+  if ((activeTool === 'relevo' || activeTool === 'caverna') && !event.altKey && !event.shiftKey && ctx.gestoDasSoltas.pegar(worldPoint, false)) {
+    ctx.gesto.mode = 'painting-solta'
+    return
+  }
+
   if (activeTool === 'relevo') {
     // RELEVO (`relevoNoEditor.ts`): o clique escolhe a forma, e o modo do cartão diz o que o arrasto faz; Alt inverte o Subir e descer, e Shift soma.
     ctx.gestoDoRelevo.comecar(worldPoint, event.altKey, event.shiftKey)

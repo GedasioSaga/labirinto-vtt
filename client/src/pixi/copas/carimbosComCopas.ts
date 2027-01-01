@@ -168,6 +168,7 @@ export function createCarimbosComCopas(opcoes: OpcoesDasCopas = {}): CarimbosCom
       temPrevia = false
       mostrarOuEsconder()
     },
+    aquecer: (carimbo) => (ligada && ehCopa(carimbo) ? cima : base).aquecer(carimbo),
     destruir() {
       copas.onRender = null
       clareiras.destruir()

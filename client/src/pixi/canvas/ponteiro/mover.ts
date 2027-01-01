@@ -586,6 +586,11 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     return
   }
 
+  if (ctx.gesto.mode === 'painting-solta') {
+    ctx.gestoDasSoltas.mover(ctx.toWorldPoint(event.global.x, event.global.y))
+    return
+  }
+
   if (ctx.gesto.mode === 'painting-bairro') {
     if (ctx.gestoDoBairro.mover(ctx.toWorldPoint(event.global.x, event.global.y))) {
       // Mover e Apagar: o arrasto anda no mapa, como com o Espaço.

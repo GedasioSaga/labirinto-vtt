@@ -302,7 +302,7 @@ function BaseDoMapa({ base, nova, ocupada, fazer, dizer }: { readonly base: Base
       {pergunta ? (
         <PerguntaDoGuardar nome={nome} frase={MEXEU} aoGuardar={() => refazer('guardando')} aoDoZero={() => refazer('doZero')} aoDesistir={() => setPergunta(false)} />
       ) : (
-        <div className="lb-lugares__botoes">
+        <div className="lb-lugares__botoes lb-lugares__botoes--do-mapa">
           <button type="button" className="lb-btn" aria-label={`Ir até ${nome}`} onClick={() => irAte(base)}>Ir</button>
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarABase(base)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (baseMexida(base.id) ? setPergunta(true) : refazer('guardando'))}>Refazer</button>

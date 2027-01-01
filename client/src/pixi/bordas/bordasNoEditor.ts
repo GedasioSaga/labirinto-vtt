@@ -2,7 +2,7 @@ import { Container } from 'pixi.js'
 import { noOcioso } from '../../lib/noOcioso'
 import type { Caixa } from '../../lib/texturas'
 import { mapaDoPiso } from '../../lib/pisos'
-import { contaDaImagem, contaDasBordas, type MapaDasBordas } from '../../regras/bordas/pecas'
+import { contaDaImagem, contaDasBordas, osQueAindaTemBeira, type MapaDasBordas } from '../../regras/bordas/pecas'
 import { blocosDosTrilhos } from '../../regras/ferrovia/blocos'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
@@ -22,10 +22,13 @@ const FATIA_MS = 8
 const FATIA_MINIMA_MS = 3
 /** A página que não folga (um mapa pesado abrindo) dá uma fatia à conta de tanto em tanto. */
 const PRAZO_DA_FATIA_MS = 250
+/** A edição não espera tanto: o chão e as sombras do que o mestre acabou de mexer se pintam ao mesmo tempo, e a página quase não folga. */
+const PRAZO_DA_EDICAO_MS = 32
 
 /** Anda a conta em fatias, na folga da página, e entrega as peças no fim. `jaComeca`: a primeira fatia é agora. Devolve quem desiste. */
 function andarEmFatias(conta: ReturnType<typeof contaDasBordas>, jaComeca: boolean, aoFim: (blocos: readonly BlocoDeBordas[]) => void): () => void {
   let desistir: (() => void) | null = null
+  const prazo = jaComeca ? PRAZO_DA_EDICAO_MS : PRAZO_DA_FATIA_MS
   const andar = (sobra: number): void => {
     desistir = null
     const fim = performance.now() + Math.min(FATIA_MS, Math.max(FATIA_MINIMA_MS, sobra))
@@ -36,12 +39,12 @@ function andarEmFatias(conta: ReturnType<typeof contaDasBordas>, jaComeca: boole
         return
       }
       if (performance.now() < fim) continue
-      desistir = noOcioso(andar, PRAZO_DA_FATIA_MS)
+      desistir = noOcioso(andar, prazo)
       return
     }
   }
   if (jaComeca) andar(FATIA_MS)
-  else desistir = noOcioso(andar, PRAZO_DA_FATIA_MS)
+  else desistir = noOcioso(andar, prazo)
   return () => desistir?.()
 }
 
@@ -99,6 +102,11 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
     const doPiso = mapaDoPiso(map, piso)
     // Até a conta do mapa que abre acabar, o mato que está na tela é o da cena de antes.
     if (abrindo) camada.visible = false
+    else {
+      // O mato do lugar que saiu dali some já: a conta do mapa inteiro acaba bem depois de as peças mudarem de canto.
+      const ficam = osQueAindaTemBeira(doPiso, blocosNaTela)
+      if (ficam !== blocosNaTela) mostrar(ficam, doPiso.grid)
+    }
     contando = true
     desistir = andarEmFatias(contaDasBordas(doPiso), !abrindo, (blocos) => {
       contando = false
