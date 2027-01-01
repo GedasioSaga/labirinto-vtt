@@ -38,8 +38,6 @@ interface SombraDoLugar {
   /** A cena e a ferramenta de quando ele foi para a mão: trocou uma delas, ele sai da mão. */
   readonly pegoEm: { readonly cena: string; readonly ferramenta: string } | null
   readonly porCima: boolean
-  /** Por que o último clique não pôs nada. */
-  readonly recado: string
   readonly pegar: (lugar: LugarNaMao) => void
   readonly largar: () => void
   readonly ligarPorCima: (porCima: boolean) => void
@@ -60,14 +58,14 @@ export function contaNaMao(lugar: LugarNaMao, map: MapData, pisoAtivo: number, e
 }
 
 export const useSombraDoLugar = create<SombraDoLugar>()((set, get) => {
-  /** O clique no mapa: põe, ou diz por que não. */
+  /** O clique no mapa. Onde não cabe, ele fica na mão: a sombra e a barra já dizem por quê. */
   function apontar({ x, y }: { readonly x: number; readonly y: number }): void {
     const { naMao, porCima, largar } = get()
     if (naMao === null) return
     const { map, pisoAtivo } = useMapStore.getState()
     const em = cantoDaSombra([x / map.grid, y / map.grid], naMao.lados)
     const conta = contaNaMao(naMao, map, pisoAtivo, em)
-    if (!conta.cabe && (conta.semMapa || !porCima)) return set({ recado: `Não cabe aqui. ${conta.porque ?? ''}` })
+    if (!conta.cabe && (conta.semMapa || !porCima)) return
     largar()
     naMao.por({ em, ...(conta.noMar ? { noMar: true } : {}) }, conta.cresce)
   }
@@ -75,21 +73,20 @@ export const useSombraDoLugar = create<SombraDoLugar>()((set, get) => {
     naMao: null,
     pegoEm: null,
     porCima: false,
-    recado: '',
     pegar: (naMao) => {
       const { map, activeTool } = useMapStore.getState()
       // Girar ou mudar uma escolha com ele na mão não desliga o "por cima".
       const mesmo = get().naMao?.dono === naMao.dono
-      set({ naMao, pegoEm: { cena: map.id, ferramenta: activeTool }, recado: '', porCima: mesmo && get().porCima })
+      set({ naMao, pegoEm: { cena: map.id, ferramenta: activeTool }, porCima: mesmo && get().porCima })
       useEscolhaNoMapaStore.getState().armar({ dono: DONO_DA_SOMBRA, aoEscolher: apontar })
     },
     largar: () => {
       if (get().naMao === null) return
       semOQueAnda = null
-      set({ naMao: null, pegoEm: null, recado: '', porCima: false })
+      set({ naMao: null, pegoEm: null, porCima: false })
       const { escolha, desarmar } = useEscolhaNoMapaStore.getState()
       if (escolha?.dono === DONO_DA_SOMBRA) desarmar()
     },
-    ligarPorCima: (porCima) => set({ porCima, recado: '' }),
+    ligarPorCima: (porCima) => set({ porCima }),
   }
 })

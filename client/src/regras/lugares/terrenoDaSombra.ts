@@ -161,7 +161,9 @@ export function prepararTerreno(map: MapData, pisos: readonly number[]): Terreno
     return motivos.push(frase) - 1
   }
   for (const piso of pisos) pintarOAndar(map, piso, { colunas, linhas, quem }, motivo)
-  const terreno: TerrenoDaSombra = { colunas, linhas, quem, motivos, quantas: contador({ colunas, linhas, m: Uint8Array.from(quem, (v) => (v === 0 ? 0 : 1)) }), andares: pisos.map((piso) => lerOAndar(map, piso, colunas, quem.length)) }
+  const m = new Uint8Array(quem.length)
+  for (let q = 0; q < m.length; q += 1) if (quem[q] !== 0) m[q] = 1
+  const terreno: TerrenoDaSombra = { colunas, linhas, quem, motivos, quantas: contador({ colunas, linhas, m }), andares: pisos.map((piso) => lerOAndar(map, piso, colunas, quem.length)) }
   ultimo = { segura, terreno }
   return terreno
 }

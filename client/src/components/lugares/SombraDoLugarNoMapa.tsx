@@ -96,7 +96,7 @@ function useSaiDaMao({ piso }: LugarNaMao): void {
 
 function NaMao({ lugar }: { readonly lugar: LugarNaMao }) {
   const { nome, lados, porta, girar } = lugar
-  const { porCima, recado, ligarPorCima, largar } = useSombraDoLugar()
+  const { porCima, ligarPorCima, largar } = useSombraDoLugar()
   const alvo = useCanvasDoMapa()
   const camera = useCamera(alvo)
   const map = useMapStore((s) => s.map)
@@ -123,7 +123,7 @@ function NaMao({ lugar }: { readonly lugar: LugarNaMao }) {
         alvo.parentElement,
       )}
       <div className="lb-sombra__barra" role="group" aria-label={`Pôr ${nome} no mapa`}>
-        <p role="status">{recado === '' ? `Clique no mapa onde ${nome} vai ficar.` : recado}</p>
+        <p role="status">{estado === 'naoCabe' ? `Não cabe aqui. ${porque ?? ''}` : `Clique no mapa onde “${nome}” vai ficar.`}</p>
         {girar !== undefined && <button type="button" className="lb-btn lb-btn--ghost" onClick={girar}>Girar <kbd>R</kbd></button>}
         <Toggle label="Pôr por cima do que já existe" checked={porCima} onChange={ligarPorCima} />
         <button type="button" className="lb-btn lb-btn--ghost" onClick={largar}>Desistir <kbd>Esc</kbd></button>
