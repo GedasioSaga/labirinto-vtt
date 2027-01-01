@@ -10,6 +10,7 @@ import { porNivel } from '../niveis'
 import { aparenciaNova, cavernaDoPiso, cenaDaCaverna, comARocha, gestoNoMapa } from '../noMapa'
 import { ESCOLHAS_DE_FABRICA } from '../pronta/escolhas'
 import { comAPronta, fazerAPronta } from '../pronta/fazer'
+import { distanciaAte } from '../rochaEmVolta'
 import { parteNoPonto } from './achar'
 import { celulasDe, codigoDaParte, ehEspaco, tem } from './celulas'
 import { CADEADO_DO_LADO, andarNaMao, mudarParte, type MudaNaParte } from './editar'
@@ -142,6 +143,30 @@ it('a rocha segue a parte que sai: no mapa de rocha fica rocha, a casca vai com 
     const foi = muda(comNivel, [30, 20], oQue)
     expect([foi.map === comNivel, foi.avisos]).toEqual([true, [CADEADO_DO_LADO]])
   }
+})
+
+it('o salão que cresceu, ou que andou pouco, leva a casca inteira quando sai: não fica resto de rocha, e a do vizinho e a que o mestre encheu ficam', () => {
+  const vazio = createEmptyMap('m_resto', 'Campo', 90, 40, 64)
+  const salao = (map: MapData, x: number, y: number): MapData => com(map, (c) => porSalao(c, roda(x, y, 6), 'nenhuma', 1))
+  /** Células de rocha longe de tudo o que está aberto, e células de nada encostadas no que está aberto. */
+  const foraDoLugar = (map: MapData): readonly number[] => {
+    const medida = medidaDaMalha(map, 64)
+    const malha = malhaInteira(caverna(map)?.blocos, medida)
+    const longe = distanciaAte(medida, (q) => ehAberta(malha[q]), [0, 0, medida.L / CELULAS, medida.A / CELULAS])
+    return [malha.filter((v, q) => v === ROCHA && longe(q) > JEITO.casca + 1).length, malha.filter((v, q) => v === SEM && longe(q) < JEITO.casca - 1).length]
+  }
+  const cresceu = (map: MapData, traco: readonly Ponto[]): MapData => muda(map, [20, 20], { como: 'somar', area: { tipo: 'pincel', traco, tamanho: 7 } }).map
+  const paraLonge: MudaNaParte = { como: 'mover', dx: 50, dy: 0 }
+
+  const aumentado = cresceu(salao(vazio, 20, 20), [[14, 14], [11, 13]])
+  const andouPouco = muda(salao(vazio, 20, 20), [20, 20], { como: 'mover', dx: 3, dy: 2 }).map
+  const comVizinho = cresceu(salao(salao(vazio, 20, 20), 37, 20), [[25, 20], [26, 15]])
+  expect([muda(aumentado, [20, 20], paraLonge), muda(andouPouco, [20, 20], paraLonge), muda(comVizinho, [20, 20], paraLonge)].map(({ map }) => foraDoLugar(map))).toEqual([[0, 0], [0, 0], [0, 0]])
+  expect(caverna(muda(aumentado, [20, 20], { como: 'apagar' }).map)).toBeUndefined()
+
+  const pedra = com(vazio, (c) => encher({ ...c, irregular: 0 }, [[3, 3], [55, 3], [55, 37], [3, 37]], 3, true))
+  const naPedra = muda(cresceu(salao(pedra, 20, 20), [[14, 14], [11, 13]]), [20, 20], { como: 'apagar' }).map
+  expect([SEM, ROCHA].map((v) => quantas(naPedra, v))).toEqual([SEM, ROCHA].map((v) => quantas(pedra, v)))
 })
 
 it('na pronta e na de antes das partes, escolher não muda nada, e o salão movido leva o que tem dentro e deixa rocha no lugar', () => {

@@ -20,6 +20,8 @@ interface FerramentaDosTrilhos {
   /** Trocar o tipo ou a bitola da escolhida muda também as linhas ligadas a ela: com outra bitola, a ligação se perderia. */
   mudarAsLigadas: boolean
   escolhido: string | null
+  /** A estação com a ficha aberta, na ficha da linha dela: pelo nome na lista ou pela placa no mapa. */
+  estacao: string | null
   setModo: (modo: ModoDosTrilhos) => void
   setTraco: (traco: TracoDosTrilhos) => void
   /** Trocar o tipo põe a bitola de fábrica dele: o vagão de mina em trilho largo seria sempre engano. */
@@ -30,6 +32,7 @@ interface FerramentaDosTrilhos {
   setMudarAsLigadas: (mudarAsLigadas: boolean) => void
   /** Escolher uma linha põe o tipo e a bitola dela na mão: o ramal puxado dela nasce igual, e só assim se liga. */
   escolher: (trilho: Pick<Trilho, 'id' | 'tipo' | 'bitola'> | null) => void
+  abrirEstacao: (estacao: string | null) => void
 }
 
 export const useFerramentaDosTrilhos = create<FerramentaDosTrilhos>((set) => ({
@@ -41,6 +44,7 @@ export const useFerramentaDosTrilhos = create<FerramentaDosTrilhos>((set) => ({
   ponteSozinha: true,
   mudarAsLigadas: true,
   escolhido: null,
+  estacao: null,
   setModo: (modo) => set({ modo }),
   setTraco: (traco) => set({ traco }),
   setTipo: (tipo) => set({ tipo, bitola: BITOLA_DE_FABRICA[tipo] }),
@@ -49,4 +53,5 @@ export const useFerramentaDosTrilhos = create<FerramentaDosTrilhos>((set) => ({
   setPonteSozinha: (ponteSozinha) => set({ ponteSozinha }),
   setMudarAsLigadas: (mudarAsLigadas) => set({ mudarAsLigadas }),
   escolher: (trilho) => set(trilho === null ? { escolhido: null } : { escolhido: trilho.id, tipo: trilho.tipo, bitola: trilho.bitola }),
+  abrirEstacao: (estacao) => set({ estacao }),
 }))

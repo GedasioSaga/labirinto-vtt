@@ -13,7 +13,7 @@ const PINCEIS: Array<{ valor: PincelDaArea; rotulo: string }> = [
   { valor: 'largo', rotulo: 'Largo' },
 ]
 
-const BRILHOS: Array<{ valor: BrilhoEscolhido; rotulo: string }> = [
+export const BRILHOS: Array<{ valor: BrilhoEscolhido; rotulo: string }> = [
   { valor: 'nenhum', rotulo: 'Nenhum' },
   { valor: 'brasa', rotulo: 'Brasa' },
   { valor: 'verde', rotulo: 'Verde' },

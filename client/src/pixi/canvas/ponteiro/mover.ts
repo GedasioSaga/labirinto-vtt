@@ -179,6 +179,10 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     ctx.arrastoDoTrem.mover(ctx.toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y })
     return
   }
+  if (ctx.gesto.mode === 'dragging-estacao') {
+    ctx.arrastoDaEstacao.mover(ctx.toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y })
+    return
+  }
   // SELO DO DESAFIO: o mesmo do papel — sem encaixe na grade, o selo fica onde o mestre solta, no piso em edição.
   if (ctx.gesto.mode === 'dragging-selo') {
     ctx.seloGesture.mover(ctx.toWorldPoint(event.global.x, event.global.y), { x: event.global.x, y: event.global.y }, useMapStore.getState().pisoAtivo)

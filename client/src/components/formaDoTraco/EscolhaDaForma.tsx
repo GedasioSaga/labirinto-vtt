@@ -19,7 +19,8 @@ export interface FormaAMais<T extends string> {
 
 export function EscolhaDaForma<T extends string = never>({ rotulo = 'Fazer com', valor, aoEscolher, formas = FORMAS_DO_TRACO, extras = [], extrasNoFim = [], children }: {
   readonly rotulo?: string
-  readonly valor: FormaDoTraco | T
+  /** `null` = a mão está com outra coisa, e nenhuma forma fica marcada. */
+  readonly valor: FormaDoTraco | T | null
   readonly aoEscolher: (valor: FormaDoTraco | T) => void
   /** Só estas, na ordem dada. */
   readonly formas?: readonly FormaDoTraco[]

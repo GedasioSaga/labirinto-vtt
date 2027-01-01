@@ -5,10 +5,13 @@ import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import type { SelectionSet } from '../../lib/selectionModel'
 import { personagensAtivos, useAdventureStore } from '../../stores/adventureStore'
 import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
+import type { BrilhoEscolhido } from '../../stores/ferramentaDoAbismo'
 import { useMapStore } from '../../stores/mapStore'
 import { MATERIAIS } from '../../texturas/meioTermo/materiais'
 import type { SelectionKind } from '../../types/tools'
+import { BRILHOS } from '../AbismoControls'
 import { BarraDeVarios } from '../barraAPassagem/BarraAPassagem'
+import { Segmentado } from '../BarrancoControls'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
 import { paletaDoObjeto } from '../../lib/mobilia/pinturaDoObjeto'
 import { lembrarCorDoObjeto } from '../../stores/corLembrada'
@@ -17,8 +20,8 @@ import { AmostrasDeMaterial } from './AmostrasDeMaterial'
 import { CadeadoDoItem, DestravarTudo, useTravadosDoPiso } from './CadeadoDoItem'
 import './edicaoEmMassa.css'
 
-/** O nome de cada tipo no "Mudar em". `null` = o tipo não tem cor, tamanho nem cadeado, e não aparece. */
-const NOME_DO_TIPO: Readonly<Record<SelectionKind, string | null>> = {
+/** O nome de cada tipo no "Mudar em". */
+const NOME_DO_TIPO: Readonly<Record<SelectionKind, string>> = {
   token: 'Tokens',
   prop: 'Objetos',
   carimbo: 'Carimbos',
@@ -29,11 +32,11 @@ const NOME_DO_TIPO: Readonly<Record<SelectionKind, string | null>> = {
   drawing: 'Desenhos',
   floor: 'Pedaços de chão',
   pin: 'Pinos',
-  zone: null,
-  agua: null,
-  barranco: null,
-  abismo: null,
-  trilho: null,
+  zone: 'Zonas ocultas',
+  agua: 'Águas',
+  barranco: 'Barrancos',
+  abismo: 'Abismos',
+  trilho: 'Trilhos',
 }
 
 /** O passo dos botões de tamanho: 10% para mais ou para menos. */
@@ -56,13 +59,12 @@ function fatorDigitado(texto: string): number | null {
 function tiposEscolhidos(selection: SelectionSet): readonly { readonly tipo: SelectionKind; readonly nome: string; readonly quantos: number }[] {
   const contagem = new Map<SelectionKind, number>()
   for (const { kind } of selection) contagem.set(kind, (contagem.get(kind) ?? 0) + 1)
-  return [...contagem].flatMap(([tipo, quantos]) => {
-    const nome = NOME_DO_TIPO[tipo]
-    return nome === null ? [] : [{ tipo, nome, quantos }]
-  })
+  return [...contagem].map(([tipo, quantos]) => ({ tipo, nome: NOME_DO_TIPO[tipo], quantos }))
 }
 
 interface CampoDoTamanhoProps {
+  /** Só rios e trilhos: o que muda é a largura, e o traçado fica. */
+  soLargura: boolean
   soltos: number
   quantos: number
   onMudar: (fator: number) => void
@@ -74,7 +76,7 @@ interface CampoDoTamanhoProps {
  * seleção ANTES de o campo perder o foco, e a conta cairia nos errados). O Enter sai do campo: com o cursor nele, o Ctrl+Z
  * seria do texto digitado, e não do mapa.
  */
-function CampoDoTamanho({ soltos, quantos, onMudar }: CampoDoTamanhoProps) {
+function CampoDoTamanho({ soLargura, soltos, quantos, onMudar }: CampoDoTamanhoProps) {
   const id = useId()
   const [digitado, setDigitado] = useState<{ readonly texto: string; readonly selection: SelectionSet } | null>(null)
   const parado = soltos === 0
@@ -101,7 +103,7 @@ function CampoDoTamanho({ soltos, quantos, onMudar }: CampoDoTamanhoProps) {
     <div className="lb-field">
       <div className="lb-section__row">
         <label className="lb-label" htmlFor={id}>
-          Tamanho
+          {soLargura ? 'Largura' : 'Tamanho'}
         </label>
         <span className="lb-num lb-varios__quantos">{quantosMudam(soltos, quantos)}</span>
       </div>
@@ -118,7 +120,7 @@ function CampoDoTamanho({ soltos, quantos, onMudar }: CampoDoTamanhoProps) {
             autoComplete="off"
             value={digitado?.texto ?? '100'}
             disabled={parado}
-            title="100% é o tamanho de agora. Enter aplica."
+            title={`100% é ${soLargura ? 'a largura' : 'o tamanho'} de agora. Enter aplica.`}
             onFocus={(evento) => evento.target.select()}
             onChange={(evento) => setDigitado({ texto: evento.target.value, selection: useMapStore.getState().selection })}
             onKeyDown={aoTeclar}
@@ -262,6 +264,7 @@ function MudarVarios() {
   const mudarMaterial = useMapStore((state) => state.mudarMaterialDosVarios)
   const mudarPintura = useMapStore((state) => state.mudarPinturaDosVarios)
   const mudarTamanho = useMapStore((state) => state.mudarTamanhoDosVarios)
+  const mudarBrilho = useMapStore((state) => state.mudarBrilhoDosVarios)
   const travar = useMapStore((state) => state.travarOsVarios)
   // O "Mudar em" vale para a seleção em que foi escolhido: outra seleção começa em Tudo.
   const [escolha, setEscolha] = useState<{ readonly selection: SelectionSet; readonly tipo: SelectionKind } | null>(null)
@@ -275,8 +278,8 @@ function MudarVarios() {
   const objetos = useMemo(() => (soDoTipo === undefined || soDoTipo === 'prop' ? selection.filter((item) => item.kind === 'prop').map((item) => item.id) : []), [selection, soDoTipo])
   const { todos, fora } = useTravadosDoPiso(true)
   const comInterruptor = resumo.comCadeado + resumo.jogadoresFora > 0
-  const { pintura } = resumo
-  if (resumo.comCor + resumo.comTamanho === 0 && pintura === null && !comInterruptor) return null
+  const { pintura, brilho } = resumo
+  if (resumo.comCor + resumo.comTamanho === 0 && brilho === null && pintura === null && !comInterruptor) return null
 
   return (
     <section className="lb-section" aria-label="Mudar vários">
@@ -316,7 +319,13 @@ function MudarVarios() {
           }}
         />
       )}
-      {resumo.comTamanho > 0 && <CampoDoTamanho soltos={resumo.soltosComTamanho} quantos={resumo.quantos} onMudar={(fator) => mudarTamanho(fator, soDoTipo)} />}
+      {brilho !== null && (
+        <div className="lb-field">
+          <span className="lb-label">Brilho no fundo</span>
+          <Segmentado<BrilhoEscolhido | 'misturado'> rotulo="Brilho no fundo" opcoes={BRILHOS} valor={brilho} aoEscolher={(novo) => mudarBrilho(novo === 'brasa' || novo === 'verde' ? novo : null)} />
+        </div>
+      )}
+      {resumo.comTamanho > 0 && <CampoDoTamanho soLargura={resumo.soLargura} soltos={resumo.soltosComTamanho} quantos={resumo.quantos} onMudar={(fator) => mudarTamanho(fator, soDoTipo)} />}
       <BarraDeVarios ids={objetos} />
       {comInterruptor && (
         <CadeadoDeTodos

@@ -125,7 +125,7 @@ type Gesto =
   | { tipo: 'circulo'; de: RegionPoint; ate: RegionPoint; redonda: boolean }
   /** Um clique do ponto a ponto: o canto já entrou no apertar; o soltar só termina o toque. */
   | { tipo: 'canto' }
-  /** O ponto a ponto sem traçado aberto, apertado numa água (ou com uma escolhida): o soltar escolhe ou solta. */
+  /** O ponto a ponto sem traçado aberto, apertado numa água: o soltar a escolhe. */
   | { tipo: 'escolher'; em: RegionPoint }
   /** Uma bolinha da escolhida na mão (`base` = os pontos do começo do arrasto, já com a bolinha nova do meio). */
   /** `anel`: o anel de rio, cuja forma volta ao mapa com o primeiro ponto repetido no fim (`comAnelFechado`). */
@@ -531,6 +531,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
   function corDoGesto(g: Gesto): number {
     if (g.tipo === 'pincel-areia') return g.modo === 'tirar' ? COR_DO_TIRAR_AREIA : COR_DO_POR_AREIA
     if (g.tipo === 'pincel-agua' && !g.mais) return COR_DO_MENOS
+    if (g.tipo === 'pincel-novo') return corEmNumero(useFerramentaDaAgua.getState().cor)
     const agua = escolhidaNoPiso()
     return corEmNumero(agua === undefined ? useFerramentaDaAgua.getState().cor : agua.cor)
   }
@@ -759,9 +760,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       const forma = formaDoTipo()
       if (forma === 'pontos') {
         if (cantos.length === 0) {
-          // Sem traçado aberto, o clique numa água a escolhe (e com uma escolhida, o clique fora a solta).
-          const naAgua = aguaOuAreiaNoPonto(aguasDoPiso(), grid(), p.x, p.y)
-          if (naAgua !== null || useFerramentaDaAgua.getState().escolhida !== null) {
+          // Sem traçado aberto, o clique numa água a escolhe; no vazio começa a próxima, também com uma escolhida (01/01/2027).
+          if (aguaOuAreiaNoPonto(aguasDoPiso(), grid(), p.x, p.y) !== null) {
             gesto = { tipo: 'escolher', em: { x: p.x, y: p.y } }
             return
           }
@@ -939,7 +939,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     raioDoPincel() {
       const pincel = pincelNaMao()
       if (pincel !== null) return pincel.raio
-      return escolhidaNoPiso() === undefined && formaDoTipo() === 'pincel' ? raioDoPainel() : null
+      return formaDoTipo() === 'pincel' ? raioDoPainel() : null
     },
     soltarEscolhida() {
       const f = useFerramentaDaAgua.getState()
