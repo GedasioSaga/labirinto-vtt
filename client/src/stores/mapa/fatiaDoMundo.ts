@@ -1,7 +1,7 @@
 /** Fatia da store do mapa: a cena "Mapa do mundo" (`types/mapa/mundo.ts`). O desenho e as escolhas entram no Ctrl+Z da cena; o mundo erguido mora fora (`mundo/erguidos.ts`). */
 import * as mapFactory from '../../lib/mapFactory'
 import type { MapData, Pin } from '../../types/map'
-import type { GestoDoMundo, MundoDaCena } from '../../types/mapa/mundo'
+import type { GestoDoMundo, MundoDaCena, PontoDoMundo } from '../../types/mapa/mundo'
 import type { ContextoDaStore } from './contexto'
 
 export interface AcoesDoMundo {
@@ -18,21 +18,33 @@ export interface AcoesDoMundo {
 
 /** Como começa o id do lugar que o mestre pôs à mão (`mundo/mao.ts`). */
 const DA_MAO = 'lugar-'
-/** O lugar ainda existe? O tirado não, nem o que a mão pôs num desenho que não está mais aqui. */
-const existe = ({ gestos = [] }: MundoDaCena, id: string): boolean => !gestos.some((g) => g.tipo === 'tirar' && g.id === id) && (!id.startsWith(DA_MAO) || gestos.some((g) => g.tipo === 'lugar' && g.id === id))
+/**
+ * O lugar ainda existe? O tirado não, nem o que a mão pôs num desenho que não está mais aqui. Vale o último gesto: a vila que virou cidade sai
+ * e volta com o mesmo número, e a cena dela continua ligada.
+ */
+function existe({ gestos = [] }: MundoDaCena, id: string): boolean {
+  let vive = !id.startsWith(DA_MAO)
+  for (const g of gestos) if ((g.tipo === 'lugar' || g.tipo === 'tirar') && g.id === id) vive = g.tipo === 'lugar'
+  return vive
+}
+/** Onde a mão deixou o lugar. Nada, se ela nunca mexeu nele. */
+function ondeFicou({ gestos = [] }: MundoDaCena, id: string): PontoDoMundo | undefined {
+  let onde: PontoDoMundo | undefined
+  for (const g of gestos) if ((g.tipo === 'lugar' || g.tipo === 'mover') && g.id === id) onde = { x: g.x, y: g.y }
+  return onde
+}
 
 /** O mapa com o mundo novo. O pino do lugar que saiu com o mundo de antes sai também: sozinho, ficaria invisível e sem ter como apagar. */
 function comOMundo(map: MapData, antes: MundoDaCena, mudado: MundoDaCena): MapData {
   const dele = Object.entries(antes.pinos ?? {}), ficam = Object.entries(mudado.pinos ?? {}).filter(([id]) => existe(mudado, id)), idsQueFicam = new Set(ficam.map(([, id]) => id))
   const mundo = ficam.length === Object.keys(mudado.pinos ?? {}).length ? mudado : { ...mudado, pinos: Object.fromEntries(ficam) }
-  const saem = new Set(dele.map(([, id]) => id).filter((id) => !idsQueFicam.has(id)))
-  return saem.size === 0 ? { ...map, mundo } : { ...map, mundo, pins: map.pins.filter((p) => !saem.has(p.id)) }
+  const saem = new Set(dele.map(([, id]) => id).filter((id) => !idsQueFicam.has(id))), lugarDo = new Map(ficam.map(([lugar, pino]) => [pino, lugar]))
+  // O pino anda com o lugar.
+  const pins = map.pins.filter((p) => !saem.has(p.id)).map((p) => { const lugar = lugarDo.get(p.id), onde = lugar === undefined ? undefined : ondeFicou(antes, lugar); return !onde || (onde.x === p.x && onde.y === p.y) ? p : { ...p, ...onde } })
+  return pins.length === map.pins.length && pins.every((p, i) => p === map.pins[i]) ? { ...map, mundo } : { ...map, mundo, pins }
 }
-function comGesto(map: MapData, mundo: MundoDaCena, gesto: GestoDoMundo): MapData {
-  // A cena do lugar tirado fica na lista: o que o mestre desenhou nela é dele.
-  const novo = comOMundo(map, mundo, { ...mundo, gestos: [...(mundo.gestos ?? []), gesto] }), pinoId = gesto.tipo === 'mover' ? mundo.pinos?.[gesto.id] : undefined
-  return gesto.tipo !== 'mover' || pinoId === undefined ? novo : { ...novo, pins: novo.pins.map((p) => (p.id === pinoId ? { ...p, x: gesto.x, y: gesto.y } : p)) }
-}
+// A cena do lugar tirado fica na lista: o que o mestre desenhou nela é dele.
+const comGesto = (map: MapData, mundo: MundoDaCena, gesto: GestoDoMundo): MapData => comOMundo(map, mundo, { ...mundo, gestos: [...(mundo.gestos ?? []), gesto] })
 
 export function criarFatiaDoMundo({ get, set, passoSeMudou }: ContextoDaStore): AcoesDoMundo {
   return {

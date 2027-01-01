@@ -2,9 +2,12 @@
 import type { EscolhasDoMundo, GestoDoMundo, MundoDaCena, PecaDaFolha, TemaDoReino, TipoDeLugar } from '../../types/mapa/mundo'
 
 export interface Disco { x: number; y: number; r: number }
-export interface Serra { pts: Float32Array; largura: number; altura: number; propria: boolean; cortes?: { pts: number[]; raio: number }[] }
+/** `dele`: a chave do traço do mestre de que ela nasceu. O nome que ele deu vai por ela, e anda junto quando o traço anda. */
+export interface Serra { id: string; pts: Float32Array; largura: number; altura: number; propria: boolean; cortes?: { pts: number[]; raio: number }[]; dele?: string; nome?: string }
 export interface Rio {
   id: number
+  /** Como na serra. */
+  dele?: string
   pts: Float32Array
   /** O traço antes de alisar: um ponto por célula de `nos`. */
   nosPts: Float32Array

@@ -6,7 +6,7 @@ import type { EscolhasDoMundo, GestoDoMundo } from '../../types/mapa/mundo'
 import type { Ruido } from './base'
 import type { AjustesDoMundo, Canion, Chao, Lembranca, Mundo, ReceitaDoMundo, Rio, Vulcao } from './tipos'
 import { GROSSA, LARG, acaso, celula, distancias } from './base'
-import { abrirLagos, cavarRios, fazerAltura, fazerRios, inundar, terraDaMalha } from './agua'
+import { abrirLagos, cavarRios, fazerAltura, fazerRios, inundar, secarRios, terraDaMalha } from './agua'
 import { fazerCaminhos } from './caminhos'
 import { N, fazerClima, latitudes } from './clima'
 import { fazerLugares } from './lugares'
@@ -33,6 +33,8 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMund
   const clima = fazerClima(semente, e, q.terra, altura, ruido, gestos)
   const agua = fazerRios(semente, e, q.terra, clima.U, clima.T, fluxo, nascentes, ruido)
   abrirLagos(semente, e, nota, q.terra, serra, agua.vazao, agua.corte, ruidoB, gestos)
+  // Depois dos lagos: eles nascem no caminho dos rios, e tirar um rio não muda os lagos de lugar.
+  const rios = secarRios(gestos, agua.rios, nascentes, agua.vazao)
   const semLagos = q.terra
   q = terraDaMalha(nota)
   // O lago novo não muda para onde a água corre: a árvore dos rios é a mesma, com um pedaço dela debaixo do lago.
@@ -45,13 +47,13 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMund
   const km = e.largura / LARG
   const reinos = fazerReinos(semente, e, m, gestos, antes)
   const lugares = fazerLugares(semente, e, m, reinos, gestos, antes)
-  const caminhos = fazerCaminhos(e, m, lugares, km)
+  const caminhos = fazerCaminhos(e, m, lugares, km, gestos)
   Object.assign(reinos, desenharFronteiras(m, reinos))
   const vazia = { x: 0, y: 0, w: 0, h: 0 }
   const mundo: Mundo = {
     semente, escolhas: e, km, latitudes: latitudes(e), nota, terra: m.terra, lago: m.lago, mar: m.mar, ilha: m.ilha, altura, serra, T: m.T, U: m.U, bioma: m.bioma, vazao: m.vazao, corte: m.corte,
-    costa: costaDoCampo(nota, semente), rios: agua.rios, serras: t.serras, reinos, lugares, ...caminhos, vulcoes: m.vulcoes, crateras: especiais.crateras, redemoinho: especiais.redemoinho, furacao: especiais.furacao,
-    canion: !e.canion ? null : antes ? mesmoCanion(antes.canion, m) : acharCanion(semente, m, agua.rios), batismo: antes?.geografia,
+    costa: costaDoCampo(nota, semente), rios, serras: t.serras, reinos, lugares, ...caminhos, vulcoes: m.vulcoes, crateras: especiais.crateras, redemoinho: especiais.redemoinho, furacao: especiais.furacao,
+    canion: !e.canion ? null : antes ? mesmoCanion(antes.canion, m) : acharCanion(semente, m, rios), batismo: antes?.geografia,
     titulo: '', subtitulo: '', geografia: { mares: [], serras: [], regioes: [], regiaoDe: new Int16Array(0), rios: [] }, pecas: { titulo: vazia, legenda: vazia, rosa: vazia, escala: vazia },
   }
   for (const r of reinos.lista) r.deFabrica = { cor: r.cor, tema: r.tema }

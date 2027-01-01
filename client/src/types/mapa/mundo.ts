@@ -63,6 +63,8 @@ export type GestoDoMundo =
   | { tipo: 'tirar'; id: string }
   | { tipo: 'unir'; a: number; b: number }
   | { tipo: 'separar'; x: number; y: number }
+  /** A estrada entre dois lugares: por onde ela passa no caminho de `a` para `b`, ou `fora`. Uma por par (formato 87 do arquivo). */
+  | { tipo: 'estrada'; a: string; b: string; pts: number[]; fora?: boolean }
 
 /** O que o grupo conhece, na ordem em que o mestre abriu e fechou. */
 export type ConhecidoDoMundo =

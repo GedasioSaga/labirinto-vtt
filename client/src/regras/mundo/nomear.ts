@@ -1,6 +1,6 @@
 /** NOME DE CADA COISA e o canto de cada peça da folha: troca sem erguer o mundo de novo. */
 import type { IdDoBioma, PecaDaFolha } from '../../types/mapa/mundo'
-import type { AjustesDoMundo, Geografia, Mundo, PecaPosta } from './tipos'
+import type { AjustesDoMundo, Geografia, Mundo, PecaPosta, Rio, Serra } from './tipos'
 import { ALT, FINA, GROSSA, LARG, amostra, comprimento, distancias, embaralhar, entre, misto, sorte } from './base'
 import { BIOMAS, N } from './clima'
 import { criarNomeador } from './nomes'
@@ -35,12 +35,18 @@ export function nomear(mundo: Mundo, ajustes: AjustesDoMundo): void {
     const cercado = cercaDeTerra(terra, m.k), oceano = i < (e.tamanho === 'mundi' ? 4 : 2) && m.d > 70 && cercado < 0.5, tipo = cercado > 0.72 ? (m.d > 75 ? 'Mar de' : 'Baía de') : cercado > 0.5 ? 'Golfo de' : oceano ? 'Oceano de' : 'Mar de'
     g.mares.push({ id: `mar-${i}`, x: m.x, y: m.y, folga: Math.max(m.d, 46), oceano, ang: (s() - 0.5) * 0.7, nome: novo(`mar-${i}`, `${tipo} ${n.palavra(`mar-${i}`, 80 + i)}`) })
   }
+  /** De que serra ou de que rio é cada nome. */
+  const donos = new Map<ComNome, Serra | Rio>()
   mundo.serras.forEach((r, i) => {
+    r.nome = undefined
+    // A que ele tirou do mapa: o chão ali pode ser da que ele pôs ao lado, e o nome é dela.
+    if (!r.altura) return
     const pts: number[] = []
     for (let j = 0; j < r.pts.length; j += 2) { const k = Math.floor(r.pts[j + 1] / passo) * w + Math.floor(r.pts[j] / passo); if (serra[k] > 0.16) pts.push(r.pts[j], r.pts[j + 1]); else if (pts.length > 14) break; else pts.length = 0 }
     if (pts.length < 14) return
     const t = trilhoDeNome(new Float32Array(pts)), id = `serra-${i}`
     g.serras.push({ id, pts: t, nome: novo(id, `${['Serra de', 'Montes de', 'Cordilheira de', 'Picos de'][embaralhar(semente, i, 83) % 4]} ${n.palavra(id, 60 + i)}`) })
+    donos.set(g.serras[g.serras.length - 1], r)
   })
   g.serras.sort((a, b) => comprimento(b.pts) - comprimento(a.pts))
   // Regiões: manchas grandes do mesmo clima.
@@ -68,9 +74,12 @@ export function nomear(mundo: Mundo, ajustes: AjustesDoMundo): void {
     const id = `rio-${r.nos[0]}`
     r.nome = novo(id, `Rio ${n.palavra(id, 20 + r.id)}`)
     g.rios.push({ id, nivel: c > 260 && r.id < 7 ? 0 : 1, pts: trilhoDeNome(r.pts, 11), nome: r.nome })
+    donos.set(g.rios[g.rios.length - 1], r)
   })
   const distancia: readonly ['mares' | 'regioes' | 'rios' | 'serras', number][] = [['mares', 90], ['regioes', 80], ['rios', 60], ['serras', 60]]
   if (mundo.batismo) for (const [tipo, longe] of distancia) herdar(g[tipo], mundo.batismo[tipo], longe, tipo, novo)
+  // O nome preso ao traço dele vale mais que o do lugar: a serra que andou leva o nome. E o que a folha das jogadoras diz é o que está aqui.
+  for (const [q, dono] of donos) { const preso = dono.dele && ajustes.nomes?.[dono.dele]; if (dono.dele && preso) { q.id = dono.dele; q.nome = preso } dono.nome = q.nome }
   mundo.geografia = g
 }
 /** O mar, a mata e o rio que já existiam guardam o nome, mesmo que o desenho tenha mudado a ordem em que a conta os encontra. */
