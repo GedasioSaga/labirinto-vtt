@@ -686,7 +686,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     straightenGhostGraphics,
     floorSelectionGraphics,
     handlesGraphics,
-    gestoDasSoltas.contorno,
+    contornoDaSolta: gestoDasSoltas.contorno,
     hoverGraphics,
     areaSelectionOutlineGraphics,
     draftGraphics,

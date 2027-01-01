@@ -91,7 +91,7 @@ const dentroDoMapa = (v: number, lado: number): number => Math.max(0, Math.min(l
 /** O carimbo com o que a barrinha mudou. Trocar mantém a escala: a árvore grande vira outra árvore grande. */
 function mudado(map: MapData, c: Carimbo, { para, tipo = c.tipo, vezes = 1 }: MudaNaSolta): Carimbo {
   const tamanho = Math.max(MENOR * map.grid, Math.min(MAIOR * map.grid, c.tamanho * vezes * (casasDoTipo(tipo) / casasDoTipo(c.tipo))))
-  return { ...c, tipo, tamanho, ...(para === undefined ? {} : { x: dentroDoMapa(para.x, map.width), y: dentroDoMapa(para.y, map.height) }) }
+  return { ...c, tipo, tamanho, ...(para === undefined ? {} : { x: dentroDoMapa(para.x, map.width * map.grid), y: dentroDoMapa(para.y, map.height * map.grid) }) }
 }
 
 /** A natural mudada: ela vira do mestre, e o lugar de onde saiu fica marcado. */
@@ -112,7 +112,7 @@ export function copiarSolta(map: MapData, piso: number, qual: SoltaNatural | Car
   if (carimbos.length >= TETO_DE_CARIMBOS) return { map, id: null, aviso: SEM_VAGA }
   const c = 'marca' in qual ? comoCarimbo(qual, piso, novoId) : { ...qual, id: novoId, locked: undefined }
   const lado = Math.max(map.grid / 2, c.tamanho * CORPO * 1.6)
-  const para = { x: c.x + lado > map.width ? c.x - lado : c.x + lado, y: c.y }
+  const para = { x: c.x + lado > map.width * map.grid ? c.x - lado : c.x + lado, y: c.y }
   const { locked: _solta, ...copia } = mudado(map, c, { para })
   return { map: comCarimbos(map, [...carimbos, copia]), id: novoId, aviso: null }
 }
