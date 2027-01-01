@@ -12,7 +12,7 @@ import type { Casa, Escolhido, Lado } from '../../regras/construtor/tipos'
 import type { JeitoDaZona } from '../../regras/construtor/zonas'
 import { useMapStore } from '../mapStore'
 import { useConstrutorStore } from './construtorStore'
-import { dadosDoConstrutor, fazerNoConstrutor, novoArrasto, selecaoQueExiste } from './fazerNoConstrutor'
+import { dadosDoConstrutor, fazerNoConstrutor, selecaoQueExiste } from './fazerNoConstrutor'
 import { ehArea, useMaoDoConstrutor, type FormaDoTraco } from './maoDoConstrutor'
 
 /** Em quantos pontos de puxar a roda se desenha: o bairro é curvo, e bastam poucos. */
@@ -157,10 +157,3 @@ export function girarOEscolhido(quanto: number, emVolta?: Ponto): void {
   return fazerNoConstrutor({ tipo: 'girar', selecao, meio: emVolta ?? [(caixa[0] + caixa[2]) / 2, (caixa[1] + caixa[3]) / 2], giro: quanto })
 }
 export const umQuartoDeVolta = (casa: Casa): void => fazerNoConstrutor({ tipo: 'girarCasa', id: casa.id, giro: casa.giro + QUARTO_DE_VOLTA })
-
-/** A mesma mudança em várias casas, num Ctrl+Z só para cada uma: a store não junta gestos diferentes, e por isso vão em fila. */
-export function emCadaCasa(casas: readonly Casa[], mudar: (casa: Casa) => Parameters<typeof fazerNoConstrutor>[0]): void {
-  const itens = selecaoQueExiste()
-  for (const casa of casas) fazerNoConstrutor(mudar(casa), { juntar: `${novoArrasto()}-${casa.id}` })
-  useConstrutorStore.getState().escolher(itens)
-}

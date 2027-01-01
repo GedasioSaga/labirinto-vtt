@@ -180,6 +180,7 @@
 .lb-ctr-controles > .lb-ctr-bt {
   align-self: flex-end;
   width: auto;
+  min-height: 40px;
 }
 .lb-ctr-controles .lb-cidade-opcoes,
 .lb-ctr-controles .lb-cidade-opcoes:has(> :nth-child(4)) {
@@ -395,6 +396,15 @@
   width: auto;
   min-width: 0;
   max-width: 60%;
+}
+/* Na gaveta o rótulo fica em cima, como o dos vizinhos. */
+.lb-ctr-controles .lb-ctr-linha-de-campo {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.lb-ctr-controles .lb-ctr-linha-de-campo .lb-ctr-campo {
+  max-width: none;
 }
 .lb-ctr-contador {
   display: flex;
@@ -688,6 +698,11 @@
 }
 [data-construtor='ocupado'] .lb-ctr-convite {
   visibility: hidden;
+}
+/* Enquanto ele desenha, a gaveta deixa ver o mapa que está embaixo dela. */
+.lb-editor:has([data-construtor='ocupado']) .lb-ctr-gaveta {
+  opacity: 0.16;
+  pointer-events: none;
 }
 
 @media (hover: hover) and (pointer: fine) {

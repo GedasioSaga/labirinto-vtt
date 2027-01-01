@@ -401,6 +401,3 @@ function mudarTamanho(id: number, tam: number): void {
   const planta = olharDeAgora()?.pega('plantas', id) ?? null
   if (planta !== null) fazerNoConstrutor({ tipo: 'mudarPlanta', id, partes: { tam, r: Math.round((planta.r / planta.tam) * tam * 100) / 100 } })
 }
-
-/** O quarteirão do ponto, para desenhar. */
-export const quarteiraoEm = (olhar: Olhar, [x, y]: Ponto): QuarteiraoVisto | null => olhar.quarteirao(x, y)

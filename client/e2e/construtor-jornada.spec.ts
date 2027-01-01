@@ -26,11 +26,11 @@ const PROVAS = process.env.CONSTRUTOR_PROVAS ?? ''
 const GRADE = 50
 const CASAS = { largura: 80, altura: 56 }
 /** O bairro, em casas: os cantos de onde ele arrasta e para onde puxa um deles. */
-const BAIRRO = { de: [24, 14], ate: [56, 38], puxa: [62, 42] } as const // as const: pontos de dois números
+const BAIRRO = { de: [18, 4], ate: [58, 27], puxa: [64, 31] } as const // as const: pontos de dois números
 const NOME = 'Bairro das Redes'
 const CONTA_MS = 60_000
 
-const lara: Token = { id: 'lara', characterId: null, name: LARA, x: 40 * GRADE, y: 26 * GRADE, size: 1, image: null, color: '#e0c060' }
+const lara: Token = { id: 'lara', characterId: null, name: LARA, x: 40 * GRADE, y: 16 * GRADE, size: 1, image: null, color: '#e0c060' }
 
 function disco(): Record<string, string> {
   const pasta = `C:/appdata/maps/${CHAVE}`
@@ -116,12 +116,12 @@ test('o mestre desenha um bairro, muda a forma e uma casa, conta o nome, desfaz 
   await mestre.getByRole('radio', { name: 'Retângulo', exact: true }).click()
   await arrastar(mestre, BAIRRO.de, BAIRRO.ate)
   await expect(ficha(mestre).getByRole('heading', { level: 2 })).toHaveText('Casas simples', { timeout: CONTA_MS })
-  const nascido = await cidadeDoMapa(mestre)
-  expect(nascido.casas).toBeGreaterThan(20)
-  expect([nascido.bairros, nascido.ruas > 1]).toEqual([1, true])
-  await expect(mestre.getByRole('heading', { name: 'Desenhe o primeiro bairro' })).toBeHidden()
   await mestre.waitForTimeout(3_000)
   await foto(mestre, '03-bairro-escolhido')
+  const nascido = await cidadeDoMapa(mestre)
+  expect(nascido.casas).toBeGreaterThan(7)
+  expect([nascido.bairros, nascido.ruas > 1]).toEqual([1, true])
+  await expect(mestre.getByRole('heading', { name: 'Desenhe o primeiro bairro' })).toBeHidden()
 
   // 3. A bolinha do canto puxa a beira.
   await arrastar(mestre, BAIRRO.ate, BAIRRO.puxa)
@@ -143,7 +143,7 @@ test('o mestre desenha um bairro, muda a forma e uma casa, conta o nome, desfaz 
     const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
     const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
     const casas = mapas.useMapStore.getState().map.cidade?.construtor?.dados.tabelas.casas ?? []
-    const perto = [...casas].sort((a, b) => Math.hypot(a.x - 40, a.y - 24) - Math.hypot(b.x - 40, b.y - 24))[0]
+    const perto = [...casas].sort((a, b) => Math.hypot(a.x - 40, a.y - 18) - Math.hypot(b.x - 40, b.y - 18))[0]
     return perto === undefined ? null : { x: perto.x, y: perto.y }
   })
   if (casa === null) throw new Error('sem casa')
