@@ -6,7 +6,7 @@
  *
  * O clique parado escolhe o salão, o túnel, o nível, o abismo, a água, a luz ou a ponte que está ali, em qualquer modo; o arrasto é do modo. Na Luz e em
  * Plantas e pedras o clique no chão já é o gesto. Com outra forma no cartão, quem traça é `caverna/porForma.ts`; levar com a mão o que está escolhido, no
- * Mover, é `caverna/edicao/levarAEscolhida.ts`.
+ * Mover, é `caverna/edicao/levarAEscolhida.ts`, e puxar o contorno, os cantos e o giro dele, `caverna/edicao/alcasDaCaverna.ts`.
  *
  * Na SELECIONAR, o clique na rocha sem mais nada ali escolhe a caverna do andar. Na BORRACHA, a passada que começa na caverna
  * tira caverna; a que começa em outra coisa só apaga coisas.
@@ -29,6 +29,7 @@ import { useToastStore } from '../stores/toastStore'
 import type { MapData, RegionPoint } from '../types/map'
 import { criarAguaNaMao } from './caverna/aguaNaMao'
 import type { CavernaNoMapa } from './caverna/cavernaNoMapa'
+import { criarAlcasDaCaverna } from './caverna/edicao/alcasDaCaverna'
 import { criarLevarAEscolhida } from './caverna/edicao/levarAEscolhida'
 import { criarEnfeitesNaMao } from './caverna/enfeitesNaMao'
 import { criarApagarNaMao, escolherNoPonto, noPonto, riscarDaCaverna } from './caverna/luzENoApagar'
@@ -107,11 +108,17 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
   }
   const porForma = criarPorForma({ noMapa, alt: () => alt, oQuePincela })
   const levar = criarLevarAEscolhida()
+  const alcas = criarAlcasDaCaverna()
+  let comPlaca = false
   const pxDaTela = (): number => 1 / useMapStore.getState().camera.scale
   const gradeDeAgora = (): number => {
     const { map, pisoAtivo } = useMapStore.getState()
     return gradeDaCaverna(map, pisoAtivo)
   }
+  const emQuadrados = ({ x, y }: RegionPoint): Ponto => [x / gradeDeAgora(), y / gradeDeAgora()]
+  /** Com um traço aberto, o aperto é dele, e não das alças. */
+  const semTraco = (): boolean => quinas.length === 0 && porForma.quantosCantos() === 0 && !ponte.temComeco()
+  const dizerQuePuxa = (): void => useFerramentaDaCaverna.getState().setPuxando(levar.levando() || alcas.emGesto())
 
   // ---------------------------------------------------------------- teclado
 
@@ -150,7 +157,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
   function teclaDaEscolhida(evento: KeyboardEvent): boolean {
     const { tocada, mexer, setMexer, tocar } = useFerramentaDaCaverna.getState()
     const comTecla = evento.ctrlKey || evento.metaKey
-    if (evento.key === 'Escape' && (levar.levando() || porForma.aberto() || toque !== null)) {
+    if (evento.key === 'Escape' && (levar.levando() || alcas.emGesto() || porForma.aberto() || toque !== null)) {
       largar()
       pedirRisco()
       return true
@@ -219,8 +226,16 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
     const pena = { g: rascunho, z: pxDaTela() }
     const { pincel, enfeites: { jeito } } = useFerramentaDaCaverna.getState()
     if (modo() === 'apagar' && cursor !== null) riscarDaCaverna(rascunho, pena.z, noPonto(cursor))
-    else levar.riscar(rascunho, pena.z)
+    else {
+      levar.riscar(rascunho, pena.z, alcas.noAr())
+      // Uma alça por cima do que ele está levando, ou do traço aberto, só atrapalha.
+      const puxa = !levar.levando() && semTraco() && useFerramentaDaCaverna.getState().levada === null
+      const placas = puxa ? alcas.riscar({ ...pena, grade: gradeDeAgora() }) : []
+      if (placas.length > 0 || comPlaca) noMapa.mostrarPlacas(placas)
+      comPlaca = placas.length > 0
+    }
     agua.riscar(rascunho)
+    if (alcas.emGesto()) return
     if (porForma.riscar(pena)) return
     if (porForma.vale()) {
       if (cursor !== null && porForma.forma() === 'pincel') riscarPincel(pena, cursor, (pincel / 2) * gradeDeAgora(), (useFerramentaDaCaverna.getState().mexer === 'tirar') !== alt)
@@ -260,6 +275,8 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
     ponte.desistir()
     porForma.desistir()
     levar.desistir()
+    alcas.cancelar()
+    dizerQuePuxa()
     toque = null
     mao = null
     quinas = []
@@ -364,7 +381,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
     comecar(p, comAlt) {
       alt = comAlt
       cursor = p
-      if (levar.pegar(p)) return
+      if ((semTraco() && alcas.apertar(emQuadrados(p), comAlt)) || levar.pegar(p)) return
       if (espera(p)) toque = { x: p.x, y: p.y }
       else agir(p)
     },
@@ -372,8 +389,10 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
       const p = pontos[pontos.length - 1]
       if (p === undefined) return false
       cursor = p
-      if (levar.levando()) {
-        levar.mover(p)
+      if (levar.levando() || alcas.emGesto()) {
+        if (alcas.emGesto()) alcas.mover(emQuadrados(p), iguala)
+        else levar.mover(p)
+        dizerQuePuxa()
         pedirRisco()
         return false
       }
@@ -428,8 +447,15 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
       return false
     },
     soltar(p) {
+      if (alcas.emGesto()) {
+        alcas.soltar()
+        dizerQuePuxa()
+        redesenhar()
+        return
+      }
       if (levar.levando()) {
         if (!levar.soltar() && p !== null && !escolherAqui(p)) useFerramentaDaCaverna.getState().tocar(null)
+        dizerQuePuxa()
         redesenhar()
         return
       }
@@ -501,6 +527,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
       cursor = { x: p.x, y: p.y }
       ponte.pairar(cursor)
       porForma.pairar(cursor)
+      useFerramentaDaCaverna.getState().setCursorDaAlca(semTraco() ? alcas.cursorEm(emQuadrados(cursor)) : null)
       if (oQueTraca() === null || quinas.length > 0 || porForma.vale()) pedirRisco()
     },
     pontosDoTracado: () => (ponte.temComeco() ? 1 : Math.max(quinas.length, porForma.quantosCantos())),

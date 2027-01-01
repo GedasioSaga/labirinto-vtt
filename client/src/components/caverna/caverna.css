@@ -102,6 +102,17 @@
   }
 }
 
+/* O cartão da parte recebe o foco de quem vem do "Mais escolhas" da barrinha. */
+.lb-caverna-parte {
+  display: grid;
+  gap: 14px;
+  scroll-margin-top: 12px;
+}
+
+.lb-caverna-parte:focus {
+  outline: none;
+}
+
 /* O que o pincel de plantas e pedras toca: quatro botões que ligam e desligam cada um por si. */
 .lb-caverna-tocam {
   display: grid;

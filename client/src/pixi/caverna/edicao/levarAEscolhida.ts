@@ -7,6 +7,7 @@ import { CELULAS } from '../../../regras/caverna/malha'
 import { gradeDaCaverna } from '../../../regras/caverna/noMapa'
 import { celulasDe, contornoDasCelulas, tem } from '../../../regras/caverna/partes/celulas'
 import { comprimento, type Ponto } from '../../../regras/cidade/contas'
+import type { Volta } from '../../../regras/formaDoTraco/voltas'
 import { useFerramentaDaCaverna } from '../../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../../stores/mapStore'
 import { mudarAParte, parteEscolhida } from '../../../stores/parteEscolhida'
@@ -27,14 +28,24 @@ export interface LevarAEscolhida {
   /** `false` = a mão não saiu do lugar: foi um clique. */
   readonly soltar: () => boolean
   readonly desistir: () => void
-  readonly riscar: (g: Graphics, z: number) => void
+  /** `noAr`: as alças estão puxando, e vale o que elas mostram. */
+  readonly riscar: (g: Graphics, z: number, noAr: NoAr | null) => void
 }
 
+/** Como o que a mão puxa ficaria, em quadrados: o contorno, ou a linha com a largura dela. */
+export type NoAr = { readonly tipo: 'voltas'; readonly voltas: readonly Volta[] } | { readonly tipo: 'linha'; readonly linha: Volta; readonly largura: number }
+
 const contornos = new WeakMap<ParteDaCaverna, readonly (readonly Ponto[])[]>()
-function contornoDa(parte: ParteDaCaverna): readonly (readonly Ponto[])[] {
+export function contornoDa(parte: ParteDaCaverna): readonly (readonly Ponto[])[] {
   const pronto = contornos.get(parte) ?? contornoDasCelulas(celulasDe(parte))
   contornos.set(parte, pronto)
   return pronto
+}
+
+function riscarVolta(g: Graphics, z: number, volta: RegionPoint[], puxando: boolean): void {
+  g.poly(volta, true).fill({ color: LATAO, alpha: puxando ? 0.22 : 0.1 })
+  g.poly(volta, true).stroke({ width: 4 * z, color: TINTA, alpha: 0.55, join: 'round' })
+  g.poly(volta, true).stroke({ width: 2 * z, color: LATAO, join: 'round' })
 }
 
 export function criarLevarAEscolhida(): LevarAEscolhida {
@@ -79,19 +90,25 @@ export function criarLevarAEscolhida(): LevarAEscolhida {
     desistir() {
       arrasto = null
     },
-    riscar(g, z) {
+    riscar(g, z, noAr) {
       const quadrado = grade()
+      const emPx = (pontos: Volta): RegionPoint[] => pontos.map(([x, y]) => ({ x: x * quadrado, y: y * quadrado }))
       const [dx, dy] = arrasto?.leva ?? [0, 0]
-      const { tocada } = useFerramentaDaCaverna.getState()
+      const { tocada, levada } = useFerramentaDaCaverna.getState()
+      if (noAr?.tipo === 'linha') {
+        g.poly(emPx(noAr.linha), false).stroke({ width: noAr.largura * quadrado, color: LATAO, alpha: 0.35, cap: 'round', join: 'round' })
+        g.poly(emPx(noAr.linha), false).stroke({ width: 2 * z, color: LATAO, cap: 'round', join: 'round' })
+        return
+      }
+      if (noAr !== null) {
+        for (const volta of noAr.voltas) riscarVolta(g, z, emPx(volta), true)
+        return
+      }
       if (tocada !== null) riscarDaCaverna(g, z, tocada, { x: dx * quadrado, y: dy * quadrado })
       const parte = parteEscolhida()
       if (parte === null) return
-      for (const volta of contornoDa(parte)) {
-        const naTela = volta.map(([x, y]) => ({ x: (x + dx) * quadrado, y: (y + dy) * quadrado }))
-        g.poly(naTela, true).fill({ color: LATAO, alpha: arrasto?.andou === true ? 0.22 : 0.1 })
-        g.poly(naTela, true).stroke({ width: 4 * z, color: TINTA, alpha: 0.55, join: 'round' })
-        g.poly(naTela, true).stroke({ width: 2 * z, color: LATAO, join: 'round' })
-      }
+      const leva = levada ?? (([x, y]: Ponto): Ponto => [x + dx, y + dy])
+      for (const volta of contornoDa(parte)) riscarVolta(g, z, emPx(volta.map(leva)), levada !== null || arrasto?.andou === true)
     },
   }
 }

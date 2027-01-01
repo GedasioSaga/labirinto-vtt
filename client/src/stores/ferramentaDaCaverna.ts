@@ -109,6 +109,12 @@ interface FerramentaDaCaverna {
   formas: Readonly<Record<FazComForma, FormaDoTraco>>
   parte: ParteNaMao | null
   mexer: MexerNaParte
+  /** Por onde a barrinha está levando a parte, antes de soltar: o mapa ainda não mudou. */
+  levada: ((p: Ponto) => Ponto) | null
+  /** A mão está puxando o que está escolhido, no mapa: a barrinha sai da frente. */
+  puxando: boolean
+  /** O cursor da alça debaixo do mouse; `null` = não há alça ali. */
+  cursorDaAlca: string | null
   /** O que o último gesto tem a dizer; vazio = nada. */
   recado: string
   /** Um traço ponto a ponto está aberto. */
@@ -139,6 +145,9 @@ interface FerramentaDaCaverna {
   tocar: (tocada: DaCaverna | null) => void
   pegarParte: (parte: ParteNaMao | null) => void
   setMexer: (mexer: MexerNaParte) => void
+  setLevada: (levada: ((p: Ponto) => Ponto) | null) => void
+  setPuxando: (puxando: boolean) => void
+  setCursorDaAlca: (cursor: string | null) => void
   dizer: (recado: string) => void
   setRiscando: (riscando: boolean) => void
   escolher: (escolhida: boolean) => void
@@ -173,6 +182,9 @@ function gravarARocha(escolha: EscolhaDaRocha): void {
   }
 }
 
+/** O que está na mão trocou: nenhum puxão de antes vale. */
+const SEM_MAO = { levada: null, puxando: false, cursorDaAlca: null } satisfies Partial<FerramentaDaCaverna>
+
 export const useFerramentaDaCaverna = create<FerramentaDaCaverna>((set) => ({
   modo: 'cavar',
   pincel: 3,
@@ -193,11 +205,12 @@ export const useFerramentaDaCaverna = create<FerramentaDaCaverna>((set) => ({
   formas: FORMAS_DE_FABRICA,
   parte: null,
   mexer: 'nada',
+  ...SEM_MAO,
   recado: '',
   riscando: false,
   escolhida: false,
   // No Mover se leva o que está escolhido: ir para ele não solta nada.
-  setModo: (modo) => set({ modo, recado: '', mexer: 'nada', ...(modo === 'mover' ? {} : { tocada: null, parte: null }) }),
+  setModo: (modo) => set({ modo, recado: '', mexer: 'nada', ...SEM_MAO, ...(modo === 'mover' ? {} : { tocada: null, parte: null }) }),
   setPincel: (pincel) => set({ pincel: noPasso(pincel, PINCEL_DA_CAVERNA) }),
   setColunas: (colunas) => set({ colunas }),
   setTunel: (tunel) => set({ tunel: noPasso(tunel, LARGURA_LIVRE_DO_TUNEL) }),
@@ -227,9 +240,12 @@ export const useFerramentaDaCaverna = create<FerramentaDaCaverna>((set) => ({
       return { ligacoes: { ...s.ligacoes, [s.tipoDeLigacao]: novo } }
     }),
   setForma: (faz, forma) => set((s) => ({ formas: { ...s.formas, [faz]: forma } })),
-  tocar: (tocada) => set((s) => (s.parte === null && s.tocada?.id === tocada?.id && s.tocada?.que === tocada?.que ? s : { tocada, parte: null, mexer: 'nada' })),
-  pegarParte: (parte) => set((s) => ({ parte, tocada: null, mexer: parte === null ? 'nada' : s.mexer })),
+  tocar: (tocada) => set((s) => (s.parte === null && s.tocada?.id === tocada?.id && s.tocada?.que === tocada?.que ? s : { tocada, parte: null, mexer: 'nada', ...SEM_MAO })),
+  pegarParte: (parte) => set((s) => ({ parte, tocada: null, mexer: parte === null ? 'nada' : s.mexer, ...SEM_MAO })),
   setMexer: (mexer) => set({ mexer, recado: '' }),
+  setLevada: (levada) => set({ levada }),
+  setPuxando: (puxando) => set((s) => (s.puxando === puxando ? s : { puxando })),
+  setCursorDaAlca: (cursorDaAlca) => set((s) => (s.cursorDaAlca === cursorDaAlca ? s : { cursorDaAlca })),
   dizer: (recado) => set({ recado }),
   setRiscando: (riscando) => set({ riscando }),
   escolher: (escolhida) => set({ escolhida }),

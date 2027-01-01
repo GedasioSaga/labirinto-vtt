@@ -37,6 +37,7 @@ import { ConsoleDoTrem } from '../components/ferrovia/ConsoleDoTrem'
 import { VigiaDosTrens } from './vigiaDosTrens'
 import { AreasDeRaiosNoMapa } from '../components/atmosfera/AreasDeRaiosNoMapa'
 import { BarrinhaDaForma } from '../components/relevo/BarrinhaDaForma'
+import { BarrinhaDaParte } from '../components/caverna/BarrinhaDaParte'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { LojaNoEditor } from './lojaNoEditor'
@@ -574,6 +575,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <AreasDeRaiosNoMapa />
       {/* O RELEVO: a barrinha ao lado da forma escolhida. */}
       <BarrinhaDaForma />
+      {/* A CAVERNA: a barrinha ao lado do salão, túnel, nível ou abismo escolhido. */}
+      <BarrinhaDaParte />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}
       <CassinoNoEditor />
       {/* A LOJA: a vitrine do ponto aberto, por cima do mapa; fechar volta a ele. */}

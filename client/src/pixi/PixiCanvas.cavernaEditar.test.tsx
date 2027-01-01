@@ -7,13 +7,17 @@ import { createEmptyMap } from '../lib/mapFactory'
 import { ALTO, CELULAS, CHAO, ROCHA, SEM, celulaEm, lerBlocos } from '../regras/caverna/malha'
 import { DO_SORTEIO, POUCOS, TIRADO } from '../regras/caverna/enfeites'
 import { cavernaDoPiso } from '../regras/caverna/noMapa'
+import { celulasDe, contornoDasCelulas } from '../regras/caverna/partes/celulas'
+import { caixaDosPontos, type Ponto } from '../regras/cidade/contas'
 import { fazerACavernaPronta } from '../stores/cavernaPronta'
 import { useFerramentaDaCaverna } from '../stores/ferramentaDaCaverna'
 import { useMapStore } from '../stores/mapStore'
+import { parteEscolhida } from '../stores/parteEscolhida'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData } from '../types/map'
 import type { EnfeiteDaCaverna } from '../types/mapa/caverna'
 import { PixiCanvas } from './PixiCanvas'
+import { fioDe, lugaresDasAlcas, type Alca } from './relevo/edicao/alcasDaForma'
 
 /**
  * A CAVERNA QUE SE MUDA DEPOIS DE FEITA, com o PixiCanvas montado e só por gesto: a chave da rocha do mapa vazio, o pincel de plantas e pedras e
@@ -263,6 +267,84 @@ it('o clique escolhe o salão em qualquer modo; levar, aumentar, trancar, copiar
   expect(naPonta()).toEqual([ROCHA, ROCHA, ROCHA])
   while (passos() > 1) desfaz()
   expect(agora().cavernas).toEqual(feito.cavernas)
+})
+
+/** Onde estão as alças de um tipo no que está escolhido. */
+function alcas(voltas: readonly (readonly Ponto[])[], fechado: boolean, tipo: Alca['tipo'], soAsPontas = false): Lugar[] {
+  const px = GRADE * useMapStore.getState().camera.scale
+  const lugares = lugaresDasAlcas({ fios: voltas.map((v) => fioDe(v, fechado, px, soAsPontas)), caixa: caixaDosPontos(voltas.flat()), cruz: null }, px)
+  return lugares.filter((l) => l.alca.tipo === tipo).map((l) => l.onde)
+}
+const maisADireita = (lugares: readonly Lugar[]): Lugar => lugares.reduce((a, b) => (b[0] > a[0] ? b : a))
+function contorno(): Ponto[][] {
+  const parte = parteEscolhida()
+  if (parte === null) throw new Error('não há parte escolhida')
+  return contornoDasCelulas(celulasDe(parte))
+}
+
+it('o ponto do contorno puxado muda só aquele lado, dois cliques o tiram, Esc desiste e o canto estica; a margem da água e a ponta da ponte também se puxam', async () => {
+  await abre(createEmptyMap('m_alcas', 'Caverna', 60, 30, GRADE))
+  tecla('4', 'Digit4')
+  clicaNoCartao('Retângulo')
+  arrasta([[5, 5], [17, 17]])
+  tecla('2', 'Digit2')
+  clica(em([11, 11]))
+  const feito = agora()
+  const beira = maisADireita(alcas(contorno(), true, 'ponto').filter(([, y]) => y > 7 && y < 15).concat(alcas(contorno(), true, 'meio').filter(([x, y]) => x > 16 && y > 7 && y < 15)))
+  const longe: Lugar = [beira[0] + 6, beira[1]]
+  ponteiro('pointerdown', em(beira))
+  ponteiro('pointermove', em([beira[0] + 2, beira[1]]))
+  ponteiro('pointermove', em(longe))
+  expect([agora(), useFerramentaDaCaverna.getState().puxando]).toEqual([feito, true])
+  tecla('Escape')
+  ponteiro('pointerup', em(longe))
+  expect([agora(), titulo(), passos()]).toEqual([feito, 'Salão', 1])
+
+  arrasta([beira, longe])
+  const ali: Lugar = [beira[0] + 3, beira[1]]
+  expect([celula(ali), celula([5.5, 5.5]), celula([11, 18]), celula([11, 4]), titulo(), passos()]).toEqual([CHAO, CHAO, ROCHA, ROCHA, 'Salão', 2])
+  const puxado = maisADireita(alcas(contorno(), true, 'ponto'))
+  expect(puxado[0]).toBeGreaterThan(beira[0] + 4)
+  clica(em(puxado))
+  expect(passos()).toBe(2)
+  clica(em(puxado))
+  expect([celula([beira[0] + 5, beira[1]]), titulo(), passos()]).toEqual([ROCHA, 'Salão', 3])
+  desfaz()
+  desfaz()
+  expect(agora().cavernas).toEqual(feito.cavernas)
+
+  clica(em([11, 11]))
+  const canto = maisADireita(alcas(contorno(), true, 'canto').filter(([, y]) => y > 11))
+  arrasta([canto, [canto[0] + 6, canto[1]]])
+  expect([celula([22, 11]), celula([11, 18]), passos()]).toEqual([CHAO, ROCHA, 2])
+
+  // A água: a margem de baixo desce, e a ilha de chão em volta continua como estava.
+  tecla('9', 'Digit9')
+  arrasta([[9, 11], [13, 11]])
+  tecla('1', 'Digit1')
+  clica(em([11, 11]))
+  const agua = (): readonly Ponto[] => (agora().aguas?.[0]?.pontos ?? []).map(({ x, y }): Ponto => [x / GRADE, y / GRADE])
+  const margem = alcas([agua()], true, 'ponto').reduce((a, b) => (b[1] > a[1] ? b : a))
+  const antesDaAgua = passos()
+  arrasta([margem, [margem[0], margem[1] + 3]])
+  expect([Math.max(...agua().map(([, y]) => y)) > margem[1] + 2.5, useFerramentaDaCaverna.getState().tocada?.que, passos()]).toEqual([true, 'agua', antesDaAgua + 1])
+
+  // A ponte por cima do abismo: a ponta anda com a mão, e onde não há chão ela fica como estava.
+  tecla('7', 'Digit7')
+  arrasta([[19, 6], [19, 16]])
+  tecla('8', 'Digit8')
+  arrasta([[16, 8], [22, 8]])
+  const ponte = () => {
+    const l = cavernaDoPiso(agora(), 0)?.ligacoes?.[0]
+    if (l === undefined) throw new Error('não há ponte')
+    return l
+  }
+  const antesDaPonte = passos()
+  arrasta([ponte().b, [ponte().b[0], ponte().b[1] + 4]])
+  expect([Math.round(ponte().b[1]), Math.round(ponte().a[1]), cavernaDoPiso(agora(), 0)?.ligacoes?.length, passos()]).toEqual([12, 8, 1, antesDaPonte + 1])
+  const firme = ponte()
+  arrasta([ponte().b, [40, 12]])
+  expect([ponte(), passos(), useFerramentaDaCaverna.getState().recado === '']).toEqual([firme, antesDaPonte + 1, false])
 })
 
 it('o Cavar por círculo, com Shift, e por polígono; trocar por uma pronta guardando deixa o que é do mestre, e "trocar tudo", só o trancado', async () => {

@@ -46,6 +46,17 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
   /** A pronta mexe no terreno, na água e nos objetos de uma vez. */
   const prontaBarrada = (): boolean => terrenoBarrado() || aguaBarrada() || barradoPelaCamada(isLayerLocked(get().map.lockedLayers, 'objetos') ? ['objetos'] : [])
   const NADA: GravouNaCaverna = { como: 'nada', avisos: [] }
+  /** A água, a luz ou a ponte escolhida, com cada ponto dela por onde `leva` diz. */
+  const levarDaCaverna = ({ que, id }: DaCaverna, leva: (p: Ponto) => Ponto): string => {
+    const { map, pisoAtivo } = get()
+    const barrada = que === 'agua' ? aguaBarrada() : que === 'luz' ? barradoPelaCamada(camadasTravadasDosItens(map, 'objeto', map.props.filter((p) => p.id === id))) : terrenoBarrado()
+    if (barrada) return ''
+    const vao = { aguas: new Set(que === 'agua' ? [id] : []), luzes: new Set(que === 'luz' ? [id] : []), ligacoes: new Set(que === 'ligacao' ? [id] : []) }
+    const { map: novo, avisos } = comTudoNoLugar(levarJunto(map, pisoAtivo, gradeDaCaverna(map, pisoAtivo), vao, { como: 'vai', leva }), pisoAtivo)
+    if (que === 'ligacao' && !ligacoesDoPiso(novo, pisoAtivo).some((l) => l.id === id)) return NAO_PARA_EM_PE
+    passoSeMudou(() => novo)
+    return avisos.join(' ')
+  }
   return {
     porNaCaverna: (feito, nascer) => {
       const { map } = get()
@@ -67,16 +78,17 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
       if (feita.map !== map) passoSeMudou(() => livre(feita.map), juntar === undefined ? undefined : `parte-da-caverna-${feita.parte?.id ?? parte.id}-${juntar}`)
       return feita
     },
-    moverDaCaverna: ({ que, id }, dx, dy) => {
+    moverDaCaverna: (qual, dx, dy) => levarDaCaverna(qual, ([x, y]) => [x + dx, y + dy]),
+    puxarDaCaverna: (qual, muda) => {
+      if ('leva' in muda) return levarDaCaverna(qual, muda.leva)
       const { map, pisoAtivo } = get()
-      const barrada = que === 'agua' ? aguaBarrada() : que === 'luz' ? barradoPelaCamada(camadasTravadasDosItens(map, 'objeto', map.props.filter((p) => p.id === id))) : terrenoBarrado()
-      if (barrada) return ''
-      const vao = { aguas: new Set(que === 'agua' ? [id] : []), luzes: new Set(que === 'luz' ? [id] : []), ligacoes: new Set(que === 'ligacao' ? [id] : []) }
-      const levado = levarJunto(map, pisoAtivo, gradeDaCaverna(map, pisoAtivo), vao, { como: 'vai', leva: ([x, y]) => [x + dx, y + dy] })
-      const { map: novo, avisos } = comTudoNoLugar(levado, pisoAtivo)
-      if (que === 'ligacao' && !ligacoesDoPiso(novo, pisoAtivo).some((l) => l.id === id)) return NAO_PARA_EM_PE
-      passoSeMudou(() => novo)
-      return avisos.join(' ')
+      const { que, id } = qual
+      if (que === 'ligacao') return get().mudarLigacaoDaCaverna(id, { pontas: [muda.pontos[0], muda.pontos[muda.pontos.length - 1]] })
+      if (que !== 'agua' || aguaBarrada()) return ''
+      const grade = gradeDaCaverna(map, pisoAtivo)
+      const pontos = muda.pontos.map(([x, y]) => ({ x: x * grade, y: y * grade }))
+      passoSeMudou((m) => comAguas(m, (m.aguas ?? []).map((a) => (a.id === id ? { ...a, pontos } : a))))
+      return ''
     },
     porAguaNaCaverna: (feito, aguas, nascer) => {
       const { map } = get()
@@ -190,6 +202,8 @@ export interface AcoesDaCaverna {
   naParteDaCaverna: (parte: ParteDaCaverna, muda: MudaNaParte, jeito: JeitoDeCavar, juntar?: string) => ParteMudada | null
   /** Leva a água, a luz ou a ponte escolhida, em quadrados da caverna. Devolve o que dizer ao mestre; vazio = nada. */
   moverDaCaverna: (qual: DaCaverna, dx: number, dy: number) => string
+  /** A margem da água ou as pontas da ponte onde as alças deixaram, ou a água esticada e girada, em quadrados da caverna. Devolve o que dizer. */
+  puxarDaCaverna: (qual: DaCaverna, muda: { readonly pontos: readonly Ponto[] } | { readonly leva: (p: Ponto) => Ponto }) => string
   /** O pincel de Água: o que cavou e a lista de águas que ficou, num passo só. `null` = nenhuma água mudou. */
   porAguaNaCaverna: (feito: GestoFeito, aguas: readonly Agua[] | null, nascer: CaraNova) => GravouNaCaverna
   /** A ponte, a escada ou a rampa de um ponto a outro, em quadrados da caverna; ou por que não dá. */

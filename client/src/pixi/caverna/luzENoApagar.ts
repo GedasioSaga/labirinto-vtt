@@ -36,7 +36,7 @@ export function riscarDaCaverna(g: Graphics, z: number, qual: DaCaverna | null, 
   const traco = { width: 2 * z, color: LATAO, join: 'round' as const }
   if (luz !== null) g.poly(levados(propCorners(luz)), true).stroke(traco)
   if (ligacao !== null) g.poly(levados(cantosDaLigacao(ligacao, gradeDaCaverna(map, pisoAtivo))), true).stroke(traco)
-  if (agua !== null) g.poly(levados(contornoDaAgua(agua, map.grid)), agua.tipo !== 'rio').stroke(traco)
+  if (agua !== null) g.poly(contornoDaAgua(agua, map.grid).map((v, k) => v + (k % 2 === 0 ? leva.x : leva.y)), agua.tipo !== 'rio').stroke(traco)
 }
 
 export interface ApagarNaMao {

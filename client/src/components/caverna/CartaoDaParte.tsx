@@ -8,6 +8,7 @@ import type { ParteDaCaverna } from '../../types/mapa/caverna'
 import { ApagarNoFim, Cabeca } from '../cidade/Cabeca'
 import { Chave, Escolha } from '../cidade/Escolha'
 import { Regua } from '../cidade/Regua'
+import { ID_DO_CARTAO_DA_PARTE } from './BarrinhaDaParte'
 import { FormaDoModo } from './FormaDoModo'
 import { quadrados } from './ReguaDeMedida'
 
@@ -48,11 +49,12 @@ export function CartaoDaParte({ parte }: { readonly parte: ParteDaCaverna }) {
   const { L, A } = celulasDe(parte)
   const trancada = parte.trancada === true
   return (
-    <>
+    <div id={ID_DO_CARTAO_DA_PARTE} className="lb-caverna-parte" tabIndex={-1}>
       <Cabeca titulo={NOMES[parte.que].nome}>{`${(L / CELULAS).toLocaleString('pt-BR')} x ${(A / CELULAS).toLocaleString('pt-BR')} quadrados. O que você mudar aqui vale já nele`}</Cabeca>
       <button type="button" className="lb-btn lb-btn--block" onClick={() => pegarParte(null)}>Soltar</button>
       {!trancada && (
         <>
+          <p className="lb-field__hint">Puxe os pontos do contorno no mapa. Dois cliques num ponto o tiram; no meio da linha nasce outro.</p>
           {noMover ? (
             <p className="lb-field__hint">{`Arraste no mapa para levar.${ehEspaco(parte) ? ' A água, as luzes, as pontes e os níveis de dentro vão junto.' : ''}`}</p>
           ) : (
@@ -70,6 +72,6 @@ export function CartaoDaParte({ parte }: { readonly parte: ParteDaCaverna }) {
       <button type="button" className="lb-btn lb-btn--block" onClick={copiarAParte}>Copiar</button>
       <Chave nome="Trancar" ajuda="Trancado, nada muda este lugar: nem o pincel, nem outra caverna pronta." valor={trancada} aoMudar={(sim) => mudarAParte({ como: 'trancar', trancada: sim })} />
       {!trancada && <ApagarNoFim onClick={apagarAEscolhida}>{NOMES[parte.que].apagar}</ApagarNoFim>}
-    </>
+    </div>
   )
 }

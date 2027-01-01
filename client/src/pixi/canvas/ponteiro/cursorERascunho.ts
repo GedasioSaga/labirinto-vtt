@@ -152,6 +152,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       modoDaCaverna: useFerramentaDaCaverna.getState().modo,
       modoDoRelevo: useFerramentaDoRelevo.getState().modo,
       cursorDaAlcaDoRelevo: useFerramentaDoRelevo.getState().cursorDaAlca,
+      cursorDaAlcaDaCaverna: useFerramentaDaCaverna.getState().cursorDaAlca,
     })
   }
   updateCursor()
@@ -173,7 +174,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     if (state.modo !== previous.modo) updateCursor()
   })
   const unsubscribeModoDaCaverna = useFerramentaDaCaverna.subscribe((state, previous) => {
-    if (state.modo !== previous.modo) updateCursor()
+    if (state.modo !== previous.modo || state.cursorDaAlca !== previous.cursorDaAlca) updateCursor()
   })
   const unsubscribeModoDoRelevo = useFerramentaDoRelevo.subscribe((state, previous) => {
     if (state.modo !== previous.modo || state.cursorDaAlca !== previous.cursorDaAlca) updateCursor()

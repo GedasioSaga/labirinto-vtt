@@ -137,7 +137,7 @@ it('a rocha segue a parte que sai: no mapa de rocha fica rocha, a casca vai com 
   const semLista = { ...antiga, cavernas: antiga.cavernas?.map(({ partes: _partes, embaixo: _embaixo, ...c }) => c) }
   expect(quantas(muda(semLista, [30, 20], { como: 'apagar' }).map, ROCHA)).toBe(0)
 
-  const comNivel = com(muda(dentro, [30, 20], { como: 'trancar', trancada: true }).map, (c) => porNivel({ ...c, reservas: new Uint8Array(c.reservas.length) }, [[30, 20]], 3, ALTO))
+  const comNivel = com(muda(dentro, [30, 20], { como: 'trancar', trancada: true }).map, (c) => porNivel({ ...c, reservas: new Uint8Array(c.reservas.length) }, [[30, 20]], 3, ALTO, false))
   for (const oQue of [{ como: 'apagar' }, { como: 'mover', dx: 15, dy: 0 }] as const) { // as const: o tipo de cada mudança
     const foi = muda(comNivel, [30, 20], oQue)
     expect([foi.map === comNivel, foi.avisos]).toEqual([true, [CADEADO_DO_LADO]])
@@ -148,7 +148,7 @@ it('na pronta e na de antes das partes, escolher não muda nada, e o salão movi
   const [escolhas, tamanho] = [{ ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, 80]
   let serie = 0
   const vazio = createEmptyMap('m_pronta', 'Mina', tamanho, tamanho, 64)
-  const feita = fazerAPronta(vazio, { tipo: 'mina', semente: 11, escolhas, piso: 0, canto: [0, 0], rocha: 'tudo', caras: {} }, () => `n${(serie += 1)}`)
+  const feita = fazerAPronta(vazio, { tipo: 'mina', semente: 11, escolhas, piso: 0, canto: [0, 0], rocha: 'tudo', caras: { agua: { cor: '#2f6670' }, lava: { cor: '#e2571f', liquido: 'lava' } } }, () => `n${(serie += 1)}`)
   const { map } = comAPronta(vazio, 0, feita)
   const { blocos, partes } = caverna(map) ?? { blocos: [], partes: [] }
   expect(partes).toBeUndefined()
