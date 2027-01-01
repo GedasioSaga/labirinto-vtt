@@ -78,6 +78,17 @@ describe('refazer guardando o que o mestre mexeu', () => {
     for (const p of ficou.points) expect(p.x >= novo.lugar.x - GRADE && p.x <= novo.lugar.x + novo.lugar.largura + GRADE && p.y >= novo.lugar.y - GRADE && p.y <= novo.lugar.y + novo.lugar.altura + GRADE, 'dentro do terreno novo').toBe(true)
     if (outra !== undefined) expect(novo.map.walls.some((w) => w.regionId === outra.id && w.color === '#00ff00'), 'a parede pintada continua pintada').toBe(true)
     expect(arvore === undefined || novo.map.carimbos?.some((c) => c.id === arvore.id) !== true).toBe(true)
+
+    // De novo e de novo, salvando e abrindo no meio: o que o botão arrumou em volta da lona não passa a ser dele, e o arranjo não vai minguando.
+    const dele1 = pecasMexidas(novo.map, novo.lugar)
+    let [map, lugar] = [novo.map, novo.lugar]
+    for (const muda of [{ semente: 99 }, { entrada: 1 }, { semente: 4321 }, { entrada: 2 }] as const) { // as const: entradas do lugar, e não números quaisquer
+      const outro = feito(refeitoGuardando(map, lugar.id, muda, novoId))
+      map = deserializeMap(serializeMap(outro.map))
+      lugar = feito({ lugar: map.lugares?.[0] ?? outro.lugar }).lugar
+      expect(pecasMexidas(map, lugar), `${JSON.stringify(muda)}: só o que é dele conta`).toBe(dele1)
+      expect(pointInPolygonInclusive(objeto(map, 'mesa-dele') ?? { x: 0, y: 0 }, map.regions.find((r) => r.id === lona.id)?.points ?? []), 'a mesa segue na lona').toBe(true)
+    }
   })
 
   it.each(TIPOS_DE_CENA)('%s: a cena de novo, com o que ele mexeu nela e nos lugares de dentro', (tipo) => {

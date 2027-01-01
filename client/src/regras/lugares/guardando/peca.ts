@@ -6,6 +6,7 @@ import { isRecord } from '../../../lib/fio/validar'
 import { caixaDaPeca } from '../../../lib/foraDoMapa/caixas'
 import type { EntidadePorTipo } from '../../../lib/tiposDoEditor'
 import type { MapData, RegionPoint, RiscoDeBarranco } from '../../../types/map'
+import type { PecaGuardada } from '../../../types/mapa/guardada'
 import type { ManchaDeGente } from '../../../types/mapa/manchaDeGente'
 import type { SelectionKind } from '../../../types/tools'
 import { pecaPelaConta } from '../../conjunto/transformar'
@@ -148,6 +149,10 @@ export function pecaLevada(tipo: TipoDePeca, peca: Peca, passo: Passo, grid: num
   const kind = NO_EDITOR[tipo]
   return kind === null ? peca : levadaNoEditor(kind, peca as EntidadePorTipo[typeof kind], passo) // as: o tipo da peça no editor é o da lista em que ela mora
 }
+
+/** A peça da planta a esta distância do canto dela (`PecaGuardada.levada`). */
+export const ondeSeguiu = (tipo: TipoDePeca, peca: Peca, levada: PecaGuardada['levada'], grid: number): Peca =>
+  levada === undefined ? peca : pecaLevada(tipo, peca, passoDe({ x: 0, y: 0 }, { x: levada[0], y: levada[1] }, 0), grid)
 
 /** A caixa de todas; `null` = nenhuma. */
 export const caixaDeVarias = (caixas: readonly CaixaNoMapa[]): CaixaNoMapa | null =>

@@ -8,6 +8,7 @@ import { comIdsNovos } from '../../../lib/idsDaCopia'
 import { semOQueMoraNasSalas } from '../../../lib/moraNaSala'
 import { pedacoComASala } from '../../../lib/vida/gente/pedaco'
 import type { MapData, RegionPoint } from '../../../types/map'
+import type { PecaGuardada } from '../../../types/mapa/guardada'
 import type { AreaDeGente } from '../../../types/mapa/vida'
 import { distanciaAoTrecho } from '../../cidade/contas'
 import type { CaixaNoMapa, TipoDePeca } from '../inteiro'
@@ -15,13 +16,12 @@ import { mesmoValor } from '../montar'
 import { chaoComOLugar } from '../ordemDoChao'
 import { quemEApontada } from '../presos'
 import { casarPorPerto, casarSalas, deCaixaEmCaixa, destinoDe, feitioDa, gruposDe, maisPerto, naCaixa, pisoDela, type Grupo, type SalaQueVai, type Vaga } from './contas'
-import { achador, caixaDela, caixaDeVarias, camposDe, comLista, comoNasceu, emLista, listaDe, meioDa, passoDe, pecaLevada, TIPOS_EM_LISTA, type Passo, type Peca, type TipoEmLista } from './peca'
+import { achador, caixaDela, caixaDeVarias, camposDe, comLista, comoNasceu, emLista, listaDe, meioDa, ondeSeguiu, passoDe, pecaLevada, TIPOS_EM_LISTA, type Passo, type Peca, type TipoEmLista } from './peca'
 
-export interface PecaDoRegistro {
+export interface PecaDoRegistro extends PecaGuardada {
   readonly tipo: TipoDePeca
   readonly id: string
   readonly piso?: number
-  readonly doMestre?: true
 }
 /** O que o lugar, a base e a megaestrutura têm em comum na lista do mapa. */
 export interface Registro {
@@ -56,6 +56,8 @@ export interface ContaDoQueFica {
   readonly naoCouberam: number
   /** O que não tem mais onde existir: a gente de uma sala que sumiu, a cor de uma parede que não há mais. */
   readonly sairam: number
+  /** As do arranjo novo que não entraram: cairiam dentro de uma sala que o mestre levou. */
+  readonly novasDeFora: number
 }
 export interface Guardado {
   readonly map: MapData
@@ -66,15 +68,20 @@ export interface Guardado {
   /** Depois de levar as coisas dele: elas também contam. */
   readonly conta: () => ContaDoQueFica
 }
-export const somar = (a: ContaDoQueFica, b: ContaDoQueFica): ContaDoQueFica => ({ ficaram: a.ficaram + b.ficaram, andaram: a.andaram + b.andaram, naoCouberam: a.naoCouberam + b.naoCouberam, sairam: a.sairam + b.sairam })
+export const somar = (a: ContaDoQueFica, b: ContaDoQueFica): ContaDoQueFica => ({ ficaram: a.ficaram + b.ficaram, andaram: a.andaram + b.andaram, naoCouberam: a.naoCouberam + b.naoCouberam, sairam: a.sairam + b.sairam, novasDeFora: a.novasDeFora + b.novasDeFora })
 
 interface Velha extends Vaga {
-  /** Como ela está; `undefined` = o mestre a apagou. */
+  /** Como ela está; `undefined` = o mestre a apagou, ou ela nem entrou (`deFora`). */
   readonly agora: Peca | undefined
-  readonly estado: 'igual' | 'mexida' | 'apagada'
+  readonly estado: 'igual' | 'mexida' | 'apagada' | 'deFora'
+  readonly levada: PecaGuardada['levada']
   /** Algo que não é do lugar aponta para ela. */
   readonly presa: boolean
 }
+
+const aMaoDele = ({ estado }: Velha): boolean => estado === 'mexida' || estado === 'apagada'
+/** Ela não troca pela da planta nova sem mais nem menos. */
+const ehDele = (v: Velha): boolean => aMaoDele(v) || v.presa
 
 const PARADO: Passo = passoDe({ x: 0, y: 0 }, { x: 0, y: 0 }, 0)
 
@@ -119,12 +126,12 @@ function velhasDe({ antes, era, nasceu }: PedidoDeGuardar): Velha[] | null {
   const nasceram = doBotao.some((p) => p.tipo === 'trem') ? nasceu.pecas : nasceu.pecas.filter((p) => p.tipo !== 'trem')
   if (doBotao.length !== nasceram.length || doBotao.some((p, i) => p.tipo !== nasceram[i].tipo)) return null
   const [aqui, la, apontada] = [achador(antes), achador(nasceu.map), quemEApontada(antes, era.pecas)]
-  return doBotao.flatMap(({ tipo, id }, n): Velha[] => {
-    const peca = la(tipo, nasceram[n].id)
-    if (peca === undefined) return []
-    const agora = aqui(tipo, id)
-    const estado = agora === undefined ? 'apagada' : comoNasceu(tipo, agora, peca) ? 'igual' : 'mexida'
-    return [{ n, tipo, id, peca, agora, estado, presa: apontada(id), feitio: feitioDa(tipo, peca, era.piso ?? 0), caixa: caixaDaVaga(nasceu.map, tipo, peca) }]
+  return doBotao.flatMap(({ tipo, id, semLugar, levada }, n): Velha[] => {
+    const daPlanta = la(tipo, nasceram[n].id)
+    if (daPlanta === undefined) return []
+    const [agora, peca] = [aqui(tipo, id), ondeSeguiu(tipo, daPlanta, levada, antes.grid)]
+    const estado = agora === undefined ? (semLugar === true ? 'deFora' : 'apagada') : comoNasceu(tipo, agora, peca) ? 'igual' : 'mexida'
+    return [{ n, tipo, id, peca, agora, estado, levada, presa: apontada(id), feitio: feitioDa(tipo, daPlanta, era.piso ?? 0), caixa: caixaDaVaga(nasceu.map, tipo, daPlanta) }]
   })
 }
 /** A gente de uma sala está onde a sala está. */
@@ -192,7 +199,7 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
   /** O mestre mexeu na forma dela, e não só na cor: a sala inteira fica como ele deixou. */
   const ficaInteira = (g: Grupo): boolean => {
     const sala = daAntiga.get(g.sala)
-    return sala?.agora === undefined || paredesDe(sala.id).length > 0 || velhasDoGrupo(g).some((v) => (v.agora === undefined ? v.tipo !== 'chao' : v.estado === 'mexida' && !mesmoValor(naForma(v.tipo, v.agora), naForma(v.tipo, v.peca))))
+    return sala?.agora === undefined || paredesDe(sala.id).length > 0 || velhasDoGrupo(g).some((v) => v.estado !== 'deFora' && (v.agora === undefined ? v.tipo !== 'chao' : v.estado === 'mexida' && !mesmoValor(naForma(v.tipo, v.agora), naForma(v.tipo, v.peca))))
   }
 
   const par = new Map<number, number>()
@@ -209,7 +216,7 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
     dela.forEach((v) => resolvidas.add(v.n))
     const sala = daAntiga.get(g.sala)
     const nova = novoGrupo.get(parDaSala.get(g.sala) ?? -1)
-    if (ficaInteira(g) || (nova === undefined && dela.some((v) => v.estado !== 'igual' || v.presa))) {
+    if (ficaInteira(g) || (nova === undefined && dela.some(ehDele))) {
       if (nova !== undefined) gruposLivres.delete(nova.sala)
       inteiras.push({ ...umGrupo(dela.map((v) => ({ tipo: v.tipo, peca: v.agora })), sala === undefined ? [] : paredesDe(sala.id)), nova, velhas: dela })
       continue
@@ -223,7 +230,7 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
     if (iguais) novasDela.forEach((v, i) => par.set(v.n, dela[i].n))
     else {
       // As que ele mexeu escolhem primeiro.
-      for (const daVez of [dela.filter((v) => v.estado !== 'igual' || v.presa), dela.filter((v) => v.estado === 'igual' && !v.presa)]) {
+      for (const daVez of [dela.filter(ehDele), dela.filter((v) => v.estado === 'igual' && !v.presa)]) {
         casarPorPerto(daVez.flatMap((v) => (v.n === g.sala || v.caixa === null ? [] : [{ vaga: v, onde: leva(meioDa(v.caixa)) }])), novasDela.filter((v) => v.n !== nova.sala && !par.has(v.n)), Number.POSITIVE_INFINITY).forEach((antiga, n) => par.set(n, antiga))
       }
     }
@@ -243,7 +250,7 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
   }
 
   // ------------------------------------------------ onde cada sala dele cai
-  let [andaram, naoCouberam, sairam] = [0, 0, 0]
+  let [andaram, naoCouberam, sairam, novasDeFora] = [0, 0, 0, 0]
   const ocupadas = gruposDeAgora.filter((g) => gruposLivres.has(g.sala)).map((g) => ({ caixa: g.caixa, piso: pisoDela(daNova.get(g.sala)?.peca ?? { id: '' }) }))
   const trocas = new Map<string, Peca | null>()
   /** As salas que ele deixou noutro canto: onde a planta nova poria cada uma, e onde ela está. */
@@ -253,6 +260,12 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
   const chave = (tipo: TipoDePeca, id: string): string => `${tipo}:${id}`
   const marcar = (tipo: TipoDePeca, peca: Peca): void => void ficaramSemPar.push({ tipo, id: peca.id, ...(pisoDela(peca) === (novo.piso ?? 0) ? {} : { piso: pisoDela(peca) }), doMestre: true })
   const apagar = (v: Vaga): void => void trocas.set(chave(v.tipo, v.id), null)
+  /** O que o registro anota de cada peça da planta nova: sem isto, a próxima vez tomaria por mão do mestre o que foi feito aqui. */
+  const notas = new Map<string, PecaGuardada>()
+  const deixarDeFora = (v: Vaga): void => {
+    apagar(v)
+    notas.set(chave(v.tipo, v.id), { semLugar: true })
+  }
 
   for (const { grupo, tipos, nova, velhas: dela } of inteiras) {
     const tipoDe = (p: Peca): TipoEmLista => tipos.get(p.id) ?? 'parede'
@@ -284,10 +297,10 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
       const vagas = nova?.membros.flatMap((n) => daNova.get(n) ?? []) ?? []
       const comVaga = new Set<string>()
       for (const tipo of ['sala', 'parede', 'chao'] as const) { // as const: nomes de tipo de peça
-        const [daqui, deLa] = [dela.filter((v) => v.tipo === tipo), vagas.filter((v) => v.tipo === tipo)]
+        const [daqui, deLa] = [dela.filter((v) => v.tipo === tipo && v.estado !== 'deFora'), vagas.filter((v) => v.tipo === tipo)]
         deLa.forEach((v, i) => {
           if (i < daqui.length) par.set(v.n, daqui[i].n)
-          else apagar(v)
+          else deixarDeFora(v)
         })
         daqui.slice(0, deLa.length).forEach((v) => comVaga.add(v.id))
       }
@@ -308,14 +321,25 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
     }
   }
   const destino = destinoDe(salasQueVao, lote, noLote)
+  const seguir = (tipo: TipoDePeca, id: string, daPlanta: Peca, levada: readonly [number, number]): Peca => {
+    const peca = ondeSeguiu(tipo, daPlanta, levada, grid)
+    trocas.set(chave(tipo, id), peca)
+    if (levada[0] !== 0 || levada[1] !== 0) notas.set(chave(tipo, id), { levada })
+    return peca
+  }
   /** O que a planta nova pôs dentro da sala que ele levou vai para dentro dela; a árvore nova que cairia no meio dela não nasce. */
   const arrumarAsNovas = (novas: readonly Vaga[]): void => {
     for (const v of novas) {
       if (v.caixa === null || !AVULSAS.has(v.tipo)) continue
       const [meio, piso] = [meioDa(v.caixa), pisoDela(v.peca)]
       const daSala = levadas.find((s) => s.piso === piso && s.era !== null && naCaixa(meio, s.era))
-      if (daSala !== undefined && daSala.era !== null) trocas.set(chave(v.tipo, v.id), pecaLevada(v.tipo, v.peca, passoDe(meio, deCaixaEmCaixa(daSala.era, daSala.ficou, 0)(meio), 0), grid))
-      else if (levadas.some((s) => s.piso === piso && naCaixa(meio, s.ficou))) apagar(v)
+      if (daSala !== undefined && daSala.era !== null) {
+        const onde = deCaixaEmCaixa(daSala.era, daSala.ficou, 0)(meio)
+        seguir(v.tipo, v.id, v.peca, [Math.round(onde.x - meio.x), Math.round(onde.y - meio.y)])
+      } else if (levadas.some((s) => s.piso === piso && naCaixa(meio, s.ficou))) {
+        deixarDeFora(v)
+        novasDeFora += 1
+      }
     }
   }
 
@@ -333,7 +357,7 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
       return nova === undefined || sala === undefined ? [] : [{ pontos: camposDe(sala.peca).points as RegionPoint[], piso: pisoDela(sala.peca), leva: deCaixaEmCaixa(g.caixa, nova.caixa, quartos) }] // as: a sala do mapa tem sempre os pontos dela
     }), lote, noLote)
     const comOnde = (lista: readonly Velha[]): { readonly vaga: Vaga; readonly onde: RegionPoint }[] => lista.flatMap((v) => (v.caixa === null ? [] : [{ vaga: v, onde: nasceriaEm(meioDa(v.caixa), pisoDela(v.peca)) }]))
-    const mexidas = avulsas.filter((v) => v.estado !== 'igual' || v.presa)
+    const mexidas = avulsas.filter(ehDele)
     casarPorPerto(comOnde(mexidas), livres, PERTO * grid).forEach((antiga, n) => par.set(n, antiga))
     // O que ele apagou não volta: some a parecida mais perto. Apagadas todas de um tipo, nenhuma dele volta.
     const comPar = new Set(par.values())
@@ -376,11 +400,16 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
     if (!emLista(tipo) || trocas.has(chave(tipo, id))) continue
     if (comPar.has(velha.n)) {
       const nova = acharFeita(tipo, id)
-      if (estado === 'apagada') trocas.set(chave(tipo, id), null)
-      else if (estado === 'mexida' && nova !== undefined && agora !== undefined) trocas.set(chave(tipo, id), juntar(velha, nova, passoDela(tipo, agora), mesmaPlanta, grid))
+      if (estado === 'deFora') deixarDeFora(velha)
+      else if (estado === 'apagada') apagar(velha)
+      else if (nova !== undefined && agora !== undefined) {
+        // Com a mesma planta a sala dele continua onde está, e a peça que a seguiu também.
+        const naSala = mesmaPlanta && velha.levada !== undefined ? seguir(tipo, id, nova, virada(velha.levada, quartos)) : nova
+        if (estado === 'mexida') trocas.set(chave(tipo, id), juntar(velha, naSala, passoDela(tipo, agora), mesmaPlanta, grid))
+      }
       continue
     }
-    if (agora === undefined || (estado === 'igual' && !velha.presa) || inteiras.some((g) => g.tipos.has(id))) continue
+    if (agora === undefined || !ehDele(velha) || inteiras.some((g) => g.tipos.has(id))) continue
     // A parede de uma sala que na planta nova tem menos paredes: solta, ela cortaria o arranjo novo.
     if (resolvidas.has(velha.n)) sairam += 1
     else entrarSozinha(tipo, agora)
@@ -428,15 +457,19 @@ export function guardarAsPecas(pedido: PedidoDeGuardar): Guardado | null {
   const semSalas = semOQueMoraNasSalas(comGente, new Set([...salasDeAntes].filter((id) => !salasAgora.has(id))))
 
   const pecas: PecaDoRegistro[] = [
-    ...novo.pecas.map((p): PecaDoRegistro => ({ ...p, id: (emLista(p.tipo) ? tabelas.get(p.tipo)?.get(p.id) : undefined) ?? p.id })),
+    ...novo.pecas.map((p): PecaDoRegistro => {
+      const id = (emLista(p.tipo) ? tabelas.get(p.tipo)?.get(p.id) : undefined) ?? p.id
+      return { ...p, id, ...notas.get(chave(p.tipo, id)) }
+    }),
     ...ficaramSemPar.filter((p) => p.tipo !== 'gente' || semSalas.gente?.some((a) => a.id === p.id) === true),
   ]
   return {
     map: { ...semSalas, floor: comOChaoEmOrdem(antes, semSalas, pecas) }, pecas, passoPara,
     ...(novo.placa === undefined ? {} : { placa: tabelas.get('objeto')?.get(novo.placa) ?? novo.placa }),
-    conta: () => ({ ficaram: velhas.filter((v) => v.estado !== 'igual').length + suas.length - sairam, andaram, naoCouberam, sairam }),
+    conta: () => ({ ficaram: velhas.filter(aMaoDele).length + suas.length - sairam, andaram, naoCouberam, sairam, novasDeFora }),
   }
 }
+const virada = ([x, y]: readonly [number, number], quartos: number): readonly [number, number] => (quartos === 0 ? [x, y] : virada([-y, x], quartos - 1))
 /** O meio da peça a menos disto da parede, em casas: ela está dentro da parede. */
 const NA_PAREDE = 0.12
 

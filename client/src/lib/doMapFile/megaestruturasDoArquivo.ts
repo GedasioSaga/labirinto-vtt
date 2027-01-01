@@ -7,6 +7,7 @@ import type { MapData } from '../../types/map'
 import { LIMITES_DA_MEGA, LIMITES_DAS_COMPORTAS, LIMITES_DO_QUE_SE_MEXE, MEXE_DE_FABRICA, nomeDaMega, TETO_DA_GENTE_DA_MEGA } from '../../regras/megaestruturas/escolhas'
 import { isRecord } from '../fio/validar'
 import { isValidMapSide } from '../mapFactory'
+import { lerAGuardada } from './formato89'
 
 const TETO_DE_MEGAS = 40
 const TETO_DE_PECAS = 8000
@@ -24,7 +25,7 @@ const contagem = (v: number, faixa: readonly [number, number] | null): number =>
 function lerPeca(v: unknown): PecaDaMega[] {
   if (!isRecord(v) || !texto(v.id)) return []
   const tipo = daLista(PECAS_DA_MEGA, v.tipo)
-  return tipo === undefined ? [] : [{ tipo, id: v.id, ...(numero(v.piso) && Number.isInteger(v.piso) ? { piso: v.piso } : {}), ...(v.doMestre === true ? { doMestre: true as const } : {}) }]
+  return tipo === undefined ? [] : [{ tipo, id: v.id, ...(numero(v.piso) && Number.isInteger(v.piso) ? { piso: v.piso } : {}), ...lerAGuardada(v) }]
 }
 
 function lerOQueSeMexe(v: unknown): OQueSeMexe {

@@ -53,7 +53,7 @@ export function cenaGuardando(map: MapData, cena: Cena, muda: Partial<EscolhasDo
       continue
     }
     atual = semOsLugares(atual, [novo])
-    conta = somar(conta, { ficaram: 1, andaram: 0, naoCouberam: 0, sairam: 0 })
+    conta = somar(conta, { ficaram: 1, andaram: 0, naoCouberam: 0, sairam: 0, novasDeFora: 0 })
     if (era === undefined) continue
     atual = comOLugarDeAntes(atual, map, era)
     ficam.push(era)

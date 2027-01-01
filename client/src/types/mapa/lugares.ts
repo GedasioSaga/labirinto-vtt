@@ -4,6 +4,7 @@
  * É do mestre: nunca vai ao jogador (`lib/nevoa/pacoteDoRecorte.ts`).
  */
 import type { CasaLeve } from './cidade'
+import type { PecaGuardada } from './guardada'
 import type { CrescimentoDoMapa } from './marinha'
 import type { NoPiso } from './pisos'
 
@@ -60,11 +61,9 @@ export const PECAS_DO_LUGAR = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'ag
 export type TipoDePecaDoLugar = (typeof PECAS_DO_LUGAR)[number]
 
 /** Uma coisa que o lugar pôs no mapa: o tipo dela e o id. */
-export interface PecaDoLugar {
+export interface PecaDoLugar extends PecaGuardada {
   readonly tipo: TipoDePecaDoLugar
   readonly id: string
-  /** Ficou de outro arranjo porque o mestre mexeu nela, e a planta de hoje não a tem: anda, tranca e sai com o lugar, e Refazer a guarda. Sempre no fim da lista. */
-  readonly doMestre?: true
 }
 
 /** Um beco do bairro que parou na beira do lugar, como ele era antes. */

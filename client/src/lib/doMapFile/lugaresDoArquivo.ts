@@ -5,6 +5,7 @@ import { isRecord } from '../fio/validar'
 import { ALCANCE_DO_CALOR } from '../mobilia/efeitosDaPeca'
 import { LETRAS_DO_NOME } from '../../regras/lugares/nomes'
 import { lerCasa } from './cidadeDoArquivo'
+import { lerAGuardada } from './formato89'
 import { lerCrescimento } from './marinhaDoArquivo'
 
 const TETO_DE_LUGARES = 200
@@ -20,7 +21,7 @@ const daLista = <T,>(lista: readonly T[], v: unknown): T | undefined => lista.fi
 function lerPeca(v: unknown): PecaDoLugar[] {
   if (!isRecord(v) || !texto(v.id)) return []
   const tipo = daLista(PECAS_DO_LUGAR, v.tipo)
-  return tipo === undefined ? [] : [{ tipo, id: v.id, ...(v.doMestre === true ? { doMestre: true as const } : {}) }]
+  return tipo === undefined ? [] : [{ tipo, id: v.id, ...lerAGuardada(v) }]
 }
 
 function lerBeco(v: unknown): BecoCortado[] {

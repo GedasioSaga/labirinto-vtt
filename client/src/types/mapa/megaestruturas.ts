@@ -3,6 +3,7 @@
  * objeto, água, muralha com andar, abismo, elevador, escada, veículo e gente); aqui fica só a lista do que ela pôs e o que o mestre escolheu, para
  * poder mudar, refazer e tirar. É do mestre: nunca vai ao jogador (`lib/nevoa/pacoteDoRecorte.ts`), porque contaria o que há lá dentro.
  */
+import type { PecaGuardada } from './guardada'
 import type { CrescimentoDoMapa } from './marinha'
 import type { NoPiso } from './pisos'
 
@@ -78,12 +79,10 @@ export const PECAS_DA_MEGA = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agu
 export type TipoDePecaDaMega = (typeof PECAS_DA_MEGA)[number]
 
 /** Uma coisa que ela pôs no mapa. O `piso` só vem quando não é o dela (os andares de cima e de baixo). */
-export interface PecaDaMega {
+export interface PecaDaMega extends PecaGuardada {
   readonly tipo: TipoDePecaDaMega
   readonly id: string
   readonly piso?: number
-  /** Ficou de outro arranjo porque o mestre mexeu nela (`PecaDoLugar.doMestre`). */
-  readonly doMestre?: true
 }
 
 export interface MegaNoMapa extends EscolhasDaMega, NoPiso {

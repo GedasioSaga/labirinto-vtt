@@ -27,6 +27,7 @@ import { plantaDoCirco } from './circo'
 import { corDoTelhado, OUTRA_COR, tingir } from './cores'
 import { plantaDoEstadio } from './estadio'
 import { plantaDaFeiraNoturna } from './feiraNoturna'
+import { ondeSeguiu } from './guardando/peca'
 import { plantaDoJardim } from './jardim'
 import { plantaDoMirante } from './mirante'
 import { plantaDoMuseu } from './museu'
@@ -355,15 +356,16 @@ export function mexidasEntre(map: MapData, { pecas, placa }: LugarNoMapa, igual:
   if (novas.length !== doBotao.length || novas.some((p, i) => p.tipo !== doBotao[i].tipo)) return null
   // O letreiro de um lugar posto antes de 31/12/2026 não tem a tinta do lugar: não foi o mestre que a tirou.
   const semTinta = map.props.some((p) => p.id === placa && p.mobiliaCor === undefined)
-  const leitor = (m: MapData, daPlaca: string | undefined): ((p: PecaDoLugar) => string) => {
+  const leitor = (m: MapData, daPlaca: string | undefined): ((p: PecaDoLugar, levada?: PecaDoLugar['levada']) => string) => {
     const achar = achadorDePecas(m)
-    return (p) => {
-      const peca = achar(p)
+    return (p, levada) => {
+      const achada = achar(p)
+      const peca = achada === undefined ? undefined : ondeSeguiu(p.tipo, achada, levada, m.grid)
       return peca === undefined ? '' : JSON.stringify(semOsIds(semTinta && p.id === daPlaca ? { ...peca, mobiliaCor: undefined } : peca, p.tipo), emOrdem)
     }
   }
   const [daqui, deLa] = [leitor(map, placa), leitor(igual.map, igual.lugar.placa)]
-  return doBotao.filter((p, i) => conta(p) && daqui(p) !== deLa(novas[i])).length + (doBotao.length === pecas.length ? 0 : pecas.filter((p) => p.doMestre === true && conta(p) && daqui(p) !== '').length)
+  return doBotao.filter((p, i) => p.semLugar !== true && conta(p) && daqui(p) !== deLa(novas[i], p.levada)).length + (doBotao.length === pecas.length ? 0 : pecas.filter((p) => p.doMestre === true && conta(p) && daqui(p) !== '').length)
 }
 
 /** O que o mestre prendeu ao lugar e se perde quando ele muda assim. Sem `muda`, ele sai inteiro. */

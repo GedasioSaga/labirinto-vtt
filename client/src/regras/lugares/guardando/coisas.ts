@@ -109,8 +109,9 @@ export function comAsCoisas(antes: MapData, depois: MapData, coisas: CoisasNele,
     const voltam = eram.map((p) => { const passo = ids.has(p.id) ? passos.get(chaveDeFora({ kind: tipo, id: p.id })) : undefined; return passo === undefined ? p : levadaNoEditor(tipo, p, passo) })
     const resto = lista.filter((p) => !ids.has(p.id))
     const alheias = voltam.filter((p) => !ids.has(p.id))
-    // Nada do lugar mora nesta lista: a ordem dela é a de antes.
-    return alheias.length === resto.length && alheias.every((p, i) => p.id === resto[i].id) ? voltam : [...resto, ...voltam.filter((p) => ids.has(p.id))]
+    const deAgora = new Map(resto.map((p) => [p.id, p]))
+    // As mesmas de antes: a ordem da lista não muda, e as do lugar entram como estão agora.
+    return alheias.length === resto.length && alheias.every((p, i) => p.id === resto[i].id) ? voltam.map((p) => deAgora.get(p.id) ?? p) : [...resto, ...voltam.filter((p) => ids.has(p.id))]
   })
   const semEscolha = new Map(pecasSemSelecao(antes).map((p) => [chaveDeFora(p.item), p]))
   const comTudo = coisas.itens.reduce((atual, item) => {
