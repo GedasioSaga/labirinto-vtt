@@ -141,11 +141,11 @@ function podeConhecer({ pontos, folga = 0 }: Lugar, conhece: Conhecido): boolean
   return caixa !== null && talvezConhecido(conhece, { minX: caixa.minX - folga, minY: caixa.minY - folga, maxX: caixa.maxX + folga, maxY: caixa.maxY + folga })
 }
 
-/** A lista de agora com a versão dela no lugar do que mudou longe. */
+/** A lista de agora com a versão dela no lugar do que mudou longe. A que ela lembra fica na vez em que ela a viu: a mancha levada passa por cima de outras no mapa. */
 function comAVersaoDela<T extends { id: string }>(agora: T[], ultima: readonly T[], dela: ReadonlyMap<string, T | null>): T[] {
   if (dela.size === 0) return agora
   const porId = new Map(agora.map((item) => [item.id, item]))
-  const ordem = ordemComOsApagados([...porId.keys()], [...new Set([...ultima.map((item) => item.id), ...dela.keys()])], (id) => dela.has(id))
+  const ordem = ordemComOsApagados([...porId.keys()].filter((id) => !dela.has(id)), [...new Set([...ultima.map((item) => item.id), ...dela.keys()])], (id) => dela.has(id))
   return ordem.flatMap((id): T[] => {
     const item = dela.has(id) ? dela.get(id) : porId.get(id)
     return item === undefined || item === null ? [] : [item]
@@ -282,6 +282,11 @@ function gasDela({ terreno: { gas: cru }, gasQueVale: agora, lembrado, piso, con
   }
   const centro = (i: number): RegionPoint => ({ x: ((i % colunas) + 0.5) * casa, y: (Math.floor(i / colunas) + 0.5) * casa })
   const perto = olhares.map((olho) => ({ c0: Math.max(0, Math.floor(olho.minX / casa)), c1: Math.min(colunas - 1, Math.floor(olho.maxX / casa)), l0: Math.max(0, Math.floor(olho.minY / casa)), l1: Math.min(linhas - 1, Math.floor(olho.maxY / casa)) }))
+  const algumaAVista = (bits: Uint8Array): boolean =>
+    perto.some(({ c0, c1, l0, l1 }) => {
+      for (let l = l0; l <= l1; l += 1) for (let c = c0; c <= c1; c += 1) if (temBit(bits, l * colunas + c) && aVista(centro(l * colunas + c))) return true
+      return false
+    })
   const [viu, hoje] = [new Map(antes.dela?.gases.map((g) => [g.id, g])), new Map(agora?.gases.map((g) => [g.id, g]))]
   const gases = ordemComOsApagados([...hoje.keys()], [...viu.keys()], () => true).flatMap((id): GasPintado[] => {
     const [era, eh] = [viu.get(id), hoje.get(id)]
@@ -301,8 +306,9 @@ function gasDela({ terreno: { gas: cru }, gasQueVale: agora, lembrado, piso, con
       if (bits[k] === deHoje[k]) continue
       for (let i = k * 8; i < k * 8 + 8; i += 1) if (temBit(bits, i) !== temBit(deHoje, i) && !conhece(centro(i))) porBit(bits, i, temBit(deHoje, i))
     }
-    // A cor é de todas as casas: enquanto alguma ainda é a de antes, a cor também é.
-    if (eh !== undefined && bits.every((b, k) => b === deHoje[k])) return [eh]
+    // A cor é de todas as casas: enquanto alguma ainda é a de antes, a cor também é. A trocada longe dela só chega quando ela vê uma casa dele.
+    const trocouLonge = era !== undefined && eh !== undefined && era.cor !== eh.cor && !algumaAVista(bits)
+    if (eh !== undefined && !trocouLonge && bits.every((b, k) => b === deHoje[k])) return [eh]
     if (era !== undefined && bits.every((b, k) => b === antesDele[k])) return [era]
     if (bits.every((b) => b === 0)) return []
     const cara = era ?? eh
