@@ -6,6 +6,7 @@ import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
 import type { NomeNaFrase } from '../automacao/frases'
 import { nomeDoObjeto } from '../automacao/nomes'
 import { noPoligono } from './gradeDaSala'
+import { foiTiradoDoLugar, type LugaresDoMobiliar } from './lugarDoMestre'
 import { comOSegredoDeBaixo } from './oQueEstaEmCima'
 
 type MinigameDoPino = Desafio['minigame']
@@ -13,7 +14,7 @@ type MinigameDoPino = Desafio['minigame']
 /*
  * O TROCAR SEGURO (interiores prontos, I3; PARTE-4, decisão 3): "Trocar os móveis" tira só os móveis SOLTOS da sala.
  * Fica, no mesmo lugar, todo objeto a que o mestre deu alguma coisa (`oQueOMestreDeu`: o segredo, o nome, o conteúdo, a
- * automação, a trava, a cor...), o de grupo salvo e o CITADO POR ID. Quem cita:
+ * automação, a trava, a cor...), o que ele arrastou ou girou, o de grupo salvo e o CITADO POR ID. Quem cita:
  * - a linha do dia de uma ficha (`{ t: 'movel', id }`, `types/mapa/diaDaFicha.ts`);
  * - o desafio no objeto (`lugar` ou `outrosLugares`, `types/mapa/desafios.ts`);
  * - as estátuas e as marcas do puzzle de estátuas no mapa (`puzzle.futuro.noMapa`), no desafio ou no pino de antes;
@@ -50,6 +51,8 @@ export interface ListasDeFora {
   readonly assentosOcupados?: readonly AssentoOcupado[]
   /** As salas secretas que algum jogador já achou (`OQueAMesaViu`): o móvel que sai delas não leva o que está nele para o segredo. */
   readonly descobertas?: ReadonlySet<string>
+  /** Onde o Mobiliar pôs cada móvel: o que o mestre arrastou ou girou depois fica. */
+  readonly lugares?: LugaresDoMobiliar
 }
 
 /** O mapa como os citados o leem. */
@@ -57,13 +60,15 @@ export type MapaDosCitados = Pick<MapData, 'regions' | 'props' | 'tokens' | 'pin
 
 /** O motivo que não é campo do objeto: ele está num grupo salvo. */
 export const MOTIVO_DO_GRUPO = 'grupo'
+/** O outro: o mestre o arrastou ou girou depois que o Mobiliar o pôs. */
+export const MOTIVO_DO_LUGAR = 'lugar'
 
 /** Um móvel que ficou na sala, com quem o cita e o que o mestre deu a ele. */
 export interface CitadoQueFicou {
   readonly propId: string
   readonly tipo: TipoMobilia | null
   readonly citacoes: readonly Citacao[]
-  /** O que o mestre deu a ele: os campos do objeto no mapa (`oQueOMestreDeu`) e o `MOTIVO_DO_GRUPO`. */
+  /** O que o mestre deu a ele: os campos do objeto no mapa (`oQueOMestreDeu`), o `MOTIVO_DO_GRUPO` e o `MOTIVO_DO_LUGAR`. */
   readonly motivos: readonly string[]
 }
 
@@ -204,7 +209,7 @@ function separar(map: MapData, deles: readonly Prop[], fora: ListasDeFora): Pick
   const ficaram: CitadoQueFicou[] = []
   for (const p of deles) {
     const citacoes = citados.get(p.id) ?? []
-    const motivos = oQueOMestreDeu(p, emGrupo)
+    const motivos = foiTiradoDoLugar(p, fora.lugares, map.regions) ? [...oQueOMestreDeu(p, emGrupo), MOTIVO_DO_LUGAR] : oQueOMestreDeu(p, emGrupo)
     if (p.mobilia !== undefined && citacoes.length === 0 && motivos.length === 0) tirados.push(p.id)
     else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes, motivos })
   }

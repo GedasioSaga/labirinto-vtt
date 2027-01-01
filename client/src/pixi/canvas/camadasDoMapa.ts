@@ -61,6 +61,7 @@ import { criarPinturaDeCima } from '../pinturaDeCima'
 import { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { Camera } from '../world'
 import { criarBarrasPorCima } from '../passagens/barrasPorCima'
+import { criarArrastoDaEstacao } from '../ferrovia/arrastoDaEstacao'
 import { criarArrastoDoTrem } from '../ferrovia/arrastoDoTrem'
 import { criarTrensNoMapa } from '../ferrovia/trensNoMapa'
 import { criarPrediosNoEditor } from '../predios/prediosNoEditor'
@@ -504,6 +505,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   })
   // TRILHOS (28/12/2026): o gesto e o desenho; os dois assinam a store sozinhos.
   const trilhosNoMapa = criarTrilhosNoMapa({ el: ctx.el })
+  const arrastoDaEstacao = criarArrastoDaEstacao(TRAVEL_CLICK_SLOP_PX, trilhosNoMapa.preverEstacao)
   const gestoDosTrilhos = criarGestoDosTrilhos({ rascunho: draftGraphics, avisar: avisarSemRepetir, prever: trilhosNoMapa.prever })
   pisosNaVista.push(trilhosNoMapa)
   // CIDADE (P30): os azulejos chegam sozinhos do worker; cada um pede o quadro dele.
@@ -803,6 +805,6 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, erupcaoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
-    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, arrastoDoTrem, ligarFichasAosTrens,
+    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, arrastoDoTrem, arrastoDaEstacao, ligarFichasAosTrens,
   }
 }

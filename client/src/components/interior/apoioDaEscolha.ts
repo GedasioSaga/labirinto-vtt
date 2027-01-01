@@ -2,6 +2,7 @@ import { NOME_DO_JOGO } from '../../minigames/mesa/comum'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import type { ModeloDeInterior } from '../../regras/interior/modelos'
 import { useJogoDeMesaDoMestreStore } from '../../stores/jogoDeMesaDoMestreStore'
+import { ondeOMobiliarPos } from '../../stores/ondeOMobiliarPos'
 import type { MapData, Region } from '../../types/map'
 import type { Epoca } from '../../types/mapa/epoca'
 
@@ -17,12 +18,12 @@ export function novaChave(onde: string): string {
   return `interior:${onde}:${escolhasAbertas}`
 }
 
-/** As mesas com convite ou partida aberta: o Trocar não tira a mesa do jogo de ninguém. */
+/** As mesas com convite ou partida aberta, e onde o Mobiliar pôs cada móvel: o Trocar não tira a mesa do jogo nem o móvel arrastado. */
 export function listasDeFora(): ListasDeFora {
   const { jogos } = useJogoDeMesaDoMestreStore.getState()
   const partidas = jogos.partidas.filter((p) => !p.acabou).map((p) => ({ propId: p.propId, jogo: NOME_DO_JOGO[p.jogo] }))
   const convites = jogos.convites.map((c) => ({ propId: c.propId, jogo: NOME_DO_JOGO[c.jogo] }))
-  return { mesasComJogo: [...partidas, ...convites] }
+  return { mesasComJogo: [...partidas, ...convites], lugares: ondeOMobiliarPos() }
 }
 
 /** Quantas casas cabem na sala (área do polígono sobre a casa): a sugestão pelo tamanho. */

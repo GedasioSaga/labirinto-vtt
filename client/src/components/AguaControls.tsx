@@ -552,6 +552,29 @@ function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) 
   )
 }
 
+/**
+ * COM QUE FORMA NASCE A PRÓXIMA ÁGUA. À vista também com uma água escolhida (01/01/2027): a que acabou de nascer fica com as bolinhas, e arrastar
+ * no vazio faz outra. Com um dos pincéis da escolhida na mão, nenhuma forma fica marcada; clicar numa larga o pincel.
+ */
+function ComoNasce({ comEscolhida = false }: { comEscolhida?: boolean }) {
+  const { tipo, liquido, forma, pincel, setForma } = useFerramentaDaAgua()
+  const lava = liquido === 'lava'
+  const rotulo = comEscolhida ? `Fazer o próximo ${NOME_DO_TIPO_DE_AGUA[tipo].toLowerCase()}${lava ? ' de lava' : ''} com` : undefined
+  const escolher = (v: FormaDoTraco | 'pontos'): void => setForma(v === 'poligono' ? 'pontos' : v)
+  if (tipo === 'rio') {
+    // O rio não tem retângulo nem pincel: com um deles na preferência, o rio traça à mão (o mesmo de `aguaNoEditor.ts`).
+    const doRio = forma === 'retangulo' || forma === 'pincel' ? 'mao' : forma
+    return <EscolhaDaForma<'mao' | 'pontos' | 'circulo'> rotulo={rotulo} valor={pincel === null ? doRio : null} formas={NENHUMA_FORMA} extras={FORMAS_DO_RIO} aoEscolher={escolher} />
+  }
+  const daArea = forma === 'pontos' ? 'poligono' : forma
+  return (
+    <EscolhaDaForma rotulo={rotulo} valor={pincel === null ? daArea : null} formas={FORMAS_DA_AREA} aoEscolher={escolher}>
+      {forma === 'pincel' && pincel === null && <TamanhoDoPincel />}
+      {!comEscolhida && tipo === 'mar' && !lava && <p className="lb-field__hint">{AREIA_SOZINHA}</p>}
+    </EscolhaDaForma>
+  )
+}
+
 /** O painel inteiro da ferramenta Água. */
 export function AguaControls() {
   const f = useFerramentaDaAgua()
@@ -560,9 +583,18 @@ export function AguaControls() {
   // A areia do fundo mora no térreo.
   const fundoDeMar = useMapStore((s) => s.pisoAtivo === 0 && fundoComAreia(s.map.ladoDeFora))
   const escolhida = f.escolhida === null ? undefined : todas.find((a) => a.id === f.escolhida)
-  // Com uma água escolhida, só ela (dono, 09/12/2026: "quando eu selecionar deveria aparecer só o selecionado");
-  // a lista "Águas desta cena" fica para quando nenhuma está escolhida.
-  if (escolhida !== undefined) return <AguaEscolhida agua={escolhida} todas={todas} />
+  // Com uma água escolhida, só ela (dono, 09/12/2026: "quando eu selecionar deveria aparecer só o selecionado") e com que
+  // forma nasce a próxima; a lista "Águas desta cena" fica para quando nenhuma está escolhida.
+  if (escolhida !== undefined) {
+    return (
+      <>
+        <section className="lb-section" aria-label="Próxima água">
+          <ComoNasce comEscolhida />
+        </section>
+        <AguaEscolhida agua={escolhida} todas={todas} />
+      </>
+    )
+  }
   // Com o pincel do fundo na mão, o traço pinta areia: o resto do painel não teria efeito.
   if (fundoDeMar && f.areiaNoFundo) return <AreiaDoFundo pintando />
 
@@ -585,15 +617,7 @@ export function AguaControls() {
           </div>
         </div>
         <SeletorDeLiquido id="lb-agua-liquido" liquido={f.liquido} dica={lava ? LAVA_BARRA : undefined} onChange={f.setLiquido} />
-        {f.tipo === 'rio' ? (
-          // O rio não tem retângulo nem pincel: com um deles na preferência, o rio traça à mão (o mesmo de `aguaNoEditor.ts`).
-          <EscolhaDaForma valor={f.forma === 'retangulo' || f.forma === 'pincel' ? 'mao' : f.forma} formas={NENHUMA_FORMA} extras={FORMAS_DO_RIO} aoEscolher={(v) => f.setForma(v === 'poligono' ? 'pontos' : v)} />
-        ) : (
-          <EscolhaDaForma valor={f.forma === 'pontos' ? 'poligono' : f.forma} formas={FORMAS_DA_AREA} aoEscolher={(v) => f.setForma(v === 'poligono' ? 'pontos' : v)}>
-            {f.forma === 'pincel' && <TamanhoDoPincel />}
-            {f.tipo === 'mar' && !lava && <p className="lb-field__hint">{AREIA_SOZINHA}</p>}
-          </EscolhaDaForma>
-        )}
+        <ComoNasce />
         <SeletorDeCor id="lb-agua-cor" liquido={f.liquido} cor={f.cor} corPronta={f.corPronta} onChange={f.setCor} />
         <Medidas
           prefixo="lb-agua"

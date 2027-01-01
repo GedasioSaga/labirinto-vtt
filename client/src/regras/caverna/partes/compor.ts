@@ -206,6 +206,8 @@ export function trocarPartes({ cena, partes, embaixo, fina }: CenaDasPartes, sae
     })
   }
 
+  if (fina) for (const q of daPropriaCasca(cena, saem, entram, (c) => deBaixo[naJanela(c % cena.L, Math.floor(c / cena.L))])) deBaixo[naJanela(q % cena.L, Math.floor(q / cena.L))] = SEM
+
   const cobertas = cobertasPor(depois)
   const feito = refazer(cena, (celulas) => {
     const { L, fichas, reservas } = cena
@@ -251,25 +253,56 @@ function noMeioDoNada(cena: CenaDaCaverna, c: CelulasNaCaixa): boolean {
 /** A casca nasceu pela distância até o traço, e aqui ela se mede até o meio da célula mais perto, de célula em célula: sem estas folgas sobrariam lascas. */
 const [ERRO_DA_DISTANCIA, ATE_O_MEIO_DA_CELULA] = [1.02, Math.SQRT2 / 2 / CELULAS]
 
-/** O que fechou com a mudança: onde, sem a parte, não há nada, e onde há rocha. */
-interface Fecharam {
+/** As células de uma parte: as que, sem ela, não teriam nada, e as que teriam rocha. */
+interface SemAParte {
   readonly noNada: ReadonlySet<number>
   readonly naRocha: ReadonlySet<number>
+}
+
+/** A rocha deste lugar nasceu com a parte? Está na largura da casca de onde não havia nada, e não mais perto de onde já havia rocha. */
+function nasceuComEla(cena: CenaDaCaverna, { noNada, naRocha }: SemAParte, volta: Caixa): (q: number) => boolean {
+  const [doNada, daRocha] = [distanciaAte(cena, (q) => noNada.has(q), volta), distanciaAte(cena, (q) => naRocha.has(q), volta)]
+  return (q) => doNada(q) <= cena.casca * ERRO_DA_DISTANCIA + TREME + ATE_O_MEIO_DA_CELULA && doNada(q) <= daRocha(q)
+}
+
+/**
+ * O salão que cresce, ou que anda um pouco, passa por cima da própria casca. Ela não é rocha do lugar: guardada embaixo dele, ficava um arco de
+ * pedra para trás quando ele saísse dali.
+ */
+function daPropriaCasca(cena: CenaDaCaverna, saem: Partes, entram: Partes, embaixoDe: (q: number) => number): number[] {
+  const { L, A } = cena
+  const espacos = saem.filter(ehEspaco)
+  const onde = caixaDasPartes(espacos)
+  if (onde === null) return []
+  const cobre = new Set<number>()
+  for (const p of entram) if (ehEspaco(p)) cadaUma(celulasDe(p), (i, j) => { if (i >= 0 && j >= 0 && i < L && j < A && cena.celulas[j * L + i] === ROCHA && embaixoDe(j * L + i) === IGUAL) cobre.add(j * L + i) })
+  const [noNada, naRocha] = [new Set<number>(), new Set<number>()]
+  if (cobre.size > 0) for (const p of espacos) cadaUma(celulasDe(p), (i, j) => {
+    const e = embaixoDe(j * L + i)
+    if (e === SEM) noNada.add(j * L + i)
+    else if (e === ROCHA) naRocha.add(j * L + i)
+  })
+  if (noNada.size === 0) return []
+  const volta = alargar(onde, cena.casca + 1)
+  const dela = nasceuComEla(cena, { noNada, naRocha }, volta)
+  const achadas: number[] = []
+  cadaCelula(cena, volta, (q) => { if (cobre.has(q) && dela(q)) achadas.push(q) })
+  return achadas
 }
 
 /**
  * A casca que nasceu com a parte sai com ela, também debaixo das outras; a rocha que já estava ali antes dela fica, e a que ainda está perto de
  * outro lugar aberto também. Onde a parte fechava a beira de outro lugar, a rocha dele nasce agora: nada fica aberto para o campo.
  */
-function levarACasca(cena: CenaDaCaverna, celulas: Uint8Array, { noNada, naRocha }: Fecharam, onde: Caixa, embaixoDe: (q: number) => number, tirarDeBaixo: (q: number) => void): void {
+function levarACasca(cena: CenaDaCaverna, celulas: Uint8Array, fecharam: SemAParte, onde: Caixa, embaixoDe: (q: number) => number, tirarDeBaixo: (q: number) => void): void {
   const volta = alargar(onde, cena.casca + 1)
-  const [doNada, daRocha, doAberto] = [distanciaAte(cena, (q) => noNada.has(q), volta), distanciaAte(cena, (q) => naRocha.has(q), volta), distanciaAte(cena, (q) => ehAberta(celulas[q]), alargar(volta, cena.casca + 1))]
+  const [dela, doAberto] = [nasceuComEla(cena, fecharam, volta), distanciaAte(cena, (q) => ehAberta(celulas[q]), alargar(volta, cena.casca + 1))]
   cadaCelula(cena, volta, (q, x, y) => {
     if (naoEscreve(cena.reservas[q])) return
-    const daCasca = doNada(q) <= cena.casca * ERRO_DA_DISTANCIA + TREME + ATE_O_MEIO_DA_CELULA && doNada(q) <= daRocha(q)
+    const daCasca = dela(q)
     if (daCasca && embaixoDe(q) === ROCHA) tirarDeBaixo(q)
     const perto = doAberto(q) <= cena.casca + TREME * cena.irregular * vivo(x, y)
     if (celulas[q] === ROCHA && daCasca && !perto) celulas[q] = SEM
-    else if (celulas[q] === SEM && perto && noNada.has(q) && cena.reservas[q] === 0) celulas[q] = ROCHA
+    else if (celulas[q] === SEM && perto && fecharam.noNada.has(q) && cena.reservas[q] === 0) celulas[q] = ROCHA
   })
 }
