@@ -52,6 +52,8 @@ import { comALeva, emLevas, type LevaDoPasso } from './mapa/passoEmLevas'
 import { criarFatiaDosLugares } from './mapa/fatiaDosLugares'
 import { criarFatiaDoConjunto } from './mapa/fatiaDoConjunto'
 import { criarFatiaDoInteiro } from './mapa/fatiaDoInteiro'
+import { criarFatiaDasManchas } from './mapa/fatiaDasManchas'
+import { criarFatiaDasSoltas } from './mapa/fatiaDasSoltas'
 import { criarFatiaDoRelevo } from './mapa/fatiaDoRelevo'
 import { criarFatiaDasPlataformas } from './mapa/fatiaDasPlataformas'
 import { criarFatiaDaVista } from './mapa/fatiaDaVista'
@@ -486,6 +488,8 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDaCidade(ctx),
     ...criarFatiaDaCaverna(ctx),
     ...criarFatiaDoRelevo(ctx),
+    ...criarFatiaDasSoltas(ctx),
+    ...criarFatiaDasManchas(ctx),
     ...criarFatiaDosLugares(ctx),
     ...criarFatiaDoInteiro(ctx),
     ...criarFatiaDoConjunto(ctx),

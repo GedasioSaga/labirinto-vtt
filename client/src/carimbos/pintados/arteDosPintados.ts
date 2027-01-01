@@ -168,10 +168,10 @@ function esperar(ms: number): Promise<void> {
 
 async function baixarDesenhos(tentativa = 1): Promise<{ pintar: (e: Espera) => Generator<void, Uint8ClampedArray, void> | null } | null> {
   try {
-    const [{ PINTADOS }, { pintarNoQuadro }] = await Promise.all([import('./indice'), import('./pintarNoQuadro')])
+    const [{ desenhoDoTipo }, { pintarNoQuadro }] = await Promise.all([import('./indice'), import('./pintarNoQuadro')])
     return {
       pintar: (e) => {
-        const peca = PINTADOS.get(e.id)
+        const peca = desenhoDoTipo(e.id)
         return peca === undefined ? null : pintarNoQuadro(peca, e.variante, e.lado)
       },
     }

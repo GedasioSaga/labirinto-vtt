@@ -5,7 +5,7 @@ import { FORCA_DAS_BORDAS } from '../regras/bordas/limites'
 import type { CaraDaAgua, PincelDaAgua } from '../regras/caverna/aguaDaCaverna'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { LIGACOES } from '../regras/caverna/apoio'
-import { ENFEITES, quantoHa } from '../regras/caverna/enfeites'
+import { TIPOS_DE_ENFEITE, quantoHa } from '../regras/caverna/enfeites'
 import { LARGURAS_DO_TUNEL, LARGURA_LIVRE_DO_TUNEL, PINCEL_DA_CAVERNA, ROCHA_EM_VOLTA, type ColunasDoSalao } from '../regras/caverna/gestos'
 import { caberNaLargura } from '../regras/caverna/ligacoes'
 import type { DaCaverna, LuzNaMao, MudaNaLuz, TipoDeLuz } from '../regras/caverna/luzDaCaverna'
@@ -13,7 +13,7 @@ import type { NivelDaCaverna } from '../regras/caverna/niveis'
 import type { Ponto } from '../regras/cidade/contas'
 import type { FormaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
 import type { MatoDaBeira } from '../types/mapa/bordas'
-import type { AparenciaDaCaverna, EnfeiteDaCaverna, TipoDeLigacao } from '../types/mapa/caverna'
+import type { AparenciaDaCaverna, TipoDeEnfeite, TipoDeLigacao } from '../types/mapa/caverna'
 
 /** O modo da ferramenta Caverna, o que a próxima pincelada, salão e túnel vão ter, e o recado do cartão. Preferência da mão, fora do mapa e do desfazer. */
 
@@ -59,7 +59,7 @@ const LUZ_DE_FABRICA: LuzNaMao = { tamanho: 1 }
 export type JeitoDosEnfeites = 'tirar' | 'por' | 'voltar'
 /** O pincel de plantas e pedras. */
 export interface PincelDosEnfeites {
-  readonly tocam: readonly EnfeiteDaCaverna[]
+  readonly tocam: readonly TipoDeEnfeite[]
   readonly jeito: JeitoDosEnfeites
   readonly muitas: boolean
 }
@@ -93,7 +93,7 @@ interface FerramentaDaCaverna {
   /** A cara da caverna que ainda não existe. */
   aparencia: AparenciaDaCaverna
   /** Quanto havia de cada um quando a chave dele foi desligada: ligada de novo, volta a esse tanto. */
-  enfeitesDeAntes: Readonly<Record<EnfeiteDaCaverna, number>>
+  enfeitesDeAntes: Readonly<Record<TipoDeEnfeite, number>>
   enfeites: PincelDosEnfeites
   agua: AguaNaMaoDoMestre
   tipoDeLuz: TipoDeLuz
@@ -129,7 +129,7 @@ interface FerramentaDaCaverna {
   setCasca: (casca: number) => void
   setIrregular: (irregular: number) => void
   setAparencia: (muda: Partial<AparenciaDaCaverna>) => void
-  guardarEnfeite: (que: EnfeiteDaCaverna, quanto: number) => void
+  guardarEnfeite: (que: TipoDeEnfeite, quanto: number) => void
   setEnfeites: (muda: Partial<PincelDosEnfeites>) => void
   setAgua: (muda: Partial<Pick<AguaNaMaoDoMestre, 'tipo' | 'liquido'>>) => void
   /** A cara da próxima água do líquido que está na mão. */
@@ -194,7 +194,7 @@ export const useFerramentaDaCaverna = create<FerramentaDaCaverna>((set) => ({
   irregular: 1,
   aparencia: { ...APARENCIA_PADRAO },
   enfeitesDeAntes: quantoHa(APARENCIA_PADRAO),
-  enfeites: { tocam: ENFEITES, jeito: 'tirar', muitas: false },
+  enfeites: { tocam: TIPOS_DE_ENFEITE, jeito: 'tirar', muitas: false },
   agua: AGUA_DE_FABRICA,
   tipoDeLuz: 'tocha',
   luzes: { tocha: LUZ_DE_FABRICA, lampiao: LUZ_DE_FABRICA, cristal: LUZ_DE_FABRICA, cogumelo: LUZ_DE_FABRICA, facho: LUZ_DE_FABRICA },

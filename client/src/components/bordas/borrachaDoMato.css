@@ -1,0 +1,22 @@
+/* A borracha do mato: os dois passes lado a lado, e o da mão aceso. */
+.bv-borracha {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.bv-borracha__passes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bv-borracha__passes > .lb-btn {
+  flex: 1 1 auto;
+}
+
+.bv-borracha__passes > .lb-btn[aria-pressed='true'] {
+  border-color: var(--lb-color-brass-bright);
+  color: var(--lb-color-brass-bright);
+}

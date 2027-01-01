@@ -3,7 +3,7 @@
  * (`pintados.worker.ts`), nas fatias da página (`arteDosPintados.ts`) e no teste.
  */
 import { G } from '../../texturas/meioTermo/moveis/contexto'
-import { limitesDaCena, pintarCenaEmPassos, type LimitesDaImagem } from '../../texturas/meioTermo/moveis/motor'
+import { limitesDaCena, pintarCenaEmPassos, type Cena, type LimitesDaImagem } from '../../texturas/meioTermo/moveis/motor'
 import { QUADRO_CENTRADO } from './definicao'
 import { segurarRealce, type CarimboDePixels, type CarimboPintado } from './pintura'
 
@@ -20,15 +20,20 @@ function colarNoQuadro(pixels: Uint8ClampedArray, { x0, y0, W, H }: LimitesDaIma
   return quadro
 }
 
-/** O desenho `variante` (0 a 7) num quadrado de `lado` texels, RGBA de cor pura. Cede a vez a cada linha. */
-export function* pintarNoQuadro(peca: CarimboPintado | CarimboDePixels, variante: number, lado: number): Generator<void, Uint8ClampedArray, void> {
-  if ('pixels' in peca) return yield* peca.pixels(variante, lado)
-  const cena = peca.cena((variante * Math.PI) / 4, variante)
-  const escala = lado / (QUADRO_CENTRADO.lado * peca.casas * G)
+/** Uma cena num quadrado de `lado` texels, sem segurar o realce: quem pede põe a tinta dele. */
+export function* pintarCenaNoQuadro(cena: Cena, casas: number, lado: number): Generator<void, Uint8ClampedArray, void> {
+  const escala = lado / (QUADRO_CENTRADO.lado * casas * G)
   const limites = limitesDaCena(cena, escala)
   const pixels = new Uint8ClampedArray(limites.W * limites.H * 4)
   yield
   yield* pintarCenaEmPassos(cena, escala, limites, pixels, false)
-  segurarRealce(pixels)
   return colarNoQuadro(pixels, limites, escala, lado)
+}
+
+/** O desenho `variante` (0 a 7) num quadrado de `lado` texels, RGBA de cor pura. Cede a vez a cada linha. */
+export function* pintarNoQuadro(peca: CarimboPintado | CarimboDePixels, variante: number, lado: number): Generator<void, Uint8ClampedArray, void> {
+  if ('pixels' in peca) return yield* peca.pixels(variante, lado)
+  const quadro = yield* pintarCenaNoQuadro(peca.cena((variante * Math.PI) / 4, variante), peca.casas, lado)
+  segurarRealce(quadro)
+  return quadro
 }

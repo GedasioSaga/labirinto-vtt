@@ -19,6 +19,9 @@ import { criarGestoDaCaverna } from '../cavernaNoEditor'
 import { criarRelevoNoMapa } from '../relevo/relevoNoMapa'
 import { criarErupcaoNoMapa } from '../erupcao/erupcaoNoMapa'
 import { criarGestoDoRelevo } from '../relevoNoEditor'
+import { criarGestoDasManchas } from '../manchas/gestoDasManchas'
+import { criarGestoDasSoltas } from '../soltas/gestoDasSoltas'
+import { criarNaturais } from '../soltas/naturais'
 import { criarCidadeNoMapa } from '../cidade/cidadeNoMapa'
 import { tocarSomDePorta } from '../../portas/somDePorta'
 import { criarAlcanceDaBatalha } from '../alcanceDaBatalha'
@@ -176,6 +179,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const texturas = createTexturasRenderer({
     // F7: a pilha de camadas vira uma textura composta (um sprite por quadro, não uma máscara por camada).
     palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },
+    naHora: true,
     aoGerar: (medida) => {
       ctx.el.dataset.texturasMs = String(Math.round(medida.ms))
       ctx.el.dataset.texturasCamadas = String(medida.camadas)
@@ -186,6 +190,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // material, ACIMA das texturas e abaixo do relevo; o mesmo motor e o mesmo cache de pedaços.
   const terreno = criarTerrenoDoChao({
     palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },
+    naHora: true,
     cacheDoChao: texturas.cacheDoChao(),
     aoGerar: (medida) => {
       ctx.el.dataset.terrenoMs = String(Math.round(medida.ms))
@@ -198,6 +203,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // A PINTURA DE CIMA (29/12/2026, `pinturaDeCima.ts`): as pinceladas por cima do Chão com material e do piso da caverna.
   const pinturaDeCima = criarPinturaDeCima({
     palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },
+    naHora: true,
     cacheDoChao: texturas.cacheDoChao(),
     aoGerar: (medida) => {
       ctx.el.dataset.pinturaDeCimaMs = String(Math.round(medida.ms))
@@ -517,11 +523,13 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   pisosNaVista.push(cidadeNoMapa)
   // CAVERNA: idem, os azulejos dela chegam do worker.
   const cavernaNoMapa = criarCavernaNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
-  const gestoDaCaverna = criarGestoDaCaverna({ rascunho: draftGraphics, noMapa: cavernaNoMapa })
-  pisosNaVista.push(cavernaNoMapa)
-  // RELEVO COM ALTURA: idem.
+  // RELEVO COM ALTURA: idem. Antes dos gestos dos dois: a planta debaixo do dedo é a mesma conta para eles e para a seta.
   const relevoNoMapa = criarRelevoNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
-  const gestoDoRelevo = criarGestoDoRelevo({ rascunho: draftGraphics, noMapa: relevoNoMapa })
+  const gestoDasManchas = criarGestoDasManchas()
+  const gestoDasSoltas = criarGestoDasSoltas({ naturais: criarNaturais(relevoNoMapa), carimbos })
+  const gestoDaCaverna = criarGestoDaCaverna({ rascunho: draftGraphics, noMapa: cavernaNoMapa, soltas: gestoDasSoltas })
+  pisosNaVista.push(cavernaNoMapa)
+  const gestoDoRelevo = criarGestoDoRelevo({ rascunho: draftGraphics, noMapa: relevoNoMapa, soltas: gestoDasSoltas })
   pisosNaVista.push(relevoNoMapa)
   // O VULCÃO VIVO (30/12/2026): fumaça, pedras, marcas e clarão, só com um no andar.
   // A NÉVOA BAIXA da atmosfera (31/12/2026): quem a enche é `neblinaNoEditor.ts`.
@@ -683,6 +691,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     straightenGhostGraphics,
     floorSelectionGraphics,
     handlesGraphics,
+    contornoDaSolta: gestoDasSoltas.contorno,
+    contornoDaMancha: gestoDasManchas.contorno,
     hoverGraphics,
     areaSelectionOutlineGraphics,
     draftGraphics,
@@ -803,7 +813,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     calcularAlcance, tokensContainer, fichasNoAr, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, erupcaoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, gestoDasSoltas, gestoDasManchas, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, erupcaoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, arrastoDoTrem, arrastoDaEstacao, ligarFichasAosTrens,
   }

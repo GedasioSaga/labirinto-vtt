@@ -12,6 +12,8 @@ import type { MapData, PinceladaDeTextura, RegionPoint } from '../../types/map'
 import type { GasDaCena, GasPintado } from '../../types/mapa/gas'
 import type { QuadradoAlto, QuadradoDoAbismo, RampaDeBarranco, RiscoDeBarranco } from '../../types/mapa/terreno'
 import { bytesDe, casasDoPiso, gravarBits, lerBits, porBit, temBit } from '../../regras/gas'
+import { LADO_DO_TIRADO } from '../../regras/bordas/semMato'
+import type { CasaSemMato } from '../../types/mapa/bordas'
 import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
 import { pointInPolygonInclusive } from '../roomNesting'
 import { type Box, boxOf } from './caixas'
@@ -19,7 +21,7 @@ import { ordemComOsApagados, somadas } from './memoriaDaPlanta'
 import { type FormaDaPeca, formaDaArea, formaDoCaminho, mudouAVista } from './mudouAVista'
 
 /** As listas do mapa que são terreno: as que a zona oculta corta e a lembrança troca. */
-export type Terreno = Pick<MapData, 'texturas' | 'neblinaPintada' | 'ambientePintado' | 'penhascos' | 'carimbos' | 'pocas' | 'abismos' | 'trilhos' | 'gas' | 'barranco' | 'abismoPintado'>
+export type Terreno = Pick<MapData, 'texturas' | 'neblinaPintada' | 'ambientePintado' | 'penhascos' | 'carimbos' | 'pocas' | 'abismos' | 'trilhos' | 'gas' | 'barranco' | 'abismoPintado' | 'semMato'>
 type ItemDe<T> = T extends readonly (infer Item)[] ? Item : never
 
 interface Parte<T> {
@@ -71,6 +73,8 @@ export interface TerrenoLembrado {
   /** O chão pintado que dá o material do barranco: só as texturas que ela conhece. A mesma lista, enquanto são as mesmas. */
   readonly chaoDoBarranco: PinceladaDeTextura[]
   readonly abismoPintado: AbismoPintadoLembrado
+  /** Onde o mato da beira foi tirado à mão: some, ou volta, quando ela vê o lugar. */
+  readonly semMato: Parte<CasaDoPincel<CasaSemMato>>
   /** Só as listas em que ela lembra outra coisa; `null` = nenhuma. */
   readonly listas: Terreno | null
 }
@@ -141,11 +145,11 @@ function podeConhecer({ pontos, folga = 0 }: Lugar, conhece: Conhecido): boolean
   return caixa !== null && talvezConhecido(conhece, { minX: caixa.minX - folga, minY: caixa.minY - folga, maxX: caixa.maxX + folga, maxY: caixa.maxY + folga })
 }
 
-/** A lista de agora com a versão dela no lugar do que mudou longe. */
+/** A lista de agora com a versão dela no lugar do que mudou longe. A que ela lembra fica na vez em que ela a viu: a mancha levada passa por cima de outras no mapa. */
 function comAVersaoDela<T extends { id: string }>(agora: T[], ultima: readonly T[], dela: ReadonlyMap<string, T | null>): T[] {
   if (dela.size === 0) return agora
   const porId = new Map(agora.map((item) => [item.id, item]))
-  const ordem = ordemComOsApagados([...porId.keys()], [...new Set([...ultima.map((item) => item.id), ...dela.keys()])], (id) => dela.has(id))
+  const ordem = ordemComOsApagados([...porId.keys()].filter((id) => !dela.has(id)), [...new Set([...ultima.map((item) => item.id), ...dela.keys()])], (id) => dela.has(id))
   return ordem.flatMap((id): T[] => {
     const item = dela.has(id) ? dela.get(id) : porId.get(id)
     return item === undefined || item === null ? [] : [item]
@@ -223,6 +227,7 @@ function emCasas<Q extends { readonly x: number; readonly y: number; readonly pi
 }
 const casasAltas = emCasas<QuadradoAlto>()
 const casasCavadas = emCasas<QuadradoDoAbismo>()
+const casasSemMato = emCasas<CasaSemMato>()
 
 const ondeFicaACasa = (medida: Medida | undefined) => ({ casa: { x, y } }: CasaDoPincel<{ readonly x: number; readonly y: number }>): Lugar | undefined =>
   medida === undefined ? undefined : { pontos: [{ x: medida.origem.x + (x + 0.5) * medida.quadrado, y: medida.origem.y + (y + 0.5) * medida.quadrado }], folga: medida.quadrado / 2 }
@@ -282,6 +287,11 @@ function gasDela({ terreno: { gas: cru }, gasQueVale: agora, lembrado, piso, con
   }
   const centro = (i: number): RegionPoint => ({ x: ((i % colunas) + 0.5) * casa, y: (Math.floor(i / colunas) + 0.5) * casa })
   const perto = olhares.map((olho) => ({ c0: Math.max(0, Math.floor(olho.minX / casa)), c1: Math.min(colunas - 1, Math.floor(olho.maxX / casa)), l0: Math.max(0, Math.floor(olho.minY / casa)), l1: Math.min(linhas - 1, Math.floor(olho.maxY / casa)) }))
+  const algumaAVista = (bits: Uint8Array): boolean =>
+    perto.some(({ c0, c1, l0, l1 }) => {
+      for (let l = l0; l <= l1; l += 1) for (let c = c0; c <= c1; c += 1) if (temBit(bits, l * colunas + c) && aVista(centro(l * colunas + c))) return true
+      return false
+    })
   const [viu, hoje] = [new Map(antes.dela?.gases.map((g) => [g.id, g])), new Map(agora?.gases.map((g) => [g.id, g]))]
   const gases = ordemComOsApagados([...hoje.keys()], [...viu.keys()], () => true).flatMap((id): GasPintado[] => {
     const [era, eh] = [viu.get(id), hoje.get(id)]
@@ -301,8 +311,9 @@ function gasDela({ terreno: { gas: cru }, gasQueVale: agora, lembrado, piso, con
       if (bits[k] === deHoje[k]) continue
       for (let i = k * 8; i < k * 8 + 8; i += 1) if (temBit(bits, i) !== temBit(deHoje, i) && !conhece(centro(i))) porBit(bits, i, temBit(deHoje, i))
     }
-    // A cor é de todas as casas: enquanto alguma ainda é a de antes, a cor também é.
-    if (eh !== undefined && bits.every((b, k) => b === deHoje[k])) return [eh]
+    // A cor é de todas as casas: enquanto alguma ainda é a de antes, a cor também é. A trocada longe dela só chega quando ela vê uma casa dele.
+    const trocouLonge = era !== undefined && eh !== undefined && era.cor !== eh.cor && !algumaAVista(bits)
+    if (eh !== undefined && !trocouLonge && bits.every((b, k) => b === deHoje[k])) return [eh]
     if (era !== undefined && bits.every((b, k) => b === antesDele[k])) return [era]
     if (bits.every((b) => b === 0)) return []
     const cara = era ?? eh
@@ -340,11 +351,12 @@ export function terrenoComoElaViu(olhar: OlharNoTerreno): TerrenoLembrado {
   const chaoDoBarranco = antes !== undefined && antes.length === conhecidas.length && antes.every((t, i) => t === conhecidas[i]) ? antes : conhecidas
   const barranco = barrancoDela(olhar, olhar.barrancoNoChao(chaoDoBarranco))
   const abismoPintado = abismoPintadoDela(olhar)
-  const novo = { texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas, barranco, chaoDoBarranco, abismoPintado }
+  const semMato = parte(olhar, casasSemMato(terreno.semMato), lembrado?.semMato, ondeFicaACasa({ quadrado: grid * LADO_DO_TIRADO, origem: { x: 0, y: 0 } }))
+  const novo = { texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas, barranco, chaoDoBarranco, abismoPintado, semMato }
   if (
     lembrado !== undefined && texturas === lembrado.texturas && neblinaPintada === lembrado.neblinaPintada && ambientePintado === lembrado.ambientePintado &&
     penhascos === lembrado.penhascos && carimbos === lembrado.carimbos && pocas === lembrado.pocas && abismos === lembrado.abismos && trilhos === lembrado.trilhos && gas === lembrado.gas &&
-    barranco === lembrado.barranco && chaoDoBarranco === antes && abismoPintado === lembrado.abismoPintado
+    barranco === lembrado.barranco && chaoDoBarranco === antes && abismoPintado === lembrado.abismoPintado && semMato === lembrado.semMato
   ) return lembrado
   return { ...novo, listas: listasDe(novo) }
 }
@@ -354,7 +366,7 @@ const barrancoComoElaViu = ({ medida, riscos, rampas, quadrados }: BarrancoLembr
     ? {}
     : { barranco: { quadrado: medida.quadrado, origem: medida.origem, riscos: riscos.lista, quadrados: quadrados.lista.map(({ casa }) => casa), rampas: rampas.lista } }
 
-function listasDe({ texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas, barranco, abismoPintado }: Omit<TerrenoLembrado, 'listas'>): Terreno | null {
+function listasDe({ texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas, barranco, abismoPintado, semMato }: Omit<TerrenoLembrado, 'listas'>): Terreno | null {
   const listas: Terreno = {
     ...(texturas.dela.size === 0 ? {} : { texturas: texturas.lista }),
     ...(neblinaPintada.dela.size === 0 ? {} : { neblinaPintada: neblinaPintada.lista }),
@@ -366,6 +378,7 @@ function listasDe({ texturas, neblinaPintada, ambientePintado, penhascos, carimb
     ...(trilhos.dela.size === 0 ? {} : { trilhos: trilhos.lista }),
     ...(gas.dela === gas.cru ? {} : { gas: gas.dela }),
     ...barrancoComoElaViu(barranco),
+    ...(semMato.dela.size === 0 ? {} : { semMato: semMato.lista.map(({ casa }) => casa) }),
     ...(abismoPintado.medida === undefined || abismoPintado.quadrados.dela.size === 0
       ? {}
       : { abismoPintado: { quadrado: abismoPintado.medida.quadrado, origem: abismoPintado.medida.origem, quadrados: abismoPintado.quadrados.lista.map(({ casa }) => casa) } }),
@@ -410,6 +423,7 @@ export function terrenosSomados(antiga: TerrenoLembrado | undefined, nova: Terre
     },
     chaoDoBarranco: antiga.chaoDoBarranco,
     abismoPintado: { medida: antiga.abismoPintado.medida ?? nova.abismoPintado.medida, quadrados: juntas(antiga.abismoPintado.quadrados, nova.abismoPintado.quadrados) },
+    semMato: juntas(antiga.semMato, nova.semMato),
   }
   return { ...novo, listas: listasDe(novo) }
 }

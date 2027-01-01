@@ -94,6 +94,7 @@ import * as trevinho from './trevinho'
 import * as tufoDeCapim from './tufoDeCapim'
 import * as vagaLumes from './vagaLumes'
 import * as veioDeLava from './veioDeLava'
+import { soltaPintada } from './soltas'
 
 const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   copaRedonda,
@@ -195,3 +196,6 @@ function ehPintado(valor: unknown): valor is CarimboPintado | CarimboDePixels {
 export const PINTADOS: ReadonlyMap<string, CarimboPintado | CarimboDePixels> = new Map(
   ARQUIVOS.flatMap((arquivo) => Object.values(arquivo)).flatMap((valor) => (ehPintado(valor) ? [[valor.id, valor] as const] : [])),
 )
+
+/** O desenho de um tipo: a peça da lista, ou a planta e a pedra que o mestre pegou do chão, que não estão no painel. */
+export const desenhoDoTipo = (id: string): CarimboPintado | CarimboDePixels | undefined => PINTADOS.get(id) ?? soltaPintada(id)

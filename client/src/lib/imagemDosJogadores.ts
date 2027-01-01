@@ -13,6 +13,7 @@ import { bordaDoMapa } from '../regras/bordaDoMapa'
 import { gasOndePassa } from '../regras/gas'
 import { gasSugado } from '../regras/ralo'
 import { abismosParaJogador } from './abismo'
+import { centroDoTirado } from '../regras/bordas/semMato'
 import { abismosDoMapa } from './abismoPintado'
 import { aguaEscondidaDosJogadores } from './nevoa/escondidoDosJogadores'
 import { barrancoParaJogador } from './barranco'
@@ -89,7 +90,7 @@ export function chaoDaImagem(
   naZona: Lugar,
   naSalaSecreta: Lugar,
   fechadas: readonly Region[],
-): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade' | 'cavernas' | 'alturas'> {
+): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade' | 'cavernas' | 'alturas' | 'semMato'> {
   const camadas = contextoDeCamadas(map)
   const [chao, terreno] = [camadas.jogadorVe('chao'), camadas.jogadorVe('terreno')]
   const mora: Lugar = (p) => naSalaSecreta(p) || naZona(p)
@@ -105,6 +106,8 @@ export function chaoDaImagem(
     // Os contornados e os do pincel já juntos, como o jogador os recebe.
     abismos: terreno ? abismosParaJogador(abismosDoMapa(map), piso, map.grid, SEMPRE, NUNCA, mora) : undefined,
     abismoPintado: undefined,
+    // O vão limpo num lugar escondido contaria que há algo ali.
+    semMato: map.semMato?.filter((casa) => !mora(centroDoTirado(casa, map.grid))),
     barranco: terreno ? barrancoParaJogador(map.barranco, piso, map.grid, SEMPRE, NUNCA, mora) : undefined,
     penhascos: terreno ? map.penhascos?.filter((t) => !caminhoMoraEm(t, naSalaSecreta)) : undefined,
     trilhos: terreno && map.trilhos !== undefined ? trilhosSemOSegredo(map.trilhos, mora, map.grid) : undefined,

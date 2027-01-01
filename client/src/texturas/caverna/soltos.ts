@@ -4,10 +4,10 @@
  * ou pôs num lugar (`regras/caverna/enfeites.ts`) vale por cima do sorteio. Puro.
  */
 import { curto, sorte, suave, type Caixa } from '../../regras/cidade/contas'
-import { DO_SORTEIO, ENFEITES, MUITOS, POUCOS, TIRADO, quantoHa } from '../../regras/caverna/enfeites'
+import { DO_SORTEIO, MUITOS, POUCOS, TIPOS_DE_ENFEITE, TIRADO, quantoHa, type UmaDaCaverna } from '../../regras/caverna/enfeites'
 import { CELULAS, celulaEm, lerBlocos } from '../../regras/caverna/malha'
 import { alargar, ruido } from '../../regras/caverna/ruido'
-import type { AparenciaDaCaverna, EnfeiteDaCaverna, EnfeitesDaCaverna, RochaDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, EnfeiteDaCaverna, EnfeitesDaCaverna, RochaDaCaverna, TipoDeEnfeite, UmaTirada } from '../../types/mapa/caverna'
 import { naFaixa } from '../../regras/relevo/medidas'
 import { ALT, DEGRAU, DENTRO, TEM, type CampoDaRocha, type CenaDoCampo } from './campoDaRocha'
 import type { NomeDaPeca } from './pecas'
@@ -43,14 +43,14 @@ const VIDA: Readonly<Record<RochaDaCaverna, readonly (readonly [Especie, number]
   cristal: [['roseta', 5], ['fungo', 3], ['estalagmite', 1], ['musgo', 0.8]],
 }
 /** A régua que manda em cada espécie. */
-const DE_QUEM: Readonly<Record<Especie, Exclude<EnfeiteDaCaverna, 'pedras'>>> = {
+const DE_QUEM: Readonly<Record<Especie, Exclude<TipoDeEnfeite, 'pedras'>>> = {
   musgo: 'plantas', hera: 'plantas', folha: 'plantas', heraSeca: 'plantas', folhaSeca: 'plantas', roseta: 'plantas', cogumelo: 'cogumelos', fungo: 'cogumelos', raiz: 'cogumelos', estalagmite: 'estalagmites',
 }
 /** Na rocha em que o tipo não nasce sozinho, é isto que a mão põe. */
-const NA_FALTA: Readonly<Record<Exclude<EnfeiteDaCaverna, 'pedras'>, Especie>> = { plantas: 'folhaSeca', cogumelos: 'cogumelo', estalagmites: 'estalagmite' }
+const NA_FALTA: Readonly<Record<Exclude<TipoDeEnfeite, 'pedras'>, Especie>> = { plantas: 'folhaSeca', cogumelos: 'cogumelo', estalagmites: 'estalagmite' }
 
 /** Este tipo nasce sozinho nesta rocha? Senão a régua dele não muda nada ali, e só a mão põe. */
-export const nasceNaRocha = (rocha: RochaDaCaverna, que: EnfeiteDaCaverna): boolean => que === 'pedras' || VIDA[rocha].some(([especie]) => DE_QUEM[especie] === que)
+export const nasceNaRocha = (rocha: RochaDaCaverna, que: TipoDeEnfeite): boolean => que === 'pedras' || VIDA[rocha].some(([especie]) => DE_QUEM[especie] === que)
 
 /** As pinturas de cada espécie e quanto cada uma pode crescer ou encolher. */
 const PINTURAS: Readonly<Record<Especie, readonly [pinturas: readonly NomeDaPeca[], menor: number, maior: number]>> = {
@@ -83,10 +83,13 @@ const RAIO_DA_PLANTA = 0.3
 /** Quantas peças a mão põe em cada quadrado. */
 const POR_QUADRADO: Readonly<Record<number, number>> = { [POUCOS]: 1, [MUITOS]: 3 }
 /** Os sorteios da mão, longe dos do programa. */
-const DA_MAO: Readonly<Record<EnfeiteDaCaverna, number>> = { plantas: 6, cogumelos: 7, pedras: 8, estalagmites: 9 }
+const DA_MAO: Readonly<Record<TipoDeEnfeite, number>> = { plantas: 6, cogumelos: 7, pedras: 8, estalagmites: 9 }
 
-/** Tudo o que está solto num bloco, do fundo da tela para a frente. */
-export function soltosDoBloco(campo: CampoDaRocha, cena: CenaDoCampo, aparencia: AparenciaDaCaverna, grao: number, bi: number, bj: number, enfeites: EnfeitesDaCaverna = {}): Solto[] {
+/** De que sorteio a peça saiu, para o mestre tirar só ela. O cascalho não tem: é textura do chão. */
+type Sorteada = readonly [lista: UmaTirada, bit: number] | null
+
+/** Tudo o que está solto num bloco, do fundo da tela para a frente. `anotar` diz de onde saiu cada peça que se pode pegar. */
+export function soltosDoBloco(campo: CampoDaRocha, cena: CenaDoCampo, aparencia: AparenciaDaCaverna, grao: number, bi: number, bj: number, enfeites: EnfeitesDaCaverna = {}, anotar?: (solto: Solto, uma: UmaDaCaverna) => void): Solto[] {
   const { rocha, umidade } = aparencia
   const ha = quantoHa(aparencia)
   const { pedras } = ha
@@ -115,13 +118,22 @@ export function soltosDoBloco(campo: CampoDaRocha, cena: CenaDoCampo, aparencia:
   }
   /** A mão tirou daqui: basta o apagador pegar o meio da peça ou um lado dela. */
   const tirada = (que: EnfeiteDaCaverna, x: number, y: number, r: number): boolean => enfeites[que] !== undefined && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([u, v]) => marcaEm(que, x + u, y + v) === TIRADO)
-  const pedra = (x: number, y: number, r: number, jeito: number): void => {
-    if (!tirada('pedras', x, y, r * 0.6)) lista.push({ tipo: 'pedra', x: curto(x), y: curto(y), r: curto(r), jeito: Math.floor(jeito * 65536) })
+  /** Entra, se o mestre não a tirou de uma em uma. Lê a marca no meio já arredondado, o mesmo que ele vê e pega. */
+  const entra = (solto: Solto, sorteada: Sorteada): void => {
+    if (sorteada !== null) {
+      const [qual, bit] = sorteada
+      if (enfeites[qual] !== undefined && (marcaEm(qual, solto.x, solto.y) & bit) !== 0) return
+      anotar?.(solto, { lista: qual, bit, i: Math.floor(solto.x * CELULAS), j: Math.floor(solto.y * CELULAS) })
+    }
+    lista.push(solto)
+  }
+  const pedra = (x: number, y: number, r: number, jeito: number, sorteada: Sorteada): void => {
+    if (!tirada('pedras', x, y, r * 0.6)) entra({ tipo: 'pedra', x: curto(x), y: curto(y), r: curto(r), jeito: Math.floor(jeito * 65536) }, sorteada)
   }
 
   /** O que a mão pôs: uma ou três peças por quadrado, no meio do chão também e com a régua em zero. */
   function porAsDaMao(): void {
-    for (const que of ENFEITES) {
+    for (const que of TIPOS_DE_ENFEITE) {
       if (enfeites[que] === undefined) continue
       for (let cj = bj * BLOCO; cj < (bj + 1) * BLOCO; cj += 1) {
         for (let ci = bi * BLOCO; ci < (bi + 1) * BLOCO; ci += 1) {
@@ -134,10 +146,10 @@ export function soltosDoBloco(campo: CampoDaRocha, cena: CenaDoCampo, aparencia:
             const d = beiraDe(x, y)
             if (que === 'pedras') {
               const r = quantas === 1 ? 0.26 + s(1) * 0.2 : 0.14 + s(1) * 0.2
-              if (chao(x, y, d, r * 0.6)) pedra(x, y, r, s(2))
+              if (chao(x, y, d, r * 0.6)) pedra(x, y, r, s(2), ['umaDaMao', 1 << k])
             } else if (d < 0 && campo.ler(x, y, TEM) >= 0.3 && campo.ler(x, y, ALT) >= NA_BOCA_DO_ABISMO) {
               const desta = vida.filter(([especie]) => DE_QUEM[especie] === que)
-              planta(desta.length === 0 ? NA_FALTA[que] : sortear(desta, s(1)), x, y, s(2), s(3))
+              planta(desta.length === 0 ? NA_FALTA[que] : sortear(desta, s(1)), x, y, s(2), s(3), ['umaDaMao', 1 << k])
             }
           }
         }
@@ -156,21 +168,21 @@ export function soltosDoBloco(campo: CampoDaRocha, cena: CenaDoCampo, aparencia:
         const longe = k > 0 ? (grande + r) * (0.72 + 0.2 * s(30 + k)) : 0
         const a = ((k + s(40 + k) * 0.7) / quantas) * Math.PI * 2
         const [px, py] = [x + Math.cos(a) * longe, y + Math.sin(a) * longe]
-        if (chao(px, py, beiraDe(px, py), r * 0.8)) pedra(px, py, r, s(50 + k))
+        if (chao(px, py, beiraDe(px, py), r * 0.8)) pedra(px, py, r, s(50 + k), k === 0 ? ['umaPedra', 1] : ['umaDoMonte', 1 << ((k - 1) % 3)])
       }
     })
     vagas(2, 1, (x, y, s) => {
       const r = 0.36 + s(3) ** 2.2 * 0.72
-      if (s(2) < pedras * moita(x, y) * 0.8 && chao(x, y, beiraDe(x, y), r * 0.8)) pedra(x, y, r, s(5))
+      if (s(2) < pedras * moita(x, y) * 0.8 && chao(x, y, beiraDe(x, y), r * 0.8)) pedra(x, y, r, s(5), ['umaPedra', 2])
     })
     vagas(1, 2, (x, y, s) => {
       const r = 0.13 + s(3) ** 1.6 * 0.22
       const d = beiraDe(x, y)
-      if (s(2) < pedras * (moita(x, y) * 0.9 + suave(-1.4, -0.3, d) * 0.36) && chao(x, y, d, r)) pedra(x, y, r, s(5))
+      if (s(2) < pedras * (moita(x, y) * 0.9 + suave(-1.4, -0.3, d) * 0.36) && chao(x, y, d, r)) pedra(x, y, r, s(5), ['umaPedra', 4])
     })
     vagas(0.5, 3, (x, y, s) => {
       const d = beiraDe(x, y)
-      if (s(2) < pedras * (moita(x, y) * 0.75 + suave(-1, -0.2, d) * 0.4 + 0.015) && chao(x, y, d, 0.08)) pedra(x, y, 0.045 + s(3) ** 2 * 0.09, s(5))
+      if (s(2) < pedras * (moita(x, y) * 0.75 + suave(-1, -0.2, d) * 0.4 + 0.015) && chao(x, y, d, 0.08)) pedra(x, y, 0.045 + s(3) ** 2 * 0.09, s(5), null)
     })
   }
   const vida = VIDA[rocha].map(([especie, peso]): readonly [Especie, number] => [especie, especie === 'cogumelo' || especie === 'fungo' ? peso * (0.3 + umidade * 2) : peso])
@@ -178,10 +190,10 @@ export function soltosDoBloco(campo: CampoDaRocha, cena: CenaDoCampo, aparencia:
     let quanto = sorteado * quais.reduce((t, [, p]) => t + p, 0)
     return (quais.find(([, p]) => (quanto -= p) < 0) ?? quais[0])[0]
   }
-  const planta = (especie: Especie, x: number, y: number, qual: number, tamanho: number): void => {
+  const planta = (especie: Especie, x: number, y: number, qual: number, tamanho: number, sorteada: Sorteada): void => {
     const [nomes, menor, maior] = PINTURAS[especie]
     const tam = curto(menor + tamanho * (maior - menor))
-    lista.push({ tipo: 'peca', peca: nomes[Math.floor(qual * nomes.length)], x: curto(x), y: curto(y), tam, pedra: especie === 'estalagmite' })
+    entra({ tipo: 'peca', peca: nomes[Math.floor(qual * nomes.length)], x: curto(x), y: curto(y), tam, pedra: especie === 'estalagmite' }, sorteada)
   }
   if (ha.plantas > 0 || ha.cogumelos > 0 || ha.estalagmites > 0) {
     vagas(1, 4, (x, y, s) => {
@@ -194,7 +206,7 @@ export function soltosDoBloco(campo: CampoDaRocha, cena: CenaDoCampo, aparencia:
       const especie = sortear(vida, s(3))
       const quem = DE_QUEM[especie]
       if (s(2) >= ha[quem] * beira * viva * (0.55 + umidade * 0.5) || campo.ler(x, y, TEM) < 0.3 || campo.ler(x, y, ALT) < NA_BOCA_DO_ABISMO || tirada(quem, x, y, RAIO_DA_PLANTA)) return
-      planta(especie, x, y, s(4), s(5))
+      planta(especie, x, y, s(4), s(5), ['umaPlanta', 1])
     })
   }
   porAsDaMao()

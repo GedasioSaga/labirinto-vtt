@@ -12,6 +12,7 @@ import { caixaDosPontos, type Ponto } from '../regras/cidade/contas'
 import { fazerACavernaPronta } from '../stores/cavernaPronta'
 import { useFerramentaDaCaverna } from '../stores/ferramentaDaCaverna'
 import { useMapStore } from '../stores/mapStore'
+import { useSoltaEscolhida } from '../stores/soltaEscolhida'
 import { parteEscolhida } from '../stores/parteEscolhida'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData } from '../types/map'
@@ -222,6 +223,12 @@ it('P tira só o que está marcado, Alt põe, a chave de cada tipo vai a zero e 
 const titulo = (): string => raiz.querySelector('.lb-cidade-topo h2')?.textContent ?? ''
 const desfaz = (): void => act(() => useMapStore.getState().undo())
 
+/** A planta ou pedra que nasceu ali vem primeiro; o segundo clique passa para a parte embaixo dela. */
+function clicaEmbaixo(lugar: Lugar): void {
+  clica(em(lugar))
+  if (useSoltaEscolhida.getState().natural !== null) clica(em(lugar))
+}
+
 it('o clique escolhe o salão em qualquer modo; levar, aumentar, trancar, copiar e apagar são um Ctrl+Z cada, e desfazer tudo volta ao começo', async () => {
   await abre(createEmptyMap('m_salao', 'Caverna', 60, 30, GRADE))
   tecla('4', 'Digit4')
@@ -231,7 +238,7 @@ it('o clique escolhe o salão em qualquer modo; levar, aumentar, trancar, copiar
   expect([celula([9, 8]), celula([5.25, 5.25]), celula([15, 8]), passos()]).toEqual([CHAO, CHAO, ROCHA, 1])
   // No Cavar, parado é clique; o card passa a ser o dele.
   tecla('2', 'Digit2')
-  clica(em([9, 8]))
+  clicaEmbaixo([9, 8])
   expect([titulo(), passos()]).toEqual(['Salão', 1])
   clicaNoCartao('Mover')
   arrasta([[9, 8], [12, 8], [19, 8]])
@@ -244,7 +251,7 @@ it('o clique escolhe o salão em qualquer modo; levar, aumentar, trancar, copiar
   tecla('3', 'Digit3')
   arrasta([[14, 4], [24, 8]])
   expect([celula([19, 8]), celula([24, 8])]).toEqual([CHAO, CHAO])
-  clica(em([19, 8]))
+  clicaEmbaixo([19, 8])
   tecla('Delete')
   expect(celula([19, 8])).toBe(CHAO)
   liga('Trancar')
@@ -258,7 +265,7 @@ it('o clique escolhe o salão em qualquer modo; levar, aumentar, trancar, copiar
   clicaNoCartao('Retângulo')
   arrasta([[40, 20], [42, 22]])
   tecla('1', 'Digit1')
-  clica(em([41, 21]))
+  clicaEmbaixo([41, 21])
   const naPonta = (): number[] => [celula([42.25, 21]), celula([41, 19.75]), celula([42.75, 21])]
   expect(naPonta()).toEqual([ROCHA, ROCHA, ROCHA])
   clicaNoCartao('Maior')

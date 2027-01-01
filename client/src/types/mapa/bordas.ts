@@ -53,6 +53,14 @@ export interface BordasDoMapa {
   pintada?: MatoDaBeira
 }
 
+/** Meia casa em que o mestre tirou o mato da beira (`regras/bordas/semMato.ts`). `x` e `y` em meias casas. */
+export interface CasaSemMato {
+  x: number
+  y: number
+  /** Ausente = térreo. */
+  piso?: number
+}
+
 /** SÓ NO RECORTE: as peças de um bloco de 8 x 8 casas, prontas. */
 export interface BlocoDeBordas {
   /** `<coluna>,<linha>` do bloco. */

@@ -36,6 +36,8 @@ const DESCANSO_DO_BLOCO_MS = 60
 const PEDACOS_POR_LADO = 2
 /** Os contornos dos móveis saem um a um: passou disto além da hora, os que faltam ficam para o próximo quadro. */
 const TOLERANCIA_DOS_CONTORNOS_MS = 2
+/** Saíram ao menos estas peças do lugar de uma vez: foi um lugar inteiro que mudou de canto ou girou, e não um móvel na mão. */
+const MUDANCA_GRANDE = 12
 /** O tanto de blocos guardados; passou, solta os que estão fora da tela. */
 const TETO_DE_BLOCOS = 260
 
@@ -269,6 +271,22 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
     for (const peca of depois) if (!antes.has(peca)) sujar(peca, daCena)
   }
 
+  /**
+   * O lugar inteiro que saiu dali leva a sombra junto com as peças: o bloco sem peça nenhuma se apaga já, e o que ainda tem alguma espera sem imagem
+   * em vez de mostrar a de antes. Com um móvel só na mão nada pisca: a imagem de antes fica até a nova chegar.
+   */
+  function apagarOndeSaiu(antes: PecasDaCena, daCena: CenaDosBlocos): void {
+    const comAlguma = blocosComPeca(daCena)
+    for (const [chave, bloco] of blocos) if (!comAlguma.has(chave)) soltarBloco(chave, bloco)
+    const lugarDe = ({ caixa: { x0, y0, x1, y1 } }: PecaComPe): string => `${x0}|${y0}|${x1}|${y1}`
+    const sairam = [...antes.comPe].filter((p) => !daCena.pecas.comPe.has(p))
+    if (sairam.length >= MUDANCA_GRANDE) {
+      const ocupados = new Set([...daCena.pecas.comPe].map(lugarDe))
+      if (sairam.filter((p) => !ocupados.has(lugarDe(p))).length >= MUDANCA_GRANDE) for (const bloco of blocos.values()) if (bloco.pendentes.length > 0) for (const s of [bloco.chao, bloco.tapete, bloco.deBaixo]) soltarSprite(s)
+    }
+    contar()
+  }
+
   function definir(nova: CenaDosBlocos | null): void {
     const antes = cena
     cena = nova === null || nova.forca <= 0 || tracoVazio(nova.traco) ? null : nova
@@ -289,6 +307,7 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
     sujarADiferenca(antes.pecas.tapetes, cena.pecas.tapetes, cena)
     sujarADiferenca(antes.pecas.corpos, cena.pecas.corpos, cena)
     if (cena.traco.tipo === 'sol') sujarADiferenca(antes.pecas.telhados, cena.pecas.telhados, cena)
+    apagarOndeSaiu(antes.pecas, cena)
   }
 
   /** Põe na tela a imagem que acabou de ser pintada; a que não escurece nada não ocupa a placa de vídeo. */
@@ -422,7 +441,6 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
       for (const [chave, [coluna, linha]] of blocosComPeca(cena)) {
         if (aVista(coluna, linha) && !blocos.has(chave)) blocos.set(chave, { coluna, linha, chao: { pixels: null, sprite: null }, tapete: { pixels: null, sprite: null }, deBaixo: { pixels: null, sprite: null }, nitidez: 0, pendentes: [], pintadoEm: -Infinity })
       }
-      // O bloco de onde a última peça saiu ainda está aqui, e se apaga.
       const fila: Bloco[] = []
       for (const bloco of blocos.values()) {
         if (!aVista(bloco.coluna, bloco.linha)) continue

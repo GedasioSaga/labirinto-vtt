@@ -15,6 +15,7 @@ import { useFerramentaDaCaverna } from '../../../stores/ferramentaDaCaverna'
 import { useFerramentaDoRelevo } from '../../../stores/ferramentaDoRelevo'
 import { useFerramentaDoBairro } from '../../../stores/ferramentaDoBairro'
 import { isLaserArmed, useLaserStore } from '../../../stores/laserStore'
+import { useManchaEscolhida } from '../../../stores/manchaEscolhida'
 import { useMapStore } from '../../../stores/mapStore'
 import { useNoiseStore } from '../../../stores/noiseStore'
 import { useToastStore } from '../../../stores/toastStore'
@@ -23,6 +24,7 @@ import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
 import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
+import type { GestoDasManchas } from '../../manchas/gestoDasManchas'
 import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { resolveCursor } from '../../cursorPolicy'
 import { caixaDoPapel } from '../../drawDocumentos'
@@ -65,6 +67,7 @@ export interface ContextoDoCursorERascunho {
   readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoBairro: GestoDoBairroNoEditor
   readonly gestoDaCaverna: GestoDaCavernaNoEditor
+  readonly gestoDasManchas: Pick<GestoDasManchas, 'cursorDoPonto'>
   readonly porForma: Pick<PorForma, 'tirarUltimo'>
   readonly gestoDoRelevo: GestoDoRelevoNoEditor
   readonly gestoDoMuroDeFogo: ReturnType<typeof criarGestoDoMuroDeFogo>
@@ -145,9 +148,15 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       ctx.el.style.cursor = 'crosshair'
       return
     }
+    const doPonto = ctx.gesto.mode === 'idle' || ctx.gesto.mode === 'painting-mancha' ? ctx.gestoDasManchas.cursorDoPonto() : null
+    if (doPonto !== null && !ctx.gesto.spaceHeld) {
+      ctx.el.style.cursor = doPonto
+      return
+    }
     ctx.el.style.cursor = resolveCursor({
       mode: ctx.gesto.mode,
-      activeTool: useMapStore.getState().activeTool,
+      // No "Escolher" das manchas o clique pega, não pinta: a seta de sempre.
+      activeTool: useManchaEscolhida.getState().escolhendo ? 'select' : useMapStore.getState().activeTool,
       hoverKind: ctx.gesto.hoverKind,
       corner: ctx.gesto.hoverCorner,
       spaceHeld: ctx.gesto.spaceHeld,

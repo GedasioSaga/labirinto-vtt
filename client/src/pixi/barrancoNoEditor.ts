@@ -26,6 +26,7 @@ import type { ConsultaDoChao } from '../lib/chaoPintado'
 import { movimentoReduzido } from '../lib/movimento'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDoBarranco } from '../stores/ferramentaDoBarranco'
+import { clicarNaMancha, largarMancha } from '../stores/manchaEscolhida'
 import type { MaterialDoBarranco } from '../texturas/meioTermo/barrancoPorChao'
 import { pintarRampa, type EntradaDoBarranco } from './drawBarranco'
 
@@ -248,7 +249,11 @@ export function criarGestoDoBarranco(dep: { rascunho: Graphics; aoMudarDesenho: 
         }
         return
       }
-      s.setBarrancoEscolhido(riscoPerto(geosDeAgora(), ultimo, 10 * escalaDoBarranco(s.map.grid)))
+      // Sem risco ali, a parte alta debaixo do clique é uma mancha: a barrinha dela mexe só nela.
+      const risco = riscoPerto(geosDeAgora(), ultimo, 10 * escalaDoBarranco(s.map.grid))
+      s.setBarrancoEscolhido(risco)
+      if (risco === null) clicarNaMancha(ultimo)
+      else largarMancha()
       return
     }
     if (g.tipo === 'pintar') {

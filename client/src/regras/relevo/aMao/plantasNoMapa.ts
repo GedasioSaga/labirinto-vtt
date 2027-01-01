@@ -16,6 +16,7 @@ import { estaTrancada } from '../partesDoVulcao'
 import type { PlantaDoRelevo } from '../plantas'
 import { EM_VOLTA, PLANTAS } from '../plantasNaMalha'
 import { ARVORES_DO_VULCAO, PEDRA_DO_VULCAO } from '../vulcao'
+import { lerSolta, reguaDaSolta } from '../../soltas/tipos'
 import { areaDaForma, caixaDaForma } from './contorno'
 import { formaDoId } from './editar'
 import { porPlantas, tirarPlantas, tirarPostas, type Quadrados } from './plantas'
@@ -26,10 +27,12 @@ const SEM_LUGAR = 'Aqui planta nenhuma nasce: é sala, caminho, água, escada ou
 
 function plantaDoCarimbo(tipo: string): PlantaDoRelevo | null {
   if (tipo === PEDRA_DO_VULCAO) return 'pedras'
-  return tipo === ARVORES_DO_VULCAO.apagada || tipo === ARVORES_DO_VULCAO.acesa ? 'arvores' : null
+  if (tipo === ARVORES_DO_VULCAO.apagada || tipo === ARVORES_DO_VULCAO.acesa) return 'arvores'
+  const solta = lerSolta(tipo)
+  return solta === null ? null : reguaDaSolta(solta)
 }
 
-/** As árvores queimadas e as pedras de vulcão que o pincel encontra neste ponto, em quadrados. */
+/** As árvores queimadas, as pedras de vulcão e as plantas que o mestre pegou, que o pincel encontra neste ponto, em quadrados. */
 export function carimbosNoPincel(map: MapData, piso: number, [x, y]: Ponto, raio: number, quais: readonly PlantaDoRelevo[]): Carimbo[] {
   const { grade } = cenaDoRelevo(map, piso).piso
   return (map.carimbos ?? []).filter((c) => {

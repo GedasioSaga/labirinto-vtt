@@ -210,6 +210,10 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('straightenGhostGraphics', [], FIXA),
   faixa('floorSelectionGraphics', [], FIXA),
   faixa('handlesGraphics', [], FIXA),
+  // O contorno da planta ou pedra escolhida (`pixi/soltas/gestoDasSoltas.ts`).
+  faixa('contornoDaSolta', [], FIXA),
+  // O contorno da mancha pintada escolhida (`pixi/manchas/gestoDasManchas.ts`).
+  faixa('contornoDaMancha', [], FIXA),
   faixa('hoverGraphics', [], FIXA),
   faixa('areaSelectionOutlineGraphics', [], FIXA),
   faixa('draftGraphics', [], FIXA),

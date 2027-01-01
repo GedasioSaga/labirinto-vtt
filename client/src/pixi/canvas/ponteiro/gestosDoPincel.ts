@@ -6,6 +6,7 @@ import { pecaDeChaoNoPiso } from '../../../lib/pisoEmEdicao'
 import { unidadeDoRelevo } from '../../../lib/relevo'
 import type { SelectableHit } from '../../../lib/selectionHitTest'
 import { raioDoPincelDeTextura } from '../../../lib/texturas'
+import { useManchaEscolhida } from '../../../stores/manchaEscolhida'
 import { useMapStore } from '../../../stores/mapStore'
 import { usePincelDaNeblina } from '../../../stores/pincelDaNeblina'
 import { useToastStore } from '../../../stores/toastStore'
@@ -116,7 +117,7 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
    */
   const desenharAnelDoPincel = (centro: Point | null) => {
     ctx.anelDoPincelGraphics.clear()
-    if (centro === null) return
+    if (centro === null || useManchaEscolhida.getState().escolhendo) return
     const { activeTool, texturaModo, texturaTamanho, carimboLargura, carimboModo, map } = useMapStore.getState()
     // Carimbos: o anel é a largura do spray (e da borracha) — onde os objetos vão cair. No Traço os
     // objetos caem no caminho da mão, sem largura: o anel só aparece na borracha do Alt, durante o gesto.

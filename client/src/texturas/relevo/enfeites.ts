@@ -10,6 +10,7 @@ import { plantasDoCodigo, postasNoCodigo } from '../../regras/relevo/plantasNaMa
 import type { RelevoParaPintar } from './cenaDaPintura'
 import type { NomeDaPeca } from './pecas'
 import { AREIA, CINZA, GELO, GRAMA, NEVE, PEDRA, TERRA, VULCANICA } from './rocha'
+import { CALMA_DO_VERDE, LUZ_DA_PEDRA_QUEIMADA, VERDES } from './tintaDasPlantas'
 
 export interface Enfeite {
   readonly nome: NomeDaPeca
@@ -28,7 +29,6 @@ export interface Enfeite {
 
 /** `[raio da sombra, altura]` de cada família de peça. */
 const ALTO: Readonly<Record<string, readonly [number, number]>> = { copa: [1.35, 2.2], pinheiro: [1.05, 2.6], nevado: [1, 2.4], moita: [0.6, 0.4], pedra1: [0.85, 0.5], pedra2: [0.4, 0.3], pedra3: [0.4, 0.3], arenito0: [0.95, 0.5], arenito1: [0.38, 0.3] }
-const VERDES = ['copa', 'pinheiro', 'moita', 'tufo']
 const NADA: readonly [number, number] = [0, 0]
 
 /** O bloco em que os enfeites são sorteados juntos, em quadrados. */
@@ -54,14 +54,11 @@ const NA_MATA = 0.34
 const ALCANCE_DA_VISTA = 2
 const MENOR_VISTA = 0.75
 
-/** Quanto escurece a pedra solta em chão de vulcão: a do programa é clara e tem musgo. */
-const LUZ_DA_PEDRA_QUEIMADA = 0.5
-
 function enfeite(nome: NomeDaPeca, x: number, y: number, z: number, tam: number, giro: number, luz: number, queimado: boolean): Enfeite {
   const familia = nome.slice(0, -1)
   const [raio, alto] = ALTO[nome] ?? ALTO[familia] ?? NADA
   const daQueima = queimado && familia === 'pedra'
-  return { nome, x, y, z, tam, giro, luz: daQueima ? luz * LUZ_DA_PEDRA_QUEIMADA : luz, raio: raio * tam, alto: alto * tam, calma: daQueima ? 1 : VERDES.includes(familia) ? 0.4 : 0 }
+  return { nome, x, y, z, tam, giro, luz: daQueima ? luz * LUZ_DA_PEDRA_QUEIMADA : luz, raio: raio * tam, alto: alto * tam, calma: daQueima ? 1 : VERDES.includes(familia) ? CALMA_DO_VERDE : 0 }
 }
 
 /** A régua que manda em cada peça. */
