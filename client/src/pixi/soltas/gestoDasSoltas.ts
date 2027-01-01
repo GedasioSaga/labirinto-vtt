@@ -10,6 +10,7 @@ import { CORPO, carimboDaPlantaEm, comoCarimbo } from '../../regras/soltas/noMap
 import { FERRAMENTAS_DA_SOLTA, andarComASolta, escolherCarimbo, escolherNatural, fantasmaDaSolta, largarSolta, meioDaSolta, soltaNaMao, useSoltaEscolhida } from '../../stores/soltaEscolhida'
 import { useMapStore } from '../../stores/mapStore'
 import { LATAO } from '../bairro/riscos'
+import type { CoisaNoPonto } from '../canvas/ponteiro/descerNaOrdem'
 import { terrenoTravado } from '../caverna/pincelada'
 import type { CarimbosRenderer } from '../drawCarimbos'
 import type { Naturais } from './naturais'
@@ -25,6 +26,10 @@ export interface GestoDasSoltas {
   readonly contorno: Graphics
   /** O aperto pegou uma planta? `direto`: a seta pega qualquer uma; as ferramentas, só a já escolhida. */
   pegar: (p: RegionPoint, direto: boolean) => boolean
+  /** O dedo está na planta da conta que já está escolhida? A que já é do mestre é peça comum. */
+  dedoNaNatural: (p: RegionPoint) => boolean
+  /** O que a seta pega neste ponto (`canvas/ponteiro/ordemDoClique.ts`). */
+  noPonto: (p: RegionPoint) => readonly CoisaNoPonto[]
   /** O clique do Relevo e da Caverna. `true` = escolheu a planta debaixo dele. */
   clicar: (p: RegionPoint) => boolean
   mover: (p: RegionPoint) => void
@@ -106,6 +111,14 @@ export function criarGestoDasSoltas({ naturais, carimbos }: { readonly naturais:
       } else if (!naEscolhida(p)) return false
       aperto = { de: { x: p.x, y: p.y }, direto, andou: false }
       return true
+    },
+    dedoNaNatural: (p) => useSoltaEscolhida.getState().natural !== null && naEscolhida(p),
+    noPonto(p) {
+      const { map, pisoAtivo } = useMapStore.getState()
+      const natural = terrenoTravado(map) ? null : naturais.em(map, pisoAtivo, p)
+      if (natural === null) return []
+      const { natural: antes } = useSoltaEscolhida.getState()
+      return [{ escolhida: antes !== null && antes.tipo === natural.tipo && antes.x === natural.x && antes.y === natural.y, escolher: () => escolherNatural(natural) }]
     },
     clicar(p) {
       if (terrenoTravado(useMapStore.getState().map)) return false

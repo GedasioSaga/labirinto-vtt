@@ -14,7 +14,10 @@ import { contextoDeCamadas, type ContextoDeCamadas } from '../../lib/camadas/con
 import type { CamadaId } from '../../types/map'
 import { CAMADA_DO_ABISMO, comAbismos } from '../../lib/abismo'
 import { CAMADA_DOS_TRILHOS, comTrilhos } from '../../lib/trilhosNaSelecao'
+import { CAMADA_DO_QUE_ESTA_NO_CHAO, comGenteNova, comNoChaoNoPiso, comPlataformaNova, comPocaNova } from '../../lib/noChaoDaSelecao'
 import { cabemNoMapa } from '../../regras/ferrovia/ligarTraco'
+import { ehGenteDoBairro } from '../../regras/populacao/rua/doBairro'
+import { ehRua } from '../../regras/populacao/rua/mancha'
 import { barrancoOuVazio, comBarranco } from '../../lib/barranco'
 import { objetoDeCopia } from '../../lib/conteudoDoObjeto'
 import { pecaDeUsoDeCopia } from '../../regras/pecaDeUsoDeCopia'
@@ -106,6 +109,18 @@ export function cloneSelectedEntity(map: MapData, selection: Selection, offset: 
       const entity = map.trilhos?.find((t) => t.id === selection.id)
       return entity ? cloneEntity({ kind: 'trilho', entity }, offset) : null
     }
+    case 'poca': {
+      const entity = map.pocas?.find((p) => p.id === selection.id)
+      return entity ? cloneEntity({ kind: 'poca', entity }, offset) : null
+    }
+    case 'plataforma': {
+      const entity = map.plataformas?.find((p) => p.id === selection.id)
+      return entity ? cloneEntity({ kind: 'plataforma', entity }, offset) : null
+    }
+    case 'gente': {
+      const entity = map.gente?.find((a) => a.id === selection.id)
+      return entity && ehRua(entity) && !ehGenteDoBairro(entity) ? cloneEntity({ kind: 'gente', entity }, offset) : null
+    }
   }
 }
 
@@ -140,6 +155,9 @@ export function addClonedEntity(map: MapData, cloned: CloneableEntity): MapData 
       const trilhos = [...(map.trilhos ?? []), cloned.entity]
       return cabemNoMapa(trilhos) ? comTrilhos(map, trilhos) : map
     }
+    case 'poca': return comPocaNova(map, cloned.entity)
+    case 'plataforma': return comPlataformaNova(map, cloned.entity)
+    case 'gente': return comGenteNova(map, cloned.entity)
   }
 }
 
@@ -169,6 +187,9 @@ export function camadaDoClone(camadas: ContextoDeCamadas, cloned: CloneableEntit
     case 'barranco': return CAMADA_DO_BARRANCO
     case 'abismo': return CAMADA_DO_ABISMO
     case 'trilho': return CAMADA_DOS_TRILHOS
+    case 'poca':
+    case 'plataforma':
+    case 'gente': return CAMADA_DO_QUE_ESTA_NO_CHAO
   }
 }
 
@@ -542,7 +563,7 @@ export function cloneSelectionInto(
     next = comIdsNovos(comOEstadoDasSalas(next, target, source, offset, ids), ids)
   }
   // O piso vem ANTES da sala de fora: a cópia do térreo colada no 1º piso é filha de quem está lá, não da casa de baixo.
-  next = nascemNoPiso(target, next, piso)
+  next = comNoChaoNoPiso(target, nascemNoPiso(target, next, piso), piso)
   // Cópia de sub-sala que caiu fora da mãe vira sala de topo (ou filha de onde caiu).
   return {
     map: reparentRooms(next, movedRoomIds(next, items), source, sources),

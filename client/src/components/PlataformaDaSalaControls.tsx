@@ -99,19 +99,7 @@ function CampoDasParadas({ id, paradas, onGravar }: { id: string; paradas: reado
  * de outro andar, aparecem aqui também (`plataformaDaSala`).
  */
 export function PlataformaDaSalaControls({ plataformas, sala, grid, onPor, onMudar, onAcionar, onTirar }: PlataformaDaSalaControlsProps) {
-  const id = useId()
   const p = plataformaDaSala(plataformas, sala)
-  const [, setRelogio] = useState(0)
-  const andando = p !== undefined && emViagem(p, Date.now())
-  const fimDaViagem = p?.viagem === undefined ? 0 : p.viagem.inicio + p.viagem.ms
-
-  // Na viagem, o painel relê uma vez no fim (o Subir e o Descer voltam a valer).
-  useEffect(() => {
-    if (!andando) return
-    const espera = setTimeout(() => setRelogio((n) => n + 1), Math.max(0, fimDaViagem - Date.now()) + FOLGA_DO_FIM_DA_VIAGEM_MS)
-    return () => clearTimeout(espera)
-  }, [andando, fimDaViagem])
-
   if (p === undefined) {
     return (
       <section className="lb-section" aria-label="Plataforma">
@@ -123,6 +111,22 @@ export function PlataformaDaSalaControls({ plataformas, sala, grid, onPor, onMud
       </section>
     )
   }
+  return <CorpoDaPlataforma plataforma={p} grid={grid} onMudar={onMudar} onAcionar={onAcionar} onTirar={onTirar} />
+}
+
+/** A ficha de uma plataforma: a da Sala, e a da que o mestre escolheu com a seta. */
+export function CorpoDaPlataforma({ plataforma: p, grid, onMudar, onAcionar, onTirar }: { plataforma: Plataforma } & Pick<PlataformaDaSalaControlsProps, 'grid' | 'onMudar' | 'onAcionar' | 'onTirar'>) {
+  const id = useId()
+  const [, setRelogio] = useState(0)
+  const andando = emViagem(p, Date.now())
+  const fimDaViagem = p.viagem === undefined ? 0 : p.viagem.inicio + p.viagem.ms
+
+  // Na viagem, o painel relê uma vez no fim (o Subir e o Descer voltam a valer).
+  useEffect(() => {
+    if (!andando) return
+    const espera = setTimeout(() => setRelogio((n) => n + 1), Math.max(0, fimDaViagem - Date.now()) + FOLGA_DO_FIM_DA_VIAGEM_MS)
+    return () => clearTimeout(espera)
+  }, [andando, fimDaViagem])
 
   const acima = paradaNoSentido(p, 'sobe')
   const abaixo = paradaNoSentido(p, 'desce')
@@ -212,7 +216,7 @@ export function PlataformaDaSalaControls({ plataformas, sala, grid, onPor, onMud
         Encostado nela, o jogador chama e escolhe o andar.
       </p>
       <Toggle label="Oculta para jogadores" checked={p.secret === true} onChange={(secret) => onMudar(p.id, { secret })} />
-      <button type="button" className="lb-btn lb-btn--block lb-btn--danger" title="Apaga a plataforma desta sala (Ctrl+Z devolve)." onClick={() => onTirar(p.id)}>
+      <button type="button" className="lb-btn lb-btn--block lb-btn--danger" title="Apaga a plataforma (Ctrl+Z devolve)." onClick={() => onTirar(p.id)}>
         Tirar a plataforma
       </button>
     </section>

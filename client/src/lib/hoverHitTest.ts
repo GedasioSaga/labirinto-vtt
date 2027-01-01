@@ -243,7 +243,7 @@ export function resolveHoverHit(input: HoverHitInput): HoverHit {
   // O trilho por cima da sala ganha dela no clique (`trilhoPorCima`): o anel mostra o mesmo. Travado, ele barra e nada se oferece.
   const trilho = trilhoPorCima(map, input.piso ?? 0, worldPoint, semTrilho)
   if (trilho !== null && trilho.travada !== null) return NONE_HIT
-  const hit: Selection | null = trilho === null ? semTrilho : { kind: 'trilho', id: trilho.id }
+  const hit: Selection | null = trilho === null ? semTrilho : { kind: trilho.kind, id: trilho.id }
   if (hit) {
     const isCurrentSelection = selection !== null && selection.kind === hit.kind && selection.id === hit.id
     return { kind: 'selectable', corner: null, target: isCurrentSelection ? null : { kind: hit.kind, id: hit.id } }

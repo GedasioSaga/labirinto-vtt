@@ -11,6 +11,7 @@ import type { MapData, Wall } from '../../types/map'
 import type { HoverKind, ResizeCorner } from '../cursorPolicy'
 import type { ModoDoGesto } from '../modoDoGesto'
 import type { Point } from '../world'
+import type { CoisaNoPonto } from './ponteiro/descerNaOrdem'
 import type { PinceladaDaZona } from './ponteiro/pincelDaZona'
 import type { BodyGuideDrag, DraftGuide, PendingAltClone } from './tiposDoGesto'
 
@@ -236,8 +237,11 @@ export interface EstadoDoGesto {
   areaMarqueeClickItem: SelectionItem | null
   // CIDADE (P45): o laço abriu em cima de um telhado; o clique parado pega a casa, no ponto em que ele começou.
   casaNoClique: boolean
-  // O aperto caiu na peça de Chão que já estava escolhida: parado, o clique passa para a mancha pintada em cima dela.
-  manchaNoClique: Point | null
+  // A ORDEM DO CLIQUE (`ponteiro/ordemDoClique.ts`): onde e quando a seta apertou, se foi no lugar do aperto de antes, e o que o clique parado pega
+  // quando é de novo ali.
+  apertoDaSeta: { readonly x: number; readonly y: number; readonly em: number } | null
+  noMesmoLugar: boolean
+  descerNoClique: CoisaNoPonto | null
   // A ficha sob o aperto com Ctrl (`ctrlPressPicksToken`): o gesto nasce
   // laço, e o clique parado segue sendo dele; passada a folga de arrasto
   // vira o arrasto DESTA ficha, que atravessa parede. `pegouEm` é o ponto
@@ -433,7 +437,9 @@ export function criarEstadoDoGesto(): EstadoDoGesto {
     areaMarqueeStart: null,
     areaMarqueeClickItem: null,
     casaNoClique: false,
-    manchaNoClique: null,
+    apertoDaSeta: null,
+    noMesmoLugar: false,
+    descerNoClique: null,
     ctrlTokenPress: null,
     areaSelectionDragBefore: null,
     tokenDragSnapshot: null,

@@ -93,6 +93,9 @@ export const SELECTION_LABELS: Record<SelectionKind, SelectionNoun> = {
   barranco: { noun: 'risco de barranco', gender: 'm' },
   abismo: { noun: 'abismo', gender: 'm' },
   trilho: { noun: 'trilho', gender: 'm' },
+  poca: { noun: 'poça', gender: 'f' },
+  plataforma: { noun: 'plataforma', gender: 'f' },
+  gente: { noun: 'área de gente', gender: 'f' },
 }
 
 /** "Apagar sala selecionada", "Apagar token selecionado". */

@@ -20,7 +20,7 @@ const NOMES = { salao: 'Salão escolhido', tunel: 'Túnel escolhido', nivel: 'N�
 
 export function BarrinhaDaParte() {
   const tem = useFerramentaDaCaverna((s) => s.parte !== null)
-  const naMao = useMapStore((s) => s.activeTool === 'caverna')
+  const naMao = useMapStore((s) => s.activeTool === 'caverna' || s.activeTool === 'select')
   return tem && naMao ? <Barrinha /> : null
 }
 

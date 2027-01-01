@@ -1,4 +1,4 @@
-import { Fragment, type ComponentType, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
 import type { DrawingTool } from '../../types/tools'
 import { TOOL_SHORTCUTS } from '../../lib/keymap'
 import { CAMADAS_DO_CHAO } from '../../lib/camadasDoChao'
@@ -234,36 +234,58 @@ function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] 
 /** As ferramentas de canto a canto: o "Fazer com" vem logo depois do primeiro grupo delas. As outras o têm nos controles de sempre. */
 const FORMA_DA_FICHA: Partial<Record<DrawingTool, FerramentaComForma>> = { roomFree: 'sala', region: 'regiao', concealZone: 'zonaOculta' }
 
+/** Os três leem sozinhos o que precisam: o mapa mudar não os desenha de novo. */
+const Prontos = memo(function Prontos() {
+  return (
+    <>
+      <LugaresProntos />
+      <BasesDaMarinha />
+      <Megaestruturas />
+    </>
+  )
+})
+const EscolhaGuardada = memo(EscolhaDoObjeto)
+
+/**
+ * A lista dos objetos (ou das construções) na ficha. São centenas de botões, e a ficha se desenha de novo a cada mudança do mapa: o que vai para a
+ * lista fica parado, e as funções chamam sempre as escolhas de agora.
+ */
+function CampoDoObjeto({ grupo, variantes, comOutras }: { grupo: ToolVariantGroup; variantes: ToolVariantBindings; comOutras: boolean }) {
+  const { marcada, escolher } = eixoDaVariante(grupo, variantes, iconeDaOpcao)
+  const agora = useRef({ escolher, variantes })
+  useLayoutEffect(() => {
+    agora.current = { escolher, variantes }
+  })
+  // As opções vêm do catálogo do grupo; das variantes só saem a marcada e o `escolher`.
+  const opcoes = useMemo(() => eixoDaVariante(grupo, agora.current.variantes, iconeDaOpcao).opcoes, [grupo])
+  const escolherAgora = useCallback((id: string) => agora.current.escolher(id), [])
+  const dasOutras = useMemo((): DaOutraFerramenta[] | undefined => {
+    if (!comOutras) return undefined
+    const deAgora = (nome: string): DaOutraFerramenta | undefined => outrasFerramentas(agora.current.variantes).find((o) => o.nome === nome)
+    return outrasFerramentas(agora.current.variantes).map((outra) => ({
+      ...outra,
+      achar: (consulta) => deAgora(outra.nome)?.achar(consulta) ?? [],
+      escolher: (id) => deAgora(outra.nome)?.escolher(id),
+    }))
+  }, [comOutras])
+  return (
+    <>
+      <Prontos />
+      {/* O muro de fogo (15/11/2026) é traçado, não posto: o jeito de traçar fica em cima da lista, à vista sem rolar. */}
+      {comOutras && marcada !== null && ehObjetoTracado(marcada) && <TracadoDoMuroDeFogo fio={jeitoDoFio(marcada)} />}
+      <EscolhaGuardada rotulo={grupo.label} opcoes={opcoes} marcada={marcada} escolher={escolherAgora} dasOutrasFerramentas={dasOutras} />
+    </>
+  )
+}
+
 function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; variantes: ToolVariantBindings }) {
   const { opcoes, marcada, escolher } = eixoDaVariante(grupo, variantes, iconeDaOpcao)
   // Os 48 objetos não cabem numa grade só: grupos, busca e "Usados há pouco" (pedido de 10/11/2026).
   if (grupo.storeKey === 'mobiliaTipo') {
-    return (
-      <>
-        <LugaresProntos />
-        <BasesDaMarinha />
-        <Megaestruturas />
-        {/* O muro de fogo (15/11/2026) é traçado, não posto: o jeito de traçar fica em cima da lista, à vista sem rolar. */}
-        {marcada !== null && ehObjetoTracado(marcada) && <TracadoDoMuroDeFogo fio={jeitoDoFio(marcada)} />}
-        <EscolhaDoObjeto
-          rotulo={grupo.label}
-          opcoes={opcoes}
-          marcada={marcada}
-          escolher={escolher}
-          dasOutrasFerramentas={outrasFerramentas(variantes)}
-        />
-      </>
-    )
+    return <CampoDoObjeto grupo={grupo} variantes={variantes} comOutras />
   }
   if (grupo.storeKey === 'construcaoTipo') {
-    return (
-      <>
-        <LugaresProntos />
-        <BasesDaMarinha />
-        <Megaestruturas />
-        <EscolhaDoObjeto rotulo={grupo.label} opcoes={opcoes} marcada={marcada} escolher={escolher} />
-      </>
-    )
+    return <CampoDoObjeto grupo={grupo} variantes={variantes} comOutras={false} />
   }
 
   const comIcone = opcoes.map((opcao) => ({ ...opcao, icon: opcao.icon ?? iconeDaFicha(grupo, opcao.id) }))

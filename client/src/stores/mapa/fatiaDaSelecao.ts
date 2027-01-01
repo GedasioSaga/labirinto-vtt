@@ -8,7 +8,8 @@ import { separarOsTravados, type OQueSai } from '../../lib/edicaoEmMassa/mudarVa
 import { EMPTY_SELECTION, selectionOfItem, selectionToAreaSelection, isSelectionEmpty, selectionFromItems, toggleSelectionItem, type SelectionSet } from '../../lib/selectionModel'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
-import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
+import { ehGenteDoBairro } from '../../regras/populacao/rua/doBairro'
+import { avisarDaGenteDoBairro, avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
 import { seguraPorGenteDentro } from './genteDentroDoVeiculo'
 import { seguradoPeloTrem } from './tremNaLinha'
 import { oQueAMesaViu } from './oQueAMesaViu'
@@ -24,6 +25,11 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
    * sai da seleção: sozinho nela, o Delete seguinte o levaria.
    */
   const apagarItens = (itens: SelectionSet): void => {
+    // Só a gente do bairro: nada sai, então o gesto não vira um passo vazio do desfazer, e ela segue escolhida.
+    if (itens.length > 0 && itens.every((item) => item.kind === 'gente' && ehGenteDoBairro(item))) {
+      avisarDaGenteDoBairro()
+      return
+    }
     const antes = get().map
     const viu = oQueAMesaViu(antes)
     withHistory((map) => semOsItens(map, itens, viu))

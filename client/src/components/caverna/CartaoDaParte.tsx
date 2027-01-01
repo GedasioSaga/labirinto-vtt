@@ -3,6 +3,7 @@ import { ABISMO, ALTO, CELULAS, FUNDO_DA_CAVERNA, MAIS_ALTO } from '../../regras
 import { celulasDe, codigoDaParte, ehEspaco } from '../../regras/caverna/partes/celulas'
 import { larguraDaParte } from '../../regras/caverna/partes/editar'
 import { useFerramentaDaCaverna, type MexerNaParte } from '../../stores/ferramentaDaCaverna'
+import { useMapStore } from '../../stores/mapStore'
 import { apagarAEscolhida, copiarAParte, crescerAParte, girarAParte, mudarAParte } from '../../stores/parteEscolhida'
 import type { ParteDaCaverna } from '../../types/mapa/caverna'
 import { ApagarNoFim, Cabeca } from '../cidade/Cabeca'
@@ -45,7 +46,8 @@ export function CartaoDaParte({ parte }: { readonly parte: ParteDaCaverna }) {
   const setMexer = useFerramentaDaCaverna((s) => s.setMexer)
   const setModo = useFerramentaDaCaverna((s) => s.setModo)
   const pegarParte = useFerramentaDaCaverna((s) => s.pegarParte)
-  const noMover = useFerramentaDaCaverna((s) => s.modo === 'mover')
+  const comASeta = useMapStore((s) => s.activeTool === 'select')
+  const noMover = useFerramentaDaCaverna((s) => s.modo === 'mover') || comASeta
   const { L, A } = celulasDe(parte)
   const trancada = parte.trancada === true
   return (

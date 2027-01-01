@@ -10,7 +10,7 @@ import { comprimento, type Ponto } from '../../../regras/cidade/contas'
 import type { Volta } from '../../../regras/formaDoTraco/voltas'
 import { useFerramentaDaCaverna } from '../../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../../stores/mapStore'
-import { mudarAParte, parteEscolhida } from '../../../stores/parteEscolhida'
+import { modoNaMao, mudarAParte, parteEscolhida } from '../../../stores/parteEscolhida'
 import type { RegionPoint } from '../../../types/map'
 import type { ParteDaCaverna } from '../../../types/mapa/caverna'
 import { LATAO } from '../../bairro/riscos'
@@ -57,8 +57,8 @@ export function criarLevarAEscolhida(): LevarAEscolhida {
 
   return {
     pegar(p) {
-      const { modo, tocada, mexer } = useFerramentaDaCaverna.getState()
-      if (modo !== 'mover' || mexer !== 'nada') return false
+      const { tocada, mexer } = useFerramentaDaCaverna.getState()
+      if (modoNaMao() !== 'mover' || mexer !== 'nada') return false
       const parte = parteEscolhida()
       const g = grade()
       const naParte = parte !== null && parte.trancada !== true && tem(celulasDe(parte), Math.floor((p.x / g) * CELULAS), Math.floor((p.y / g) * CELULAS))

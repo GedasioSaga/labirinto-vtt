@@ -693,6 +693,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     handlesGraphics,
     contornoDaSolta: gestoDasSoltas.contorno,
     contornoDaMancha: gestoDasManchas.contorno,
+    contornoDaForma: gestoDoRelevo.contorno,
+    contornoDaParte: gestoDaCaverna.contorno,
     hoverGraphics,
     areaSelectionOutlineGraphics,
     draftGraphics,

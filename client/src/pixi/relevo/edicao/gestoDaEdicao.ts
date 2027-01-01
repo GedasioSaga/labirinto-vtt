@@ -10,6 +10,7 @@ import type { CenaDoRelevo } from '../../../regras/relevo/gestos'
 import { estaTrancada } from '../../../regras/relevo/partesDoVulcao'
 import { useFerramentaDoRelevo } from '../../../stores/ferramentaDoRelevo'
 import { mudarEscolhida } from '../../../stores/formaEscolhida'
+import { useMapStore } from '../../../stores/mapStore'
 import type { FormaDoRelevo } from '../../../types/mapa/relevo'
 import { criarGestoDasAlcas, type ComAlcas, type GestoDasAlcas } from '../../formaDoTraco/alcasNaMao'
 import { alcasDaForma, lugaresDasAlcas } from './alcasDaForma'
@@ -30,7 +31,8 @@ export function criarGestoDaEdicao({ cena, pxPorQuadrado }: { readonly cena: () 
   /** As alças da escolhida. Com mais de uma forma, trancada, ou com o pincel na mão, não há o que puxar. */
   function daMao(): ComAlcas<Dono> | null {
     const { escolhido, junto, parte: pedida, mexer, modo } = ferramenta()
-    if (escolhido === null || junto.length > 0 || mexer !== 'pontos' || modo === 'apagar') return null
+    // O Apagar é da ferramenta: com a seta na mão ele não vale, mesmo que tenha ficado ligado lá.
+    if (escolhido === null || junto.length > 0 || mexer !== 'pontos' || (modo === 'apagar' && useMapStore.getState().activeTool !== 'select')) return null
     const { piso } = cena()
     const forma = piso.formas.find((f) => f.id === escolhido)
     if (forma === undefined || estaTrancada(piso, escolhido)) return null

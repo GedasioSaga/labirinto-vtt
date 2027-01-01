@@ -137,7 +137,8 @@ export function GasControls() {
               <circle cx="7" cy="7" r="5.5" fill={g.cor} stroke="currentColor" strokeWidth="1" strokeOpacity="0.45" />
             </svg>
             <span className="lb-label">
-              {nomeDaCor(g.cor)}: {gas === undefined ? 0 : quantasCasas(gas, g, piso)} casas
+              {nomeDaCor(g.cor)}
+              {g.forca === undefined ? '' : `, com ${Math.round(g.forca * 100)}% da força`}: {gas === undefined ? 0 : quantasCasas(gas, g, piso)} casas
             </span>
           </div>
           <Toggle label="Oculto para jogadores" checked={g.secret === true} onChange={(oculto) => mudarGas(g.id, { secret: oculto })} />

@@ -136,10 +136,33 @@ function Tirar({ caverna }: { readonly caverna: CavernaDoMapa }) {
   )
 }
 
-/** Com a Selecionar na mão: o cartão da caverna que o clique na rocha escolheu, ou o que a ficha mostraria sem isso. */
+/** O cartão do que o clique escolheu no mapa: a parte, a água, a luz ou a ponte; `null` = nada, ou saiu do mapa. */
+function useCartaoDaMao(): ReactNode {
+  const tocada = useFerramentaDaCaverna((s) => s.tocada)
+  const naMao = useFerramentaDaCaverna((s) => s.parte)
+  const map = useMapStore((s) => s.map)
+  const piso = useMapStore((s) => s.pisoAtivo)
+  const parte = parteDaMao(map, piso, naMao)
+  if (parte !== null) return <CartaoDaParte parte={parte} />
+  if (aguaTocada(map, tocada) !== null) return <CartaoDaAgua />
+  if (luzTocada(map, tocada) !== null) return <CartaoDaLuz />
+  return ligacaoTocada(map, piso, tocada) !== null ? <CartaoDaPonte /> : null
+}
+
+/** Com a Selecionar na mão: o cartão da parte ou da ponte que o clique escolheu, o da caverna inteira, se foi na rocha, ou o que a ficha mostraria sem isso. */
 export function CartaoDaSetaNaCaverna({ senao }: { readonly senao: ReactNode }) {
   const escolhida = useFerramentaDaCaverna((s) => s.escolhida)
+  const recado = useFerramentaDaCaverna((s) => s.recado)
   const caverna = useCavernaDoAndar()
+  const daMao = useCartaoDaMao()
+  if (daMao !== null) {
+    return (
+      <section className="lb-section" aria-label="Caverna">
+        <p className="lb-field__hint lb-cidade-recado" role="status">{recado}</p>
+        {daMao}
+      </section>
+    )
+  }
   if (!escolhida || caverna === undefined) return <>{senao}</>
   return (
     <section className="lb-section" aria-label="Caverna">
@@ -156,13 +179,10 @@ export function FichaDaCaverna() {
   const modo = useFerramentaDaCaverna((s) => s.modo)
   const recado = useFerramentaDaCaverna((s) => s.recado)
   const riscando = useFerramentaDaCaverna((s) => s.riscando)
-  const tocada = useFerramentaDaCaverna((s) => s.tocada)
   const caverna = useCavernaDoAndar()
-  const map = useMapStore((s) => s.map)
-  const piso = useMapStore((s) => s.pisoAtivo)
-  const parte = parteDaMao(map, piso, useFerramentaDaCaverna((s) => s.parte))
+  const escolhida = useCartaoDaMao()
   /** O que o clique escolheu toma o lugar do cartão do modo, até sair do mapa ou o mestre soltar. No meio de um traço ponto a ponto, quem manda é o modo. */
-  const daMao = riscando ? null : parte !== null ? <CartaoDaParte parte={parte} /> : aguaTocada(map, tocada) !== null ? <CartaoDaAgua /> : luzTocada(map, tocada) !== null ? <CartaoDaLuz /> : ligacaoTocada(map, piso, tocada) !== null ? <CartaoDaPonte /> : null
+  const daMao = riscando ? null : escolhida
   return (
     <section className="lb-section" aria-label="Caverna">
       <ModosDaCaverna />

@@ -84,7 +84,7 @@ export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent):
       }
       // O trilho por cima da sala, como no clique esquerdo.
       const trilho = comSelecionar ? trilhoNoClique(estado.map, estado.pisoAtivo, ponto, ctx.pinosNoToque(estado.map)) : null
-      const alvo: SelectionItem | null = trilho !== null ? { kind: 'trilho', id: trilho.id } : findSelectableAt(ctx.clickSelectMap(estado.map), ponto, ctx.pinosNoToque(estado.map))
+      const alvo: SelectionItem | null = trilho !== null ? { kind: trilho.kind, id: trilho.id } : findSelectableAt(ctx.clickSelectMap(estado.map), ponto, ctx.pinosNoToque(estado.map))
       if (alvo === null || alvo.kind === 'wall') return
       if (alvo.kind !== 'token' && alvo.kind !== 'prop' && !comSelecionar) return
       // A PAREDE ganha do objeto que a cobre (armadura encostada, parede em cima de píer ou

@@ -10,6 +10,7 @@ import { respostaDoGas, TETO_DE_CASAS_DO_GAS, TETO_DE_GASES } from '../../regras
 import { lerCorDoAmbiente } from '../corDoAmbiente'
 import { isRecord } from '../fio/validar'
 import { pisoLido } from '../pisoDaEntidade'
+import { forcaDoArquivo } from './formato94'
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
 
@@ -52,6 +53,7 @@ function lerGas(valor: unknown): GasPintado | null {
     ...(resposta === undefined ? {} : { resposta }),
     ...(valor.secret === true ? { secret: true } : {}),
     ...(valor.desligado === true ? { desligado: true } : {}),
+    ...forcaDoArquivo(valor.forca),
     ...(typeof valor.nuvem === 'number' && Number.isFinite(valor.nuvem) ? { nuvem: Math.min(1, Math.max(0, valor.nuvem)) } : {}),
     casas,
   }
