@@ -91,7 +91,7 @@ async function chegarEm(page: Page, onde: Ponto, px: number): Promise<void> {
     await page.waitForTimeout(60)
   }
   // O botão do meio leva o mapa: o lugar vai para o meio da tela.
-  for (let k = 0; k < 6; k += 1) {
+  for (let k = 0; k < 40; k += 1) {
     const { x, y } = await naCasa(page, onde)
     const [dx, dy] = [Math.max(-500, Math.min(500, 960 - x)), Math.max(-280, Math.min(280, 460 - y))]
     if (Math.hypot(dx, dy) < 60) break

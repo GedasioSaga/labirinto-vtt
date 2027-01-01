@@ -131,7 +131,7 @@ it('o chão da mão só sobe onde há pintura ou caverna embaixo, e as ruas cont
   expect([alturas(daMao(subiu)), ruasEm(subiu, naRua).map((p) => p.sobreAPintura)]).toEqual([[1], ruasEm(cidade, naRua).map(() => 1)])
 
   // A tinta que o Chão cobriu não esconde planta nenhuma, e a grama se põe por cima dela e do cavado.
-  const escondePlanta = ({ cidade: dela, ...map }: MapData): boolean => dela !== undefined && semPlantasNoChaoAberto(dela.quintal, map, dela) !== dela.quintal
+  const escondePlanta = ({ cidade: dela, ...map }: MapData): boolean => dela !== undefined && semPlantasNoChaoAberto(dela.quintal, map, dela).length < dela.quintal.length
   expect([escondePlanta(cidade), escondePlanta(comTintaLonge)]).toEqual([false, true])
   const comGrama = por(comTintaLonge, longe, 'grama')
   expect([daMao(comGrama).map((p) => p.material), alturas(daMao(comGrama)), escondePlanta(comGrama)]).toEqual([['grama'], [1], false])

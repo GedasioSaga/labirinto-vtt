@@ -114,8 +114,8 @@ export interface OpcoesDaCidadeNoPalco {
 }
 
 /** O que quem pinta precisa da cidade; o resto não atravessa para o worker. `aoVivo`: as pás dos moinhos ficam para a tela. */
-const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas, estilo, imperio, pilhas, terreno, molhado, salas, moinhos, estica }: CidadeParaDesenhar, aoVivo: boolean): CenaDoPintor => ({
-  casas, quintal, ruas, tampas, ...(muro === undefined ? {} : { muro }), ...(obras === undefined ? {} : { obras }), ...(estilo === undefined ? {} : { estilo }),
+const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas, chaoDaMao, estilo, imperio, pilhas, terreno, molhado, salas, moinhos, estica }: CidadeParaDesenhar, aoVivo: boolean): CenaDoPintor => ({
+  casas, quintal, ruas, tampas, ...(chaoDaMao === undefined ? {} : { chaoDaMao }), ...(muro === undefined ? {} : { muro }), ...(obras === undefined ? {} : { obras }), ...(estilo === undefined ? {} : { estilo }),
   ...(imperio === undefined ? {} : { imperio }), ...(pilhas === undefined ? {} : { pilhas }), ...(terreno === undefined ? {} : { terreno }), ...(molhado === undefined ? {} : { molhado }), ...(salas === undefined ? {} : { salas }), ...(aoVivo && moinhos !== undefined ? { girando: true } : {}), ...(estica === undefined ? {} : { estica }),
 })
 
