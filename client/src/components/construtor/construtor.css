@@ -86,7 +86,7 @@
 
 /* O que aperta afunda um pouco; o marcado é a placa de latão da ferramenta armada. */
 .lb-ctr-pe button,
-.lb-ctr-ficha button:not(.lb-toggle),
+.lb-ctr-ficha button,
 .lb-ctr-por-cima button {
   transition:
     transform 140ms var(--lb-gr-ease-out),
@@ -176,7 +176,7 @@
 .lb-ctr-controles > .lb-field:has(> .lb-range) {
   width: 168px;
 }
-.lb-ctr-controles > .lb-toggle,
+.lb-ctr-controles > .lb-switch,
 .lb-ctr-controles > .lb-ctr-bt {
   align-self: flex-end;
   width: auto;
