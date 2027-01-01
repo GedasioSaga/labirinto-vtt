@@ -13,7 +13,7 @@ import { marcaDaMega, megaMexida } from '../megaestruturas/marca'
 import { comAsMuralhasNoLugar } from '../muralha/seguir'
 import { copiar } from '../relevo/aMao/copiar'
 import { alturasDoAndar, comOGestoNoRelevo } from '../relevo/noMapa'
-import { acharInteiro, oQueEstaNele, pecasNoEditor, type CoisasNele, type Inteiro, type PecaDoInteiro, type RefDoInteiro } from './inteiro'
+import { acharInteiro, oQueEstaNele, type CoisasNele, type Inteiro, type PecaDoInteiro, type RefDoInteiro } from './inteiro'
 import { levado, type PassoDoLugar } from './levar'
 import { chaoComOLugar } from './ordemDoChao'
 
@@ -40,20 +40,27 @@ function recortado(map: MapData, inteiro: Inteiro, dentro: CoisasNele, novoId: (
     return { ...p, id }
   }
   const dele = <T extends { readonly id: string }>(lista: readonly T[] | undefined, tambem: (p: T) => boolean = () => false): T[] => (lista ?? []).filter((p) => fica.has(p.id) || tambem(p)).map(comOutro)
-  const so = comCadaTipo({ ...map, walls: map.walls.filter((w) => fica.has(w.id) || (w.regionId !== undefined && salas.has(w.regionId))) }, (lista, tipo) => (tipo === 'wall' ? lista : lista.filter((p) => fica.has(p.id))))
+  const vivas = new Set<string>()
+  const so = comCadaTipo({ ...map, walls: map.walls.filter((w) => fica.has(w.id) || (w.regionId !== undefined && salas.has(w.regionId))) }, (lista, tipo) => {
+    const ficam = tipo === 'wall' ? lista : lista.filter((p) => fica.has(p.id))
+    for (const p of ficam) vivas.add(p.id)
+    return ficam
+  })
   const trilhos = dele(so.trilhos)
   const feito: MapData = {
     ...so, lines: [], markers: [], pins: [], trilhos,
     aguas: dele(so.aguas).map((a) => marNoTerreno(a, inteiro)), carimbos: dele(so.carimbos), abismos: dele(so.abismos), plataformas: dele(map.plataformas),
     ...(so.barranco === undefined ? {} : { barranco: { ...so.barranco, riscos: dele(so.barranco.riscos) } }),
     trens: dele(map.trens).map((t) => ({ ...t, trilho: novos.get(t.trilho) ?? t.trilho, vagoes: t.vagoes.map((v) => ({ ...v, id: novoId() })) })),
-    gente: dele(map.gente, (a) => salas.has(a.sala)),
+    // A gente na rua tem por sala o próprio número.
+    gente: dele(map.gente, (a) => salas.has(a.sala)).map((a) => ({ ...a, sala: novos.get(a.sala) ?? a.sala })),
     texturas: dele(map.texturas, (passo) => (passo.tipo === 'sala' ? salas.has(passo.regiao) : 'alvo' in passo && passo.alvo.tipo === 'regiao' && salas.has(passo.alvo.id))),
     gatilhos: dele(map.gatilhos, (g) => salas.has(g.regionId)), conveyors: dele(map.conveyors, (c) => salas.has(c.roomId)),
     cidade: undefined, alturas: undefined, cavernas: undefined, penhascos: undefined, grupos: undefined, moradia: undefined, bancasDaFeira: undefined, festaNoMapa: undefined, arrumacoesGuardadas: undefined, desafios: undefined, documentos: undefined, hazards: undefined, perigos: undefined,
     lugares: undefined, basesDaMarinha: undefined, megaestruturas: undefined,
   }
-  const outro = <P extends PecaDoInteiro>(pecas: readonly P[]): P[] => pecas.map((p) => ({ ...p, id: novos.get(p.id) ?? p.id }))
+  // A que o mestre apagou continua na lista, e a lista é o que diz que ela falta; com o número da primeira, a cópia responderia por ela.
+  const outro = <P extends PecaDoInteiro>(pecas: readonly P[]): P[] => pecas.map((p) => ({ ...p, id: novos.get(p.id) ?? (vivas.has(p.id) ? p.id : novoId()) }))
   if (inteiro.qual === 'base') return { ...feito, basesDaMarinha: [{ ...inteiro.registro, id: novoId(), cresceu: undefined, pecas: outro(inteiro.registro.pecas.filter((p) => p.tipo !== 'relevo')) }] }
   if (inteiro.qual === 'mega') return { ...feito, megaestruturas: [{ ...inteiro.registro, id: novoId(), cresceu: undefined, pecas: outro(inteiro.registro.pecas) }] }
   const numeros = new Map([inteiro.registro, ...inteiro.dentro].map((l) => [l.id, novoId()]))

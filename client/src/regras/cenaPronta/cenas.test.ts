@@ -84,9 +84,10 @@ describe('as cenas prontas na lista dos lugares', () => {
     if (feita === null || feita === 'semEspaco') throw new Error('a quadra não entrou')
     const { id } = feita.lugar
     const [levado, fica] = lugaresDeDentro(store().map, feita.lugar)
-    refazerEmLevas(levado.id, {}, [daLista(levado.id).x / G + 1, daLista(levado.id).y / G])
+    const levar = (dx: number, dy: number): void => void expect(store().levarInteiro({ qual: 'lugar', id: levado.id }, { dx, dy }, false)).toBe('foi')
+    levar(1, 0)
     expect(daLista(id).dentro, 'uma casa para o lado, ainda é dela').toEqual(feita.lugar.dentro)
-    refazerEmLevas(levado.id, {}, [200, 100])
+    levar(200, 100)
     expect([daLista(id).dentro, store().pecasMexidas(id)], 'longe').toEqual([[fica.id], 1])
     expect(store().tirarLugar(id)).toBe('saiu')
     expect(store().map.lugares?.map((l) => l.id)).toEqual([levado.id])

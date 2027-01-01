@@ -60,7 +60,9 @@ function caixaNoMapa<K extends SelectionKind>(map: MapData, kind: K, id: string)
   const caixa = peca === undefined ? null : caixaDaPeca(kind, peca, map.grid)
   return caixa === null ? null : [caixa.minX, caixa.minY, caixa.maxX, caixa.maxY]
 }
-const arredondada = (caixa: readonly number[] | null): readonly number[] | null => caixa?.map((v) => Math.round(v * 10) / 10) ?? null
+/** A mesma caixa, `passo` casas adiante, sem contar a poeira da conta. */
+const andouCom = (era: readonly number[] | null, ficou: readonly number[] | null, passo: { readonly dx: number; readonly dy: number }): boolean =>
+  era === null || ficou === null ? era === ficou : era.every((v, i) => Math.abs(ficou[i] - v - (i % 2 === 0 ? passo.dx : passo.dy) * GRADE) < 0.5)
 /** Quantas peças dele o mestre mexeu, ou se mexeu. */
 const mexidas = (map: MapData, { qual, id }: RefDoInteiro): number | boolean | null => {
   const inteiro = acharInteiro(map, { qual, id })
@@ -111,14 +113,10 @@ describe('levar o lugar inteiro', () => {
       const agora = achado(depois, ref)
       expect([agora.caixa.minX - antes.caixa.minX, agora.caixa.minY - antes.caixa.minY]).toEqual([PASSO.dx * GRADE, PASSO.dy * GRADE])
       // O mar que vai até a borda continua indo; todo o resto anda na mesma medida.
-      const soDele = pecasNoEditor(antes).filter(({ kind, id }) => kind !== 'agua' || (caixaNoMapa(mexido, kind, id)?.[2] ?? 0) <= antes.caixa.maxX + 1)
+      const noTerreno = ([x0, y0, x1, y1]: readonly number[]): boolean => x0 >= antes.caixa.minX - 1 && y0 >= antes.caixa.minY - 1 && x1 <= antes.caixa.maxX + 1 && y1 <= antes.caixa.maxY + 1
+      const soDele = pecasNoEditor(antes).filter(({ kind, id }) => kind !== 'agua' || noTerreno(caixaNoMapa(mexido, kind, id) ?? []))
       const vao: SelectionItem[] = [...soDele, ...(movel === null ? [] : [{ kind: 'prop' as const, id: 'movel-dele' }]), ...(comAFicha ? [{ kind: 'token' as const, id: 'ficha-dele' }] : [])] // as const: tipo do editor
-      const andaram = vao.filter(({ kind, id }) => {
-        const [era, ficou] = [caixaNoMapa(mexido, kind, id), caixaNoMapa(depois, kind, id)]
-        const devia = era?.map((v, i) => v + (i % 2 === 0 ? PASSO.dx : PASSO.dy) * GRADE) ?? null
-        return JSON.stringify(arredondada(ficou)) !== JSON.stringify(arredondada(devia))
-      })
-      expect(andaram, 'peças que não andaram junto').toEqual([])
+      expect(vao.filter(({ kind, id }) => !andouCom(caixaNoMapa(mexido, kind, id), caixaNoMapa(depois, kind, id), PASSO)), 'peças que não andaram junto').toEqual([])
       if (trancado !== undefined) expect(depois.props.find((p) => p.id === trancado)?.locked, 'a trancada continua trancada').toBe(true)
       expect(depois.props.some((p) => p.id === apagado), 'a apagada não volta').toBe(false)
       expect(depois.props.find((p) => p.id === 'de-longe')).toBe(longe)
@@ -144,11 +142,7 @@ describe('levar o lugar inteiro', () => {
     expect(nova.pecas.filter((p) => p.tipo !== 'relevo' && eram.has(p.id)), 'números repetidos').toEqual([])
     for (const lista of ['walls', 'regions', 'props', 'stairs'] as const) expect(feito.map[lista].slice(0, mexido[lista].length), lista).toEqual(mexido[lista]) // as const: nomes de campo
     const [era, ficou] = [pecasNoEditor(antes), pecasNoEditor(nova)]
-    const fora = era.filter(({ kind, id }, i) => {
-      if (kind === 'agua') return false
-      const devia = caixaNoMapa(mexido, kind, id)?.map((v, k) => v + (k % 2 === 0 ? passo.dx : passo.dy) * GRADE) ?? null
-      return JSON.stringify(arredondada(caixaNoMapa(feito.map, kind, ficou[i].id))) !== JSON.stringify(arredondada(devia))
-    })
+    const fora = era.filter(({ kind, id }, i) => kind !== 'agua' && !andouCom(caixaNoMapa(mexido, kind, id), caixaNoMapa(feito.map, kind, ficou[i].id), passo))
     expect(fora, 'peças fora do lugar na cópia').toEqual([])
   })
 })

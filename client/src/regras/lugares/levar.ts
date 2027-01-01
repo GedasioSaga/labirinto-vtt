@@ -67,6 +67,27 @@ const comAsTrancas = (map: MapData, antes: MapData, trancadas: ReadonlySet<strin
 const andou = ({ dx, dy }: EmPx) => (p: RegionPoint): RegionPoint => ({ x: p.x + dx, y: p.y + dy })
 const manchaLevada = (m: ManchaDeGente, { dx, dy }: EmPx): ManchaDeGente => ({ ...m, coluna: m.coluna + Math.round(dx / m.casa), linha: m.linha + Math.round(dy / m.casa) })
 
+/** O arrasto de um conjunto arredonda a água e o barranco; aqui eles andam exatos, senão o lugar só levado já contaria como mexido. */
+function aguaLevada(agora: Agua, era: Agua, px: EmPx): Agua {
+  if (agora.pontos === era.pontos) return agora
+  const anda = andou(px)
+  const anel = (pares: number[]): number[] => pares.map((v, i) => v + (i % 2 === 0 ? px.dx : px.dy))
+  return {
+    ...agora, pontos: era.pontos.map(anda), ...(era.areia === undefined ? {} : { areia: era.areia.map((t) => ({ ...t, pontos: t.pontos.map(anda) })) }),
+    ...(era.bancos === undefined ? {} : { bancos: era.bancos.map(anel) }), ...(era.ilhas === undefined ? {} : { ilhas: era.ilhas.map(anel) }),
+  }
+}
+
+/** A água e o barranco de `ids`, no lugar exato. */
+function terrenoExato(antes: MapData, map: MapData, ids: ReadonlySet<string>, px: EmPx): MapData {
+  const [aguas, riscos] = [new Map((antes.aguas ?? []).map((a) => [a.id, a])), new Map((antes.barranco?.riscos ?? []).map((r) => [r.id, r]))]
+  return {
+    ...map,
+    ...(map.aguas === undefined ? {} : { aguas: map.aguas.map((a) => { const era = ids.has(a.id) ? aguas.get(a.id) : undefined; return era === undefined ? a : aguaLevada(a, era, px) }) }),
+    ...(map.barranco === undefined ? {} : { barranco: { ...map.barranco, riscos: map.barranco.riscos.map((r) => { const era = ids.has(r.id) ? riscos.get(r.id) : undefined; return era === undefined || era.pontos === r.pontos ? r : { ...r, pontos: era.pontos.map(andou(px)) } }) } }),
+  }
+}
+
 function pinturaLevada(passo: PinceladaDeTextura, px: EmPx): PinceladaDeTextura {
   const pontos = pontosDaPintura(passo)
   if (pontos === null) return passo
@@ -185,7 +206,7 @@ export function levado(map: MapData, ref: RefDoInteiro, passo: PassoDoLugar, com
   const [idsDele, idsDaMao] = [new Set(dele.map((i) => i.id)), new Set(daMao.map((i) => i.id))]
   const { map: solto, trancadas } = semTrancas(map, new Set([...idsDele, ...idsDaMao]))
   const selecao = selectionToAreaSelection([...dele, ...daMao])
-  const movido = comRamaisDosMovidos(solto, moveAreaSelection(solto, selecao, px.dx, px.dy), selecao.trilhos)
+  const movido = comRamaisDosMovidos(solto, terrenoExato(solto, moveAreaSelection(solto, selecao, px.dx, px.dy), new Set([...idsDele, ...idsDaMao]), px), selecao.trilhos)
   const comTudo = comOsExtras(solto, levarSemSelecao(movido, itens, px).map, inteiro, [...dentro.extras, ...suas.extras], px)
   const eram = new Map((map.aguas ?? []).filter((a) => idsDele.has(a.id)).map((a) => [a.id, a]))
   const noTamanho: MapData = {

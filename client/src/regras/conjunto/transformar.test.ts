@@ -26,10 +26,10 @@ const muro = (map: MapData): readonly number[] => {
   return [w.x1, w.y1, w.x2, w.y2].map((v) => v / G)
 }
 /** De quem está na ponta do muro, onde fica cada coisa: é isto que não pode mudar quando o conjunto gira e cresce. */
-const distancias = (map: MapData): number[] => {
+const distancias = (map: MapData, vezes = 1): number[] => {
   const [mx, my] = muro(map)
   const pontos = [...(map.regions[0].points), ...map.props.slice(0, 1), ...map.lights]
-  return pontos.map((p) => Math.round(Math.hypot(p.x / G - mx, p.y / G - my) * 100) / 100)
+  return pontos.map((p) => Math.round(Math.hypot(p.x / G - mx, p.y / G - my) * vezes * 1000) / 1000)
 }
 
 describe('girar e crescer várias peças juntas', () => {
@@ -44,7 +44,7 @@ describe('girar e crescer várias peças juntas', () => {
 
     const { minX, minY } = caixa(MAPA)
     const dobro = comOConjunto(MAPA, ESCOLHIDOS, { parado: { x: minX, y: minY }, graus: 0, escala: 2 })
-    expect(distancias(dobro)).toEqual(distancias(MAPA).map((d) => Math.round(d * 200) / 100))
+    expect(distancias(dobro)).toEqual(distancias(MAPA, 2))
     expect([dobro.props[0].width, dobro.props[0].height, dobro.lights[0].radius]).toEqual([MAPA.props[0].width * 2, MAPA.props[0].height * 2, MAPA.lights[0].radius * 2])
 
     // Trancada, a peça fica onde está; a ficha anda até o lugar dela e fica de pé, do mesmo tamanho.
