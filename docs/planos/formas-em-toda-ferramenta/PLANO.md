@@ -64,6 +64,17 @@ O recorte (`lib/nevoa`) não muda. A área feita por forma tem de sair para o jo
 8. zona partida pelo "Tirar": os dois pedaços seguem escondidos;
 9. revelar por forma: só dentro da zona e só no andar aberto; esconder de volta devolve o mapa de antes.
 
+## Editar depois de criar
+
+- Com pontos para puxar: Sala, Região, parede solta e Água (lago e mar).
+- Sem pontos, mas com Somar e Tirar pelo pincel na ficha da escolhida: Zona oculta e Abismo.
+- Sem pontos: a peça de Chão e tudo o que é pintura (Texturas, Clima, Gás, Revelar, objetos espalhados). Pintar por cima e apagar por forma continuam valendo.
+
+## Quanto custa soltar o ponteiro
+
+Só a conta, fora da tela, na primeira vez: área de 300 por 300 com textura, 25 ms; traço de pincel de 300 quadrados virando contorno, 60 ms;
+revelar 99 mil células, 63 ms; tirar um pedaço de uma zona com 90 mil células abertas, 134 ms; gás em 90 mil casas, 8 ms; 5 mil objetos numa área, 28 ms.
+
 ## Limites
 
 - Textura e clima por forma têm a beira macia do pincel: o canto sai um pouco redondo. Canto vivo com material é o Chão.
