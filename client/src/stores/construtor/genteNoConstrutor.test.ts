@@ -95,7 +95,7 @@ it('o NPC solto se põe, se move, se copia e se apaga, um Ctrl+Z cada, e nasce s
   const fichas = () => useMapStore.getState().map.tokens
   umPasso(() => porNpcAqui([5, 6]), () => expect(fichas()).toMatchObject([{ name: 'Guarda Nogueira', publicName: null, npc: true, x: 275, y: 325 }]))
   const [{ id }] = fichas()
-  umPasso(() => moverNpc(id, [8, 6]), () => expect(fichas()[0]).toMatchObject({ x: 425, y: 325 }))
+  umPasso(() => moverNpc(id, [8, 6]), () => expect(fichas()[0]).toMatchObject({ x: 400, y: 300 }))
   umPasso(() => copiarNpc(id), () => expect(fichas().map((t) => [t.name, t.publicName])).toEqual([['Guarda Nogueira', null], ['Guarda Nogueira', null]]))
   umPasso(() => apagarNpc(id), () => expect(fichas()).toHaveLength(1))
 })

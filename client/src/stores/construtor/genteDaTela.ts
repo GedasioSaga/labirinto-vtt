@@ -5,6 +5,8 @@
 import { buildPin } from '../../lib/mapFactory'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { tokenRadiusFor } from '../../lib/tokenPlacement'
+import { seatTokenCenter } from '../../lib/tokenSize'
+import { snapPointForTarget } from '../../pixi/tokenInteraction'
 import { comprimento, type Ponto } from '../../regras/cidade/contas'
 import { LOJAS, PREDIOS, ZONAS } from '../../regras/construtor/catalogo'
 import { chaveDoMorador, nomeDoOficio, type Morador } from '../../regras/construtor/gente'
@@ -128,9 +130,13 @@ export function porNpcAqui([x, y]: Ponto): void {
   if (!fica.gente) abrir('selecionar')
   if (id !== null) useConstrutorStore.getState().escolherNpc(id)
 }
+/** Como o arrasto de toda ficha: livre, ou no meio da casa com o encaixe de Token ligado. */
 export function moverNpc(id: string, [x, y]: Ponto): void {
   const grade = gradeDaCidade()
-  useMapStore.getState().setTokenPosition(id, x * grade, y * grade)
+  const { map, snapTargets, setTokenPosition } = useMapStore.getState()
+  const solto = { x: x * grade, y: y * grade }
+  const em = snapTargets.token ? seatTokenCenter(solto, snapPointForTarget('token', map.gridShape, solto.x, solto.y, map.grid), map.grid, npcDoMapa(id)?.size ?? 1) : solto
+  setTokenPosition(id, em.x, em.y)
 }
 /** Outro igual ao lado, que é outra pessoa: sem a ficha de personagem nem o lugar no censo do primeiro. */
 export function copiarNpc(id: string): void {
