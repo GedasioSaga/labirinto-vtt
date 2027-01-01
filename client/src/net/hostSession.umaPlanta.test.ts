@@ -6,12 +6,15 @@ import { expect, it } from 'vitest'
 import { comCarimbos } from '../lib/carimbos'
 import { createEmptyMap } from '../lib/mapFactory'
 import { comMontanha, comSaloes, esperada, pegaveisDaCaverna, plantasDoRelevo, type Lugar } from '../pixi/soltas/soltas.testkit'
+import { TIPOS_DE_ENFEITE, TIRADO, pintarEnfeites } from '../regras/caverna/enfeites'
+import { medidaDaMalha } from '../regras/caverna/malha'
 import { comoCarimbo, mexerNaNatural, semANatural, type SoltaNatural } from '../regras/soltas/noMapa'
 import type { ConcealZone, MapData } from '../types/map'
 import { createHostSession } from './hostSession'
 import type { HostMessage } from './protocol'
 
 const G = 50
+const SEM_PRESSA_MS = 30_000
 const CAMPO: MapData = { ...createEmptyMap('m', 'Mapa', 90, 40, G), offFloor: 'free' }
 type Passo = readonly [map: MapData, ana: Lugar]
 
@@ -35,6 +38,10 @@ const leva = (map: MapData, s: SoltaNatural, [x, y]: Lugar, piso = 0): MapData =
 const zonaEm = ([x, y]: Lugar, meia: number): ConcealZone => ({
   id: 'z', name: 'Zona', revealed: false, points: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => noMapa({ x: x + dx * meia, y: y + dy * meia })),
 })
+/** O pincel de tirar plantas e pedras passado num lugar da caverna. */
+const capinada = (map: MapData, em: Lugar): MapData => ({
+  ...map, ...(map.cavernas === undefined ? {} : { cavernas: map.cavernas.map((c) => ({ ...c, enfeites: pintarEnfeites(c.enfeites, medidaDaMalha(map, c.grade), [em], 2, TIPOS_DE_ENFEITE, TIRADO) })) }),
+})
 /** O que ela guarda das plantas: as marcas do relevo e da caverna, e os carimbos. */
 const dela = ({ alturasVistas, cavernaVista, caraDaCaverna, carimbos }: MapData): unknown => ({ alturasVistas, cavernaVista, enfeites: caraDaCaverna?.enfeites, carimbos })
 
@@ -45,7 +52,7 @@ const casos = [
   { nome: 'caverna', map: mina, aqui: [12, 9], longe: [46, 9], lugares: pegaveisDaCaverna(mina) },
 ] satisfies readonly { nome: string; map: MapData; aqui: Lugar; longe: Lugar; lugares: readonly { readonly x: number; readonly y: number }[] }[]
 
-it('a planta tirada ou levada só muda quando ela vê o lugar; longe, na zona oculta e noutro piso, nada conta que o mestre mexeu', () => {
+it('a planta tirada ou levada só muda quando ela vê o lugar; longe, na zona oculta e noutro piso, nada conta que o mestre mexeu', { timeout: SEM_PRESSA_MS }, () => {
   for (const { nome, map, aqui, longe, lugares } of casos) {
     // O meio do salão é chão limpo: as plantas da caverna nascem perto da parede, ainda à vista dela.
     const a = (de: Lugar): SoltaNatural => {
@@ -75,9 +82,15 @@ it('a planta tirada ou levada só muda quando ela vê o lugar; longe, na zona oc
 
     // Longe dela e na zona oculta: o fio inteiro é o de quem não mexeu.
     expect(fio([[semANatural(map, 0, deLa), aqui]]), `${nome}: nunca viu`).toEqual(fio([[map, aqui]]))
-    const [naZona, meia] = nome === 'relevo' ? [perto, 2.5] : [deLa, 11]
-    const zona = { concealZones: [zonaEm([naZona.x, naZona.y], meia)] }
-    for (const mexido of [semANatural(map, 0, naZona), leva(map, naZona, [naZona.x + 0.5, naZona.y])]) expect(fio([[{ ...mexido, ...zona }, aqui]]), `${nome}: na zona oculta`).toEqual(fio([[{ ...map, ...zona }, aqui]]))
+    // A zona em volta de uma planta no mesmo lugar em que ela está, e a que cobre o salão inteiro.
+    const zonas = [{ naZona: perto, meia: 2.5 }, ...(nome === 'relevo' ? [] : [{ naZona: deLa, meia: 11 }])]
+    for (const { naZona, meia } of zonas) {
+      const zona = { concealZones: [zonaEm([naZona.x, naZona.y], meia)] }
+      for (const mexido of [semANatural(map, 0, naZona), leva(map, naZona, [naZona.x + 0.5, naZona.y]), capinada(map, [naZona.x, naZona.y])]) expect(fio([[{ ...mexido, ...zona }, aqui]]), `${nome}: na zona oculta de ${meia}`).toEqual(fio([[{ ...map, ...zona }, aqui]]))
+    }
+    // A zona que vem e vai não muda a lembrança.
+    const veio = { ...tirada, concealZones: [zonaEm([perto.x, perto.y], 2.5)] }
+    expect(como([[tirada, aqui], [veio, aqui], [tirada, longe]]), `${nome}: a zona saiu`).toEqual(como([[tirada, aqui], [tirada, aqui], [tirada, longe]]))
   }
 
   // O piso de cima, com ela embaixo.
