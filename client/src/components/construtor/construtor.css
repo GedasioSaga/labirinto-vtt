@@ -127,7 +127,7 @@
   align-content: flex-start;
   gap: 8px 18px;
   max-height: min(34vh, 300px);
-  padding: 8px 14px 10px;
+  padding: 8px 14px 2px; /* o resto da folga de baixo é o vão antes da sombra que rola (::after) */
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--lb-gr-filete-forte) transparent;
@@ -180,12 +180,55 @@
 .lb-ctr-controles {
   display: contents;
 }
+/* A beira que se apaga diz que há mais para rolar. Sem sobra a linha do tempo não anda, e nada disto aparece. */
+@property --lb-ctr-sobra {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.lb-ctr-pecas {
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--lb-ctr-sobra)), transparent);
+  animation: lb-ctr-mais-ao-lado linear;
+  animation-timeline: scroll(self inline);
+}
+@keyframes lb-ctr-mais-ao-lado {
+  from, 90% {
+    --lb-ctr-sobra: 44px;
+  }
+  to {
+    --lb-ctr-sobra: 0px;
+  }
+}
+.lb-ctr-gaveta::after {
+  content: '';
+  position: sticky;
+  bottom: -2px;
+  flex: 0 0 100%;
+  height: 0;
+  box-shadow: 0 0 14px 16px var(--lb-gr-papel-baixo);
+  opacity: 0;
+  pointer-events: none;
+  animation: lb-ctr-mais-embaixo linear;
+  animation-timeline: scroll(nearest block);
+}
+@keyframes lb-ctr-mais-embaixo {
+  from, 90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 .lb-ctr-controles .lb-field {
   gap: 4px;
   margin: 0;
 }
 .lb-ctr-controles > .lb-field:has(> .lb-range) {
   width: 168px;
+}
+/* O rótulo mais comprido das réguas, numa linha só com o número ao lado. */
+.lb-ctr-pincel {
+  width: 212px;
 }
 .lb-ctr-controles > .lb-switch,
 .lb-ctr-controles > .lb-ctr-bt {
@@ -754,6 +797,10 @@
   .lb-ctr-gaveta .lb-ctr-quadro :is(img, .lb-ctr-quadro__nada) {
     width: 82px;
     height: 38px;
+  }
+  /* Passa do teto por uma linha só: cabe inteira em vez de rolar. */
+  .lb-ctr-gaveta[data-gaveta='predios'] {
+    max-height: 36vh;
   }
 }
 @media (prefers-reduced-motion: reduce) {
