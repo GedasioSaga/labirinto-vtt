@@ -219,7 +219,8 @@ export function ligarAoMapa(alvo: HTMLElement, caixa: HTMLElement, { tela, barri
     cancelAnimationFrame(quadro)
     for (const parar of soltar) parar()
     // Ao pegar a Cidade de novo, o primeiro clique é o bairro outra vez: o escolhido de antes não fica esperando.
-    useConstrutorStore.getState().escolher([])
+    // Com a Cidade ainda na mão isto é só a tela se refazendo: largar aqui perdia a peça que a Seta mandou abrir.
+    if (useMapStore.getState().activeTool !== 'construtor') useConstrutorStore.getState().escolher([])
     delete caixa.dataset.construtor
     caixa.style.removeProperty('--lb-ctr-cursor')
   }
