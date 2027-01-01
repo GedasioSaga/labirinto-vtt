@@ -36,6 +36,7 @@ import { VigiaDaViagem } from './vigiaDaViagem'
 import { ConsoleDoTrem } from '../components/ferrovia/ConsoleDoTrem'
 import { VigiaDosTrens } from './vigiaDosTrens'
 import { AreasDeRaiosNoMapa } from '../components/atmosfera/AreasDeRaiosNoMapa'
+import { BarrinhaDaForma } from '../components/relevo/BarrinhaDaForma'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { LojaNoEditor } from './lojaNoEditor'
@@ -571,6 +572,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
       {/* RAIOS NUMA ÁREA: o contorno, as alças e o Parar de cada uma. */}
       <AreasDeRaiosNoMapa />
+      {/* O RELEVO: a barrinha ao lado da forma escolhida. */}
+      <BarrinhaDaForma />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}
       <CassinoNoEditor />
       {/* A LOJA: a vitrine do ponto aberto, por cima do mapa; fechar volta a ele. */}

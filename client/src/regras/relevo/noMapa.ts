@@ -8,7 +8,7 @@ import { AGUAS_MAX, comAguas, larguraDoRio, semCamposVazios } from '../../lib/ag
 import { noFioDaAgua } from '../../lib/agua/forma'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Agua, MapData, RegionPoint, Token } from '../../types/map'
-import type { AlturasDoPiso, CaraDoRelevo, FormaDoRelevo, LagoDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PontoDoRelevo, RioDoRelevo } from '../../types/mapa/relevo'
+import type { AlturasDoPiso, CaraDoRelevo, FormaDoRelevo, LagoDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PlantasDaMao, PontoDoRelevo, RioDoRelevo } from '../../types/mapa/relevo'
 import { contornos } from '../caverna/aguaDaCaverna'
 import { ligacoesDoPiso } from '../caverna/ligacoes'
 import { medidaDaMalha, type MedidaDaMalha } from '../caverna/malha'
@@ -19,13 +19,16 @@ import { casasDoMapa } from '../cidade/paredes'
 import { veiculoNoArDe } from '../veiculo/noAr'
 import { desceComoEsta } from './agua'
 import { cabeDePe, lugarPerto } from './altura'
+import { aguaTrancada, comAsTrancadasNoLugar } from './aguaTrancada'
 import { celula, gravarMancha, lerMancha } from './celulas'
 import { chaoNoPonto, relevoDoAndar } from './dePe'
 import { dizerQuemPerdeuOApoio, LAGO_SEM_CHAO, MENOR_LAGO, semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo, type QuePassagem } from './gestos'
-import { cadaUma, malhaDoPiso, type MalhaDoRelevo } from './malha'
+import { cadaUma, malhaDoPiso, soMudaramAsPlantas, type MalhaDoRelevo } from './malha'
 import { CARA_PADRAO, dizerAltura } from './medidas'
 import { plantasDaCara } from './plantas'
 import { pisoDaPonte } from './passagens'
+import { RECADO_DO_CADEADO } from './partesDoVulcao'
+import { temAlgo } from './temAlgo'
 
 export const alturasDoAndar = (map: Pick<MapData, 'alturas'>, piso: number): AlturasDoPiso | undefined => map.alturas?.find((a) => pisoDe(a) === piso)
 
@@ -46,12 +49,12 @@ function novoGuardado(map: MapData, piso: number): AlturasDoPiso {
   return novo
 }
 
-/** O mapa com o relevo do andar trocado; sem forma nem chão, ele sai da lista. */
+/** O mapa com o relevo do andar trocado; sem forma, chão nem planta da mão, ele sai da lista. */
 function comAlturas(map: MapData, piso: number, nova: AlturasDoPiso): MapData {
   const antes = map.alturas ?? []
   const velha = alturasDoAndar(map, piso)
   if (velha === nova) return map
-  if (nova.formas.length > 0 || nova.base !== undefined) return { ...map, alturas: velha === undefined ? [...antes, nova] : antes.map((a) => (a === velha ? nova : a)) }
+  if (temAlgo(nova)) return { ...map, alturas: velha === undefined ? [...antes, nova] : antes.map((a) => (a === velha ? nova : a)) }
   const ficam = antes.filter((a) => a !== velha)
   if (ficam.length > 0) return { ...map, alturas: ficam }
   const { alturas: _saiu, ...resto } = map
@@ -324,6 +327,7 @@ function comAsAguas(map: MapData, numero: number, { piso, medida }: CenaDoRelevo
     nascem.push(semCamposVazios({ ...cara, id: f.agua, tipo: f.tipo, ...jeito, ...(numero === 0 ? {} : { piso: numero }) }))
     return true
   }
+  const deAntes = new Set(alturasDoAndar(map, numero)?.formas)
   const formas = piso.formas.flatMap((f): FormaDoRelevo[] => {
     if (f.tipo === 'rio') return assentarAgua(f, { pontos: pontosDoRio(M, f, grade), largura: Math.round((f.largura * grade * 100) / map.grid) / 100 }) ? [f] : []
     if (f.tipo !== 'lago') return [f]
@@ -331,12 +335,13 @@ function comAsAguas(map: MapData, numero: number, { piso, medida }: CenaDoRelevo
     const jaHavia = guardadas.has(f.agua)
     const celulas = lagoNoChao(M, inteiro, celulasDeSala())
     if (celulas === null) {
-      if (jaHavia && (feito === undefined || soEstaCoberto(M, inteiro))) return [f]
+      if (jaHavia && (feito === undefined || (f.trancada === true && deAntes.has(f)) || soEstaCoberto(M, inteiro))) return [f]
       saem.add(f.agua)
       avisos.push(jaHavia ? LAGO_QUE_SAIU : LAGO_SEM_CHAO)
       return []
     }
-    if (jaHavia && mesmaMancha(celulas, f.celulas)) return [f]
+    // Só o lago que já estava assim no andar: o que a mão levou ou redesenhou agora tem a mesma mancha, e a água ainda no lugar velho.
+    if (jaHavia && deAntes.has(f) && mesmaMancha(celulas, f.celulas)) return [f]
     return assentarAgua(f, { pontos: contornoDoLago(medida, celulas, grade), reto: true }) ? [lagoCom(f, inteiro, celulas)] : []
   })
   const mudouAForma = formas.length !== piso.formas.length || formas.some((f, k) => f !== piso.formas[k])
@@ -413,7 +418,7 @@ export interface RelevoNoMapa {
 /** O mapa com o que o gesto fez e com tudo em cima dele no lugar. O mesmo relevo: o próprio mapa. */
 export function comOGestoNoRelevo(map: MapData, piso: number, feito: FeitoNoRelevo): RelevoNoMapa {
   const { piso: novo, id, avisos } = feito
-  if (novo === alturasDoAndar(map, piso) || (novo.formas.length === 0 && novo.base === undefined && alturasDoAndar(map, piso) === undefined)) return { map, id: null, avisos }
+  if (novo === alturasDoAndar(map, piso) || (!temAlgo(novo) && alturasDoAndar(map, piso) === undefined)) return { map, id: null, avisos }
   const medida = medidaDaMalha(map, novo.grade)
   const { piso: comSalas, planos } = comPatamares(map, piso, { piso: novo, medida })
   const firme = semOQuePerdeuOApoio({ piso: comSalas, medida })
@@ -444,20 +449,35 @@ export function comORelevoAcertado(map: MapData, piso: number): MapData {
 
 const SOBEM: readonly (keyof MapData)[] = ['regions', 'walls', 'cidade', 'floor', 'width', 'height', 'grid']
 
+/** O passo que só mexeu na água não leva nem apaga a de uma forma trancada. O gesto do relevo e o mapa que mudou de tamanho têm a conta deles. */
+function semMexerNasTrancadas(antes: MapData, depois: MapData): MapData {
+  if (antes.aguas === depois.aguas || antes.alturas !== depois.alturas || (['grid', 'width', 'height'] as const).some((k) => antes[k] !== depois[k])) return depois // `as const`: são campos do mapa
+  const aguas = comAsTrancadasNoLugar(antes, depois)
+  return aguas === depois.aguas ? depois : comAguas(depois, aguas ?? [])
+}
+
 /** O passo que mexeu em sala, parede, casa, água ou no tamanho do mapa refaz o que sobe inteiro e a garganta, em todo andar com relevo. */
-export function comORelevoSeguido(antes: MapData, depois: MapData): MapData {
-  if (depois.alturas === undefined) return depois
+export function comORelevoSeguido(antes: MapData, pedido: MapData): MapData {
+  if (pedido.alturas === undefined) return pedido
+  const depois = semMexerNasTrancadas(antes, pedido)
   const comAgua = antes.aguas === depois.aguas && antes.grid === depois.grid ? depois : comAsFormasDaAgua(antes, depois)
   if (comAgua.alturas === undefined || SOBEM.every((k) => antes[k] === depois[k])) return comAgua
   return comAgua.alturas.reduce((map, a) => comORelevoAcertado(map, pisoDe(a)), comAgua)
 }
 
+/** O passo levou ou apagou a água de uma forma trancada, e ela voltou? */
+function aguaTrancadaVoltou(pedido: Pick<MapData, 'aguas'>, feito: Pick<MapData, 'alturas' | 'aguas'>): boolean {
+  if (pedido.aguas === feito.aguas) return false
+  const pedida = new Map((pedido.aguas ?? []).map((a) => [a.id, a.pontos]))
+  return (feito.aguas ?? []).some((a) => pedida.get(a.id) !== a.pontos && aguaTrancada(feito, a.id))
+}
+
 /**
  * O recado do que saiu do relevo num passo que não é dele (a Sala, a parede, a água redesenhada, o tamanho do mapa): a escada e a ponte
- * sem apoio, e o lago sem chão. `pedido`: o mapa como o passo o deixou. `null` = nada saiu.
+ * sem apoio, o lago sem chão, e a água que o cadeado segurou. `pedido`: o mapa como o passo o deixou. `null` = nada saiu.
  */
 export function avisoDoQueSaiuDoRelevo(pedido: Pick<MapData, 'alturas' | 'aguas'>, feito: Pick<MapData, 'alturas' | 'aguas'>): string | null {
-  if (pedido.alturas === feito.alturas) return null
+  if (pedido.alturas === feito.alturas) return aguaTrancadaVoltou(pedido, feito) ? RECADO_DO_CADEADO : null
   const semApoio = new Map<QuePassagem, number>()
   let lagos = 0
   const havia = new Set((pedido.aguas ?? []).map((a) => a.id))
@@ -486,6 +506,16 @@ export function comACaraDoRelevo(map: MapData, piso: number, muda: Partial<CaraD
   if (cara.neveAcimaDe === undefined) delete cara.neveAcimaDe
   if (cara.corDaPedra === undefined) delete cara.corDaPedra
   return SO_PINTA.every((k) => cara[k] === alturas.cara[k]) ? map : comAlturas(map, piso, { ...alturas, cara })
+}
+
+/** O que o pincel de plantas fez no andar. A altura e o passo são os mesmos: a malha pronta serve, e o traço não pesa num mapa grande. */
+export function comPlantasDaMao(map: MapData, piso: number, plantasDaMao: PlantasDaMao | undefined): MapData {
+  const cena = cenaDoRelevo(map, piso)
+  const { plantasDaMao: antes, ...alturas } = cena.piso
+  if (antes === plantasDaMao) return map
+  const novo: AlturasDoPiso = { ...alturas, ...(plantasDaMao === undefined ? {} : { plantasDaMao }) }
+  soMudaramAsPlantas(cena.piso, novo, cena.medida)
+  return comAlturas(map, piso, novo)
 }
 
 /** O chão do andar inteiro. `undefined` = o que o mapa já tem. */

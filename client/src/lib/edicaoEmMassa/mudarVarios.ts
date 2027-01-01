@@ -9,6 +9,7 @@
  * ao apagar, o travado fica.
  */
 import { noTamanhoComOsDeCima, selecaoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { aguaTrancada } from '../../regras/relevo/aguaTrancada'
 import type { CamadaId, MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 import { contextoDeCamadas } from '../camadas/consulta'
@@ -239,10 +240,14 @@ export interface OQueSai {
 /**
  * O que o Delete, o recortar e a borracha levam: com 2 ou mais escolhidos, o travado fica. Um só, escolhido de propósito (o laço e o
  * Ctrl+A pulam os travados), segue saindo como sempre. O que está em cima dos móveis que saem vai junto, menos o que tem
- * cadeado (o dele ou o da camada), com um escolhido ou com vários: esse o mestre não escolheu.
+ * cadeado (o dele ou o da camada), com um escolhido ou com vários: esse o mestre não escolheu. A água de uma forma trancada do relevo
+ * também fica, mesmo escolhida sozinha: o cadeado é o da forma.
  */
 export function separarOsTravados(map: MapData, selecao: SelectionSet): OQueSai {
-  const { soltos, travados } = selecao.length < 2 ? { soltos: selecao, travados: [] } : separar(map, selecao)
+  const { soltos: semCadeado, travados: comCadeado } = selecao.length < 2 ? { soltos: selecao, travados: [] } : separar(map, selecao)
+  const doRelevo = semCadeado.filter(({ kind, id }) => kind === 'agua' && aguaTrancada(map, id))
+  const soltos = doRelevo.length === 0 ? semCadeado : semCadeado.filter((item) => !doRelevo.includes(item))
+  const travados = [...comCadeado, ...doRelevo]
   const emCima = selecaoComOsDeCima(map, soltos).slice(soltos.length)
   if (emCima.length === 0) return { apagar: soltos, comOsDeCima: soltos, ficam: travados.length }
   const camadas = contextoDeCamadas(map)

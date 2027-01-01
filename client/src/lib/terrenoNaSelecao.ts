@@ -14,6 +14,7 @@
  */
 import type { Agua, BarrancoDoMapa, CamadaId, ConcealZone, MapData, Pin, RegionPoint, RiscoDeBarranco, TracoDeAreia } from '../types/map'
 import type { Selection } from '../types/tools'
+import { aguaTrancada } from '../regras/relevo/aguaTrancada'
 import { bancosMovidos } from './agua/bancos'
 import { moverForma } from './agua/bolinhas'
 import { aguaNoPonto, caixaDaAgua } from './agua/forma'
@@ -46,6 +47,9 @@ export function riscosDoPiso(barranco: BarrancoDoMapa | undefined, piso: number)
 
 /** O mar da cidade (P46): as casas e as ruas dela estão nele. O laço não o pega e arrasto nenhum o leva, senão a cidade ficava dentro d'água. */
 export const ehOMarDaCidade = (map: Pick<MapData, 'cidade'>, id: string): boolean => map.cidade?.mar?.agua === id
+
+/** A água que o laço não pega e o arrasto do conjunto não leva: o mar da cidade e a da forma trancada do relevo. */
+export const aguaPresaNoLugar = (map: Pick<MapData, 'cidade' | 'alturas'>, id: string): boolean => ehOMarDaCidade(map, id) || aguaTrancada(map, id)
 
 /** A caixa da água em px de mundo, no formato das caixas da seleção. */
 export function caixaDaAguaNaSelecao(agua: Agua, grid: number): { minX: number; minY: number; maxX: number; maxY: number } {

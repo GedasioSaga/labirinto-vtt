@@ -7,6 +7,7 @@ import { classeDoChao } from '../../regras/bordas/tabelas'
 import { DE_OUTRO } from '../../regras/caverna/gestos'
 import { vivosDe, type MalhaDoRelevo, type PonteNaMalha } from '../../regras/relevo/malha'
 import { AUTOMATICO, numeroDoMaterial } from '../../regras/relevo/medidas'
+import { comOEmVolta, temPosta } from '../../regras/relevo/plantasNaMalha'
 import { LADO_VIVO, cadaPedaco, type BlocosVivos } from '../../regras/relevo/vivos'
 import type { MapData } from '../../types/map'
 import type { AlturasDoPiso, MaterialDoRelevo, TrechoDePassagem } from '../../types/mapa/relevo'
@@ -70,11 +71,16 @@ export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe,
     parada = marcada
   }
   const perto = pertoDaPedra(M, daMalha)
+  const plantas = comOEmVolta(M)
   const pintar = (q: number): void => {
     const m = mat[q]
     const deOutro = reservas[q] === DE_OUTRO
     if (m !== AUTOMATICO) tinta[q] = m === daBase ? tintaDe(NA_BASE, m) : deOutro ? 0 : tintaDe(NO_CHAO, m)
-    if (m === AUTOMATICO && H[q] === 0 && perto[q] === 0) return
+    if (m === AUTOMATICO && H[q] === 0 && perto[q] === 0) {
+      // Longe da pedra nada nasce sozinho, e o que o mestre pôs ali nasce do chão que já está pintado.
+      if (plantas !== undefined && temPosta(plantas[q]) && reservas[q] === 0 && agua[q] === 0) mato[q] = pedraDoLugar(q % L, Math.floor(q / L))
+      return
+    }
     const material = m === AUTOMATICO ? pedraDoLugar(q % L, Math.floor(q / L)) : m
     rocha[q] = material
     if (reservas[q] === 0 && agua[q] === 0) mato[q] = material
@@ -85,7 +91,7 @@ export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe,
   const inteiras = (t: PonteNaMalha | TrechoDePassagem): { comeca: boolean; acaba: boolean } => ('comeca' in t ? { comeca: t.comeca, acaba: t.acaba } : { comeca: true, acaba: true })
   const lances = (trechos?.filter((t) => t.que === 'escada' || t.que === 'rampa') ?? M.passagens).map(({ que, a, b, largura, za, zb }): LanceParaPintar => ({ que: que === 'rampa' ? 'rampa' : 'escada', a, b, largura, za, zb }))
   const pontes = (trechos?.filter((t) => t.que === 'pedra' || t.que === 'corda') ?? M.pontes).map((p): PonteParaPintar => ({ id: p.id, que: p.que === 'corda' ? 'corda' : 'pedra', a: p.a, b: p.b, largura: p.largura, za: p.za, zb: p.zb, ...inteiras(p) }))
-  return { L, A, grade, H, tinta, rocha, beira, face, agua, parada, pass, mato, conhecido, lances, pontes, cara, nevoaDe, vivos: daMalha }
+  return { L, A, grade, H, tinta, rocha, beira, face, agua, parada, pass, mato, ...(plantas === undefined ? {} : { plantas }), conhecido, lances, pontes, cara, nevoaDe, vivos: daMalha }
 }
 
 /** Até onde da pedra em pé a cor dela ainda se vê no chão, em células. */

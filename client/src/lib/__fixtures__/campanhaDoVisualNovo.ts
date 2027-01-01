@@ -240,7 +240,7 @@ const RIO_SECRETO: Agua = { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0
 /** O RELEVO COM ALTURA: uma forma de cada, e o degrau que a Nara pisa. O resto fica longe dela. */
 const ALTURAS_DA_VILA: AlturasDoPiso = {
   grade: CASA,
-  proximo: 11,
+  proximo: 13,
   formas: [
     { id: '1', tipo: 'pincel', sobe: 1, celulas: manchaDe(6, 11, 3, 2) },
     { id: '2', tipo: 'montanha', x: 30, y: 9, raio: 6.5, altura: 8, andares: 2, irregular: 0.35, beira: 'emDegraus', material: 'neve', escadas: true, semente: 77 },
@@ -252,7 +252,15 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
     { id: '8', tipo: 'tinta', celulas: manchaDe(28, 27, 2, 1) },
     { id: '9', tipo: 'rio', agua: RIO_QUE_DESCE.id, linha: linhaDaAgua(RIO_QUE_DESCE, CASA), largura: 2 },
     { id: '10', tipo: 'rio', agua: RIO_SECRETO.id, linha: linhaDaAgua(RIO_SECRETO, CASA), largura: 1 },
+    // As que o mestre mexeu à mão depois de prontas: os andares dela com contorno próprio, e o penhasco que virou área.
+    {
+      id: '11', tipo: 'montanha', x: 16, y: 26, raio: 5, altura: 4, andares: 2, irregular: 0.2, beira: 'rochosa', escadas: false, semente: 12, trancada: true, plantas: { arvores: 0, mato: 0.4, pedras: 1 },
+      andaresDaMao: [{ voltas: [[[13, 23.5], [19, 23.5], [19, 28.5], [13, 28.5]]], altura: 2, meio: [16, 26, 5] }, { voltas: [[[14.5, 24.5], [18, 24.5], [18, 27.5], [14.5, 27.5]]], altura: 4, daMao: true }],
+    },
+    { id: '12', tipo: 'penhasco', linha: [[36, 28], [39, 28]], lado: 1, altura: 2, fundo: 4, beira: 'rochosa', area: [[[36, 28], [39, 28], [39, 29.5], [36, 29.5]]] },
   ],
+  // Em quadrados: as árvores que ele tirou uma por uma, e as que pôs.
+  plantasDaMao: { tira: { arvores: manchaDe(8, 13, 2, 1) }, poe: { pedras: manchaDe(10, 14, 1, 1) } },
   patamares: [{ h: 0, celulas: manchaDe(12, 9, 4, 4), sala: 'r_porao_da_vila' }, { h: 5, celulas: manchaDe(30, 26, 2, 2) }, { semRio: true, celulas: manchaDe(24, 26, 2, 2) }],
   base: 'terra',
   cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, arvores: 0, pedras: 0.7, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
@@ -261,7 +269,7 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
 const VULCAO_DO_ANDAR: MontanhaDoRelevo = {
   id: '2', tipo: 'montanha', x: 30, y: 20, raio: 7, altura: 6, andares: 3, irregular: 0.45, beira: 'rochosa', escadas: true, material: 'cinza', semente: 31,
   vulcao: {
-    cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'],
+    cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'], partesDaMao: ['agua_do_vulcao'], bocaDaMao: [[[28.5, 18.5], [31.5, 18.5], [31.5, 21.5], [28.5, 21.5]]],
     erupcao: { forca: 80, duracao: 20, intervalo: 60, desde: 1_767_000_000_000, corDaFumaca: '#333333', tempoDaMarca: 12, longe: false, dano: true, quantoDano: 5, umaVez: true },
   },
 }
@@ -746,8 +754,8 @@ export function cenaTorta(): Record<string, unknown> {
     alturas: [
       7,
       {
-        ...ALTURAS_DA_VILA, grade: -3, proximo: 'muitos', base: 'queijo', cara: { sombra: 9, beiraClara: 'forte', nevoa: -1, neveAcimaDe: 99, veLonge: 'sim', corDaPedra: 'marrom' },
-        formas: [{ id: '20', tipo: 'nuvem' }, { ...ALTURAS_DA_VILA.formas[1], altura: 900, beira: 'mole', material: 'queijo', semente: 'sorte' }, { ...ALTURAS_DA_VILA.formas[0], id: '2' }, { ...ALTURAS_DA_VILA.formas[0], celulas: { i: 0, j: 0, w: 1, p: '!' } }],
+        ...ALTURAS_DA_VILA, grade: -3, proximo: 'muitos', base: 'queijo', cara: { sombra: 9, beiraClara: 'forte', nevoa: -1, neveAcimaDe: 99, veLonge: 'sim', corDaPedra: 'marrom' }, plantasDaMao: { tira: { arvores: 'todas' }, poe: 7 },
+        formas: [{ id: '20', tipo: 'nuvem' }, { ...ALTURAS_DA_VILA.formas[1], altura: 900, trancada: 'sim', plantas: { mato: 'muito' }, andaresDaMao: [{ voltas: 'redonda' }], beira: 'mole', material: 'queijo', semente: 'sorte' }, { ...ALTURAS_DA_VILA.formas[0], id: '2' }, { ...ALTURAS_DA_VILA.formas[0], celulas: { i: 0, j: 0, w: 1, p: '!' } }],
         patamares: [{ h: 1 }],
       },
       { ...ALTURAS_DO_ANDAR, piso: 0 },

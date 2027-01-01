@@ -16,7 +16,7 @@ export interface BlocosVivos extends MedidaDaMalha {
   readonly vivo: Uint8Array
 }
 
-type Lista = Uint8Array | Int8Array | Int16Array
+type Lista = Uint8Array | Int8Array | Int16Array | Uint16Array
 
 function semNenhum({ L, A }: MedidaDaMalha): BlocosVivos {
   const [colunas, linhas] = [Math.ceil(L / LADO_VIVO), Math.ceil(A / LADO_VIVO)]
