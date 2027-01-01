@@ -25,11 +25,20 @@
 .lb-mundo-espera[data-visivel] i { animation: lb-mundo-girar 620ms linear infinite; }
 @keyframes lb-mundo-girar { to { rotate: 1turn; } }
 .lb-mundo-viagem {
-  position: absolute; left: 50%; top: 104px; translate: -50% 0; width: max-content; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; padding: 7px 8px 7px 14px;
+  position: absolute; left: 50%; top: 104px; translate: -50% 0; width: max-content; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; padding: 7px 46px 7px 14px;
   max-width: calc(100% - var(--lb-livroesq-espaco, 0px) - var(--lb-coldir-espaco, 0px) - 24px); transition: opacity 140ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .lb-mundo-viagem p { margin: 0; }
+.lb-mundo-viagem__porque { flex-basis: 100%; font-size: 12.5px; line-height: 1.4; color: var(--lb-color-parchment-dim); }
+.lb-mundo-viagem__veiculo { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.lb-mundo-viagem__veiculo label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+.lb-mundo-viagem__andar { display: flex; gap: 8px; }
+.lb-mundo-viagem__veiculo input { width: 76px; }
 .lb-mundo-viagem .gr-seg { flex-wrap: wrap; }
+/* Cada jeito mostra os dias inteiros: sem lugar, a fileira quebra. */
+.lb-mundo-viagem .gr-seg__op { flex: 1 0 auto; }
+/* O X fica no canto, e não sozinho na linha de baixo. */
+.lb-mundo-viagem > .lb-mundo-icone { position: absolute; top: 7px; right: 8px; }
 @starting-style { .lb-mundo-viagem { opacity: 0; transform: translateY(-4px); } }
 .lb-mundo-editor { position: absolute; z-index: 2; display: flex; translate: -50% -50%; border-radius: 8px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.44), 0 20px 46px rgba(0, 0, 0, 0.55); }
 .lb-mundo-editor .gr-entrada { width: 230px; min-height: 38px; font-family: var(--lb-font-display); font-size: 17px; text-align: center; border-color: var(--lb-color-brass); border-radius: 8px 0 0 8px; background: #17130e; }
@@ -100,6 +109,12 @@
 .lb-mundo-tema:active { transform: scale(0.96); }
 .lb-mundo-tema[aria-pressed='true'] { color: #1c1608; font-weight: 600; background: linear-gradient(180deg, #f6cb84, #e0a44a); border-color: transparent; }
 .lb-mundo-cor-livre { width: 52px; height: 28px; padding: 2px; background: none; border: 1px solid var(--lb-color-line-strong); border-radius: 7px; cursor: pointer; }
+/* O mestre olha o mundo por cima da cena: a janela inteira, com a barra no alto. Ela nasce dentro do alto do editor, que deixa o clique passar: sem o `auto`
+   nenhum botão daqui responde ao mouse. */
+.lb-mundo-semsair { pointer-events: auto; position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #0c0c0e; color: inherit; }
+.lb-mundo-semsair__alto { position: absolute; left: 50%; top: 12px; translate: -50% 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; max-width: calc(100vw - 24px); }
+.lb-mundo-semsair__alto .gr-campo { flex-direction: row; align-items: center; margin: 0; }
+.lb-mundo-semsair__alto .gr-liga { width: auto; gap: 10px; }
 .lb-mundo-lugar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; pointer-events: auto; width: fit-content; }
 
 .lb-mundo-ferr:focus-visible, .lb-mundo-ficha:focus-visible, .lb-mundo-icone:focus-visible, .lb-mundo-quadro:focus-visible, .lb-mundo-tema:focus-visible, .lb-mundo-elo:focus-visible, .lb-mundo-editor button:focus-visible { outline: 2px solid var(--lb-color-brass); outline-offset: 1px; }

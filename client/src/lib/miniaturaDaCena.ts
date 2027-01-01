@@ -10,6 +10,7 @@ import { aguaDoFundo } from './agua/areiaDoFundo'
 import { caixaDaAgua } from './agua/forma'
 import { pieceBounds } from './floorSdf'
 import { mapForImageExport } from './mapImageExport'
+import { MINIATURA_ALTURA_PX, MINIATURA_LARGURA_PX, QUALIDADE_DO_WEBP } from './medidasDaMiniatura'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { caixaDoCaminho } from './texturas'
 
@@ -25,19 +26,12 @@ import { caixaDoCaminho } from './texturas'
 /** Pinta a miniatura de uma cena; `null` = nada desenhado nela (a lista mostra o ícone). */
 export type FabricanteDeMiniatura = (cena: MapData) => Promise<Blob | null>
 
-/** A imagem guardada: 4:3, a caixa da linha da lista (`.lb-cenas__mini`, 40 × 30). */
-export const MINIATURA_LARGURA_PX = 256
-export const MINIATURA_ALTURA_PX = 192
-/** O canvas desenha no dobro e a redução faz o serrilhado sumir (fio de parede de 1 px some num corte direto). */
-export const MINIATURA_SUPERAMOSTRA = 2
+export { MINIATURA_ALTURA_PX, MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTRA } from './medidasDaMiniatura'
 /**
  * Mudou o desenho da miniatura (outro enquadramento, outra camada)? Sobe o
  * número: as guardadas com o antigo deixam de valer e são refeitas.
  */
 export const VERSAO_DA_MINIATURA = 2
-
-/** WebP com perda leve: ~10-20 KB por cena, sem mancha visível no tamanho mostrado. */
-const QUALIDADE_DO_WEBP = 0.86
 
 /** Folga em volta do conteúdo, em fração do lado maior da caixa: o desenho não encosta na borda. */
 const MARGEM_DO_CONTEUDO = 0.06
@@ -264,6 +258,9 @@ function assinaturaDoCampo(valor: unknown): string {
   return assinatura
 }
 
+/** Do mapa do mundo, só o que a folha pequena pinta: andar com o grupo, revelar chão e trocar nome não a refazem. */
+const oQueOMundoMostra = ({ semente, escolhas, gestos, reinos, soltos, estilo, ligas }: NonNullable<MapData['mundo']>): string => [semente, escolhas, gestos ?? null, reinos ?? null, soltos ?? null, estilo, ligas ?? null].map(assinaturaDoCampo).join(',')
+
 /**
  * A assinatura do que a miniatura desenha: o mapa inteiro sem as fichas (a
  * ficha que anda não refaz a imagem), mais a versão do desenho. Mesma
@@ -278,7 +275,7 @@ export function assinaturaDaMiniatura(map: MapData): string {
   const partes: string[] = []
   for (const [chave, valor] of Object.entries(map)) {
     if (chave === 'tokens' || valor === undefined) continue
-    partes.push(`${chave}=${assinaturaDoCampo(valor)}`)
+    partes.push(`${chave}=${chave === 'mundo' && map.mundo ? oQueOMundoMostra(map.mundo) : assinaturaDoCampo(valor)}`)
   }
   const texto = partes.join('|')
   const assinatura = `v${VERSAO_DA_MINIATURA}-${texto.length.toString(36)}-${hash53(texto)}`

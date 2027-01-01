@@ -27,6 +27,7 @@ import { EscolhaDaForma, type FormaAMais } from './formaDoTraco/EscolhaDaForma'
 import { FORMAS } from './formaDoTraco/dicas'
 import type { FormaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
 import { MovidaPor } from './aoAcionar/MovidaPor'
+import { EditarNaCidade } from './construtor/agua/EditarNaCidade'
 import { MatoDaBeiraControls } from './bordas/MatoDaBeiraControls'
 import { umPassoPorEscolha } from './umPassoPorEscolha'
 
@@ -196,7 +197,8 @@ function Medidas(props: {
           rotulo="Largura do rio"
           valor={props.largura}
           min={LARGURA_DO_RIO.min}
-          max={LARGURA_DO_RIO.max}
+          // O rio feito no Construtor pode ser mais largo: a régua vai até onde ele está.
+          max={Math.max(LARGURA_DO_RIO.max, props.largura)}
           passo={0.25}
           texto={casas(props.largura)}
           onChange={props.onLargura}
@@ -483,6 +485,7 @@ function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) 
     <section className="lb-section" aria-label={`Água escolhida: ${nome}`}>
       <h2 className="lb-eyebrow">{nome}</h2>
       <MovidaPor alvo={{ tipo: 'agua', id: agua.id }} />
+      <EditarNaCidade peca={{ peca: agua.id }} />
       <MexerNaForma agua={agua} />
       {agua.tipo !== 'rio' && (
         <div className="lb-field">

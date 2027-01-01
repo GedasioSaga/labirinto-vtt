@@ -5,16 +5,20 @@
 import { comprimento, entre, type Caixa, type Ponto } from '../../regras/cidade/contas'
 import { encaixe } from '../../regras/construtor/casas'
 import { PREDIOS } from '../../regras/construtor/catalogo'
+import { ehTerra } from '../../regras/construtor/costa'
 import type { TabelaComPontos } from '../../regras/construtor/gestos'
-import { alcasDe, casaPeloLado, oQueImpede, queOCliquePega, temPontos, type Alca, type EscolhaNoMapa, type LadoDaCasa } from '../../regras/construtor/naTela'
+import type { PecaNoMuro } from '../../regras/construtor/muroNaMao'
+import { alcasDe, casaPeloLado, ehMarComTerra, oQueImpede, queOCliquePega, temPontos, type Alca, type EscolhaNoMapa, type LadoDaCasa } from '../../regras/construtor/naTela'
 import type { QuarteiraoVisto } from '../../regras/construtor/olhar'
 import { ehDoLugar, ehMoinhoDoLugar } from '../../regras/construtor/pegarDoLugar'
 import type { Casa, Escolhido } from '../../regras/construtor/tipos'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
+import { puxarACosta } from '../../stores/construtor/costaNaMao'
 import { fazerNoConstrutor, selecaoQueExiste } from '../../stores/construtor/fazerNoConstrutor'
 import { moverNpc, npcDoMapa, npcEm, porNpcAqui, rodaDoNpc } from '../../stores/construtor/genteDaTela'
-import { avisar, concluirTraco, girarOEscolhido, levarOEscolhido, mudarTamanho, olharDeAgora, porOQueEstaNaMao, tamanhosDa } from '../../stores/construtor/gestosDaTela'
+import { avisar, concluirTraco, girarOEscolhido, levarOEscolhido, moverOEscolhido, mudarTamanho, olharDeAgora, pecaDaAgua, porOQueEstaNaMao, tamanhosDa } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor, type FormaDoTraco } from '../../stores/construtor/maoDoConstrutor'
+import { levarAPeca, pecasDoMuro, porAqui, tirarAPeca, tirarAqui } from '../../stores/construtor/muroNaTela'
 
 export interface PontoDoMouse {
   readonly x: number
@@ -44,6 +48,8 @@ export type Acao =
   | (Comeco & { readonly tipo: 'npc'; readonly id: string; readonly saiuDe: Ponto; em: Ponto })
   | (Comeco & { readonly tipo: 'mover'; readonly alvo: Escolhido | null; ja: boolean })
   | (Comeco & { readonly tipo: 'lado'; readonly id: number; readonly lado: LadoDaCasa })
+  /** A torre, o portão ou o canhão correndo pelo muro; `em` = onde o mouse está. */
+  | (Comeco & { readonly tipo: 'noMuro'; readonly id: number; readonly peca: PecaNoMuro; em: Ponto })
   | (Comeco & { readonly tipo: 'tam'; readonly id: number; tam: number | null })
   | (Comeco & { readonly tipo: 'ponto'; readonly tabela: TabelaComPontos; readonly id: number; readonly k: number; readonly novo: boolean; readonly comecou: Ponto; para: Ponto })
   | (Comeco & { readonly tipo: 'girar'; readonly meio: Ponto; readonly rumo: number; readonly emGrupo: boolean; giro: number })
@@ -52,6 +58,8 @@ export type Acao =
 const TREMIDA = 5
 /** Alcance de uma alça, em pixels, e quanto as de cima ganham das outras. */
 const [DEDO, PREFERE] = [12, 3]
+/** A torre da quina fica em cima do ponto de puxar: o ponto ganha. */
+const DEPOIS_DO_PONTO = 5
 /** Quantos pixels o clique erra. */
 const FOLGA = 5
 const VOLTA_INTEIRA = Math.PI * 2
@@ -79,9 +87,10 @@ const mesmo = (a: Escolhido, b: Escolhido): boolean => a.tabela === b.tabela && 
 
 /** A forma da gaveta aberta, ou `null` quando o clique é de escolher. */
 export function formaDaMao(): FormaDoTraco | null {
-  const { gaveta, pedido, ruas, zonas, verde, chao, apagar, gente } = mao()
+  const { gaveta, pedido, ruas, zonas, verde, chao, apagar, gente, agua } = mao()
   if (pedido !== null || gaveta === 'selecionar' || gaveta === 'predios' || gaveta === 'vistas') return null
   if (gaveta === 'gente') return gente.faz === 'poe' || gente.faz === 'tira' ? gente.forma : null
+  if (gaveta === 'agua') return agua.forma[pecaDaAgua()]
   return { ruas, zonas, verde, chao, apagar }[gaveta].forma
 }
 
@@ -122,14 +131,18 @@ export class MaoNoMapa {
 
   alcas(): readonly Alca[] {
     const olhar = olharDeAgora()
-    return olhar === null || mao().zonas.zona !== 0 || soCasas() ? [] : alcasDe(olhar, selecaoQueExiste(), this.tela.px(), this.tela.livre())
+    if (olhar === null || mao().zonas.zona !== 0 || soCasas()) return []
+    const itens = selecaoQueExiste()
+    const muro = itens.length === 1 && itens[0].tabela === 'muros' ? olhar.pega('muros', itens[0].id) : null
+    const noMuro = muro === null || muro.trancada === true ? [] : pecasDoMuro(muro).map((peca): Alca => ({ tipo: 'noMuro', x: peca.x, y: peca.y, peca }))
+    return [...noMuro, ...alcasDe(olhar, itens, this.tela.px(), this.tela.livre())]
   }
   private alcaEm(p: PontoDoMouse): Alca | null {
     let melhor: { readonly alca: Alca; readonly d: number } | null = null
     for (const alca of this.alcas()) {
       // Com a rua na mão, a ponta serve para continuar outra rua dali; puxar a ponta é com Selecionar.
       if (alca.tipo === 'ponto' && alca.ponta && mao().gaveta === 'ruas') continue
-      const d = this.emPixels(alca, p) + (alca.tipo === 'novo' ? PREFERE : alca.tipo === 'girar' || alca.tipo === 'mover' ? -PREFERE : 0)
+      const d = this.emPixels(alca, p) + (alca.tipo === 'noMuro' ? DEPOIS_DO_PONTO : alca.tipo === 'novo' ? PREFERE : alca.tipo === 'girar' || alca.tipo === 'mover' ? -PREFERE : 0)
       if (d < DEDO && (melhor === null || d < melhor.d)) melhor = { alca, d }
     }
     return melhor?.alca ?? null
@@ -154,11 +167,12 @@ export class MaoNoMapa {
       useMaoDoConstrutor.setState({ clicou: [p.x, p.y] })
       return porNpcAqui([p.x, p.y])
     }
-    const alvo = olharDeAgora()?.alvoEm(p.x, p.y, this.folga()) ?? null
+    const olhar = olharDeAgora()
+    const alvo = olhar?.alvoEm(p.x, p.y, this.folga()) ?? null
     const ja = alvo !== null && selecaoQueExiste().some((s) => mesmo(s, alvo))
     // Rua, praça e água só andam depois de escolhidas: ninguém arrasta uma rua sem querer. O bairro anda pela alça dele.
-    // A árvore que nasceu sozinha também: na mata cerrada, arrastar é escolher várias. O moinho é um só, e anda na hora.
-    const leva = alvo !== null && !p.shift && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && (!ehDoLugar(alvo.id) || ehMoinhoDoLugar(alvo.id)))) && alvo.tabela !== 'zonas' && !soCasas()
+    // A árvore que nasceu sozinha também: na mata cerrada, arrastar é escolher várias. O moinho é um só, e anda na hora. O mar com terra não anda.
+    const leva = alvo !== null && olhar !== null && !p.shift && !ehMarComTerra(olhar, alvo) && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && (!ehDoLugar(alvo.id) || ehMoinhoDoLugar(alvo.id)))) && alvo.tabela !== 'zonas' && !soCasas()
     this.acao = leva ? { tipo: 'mover', de: p, alvo, ja, andou: false } : { tipo: 'caixa', de: p, andou: false }
     return undefined
   }
@@ -170,6 +184,7 @@ export class MaoNoMapa {
     else if (alca.tipo === 'mover') this.acao = { ...comum, tipo: 'mover', alvo: item, ja: true }
     else if (alca.tipo === 'lado') this.acao = { ...comum, tipo: 'lado', id: item.id, lado: alca.lado }
     else if (alca.tipo === 'tam') this.acao = { ...comum, tipo: 'tam', id: item.id, tam: null }
+    else if (alca.tipo === 'noMuro') this.acao = { ...comum, tipo: 'noMuro', id: item.id, peca: alca.peca, em: [alca.x, alca.y] }
     else if ((alca.tipo === 'ponto' || alca.tipo === 'novo') && temPontos(item.tabela)) this.acao = { ...comum, tipo: 'ponto', tabela: item.tabela, id: item.id, k: alca.k, novo: alca.tipo === 'novo', comecou: [alca.x, alca.y], para: [alca.x, alca.y] }
   }
 
@@ -186,6 +201,7 @@ export class MaoNoMapa {
       const livre = Math.atan2(p.y - acao.meio[1], p.x - acao.meio[0]) - acao.rumo
       acao.giro = p.alt ? livre : Math.round(livre / PASSO_DO_GIRO) * PASSO_DO_GIRO
     } else if (!acao.andou) return undefined
+    else if (acao.tipo === 'noMuro') acao.em = [p.x, p.y]
     else if (acao.tipo === 'npc') acao.em = [acao.saiuDe[0] + p.x - acao.de.x, acao.saiuDe[1] + p.y - acao.de.y]
     else if (acao.tipo === 'lado') {
       const casa = olharDeAgora()?.pega('casas', acao.id) ?? null
@@ -226,6 +242,11 @@ export class MaoNoMapa {
     if (acao.tipo === 'traco') return !acao.andou && DE_ARRASTAR.has(acao.forma) ? this.escolher(p) : this.concluir(acao.forma, acao.pontos)
     if (acao.tipo === 'ponto') return this.soltarPonto(acao)
     if (acao.tipo === 'girar') return acao.giro === 0 ? undefined : girarOEscolhido(acao.giro, acao.emGrupo ? acao.meio : undefined)
+    if (acao.tipo === 'noMuro') {
+      const muro = acao.andou ? (olharDeAgora()?.pega('muros', acao.id) ?? null) : null
+      useMaoDoConstrutor.setState({ clicou: [p.x, p.y] })
+      return muro === null ? undefined : levarAPeca(muro, acao.peca, [p.x, p.y])
+    }
     if (acao.tipo === 'npc') return acao.andou ? moverNpc(acao.id, acao.em) : useConstrutorStore.getState().escolherNpc(acao.id)
     if (!acao.andou) return this.escolher(p)
     if (acao.tipo === 'lado') {
@@ -244,7 +265,7 @@ export class MaoNoMapa {
       // O encaixe desta tela tem alcance menor que o da store: a casa vai para onde ela foi vista.
       return fazerNoConstrutor({ tipo: 'moverCasa', id: selecaoQueExiste()[0].id, em: [x, y], giro, solta: true })
     }
-    return fazerNoConstrutor({ tipo: 'mover', selecao: selecaoQueExiste(), dx: p.x - acao.de.x, dy: p.y - acao.de.y })
+    return moverOEscolhido(p.x - acao.de.x, p.y - acao.de.y)
   }
 
   private escolherNaCaixa(de: PontoDoMouse, p: PontoDoMouse): void {
@@ -376,14 +397,26 @@ export class MaoNoMapa {
     useMaoDoConstrutor.setState({ clicou: para })
     // Um clique parado não muda nada que se veja: gastar um Ctrl+Z com ele confunde.
     if (!andou) return
-    if (novo) fazerNoConstrutor({ tipo: 'porPonto', tabela, id, k, em: para })
+    const agua = tabela === 'aguas' ? (olharDeAgora()?.pega('aguas', id) ?? null) : null
+    if (agua !== null && ehTerra(agua)) puxarACosta(agua, novo ? [...agua.p.slice(0, k), para, ...agua.p.slice(k)] : agua.p.map((v, i) => (i === k ? para : v)), k, para)
+    else if (novo) fazerNoConstrutor({ tipo: 'porPonto', tabela, id, k, em: para })
     else fazerNoConstrutor({ tipo: 'puxarPonto', tabela, id, k, em: para })
   }
   /** Dois cliques num ponto, ou o botão direito nele, tiram ele. Devolve se havia ponto ali. */
   private tirarOPonto(p: PontoDoMouse): boolean {
     const alca = mao().pedido === null && this.acao === null ? this.alcaEm(p) : null
     const [item] = selecaoQueExiste()
+    if (alca?.tipo === 'noMuro') {
+      const muro = olharDeAgora()?.pega('muros', item.id) ?? null
+      if (muro !== null) tirarAPeca(muro, alca.peca)
+      return true
+    }
     if (alca?.tipo !== 'ponto' || !temPontos(item.tabela)) return false
+    const agua = item.tabela === 'aguas' ? (olharDeAgora()?.pega('aguas', item.id) ?? null) : null
+    if (agua !== null && ehTerra(agua)) {
+      puxarACosta(agua, agua.p.filter((_, i) => i !== alca.k), alca.k, agua.p[alca.k])
+      return true
+    }
     fazerNoConstrutor({ tipo: 'tirarPonto', tabela: item.tabela, id: item.id, k: alca.k })
     return true
   }
@@ -403,6 +436,11 @@ export class MaoNoMapa {
     if (pedido.tipo === 'mover') {
       pedir(null)
       return levarOEscolhido(em)
+    }
+    if (pedido.tipo === 'noMuro') {
+      const muro = olharDeAgora()?.pega('muros', pedido.id) ?? null
+      if (muro === null) return pedir(null)
+      return pedido.faz === 'por' ? porAqui(muro, pedido.oQue, em) : tirarAqui(muro, pedido.oQue, em)
     }
     if (pedido.tipo === 'moverNpc') {
       pedir(null)

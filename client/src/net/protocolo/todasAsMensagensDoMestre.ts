@@ -53,7 +53,7 @@ import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { FundoDaViagemHostMessage } from '../protocoloDaViagem'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
-import type { MundoHostMessage } from '../protocoloDoMundo'
+import type { MundoConsultaHostMessage, MundoHostMessage } from '../protocoloDoMundo'
 import type { EcoLugarHostMessage } from '../protocoloDoEco'
 import type { RaioHostMessage } from '../protocoloDoRaio'
 import type { AvistamentoHostMessage } from '../protocoloDoAvistamento'
@@ -326,6 +326,7 @@ export type HostMessage =
   | FundoHostMessage
   // O MAPA DO MUNDO: a folha cortada no que o grupo conhece (`protocoloDoMundo.ts`).
   | MundoHostMessage
+  | MundoConsultaHostMessage
   // ECO DO MECANISMO: onde algo pesado se moveu, só a quem o tem na luz (`protocoloDoEco.ts`).
   | EcoLugarHostMessage
   // RAIO DA ATMOSFERA: onde ele cai, só a quem vê o lugar (`protocoloDoRaio.ts`).

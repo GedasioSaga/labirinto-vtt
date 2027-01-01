@@ -7,7 +7,7 @@ import { SEMENTE_MAXIMA, lerFeitoPeloMestre, type FeitoPeloMestre } from './leit
 const MARCA = 'mao='
 const MINUTOS_DO_DIA = 24 * 60
 /** O que vai no código do fim. Pino, brasão e cidade guardada ficam: são desta campanha, e não do mundo. */
-const DO_MESTRE = ['gestos', 'nomes', 'reinos', 'pecas', 'segredos', 'notas', 'conhecido', 'grupo', 'ligas', 'faixa', 'ritmo'] as const // `as const`: trava os nomes dos campos, não afrouxa tipo
+const DO_MESTRE = ['gestos', 'soltos', 'nomes', 'reinos', 'pecas', 'segredos', 'notas', 'conhecido', 'grupo', 'ligas', 'faixa', 'ritmo'] as const // `as const`: trava os nomes dos campos, não afrouxa tipo
 
 export type ReceitaLida = { erro: string } | { erro?: undefined; semente: number; escolhas: EscolhasDoMundo; estilo: EstiloDoMundo | null; feito: FeitoPeloMestre }
 
@@ -44,6 +44,8 @@ const vazio = (v: unknown): boolean => v === null || v === undefined || v === 0 
 export function guardar(cena: MundoDaCena): string {
   const linha = receitaEmTexto(cena), resto: Record<string, unknown> = {}
   for (const id of DO_MESTRE) if (!vazio(cena[id])) resto[id] = cena[id]
+  // A lista vazia também é dele: quer dizer que ele tirou todos os navios e monstros.
+  if (cena.soltos) resto.soltos = cena.soltos
   // O tempo de viagem vai em dias, a medida que a receita sempre usou.
   if (cena.minutos) resto.dias = Math.round((cena.minutos / MINUTOS_DO_DIA) * 100) / 100
   if (vazio(resto)) return linha

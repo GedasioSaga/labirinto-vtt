@@ -22,6 +22,7 @@ import { pegarACidade } from '../../stores/pegarACidade'
 import { Escolha } from '../cidade/Escolha'
 import { JeitoDasPas } from '../cidade/CartaoDoMoinho'
 import { Toggle } from '../Toggle'
+import { FichaDaAgua, FichaDaObra, FichaDoMuro, type PecasDaFicha } from './agua/FichaDaAguaEDosMuros'
 import { Chapas, ESTILOS_NA_TELA, LOJAS_NA_LISTA, PLANTAS_NA_TELA, RUAS_NA_TELA, TORTAS, TRACADOS_NA_TELA } from './BarraDoConstrutor'
 import { MAIS_ANDARES } from './BarrinhaDoConstrutor'
 import { FichaDoNpc, OficiosQueFaltam } from './gente/NaTela'
@@ -70,6 +71,17 @@ function conteudo(olhar: Olhar, itens: readonly Escolhido[], quarteirao: readonl
   if (area !== null) return <DaArea key={id} area={area} />
   const planta = tabela === 'plantas' ? olhar.pega('plantas', id) : null
   if (planta !== null) return <DaPlanta key={id} planta={planta} />
+  const comum = <T extends ComNome & QueElaConhece>(de: T, r: { readonly nome?: string; readonly conhecida?: boolean }): PecasDaFicha => ({
+    cabeca: (titulo, frase, cor) => <Cabeca titulo={titulo} frase={frase} cor={cor} />,
+    nome: (rotulo) => <Nome rotulo={rotulo} valor={r.nome ?? ''} aoMudar={darNome(de, id)} />,
+    naVistaDela: (qual) => <NaVistaDela tabela={de} id={id} qual={qual} conhecida={r.conhecida} />,
+  })
+  const agua = tabela === 'aguas' ? olhar.pega('aguas', id) : null
+  if (agua !== null) return <FichaDaAgua key={id} olhar={olhar} agua={agua} {...comum('aguas', agua)} />
+  const obra = tabela === 'obras' ? olhar.pega('obras', id) : null
+  if (obra !== null) return <FichaDaObra key={id} obra={obra} {...comum('obras', obra)} />
+  const muro = tabela === 'muros' ? olhar.pega('muros', id) : null
+  if (muro !== null) return <FichaDoMuro key={id} muro={muro} {...comum('muros', muro)} />
   return <><Cabeca titulo={NOMES[tabela][0]} frase="Arraste para mover, ou puxe os pontos claros para mudar a forma." /><CopiarEApagar /></>
 }
 

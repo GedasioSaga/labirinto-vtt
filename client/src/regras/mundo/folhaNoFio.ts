@@ -6,11 +6,11 @@
  */
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../../lib/fio/validar'
 import type { PontoDoMundo } from '../../types/mapa/mundo'
-import { ALT, FINA, GROSSA, LARG } from './base'
+import { ALT, ESCALA_MAXIMA, FINA, GROSSA, LARG } from './base'
 import { BIOMAS } from './clima'
 import { LISTA_DE_ESTILOS, ligasDe } from './escolhas'
-import type { FolhaDaJogadora, LugarNaFolha, MarNaFolha, RegiaoNaFolha, ReinoNaFolha, RioNaFolha } from './folha'
-import { AS_PECAS, OS_TIPOS } from './leitura'
+import type { FolhaDaJogadora, LugarNaFolha, MarNaFolha, RegiaoNaFolha, ReinoNaFolha, RioNaFolha, SoltoNaFolha } from './folha'
+import { AS_PECAS, OS_SOLTOS, OS_TIPOS } from './leitura'
 import { TEMAS } from './reinos'
 import type { Disco } from './tipos'
 
@@ -113,6 +113,7 @@ const mar = objeto<MarNaFolha>(({ nome, x, y, folga, oceano }) => (ehTextoAte(no
 const disco = objeto<Disco>(({ x, y, r }) => (naFolha(x, y) && ehNumeroFinito(x) && ehNumeroFinito(y) && medida(r, LARG) ? { x, y, r } : null))
 const estrada = objeto<FolhaDaJogadora['estradas'][number]>(({ tipo, pts }) => (traco(pts) ? { tipo: tipo === 'real' ? 'real' : 'trilha', pts } : null))
 const canion = objeto<{ pts: number[]; largura: number }>(({ pts, largura }) => (traco(pts) && medida(largura, 200) ? { pts, largura } : null))
+const solto = objeto<SoltoNaFolha>(({ qual, x, y, escala }) => { const q = umDe(OS_SOLTOS, qual); return q && naFolha(x, y) && ehNumeroFinito(x) && ehNumeroFinito(y) && medida(escala, ESCALA_MAXIMA) ? { qual: q, x, y, escala } : null })
 const ponto = objeto<PontoDoMundo>(({ x, y }) => (naFolha(x, y) && ehNumeroFinito(x) && ehNumeroFinito(y) ? { x, y } : null))
 
 function lerEscrito(v: unknown): Escrito | null {
@@ -123,8 +124,10 @@ function lerEscrito(v: unknown): Escrito | null {
   const vulcoes = lista(v.vulcoes, TETO.lugares, disco), crateras = lista(v.crateras, TETO.lugares, disco), redemoinho = lista(v.redemoinho, TETO.lugares, disco), furacao = lista(v.furacao, TETO.lugares, disco)
   const estradas = lista(v.estradas, TETO.tracos, estrada), rotas = lista<number[]>(v.rotas, TETO.tracos, (p) => (traco(p) ? p : null))
   if (!reinos || !lugares || !rios || !serras || !regioes || !mares || !vulcoes || !crateras || !redemoinho || !furacao || !estradas || !rotas) return null
+  const soltos = v.soltos === undefined ? undefined : lista(v.soltos, TETO.lugares, solto)
+  if (soltos === null) return null
   const pecas: FolhaDaJogadora['pecas'] = {}
   for (const id of AS_PECAS) { const p = ponto(v.pecas[id]); if (p) pecas[id] = p }
   const desligadas = Object.fromEntries(Object.entries(ligas).filter((l): l is [string, boolean] => typeof l[1] === 'boolean'))
-  return { titulo, tamanho: v.tamanho === 'mundi' ? 'mundi' : 'continente', largura, latitudes: [latitudes[0], latitudes[1]], estilo, ligas: ligasDe(desligadas), pele, reinos, lugares, rios, serras, regioes, mares, vulcoes, crateras, redemoinho, furacao, canion: canion(v.canion), estradas, rotas, pecas }
+  return { titulo, tamanho: v.tamanho === 'mundi' ? 'mundi' : 'continente', largura, latitudes: [latitudes[0], latitudes[1]], estilo, ligas: ligasDe(desligadas), pele, reinos, lugares, rios, serras, regioes, mares, vulcoes, crateras, redemoinho, furacao, canion: canion(v.canion), estradas, rotas, ...(soltos && { soltos }), pecas }
 }

@@ -30,6 +30,8 @@ const MAIOR_QUARTEIRAO = 9000
 export const COLUNAS = 65536
 const FOLGA_DA_RUA = 0.25
 const FOLGA_DO_MURO = 0.6
+/** De perto, a margem ainda se pega a esta distância, em casas: a areia é larga, e a linha dela não se vê. */
+const PEGA_A_BEIRA = 1.2
 /** Cada casa de um lugar vazio, em quadrados de beira: o mesmo de `vaziosDoBairro`. */
 const BEIRA_DE_UMA_CASA = 12
 const SO_LINHAS = ['obras', 'muros', 'ruas'] as const // as const: cada uma é uma tabela de linha
@@ -103,7 +105,9 @@ export class Olhar {
     const caixa: Caixa = [x - folga, y - folga, x + folga, y + folga]
     const longe = (p: Planta): number => comprimento(p.x - x, p.y - y)
     // A do lugar só se pega quando aparece maior que o erro do dedo: de longe, o clique na mata é do bairro.
-    const planta = [...this.plantas.perto(caixa), ...this.lugar.perto(caixa).filter((p) => p.r >= folga)].filter((p) => longe(p) < Math.max(p.r, folga))
+    // O alcance do barco é uma roda em volta do casco: quem clica na tábua do píer quer o píer, e não o barco encostado.
+    const naObra = this.emCimaDeObra(x, y)
+    const planta = [...this.plantas.perto(caixa), ...this.lugar.perto(caixa).filter((p) => p.r >= folga)].filter((p) => longe(p) < Math.max(p.r, folga) && (!naObra || this.emCimaDeObra(p.x, p.y)))
       .sort((a, b) => Number(b.grupo === 'solta') - Number(a.grupo === 'solta') || longe(a) - longe(b)).at(0)
     if (planta?.grupo === 'solta') return { tabela: 'plantas', id: planta.id }
     const casa = this.casas.perto(caixa).find((c) => dentroDoContorno(cantosDaCasa(c), x, y))
@@ -119,10 +123,31 @@ export class Olhar {
     }
     const area = this.dados.tabelas.areas.find((a) => distanciaAoContorno(a.p, x, y) < 0)
     if (area !== undefined) return { tabela: 'areas', id: area.id }
+    const terra = this.beiraEm(x, y, Math.max(folga, PEGA_A_BEIRA))
+    if (terra !== null) return { tabela: 'aguas', id: terra }
     const agua = this.aguaEm(x, y)
     if (agua !== null && agua.faz !== 'terra') return { tabela: 'aguas', id: agua.id }
     const dono = this.donoDoChao(x, y)
     return dono === null ? null : { tabela: 'zonas', id: dono.id }
+  }
+
+  private emCimaDeObra(x: number, y: number): boolean {
+    return this.obras.perto([x, y, x, y]).some((s) => distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) < s.r)
+  }
+
+  /** A terra cuja beira passa aqui: a praia se pega pela margem, e o miolo dela continua sendo do bairro. */
+  private beiraEm(x: number, y: number, folga: number): number | null {
+    let melhor: { readonly id: number; readonly d: number } | null = null
+    for (const a of this.dados.tabelas.aguas) {
+      if (a.faz !== 'terra') continue
+      const d = Math.abs(distanciaAoContorno(tracoDaForma(a), x, y))
+      if (d < folga && (melhor === null || d < melhor.d)) melhor = { id: a.id, d }
+    }
+    return melhor?.id ?? null
+  }
+  /** A terra mais perto deste ponto, de qualquer distância. */
+  terraPertoDe([x, y]: Ponto): number | null {
+    return this.beiraEm(x, y, Infinity)
   }
 
   private aguaEm(x: number, y: number): Registros['aguas'] | null {
@@ -141,7 +166,8 @@ export class Olhar {
     const dentro = (x: number, y: number): boolean => x > caixa[0] && y > caixa[1] && x < caixa[2] && y < caixa[3]
     // O bairro que entrou inteiro leva o que nasceu nele: a casa de lá não precisa ser escolhida uma a uma.
     const bairros = new Set([...this.bairros.values()].filter(({ caixa: c }) => dentro(c[0], c[1]) && dentro(c[2], c[3])).map(({ zona }) => zona.id))
-    const { ruas, areas } = this.dados.tabelas
+    const { ruas, areas, aguas, obras, muros } = this.dados.tabelas
+    const inteiros = <T extends 'aguas' | 'obras' | 'muros'>(tabela: T, lista: readonly Registros[T][]): Escolhido[] => lista.filter((r) => r.trancada !== true && r.p.every(([x, y]) => dentro(x, y))).map(({ id }) => ({ tabela, id }))
     // As do lugar entram num canto com poucas: numa caixa sobre a mata, quem tira é o pincel do Verde.
     const doLugar = bairros.size > 0 ? [] : this.lugar.perto(caixa).filter((p) => dentro(p.x, p.y) && !ehMoinhoDoLugar(p.id))
     return [
@@ -150,6 +176,8 @@ export class Olhar {
       ...[...this.plantas.perto(caixa).filter((p) => dentro(p.x, p.y)), ...(doLugar.length > MUITAS_DO_LUGAR ? [] : doLugar)].map(({ id }): Escolhido => ({ tabela: 'plantas', id })),
       ...ruas.filter((r) => !bairros.has(r.da ?? 0) && r.p.every(([x, y]) => dentro(x, y))).map(({ id }): Escolhido => ({ tabela: 'ruas', id })),
       ...areas.filter((a) => a.p.every(([x, y]) => dentro(x, y))).map(({ id }): Escolhido => ({ tabela: 'areas', id })),
+      // A terra fica de fora: levar uma ilha é com ela sozinha na mão.
+      ...inteiros('aguas', aguas.filter((a) => a.faz !== 'terra')), ...inteiros('obras', obras), ...inteiros('muros', muros),
     ]
   }
 

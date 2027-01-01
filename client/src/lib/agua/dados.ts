@@ -73,7 +73,10 @@ export function corProntaDaLavaPelaCor(cor: string): CorProntaDaLava | null {
   return CORES_DA_LAVA.find((c) => c.cor === hex)?.id ?? null
 }
 
+/** A régua de sempre. */
 export const LARGURA_DO_RIO = { min: 0.5, max: 6, padrao: 2 } as const
+/** Até onde um rio do Construtor de cidade pode alargar, em casas. */
+export const TETO_DA_LARGURA_DO_RIO = 60
 export const AJUSTE_PADRAO = { velocidade: 45, ondas: 50, espuma: 60 } as const
 
 /** Teto de águas por mapa e de pontos por água: o arquivo torto não vira campo gigante. */
@@ -100,7 +103,7 @@ export function ehCorProntaDaAgua(id: string): id is CorProntaDaAgua {
 /** A largura do rio em casas, grampeada; ausente = 2. */
 export function larguraDoRio(agua: Pick<Agua, 'largura'>): number {
   const v = agua.largura ?? LARGURA_DO_RIO.padrao
-  return Math.min(LARGURA_DO_RIO.max, Math.max(LARGURA_DO_RIO.min, v))
+  return Math.min(TETO_DA_LARGURA_DO_RIO, Math.max(LARGURA_DO_RIO.min, v))
 }
 
 /** Os três ajustes, de 0 a 1. */
@@ -234,7 +237,7 @@ export function lerAgua(raw: unknown): Agua | null {
   // Só 'lava' vale; outro valor é água. O app antigo (0.5.68) ignora o campo: mostra água na cor da lava.
   if (r.liquido === 'lava') agua.liquido = 'lava'
   if (agua.liquido !== 'lava' && typeof r.corPronta === 'string' && CORES_DA_AGUA.some((c) => c.id === r.corPronta)) agua.corPronta = r.corPronta as CorProntaDaAgua
-  const largura = numeroEntre(r.largura, LARGURA_DO_RIO.min, LARGURA_DO_RIO.max)
+  const largura = numeroEntre(r.largura, LARGURA_DO_RIO.min, TETO_DA_LARGURA_DO_RIO)
   if (tipo === 'rio' && largura !== undefined) agua.largura = largura
   if (r.barra === true) agua.barra = true
   const velocidade = numeroEntre(r.velocidade, 0, 100)

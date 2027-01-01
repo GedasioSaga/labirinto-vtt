@@ -266,7 +266,7 @@ export const REGRAS_POR_TIPO: { readonly [K in SelectionKind]: RegraDoTipo<Entid
       com: (agua, fator, map) => {
         if (aguaPresaNoLugar(map, agua.id)) return agua
         if (agua.tipo !== 'rio') return aguaNoTamanho(agua, fator, map.grid)
-        const largura = escalado(larguraDoRio(agua), fator, LARGURA_DO_RIO.min, LARGURA_DO_RIO.max)
+        const largura = escalado(larguraDoRio(agua), fator, LARGURA_DO_RIO.min, Math.max(LARGURA_DO_RIO.max, larguraDoRio(agua)))
         return largura === larguraDoRio(agua) ? agua : { ...agua, largura }
       },
     },

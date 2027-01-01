@@ -97,6 +97,7 @@ const CHAT_TAB: { id: PanelTab; label: string } = { id: 'chat', label: 'Chat' }
 /** Tela antiga ou teste sem Lugares: listas vazias estáveis, sem objeto novo a cada render. */
 const NO_PINS: readonly Pin[] = []
 const NO_PLACES: readonly VisitedPlace[] = []
+const SEM_MUNDOS: NonNullable<PlayerPanelProps['mundos']> = []
 const NO_PLACE_NAMES: Readonly<Record<string, string>> = {}
 const IGNORE_POINT = (): void => {}
 const IGNORE_RENAME = (): void => {}
@@ -120,6 +121,8 @@ export function PlayerPanel({
   onToggleMeasure,
   batalha = false,
   noMundo = false,
+  mundos = SEM_MUNDOS,
+  onAbrirMundo,
   andou = 0,
   ferramenta = 'regua',
   onFerramenta,
@@ -739,9 +742,20 @@ export function PlayerPanel({
                   )}
                 </>
               )}
-              {(mapShare !== undefined || onStepAway !== undefined) && (
+              {(mapShare !== undefined || onStepAway !== undefined || mundos.length > 0) && (
                 <div className="pp-linhas">
                   {mapShare !== undefined && <PlayerMapShare {...mapShare} />}
+                  {mundos.map(({ lugar, rotulo }) => (
+                    <div key={lugar} className="pp-linha-acao">
+                      <IconeDoJogador nome="mapa" />
+                      <button type="button" className="pp-linha-acao__bt" aria-describedby={`${panelId}-mundo-${lugar}`} onClick={() => onAbrirMundo?.(lugar)}>
+                        {rotulo}
+                      </button>
+                      <span id={`${panelId}-mundo-${lugar}`} className="pp-linha-acao__sub">
+                        O que o grupo conhece, para olhar daqui.
+                      </span>
+                    </div>
+                  ))}
                   {onStepAway !== undefined && (
                     <div className="pp-linha-acao">
                       <IconeDoJogador nome="relogio" />

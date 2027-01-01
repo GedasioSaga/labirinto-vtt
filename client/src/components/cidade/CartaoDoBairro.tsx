@@ -23,6 +23,7 @@ import { CartaoDaMuralha, CartaoDaMuralhaNova } from './CartaoDaMuralha'
 import { CartaoDaPeca } from './CartaoDaPeca'
 import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
 import { CartaoDaAgua } from './CartaoDaAgua'
+import { CartaoDaAguaNaSeta } from './CartaoDaAguaNaSeta'
 import { CartaoDoCaisNovo } from './CartaoDoCais'
 import { CartaoDoMoinho } from './CartaoDoMoinho'
 import { CartaoDoMonumento, CartaoDoMonumentoNovo } from './CartaoDoMonumento'
@@ -124,6 +125,10 @@ function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
   if (escolhido?.tipo === 'muralha') {
     const muralha = cidade?.muralhas?.find((m) => m.id === escolhido.id)
     if (muralha !== undefined) return <CartaoDaMuralha muralha={muralha} />
+  }
+  if (escolhido?.tipo === 'agua') {
+    const agua = map.aguas?.find((a) => a.id === escolhido.id)
+    if (agua !== undefined) return <CartaoDaAguaNaSeta agua={agua} />
   }
   if (escolhido?.tipo === 'monumento') {
     const monumento = cidade?.monumentos?.find((m) => m.id === escolhido.id)

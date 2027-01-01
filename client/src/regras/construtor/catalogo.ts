@@ -31,7 +31,7 @@ export const RUAS: readonly TipoDeRua[] = [
   { id: 'asfalto', nome: 'Asfalto', largura: 5, chao: 'asfalto' },
 ]
 export const tipoDeRua = (id: string | undefined): TipoDeRua => RUAS.find((r) => r.id === id) ?? RUA_DE_PEDRA
-export const PONTES: readonly Opcao<TravessiaPedida>[] = [['auto', 'Automática'], ['madeira', 'Madeira'], ['pedra', 'Pedra'], ['castelo', 'Com torres'], ['nada', 'Sem ponte']]
+export const PONTES: readonly Opcao<TravessiaPedida>[] = [['auto', 'Sozinha'], ['madeira', 'Madeira'], ['pedra', 'Pedra'], ['casas', 'Com casas'], ['castelo', 'Com torres'], ['nada', 'Sem ponte']]
 export const CHAOS: readonly Opcao<ChaoDaRua>[] = [['terra-batida', 'Terra'], ['cascalho', 'Cascalho'], ['paralelepipedo', 'Pedra'], ['lajotas', 'Lajota'], ['asfalto', 'Asfalto']]
 
 /** Onde aquele ofício trabalha: num tipo de lote ou na plantação; `rua`: anda pela cidade o dia todo; `casa`: onde mora. */
@@ -265,6 +265,10 @@ export const OBRAS: Readonly<Record<FeitioDaObra, { readonly nome: string; reado
   pier: { nome: 'Píer', largura: 2.6, chao: 'terra-batida' },
   cais: { nome: 'Cais', largura: 5, chao: 'lajotas' },
 }
+
+/** De beira a beira, em casas: do riacho ao rio que é quase um braço de mar; e do píer estreito ao cais largo. */
+export const LARGURA_DA_AGUA = [1, 60] as const // as const: o menor e o maior
+export const LARGURA_DA_OBRA = [1.4, 14] as const // as const: o menor e o maior
 
 /** As vistas: a rampa de cor de cada uma, do pouco ao muito. O trabalho usa a cor do tipo de bairro. */
 export const VISTAS = {

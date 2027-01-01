@@ -8,6 +8,7 @@ import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, distanciaDaLinha
 import { MARCAS, MARCA_DA_PONTE, X, Y, cantosDaCasa, naPonte } from '../modelos'
 import type { ChaoDaRua } from '../ruas'
 import { trechosDasRuas, type CenaDaCidade } from '../terreno'
+import { funduraDeDentro, type Fundura } from './aguasDeDentro'
 import { aguaEm, ladoDaAgua, type CampoDoMar } from './campo'
 import { campoDaCena } from './campoDaCena'
 import { amostrar } from './curvas'
@@ -45,16 +46,19 @@ export interface RuaNaAgua {
   readonly travessia?: TravessiaDaRua
 }
 
-/** A obra da rua neste mar, com os trechos em px andados na linha; `undefined` = chão inteiro. */
-export function obraNoMar(campo: CampoDoMar, { linha, largura, feitio, travessia }: RuaNaAgua, grade: number): ObraDaRua | undefined {
+const funduraDe = (agua: CampoDoMar | Fundura): Fundura => (typeof agua === 'function' ? agua : (x, y) => aguaEm(agua, x, y))
+
+/** A obra da rua nesta água, com os trechos em px andados na linha; `undefined` = chão inteiro. */
+export function obraNoMar(agua: CampoDoMar | Fundura, { linha, largura, feitio, travessia }: RuaNaAgua, grade: number): ObraDaRua | undefined {
+  const fundura = funduraDe(agua)
   const emPx = (tipo: TipoDaObra, s0: number, s1: number): TrechoDaObra => [tipo, Math.round(s0 * grade * 10) / 10, Math.round(s1 * grade * 10) / 10]
   const doMestre = { ...(feitio === undefined ? {} : { feitio }), ...(travessia === undefined ? {} : { travessia }) }
   const total = medirLinha(linha).total
-  if (feitio === 'cais') return { feitio, trechos: [emPx('cais', 0, total)], mar: ladoDaAgua((x, y) => aguaEm(campo, x, y) > 0, linha, largura) }
+  if (feitio === 'cais') return { feitio, trechos: [emPx('cais', 0, total)], mar: ladoDaAgua((x, y) => fundura(x, y) > 0, linha, largura) }
   if (feitio === 'quebramar' || ehBeira(feitio)) return { feitio, trechos: [emPx(feitio, 0, total)] }
   const trechos: TrechoDaObra[] = []
   const por = (tipo: TipoDaObra, s0: number, s1: number): void => { if (s1 - s0 > 0.05) trechos.push(emPx(tipo, s0, s1)) }
-  for (const t of trechosNaAgua(campo, linha)) {
+  for (const t of trechosNaAgua(fundura, linha)) {
     const [s0, s1] = [Math.max(0, t.s0 - ENCONTRO), Math.min(total, t.s1 + ENCONTRO)]
     // Linha que começa ou acaba na água não leva a lugar nenhum: é um píer.
     if (t.abre || t.fecha) {
@@ -85,25 +89,37 @@ export interface ObrasDaCena {
   readonly sairam: number
 }
 
-/** Mede de novo o que cada rua é na água e põe as casas em cima das pontes. A rua que não mudou continua a mesma. Mapa sem mar: nada. */
-export function comAsObras(cena: CenaDaCidade, antes: CenaDaCidade = cena): ObrasDaCena {
-  const campo = campoDaCena(cena)
-  if (campo === null) return { cena, obras: [], nasceram: 0, sairam: 0 }
+const NENHUMA_MEXIDA: ReadonlySet<string> = new Set()
+/** O cais, o píer e o quebra-mar. Sem medir o rio, o píer posto nele ficava embaixo da água, e ninguém andava em cima. */
+const ehDaMargem = (obra: ObraDaRua | undefined): boolean => obra?.feitio !== undefined && !ehBeira(obra.feitio)
+/**
+ * Mede de novo o que cada rua é na água e põe as casas em cima das pontes. A rua que não mudou continua a mesma. Mapa sem água: nada.
+ * O rio, o canal e o lago (`aguasDeDentro`) só contam para a rua `mexidas`, para a que já tem ponte e para o cais, o píer e o quebra-mar, que
+ * o mestre põe na água que quiser: abrir o mapa não muda rua nenhuma.
+ */
+export function comAsObras(cena: CenaDaCidade, antes: CenaDaCidade = cena, mexidas = NENHUMA_MEXIDA): ObrasDaCena {
+  const [campo, deDentro] = [campoDaCena(cena), funduraDeDentro(cena)]
+  const noMar = campo === null ? null : funduraDe(campo)
+  const emTodas = deDentro === null ? noMar : noMar === null ? deDentro : (x: number, y: number): number => Math.max(noMar(x, y), deDentro(x, y))
+  if (emTodas === null) return { cena, obras: [], nasceram: 0, sairam: 0 }
   const eram = new Map(antes.ruas.map((r) => [r.id, r.obra]))
   const obras: (readonly [string, ObraDaRua | null])[] = []
   const ruas = cena.ruas.map((r) => {
-    const medida = obraNoMar(campo, { linha: r.linha, largura: r.largura, feitio: r.obra?.feitio, travessia: r.obra?.travessia }, cena.grade)
+    // O Caminho comum do mestre não guarda ponte no arquivo.
+    const agua = r.doMestre !== true && (mexidas.has(r.id) || ehDaMargem(r.obra) || travessiasDa(r.obra).length > 0) ? emTodas : noMar
+    if (agua === null) return r
+    const medida = obraNoMar(agua, { linha: r.linha, largura: r.largura, feitio: r.obra?.feitio, travessia: r.obra?.travessia }, cena.grade)
     const obra = medida === undefined || r.obra?.deAntes === undefined ? medida : { ...medida, deAntes: r.obra.deAntes }
     if (!mesmaObra(obra, eram.get(r.id))) obras.push([r.id, obra ?? null])
     if (mesmaObra(obra, r.obra)) return r
     const { obra: _velha, ...resto } = r
     return obra === undefined ? resto : { ...resto, obra }
   })
-  return { obras, ...comAsCasasDasPontes({ ...cena, ruas }, campo) }
+  return { obras, ...comAsCasasDasPontes({ ...cena, ruas }, emTodas) }
 }
 
 /** As casas em cima de cada ponte com casas, do bairro mais perto. A que já estava no lugar continua a mesma, e a que o mestre apagou não volta. */
-function comAsCasasDasPontes(cena: CenaDaCidade, campo: CampoDoMar): Omit<ObrasDaCena, 'obras'> {
+function comAsCasasDasPontes(cena: CenaDaCidade, agua: Fundura): Omit<ObrasDaCena, 'obras'> {
   const velhas = new Map(cena.casas.filter(naPonte).map((c) => [`${c[X]}|${c[Y]}`, c]))
   const pontes = cena.ruas.flatMap((r) => (r.obra === undefined || !r.obra.trechos.some(([tipo]) => tipo === 'casas') ? [] : pedacosEmCasas(r.linha, r.obra.trechos, cena.grade).flatMap(({ tipo, linha }) => (tipo === 'casas' ? [{ r, linha }] : []))))
   if ((velhas.size === 0 && pontes.length === 0) || cena.bairros.length === 0) return { cena, nasceram: 0, sairam: 0 }
@@ -117,7 +133,7 @@ function comAsCasasDasPontes(cena: CenaDaCidade, campo: CampoDoMar): Omit<ObrasD
       const P = cantosDaCasa(c)
       return !vizinhas.perto(caixaDosPontos(P, 0.2)).some((s) => distanciaDoRetangulo(P, s.a, s.b) < s.r)
     }
-    return casasDaPonte(campo, linha, r.largura, r.chave).filter(livre)
+    return casasDaPonte(agua, linha, r.largura, r.chave).filter(livre)
   }).map((c): CasaLeve => {
     const velha = velhas.get(`${c[X]}|${c[Y]}`)
     if (velha !== undefined) return velha
@@ -152,8 +168,9 @@ export function dizerDaTravessia(obra: ObraDaRua | undefined, grade: number): st
 }
 
 /** A casa em cima da ponte é uma casa leve comum, com a marca dela: conta na cidade e não abre. `n` e bairro são de quem chama. */
-export function casasDaPonte(campo: CampoDoMar, linha: readonly Ponto[], largura: number, chave: number): CasaLeve[] {
+export function casasDaPonte(agua: CampoDoMar | Fundura, linha: readonly Ponto[], largura: number, chave: number): CasaLeve[] {
   const medida = medirLinha(linha)
+  const fundura = funduraDe(agua)
   const casas: CasaLeve[] = []
   const afasta = largura / 2 + 0.25 + CASA_DA_PONTE / 2
   for (const lado of [1, -1]) {
@@ -187,7 +204,7 @@ export function casasDaPonte(campo: CampoDoMar, linha: readonly Ponto[], largura
       s += w + 0.15
       const { x, y, giro } = lugar
       // Casa que ficaria com o pé na terra disputaria o lugar com as do bairro.
-      const naAgua = cantosDoRetangulo(x, y, giro, w, CASA_DA_PONTE).every(([px, py]) => aguaEm(campo, px, py) > 0.4)
+      const naAgua = cantosDoRetangulo(x, y, giro, w, CASA_DA_PONTE).every(([px, py]) => fundura(px, py) > 0.4)
       const sorteada = Math.floor(q(2) * 6)
       const cor = sorteada === daVizinha ? (sorteada + 1) % 6 : sorteada
       daVizinha = cor

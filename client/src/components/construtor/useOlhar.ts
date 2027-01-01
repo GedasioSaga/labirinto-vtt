@@ -5,6 +5,7 @@ import { olharDe, type Olhar } from '../../regras/construtor/olhar'
 import { plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import type { Escolhido } from '../../regras/construtor/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
+import { daSetaNoConstrutor } from '../../stores/construtor/abrirNoConstrutor'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { acordarOConstrutor, dadosDoConstrutor, genteDoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
@@ -59,4 +60,21 @@ export function useCidadeAberta(): void {
     useMaoDoConstrutor.setState({ voltarAo: null })
     useConstrutorStore.getState().escolherQuarteirao(voltarAo)
   }, [parado, voltarAo])
+  // E quem mexeu na costa continua com a terra na mão.
+  const voltarATerra = useMaoDoConstrutor((s) => s.voltarATerra)
+  useEffect(() => {
+    const dados = dadosDoConstrutor(map)
+    if (!parado || voltarATerra === null || dados === null) return
+    useMaoDoConstrutor.setState({ voltarATerra: null })
+    const terra = olharDe(dados, plantasDoLugar(map.cidade, map)).terraPertoDe(voltarATerra)
+    if (terra !== null) useConstrutorStore.getState().escolher([{ tabela: 'aguas', id: terra }])
+  }, [map, parado, voltarATerra])
+  // E o que a Seta mandou abrir fica escolhido assim que a cidade é lida.
+  const daSeta = useMaoDoConstrutor((s) => s.daSeta)
+  useEffect(() => {
+    if (!parado || daSeta === null || dadosDoConstrutor(map) === null) return
+    useMaoDoConstrutor.setState({ daSeta: null })
+    const item = daSetaNoConstrutor(map, daSeta)
+    if (item !== null) useConstrutorStore.getState().escolher([item])
+  }, [map, parado, daSeta])
 }

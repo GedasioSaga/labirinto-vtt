@@ -8,6 +8,7 @@ import type { EscolhasDoMundo, GestoDoMundo } from '../../types/mapa/mundo'
 import type { Ruido, Sorte } from './base'
 import type { Disco, Serra } from './tipos'
 import { ALT, FINA, LARG, acaso, amostra, contornos, cortarCantos, criarRuido, distancias, entre, noTraco, repartir, sorte, suave } from './base'
+import { mudarPedacos, pedacos } from './pedacos'
 
 const MARGEM = 92
 
@@ -18,7 +19,6 @@ interface Golfo extends Braco { fundo: number }
 interface SerraDaPlaca { pts: number[]; largura: number; altura: number }
 interface Placa { cx: number; cy: number; R: number; espinha: Ponto[]; lobos: Bola[]; peninsulas: Braco[]; golfos: Golfo[]; serras: SerraDaPlaca[] }
 interface IlhaSolta { x: number; y: number; r: number; a: number; longa: number }
-export interface Pedaco { id: number; terra: boolean; area: number; borda: boolean; x: number; y: number }
 export interface Especiais { crateras: Disco[]; redemoinho: Disco[]; furacao: Disco[] }
 export interface Terreno { nota: Float32Array; serras: Serra[]; lugares: Especiais; ruido: Ruido; ruidoB: Ruido }
 
@@ -100,7 +100,7 @@ function daBorda(x: number, y: number, borda: string): number {
   return 1 - suave(MARGEM * 0.4, MARGEM * 3.4, Math.min(oeste, leste, norte, sul))
 }
 
-export function fazerTerreno(semente: number, e: EscolhasDoMundo, gestos: readonly GestoDoMundo[] = []): Terreno {
+export function fazerTerreno(semente: number, e: EscolhasDoMundo, gestos: readonly GestoDoMundo[] = [], limpa?: Float32Array): Terreno {
   const s = sorte(semente)
   const ruido = criarRuido(embaralhado(semente, 1)), ruidoB = criarRuido(embaralhado(semente, 2))
   const { w, h, passo } = FINA
@@ -212,6 +212,8 @@ export function fazerTerreno(semente: number, e: EscolhasDoMundo, gestos: readon
   })
 
   limparMiudezas(nota, e)
+  // As ilhas do sorteio andam antes do pincel: o que ele pintou por cima continua valendo.
+  mudarPedacos(nota, limpa, gestos, 'ilha')
 
   // 6. A mão do mestre, na ordem em que ele desenhou. O ruído é o do lugar: a costa nova sai com o mesmo recorte da antiga.
   const erguidas: Serra[] = [], tiradas = new Set<string>()
@@ -236,29 +238,6 @@ export function fazerTerreno(semente: number, e: EscolhasDoMundo, gestos: readon
   for (const r of erguidas) noTraco(r.pts, r.largura * 1.2, FINA, (i, d) => { nota[i] = Math.max(nota[i], (1 - d / (r.largura * 1.2)) * 0.34 + ruidoB.n((i % w) / 14, i / w / 14) * 0.08) })
   // A que ele tirou fica sem altura, no lugar dela na lista: o nível do mar já contou com ela, e a costa não se mexe.
   return { nota, serras: [...serras.map((r) => (tiradas.has(r.id) ? { ...r, altura: 0 } : r)), ...erguidas], lugares, ruido, ruidoB }
-}
-
-/** Cada pedaço ligado de água ou de terra da malha fina: a área e se encosta na borda da folha. */
-export function pedacos(nota: Float32Array, w: number, h: number): { de: Int32Array; lista: Pedaco[] } {
-  const de = new Int32Array(w * h).fill(-1), lista: Pedaco[] = [], pilha = new Int32Array(w * h)
-  for (let i = 0; i < nota.length; i += 1) {
-    if (de[i] >= 0) continue
-    const terra = nota[i] > 0, id = lista.length
-    let n = 0, area = 0, borda = false, sx = 0, sy = 0
-    pilha[n] = i; n += 1; de[i] = id
-    while (n > 0) {
-      n -= 1
-      const k = pilha[n], x = k % w, y = (k - x) / w
-      area += 1; sx += x; sy += y
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) borda = true
-      if (x > 0 && de[k - 1] < 0 && nota[k - 1] > 0 === terra) { de[k - 1] = id; pilha[n] = k - 1; n += 1 }
-      if (x < w - 1 && de[k + 1] < 0 && nota[k + 1] > 0 === terra) { de[k + 1] = id; pilha[n] = k + 1; n += 1 }
-      if (y > 0 && de[k - w] < 0 && nota[k - w] > 0 === terra) { de[k - w] = id; pilha[n] = k - w; n += 1 }
-      if (y < h - 1 && de[k + w] < 0 && nota[k + w] > 0 === terra) { de[k + w] = id; pilha[n] = k + w; n += 1 }
-    }
-    lista.push({ id, terra, area, borda, x: (sx / area + 0.5) * FINA.passo, y: (sy / area + 0.5) * FINA.passo })
-  }
-  return { de, lista }
 }
 
 /** Poça e pedrinha do tamanho de um ponto sujam o mapa: a poça vira chão e a pedrinha vira mar. */

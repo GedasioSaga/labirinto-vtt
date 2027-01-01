@@ -3,6 +3,7 @@ import { Essencial } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
 import { FloorPieceControls, SHAPE_TITLES, type FloorPieceControlsProps } from '../FloorPieceControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
+import { EditarNaCidade } from '../construtor/agua/EditarNaCidade'
 import { VirarAgua } from '../VirarAgua'
 import { MatoDaPecaDeChao } from '../bordas/MatoDaTrilha'
 import './fichaDoItem.css'
@@ -42,6 +43,7 @@ export function FichaDaPecaDeChao({ controles }: FichaDaPecaDeChaoProps) {
     <section className="lb-ficha-da-peca-de-chao">
       {/* O título do bloco de antes, só para o leitor de tela: a cabeça já diz o tipo. */}
       <h2 className="gr-sr">Peça de chão · {forma}</h2>
+      {(piece.rua === true || piece.obra !== undefined) && <EditarNaCidade peca={{ peca: piece.id }} />}
       <Essencial>
         <FloorPieceControls {...controles} parte="essencial" />
       </Essencial>

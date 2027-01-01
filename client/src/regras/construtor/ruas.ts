@@ -126,7 +126,7 @@ export const mudarRua = (c: Cidade, id: number, partes: Partial<Rua>, nome = 'Mu
 export type ComNome = 'ruas' | 'zonas' | 'casas' | 'areas' | 'aguas' | 'obras' | 'muros'
 export const darNome = (c: Cidade, tabela: ComNome, id: number, nome: string): Feito<number> => fazer(c, 'Dar nome', null, () => c.mesa.troca(tabela, id, { nome }).id)
 /** O que pode ter o nome na tela da jogadora. */
-export type QueElaConhece = 'ruas' | 'zonas' | 'areas'
+export type QueElaConhece = 'ruas' | 'zonas' | 'areas' | 'aguas' | 'obras' | 'muros'
 export const darAConhecer = (c: Cidade, tabela: QueElaConhece, id: number, conhecida: boolean): Feito<number> =>
   fazer(c, conhecida ? 'Mostrar o nome à jogadora' : 'Esconder o nome da jogadora', null, () => c.mesa.troca(tabela, id, { conhecida }).id)
 

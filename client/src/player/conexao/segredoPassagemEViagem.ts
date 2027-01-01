@@ -18,6 +18,7 @@ import {
 } from '../../net/protocol'
 import type { TravelNotice, PeekState } from './avisos'
 import type { PlayerState } from './estado'
+import { AVISO_SOBRE_O_MAPA_MS, folhaNaTela } from './despachoDoMundo'
 import {
   SECRET_CHECK_NOTICE_TTL_MS,
   type SecretCheckNoticeKind,
@@ -262,6 +263,8 @@ export function criarSegredoPassagemEViagem(ctx: ContextoDoSegredoPassagemEViage
   }
 
   function travelNoticeTtl(notice: TravelNotice): number {
+    // Por cima do mapa do mundo o aviso tapa a folha que ela foi olhar: diz e sai.
+    if ((notice.phase === 'gathered' || notice.phase === 'moved') && folhaNaTela(ctx.state)) return AVISO_SOBRE_O_MAPA_MS
     if (notice.phase === 'gathered') return GATHERED_NOTICE_TTL_MS
     if (notice.phase === 'moved' || notice.phase === 'rode') return MOVED_NOTICE_TTL_MS
     if (notice.phase === 'denied' && notice.text !== undefined) return TRAVEL_DENIED_WITH_REASON_TTL_MS

@@ -4,6 +4,7 @@
  * grade da cidade. Veio do protótipo aprovado (`docs/design/construtor-a`).
  */
 import type { Ponto } from '../cidade/contas'
+import type { LugarNoMuro } from '../../types/mapa/cidade'
 import type { BeiraDaForma } from '../cidade/mar/campo'
 
 /** De que lado da rua, andando do primeiro ponto ao último. */
@@ -81,7 +82,7 @@ export interface Zona {
 }
 
 export type ChaoDaRua = 'terra-batida' | 'cascalho' | 'paralelepipedo' | 'lajotas' | 'asfalto'
-export type TravessiaPedida = 'auto' | 'madeira' | 'pedra' | 'castelo' | 'nada'
+export type TravessiaPedida = 'auto' | 'madeira' | 'pedra' | 'casas' | 'castelo' | 'nada'
 
 export interface Rua {
   readonly id: number
@@ -196,6 +197,9 @@ export interface AguaDaCidade {
   readonly beira: BeiraDaForma
   readonly ordem: number
   readonly nome?: string
+  /** O nome dela vai à jogadora, no pedaço que ela já viu. Ausente = não. */
+  readonly conhecida?: boolean
+  readonly trancada?: boolean
 }
 
 export type FeitioDaObra = 'quebramar' | 'pier' | 'cais'
@@ -207,8 +211,18 @@ export interface Obra {
   readonly chao: ChaoDaRua
   readonly reta: boolean
   readonly nome?: string
+  /** O nome dela vai à jogadora, no pedaço que ela já viu. Ausente = não. */
+  readonly conhecida?: boolean
+  readonly trancada?: boolean
 }
 
+/** O canhão de verdade que está em cima do muro: `peca` é o objeto do mapa. */
+export interface CanhaoDoMuro {
+  readonly peca: string
+  readonly em: LugarNoMuro
+  /** O lado da linha para onde ele atira: 1 é a direita de quem anda do primeiro ponto ao último. */
+  readonly lado: 1 | -1
+}
 export interface Muro {
   readonly id: number
   readonly p: readonly Ponto[]
@@ -217,6 +231,17 @@ export interface Muro {
   readonly cadaTorre: number
   readonly quina: number
   readonly nome: string
+  /** O nome dela vai à jogadora, no pedaço que ela já viu. Ausente = não. */
+  readonly conhecida?: boolean
+  readonly trancada?: boolean
+  /** Ausente = o muro atravessa a água. */
+  readonly paraNaAgua?: boolean
+  /** As torres que ele tirou e as que ele pôs à mão. */
+  readonly tiradas?: readonly LugarNoMuro[]
+  readonly postas?: readonly LugarNoMuro[]
+  /** Os portões postos à mão: o de onde a rua passa nasce sozinho. */
+  readonly portoes?: readonly LugarNoMuro[]
+  readonly canhoes?: readonly CanhaoDoMuro[]
 }
 
 export interface Area {

@@ -28,7 +28,7 @@ import type { RegionPoint } from '../types/map'
 import { pontoDaIlha } from '../regras/cidade/mar/ilhas/noMapa'
 import { FEITIOS_DO_CAIS } from '../regras/cidade/mar/travessias'
 import { marDaCosta } from '../regras/cidade/obstaculos'
-import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, moinhoNoPonto, monumentoNaSeta, muralhaNoPonto, noPonto, pecaDaPracaNoPonto, telhadoNoPonto } from './bairro/noPonto'
+import { aguaNaSeta, casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, moinhoNoPonto, monumentoNaSeta, muralhaNoPonto, noPonto, pecaDaPracaNoPonto, telhadoNoPonto } from './bairro/noPonto'
 import { criarMoinhoNaMao } from './bairro/moinhoNaMao'
 import { criarPecaDaPracaNaMao } from './bairro/pecaDaPracaNaMao'
 import { criarPontosDaIlha } from './bairro/pontosDaIlha'
@@ -254,6 +254,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     else if (coisa.tipo === 'ilha') fazerNaCidade({ tipo: 'apagarIlha', em: [coisa.x, coisa.y] }, como)
     else if (coisa.tipo === 'monumento') fazerNaCidade({ tipo: 'apagarMonumento', id: coisa.id }, como)
     else if (coisa.tipo === 'moinho') fazerNaCidade({ tipo: 'tirarMoinho', id: coisa.id }, como)
+    else if (coisa.tipo === 'agua') useMapStore.getState().apagarAgua(coisa.id)
     else fazerNaCidade({ tipo: 'apagarBairro', bairro: coisa.id }, como)
   }
 
@@ -266,7 +267,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   const pecaNaSeta = (p: RegionPoint): boolean => {
     const { map, pisoAtivo } = useMapStore.getState()
     if (pisoAtivo !== 0 || camadaTravada(map, 'telhados') !== null || fichaNoPonto(map, p)) return false
-    if (moinhoNoPonto(map, p) === null && (pecaDaPracaNoPonto(map, p) === null || telhadoNoPonto(map, p) !== null)) return false
+    if (moinhoNoPonto(map, p) === null && (telhadoNoPonto(map, p) !== null || (pecaDaPracaNoPonto(map, p) === null && aguaNaSeta(map, p) === null))) return false
     const porCima = findSelectableAt(map, p)
     return porCima === null || porCima.kind === 'region'
   }
@@ -283,7 +284,8 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       const monumento = monumentoNaSeta(map, p)
       if (monumento !== null) return { coisa: { tipo: 'monumento', id: monumento }, portao: null }
       const peca = pecaDaPracaNoPonto(map, p)
-      return { coisa: peca === null ? null : { tipo: 'peca', bairro: peca.bairro, qual: peca.qual }, portao: null }
+      const agua = peca === null ? aguaNaSeta(map, p) : null
+      return { coisa: peca !== null ? { tipo: 'peca', bairro: peca.bairro, qual: peca.qual } : agua === null ? null : { tipo: 'agua', id: agua.id }, portao: null }
     }
     return muralha.portao === null ? { coisa: { tipo: 'muralha', id: muralha.id }, portao: null } : { coisa: null, portao: muralha.portao }
   }
@@ -335,7 +337,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     const { escolhido, escolher } = useFerramentaDoBairro.getState()
     const { map } = useMapStore.getState()
     if (escolhido === null) return
-    const existe = escolhido.tipo === 'moinho' ? moinhoPeloNumero(map.cidade, escolhido.id) !== null : escolhido.tipo === 'peca' ? pecaEscolhida(map, escolhido.bairro, escolhido.qual) !== null : escolhido.tipo === 'ilha' ? pontoDaIlha(map, [escolhido.x, escolhido.y]) !== null : escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : escolhido.tipo === 'monumento' ? map.cidade?.monumentos?.some((m) => m.id === escolhido.id) === true : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
+    const existe = escolhido.tipo === 'moinho' ? moinhoPeloNumero(map.cidade, escolhido.id) !== null : escolhido.tipo === 'peca' ? pecaEscolhida(map, escolhido.bairro, escolhido.qual) !== null : escolhido.tipo === 'ilha' ? pontoDaIlha(map, [escolhido.x, escolhido.y]) !== null : escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : escolhido.tipo === 'agua' ? map.aguas?.some((a) => a.id === escolhido.id) === true : escolhido.tipo === 'monumento' ? map.cidade?.monumentos?.some((m) => m.id === escolhido.id) === true : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
     if (!existe) escolher(null)
   }
 

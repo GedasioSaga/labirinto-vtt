@@ -93,10 +93,11 @@ export async function receitaDoLugar(cena: MundoDaCena, lugarId: string): Promis
   const mundo = await erguer(cena), l = mundo.lugares.find((q) => q.id === lugarId)
   return l && TEM_PLANTA.includes(l.tipo) ? plantaDoLugar(mundo, l, cena.sementesDasCidades?.[lugarId]).receita : null
 }
-export function voltarAoMundo({ mundoId }: OrigemNoMundo): void {
+export function irAoMundo(mundoId: string): void {
   const { activeSceneId } = useAdventureStore.getState()
   if (activeSceneId !== null && useObraDaCidade.getState().obra !== null) pelaMetade.add(activeSceneId)
   useFollowStore.getState().stop()
   useAdventureStore.getState().switchScene(mundoId)
 }
+export const voltarAoMundo = ({ mundoId }: OrigemNoMundo): void => irAoMundo(mundoId)
 export const trazerTodos = (bridge: HostBridge, ponto: { x: number; y: number }): void => reunirNoPonto(bridge, ponto, bridge.players().map((p) => p.playerId))

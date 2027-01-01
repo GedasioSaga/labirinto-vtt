@@ -1,11 +1,13 @@
 import type { CassinoDaCena } from '../types/mapa/cassino'
 import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, StairSegment, FloorPiece, FloorShape, MapData, Pin, Carimbo, ConcealZone, Agua, RiscoDeBarranco, Abismo, Trilho } from '../types/map'
+import type { MundoDaCena } from '../types/mapa/mundo'
 import type { Trem } from '../types/mapa/trens'
 import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
 import { comCurvaNova } from '../regras/paredeCurva/noMapa'
 import { pecaDeUsoDeCopia } from '../regras/pecaDeUsoDeCopia'
 import { pinoDeCopia } from '../regras/pinos/mesa'
+import type { DadosDaCidade } from '../regras/construtor/tiposDoArquivo'
 import { bancosMovidos } from './agua/bancos'
 import { novoIdDeCarimbo } from './carimbos'
 import { moverCelulas } from './terrenoNaSelecao'
@@ -513,6 +515,20 @@ function idsTrocados(antes: readonly { id: string }[], depois: readonly { id: st
   return new Map(antes.map((item, i) => [item.id, depois[i].id]))
 }
 
+/** Os registros do Construtor que apontam para uma peça do mapa: o canhão do muro, a loja na porta da casa e a ficha do NPC. */
+function comAsPecasDaCopia(dados: DadosDaCidade, novo: (id: string) => string): DadosDaCidade {
+  const { muros, casas, npcs } = dados.tabelas
+  return {
+    ...dados,
+    tabelas: {
+      ...dados.tabelas,
+      muros: muros.map((m) => (m.canhoes === undefined ? m : { ...m, canhoes: m.canhoes.map((canhao) => ({ ...canhao, peca: novo(canhao.peca) })) })),
+      casas: casas.map((c) => (c.ponto === undefined ? c : { ...c, ponto: novo(c.ponto) })),
+      npcs: npcs.map((n) => (n.ficha === undefined ? n : { ...n, ficha: novo(n.ficha) })),
+    },
+  }
+}
+
 /** Na cópia, a casa aberta da cidade aponta para a sala dela e para o que já estava em cima do telhado (a água e a textura guardam o id), a muralha, para os portões dela, e o Construtor, para as ruas da cópia. */
 function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>): MapData {
   const { cidade } = copia
@@ -522,13 +538,18 @@ function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>
   const muralhas = cidade.muralhas?.map((m) => ({ ...m, portoes: m.portoes.map(([parede, ...lugar]) => [novo(parede), ...lugar] as const) })) // as const: o portão como tupla
   // O Construtor sabe que rua é cada peça de chão pelo id dela.
   const elo = cidade.construtor?.elo
-  const construtor = cidade.construtor === undefined || elo === undefined ? undefined : { ...cidade.construtor, elo: { ...elo, pecas: elo.pecas.map(([id, peca, marca]) => [id, novo(peca), marca] as const), aguas: elo.aguas.map(([id, agua, anel, marca]) => [id, novo(agua), anel, marca] as const) } } // as const: cada linha do elo como tupla
+  const construtor = cidade.construtor === undefined || elo === undefined ? undefined : { ...cidade.construtor, dados: comAsPecasDaCopia(cidade.construtor.dados, novo), elo: { ...elo, pecas: elo.pecas.map(([id, peca, marca]) => [id, novo(peca), marca] as const), aguas: elo.aguas.map(([id, agua, anel, marca]) => [id, novo(agua), anel, marca] as const) } } // as const: cada linha do elo como tupla
   return { ...copia, cidade: { ...cidade, ...(abertas === undefined ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas }), ...(construtor === undefined ? {} : { construtor }) } }
 }
 
 /** O trem como nasce numa cena copiada. */
 function tremSemMapaDeDentro({ dentro: _cena, ...trem }: Trem): Trem {
   return trem.vagoes.some((v) => v.sala !== undefined) ? { ...trem, vagoes: trem.vagoes.map(({ sala: _sala, ...v }) => v) } : trem
+}
+
+/** O grupo esteve no mapa original; na cópia, ainda não. */
+function mundoNaoVisitado({ visitado: _visitado, ...mundo }: MundoDaCena): MundoDaCena {
+  return mundo
 }
 
 /**
@@ -593,10 +614,11 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   const pinosQueVem = map.pins.filter((pin) => !isStairPin(pin) && veiculoDaPorta(map, pin) === null)
   const pins = pinosQueVem.map(cloneLoosePin)
   // GRUPOS SALVOS: todo id da cópia é novo, e os grupos apontariam para os ids da cena original. A cópia sai sem grupo.
-  const { grupos: _gruposDaOriginal, cassino, trens, ...semGrupos } = map
+  const { grupos: _gruposDaOriginal, cassino, trens, mundo, ...semGrupos } = map
   const copia: MapData = {
     ...semGrupos,
     ...ajustesDoCassino(cassino),
+    ...(mundo === undefined ? {} : { mundo: mundoNaoVisitado(mundo) }),
     // O metrô da cópia nasce sem mapa de dentro, como o veículo: dois trens não podem ter a mesma cena por dentro.
     ...(trens === undefined ? {} : { trens: trens.map(tremSemMapaDeDentro) }),
     id: mapId,

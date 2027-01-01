@@ -63,6 +63,8 @@ it('a folha volta inteira do outro lado, e um planeta todo revelado cabe em 400 
   expect(await folhaDoFio(fio)).toEqual(folha)
   expect(fio.length).toBeLessThan(400_000)
   const dela = mundoDaFolha(folha)
+  // Sem papel em branco para onde fugir, o título e a legenda ficam nos cantos do mapa do mestre, e não em cima da terra.
+  for (const w of [m, fazerMundo({ semente: 20265, escolhas: deFabrica() }), fazerMundo({ semente: 1234, escolhas: deFabrica() })]) expect(mundoDaFolha(folhaDaJogadora(w, opcoes(w, chaoDoGrupo(w, { conhecido: [{ tipo: 'tudo' }] })))).pecas).toEqual(w.pecas)
   // Com tudo revelado, a terra dela é a dele: a costa não anda por causa do arredondamento.
   expect(dela.terra.filter((v, k) => v > 0 !== m.terra[k] > 0).length).toBe(0)
   expect(dela.reinos.lista.map((r) => r.area).reduce((a, b) => a + b, 0)).toBe(m.reinos.de.filter((r, k) => r >= 0 && m.terra[k] > 0).length)
