@@ -506,14 +506,17 @@ function idsTrocados(antes: readonly { id: string }[], depois: readonly { id: st
   return new Map(antes.map((item, i) => [item.id, depois[i].id]))
 }
 
-/** Na cópia, a casa aberta da cidade aponta para a sala dela e para o que já estava em cima do telhado (a água e a textura guardam o id), e a muralha, para os portões dela. */
+/** Na cópia, a casa aberta da cidade aponta para a sala dela e para o que já estava em cima do telhado (a água e a textura guardam o id), a muralha, para os portões dela, e o Construtor, para as ruas da cópia. */
 function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>): MapData {
   const { cidade } = copia
-  if (cidade === undefined || (cidade.abertas === undefined && cidade.muralhas === undefined)) return copia
+  if (cidade === undefined || (cidade.abertas === undefined && cidade.muralhas === undefined && cidade.construtor === undefined)) return copia
   const novo = (id: string): string => trocados.get(id) ?? id
   const abertas = cidade.abertas?.map((a) => ({ ...a, sala: novo(a.sala), ...(a.jaEstavam === undefined ? {} : { jaEstavam: a.jaEstavam.map(novo) }) }))
   const muralhas = cidade.muralhas?.map((m) => ({ ...m, portoes: m.portoes.map(([parede, ...lugar]) => [novo(parede), ...lugar] as const) })) // as const: o portão como tupla
-  return { ...copia, cidade: { ...cidade, ...(abertas === undefined ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas }) } }
+  // O Construtor sabe que rua é cada peça de chão pelo id dela.
+  const elo = cidade.construtor?.elo
+  const construtor = cidade.construtor === undefined || elo === undefined ? undefined : { ...cidade.construtor, elo: { ...elo, pecas: elo.pecas.map(([id, peca, marca]) => [id, novo(peca), marca] as const), aguas: elo.aguas.map(([id, agua, anel, marca]) => [id, novo(agua), anel, marca] as const) } } // as const: cada linha do elo como tupla
+  return { ...copia, cidade: { ...cidade, ...(abertas === undefined ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas }), ...(construtor === undefined ? {} : { construtor }) } }
 }
 
 /** O trem como nasce numa cena copiada. */

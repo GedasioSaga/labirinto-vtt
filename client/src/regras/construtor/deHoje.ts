@@ -15,7 +15,7 @@ import { CHAVE_DA_VOLTA_DA_PRACA, CHAVE_DO_MIOLO_DA_PRACA, LARGURA_DO_BECO } fro
 import { medirLinha, numeroDoTexto, type Ponto } from '../cidade/contas'
 import { curva } from '../cidade/mar/curvas'
 import { ehBeira } from '../cidade/mar/obraDaRua'
-import { BAIRRO, COR, GIRO, MARCAS, MODELO, N, PINTURA, X, Y, medidaDoModelo, naPonte } from '../cidade/modelos'
+import { BAIRRO, COR, GIRO, MARCAS, MODELO, N, PINTURA, X, Y, ehVila, medidaDoModelo, naPonte, temRoupaPropria } from '../cidade/modelos'
 import { assinaturaDaRua, CHAOS_DA_RUA, chaoDosLugares, serveDeRua } from '../cidade/ruas'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import { tomarChao } from './bairro'
@@ -25,7 +25,7 @@ import { pontosQueSeguem } from './curvaDeHoje'
 import { dosDados, emDados, type DadosDaCidade } from './dados'
 import { circulo, contornoEnxuto, pontosCurtos } from './indice'
 import { linhaDaRua, VAGO } from './lugares'
-import { ehCorLivre, MARCA_DA_MAO, MARCA_TRANCADA, telhadoDaCor, telhadoDaPintura } from './roupaDeHoje'
+import { MARCA_DA_MAO, MARCA_TRANCADA, telhadoDaCor, telhadoDaPintura } from './roupaDeHoje'
 import type { AguaDaCidade, Area, Casa, EstiloDaCasa, Muro, Obra, Rua, TipoDeLote, TravessiaPedida, Zona } from './tipos'
 import { vestirCasa } from './vestir'
 import { pintarFaixa } from './zonas'
@@ -39,6 +39,8 @@ export interface EloDaCidade {
   readonly aguas: ReadonlyMap<number, { readonly agua: string; readonly anel?: number }>
   /** De que bairro é cada praça. */
   readonly pracas: ReadonlyMap<number, number>
+  /** Os bairros que nasceram no Construtor: o quintal deles é o de `quintal.ts`. */
+  readonly nascidos: ReadonlySet<number>
 }
 /** O que o mapa e o Construtor tinham em comum da última vez: o que difere disto é o que ele mexeu. */
 export interface EmComum {
@@ -80,14 +82,19 @@ const zonaSolta = (id: number, estilo: EstiloDaCasa, cores: string): Zona => ({ 
 
 const emCasas = (pontos: readonly { readonly x: number; readonly y: number }[], grade: number): Ponto[] => pontosCurtos(pontos.map((p): Ponto => [p.x / grade, p.y / grade]))
 
+/** O asfalto do Construtor no catálogo de texturas do programa. Os outros chãos têm lá o mesmo nome. */
+const ASFALTO_DE_HOJE = 'asfalto-com-oleo'
+export const materialDoChao = (chao: Rua['chao']): string => (chao === 'asfalto' ? ASFALTO_DE_HOJE : chao)
+/** O caminho de um material que a cidade não calça é desenhado como está; só o dia em que ele trocar o chão o muda. */
+export const chaoDoMaterial = (material: string | undefined): Rua['chao'] => (material === ASFALTO_DE_HOJE ? 'asfalto' : (CHAOS_DA_RUA.find((c) => c === material) ?? 'paralelepipedo'))
+
 /** A linha e a largura de uma peça de rua, como o Construtor guarda. */
 function linhaDaPeca({ shape, material }: FloorPiece, grade: number): Pick<Rua, 'p' | 'largura' | 'chao' | 'reta'> | null {
   if (shape.kind !== 'corridor' || shape.points.length < 2) return null
   const pontos = emCasas(shape.points, grade)
   return {
     p: shape.suave === true && pontos.length > 2 ? pontosQueSeguem(pontos, emCasas(pontosDoCorredor(shape), grade), (p) => curva(p)) : pontos, largura: Math.round((Math.max(...shape.points.map((p) => p.width)) / grade) * 100) / 100,
-    // O caminho de um material que a cidade não calça é desenhado como está; só o dia em que ele trocar o chão o muda.
-    chao: CHAOS_DA_RUA.find((c) => c === material) ?? 'paralelepipedo', reta: shape.suave !== true,
+    chao: chaoDoMaterial(material), reta: shape.suave !== true,
   }
 }
 
@@ -154,7 +161,7 @@ function casaDoMapa(c: CasaLeve, zona: Zona, paleta: PaletaDoBairro, aberta: boo
   const { andares, ...forma } = telhadoDaPintura(c[PINTURA])
   const daqui = vestirCasa(zona, { w, d, semente })
   // A forma da casa branca e da casa da capital é de quem desenha, e a cor da branca também: a tupla delas só diz o que ele mudou à mão.
-  const roupa = { ...daqui.telhado, ...(zona.estilo === 'medieval' || andares > 0 ? forma : {}), ...(zona.estilo === 'costeiro' && !ehCorLivre(c[COR]) ? {} : telhadoDaCor(c[COR], paleta)) }
+  const roupa = { ...daqui.telhado, ...(zona.estilo === 'medieval' || andares > 0 ? forma : ehVila(c[MODELO]) ? { forma: 'patio' as const } : {}), ...(zona.estilo === 'costeiro' && !temRoupaPropria(c[PINTURA], c[COR]) ? {} : telhadoDaCor(c[COR], paleta)) } // as const: a forma é uma das do tipo
   const trancada = aberta || (c[MARCAS] & MARCA_TRANCADA) !== 0
   return { id: c[N], rua: 0, lado: 'e', t: 0, x: c[X], y: c[Y], giro: c[GIRO], w, d, q: 0, zona: zona.id, uso: zona.tipo, semente, mao: (c[MARCAS] & MARCA_DA_MAO) !== 0, trancada, aberta, andares: andares > 0 ? andares : daqui.andares, telhado: roupa }
 }
@@ -170,7 +177,7 @@ function* porAsCasas(c: Cidade, casas: readonly Casa[]): Generator<undefined, vo
 const POR_VEZ = 200
 
 /** O lote que hoje não tem casa continua sem: nada nasce ao abrir, e "Encher vazios" e "Refazer" continuam valendo. */
-function* guardarOsVazios(c: Cidade): Generator<undefined, void, undefined> {
+export function* guardarOsVazios(c: Cidade): Generator<undefined, void, undefined> {
   for (let vez = 0; vez < VEZES_DE_VAGO; vez += 1) {
     yield* c.lotesAosPoucos()
     const vagas = c.vagas()
@@ -234,5 +241,5 @@ export function* noConstrutor(map: MapData, zonas: readonly ZonaDaPopulacao[] = 
   yield* guardarOsVazios(c)
   c.mesa.fecha()
   c.mesa.feitos = []
-  return { cidade: c, foto: emDados(c).tabelas, elo: { grade, pecas, aguas: aguas.elo, pracas } }
+  return { cidade: c, foto: emDados(c).tabelas, elo: { grade, pecas, aguas: aguas.elo, pracas, nascidos: new Set() } }
 }

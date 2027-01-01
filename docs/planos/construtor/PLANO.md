@@ -8,7 +8,8 @@ ao lado do que existe, e os botões antigos só saem na última.
 |---|---|---|
 | A | Este plano | feito |
 | B | A conta pura em `client/src/regras/construtor/`, igual ao protótipo, e a cidade de hoje entrando e saindo dela | feito |
-| C | A ferramenta Cidade vira o Construtor: barra, gavetas, ficha, barrinha, alças, desfazer, arquivo (formato 82), desenho | |
+| C1 | O chão da ferramenta, sem tela: arquivo (formato 82), o desenho do que o mapa não sabia guardar, a conta no worker, os gestos e a seleção na store | feito |
+| C2 | A ferramenta Cidade vira o Construtor: barra, gavetas, ficha, barrinha, alças, rascunho do gesto | |
 | D | A gente: moradores, ofícios, horários, lojas e NPC na mesma ficha; gente na rua; Vistas | |
 | E | Água e muros por pontos: rio, lago, cais, quebra-mar e muralha, com ponte e portão sozinhos | |
 | F | Cidade pronta: todos os tipos e formatos de hoje como ponto de partida, editáveis depois | |
@@ -48,7 +49,9 @@ mexido. Nada mudou, o mapa é o mesmo objeto. Ao abrir nada nasce: o lote sem ca
 | Consultados, memórias, eventos, festas, toque de recolher, lojas, onde cada um está | continuam na População até a D | tudo |
 
 **O que o mapa de hoje ainda não sabe guardar** volta na lista `soNoConstrutor`, para ninguém perder em silêncio: beira só pintada, praça e
-plantação desenhadas, planta plantada, NPC. Até ganharem desenho (C e D) ficam só em `construtor.dados`.
+plantação desenhadas, planta plantada, NPC. Desde a C1 a praça, a plantação e a planta são desenhadas no mestre e na jogadora a partir de
+`construtor.dados` (`regras/construtor/quintal.ts`), como quintal da cidade: ela recebe só o pedaço que já viu, sem número nem nome. NPC fica
+para a D.
 
 ## O que ele mexe à mão sobrevive ao refazer
 
@@ -64,7 +67,7 @@ plantação desenhadas, planta plantada, NPC. Até ganharem desenho (C e D) fica
 Nada novo na mensagem: `casasVistas`, `quintalVisto`, as ruas e as águas que ela já viu, pelo recorte que existe. `cidade`, com `construtor`
 dentro, nunca sai do mestre. Bairro, tipo, dono, ofício, morador e nome escondido não vão, nem por id, contagem ou ordem: o id da casa é o
 lugar dela, e os da rua e da água nova são resumos do número, e não o número. Nome de rua, bairro, praça ou porto só vai com a chave
-"A jogadora conhece", e só do que ela já viu (parte C, com teste no recorte).
+"A jogadora conhece", e só do que ela já viu (parte C2, com teste no recorte). Hoje nenhum nome do Construtor vai a ela.
 
 ## A tabela do protótipo, linha por linha
 
@@ -115,9 +118,11 @@ lugar dela, e os da rua e da água nova são resumos do número, e não o númer
 
 ## Contas a pagar em cada parte
 
-- **C.** O leitor do arquivo aceita a medida, a forma e a cor livres (hoje limita aos números da lista). O pintor aprende as formas de telhado
-  que só o Construtor tem, a cor livre e o estilo por bairro. Ida, gesto e volta correm no worker da cidade: em 3.113 casas a ida leva 1,7 s
-  (uma vez, aos pedaços; o maior, 190 ms, ainda precisa ser cortado) e a volta, 50 a 80 ms. A campanha inteira de ida e volta ganha uma cidade do Construtor.
+- **C1 (paga).** O leitor do arquivo aceita a medida, a forma e a cor livres. O pintor tem as formas de telhado que só o Construtor tem, a cor
+  livre e o estilo por bairro. Ida, gesto e volta correm no worker da cidade, que guarda a cidade aberta entre um gesto e outro. Medido com
+  3.466 casas: abrir 1,3 s e cada gesto 0,13 a 0,38 s, tudo fora da tela; na tela, 17 ms para mandar a cidade uma vez, até 31 ms para receber
+  os dados dela e menos de 2 ms por gesto. A campanha inteira de ida e volta tem uma cidade do Construtor.
+- **C2.** A tela: o rascunho na hora sai de `esperando` (a tabela está em `client/src/stores/CLAUDE.md`). A chave "A jogadora conhece" dos nomes.
 - **D.** Converter a zona da População em ficha do bairro sem trocar a pessoa de quem o grupo já consultou: o morador consultado vem gravado.
 - **E.** A largura do rio do mapa vai de 0,5 a 6; o protótipo deixa passar disso. Hoje o quebra-mar não se puxa: a conta já puxa, falta a alça.
 - **F.** As receitas de hoje escrevem a cidade no mapa e o Construtor a lê: nenhuma receita é reescrita.
@@ -129,3 +134,9 @@ lugar dela, e os da rua e da água nova são resumos do número, e não o númer
 - O bairro do protótipo sem contorno ("só pintado") não vira bairro no mapa de hoje: as casas dele vão, a beira fica no Construtor.
 - A rua curva ganha pontos no meio quando o mapa e o Construtor fariam a curva de jeitos diferentes: sem isso a casa ficaria em cima dela.
 - A casa de hoje que não dá para rua nenhuma (a do cais) entra como mexida à mão, para não sumir quando ele mexer ali perto.
+- C1: a altura do telhado que só o Construtor tem vai até 5,5 casas: acima disso ele sairia da caixa que o palco repinta. A peça "torre" do
+  protótipo é a torre em ruína do programa, e a pedra grande é o rochedo que já existe: o quintal não tem essas duas imagens.
+- C1: a casa vestida à mão vence o estilo branco da cidade, nas duas telas.
+- C1: o asfalto do Construtor é o "Asfalto com óleo" que o programa já tem; o catálogo não tem o do protótipo.
+- C1: o gesto que passa do teto de 10 mil casas é recusado inteiro, com a frase que a cidade já usa.
+- C1: se a conta quebrar, o gesto é recusado com uma frase, nada muda no mapa e o próximo gesto relê a cidade.

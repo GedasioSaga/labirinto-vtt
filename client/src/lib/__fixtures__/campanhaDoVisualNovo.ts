@@ -30,6 +30,7 @@ import { moldeDaIntencao, pinoDoMolde } from '../../regras/pinos/molde'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
 import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import { linhaDaAgua } from '../../regras/relevo/noMapa'
+import type { ConstrutorNoMapa } from '../../regras/construtor/guardado'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import type { LugarNoMapa } from '../../types/mapa/lugares'
@@ -418,7 +419,27 @@ const SO_A_COSTA: CidadeDoMapa = {
   aquedutos: [{ id: 5, p: [[2, 18], [14, 18]], largura: 2 }],
   terreno: { qual: 'ferro', dunas: 0.7, invade: 0.2, oasis: 0.5, plantas: 0.6, ossadas: 0.1, espinhos: 0.8, imas: 0.3, brilho: 0.9, ferrugem: 0.4 },
 }
-const CIDADE_DA_COSTA: CidadeDoMapa = { ...SO_A_COSTA, ...asObras(cenaDoMapa({ ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA), cidade: SO_A_COSTA })) }
+/** O Construtor de cidade (31/12/2026), só do mestre: a casa com a loja e quem mora nela, a beira pintada, a praça, a planta e a rua com nome. */
+export const SEGREDOS_DO_CONSTRUTOR = { casa: 'Casa do faroleiro', pessoa: 'Dona Firmina', rua: 'Ladeira do Sal', praca: 'Largo das Redes' } as const // as const: os nomes são os literais que o recorte não pode levar
+const CONSTRUTOR_DO_FAROL: ConstrutorNoMapa = {
+  dados: {
+    versao: 1, largura: LARGURA, altura: ALTURA, semente: 77, proximo: 20,
+    tabelas: {
+      ruas: [{ id: 10, p: [[1, 4], [6, 4]], tipo: 'pedra', largura: 2, chao: 'paralelepipedo', travessia: 'auto', faixas: { e: [[0, 0.5, 11, 0]], d: [] }, nome: SEGREDOS_DO_CONSTRUTOR.rua }],
+      zonas: [
+        { id: 1, tipo: 'nobre', nome: 'Cais velho', estilo: 'medieval', cores: 'barro', andares: [1, 3], tamanho: 0.5, aperto: 0.6, quintal: 0.4, semente: 77, gente: { porCasa: [2, 5], oficios: { pescador: 3 }, riqueza: 0.8 }, verde: 0.6, torto: 0.2, p: [[1.5, 1.5], [4.5, 1.5], [4.5, 3.5], [1.5, 3.5]], curva: false, tracado: 'torto', ordem: 1 },
+        { id: 11, tipo: 'comercio', nome: '', estilo: 'costeiro', cores: 'branca', andares: null, tamanho: 0.5, aperto: 0.5, quintal: 0.5, semente: 5, gente: null },
+      ],
+      casas: [{ id: 2, rua: 10, lado: 'e', t: 0.3, x: 12, y: 2.5, giro: 0, w: 2, d: 2, q: 1, zona: 1, uso: 'nobre', semente: 9, mao: true, trancada: true, aberta: false, andares: 2, telhado: { forma: 'duas', cor: '#8a5a44', material: 'telhas', atraves: false, chamine: true, mansarda: false, h: 1 }, loja: 'taverna', nome: SEGREDOS_DO_CONSTRUTOR.casa, pessoas: { quantos: 1, mudou: { 0: { nome: SEGREDOS_DO_CONSTRUTOR.pessoa, ela: true } } } }],
+      areas: [{ id: 12, tipo: 'praca', p: [[7, 7], [10, 7], [10, 10], [7, 10]], semente: 4, meio: 'fonte', barracas: true, nome: SEGREDOS_DO_CONSTRUTOR.praca }],
+      aguas: [{ id: 13, qual: 'terra', faz: 'terra', p: [[1, 1], [5, 1], [5, 4]], folga: 0, beira: 'falesia', ordem: 1 }], obras: [{ id: 14, feitio: 'pier', p: [[2, 4], [2, 6]], largura: 1, chao: 'terra-batida', reta: true }], muros: [],
+      plantas: [{ id: 15, grupo: 'arvore', peca: 'copa1', x: 8, y: 8, giro: 0.2, tam: 1, r: 0.8, mao: true }], npcs: [{ id: 16, nome: 'Seu Tonho', oficio: 'pescador', ela: false, jeito: 'calado', casa: 2 }],
+    },
+  },
+  elo: { pecas: [[10, 'rua_da_ponte', 'a1'], [14, 'rua_do_cais', 'b2']], aguas: [[13, MAR_DO_FAROL.id, 0, 'c3']], pracas: [], bairros: [[1, 'd4']], muros: [], nascidos: [] },
+  marca: '9.zz',
+}
+const CIDADE_DA_COSTA: CidadeDoMapa = { ...SO_A_COSTA, construtor: CONSTRUTOR_DO_FAROL, ...asObras(cenaDoMapa({ ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA), cidade: SO_A_COSTA })) }
 const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua): FloorPiece => ({
   id, op: 'add', material: 'cascalho', rua: true, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: pontos.map((p) => ({ ...p, width: 128 })) }, obra,
 })

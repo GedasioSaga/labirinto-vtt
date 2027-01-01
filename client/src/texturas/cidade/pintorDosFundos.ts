@@ -19,7 +19,7 @@ export const LUZ_DO_CHAO: Readonly<Record<ChaoDaRua, number>> = { 'terra-batida'
 /** A beira nítida de um chão: nunca menos que isto, em casas. */
 export const BEIRA_NITIDA = 0.05
 
-interface FerramentasDosFundos extends Pick<FerramentasDoPintor, 'cadaPixel' | 'por' | 'escurecer' | 'ruido'> {
+export interface FerramentasDosFundos extends Pick<FerramentasDoPintor, 'cadaPixel' | 'por' | 'escurecer' | 'ruido'> {
   readonly pedaco: (id: ChaoDaRua, T: Azulejo) => Uint8ClampedArray
   /** A laje da cidade branca; ela pergunta a cada pátio se a cidade é assim agora. */
   readonly branco: () => boolean

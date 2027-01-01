@@ -1,6 +1,7 @@
 /**
  * O TERRENO DE UM BAIRRO (P30): a malha com tudo o que já existe riscado nela, e a pergunta "este lote serve?". Puro.
  */
+import type { DoConstrutor } from '../construtor/quintal'
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cidade'
 import type { MarDaCidade, ObraDaRua } from '../../types/mapa/cidadeDoMar'
@@ -121,6 +122,8 @@ export interface CenaDaCidade {
   readonly sementeDaCidade?: number
   /** Onde a festa abriu lugar na praça (`populacao/enfeites/chaoLimpo.ts`), em casas. Ausente = em lugar nenhum. */
   readonly limpas?: readonly Caixa[]
+  /** O que o mestre desenhou no Construtor e o quintal das casas dele. Ausente = nada. */
+  readonly doConstrutor?: DoConstrutor
   /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
   readonly semTeto?: true
 }
