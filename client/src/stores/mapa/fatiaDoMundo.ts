@@ -40,7 +40,7 @@ function comOMundo(map: MapData, antes: MundoDaCena, mudado: MundoDaCena): MapDa
   const mundo = ficam.length === Object.keys(mudado.pinos ?? {}).length ? mudado : { ...mudado, pinos: Object.fromEntries(ficam) }
   const saem = new Set(dele.map(([, id]) => id).filter((id) => !idsQueFicam.has(id))), lugarDo = new Map(ficam.map(([lugar, pino]) => [pino, lugar]))
   // O pino anda com o lugar.
-  const pins = map.pins.filter((p) => !saem.has(p.id)).map((p) => { const lugar = lugarDo.get(p.id), onde = lugar === undefined ? undefined : ondeFicou(antes, lugar); return !onde || (onde.x === p.x && onde.y === p.y) ? p : { ...p, ...onde } })
+  const pins = map.pins.filter((p) => !saem.has(p.id)).map((p) => { const lugar = lugarDo.get(p.id), onde = lugar === undefined ? undefined : ondeFicou(mundo, lugar); return !onde || (onde.x === p.x && onde.y === p.y) ? p : { ...p, ...onde } })
   return pins.length === map.pins.length && pins.every((p, i) => p === map.pins[i]) ? { ...map, mundo } : { ...map, mundo, pins }
 }
 // A cena do lugar tirado fica na lista: o que o mestre desenhou nela é dele.
