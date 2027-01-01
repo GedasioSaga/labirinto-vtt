@@ -113,6 +113,16 @@ describe('observeRevisit — o que mudou desde a última visita pisca ao ser rev
     expect(observeRevisit(memoria, { map: pacote([], [aberta]), vision: NO_CORREDOR })).toEqual([])
   })
 
+  // ATÉ ONDE ELA CONHECE: a parede comprida chega em pedaços cada vez maiores (`lib/nevoa/ateOndeConhece.ts`).
+  it('andar ao lado de uma parede comprida não pisca: a ponta dela anda com a ficha, e a que o mestre empurra pisca', () => {
+    const ate = (x2: number, y = 300): MapData => pacote([], [{ id: 'longa', x1: 0, y1: y, x2, y2: y, blocksLight: true, blocksMove: true, door: null }])
+    const memoria = createRevisitMemory()
+    const olha = (x: number, map: MapData) => observeRevisit(memoria, { map, vision: [retangulo(x, 0, x + 200, 600)], explored: undefined })
+    // Ela vai e volta: no meio da parede de agora ela já tinha passado, com a parede ainda mais curta na tela.
+    expect([olha(0, ate(520)), olha(200, ate(720)), olha(400, ate(920)), olha(600, ate(1120)), olha(400, ate(1120)), olha(200, ate(1120))].flat()).toEqual([])
+    expect(olha(400, ate(1120, 200))).toHaveLength(1)
+  })
+
   it('debaixo de zona oculta nada pisca: o preto do mestre não vira pista', () => {
     const memoria = createRevisitMemory()
     expect(observeRevisit(memoria, { map: pacote([ENTULHO]), vision: NO_CORREDOR })).toEqual([])

@@ -17,7 +17,7 @@ export { hasLineOfSight, type Segment } from './linhaDeVisao'
 
 /**
  * Polígono de visão (modo jogador): varredura angular clássica. Um raio é
- * lançado para cada extremidade de segmento e ligeiramente antes/depois dela
+ * lançado para cada extremidade de segmento no alcance e ligeiramente antes/depois dela
  * (para "escorregar" pela quina e achar o que está atrás), mais raios
  * uniformes que desenham o círculo de alcance. Cada raio para no segmento
  * mais próximo ou no raio de visão, o que vier antes.
@@ -39,6 +39,8 @@ const TWO_PI = Math.PI * 2
  * enquanto a distância origem-segmento passar de NEAR_ORIGIN_DISTANCE.
  */
 const SPAN_MARGIN = 1e-6
+/** O raio que vai bem na ponta acerta o segmento, mesmo com o erro do último dígito: sem isto ele escapava pela quina fechada. */
+const FOLGA_DA_QUINA = 1e-9
 /** Segmento colado na origem subtende arco mal-condicionado: testa contra todos os raios. */
 const NEAR_ORIGIN_DISTANCE = 1e-3
 /** Arco acima disto (quase π) tem sinal instável: também testa contra todos os raios. */
@@ -86,12 +88,17 @@ export function computeVisibility(origin: Olho, segments: Segment[], radius: num
     if (!trechoSegura(s, distance, quem, origin)) continue
     const a1 = Math.atan2(s.y1 - oy, s.x1 - ox)
     const a2 = Math.atan2(s.y2 - oy, s.x2 - ox)
-    angles[rayCount++] = a1 - ENDPOINT_ANGLE_OFFSET
-    angles[rayCount++] = a1
-    angles[rayCount++] = a1 + ENDPOINT_ANGLE_OFFSET
-    angles[rayCount++] = a2 - ENDPOINT_ANGLE_OFFSET
-    angles[rayCount++] = a2
-    angles[rayCount++] = a2 + ENDPOINT_ANGLE_OFFSET
+    // A ponta além do alcance não faz quina no que se vê: o anel só acompanha o que está dentro dele.
+    if (Math.hypot(s.x1 - ox, s.y1 - oy) <= radius) {
+      angles[rayCount++] = a1 - ENDPOINT_ANGLE_OFFSET
+      angles[rayCount++] = a1
+      angles[rayCount++] = a1 + ENDPOINT_ANGLE_OFFSET
+    }
+    if (Math.hypot(s.x2 - ox, s.y2 - oy) <= radius) {
+      angles[rayCount++] = a2 - ENDPOINT_ANGLE_OFFSET
+      angles[rayCount++] = a2
+      angles[rayCount++] = a2 + ENDPOINT_ANGLE_OFFSET
+    }
 
     const base = nearCount * 4
     segData[base] = s.x1
@@ -148,7 +155,7 @@ export function computeVisibility(origin: Olho, segments: Segment[], radius: num
         const t = tNumerator / denom
         if (t < MIN_HIT_DISTANCE || t >= nearest[r]) continue
         const u = (wx * dy - wy * dx) / denom
-        if (u >= 0 && u <= 1) nearest[r] = t
+        if (u >= -FOLGA_DA_QUINA && u <= 1 + FOLGA_DA_QUINA) nearest[r] = t
       }
       if (from === Number.NEGATIVE_INFINITY) break // arco total: já cobriu todos os raios
     }

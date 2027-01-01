@@ -82,7 +82,7 @@ export function faseDoPacote(ctx: {
   inSecretRoom: ReturnType<typeof faseDasSalasSecretas>['inSecretRoom']
   /** Dentro da sala secreta ou de qualquer casa fechada, também a que ela ainda não conhece (`tetosQueElaConhece.ts`). */
   escondidoDeVerdade: (p: RegionPoint) => boolean
-  caixaDoConhecido: () => CaixaDoConhecido
+  caixaDoConhecido: CaixaDoConhecido
   interiorRoofOf: ReturnType<typeof faseDasParedesTetosEVisao>['interiorRoofOf']
   isPointExploredOpen: ReturnType<typeof faseDosComodos>['isPointExploredOpen']
   isPointKnown: ReturnType<typeof faseDosComodos>['isPointKnown']

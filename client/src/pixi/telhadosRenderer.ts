@@ -8,12 +8,12 @@ import { MODELO_PADRAO_DO_TETO, corDoTetoOuPadrao, type ModeloDoTeto } from '../
 import { comecarTelhado, pintarTelhado, type ExtrasDoTelhado, type ImagemDoTelhado, type PinturaDoTelhado } from '../texturas/telhado'
 import { desenhadoLigado, meioTermoLigado } from '../lib/estiloDoMapa'
 import { assinarPeriodoDaSombra, COR_DA_SOMBRA, DIRECAO_DA_SOMBRA, FORCA_DA_SOMBRA, forcaDaSombraAgora, sombrasNovasLigadas } from '../lib/sombra'
-import { CREME_DA_LONA, gomosDaLona } from '../texturas/telhadoLona'
 import { assinarDesenhado, pedirItemDoTelhado } from '../texturas/desenhado/carregador'
 import { comecarTelhadoDesenhado, idDoTelhadoDoModelo, type DesenhoDoTelhado } from '../texturas/desenhado/telhado'
 import { rampaGuardada } from '../texturas/desenhado/tingir'
 import { brilhoDoTelhado, neveDoTelhado, tintaMolhada } from './telhados/climaDosTelhados'
 import { criarPorCimaDoTelhado, type PorCimaDoTelhado } from './telhados/porCimaDoTelhado'
+import { chapado, corNumerica, lonaChapada, semEvento } from './telhados/telhadoChapado'
 import { chaveDaForma, comecarAForma, formaPedida, mesmasOpcoes, tamanhoDaSombra, type FormaPedida } from './telhados/telhadoDeForma'
 import type { RelogioDosVivos } from './telhados/vivosDoTelhado'
 import type { JanelasNoMapa } from './luz/clarosDosTelhados'
@@ -222,6 +222,8 @@ interface Tom {
 interface Telhado {
   id: string
   chave: string
+  /** A textura de antes, ainda na tela: a do telhado que só mudou de tamanho fica até a nova estar pronta. */
+  chaveNaTela: string | null
   points: readonly RegionPoint[]
   modelo: ModeloDoTeto
   cor: string
@@ -398,43 +400,6 @@ export function pintarUmaFatia(pintura: PinturaDoTelhado, fatiaMs: number, agora
     if (pintura.pintarLinhas(1)) return true
     if (agora() - inicio >= fatiaMs) return false
   }
-}
-
-function corNumerica(hex: string): number {
-  return Number.parseInt(hex.slice(1), 16)
-}
-
-function semEvento<T extends Container>(c: T): T {
-  c.eventMode = 'none'
-  c.interactiveChildren = false
-  return c
-}
-
-/** O telhado chapado (sem textura ainda): o polígono na cor base. */
-function chapado(points: readonly RegionPoint[], cor: number): Graphics {
-  const g = semEvento(new Graphics())
-  g.poly(points.map((p) => ({ x: p.x, y: p.y })), true).fill({ color: cor, alpha: 1 })
-  return g
-}
-
-/** Os pedaços da beira de cada listra da lona chapada, em px: curtos, para a sala redonda não ganhar bicos. */
-const PEDACO_DA_LONA_PX = 10
-
-/** A lona chapada já tem as listras: sem elas a tenda abria lisa e as ganhava de repente quando a textura chegava. */
-function lonaChapada(points: readonly RegionPoint[], cor: number): Graphics {
-  const g = chapado(points, CREME_DA_LONA)
-  const { cx, cy, gomos } = gomosDaLona(points)
-  points.forEach((a, k) => {
-    const b = points[(k + 1) % points.length]
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / PEDACO_DA_LONA_PX))
-    for (let i = 0; i < n; i += 1) {
-      const [p, q] = [i / n, (i + 1) / n].map((t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }))
-      const ang = Math.atan2((p.y + q.y) / 2 - cy, (p.x + q.x) / 2 - cx)
-      if (Math.floor((ang / (Math.PI * 2)) * gomos + gomos) % 2 === 0) g.poly([{ x: cx, y: cy }, p, q], true)
-    }
-  })
-  g.fill({ color: cor, alpha: 1 })
-  return g
 }
 
 function spriteDa(textura: TexturaDoTelhado): Sprite {
@@ -639,6 +604,8 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     vestirClima(t)
     porCima.vestir(t, textura != null)
     aplicar(t)
+    if (t.chaveNaTela !== null) largarTextura(t.chaveNaTela)
+    t.chaveNaTela = null
   }
 
   // ---------- o clima (a chuva bate no telhado) ----------
@@ -755,6 +722,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     const novo: Telhado = {
       id: t.id,
       chave,
+      chaveNaTela: null,
       points: t.points,
       modelo: t.modelo,
       cor: t.cor,
@@ -783,6 +751,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     telhados.delete(t.id)
     porCima.tirar(t.id)
     largarTextura(t.chave)
+    if (t.chaveNaTela !== null) largarTextura(t.chaveNaTela)
     tirarFoto(t)
     t.raiz.parent?.removeChild(t.raiz)
     t.raiz.destroy({ children: true })
@@ -919,6 +888,8 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
         }
         if (t.chave !== chave) {
           const antiga = t.chave
+          // O telhado comprido cresce conforme ela anda (`lib/nevoa/ateOndeConhece.ts`): a mesma telha não volta ao chapado no meio do caminho.
+          const mesmaTelha = t.modelo === item.modelo && t.cor === cor && t.forma === undefined && forma === undefined
           t.chave = chave
           t.points = item.points
           t.modelo = item.modelo
@@ -929,8 +900,14 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
           t.topo.pivot.set(t.cx, t.cy)
           t.forma = forma
           t.sombraVezes = tamanhoDaSombra(item.points, forma)
-          vestir(t, pegarTextura(pedido, chave).textura)
-          largarTextura(antiga)
+          const { textura } = pegarTextura(pedido, chave)
+          if (textura === undefined && mesmaTelha && (t.chaveNaTela !== null || cache.get(antiga)?.textura)) {
+            if (t.chaveNaTela === null) t.chaveNaTela = antiga
+            else largarTextura(antiga)
+          } else {
+            vestir(t, textura)
+            largarTextura(antiga)
+          }
         } else if (!mesmasOpcoes(t.forma, forma)) {
           // A fumaça ligou ou a janela apagou: nada a repintar.
           t.forma = forma

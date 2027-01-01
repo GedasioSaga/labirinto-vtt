@@ -3,7 +3,7 @@
  * o barranco e o gás. O mestre muda um deles longe dela, e a tela dela segue com o que ela viu até ela ver o lugar, como a parede e a
  * água (`aguaLembrada.ts`).
  *
- * Peça por peça: o que mudou fica na versão dela até algum ponto da velha ou da nova estar à vista; a peça nova espera, e a apagada
+ * Peça por peça: o que mudou fica na versão dela até a mudança estar à vista (`mudouAVista.ts`); a peça nova espera, e a apagada
  * fica no lugar que tinha. O gás é casa por casa, porque um gás só cobre o mapa inteiro, e o que o pincel cava ou levanta também (a
  * parte alta do barranco e o abismo). O que hoje é secreto ou está desligado some
  * na hora. Sem mudança, as listas são as MESMAS do mapa, e isto não custa nada.
@@ -16,6 +16,7 @@ import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
 import { pointInPolygonInclusive } from '../roomNesting'
 import { type Box, boxOf } from './caixas'
 import { ordemComOsApagados, somadas } from './memoriaDaPlanta'
+import { type FormaDaPeca, formaDaArea, formaDoCaminho, mudouAVista } from './mudouAVista'
 
 /** As listas do mapa que são terreno: as que a zona oculta corta e a lembrança troca. */
 export type Terreno = Pick<MapData, 'texturas' | 'neblinaPintada' | 'ambientePintado' | 'penhascos' | 'carimbos' | 'pocas' | 'abismos' | 'trilhos' | 'gas' | 'barranco' | 'abismoPintado'>
@@ -151,7 +152,43 @@ function comAVersaoDela<T extends { id: string }>(agora: T[], ultima: readonly T
   })
 }
 
-function parte<T extends { id: string }>(olhar: OlharNoTerreno, agora: T[] = VAZIA, lembrada: Parte<T> | undefined, ondeFica: (item: T) => Lugar | undefined): Parte<T> {
+const formaDe = ({ pontos, area, folga = 0 }: Lugar): FormaDaPeca | null => (area === true ? formaDaArea(pontos) : formaDoCaminho(pontos, 2 * folga))
+
+/** Só o lugar da peça mudou: a mudança está à vista? Sem forma para comparar, basta ver a velha ou a nova. */
+function mudouNoLugar(era: Lugar, eh: Lugar, olhar: OlharNoTerreno): boolean {
+  const [antes, agora] = [formaDe(era), formaDe(eh)]
+  return antes === null || agora === null ? estaAVista(era, olhar) || estaAVista(eh, olhar) : mudouAVista(antes, agora, olhar)
+}
+
+/** A peça comprida: a cara dela, sem o lugar, e a de agora no lugar da velha (`null` = não serve). */
+interface Comprida<T> {
+  readonly cara: (item: T) => object
+  readonly noLugarDe: (eh: T, era: T) => T | null
+}
+function dePontos<T extends { pontos: unknown }>(): Comprida<T> {
+  return { cara: ({ pontos: _onde, ...cara }) => cara, noLugarDe: (eh, { pontos }) => ({ ...eh, pontos }) }
+}
+const DA_PINTURA: Comprida<PinceladaDeTextura> = {
+  cara: (t) => {
+    if (!('pontos' in t)) return 'alvo' in t && t.alvo.tipo === 'area' ? { ...t, alvo: null } : t
+    const { pontos: _onde, ...cara } = t
+    return cara
+  },
+  noLugarDe: (eh, era) => {
+    if ('pontos' in eh) return 'pontos' in era ? { ...eh, pontos: era.pontos } : null
+    return 'alvo' in eh && 'alvo' in era && eh.alvo.tipo === 'area' && era.alvo.tipo === 'area' ? { ...eh, alvo: era.alvo } : null
+  },
+}
+
+/** `comprida`: a peça em que só conta a mudança de lugar que ela vê, e a cara nova chega no lugar em que ela a viu. */
+function parte<T extends { id: string }>(olhar: OlharNoTerreno, agora: T[] = VAZIA, lembrada: Parte<T> | undefined, ondeFica: (item: T) => Lugar | undefined, comprida?: NoInfer<Comprida<T>>): Parte<T> {
+  /** A peça à vista em que só o lugar mudou longe dela: como ela a tem. `null` = vale a de agora. */
+  const noLugarDela = (era: T, eh: T): T | null => {
+    const velha = comprida === undefined ? null : mesmaPeca(comprida.cara(era), comprida.cara(eh)) ? era : comprida.noLugarDe(eh, era)
+    if (velha === null || mesmaPeca(velha, eh)) return null
+    const [antes, agora] = [ondeFica(velha), ondeFica(eh)]
+    return antes === undefined || agora === undefined || mudouNoLugar(antes, agora, olhar) ? null : velha
+  }
   // Sem lembrança (a tela da mesa, a mesa retomada), vale o de agora.
   if (lembrada === undefined) return { ultima: agora, dela: NADA, lista: agora }
   if (lembrada.ultima === agora && lembrada.dela.size === 0) return lembrada
@@ -165,8 +202,10 @@ function parte<T extends { id: string }>(olhar: OlharNoTerreno, agora: T[] = VAZ
     const era = viu !== null && some(viu) ? null : viu
     if (mesmaPeca(era, eh)) continue
     const lugares = [era, eh].flatMap((item) => (item === null ? [] : (ondeFica(item) ?? [])))
-    if (lugares.some((lugar) => estaAVista(lugar, olhar)) || !lugares.some((lugar) => podeConhecer(lugar, olhar.conhece))) continue
-    dela.set(id, era)
+    if (!lugares.some((lugar) => podeConhecer(lugar, olhar.conhece))) continue
+    const aVista = lugares.some((lugar) => estaAVista(lugar, olhar))
+    const versao = aVista ? (era === null || eh === null ? null : noLugarDela(era, eh)) : era
+    if (versao !== null || !aVista) dela.set(id, versao)
   }
   const igual = lembrada.ultima === agora && dela.size === lembrada.dela.size && [...dela].every(([id, item]) => lembrada.dela.get(id) === item)
   return igual ? lembrada : { ultima: agora, dela, lista: comAVersaoDela(agora, lembrada.lista, dela) }
@@ -197,7 +236,7 @@ const naMesmaMedida = <L extends { readonly medida: Medida | undefined }>(lembra
 function barrancoDela(olhar: OlharNoTerreno, barranco: Terreno['barranco']): BarrancoLembrado {
   const antes = naMesmaMedida(olhar.lembrado?.barranco, barranco)
   const medida = antes?.medida ?? barranco
-  const riscos = parte(olhar, barranco?.riscos, antes?.riscos, ({ pontos }) => ({ pontos }))
+  const riscos = parte(olhar, barranco?.riscos, antes?.riscos, ({ pontos }) => ({ pontos }), dePontos())
   const rampas = parte(olhar, barranco?.rampas, antes?.rampas, (r) => ({ pontos: [r] }))
   const quadrados = parte(olhar, casasAltas(barranco?.quadrados), antes?.quadrados, ondeFicaACasa(medida))
   return antes !== undefined && medida === antes.medida && riscos === antes.riscos && rampas === antes.rampas && quadrados === antes.quadrados ? antes : { medida, riscos, rampas, quadrados }
@@ -284,14 +323,14 @@ export function terrenoComoElaViu(olhar: OlharNoTerreno): TerrenoLembrado {
     if (t.tipo === 'sala') return area(formaDoBalde('regiao', t.regiao))
     return area(t.alvo.tipo === 'area' ? t.alvo.pontos : formaDoBalde(t.alvo.tipo, t.alvo.id))
   }
-  const texturas = parte(olhar, terreno.texturas, lembrado?.texturas, ondeATextura)
-  const neblinaPintada = parte(olhar, terreno.neblinaPintada, lembrado?.neblinaPintada, caminho)
-  const ambientePintado = parte(olhar, terreno.ambientePintado, lembrado?.ambientePintado, caminho)
-  const penhascos = parte(olhar, terreno.penhascos, lembrado?.penhascos, caminho)
+  const texturas = parte(olhar, terreno.texturas, lembrado?.texturas, ondeATextura, DA_PINTURA)
+  const neblinaPintada = parte(olhar, terreno.neblinaPintada, lembrado?.neblinaPintada, caminho, dePontos())
+  const ambientePintado = parte(olhar, terreno.ambientePintado, lembrado?.ambientePintado, caminho, dePontos())
+  const penhascos = parte(olhar, terreno.penhascos, lembrado?.penhascos, caminho, dePontos())
   const carimbos = parte(olhar, terreno.carimbos, lembrado?.carimbos, (c) => ({ pontos: [c], folga: c.tamanho / 2 }))
   const pocas = parte(olhar, terreno.pocas, lembrado?.pocas, (p) => ({ pontos: [p], folga: p.raio * grid }))
-  const abismos = parte(olhar, terreno.abismos, lembrado?.abismos, ({ pontos }) => area(pontos))
-  const trilhos = parte(olhar, terreno.trilhos, lembrado?.trilhos, ({ pontos, bitola, anel }) => ({ pontos: anel === true ? [...pontos, ...pontos.slice(0, 1)] : pontos, folga: (bitola * grid) / 2 }))
+  const abismos = parte(olhar, terreno.abismos, lembrado?.abismos, ({ pontos }) => area(pontos), dePontos())
+  const trilhos = parte(olhar, terreno.trilhos, lembrado?.trilhos, ({ pontos, bitola, anel }) => ({ pontos: anel === true ? [...pontos, ...pontos.slice(0, 1)] : pontos, folga: (bitola * grid) / 2 }), dePontos())
   const gas = gasDela(olhar)
   const conhecidas = terreno.barranco === undefined ? VAZIA : texturas.lista.filter((t) => {
     const lugar = ondeATextura(t)
