@@ -140,6 +140,7 @@ export function PainelDoMundo({ aoBaixarImagem, aoTrazerGrupo }: { aoBaixarImage
         {LIGAS.map(([id, rotulo]) => <CampoLiga key={id} rotulo={rotulo} ligado={ligas[id]} onChange={(v) => mudar((c) => ({ ...c, ligas: { ...c.ligas, [id]: v } }))} />)}
       </Gaveta>
       <CampoLiga rotulo="Ver como a jogadora" ajuda="Só o que o grupo conhece; o resto fica em papel branco." ligado={verComo} disabled={palco === null} onChange={(v) => palco?.verComo(v)} />
+      <CampoLiga rotulo="O grupo pode consultar este mapa" ajuda={cena.consulta && !cena.visitado ? 'O botão aparece para os jogadores depois que eles passarem por este mapa.' : 'Quem está em outra cena abre o que o grupo conhece dele, pelo painel do jogador.'} ligado={cena.consulta === true} onChange={(v) => mudar(({ consulta: _antes, ...c }) => (v ? { ...c, consulta: true } : c))} />
       {aoTrazerGrupo && <Botao largo title="Os jogadores passam a ver este mapa, só com o que o grupo conhece" onClick={aoTrazerGrupo}><Icone nome="bota" />Trazer o grupo para este mapa</Botao>}
       <Receita cena={cena} />
       <Botao largo onClick={aoBaixarImagem}><Icone nome="baixar" />Baixar imagem (4096 px)</Botao>

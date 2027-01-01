@@ -143,7 +143,8 @@ export function folhaDaJogadora(mundo: Mundo, { chao, segredos, pele, estilo, li
   const ateOBranco = distancias(Uint8Array.from(chao, (v) => 1 - v), w, h)
   const mares = mundo.geografia.mares.filter((m) => em(m.x, m.y)).map((m): MarNaFolha => ({ nome: m.nome, x: decimo(m.x), y: decimo(m.y), folga: decimo(Math.min(m.folga, ateOBranco[celula(GROSSA, m.x, m.y)] * passo)), oceano: m.oceano })).sort((a, b) => porPonto([a.x, a.y], [b.x, b.y]))
   return {
-    titulo: mundo.titulo, tamanho: mundo.escolhas.tamanho, largura: mundo.escolhas.largura, latitudes: mundo.latitudes, estilo, ligas, pele,
+    // O título desligado não está escrito na folha: o nome também não vai.
+    titulo: ligas.titulo ? mundo.titulo : '', tamanho: mundo.escolhas.tamanho, largura: mundo.escolhas.largura, latitudes: mundo.latitudes, estilo, ligas, pele,
     reinos, lugares, rios, serras, regioes: regioesConhecidas(mundo, chao), mares,
     vulcoes: discos(mundo.vulcoes), crateras: discos(mundo.crateras), redemoinho: discos(mundo.redemoinho), furacao: discos(mundo.furacao),
     canion: canions.length ? { pts: canions[0], largura: decimo(mundo.canion?.largura ?? 0) } : null,

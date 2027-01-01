@@ -9,9 +9,13 @@ import type { PlayerStatus } from './tiposDosPedidos'
 /** O `place` da tela da mesa num mapa do mundo. Nas outras cenas ela não leva nenhum, e o mapa do mundo sai da tela dela. */
 export const LUGAR_DA_MESA_NO_MUNDO = 'mundo-na-mesa'
 
-export interface QuemVeOMundo { clientId: string; lugar: string; mundo: MundoDaCena }
+export interface QuemVeOMundo { clientId: string; lugar: string; mapId: string; mundo: MundoDaCena; naMesa?: true }
+/** Uma jogadora ligada e os mapas que ela pode consultar sem estar neles. `mapId` é da mesa: não vai a ela. */
+export interface QuemConsultaOMundo { clientId: string; mundos: readonly { mapId: string; mundo: MundoDaCena }[] }
 export interface SessaoDoMundo {
   quemVeOMundo: (source: HostMapSource) => QuemVeOMundo[]
+  /** Só com a chave ligada e depois de o grupo ter estado no mapa. Quem ainda não tem tela vem com a lista vazia; a tela da mesa não vem. */
+  quemConsultaOMundo: (source: HostMapSource) => QuemConsultaOMundo[]
 }
 export interface ContextoDoMundoNaSessao {
   byClient: Map<string, string>
@@ -23,20 +27,26 @@ export interface ContextoDoMundoNaSessao {
   lerVistaDaMesa: () => VistaNaMesa | null
 }
 export function criarMundoNaSessao({ byClient, tableClients, statusOf, sceneFor, existingMemory, lerVistaDaMesa }: ContextoDoMundoNaSessao): { metodosDoMundo: SessaoDoMundo } {
+  /** A cena em que ela joga agora. Sem tela mandada, ela ainda não sabe que está neste lugar. */
+  const comTela = (playerId: string, world: HostWorld): { cena: HostScene; lugar: string } | null => {
+    const cena = statusOf(playerId) === 'playing' ? sceneFor(playerId, world) : null, memoria = cena ? existingMemory(playerId, cena.map) : undefined
+    return cena && memoria !== undefined && memoria.sentExplored !== null ? { cena, lugar: memoria.place } : null
+  }
   return {
     metodosDoMundo: {
       quemVeOMundo(source) {
         const world = toWorld(source), saida: QuemVeOMundo[] = []
         for (const [clientId, playerId] of byClient) {
-          const cena = statusOf(playerId) === 'playing' ? sceneFor(playerId, world) : null, mundo = cena?.map.mundo
-          if (!cena || !mundo) continue
-          // Sem tela mandada, ela ainda não sabe que está neste lugar.
-          const memoria = existingMemory(playerId, cena.map)
-          if (memoria !== undefined && memoria.sentExplored !== null) saida.push({ clientId, lugar: memoria.place, mundo })
+          const aqui = comTela(playerId, world), mundo = aqui?.cena.map.mundo
+          if (aqui && mundo) saida.push({ clientId, lugar: aqui.lugar, mapId: aqui.cena.map.id, mundo })
         }
-        const naMesa = lerVistaDaMesa(), doGrupo = naMesa ? allScenes(world).find(({ map }) => map.id === naMesa.mapId)?.map.mundo : undefined
-        if (doGrupo) for (const clientId of tableClients) saida.push({ clientId, lugar: LUGAR_DA_MESA_NO_MUNDO, mundo: doGrupo })
+        const naMesa = lerVistaDaMesa(), doGrupo = naMesa ? allScenes(world).find(({ map }) => map.id === naMesa.mapId)?.map : undefined
+        if (doGrupo?.mundo) for (const clientId of tableClients) saida.push({ clientId, lugar: LUGAR_DA_MESA_NO_MUNDO, mapId: doGrupo.id, mundo: doGrupo.mundo, naMesa: true })
         return saida
+      },
+      quemConsultaOMundo(source) {
+        const world = toWorld(source), abertos = allScenes(world).flatMap(({ map: { id, mundo } }) => (mundo?.consulta && mundo.visitado ? [{ mapId: id, mundo }] : []))
+        return [...byClient].map(([clientId, playerId]) => { const aqui = comTela(playerId, world); return { clientId, mundos: aqui ? abertos.filter((m) => m.mapId !== aqui.cena.map.id) : [] } })
       },
     },
   }

@@ -96,8 +96,8 @@ function reinoDe(v: unknown): { cor?: string; tema?: TemaDoReino } | undefined {
   return cor === undefined && tema === undefined ? undefined : { ...(cor === undefined ? {} : { cor }), ...(tema === undefined ? {} : { tema }) }
 }
 
-/** O que o mestre desenhou, trocou e contou: a parte que a receita leva no fim da linha. */
-export type FeitoPeloMestre = Omit<MundoDaCena, 'semente' | 'escolhas' | 'estilo' | 'pele'>
+/** O que o mestre desenhou, trocou e contou: a parte que a receita leva no fim da linha. O que é só desta mesa fica de fora. */
+export type FeitoPeloMestre = Omit<MundoDaCena, 'semente' | 'escolhas' | 'estilo' | 'pele' | 'consulta' | 'visitado'>
 export function lerFeitoPeloMestre(v: unknown): FeitoPeloMestre {
   const o = objeto(v) ?? {}
   const ligas = porChave<LigaDoMundo, boolean>(LIGAS.map(([id]) => id), o.ligas, bandeira), gestos = lista(o.gestos, gestoDe), nomes = dicionario(o.nomes, (q) => texto(q, MAX_NOME)), reinos = dicionario(o.reinos, reinoDe)
@@ -116,5 +116,5 @@ export function lerMundoDaCena(v: unknown): MundoDaCena | undefined {
   const o = objeto(v), semente = numero(o?.semente, 0, SEMENTE_MAXIMA)
   if (!o || semente === undefined) return undefined
   const estilo: EstiloDoMundo = umDe(LISTA_DE_ESTILOS, o.estilo) ?? ESTILO_DE_FABRICA
-  return { semente: Math.round(semente), escolhas: escolhasDe(objeto(o.escolhas) ?? {}), estilo, pele: Math.round(entre(numero(o.pele, 0, SEMENTE_MAXIMA) ?? 1, 1, SEMENTE_MAXIMA)), ...lerFeitoPeloMestre(o) }
+  return { semente: Math.round(semente), escolhas: escolhasDe(objeto(o.escolhas) ?? {}), estilo, pele: Math.round(entre(numero(o.pele, 0, SEMENTE_MAXIMA) ?? 1, 1, SEMENTE_MAXIMA)), ...lerFeitoPeloMestre(o), ...(o.consulta === true && { consulta: true }), ...(o.visitado === true && { visitado: true }) }
 }

@@ -28,6 +28,7 @@ import { PlayerErrorBoundary } from './ErrorBoundary'
 import { FurtividadeDaJogadora } from './vista/FurtividadeDaJogadora'
 import { folegoDoMostrador } from './conexao/folegoDaFicha'
 import { folhaNaTela } from './conexao/despachoDoMundo'
+import { usarMundoDeLonge, ZOOM_LIVRE } from './mundo/usarMundoDeLonge'
 import { PedraNoMapa } from './vista/PedraNoMapa'
 import { DetectorNoMapa } from '../components/detector/DetectorNoMapa'
 import { EcoNoMapa } from '../components/eco/EcoNoMapa'
@@ -95,6 +96,7 @@ export function Session(props: SessionProps) {
     pointMenu, ultimaFichaArrastada, cliqueFechouMenu, setPointMenu, closePointMenu, setMenuDaFicha, sceneNotes, removeNote, noteArmed, setNoteArmed,
     setNoteDraft, pointFocus, zoomStep, setZoomLimits,
   } = menusNotasECaminho
+  const mundoDeLonge = usarMundoDeLonge(state, zoomStep)
 
   const fichasEInventario = usarFichasEInventario({ ...estadoEFerramentas })
   const { map, ownTokens, vistaDeBaixo, exploradoDeBaixo, filtroDaAltura, espelhoDaCamera, visaoNaTela, waitingTokens, ownLaserColor, fichasDeCima } = fichasEInventario
@@ -152,7 +154,8 @@ export function Session(props: SessionProps) {
     return (
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
         {/* BATALHA F2 (S8): o invólucro que treme. Absoluto e sem z-index: não muda a pilha nem o bloco das peças fixas do mapa. */}
-        <div ref={mapaQueTreme} className="pp-mapa-tremor">
+        {/* Com o mapa do mundo aberto por cima, a cena some inteira: os efeitos e os botões dela passariam por cima dele. */}
+        <div ref={mapaQueTreme} className={mundoDeLonge.aberto ? 'pp-mapa-tremor pp-mapa-tremor--coberto' : 'pp-mapa-tremor'}>
         {/* CANHÃO QUE ATIRA (ideia 18): os tiros, já cortados pela luz dela, e o canhão que ela pega, mira e atira. */}
         <CanhaoDaJogadora map={otherFloor === null ? state.map : null} grid={state.map.grid} minhasFichas={ownTokens} canhao={state.canhao} connection={connection} espelho={espelhoDaCamera} obstaculos={mapObstacles} onIr={menusNotasECaminho.focusOnPoint} />
         {/* O QUE SE COLHE AQUI: o "Colher" de quem encosta e a lista que o mestre mandou. */}
@@ -350,7 +353,7 @@ export function Session(props: SessionProps) {
               setNoteDraft({ mapId: playingMap.id, x, y })
             }}
             focusPoint={pointFocus}
-            zoomStep={zoomStep}
+            zoomStep={mundoDeLonge.zoomDaCena}
             onZoomLimitsChange={setZoomLimits}
             onAcaoNoOlhar={onAcaoNoOlhar}
             // BATALHA F2 (S4): a posição das fichas para os efeitos e a mira; com a mira aberta, tocar na ficha a escolhe.
@@ -398,11 +401,12 @@ export function Session(props: SessionProps) {
           botoes={{ pedra: { ...pedra, alternar: alternarPedra }, onLanterna: (acesa) => void connection.acenderLanterna(acesa) }}
         />
         </div>
+        {mundoDeLonge.elemento}
         {/* Fora do mapa que treme, e antes da batalha: a caixa de REAÇÃO fica por cima da cortiça. */}
         <QuadroDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} usos={state.pecasDeUso} verbetes={state.verbetes} caiu={state.reconnecting !== undefined} connection={connection} />
         {batalhaNoMapa({ ...telaDaMesa, ...fichasEInventario, ...props, ...estadoEFerramentas, state })}
-        {painelDoJogador({ ...medidaEConversa, ...fichasEInventario, ...estadoEFerramentas, ...pinoAbertoEPuzzle, ...menusNotasECaminho, ...props, ...telaDaMesa, ...documentos, state })}
-        {faixasECantos({ ...props, ...fichasEInventario, ...estadoEFerramentas, ...telaDaMesa, ...menusNotasECaminho, ...documentos, state })}
+        {painelDoJogador({ ...medidaEConversa, ...fichasEInventario, ...estadoEFerramentas, ...pinoAbertoEPuzzle, ...menusNotasECaminho, ...props, ...telaDaMesa, ...documentos, state, mundoDeLonge })}
+        {faixasECantos({ ...props, ...fichasEInventario, ...estadoEFerramentas, ...telaDaMesa, ...menusNotasECaminho, ...documentos, state, ...(mundoDeLonge.aberto && { zoomLimits: ZOOM_LIVRE }) })}
         {cartoesDaMesa({ ...menusNotasECaminho, ...revelacaoECartoes, ...pinoAbertoEPuzzle, ...props, ...estadoEFerramentas, ...fichasEInventario, ...documentos, ...telaDaMesa, ...medidaEConversa, state })}
         {recadosERespostas({ ...estadoEFerramentas, ...medidaEConversa, ...telaDaMesa, ...revelacaoECartoes, ...fichasEInventario, ...props, ...pinoAbertoEPuzzle, state })}
         {/* BILHETE NO LUGAR: o bilhete tocado no mapa, no mesmo cartão do recado.

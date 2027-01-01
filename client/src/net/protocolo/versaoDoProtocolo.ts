@@ -572,5 +572,8 @@
  *
  * 31/12/2026 (o mapa do mundo, `protocoloDoMundo.ts`), aditivo. Mestre -> jogador: `mundo.folha`, a folha já cortada no que o grupo conhece. O
  * recorte daquela cena vai como papel vazio, só com as fichas: é o que a página antiga mostra.
+ *
+ * 01/01/2027 (consultar o mapa do mundo de outra cena), aditivo. Mestre -> jogador: `mundo.consulta`, a mesma folha para quem joga em outra cena, só
+ * com a chave do mestre ligada. A página antiga ignora o tipo e fica sem o botão.
  */
 export const PROTOCOL_VERSION = 1

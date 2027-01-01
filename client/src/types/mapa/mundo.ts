@@ -110,4 +110,8 @@ export interface MundoDaCena {
   pinos?: Record<string, string>
   /** A semente que o mestre guardou para a cidade de um lugar, no lugar da que sai do mundo. */
   sementesDasCidades?: Record<string, number>
+  /** "O grupo pode consultar este mapa": quem está em outra cena também o abre. Ausente = não. */
+  consulta?: true
+  /** Uma jogadora já recebeu esta folha estando nela. Marca-se fora do Ctrl+Z (`stores/mundo/marcarVisitado.ts`). */
+  visitado?: true
 }

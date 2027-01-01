@@ -100,6 +100,11 @@
 .lb-mundo-tema:active { transform: scale(0.96); }
 .lb-mundo-tema[aria-pressed='true'] { color: #1c1608; font-weight: 600; background: linear-gradient(180deg, #f6cb84, #e0a44a); border-color: transparent; }
 .lb-mundo-cor-livre { width: 52px; height: 28px; padding: 2px; background: none; border: 1px solid var(--lb-color-line-strong); border-radius: 7px; cursor: pointer; }
+/* O mestre olha o mundo por cima da cena: a janela inteira, com a barra no alto. */
+.lb-mundo-semsair { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #0c0c0e; color: inherit; }
+.lb-mundo-semsair__alto { position: absolute; left: 50%; top: 12px; translate: -50% 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; max-width: calc(100vw - 24px); }
+.lb-mundo-semsair__alto .gr-campo { flex-direction: row; align-items: center; margin: 0; }
+.lb-mundo-semsair__alto .gr-liga { width: auto; gap: 10px; }
 .lb-mundo-lugar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; pointer-events: auto; width: fit-content; }
 
 .lb-mundo-ferr:focus-visible, .lb-mundo-ficha:focus-visible, .lb-mundo-icone:focus-visible, .lb-mundo-quadro:focus-visible, .lb-mundo-tema:focus-visible, .lb-mundo-elo:focus-visible, .lb-mundo-editor button:focus-visible { outline: 2px solid var(--lb-color-brass); outline-offset: 1px; }
