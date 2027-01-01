@@ -14,7 +14,7 @@ export interface Queda {
 }
 
 /** Nada do mestre: nem chão, nem peça, nem ficha, nem morro. */
-const vazio = (map: MapData): boolean =>
+export const vazio = (map: MapData): boolean =>
   semChaoNenhum(map) && [map.walls, map.props, map.lines, map.tokens, map.pins, map.lights, map.stairs, map.markers, map.carimbos ?? []].every((lista) => lista.length === 0) && (map.alturas ?? []).every((andar) => andar.formas.length === 0)
 
 /** A beira do relevo do mestre toma a casa: no plano, em cima ou embaixo, a base cabe. */

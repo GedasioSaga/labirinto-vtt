@@ -15,27 +15,21 @@ const HORAS = HORAS_DO_LUGAR.map((id) => ({ id, nome: NOME_DA_HORA[id] }))
 interface Props {
   readonly escolhas: EscolhasDoLugar
   readonly mudar: (muda: Partial<EscolhasDoLugar>) => void
+  /** O lugar já está no mapa. */
+  readonly jaPosto?: true
 }
 
-/** O que também se troca no lugar já posto. */
-export function EstadoNeveELuz({ escolhas: { estado = 'funcionando', neve = 'media', hora = 'dia' }, mudar }: Props) {
+export function EscolhasDoFrostpunk({ escolhas, mudar, jaPosto }: Props) {
+  const id = useId()
+  const { estado = 'funcionando', neve = 'media', hora = 'dia' } = escolhas
   return (
     <>
       <Escolha rotulo="Estado" opcoes={ESTADOS} valor={estado} aoEscolher={(novo) => mudar({ estado: novo })} />
       <Escolha rotulo="Quanta neve" opcoes={NEVES} valor={neve} aoEscolher={(nova) => mudar({ neve: nova })} />
       <Escolha rotulo="Luz" opcoes={HORAS} valor={hora} aoEscolher={(nova) => mudar({ hora: nova })} />
-    </>
-  )
-}
-
-export function EscolhasDoFrostpunk({ escolhas, mudar }: Props) {
-  const id = useId()
-  return (
-    <>
-      <EstadoNeveELuz escolhas={escolhas} mudar={mudar} />
       <ReguaOuAutomatica id={id} rotulo="Força do calor" minimo={ALCANCE_DO_CALOR.minimo} maximo={ALCANCE_DO_CALOR.maximo} dizer={emQuadrados} valor={escolhas.calor ?? null} aoMudar={(n) => mudar({ calor: n ?? undefined })} />
       <p className="lb-field__hint">
-        O calor é até onde o gerador e as torres derretem a neve do chão. Depois de posto, ele muda na ficha de cada um. Congelado desliga as máquinas, o calor e as luzes. Em ruína quebra as máquinas e abre um teto. Com neve em Nenhuma, só o desenho do gerador, das torres, dos tubos e dos silos guarda um resto dela.
+        O calor é até onde o gerador e as torres derretem a neve do chão. {jaPosto === true ? 'Aqui ele muda em todos de uma vez, e na ficha de cada um, só naquele.' : 'Depois de posto, ele muda no cartão do lugar ou na ficha de cada um.'} Congelado desliga as máquinas, o calor e as luzes. Em ruína quebra as máquinas e abre um teto. Com neve em Nenhuma, só o desenho do gerador, das torres, dos tubos e dos silos guarda um resto dela.
       </p>
     </>
   )

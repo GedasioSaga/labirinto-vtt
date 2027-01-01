@@ -4,6 +4,7 @@
  * É do mestre: nunca vai ao jogador (`lib/nevoa/pacoteDoRecorte.ts`).
  */
 import type { CasaLeve } from './cidade'
+import type { CrescimentoDoMapa } from './marinha'
 import type { NoPiso } from './pisos'
 
 export const TIPOS_DE_LUGAR = ['parque', 'circo', 'jardim', 'teatroAberto', 'teatroFechado', 'arena', 'mirante', 'termas', 'praia', 'zoologico', 'museu', 'feiraNoturna', 'estadio', 'pistaDeCorrida'] as const
@@ -15,7 +16,13 @@ export type TipoDoDieselpunk = (typeof TIPOS_DO_DIESELPUNK)[number]
 export const TIPOS_DO_FROSTPUNK = ['pracaDoGerador', 'minaDeCarvao', 'estufaERefeitorio', 'casaDasCaldeiras', 'postoNaNevasca', 'portaoDaCidade'] as const
 export type TipoDoFrostpunk = (typeof TIPOS_DO_FROSTPUNK)[number]
 export const TODOS_OS_LUGARES = [...TIPOS_DE_LUGAR, ...TIPOS_DO_DIESELPUNK, ...TIPOS_DO_FROSTPUNK] as const
-export type TipoDeLugar = (typeof TODOS_OS_LUGARES)[number]
+/** As cenas prontas da ferramenta Chão (na lista dos lugares desde 01/01/2027), à parte: cada uma é feita à mão, e não por uma planta com semente (`regras/cenaPronta/cenas.ts`). */
+export const TIPOS_DE_CENA = ['baseNoCeu', 'baseDeTransmissao', 'quadraDieselpunk', 'bairroDoGerador'] as const
+export type TipoDeCena = (typeof TIPOS_DE_CENA)[number]
+/** Tudo o que pode estar na lista de lugares do mapa. */
+export const TODOS_OS_TIPOS = [...TODOS_OS_LUGARES, ...TIPOS_DE_CENA] as const
+export type TipoDeLugar = (typeof TODOS_OS_TIPOS)[number]
+export const ehCena = (tipo: TipoDeLugar): tipo is TipoDeCena => TIPOS_DE_CENA.some((t) => t === tipo)
 export const ehDoDieselpunk = (tipo: TipoDeLugar): tipo is TipoDoDieselpunk => TIPOS_DO_DIESELPUNK.some((t) => t === tipo)
 export const ehDoFrostpunk = (tipo: TipoDeLugar): tipo is TipoDoFrostpunk => TIPOS_DO_FROSTPUNK.some((t) => t === tipo)
 /** Os lugares de máquina: têm estado (funcionando, parado, em ruína) e hora, e vêm sem gente. */
@@ -49,7 +56,7 @@ export type NeveDoLugar = (typeof NEVES_DO_LUGAR)[number]
 /** O mais que o mestre pode pedir de chaminés. */
 export const TETO_DE_CHAMINES = 6
 
-export const PECAS_DO_LUGAR = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agua', 'gente', 'escada', 'plataforma', 'trilho', 'trem'] as const
+export const PECAS_DO_LUGAR = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agua', 'gente', 'escada', 'plataforma', 'trilho', 'trem', 'risco'] as const
 export type TipoDePecaDoLugar = (typeof PECAS_DO_LUGAR)[number]
 
 /** Uma coisa que o lugar pôs no mapa: o tipo dela e o id. */
@@ -77,6 +84,10 @@ export interface QuarteiraoAberto {
   readonly becos: readonly BecoCortado[]
 }
 
+/** O que uma cena pronta muda na cena do mestre: o fundo do lado de fora, a hora fixa, e a fumaça ou a neve do Ambiente. */
+export const POSTOS_DA_CENA = ['fundo', 'hora', 'ar'] as const
+export type PostoDaCena = (typeof POSTOS_DA_CENA)[number]
+
 /** O que o mestre escolhe antes de pôr. */
 export interface EscolhasDoLugar {
   readonly tipo: TipoDeLugar
@@ -89,7 +100,7 @@ export interface EscolhasDoLugar {
   readonly chamines?: number
   /** Só os do dieselpunk e os do frostpunk. Ausente = funcionando. */
   readonly estado?: EstadoDoLugar
-  /** Só os do dieselpunk e os do frostpunk: de dia o letreiro, os faróis, os postes e o holofote nascem apagados. Ausente = acesos. */
+  /** Só os do dieselpunk, os do frostpunk e as cenas prontas: de dia o letreiro, os faróis, os postes e o holofote nascem apagados. Ausente = acesos. */
   readonly hora?: HoraDoLugar
   /** Só os do frostpunk. Ausente = média. */
   readonly neve?: NeveDoLugar
@@ -114,4 +125,12 @@ export interface LugarNoMapa extends EscolhasDoLugar, NoPiso {
   readonly noMar?: true
   /** As casas e os becos que abriram espaço. Ausente = ele nasceu em terreno livre. */
   readonly abriu?: QuarteiraoAberto
+  /** Só nas cenas prontas: o nome na lista. Elas não têm placa no mapa. */
+  readonly nome?: string
+  /** Só nas cenas prontas: os lugares que nasceram dentro dela, pelo número de cada um. */
+  readonly dentro?: readonly string[]
+  /** Só nas cenas prontas: o que ela pôs na cena e volta quando ela sai, se ninguém mudou. */
+  readonly pos?: readonly PostoDaCena[]
+  /** Só nas cenas prontas: o mapa cresceu para ela caber. */
+  readonly cresceu?: CrescimentoDoMapa
 }

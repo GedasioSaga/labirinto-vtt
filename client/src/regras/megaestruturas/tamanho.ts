@@ -1,10 +1,9 @@
 /**
  * O TAMANHO DE ANTES: o mapa que cresceu para a megaestrutura caber volta ao que era quando ela sai, se nada mais ficou na parte nova. É a regra das
- * bases da Marinha (`regras/marinha/tamanho.ts`), com o buraco do mestre contando também. Puro.
+ * bases da Marinha (`regras/marinha/tamanho.ts`), com o buraco do mestre contando também. As cenas prontas da lista dos lugares usam a mesma (`regras/cenaPronta/cenas.ts`). Puro.
  */
 import type { MapData } from '../../types/map'
 import type { CrescimentoDoMapa } from '../../types/mapa/marinha'
-import type { MegaNoMapa } from '../../types/mapa/megaestruturas'
 import { haAlgoAlem } from '../marinha/tamanho'
 
 interface Construcao {
@@ -25,7 +24,7 @@ function comAHeranca<T extends Construcao>(ficam: readonly T[] | undefined, saiu
 }
 
 /** O mapa já sem a megaestrutura, do tamanho que tinha antes dela. Se o mestre o mudou depois, o tamanho é dele. */
-export function comOTamanhoDeAntes(map: MapData, { cresceu }: MegaNoMapa): MapData {
+export function comOTamanhoDeAntes(map: MapData, { cresceu }: Pick<Construcao, 'cresceu'>): MapData {
   if (cresceu === undefined) return map
   if (iguais([map.width, map.height], cresceu.para) && !haAlgoAlem(map, cresceu.de) && !buracoAlem(map, cresceu.de)) return { ...map, width: cresceu.de[0], height: cresceu.de[1] }
   const megaestruturas = comAHeranca(map.megaestruturas, cresceu, map.grid)

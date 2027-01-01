@@ -5,6 +5,7 @@ import { cidadeNoMapa, comASaidaNaRua, type CidadeNoMapa } from '../../regras/me
 import { megaMexida } from '../../regras/megaestruturas/marca'
 import { comAMega, comAMegaRefeita, comONome, comOMovimento } from '../../regras/megaestruturas/montar'
 import type { PlantaDaMega } from '../../regras/megaestruturas/obra'
+import type { OndeCai } from '../../regras/lugares/terrenoLivre'
 import { semAMega } from '../../regras/megaestruturas/tirar'
 import type { EscolhasDaMega, MegaNoMapa, MudancaNaMega } from '../../types/mapa/megaestruturas'
 import type { ContextoDaStore } from './contexto'
@@ -20,10 +21,10 @@ export interface MegaFeita {
 export type RecusaDaMega = 'semEspaco' | 'presa' | 'sumiu'
 
 export interface AcoesDasMegas {
-  /** Põe a megaestrutura no terreno livre mais perto de `alvo` (px de mundo), no andar em edição. Com `emPedacos`, em levas (`levasNaTela.ts`). */
-  porMega: (escolhas: EscolhasDaMega, planta: PlantaDaMega, alvo: { readonly x: number; readonly y: number }, nome: string, emPedacos?: boolean) => MegaFeita | RecusaDaMega
+  /** Põe a megaestrutura no terreno livre mais perto do ponto, ou no canto apontado, no andar em edição. Com `emPedacos`, em levas (`levasNaTela.ts`). */
+  porMega: (escolhas: EscolhasDaMega, planta: PlantaDaMega, onde: OndeCai, nome: string, emPedacos?: boolean) => MegaFeita | RecusaDaMega
   /** Põe a cidade que anda: só o veículo. O convés é a cena de dentro dele (`criarMapaDeDentro`). */
-  porCidadeQueAnda: (escolhas: EscolhasDaMega, alvo: { readonly x: number; readonly y: number }, nome: string) => Omit<CidadeNoMapa, 'map'> | RecusaDaMega
+  porCidadeQueAnda: (escolhas: EscolhasDaMega, onde: OndeCai, nome: string) => Omit<CidadeNoMapa, 'map'> | RecusaDaMega
   refazerMega: (id: string, escolhas: EscolhasDaMega, planta: PlantaDaMega, nome?: string, emPedacos?: boolean) => MegaFeita | RecusaDaMega
   /** O mestre mudou ou apagou algo do que ela pôs? Refazer apagaria essas mudanças. */
   megaMexida: (id: string) => boolean
@@ -39,20 +40,20 @@ export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPe
   const novoId = (): string => crypto.randomUUID()
   const achar = (id: string): MegaNoMapa | undefined => get().map.megaestruturas?.find((m) => m.id === id)
   return {
-    porMega: (escolhas, planta, alvo, nome, emPedacos) => {
+    porMega: (escolhas, planta, onde, nome, emPedacos) => {
       if (barrado()) return 'presa'
       acabarAsLevas()
       const { map, pisoAtivo } = get()
-      const posta = comAMega(map, pisoAtivo, escolhas, planta, alvo, novoId, nome.slice(0, TETO_DO_NOME_DA_MEGA))
+      const posta = comAMega(map, pisoAtivo, escolhas, planta, onde, novoId, nome.slice(0, TETO_DO_NOME_DA_MEGA))
       if (posta === null) return 'semEspaco'
       withHistory(() => posta.map, undefined, 'cadaUmNoSeu', emPedacos)
       return { mega: posta.mega, avisos: posta.avisos }
     },
-    porCidadeQueAnda: (escolhas, alvo, nome) => {
+    porCidadeQueAnda: (escolhas, onde, nome) => {
       if (barradoPelaCamada(isLayerLocked(get().map.lockedLayers, 'tokens') ? ['tokens'] : [])) return 'presa'
       acabarAsLevas()
       const { map, pisoAtivo } = get()
-      const posta = cidadeNoMapa(map, pisoAtivo, escolhas, alvo, nome.slice(0, TETO_DO_NOME_DA_MEGA), novoId)
+      const posta = cidadeNoMapa(map, pisoAtivo, escolhas, onde, nome.slice(0, TETO_DO_NOME_DA_MEGA), novoId)
       if (posta === null) return 'semEspaco'
       const { map: feito, ...volta } = posta
       withHistory(() => feito, undefined, pisoAtivo)

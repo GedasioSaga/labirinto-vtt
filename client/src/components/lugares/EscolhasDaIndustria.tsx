@@ -7,14 +7,14 @@ import { Escolha, ReguaOuAutomatica } from '../cidade/Escolha'
 export const NOME_DO_ESTADO: Readonly<Record<EstadoDoLugar, string>> = { funcionando: 'Funcionando', parada: 'Parada', emRuina: 'Em ruína' }
 export const NOME_DA_HORA: Readonly<Record<HoraDoLugar, string>> = { dia: 'De dia', noite: 'De noite' }
 const ESTADOS = ESTADOS_DO_LUGAR.map((id) => ({ id, nome: NOME_DO_ESTADO[id] }))
-const HORAS = HORAS_DO_LUGAR.map((id) => ({ id, nome: NOME_DA_HORA[id] }))
+export const HORAS = HORAS_DO_LUGAR.map((id) => ({ id, nome: NOME_DA_HORA[id] }))
 
 interface Props {
   readonly escolhas: EscolhasDoLugar
   readonly mudar: (muda: Partial<EscolhasDoLugar>) => void
 }
 
-export function EstadoELuz({ escolhas: { estado = 'funcionando', hora = 'dia' }, mudar }: Props) {
+function EstadoELuz({ escolhas: { estado = 'funcionando', hora = 'dia' }, mudar }: Props) {
   return (
     <>
       <Escolha rotulo="Estado" opcoes={ESTADOS} valor={estado} aoEscolher={(novo) => mudar({ estado: novo })} />
