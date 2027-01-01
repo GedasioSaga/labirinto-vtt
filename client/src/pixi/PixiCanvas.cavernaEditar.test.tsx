@@ -341,7 +341,7 @@ it('o ponto do contorno puxado muda só aquele lado, dois cliques o tiram, Esc d
   }
   const antesDaPonte = passos()
   arrasta([ponte().b, [ponte().b[0], ponte().b[1] + 4]])
-  expect([Math.round(ponte().b[1]), Math.round(ponte().a[1]), cavernaDoPiso(agora(), 0)?.ligacoes?.length, passos()]).toEqual([12, 8, 1, antesDaPonte + 1])
+  expect([Math.round(ponte().b[1]), Math.round(ponte().a[1]), cavernaDoPiso(agora(), 0)?.ligacoes?.length, passos()], useFerramentaDaCaverna.getState().recado).toEqual([12, 8, 1, antesDaPonte + 1])
   const firme = ponte()
   arrasta([ponte().b, [40, 12]])
   expect([ponte(), passos(), useFerramentaDaCaverna.getState().recado === '']).toEqual([firme, antesDaPonte + 1, false])

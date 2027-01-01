@@ -95,7 +95,7 @@ describe('editar vários de uma vez', () => {
 
     for (let i = 0; i < 4; i += 1) loja().undo()
     expect(mapa()).toEqual(aberto)
-    loja().loadMap({ ...terreno, lockedLayers: ['terreno', 'chao'] })
+    loja().loadMap({ ...terreno, versaoDasCamadas: 2, lockedLayers: ['terreno', 'chao'] })
     const trancado = mapa()
     escolher(['agua', 'rio'], ['trilho', 'trilho'], ['abismo', 'abismo'])
     loja().mudarCorDosVarios(AZUL)
