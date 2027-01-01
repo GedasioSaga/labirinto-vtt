@@ -18,7 +18,7 @@ const CHAOS = BIOMAS.filter((b) => b.id !== 'mar').map((b) => ({ valor: b.id, ro
 const MENOR = 8, MAIOR = 300, ALTURA_MAXIMA = 1.2
 
 function comoMudar(pego: Pego): string {
-  if (pego.qual === 'divisa') return 'Puxe um ponto dourado no mapa: o reino do outro lado cresce até onde você soltar.'
+  if (pego.qual === 'divisa') return 'Puxe um ponto dourado para dentro de um reino: o vizinho avança até onde você soltar.'
   if (pego.qual === 'estrada') return 'Puxe um ponto dourado no mapa para a estrada passar por ali.'
   return `Arraste no mapa para mudar de lugar${pego.qual === 'vulcao' || (pego.qual === 'gesto' && ['vulcao', 'ilha', 'lago'].includes(pego.tipo)) ? '.' : ', ou puxe um ponto dourado para mudar o traço.'}`
 }
