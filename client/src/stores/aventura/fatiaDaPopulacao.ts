@@ -17,6 +17,7 @@ import { consultar, esquecer, lembrar, limitarMoradores, memoriaDaSessao, morado
 import { consultarNaCena } from '../../regras/populacao/consultaDoMorador'
 import { comEventoMudado } from '../../regras/populacao/eventos'
 import { balancoPreso, lotacaoPresa, passagemPresa, sentaPreso, sustoPreso } from '../../regras/populacao/genteDaZona'
+import { mudarPessoaDaCidade } from '../../regras/populacao/mudadoNoCenso'
 import { PORCENTAGEM_MAXIMA_DA_HORA, type GenteNaHora } from '../../types/mapa/genteDeFundo'
 import { TETO_DE_CIDADES, TETO_DE_ZONAS_DA_CIDADE, type Cidade, type PopulacaoDaCampanha, type Zona } from '../../types/populacao'
 import { HISTORY_CAP } from '../mapa/historico'
@@ -225,8 +226,12 @@ export function criarFatiaDaPopulacao(ctx: ContextoDaAventura) {
 
     apagarZona: (cidadeId, zonaId) =>
       mudarACidade(cidadeId, (c) =>
-        c.zonas.some((z) => z.id === zonaId) ? { ...c, zonas: c.zonas.filter((z) => z.id !== zonaId), consultados: c.consultados.filter((p) => p.zona !== zonaId) } : c,
+        c.zonas.some((z) => z.id === zonaId)
+          ? { ...c, zonas: c.zonas.filter((z) => z.id !== zonaId), consultados: c.consultados.filter((p) => p.zona !== zonaId), ...(c.mudados === undefined ? {} : { mudados: c.mudados.filter((p) => p.zona !== zonaId) }) }
+          : c,
       ),
+
+    mudarPessoaDoCenso: (cidadeId, endereco, mudanca, chave) => mudarACidade(cidadeId, (c) => mudarPessoaDaCidade(c, endereco, mudanca), chave),
 
     consultarPessoa: (cidadeId, endereco, oficio) => {
       const atual = cidadeComSessao(cidadeId)

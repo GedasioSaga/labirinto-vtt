@@ -1,0 +1,4 @@
+/* OS BAIRROS DESTA CENA: a linha é a da zona (`.pop-zona`), e a pessoa, a da sala (`.pop-sala`), com o texto inteiro à vista. */
+.pop .pop-bairro__ponto { width: 10px; height: 10px; border-radius: 50%; }
+.pop .pop-bairro__pessoa :is(.pop-sala__nome, .pop-sala__nome small) { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.pop .pop-bairro__pessoa { padding-block: 5px; }

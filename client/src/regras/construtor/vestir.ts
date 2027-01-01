@@ -97,11 +97,14 @@ export function trocarTelhado(antes: Telhado, partes: Partial<Telhado>): Telhado
 const NOMES: Readonly<Record<TipoDeZona, string>> = { simples: 'a casa', densas: 'o sobrado', nobre: 'o casarão', comercio: 'a loja', oficina: 'a oficina', porto: 'o armazém', templo: 'o templo', vazio: 'a casa' }
 const comMaiuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 
+/** De que número saem quem mora na casa e o que funciona nela: trocar a aparência muda o número da casa, e não a gente. */
+export const sementeDaGente = ({ semente, pessoas }: Pick<Casa, 'semente' | 'pessoas'>): number => pessoas?.semente ?? semente
+
 /** O que funciona na casa: o que ele escolheu (`''` é nada) ou o sorteio dela. */
-export function lojaDaCasa(casa: Pick<Casa, 'loja' | 'uso' | 'semente'>): string | null {
+export function lojaDaCasa(casa: Pick<Casa, 'loja' | 'uso' | 'semente' | 'pessoas'>): string | null {
   if (casa.loja !== undefined) return casa.loja === '' ? null : casa.loja
   const lista = LOJAS_DO_USO[casa.uso]
-  return lista === undefined ? null : lista[Math.floor(sorte(casa.semente, 47) * lista.length)]
+  return lista === undefined ? null : lista[Math.floor(sorte(sementeDaGente(casa), 47) * lista.length)]
 }
 const fichaDaLoja = (casa: Casa): LojaDaCidade | undefined => LOJAS[lojaDaCasa(casa) ?? '']
 

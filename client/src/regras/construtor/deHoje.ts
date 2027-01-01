@@ -57,7 +57,8 @@ export const TRAVESSIAS_DE_HOJE: readonly (readonly [hoje: NonNullable<ObraDaRua
 /** O que cada uso da População vira no bairro. O que não tem par é casa simples. */
 const TIPO_DO_USO: Readonly<Record<UsoDaZona, TipoDeLote>> = { moradia: 'simples', comercio: 'comercio', porto: 'porto', obra: 'oficina', parque: 'simples', industria: 'oficina', templo: 'templo', militar: 'simples', campo: 'simples', servico: 'comercio' }
 const TIPO_DA_CLASSE: Readonly<Record<NonNullable<BairroDoMapa['classe']>, TipoDeLote>> = { nobres: 'nobre', comerciantes: 'comercio', artesaos: 'oficina', povo: 'simples', estrangeiros: 'simples' }
-const RIQUEZA = { rico: 0.9, medio: 0.45, pobre: 0.15 } as const // as const: os três padrões, cada um com o seu número
+/** A riqueza de um bairro ligado é o padrão da zona dele. */
+export const RIQUEZA = { rico: 0.9, medio: 0.45, pobre: 0.15 } as const // as const: os três padrões, cada um com o seu número
 const PALETA_SEM_BAIRRO: PaletaDoBairro = 'barro'
 
 /** As cores de cada estilo do Construtor: a da capital vem do estilo dela. */

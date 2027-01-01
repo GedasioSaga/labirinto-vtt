@@ -21,6 +21,7 @@ import type { EnderecoDaPessoa, ResultadoDaConsulta } from '../../regras/populac
 import type { ConsultaNaCena, ResultadoNaCena } from '../../regras/populacao/consultaDoMorador'
 import type { EventoDeUmBotao, MudancaDoEvento } from '../../regras/populacao/eventos'
 import type { ZonaLevada } from '../../regras/populacao/levar'
+import type { MudancaDaPessoa } from '../../regras/populacao/mudadoNoCenso'
 
 /** Uma foto da população num passo do desfazer; `null` = a aventura sem a chave `populacao`. */
 export type FotoDaPopulacao = PopulacaoDaCampanha | null
@@ -117,6 +118,11 @@ export interface EstadoDaPopulacao {
   editarZona: (cidadeId: string, zonaId: string, mudanca: MudancaDaZona, chave?: string) => boolean
   /** Tira a zona e quem foi consultado nela (o leitor tiraria do mesmo jeito, com aviso). */
   apagarZona: (cidadeId: string, zonaId: string) => boolean
+  /**
+   * O nome, a idade, o ofício, o jeito, as horas ou a anotação de uma pessoa do censo, escritos à mão (Construtor de cidade, parte D): valem em
+   * toda tela, porque `pessoaDoCenso` os lê. `null` num campo volta ao da conta. `false` = pessoa que não existe ou nada mudou (sem passo).
+   */
+  mudarPessoaDoCenso: (cidadeId: string, endereco: EnderecoDaPessoa, mudanca: MudancaDaPessoa, chave?: string) => boolean
   /**
    * "Falo com aquele ali" na sessão atual (`consultar` do censo). A 1ª
    * consulta é um passo; a repetida na mesma sessão devolve a mesma cidade e

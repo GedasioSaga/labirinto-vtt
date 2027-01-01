@@ -10,14 +10,17 @@
 import { useEffect, useId } from 'react'
 import { horaDaCena } from '../../lib/periodo'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
+import { BAIRRO } from '../../regras/cidade/modelos'
 import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { nomeDeFabrica, nomeDoLugar } from '../../regras/populacao/rua/nome'
 import { ruaViva } from '../../regras/populacao/rua/ruaViva'
 import { quantosAgoraNasAreas } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
+import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore } from '../../stores/mapStore'
+import { pegarACidade } from '../../stores/pegarACidade'
 import { useToastStore } from '../../stores/toastStore'
 import { useVidaStore } from '../../stores/vidaStore'
 import type { Zona } from '../../types/populacao'
@@ -92,7 +95,27 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
           <BotaoDoFalo />
         </>
       )}
+      <BairrosDaZona zona={zona} />
     </section>
+  )
+}
+
+/** Os bairros do mapa em que a gente desta zona mora. */
+function BairrosDaZona({ zona }: { zona: Zona }) {
+  const cidade = useMapStore((s) => s.map.cidade)
+  const bairros = (cidade?.bairros ?? []).filter((b) => b.quemMora?.zona === zona.id)
+  if (cidade === undefined || bairros.length === 0) return null
+  const ids = new Set(bairros.map((b) => b.id))
+  const casas = cidade.casas.filter((c) => ids.has(c[BAIRRO])).length
+  const verNoMapa = (): void => {
+    pegarACidade()
+    useConstrutorStore.getState().escolher([{ tabela: 'zonas', id: bairros[0].id }])
+  }
+  return (
+    <div className="pop-sala">
+      <span className="pop-sala__nome">{`No mapa: ${R.quantos(bairros.length, 'bairro', 'bairros')}, ${R.quantos(casas, 'casa', 'casas')}`}</span>
+      <Botao variante="fantasma" tamanho="p" onClick={verNoMapa}>Ver no mapa</Botao>
+    </div>
   )
 }
 

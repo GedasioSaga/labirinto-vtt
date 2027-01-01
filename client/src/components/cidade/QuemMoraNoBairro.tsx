@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
-import { casasVazias, porCasaDaZona, zonasParaMorar } from '../../regras/cidade/quemMora'
+import { casasVazias, porCasaDaZona, quantosPorCasa, zonasParaMorar } from '../../regras/cidade/quemMora'
 import { useAdventureStore } from '../../stores/adventureStore'
+import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
 import { useMapStore } from '../../stores/mapStore'
 import type { BairroDoMapa } from '../../types/mapa/cidade'
 import { TETO_DE_MORADORES_POR_CASA } from '../../types/populacao'
@@ -35,6 +36,11 @@ export function QuemMoraNoBairro({ bairro }: { readonly bairro: BairroDoMapa }) 
     const nova = cidades.flatMap((c) => c.zonas).find((z) => z.id === zonaId)
     mudarQuemMora(id, nova === undefined ? null : { zona: nova.id, porCasa: porCasaDaZona(nova) })
   }
+  // Num mapa do Construtor, mais ou menos gente por casa não troca ninguém de casa.
+  const mudarPorCasa = (porCasa: number, juntar: string): void => {
+    if (cidadeDoMapa?.construtor !== undefined) fazerNoConstrutor({ tipo: 'mudarGente', id, partes: { porCasa: [porCasa, porCasa] } }, { juntar })
+    else if (zona !== undefined) mudarQuemMora(id, { zona: zona.id, porCasa }, juntar)
+  }
   return (
     <>
       <div className="lb-field">
@@ -52,7 +58,7 @@ export function QuemMoraNoBairro({ bairro }: { readonly bairro: BairroDoMapa }) 
         </p>
       </div>
       {zona !== undefined && quemMora !== undefined && (
-        <Regua key={`por-casa-${id}-${zona.id}`} id="lb-cidade-por-casa" rotulo="Por casa" limites={LIMITES} passo={1} dizer={contarPessoas} valor={quemMora.porCasa} aoMudar={(porCasa, juntar) => mudarQuemMora(id, { zona: zona.id, porCasa }, juntar)} />
+        <Regua key={`por-casa-${id}-${zona.id}`} id="lb-cidade-por-casa" rotulo="Por casa" limites={LIMITES} passo={1} dizer={contarPessoas} valor={quantosPorCasa({ cidade: cidadeDoMapa }, id)?.[1] ?? quemMora.porCasa} aoMudar={mudarPorCasa} />
       )}
     </>
   )

@@ -4,7 +4,7 @@
  * volta sozinha até lá. Corre no worker da cidade e, sem ele, na página (`stores/construtor/fazerNoConstrutor.ts`).
  */
 import type { MapData } from '../../types/map'
-import type { Zona as ZonaDaPopulacao } from '../../types/populacao'
+import type { Cidade as CidadeDaPopulacao } from '../../types/populacao'
 import { TETO_DE_CASAS } from '../cidade/encher'
 import { AVISO_DO_TETO } from '../cidade/resultado'
 import { continuarRuas } from './bairro'
@@ -13,6 +13,8 @@ import type { Cidade } from './cidade'
 import { abrirDoMapa } from './combinar'
 import { emDados, type DadosDaCidade } from './dados'
 import type { EmComum } from './deHoje'
+import { contarAGente, type ContaDaGente } from './genteDoMapa'
+import { comAsRuasDeAgora } from './genteNaRua'
 import type { GestoDoConstrutor } from './gestos'
 import { copiarTudo, type CopiaComBairro } from './levar'
 import type { GestoFeito } from './mesa'
@@ -26,8 +28,12 @@ import type { Escolhido } from './tipos'
 export interface PedidoDoConstrutor {
   readonly numero: number
   readonly construtor: {
+    /** As cidades da População, quando mudaram desde o último pedido. */
+    readonly populacao?: readonly CidadeDaPopulacao[]
     /** O mapa em texto, quando a página não está em nenhuma revisão daqui. */
-    readonly abre?: { readonly mapa: string; readonly zonas: readonly ZonaDaPopulacao[]; readonly revisao: number }
+    readonly abre?: { readonly mapa: string; readonly revisao: number }
+    /** Só contar de novo a gente desta revisão: a População mudou, e o mapa não. */
+    readonly conta?: number
     /** Ausente = só abrir. */
     readonly faz?: {
       readonly gesto: GestoDoConstrutor
@@ -42,6 +48,8 @@ export interface PedidoDoConstrutor {
 
 export interface RespostaDoConstrutor {
   readonly aberta?: { readonly revisao: number; readonly dados: DadosDaCidade }
+  /** A gente da revisão que fica na tela: o placar, a ficha e as vistas. */
+  readonly gente?: { readonly revisao: number; readonly conta: ContaDaGente }
   readonly fez:
     | { readonly como: 'abriu' | 'perdida' }
     | {
@@ -64,7 +72,7 @@ export interface VoltaDoConstrutor {
  * O que o Construtor lê do que o mestre constrói, e tudo o que ele pode escrever: mudou um destes por fora, a cidade se relê. A ficha, o pino, a
  * poça e o que mais anda sozinho ficam de fora: valem como estavam na leitura, e o remendo nunca toca neles.
  */
-export const LIDOS = ['id', 'width', 'height', 'grid', 'cidade', 'floor', 'aguas', 'walls', 'regions', 'props', 'stairs', 'drawings', 'lugares', 'trilhos', 'abismos', 'abismoPintado', 'penhascos', 'barranco', 'texturas', 'cavernas'] as const satisfies readonly (keyof MapData)[] // as const: a lista é fechada, e cada nome é um campo do mapa
+export const LIDOS = ['id', 'width', 'height', 'grid', 'cidade', 'floor', 'aguas', 'walls', 'regions', 'props', 'stairs', 'drawings', 'lugares', 'trilhos', 'abismos', 'abismoPintado', 'penhascos', 'barranco', 'texturas', 'cavernas', 'gente'] as const satisfies readonly (keyof MapData)[] // as const: a lista é fechada, e cada nome é um campo do mapa
 const soOsLidos = (map: MapData): Readonly<Record<string, unknown>> => Object.fromEntries(LIDOS.map((campo) => [campo, map[campo]]))
 
 interface Revisao {
@@ -85,10 +93,10 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
   let prancheta: CopiaComBairro | null = null
   const revisoes = new Map<number, Revisao>()
 
-  let zonas: readonly ZonaDaPopulacao[] = []
+  let cidades: readonly CidadeDaPopulacao[] = []
 
   function ler(map: MapData, revisao: number): DadosDaCidade {
-    const aberto = ateOFim(abrirDoMapa(map, zonas))
+    const aberto = ateOFim(abrirDoMapa(map, cidades))
     cidade = aberto.cidade
     // O que a leitura fez não é gesto dele.
     cidade.mesa.feitos = []
@@ -98,8 +106,7 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     return emDados(cidade)
   }
 
-  function abrir({ mapa, zonas: daPopulacao, revisao }: NonNullable<PedidoDoConstrutor['construtor']['abre']>): DadosDaCidade {
-    zonas = daPopulacao
+  function abrir({ mapa, revisao }: NonNullable<PedidoDoConstrutor['construtor']['abre']>): DadosDaCidade {
     return ler(JSON.parse(mapa) as MapData, revisao) // as MapData: o texto é o mapa que a página acabou de montar
   }
 
@@ -126,7 +133,7 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     const { mesa } = cidade
     const eram = mesa.t.casas.size
     cidade.rodas = chaoDosMoinhos(partida.map)
-    const { feito, map, copia, aviso, releia } = fazerNoLugar(cidade, partida.map, gesto, prancheta)
+    const { feito, map, copia, aviso, releia } = fazerNoLugar(cidade, partida.map, gesto, prancheta, cidades)
     if (!feito.ok) return { como: 'recusado', frase: feito.frase, onde: feito.onde }
     const recado = aviso === undefined ? {} : { aviso }
     // O Ctrl+Z para antes daqui não acha a revisão, e a página pede a leitura de novo.
@@ -147,7 +154,8 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
       }
     }
     // Só o lugar mudou: nenhuma casa nem rua se refaz. O moinho novo gastou um número da cidade sem passar pela mesa.
-    const volta = naMesa ? paraHoje(map, partida.em, cidade) : { ...partida.em, map, proximo: Math.max(mesa.proximo, map.cidade?.proximo ?? 1) }
+    const posto = naMesa ? paraHoje(map, partida.em, cidade) : { ...partida.em, map, proximo: Math.max(mesa.proximo, map.cidade?.proximo ?? 1) }
+    const volta = naMesa ? { ...posto, map: comAsRuasDeAgora(posto.map, cidade, { map: posto.map, cidades }) } : posto
     // A casa de cima da ponte e o portão ganharam número na conta: a próxima casa daqui começa depois deles.
     mesa.proximo = Math.max(mesa.proximo, volta.proximo)
     if (sobre === de) largarOMeio(sobre, daTela)
@@ -160,11 +168,25 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     return { como: 'feito', revisao, remendo: remendoDe(soOsLidos(daTela.map), soOsLidos(volta.map)), ficou: feito.valor, ...recado }
   }
 
-  return ({ numero, construtor: { abre, faz } }) => {
+  /** A mesa vai até a revisão e conta: `undefined` = ela não está mais aqui. */
+  function contar(numero: number): RespostaDoConstrutor['gente'] {
+    const revisao = revisoes.get(numero)
+    if (cidade === null || revisao === undefined || !irPara(cidade, revisao)) return undefined
+    return { revisao: numero, conta: contarAGente(cidade, { map: revisao.map, cidades }) }
+  }
+
+  return ({ numero, construtor: { populacao, abre, conta, faz } }) => {
     let aberta: RespostaDoConstrutor['aberta']
     try {
+      if (populacao !== undefined) cidades = populacao
       if (abre !== undefined) aberta = { revisao: abre.revisao, dados: abrir(abre) }
-      return { numero, construtor: { aberta, fez: faz === undefined ? { como: 'abriu' } : fazer(faz) } }
+      if (conta !== undefined) {
+        const gente = contar(conta)
+        return { numero, construtor: gente === undefined ? { fez: { como: 'perdida' } } : { gente, fez: { como: 'abriu' } } }
+      }
+      const fez: RespostaDoConstrutor['fez'] = faz === undefined ? { como: 'abriu' } : fazer(faz)
+      const naTela = fez.como === 'feito' ? (fez.remendo === null ? undefined : fez.revisao) : abre?.revisao
+      return { numero, construtor: { aberta, fez, ...(naTela === undefined ? {} : { gente: contar(naTela) }) } }
     } catch (erro) {
       // Um erro solto derrubaria o worker, que é também o das outras ferramentas da cidade. A mesa pode ter parado no meio: ela se relê.
       cidade = null

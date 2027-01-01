@@ -16,7 +16,7 @@ export interface ConstrutorDeMentira {
 export function construtorNoMapa(inicio: MapData): ConstrutorDeMentira {
   const atender = criarAtendente()
   let [map, pedidos, revisao] = [inicio, 1, 1]
-  atender({ numero: pedidos, construtor: { abre: { mapa: JSON.stringify(inicio), zonas: [], revisao } } })
+  atender({ numero: pedidos, construtor: { abre: { mapa: JSON.stringify(inicio), revisao } } })
   return {
     map: () => map,
     faz: (gesto) => {

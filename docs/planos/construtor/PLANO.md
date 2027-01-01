@@ -11,7 +11,7 @@ ao lado do que existe, e os botões antigos só saem na última.
 | C1 | O chão da ferramenta, sem tela: arquivo (formato 82), o desenho do que o mapa não sabia guardar, a conta no worker, os gestos e a seleção na store | feito |
 | C2 | A ferramenta Cidade vira o Construtor: barra, gavetas, ficha, barrinha, alças, rascunho do gesto; os nomes que a jogadora conhece | feito |
 | C3 | O uso: cada ferramenta do Construtor usada com a mão, a gaveta mais baixa, a pintura do meio da vista para fora | feito |
-| D | A gente: moradores, ofícios, horários, lojas e NPC na mesma ficha; gente na rua; Vistas | |
+| D | A gente: moradores, ofícios, horários, lojas e NPC na mesma ficha; gente na rua; Vistas | feito |
 | E | Água e muros por pontos: rio, lago, cais, quebra-mar e muralha, com ponte e portão sozinhos | |
 | F | Cidade pronta: todos os tipos e formatos de hoje como ponto de partida, editáveis depois | |
 | G | Saem os botões Bairro e Zona e a página População; a busca de ferramenta leva ao Construtor | |
@@ -126,7 +126,9 @@ fica no meio do pedaço que ELA conhece, para não contar o tamanho nem o meio d
   os dados dela e menos de 2 ms por gesto. A campanha inteira de ida e volta tem uma cidade do Construtor.
 - **C2 (paga).** A tela em `client/src/components/construtor/`: o rascunho na hora sai de `esperando`, e a tela por cima do mapa corre fora do React. A
   chave "A jogadora conhece" vale para bairro, rua, praça e plantação.
-- **D.** Converter a zona da População em ficha do bairro sem trocar a pessoa de quem o grupo já consultou: o morador consultado vem gravado.
+- **D (paga).** Cada pessoa tem um lugar só. Bairro ligado a uma zona da População: a pessoa é a do censo, e o que muda nela mora na campanha
+  (`Cidade.mudados`). Bairro sem zona: ela sai da conta do Construtor, e o que muda mora em `casa.pessoas`, no mapa. Quem mora em que casa é
+  sempre do mapa, e a casa de quem o grupo já consultou guarda os números da família ao abrir. Formato 86 só quando há dado novo de gente.
 - **E.** A largura do rio do mapa vai de 0,5 a 6; o protótipo deixa passar disso. Hoje o quebra-mar não se puxa: a conta já puxa, falta a alça.
 - **F.** As receitas de hoje escrevem a cidade no mapa e o Construtor a lê: nenhuma receita é reescrita.
 
@@ -154,3 +156,24 @@ fica no meio do pedaço que ELA conhece, para não contar o tamanho nem o meio d
 - C3: um clique parado no losango não põe ponto: era um passo do desfazer que não mudava nada à vista.
 - C3: quando há mais para rolar na gaveta, a beira dela se apaga, embaixo e do lado.
 - C1: se a conta quebrar, o gesto é recusado com uma frase, nada muda no mapa e o próximo gesto relê a cidade.
+- D: o bairro ligado continua com as pessoas do censo. Converter tudo trocaria o nome de todo morador não consultado que o mestre já leu.
+- D: o Ctrl+Z de uma mudança numa pessoa do censo usa a ordem que `stores/desfazerDaPagina.ts` já guarda, com a Cidade na mão. Fora da
+  ferramenta ela volta pelo botão Desfazer da página População.
+- D: o número de moradores da zona segue fixo. Faltou gente, o pincel recusa com a frase. Morador de bairro ligado só muda para casa da mesma zona.
+- D: no bairro ligado, a riqueza é o padrão da zona em três níveis e o trabalho é o uso dela: os dois gravam na População.
+- D: o NPC solto é a ficha comum do mapa (`Token.npc`), nasce sem nome para a jogadora e segue a regra de toda ficha.
+- D: o ponto da loja nasce secreto e sem nome, na porta, na primeira vez que ele abre a loja da casa.
+- D: a gente na rua é a área pintada que já existia, feita das ruas e praças do bairro, e desligada de fábrica.
+- D: a gaveta Gente entra depois de Prédios. Verde, Chão e Apagar passam para as teclas 6, 7 e 8, e Vistas fica na 9.
+- D: Ofício e Tipo de casa são duas vistas; no protótipo eram uma só, "Trabalho".
+- D: a cópia de uma casa nasce com outra gente e com a mesma loja: seriam as mesmas pessoas em dois lugares.
+- D: trocar a aparência muda só a casa. Quem mora, quantos são, os andares e o que funciona nela continuam.
+- D: o lugar de quem saiu de uma casa fica vago para sempre: aumentar "Quantos moram" traz gente nova, e não a pessoa que foi levada.
+- D: a casa guarda qual é o ponto da loja dela, e ele anda e gira com ela no mesmo Ctrl+Z. A loja que ele levou para longe da casa fica onde
+  está, e a da casa apagada continua no mapa.
+- D: a família de quem o grupo conhece vai com a casa para fora do bairro e para bairro de outra zona. A ficha diz de que zona ela é.
+- D: a loja que ele põe numa casa do bairro ligado dá o ofício ao primeiro adulto dela que o grupo ainda não conhece. A loja que a casa sorteou
+  não muda ninguém. O ofício entra no censo quando ele muda a pessoa ou a põe na rua; até lá a lista da População mostra o de antes.
+- D: quantos por casa num bairro ligado vale enquanto a zona contar o mesmo número: o mapa de antes abre com as mesmas famílias.
+- D: não há botão "Pôr morador": o + de "Quantos moram" faz isso.
+- D: com as gavetas Gente e Vistas a barrinha do escolhido não aparece: ela tapava a casa vizinha, com o Apagar em cima dela.

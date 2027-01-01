@@ -44,6 +44,8 @@ export interface OpcoesDaFichaNova {
   tituloCopiado?: string
   /** A pessoa da População que ela é: nasce sem nome para os jogadores, até o mestre o mostrar. */
   censo?: CensoDaFicha
+  /** Os jogadores veem a ficha sem o nome, até o mestre o mostrar: o NPC solto do Construtor de cidade. */
+  semNomeParaEles?: boolean
   /** A cor da ficha (`Token.color`); ausente = a de fábrica. */
   cor?: string
   /** A ficha de personagem ligada (`Token.characterId`); ausente = sem personagem. */
@@ -133,6 +135,7 @@ export function criarToken(name: string, opts: OpcoesDaFichaNova, vista: Tamanho
     // igual ao mapa salvo antes dele existir.
     ...(opts.npc === true ? { npc: true } : {}),
     ...(opts.nomeDoVerbete === undefined ? {} : { publicName: null, nomeDoVerbete: opts.nomeDoVerbete, tituloCopiado: opts.tituloCopiado ?? name }),
+    ...(opts.semNomeParaEles === true ? { publicName: null } : {}),
     ...(opts.censo === undefined ? {} : { publicName: null, censo: opts.censo }),
     ...(opts.cor === undefined ? {} : { color: opts.cor }),
     ...(opts.piso !== undefined && opts.piso !== 0 ? { piso: opts.piso } : {}),

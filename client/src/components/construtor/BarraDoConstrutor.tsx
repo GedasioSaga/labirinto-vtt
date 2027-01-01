@@ -1,18 +1,20 @@
-/** A BARRA DO CONSTRUTOR: o que ele faz (selecionar, bairro, rua, prédio, verde, chão, apagar) e, em cima, a gaveta de quem está na mão. */
+/** A BARRA DO CONSTRUTOR: o que ele faz (selecionar, bairro, rua, prédio, gente, verde, chão, apagar, vistas) e, em cima, a gaveta de quem está na mão. */
 import { useShallow } from 'zustand/react/shallow'
 import { marDaCosta } from '../../regras/cidade/obstaculos'
 import { ESTILOS, LOJAS, PLANTAS, PONTES, PREDIOS, RUAS, SOLTAS, TRACADOS, ZONAS, tipoDeRua, tituloDaZona, type Opcao } from '../../regras/construtor/catalogo'
 import { MATERIAIS_DA_MAO } from '../../regras/construtor/chaoNaMao'
 import type { EstiloDaCasa, GrupoDePlanta, TipoDeLote } from '../../regras/construtor/tipos'
-import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type GavetaDoConstrutor, type OQueSai } from '../../stores/construtor/maoDoConstrutor'
+import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type GavetaDoConstrutor, type GavetaQuePoe, type OQueSai } from '../../stores/construtor/maoDoConstrutor'
 import { useMapStore } from '../../stores/mapStore'
 import { pegarACidade } from '../../stores/pegarACidade'
 import { Escolha } from '../cidade/Escolha'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { EscolhaDaForma } from '../formaDoTraco/EscolhaDaForma'
 import { Toggle } from '../Toggle'
+import { ControlesDaGente, FRASE_DA_GENTE } from './gente/NaTela'
 import { Botao, Contador, Icone, Lista, Medida, Paletas, Quadros, TRACOS, emCasas, emPalavras, miniatura, oQueSeDesenha, quadroDeChao } from './pecas'
 import { useOlhar } from './useOlhar'
+import { GavetaDasVistas } from './vistas/Vistas'
 import './construtor.css'
 
 export const GAVETAS: readonly { readonly id: GavetaDoConstrutor; readonly nome: string; readonly frase: string }[] = [
@@ -20,9 +22,11 @@ export const GAVETAS: readonly { readonly id: GavetaDoConstrutor; readonly nome:
   { id: 'zonas', nome: 'Bairros', frase: 'Desenhe a forma do bairro: ruas e casas nascem dentro dela na hora.' },
   { id: 'ruas', nome: 'Ruas', frase: 'A rua cria lotes dos dois lados. Dentro de um bairro, o que nasce na beira dela é do bairro.' },
   { id: 'predios', nome: 'Prédios', frase: 'Um clique põe. Perto de uma rua a casa vira de frente para ela; R gira, Alt solta da rua.' },
+  { id: 'gente', nome: 'Gente', frase: 'Quem mora em cada casa, e quem anda solto na rua.' },
   { id: 'verde', nome: 'Verde', frase: 'Planta, e tira o que há: o que você plantou e o que nasceu sozinho.' },
   { id: 'chao', nome: 'Chão', frase: 'Põe terra, areia, pedra ou grama onde você quiser, por baixo das ruas e das casas.' },
   { id: 'apagar', nome: 'Apagar', frase: 'Pinte por cima do que deve sair. O que está trancado fica.' },
+  { id: 'vistas', nome: 'Vistas', frase: 'Cores no mapa para enxergar a cidade por gente, ofício, tipo de casa, riqueza ou perigo.' },
 ]
 const FORMAS: Readonly<Record<FormaDoTraco, { readonly nome: string; readonly dica: string }>> = {
   mao: { nome: 'À mão', dica: 'Arraste e solte. Com Shift, sai reto.' },
@@ -86,13 +90,15 @@ function Gaveta({ gaveta }: { readonly gaveta: GavetaDoConstrutor }) {
   if (gaveta === 'zonas') return <DosBairros />
   if (gaveta === 'ruas') return <DasRuas />
   if (gaveta === 'predios') return <DosPredios />
+  if (gaveta === 'gente') return <DaGente />
+  if (gaveta === 'vistas') return <GavetaDasVistas />
   if (gaveta === 'verde') return <DoVerde />
   if (gaveta === 'chao') return <DoChao />
   if (gaveta === 'apagar') return <DeApagar />
   return <p className="lb-ctr-dica">{GAVETAS[0].frase}</p>
 }
 
-function DicaEFica({ gaveta, dica }: { readonly gaveta: Exclude<GavetaDoConstrutor, 'selecionar'>; readonly dica: string }) {
+function DicaEFica({ gaveta, dica }: { readonly gaveta: GavetaQuePoe; readonly dica: string }) {
   const fica = useMaoDoConstrutor((s) => s.fica[gaveta])
   const ficar = useMaoDoConstrutor((s) => s.ficar)
   return (
@@ -266,9 +272,26 @@ function DosPredios() {
   )
 }
 
+function DaGente() {
+  const { faz, forma, raio } = useMaoDoConstrutor((s) => s.gente)
+  const mexer = useMaoDoConstrutor((s) => s.mexer)
+  const pinta = faz === 'poe' || faz === 'tira'
+  return (
+    <>
+      {faz === 'ver' ? <p className="lb-ctr-dica">{FRASE_DA_GENTE.ver}</p> : <DicaEFica gaveta="gente" dica={`${FRASE_DA_GENTE[faz]}${pinta ? ` ${FORMAS[forma].dica}` : ''}`} />}
+      <ControlesDaGente formas={
+        <>
+          <Formas formas={DE_MANCHA} valor={forma} aoEscolher={(nova) => mexer('gente', { forma: nova })} />
+          {forma === 'pincel' && <TamanhoDoPincel valor={raio} aoMudar={(novo) => mexer('gente', { raio: novo })} />}
+        </>
+      } />
+    </>
+  )
+}
+
 const O_QUE_SAI: readonly { readonly id: OQueSai; readonly nome: string }[] = [{ id: 'tudo', nome: 'Tudo' }, { id: 'arvores', nome: 'Árvores' }, { id: 'moitas', nome: 'Moitas e flores' }, { id: 'pedras', nome: 'Pedras' }, { id: 'rocas', nome: 'Roças' }]
 const FRASE_DO_VERDE = {
-  planta: GAVETAS[4].frase,
+  planta: GAVETAS[5].frase,
   tira: 'O que você pintar sai e não nasce de novo ali, nem quando o bairro se refaz.',
   devolve: 'O que você tirou volta a nascer onde você pintar.',
 }
@@ -297,7 +320,7 @@ function DoVerde() {
 
 const CHAOS_NA_TELA = MATERIAIS_DA_MAO.map(({ id, nome, cor }) => ({ id, nome, img: quadroDeChao(cor) }))
 const FRASE_DO_CHAO = {
-  poe: GAVETAS[5].frase,
+  poe: GAVETAS[6].frase,
   tira: 'Tira o chão que você pôs: o da cidade volta, com as plantas dele.',
   aterra: 'O mar vira terra onde você pintar, com praia na beira nova.',
   alaga: 'Vira água onde você pintar.',
@@ -331,7 +354,7 @@ function DeApagar() {
   const mexer = useMaoDoConstrutor((s) => s.mexer)
   return (
     <>
-      <DicaEFica gaveta="apagar" dica={`${GAVETAS[6].frase} ${FORMAS[o.forma].dica}`} />
+      <DicaEFica gaveta="apagar" dica={`${GAVETAS[7].frase} ${FORMAS[o.forma].dica}`} />
       <div className="lb-ctr-controles">
         <Escolha rotulo="O que sai" opcoes={[{ id: 'plantas', nome: 'Só as plantas' }, { id: 'casas', nome: 'Só as casas' }, { id: 'tudo', nome: 'Casas e plantas' }]} valor={o.oQue} aoEscolher={(oQue) => mexer('apagar', { oQue })} />
         <Formas formas={DE_MANCHA} valor={o.forma} aoEscolher={(forma) => mexer('apagar', { forma })} />
