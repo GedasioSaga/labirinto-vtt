@@ -14,6 +14,7 @@ import { curvaGuardada, distanciaAoTraco } from '../agua/forma'
 import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
 import type { Box } from './caixas'
 import { ordemComOsApagados } from './memoriaDaPlanta'
+import { type FormaDaPeca, formaDaArea, formaDoCaminho, mudouAVista } from './mudouAVista'
 
 export interface AguaMudada {
   /** A água que ela viu antes de o mestre mexer; `null` = não havia. Vale em toda casa fora de `vistas`. */
@@ -93,6 +94,25 @@ function ondeMudou(antes: Agua | null, agora: Agua | null, grid: number): Box[] 
   )
 }
 
+const curvasEmPontos = new WeakMap<readonly number[], readonly RegionPoint[]>()
+/** Onde a água está; a mesma lista de pontos, enquanto a curva é a mesma. */
+function formaDaAgua(agua: Agua, grid: number): FormaDaPeca | null {
+  const xy = curvaGuardada(agua, grid)
+  let pontos = curvasEmPontos.get(xy)
+  if (pontos === undefined) {
+    pontos = Array.from({ length: xy.length / 2 }, (_, i) => ({ x: xy[i * 2], y: xy[i * 2 + 1] }))
+    curvasEmPontos.set(xy, pontos)
+  }
+  return agua.tipo === 'rio' ? formaDoCaminho(pontos, larguraDoRio(agua) * grid) : formaDaArea(pontos)
+}
+
+/** Só o lugar da água mudou, e longe do que ela vê: aqui ela segue a de antes, com a margem inteira. */
+function mudouLongeDela(olhar: OlharNaAgua, antes: Agua | null, agora: Agua | null): boolean {
+  if (antes === null || agora === null || camposQueMudaram(antes, agora).some((campo) => campo !== 'pontos')) return false
+  const [era, eh] = [formaDaAgua(antes, olhar.grid), formaDaAgua(agora, olhar.grid)]
+  return era !== null && eh !== null && !mudouAVista(era, eh, olhar)
+}
+
 export interface OlharNaAgua {
   /** As águas do piso, já sem as da zona oculta. */
   readonly aguas: readonly Agua[] | undefined
@@ -154,7 +174,7 @@ function depoisDoOlhar(olhar: OlharNaAgua, antes: Agua | null, agora: Agua | nul
   if (!mudou && estado === undefined) return undefined
   const daqui = estado ?? { antes, vistas: SEM_VISTAS, onde: [] }
   const onde = mudou ? [...daqui.onde, ...ondeMudou(antes, agora, olhar.grid)] : daqui.onde
-  const vistas = comAsVistasAgora(olhar, { vistas: daqui.vistas, onde }, agora)
+  const vistas = daqui.vistas.size === 0 && mudouLongeDela(olhar, daqui.antes, agora) ? daqui.vistas : comAsVistasAgora(olhar, { vistas: daqui.vistas, onde }, agora)
   if (estado !== undefined && !mudou && vistas === estado.vistas) {
     const falta = oQueFalta(olhar, estado, agora, estado.falta)
     return falta === undefined || falta === estado.falta ? falta && estado : { ...estado, falta }
