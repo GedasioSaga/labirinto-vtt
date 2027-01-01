@@ -25,6 +25,11 @@ function textoDeBusca(texto: string): string {
   return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').trim()
 }
 
+/** Esta categoria, se ela ainda existe e é desta parte; senão, nenhuma. */
+export function categoriaQueServe({ pastas }: BibliotecaDeSons, pastaId: string | null, parte: ParteDosSons): PastaDeSons | null {
+  return pastas.find((pasta) => pasta.id === pastaId && parteDe(pasta) === parte) ?? null
+}
+
 /** Quantos sons e favoritos cada parte tem (as abas e o filtro). */
 export function contagemDasPartes(biblioteca: BibliotecaDeSons): Record<ParteDosSons, { sons: number; favoritos: number }> {
   const contagem = { musicas: { sons: 0, favoritos: 0 }, efeitos: { sons: 0, favoritos: 0 } }

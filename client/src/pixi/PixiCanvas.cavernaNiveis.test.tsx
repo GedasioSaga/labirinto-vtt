@@ -166,7 +166,7 @@ function celula([x, y]: Lugar): number {
 }
 
 async function abre(map: MapData): Promise<void> {
-  useFerramentaDaCaverna.setState({ modo: 'cavar', pincel: 3, colunas: 'nenhuma', tunel: 2.5, emVolta: null, casca: 3, irregular: 1, recado: '', riscando: false, escolhida: false })
+  useFerramentaDaCaverna.setState({ modo: 'cavar', pincel: 3, colunas: 'nenhuma', tunel: 2.5, encheOVazio: true, casca: 3, irregular: 1, recado: '', riscando: false, escolhida: false })
   useMapStore.setState({ map, selection: [], selectedPinId: null, past: [], future: [], pisoAtivo: 0, activeTool: 'caverna', camera: { x: 0, y: 0, scale: 1 } })
   await monta()
 }

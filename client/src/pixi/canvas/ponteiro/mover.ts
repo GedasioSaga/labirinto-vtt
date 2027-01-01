@@ -608,7 +608,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   }
 
   if (ctx.gesto.mode === 'painting-caverna') {
-    if (ctx.gestoDaCaverna.mover(pontosDoMovimento(ctx, event))) {
+    if (ctx.gestoDaCaverna.mover(pontosDoMovimento(ctx, event), event.shiftKey)) {
       ctx.gesto.mode = 'panning'
       ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()

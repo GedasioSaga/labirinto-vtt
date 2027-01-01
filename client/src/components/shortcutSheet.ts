@@ -170,7 +170,9 @@ const TRACE_GROUP: ShortcutGroup = {
     // PAREDE CURVA: fora do mapa de teclas, com a ferramenta Parede na mão (`tracadoDaTecla`, stores/tracadoDaParede.ts).
     { what: 'Parede: Reta, Curva, À mão, Retângulo, Círculo ou Polígono', combo: { keys: ['Shift+1 a 6'] } },
     { what: 'Parede: arco de círculo ao dar a barriga', combo: { keys: ['Shift'], hold: true } },
-    // CIDADE: fora do mapa de teclas, quem ouve é o gesto do bairro (`TECLA_DO_MODO`, pixi/bairroNoEditor.ts).
+    // CONSTRUTOR: fora do mapa de teclas, com o botão Cidade na mão (`components/construtor/tecladoDoConstrutor.ts`).
+    { what: 'Cidade: trocar de gaveta, de Selecionar a Apagar', combo: { keys: ['1 a 6'] } },
+    // CIDADE PRONTA: fora do mapa de teclas, quem ouve é o gesto do bairro (`TECLA_DO_MODO`, pixi/bairroNoEditor.ts).
     { what: 'Bairro: Mover, Bairro, Rua, Muralha ou Apagar', combo: { keys: ['1 a 5'] } },
       { what: 'Bairro, onde há mar: Cais ou Água', combo: { keys: ['6 e 7'] } },
     { what: 'Bairro, no Império: Monumento', combo: { keys: ['8'] } },
@@ -178,7 +180,7 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Caverna: Mover, Cavar, Encher, Salão ou Túnel', combo: { keys: ['1 a 5'] } },
     { what: 'Caverna: Níveis, Abismo ou Ponte', combo: { keys: ['6 a 8'] } },
     // L e X são de outras ferramentas fora daqui: com a Caverna na mão, ela ouve a tecla antes do mapa de teclas.
-    { what: 'Caverna: Água, Luz ou Apagar', combo: { keys: ['9, L ou X'] } },
+    { what: 'Caverna: Água, Luz, Plantas e pedras ou Apagar', combo: { keys: ['9, L, P ou X'] } },
     { what: 'Caverna: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
     { what: 'Caverna: o contrário do modo que está na mão', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
     // RELEVO: idem (`TECLA_DO_MODO_DO_RELEVO`, pixi/relevoNoEditor.ts).

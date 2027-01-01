@@ -23,7 +23,7 @@ export const aguasAVista = (map: MapData, piso: number): readonly Agua[] => (con
 export function cavernaDoMapa(map: MapData, piso: number): CavernaParaPintar | null {
   const caverna = cavernaDoPiso(map, piso)
   if (caverna === undefined) return null
-  const { grade, grao, aparencia, blocos, degrau = DEGRAU_DE_FABRICA } = caverna
+  const { grade, grao, aparencia, blocos, enfeites, degrau = DEGRAU_DE_FABRICA } = caverna
   const medida = medidaDaMalha(map, grade)
-  return { ...medida, grade, blocos, falta: SEM, grao, aparencia, salas: salasDoAndar(map.regions, piso, grade), degrau, passagens: trechosDaCaverna(caverna, medida) }
+  return { ...medida, grade, blocos, falta: SEM, grao, aparencia, ...(enfeites === undefined ? {} : { enfeites }), salas: salasDoAndar(map.regions, piso, grade), degrau, passagens: trechosDaCaverna(caverna, medida) }
 }

@@ -438,6 +438,58 @@ describe('importar', () => {
   })
 })
 
+describe('o som do YouTube', () => {
+  it('nasce na categoria escolhida no formulário; a nova nasce junto com ele, e o som seguinte já abre nela', async () => {
+    await montarPagina()
+    await abrirAventura()
+    const { biblioteca } = useBibliotecaDeSonsStore.getState()
+    const magia = biblioteca.pastas.find((pasta) => pasta.nome === 'Magia')
+    const janela = (): HTMLElement => {
+      const aberta = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]')
+      if (aberta === null) throw new Error('o formulário não abriu')
+      return aberta
+    }
+    const escrever = (campo: HTMLInputElement | null, valor: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(campo, valor)
+        campo?.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    const categoria = (): HTMLSelectElement => {
+      const lista = [...janela().querySelectorAll<HTMLSelectElement>('select')].find((s) => s.labels?.[0]?.textContent === 'Categoria')
+      if (lista === undefined) throw new Error('sem a lista Categoria')
+      return lista
+    }
+    const escolherCategoria = (valor: string) =>
+      act(() => {
+        categoria().value = valor
+        categoria().dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    const abrir = (link: string) => {
+      act(() => botao('Colar link').click())
+      escrever(janela().querySelector<HTMLInputElement>('input[type="url"]'), link)
+    }
+    const ultimo = () => useBibliotecaDeSonsStore.getState().biblioteca.efeitos.at(-1)
+
+    // A página abre em Músicas, e Magia é de Efeitos sonoros: o tipo também se escolhe ali.
+    abrir('https://youtu.be/dQw4w9WgXcQ')
+    act(() => [...janela().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Efeito sonoro')?.click())
+    escolherCategoria(magia?.id ?? '')
+    act(() => botao('Guardar som').click())
+    expect([ultimo()?.parte, ultimo()?.pastaId]).toEqual([undefined, magia?.id])
+    expect(useToastStore.getState().toasts.at(-1)?.text).toContain('na categoria Magia')
+
+    // O segundo já abre em Magia; ele escreve uma categoria nova e vai direto ao Guardar.
+    abrir('https://youtu.be/aaaaaaaaaaa')
+    expect(categoria().value).toBe(magia?.id)
+    escolherCategoria('nova')
+    escrever(janela().querySelector<HTMLInputElement>('input[aria-label="Nome da nova categoria"]'), 'Porto')
+    act(() => botao('Guardar som').click())
+    const porto = useBibliotecaDeSonsStore.getState().biblioteca.pastas.find((pasta) => pasta.nome === 'Porto')
+    expect(porto).toBeDefined()
+    expect([porto?.parte, ultimo()?.pastaId]).toEqual([undefined, porto?.id])
+  })
+})
+
 describe('o lápis', () => {
   it('nome, volume, repetir, atalho, pasta e favorito gravam sozinhos no sons.json, fora do Ctrl+Z; o atalho dado tira do outro e diz isso', async () => {
     await montarPagina()

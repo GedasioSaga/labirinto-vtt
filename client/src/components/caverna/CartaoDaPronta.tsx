@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { CAVERNAS_PRONTAS, ESCOLHAS_DE_FABRICA, TAMANHOS_DA_PRONTA, TETO_DA_SEMENTE } from '../../regras/caverna/pronta/escolhas'
-import { semAPronta } from '../../regras/caverna/pronta/fazer'
+import { paraAProxima } from '../../regras/caverna/pronta/fazer'
+import { soAsPartesSaoDele } from '../../regras/caverna/pronta/guardar'
 import { lugarDaPronta, oQueVaiAcontecer } from '../../regras/caverna/pronta/lugar'
 import { fazerACavernaPronta, outraCavernaPronta, useCavernaPronta } from '../../stores/cavernaPronta'
 import { useMapStore } from '../../stores/mapStore'
@@ -73,13 +74,16 @@ function Semente({ pronta }: { readonly pronta: CavernaPronta | undefined }) {
   )
 }
 
-function Pergunta({ tipo, semente, pronta }: { readonly tipo: TipoDaPronta; readonly semente: number | null; readonly pronta: boolean }) {
+function Pergunta({ tipo, semente, caverna }: { readonly tipo: TipoDaPronta; readonly semente: number | null; readonly caverna: CavernaDoMapa }) {
   const deixar = useRef<HTMLButtonElement>(null)
   useEffect(() => deixar.current?.focus(), [])
+  const soPartes = useMemo(() => soAsPartesSaoDele(caverna), [caverna])
   return (
     <div className="lb-cidade-pergunta" role="alertdialog" aria-labelledby="lb-caverna-pergunta-texto">
-      <p id="lb-caverna-pergunta-texto">{`Trocar a caverna que está aqui? ${pronta ? 'Você mudou esta à mão, e as mudanças saem com ela.' : 'Ela foi cavada à mão.'} A água, as luzes e os objetos que você pôs ficam.`}</p>
-      <button type="button" className="lb-btn lb-btn--block" onClick={() => void fazerACavernaPronta(tipo, { semente, trocar: true })}>Trocar a caverna</button>
+      <p id="lb-caverna-pergunta-texto">{`Trocar a caverna que está aqui? ${caverna.pronta === undefined ? 'Ela foi cavada à mão.' : 'Você mudou esta à mão.'} O que está trancado, a água, as luzes e os objetos que você pôs ficam nas duas trocas.`}</p>
+      {soPartes && <p>Nesta, que é de uma versão antiga, só dá para guardar os salões, túneis, níveis e abismos que você mexeu, e as plantas e pedras. O que você cavou com o pincel sai.</p>}
+      <button type="button" className="lb-btn lb-btn--block" onClick={() => void fazerACavernaPronta(tipo, { semente, trocar: true, guardar: true })}>Trocar e guardar o que eu mexi</button>
+      <button type="button" className="lb-btn lb-btn--block" onClick={() => void fazerACavernaPronta(tipo, { semente, trocar: true })}>Trocar tudo</button>
       <button ref={deixar} type="button" className="lb-btn lb-btn--block" onClick={() => useCavernaPronta.getState().largarAPergunta()}>Deixar como está</button>
     </div>
   )
@@ -91,7 +95,7 @@ export function CartaoDaPronta({ caverna }: { readonly caverna: CavernaDoMapa | 
   const piso = useMapStore((s) => s.pisoAtivo)
   const { walls, regions, floor, aguas, props, width, height, grid, cidade } = map
   // Só o que muda o lugar: a ficha que anda não refaz a conta.
-  const frase = useMemo(() => oQueVaiAcontecer(map, lugarDaPronta(semAPronta(map, piso), piso, escolhas.tamanho)),
+  const frase = useMemo(() => oQueVaiAcontecer(map, lugarDaPronta(paraAProxima(map, piso), piso, escolhas.tamanho)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [piso, escolhas.tamanho, caverna, walls, regions, floor, aguas, props, width, height, grid, cidade])
   const pronta = caverna?.pronta
@@ -112,7 +116,7 @@ export function CartaoDaPronta({ caverna }: { readonly caverna: CavernaDoMapa | 
         </div>
         <p className="lb-field__hint lb-field__hint--fixa" id="lb-caverna-prontas-vai">{frase}</p>
       </div>
-      {pergunta !== null && pergunta.caverna === caverna && <Pergunta tipo={pergunta.tipo} semente={pergunta.semente} pronta={pronta !== undefined} />}
+      {pergunta !== null && pergunta.caverna === caverna && <Pergunta tipo={pergunta.tipo} semente={pergunta.semente} caverna={caverna} />}
       <div className="lb-field">
         <p className="lb-label lb-cidade-titulo">Tamanho</p>
         <GrupoDeEscolha<number> rotulo="Tamanho" className="lb-seg lb-caverna-tamanhos" opcaoClassName="lb-seg__option" opcoes={TAMANHOS_DA_PRONTA} valor={escolhas.tamanho} aoEscolher={(tamanho) => mudarEscolhas({ tamanho })} />

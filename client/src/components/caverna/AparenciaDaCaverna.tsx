@@ -18,10 +18,8 @@ import { emHex } from './corDaCaverna'
 const AMOSTRAS: Readonly<Record<RochaDaCaverna, string>> = { cinza, parda, vulcanica, gelo, arenito, cristal }
 const ROCHAS = ROCHAS_DA_CAVERNA.map(({ id, nome }) => ({ valor: id, nome }))
 
-const REGUAS: readonly { readonly campo: 'enrugada' | 'pedras' | 'plantas' | 'umidade'; readonly rotulo: string; readonly menos: string; readonly mais: string; readonly muda: (v: number) => Partial<Aparencia> }[] = [
+const REGUAS: readonly { readonly campo: 'enrugada' | 'umidade'; readonly rotulo: string; readonly menos: string; readonly mais: string; readonly muda: (v: number) => Partial<Aparencia> }[] = [
   { campo: 'enrugada', rotulo: 'Parede', menos: 'Lisa', mais: 'Enrugada', muda: (enrugada) => ({ enrugada }) },
-  { campo: 'pedras', rotulo: 'Pedra solta', menos: 'Nenhuma', mais: 'Muita', muda: (pedras) => ({ pedras }) },
-  { campo: 'plantas', rotulo: 'Plantas na beira', menos: 'Nenhuma', mais: 'Muitas', muda: (plantas) => ({ plantas }) },
   { campo: 'umidade', rotulo: 'Umidade', menos: 'Seca', mais: 'Molhada', muda: (umidade) => ({ umidade }) },
 ]
 
@@ -92,7 +90,7 @@ export function AparenciaDaCaverna({ caverna }: { readonly caverna: CavernaDoMap
       {caverna !== undefined && (
         <div className="lb-field">
           <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarACaverna({ grao: outraSemente() })}>Sorteio novo</button>
-          <p className="lb-field__hint">Muda só as dobras da pedra, o cascalho e as plantas. O que você cavou fica igual.</p>
+          <p className="lb-field__hint">Muda só as dobras da pedra, o cascalho e as plantas. O que você cavou, e o que tirou ou pôs com o pincel, fica igual.</p>
         </div>
       )}
     </>

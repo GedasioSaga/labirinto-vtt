@@ -6,10 +6,13 @@ import { create } from 'zustand'
 import { avisarCamadaOculta } from '../lib/avisoCamadaTravada'
 import { isLayerVisible } from '../lib/layers'
 import { cavernaDoPiso, comoNasce } from '../regras/caverna/noMapa'
+import { manchaDaCaixa } from '../regras/caverna/partes/celulas'
 import type { PedidoAoFio, VoltaDoFio } from '../regras/caverna/pronta/conta.worker'
 import { CAVERNAS_PRONTAS, ESCOLHAS_DE_FABRICA } from '../regras/caverna/pronta/escolhas'
-import { fazerAPronta, mexida, semAPronta, type PedidoDaCaverna, type ProntaFeita } from '../regras/caverna/pronta/fazer'
+import { lugaresSeguros } from '../regras/caverna/pronta/cadeado'
+import { fazerAPronta, paraAProxima, semAPronta, type PedidoDaCaverna, type ProntaFeita } from '../regras/caverna/pronta/fazer'
 import { lugarDaPronta, oQueAContaLe } from '../regras/caverna/pronta/lugar'
+import { mexida } from '../regras/caverna/pronta/marca'
 import type { MapData } from '../types/map'
 import type { CavernaDoMapa, CavernaPronta, EscolhasDaPronta, TipoDaPronta } from '../types/mapa/caverna'
 import { useAdventureStore } from './adventureStore'
@@ -98,12 +101,12 @@ function contar(map: MapData, pedido: PedidoDaCaverna): Promise<ProntaFeita> {
   })
 }
 
-/** Uma caverna pronta neste andar. `trocar` = o mestre já disse sim à troca da que ele cavou. */
-export async function fazerACavernaPronta(tipo: TipoDaPronta, { semente: pedida = null, trocar = false }: { readonly semente?: number | null; readonly trocar?: boolean } = {}): Promise<void> {
+/** Uma caverna pronta neste andar. `trocar` = o mestre já disse sim à troca da que ele cavou; `guardar` = o que ele mexeu vai por cima da nova. */
+export async function fazerACavernaPronta(tipo: TipoDaPronta, { semente: pedida = null, trocar = false, guardar = false }: { readonly semente?: number | null; readonly trocar?: boolean; readonly guardar?: boolean } = {}): Promise<void> {
   const { fazendo, escolhas, semente: doCartao } = useCavernaPronta.getState()
   if (fazendo !== null) return
   const { map: antes, pisoAtivo: piso, cavernaProntaBarrada } = useMapStore.getState()
-  const { dizer, tocar } = useFerramentaDaCaverna.getState()
+  const { dizer, tocar, encheOVazio } = useFerramentaDaCaverna.getState()
   if (cavernaProntaBarrada()) return
   if (!isLayerVisible(antes.hiddenLayers, 'objetos')) {
     avisarCamadaOculta('objetos')
@@ -115,23 +118,25 @@ export async function fazerACavernaPronta(tipo: TipoDaPronta, { semente: pedida 
     return
   }
   const semente = pedida ?? doCartao ?? outraSemente()
+  const seguras = deAgora === undefined ? [] : lugaresSeguros(deAgora).flatMap((lugar) => manchaDaCaixa(lugar) ?? [])
   useCavernaPronta.setState({ fazendo: tipo, pergunta: null })
   try {
     for (let tenta = 0; tenta < TENTATIVAS; tenta += 1) {
       const { map } = useMapStore.getState()
       if (map.id !== antes.id) return
-      const livre = semAPronta(map, piso)
+      const livre = paraAProxima(map, piso)
       const lugar = lugarDaPronta(livre, piso, escolhas.tamanho)
       if (lugar === null) {
         dizer(NAO_CABE)
         return
       }
-      const rocha = comoNasce(livre, piso, null)
-      const feita = await contar({ ...livre, width: lugar.largura, height: lugar.altura }, { tipo, semente, escolhas, piso, canto: lugar.canto, rocha, caras: CARAS_DE_FABRICA })
+      // A água que o cadeado segurou é da própria caverna: ela não faz do andar um lugar ocupado.
+      const rocha = comoNasce(semAPronta(map, piso), piso, encheOVazio)
+      const feita = await contar({ ...livre, width: lugar.largura, height: lugar.altura }, { tipo, semente, escolhas, piso, canto: lugar.canto, rocha, caras: CARAS_DE_FABRICA, seguras })
       const agora = useMapStore.getState()
       if (agora.map.id !== antes.id) return
       if (oQueAContaLe.some((campo) => agora.map[campo] !== map[campo])) continue
-      const avisos = agora.porACavernaPronta(feita, lugar, piso)
+      const avisos = agora.porACavernaPronta(feita, lugar, piso, deAgora === undefined ? undefined : { antes: deAgora, tudo: guardar })
       if (avisos === null) return
       tocar(null)
       const cresceu = lugar.largura !== map.width || lugar.altura !== map.height

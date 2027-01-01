@@ -22,8 +22,9 @@ import { porNivel } from './niveis'
 import { aparenciaNova, cavernaDoPiso, celulaDoMapa, cenaDaCaverna, comACara, comODegrau, comTudoNoLugar, comoNasce, gestoNoMapa } from './noMapa'
 import { rochaNoPonto } from './paredes'
 import { CAVERNAS_PRONTAS, ESCOLHAS_DE_FABRICA } from './pronta/escolhas'
-import { comAPronta, fazerAPronta, mexida, semAPronta } from './pronta/fazer'
+import { comAPronta, fazerAPronta, semAPronta } from './pronta/fazer'
 import { lugarDaPronta } from './pronta/lugar'
+import { mexida } from './pronta/marca'
 
 /** O robô dos níveis: salões com alto, fundo e abismo, pontes e escadas entre eles, e as contas que a mesa usa. */
 const SEMENTES = 40
@@ -69,7 +70,7 @@ const agora = (tipo: TipoDaPronta, semente: number, escolhas: EscolhasDaPronta, 
   if (lugar === null) throw new Error('não coube')
   const base = { ...antes, width: lugar.largura, height: lugar.altura }
   let n = 0
-  return comAPronta(base, 0, fazerAPronta(base, { tipo, semente, escolhas, piso: 0, canto: lugar.canto, rocha: comoNasce(antes, 0, null), caras: CARAS }, () => `p${(n += 1)}`)).map
+  return comAPronta(base, 0, fazerAPronta(base, { tipo, semente, escolhas, piso: 0, canto: lugar.canto, rocha: comoNasce(antes, 0, true), caras: CARAS }, () => `p${(n += 1)}`)).map
 }
 
 const vizinhas = new WeakMap<readonly Wall[], Map<string, Wall[]>>()

@@ -1,0 +1,159 @@
+/**
+ * O QUE CADA TRAÇO E CADA BOTÃO DO CONSTRUTOR VIRA: a mesma forma (à mão, reta, círculo, pincel) é rua, bairro, árvore ou borracha, conforme a
+ * gaveta aberta. A barrinha, a ficha, o teclado e o mapa chamam os mesmos gestos daqui. Quem faz a conta é `fazerNoConstrutor`.
+ */
+import { comprimento, type Ponto } from '../../regras/cidade/contas'
+import { tipoDeRua } from '../../regras/construtor/catalogo'
+import type { Onde } from '../../regras/construtor/gestos'
+import { circulo } from '../../regras/construtor/indice'
+import { olharDe, type Olhar } from '../../regras/construtor/olhar'
+import { anelDaRua, linhasDaGrade } from '../../regras/construtor/ruas'
+import type { Casa, Escolhido, Lado } from '../../regras/construtor/tipos'
+import type { JeitoDaZona } from '../../regras/construtor/zonas'
+import { useMapStore } from '../mapStore'
+import { useConstrutorStore } from './construtorStore'
+import { dadosDoConstrutor, fazerNoConstrutor, selecaoQueExiste } from './fazerNoConstrutor'
+import { ehArea, useMaoDoConstrutor, type FormaDoTraco } from './maoDoConstrutor'
+
+/** Em quantos pontos de puxar a roda se desenha: o bairro é curvo, e bastam poucos. */
+const [PONTOS_DA_RODA, PONTOS_DO_BAIRRO] = [16, 8]
+const QUARTO_DE_VOLTA = Math.PI / 2
+/** A cópia do Ctrl+D nasce ao lado, a esta distância do original. */
+const AO_LADO = 4
+
+/** A cidade de agora, para ler; `null` enquanto o worker não leu o mapa. */
+export function olharDeAgora(): Olhar | null {
+  const dados = dadosDoConstrutor(useMapStore.getState().map)
+  return dados === null ? null : olharDe(dados)
+}
+export const avisar = (frase: string): void => useConstrutorStore.setState({ recado: { frase, onde: null } })
+const mao = (): ReturnType<typeof useMaoDoConstrutor.getState> => useMaoDoConstrutor.getState()
+export const jeitoDe = (tipo: JeitoDaZona['tipo']): JeitoDaZona => ({ tipo, estilo: mao().estilo, cores: mao().cores })
+
+/** O contorno ou a linha que o traço desenhou. */
+export function contornoDoGesto(forma: FormaDoTraco, pontos: readonly Ponto[], lados = PONTOS_DA_RODA): readonly Ponto[] {
+  const [a] = pontos
+  const b = pontos[pontos.length - 1]
+  if (forma === 'retangulo') return [a, [b[0], a[1]], b, [a[0], b[1]]]
+  if (forma === 'circulo') return circulo(a[0], a[1], Math.max(1, comprimento(b[0] - a[0], b[1] - a[1])), lados)
+  return pontos
+}
+export function ondeDoTraco(forma: FormaDoTraco, pontos: readonly Ponto[], raio: number, lados?: number): Onde {
+  if (forma === 'pincel') return { como: 'pincel', linha: pontos, raio }
+  if (forma === 'quarteirao') return { como: 'quarteirao', em: pontos[0] }
+  if (forma === 'laco') return { como: 'mao', linha: pontos }
+  return { como: 'forma', contorno: contornoDoGesto(forma, pontos, lados) }
+}
+
+/** O traço terminou: vira o gesto da gaveta aberta. */
+export function concluirTraco(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
+  const { gaveta, fica, abrir, zonas } = mao()
+  if (gaveta === 'ruas') fazerRua(forma, pontos)
+  else if (gaveta === 'zonas') fazerBairro(forma, pontos)
+  else if (gaveta === 'verde') {
+    const { grupo, tirar, todas, quanto, raio } = mao().verde
+    const onde = ondeDoTraco(forma, pontos, raio)
+    fazerNoConstrutor(tirar ? { tipo: 'arrancar', onde, grupos: todas ? null : [grupo] } : { tipo: 'plantar', grupo, onde, quanto })
+  } else if (gaveta === 'apagar') {
+    const { oQue, raio } = mao().apagar
+    fazerNoConstrutor({ tipo: 'limparQuarteirao', onde: ondeDoTraco(forma, pontos, raio), casas: oQue !== 'plantas', plantas: oQue !== 'casas' })
+  }
+  if (gaveta !== 'selecionar' && !fica[gaveta] && zonas.zona === 0) {
+    const { itens } = useConstrutorStore.getState().selecao
+    abrir('selecionar')
+    useConstrutorStore.getState().escolher(itens)
+  }
+}
+
+function fazerRua(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
+  const o = mao().ruas
+  const lados: readonly Lado[] = o.lados === 'ed' ? ['e', 'd'] : [o.lados]
+  const jeito = { tipo: o.tipo, largura: o.largura || tipoDeRua(o.tipo).largura, reta: forma === 'reta' || forma === 'grade', mao: forma === 'mao', travessia: o.travessia, ...(o.nascem === null ? {} : { nascem: jeitoDe(o.nascem) }), lados }
+  const [a] = pontos
+  const b = pontos[pontos.length - 1]
+  if (forma === 'grade') fazerNoConstrutor({ tipo: 'puxarRuas', linhas: linhasDaGrade(a, b, o.quarteirao), jeito })
+  else fazerNoConstrutor({ tipo: 'puxarRua', linha: forma === 'circulo' ? anelDaRua(a, comprimento(b[0] - a[0], b[1] - a[1])) : pontos, jeito })
+}
+
+function fazerBairro(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
+  const o = mao().zonas
+  const onde = ondeDoTraco(forma, pontos, o.raio)
+  if (o.modo === 'aumentar' || o.modo === 'diminuir') {
+    if (onde.como !== 'quarteirao') fazerNoConstrutor({ tipo: 'somarAoBairro', id: o.zona, traco: onde, mais: o.modo === 'aumentar' })
+  } else if (o.modo === 'refazer') fazerNoConstrutor({ tipo: 'refazerQuarteirao', onde })
+  else if (o.modo === 'tirar') esvaziar(onde)
+  else if (ehArea(o.tipo)) fazerNoConstrutor({ tipo: 'desenharArea', area: o.tipo, onde })
+  // Num quarteirão ele se enche todo; com o pincel, só a beira das ruas que já existem.
+  else if (onde.como === 'quarteirao') fazerNoConstrutor({ tipo: 'encherQuarteirao', onde, jeito: jeitoDe(o.tipo) })
+  else if (o.modo === 'pintar') fazerNoConstrutor({ tipo: 'pintarBeira', onde, jeito: jeitoDe(o.tipo) })
+  else {
+    const traco = forma === 'circulo' ? ondeDoTraco(forma, pontos, o.raio, PONTOS_DO_BAIRRO) : onde
+    if (traco.como !== 'quarteirao') fazerNoConstrutor({ tipo: 'desenharBairro', traco, jeito: { ...jeitoDe(o.tipo), tracado: o.tracado, torto: o.torto, curva: forma === 'circulo' || (forma !== 'retangulo' && o.curva) } })
+  }
+}
+/** A borracha de bairro tira o que houver embaixo: a praça e a plantação também, quando o pincel passa por uma. */
+function esvaziar(onde: Onde): void {
+  const naArea = onde.como === 'pincel' && onde.linha.some(([x, y]) => olharDeAgora()?.alvoEm(x, y, 0)?.tabela === 'areas')
+  fazerNoConstrutor(naArea && onde.como === 'pincel' ? { tipo: 'comerArea', linha: onde.linha, raio: onde.raio } : { tipo: 'pintarBeira', onde, jeito: null })
+}
+
+/** Põe a casa ou a peça que está na mão. */
+export function porOQueEstaNaMao(em: Ponto, giro: number, solta: boolean): void {
+  const { predios: o, estilo, cores, fica, abrir } = mao()
+  if (o.grupo === 'solta') fazerNoConstrutor({ tipo: 'porPeca', qual: o.peca, em, giro: o.giro })
+  else fazerNoConstrutor({ tipo: 'porCasa', predio: o.peca, em, ...(solta ? { giro, solta } : {}), jeito: { estilo, cores, ...(o.loja === null ? {} : { loja: o.loja }) } })
+  if (!fica.predios) abrir('selecionar')
+}
+
+// ---------------------------------------------------------------- o que está escolhido
+
+const unicoEscolhido = (): Escolhido | null => {
+  const itens = selecaoQueExiste()
+  return itens.length === 1 ? itens[0] : null
+}
+/** No quarteirão: as casas dele; o resto do bairro não muda. */
+function noQuarteirao(em: Ponto, faz: 'refazer' | 'limpar'): void {
+  const onde: Onde = { como: 'quarteirao', em }
+  useMaoDoConstrutor.setState({ voltarAo: em })
+  fazerNoConstrutor(faz === 'refazer' ? { tipo: 'refazerQuarteirao', onde } : { tipo: 'limparQuarteirao', onde, casas: true, plantas: false })
+}
+export function encherOQuarteirao(em: Ponto, jeito: JeitoDaZona): void {
+  useMaoDoConstrutor.setState({ voltarAo: em })
+  fazerNoConstrutor({ tipo: 'encherQuarteirao', onde: { como: 'quarteirao', em }, jeito })
+}
+export const refazerOQuarteirao = (em: Ponto): void => noQuarteirao(em, 'refazer')
+
+export function apagarOEscolhido(): void {
+  const { quarteirao } = useConstrutorStore.getState().selecao
+  if (quarteirao !== null) return noQuarteirao(quarteirao, 'limpar')
+  const selecao = selecaoQueExiste()
+  if (selecao.length === 0) return undefined
+  const unico = unicoEscolhido()
+  return fazerNoConstrutor(unico?.tabela === 'zonas' ? { tipo: 'apagarBairro', id: unico.id } : { tipo: 'apagar', selecao })
+}
+export function copiarOEscolhido(): boolean {
+  const selecao = selecaoQueExiste()
+  if (selecao.length === 0) return false
+  fazerNoConstrutor({ tipo: 'copiar', selecao })
+  useMaoDoConstrutor.setState({ temCopia: true })
+  return true
+}
+export function duplicarOEscolhido(): void {
+  const caixa = olharDeAgora()?.caixaDe(selecaoQueExiste()) ?? null
+  if (caixa === null || !copiarOEscolhido()) return
+  fazerNoConstrutor({ tipo: 'colar', em: [(caixa[0] + caixa[2]) / 2 + (caixa[2] - caixa[0]) + AO_LADO, (caixa[1] + caixa[3]) / 2] })
+}
+/** Gira o que está escolhido: a casa e a planta em volta de si; o bairro, a rua e o grupo em volta do meio. */
+export function girarOEscolhido(quanto: number, emVolta?: Ponto): void {
+  const olhar = olharDeAgora()
+  const unico = unicoEscolhido()
+  const casa = unico?.tabela === 'casas' ? (olhar?.pega('casas', unico.id) ?? null) : null
+  const planta = unico?.tabela === 'plantas' ? (olhar?.pega('plantas', unico.id) ?? null) : null
+  if (casa !== null) return fazerNoConstrutor({ tipo: 'girarCasa', id: casa.id, giro: casa.giro + quanto })
+  if (planta !== null) return fazerNoConstrutor({ tipo: 'mudarPlanta', id: planta.id, partes: { giro: planta.giro + quanto } })
+  const selecao = selecaoQueExiste()
+  const caixa = olhar?.caixaDe(selecao) ?? null
+  if (caixa === null) return undefined
+  return fazerNoConstrutor({ tipo: 'girar', selecao, meio: emVolta ?? [(caixa[0] + caixa[2]) / 2, (caixa[1] + caixa[3]) / 2], giro: quanto })
+}
+export const umQuartoDeVolta = (casa: Casa): void => fazerNoConstrutor({ tipo: 'girarCasa', id: casa.id, giro: casa.giro + QUARTO_DE_VOLTA })

@@ -36,7 +36,9 @@ import { VigiaDaViagem } from './vigiaDaViagem'
 import { ConsoleDoTrem } from '../components/ferrovia/ConsoleDoTrem'
 import { VigiaDosTrens } from './vigiaDosTrens'
 import { AreasDeRaiosNoMapa } from '../components/atmosfera/AreasDeRaiosNoMapa'
+import { BarraNoEditor, ConstrutorNoMapa } from '../components/construtor/naTelaDoEditor'
 import { BarrinhaDaForma } from '../components/relevo/BarrinhaDaForma'
+import { BarrinhaDaParte } from '../components/caverna/BarrinhaDaParte'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { LojaNoEditor } from './lojaNoEditor'
@@ -369,6 +371,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         {/* BANDEJA DE PINOS: só com a ferramenta Pino na mão. */}
         {!emMundo && <BandejaNoEditor canvasRef={canvasHostRef} />}
         <BarraDoMestre irACena={handleSelectScene} rolar={room === null ? null : (pedido, escondida) => hostBridgeRef.current?.rollDice(pedido, escondida)} />
+        {/* CONSTRUTOR DE CIDADE: a barra dele fica em cima da de ferramentas, enquanto o botão Cidade está na mão. */}
+        {!emMundo && <BarraNoEditor />}
         {emMundo ? <BarraDoMundoNoEditor /> : <Toolbar activeTool={activeTool} onSelectTool={armarPelaBarra} lastDrawingTool={lastDrawingTool} variantBindings={variantBindings} />}
       </div>
 
@@ -572,8 +576,12 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
       {/* RAIOS NUMA ÁREA: o contorno, as alças e o Parar de cada uma. */}
       <AreasDeRaiosNoMapa />
+      {/* CONSTRUTOR DE CIDADE: o traço, as alças e a barrinha por cima do mapa. */}
+      <ConstrutorNoMapa />
       {/* O RELEVO: a barrinha ao lado da forma escolhida. */}
       <BarrinhaDaForma />
+      {/* A CAVERNA: a barrinha ao lado do salão, túnel, nível ou abismo escolhido. */}
+      <BarrinhaDaParte />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}
       <CassinoNoEditor />
       {/* A LOJA: a vitrine do ponto aberto, por cima do mapa; fechar volta a ele. */}

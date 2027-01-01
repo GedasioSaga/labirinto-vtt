@@ -109,8 +109,9 @@ export function daCavernaNoPonto(map: MapData, piso: number, p: RegionPoint, com
   if (luz !== null) return { que: 'luz', id: luz.id }
   const ligacao = comPontes ? ligacaoNoPonto(map, piso, p) : null
   if (ligacao !== null) return { que: 'ligacao', id: ligacao.id }
-  const agua = rochaNoPonto(map, p, piso) ? null : aguaDaCavernaNoPonto(map.aguas, piso, map.grid, p)
-  return agua === null ? null : { que: 'agua', id: agua.id }
+  // A rocha por último: traçar a beira dela pesa num mapa enorme, e quase nunca há água no ponto.
+  const agua = aguaDaCavernaNoPonto(map.aguas, piso, map.grid, p)
+  return agua === null || rochaNoPonto(map, p, piso) ? null : { que: 'agua', id: agua.id }
 }
 
 /** A peça ou a água que o cartão mostra; `null` = ela saiu do mapa. */

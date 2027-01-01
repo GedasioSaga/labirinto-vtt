@@ -1,6 +1,6 @@
 /**
  * AS ALÇAS da forma escolhida: os pontos do contorno do andar que está na mão, o meio de cada linha, os quatro cantos, o giro e a cruz que leva só
- * um andar. Tudo em quadrados do relevo; o gesto mora em `gestoDaEdicao.ts` e o desenho, em `riscosDaEdicao.ts`. Puro.
+ * um andar. Tudo em quadrados do relevo; o gesto mora em `pixi/formaDoTraco/alcasNaMao.ts` e o desenho, em `riscosDaEdicao.ts`. Puro.
  */
 import { bolinhaNaLinha, bolinhasDaForma, meiosDasBolinhas, pontoDoMeio } from '../../../lib/agua/bolinhas'
 import { comprimento, entre, type Caixa, type Ponto } from '../../../regras/cidade/contas'
@@ -59,7 +59,7 @@ function voltaInteira(pontos: readonly Ponto[], fechado: boolean): number {
 }
 
 /** Os pontos que aparecem: de longe, poucos; chegando perto, mais. A forma inteira continua guardada. */
-function fioDe(pontos: readonly Ponto[], fechado: boolean, pxPorQuadrado: number, soAsPontas: boolean): FioDaForma {
+export function fioDe(pontos: readonly Ponto[], fechado: boolean, pxPorQuadrado: number, soAsPontas: boolean): FioDaForma {
   const volta = voltaInteira(pontos, fechado)
   const passo = Math.max(PASSO_MINIMO, entre(ENTRE_PONTOS_PX / pxPorQuadrado, volta / MUITOS_PONTOS, volta / POUCOS_PONTOS))
   const fio = paraFio(pontos)

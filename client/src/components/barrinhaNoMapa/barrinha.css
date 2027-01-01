@@ -1,4 +1,4 @@
-/* A barrinha da forma do relevo escolhida, por cima do mapa do mestre: só na parte que os livros, o nome da cena e a barra de baixo deixam à vista. */
+/* A barrinha do que está escolhido no Relevo e na Caverna, por cima do mapa do mestre: só na parte que os livros, o nome da cena e a barra de baixo deixam à vista. */
 .lb-forma {
   position: absolute;
   inset: calc(var(--lb-layout-edge-gap, 12px) + var(--lb-topo-altura, 0px)) var(--lb-coldir-espaco, var(--lb-layout-livro-do-mestre, 0px)) calc(var(--lb-layout-edge-gap, 12px) + var(--lb-base-altura, 0px)) var(--lb-livroesq-espaco, var(--lb-layout-livro-do-mestre, 0px));

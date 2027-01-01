@@ -66,6 +66,7 @@ export const TOOL_ICONS: Partial<Record<DrawingTool, ComponentType<{ size?: numb
   region: RegionIcon,
   zona: ZonaIcon,
   bairro: BairroIcon,
+  construtor: BairroIcon,
   caverna: CavernaIcon,
   relevo: RelevoIcon,
   room: RoomIcon,

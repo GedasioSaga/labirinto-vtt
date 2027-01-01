@@ -35,7 +35,8 @@ describe('botão Desenho e posições da barra', () => {
     // CHÃO E CAMINHO (12/11/2026, decisão do mestre): a ferramenta Caminho saiu da barra (o Chão traça o caminho);
     // o rótulo fica para o caminho antigo selecionado.
     // CONJUNTO (22/12/2026, item 18): escondida até o pincel dela funcionar; quem a mostrar tira daqui.
-    const visible = (Object.keys(TOOL_LABELS) as DrawingTool[]).filter((tool) => tool !== 'token' && tool !== 'path' && tool !== 'conjunto')
+    // CONSTRUTOR (31/12/2026): a Cidade pronta (`bairro`) se abre por dentro do botão Cidade.
+    const visible = (Object.keys(TOOL_LABELS) as DrawingTool[]).filter((tool) => tool !== 'token' && tool !== 'path' && tool !== 'conjunto' && tool !== 'bairro')
     expect([...inBar].sort()).toEqual([...visible].sort())
     expect(inBar).not.toContain('token')
     expect(inBar).not.toContain('path')
