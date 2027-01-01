@@ -11,7 +11,7 @@ import { selectedTokenColor } from '../../lib/tokenColor'
 import { type ClueEntry } from '../protocol'
 import { NAME_MAX_LENGTH } from '../protocol'
 import { nameSkeleton } from '../../lib/chat'
-import { markRings, type Exploration } from '../../lib/exploration'
+import { markRings, SEM_CASAS, type Exploration } from '../../lib/exploration'
 
 // CONTAS PEQUENAS DA SESSÃO, sem estado: saíram de hostSession.ts (Fase 3).
 
@@ -152,9 +152,9 @@ export function pistaDaFala(mapId: string, pin: Pin, fala: FalaParaJogador): Pis
  * deixa nada, e contá-la como entregue anunciaria um mapa que não existe.
  */
 export function roomLeavesMark(scratch: Exploration, points: readonly RegionPoint[], blocked: readonly RegionPoint[][]): boolean {
-  scratch.bits.fill(0)
+  scratch.blocos = SEM_CASAS
   scratch.rings = []
   scratch.ringVertices = 0
   markRings(scratch, [points], blocked)
-  return scratch.rings.length > 0 || scratch.bits.some((byte) => byte !== 0)
+  return scratch.rings.length > 0 || scratch.blocos.size > 0
 }

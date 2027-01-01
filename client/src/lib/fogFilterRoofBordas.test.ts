@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Drawing, MapData, Prop, Region, RegionPoint, RoomMeta, Token, Wall } from '../types/map'
-import { createExploration, forgetInside, isPointExplored, markRings, type Exploration } from './exploration'
+import { createExploration, forgetInside, isPointExplored, markRings, temCasa, type Exploration } from './exploration'
 import { filterMapForPlayer } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
 
@@ -92,8 +92,7 @@ const idsDe = (view: { map: MapData }, campo: 'walls' | 'regions'): string[] => 
 function celulaMarcada(exp: Exploration, p: RegionPoint): boolean {
   const col = Math.floor(p.x / exp.cell)
   const row = Math.floor(p.y / exp.cell)
-  const index = row * exp.cols + col
-  return ((exp.bits[index >> 3] ?? 0) & (1 << (index & 7))) !== 0
+  return temCasa(exp.blocos, col, row)
 }
 
 // ---------------------------------------------------------------------------

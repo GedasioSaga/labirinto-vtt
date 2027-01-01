@@ -18,7 +18,7 @@ export const DE_VERDADE = 1
 export const REMENDO = 2
 
 export interface VistaDaJogadora {
-  readonly explorado: Pick<Exploration, 'cell' | 'cols' | 'rows' | 'bits' | 'rings' | 'ringVertices'>
+  readonly explorado: Exploration
   readonly visao: readonly (readonly RegionPoint[])[]
   readonly tetos: readonly (readonly RegionPoint[])[]
   readonly secretas: readonly (readonly RegionPoint[])[]

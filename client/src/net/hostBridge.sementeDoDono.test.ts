@@ -152,7 +152,7 @@ describe('hostBridge: a memória do dono para a Visão de jogador', () => {
     // O teste mexe na semente que recebeu: a memória de verdade fica como estava.
     const primeira = semente?.cenas[0]
     if (primeira === undefined) throw new Error('a semente deveria ter cenas')
-    primeira.explored.bits = ''
+    primeira.explored.rings = 'mexido'
     semente?.cenas.splice(0)
 
     expect(vi.getTimerCount()).toBe(antes.timers)

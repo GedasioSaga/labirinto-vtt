@@ -5,6 +5,7 @@
  */
 import { ehTextoAte } from '../lib/fio/validar'
 import { FORCA_DO_FUNDO } from '../lib/fundoDoJogador'
+import { MAP_SIDE_MAX } from '../lib/ladoDoMapa'
 import { REQ_ID_MAX_LENGTH } from './protocolo/limitesDoProtocolo'
 
 export const CASAS_POR_FOLHA = 64
@@ -12,8 +13,8 @@ export const LADO_DA_CASA = { minimo: 32, maximo: 128 } as const // as const: os
 /** Caracteres do data: URL. */
 export const FOLHA_MAX = 1_500_000
 const COMECO_DA_FOLHA = 'data:image/webp;base64,'
-/** Coluna e linha: o maior mapa tem bem menos casas que isto. */
-const CASA_MAX = 500
+/** A última coluna (e linha) do maior mapa, contada do zero: o limite é o do próprio mapa, e sobe junto com ele. */
+const CASA_MAX = MAP_SIDE_MAX - 1
 /** 16 bits, um por quarto de lado (4 x 4). */
 const QUARTOS_MAX = 0xffff
 

@@ -97,7 +97,7 @@ describe('createPlayerConnection', () => {
     const { connection, socket } = setup()
     expect(connection.getState().status).toBe('connecting')
     socket.open()
-    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: IDS_DOS_JOGOS }])
+    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true, blocos: true, jogosDeMesa: IDS_DOS_JOGOS }])
   })
 
   it('guarda resumeToken no welcome e o reenvia no próximo join da mesma sala', () => {
@@ -212,6 +212,7 @@ describe('createPlayerConnection', () => {
   it.each([
     ['explored com bits corrompidos', { explored: { cell: 10, cols: 40, rows: 40, bits: '***' }, ownTokens: [] }],
     ['explored acima do teto', { explored: { cell: 1, cols: 2000, rows: 2000, bits: '' }, ownTokens: [] }],
+    ['explored com bloco corrompido', { explored: { cell: 10, cols: 40, rows: 40, blocos: [[0, 0, '***']], rings: '' }, ownTokens: [] }],
     ['explored não objeto', { explored: 'x', ownTokens: [] }],
     ['ownTokens com número', { explored: undefined, ownTokens: ['t1', 7] }],
     ['ownTokens não array', { ownTokens: 't1' }],
@@ -335,7 +336,7 @@ describe('createPlayerConnection', () => {
     socket.receive({ type: 'snapshot', rev: 1, map: mapWithToken(10, 10), vision: [] })
     expect(connection.requestMove('nope', 1, 1)).toBe(false)
     // Só o que sai ao abrir: join e o aviso view.patches.
-    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: IDS_DOS_JOGOS }])
+    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true, blocos: true, jogosDeMesa: IDS_DOS_JOGOS }])
   })
 
   it('kicked muda status e limpa o resume', () => {

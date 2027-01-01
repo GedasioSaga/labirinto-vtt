@@ -1,4 +1,4 @@
-import { decodeExploration, type Exploration, forgetBlocked, mergeExploration, mergeExplored, resizeExploration } from '../../lib/exploration'
+import { decodeExploration, type Exploration, forgetBlocked, mergeExploration, mergeExplored, mesmasCasas, naGradeDoMapa, resizeExploration } from '../../lib/exploration'
 import { memoryVetoRings, playerEyeTokens, salasSecretasPara, zonaAbertaA } from '../../lib/fogFilter'
 import { esquecerACasaInteira } from '../../lib/nevoa/memoriaDaCasaDividida'
 import { mapaDoPiso } from '../../lib/pisos'
@@ -85,10 +85,10 @@ function cenasGravadas(grupo: SavedGroupFog | undefined): Map<string, CenaDoGrup
   const cenas = new Map<string, CenaDoGrupo>()
   for (const { mapId, piso, width, height, grid, explored, mexidaEm, secretas } of grupo?.cenas ?? []) {
     const dims: MemoryDims = { id: mapId, width, height, grid }
-    const exp = decodeExploration(explored)
-    const vazio = blankExploration(dims)
+    const lido = decodeExploration(explored)
+    const exp = lido === null ? null : naGradeDoMapa(lido, worldSizeOf(dims))
     // Fio torto, ou de outro tamanho que o do mapa gravado: leria células erradas.
-    if (exp === null || exp.cell !== vazio.cell || exp.cols !== vazio.cols || exp.rows !== vazio.rows) continue
+    if (exp === null) continue
     cenas.set(chaveDaCena(mapId, piso), { piso, dims, exp, mexidaEm, secretas: new Map((secretas ?? []).map((sala) => [sala.id, sala.points])) })
   }
   return cenas
@@ -122,13 +122,13 @@ export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoG
     const exp = (antes === undefined ? null : noTamanho(antes.exp, antes.dims, dims)) ?? blankExploration(dims)
     // A sala que deixou de ser secreta era chão para quem passou ao lado: o lugar dela sai antes de somar quem a viu de verdade.
     if (antes !== undefined) forgetBlocked(exp, lugaresQueAbriram(antes.secretas, fechadas, chao))
-    const bitsAntes = exp.bits.slice()
+    const casasAntes = exp.blocos
     for (const byScene of memories.values()) {
       const memory = byScene.get(memoryId)
       const visto = memory === undefined ? null : noTamanho(memory.seen, memory.dims, dims)
       if (memory !== undefined && visto !== null) mergeExploration(exp, visto, lugaresQueAbriram(memory.secretasNoChao ?? memory.secretasFechadas, fechadas, chao))
     }
-    const abriu = exp.bits.some((byte, i) => byte !== bitsAntes[i])
+    const abriu = !mesmasCasas(exp.blocos, casasAntes)
     if (antes === undefined && !abriu) return
     cenas.set(id, { piso, dims, exp, secretas, mexidaEm: abriu || antes === undefined ? em : antes.mexidaEm })
   }

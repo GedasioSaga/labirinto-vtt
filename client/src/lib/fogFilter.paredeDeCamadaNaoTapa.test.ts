@@ -95,7 +95,7 @@ function jornada(m: Montagem) {
   ver(P(11, 9), DIA)
   ver(P(11, 9), NOITE)
   const view = ver(P(3, 17), NOITE)
-  return { drawings: view.map.drawings.map((d) => d.id).sort(), walls: view.map.walls.map((w) => w.id).sort(), props: view.map.props.map((p) => p.id).sort(), vision: view.vision, explorado: Array.from(exp.bits) }
+  return { drawings: view.map.drawings.map((d) => d.id).sort(), walls: view.map.walls.map((w) => w.id).sort(), props: view.map.props.map((p) => p.id).sort(), vision: view.vision, explorado: exp.blocos }
 }
 
 describe('parede de camada escondida dos jogadores: não tapa e não aparece', () => {

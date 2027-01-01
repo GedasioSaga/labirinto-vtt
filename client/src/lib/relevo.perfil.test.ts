@@ -15,9 +15,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Region, RegionPoint, TracoDePenhasco } from '../types/map'
-import { createExploration, markRings } from './exploration'
+import { createExploration, markRings, decodeExploration, encodeExploration } from './exploration'
 import { penhascosParaJogador } from './penhasco'
-import { AJUSTE_DO_PENHASCO, alturaDaParede, perfilDoPenhasco, planoDoRelevo, type ConhecidoDoRelevo, type PerfilDoPenhasco, type PlanoDoRelevo } from './relevo'
+import { AJUSTE_DO_PENHASCO, alturaDaParede, perfilDoPenhasco, planoDoRelevo, type ConhecidoDoRelevo, type PerfilDoPenhasco, type PlanoDoRelevo, mesmoConhecido } from './relevo'
 
 /** 1 px do protótipo = 10 px de mundo. */
 const MAPA = { width: 1242, height: 1242, grid: 10 }
@@ -232,6 +232,11 @@ describe('perfilDoPenhasco: borracha, divisa de região, ponta de ilha e névoa'
     expect(alturaEm(vistas, 900)).toBe(MEDIA)
     expect(alturaEm(vistas, 980)).toBe(MEDIA)
     expect(alturaEm(vistas, 1300)).toBe(0)
+    // Para não refazer o desenho à toa: a mesma memória relida do fio é igual, e uma com algo a mais não é.
+    const relida = decodeExploration(encodeExploration(explorado)) ?? undefined
+    expect(mesmoConhecido({ visao: [], explorado }, { visao: [], explorado: relida })).toBe(true)
+    markRings(explorado, [retangulo(0, 0, 200, 200)])
+    expect(mesmoConhecido({ visao: [], explorado }, { visao: [], explorado: relida })).toBe(false)
   })
 
   it('jogador cujo conhecido é só o mar até a beira (a Sala vista de fora): a costa conta como vista', () => {

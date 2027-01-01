@@ -2,7 +2,7 @@
 import type { Graphics } from 'pixi.js'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { OlharDaVisao } from '../../lib/fogFilter'
-import { countExploredCells, forEachExploredNotch, forEachExploredRun } from '../../lib/exploration'
+import { countExploredCells, forEachExploredNotch, forEachExploredRect } from '../../lib/exploration'
 import type { Exploration } from '../../lib/exploration'
 import { corposComTextura, espessuraDoMaterial, faixasDaParede, paredeComMaterial, type CorpoDaParede } from '../../lib/faixasDaParede'
 import type { PlayerHazard } from '../../lib/hazards'
@@ -141,8 +141,8 @@ function abrirCasas(mascara: Graphics, explorado: Exploration): number {
   // colEnd exclusivo (lib/exploration.ts): largura = (colEnd - colStart) * cell.
   // Continua valendo: é a memória de "Revelar planta" e a de perto de área
   // proibida, que não tem contorno guardado.
-  forEachExploredRun(explorado, (row, colStart, colEnd) => {
-    mascara.rect(colStart * cell, row * cell, (colEnd - colStart) * cell, cell)
+  forEachExploredRect(explorado, (rowStart, rowEnd, colStart, colEnd) => {
+    mascara.rect(colStart * cell, rowStart * cell, (colEnd - colStart) * cell, (rowEnd - rowStart) * cell)
     formas += 1
   })
   // Sem contorno guardado (teto de vértices, área proibida, gravação antiga)

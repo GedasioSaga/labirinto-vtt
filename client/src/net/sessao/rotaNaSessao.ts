@@ -3,6 +3,7 @@ import { type PlayerMessage, type CenarioLidoMessage, type PinReadMessage, type 
 import { type HostWorld } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
 import { type LeituraDoPatch } from '../viewPatch'
+import { type RevPorConexao } from './revPorConexao'
 import { type JogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
 import { type BolhaPlayerMessage } from '../protocoloDaBolha'
 import { type FogoPlayerMessage } from '../protocoloDoFogo'
@@ -46,6 +47,9 @@ export interface ContextoDaRota {
   handleResync: (clientId: string, world: HostWorld) => HostResult
   handleViewRejected: (clientId: string, msg: ViewRejectedMessage) => HostResult
   patchClients: Map<string, LeituraDoPatch>
+  tableClients: ReadonlySet<string>
+  revPorConexao: RevPorConexao
+  resendView: (clientId: string, playerId: string, world: HostWorld) => HostResult
   handleSignal: (clientId: string, msg: SignalMessage, world: HostWorld) => HostResult
   handleDestination: (clientId: string, msg: DestinationMessage, world: HostWorld) => HostResult
   handleDoorToggle: (clientId: string, msg: DoorToggleMessage, world: HostWorld) => HostResult
@@ -140,7 +144,7 @@ export interface ContextoDaRota {
 
 export function criarRotaNaSessao(ctx: ContextoDaRota) {
   const {
-    handleJoin, handleMove, byClient, reply, handleResync, handleViewRejected, patchClients, handleSignal, handleDestination,
+    handleJoin, handleMove, byClient, reply, handleResync, handleViewRejected, patchClients, tableClients, revPorConexao, resendView, handleSignal, handleDestination,
     handleDoorToggle, handleDoorRequest, handleCasaBater, handleHideRequest, handleDoorUseKey, handleDoorPeek, handleDoorBar, handlePinBar,
     handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handlePersonagemCriar, handlePersonagemEditar,
     handlePersonagemImagem, handlePersonagemAjustar, handleLivroPedir, handleTravelRequest, handlePeek, handleTravelCancel,
@@ -170,12 +174,18 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         return handleResync(clientId, world)
       case 'view.rejected':
         return handleViewRejected(clientId, msg)
-      case 'view.patches':
+      case 'view.patches': {
+        // A MEMÓRIA EM BLOCOS vale também para a TV da mesa, que não aplica remendo.
+        const memoriaGrossa = msg.blocos === true && (byClient.has(clientId) || tableClients.has(clientId)) && revPorConexao.avisouBlocos(clientId)
         // Antes do join (ou depois de um join recusado) morre calado: um
         // `not_joined` aqui chegaria depois do `bad_code` e o apagaria na tela.
-        if (!byClient.has(clientId)) return { outbound: [] }
+        const playerId = byClient.get(clientId)
+        if (playerId === undefined) return { outbound: [] }
         patchClients.set(clientId, { grupo: msg.grupo === true, vida: msg.vida === true, rastros: msg.rastros === true, jogosDeMesa: msg.jogosDeMesa })
-        return msg.vida === true ? telaAoAvisar(clientId, world) : { outbound: [] }
+        const deNovo: HostResult = msg.vida === true ? telaAoAvisar(clientId, world) : { outbound: [] }
+        // Mapa grande: a tela do `join` foi com a memória mais grossa, e parada ela ficaria assim até algo mudar.
+        return memoriaGrossa && deNovo.outbound.length === 0 ? resendView(clientId, playerId, world) : deNovo
+      }
       case 'signal':
         return handleSignal(clientId, msg, world)
       case 'destination':

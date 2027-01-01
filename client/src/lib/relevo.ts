@@ -1,5 +1,5 @@
 import type { Drawing, MapData, Region, RegionPoint, TracoDePenhasco } from '../types/map'
-import type { Exploration } from './exploration'
+import { mesmasCasas, type Exploration } from './exploration'
 import { assinaturaDosPenhascos, temRiscoDePenhasco } from './penhasco'
 import { isContinente } from './marcadorDeContinente'
 import { readRegionSplit, splitSecondPart } from './regionSplit'
@@ -657,8 +657,7 @@ function mesmosPoligonos(a: readonly (readonly RegionPoint[])[], b: readonly (re
 function mesmoExplorado(a: Exploration | undefined, b: Exploration | undefined): boolean {
   if (a === b) return true
   if (a === undefined || b === undefined) return false
-  if (a.cell !== b.cell || a.cols !== b.cols || a.rows !== b.rows || a.bits.length !== b.bits.length) return false
+  if (a.cell !== b.cell || a.cols !== b.cols || a.rows !== b.rows) return false
   if (a.ringVertices !== b.ringVertices || !mesmosPoligonos(a.rings.map((r) => r.points), b.rings.map((r) => r.points))) return false
-  for (let i = 0; i < a.bits.length; i += 1) if (a.bits[i] !== b.bits[i]) return false
-  return true
+  return mesmasCasas(a.blocos, b.blocos)
 }

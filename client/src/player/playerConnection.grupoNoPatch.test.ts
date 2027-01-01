@@ -10,7 +10,9 @@
  *  - a tela montada na página é a mesma.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { decodeExploration, encodeExploration, type ExploredWire } from '../lib/exploration'
 import { createEmptyMap } from '../lib/mapFactory'
+import type { TerrenoAlto } from '../lib/terrenoAlto'
 import { createHostSession, type HostResult, type HostWorld } from '../net/hostSession'
 import type { HostMessage } from '../net/protocol'
 import { applyExploredEdits, type MapPatch, type TokenListPatch } from '../net/viewPatch'
@@ -243,7 +245,7 @@ function abrirMesa(soTelaInteira: boolean) {
     tela(nome: Nome): unknown {
       // O `rev` conta os envios e os pedidos de tela: é a única coisa que pode ser outra.
       const { rev: _rev, ...resto } = doLugar(nome).conexao.getState()
-      return peloFio(resto)
+      return peloFio(embaixoEmBlocos(resto))
     },
     grupo: (nome: Nome): string[] => doLugar(nome).conexao.getState().partyTokens ?? [],
     mapaNaTela: (nome: Nome): string | undefined => doLugar(nome).conexao.getState().map?.id,
@@ -315,6 +317,20 @@ function conferirRemendo(remendo: Remendo, inteira: Inteira, antes: Inteira): vo
   for (const [campo, doRemendo, daInteira] of iguais) if (doRemendo !== undefined) expect(peloFio(doRemendo), campo).toEqual(peloFio(daInteira))
 }
 
+function emBlocos(explored: ExploredWire): ExploredWire {
+  const exp = decodeExploration(explored)
+  if (exp === null) throw new Error('explorado que não se lê')
+  return encodeExploration(exp)
+}
+
+/** A página de antes do remendo recebe o explorado no formato de antes, e a de hoje também até avisar: para comparar, os dois em blocos. */
+const comBlocos = (msg: HostMessage): HostMessage => (msg.type === 'snapshot' ? embaixoEmBlocos({ ...msg, explored: emBlocos(msg.explored) }) : msg)
+
+function embaixoEmBlocos<T extends { alto?: TerrenoAlto }>(tela: T): T {
+  const abaixo = tela.alto?.abaixo
+  return abaixo?.explored === undefined ? tela : { ...tela, alto: { ...tela.alto, abaixo: { ...abaixo, explored: emBlocos(abaixo.explored) } } }
+}
+
 const semRev = (msg: HostMessage): unknown => ('rev' in msg ? { ...msg, rev: 0 } : msg)
 
 /** Um passo do roteiro nas duas mesas, com tudo conferido. Devolve o que cada um recebeu na mesa do remendo. */
@@ -325,10 +341,10 @@ function criarConferencia(doRemendo: Mesa, daInteira: Mesa) {
     faz(daInteira)
     const [novas, antigas] = [doRemendo.leMensagens(), daInteira.leMensagens()]
     for (const [nome, mensagens] of novas) {
-      const esperadas = antigas.get(nome) ?? []
+      const esperadas = (antigas.get(nome) ?? []).map(comBlocos)
       const onde = `${passo}, ${nome}`
       expect(mensagens.map((m) => (m.type === 'patch' ? 'snapshot' : m.type)), onde).toEqual(esperadas.map((m) => m.type))
-      mensagens.forEach((msg, i) => {
+      mensagens.map(comBlocos).forEach((msg, i) => {
         const esperada = esperadas[i]
         if (esperada === undefined) return
         if (msg.type !== 'patch' || esperada.type !== 'snapshot') expect(peloFio(semRev(msg)), onde).toEqual(peloFio(semRev(esperada)))

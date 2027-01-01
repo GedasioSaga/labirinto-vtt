@@ -22,7 +22,7 @@
  * só quando o mestre mexe na planta. O recorte só abre os pedaços que o
  * jogador conhece, então examina os itens da vizinhança — nunca a lista inteira.
  */
-import type { Exploration } from '../lib/exploration'
+import { forEachExploredRect, type Exploration } from '../lib/exploration'
 import { pieceBounds } from '../lib/floorSdf'
 import type { FloorPiece, MapData, RegionPoint, Wall } from '../types/map'
 
@@ -214,36 +214,6 @@ function polygonBox(points: readonly RegionPoint[]): Box | null {
   return minX <= maxX && minY <= maxY ? { minX, minY, maxX, maxY } : null
 }
 
-/**
- * Trechos de células exploradas, linha por linha, pulando byte zerado de uma
- * vez: a parte não explorada do mapa (quase tudo, numa cena grande) custa um
- * teste a cada 8 células. `colEnd` exclusivo, como `forEachExploredRun`.
- */
-function forEachExploredRunFast(exp: Exploration, visit: (row: number, colStart: number, colEnd: number) => void): void {
-  const { bits, cols } = exp
-  const total = cols * exp.rows
-  let runStart = -1
-  const flush = (end: number): void => {
-    const row = Math.floor(runStart / cols)
-    const colStart = runStart - row * cols
-    visit(row, colStart, colStart + (end - runStart))
-    runStart = -1
-  }
-  let idx = 0
-  while (idx < total) {
-    if (runStart < 0 && (idx & 7) === 0 && (bits[idx >> 3] ?? 0) === 0) {
-      idx += 8
-      continue
-    }
-    const set = ((bits[idx >> 3] ?? 0) & (1 << (idx & 7))) !== 0
-    // Trecho nunca atravessa a virada de linha.
-    if (runStart >= 0 && (!set || idx % cols === 0)) flush(idx)
-    if (set && runStart < 0) runStart = idx
-    idx += 1
-  }
-  if (runStart >= 0) flush(Math.min(idx, total))
-}
-
 /** Pedaços que o jogador conhece: visão de agora, contornos lembrados e células exploradas, com folga. */
 function knownChunks(
   layout: ChunkLayout,
@@ -262,8 +232,8 @@ function knownChunks(
   if (explored !== undefined) {
     for (const ring of explored.rings) addBox(layout, known, ring, pad)
     const cell = explored.cell
-    forEachExploredRunFast(explored, (row, colStart, colEnd) => {
-      addBox(layout, known, { minX: colStart * cell, minY: row * cell, maxX: colEnd * cell, maxY: (row + 1) * cell }, pad)
+    forEachExploredRect(explored, (rowStart, rowEnd, colStart, colEnd) => {
+      addBox(layout, known, { minX: colStart * cell, minY: rowStart * cell, maxX: colEnd * cell, maxY: rowEnd * cell }, pad)
     })
   }
   return known

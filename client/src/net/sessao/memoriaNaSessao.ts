@@ -202,7 +202,7 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
    */
   const esquecerForaDoChao = (memory: SceneMemory, floorMap: MapData, chaoDele: () => FloorPiece[], seen?: Exploration): void => {
     const limita = !foraDoChaoLivre(floorMap)
-    const lembra = (exp: Exploration): boolean => exp.rings.length > 0 || exp.bits.some((b) => b !== 0)
+    const lembra = (exp: Exploration): boolean => exp.rings.length > 0 || exp.blocos.size > 0
     if (limita && memory.chaoLimitava !== true && (lembra(memory.exp) || (seen !== undefined && lembra(seen)))) {
       const aneis = aneisDoChao(chaoDele())
       if (aneis.length > 0) {
@@ -245,10 +245,10 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
       }
     }
     if (lugares.length === 0) return false
-    const bitsAntes = memory.exp.bits.slice()
+    const casasAntes = memory.exp.blocos
     const aneisAntes = [...memory.exp.rings]
     forgetBlocked(memory.exp, lugares)
-    return !sameExploration(memory.exp, bitsAntes, aneisAntes)
+    return !sameExploration(memory.exp, casasAntes, aneisAntes)
   }
 
   /**

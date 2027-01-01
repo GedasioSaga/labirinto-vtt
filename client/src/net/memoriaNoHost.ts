@@ -6,7 +6,7 @@
  */
 import type { WallLine } from '../lib/nevoa/paredesDaPortaSecreta'
 import type { AberturaParaBaixo, DoorState, FloorPiece, MapData, Region, RegionPoint, Token, Wall } from '../types/map'
-import { apararNaBorda, createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
+import { apararNaBorda, createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, naGradeDoMapa, type Exploration, type ExploredEmBlocos } from '../lib/exploration'
 import { buildFloorOutline } from '../lib/floorContour'
 import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
 import { moveisDaMesa } from '../lib/nevoa/moveisLembrados'
@@ -118,7 +118,7 @@ export interface PlayerMemory extends SceneMemory {
    */
   moveisGuardados?: ReadonlyMap<string, string>
   /** O explorado que seguiu no último snapshot desta cena. `null` = nenhum ainda. */
-  sentExplored: Pick<ExploredWire, 'bits' | 'rings'> | null
+  sentExplored: ExploredEmBlocos | null
   /**
    * As fichas do último snapshot desta cena, COMO ELE AS RECEBEU (máscara do
    * nome, vulto sem nome). É daqui que sai o nome da ficha no sinal e no laser
@@ -251,7 +251,8 @@ export function gravarSemOSegredo(memory: SceneMemory, exp: Exploration, map: Ma
   forgetInside(exp, vista.roofs)
 }
 
-export const copiaDoExplorado = (exp: Exploration): Exploration => ({ ...exp, bits: exp.bits.slice(), rings: [...exp.rings] })
+/** As casas não mudam no lugar (`Casas`): a cópia divide os blocos, e cada uma segue a sua vida. */
+export const copiaDoExplorado = (exp: Exploration): Exploration => ({ ...exp, rings: [...exp.rings] })
 
 /** Os anéis do Chão que limita a visão, para `forgetOutsideFloor`. */
 export const aneisDoChao = (chao: FloorPiece[]): RegionPoint[][] => buildFloorOutline(chao).flatMap((poligono) => [poligono.outer, ...poligono.holes])
@@ -295,7 +296,7 @@ const paredesGravadas = (plan: PlanMemory | undefined): SavedWall[] =>
 
 /** O que ela viu do piso de baixo, como a mesa o grava. Quem ainda não olhou nada não grava nada. */
 function savedViewBelowOf({ exp, telhados, doors, secretasFechadas, comodos, plan, paredesGuardadas = [], moveisGuardados = new Map() }: LembrancaDeCima): SavedViewBelow | undefined {
-  if (!exp.bits.some((byte) => byte !== 0) && !telhados.bits.some((byte) => byte !== 0)) return undefined
+  if (exp.blocos.size === 0 && telhados.blocos.size === 0) return undefined
   // O que voltou da mesa e ainda não passou por um recorte segue como veio, ao lado da planta.
   const paredes = new Map([...paredesGuardadas, ...paredesGravadas(plan)].map((parede) => [parede.id, parede]))
   const moveis = [...new Map([...moveisGuardados, ...moveisDaMesa(plan?.construcoes?.values() ?? [])])]
@@ -343,11 +344,11 @@ export function savedSceneOf(memory: PlayerMemory): SavedSceneMemory {
   }
 }
 
-/** O explorado gravado, se ainda tem o tamanho que o mapa gravado daria hoje: bitset de outro tamanho leria células erradas. */
+/** O explorado gravado, na grade que o mapa gravado daria hoje (a mesa de antes dos blocos tinha casas mais grossas no mapa grande). */
 function exploradoGravado(fio: SavedSceneMemory['explored'], dims: MemoryDims): Exploration | null {
-  const exp = decodeExploration(fio)
-  const blank = blankExploration(dims)
-  if (exp === null || exp.cell !== blank.cell || exp.cols !== blank.cols || exp.rows !== blank.rows) return null
+  const lido = decodeExploration(fio)
+  const exp = lido === null ? null : naGradeDoMapa(lido, worldSizeOf(dims))
+  if (exp === null) return null
   apararNaBorda(exp, dims.width * dims.grid, dims.height * dims.grid)
   return exp
 }

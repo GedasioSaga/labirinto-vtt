@@ -10,6 +10,7 @@ import { MODELO_PADRAO_DO_TETO, corDaPaleta, corDoTetoOuPadrao, corDoTetoValida,
 import { semAsOpcoesDaChamine } from './telhado/telhadoDaSala'
 import { defaultMeasurementModeForShape } from './measurement'
 import { faceRangeCellsOrNull } from './tokenVulto'
+import { MAP_SIDE_MAX } from './ladoDoMapa'
 import { foraDoChaoLivre, type OffFloor } from './offFloor'
 import { moveBlocos, type Bloco } from './floorBlocks'
 import { apagarBlocosDoChao } from './floorTool'
@@ -395,8 +396,8 @@ export function setGridCellSize(map: MapData, cellSize: number): MapData {
   return { ...map, grid: cellSize }
 }
 
-/** Teto do lado do mapa, em casas. Era 500 (12/11/2026, E15, decisão 18); a cidade de 10.000 casas pede perto de 935. */
-export const MAP_SIDE_MAX = 1000
+/** Teto do lado do mapa, em casas. */
+export { MAP_SIDE_MAX } from './ladoDoMapa'
 
 /**
  * Lado digitado acima do teto vira o teto (caça 12/11, P22): "Criar mapa" e a

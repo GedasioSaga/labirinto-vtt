@@ -98,7 +98,7 @@ describe('CUSTO da memória num passo da ficha', () => {
     }))
     const exp = createExploration({ width: 4000, height: 4000, grid: 40 })
     markRings(exp, [contado])
-    expect(exp.bits.some((b) => b !== 0)).toBe(true)
+    expect(exp.blocos.size).toBeGreaterThan(0)
     // Antes: 300 linhas x 3 alturas, o anel inteiro em cada uma. Agora: umas poucas passadas.
     expect(leituras / contado.length).toBeLessThan(60)
   })

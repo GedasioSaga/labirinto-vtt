@@ -283,8 +283,12 @@ function isStringEditList(value: unknown): boolean {
   return Array.isArray(value) && value.every((e) => Array.isArray(e) && e.length === 3 && isFiniteNumber(e[0]) && isFiniteNumber(e[1]) && typeof e[2] === 'string')
 }
 
+function ehListaDeBlocos(value: unknown): boolean {
+  return Array.isArray(value) && value.every((b) => Array.isArray(b) && b.length === 3 && isFiniteNumber(b[0]) && isFiniteNumber(b[1]) && typeof b[2] === 'string')
+}
+
 export function isExploredEdits(value: unknown): value is ExploredEdits {
-  return isRecord(value) && isStringEditList(value.bits) && isStringEditList(value.rings) && (value.ringsFar === undefined || isStringEditList(value.ringsFar))
+  return isRecord(value) && (value.blocos === undefined ? isStringEditList(value.bits) : ehListaDeBlocos(value.blocos)) && isStringEditList(value.rings) && (value.ringsFar === undefined || isStringEditList(value.ringsFar))
 }
 
 function isTokenListPatch(value: unknown): value is TokenListPatch {

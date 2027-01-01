@@ -15,7 +15,7 @@ import { aurasDasFormasDoMapa } from '../../lib/batalha/transformacao'
 import { aliadosDe } from '../../lib/batalha/equipes'
 import { type FloorsWire, type HostMessage } from '../protocol'
 import { personagensCegos } from '../../lib/cegueira/fichasCegas'
-import { markAll, markRings, forgetInside, ringTouchesRect, type Exploration } from '../../lib/exploration'
+import { markAll, markRings, mesmoFio, forgetInside, ringTouchesRect, type Casas, type Exploration } from '../../lib/exploration'
 import { explorationGrewSince, comParedesReveladas, planOfSent, encodeExplorationKept, esperaDoMundo, type EsperaDaTela, type SnapshotMessage, type TelaSemRev, contentOf, extrasOf, sameViewInputs, doorsKey, samePlan, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
 import { oneWayExitsOf } from '../../lib/pinTravel'
@@ -32,6 +32,7 @@ import { comBalcaoParaJogador, temBalcao } from '../../regras/populacao/loja/bal
 import { comVitrineNaTela } from '../../regras/loja/naTela'
 import { horaDaCena, luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
+import { comExploradoDeAntes } from '../exploradoDeAntes'
 import { type HostResult } from './resultadoDaSessao'
 import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PinosQueElaTem, type PlayerRecord } from './registrosDaSessao'
@@ -68,7 +69,7 @@ export interface ContextoDoRecorte {
   papeisDaSessao: () => PapeisDosDocumentos
   peeks: Map<string, { sceneKey: string; wallId: string; until: number }>
   enteredRooms: Map<string, Map<string, Set<string>>>
-  bitsAtLastCut: WeakMap<PlayerMemory, Uint8Array<ArrayBufferLike>>
+  casasAtLastCut: WeakMap<PlayerMemory, Casas>
   seenPins: Map<string, PinosQueElaTem>
   pinAudiences: Map<string, Set<string>>
   secretReveals: Map<string, Set<string>>
@@ -137,7 +138,7 @@ export interface ContextoDoRecorte {
 export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   const {
     options, now, players, ownership, lerMemorySeq, definirMemorySeq, papeisDaSessao, peeks, enteredRooms,
-    bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, lastViews, comATela, cassinoNoHost,
+    casasAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, lastViews, comATela, cassinoNoHost,
     sentViews, patchClients, patchMinSnapshotLength, lerOwnershipRev, revPorConexao, factorFor, radiusFor,
     loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, nevoaDoGrupo, tokenRadiusIn, definirCegosDoMundo, definirRpgDoMundo, pisoOf,
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
@@ -348,7 +349,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // a parede e o texto que o mestre mudou longe do jogador. Explorado que
     // cresceu fora da visão (ver `explorationGrewSince`) ainda não tem planta
     // lembrada: esse recorte sai sem ela (o presente) e guarda o que saiu.
-    const fromExplored = explorationGrewSince(exp, bitsAtLastCut.get(memory))
+    const fromExplored = explorationGrewSince(exp, casasAtLastCut.get(memory))
     const planta = fromExplored ? undefined : memory.plan
     let cut = recortar(planta)
     // SALA SECRETA QUE ABRE (N3, passo 4): o lugar dela nasce PRETO, não lembrado.
@@ -399,7 +400,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     forgetInside(exp, view.roofs)
     memory.vision = view.vision
     memory.plan = fromExplored ? { ...planOfSent(mapaDoRecorte, view.map), ...oDoTerreno(view.plan), construcoes: view.plan.construcoes } : view.plan
-    bitsAtLastCut.set(memory, exp.bits.slice())
+    casasAtLastCut.set(memory, exp.blocos)
     memory.tokens = view.map.tokens
     seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas), aVista: new Set(view.visiblePinIds), porAchar: new Map((view.pinosPorAchar ?? []).map(({ id, aVista }) => [id, aVista])) })
     const seenNow = new Set(view.visibleDoorIds)
@@ -449,8 +450,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const explored = encodeExplorationKept(exp)
     const previous = memory.sentExplored
     // Sala secreta descoberta agora também muda o recorte seguinte.
-    const settled = previous !== null && previous.bits === explored.bits && previous.rings === explored.rings && memory.secretRooms.size === discoveredBefore
-    memory.sentExplored = { bits: explored.bits, rings: explored.rings }
+    const settled = previous !== null && mesmoFio(previous, explored) && memory.secretRooms.size === discoveredBefore
+    // Objeto novo a cada recorte: é por ele que o fundo sabe que há uma tela nova a reler (`fundoNaSessao.ts`).
+    memory.sentExplored = { ...explored }
     // DEBAIXO DA TERRA: só a tela soma a volta de quem vai no túnel; a memória e as contas da sessão ficam com o chão (`view.vision`).
     const naTela = visaoDaTela(view)
     // LUGARES: o id desta memória e a lista das que ele ainda tem. Nada da cena
@@ -779,7 +781,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (last === undefined || had === undefined || had === null) return inteira()
     // O que o `patch` não leva mudou (batalha, lugares…): vai inteiro.
     if (last.extras !== extras) return inteira()
-    const patch = diffView(had, view)
+    // A MEMÓRIA EM BLOCOS: o remendo sai do que a página tem (até ela avisar, o formato de antes) para o que ela lê.
+    const leBlocos = revPorConexao.leBlocos(clientId)
+    const patch = diffView(revPorConexao.temMemoriaDeAntes(clientId) ? comExploradoDeAntes(had) : had, leBlocos ? view : comExploradoDeAntes(view))
     // Campo que sumiu do mapa não cabe num patch: vai inteiro.
     if (patch === null) return inteira()
     if (isEmptyViewPatch(patch) && !force) return null
@@ -788,6 +792,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (le === undefined || last.snapshotLength < patchMinSnapshotLength) return inteira()
     // GRUPO: a página que não avisou ignoraria a lista nova e ficaria com o colega que virou vulto: vai inteiro, como antes.
     if (patch.partyTokens !== undefined && !le.grupo) return inteira()
+    if (leBlocos) revPorConexao.mandouBlocos(clientId)
     return { type: 'patch', rev: revPorConexao.carimbarRev(clientId), base: last.rev, ...patch }
   }
 

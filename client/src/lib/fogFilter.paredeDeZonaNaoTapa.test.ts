@@ -71,7 +71,7 @@ function jornada(comParede: boolean) {
   ver(P(9.5, 11.5), NOITE)
   ver(P(8, 9), DIA)
   const view = ver(P(3, 18), NOITE)
-  return { drawings: view.map.drawings.map((d) => d.id).sort(), props: view.map.props.map((p) => p.id).sort(), vision: view.vision, explorado: Array.from(exp.bits) }
+  return { drawings: view.map.drawings.map((d) => d.id).sort(), props: view.map.props.map((p) => p.id).sort(), vision: view.vision, explorado: exp.blocos }
 }
 
 describe('parede inteira dentro de zona oculta ativa: não tapa a luz nem o olhar', () => {

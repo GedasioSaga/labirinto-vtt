@@ -1,3 +1,4 @@
+import { comExploradoDeAntes } from '../exploradoDeAntes'
 import { type HostMessage } from '../protocol'
 import { type SnapshotMessage, type TelaMontada, type TelaSemRev } from '../telaEnviadaNoHost'
 
@@ -14,6 +15,10 @@ import { type SnapshotMessage, type TelaMontada, type TelaSemRev } from '../tela
 // última tela que recebeu (`player/conexao/telaDoMestre.ts`). A conexão nova começa do zero (a primeira tela é a 1),
 // como a página, que volta a -1 na queda. A troca de ficha na mesma conexão ("Ana (2)" que vira Ana) segue o
 // contador dela. A TV da mesa é uma conexão como as outras.
+//
+// O FORMATO DA MEMÓRIA (01/01/2027) também é decidido aqui, por ser a única saída das telas: quem ainda não avisou que lê os blocos
+// recebe o explorado como era antes (`exploradoDeAntes.ts`). O patch sai do recorte, que pergunta aqui o que ela lê (`leBlocos`) e o
+// que ela tem (`temMemoriaDeAntes`: a tela do `join` sai antes do aviso).
 
 type Espera = Extract<HostMessage, { type: 'lobby.waiting' }>
 
@@ -25,12 +30,23 @@ export interface RevPorConexao {
   /** A tela montada sai agora para `clientId`, com o `rev` novo dela. A espera não leva número nem sobe o contador. */
   carimbarTela(clientId: string, tela: TelaSemRev): SnapshotMessage
   carimbarTela(clientId: string, tela: TelaMontada): SnapshotMessage | Espera
+  /** A página desta conexão (jogadora ou TV) lê a memória em blocos. */
+  leBlocos(clientId: string): boolean
+  /** Ela avisou que lê. `true` = a tela que ela tem foi com a memória mais grossa (mapa grande), e a fina tem de ir já. */
+  avisouBlocos(clientId: string): boolean
+  /** O explorado que esta página tem está no formato de antes: o patch parte dele. */
+  temMemoriaDeAntes(clientId: string): boolean
+  /** Um patch saiu com o explorado inteiro em blocos: é o que ela tem agora. */
+  mandouBlocos(clientId: string): void
   /** A conexão caiu ou saiu (`porConexao`, e a queda da TV): o contador some. */
   delete(clientId: string): boolean
 }
 
 export function criarRevPorConexao(): RevPorConexao {
   const revs = new Map<string, number>()
+  const leemBlocos = new Set<string>()
+  /** Quem tem a memória no formato de antes; `true` = e mais grossa que a daqui. */
+  const comMemoriaDeAntes = new Map<string, boolean>()
   const revDaConexao = (clientId: string): number => revs.get(clientId) ?? 0
   const carimbarRev = (clientId: string): number => {
     const rev = revDaConexao(clientId) + 1
@@ -40,12 +56,33 @@ export function criarRevPorConexao(): RevPorConexao {
   function carimbarTela(clientId: string, tela: TelaSemRev): SnapshotMessage
   function carimbarTela(clientId: string, tela: TelaMontada): SnapshotMessage | Espera
   function carimbarTela(clientId: string, tela: TelaMontada): SnapshotMessage | Espera {
-    return tela.type === 'lobby.waiting' ? tela : { ...tela, rev: carimbarRev(clientId) }
+    if (tela.type === 'lobby.waiting') return tela
+    const rev = carimbarRev(clientId)
+    if (leemBlocos.has(clientId)) {
+      comMemoriaDeAntes.delete(clientId)
+      return { ...tela, rev }
+    }
+    const deAntes = comExploradoDeAntes(tela)
+    comMemoriaDeAntes.set(clientId, deAntes.explored.cell !== tela.explored.cell)
+    return { ...deAntes, rev }
   }
   return {
     revDaConexao,
     carimbarRev,
     carimbarTela,
-    delete: (clientId) => revs.delete(clientId),
+    leBlocos: (clientId) => leemBlocos.has(clientId),
+    avisouBlocos: (clientId) => {
+      leemBlocos.add(clientId)
+      return comMemoriaDeAntes.get(clientId) === true
+    },
+    temMemoriaDeAntes: (clientId) => comMemoriaDeAntes.has(clientId),
+    mandouBlocos: (clientId) => {
+      comMemoriaDeAntes.delete(clientId)
+    },
+    delete: (clientId) => {
+      leemBlocos.delete(clientId)
+      comMemoriaDeAntes.delete(clientId)
+      return revs.delete(clientId)
+    },
   }
 }

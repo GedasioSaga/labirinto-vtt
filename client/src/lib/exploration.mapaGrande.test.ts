@@ -26,7 +26,7 @@ import {
   type Exploration,
 } from './exploration'
 
-/** 40.000 × 2.000 px, grade 50: célula 12,5 px (3.200 × 160 células, abaixo do teto). */
+/** 40.000 × 2.000 px, grade 50: célula 12,5 px (3.200 × 160 células). */
 const MAPA_GRANDE = { width: 40_000, height: 2_000, grid: 50 }
 const RAIO = 200
 /** Centro do anel bem além dos 16.383 px que cabiam no fio antigo. */
@@ -105,7 +105,7 @@ describe('contorno lembrado em mapa acima de 16.383 px', () => {
     markRings(pequeno, [circle(200, 200, 90)])
     const fio = encodeExploration(pequeno)
     expect(fio.ringsFar).toBeUndefined()
-    expect(Object.keys(fio).sort()).toEqual(['bits', 'cell', 'cols', 'rings', 'rows'])
+    expect(Object.keys(fio).sort()).toEqual(['blocos', 'cell', 'cols', 'rings', 'rows'])
     // Misturado com anel longe, o anel perto sai no campo antigo exatamente como antes.
     const soPerto = createExploration(MAPA_GRANDE)
     markRings(soPerto, [circle(500, LONGE.y, RAIO)])

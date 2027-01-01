@@ -20,6 +20,7 @@ import type { Drawing, Region, RegionPoint, TracoDePenhasco } from '../types/map
 import { AJUSTE_DO_PENHASCO, alturaDaParede, planoComPenhascos, planoDoRelevo, type ConhecidoDoRelevo, type PlanoDoRelevo } from '../lib/relevo'
 import { rasterizarRelevo } from './relevoRaster'
 import { trocarObraNoTeste } from '../lib/estiloDoMapa'
+import { casasPintadas } from '../lib/exploration'
 import { oklabDoRgb, type Oklab } from '../texturas/meioTermo/materiais'
 
 type Cor = [number, number, number, number]
@@ -408,7 +409,7 @@ describe('rasterizarRelevo — névoa (a região chega inteira, a origem do efei
         cols: 4,
         rows: 4,
         // Só a célula da coluna 1, linha 1 (x 500 a 1000, y 500 a 1000): a ponta sudeste da terra.
-        bits: Uint8Array.from([0x20, 0]),
+        blocos: casasPintadas((acender) => acender(1, 1, 2)),
         rings: [],
         ringVertices: 0,
       },

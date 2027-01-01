@@ -10,8 +10,8 @@ import {
   isShapeExplored,
   markAll,
   markRings,
-  MAX_EXPLORED_CELLS,
   MAX_MEMORY_VERTICES,
+  noFormatoAntigo,
   ringTouchesRect,
   type Exploration,
 } from './exploration'
@@ -66,7 +66,7 @@ describe('markRings com zona oculta (A5)', () => {
     const b = createExploration({ width: 400, height: 400, grid: 40 })
     markRings(a, [square(0, 0, 400, 400)])
     markRings(b, [square(0, 0, 400, 400)], [])
-    expect(Array.from(b.bits)).toEqual(Array.from(a.bits))
+    expect(b.blocos).toEqual(a.blocos)
   })
 
   it('ringTouchesRect: cruza, contém, está contido e fica de fora', () => {
@@ -91,7 +91,7 @@ describe('markAll (B3, Revelar planta)', () => {
     markAll(viaAll, [zone])
     markRings(viaRings, [square(0, 0, 400, 400)], [zone])
     expect(isPointExplored(viaAll, { x: 150, y: 150 })).toBe(false)
-    expect(Array.from(viaAll.bits)).toEqual(Array.from(viaRings.bits))
+    expect(viaAll.blocos).toEqual(viaRings.blocos)
   })
 })
 
@@ -101,10 +101,10 @@ describe('createExploration', () => {
     expect(createExploration({ width: 100, height: 100, grid: 20 })).toMatchObject({ cell: 8, cols: 13, rows: 13 })
   })
 
-  it('mapa gigante engrossa a célula para caber no teto de células', () => {
+  it('mapa gigante: a célula continua um quarto de quadrado, e sem nada visto não ocupa nada', () => {
     const exp = createExploration({ width: 200_000, height: 200_000, grid: 40 })
-    expect(exp.cols * exp.rows).toBeLessThanOrEqual(MAX_EXPLORED_CELLS)
-    expect(exp.bits.length).toBe(Math.ceil((exp.cols * exp.rows) / 8))
+    expect(exp).toMatchObject({ cell: 10, cols: 20_000, rows: 20_000 })
+    expect(exp.blocos.size).toBe(0)
   })
 
   it('começa sem nada explorado', () => {
@@ -253,15 +253,15 @@ describe('encode/decode', () => {
     const back = decodeExploration(JSON.parse(JSON.stringify(wire)))
     expect(back).not.toBeNull()
     expect(back).toMatchObject({ cell: exp.cell, cols: exp.cols, rows: exp.rows })
-    expect(Array.from(back?.bits ?? [])).toEqual(Array.from(exp.bits))
+    expect(back?.blocos).toEqual(exp.blocos)
     expect(countExploredCells(back ?? createExploration({ width: 1, height: 1, grid: 1 }))).toBe(countExploredCells(exp))
   })
 
-  it('bitset grande (perto do teto) codifica sem estourar a pilha', () => {
+  it('mapa inteiro visto codifica sem estourar a pilha, nos dois formatos', () => {
     const exp = createExploration({ width: 8000, height: 8000, grid: 32 })
     markRings(exp, [square(0, 0, 8000, 8000)])
-    const back = decodeExploration(encodeExploration(exp))
-    expect(back?.bits.length).toBe(exp.bits.length)
+    const wire = encodeExploration(exp)
+    for (const fio of [wire, noFormatoAntigo(wire)]) expect(decodeExploration(fio)?.blocos).toEqual(exp.blocos)
     expect(countExploredCells(exp)).toBe(exp.cols * exp.rows)
   })
 
@@ -277,15 +277,19 @@ describe('encode/decode', () => {
   it('COMPATIBILIDADE: fio antigo, sem contorno, continua sendo lido', () => {
     const exp = createExploration({ width: 400, height: 400, grid: 40 })
     markRings(exp, [circle(200, 200, 90)])
-    const { rings: _rings, ...antigo } = encodeExploration(exp)
+    const { rings: _rings, ...antigo } = noFormatoAntigo(encodeExploration(exp))
     const back = decodeExploration(antigo)
     expect(back?.rings).toEqual([])
     expect(back?.ringVertices).toBe(0)
-    expect(Array.from(back?.bits ?? [])).toEqual(Array.from(exp.bits))
+    expect(back?.blocos).toEqual(exp.blocos)
     expect(back && isPointExplored(back, { x: 200, y: 200 })).toBe(true)
   })
 
-  const valid = encodeExploration(createExploration({ width: 80, height: 80, grid: 40 }))
+  const valid = noFormatoAntigo(encodeExploration(createExploration({ width: 80, height: 80, grid: 40 })))
+  const emBlocos = { cell: 10, cols: 130, rows: 130, rings: '' }
+  const vendoTudo = createExploration({ width: 640, height: 640, grid: 40 })
+  markAll(vendoTudo)
+  const [[, , cheio]] = encodeExploration(vendoTudo).blocos
   /** Monta o campo `rings` do fio na mão: inteiros de 16 bits little-endian, como `encodeRings`. */
   function ringsNoFio(valores: number[]): string {
     const bytes = new Uint8Array(valores.length * 2)
@@ -328,6 +332,14 @@ describe('encode/decode', () => {
     ['bits longo', { ...valid, bits: `${valid.bits}AAAA` }],
     ['bits com caractere fora do base64', { ...valid, bits: `*${valid.bits.slice(1)}` }],
     ['bits com padding a mais', { ...valid, bits: `${valid.bits.slice(0, -3)}===` }],
+    ['blocos não é lista', { ...emBlocos, blocos: 'AAAA' }],
+    ['bloco sem texto', { ...emBlocos, blocos: [[0, 0]] }],
+    ['bloco com lugar fracionário', { ...emBlocos, blocos: [[0.5, 0, cheio]] }],
+    ['bloco fora do mapa', { ...emBlocos, blocos: [[3, 0, cheio]] }],
+    ['bloco antes do começo do mapa', { ...emBlocos, blocos: [[0, -1, cheio]] }],
+    ['bloco com letra fora do alfabeto', { ...emBlocos, blocos: [[0, 0, '*']] }],
+    ['bloco cortado no meio', { ...emBlocos, blocos: [[0, 0, '!AAAA']] }],
+    ['bloco repetido', { ...emBlocos, blocos: [[0, 0, cheio], [0, 0, cheio]] }],
   ])('rejeita payload corrompido: %s', (_label, wire) => {
     expect(decodeExploration(wire)).toBeNull()
   })
@@ -409,16 +421,16 @@ function camposAntigos(wire: { cell: number; cols: number; rows: number; bits: s
 }
 
 describe('formato de fio (Invariante 3: mapa antigo continua abrindo)', () => {
-  it('encodeExploration grava exatamente o fio dourado simples', () => {
+  it('a página que não lê blocos recebe exatamente o fio dourado simples', () => {
     const exp = createExploration(FIO_DOURADO.simples.mapa)
     markRings(exp, [FIO_DOURADO.simples.visao])
-    expect(camposAntigos(encodeExploration(exp))).toEqual(FIO_DOURADO.simples.wire)
+    expect(camposAntigos(noFormatoAntigo(encodeExploration(exp)))).toEqual(FIO_DOURADO.simples.wire)
   })
 
-  it('encodeExploration grava exatamente o fio dourado que atravessa o byte', () => {
+  it('a página que não lê blocos recebe exatamente o fio dourado que atravessa o byte', () => {
     const exp = createExploration(FIO_DOURADO.atravessaByte.mapa)
     markRings(exp, FIO_DOURADO.atravessaByte.visao)
-    expect(camposAntigos(encodeExploration(exp))).toEqual(FIO_DOURADO.atravessaByte.wire)
+    expect(camposAntigos(noFormatoAntigo(encodeExploration(exp)))).toEqual(FIO_DOURADO.atravessaByte.wire)
   })
 
   it.each([

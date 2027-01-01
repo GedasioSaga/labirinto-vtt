@@ -3,6 +3,7 @@
  * torto; o que chega do mestre sai só com os campos conhecidos. Um caso de cada, mais o que não pode vazar nem travar.
  */
 import { describe, expect, it, vi } from 'vitest'
+import { MAP_SIDE_MAX } from '../lib/ladoDoMapa'
 import { parseCampanhaHostMessage, parseCampanhaPlayerMessage } from './campanha/protocoloDaCampanha'
 import { parseTelaPuxar } from './protocoloDaPuxada'
 import { parseFundoPedacos } from './protocoloDoFundo'
@@ -53,6 +54,8 @@ describe('do mestre à página', () => {
     const folha = { type: 'fundo.pedacos', lugar: 'lugar-1', lado: 64, colunas: 2, casas: [[0, 1, 65535], [1, 1, 1]], folha: 'data:image/webp;base64,AAAA' }
     expect(parseFundoPedacos({ ...folha, src: 'C:/mapas/segredo.png' })).toEqual(folha)
     expect(parseFundoPedacos({ ...folha, casas: [], folha: '' })).toEqual({ ...folha, casas: [], folha: '' })
+    // A última casa do maior mapa chega; a de fora dele, não.
+    expect([MAP_SIDE_MAX - 1, MAP_SIDE_MAX].map((c) => parseFundoPedacos({ ...folha, casas: [[c, c, 1]] }) !== null)).toEqual([true, false])
     for (const torta of [{ casas: [[0, 1, 0]] }, { casas: [] }, { folha: 'https://fora/x.webp' }, { lado: 500 }, { casas: Array.from({ length: 65 }, () => [0, 0, 1]) }]) expect(parseFundoPedacos({ ...folha, ...torta })).toBeNull()
   })
 

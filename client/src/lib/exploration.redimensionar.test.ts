@@ -84,16 +84,22 @@ describe('resizeExploration', () => {
     expect(isPointExplored(deNovoMaior, { x: 1200, y: 150 })).toBe(false)
   })
 
-  it('mapa enorme engrossa a célula: só vira explorada a célula nova coberta INTEIRA pela memória', () => {
+  it('mapa que fica enorme: a célula continua fina e a memória é a mesma', () => {
     const antes = minaComCanto()
-    // 400 x 200 quadrados passa do teto de células com a célula de 12,5 px: ela dobra.
     const depois = resizeExploration(antes, { width: 400 * GRADE, height: 200 * GRADE, grid: GRADE })
+    expect(depois.cell).toBe(antes.cell)
+    expect(isPointExplored(depois, { x: 150, y: 150 })).toBe(true)
+    expect(depois.blocos).toEqual(antes.blocos)
+    expect(isPointExplored(depois, { x: 1000, y: 150 })).toBe(false)
+  })
+
+  it('a grade do mapa dobrou: só vira explorada a célula nova coberta INTEIRA pela memória', () => {
+    const antes = minaComCanto()
+    const depois = resizeExploration(antes, { width: 400 * GRADE, height: 200 * GRADE, grid: GRADE * 2 })
     expect(depois.cell).toBe(antes.cell * 2)
     expect(isPointExplored(depois, { x: 150, y: 150 })).toBe(true)
-    // Célula grossa que só metade estava explorada não acende (bitset conservador).
-    const bitsetAntes = countExploredCells(antes)
     expect(countExploredCells(depois)).toBeGreaterThan(0)
-    expect(countExploredCells(depois) * 4).toBeLessThanOrEqual(bitsetAntes)
+    expect(countExploredCells(depois) * 4).toBeLessThanOrEqual(countExploredCells(antes))
     expect(isPointExplored(depois, { x: 1000, y: 150 })).toBe(false)
   })
 })

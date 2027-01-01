@@ -132,7 +132,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     visionOverrides, visionFactors, ownership, helperLoans, players, ferrolhos, barras, pinAudiences, seenPins, secretReveals,
     loans, memories, tokenMemories, placeCounters, currentScene, lastViews, toldScene, noteSceneOf, telaDoJogador, pendingTravels,
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
-    planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients, revPorConexao,
+    planGrants, papeisDaSessao, peeks, casasAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients, revPorConexao,
     patchMinSnapshotLength, numerosDaGente, ondasMandadas, vidaFeita, rastrosFeitos, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,
@@ -235,7 +235,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // PLANTA LEMBRADA: a aba de outro andar mostra o que ele viu lá (sessao/plantaLembradaNaSessao.ts).
   const { verAVoltaDaMesa, voltouComAMesa, plantaEmDia, guardarPlanta, levarPlanta, vistaDoAndar } = criarPlantaLembradaNaSessao({
-    bitsAtLastCut, pinAudiences, enteredRooms, mesaGuardada: pendingExploration.size > 0,
+    casasAtLastCut, pinAudiences, enteredRooms, mesaGuardada: pendingExploration.size > 0,
   })
 
   // MEMÓRIA: o que cada jogador e cada ficha lembram de cada cena (sessao/memoriaNaSessao.ts).
@@ -296,7 +296,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView, emPedacos,
     telasPorCompletar, telaDela, chaoDaVisaoDe,
   } = criarRecorteNaSessao({
-    leitorPara, options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, bitsAtLastCut, seenPins, pinAudiences,
+    leitorPara, options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, casasAtLastCut, seenPins, pinAudiences,
     secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, lastViews, comATela, cassinoNoHost, sentViews, patchClients,
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, tokenRadiusIn, nevoaDoGrupo,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
@@ -805,7 +805,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     routeMessage,
   } = criarRotaNaSessao({
     handleCasaBater: criarCasasNaSessao({ players, byClient, ownership, pinAudiences, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, esperaDaJanela, ultimaBatida: porJogador.registrar('jogador', new Map()) }),
-    handleJoin, handleMove, byClient, reply, handleResync, handleViewRejected, patchClients, handleSignal, handleDestination,
+    handleJoin, handleMove, byClient, tableClients, revPorConexao, resendView, reply, handleResync, handleViewRejected, patchClients, handleSignal, handleDestination,
     handleDoorToggle, handleDoorRequest, handleHideRequest, handleDoorUseKey, handleDoorPeek, handleDoorBar, handlePinBar,
     handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handlePersonagemCriar, handlePersonagemEditar,
     handlePersonagemImagem, handlePersonagemAjustar, handleLivroPedir, handleTravelRequest, handlePeek, handleTravelCancel,

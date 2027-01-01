@@ -256,7 +256,7 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
       const antes = mesa.passo(longe)
       expect(lugares(antes), como).toEqual(COMO_ELA_VIU)
       const cresceu = mesa.nasDuas((m) => (faz(m), m.s.broadcast(longe)))
-      expect(cresceu.explored?.bits, como).not.toBe(antes.explored?.bits)
+      expect(cresceu.explored, como).not.toEqual(antes.explored)
       for (const tela of [cresceu, mesa.passo(noTerreo(1090, mudou))]) {
         expect(lugares(tela), como).toEqual(COMO_ELA_VIU)
         expect(tela.map.props.map((p) => p.id), como).toEqual(['arca-da-ana', 'poco-visto'])

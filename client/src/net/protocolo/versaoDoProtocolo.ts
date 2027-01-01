@@ -237,6 +237,12 @@
  * inteira e no `patch` (a lista inteira à vista, com número sorteado por
  * aparição). Jogador antigo avisa sem o campo e não recebe figurante nenhum,
  * nem tela por causa deles; mestre antigo ignora o campo a mais.
+ * A MEMÓRIA EM BLOCOS (01/01/2027, `lib/daExploracao/`): o `explored` da
+ * tela, do piso de baixo e dos outros andares vai em blocos, e no `patch` só
+ * os que mudaram, a quem avisou `view.patches` com `blocos: true` (jogadora
+ * ou TV). Quem não avisou recebe o formato de antes (`net/exploradoDeAntes.ts`),
+ * como a primeira tela de todo `join`, que sai antes do aviso; mestre antigo
+ * ignora o campo e segue no formato de antes, que a página nova também lê.
  *
  * MINHAS FICHAS EM OUTRAS CENAS é aditivo pelo mesmo critério: `snapshot.elsewhere`
  * (mestre -> jogador) lista as fichas DELE que estão em outra cena — id, nome
