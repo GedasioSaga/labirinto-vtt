@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createExploration, decodeExploration, encodeExploration, markRings } from './exploration'
+import { casasPintadas, createExploration, decodeExploration, encodeExploration, markRings } from './exploration'
 import {
   loadSavedExploration,
   loadSavedTable,
@@ -22,7 +22,10 @@ import {
 
 function cena(mapId: string): SavedSceneMemory {
   const exp = createExploration({ width: 1500, height: 500, grid: 50 })
-  exp.bits[0] = 0b1011
+  exp.blocos = casasPintadas((acender) => {
+    acender(0, 0, 2)
+    acender(0, 3, 4)
+  })
   return { mapId, width: 30, height: 10, grid: 50, explored: encodeExploration(exp), doors: [{ wallId: 'porta-1', open: true, locked: false, kind: 'normal' }] }
 }
 

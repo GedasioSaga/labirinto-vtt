@@ -247,9 +247,9 @@ describe('hostSession: retomar a mesa com o mapa explorado de cada jogador', () 
     expect(isPointExplored(explorado(snap.explored), CENTRO_LESTE)).toBe(false)
   })
 
-  it('exploração adulterada (bitset torto) é ignorada, e a ficha volta mesmo assim', () => {
+  it('exploração adulterada (bloco torto) é ignorada, e a ficha volta mesmo assim', () => {
     const ontem = dia1()
-    const torta: SavedSeatExploration[] = ontem.exploration.map((seat) => ({ ...seat, scenes: seat.scenes.map((scene) => ({ ...scene, explored: { ...scene.explored, bits: '!!!' } })) }))
+    const torta: SavedSeatExploration[] = ontem.exploration.map((seat) => ({ ...seat, scenes: seat.scenes.map((scene) => ({ ...scene, explored: { ...scene.explored, blocos: [[0, 0, '***'] as const] } })) }))
     const { entra } = dia2(ontem, torta)
     const carla = entra('c1', 'Carla', mundo(porao(OESTE, OESTE)))
     expect(carla.result.reclaimed?.tokenIds).toEqual(['carla-f'])

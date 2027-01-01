@@ -289,7 +289,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       // FORA DO CHÃO (N6): o colega pode lembrar o lado de fora de quando a cena era "Livre"; sai só do que chega.
       let chaoDele: FloorPiece[] | undefined
       const oChaoDele = (): FloorPiece[] => (chaoDele ??= chaoDaVisaoDe(playerId, scene.map, target))
-      const bitsBefore = target.exp.bits.slice()
+      const casasBefore = target.exp.blocos
       const ringsBefore = [...target.exp.rings]
       let colleagues = 0
       for (const other of players.keys()) {
@@ -301,7 +301,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       }
       // A memória mudou no lugar (mesmo objeto): sem isto, o broadcast a acharia igual.
       // Nada somado (ninguém viu, ou só o que está vetado agora): a tela fica como está.
-      if (!sameExploration(target.exp, bitsBefore, ringsBefore)) {
+      if (!sameExploration(target.exp, casasBefore, ringsBefore)) {
         lastViews.delete(playerId)
         forgetSentView(playerId)
       }

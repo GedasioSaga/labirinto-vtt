@@ -5,7 +5,7 @@
 import type { RegionPoint } from '../../types/map'
 import { cruzamentosNaLinha } from '../faixasDoPoligono'
 import { pointInRing } from '../floorContour'
-import { boxOf, type Exploration } from './formaDaMemoria'
+import { boxOf, LADO_DO_BLOCO, type Exploration } from './formaDaMemoria'
 
 /**
  * Recuo das linhas de amostra da borda de cima e de baixo da célula, em fração
@@ -96,6 +96,13 @@ export function zonesOnRow(exp: Exploration, row: number, zones: readonly ZoneBo
   const y0 = row * exp.cell
   const y1 = y0 + exp.cell
   return zones.filter((z) => z.maxY >= y0 && z.minY <= y1)
+}
+
+/** As zonas cuja caixa alcança o bloco: as únicas que podem tocar alguma casa dele. */
+export function zonasDoBloco(exp: Pick<Exploration, 'cell'>, bx: number, by: number, zones: readonly ZoneBox[]): ZoneBox[] {
+  const lado = LADO_DO_BLOCO * exp.cell
+  const [x0, y0] = [bx * lado, by * lado]
+  return zones.filter((z) => z.maxX >= x0 && z.minX <= x0 + lado && z.maxY >= y0 && z.minY <= y0 + lado)
 }
 
 /** Os trechos de células INTEIRAS dentro do anel (a regra de `markRings`), linha a linha; `colEnd` exclusivo. */

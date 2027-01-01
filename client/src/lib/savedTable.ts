@@ -9,7 +9,7 @@
  * ficha; o jogador recebe, como sempre, o recorte da própria cena.
  */
 
-import type { ExploredWire } from './exploration'
+import type { BlocoNoFio, ExploredWire } from './exploration'
 import type { AberturaParaBaixo, DoorKind, DoorState, RegionPoint } from '../types/map'
 import { NPC_MAX_LENGTH, PREMIO_TEXTO_MAX_LENGTH } from '../minigames/danca/tipos'
 import { idDeAnimacaoDePortaValido } from '../portas/animacoesDePorta'
@@ -339,15 +339,23 @@ export function doorStateOf(saved: SavedDoor): DoorState {
   return door
 }
 
-/** Só a FORMA do fio; o conteúdo (base64, tamanho do bitset) quem confere é `decodeExploration`, na sessão. */
+function ehBlocoNoFio(value: unknown): value is BlocoNoFio {
+  return Array.isArray(value) && value.length === 3 && typeof value[0] === 'number' && typeof value[1] === 'number' && typeof value[2] === 'string'
+}
+
+/**
+ * Só a FORMA do fio; o conteúdo (o texto de cada bloco, o tamanho do bitset) quem confere é `decodeExploration`, na sessão. A mesa
+ * gravada antes dos blocos (01/01/2027) traz o bitset do mapa inteiro em `bits`: vale como veio, e a próxima gravação já é em blocos.
+ */
 function parseExploredWire(value: unknown): ExploredWire | null {
   if (!isRecord(value)) return null
-  const { cell, cols, rows, bits, rings, ringsFar } = value
-  if (!isPositiveNumber(cell) || !isPositiveNumber(cols) || !isPositiveNumber(rows) || typeof bits !== 'string' || typeof rings !== 'string') return null
+  const { cell, cols, rows, bits, blocos, rings, ringsFar } = value
+  if (!isPositiveNumber(cell) || !isPositiveNumber(cols) || !isPositiveNumber(rows) || typeof rings !== 'string') return null
   // Contornos além de 16.383 px (mapa muito grande): ausente é o fio de sempre.
-  if (ringsFar === undefined) return { cell, cols, rows, bits, rings }
-  if (typeof ringsFar !== 'string') return null
-  return { cell, cols, rows, bits, rings, ringsFar }
+  if (ringsFar !== undefined && typeof ringsFar !== 'string') return null
+  const contornos = { rings, ...(ringsFar === undefined ? {} : { ringsFar }) }
+  if (blocos === undefined) return typeof bits === 'string' ? { cell, cols, rows, bits, ...contornos } : null
+  return Array.isArray(blocos) && blocos.every(ehBlocoNoFio) ? { cell, cols, rows, blocos, ...contornos } : null
 }
 
 function parseRoomPoint(value: unknown): RegionPoint | null {

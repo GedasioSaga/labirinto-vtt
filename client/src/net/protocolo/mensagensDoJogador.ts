@@ -108,6 +108,8 @@ export type JoinAccept = 'gzip'
  * ausente (página antiga) = a troca do grupo segue indo a ele na tela inteira. `vida` (R0.2a): e lê a gente de fundo
  * (`snapshot.vida`, `patch.vida`); ausente = não recebe figurante nenhum, nem tela por causa deles. `rastros`
  * (mecânica 1): e lê as marcas no chão (`snapshot.rastros`, `patch.rastros`); ausente = não recebe marca nenhuma.
+ * `blocos` (01/01/2027): e lê a memória do mapa em blocos (`ExploredEmBlocos`), na tela inteira e no `patch`; ausente = recebe a de
+ * antes. Vale também para a TV da mesa, que não aplica `patch`.
  * `jogosDeMesa` (24/12/2026): os jogos de mesa que esta página abre; ausente = só xadrez, damas e dominó.
  */
 export interface ViewPatchesMessage {
@@ -115,6 +117,7 @@ export interface ViewPatchesMessage {
   grupo?: true
   vida?: true
   rastros?: true
+  blocos?: true
   jogosDeMesa?: IdDoJogo[]
 }
 

@@ -373,6 +373,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
         ...(value.grupo === true ? { grupo: true } : {}),
         ...(value.vida === true ? { vida: true } : {}),
         ...(value.rastros === true ? { rastros: true } : {}),
+        ...(value.blocos === true ? { blocos: true } : {}),
         ...(value.jogosDeMesa === undefined ? {} : { jogosDeMesa: lerJogosQueConhece(value.jogosDeMesa) }),
       }
     case 'signal':

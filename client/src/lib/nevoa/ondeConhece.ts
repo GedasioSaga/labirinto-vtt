@@ -5,11 +5,10 @@
  */
 import type { MapData, RegionPoint } from '../../types/map'
 import { cellCenter } from '../concealBrush'
-import type { Exploration } from '../exploration'
+import { paraCadaQuadraVista, type Exploration } from '../exploration'
 import type { Box } from './caixas'
 
 const CASAS_DA_QUADRA = 16
-const BITS_DO_BYTE = 8
 
 /** Para saber até onde vai o que ela conhece de uma peça, a conta é mais fina. */
 const CASAS_DA_QUADRA_FINA = 4
@@ -30,7 +29,7 @@ export type CaixaDoConhecido = (caixa: Box) => Box | null
 type Cena = Pick<MapData, 'width' | 'height' | 'grid'>
 
 /** As quadras que ela pode conhecer, e as que uma caixa toca. O que passa da borda conta na da beira: nunca vira "não conhece". */
-function quadrasMarcadas(map: Cena, explored: Exploration | undefined, caixas: readonly Box[], casas: number): { lado: number; colunas: number; marcadas: Uint8Array; toca: (b: Box) => [i0: number, i1: number, j0: number, j1: number] } {
+function quadrasMarcadas(map: Cena, explored: Exploration | undefined, caixas: readonly Box[], casas: typeof CASAS_DA_QUADRA | typeof CASAS_DA_QUADRA_FINA): { lado: number; colunas: number; marcadas: Uint8Array; toca: (b: Box) => [i0: number, i1: number, j0: number, j1: number] } {
   const lado = casas * (explored?.cell ?? map.grid)
   const colunas = Math.max(1, Math.ceil((map.width * map.grid) / lado))
   const linhas = Math.max(1, Math.ceil((map.height * map.grid) / lado))
@@ -45,19 +44,8 @@ function quadrasMarcadas(map: Cena, explored: Exploration | undefined, caixas: r
   caixas.forEach(marcarCaixa)
   if (explored !== undefined) {
     explored.rings.forEach(marcarCaixa)
-    // A fileira de quadras que já está toda marcada não tem mais o que dizer: num mapa grande e explorado, é quase tudo.
-    let [vista, cheia] = [-1, false]
-    const naoDizNada = (linha: number): boolean => {
-      const quadra = naLinha(Math.floor(linha / casas))
-      if (cheia && quadra === vista) return true
-      vista = quadra
-      const falta = marcadas.indexOf(0, quadra * colunas)
-      cheia = falta === -1 || falta >= (quadra + 1) * colunas
-      return cheia
-    }
-    marcarExplorado(explored, naoDizNada, (coluna, linha) => {
-      marcadas[naLinha(Math.floor(linha / casas)) * colunas + naColuna(Math.floor(coluna / casas))] = 1
-    })
+    // As quadras vistas, e nenhuma a mais: a resposta vai para a tela, e com a mesma vista tem de ser sempre a mesma.
+    paraCadaQuadraVista(explored, casas, (linha, de, ate) => marcadas.fill(1, naLinha(linha) * colunas + naColuna(de), naLinha(linha) * colunas + naColuna(ate) + 1))
   }
   return { lado, colunas, marcadas, toca }
 }
@@ -98,26 +86,5 @@ export function caixaDoConhecido(map: Cena, explored: Exploration | undefined, c
       }
     }
     return minI > maxI ? null : { minX: minI * lado, maxX: (maxI + 1) * lado, minY: minJ * lado, maxY: (maxJ + 1) * lado }
-  }
-}
-
-const BYTE_CHEIO = 0xff
-/** Da fileira cheia bastam estas: nenhuma quadra que ela toca, a partir de quatro casas, fica sem marca. */
-const PONTAS_E_MEIO = [0, 4, 7]
-
-/** As células exploradas, e nenhuma a mais: a resposta vai para a tela, e com a mesma vista tem de ser sempre a mesma. */
-function marcarExplorado({ bits, cols, rows }: Exploration, naoDizNada: (linha: number) => boolean, marcar: (coluna: number, linha: number) => void): void {
-  for (let linha = 0; linha < rows; linha += 1) {
-    if (naoDizNada(linha)) continue
-    const comeco = linha * cols
-    const fim = comeco + cols
-    for (let casa = comeco; casa < fim; ) {
-      const byte = bits[casa >> 3]
-      const bit = casa & 7
-      const inteiro = bit === 0 && casa + BITS_DO_BYTE <= fim
-      if (inteiro && byte === BYTE_CHEIO) for (const ponta of PONTAS_E_MEIO) marcar(casa - comeco + ponta, linha)
-      else if ((byte & (1 << bit)) !== 0) marcar(casa - comeco, linha)
-      casa += inteiro && (byte === 0 || byte === BYTE_CHEIO) ? BITS_DO_BYTE : 1
-    }
   }
 }

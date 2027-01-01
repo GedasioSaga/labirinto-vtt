@@ -1,26 +1,26 @@
 /**
  * O que ela VIU entra na memória: os anéis da visão, a planta revelada e a lembrança do piso de baixo, sempre fora das áreas
- * proibidas. Saiu de `lib/exploration.ts` em 01/01/2027.
+ * proibidas.
  */
 import type { RegionPoint } from '../../types/map'
-import { setRun } from './casas'
+import { abrirCaneta, oitoCasas, type Caneta } from './casas'
 import { rememberRing } from './contornos'
-import type { Exploration } from './formaDaMemoria'
-import { cellTouchesZones, porTrechoInteiro, zoneBoxes, zonesOnRow, type ZoneBox } from './geometria'
+import { chaveDoBloco, LADO_DO_BLOCO, type Exploration } from './formaDaMemoria'
+import { cellTouchesZones, porTrechoInteiro, zoneBoxes, zonasDoBloco, zonesOnRow, type ZoneBox } from './geometria'
 
 /**
  * Marca as células de `colStart` a `colEnd` (exclusivo) da linha, pulando as
  * que tocam alguma zona oculta. Sem zona na faixa da linha, marca o trecho
  * inteiro de uma vez (caminho de sempre).
  */
-export function setRunOutsideZones(exp: Exploration, row: number, colStart: number, colEnd: number, zones: readonly ZoneBox[]): void {
+function acenderForaDasZonas(caneta: Caneta, exp: Exploration, row: number, colStart: number, colEnd: number, zones: readonly ZoneBox[]): void {
   const rowZones = zonesOnRow(exp, row, zones)
   if (rowZones.length === 0) {
-    setRun(exp, row, colStart, colEnd)
+    caneta.acender(row, colStart, colEnd)
     return
   }
   for (let col = colStart; col < colEnd; col += 1) {
-    if (!cellTouchesZones(exp, col, row, rowZones)) setRun(exp, row, col, col + 1)
+    if (!cellTouchesZones(exp, col, row, rowZones)) caneta.acender(row, col, col + 1)
   }
 }
 
@@ -35,19 +35,21 @@ export function setRunOutsideZones(exp: Exploration, row: number, colStart: numb
  *
  * `concealed`: o que não vira explorado (`PlayerMapView.blocked`, o veto de
  * `memoryVetoRings`). Célula que toca qualquer área dessas nunca é marcada,
- * mesmo inteira dentro da visão.
+ * mesmo inteira dentro da visão. O bloco que só tem casas assim nem nasce.
  *
  * Em cima disso, o CONTORNO de cada anel é guardado em `exp.rings`
  * (`rememberRing`): é ele que devolve ao jogador a borda que ele viu, sem a
- * faixa de uma célula que o bitset perde por só aceitar célula inteira.
+ * faixa de uma célula que se perde por só aceitar célula inteira.
  */
 export function markRings(exp: Exploration, rings: readonly (readonly RegionPoint[])[], concealed: readonly RegionPoint[][] = []): void {
   const zones = zoneBoxes(concealed)
+  const caneta = abrirCaneta(exp)
   for (const ring of rings) {
     if (ring.length < 3) continue
     rememberRing(exp, ring, zones)
-    porTrechoInteiro(exp, ring, (row, colStart, colEnd) => setRunOutsideZones(exp, row, colStart, colEnd, zones))
+    porTrechoInteiro(exp, ring, (row, colStart, colEnd) => acenderForaDasZonas(caneta, exp, row, colStart, colEnd, zones))
   }
+  caneta.fechar()
 }
 
 /**
@@ -64,26 +66,26 @@ export function marcarSoCasas(
   const [grade] = jaMarcadas
   if (grade === undefined) return false
   const zones = zoneBoxes(vetadas)
+  const canetas = new Map(jaMarcadas.map((exp) => [exp, abrirCaneta(exp)]))
   let mudou = false
   for (const anel of aneis) {
     if (anel.length < 3) continue
     porTrechoInteiro(grade, anel, (row, colStart, colEnd) => {
       const naLinha = zonesOnRow(grade, row, zones)
-      const base = row * grade.cols
       for (let col = colStart; col < colEnd; col += 1) {
         // Quem anda reencontra quase tudo já marcado: oito células de uma vez.
-        const index = base + col
         let marcadas = 0
-        for (const exp of jaMarcadas) marcadas |= exp.bits[index >> 3]
-        if (marcadas === 0xff) col += 7 - (index & 7)
-        if ((marcadas & (1 << (index & 7))) !== 0 || (naLinha.length > 0 && cellTouchesZones(grade, col, row, naLinha))) continue
+        for (const exp of jaMarcadas) marcadas |= oitoCasas(exp.blocos, col >> 3, row)
+        if (marcadas === 0xff) col |= 7
+        if ((marcadas & (1 << (col & 7))) !== 0 || (naLinha.length > 0 && cellTouchesZones(grade, col, row, naLinha))) continue
         const exp = onde(col, row)
         if (exp === null) continue
-        setRun(exp, row, col, col + 1)
+        canetas.get(exp)?.acender(row, col, col + 1)
         mudou = true
       }
     })
   }
+  for (const caneta of canetas.values()) caneta.fechar()
   return mudou
 }
 
@@ -94,5 +96,15 @@ export function marcarSoCasas(
  */
 export function markAll(exp: Exploration, concealed: readonly RegionPoint[][] = []): void {
   const zones = zoneBoxes(concealed)
-  for (let row = 0; row < exp.rows; row += 1) setRunOutsideZones(exp, row, 0, exp.cols, zones)
+  const caneta = abrirCaneta(exp)
+  for (let y = 0; y < exp.rows; y += LADO_DO_BLOCO) {
+    for (let x = 0; x < exp.cols; x += LADO_DO_BLOCO) {
+      const [bx, by] = [x / LADO_DO_BLOCO, y / LADO_DO_BLOCO]
+      const daqui = zonasDoBloco(exp, bx, by, zones)
+      const [fimX, fimY] = [Math.min(exp.cols, x + LADO_DO_BLOCO), Math.min(exp.rows, y + LADO_DO_BLOCO)]
+      if (daqui.length === 0 && fimX - x === LADO_DO_BLOCO && fimY - y === LADO_DO_BLOCO) caneta.encher(chaveDoBloco(bx, by))
+      else for (let row = y; row < fimY; row += 1) acenderForaDasZonas(caneta, exp, row, x, fimX, daqui)
+    }
+  }
+  caneta.fechar()
 }

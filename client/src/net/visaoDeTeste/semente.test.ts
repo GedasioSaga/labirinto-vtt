@@ -60,7 +60,7 @@ describe('sementeDosAssentos', () => {
     const semente = sementeDosAssentos(ASSENTOS, explorado, 'machado', null)
     const primeira = semente?.cenas[0]
     if (primeira === undefined) throw new Error('a semente deveria trazer a cena da Cripta')
-    primeira.explored.bits = 'mexido'
+    primeira.explored.rings = 'mexido'
     primeira.doors[0] = { wallId: 'outra', open: false, locked: true, kind: 'gate' }
     semente?.cenas.push(cena('m-intrusa'))
     expect(JSON.stringify(explorado)).toBe(antes)

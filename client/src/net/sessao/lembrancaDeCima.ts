@@ -6,7 +6,7 @@
  * Só vira lembrança a casa inteira que ela enxergou e que o chão dela não cobria. Do que ela só viu andando lá embaixo, de cima
  * nada aparece até ela olhar daqui: mostrar diria onde o andar dela tem ou não tem chão.
  */
-import { marcarSoCasas, mergeExploration, type Exploration, type ExploredWire } from '../../lib/exploration'
+import { casasEmComum, casasJuntas, casasMenos, casasPintadas, marcarSoCasas, mergeExploration, SEM_CASAS, temCasa, type Casas, type Exploration, type ExploredWire } from '../../lib/exploration'
 import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../../lib/fogFilter'
 import { moveisQueFicaram } from '../../lib/nevoa/moveisLembrados'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
@@ -77,7 +77,7 @@ export function herdarLembrancaDeCima(minha: PlayerMemory, { deCima: dela }: Pla
   // O que veio da mesa gravada e ainda não passou por um recorte não tem planta: soma-se à da outra no primeiro, e até lá fica à parte.
   const semPlanta = [meu, dela].flatMap((d) => (d.plan === undefined ? [d.exp] : (d.semPlanta ?? [])))
   const umaTemPlanta = meu.plan !== undefined || dela.plan !== undefined
-  const aLer = umaTemPlanta && semPlanta.length > 0 ? { ...meu.exp, bits: new Uint8Array(meu.exp.bits.length), rings: [], ringVertices: 0 } : undefined
+  const aLer = umaTemPlanta && semPlanta.length > 0 ? { ...meu.exp, blocos: SEM_CASAS, rings: [], ringVertices: 0 } : undefined
   if (aLer !== undefined) for (const exp of semPlanta) mergeExploration(aLer, exp, abertasAMim)
   mergeExploration(meu.exp, dela.exp, abertasAMim)
   mergeExploration(meu.telhados, dela.telhados, abertasAMim)
@@ -105,35 +105,35 @@ export function herdarAberturas(minha: PlayerMemory, { aberturas: dela }: Player
   }
 }
 
-const casasPorTeto = new WeakMap<readonly RegionPoint[], { grade: string; casas: readonly number[] }>()
+const casasPorTeto = new WeakMap<readonly RegionPoint[], { grade: string; casas: Casas }>()
 
 /** As casas inteiras dentro do telhado, com a régua de `forgetInside`. O telhado não muda entre um passo e outro: conta uma vez. */
-function casasDoTeto(teto: readonly RegionPoint[], { cell, cols, rows }: Exploration): readonly number[] {
+function casasDoTeto(teto: readonly RegionPoint[], { cell, cols, rows }: Exploration): Casas {
   const grade = `${cell}|${cols}|${rows}`
   const guardadas = casasPorTeto.get(teto)
   if (guardadas?.grade === grade) return guardadas.casas
   const poligono = teto.map(({ x, y }) => ({ x, y }))
   const [xs, ys] = [poligono.map((p) => p.x), poligono.map((p) => p.y)]
-  const casas: number[] = []
-  for (let row = Math.max(0, Math.floor(Math.min(...ys) / cell)); row < Math.min(rows, Math.ceil(Math.max(...ys) / cell)); row += 1) {
-    for (let col = Math.max(0, Math.floor(Math.min(...xs) / cell)); col < Math.min(cols, Math.ceil(Math.max(...xs) / cell)); col += 1) {
-      if (pontosDaCasa(col, row, cell, 0).every((p) => pointInPolygonInclusive(p, poligono))) casas.push(row * cols + col)
+  const casas = casasPintadas((acender) => {
+    for (let row = Math.max(0, Math.floor(Math.min(...ys) / cell)); row < Math.min(rows, Math.ceil(Math.max(...ys) / cell)); row += 1) {
+      for (let col = Math.max(0, Math.floor(Math.min(...xs) / cell)); col < Math.min(cols, Math.ceil(Math.max(...xs) / cell)); col += 1) {
+        if (pontosDaCasa(col, row, cell, 0).every((p) => pointInPolygonInclusive(p, poligono))) acender(row, col, col + 1)
+      }
     }
-  }
+  })
   casasPorTeto.set(teto, { grade, casas })
   return casas
 }
 
-const tetosNaGrade = new WeakMap<Exploration, { tetos: readonly (readonly RegionPoint[])[]; bits: Uint8Array }>()
+const tetosNaGrade = new WeakMap<Exploration, { tetos: readonly (readonly RegionPoint[])[]; casas: Casas }>()
 
-/** As casas sob os telhados fechados de agora, no formato do explorado. Só se refaz quando um deles abre, fecha ou muda. */
-function mascaraDosTetos(exp: Exploration, tetos: readonly (readonly RegionPoint[])[]): Uint8Array {
+/** As casas sob os telhados fechados de agora. Só se refaz quando um deles abre, fecha ou muda. */
+function casasSobTeto(exp: Exploration, tetos: readonly (readonly RegionPoint[])[]): Casas {
   const guardada = tetosNaGrade.get(exp)
-  if (guardada !== undefined && guardada.tetos.length === tetos.length && guardada.tetos.every((teto, i) => teto === tetos[i])) return guardada.bits
-  const bits = new Uint8Array(exp.bits.length)
-  for (const teto of tetos) for (const casa of casasDoTeto(teto, exp)) bits[casa >> 3] |= 1 << (casa & 7)
-  tetosNaGrade.set(exp, { tetos: [...tetos], bits })
-  return bits
+  if (guardada !== undefined && guardada.tetos.length === tetos.length && guardada.tetos.every((teto, i) => teto === tetos[i])) return guardada.casas
+  const casas = tetos.reduce<Casas>((soma, teto) => casasJuntas(soma, casasDoTeto(teto, exp)), SEM_CASAS)
+  tetosNaGrade.set(exp, { tetos: [...tetos], casas })
+  return casas
 }
 
 /** O centro e os quatro cantos da casa, com os cantos `recuo` (em casas) para dentro. */
@@ -148,34 +148,24 @@ function pontosDaCasa(col: number, row: number, cell: number, recuo: number): Re
  */
 export function guardarOlhar(deCima: LembrancaDeCima, { view, cobre }: OlharParaBaixo, seq: number): { explored: ExploredWire | null; mudou: boolean } {
   const { exp, telhados, noFio } = deCima
-  const { cell, cols } = exp
-  const tetos = mascaraDosTetos(exp, view.roofs)
-  let mudou = false
+  const { cell } = exp
+  const tetos = casasSobTeto(exp, view.roofs)
   // O teto que fechou apaga o que ela viu lá dentro, como no piso dela; o que abriu apaga o telhado, e a casa volta a contar como
   // não vista: sem isto, o de dentro que ela olhasse depois não viraria lembrança.
-  for (let i = 0; i < tetos.length; i += 1) {
-    const dentro = exp.bits[i] & ~tetos[i]
-    const telhado = telhados.bits[i] & tetos[i]
-    if (dentro === exp.bits[i] && telhado === telhados.bits[i]) continue
-    exp.bits[i] = dentro
-    telhados.bits[i] = telhado
-    mudou = true
-  }
+  const [dentro, telhado] = [casasMenos(exp.blocos, tetos), casasEmComum(telhados.blocos, tetos)]
+  const mudou = dentro !== exp.blocos || telhado !== telhados.blocos
+  exp.blocos = dentro
+  telhados.blocos = telhado
   // O telhado visto de cima é lembrado à parte: aberto o teto, o lugar volta a ser preto, porque o de dentro ela nunca viu.
   const marcou = marcarSoCasas([exp, telhados], view.vision, view.blocked, (col, row) => {
     if (cobre !== null && pontosDaCasa(col, row, cell, RECUO_DO_CANTO).some(cobre)) return null
-    const casa = row * cols + col
-    return (tetos[casa >> 3] & (1 << (casa & 7))) !== 0 ? telhados : exp
+    return temCasa(tetos, col, row) ? telhados : exp
   })
   deCima.plan = view.plan
   lembrarPortas(deCima, view, seq)
   for (const comodo of view.rememberedRooms) deCima.comodos.add(comodo.id)
-  let lembraAlgo = false
-  for (let i = 0; i < tetos.length; i += 1) {
-    noFio.bits[i] = exp.bits[i] | telhados.bits[i]
-    if (noFio.bits[i] !== 0) lembraAlgo = true
-  }
-  return { explored: lembraAlgo ? encodeExplorationKept(noFio) : null, mudou: marcou || mudou }
+  noFio.blocos = casasJuntas(exp.blocos, telhados.blocos)
+  return { explored: noFio.blocos.size > 0 ? encodeExplorationKept(noFio) : null, mudou: marcou || mudou }
 }
 
 function lembrarPortas(deCima: LembrancaDeCima, view: PlayerMapView, seq: number): void {

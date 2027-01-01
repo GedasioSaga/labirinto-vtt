@@ -6,7 +6,7 @@
  */
 import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import type { DoorState, MapData, Wall } from '../types/map'
-import { bitsRefeitos, encodeExploration, type Exploration, type ExploredWire, type MemoryRing } from '../lib/exploration'
+import { casasMenos, encodeExploration, mesmasCasas, noFormatoAntigo, type Casas, type Exploration, type ExploredEmBlocos, type ExploredWire, type MemoryRing } from '../lib/exploration'
 import { comOVaoQueSaiu, paredesQueSairam, type PlanMemory } from '../lib/fogFilter'
 import { paredeInteira } from '../lib/nevoa/ateOndeConhece'
 import { semPortaSecretaNaCurva } from '../lib/nevoa/curvaDaPortaSecreta'
@@ -110,11 +110,10 @@ export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
   )
 }
 
-/** O explorado `exp` continua igual aos bits e contornos guardados antes de uma soma no lugar. */
-export function sameExploration(exp: Exploration, bitsBefore: Uint8Array, ringsBefore: readonly MemoryRing[]): boolean {
+/** O explorado `exp` continua igual às casas e aos contornos guardados antes de uma soma nele. */
+export function sameExploration(exp: Exploration, casasBefore: Casas, ringsBefore: readonly MemoryRing[]): boolean {
   return (
-    exp.bits.length === bitsBefore.length &&
-    exp.bits.every((byte, i) => byte === bitsBefore[i]) &&
+    mesmasCasas(exp.blocos, casasBefore) &&
     exp.rings.length === ringsBefore.length &&
     exp.rings.every((ring, i) => ring === ringsBefore[i])
   )
@@ -228,7 +227,17 @@ export function extrasOf(msg: TelaSemRev): string {
   delete rest.rastros
   // A PASSAGEM DA LUZ (22/12/2026): o andamento muda a cada pergunta e a página anda sozinha; comparar por ele reenviaria sempre.
   if (rest.luz !== undefined) rest.luz = luzParaComparar(rest.luz)
+  if (rest.andares !== undefined) rest.andares = { ...rest.andares, outros: rest.andares.outros.map((andar) => ({ ...andar, explored: exploradoParaComparar(andar.explored) })) }
   return JSON.stringify(rest)
+}
+
+/**
+ * O explorado de outro andar, igual nos dois formatos quando eles dizem o mesmo: a tela da entrada sai no antigo, e sem isto a primeira
+ * mudança mandaria a tela inteira de novo. No mapa grande o antigo diz menos, e aí a tela inteira é a que leva o que faltou.
+ */
+function exploradoParaComparar(wire: ExploredWire): ExploredWire {
+  const antigo = noFormatoAntigo(wire)
+  return antigo.cell === wire.cell ? antigo : wire
 }
 
 /** Mesmas entradas, item a item (a planta lembrada guarda o objeto do mapa, não cópia). */
@@ -257,11 +266,8 @@ function mesmosOpcionais<T>(a: ReadonlyMap<string, T> | undefined, b: ReadonlyMa
  * mesa retomada, memória por ficha, mapa de papel, planta revelada, "Dar o que
  * o grupo viu". Sem recorte anterior, qualquer célula conta.
  */
-export function explorationGrewSince(exp: Exploration, before: Uint8Array | undefined): boolean {
-  const bits = exp.bits
-  if (before === undefined || before.length !== bits.length) return bits.some((byte) => byte !== 0)
-  for (let i = 0; i < bits.length; i += 1) if ((bits[i] & ~before[i]) !== 0) return true
-  return false
+export function explorationGrewSince(exp: Exploration, before: Casas | undefined): boolean {
+  return (before === undefined ? exp.blocos : casasMenos(exp.blocos, before)).size > 0
 }
 
 /**
@@ -331,23 +337,15 @@ export function doorsKey(doors: ReadonlyMap<string, DoorState>): string {
   return JSON.stringify([...doors])
 }
 
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false
-  return true
-}
-
-/** O último explorado codificado de cada memória: o que ele era (cópia dos bits) e o que saiu. */
-const lastEncoded = new WeakMap<Exploration, { cell: number; cols: number; rows: number; bits: Uint8Array; rings: MemoryRing[]; ringCount: number; wire: ExploredWire }>()
+/** O último explorado codificado de cada memória: o que ele era e o que saiu. */
+const lastEncoded = new WeakMap<Exploration, { cell: number; cols: number; rows: number; blocos: Casas; rings: MemoryRing[]; ringCount: number; wire: ExploredEmBlocos }>()
 
 /**
  * `encodeExploration` que devolve o MESMO objeto quando o explorado não mudou
- * desde a última vez (os bits iguais, byte a byte, e os anéis: a lista só
- * cresce por `push` ou é trocada inteira). No mapa 200x200 eram ~107 KB de
- * base64 refeitos a cada passo do NPC que o mestre arrasta; e o mesmo objeto
- * faz o patch resolver o explorado por identidade.
+ * desde a última vez (as casas iguais, e os anéis: a lista só cresce por
+ * `push` ou é trocada inteira): o patch resolve o explorado por identidade.
  */
-export function encodeExplorationKept(exp: Exploration): ExploredWire {
+export function encodeExplorationKept(exp: Exploration): ExploredEmBlocos {
   if (!cacheDoRecorte.ligado) return encodeExploration(exp)
   const kept = lastEncoded.get(exp)
   if (
@@ -357,11 +355,11 @@ export function encodeExplorationKept(exp: Exploration): ExploredWire {
     kept.rows === exp.rows &&
     kept.rings === exp.rings &&
     kept.ringCount === exp.rings.length &&
-    sameBytes(kept.bits, exp.bits)
+    mesmasCasas(kept.blocos, exp.blocos)
   ) {
     return kept.wire
   }
-  const wire = kept === undefined ? encodeExploration(exp) : encodeExploration(exp, bitsRefeitos(kept.bits, kept.wire.bits, exp.bits))
-  lastEncoded.set(exp, { cell: exp.cell, cols: exp.cols, rows: exp.rows, bits: exp.bits.slice(), rings: exp.rings, ringCount: exp.rings.length, wire })
+  const wire = encodeExploration(exp)
+  lastEncoded.set(exp, { cell: exp.cell, cols: exp.cols, rows: exp.rows, blocos: exp.blocos, rings: exp.rings, ringCount: exp.rings.length, wire })
   return wire
 }

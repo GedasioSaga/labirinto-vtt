@@ -6,6 +6,7 @@
  * Vale com o "Mostrar a imagem aos jogadores" desligado também: exportar é o mestre entregando a imagem por fora da mesa.
  */
 import type { MapData } from '../../types/map'
+import { SEM_CASAS } from '../exploration'
 import { tetosDosJogadores } from '../mapImageExport'
 import { salasFechadasPara } from '../nevoa/escondidoDela'
 import { activeConcealZones } from '../nevoa/salaSecreta'
@@ -26,7 +27,7 @@ const CHAVE_DA_IMAGEM = 'imagem-exportada'
 function quartosDaCena(map: MapData, grade: GradeDeQuartos, portas: Uint8Array) {
   const [largura, altura] = [map.width * map.grid, map.height * map.grid]
   return quartosDaJogadora(grade, {
-    explorado: { cell: map.grid, cols: 0, rows: 0, bits: new Uint8Array(0), rings: [], ringVertices: 0 },
+    explorado: { cell: map.grid, cols: 0, rows: 0, blocos: SEM_CASAS, rings: [], ringVertices: 0 },
     visao: [
       [
         { x: 0, y: 0 },

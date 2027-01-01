@@ -1,5 +1,5 @@
 import { type MapData, type RegionPoint } from '../../types/map'
-import { type Exploration } from '../../lib/exploration'
+import { casasMenos, type Casas, type Exploration } from '../../lib/exploration'
 import { filterFloorMemory, type FloorMemoryView, type PlanMemory } from '../../lib/fogFilter'
 import { estilosSomados } from '../../lib/nevoa/estiloParaJogador'
 import { moveisQueFicaram } from '../../lib/nevoa/moveisLembrados'
@@ -20,7 +20,7 @@ import { allScenes, type HostWorld } from './mundoDaSessao'
 // guardou (mesa retomada, mapa de papel) e acompanha a memória que troca de dono ou de tamanho.
 
 export interface ContextoDaPlantaLembrada {
-  bitsAtLastCut: WeakMap<PlayerMemory, Uint8Array>
+  casasAtLastCut: WeakMap<PlayerMemory, Casas>
   pinAudiences: Map<string, Set<string>>
   enteredRooms: Map<string, Map<string, Set<string>>>
   /** A sala nasceu de uma mesa guardada com explorado: só aí importa como os andares estavam na volta. */
@@ -91,11 +91,11 @@ export function devolverMoveis(memory: PlayerMemory, map: MapData): void {
 }
 
 /** Só as células que `antes` não tinha. Sem os contornos: o da Sala dada cobre também o pedaço dela que ele já lembrava. */
-function soCelulasNovas(exp: Exploration, antes: Uint8Array): Exploration {
-  return { ...exp, bits: exp.bits.map((byte, i) => byte & ~antes[i]), rings: [], ringVertices: 0 }
+function soCelulasNovas(exp: Exploration, antes: Casas): Exploration {
+  return { ...exp, blocos: casasMenos(exp.blocos, antes), rings: [], ringVertices: 0 }
 }
 
-export function criarPlantaLembradaNaSessao({ bitsAtLastCut, pinAudiences, enteredRooms, mesaGuardada }: ContextoDaPlantaLembrada) {
+export function criarPlantaLembradaNaSessao({ casasAtLastCut, pinAudiences, enteredRooms, mesaGuardada }: ContextoDaPlantaLembrada) {
   /** MESA RETOMADA: os andares como estavam quando a mesa voltou, pelo id do mapa. `null` = a sala ainda não viu o mundo. */
   let andaresDaVolta: ReadonlyMap<string, MapData> | null = mesaGuardada ? null : new Map()
   /** A memória que veio da mesa guardada e o andar de quando a mesa voltou: é dele que sai a primeira planta. */
@@ -114,11 +114,11 @@ export function criarPlantaLembradaNaSessao({ bitsAtLastCut, pinAudiences, enter
   }
 
   /** O explorado não cresceu desde que a planta foi guardada: ela conta tudo o que ele lembra. */
-  const plantaEmDia = (memory: PlayerMemory): boolean => !explorationGrewSince(memory.exp, bitsAtLastCut.get(memory))
+  const plantaEmDia = (memory: PlayerMemory): boolean => !explorationGrewSince(memory.exp, casasAtLastCut.get(memory))
 
   const guardarPlanta = (memory: PlayerMemory, plan: PlanMemory): void => {
     memory.plan = plan
-    bitsAtLastCut.set(memory, memory.exp.bits.slice())
+    casasAtLastCut.set(memory, memory.exp.blocos)
   }
 
   /** A memória virou outro objeto (o mapa mudou de tamanho, outro jogador a recebeu): a planta guardada vai junto. */
@@ -147,8 +147,8 @@ export function criarPlantaLembradaNaSessao({ bitsAtLastCut, pinAudiences, enter
       })
     devolverMoveis(memory, mapaDaVolta.get(memory) ?? map)
     if (!plantaEmDia(memory)) {
-      const antes = bitsAtLastCut.get(memory)
-      if (antes !== undefined && antes.length === memory.exp.bits.length) {
+      const antes = casasAtLastCut.get(memory)
+      if (antes !== undefined) {
         guardarPlanta(memory, somarPlantas(memory.plan, planOfSent(map, recortar(map, soCelulasNovas(memory.exp, antes), undefined).map)))
       } else {
         const fonte = mapaDaVolta.get(memory) ?? map

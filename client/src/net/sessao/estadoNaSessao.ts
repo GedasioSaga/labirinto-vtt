@@ -41,6 +41,7 @@ import { paraOAliado } from '../fichaDoAliado'
 import { criarBatalhaDBTNoHost } from '../batalhaDBTNoHost'
 import { type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { type LeituraDoPatch } from '../viewPatch'
+import { type Casas } from '../../lib/exploration'
 import { type NumerosDaGente } from '../../lib/fogFilter'
 import type { VidaFeita } from '../vidaNoHost'
 import type { RastrosFeitos } from '../rastrosNoHost'
@@ -243,7 +244,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   // não repete); só o kick apaga.
   const enteredRooms = porJogador.registrar('jogador', new Map<string, Map<string, Set<string>>>())
   // MEMÓRIA DA PLANTA: o explorado de cada memória no último recorte (`explorationGrewSince`).
-  const bitsAtLastCut = new WeakMap<PlayerMemory, Uint8Array>()
+  const casasAtLastCut = new WeakMap<PlayerMemory, Casas>()
   // Por sceneId da aventura: o último recado mandado para a cena. É o que
   // quem chega ou volta recebe. Na ordem do último recado (a primeira sai no teto).
   const lastNoteByScene = new Map<string, NoteEntry>()
@@ -589,7 +590,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     visionOverrides, visionFactors, ownership, helperLoans, players, ferrolhos, barras, pinAudiences, seenPins, secretReveals,
     loans, memories, tokenMemories, placeCounters, currentScene, lastViews, toldScene, noteSceneOf, telaDoJogador, pendingTravels,
     enteredRooms, cluebooks, colecoesByPlayer, unseenLetters, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes,
-    planGrants, papeisDaSessao, peeks, bitsAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients, revPorConexao,
+    planGrants, papeisDaSessao, peeks, casasAtLastCut, pinReceived, cenarios, fichasDaTela, sentViews, patchClients, revPorConexao,
     patchMinSnapshotLength, numerosDaGente, ondasMandadas, vidaFeita, rastrosFeitos, waits, dancaNoHost, awayPlayers, lostSecretCheckCard, secretChecks, alarmShown, byClient, triggerSeen,
     hazardSeen, tableKey, tableClients, telaDaMesaEnviada, pedidosDePersonagem, pedidosDoLivro, partesPorSistema, personagensEnviados,
     criadasEnviadas, batalhaNoHost, batalhaDBTNoHost, pinRead, lastViewRejectedAt, lastResyncAt, viajouNoVeiculo,

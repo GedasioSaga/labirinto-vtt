@@ -61,17 +61,20 @@ export function forEachExploredNotch(
   const { cell, cols, rows } = exp
   // Canto côncavo só existe onde uma das duas linhas muda de estado: olha só
   // as pontas dos trechos, não o mapa inteiro.
-  const edges: number[][] = Array.from({ length: rows }, () => [])
+  const edges = new Map<number, number[]>()
   forEachExploredRun(exp, (row, colStart, colEnd) => {
-    if (colStart > 0) edges[row].push(colStart)
-    if (colEnd < cols) edges[row].push(colEnd)
+    const pontas = edges.get(row) ?? []
+    edges.set(row, pontas)
+    if (colStart > 0) pontas.push(colStart)
+    if (colEnd < cols) pontas.push(colEnd)
   })
+  const comPontas = [...edges.keys()]
   const candidates = new Set<number>()
-  for (let y = 1; y < rows; y += 1) {
-    if (edges[y - 1].length === 0 && edges[y].length === 0) continue
+  for (const y of new Set(comPontas.flatMap((row) => [row, row + 1]))) {
+    if (y < 1 || y >= rows) continue
     candidates.clear()
-    for (const x of edges[y - 1]) candidates.add(x)
-    for (const x of edges[y]) candidates.add(x)
+    for (const x of edges.get(y - 1) ?? []) candidates.add(x)
+    for (const x of edges.get(y) ?? []) candidates.add(x)
     for (const x of candidates) {
       const tl = isCellSet(exp, x - 1, y - 1)
       const tr = isCellSet(exp, x, y - 1)

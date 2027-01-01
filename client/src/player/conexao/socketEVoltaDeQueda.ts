@@ -368,10 +368,10 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
 
   /**
    * Este jogador aplica só o que mudou (`net/viewPatch.ts`). `grupo`: lê nele as fichas de colega (`partyTokens`);
-   * `vida`: a gente de fundo (`vida.gente`, R0.2a). Mestre antigo ignora os campos.
+   * `vida`: a gente de fundo (`vida.gente`, R0.2a); `blocos`: lê a memória do mapa em blocos. Mestre antigo ignora os campos.
    */
   function avisarQueLeRemendos(): void {
-    ctx.send({ type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: [...IDS_DOS_JOGOS] })
+    ctx.send({ type: 'view.patches', grupo: true, vida: true, rastros: true, blocos: true, jogosDeMesa: [...IDS_DOS_JOGOS] })
   }
 
   /** O mestre aceitou a volta de uma queda: a tela esquece o que ele não vai dizer que acabou, e os pedidos que ele esqueceu. */

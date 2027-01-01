@@ -1,13 +1,27 @@
 /**
- * O que SAI da memória: a área proibida que abriu, o prédio de teto e o que ficou fora do Chão. Saiu de `lib/exploration.ts` em
- * 01/01/2027.
+ * O que SAI da memória: a área proibida que abriu, o prédio de teto e o que ficou fora do Chão. Só olha os blocos que existem, e o
+ * que fica sem nenhuma casa some: bloco vazio diria que algo foi esquecido ali.
  */
 import type { RegionPoint } from '../../types/map'
 import { pointInRing } from '../floorContour'
 import { NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
-import { clearCell, isCellSet } from './casas'
-import type { Exploration } from './formaDaMemoria'
-import { ringTouchesRect, zoneBoxes, type ZoneBox } from './geometria'
+import { abrirCaneta } from './casas'
+import { colunaDoBloco, linhaDoBloco, type Exploration } from './formaDaMemoria'
+import { cellTouchesZones, ringTouchesRect, zonasDoBloco, zoneBoxes, type ZoneBox } from './geometria'
+import { forEachExploredRun } from './perguntar'
+
+/** Apaga cada casa vista que `sai`, só nos blocos que alguma das áreas alcança. */
+function apagarCasas(exp: Exploration, areas: readonly ZoneBox[], sai: (col: number, row: number, daqui: readonly ZoneBox[]) => boolean): void {
+  const caneta = abrirCaneta(exp)
+  for (const [chave, bloco] of exp.blocos) {
+    const daqui = zonasDoBloco(exp, colunaDoBloco(chave), linhaDoBloco(chave), areas)
+    if (daqui.length === 0) continue
+    forEachExploredRun({ blocos: new Map([[chave, bloco]]) }, (row, colStart, colEnd) => {
+      for (let col = colStart; col < colEnd; col += 1) if (sai(col, row, daqui)) caneta.apagar(col, row)
+    })
+  }
+  caneta.fechar()
+}
 
 /**
  * ÁREA QUE PRECISA SAIR DA MEMÓRIA: apaga dela toda célula que TOCA a área e
@@ -21,19 +35,7 @@ import { ringTouchesRect, zoneBoxes, type ZoneBox } from './geometria'
 export function forgetBlocked(exp: Exploration, blocked: readonly RegionPoint[][]): void {
   const zones = zoneBoxes(blocked)
   if (zones.length === 0) return
-  const { cell, cols, rows } = exp
-  for (let row = 0; row < rows; row += 1) {
-    const y0 = row * cell
-    const y1 = y0 + cell
-    const rowZones = zones.filter((z) => z.maxY >= y0 && z.minY <= y1)
-    if (rowZones.length === 0) continue
-    for (let col = 0; col < cols; col += 1) {
-      if (!isCellSet(exp, col, row)) continue
-      const x0 = col * cell
-      const x1 = x0 + cell
-      if (rowZones.some((z) => z.maxX >= x0 && z.minX <= x1 && ringTouchesRect(z.ring, x0, y0, x1, y1))) clearCell(exp, col, row)
-    }
-  }
+  apagarCasas(exp, zones, (col, row, daqui) => cellTouchesZones(exp, col, row, daqui))
   const kept = exp.rings.filter((r) =>
     zones.every((z) => r.maxX < z.minX || r.minX > z.maxX || r.maxY < z.minY || r.minY > z.maxY || !ringTouchesRect(r.points, z.minX, z.minY, z.maxX, z.maxY)),
   )
@@ -80,22 +82,14 @@ export function forgetInside(exp: Exploration, rings: readonly (readonly RegionP
   // MESMO predicado inclusivo de `lib/fogFilter.ts`: vértice de anel em cima da
   // parede do predio conta como dentro, senao o anel nascido la dentro (que e
   // quase todo parede) ficava metade fora pela assimetria do raycast.
-  const covers = (x: number, y: number): boolean =>
-    areas.some((z) => x >= z.minX && x <= z.maxX && y >= z.minY && y <= z.maxY && pointInPolygonInclusive({ x, y }, z.ring))
-  const { cell, cols, rows } = exp
-  for (let row = 0; row < rows; row += 1) {
-    const y0 = row * cell
-    const y1 = y0 + cell
-    if (!areas.some((z) => z.maxY >= y0 && z.minY <= y1)) continue
-    for (let col = 0; col < cols; col += 1) {
-      if (!isCellSet(exp, col, row)) continue
-      const x0 = col * cell
-      const x1 = x0 + cell
-      const inteira =
-        covers(x0, y0) && covers(x1, y0) && covers(x0, y1) && covers(x1, y1) && covers((x0 + x1) / 2, (y0 + y1) / 2)
-      if (inteira) clearCell(exp, col, row)
-    }
-  }
+  const covers = (x: number, y: number, daqui: readonly ZoneBox[] = areas): boolean =>
+    daqui.some((z) => x >= z.minX && x <= z.maxX && y >= z.minY && y <= z.maxY && pointInPolygonInclusive({ x, y }, z.ring))
+  const { cell } = exp
+  apagarCasas(exp, areas, (col, row, daqui) => {
+    const [x0, y0] = [col * cell, row * cell]
+    const [x1, y1] = [x0 + cell, y0 + cell]
+    return covers(x0, y0, daqui) && covers(x1, y0, daqui) && covers(x0, y1, daqui) && covers(x1, y1, daqui) && covers((x0 + x1) / 2, (y0 + y1) / 2, daqui)
+  })
   const kept = exp.rings.filter((r) => {
     const dentro = r.points.filter((p) => covers(p.x, p.y)).length
     return dentro <= r.points.length * RING_INSIDE_MAJORITY
@@ -147,9 +141,11 @@ export function forgetOutsideFloor(exp: Exploration, chao: readonly (readonly Re
   const aneis = zoneBoxes(chao.filter((anel) => anel.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).map((anel) => anel.map((p) => ({ x: p.x, y: p.y }))))
   if (aneis.length === 0) return false
   let mudou = false
-  const { cell, cols, rows } = exp
+  const { cell } = exp
+  const caneta = abrirCaneta(exp)
   const cruzamentos: number[] = []
-  for (let row = 0; row < rows; row += 1) {
+  const linhaDeAgora = { row: -1, k: 0 }
+  const abrirLinha = (row: number): void => {
     const y = (row + 0.5) * cell
     cruzamentos.length = 0
     for (const { ring } of aneis) {
@@ -160,16 +156,21 @@ export function forgetOutsideFloor(exp: Exploration, chao: readonly (readonly Re
       }
     }
     cruzamentos.sort((m, n) => m - n)
+    linhaDeAgora.row = row
+    linhaDeAgora.k = 0
+  }
+  forEachExploredRun(exp, (row, colStart, colEnd) => {
+    if (row !== linhaDeAgora.row) abrirLinha(row)
     // Centro dentro = número ímpar de cruzamentos à esquerda dele (a mesma paridade de `pointInRing`).
-    let k = 0
-    for (let col = 0; col < cols; col += 1) {
+    for (let col = colStart; col < colEnd; col += 1) {
       const x = (col + 0.5) * cell
-      while (k < cruzamentos.length && cruzamentos[k] < x) k += 1
-      if (k % 2 === 1 || !isCellSet(exp, col, row)) continue
-      clearCell(exp, col, row)
+      while (linhaDeAgora.k < cruzamentos.length && cruzamentos[linhaDeAgora.k] < x) linhaDeAgora.k += 1
+      if (linhaDeAgora.k % 2 === 1) continue
+      caneta.apagar(col, row)
       mudou = true
     }
-  }
+  })
+  caneta.fechar()
   const kept = exp.rings.filter((r) => r.points.every((p) => noChao(p, aneis)))
   if (kept.length !== exp.rings.length) {
     exp.rings = kept

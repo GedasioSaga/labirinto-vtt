@@ -153,7 +153,7 @@ describe('parsePlayerMessage', () => {
     const back: unknown = JSON.parse(JSON.stringify(msg))
     expect(back).toMatchObject({ ownTokens: ['t1'], explored: { cell: 10, cols: 40, rows: 40 } })
     const explored = decodeExploration(Reflect.get(back as object, 'explored'))
-    expect(Array.from(explored?.bits ?? [])).toEqual(Array.from(exp.bits))
+    expect(explored?.blocos).toEqual(exp.blocos)
     expect(PROTOCOL_VERSION).toBe(1)
   })
 

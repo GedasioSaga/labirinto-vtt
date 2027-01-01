@@ -1,13 +1,30 @@
 /**
- * Uma memória somada a outra: a da ficha no jogador, a do colega, a da tela da mesa. Saiu de `lib/exploration.ts` em 01/01/2027.
+ * Uma memória somada a outra: a da ficha no jogador, a do colega, a da tela da mesa.
  */
 import type { RegionPoint } from '../../types/map'
-import { isCellSet, setRun } from './casas'
+import { abrirCaneta } from './casas'
 import { rememberRing, ringCovers, sameRing } from './contornos'
-import { MAX_MEMORY_VERTICES, type Exploration, type MemoryRing } from './formaDaMemoria'
-import { cellTouchesZones, ringTouchesRect, zoneBoxes, zonesOnRow } from './geometria'
-import { setRunOutsideZones } from './marcar'
+import { colunaDoBloco, linhaDoBloco, MAX_MEMORY_VERTICES, type Exploration, type MemoryRing } from './formaDaMemoria'
+import { cellTouchesZones, ringTouchesRect, zoneBoxes, zonasDoBloco, type ZoneBox } from './geometria'
 import { forEachExploredRun } from './perguntar'
+
+const mesmaGrade = (a: Exploration, b: Exploration): boolean => a.cell === b.cell && a.cols === b.cols && a.rows === b.rows
+
+/** Soma as casas, menos as que tocam alguma zona. O bloco longe das zonas entra inteiro: as duas memórias passam a dividi-lo. */
+function somarCasas(into: Exploration, from: Exploration, zones: readonly ZoneBox[]): void {
+  const caneta = abrirCaneta(into)
+  for (const [chave, bloco] of from.blocos) {
+    const daqui = zonasDoBloco(from, colunaDoBloco(chave), linhaDoBloco(chave), zones)
+    if (daqui.length === 0) {
+      caneta.somar(chave, bloco)
+      continue
+    }
+    forEachExploredRun({ blocos: new Map([[chave, bloco]]) }, (row, colStart, colEnd) => {
+      for (let col = colStart; col < colEnd; col += 1) if (!cellTouchesZones(from, col, row, daqui)) caneta.acender(row, col, col + 1)
+    })
+  }
+  caneta.fechar()
+}
 
 /**
  * "Dar o que o grupo viu": soma a `into` o que `from` lembra — células e
@@ -21,16 +38,9 @@ import { forEachExploredRun } from './perguntar'
  * se somam: a célula de uma não é a célula da outra.
  */
 export function mergeExplored(into: Exploration, from: Exploration, concealed: readonly RegionPoint[][] = []): void {
-  if (into.cell !== from.cell || into.cols !== from.cols || into.rows !== from.rows) return
+  if (!mesmaGrade(into, from)) return
   const zones = zoneBoxes(concealed)
-  for (let row = 0; row < from.rows; row += 1) {
-    const rowZones = zonesOnRow(from, row, zones)
-    for (let col = 0; col < from.cols; col += 1) {
-      if (!isCellSet(from, col, row)) continue
-      if (rowZones.length > 0 && cellTouchesZones(from, col, row, rowZones)) continue
-      setRun(into, row, col, col + 1)
-    }
-  }
+  somarCasas(into, from, zones)
   for (const ring of from.rings) rememberRing(into, ring.points, zones)
 }
 
@@ -54,9 +64,9 @@ export function mergeExplored(into: Exploration, from: Exploration, concealed: r
  * mistura: devolve `false` sem mexer em `into`.
  */
 export function mergeExploration(into: Exploration, from: Exploration, concealed: readonly RegionPoint[][] = []): boolean {
-  if (into.cell !== from.cell || into.cols !== from.cols || into.rows !== from.rows) return false
+  if (!mesmaGrade(into, from)) return false
   const zones = zoneBoxes(concealed)
-  forEachExploredRun(from, (row, colStart, colEnd) => setRunOutsideZones(into, row, colStart, colEnd, zones))
+  somarCasas(into, from, zones)
   const inicio = aneisJaSomados(into, from, concealed)
   for (let i = inicio; i < from.rings.length; i += 1) {
     const ring = from.rings[i]

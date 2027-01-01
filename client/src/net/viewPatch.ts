@@ -1,6 +1,6 @@
 import type { CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
 import { cacheDoRecorte } from '../lib/cacheDoRecorte'
-import type { ExploredWire } from '../lib/exploration'
+import { blocosQueMudaram, comOsBlocosQueMudaram, tamanhoDosBlocos, type BlocoNoFio, type ExploredAntigo, type ExploredEmBlocos, type ExploredWire } from '../lib/exploration'
 import type { OlharDaVisao } from '../lib/fogFilter'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
 import type { AlturaDoPiso, MapData, RegionPoint, Token } from '../types/map'
@@ -62,16 +62,28 @@ export interface MapPatch {
 /** Troca de um trecho do texto anterior: `[de, até (exclusivo), texto novo]`. */
 export type StringEdit = [number, number, string]
 
-/**
- * O EXPLORADO que mudou pouco (F9): o base64 do bitset e dos contornos tem o
- * mesmo tamanho ou só cresce no fim, então vão só os trechos que mudaram. O
- * jogador aplica em cima do último explorado que recebeu (`applyExploredEdits`).
- */
-export interface ExploredEdits {
-  bits: StringEdit[]
+interface TrechosDosContornos {
   rings: StringEdit[]
   ringsFar?: StringEdit[]
 }
+
+/** Os blocos que mudaram, inteiros, na ordem do mapa; sem texto = o bloco saiu da memória. */
+export interface EditsDosBlocos extends TrechosDosContornos {
+  blocos: BlocoNoFio[]
+}
+
+/** No formato de antes, os trechos do base64 do bitset. */
+export interface EditsDoBitset extends TrechosDosContornos {
+  bits: StringEdit[]
+}
+
+/**
+ * O EXPLORADO que mudou pouco (F9): só os blocos (ou, no formato de antes, os
+ * trechos do texto) que mudaram, e os trechos dos contornos, que só crescem no
+ * fim. O jogador aplica em cima do último explorado que recebeu
+ * (`applyExploredEdits`).
+ */
+export type ExploredEdits = EditsDosBlocos | EditsDoBitset
 
 /** O que o jogador tem na tela: o snapshot sem `type` e `rev`. */
 export interface PlayerViewContent {
@@ -568,11 +580,25 @@ function editsLength(edits: readonly StringEdit[]): number {
   return total
 }
 
-/** O explorado como trechos, ou `null` quando não cabe (outra grade, campo que apareceu ou sumiu, ou mudou demais). */
+/** O que mudou em blocos. `null` = a lista inteira é menor, ou o campo dos contornos longe sumiu. */
+function diffDosBlocos(prev: ExploredEmBlocos, next: ExploredEmBlocos): EditsDosBlocos | null {
+  if (prev.ringsFar !== undefined && next.ringsFar === undefined) return null
+  const edits: EditsDosBlocos = { blocos: blocosQueMudaram(prev.blocos, next.blocos), rings: stringEdits(prev.rings, next.rings) }
+  if (next.ringsFar !== undefined) edits.ringsFar = stringEdits(prev.ringsFar ?? '', next.ringsFar)
+  const inteira = tamanhoDosBlocos(next.blocos) + next.rings.length + (next.ringsFar?.length ?? 0)
+  return tamanhoDosBlocos(edits.blocos) + editsLength(edits.rings) + editsLength(edits.ringsFar ?? []) > inteira ? null : edits
+}
+
+/** O explorado como trechos, ou `null` quando não cabe (outra grade, outro formato, campo que apareceu ou sumiu, ou mudou demais). */
 export function diffExplored(prev: ExploredWire, next: ExploredWire): ExploredEdits | null {
   if (prev.cell !== next.cell || prev.cols !== next.cols || prev.rows !== next.rows) return null
+  if ('blocos' in prev && 'blocos' in next) return diffDosBlocos(prev, next)
+  return 'bits' in prev && 'bits' in next ? diffDoBitset(prev, next) : null
+}
+
+function diffDoBitset(prev: ExploredAntigo, next: ExploredAntigo): EditsDoBitset | null {
   if ((prev.ringsFar === undefined) !== (next.ringsFar === undefined)) return null
-  const edits: ExploredEdits = { bits: stringEdits(prev.bits, next.bits), rings: stringEdits(prev.rings, next.rings) }
+  const edits: EditsDoBitset = { bits: stringEdits(prev.bits, next.bits), rings: stringEdits(prev.rings, next.rings) }
   if (prev.ringsFar !== undefined && next.ringsFar !== undefined) edits.ringsFar = stringEdits(prev.ringsFar, next.ringsFar)
   const full = next.bits.length + next.rings.length + (next.ringsFar?.length ?? 0)
   const size = editsLength(edits.bits) + editsLength(edits.rings) + editsLength(edits.ringsFar ?? [])
@@ -581,11 +607,25 @@ export function diffExplored(prev: ExploredWire, next: ExploredWire): ExploredEd
 
 /** O explorado novo a partir do último que o jogador tem. `null` = não encaixa: a tela pede a inteira. */
 export function applyExploredEdits(prev: ExploredWire, edits: ExploredEdits): ExploredWire | null {
+  if ('blocos' in prev && 'blocos' in edits) return comOsEditsDosBlocos(prev, edits)
+  return 'bits' in prev && 'bits' in edits ? comOsEditsDoBitset(prev, edits) : null
+}
+
+function comOsEditsDosBlocos(prev: ExploredEmBlocos, edits: EditsDosBlocos): ExploredEmBlocos | null {
+  if (!Array.isArray(edits.blocos) || !Array.isArray(edits.rings)) return null
+  const rings = applyStringEdits(prev.rings, edits.rings)
+  const longe = edits.ringsFar === undefined ? prev.ringsFar : applyStringEdits(prev.ringsFar ?? '', edits.ringsFar)
+  if (rings === null || longe === null) return null
+  const wire: ExploredEmBlocos = { cell: prev.cell, cols: prev.cols, rows: prev.rows, blocos: comOsBlocosQueMudaram(prev.blocos, edits.blocos), rings }
+  return longe === undefined ? wire : { ...wire, ringsFar: longe }
+}
+
+function comOsEditsDoBitset(prev: ExploredAntigo, edits: EditsDoBitset): ExploredAntigo | null {
   if (!Array.isArray(edits.bits) || !Array.isArray(edits.rings)) return null
   const bits = applyStringEdits(prev.bits, edits.bits)
   const rings = applyStringEdits(prev.rings, edits.rings)
   if (bits === null || rings === null) return null
-  const wire: ExploredWire = { cell: prev.cell, cols: prev.cols, rows: prev.rows, bits, rings }
+  const wire: ExploredAntigo = { cell: prev.cell, cols: prev.cols, rows: prev.rows, bits, rings }
   if (prev.ringsFar === undefined) return edits.ringsFar === undefined ? wire : null
   if (!Array.isArray(edits.ringsFar)) return null
   const far = applyStringEdits(prev.ringsFar, edits.ringsFar)
