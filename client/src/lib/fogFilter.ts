@@ -15,6 +15,7 @@ import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import type { DoorState, HazardKind, FloorPiece, MapData, Pin, RegionPoint, Token, TokenContract, Wall } from '../types/map'
 import { cellCenter, cellRunRects } from './concealBrush'
+import { comOChaoNaCavernaDela } from './nevoa/chaoNaCavernaDela'
 import { pinturaDeCimaParaJogador } from './pinturaDeCima'
 import { recorteSemAsDoChaoAberto } from '../regras/cidade/doLugar/noCavado'
 import { areaPassaPorParede, importadasParaJogador, texturasParaJogador } from './texturas'
@@ -529,7 +530,7 @@ function recorteDoGrupo(
   // seco dela desenharia a forma. Só com Ambiente ou neblina ligados; sempre presente, para nunca vir pelo `...map`.
   // Nº 26 do levantamento: o teto do piso de cima tapa a chuva também para ele, só nas casas que conhece.
   const cobertas = (temAmbiente(comCamadas) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDela + 1), map, conhecidoSemASalaSecreta) : []
-  const recorte: MapData = recorteSemAsDoChaoAberto(pinturaDeCimaParaJogador<MapData>({
+  const recorte: MapData = recorteSemAsDoChaoAberto(pinturaDeCimaParaJogador<MapData>(comOChaoNaCavernaDela({
     ...comCamadas,
     // CIDADE (P30): só as casas e os fundos que ela conhece; sempre escritos, para nunca virem pelo `...map`.
     ...cidadeDela.noRecorte,
@@ -548,7 +549,7 @@ function recorteDoGrupo(
     ambienteSeco: temAmbiente(comCamadas) || temNeblina(comCamadas) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined ? salasSecasDoRecorte(map.regions, comCamadas.regions, telhadosDela.fechados) : undefined,
     ambienteCoberto: cobertas.length > 0 ? cobertas : undefined,
     atmosferaSeca: salasDeParedesParaJogador(map, pisoDela, paredesEscondidasDele, comCamadas.walls, conhecidoSemASalaSecreta),
-  }), map)
+  })), map)
 
   /**
    * O mesmo pedaço entra na VISÃO enviada. Sem isto o buraco no preto

@@ -107,6 +107,10 @@ function cavadoDe(leitura: LeituraDaCaverna, grade: number): Cavado {
   return { lado, tem: (p) => ehAberta(celulaEm(leitura, Math.floor(p.x / lado), Math.floor(p.y / lado))) }
 }
 
+/** O chão aberto da caverna que a jogadora conhece. */
+export const cavadoDela = ({ cavernaVista, caraDaCaverna }: Pick<MapData, 'cavernaVista' | 'caraDaCaverna'>): Cavado | null =>
+  cavernaVista === undefined || caraDaCaverna === undefined ? null : cavadoDe(lerBlocos(cavernaVista, DESCONHECIDA), caraDaCaverna.grade)
+
 type MapaComPintura = Pick<MapData, 'grid' | 'width' | 'height' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'cavernas' | 'cavernaVista' | 'caraDaCaverna'>
 
 /** O chão aberto da caverna deste andar: a rocha em volta dele não conta. */
@@ -287,8 +291,7 @@ export function pinturaDeCimaParaJogador<T extends MapaComPintura>(recorte: T): 
   const degraus = demaos.filter((n, i) => i === 0 || niveis.some((k) => k >= demaos[i - 1] && k < n))
   const posto = (n: number): number => degraus.filter((d) => d <= n).length
 
-  const { cavernaVista, caraDaCaverna } = recorte
-  const cavado = cavernaVista === undefined || caraDaCaverna === undefined ? null : cavadoDe(lerBlocos(cavernaVista, DESCONHECIDA), caraDaCaverna.grade)
+  const cavado = cavadoDela(recorte)
   const altos = new Set<object>()
   if (cavado !== null) {
     const candidatos = [

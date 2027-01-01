@@ -14,7 +14,8 @@ import { areaDoContorno, caixaDosPontos, caixasSeTocam, dentroDoContorno, numero
 import { comAsRuas } from '../cidade/noMapa'
 import type { ManchaDoLugar } from '../cidade/doLugar/marcas'
 import { criarPilha, pecasDaPilha, tintasDoChao, type MapaDaPilha, type Pilha } from '../cidade/doLugar/pilhaDoChao'
-import { alargar, contornoDaMancha, juntarCaixas, malhaEmBranco } from './indice'
+import { alargar, juntarCaixas, malhaEmBranco } from './indice'
+import { centro, CHEIA, comUmPalmo, contornosDe, formaDe } from './pedacosDaMalha'
 
 /** O começo do número de toda peça que nasce aqui: o pincel só mexe nelas, e nunca no chão do mestre. */
 const SEU = CHAO_DA_MAO
@@ -61,88 +62,13 @@ function osSeus(floor: readonly FloorPiece[], grade: number): readonly Seu[] {
 
 // ---------------------------------------------------------------- a malha de meia casa
 
-const centro = (M: Malha, q: number): Ponto => [M.x0 + ((q % M.L) + 0.5) / 2, M.y0 + (Math.floor(q / M.L) + 0.5) / 2]
 function riscar(M: Malha, { mancha, contorno, pincel }: FormaDoChao, f: (q: number) => void): void {
   if (pincel !== undefined) return varrerLinha(M, pincel.linha.length > 1 ? pincel.linha : [pincel.linha[0], pincel.linha[0]], pincel.raio, f)
   if (contorno !== undefined) return varrerContorno(M, contorno, f)
   for (let q = 0; q < M.m.length; q += 1) if (mancha.dentro(...centro(M, q))) f(q)
 }
 
-const CHEIA = 1
-/** Menos que isto de meias casas é farelo de um corte, e não chão. */
-const FARELO = 4
-/** Anda pelas meias casas vizinhas que `serve` aceita, a partir destas. Devolve as alcançadas. */
-function alcancar(M: Malha, comeco: readonly number[], serve: (q: number) => boolean, vistas: Uint8Array): readonly number[] {
-  const fila = comeco.filter((q) => vistas[q] === 0 && serve(q))
-  for (const q of fila) vistas[q] = 1
-  for (let k = 0; k < fila.length; k += 1) {
-    const q = fila[k]
-    const [i, j] = [q % M.L, Math.floor(q / M.L)]
-    for (const v of [i > 0 ? q - 1 : -1, i < M.L - 1 ? q + 1 : -1, j > 0 ? q - M.L : -1, j < M.A - 1 ? q + M.L : -1]) {
-      if (v < 0 || vistas[v] === 1 || !serve(v)) continue
-      vistas[v] = 1
-      fila.push(v)
-    }
-  }
-  return fila
-}
-/** Só estas meias casas, numa malha rente a elas e com uma volta vazia em torno. */
-function recortada(M: Malha, celulas: readonly number[]): Malha {
-  const colunas = celulas.map((q) => q % M.L)
-  const linhas = celulas.map((q) => Math.floor(q / M.L))
-  const menor = (v: readonly number[]): number => v.reduce((a, b) => Math.min(a, b), Infinity)
-  const maior = (v: readonly number[]): number => v.reduce((a, b) => Math.max(a, b), -Infinity)
-  const [i0, j0] = [menor(colunas) - 1, menor(linhas) - 1]
-  const [L, A] = [maior(colunas) - i0 + 2, maior(linhas) - j0 + 2]
-  const m = new Uint8Array(L * A)
-  celulas.forEach((_, k) => { m[(linhas[k] - j0) * L + colunas[k] - i0] = CHEIA })
-  return { x0: M.x0 + i0 / 2, y0: M.y0 + j0 / 2, L, A, m }
-}
-
-/**
- * Os contornos da malha, um por pedaço. Uma peça de chão é uma volta só, sem buraco: o pedaço que dá a volta em outro chão se parte em dois
- * por cima dele, com um palmo de sobra na emenda, que some porque os dois são do mesmo material.
- */
-function contornosDe(M: Malha): readonly (readonly Ponto[])[] {
-  const vistas = new Uint8Array(M.m.length)
-  const contornos: (readonly Ponto[])[] = []
-  for (let q = 0; q < M.m.length; q += 1) {
-    if (M.m[q] !== CHEIA || vistas[q] === 1) continue
-    const pedaco = alcancar(M, [q], (v) => M.m[v] === CHEIA, vistas)
-    if (pedaco.length < FARELO) continue
-    const so = recortada(M, pedaco)
-    const furo = primeiroFuro(so)
-    if (furo === null) {
-      const contorno = contornoDaMancha(so)
-      if (contorno !== null && contorno.length > 2) contornos.push(contorno)
-      continue
-    }
-    const colunas = furo.map((v) => v % so.L)
-    const [de, ate] = [colunas.reduce((a, b) => Math.min(a, b)), colunas.reduce((a, b) => Math.max(a, b))]
-    const meio = Math.floor((de + ate) / 2)
-    const metade = (fica: (coluna: number) => boolean): Malha => ({ ...so, m: so.m.map((v, k) => (fica(k % so.L) ? v : 0)) })
-    contornos.push(...contornosDe(metade((i) => i <= Math.min(ate, meio + 1))), ...contornosDe(metade((i) => i >= Math.max(de, meio - 1))))
-  }
-  return contornos
-}
-/** O vazio de dentro, que a volta de fora não alcança. O de farelo se fecha ali mesmo. */
-function primeiroFuro(M: Malha): readonly number[] | null {
-  const vistas = new Uint8Array(M.m.length)
-  const vazia = (q: number): boolean => M.m[q] !== CHEIA
-  alcancar(M, [0], vazia, vistas)
-  for (let q = 0; q < M.m.length; q += 1) {
-    if (!vazia(q) || vistas[q] === 1) continue
-    const furo = alcancar(M, [q], vazia, vistas)
-    if (furo.length >= FARELO) return furo
-    for (const v of furo) M.m[v] = CHEIA
-  }
-  return null
-}
-
 // ---------------------------------------------------------------- as peças
-
-const umDecimo = (v: number): number => Math.round(v * 10) / 10 + 0
-const formaDe = (contorno: readonly Ponto[], grade: number): FloorPiece['shape'] => ({ kind: 'poly', points: contorno.map(([x, y]) => ({ x: umDecimo(x * grade), y: umDecimo(y * grade) })) })
 
 /** O número sai do lugar, e não de quantos chãos ele já pôs: ninguém os conta por ele. */
 function criarNumeros(floor: readonly FloorPiece[], semente: number): (contorno: readonly Ponto[]) => string {
@@ -176,27 +102,25 @@ function pilhaDaqui(map: MapaDoChaoDaMao, deBaixo: readonly FloorPiece[], grade:
   return criarPilha(daqui(tintasDoChao(map, grade)), daqui(pecasDaPilha(deBaixo, grade)), cavado === null ? null : (x, y) => cavado.tem({ x: x * grade, y: y * grade }))
 }
 
-/** A mancha nova em cada altura: a inteira embaixo e, onde há caverna, mais um pedaço por cima do piso dela. */
+/**
+ * A mancha em cada altura: inteira embaixo e, onde há caverna aberta, mais um pedaço por cima do piso dela. A de baixo é sempre a mancha que ele
+ * riscou, sem a forma do que ela cobre: é a que a jogadora recebe, e ela não pode contar que ali há uma caverna (`lib/nevoa/chaoNaCavernaDela.ts`).
+ */
 interface Altura {
   readonly malha: Malha
   readonly demao: number
   readonly alto: boolean
 }
-function porAltura(nova: Malha, pilha: Pilha): readonly Altura[] {
-  const emCima = new Uint8Array(nova.m.length)
-  let [demaoDeBaixo, demaoDeCima, temEmbaixo] = [0, 0, false]
-  nova.m.forEach((v, q) => {
+function porAltura(mancha: Malha, pilha: Pilha): readonly Altura[] {
+  const emCima = new Uint8Array(mancha.m.length)
+  let [demaoDeBaixo, demaoDeCima] = [0, 0]
+  mancha.m.forEach((v, q) => {
     if (v !== CHEIA) return
-    const { alto, demao } = pilha(...centro(nova, q))
+    const { alto, demao } = pilha(...centro(mancha, q))
     if (alto) [demaoDeCima, emCima[q]] = [Math.max(demaoDeCima, demao), CHEIA]
-    else [demaoDeBaixo, temEmbaixo] = [Math.max(demaoDeBaixo, demao), true]
+    else demaoDeBaixo = Math.max(demaoDeBaixo, demao)
   })
-  // Um palmo além da beira do cavado: entre o de cima e o de baixo não sobra um fio do chão da caverna.
-  const comUmPalmo = emCima.map((v, q) => (v === CHEIA || (nova.m[q] === CHEIA && [q - 1, q + 1, q - nova.L, q + nova.L].some((k) => emCima[k] === CHEIA)) ? CHEIA : 0))
-  return [
-    ...(temEmbaixo ? [{ malha: nova, demao: demaoDeBaixo, alto: false }] : []),
-    ...(emCima.includes(CHEIA) ? [{ malha: { ...nova, m: comUmPalmo }, demao: demaoDeCima, alto: true }] : []),
-  ]
+  return [{ malha: mancha, demao: demaoDeBaixo, alto: false }, ...(emCima.includes(CHEIA) ? [{ malha: comUmPalmo(mancha, emCima), demao: demaoDeCima, alto: true }] : [])]
 }
 
 /** A rua que cruza um chão que subiu sobe com ele: ele continua passando por baixo dela. */
@@ -239,25 +163,24 @@ export function comOChaoDaMao(map: MapaDoChaoDaMao, forma: FormaDoChao, qual: st
   const comCortes = (cortes: ReadonlyMap<string, readonly FloorPiece[]>): FloorPiece[] => (cortes.size === 0 ? floor : floor.flatMap((p) => cortes.get(p.id) ?? [p]))
   if (qual === null) return { floor: comCortes(cortar(tocados, naMancha)), saiu }
 
-  // Onde o chão de baixo já é este, não se põe outro por cima: a peça nova traria a de baixo junto para o alto, por cima de tudo.
+  // Onde o chão de baixo já é este em toda a mancha, não se põe outro por cima.
   const deBaixo = floor.filter((p) => !p.id.startsWith(SEU) && p.shape.kind !== 'corridor' && pisoDe(p) === 0 && p.hidden !== true)
   const pilha = pilhaDaqui(map, deBaixo, grade, alargar(mancha.caixa, 1))
   const noDeBaixo = criarNoChao(deBaixo, grade, (m) => m === qual || (qual === GRAMA && m.startsWith(GRAMA)))
   // Debaixo de uma pintura ou de uma caverna o chão de baixo não se vê, seja ele qual for: ali o novo tem de nascer.
   const jaE = (x: number, y: number): boolean => noDeBaixo(x, y) && pilha(x, y).tapa === null
-  const nova: Malha = { ...daMancha, m: daMancha.m.map((v, q) => (v === CHEIA && !jaE(...centro(daMancha, q)) ? CHEIA : 0)) }
+  const falta = daMancha.m.some((v, q) => v === CHEIA && !jaE(...centro(daMancha, q)))
   const [mesmos, outros] = [tocados.filter((s) => s.peca.material === qual), tocados.filter((s) => s.peca.material !== qual)]
   const cortes = cortar(outros, (x, y) => naMancha(x, y) && (jaE(x, y) || EM_VOLTA.every(([dx, dy]) => naMancha(x + dx, y + dy))))
   const ficam = comCortes(cortes)
-  if (!nova.m.includes(CHEIA)) return { floor: ficam, saiu }
+  if (!falta) return { floor: ficam, saiu }
   const nasce = (contorno: readonly Ponto[]): FloorPiece => ({ id: numero(contorno), shape: formaDe(contorno, grade), op: 'add', modifiers: {}, material: qual, borda: BORDA_PADRAO, soPintura: true })
   const juntadas = new Set<string>()
-  const pecas = porAltura(nova, pilha).flatMap(({ malha, demao, alto }): readonly FloorPiece[] => {
+  const pecas = porAltura(daMancha, pilha).flatMap(({ malha, demao, alto }): readonly FloorPiece[] => {
     const naAltura = tocados.filter((s) => (s.peca.naCaverna === true) === alto)
     const iguais = naAltura.filter((s) => mesmos.includes(s))
     for (const { peca } of iguais) juntadas.add(peca.id)
-    const inteira = forma.contorno !== undefined && iguais.length === 0 && malha.m.every((v, q) => v === daMancha.m[q])
-    const contornos = inteira && forma.contorno !== undefined ? [forma.contorno] : contornosDe(juntas(malha, iguais))
+    const contornos = forma.contorno !== undefined && !alto && iguais.length === 0 ? [forma.contorno] : contornosDe(juntas(malha, iguais))
     // Por cima também do chão dele de outro material, que fica um palmo debaixo da beira do novo.
     const nivel = naAltura.reduce((n, s) => Math.max(n, s.peca.sobreAPintura ?? 0), demao)
     return contornos.map((contorno, k) => comAltura(k < iguais.length ? { ...iguais[k].peca, shape: formaDe(contorno, grade) } : nasce(contorno), nivel, alto))
@@ -265,6 +188,7 @@ export function comOChaoDaMao(map: MapaDoChaoDaMao, forma: FormaDoChao, qual: st
   const comAsNovas = comAsRuas(ficam.filter((p) => !juntadas.has(p.id)), { cidade: cidade ?? null, ruasNovas: pecas, ruasTrocadas: [], ruasQueSaem: [] })
   return { floor: comAsRuasPorCima(comAsNovas, pecas, map.grid), saiu }
 }
+
 /** A mancha nova e as do mesmo material em que ela encosta, numa malha só. */
 function juntas(nova: Malha, mesmos: readonly Seu[]): Malha {
   const M = malhaEmBranco(juntarCaixas([[nova.x0, nova.y0, nova.x0 + nova.L / 2, nova.y0 + nova.A / 2], ...mesmos.map((s) => alargar(s.caixa, 1))]))

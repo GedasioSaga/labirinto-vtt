@@ -1,7 +1,7 @@
 /**
  * A CIDADE NA MÃO NO FIO (P78): a árvore tirada some para ela quando ela vê o lugar, e só aí. Tirada longe ou dentro da zona oculta, as
  * mensagens são, letra por letra, as de um mapa em que ninguém tirou nada. A caverna que ela não conhece não abre clareira no campo, nem a
- * terra pintada na zona oculta.
+ * terra pintada na zona oculta, e o chão posto em cima dela não conta que ela existe.
  */
 import { expect, it } from 'vitest'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
@@ -76,4 +76,12 @@ it('a caverna e a terra pintada à vista tiram a árvore de cima delas, e a que 
   const quintal = (map: MapData): MapData['quintalVisto'] => fio([[map, aoLado]]).telas.at(-1)?.quintalVisto
   expect(noFim([[naZona, aoLado]], AQUI)).toBe(true)
   expect(quintal(comTerraPintada(naZona, AQUI))).toEqual(quintal(naZona))
+
+  // O chão posto por cima da caverna tem um pedaço com a forma dela: de fora, o que chega é o chão que chegaria sem caverna nenhuma.
+  const comTerra = (map: MapData): MapData => construtorNoMapa(map).faz({ tipo: 'porChao', onde: { como: 'pincel', linha: [AQUI], raio: PERTO * 2 }, material: 'terra', plantas: false })
+  const chaoDela = (map: MapData, em: Ponto): MapData['floor'] => (fio([[comTerra(map), em]]).telas.at(-1)?.floor ?? []).filter((p) => p.id.startsWith('chao-'))
+  const deFora: Ponto = [AQUI[0] + PERTO * 2 + RAIO / 2, AQUI[1]]
+  expect(chaoDela(cidade, deFora)).toHaveLength(1)
+  expect(chaoDela(comCaverna(cidade, AQUI), deFora)).toEqual(chaoDela(cidade, deFora))
+  expect(chaoDela(comCaverna(cidade, AQUI), AQUI).map((p) => p.naCaverna === true)).toEqual([false, true])
 })
