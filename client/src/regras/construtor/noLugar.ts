@@ -15,6 +15,7 @@ import { quintalQueSeVe } from '../cidade/doLugar/queSeVe'
 import { tocou } from '../cidade/doLugar/tocou'
 import { aguaEm } from '../cidade/mar/campo'
 import { cenaDoMapa, comACidade, contaDoGesto } from '../cidade/noMapa'
+import { marDaCosta } from '../cidade/obstaculos'
 import { chaoPequeno, comOChaoDaMao, type FormaDoChao } from './chaoNaMao'
 import type { Cidade } from './cidade'
 import { fazer, naoDa, valorDe } from './fazer'
@@ -23,6 +24,7 @@ import { fazerNaGente } from './gestosDaGente'
 import { copiarTudo, type CopiaComBairro } from './levar'
 import { Recusa } from './mesa'
 import { fazerNoMoinho } from './moinhoNoConstrutor'
+import { atenderNoMuro, type RespostaDoMuro } from './muroNaMao'
 import { ehDoLugar, GRUPO_NO_LUGAR, plantasDoLugar } from './pegarDoLugar'
 import type { Escolhido } from './tipos'
 
@@ -44,8 +46,9 @@ const NADA_EM_VOLTA = 'Esta cidade já está assim.'
 const SUMIU = 'Isto não está mais no mapa.'
 const SEM_CHAO = 'Não há chão seu aqui para tirar.'
 const JA_E_ASSIM = 'O chão aqui já é este.'
-const NA_AGUA = 'Aqui é água, e o chão ficaria embaixo dela. Para criar terra, abra Água e muros e escolha Terra.'
-const METADE_NA_AGUA = 'O pedaço que caiu na água ficou embaixo dela. Para criar terra ali, abra Água e muros e escolha Terra.'
+const [NA_AGUA, METADE_NA_AGUA] = ['Aqui é água, e o chão ficaria embaixo dela.', 'O pedaço que caiu na água ficou embaixo dela.']
+/** Terra só se desenha na cidade com costa; nas outras, quem dá lugar ao chão é a beira da água. */
+const comoAbrirTerra = (map: MapData): string => (marDaCosta(map) === undefined ? 'Para abrir terra ali, escolha a água e puxe a beira dela.' : 'Para criar terra ali, abra Água e muros e escolha Terra.')
 const FEITO: Ficou = { ok: true, valor: [] }
 
 // ---------------------------------------------------------------- o pincel
@@ -165,7 +168,7 @@ function mexerNoChao(c: Cidade, map: MapData, g: Extract<GestoDoConstrutor, { re
     const forma = formaDoChao(g.onde, mancha)
     if (chaoPequeno(forma)) return naoDa(FORMA_PEQUENA)
     if (g.tipo === 'porChao') molhado = naAgua(c, mancha)
-    if (molhado > QUASE_TUDO) return naoDa(NA_AGUA)
+    if (molhado > QUASE_TUDO) return naoDa(`${NA_AGUA} ${comoAbrirTerra(map)}`)
     const { floor, saiu } = comOChaoDaMao(map, forma, g.tipo === 'porChao' ? g.material : null)
     const comChao: MapData = floor === map.floor ? map : { ...map, floor }
     const { cidade } = map
@@ -179,7 +182,20 @@ function mexerNoChao(c: Cidade, map: MapData, g: Extract<GestoDoConstrutor, { re
     depois = comTirado(comChao, cidade === undefined ? undefined : g.plantas ? tirarNaMancha(cidade, mancha, PLANTAS_DO_LUGAR).tirado : queFicam(cidade.tirado, mancha))
     return depois === map && !daMesa ? naoDa(JA_E_ASSIM) : FEITO
   })
-  return { feito, map: feito.ok ? depois : map, ...(feito.ok && molhado > UM_POUCO ? { aviso: METADE_NA_AGUA } : {}) }
+  return { feito, map: feito.ok ? depois : map, ...(feito.ok && molhado > UM_POUCO ? { aviso: `${METADE_NA_AGUA} ${comoAbrirTerra(map)}` } : {}) }
+}
+
+// ---------------------------------------------------------------- o que vai no muro
+
+/** A conta corre no muro de agora, e não no que a tela via quando ele clicou. A passagem é da rua: lá, só a porta sai ou volta. */
+function mexerNoMuro(c: Cidade, map: MapData, { id, pedido }: Extract<GestoDoConstrutor, { readonly tipo: 'mexerNoMuro' }>): FeitoNoLugar {
+  const muro = c.pega('muros', id)
+  // Sem o muro, ou com ele trancado, quem recusa é o `mudarMuro`, com a frase de sempre.
+  const resposta: RespostaDoMuro = muro === null || muro.trancada === true ? { partes: {} } : atenderNoMuro(map, muro, pedido)
+  if ('frase' in resposta) return { feito: naoDa(resposta.frase), map }
+  if ('partes' in resposta) return { feito: fazerGesto(c, { tipo: 'mudarMuro', id, partes: resposta.partes }), map }
+  const walls = 'volta' in resposta ? [...map.walls, resposta.volta] : map.walls.filter((w) => w.id !== resposta.tiraPorta)
+  return { feito: { ok: true, valor: [{ tabela: 'muros', id }] }, map: { ...map, walls } }
 }
 
 // ---------------------------------------------------------------- a porta
@@ -201,6 +217,7 @@ export function fazerNoLugar(c: Cidade, map: MapData, g: GestoDoConstrutor, pran
   const doMoinho = fazerNoMoinho(map, g, prancheta)
   if (doMoinho !== null) return doMoinho
   if (g.tipo === 'porChao' || g.tipo === 'tirarChao') return mexerNoChao(c, map, g)
+  if (g.tipo === 'mexerNoMuro') return mexerNoMuro(c, map, g)
   const noMapa = map.cidade
   const tirado = noMapa?.tirado
   if (g.tipo === 'devolver') {

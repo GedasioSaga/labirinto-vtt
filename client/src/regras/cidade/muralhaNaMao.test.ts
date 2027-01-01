@@ -8,6 +8,7 @@ import { validateTokenMove } from '../../lib/moveValidation'
 import type { MapData } from '../../types/map'
 import { construtorNoMapa, type ConstrutorDeMentira } from '../construtor/cidadeNaMao.testkit'
 import { abrirDoMapa } from '../construtor/combinar'
+import type { GestoDoConstrutor } from '../construtor/gestos'
 import { pecasNoMuro, porNoMuro, tirarDoMuro, type OQueVaiNoMuro, type PecaNoMuro, type RespostaDoMuro } from '../construtor/muroNaMao'
 import { noLugarDoMuro } from '../construtor/noMuro'
 import { ateOFim } from '../construtor/prontas'
@@ -109,6 +110,28 @@ describe('o muro na mão', () => {
     const [dele] = so(andou, 'canhao')
     const semEle = grava(mesa, tirarDoMuro(muroDe(andou), dele))
     expect([canhoes(semEle).length, so(semEle, 'canhao').length]).toEqual([0, 0])
+  })
+
+  it('sem a porta da rua, as torres da passagem saem uma a uma, e o portão posto de novo ali é o da rua', () => {
+    const mesa = murado()
+    const inicio = mesa.map()
+    const { id } = muroDe(inicio)
+    const daRua: Ponto = [70, Y_DA_RUA]
+    const naPassagem = (map: MapData): readonly PecaNoMuro[] => so(map, 'torre').filter((t) => longe([t.x, t.y], daRua) < 5)
+    const porta = so(inicio, 'portao').find((p) => longe([p.x, p.y], daRua) < 1)
+    if (porta === undefined) throw new Error('sem portão na rua')
+    const [torre, outra] = naPassagem(inicio)
+    expect([torre.presa, outra.presa]).toEqual([true, true])
+    const tirar = (peca: PecaNoMuro): GestoDoConstrutor => ({ tipo: 'mexerNoMuro', id, pedido: { faz: 'tirar', peca } })
+    expect(() => mesa.faz(tirar(torre))).toThrow('Tire o portão primeiro.')
+
+    const semPorta = mesa.faz(tirar(porta))
+    expect([so(semPorta, 'portao').length, naPassagem(semPorta).map((t) => t.presa)]).toEqual([1, [false, false]])
+    const semTorre = mesa.faz(tirar(torre))
+    expect([naPassagem(semTorre).length, naPassagem(doArquivo(semTorre)).length, ha(semTorre, 'torre', [outra.x, outra.y])]).toEqual([1, 1, true])
+    // A rua continua ali: pôr o portão de novo devolve a porta dela.
+    const deVolta = mesa.faz({ tipo: 'mexerNoMuro', id, pedido: { faz: 'por', oQue: 'portao', em: daRua, novoId: '' } })
+    expect([so(deVolta, 'portao').length, muroDe(deVolta).portoes ?? []]).toEqual([2, []])
   })
 
   it('a volta aberta deixa passar e fechada segura, e o muro que para na água não barra o rio', () => {

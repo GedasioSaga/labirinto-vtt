@@ -1,11 +1,11 @@
 /**
- * PÔR, LEVAR E TIRAR, UM A UM, O QUE VAI NO MURO: a torre, o portão e o canhão. Daqui sai só o que muda no registro do muro; o gesto que grava é
- * o `mudarMuro` de sempre. Puro: a tela e os testes usam a mesma conta.
+ * PÔR, LEVAR E TIRAR, UM A UM, O QUE VAI NO MURO: a torre, o portão e o canhão. Daqui sai só o que muda no registro do muro. A tela manda a
+ * operação (`mexerNoMuro`), e a conta corre onde o muro está (`noLugar.ts`): dois cliques seguidos valem os dois. Puro.
  */
 import type { MapData, Wall } from '../../types/map'
 import type { LugarNoMuro, MuralhaDoMapa } from '../../types/mapa/cidade'
 import { comprimento, type Ponto } from '../cidade/contas'
-import { andadoAteCadaQuina, andadoNoMuro, torresDaMuralha } from '../cidade/muralha'
+import { andadoAteCadaQuina, andadoNoMuro, RAIO_DO_TORREAO, torresDaMuralha } from '../cidade/muralha'
 import { paredeDoPortao } from '../cidade/portoes'
 import { linhaDaMuralha } from '../cidade/terreno'
 import { ladoDoCanhao, objetoDoCanhao } from './canhoesDoMuro'
@@ -26,6 +26,11 @@ export interface PecaNoMuro {
   /** Foi ele que a pôs. */
   readonly posta: boolean
 }
+/** O que a mão pediu. `peca` = como ela estava na tela: quem faz a acha de novo no muro de agora. */
+export type PedidoNoMuro =
+  | { readonly faz: 'por'; readonly oQue: OQueVaiNoMuro; readonly em: Ponto; readonly novoId: string }
+  | { readonly faz: 'tirar'; readonly peca: PecaNoMuro }
+  | { readonly faz: 'levar'; readonly peca: PecaNoMuro; readonly em: Ponto }
 /** O que fazer com o pedido: mudar o registro, pôr ou tirar a porta do mapa, ou dizer por que não. */
 export type RespostaDoMuro =
   | { readonly partes: Partial<Pick<Muro, 'tiradas' | 'postas' | 'portoes' | 'canhoes'>> }
@@ -40,13 +45,19 @@ const MESMO_LUGAR: Readonly<Record<OQueVaiNoMuro, number>> = { torre: 3, portao:
 const JA_HA: Readonly<Record<OQueVaiNoMuro, string>> = { torre: 'Já há uma torre aqui.', portao: 'Já há um portão aqui.', canhao: 'Já há um canhão aqui.' }
 const FORA_DO_MURO = 'Clique em cima do muro.'
 const NA_AGUA = 'Aqui o muro para na água. Clique onde há pedra.'
-const TORRE_DO_PORTAO = 'Esta torre segura o portão. Tire o portão, e ela sai com ele.'
+const TORRE_DO_PORTAO = 'Esta torre segura o portão. Tire o portão primeiro.'
 const PORTAO_DA_RUA = 'Este portão é da rua que passa aqui. Puxe a rua, e ele vai junto.'
+const NA_PASSAGEM = 'A torre não cabe na passagem. Escolha um lugar ao lado dela.'
+const SAIU = 'Isto não está mais no muro.'
+/** A torre calculada de novo pode andar um fio; mais que isto, em casas, é outra. */
+const A_MESMA = 1
 
 type Mapa = Pick<MapData, 'cidade' | 'grid' | 'props' | 'walls'>
 const muralhaDe = ({ cidade }: Mapa, { id }: Muro): MuralhaDoMapa | undefined => cidade?.muralhas?.find((m) => m.id === id)
 const gradeDe = ({ cidade, grid }: Mapa): number => cidade?.grade ?? grid
 const longe = ([x, y]: Ponto, [a, b]: Ponto): number => comprimento(x - a, y - b)
+/** O vão do portão, com as torres que o apertam. */
+const naPassagem = ([, x, y, , vao]: MuralhaDoMapa['portoes'][number], em: Ponto): boolean => longe([x, y], em) < vao / 2 + RAIO_DO_TORREAO
 /** O que está no muro agora, na ordem em que a mão pega: o canhão por cima do portão, e ele por cima da torre. */
 export function pecasNoMuro(map: Mapa, muro: Muro): readonly PecaNoMuro[] {
   const m = muralhaDe(map, muro)
@@ -56,13 +67,15 @@ export function pecasNoMuro(map: Mapa, muro: Muro): readonly PecaNoMuro[] {
   const portas = new Set(m.portoes.map(([id]) => id))
   const vivas = new Set(map.walls.flatMap(({ id }) => (portas.has(id) ? [id] : [])))
   const posto = (x: number, y: number): boolean => (muro.portoes ?? []).some((l) => longe(noLugarDoMuro(muro, l).em, [x, y]) < 1)
+  // Sem a porta, a passagem da rua continua ali, e as torres dela já não seguram nada: saem uma a uma.
+  const seguraPorta = (x: number, y: number): boolean => m.portoes.some((p) => vivas.has(p[0]) && naPassagem(p, [x, y]))
   return [
     ...(muro.canhoes ?? []).flatMap((canhao): PecaNoMuro[] => {
       const prop = objetoDoCanhao(map, muro, canhao, grade)
       return prop === null ? [] : [{ oQue: 'canhao', id: prop.id, x: prop.x / grade, y: prop.y / grade, lugar: canhao.em, presa: false, posta: true }]
     }),
     ...m.portoes.filter(([id]) => vivas.has(id)).map(([id, x, y]): PecaNoMuro => ({ oQue: 'portao', id, x, y, lugar: naPedra(x, y), presa: !posto(x, y), posta: posto(x, y) })),
-    ...torresDaMuralha(m).map(({ x, y, de }): PecaNoMuro => ({ oQue: 'torre', x, y, lugar: naPedra(x, y), presa: de === 'portao', posta: de === 'mao' })),
+    ...torresDaMuralha(m).map(({ x, y, de }): PecaNoMuro => ({ oQue: 'torre', x, y, lugar: naPedra(x, y), presa: de === 'portao' && seguraPorta(x, y), posta: de === 'mao' })),
   ]
 }
 
@@ -84,7 +97,8 @@ export function porNoMuro(map: Mapa, muro: Muro, oQue: OQueVaiNoMuro, clique: Po
   const tiradas = muro.tiradas ?? []
   const ficam = tiradas.filter((l) => longe(noLugarDoMuro(muro, l).em, em) >= MESMO_LUGAR.torre)
   // No lugar de uma que ele tirou, volta a da conta.
-  return ficam.length < tiradas.length ? { partes: { tiradas: ficam } } : { partes: { postas: [...(muro.postas ?? []), lugar] } }
+  if (ficam.length < tiradas.length) return { partes: { tiradas: ficam } }
+  return m?.portoes.some((p) => naPassagem(p, em)) === true ? { frase: NA_PASSAGEM } : { partes: { postas: [...(muro.postas ?? []), lugar] } }
 }
 
 /** A lista sem o lugar mais perto deste. */
@@ -109,5 +123,15 @@ export function levarNoMuro(map: Mapa, muro: Muro, peca: PecaNoMuro, para: Ponto
   if (pecasNoMuro(map, muro).some((p) => p.oQue === peca.oQue && (p.x !== peca.x || p.y !== peca.y) && longe([p.x, p.y], em) < MESMO_LUGAR[peca.oQue])) return { frase: JA_HA[peca.oQue] }
   if (peca.oQue === 'canhao') return { partes: { canhoes: (muro.canhoes ?? []).map((c) => (c.peca === peca.id ? { ...c, em: lugar, lado: ladoDoCanhao(muro, lugar, para) } : c)) } }
   if (peca.oQue === 'portao') return { partes: { portoes: [...semO(muro, muro.portoes, peca), lugar] } }
+  if (muralhaDe(map, muro)?.portoes.some((p) => naPassagem(p, em)) === true) return { frase: NA_PASSAGEM }
   return { partes: peca.posta ? { postas: [...semO(muro, muro.postas, peca), lugar] } : { tiradas: [...(muro.tiradas ?? []), peca.lugar], postas: [...(muro.postas ?? []), lugar] } }
+}
+
+/** O pedido da mão, em cima do muro como ele está agora. */
+export function atenderNoMuro(map: Mapa, muro: Muro, pedido: PedidoNoMuro): RespostaDoMuro {
+  if (pedido.faz === 'por') return porNoMuro(map, muro, pedido.oQue, pedido.em, pedido.novoId)
+  const { oQue, id, x, y } = pedido.peca
+  const peca = pecasNoMuro(map, muro).find((p) => p.oQue === oQue && (id === undefined ? longe([p.x, p.y], [x, y]) < A_MESMA : p.id === id))
+  if (peca === undefined) return { frase: SAIU }
+  return pedido.faz === 'tirar' ? tirarDoMuro(muro, peca) : levarNoMuro(map, muro, peca, pedido.em)
 }

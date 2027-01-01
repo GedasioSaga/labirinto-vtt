@@ -18,7 +18,7 @@ export const LIMITES_DA_MURALHA: Readonly<Record<keyof MedidasDaMuralha, readonl
 export type TracoDaMuralha = Pick<MuralhaDoMapa, 'p' | 'fechada' | 'tiradas' | 'postas' | 'portoesPostos' | 'naAgua'> & MedidasDaMuralha
 
 /** As duas torres que apertam o portão. */
-const RAIO_DO_TORREAO = 1.5
+export const RAIO_DO_TORREAO = 1.5
 const MENOR_TORRE = 1.8
 /** Do vão do portão até onde outra torre já não cabe. */
 const PERTO_DO_PORTAO = RAIO_DO_TORREAO * 2.6
@@ -196,13 +196,15 @@ interface ContaDasTorres {
   readonly em: (s: number) => Ponto
   readonly raio: number
 }
+/** A torre da passagem só sai com a marca em cima dela: a marca de uma vizinha não a leva. Em casas. */
+const EM_CIMA_DELA = 1
 /** Sem as que o mestre tirou e com as que ele pôs. A marca tira a torre da conta mais perto dela: mudar a distância entre as torres não traz a tirada de volta. */
 function comAsTorresDaMao(torres: readonly TorreDaMuralha[], { tiradas = [], postas = [], cadaTorre }: TracoDaMuralha, ate: readonly number[], { distancia, noPortao, naAgua, em, raio }: ContaDasTorres): readonly TorreDaMuralha[] {
   if (tiradas.length + postas.length === 0) return torres
   const sairam = new Set<TorreDaMuralha>()
   for (const lugar of tiradas) {
     const s = andadoNoMuro(ate, lugar)
-    const dela = torres.filter((t) => t.de === 'conta' && !sairam.has(t) && distancia(t.s, s) <= cadaTorre / 2 + 1).sort((a, b) => distancia(a.s, s) - distancia(b.s, s))[0]
+    const dela = torres.filter((t) => !sairam.has(t) && distancia(t.s, s) <= (t.de === 'conta' ? cadaTorre / 2 + 1 : EM_CIMA_DELA)).sort((a, b) => distancia(a.s, s) - distancia(b.s, s))[0]
     if (dela !== undefined) sairam.add(dela)
   }
   const ficam = torres.filter((t) => !sairam.has(t))

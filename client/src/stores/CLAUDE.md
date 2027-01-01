@@ -258,7 +258,7 @@ O estado vivo do app do mestre, em stores zustand.
   | Pôr terra, areia, pedra ou grama; tirar o chão dele | `porChao`, `tirarChao`. Terra no mar e água com mar são da conta da costa (`fazerNaCidade`, `puxarABeira`); água sem mar é um lago (`desenharAgua`) |
   | Rio, lago e canal; cais, píer e quebra-mar; muralha | `desenharAgua`, `mudarAgua`; `porObra`, `mudarObra`; `porMuro`, `mudarMuro`; os pontos, por `puxarPonto`, `porPonto` e `tirarPonto` com a tabela. Trancar é `mudar…` com `trancada` |
   | Puxar a praia; levar, girar e apagar a ilha | `construtor/costaNaMao.ts`: vira `puxarABeira`, `moverIlha` ou `apagarIlha` da outra ferramenta (`fazerNaCidade`) |
-  | Torre, portão e canhão no muro, um a um | `construtor/muroNaTela.ts` (regra em `regras/construtor/muroNaMao.ts`) |
+  | Torre, portão e canhão no muro, um a um | `construtor/muroNaTela.ts` manda `mexerNoMuro` com a operação, e nunca a lista pronta: dois cliques seguidos valem os dois (regra em `regras/construtor/muroNaMao.ts`, feita no worker por `noLugar.ts`) |
   | Abrir o Construtor com a peça da Seta escolhida | `abrirNoConstrutor` (`construtor/abrirNoConstrutor.ts`) |
   | Moinho: pôr, mover, girar, tamanho, parar, copiar, apagar | `porPeca` com `moinho`; `mudarMoinho`; os de qualquer peça com `idDoMoinho(n)` (`regras/construtor/pegarDoLugar.ts`) |
 

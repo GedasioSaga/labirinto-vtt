@@ -6,6 +6,7 @@ import type { Ponto } from '../../regras/cidade/contas'
 import { useMapStore } from '../mapStore'
 import { useConstrutorStore } from './construtorStore'
 import { dadosDoConstrutor, fazerNoConstrutor } from './fazerNoConstrutor'
+import { porAqui } from './muroNaTela'
 
 const fio = vi.hoisted(() => ({ pedidos: [] as unknown[], voltar: (_volta: unknown): void => undefined })) // as unknown[]: a lista nasce vazia, e quem lê confere
 vi.mock('../cidade/fioDaConta', () => ({
@@ -86,6 +87,22 @@ it('outra ferramenta mexeu no meio da conta: o gesto se refaz em cima do mapa de
   expect(depois.walls.some((w) => w.id === 'dele')).toBe(true)
   expect(dadosDoConstrutor(depois)?.tabelas.areas.length).toBe(1)
   expect(useConstrutorStore.getState().selecao.itens).toEqual([{ tabela: 'areas', id: dadosDoConstrutor(depois)?.tabelas.areas[0].id }])
+})
+
+it('dois cliques seguidos no muro, antes de o primeiro chegar ao mapa, deixam dois canhões, e cada um é um Ctrl+Z', () => {
+  fazerNoConstrutor({ tipo: 'porMuro', linha: [[10, 20], [80, 20]] })
+  atravessar(atender(daVez()))
+  const canhoes = (): readonly string[] => dadosDoConstrutor(useMapStore.getState().map)?.tabelas.muros[0]?.canhoes?.map(({ peca }) => peca) ?? []
+  const muro = dadosDoConstrutor(useMapStore.getState().map)?.tabelas.muros[0]
+  if (muro === undefined) throw new Error('sem muro')
+  porAqui(muro, 'canhao', [30, 20])
+  porAqui(muro, 'canhao', [60, 20])
+  const naFila = [daVez(), daVez()]
+  for (const pedido of naFila) atravessar(atender(pedido))
+  expect(canhoes()).toHaveLength(2)
+  expect(useMapStore.getState().map.props.map(({ id }) => id)).toEqual(canhoes())
+  useMapStore.getState().undo()
+  expect([canhoes().length, useMapStore.getState().map.props.length]).toEqual([1, 1])
 })
 
 it('trancar várias casas é um passo só do desfazer, e a beira arredondada muda a forma do bairro', () => {
