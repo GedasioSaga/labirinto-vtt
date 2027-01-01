@@ -3,12 +3,14 @@
  * e só de novo quando algo do mapa que o segura muda; a água, o morro e a caverna são lidos só nas casas da sombra. A ficha e o pino não seguram
  * nada, porque saem andando. Pura.
  */
+import { larguraDoRio } from '../../lib/agua/dados'
+import { curvaGuardada, pontosDoFio } from '../../lib/agua/forma'
 import { aguaNoPiso } from '../../lib/agua/regra'
 import { caixaDaPeca } from '../../lib/foraDoMapa/caixas'
 import { MAP_SIDE_MAX } from '../../lib/mapFactory'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { curvaDoTrilho } from '../../lib/trilhosNaSelecao'
-import type { MapData, RegionPoint } from '../../types/map'
+import type { Agua, MapData, RegionPoint } from '../../types/map'
 import type { EntradaDoLugar, TamanhoDoLugar } from '../../types/mapa/lugares'
 import { CELULAS, celulaEm, ehAberta, lerBlocos } from '../caverna/malha'
 import { cavernaDoPiso } from '../caverna/noMapa'
@@ -24,6 +26,7 @@ import { contador, ocupacaoDoMapa } from './terrenoLivre'
 import { lugaresVivos } from './vivos'
 
 const TEM_AGUA = 'Tem água aqui.'
+const TEM_LAVA = 'Tem lava aqui.'
 const NO_MORRO = 'Passa na beira de um morro.'
 const NA_CAVERNA = 'Tem uma caverna aqui.'
 const MAR_NO_SECO = 'O mar da praia tem de cair na água. Gire com R ou chegue mais perto.'
@@ -35,6 +38,9 @@ const SO_ENCOSTA = 0.05
 const MEIA_PAREDE = 0.25
 /** O passo de um traço, em casas. */
 const PASSO = 0.5
+
+/** A lava e a água escondida dos jogadores não entram na conta de quem anda (`aguaNoPiso`), mas são coisas do mestre no terreno. */
+const foraDaContaDoPasso = ({ liquido, secret }: Agua): boolean => liquido === 'lava' || secret === true
 
 /** O que só se lê onde a sombra passa, por andar. */
 interface Leituras {
@@ -103,6 +109,11 @@ function pintarOAndar(map: MapData, piso: number, { colunas, linhas, quem }: Pic
   for (const { shape, op, noFundo } of daqui(map.floor)) {
     if (op === 'add' && noFundo !== true && shape.kind === 'corridor') faixa(shape.points, Math.max(...shape.points.map((p) => p.width)) / 2 / grid, map.cidade === undefined ? 'Passa um caminho aqui.' : 'Passa uma rua aqui.')
   }
+  for (const a of daqui(map.aguas).filter(foraDaContaDoPasso)) {
+    const [pontos, frase] = [pontosDoFio(curvaGuardada(a, grid)), a.liquido === 'lava' ? TEM_LAVA : TEM_AGUA]
+    if (a.tipo === 'rio') faixa(pontos, larguraDoRio(a) / 2, frase)
+    else contorno(pontos, frase)
+  }
   for (const a of daqui(map.abismos)) contorno(a.pontos, 'Tem um buraco aqui.')
   for (const t of daqui(map.trilhos)) faixa(curvaDoTrilho(t, grid), t.bitola / 2 + MEIA_PAREDE, 'Passa um trilho aqui.')
   for (const c of daqui(map.carimbos)) daPeca(caixaDaPeca('carimbo', c, grid), 'Tem árvore ou pedra aqui.')
@@ -136,7 +147,7 @@ function lerOAndar(map: MapData, piso: number, colunas: number, casas: number): 
   const caverna = cavernaDoPiso(map, piso)
   const blocos = caverna === undefined ? null : lerBlocos(caverna.blocos)
   return {
-    molha: molha === null ? null : { le: guardada(casas, (q) => molha(meio(q))), fundo: !(map.aguas ?? []).some((a) => pisoDe(a) === piso) },
+    molha: molha === null ? null : { le: guardada(casas, (q) => molha(meio(q))), fundo: !(map.aguas ?? []).some((a) => pisoDe(a) === piso && !foraDaContaDoPasso(a)) },
     altura: map.alturas === undefined ? null : guardada(casas, (q) => alturaNoPonto(map, meio(q), piso)),
     cavada: caverna === undefined || blocos === null ? null : guardada(casas, (q) => {
       const { x, y } = meio(q)
@@ -146,16 +157,17 @@ function lerOAndar(map: MapData, piso: number, colunas: number, casas: number): 
 }
 
 /** Tudo o que segura o terreno. A ficha que anda e a luz que pisca não estão aqui: com elas o terreno é o mesmo. */
-const oQueSegura = (m: MapData): readonly unknown[] => [
+export const oQueSegura = (m: MapData): readonly unknown[] => [
   m.width, m.height, m.grid, m.walls, m.regions, m.props, m.drawings, m.stairs, m.lines, m.floor, m.carimbos, m.aguas, m.trilhos, m.abismos, m.barranco, m.penhascos, m.cavernas, m.alturas, m.cidade,
   m.lugares, m.basesDaMarinha, m.megaestruturas, m.ladoDeFora,
 ]
+export const mesmasListas = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((v, i) => v === b[i])
 let ultimo: { readonly segura: readonly unknown[]; readonly terreno: TerrenoDaSombra } | null = null
 
 /** O terreno dos andares dados. O mesmo mapa, com a ficha em outro canto, devolve o mesmo terreno. */
 export function prepararTerreno(map: MapData, pisos: readonly number[]): TerrenoDaSombra {
   const segura = [...pisos, ...oQueSegura(map)]
-  if (ultimo !== null && ultimo.segura.length === segura.length && ultimo.segura.every((v, i) => v === segura[i])) return ultimo.terreno
+  if (ultimo !== null && mesmasListas(ultimo.segura, segura)) return ultimo.terreno
   const [colunas, linhas] = [Math.ceil(map.width), Math.ceil(map.height)]
   const quem = new Uint16Array(colunas * linhas)
   const motivos: string[] = ['']

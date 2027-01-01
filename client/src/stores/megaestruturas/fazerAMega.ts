@@ -16,10 +16,10 @@ import { ENTRADAS_DO_LUGAR } from '../../types/mapa/lugares'
 import type { EscolhasDaMega } from '../../types/mapa/megaestruturas'
 import { useAdventureStore } from '../adventureStore'
 import { useFerramentaDasMegas } from '../ferramentaDasMegas'
+import { criarPegada } from '../lugares/naMaoComConta'
 import type { MegaFeita, RecusaDaMega } from '../mapa/fatiaDasMegas'
 import { levarAoFim, umQuadro } from '../mapa/levasNaTela'
 import { useMapStore } from '../mapStore'
-import { useSombraDoLugar, type LugarNaMao } from '../sombraDoLugarStore'
 
 let worker: Worker | null = null
 let semWorker = typeof Worker === 'undefined'
@@ -106,34 +106,22 @@ export const porAMega = (escolhas: EscolhasDaMega, onde: OndeCai, nome: string):
 export const refazerAMega = (id: string, escolhas: EscolhasDaMega, nome?: string): Promise<VoltaDoPedidoDaMega> =>
   naMesmaCena(escolhas, (planta) => useMapStore.getState().refazerMega(id, escolhas, planta, nome, true))
 
-/** O tamanho, a porta e os andares do que as escolhas vão levantar. A cidade que anda é só o veículo, e a marca dela é a frente, que começa à direita. */
-async function sombraDaMega(escolhas: EscolhasDaMega): Promise<Pick<LugarNaMao, 'lados' | 'porta' | 'desniveis'>> {
-  const { tipo, tamanho, entrada } = escolhas
-  if (tipo === 'cidadeQueAnda') {
-    const [largura, altura] = LADOS_DO_VEICULO[tamanho]
-    return { lados: ladosVirados({ largura, altura }, entrada), porta: { lado: ENTRADAS_DO_LUGAR[(entrada + 3) % ENTRADAS_DO_LUGAR.length], nome: 'frente' }, desniveis: [0] }
-  }
-  const planta = await planejar(escolhas)
-  return { lados: ladosVirados(planta, entrada), porta: { lado: entrada, nome: 'entrada' }, desniveis: [0, ...(planta.andares ?? []).map((a) => a.desnivel)] }
-}
-
-/** A megaestrutura das escolhas da tela vai para a mão; `por` a põe onde ele clicar. */
-export async function pegarAMega(por: LugarNaMao['por']): Promise<void> {
-  const { escolhas, nome, mudar } = useFerramentaDasMegas.getState()
-  const { map: { id: cena }, activeTool } = useMapStore.getState()
-  const jaNaMao = useSombraDoLugar.getState().naMao?.dono === 'mega'
-  const sombra = await sombraDaMega(escolhas)
-  const agora = useMapStore.getState()
-  // No meio da conta ele desistiu, trocou de cena ou mudou outra escolha: a sombra de agora é outra.
-  if (useFerramentaDasMegas.getState().escolhas !== escolhas || agora.map.id !== cena || agora.activeTool !== activeTool || (jaNaMao && useSombraDoLugar.getState().naMao?.dono !== 'mega')) return
-  useSombraDoLugar.getState().pegar({
-    dono: 'mega', nome: nome.trim() === '' ? nomeDaMega(escolhas) : nome.trim(), ...sombra, por,
-    girar: () => mudar({ entrada: ENTRADAS_DO_LUGAR[(escolhas.entrada + 1) % ENTRADAS_DO_LUGAR.length] }),
-  })
-}
-
-// Mudar uma escolha com ela na mão muda a sombra.
-useFerramentaDasMegas.subscribe((agora, antes) => {
-  const { naMao } = useSombraDoLugar.getState()
-  if (agora.escolhas !== antes.escolhas && naMao?.dono === 'mega') void pegarAMega(naMao.por)
+/** A megaestrutura das escolhas da tela vai para a mão; o que se passa aqui a põe onde ele clicar. A cidade que anda é só o veículo, e a marca dela é a frente, que começa à direita. */
+export const pegarAMega = criarPegada({
+  dono: 'mega',
+  ferramenta: useFerramentaDasMegas,
+  medir: async (escolhas: EscolhasDaMega) => {
+    if (escolhas.tipo === 'cidadeQueAnda') {
+      const [largura, altura] = LADOS_DO_VEICULO[escolhas.tamanho]
+      return { largura, altura, desniveis: [0] }
+    }
+    const { largura, altura, andares = [] } = await planejar(escolhas)
+    return { largura, altura, desniveis: [0, ...andares.map((a) => a.desnivel)] }
+  },
+  sombraDe: ({ tipo, entrada }, { desniveis, ...medidas }) => ({
+    lados: ladosVirados(medidas, entrada), desniveis,
+    porta: tipo === 'cidadeQueAnda' ? { lado: ENTRADAS_DO_LUGAR[(entrada + 3) % ENTRADAS_DO_LUGAR.length], nome: 'frente' } : { lado: entrada, nome: 'entrada' },
+  }),
+  nomeDe: nomeDaMega,
+  virarPara: (entrada) => useFerramentaDasMegas.getState().mudar({ entrada }),
 })

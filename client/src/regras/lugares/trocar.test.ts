@@ -1,9 +1,13 @@
-/** Mudar a cor e a gente de um lugar já posto, sem refazer: o que o mestre mexeu fica. E a conta das peças mexidas, que o aviso de refazer mostra. */
+/**
+ * Mudar a cor e a gente de um lugar já posto, sem refazer: o que o mestre mexeu fica. E a conta que o aviso de refazer mostra: as peças mexidas e o que
+ * o mestre prendeu a elas.
+ */
 import { describe, expect, it } from 'vitest'
+import { buildPin } from '../../lib/fabricaDoMapa/pinos'
 import { createEmptyMap } from '../../lib/mapFactory'
 import type { MapData } from '../../types/map'
 import { TIPOS_DE_LUGAR, type EscolhasDoLugar, type LugarNoMapa } from '../../types/mapa/lugares'
-import { comOLugar, pecasMexidas } from './montar'
+import { comOLugar, pecasMexidas, refeito } from './montar'
 import { trocado } from './trocar'
 
 const NO_CANTO = [20, 20] as const // as const: o canto é um par
@@ -51,5 +55,36 @@ describe('mudar um lugar depois de pronto', () => {
     for (const [i, prop] of objetosDele(feito.map)) if (i !== quePuxou) expect(prop).toEqual(deUmNovo.get(i))
     expect(feito.map.gente?.length).toBe(novo.map.gente?.length)
     expect(feito.map.gente?.map((a) => a.quantidade)).toEqual(novo.map.gente?.map((a) => a.quantidade))
+  })
+
+  it('o que o mestre pôs numa Sala do lugar continua nela enquanto a planta é a mesma, e entra na conta quando se perde', () => {
+    let n = 0
+    const novoId = (): string => `p${(n += 1)}`
+    const posto = comOLugar(createEmptyMap('m', 'm', 160, 160, 64), 0, { tipo: 'museu', tamanho: 'grande', cor: 'vinho', entrada: 0, gente: 'media', semente: 7 }, { em: NO_CANTO }, novoId)
+    if (posto === null) throw new Error('o museu não coube')
+    const { lugar } = posto
+    const porta = posto.map.walls.find((w) => w.door !== null && w.regionId !== undefined)
+    const sala = porta?.regionId ?? ''
+    const map: MapData = {
+      ...posto.map,
+      gente: [...(posto.map.gente ?? []), { id: 'gente-dele', sala, quantidade: 3 }], gatilhos: [{ id: 'gatilho-dele', kind: 'alarme', regionId: sala, revealed: false }],
+      hazards: [{ id: 'fumaca-dele', kind: 'fumaca', roomIds: [sala] }], perigos: [{ id: 'fogo-dele', tipo: 'fogo', salas: [sala] }],
+      pins: [{ ...buildPin('alavanca-dele', { x: 100, y: 100 }, 'alavanca'), portaLigada: porta?.id }],
+    }
+    // A alavanca é da porta, e a porta nasce outra; o resto é da Sala.
+    expect([{ entrada: 1 as const }, { hora: 'noite' as const }, {}, { tamanho: 'pequeno' as const }, { semente: 8 }, undefined].map((muda) => pecasMexidas(map, lugar, false, muda))).toEqual([1, 1, 1, 5, 5, 5]) // as const: valores das listas do tipo
+
+    const salasDe = (m: MapData): string[] => doLugar(m).pecas.filter((p) => p.tipo === 'sala').map((p) => p.id)
+    const virado = refeito(map, lugar.id, { entrada: 1 }, novoId)?.map ?? expect.fail('não virou')
+    expect(salasDe(virado)).toEqual(salasDe(map))
+    expect(virado.regions.map((r) => r.id)).toEqual(salasDe(map))
+    expect(virado.regions[0].points).not.toEqual(map.regions[0].points)
+    expect(virado.walls.filter((w) => w.regionId === sala).length).toBe(map.walls.filter((w) => w.regionId === sala).length)
+    expect([virado.gente?.length, virado.gente?.find((a) => a.id === 'gente-dele'), virado.gatilhos, virado.hazards, virado.perigos]).toEqual([map.gente?.length, { id: 'gente-dele', sala, quantidade: 3 }, map.gatilhos, map.hazards, map.perigos])
+    expect(virado.gente?.every((a) => a.mancha !== undefined || virado.regions.some((r) => r.id === a.sala))).toBe(true)
+    expect(pecasMexidas({ ...virado, pins: [] }, doLugar(virado)), 'só o que está na Sala').toBe(4)
+
+    const menor = refeito(map, lugar.id, { tamanho: 'pequeno' }, novoId)?.map ?? expect.fail('não diminuiu')
+    expect([menor.gatilhos, menor.gente?.some((a) => a.id === 'gente-dele'), salasDe(menor).some((id) => salasDe(map).includes(id))], 'outra planta, outras Salas').toEqual([undefined, false, false])
   })
 })

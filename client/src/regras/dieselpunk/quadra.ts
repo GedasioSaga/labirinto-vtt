@@ -7,9 +7,9 @@ import { buildFormaLivre } from '../../lib/floorTool'
 import { MATERIAIS } from '../../texturas/meioTermo/materiais'
 import type { FloorPiece, FloorShape, MapData, Prop, TipoMobilia } from '../../types/map'
 import type { EscolhasDoLugar } from '../../types/mapa/lugares'
-import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
+import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type DeAntesDaCena, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
 import { LADOS_DA_CENA } from '../cenaPronta/lados'
-import { comOLugar } from '../lugares/montar'
+import { comOLugar, O_TREM_NAO_COUBE } from '../lugares/montar'
 import type { PlantaDoLugar } from '../lugares/planta'
 import { ligacoesDaPlanta } from './extras'
 
@@ -115,19 +115,19 @@ const naHora = (prop: Prop, hora: HoraDaCena): Prop => {
   return SO_DE_NOITE.has(prop.mobilia) ? { ...prop, efeitos: { ...prop.efeitos, janela: { desligado: true } } } : prop
 }
 
-/** O mapa com a quadra por cima, no andar dado, com o canto em `canto` (em casas). */
-export function comAQuadra(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string, canto: Ponto = [0, 0]): CenaFeita {
+/** O mapa com a quadra por cima, no andar dado, com o canto em `canto` (em casas). `linhas` = as da quadra que esta refaz. */
+export function comAQuadra(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string, canto: Ponto = [0, 0], { linhas }: DeAntesDaCena = {}): CenaFeita {
   const { grid } = map
   const [cx, cy] = canto
   const doPiso = piso === 0 ? {} : { piso }
   const floor = CHAOS.flatMap(({ forma, material, borda }): FloorPiece[] => (forma === null ? [] : [{ id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid, canto), ...doPiso, material, ...(borda === undefined ? {} : { borda }) }]))
   const props = OBJETOS.map((o): Prop => ({ ...naHora(objetoNoMapa(o, grid, piso, novoId, canto), hora), ...PINTURA[o.tipo] }))
   const comRuas: MapData = { ...map, width: Math.max(map.width, cx + LARGURA_DA_QUADRA), height: Math.max(map.height, cy + ALTURA_DA_QUADRA), floor: [...map.floor, ...floor], props: [...map.props, ...props] }
-  const { trilhos, trens } = ligacoesDaPlanta(comRuas, A_LINHA, { piso, no: ([x, y]) => ({ x: (cx + x) * grid, y: (cy + y) * grid }), novoId })
+  const { trilhos, trens } = ligacoesDaPlanta(comRuas, A_LINHA, { piso, no: ([x, y]) => ({ x: (cx + x) * grid, y: (cy + y) * grid }), novoId, ...(linhas === undefined ? {} : { linhas }) })
   const comTrem: MapData = { ...comRuas, trilhos: [...(map.trilhos ?? []), ...trilhos], ...(trens.length === 0 ? {} : { trens: [...(map.trens ?? []), ...trens] }) }
   const comLugares = LUGARES.reduce((m, { escolhas, em, nome }) => comOLugar(m, piso, { ...escolhas, hora }, { em: [cx + em[0], cy + em[1]] }, novoId, { nome })?.map ?? m, comTrem)
   const semFumaca = map.ambiente?.fumaca === undefined
   const comAr: MapData = semFumaca ? { ...comLugares, ambiente: { ...map.ambiente, fumaca: FUMACA_NO_AR } } : comLugares
   const feita = comFundoEHora(comAr, hora, FUNDO[hora], 'Nesta cena só se anda e se vê no Chão. Para os jogadores verem a cidade em volta, deixe "Fora do Chão" livre na página Cena.')
-  return semFumaca ? feita : { ...feita, avisos: [...feita.avisos, 'A cena já tinha a fumaça do Ambiente, e ela ficou.'] }
+  return { ...feita, avisos: [...feita.avisos, ...(semFumaca ? [] : ['A cena já tinha a fumaça do Ambiente, e ela ficou.']), ...(trens.length === 0 ? [O_TREM_NAO_COUBE] : [])] }
 }

@@ -53,6 +53,14 @@ export function objetoNoMapa({ tipo, em: [x, y], giro, versao, vezes: [largo, al
   }
 }
 
+/** O que a cena refeita guarda da que estava ali, e até onde ela vai. */
+export interface DeAntesDaCena {
+  /** Até onde vai o mar de quem tem um, em casas. Ausente = até a borda do mapa. */
+  readonly fimDoMar?: Ponto
+  /** Os ids das linhas de trem, na ordem da cena: o trem e a estação que o mestre pôs nelas continuam ali. */
+  readonly linhas?: readonly string[]
+}
+
 export interface CenaFeita {
   readonly map: MapData
   /** O que a cena já tinha e ficou como estava. */

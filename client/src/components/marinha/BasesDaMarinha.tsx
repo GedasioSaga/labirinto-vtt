@@ -80,10 +80,10 @@ export function BasesDaMarinha() {
     setPerguntando(null)
     void fazer(() => refazerABase(id, escolhas, nome), (base) => `${base.nome} refeita com as escolhas novas.`)
   }
-  /** Põe a das escolhas de agora: com a sombra na mão ele ainda pode mudá-las. */
-  function por(onde: PontoDoMapa | CantoDoMapa): void {
-    const { escolhas: deAgora, nome: doNome } = useFerramentaDaMarinha.getState()
-    void fazer(() => porABase(deAgora, onde, doNome), (base) => `${base.nome} no mapa. Ctrl+Z tira tudo.`)
+  /** Com a sombra na mão, põe a que está desenhada: `estas` são as escolhas dela. */
+  function por(onde: PontoDoMapa | CantoDoMapa, estas = escolhas): void {
+    const { nome: doNome } = useFerramentaDaMarinha.getState()
+    void fazer(() => porABase(estas, onde, doNome), (base) => `${base.nome} no mapa. Ctrl+Z tira tudo.`)
   }
   function refazerADaVez(): void {
     if (daVez === undefined) return

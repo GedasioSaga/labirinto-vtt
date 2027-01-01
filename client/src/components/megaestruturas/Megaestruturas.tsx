@@ -96,11 +96,11 @@ export function Megaestruturas() {
     largarAMega()
   }
 
-  async function porCidade(onde: PontoDoMapa | CantoDoMapa): Promise<void> {
-    const { escolhas: deAgora, nome: doNome } = useFerramentaDasMegas.getState()
+  async function porCidade(onde: PontoDoMapa | CantoDoMapa, estas: EscolhasDaMega): Promise<void> {
+    const { nome: doNome } = useFerramentaDasMegas.getState()
     setFazendo(true)
     setRecado('Levantando…')
-    const volta = await porACidade(deAgora, onde, doNome)
+    const volta = await porACidade(estas, onde, doNome)
     setFazendo(false)
     setRecado(contarACidade(volta))
     if (typeof volta !== 'string') largarAMega()
@@ -110,11 +110,11 @@ export function Megaestruturas() {
     setPerguntando(null)
     void fazer(() => refazerAMega(id, escolhas, nome), (mega) => `${mega.nome} refeita com as escolhas novas.`)
   }
-  /** Põe a das escolhas de agora: com a sombra na mão ele ainda pode mudá-las. */
-  function por(onde: PontoDoMapa | CantoDoMapa): void {
-    const { escolhas: deAgora, nome: doNome } = useFerramentaDasMegas.getState()
-    if (deAgora.tipo === 'cidadeQueAnda') void porCidade(onde)
-    else void fazer(() => porAMega(deAgora, onde, doNome), (mega) => `${mega.nome} no mapa. Ctrl+Z tira tudo.`)
+  /** Com a sombra na mão, põe a que está desenhada: `estas` são as escolhas dela. */
+  function por(onde: PontoDoMapa | CantoDoMapa, estas = escolhas): void {
+    const { nome: doNome } = useFerramentaDasMegas.getState()
+    if (estas.tipo === 'cidadeQueAnda') void porCidade(onde, estas)
+    else void fazer(() => porAMega(estas, onde, doNome), (mega) => `${mega.nome} no mapa. Ctrl+Z tira tudo.`)
   }
   function refazerADaVez(): void {
     if (daVez === undefined) return

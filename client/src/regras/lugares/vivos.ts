@@ -21,6 +21,12 @@ export function lugaresVivos(map: MapData): readonly LugarNoMapa[] | undefined {
   return lista
 }
 
+/** Os lugares que nasceram nesta cena pronta e ainda são dela, na ordem da lista do mapa. */
+export function lugaresDeDentro({ lugares }: Pick<MapData, 'lugares'>, { dentro }: LugarNoMapa): LugarNoMapa[] {
+  const ids = new Set(dentro)
+  return (lugares ?? []).filter((l) => ids.has(l.id))
+}
+
 /** O nome que o mestre pode mudar: o da placa, ou o que a cena pronta guarda. `null` = a placa não está mais no mapa. */
 export const nomeEscrito = (map: Pick<MapData, 'props'>, { tipo, placa, nome }: Pick<LugarNoMapa, 'tipo' | 'placa' | 'nome'>): string | null => {
   if (ehCena(tipo)) return nome ?? ''

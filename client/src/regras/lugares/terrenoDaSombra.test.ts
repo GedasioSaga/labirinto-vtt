@@ -1,7 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { criarMovel } from '../../lib/mobilia'
+import { useFerramentaDaMarinha } from '../../stores/ferramentaDaMarinha'
+import { pegarABase } from '../../stores/marinha/fazerABase'
+import { useMapStore } from '../../stores/mapStore'
+import { contaNaMao, useSombraDoLugar, type LugarNaMao } from '../../stores/sombraDoLugarStore'
 import type { MapData } from '../../types/map'
+import type { BaseNoMapa } from '../../types/mapa/marinha'
+import { plantaDaBase } from '../marinha/planta'
+import { ladosVirados } from '../marinha/levantar'
 import { cantoDaSombra, conferir, prepararTerreno } from './terrenoDaSombra'
 
 const G = 50
@@ -23,6 +30,11 @@ describe('a sombra do lugar que vai nascer', () => {
     expect([ali(cheio, [12, 12]), ali(cheio, [22, 22]), ali(cheio, [2, 27]), ali(cheio, [46, 26]), ali(cheio, [42, 6])].map((c) => c.porque)).toEqual([
       'Tem uma sala aqui.', 'Tem uma parede aqui.', 'Tem um objeto aqui.', 'Tem água aqui.', 'Aqui já está “Circo Estrela”.',
     ])
+    // A lava e a água escondida dos jogadores não molham quem anda, mas estão no mapa do mestre.
+    const [lago, rio] = [agua([[10, 10], [20, 10], [20, 20], [10, 20]], 'lago', 1), agua([[2, 30], [58, 30]], 'rio', 2)]
+    expect([{ ...lago, liquido: 'lava' }, { ...lago, secret: true }, { ...rio, liquido: 'lava' }, { ...rio, secret: true }].map((a) => [ali(com({ aguas: [a] }), [11, 12]).porque, ali(com({ aguas: [a] }), [11, 27]).porque, ali(com({ aguas: [a] }), [30, 20]).cabe])).toEqual([
+      ['Tem lava aqui.', null, true], ['Tem água aqui.', null, true], [null, 'Tem lava aqui.', true], [null, 'Tem água aqui.', true],
+    ])
     // Rente à sala, dos dois lados, e rente ao circo: não sobra casa nenhuma entre eles.
     expect([ali(cheio, [16, 10]), ali(cheio, [2, 10]), ali(cheio, [32, 5])].map((c) => c.cabe)).toEqual([true, true, true])
     expect([ali(VAZIO, [56, 36]), ali(VAZIO, [70, 2]), ali(VAZIO, [995, 2])].map(({ cabe, cresce, semMapa }) => [cabe, cresce, semMapa]), 'para fora do mapa').toEqual([[true, true, false], [true, true, false], [false, false, true]])
@@ -35,6 +47,38 @@ describe('a sombra do lugar que vai nascer', () => {
     const antes = prepararTerreno(rio, [0])
     expect(prepararTerreno({ ...rio, tokens: [...rio.tokens], pins: [...rio.pins] }, [0]), 'uma ficha andou').toBe(antes)
     expect(prepararTerreno({ ...rio, walls: [parede(1, 1, 5, 1)] }, [0]), 'uma parede nova').not.toBe(antes)
+
+    // Levando um lugar, o mapa sem ele também só se refaz quando o terreno muda: o relógio da vida troca o mapa a cada passo de NPC.
+    const semEle = vi.fn((m: MapData): MapData => ({ ...m, aguas: [] }))
+    const levando: LugarNaMao = { dono: 'levar', nome: 'Circo', lados: [8, 6], porta: null, desniveis: [0], semEle, por: () => undefined }
+    const passos = [rio, { ...rio, tokens: [...rio.tokens] }, { ...rio, tokens: [...rio.tokens] }, { ...rio, walls: [parede(1, 1, 5, 1)] }].map((m) => [contaNaMao(levando, m, 0, [26, 17]).cabe, semEle.mock.calls.length])
+    expect(passos).toEqual([[true, 1], [true, 1], [true, 1], [true, 2]])
+  })
+
+  it('a base na mão: dois toques no R são dois giros, o clique põe a que está desenhada, e Mudar uma do mapa a larga', async () => {
+    useMapStore.setState({ map: VAZIO, pisoAtivo: 0 })
+    useFerramentaDaMarinha.getState().mudar({ entrada: 0, tamanho: 'menor' })
+    const por = vi.fn()
+    await pegarABase(por)
+    const naMao = (): LugarNaMao => useSombraDoLugar.getState().naMao ?? expect.fail('nada na mão')
+    const deitada = naMao().lados
+    const girar = naMao().girar
+    girar?.()
+    girar?.()
+    girar?.()
+    const desenhada = useFerramentaDaMarinha.getState().escolhas
+    expect([desenhada.entrada, naMao().porta?.lado, naMao().lados]).toEqual([3, 3, [deitada[1], deitada[0]]])
+
+    // O tamanho novo ainda está na conta: o clique é o da sombra que ele vê.
+    useFerramentaDaMarinha.getState().mudar({ tamanho: 'maior' })
+    naMao().por({ em: [1, 1] }, false)
+    expect(por.mock.calls).toEqual([[{ em: [1, 1] }, desenhada]])
+    expect(ladosVirados(plantaDaBase(desenhada), 3)).toEqual(naMao().lados)
+    await vi.waitFor(() => expect(naMao().lados).not.toEqual([deitada[1], deitada[0]]))
+
+    const doMapa: BaseNoMapa = { ...desenhada, id: 'b', nome: 'Forte', x: 0, y: 0, largura: 10 * G, altura: 10 * G, marca: '', pecas: [] }
+    useFerramentaDaMarinha.getState().mudarABase(doMapa)
+    expect(useSombraDoLugar.getState().naMao).toBeNull()
   })
 
   it('a praia cabe na beira só com o mar dela virado para a água', () => {

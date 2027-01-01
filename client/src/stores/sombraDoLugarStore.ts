@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand'
 import type { Ponto } from '../regras/cidade/contas'
-import { cantoDaSombra, conferir, prepararTerreno, type ContaDaSombra } from '../regras/lugares/terrenoDaSombra'
+import { cantoDaSombra, conferir, mesmasListas, oQueSegura, prepararTerreno, type ContaDaSombra } from '../regras/lugares/terrenoDaSombra'
 import type { MapData } from '../types/map'
 import type { EntradaDoLugar, TamanhoDoLugar } from '../types/mapa/lugares'
 import { useEscolhaNoMapaStore } from './escolhaNoMapaStore'
@@ -43,11 +43,12 @@ interface SombraDoLugar {
   readonly ligarPorCima: (porCima: boolean) => void
 }
 
-/** O mapa sem o que está na mão, guardado: a conta do terreno só se refaz quando o mapa muda. */
-let semOQueAnda: { readonly map: MapData; readonly semEle: LugarNaMao['semEle']; readonly fica: MapData } | null = null
+/** O mapa sem o que está na mão, guardado: só se refaz quando muda algo que segura o terreno. O relógio da vida troca o mapa a cada passo de NPC. */
+let semOQueAnda: { readonly segura: readonly unknown[]; readonly semEle: LugarNaMao['semEle']; readonly fica: MapData } | null = null
 function oQueFica(map: MapData, { semEle }: LugarNaMao): MapData {
   if (semEle === undefined) return map
-  if (semOQueAnda?.map !== map || semOQueAnda.semEle !== semEle) semOQueAnda = { map, semEle, fica: semEle(map) }
+  const segura = oQueSegura(map)
+  if (semOQueAnda === null || semOQueAnda.semEle !== semEle || !mesmasListas(semOQueAnda.segura, segura)) semOQueAnda = { segura, semEle, fica: semEle(map) }
   return semOQueAnda.fica
 }
 

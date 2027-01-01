@@ -9,7 +9,7 @@ import { buildRoomFromDraft } from '../../lib/drawingFactory'
 import { addRoom } from '../../lib/fabricaDoMapa/salas'
 import { buildCorridorShape, buildFormaLivre } from '../../lib/floorTool'
 import type { Agua, Carimbo, FloorPiece, FloorShape, MapData, RegionPoint, Wall } from '../../types/map'
-import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
+import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type DeAntesDaCena, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
 import { LADOS_DA_CENA } from '../cenaPronta/lados'
 import { mobiliarSala } from '../interior/aplicar'
 
@@ -134,7 +134,7 @@ const FUNDO: Readonly<Record<HoraDaCena, NonNullable<MapData['ladoDeFora']>>> = 
 }
 
 /** O mapa com a base de transmissão por cima, no andar dado, com o canto em `canto` (em casas). `fimDoMar` = até onde o mar vai; ausente, até a beira do mapa. */
-export function comABaseDeTransmissao(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string, canto: Ponto = [0, 0], fimDoMar?: Ponto): CenaFeita {
+export function comABaseDeTransmissao(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string, canto: Ponto = [0, 0], { fimDoMar }: DeAntesDaCena = {}): CenaFeita {
   const { grid } = map
   const doPiso = piso === 0 ? {} : { piso }
   const px = ([x, y]: Ponto): RegionPoint => ({ x: (canto[0] + x) * grid, y: (canto[1] + y) * grid })

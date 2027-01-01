@@ -4,7 +4,8 @@ import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { criarMovel } from '../../lib/mobilia'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
-import { ehCena, TIPOS_DE_CENA, type EscolhasDoLugar } from '../../types/mapa/lugares'
+import { ehCena, TIPOS_DE_CENA, type EscolhasDoLugar, type LugarNoMapa } from '../../types/mapa/lugares'
+import { lugaresDeDentro } from '../lugares/vivos'
 
 const G = 50
 const store = () => useMapStore.getState()
@@ -48,5 +49,44 @@ describe('as cenas prontas na lista dos lugares', () => {
     store().undo()
     store().undo()
     expect(store().map, 'e dois Ctrl+Z trazem de volta a de dia').toEqual(cheio)
+  })
+
+  const daLista = (id: string): LugarNoMapa => store().map.lugares?.find((l) => l.id === id) ?? expect.fail('saiu da lista')
+  /** Como na tela: o passo entra em levas, e a linha nova não pode faltar nem na primeira. */
+  const refazerEmLevas = (id: string, muda: Partial<EscolhasDoLugar>, em?: readonly [number, number]): void => {
+    expect(store().refazerLugar(id, muda, undefined, true, em === undefined ? undefined : { em })).toMatchObject({ lugar: { id } })
+    while (store().proximaLeva());
+  }
+
+  it('a quadra refeita, de outra hora e em outro canto, guarda a estação e o trem do mestre na linha dela', () => {
+    const feita = store().porLugar(escolhas('quadraDieselpunk'), { x: 300, y: 300 })
+    if (feita === null || feita === 'semEspaco') throw new Error('a quadra não entrou')
+    const { id } = feita.lugar
+    const linha = store().map.trilhos?.[0].id ?? ''
+    const cheio = store().map
+    abrir({
+      ...cheio, estacoes: [{ id: 'estacao-dele', nome: 'Central', trilho: linha, pos: 2, lado: 1, esperaS: 8 }],
+      trens: [...(cheio.trens ?? []), { id: 'trem-dele', trilho: linha, pos: 0.5, sentido: 1, vagoes: [{ id: 'maquina-dele', tipo: 'diesel' }], velocidade: 4 }],
+    })
+    const doMestre = (): unknown => [store().map.estacoes?.map(({ id: e, trilho, pos }) => [e, trilho, pos]), store().map.trens?.filter((t) => t.id === 'trem-dele').map(({ trilho, pos }) => [trilho, pos])]
+    const antes = [[['estacao-dele', linha, 2]], [[linha, 0.5]]]
+    expect(doMestre()).toEqual(antes)
+    refazerEmLevas(id, { hora: 'noite' })
+    expect(doMestre(), 'de noite').toEqual(antes)
+    refazerEmLevas(id, {}, [100, 70])
+    expect([doMestre(), daLista(id).x], 'em outro canto').toEqual([antes, 100 * G])
+  })
+
+  it('o lugar de dentro levado para longe não é mais da cena: Tirar a cena o deixa, e o que ficou nela sai junto', () => {
+    const feita = store().porLugar(escolhas('quadraDieselpunk'), { x: 300, y: 300 })
+    if (feita === null || feita === 'semEspaco') throw new Error('a quadra não entrou')
+    const { id } = feita.lugar
+    const [levado, fica] = lugaresDeDentro(store().map, feita.lugar)
+    refazerEmLevas(levado.id, {}, [daLista(levado.id).x / G + 1, daLista(levado.id).y / G])
+    expect(daLista(id).dentro, 'uma casa para o lado, ainda é dela').toEqual(feita.lugar.dentro)
+    refazerEmLevas(levado.id, {}, [200, 100])
+    expect([daLista(id).dentro, store().pecasMexidas(id)], 'longe').toEqual([[fica.id], 1])
+    expect(store().tirarLugar(id)).toBe('saiu')
+    expect(store().map.lugares?.map((l) => l.id)).toEqual([levado.id])
   })
 })

@@ -39,6 +39,7 @@ import { plantaDaPraia } from './praia'
 import { plantaDasTermas } from './termas'
 import { plantaDoTeatroAberto, plantaDoTeatroFechado } from './teatros'
 import { naBeiraDoMar } from './beiraDoMar'
+import { comAsSalasDeAntes, mesmasSalas, quantosPresos } from './presos'
 import { tirados } from './quarteirao'
 import { terrenoLivre } from './terrenoLivre'
 import { semOsLugares } from './tirar'
@@ -363,18 +364,45 @@ export function mexidasEntre(map: MapData, { pecas, placa }: LugarNoMapa, igual:
   return pecas.filter((p, i) => conta(p) && daqui(p) !== deLa(novas[i])).length
 }
 
-/** Quantas peças do lugar o mestre mudou ou apagou (`soGente` = só as áreas de gente). `null` = a planta de hoje é outra, e não dá para contar. */
-export function pecasMexidas(map: MapData, lugar: LugarNoMapa, soGente = false): number | null {
-  const igual = deNovo(map, lugar)
-  if (igual.lugar.largura !== lugar.largura || igual.lugar.altura !== lugar.altura) return null
-  return mexidasEntre(map, lugar, igual, (p) => !soGente || p.tipo === 'gente')
+/** O que o mestre prendeu ao lugar e se perde quando ele muda assim. Sem `muda`, ele sai inteiro. */
+function presosQueSePerdem(map: MapData, lugar: LugarNoMapa, muda: Partial<EscolhasDoLugar> | undefined): number {
+  const todos = quantosPresos(map, lugar, false)
+  // A planta nova só é feita para quem tem algo preso.
+  return todos === 0 || muda === undefined || !mesmasSalas(lugar, deNovo(map, lugar, muda).lugar) ? todos : quantosPresos(map, lugar, true)
 }
 
-/** O mestre mexeu no que o lugar pôs? */
+/**
+ * Quantas coisas o mestre perde se este lugar mudar assim: as peças que ele mudou ou apagou, e o que ele prendeu a elas (`presos.ts`). Sem `muda`, o lugar
+ * sai inteiro. `soGente` = só as áreas de gente do lugar. `null` = a planta de hoje é outra, e não dá para contar.
+ */
+export function pecasMexidas(map: MapData, lugar: LugarNoMapa, soGente = false, muda?: Partial<EscolhasDoLugar>): number | null {
+  const igual = deNovo(map, lugar)
+  if (igual.lugar.largura !== lugar.largura || igual.lugar.altura !== lugar.altura) return null
+  const mexidas = mexidasEntre(map, lugar, igual, (p) => !soGente || p.tipo === 'gente')
+  return mexidas === null || soGente ? mexidas : mexidas + presosQueSePerdem(map, lugar, muda)
+}
+
+/** O mestre mexeu no que o lugar pôs, ou prendeu algo a ele? */
 export const foiMexido = (map: MapData, lugar: LugarNoMapa): boolean => pecasMexidas(map, lugar) !== 0
 
 /** O mestre mexeu nele ou lhe deu outro nome: trocar este lugar por outro apagaria o que ele fez. */
 export const temAMaoDoMestre = (map: MapData, lugar: LugarNoMapa): boolean => foiMexido(map, lugar) || nomeNaPlaca(map, lugar) !== nomeDoLugar(lugar.tipo, lugar.semente)
+
+/** O meio do lugar está dentro da caixa da cena, no andar dela? */
+const nelaAinda = (cena: LugarNoMapa, { x, y, largura, altura, piso = 0 }: LugarNoMapa): boolean => {
+  const [meioX, meioY] = [x + largura / 2, y + altura / 2]
+  return (cena.piso ?? 0) === piso && meioX >= cena.x && meioY >= cena.y && meioX <= cena.x + cena.largura && meioY <= cena.y + cena.altura
+}
+
+/** O lugar que nasceu numa cena pronta e foi levado para fora dela não é mais dela: tirar ou refazer a cena não o leva. */
+function soltoDaCena(lista: readonly LugarNoMapa[], lugar: LugarNoMapa): LugarNoMapa[] {
+  return lista.map((cena) => {
+    if (cena.dentro?.includes(lugar.id) !== true || nelaAinda(cena, lugar)) return cena
+    const { dentro, ...resto } = cena
+    const ficam = dentro.filter((id) => id !== lugar.id)
+    return ficam.length === 0 ? resto : { ...resto, dentro: ficam }
+  })
+}
 
 /** O lugar de novo no mesmo terreno, com outras escolhas; o que não cabe mais ali procura o livre mais perto. Com `onde`, no canto que o mestre apontou (em casas). */
 export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>, novoId: () => string, zona?: string, onde?: { readonly em: Ponto; readonly noMar?: boolean }): LugarPosto | null {
@@ -395,12 +423,15 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
     ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em: [Math.round((meioX - largura / 2) / map.grid), Math.round((meioY - altura / 2) / map.grid)] }, novoId, { ...dados, ...(naBeira ? { noMar: true } : {}) })
     : comOLugar(tirados(map, [antes]), antes.piso ?? 0, escolhas, onde === undefined ? { alvo: { x: meioX, y: meioY } } : { em: onde.em }, novoId, { ...dados, ...(onde?.noMar === true ? { noMar: true } : {}) })
   if (posto === null) return null
-  const lugar: LugarNoMapa = { ...posto.lugar, ...(antes.daCidade === true ? { daCidade: true } : {}), ...(noMesmo && antes.abriu !== undefined ? { abriu: antes.abriu } : {}) }
+  const novo: LugarNoMapa = { ...posto.lugar, ...(antes.daCidade === true ? { daCidade: true } : {}), ...(noMesmo && antes.abriu !== undefined ? { abriu: antes.abriu } : {}) }
+  // As Salas da mesma planta guardam o número delas, e com ele o gatilho, o perigo e a gente que o mestre pôs ali.
+  const feito = comAsSalasDeAntes(map, { ...posto.map, lugares: [novo] }, [[antes, novo]])
+  const lugar = feito.lugares?.[0] ?? novo
   const andou = Math.hypot(lugar.x + lugar.largura / 2 - meioX, lugar.y + lugar.altura / 2 - meioY) > ANDAR_SEM_AVISO * map.grid
-  const outros = (posto.map.lugares ?? []).filter((l) => l.id !== id)
+  const outros = soltoDaCena((posto.map.lugares ?? []).filter((l) => l.id !== id), lugar)
   return {
     lugar,
-    map: { ...posto.map, lugares: [...outros.slice(0, vez), lugar, ...outros.slice(vez)] },
+    map: { ...feito, lugares: [...outros.slice(0, vez), lugar, ...outros.slice(vez)] },
     avisos: [...(onde === undefined && andou && !posto.avisos.includes(O_MAPA_CRESCEU) ? [FOI_PARA_O_LADO] : []), ...posto.avisos],
   }
 }

@@ -59,10 +59,10 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
       const nevando = comANevascaDele(posto.map, escolhas)
       return gravar({ ...posto, map: nevando.map, avisos: [...posto.avisos, ...nevando.avisos] }, escolhas.hora, emPedacos)
     },
-    pecasMexidas: (id, soGente) => {
+    pecasMexidas: (id, soGente, muda) => {
       const lugar = achar(id)
       if (lugar === undefined) return 0
-      return ehUmaCena(lugar) ? cenaMexida(get().map, lugar) : pecasMexidas(get().map, lugar, soGente)
+      return ehUmaCena(lugar) ? cenaMexida(get().map, lugar) : pecasMexidas(get().map, lugar, soGente, muda)
     },
     trocarLugar: (id, muda, zona) => {
       const lugar = achar(id)
@@ -136,8 +136,11 @@ export interface AcoesDosLugares {
   adiantarRefazer: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string, onde?: CantoDoMapa) => void
   /** Põe o lugar, ou a cena pronta, no andar em edição. `null` = o cadeado segurou. */
   porLugar: (escolhas: EscolhasDoLugar, onde: PontoDoMapa | CantoDoMapa, dados?: DadosDoLugar, emPedacos?: boolean) => LugarFeito | 'semEspaco' | null
-  /** Quantas peças deste lugar o mestre mudou ou apagou: refazer apagaria essas mudanças. `soGente` = só as áreas de gente. `null` = não dá para contar. */
-  pecasMexidas: (id: string, soGente?: boolean) => number | null
+  /**
+   * Quantas coisas o mestre perde se este lugar mudar assim: as peças que ele mudou ou apagou, e o que ele prendeu a elas. `soGente` = só as áreas de gente do
+   * lugar. Sem `muda`, o lugar sai inteiro. `null` = não dá para contar.
+   */
+  pecasMexidas: (id: string, soGente?: boolean, muda?: Partial<EscolhasDoLugar>) => number | null
   /** Troca a cor ou a gente sem refazer: o que o mestre mexeu fica. `precisaRefazer` = a planta de hoje é outra. `null` = o cadeado segurou. */
   trocarLugar: (id: string, muda: Partial<Pick<EscolhasDoLugar, 'cor' | 'gente'>>, zona?: string) => LugarFeito | 'precisaRefazer' | null
   /** Com `onde`, no canto apontado. `comGente` = há jogador num trem das linhas dele: nada muda, e o aviso da tela oferece tirá-los. */

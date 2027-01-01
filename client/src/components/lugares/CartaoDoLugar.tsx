@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { oQuePrende } from '../../regras/lugares/cadeado'
 import { LETRAS_DO_NOME, NOME_DO_TIPO } from '../../regras/lugares/nomes'
 import { trensNele } from '../../regras/lugares/tirar'
-import { nomeEscrito } from '../../regras/lugares/vivos'
+import { lugaresDeDentro, nomeEscrito } from '../../regras/lugares/vivos'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
 import { COM_GENTE, levarOLugar, refazerOLugar, trocarOLugar } from '../../stores/lugares/fazerOLugar'
 import { irAte } from '../../stores/lugares/naTela'
@@ -24,13 +24,17 @@ interface Pergunta {
   readonly fazer: () => void
 }
 
-/** "3 peças", ou nada quando não dá para contar. */
-const oQueEleMudou = (quantas: number | null): string => (quantas === null ? 'o que você mudou nele' : `o que você mudou em ${quantas} ${quantas === 1 ? 'peça' : 'peças'}`)
+/** "3 coisas", ou nenhum número quando não dá para contar. */
+const oQueEleMudou = (quantas: number | null): string => (quantas === null ? 'o que você mudou ou pôs nele' : `${quantas} ${quantas === 1 ? 'coisa' : 'coisas'} que você mudou ou pôs nele`)
+
+const emLista = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
+/** Sem a placa no mapa, ou com ela em branco, o lugar atende pelo tipo. */
+const nomeDele = (escrito: string | null, { tipo }: LugarNoMapa): string => (escrito === null || escrito === '' ? NOME_DO_TIPO[tipo] : escrito)
 
 export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
   // Sem a placa no mapa não há nome para mudar: a linha diz que lugar é.
   const escrito = useMapStore((s) => nomeEscrito(s.map, lugar))
-  const nome = escrito === null || escrito === '' ? NOME_DO_TIPO[lugar.tipo] : escrito
+  const nome = nomeDele(escrito, lugar)
   const aberto = useFerramentaDosLugares((s) => s.escolhido === lugar.id)
   const { escolher, dizer } = useFerramentaDosLugares.getState()
   const { tirarLugar, renomearLugar, pecasMexidas } = useMapStore.getState()
@@ -49,7 +53,7 @@ export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
     else setPergunta(pede)
   }
   function refazer(muda: Partial<EscolhasDoLugar>, comoComeca: string, pronto: string): void {
-    const quantas = pecasMexidas(lugar.id)
+    const quantas = pecasMexidas(lugar.id, false, muda)
     perguntarSe(quantas, {
       frase: `${comoComeca} “${nome}” e desfaz ${oQueEleMudou(quantas)}.`,
       sim: 'Refazer assim mesmo',
@@ -94,7 +98,7 @@ export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
   }
   /** Levar refaz o lugar no canto novo: o que o mestre mudou nele não vai junto, e a pergunta vem antes de pegar. */
   function levar(): void {
-    const quantas = pecasMexidas(lugar.id)
+    const quantas = pecasMexidas(lugar.id, false, {})
     perguntarSe(quantas, {
       frase: `Levar põe “${nome}” de novo no outro canto e desfaz ${oQueEleMudou(quantas)}.`,
       sim: 'Levar assim mesmo',
@@ -105,9 +109,10 @@ export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
     })
   }
   function tirar(): void {
-    const trens = trensNele(useMapStore.getState().map, lugar).doMestre.length
-    const comQue = trens === 0 ? '' : trens === 1 ? ', com o trem que você pôs na linha dele' : `, com os ${trens} trens que você pôs nas linhas dele`
-    dizer({ saiu: `${nome} saiu do mapa${comQue}. Ctrl+Z traz de volta.`, cadeado: oQuePrende(lugar.tipo), comGente: COM_GENTE }[tirarLugar(lugar.id)])
+    const { map } = useMapStore.getState()
+    const trens = trensNele(map, lugar).doMestre.length
+    const comQuem = [...lugaresDeDentro(map, lugar).map((l) => nomeDele(nomeEscrito(map, l), l)), ...(trens === 0 ? [] : [trens === 1 ? 'o trem que você pôs na linha dele' : `os ${trens} trens que você pôs nas linhas dele`])]
+    dizer({ saiu: `${nome} saiu do mapa${comQuem.length === 0 ? '' : `, com ${emLista.format(comQuem)}`}. Ctrl+Z traz de volta.`, cadeado: oQuePrende(lugar.tipo), comGente: COM_GENTE }[tirarLugar(lugar.id)])
   }
   return (
     <li ref={item} className="lb-lugares__item" data-escolhido={aberto || undefined} aria-current={aberto || undefined}>
