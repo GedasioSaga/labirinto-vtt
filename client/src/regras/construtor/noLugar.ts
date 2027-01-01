@@ -44,8 +44,8 @@ const NADA_EM_VOLTA = 'Esta cidade já está assim.'
 const SUMIU = 'Isto não está mais no mapa.'
 const SEM_CHAO = 'Não há chão seu aqui para tirar.'
 const JA_E_ASSIM = 'O chão aqui já é este.'
-const NA_AGUA = 'Aqui é água, e o chão ficaria embaixo dela. Para criar terra, escolha Terra no mar.'
-const METADE_NA_AGUA = 'O pedaço que caiu na água ficou embaixo dela. Para criar terra ali, escolha Terra no mar.'
+const NA_AGUA = 'Aqui é água, e o chão ficaria embaixo dela. Para criar terra, abra Água e muros e escolha Terra.'
+const METADE_NA_AGUA = 'O pedaço que caiu na água ficou embaixo dela. Para criar terra ali, abra Água e muros e escolha Terra.'
 const FEITO: Ficou = { ok: true, valor: [] }
 
 // ---------------------------------------------------------------- o pincel

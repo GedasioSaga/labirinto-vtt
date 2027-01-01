@@ -11,7 +11,7 @@ import type { BairroDoMapa, CasaLeve, CidadeDoMapa, MuralhaDoMapa, PaletaDoBairr
 import { casasAbertas } from '../cidade/abertas'
 import { LARGURA_DO_BECO, PRIMEIRA_CHAVE_DE_BECO } from '../cidade/becos'
 import { zonaDoQuintal } from '../cidade/blocosDoGesto'
-import { caixaDosPontos, comprimento, numeroDoTexto, type Caixa, type Ponto } from '../cidade/contas'
+import { caixaDosPontos, caixasSeTocam, comprimento, numeroDoTexto, type Caixa, type Ponto } from '../cidade/contas'
 import { temMoinhoDaMao } from '../cidade/moinho'
 import { curva } from '../cidade/mar/curvas'
 import { comAsObras } from '../cidade/mar/travessias'
@@ -20,12 +20,15 @@ import { cenaDoMapa, cidadeComQuintal, comACidade, comAsRuas } from '../cidade/n
 import { comAsMuralhas } from '../cidade/portoes'
 import { quintalDaCidade } from '../cidade/quintal'
 import { assinaturaDaRua, pecaDaRua } from '../cidade/ruas'
+import { comOsCanhoesDoMuro } from './canhoesDoMuro'
 import type { Cidade } from './cidade'
 import { pontosQueSeguem } from './curvaDeHoje'
 import { comOConstrutor } from './combinar'
 import { emDados, type DadosDaCidade } from './dados'
 import { DA_PRACA, materialDoChao, TRAVESSIAS_DE_HOJE, type EloDaCidade, type EmComum } from './deHoje'
 import { meioDoContorno } from './arruar'
+import { comOsFaroisNaPonta } from './farolNaPonta'
+import { comOsPortoesLevados } from './portoesLevados'
 import { temSoDele } from './guardado'
 import { juntarCaixas } from './indice'
 import { cantosDaCasa, contornoDoBairro, linhaDaRua, temForma, type ZonaComForma } from './lugares'
@@ -56,7 +59,7 @@ const NO_MAPA = {
   casas: ({ x, y, giro, w, d, zona, mao, trancada, andares, telhado }: Casa) => [x, y, giro, w, d, zona, mao, trancada, andares, telhado],
   areas: ({ p }: Area) => [p],
   aguas: ({ p, raio, nome, beira }: AguaDaCidade) => [p, raio, nome, beira],
-  muros: ({ p, fechada, largura, cadaTorre, quina, tiradas, postas, portoes, paraNaAgua }: Muro) => [p, fechada, largura, cadaTorre, quina, tiradas, postas, portoes, paraNaAgua === true],
+  muros: ({ p, fechada, largura, cadaTorre, quina, tiradas, postas, portoes, paraNaAgua, canhoes }: Muro) => [p, fechada, largura, cadaTorre, quina, tiradas, postas, portoes, paraNaAgua === true, canhoes],
 } as const satisfies { readonly [T in Exclude<Tabela, 'plantas' | 'npcs'>]: (r: Registros[T]) => readonly unknown[] } // as const: cada tabela fica com a conta dela
 
 /** O que ele pôs e tirou à mão no muro, nos campos do mapa. A água em que ele para se mede depois, com o muro no lugar. */
@@ -385,18 +388,26 @@ export function paraHoje(map: MapData, em: EmComum, cidade: Cidade): DeVolta {
   const comCidade: CidadeDoMapa = { ...daqui, proximo: cidade.mesa.proximo, bairros, casas: casasDepois, ...(muralhas.length === 0 ? {} : { muralhas }) }
   const semAgua = comOConstrutor({ ...map, cidade: comCidade, floor: comAsRuas(map.floor, { cidade: comCidade, ruasNovas: novas, ruasTrocadas: trocadas, ruasQueSaem: saem }) }, elo, dados, false)
   const posto: MapData = nada(aguas) ? semAgua : { ...semAgua, aguas: [...daAgua.aguas] }
-  const pronto = comOQueSaiDaConta(posto, caixaDoQueMudou([...todos(casas), ...todos(noQuintal[0])], todos(noQuintal[2]), [ruas, obras, zonas, areas, noQuintal[1], aguas, muros]), abertas)
+  // A ponte do rio nasce na rua que ele mexeu e na que passa pela água que ele mexeu; as outras ficam como estão.
+  const daAguaMexida = todos(aguas).map(({ p, raio = 0 }) => caixaDosPontos(p, raio + PERTO_DA_AGUA))
+  const naAguaMexida = ({ p, largura }: Rua): boolean => daAguaMexida.some((c) => caixasSeTocam(c, caixaDosPontos(p, largura)))
+  const comPonte = new Set([...ruas.novos, ...[...ruas.mudados.values()].map(({ depois }) => depois), ...foto.ruas.filter(naAguaMexida)].flatMap(({ id }) => pecas.get(id) ?? []))
+  const pronto = comOQueSaiDaConta(posto, comPonte, map.cidade?.muralhas ?? [], caixaDoQueMudou([...todos(casas), ...todos(noQuintal[0])], todos(noQuintal[2]), [ruas, obras, zonas, areas, noQuintal[1], aguas, muros]), abertas)
+  const comOsObjetos = comOsFaroisNaPonta(comOsCanhoesDoMuro(pronto, em.foto.muros, foto.muros), [...obras.mudados.values(), ...[...obras.sairam.values()].map((antes) => ({ antes }))])
   const proximo = pronto.cidade?.proximo ?? cidade.mesa.proximo
   // A marca é a do mapa pronto: com as pontes e os portões que saíram da conta.
-  return { map: comOConstrutor(pronto, elo, { ...dados, proximo: Math.max(proximo, dados.proximo) }), foto, elo, proximo, soNoConstrutor: soDaqui(daAgua.semLugar) }
+  return { map: comOConstrutor(comOsObjetos, elo, { ...dados, proximo: Math.max(proximo, dados.proximo) }), foto, elo, proximo, soNoConstrutor: soDaqui(daAgua.semLugar) }
 }
+/** Quanto a curva da água e a margem passam dos pontos que ele puxa, em casas. */
+const PERTO_DA_AGUA = 8
 /** Fica longe das chaves que a praça e a rua principal usam. */
 const TETO_DA_CHAVE = 9000
 
-/** O que o mapa de hoje calcula em cima disto: as pontes, os portões com as portas e o quintal em volta do que mudou. */
-function comOQueSaiDaConta(map: MapData, mexida: Caixa, abertas: readonly CasaLeve[]): MapData {
-  const naAgua = comAsObras(cenaDoMapa(map))
-  const { cena, portas } = comAsMuralhas(naAgua.cena)
+/** O que o mapa de hoje calcula em cima disto: as pontes, os portões com as portas e o quintal em volta do que mudou. `eram` = as muralhas de antes do gesto. */
+function comOQueSaiDaConta(map: MapData, comPonte: ReadonlySet<string>, eram: readonly MuralhaDoMapa[], mexida: Caixa, abertas: readonly CasaLeve[]): MapData {
+  const antes = cenaDoMapa(map)
+  const naAgua = comAsObras(antes, antes, comPonte)
+  const { cena, portas } = comAsMuralhas(comOsPortoesLevados(naAgua.cena, eram))
   const vazia = !temMoinhoDaMao(cena) && cena.bairros.length + cena.casas.length + (cena.muralhas ?? []).length + (cena.monumentos ?? []).length === 0 && (map.cidade?.construtor === undefined || !temSoDele(map.cidade.construtor))
   const abertasAinda = new Set(abertas.map((c) => c[N]))
   // A casa aberta que ele apagou sai da lista, e leva a sala dela.

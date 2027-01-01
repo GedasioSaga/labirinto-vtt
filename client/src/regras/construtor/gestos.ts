@@ -3,7 +3,7 @@
  * atravessa para o worker como está. A tabela "gesto da tela -> ficha" fica em `stores/CLAUDE.md`. Medida em casas da grade. Puro.
  */
 import type { GrupoDoLugar } from '../../types/mapa/tiradoDaCidade'
-import type { Ponto } from '../cidade/contas'
+import { numeroDoTexto, type Ponto } from '../cidade/contas'
 import { apagarBairro, encherVazios, formaAMao, formaDoPincel, moverPontoDoBairro, mudarBairro, mudarForma, porBairro, porPontoNoBairro, refazerBairro, somarForma, tirarPontoDoBairro, type JeitoDoBairro } from './bairro'
 import type { GestoDoMoinho } from '../cidade/gestoDoMoinho'
 import { encaixe, girarCasa, moverCasa, mudarCasa, mudarCasas, porPredio, sementeNova, trancarCasa, trancarCasas, type JeitoDoPredio, type PartesDaCasa } from './casas'
@@ -165,6 +165,8 @@ function colarComOutraGente(c: Cidade, prancheta: CopiaComBairro, em: Ponto): Fe
   return fazer(c, 'Colar', em, () => {
     const colados = valorDe(colarTudo(c, prancheta, em))
     for (const { tabela, id } of colados) {
+      // O canhão da cópia é outro objeto: com o mesmo, os dois muros o puxariam.
+      if (tabela === 'muros') c.mesa.troca('muros', id, { canhoes: c.exige('muros', id).canhoes?.map((v) => ({ ...v, peca: `canhao-${numeroDoTexto(`${v.peca}|${id}`).toString(36)}` })) })
       if (tabela !== 'casas') continue
       const casa = c.exige('casas', id)
       c.mesa.troca('casas', id, { pessoas: { semente: sementeNova(id) }, loja: casa.loja ?? lojaDaCasa(casa) ?? undefined })

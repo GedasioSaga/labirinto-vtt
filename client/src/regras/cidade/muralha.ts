@@ -113,6 +113,9 @@ export function partesDaMuralha(m: TracoDaMuralha, ruas: readonly RuaDaCena[]): 
   })
 }
 
+/** As torres desta muralha como ela está no mapa, sem precisar das ruas. */
+export const torresDaMuralha = (m: MuralhaDoMapa): readonly TorreDaMuralha[] => partesComOsVaos(m, () => m.portoes.map(([, , , s, vao]) => ({ s, vao }))).torres
+
 /** Quanto se anda na linha até este lugar. O lado que não existe mais vale o último. */
 export function andadoNoMuro(ate: readonly number[], [lado, parte]: LugarNoMuro): number {
   const k = Math.min(lado, ate.length - 2)

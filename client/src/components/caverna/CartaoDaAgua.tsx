@@ -119,7 +119,7 @@ export function CartaoDaAgua() {
             mudarAgua(id, { liquido: liquido === 'lava' ? 'lava' : undefined, cor, corPronta, margemMolhada, brilhoDaLava, ...SEM_VIVA, ...vivaDa(outra) })
           }} />
         </div>
-        {tipo === 'rio' && <Regua id="lb-caverna-agua-largura" rotulo="Largura do rio" limites={[LARGURA_DO_RIO.min, LARGURA_DO_RIO.max]} passo={0.25} dizer={emCasas} valor={escolhida.largura ?? LARGURA_DO_RIO.padrao} aoMudar={(largura, juntar) => mudarAgua(id, { largura }, `largura-${juntar}`)} />}
+        {tipo === 'rio' && <Regua id="lb-caverna-agua-largura" rotulo="Largura do rio" limites={[LARGURA_DO_RIO.min, Math.max(LARGURA_DO_RIO.max, escolhida.largura ?? 0)]} passo={0.25} dizer={emCasas} valor={escolhida.largura ?? LARGURA_DO_RIO.padrao} aoMudar={(largura, juntar) => mudarAgua(id, { largura }, `largura-${juntar}`)} />}
         <CaraDaAguaNoCartao cara={escolhida} tipo={tipo} mudar={(muda, juntar) => mudarAgua(id, muda, juntar)} />
         <ApagarNoFim onClick={() => apagarAgua(id)}>{liquidoDa(escolhida) === 'lava' ? 'Apagar esta lava' : 'Apagar esta água'}</ApagarNoFim>
       </>

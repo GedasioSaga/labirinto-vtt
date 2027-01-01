@@ -56,14 +56,15 @@ export interface TrechoNaAgua {
   readonly total: number
 }
 
-/** Os trechos de uma linha que passam na água. */
-export function trechosNaAgua(campo: CampoDoMar, linha: readonly Ponto[], { fundo = 0.15, emenda = 1.5, menor = 0.75 } = {}): TrechoNaAgua[] {
+/** Os trechos de uma linha que passam na água. `agua`: o mar da cidade, ou a conta de quanta água há em cada ponto. */
+export function trechosNaAgua(agua: CampoDoMar | ((x: number, y: number) => number), linha: readonly Ponto[], { fundo = 0.15, emenda = 1.5, menor = 0.75 } = {}): TrechoNaAgua[] {
+  const fundura = typeof agua === 'function' ? agua : (x: number, y: number): number => aguaEm(agua, x, y)
   const pontos = amostrar(linha, 0.25)
   const trechos: { s0: number; s1: number }[] = []
   let s = 0
   pontos.forEach((p, i) => {
     if (i > 0) s += comprimento(p[0] - pontos[i - 1][0], p[1] - pontos[i - 1][1])
-    if (aguaEm(campo, p[0], p[1]) <= fundo) return
+    if (fundura(p[0], p[1]) <= fundo) return
     const ultimo = trechos[trechos.length - 1]
     if (trechos.length > 0 && s - ultimo.s1 <= emenda) ultimo.s1 = s
     else trechos.push({ s0: s, s1: s })

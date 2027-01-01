@@ -77,7 +77,7 @@ const CAMPOS: Readonly<Record<Tabela, Readonly<Record<string, Confere>>>> = {
   obras: { id: inteiro(1), feitio: umDe(Object.keys(OBRAS)), p: pontos(2), largura, chao: opcaoDe(CHAOS), reta: booleano, nome: talvez(texto), conhecida: talvez(booleano), trancada: talvez(booleano) } satisfies Campos<Obra>,
   muros: {
     id: inteiro(1), p: pontos(2), fechada: booleano, largura, cadaTorre: entre(0, MAIOR_LUGAR), quina: entre(0, 360), nome: texto, conhecida: talvez(booleano), trancada: talvez(booleano), paraNaAgua: talvez(booleano),
-    tiradas: lugaresNoMuro, postas: lugaresNoMuro, portoes: lugaresNoMuro, canhoes: talvez(lista(ficha({ peca: chave, em: noMuro }), 0, MAIS_NO_MURO)),
+    tiradas: lugaresNoMuro, postas: lugaresNoMuro, portoes: lugaresNoMuro, canhoes: talvez(lista(ficha({ peca: chave, em: noMuro, lado: (v) => v === 1 || v === -1 }), 0, MAIS_NO_MURO)),
   } satisfies Campos<Muro>,
   plantas: { id: inteiro(1), grupo: umDe([...Object.keys(PLANTAS), 'solta']), qual: talvez(chave), peca: chave, x: lugar, y: lugar, giro: numero, tam: entre(0.05, 20), r: entre(0, MAIOR_LADO), mao: booleano } satisfies Campos<Planta>,
   npcs: { id: inteiro(1), nome: texto, oficio: chave, ela: booleano, jeito: texto, casa: inteiro(0), ficha: talvez(texto) } satisfies Campos<Npc>,

@@ -4,9 +4,11 @@
  */
 import { comprimento, dentroDoContorno, distanciaAoTrecho, entre, retangulosSeTocam, type Caixa, type Ponto } from '../cidade/contas'
 import { FRENTES } from './catalogo'
+import { ehIlhaInteira } from './costa'
 import { cantosDaCasa } from './lugares'
 import type { Olhar } from './olhar'
 import type { TabelaComPontos } from './gestos'
+import type { PecaNoMuro } from './muroNaMao'
 import type { Casa, Escolhido } from './tipos'
 
 /** `quarteirao` = o ponto dentro dele: quarteirão não é registro, sai das ruas em volta. */
@@ -75,6 +77,8 @@ export type Alca =
   | { readonly tipo: 'ponto' | 'novo'; readonly x: number; readonly y: number; readonly k: number; readonly ponta: boolean }
   | { readonly tipo: 'lado'; readonly x: number; readonly y: number; readonly lado: LadoDaCasa }
   | { readonly tipo: 'tam' | 'mover'; readonly x: number; readonly y: number }
+  /** A torre, o portão ou o canhão do muro escolhido. */
+  | { readonly tipo: 'noMuro'; readonly x: number; readonly y: number; readonly peca: PecaNoMuro }
   /** `presa`: a da casa e a da planta, que giram sozinhas; a outra gira o grupo em volta do meio. */
   | { readonly tipo: 'girar'; readonly x: number; readonly y: number; readonly meio: Ponto; readonly presa: boolean }
 
@@ -101,16 +105,27 @@ export function pontosQueSePuxam(olhar: Olhar, { tabela, id }: Escolhido): ComPo
   return { p: anel ? p.slice(0, -1) : p, anel, fechada: anel || tabela === 'zonas' || tabela === 'areas' || (tabela === 'aguas' && olhar.pega('aguas', id)?.raio === undefined) || (tabela === 'muros' && olhar.pega('muros', id)?.fechada === true) }
 }
 
+/** A água, o cais ou a muralha que ele trancou. */
+export function estaTrancada(olhar: Olhar, { tabela, id }: Escolhido): boolean {
+  return (tabela === 'aguas' || tabela === 'obras' || tabela === 'muros' || tabela === 'casas') && olhar.pega(tabela, id)?.trancada === true
+}
+/** O mar que tem terra não se puxa: é a beira da terra que se puxa. */
+const ehMarComTerra = (olhar: Olhar, { tabela, id }: Escolhido): boolean => tabela === 'aguas' && olhar.pega('aguas', id)?.qual === 'mar' && olhar.dados.tabelas.aguas.some((a) => a.faz === 'terra')
+
 /** `px`: quantas casas da grade tem um pixel; `livre`: o pedaço de mapa à vista. */
 export function alcasDe(olhar: Olhar, itens: readonly Escolhido[], px: number, livre: Caixa): readonly Alca[] {
   if (itens.length === 0) return []
   const [unico] = itens
   if (itens.length > 1) return emCima(olhar.caixaDe(itens), px, livre, false)
+  if (estaTrancada(olhar, unico) || ehMarComTerra(olhar, unico)) return []
   const pontos = pontosQueSePuxam(olhar, unico)
-  if (pontos !== null) return [...dosPontos(olhar, pontos), ...emCima(olhar.caixaDe(itens), px, livre, true)]
+  const agua = unico.tabela === 'aguas' ? olhar.pega('aguas', unico.id) : null
+  // O continente só se puxa: levar e girar são da ilha.
+  const inteira = agua?.faz !== 'terra' || ehIlhaInteira(agua, [olhar.dados.largura, olhar.dados.altura])
+  if (pontos !== null) return [...dosPontos(olhar, pontos), ...(inteira ? emCima(olhar.caixaDe(itens), px, livre, true) : [])]
   const casa = unico.tabela === 'casas' ? olhar.pega('casas', unico.id) : null
   const girar = (r: { readonly x: number; readonly y: number; readonly giro: number }, frente: number): Alca => ({ tipo: 'girar', x: r.x - Math.sin(r.giro) * (frente + px * NA_FRENTE), y: r.y + Math.cos(r.giro) * (frente + px * NA_FRENTE), meio: [r.x, r.y], presa: true })
-  if (casa !== null) return casa.trancada ? [] : [girar(casa, casa.d / 2), ...(Math.min(casa.w, casa.d) / px > CABEM_OS_LADOS ? dosLados(casa) : [])]
+  if (casa !== null) return [girar(casa, casa.d / 2), ...(Math.min(casa.w, casa.d) / px > CABEM_OS_LADOS ? dosLados(casa) : [])]
   const planta = unico.tabela === 'plantas' ? olhar.pega('plantas', unico.id) : null
   if (planta === null) return []
   const canto = (planta.r + px * 6) * Math.SQRT1_2

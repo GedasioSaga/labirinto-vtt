@@ -59,4 +59,13 @@ export function useCidadeAberta(): void {
     useMaoDoConstrutor.setState({ voltarAo: null })
     useConstrutorStore.getState().escolherQuarteirao(voltarAo)
   }, [parado, voltarAo])
+  // E quem mexeu na costa continua com a terra na mão.
+  const voltarATerra = useMaoDoConstrutor((s) => s.voltarATerra)
+  useEffect(() => {
+    const dados = dadosDoConstrutor(map)
+    if (!parado || voltarATerra === null || dados === null) return
+    useMaoDoConstrutor.setState({ voltarATerra: null })
+    const terra = olharDe(dados, plantasDoLugar(map.cidade, map)).terraPertoDe(voltarATerra)
+    if (terra !== null) useConstrutorStore.getState().escolher([{ tabela: 'aguas', id: terra }])
+  }, [map, parado, voltarATerra])
 }

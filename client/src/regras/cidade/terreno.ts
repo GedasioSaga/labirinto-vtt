@@ -106,6 +106,8 @@ export interface CenaDaCidade {
   readonly barrado: Barrado
   /** Ausente = mapa sem mar com terra (`Agua.ilhas`); a água comum está em `barrado`. */
   readonly mar?: MarDaCena
+  /** O rio, o canal e o lago do térreo, para a ponte e para o muro. Ausente = o Construtor nunca mexeu nesta cidade, e eles não contam. */
+  readonly aguasDeDentro?: readonly FormaDoMar[]
   readonly muralhas?: readonly MuralhaDoMapa[]
   /** Os portões que estão no mapa: a parede que o mestre apagou não vem. */
   readonly portas?: readonly ParedeDoPortao[]

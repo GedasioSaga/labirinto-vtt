@@ -8,7 +8,9 @@ import { aVezEDaPagina, desfazerNaPagina, refazerNaPagina } from '../../stores/d
 import { useMapStore } from '../../stores/mapStore'
 import { PASSO_DO_GIRO, type MaoNoMapa } from './maoNoMapa'
 
-const EM_ORDEM: readonly GavetaDoConstrutor[] = ['selecionar', 'zonas', 'ruas', 'predios', 'gente', 'verde', 'chao', 'apagar', 'vistas']
+/** De 1 a 9, e o 0 por último, como no teclado. */
+const EM_ORDEM: readonly GavetaDoConstrutor[] = ['selecionar', 'zonas', 'ruas', 'predios', 'gente', 'agua', 'verde', 'chao', 'apagar', 'vistas']
+const gavetaDaTecla = (tecla: string): GavetaDoConstrutor | undefined => (/^[0-9]$/.test(tecla) ? EM_ORDEM[(Number(tecla) + 9) % 10] : undefined)
 /** Onde a tecla é da pessoa, e não do mapa. */
 const ESCREVENDO = 'input:not([type="range"], [type="checkbox"], [type="color"]), textarea, select, [contenteditable="true"], dialog, [role="dialog"]'
 
@@ -31,7 +33,7 @@ export function teclar(evento: KeyboardEvent, mao: MaoNoMapa): boolean {
   if (evento.altKey || (evento.target instanceof Element && evento.target.closest(ESCREVENDO) !== null) || document.querySelector('dialog[open], [aria-modal="true"]') !== null) return false
   const tecla = evento.key.toLowerCase()
   if (evento.ctrlKey || evento.metaKey) return voltarNaPopulacao(tecla, evento.shiftKey) || (!evento.shiftKey && comControl(tecla))
-  const gaveta = EM_ORDEM[Number(tecla) - 1]
+  const gaveta = gavetaDaTecla(tecla)
   if (gaveta !== undefined) useMaoDoConstrutor.getState().abrir(gaveta)
   else if (tecla === 'escape') {
     // Sem nada para largar, Esc larga a ferramenta.

@@ -52,7 +52,7 @@ export interface NoConstrutor extends EmComum {
 }
 
 /** A travessia que o Construtor pede, para as de hoje. A de casas, a balsa e o barco não têm par: ficam como estão enquanto ele não escolhe outra. */
-export const TRAVESSIAS_DE_HOJE: readonly (readonly [hoje: NonNullable<ObraDaRua['travessia']>, daqui: TravessiaPedida])[] = [['madeira', 'madeira'], ['pedra', 'pedra'], ['torres', 'castelo'], ['nada', 'nada']]
+export const TRAVESSIAS_DE_HOJE: readonly (readonly [hoje: NonNullable<ObraDaRua['travessia']>, daqui: TravessiaPedida])[] = [['madeira', 'madeira'], ['pedra', 'pedra'], ['casas', 'casas'], ['torres', 'castelo'], ['nada', 'nada']]
 
 /** O que cada uso da População vira no bairro. O que não tem par é casa simples. */
 const TIPO_DO_USO: Readonly<Record<UsoDaZona, TipoDeLote>> = { moradia: 'simples', comercio: 'comercio', porto: 'porto', obra: 'oficina', parque: 'simples', industria: 'oficina', templo: 'templo', militar: 'simples', campo: 'simples', servico: 'comercio' }

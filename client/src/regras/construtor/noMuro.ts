@@ -45,6 +45,6 @@ export function presosNoMuro(antes: Muro, depois: Muro): Presos {
   const { tiradas, postas, portoes, canhoes } = depois
   return {
     ...(tiradas === undefined ? {} : { tiradas: tiradas.flatMap(novo) }), ...(postas === undefined ? {} : { postas: postas.flatMap(novo) }), ...(portoes === undefined ? {} : { portoes: portoes.flatMap(novo) }),
-    ...(canhoes === undefined ? {} : { canhoes: canhoes.flatMap(({ peca, em }) => novo(em).map((lugar) => ({ peca, em: lugar }))) }),
+    ...(canhoes === undefined ? {} : { canhoes: canhoes.flatMap((canhao) => novo(canhao.em).map((em) => ({ ...canhao, em }))) }),
   }
 }

@@ -33,6 +33,7 @@ import { comAsPortasDeAntes, comOQueHaNosMonumentos, prendeOGiroDoMonumento } fr
 import { monumentosDePe } from './imperio/monumentos'
 import { comAsPortasDasObras, semAsPortasDasObras } from './imperio/portasDasObras'
 import { pilhasDaCapital } from './imperio/vidaDoImperio'
+import { aguasDeDentro } from './mar/aguasDeDentro'
 import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
 import type { MarcoDaPlanta } from './pronta/plano'
 import { quintalDaCidade } from './quintal'
@@ -134,7 +135,7 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   // A praça e a plantação que ele desenhou seguram casa, horta e copa das outras ferramentas.
   const comAsAreas = (b: Barrado): Barrado => (daMao === undefined || daMao.areas.length === 0 ? b : { ...b, areas: [...b.areas, ...daMao.areas.map(({ p }) => ({ p }))] })
   return {
-    ...(daMao === undefined ? {} : { doConstrutor: daMao }), ...(cidade?.tirado === undefined ? {} : { tirado: cidade.tirado }),
+    ...(daMao === undefined ? {} : { doConstrutor: daMao, aguasDeDentro: aguasDeDentro(map, grade) }), ...(cidade?.tirado === undefined ? {} : { tirado: cidade.tirado }),
     ...(limpas.length === 0 ? {} : { limpas }),
     ...(mar === undefined ? {} : { mar: marDaCena(mar, map, grade) }),
     ...aparenciaDe({ estilo: cidade?.estilo, moinhos: cidade?.moinhos }), ...(cidade?.terreno === undefined ? {} : { emVolta: cidade.terreno }), ...(cidade?.pronta === undefined ? {} : { sementeDaCidade: cidade.pronta.semente }), ...capitalDe(cidade),

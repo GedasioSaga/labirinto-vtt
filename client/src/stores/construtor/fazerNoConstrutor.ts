@@ -7,6 +7,7 @@ import { soOsQueExistem } from '../../regras/construtor/escolha'
 import { criarAtendente, LIDOS, type PedidoDoConstrutor, type VoltaDoConstrutor } from '../../regras/construtor/atender'
 import type { DadosDaCidade } from '../../regras/construtor/dados'
 import { marcaDosConhecidos, type ContaDaGente } from '../../regras/construtor/genteDoMapa'
+import { comALuzDoFarol } from '../../regras/construtor/farolNaPonta'
 import type { GestoDoConstrutor } from '../../regras/construtor/gestos'
 import { comAsLojasNaPorta } from '../../regras/construtor/lojaNaPorta'
 import { olharDe } from '../../regras/construtor/olhar'
@@ -185,7 +186,7 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, avis
   if (remendo !== null) {
     let posto: MapData | null = null
     const entrou = useMapStore.getState().porDoConstrutor((m) => {
-      const remendado = comAsLojasNaPorta(m, mapaRemendado(m, remendo))
+      const remendado = comALuzDoFarol(m, comAsLojasNaPorta(m, mapaRemendado(m, remendo)))
       posto = pedido.junto?.(remendado) ?? remendado
       return posto
     }, pedido.juntar)

@@ -82,7 +82,7 @@ export interface Zona {
 }
 
 export type ChaoDaRua = 'terra-batida' | 'cascalho' | 'paralelepipedo' | 'lajotas' | 'asfalto'
-export type TravessiaPedida = 'auto' | 'madeira' | 'pedra' | 'castelo' | 'nada'
+export type TravessiaPedida = 'auto' | 'madeira' | 'pedra' | 'casas' | 'castelo' | 'nada'
 
 export interface Rua {
   readonly id: number
@@ -220,6 +220,8 @@ export interface Obra {
 export interface CanhaoDoMuro {
   readonly peca: string
   readonly em: LugarNoMuro
+  /** O lado da linha para onde ele atira: 1 é a direita de quem anda do primeiro ponto ao último. */
+  readonly lado: 1 | -1
 }
 export interface Muro {
   readonly id: number

@@ -7,13 +7,17 @@ import type { EstiloDaCasa, GrupoDePlanta, TipoDeArea, TipoDeLote, TipoDeZona, T
 import type { GrupoDoLugar } from '../../types/mapa/tiradoDaCidade'
 import { useConstrutorStore } from './construtorStore'
 
-export type GavetaDoConstrutor = 'selecionar' | 'zonas' | 'ruas' | 'predios' | 'gente' | 'verde' | 'chao' | 'apagar' | 'vistas'
+export type GavetaDoConstrutor = 'selecionar' | 'zonas' | 'ruas' | 'predios' | 'gente' | 'agua' | 'verde' | 'chao' | 'apagar' | 'vistas'
 /** As que têm o que pôr ou pintar. Selecionar e Vistas só olham. */
 export type GavetaQuePoe = Exclude<GavetaDoConstrutor, 'selecionar' | 'vistas'>
 export type FormaDoTraco = 'mao' | 'curva' | 'reta' | 'grade' | 'circulo' | 'pincel' | 'quarteirao' | 'retangulo' | 'poligono' | 'laco'
 export type OQueNasce = TipoDeZona | TipoDeArea
 /** O que sai do lugar com o pincel de Verde: um grupo só, ou todos. */
 export type OQueSai = Exclude<GrupoDoLugar, 'coisas'> | 'tudo'
+/** O que a gaveta Água e muros põe no mapa. O canal é o rio de beira de pedra. */
+export type PecaDaAgua = 'rio' | 'canal' | 'lago' | 'mar' | 'terra' | 'quebramar' | 'pier' | 'cais' | 'muro'
+/** O que vai em cima do muro, um a um. */
+export type PecaDoMuroNaMao = 'torre' | 'portao' | 'canhao'
 export const ehArea = (tipo: OQueNasce): tipo is TipoDeArea => tipo === 'praca' || tipo === 'plantacao'
 
 interface JeitoDeCadaGaveta {
@@ -24,8 +28,10 @@ interface JeitoDeCadaGaveta {
   readonly predios: { readonly grupo: 'predio' | 'solta'; readonly peca: string; readonly giro: number; readonly girado: boolean; readonly loja: string | null }
   /** `sai`: o que o pincel de tirar leva, e o que o de devolver traz. */
   readonly verde: { readonly forma: FormaDoTraco; readonly grupo: GrupoDePlanta; readonly faz: 'planta' | 'tira' | 'devolve'; readonly sai: OQueSai; readonly raio: number; readonly quanto: number }
-  /** `aterra` e `alaga`: a terra no mar e a água. `plantas`: as de baixo do chão novo saem. */
-  readonly chao: { readonly forma: FormaDoTraco; readonly faz: 'poe' | 'tira' | 'aterra' | 'alaga'; readonly material: string; readonly plantas: boolean; readonly raio: number }
+  /** `plantas`: as de baixo do chão novo saem. */
+  readonly chao: { readonly forma: FormaDoTraco; readonly faz: 'poe' | 'tira'; readonly material: string; readonly plantas: boolean; readonly raio: number }
+  /** Cada peça guarda a forma e a medida dela: voltar ao cais depois do rio não muda o cais. `largo`: de beira a beira, em casas; no mar e na terra, o pincel. */
+  readonly agua: { readonly peca: PecaDaAgua; readonly forma: Readonly<Record<PecaDaAgua, FormaDoTraco>>; readonly largo: Readonly<Record<PecaDaAgua, number>>; readonly beira: 'praia' | 'falesia'; readonly cadaTorre: number; readonly paraNaAgua: boolean }
   /** `quanto`: moradores por passada do pincel. `nome`: o do próximo NPC. */
   readonly gente: { readonly faz: 'ver' | 'poe' | 'tira' | 'npc'; readonly forma: FormaDoTraco; readonly raio: number; readonly quanto: number; readonly nome: string }
   readonly apagar: { readonly forma: FormaDoTraco; readonly oQue: 'plantas' | 'casas' | 'tudo'; readonly raio: number }
@@ -34,7 +40,15 @@ interface JeitoDeCadaGaveta {
 export type PedidoDoConstrutor =
   | { readonly tipo: 'levarMorador'; readonly casa: number; readonly chave: string }
   | { readonly tipo: 'moverNpc' | 'casaDoNpc'; readonly ficha: string }
+  /** Pôr ou tirar uma torre, um portão ou um canhão no muro: fica na mão até Esc. */
+  | { readonly tipo: 'noMuro'; readonly id: number; readonly oQue: PecaDoMuroNaMao; readonly faz: 'por' | 'tirar' }
   | { readonly tipo: 'colar' } | { readonly tipo: 'mover' } | { readonly tipo: 'dividir' | 'juntar'; readonly id: number } | { readonly tipo: 'trecho'; readonly id: number; readonly de: Ponto | null }
+
+/** O pedaço da costa que já foi pedido e ainda está na conta. */
+export interface RascunhoDaCosta {
+  readonly traco: readonly Ponto[]
+  readonly faz: 'agua' | 'terra'
+}
 
 interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly gaveta: GavetaDoConstrutor
@@ -51,6 +65,9 @@ interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly temCopia: boolean
   /** O quarteirão que ele mandou refazer continua escolhido quando a conta volta. */
   readonly voltarAo: Ponto | null
+  readonly costa: RascunhoDaCosta | null
+  /** Mexer na costa relê a cidade: a terra deste ponto volta a ficar escolhida. */
+  readonly voltarATerra: Ponto | null
   readonly abrir: (gaveta: GavetaDoConstrutor) => void
   readonly recolher: () => void
   readonly mexer: <G extends keyof JeitoDeCadaGaveta>(gaveta: G, partes: Partial<JeitoDeCadaGaveta[G]>) => void
@@ -77,14 +94,21 @@ export const useMaoDoConstrutor = create<EstadoDaMao>()((set, get) => ({
   predios: { grupo: 'predio', peca: 'casinha', giro: 0, girado: false, loja: null },
   verde: { forma: 'pincel', grupo: 'arvore', faz: 'planta', sai: 'tudo', raio: 8, quanto: 0.8 },
   chao: { forma: 'pincel', faz: 'poe', material: 'terra', plantas: true, raio: 6 },
+  agua: {
+    peca: 'rio', beira: 'praia', cadaTorre: 20, paraNaAgua: true,
+    forma: { rio: 'mao', canal: 'reta', lago: 'laco', mar: 'pincel', terra: 'pincel', quebramar: 'mao', pier: 'reta', cais: 'mao', muro: 'circulo' },
+    largo: { rio: 12, canal: 5, lago: 0, mar: 24, terra: 20, quebramar: 4, pier: 2.6, cais: 5, muro: 2.4 },
+  },
   apagar: { forma: 'pincel', oQue: 'plantas', raio: 6 },
   gente: { faz: 'ver', forma: 'pincel', raio: 10, quanto: 1, nome: '' },
   vista: null,
-  fica: { ruas: true, zonas: true, predios: true, gente: true, verde: true, chao: true, apagar: true },
+  fica: { ruas: true, zonas: true, predios: true, gente: true, agua: true, verde: true, chao: true, apagar: true },
   pedido: null,
   clicou: null,
   temCopia: false,
   voltarAo: null,
+  costa: null,
+  voltarATerra: null,
   abrir: (gaveta) => {
     set((s) => ({ ...soltarABeira(s), gaveta, fechada: false, pedido: null }))
     if (gaveta !== 'selecionar') useConstrutorStore.getState().escolher([])

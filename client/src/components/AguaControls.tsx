@@ -196,7 +196,8 @@ function Medidas(props: {
           rotulo="Largura do rio"
           valor={props.largura}
           min={LARGURA_DO_RIO.min}
-          max={LARGURA_DO_RIO.max}
+          // O rio feito no Construtor pode ser mais largo: a régua vai até onde ele está.
+          max={Math.max(LARGURA_DO_RIO.max, props.largura)}
           passo={0.25}
           texto={casas(props.largura)}
           onChange={props.onLargura}
