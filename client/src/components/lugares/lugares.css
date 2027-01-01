@@ -163,3 +163,5 @@
 .lb-lugares__qual[aria-pressed='false'] {
   opacity: 0.72;
 }
+/* O Levar ocupa a linha inteira, embaixo dos quatro. */
+.lb-lugares__levar { grid-column: 1 / -1; }

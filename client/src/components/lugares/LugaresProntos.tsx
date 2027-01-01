@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { LETRAS_DO_NOME, NOME_DO_TIPO } from '../../regras/lugares/nomes'
 import { lugaresVivos } from '../../regras/lugares/vivos'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
-import { porOLugar } from '../../stores/lugares/fazerOLugar'
+import { pegarOLugar, porOLugar } from '../../stores/lugares/fazerOLugar'
 import { meioDaTela } from '../../stores/lugares/naTela'
 import { useMapStore } from '../../stores/mapStore'
 import { ehCena } from '../../types/mapa/lugares'
@@ -17,7 +17,7 @@ import '../cidade/cidade.css'
 import './lugares.css'
 
 /**
- * LUGARES PRONTOS (P61): um lugar inteiro num clique, de passeio, do dieselpunk ou do frostpunk, ou uma cena pronta, no terreno livre mais perto do meio da tela. Um Ctrl+Z tira
+ * LUGARES PRONTOS (P61): um lugar inteiro num clique, de passeio, do dieselpunk ou do frostpunk, ou uma cena pronta, onde ele apontar ou no terreno livre mais perto do meio da tela. Um Ctrl+Z tira
  * tudo. Embaixo, os que já estão no mapa, cada um com o cartão dele (`CartaoDoLugar.tsx`).
  */
 export function LugaresProntos() {
@@ -63,8 +63,9 @@ export function LugaresProntos() {
           <p className="lb-field__hint">O mesmo número repete o mesmo lugar, com as mesmas escolhas.</p>
         </div>
       )}
-      <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={() => void porOLugar(meioDaTela())}>Pôr aqui</button>
-      <p className="lb-field__hint">Nasce no terreno livre mais perto do meio da tela. O que já está no mapa fica como está.</p>
+      <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={pegarOLugar}>Pôr no mapa</button>
+      <p className="lb-field__hint">A sombra dele anda com o mouse: clique onde ele vai ficar. Vermelha, não cabe ali. O que já está no mapa fica como está.</p>
+      <button type="button" className="lb-btn lb-btn--block" onClick={() => void porOLugar(meioDaTela())}>Pôr no lugar livre mais perto</button>
       <p className="lb-field__hint" role="status">{recado}</p>
       {lugares !== undefined && lugares.length > 0 && (
         <ul className="lb-lugares__lista" aria-label="Lugares neste mapa">

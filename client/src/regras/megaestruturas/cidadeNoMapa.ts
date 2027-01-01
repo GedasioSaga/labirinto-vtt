@@ -17,10 +17,11 @@ import { nomeDaMega } from './escolhas'
 import { comOQueSeMexe, emPedacos } from './estado'
 import { ladosVirados, levantarAMega } from './levantar'
 import type { PlantaDaMega } from './obra'
+import { noCanto, type OndeCai } from '../lugares/terrenoLivre'
 import { ondeCaiAMega } from './ondeCabe'
 
 /** O comprimento e a largura do veículo, em casas. O maior é o maior veículo que uma ficha pode ser. */
-const LADOS: Readonly<Record<TamanhoDaMega, Ponto>> = { pequena: [18, 12], media: [24, 16], grande: [30, 20] }
+export const LADOS_DO_VEICULO: Readonly<Record<TamanhoDaMega, Ponto>> = { pequena: [18, 12], media: [24, 16], grande: [30, 20] }
 /** Para onde a frente aponta em cada giro do convés. */
 const FRENTES: readonly FrenteDaViagem[] = ['direita', 'baixo', 'esquerda', 'cima']
 
@@ -39,11 +40,11 @@ export interface CidadeNoMapa {
 }
 
 /** O veículo no mapa. `null` = não há terreno livre, e o mapa não cresce mais. */
-export function cidadeNoMapa(map: MapData, piso: number, escolhas: EscolhasDaMega, alvo: { readonly x: number; readonly y: number }, nome: string, novoId: () => string): CidadeNoMapa | null {
+export function cidadeNoMapa(map: MapData, piso: number, escolhas: EscolhasDaMega, onde: OndeCai, nome: string, novoId: () => string): CidadeNoMapa | null {
   const { grid } = map
-  const [comprimento, largura] = LADOS[escolhas.tamanho]
+  const [comprimento, largura] = LADOS_DO_VEICULO[escolhas.tamanho]
   const lados = ladosVirados({ largura: comprimento, altura: largura }, escolhas.entrada)
-  const queda = ondeCaiAMega(map, [piso], lados, [alvo.x / grid, alvo.y / grid])
+  const queda = 'em' in onde ? noCanto(map, onde.em, lados) : ondeCaiAMega(map, [piso], lados, [onde.x / grid, onde.y / grid])
   if (queda === null) return null
   const { em: [x, y], cresceu } = queda
   const doNome = nome.trim() === '' ? nomeDaMega(escolhas) : nome.trim()

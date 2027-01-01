@@ -5,11 +5,17 @@
  */
 import type { PedidoDaBase, VoltaDaBase } from '../../regras/marinha/conta.worker'
 import type { PlantaDaBase } from '../../regras/marinha/obra'
+import type { OndeCai } from '../../regras/lugares/terrenoLivre'
+import { nomeDaBase } from '../../regras/marinha/escolhas'
+import { ladosVirados } from '../../regras/marinha/levantar'
 import { plantaDaBase } from '../../regras/marinha/planta'
 import type { EscolhasDaBase } from '../../types/mapa/marinha'
+import { ENTRADAS_DO_LUGAR } from '../../types/mapa/lugares'
+import { useFerramentaDaMarinha } from '../ferramentaDaMarinha'
 import type { BaseFeita, RecusaDaBase } from '../mapa/fatiaDaMarinha'
 import { levarAoFim, umQuadro } from '../mapa/levasNaTela'
 import { useMapStore } from '../mapStore'
+import { useSombraDoLugar, type LugarNaMao } from '../sombraDoLugarStore'
 
 let worker: Worker | null = null
 let semWorker = typeof Worker === 'undefined'
@@ -65,8 +71,29 @@ async function naMesmaCena(escolhas: EscolhasDaBase, por: (planta: PlantaDaBase)
   return volta
 }
 
-export const porABase = (escolhas: EscolhasDaBase, alvo: { readonly x: number; readonly y: number }, nome: string): Promise<VoltaDoPedido> =>
-  naMesmaCena(escolhas, (planta) => useMapStore.getState().porBase(escolhas, planta, alvo, nome, true))
+export const porABase = (escolhas: EscolhasDaBase, onde: OndeCai, nome: string): Promise<VoltaDoPedido> =>
+  naMesmaCena(escolhas, (planta) => useMapStore.getState().porBase(escolhas, planta, onde, nome, true))
 
 export const refazerABase = (id: string, escolhas: EscolhasDaBase, nome?: string): Promise<VoltaDoPedido> =>
   naMesmaCena(escolhas, (planta) => useMapStore.getState().refazerBase(id, escolhas, planta, nome, true))
+
+/** A base das escolhas da tela vai para a mão, do tamanho que ela terá; `por` a põe onde ele clicar. */
+export async function pegarABase(por: LugarNaMao['por']): Promise<void> {
+  const { escolhas, nome, mudar } = useFerramentaDaMarinha.getState()
+  const { map: { id: cena }, activeTool } = useMapStore.getState()
+  const jaNaMao = useSombraDoLugar.getState().naMao?.dono === 'base'
+  const planta = await planejar(escolhas)
+  const agora = useMapStore.getState()
+  // No meio da conta ele desistiu, trocou de cena ou mudou outra escolha: a sombra de agora é outra.
+  if (useFerramentaDaMarinha.getState().escolhas !== escolhas || agora.map.id !== cena || agora.activeTool !== activeTool || (jaNaMao && useSombraDoLugar.getState().naMao?.dono !== 'base')) return
+  useSombraDoLugar.getState().pegar({
+    dono: 'base', nome: nome.trim() === '' ? nomeDaBase(escolhas) : nome.trim(), lados: ladosVirados(planta, escolhas.entrada), porta: { lado: escolhas.entrada, nome: 'portão' }, desniveis: [0], por,
+    girar: () => mudar({ entrada: ENTRADAS_DO_LUGAR[(escolhas.entrada + 1) % ENTRADAS_DO_LUGAR.length] }),
+  })
+}
+
+// Mudar uma escolha com a base na mão muda a sombra.
+useFerramentaDaMarinha.subscribe((agora, antes) => {
+  const { naMao } = useSombraDoLugar.getState()
+  if (agora.escolhas !== antes.escolhas && naMao?.dono === 'base') void pegarABase(naMao.por)
+})

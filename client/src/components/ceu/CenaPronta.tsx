@@ -1,13 +1,12 @@
 import { NOME_DO_TIPO } from '../../regras/lugares/nomes'
 import { useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
-import { porACena } from '../../stores/lugares/fazerOLugar'
-import { meioDaTela } from '../../stores/lugares/naTela'
+import { pegarACena } from '../../stores/lugares/fazerOLugar'
 import { TIPOS_DE_CENA, type TipoDeCena } from '../../types/mapa/lugares'
 import { HORAS } from '../lugares/EscolhasDaIndustria'
 import { O_QUE_TRAZ } from '../lugares/temas'
 import './ceu.css'
 
-/** Uma cena pronta: dois botões, um por hora. Um Ctrl+Z tira tudo. */
+/** Uma cena pronta: dois botões, um por hora. O botão põe a sombra dela na mão, e o clique no mapa a põe; um Ctrl+Z tira tudo. */
 function CenaPronta({ tipo }: { readonly tipo: TipoDeCena }) {
   const id = `lb-cena-${tipo}`
   return (
@@ -15,10 +14,10 @@ function CenaPronta({ tipo }: { readonly tipo: TipoDeCena }) {
       <span className="lb-label" id={id}>{NOME_DO_TIPO[tipo]} {tipo === 'bairroDoGerador' ? 'pronto' : 'pronta'}</span>
       <div className="ceu-exemplo" role="group" aria-labelledby={id}>
         {HORAS.map(({ id: hora, nome }) => (
-          <button key={hora} type="button" className="lb-btn lb-btn--block" onClick={() => void porACena(tipo, hora, meioDaTela())}>{nome}</button>
+          <button key={hora} type="button" className="lb-btn lb-btn--block" onClick={() => pegarACena(tipo, hora)}>{nome}</button>
         ))}
       </div>
-      <p className="lb-field__hint">{O_QUE_TRAZ[tipo]} Entra no terreno livre mais perto do meio da tela, e Ctrl+Z tira tudo.</p>
+      <p className="lb-field__hint">{O_QUE_TRAZ[tipo]} Clique no mapa onde ela vai ficar, e Ctrl+Z tira tudo.</p>
     </div>
   )
 }

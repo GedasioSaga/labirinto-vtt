@@ -17,6 +17,8 @@ interface FerramentaDosLugares {
   readonly recado: string
   readonly escolher: (id: string | null) => void
   readonly dizer: (recado: string) => void
+  /** Abre a seção, sem mudar as escolhas. */
+  readonly abrir: () => void
   readonly abrirCom: (tipo: TipoDeLugar) => void
   readonly mudar: (muda: Partial<EscolhasDoLugar>) => void
   readonly nomear: (nome: string) => void
@@ -31,6 +33,7 @@ export const useFerramentaDosLugares = create<FerramentaDosLugares>()((set) => (
   recado: '',
   escolher: (escolhido) => set({ escolhido }),
   dizer: (recado) => set({ recado }),
+  abrir: () => set((s) => ({ pedido: s.pedido + 1 })),
   abrirCom: (tipo) => set((s) => ({ pedido: s.pedido + 1, escolhas: { ...s.escolhas, tipo } })),
   mudar: (muda) => set((s) => ({ escolhas: { ...s.escolhas, ...muda } })),
   nomear: (nome) => set({ nome }),
