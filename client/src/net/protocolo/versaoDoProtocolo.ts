@@ -575,5 +575,6 @@
  *
  * 01/01/2027 (consultar o mapa do mundo de outra cena), aditivo. Mestre -> jogador: `mundo.consulta`, a mesma folha para quem joga em outra cena, só
  * com a chave do mestre ligada. A página antiga ignora o tipo e fica sem o botão.
+ * Nas duas, `veiculo` (opcional) é o desenho de quem leva o grupo, sem nome nem id. A página antiga o ignora e mostra a bandeira.
  */
 export const PROTOCOL_VERSION = 1
