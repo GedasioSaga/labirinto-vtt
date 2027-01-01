@@ -122,6 +122,7 @@ export type GestureMode =
   | 'painting-caverna'
   | 'painting-relevo'
   | 'painting-solta'
+  | 'painting-mancha'
   | 'painting-forma'
   | 'painting-poca'
   | 'painting-gas'
@@ -438,6 +439,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'painting-caverna':
     case 'painting-relevo':
     case 'painting-solta':
+    case 'painting-mancha':
     case 'painting-forma':
     case 'painting-poca':
     case 'painting-gas':

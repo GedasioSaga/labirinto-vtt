@@ -4,6 +4,8 @@ import { relevoLigado } from '../lib/relevo'
 import { isContinente } from '../lib/marcadorDeContinente'
 import { mapaDoPiso } from '../lib/pisos'
 import { DICA_DO_PENHASCO_FORA_DO_CONTINENTE } from './labels'
+import { BotaoEscolherMancha, DICA_DO_ESCOLHER } from './manchas/BotaoEscolherMancha'
+import { useManchaEscolhida } from '../stores/manchaEscolhida'
 import { useMapStore } from '../stores/mapStore'
 
 const MODOS: Array<{ modo: ModoDoPenhasco; rotulo: string }> = [
@@ -11,13 +13,13 @@ const MODOS: Array<{ modo: ModoDoPenhasco; rotulo: string }> = [
   { modo: 'apagar', rotulo: 'Apagar' },
 ]
 
-const LARGURAS: Array<{ largura: LarguraDoPenhasco; rotulo: string }> = [
+export const LARGURAS_DO_PENHASCO: Array<{ largura: LarguraDoPenhasco; rotulo: string }> = [
   { largura: 'fina', rotulo: 'Fino' },
   { largura: 'media', rotulo: 'Médio' },
   { largura: 'larga', rotulo: 'Largo' },
 ]
 
-const ALTURAS: Array<{ altura: AlturaDoPenhasco; rotulo: string }> = [
+export const ALTURAS_DO_PENHASCO: Array<{ altura: AlturaDoPenhasco; rotulo: string }> = [
   { altura: 'baixo', rotulo: 'Baixo' },
   { altura: 'medio', rotulo: 'Médio' },
   { altura: 'alto', rotulo: 'Alto' },
@@ -38,6 +40,7 @@ const ALTURAS: Array<{ altura: AlturaDoPenhasco; rotulo: string }> = [
 export function PenhascoControls() {
   const modo = useMapStore((s) => s.penhascoModo)
   const setModo = useMapStore((s) => s.setPenhascoModo)
+  const escolhendo = useManchaEscolhida((s) => s.escolhendo)
   const largura = useMapStore((s) => s.penhascoLargura)
   const setLargura = useMapStore((s) => s.setPenhascoLargura)
   const altura = useMapStore((s) => s.penhascoAltura)
@@ -53,21 +56,27 @@ export function PenhascoControls() {
     <section className="lb-section">
       <h2 className="lb-eyebrow">Ao riscar</h2>
       <div className="lb-seg" role="radiogroup" aria-label="Ao riscar">
+        <BotaoEscolherMancha />
         {MODOS.map((opcao) => (
           <button
             key={opcao.modo}
             type="button"
             role="radio"
-            aria-checked={modo === opcao.modo}
+            aria-checked={!escolhendo && modo === opcao.modo}
             className="lb-seg__option"
-            onClick={() => setModo(opcao.modo)}
+            onClick={() => {
+              useManchaEscolhida.setState({ escolhendo: false })
+              setModo(opcao.modo)
+            }}
           >
             {opcao.rotulo}
           </button>
         ))}
       </div>
       <p className="lb-field__hint">
-        {modo === 'apagar'
+        {escolhendo
+          ? DICA_DO_ESCOLHER
+          : modo === 'apagar'
           ? 'Arraste sobre o penhasco para tirar o trecho. Segure Alt para riscar.'
           : continente
             ? 'Risque por cima da costa: a parede nasce na beira entre a terra e o mar, descendo para a água. Segure Alt para apagar.'
@@ -75,7 +84,7 @@ export function PenhascoControls() {
       </p>
       <h2 className="lb-eyebrow">Largura do pincel</h2>
       <div className="lb-seg" role="radiogroup" aria-label="Largura do pincel">
-        {LARGURAS.map((opcao) => (
+        {LARGURAS_DO_PENHASCO.map((opcao) => (
           <button
             key={opcao.largura}
             type="button"
@@ -90,7 +99,7 @@ export function PenhascoControls() {
       </div>
       <h2 className="lb-eyebrow">Altura do penhasco</h2>
       <div className="lb-seg" role="radiogroup" aria-label="Altura do penhasco">
-        {ALTURAS.map((opcao) => (
+        {ALTURAS_DO_PENHASCO.map((opcao) => (
           <button
             key={opcao.altura}
             type="button"
@@ -104,7 +113,7 @@ export function PenhascoControls() {
         ))}
       </div>
       {/* A altura fica no risco: trocar aqui não mexe no que já está no mapa, e o mestre precisa saber como mudar um trecho. */}
-      <p className="lb-field__hint">Vale para os próximos riscos. Para mudar um trecho, risque por cima dele.</p>
+      <p className="lb-field__hint">Vale para os próximos riscos. Para mudar um risco que já está no mapa, clique nele com Escolher e depois em Trocar.</p>
       {!comRelevo && (
         <>
           <p className="lb-field__hint">O penhasco faz parte do relevo, que está desligado nesta cena.</p>

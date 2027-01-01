@@ -16,6 +16,7 @@ import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
 import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
+import type { GestoDasManchas } from '../../manchas/gestoDasManchas'
 import type { GestoDasSoltas } from '../../soltas/gestoDasSoltas'
 import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import type { criarGestoDoBarranco } from '../../barrancoNoEditor'
@@ -132,6 +133,7 @@ export interface ContextoDoPonteiro {
   readonly gestoDoBairro: GestoDoBairroNoEditor
   readonly gestoDaCaverna: GestoDaCavernaNoEditor
   readonly gestoDasSoltas: GestoDasSoltas
+  readonly gestoDasManchas: GestoDasManchas
   readonly porForma: PorForma
   readonly gestoDoRelevo: GestoDoRelevoNoEditor
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>

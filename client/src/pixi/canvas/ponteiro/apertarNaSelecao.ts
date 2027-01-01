@@ -19,6 +19,7 @@ import { isStairPin } from '../../../lib/stairTravel'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useFerramentaDosTrilhos } from '../../../stores/ferramentaDosTrilhos'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
+import { dedoNaEscolhida } from '../../../stores/manchaEscolhida'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData, Pin } from '../../../types/map'
 import type { DrawingTool } from '../../../types/tools'
@@ -168,6 +169,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   if (activeTool === 'select' && event.button === 0 && !event.shiftKey && !noTelhado) ctx.gestoDoBairro.soltarEscolhido()
   if (activeTool === 'select' && event.button === 0 && !event.shiftKey) {
     ctx.gestoDasSoltas.largar()
+    // A mancha escolhida fica, se o dedo está nela: o clique de novo passa para a de baixo, e o arrasto a leva.
+    if (!dedoNaEscolhida(worldPoint)) ctx.gestoDasManchas.largar()
     ctx.gestoDaCaverna.soltarEscolhida()
     ctx.gestoDoRelevo.soltarEscolhido()
   }
@@ -419,6 +422,13 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     return
   }
+  // A MANCHA PINTADA já escolhida vai com a mão. A que ainda não está espera o clique parado (`soltar.ts`): o arrasto em cima do chão pintado é o laço.
+  const naMancha = activeTool === 'select' && (hit === null || hit.kind === 'floor') && !noTrilho && !noTelhado
+  if (naMancha && event.button === 0 && !event.shiftKey && !event.altKey && ctx.gestoDasManchas.pegar(worldPoint)) {
+    ctx.gesto.mode = 'painting-mancha'
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    return
+  }
   if (hit && event.shiftKey) {
     // Onda 4, item 24 — Shift+clique soma/tira ESTE item da seleção,
     // sem iniciar nenhum arrasto neste gesto (o gesto de Shift+clique é
@@ -546,6 +556,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       // Mesmo esquema de corpo de wall/region/stair: snapshot de antes
       // do gesto, pointermove com moveFloorPieceLive, 1 undo no pointerup.
       ctx.gesto.mode = 'dragging-floor-body'
+      ctx.gesto.manchaNoClique = single?.kind === 'floor' && single.id === hit.id && !event.altKey ? worldPoint : null
       ctx.gesto.bodyDragSnapshot = map
       const piece = map.floor.find((p) => p.id === hit.id)
       ctx.startPieceDrag(event, hit.id, piece === undefined ? null : { kind: 'floor', entity: piece }, (id) => {

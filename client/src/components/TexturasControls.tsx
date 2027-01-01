@@ -17,16 +17,17 @@ import { escolherImagemDeTextura, ladrilhoDaImagem, nomeDoArquivo } from '../lib
 import { ImagePickerUnavailableError } from '../lib/imageImport'
 import { agruparPorForma, assinarTexturas, listarTexturas, type GrupoDeFormas, type TexturaDoCatalogo } from '../texturas/catalogo'
 import { theme } from '../theme'
-import { FATIA_DO_LADRILHO_MS, LADO_DA_MINIATURA, parteDoLadrilho, pixelsEmFatias } from '../texturas/ladrilhos'
-import { ladrilhoNoWorker } from '../texturas/ladrilhosNoWorker'
 import { temPinturaEmbaixoDoChao } from '../lib/pinturaDeCima'
 import { mapaDoPiso } from '../lib/pisos'
 import { useMapStore } from '../stores/mapStore'
+import { useManchaEscolhida } from '../stores/manchaEscolhida'
 import { useToastStore } from '../stores/toastStore'
 import { PinImageDrop } from './PinImageDrop'
 import { BotaoProcurarAnimacoes } from './ProcurarAnimacoes'
 import { BordaDaTextura } from './bordas/BordaDaTextura'
 import { FazerCom } from './formaDoTraco/FazerCom'
+import { BotaoEscolherMancha, DICA_DO_ESCOLHER } from './manchas/BotaoEscolherMancha'
+import { MiniaturaDoCatalogo } from './texturas/MiniaturaDoCatalogo'
 import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
 import './TexturasControls.css'
 
@@ -35,66 +36,6 @@ const MODOS: Array<{ modo: ModoDaTextura; rotulo: string; dica: string }> = [
   { modo: 'balde', rotulo: 'Balde', dica: 'Clique dentro de uma área fechada por paredes, de uma sala ou de um desenho pintado para enchê-la. Segure Alt para apagar.' },
   { modo: 'borracha', rotulo: 'Borracha', dica: 'Arraste por cima de uma textura para tirá-la. O desenho de baixo volta a aparecer.' },
 ]
-
-// ---------------------------------------------------------------------------
-// Miniaturas: geradas uma por vez, fora da página quando dá (senão em fatias), e guardadas.
-
-const miniaturas = new Map<string, Uint8ClampedArray>()
-let filaDeMiniaturas: Promise<void> = Promise.resolve()
-/** 2×2 amostras por pixel: a borda da copa não serrilha no tamanho pequeno. */
-const AMOSTRAS_DA_MINIATURA = 2
-/**
- * Quanto do mundo a miniatura mostra, no máximo (em px do protótipo do
- * relevo, o metro da `escala`). As de ladrilho grande (Bosque, Pântano, Terra)
- * mostram só um pedaço dele: inteiro, a árvore e a poça saíam miúdas ao lado
- * das outras miniaturas.
- */
-const ESCALA_DA_MINIATURA = 64
-
-/** As de chão de masmorra (medidas em casas) mostram duas casas: a tábua e a lajota com o tamanho de ler. */
-const CASAS_DA_MINIATURA = 2
-
-function parteDaMiniatura(textura: TexturaDoCatalogo): number {
-  return Math.min(1, textura.casas !== undefined ? CASAS_DA_MINIATURA / textura.casas : ESCALA_DA_MINIATURA / textura.escala)
-}
-
-function miniaturaDe(textura: TexturaDoCatalogo): Promise<Uint8ClampedArray | null> {
-  const chave = `${textura.origem}:${textura.id}`
-  const pronta = miniaturas.get(chave)
-  if (pronta !== undefined) return Promise.resolve(pronta)
-  // Uma por vez e em fatias de poucos ms: a miniatura da Serra inteira custava
-  // ~170 ms numa tarefa só, e abrir o painel somava ~750 ms de travadas.
-  // No worker (22/12/2026) porque as gramas de lâminas e os chãos de terra
-  // preparam o ladrilho inteiro na 1ª cor, 100 a 265 ms que fatia nenhuma divide.
-  const vez = filaDeMiniaturas.then(async () => {
-    const ja = miniaturas.get(chave)
-    if (ja !== undefined) return ja
-    const parte = parteDaMiniatura(textura)
-    const fora = () => ladrilhoNoWorker(textura.id, LADO_DA_MINIATURA, AMOSTRAS_DA_MINIATURA, parte)
-    const dados = await pixelsEmFatias(parteDoLadrilho(textura.cor, parte), LADO_DA_MINIATURA, () => false, FATIA_DO_LADRILHO_MS, AMOSTRAS_DA_MINIATURA, fora)
-    // Cor de um pacote que lança: sem miniatura (o quadro fica vazio), e a fila segue.
-    if (dados !== null) miniaturas.set(chave, dados)
-    return dados
-  })
-  filaDeMiniaturas = vez.then(() => undefined)
-  return vez
-}
-
-function MiniaturaDoCatalogo({ textura }: { textura: TexturaDoCatalogo }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    let vivo = true
-    void miniaturaDe(textura).then((dados) => {
-      if (!vivo || dados === null) return
-      const g = ref.current?.getContext('2d')
-      if (g) g.putImageData(new ImageData(new Uint8ClampedArray(dados), LADO_DA_MINIATURA, LADO_DA_MINIATURA), 0, 0)
-    })
-    return () => {
-      vivo = false
-    }
-  }, [textura])
-  return <canvas ref={ref} className="lb-texturas__miniatura" width={LADO_DA_MINIATURA} height={LADO_DA_MINIATURA} aria-hidden="true" />
-}
 
 // ---------------------------------------------------------------------------
 // Painel de formas: a textura que tem mais de uma (Lajotas Clara | Escura).
@@ -299,6 +240,7 @@ export function TexturasControls() {
   const modo = useMapStore((s) => s.texturaModo)
   const forma = useFormaDasFerramentas((s) => s.forma.texturas)
   const setModo = useMapStore((s) => s.setTexturaModo)
+  const escolhendo = useManchaEscolhida((s) => s.escolhendo)
   const escolhida = useMapStore((s) => s.texturaEscolhida)
   const setEscolhida = useMapStore((s) => s.setTexturaEscolhida)
   const tamanho = useMapStore((s) => s.texturaTamanho)
@@ -454,16 +396,18 @@ export function TexturasControls() {
     <section className="lb-section lb-texturas">
       <h2 className="lb-eyebrow">Ao pintar</h2>
       <div className="lb-seg" role="radiogroup" aria-label="Ao pintar">
+        <BotaoEscolherMancha />
         {MODOS.map((opcao) => (
           <button
             key={opcao.modo}
             type="button"
             role="radio"
-            aria-checked={modo === opcao.modo}
+            aria-checked={!escolhendo && modo === opcao.modo}
             className="lb-seg__option"
             onClick={() => {
               // A borracha esconde a biblioteca: o painel de formas não fica esperando por ela.
               setPainel(null)
+              useManchaEscolhida.setState({ escolhendo: false })
               setModo(opcao.modo)
             }}
           >
@@ -471,10 +415,10 @@ export function TexturasControls() {
           </button>
         ))}
       </div>
-      <p className="lb-field__hint">{dicaDoModo}</p>
-      {modo !== 'balde' && <FazerCom ferramenta="texturas" />}
+      <p className="lb-field__hint">{escolhendo ? DICA_DO_ESCOLHER : dicaDoModo}</p>
+      {!escolhendo && modo !== 'balde' && <FazerCom ferramenta="texturas" />}
 
-      {modo !== 'borracha' && (
+      {!escolhendo && modo !== 'borracha' && (
         <>
           <h2 className="lb-eyebrow">Textura</h2>
           <div ref={biblioteca} className="lb-texturas__biblioteca" onKeyDown={escDaBiblioteca}>
@@ -553,7 +497,7 @@ export function TexturasControls() {
         </>
       )}
 
-      {modo !== 'balde' && (forma === 'pincel' || forma === 'linha') && (
+      {!escolhendo && modo !== 'balde' && (forma === 'pincel' || forma === 'linha') && (
         <div className="lb-field">
           <div className="lb-section__row">
             <label className="lb-label" htmlFor="lb-textura-tamanho">
@@ -573,24 +517,26 @@ export function TexturasControls() {
           />
         </div>
       )}
-      <div className="lb-field">
-        <div className="lb-section__row">
-          <label className="lb-label" htmlFor="lb-textura-forca">
-            Força
-          </label>
-          <span className="lb-num">{Math.round(forca * 100)}%</span>
+      {!escolhendo && (
+        <div className="lb-field">
+          <div className="lb-section__row">
+            <label className="lb-label" htmlFor="lb-textura-forca">
+              Força
+            </label>
+            <span className="lb-num">{Math.round(forca * 100)}%</span>
+          </div>
+          <input
+            id="lb-textura-forca"
+            className="lb-range"
+            type="range"
+            min={FORCA_MIN}
+            max={FORCA_MAX}
+            step={0.05}
+            value={forca}
+            onChange={(event) => setForca(Number(event.target.value))}
+          />
         </div>
-        <input
-          id="lb-textura-forca"
-          className="lb-range"
-          type="range"
-          min={FORCA_MIN}
-          max={FORCA_MAX}
-          step={0.05}
-          value={forca}
-          onChange={(event) => setForca(Number(event.target.value))}
-        />
-      </div>
+      )}
       {temEmbaixo && (
         <div className="lb-field">
           <button type="button" className="lb-btn lb-btn--block lb-texturas__trazer" onClick={trazerParaCima}>

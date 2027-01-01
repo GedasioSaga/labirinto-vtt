@@ -325,6 +325,7 @@ export function faseDoPacote(ctx: {
     // BORDAS VIVAS (22/12/2026, itens 8 e 9): entram depois, em `fogFilter.ts` (`bordasParaJogador`), que já sabe que
     // texturas são dele. Aqui, sempre ausente, para nunca virem pelo `...map`: a semente, a beira e o pé da parede são do mestre.
     bordas: undefined,
+    semMato: undefined,
     bordasVistas: terrenoVisivel
       ? bordasVistasDoJogador(aguasVelhas === undefined ? map : { ...map, aguas: aguasEmVoltaDela(map.aguas, aguasVelhas) }, {
           secretRoomIds,

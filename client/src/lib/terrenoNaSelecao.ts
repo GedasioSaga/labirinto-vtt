@@ -26,6 +26,7 @@ import { contextoDeCamadas, type CamposDeCamadas } from './camadas/consulta'
 import { carimboNoPonto } from './carimbos'
 import { desenhoFicaSobAsSalas } from './desenhoSobAsSalas'
 import { estacaoNoPonto } from './estacoesNosTrilhos'
+import { comLinhasNovas } from '../regras/manchas/riscoDoBarranco'
 import { pisoDe } from './pisos'
 import { REVEAL_BRUSH_CELL } from './revealBrushCell'
 
@@ -150,16 +151,10 @@ export function areiaMovida(areia: readonly TracoDeAreia[], dx: number, dy: numb
   return areia.map((traco) => ({ ...traco, pontos: moverForma(traco.pontos, dx, dy) }))
 }
 
-/** Os riscos do Barranco de `ids` andam (dx, dy). A área alta e as rampas ficam (a rampa acha o barranco mais perto). */
-export function moverRiscos(barranco: BarrancoDoMapa, ids: ReadonlySet<string>, dx: number, dy: number): BarrancoDoMapa {
+/** Os riscos do Barranco de `ids` andam (dx, dy), com as rampas deles. A área alta é outra peça: ela se leva pela mancha (`regras/manchas/terreno.ts`). */
+export function moverRiscos(barranco: BarrancoDoMapa, grid: number, ids: ReadonlySet<string>, dx: number, dy: number): BarrancoDoMapa {
   if ((dx === 0 && dy === 0) || ids.size === 0) return barranco
-  let mudou = false
-  const riscos = barranco.riscos.map((risco) => {
-    if (!ids.has(risco.id)) return risco
-    mudou = true
-    return { ...risco, pontos: moverForma(risco.pontos, dx, dy) }
-  })
-  return mudou ? { ...barranco, riscos } : barranco
+  return comLinhasNovas(barranco, grid, new Map(barranco.riscos.filter((r) => ids.has(r.id)).map((r) => [r.id, moverForma(r.pontos, dx, dy)])))
 }
 
 /**

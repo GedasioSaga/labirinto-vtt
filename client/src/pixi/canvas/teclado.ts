@@ -24,6 +24,8 @@ import type { criarGestoDaAgua } from '../aguaNoEditor'
 import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
+import { guardarABorracha } from '../../stores/borrachaDoMato'
+import { fecharAsEscolhas, useManchaEscolhida } from '../../stores/manchaEscolhida'
 import { useSoltaEscolhida } from '../../stores/soltaEscolhida'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
 import type { GestoDoRelevoNoEditor } from '../relevoNoEditor'
@@ -498,6 +500,10 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
    * clique continuava pondo móvel. Medido ANTES de limpar.
    */
   const cancelarNoEsc = () => {
+    // A borracha do mato na mão: o Esc só a guarda, e a água ou a trilha da ficha aberta continua escolhida.
+    if (ctx.gesto.mode === 'idle' && guardarABorracha()) return
+    // As escolhas do Trocar abertas: o primeiro Esc só as fecha, e a mancha continua escolhida.
+    if (ctx.gesto.mode === 'idle' && fecharAsEscolhas()) return
     const estadoNoEsc = useMapStore.getState()
     const nadaParaCancelar =
       estadoNoEsc.activeTool !== 'select' &&
@@ -507,6 +513,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       estadoNoEsc.selectedPinId === null &&
       estadoNoEsc.barrancoEscolhido === null &&
       useSoltaEscolhida.getState().natural === null &&
+      useManchaEscolhida.getState().mancha === null &&
       (estadoNoEsc.activeTool !== 'trilhos' || useFerramentaDosTrilhos.getState().escolhido === null) &&
       (estadoNoEsc.activeTool !== 'bairro' || useFerramentaDoBairro.getState().escolhido === null) &&
       (estadoNoEsc.activeTool !== 'relevo' || useFerramentaDoRelevo.getState().escolhido === null)

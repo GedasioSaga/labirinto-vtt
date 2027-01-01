@@ -41,7 +41,7 @@ import type { Epoca } from './mapa/epoca'
 import type { SombrasDoMapa } from './mapa/sombras'
 import type { AvisoDeUso } from './mapa/avisoDeUso'
 import type { LuzViva } from './mapa/luzViva'
-import type { BlocoDeBordas, BordasDoMapa } from './mapa/bordas'
+import type { BlocoDeBordas, BordasDoMapa, CasaSemMato } from './mapa/bordas'
 import type { BlocoDeTrilhos, Trilho } from './mapa/ferrovia'
 import type { Trem } from './mapa/trens'
 import type { BlocoDoQuintal, CasaVista, CidadeDoMapa, NomeVisto } from './mapa/cidade'
@@ -661,6 +661,8 @@ export interface MapData {
   avisosDeUso?: AvisoDeUso
   /** BORDAS VIVAS (22/12/2026, itens 6 a 9, `types/mapa/bordas.ts`). Ausente = como antes. O jogador recebe só o encontro e a margem. Grava o formato 8. */
   bordas?: BordasDoMapa
+  /** Onde o mestre tirou o mato da beira à mão (01/01/2027, `regras/bordas/semMato.ts`). Só do mestre: a jogadora recebe as peças prontas. Grava o formato 93. */
+  semMato?: CasaSemMato[]
   /** SÓ NO RECORTE DO JOGADOR: as peças das bordas que ele conhece, prontas. Nunca no arquivo. */
   bordasVistas?: BlocoDeBordas[]
   /** TRILHOS (28/12/2026, `types/mapa/ferrovia.ts`): as linhas de trem do mestre. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 24. */

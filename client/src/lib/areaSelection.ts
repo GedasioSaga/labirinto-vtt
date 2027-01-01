@@ -865,7 +865,7 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
     if (aguas !== next.aguas) next = { ...next, aguas }
   }
   if (selection.riscosDoBarranco !== undefined && selection.riscosDoBarranco.length > 0 && next.barranco !== undefined) {
-    const barranco = moverRiscos(next.barranco, new Set(selection.riscosDoBarranco), dx, dy)
+    const barranco = moverRiscos(next.barranco, next.grid, new Set(selection.riscosDoBarranco), dx, dy)
     if (barranco !== next.barranco) next = { ...next, barranco }
   }
   // ABISMO: a camada Terreno travada segura o abismo no lugar, como o risco.

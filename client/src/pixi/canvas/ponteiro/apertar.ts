@@ -13,6 +13,7 @@ import { findDoorAt, findSelectableAt, findWallAt } from '../../../lib/selection
 import { selectionOfItem, selectionSingle } from '../../../lib/selectionModel'
 import { PONTOS_DO_POLIGONO } from '../../../regras/formaDoTraco/formaDoTraco'
 import { juntarFalaDaColocacao, pinoDaColocacao, terminarColocacao, useColocacaoDoPreludio } from '../../../stores/colocacaoDoPreludio'
+import { escolheNoClique, pintaMancha, useManchaEscolhida } from '../../../stores/manchaEscolhida'
 import { useMapStore } from '../../../stores/mapStore'
 import { porMovelNoPonto } from '../../../stores/mobiliaNoPonto'
 import { cravarPinoPeloGesto } from '../../../stores/pinoPeloGesto'
@@ -203,6 +204,25 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
       ctx.updateCursor()
       return
     }
+  }
+
+  // O ponto da boca do abismo ou da linha do barranco escolhido (`manchas/pontosDoTerreno.ts`), com a ferramenta dele ou com a seta.
+  if (event.button === 0 && !event.shiftKey && ctx.gestoDasManchas.pegarPonto(worldPoint, event.altKey)) {
+    ctx.gesto.mode = 'painting-mancha'
+    return
+  }
+  // MANCHA PINTADA (`manchas/gestoDasManchas.ts`): com o "Escolher" do painel, o clique escolhe a mancha, e a escolhida vai com a mão. Pintar a larga.
+  if (event.button === 0 && pintaMancha(activeTool)) {
+    if (useManchaEscolhida.getState().escolhendo) {
+      ctx.gestoDasManchas.apertar(worldPoint)
+      ctx.gesto.mode = 'painting-mancha'
+      return
+    }
+    if (escolheNoClique(activeTool) && ctx.gestoDasManchas.pegar(worldPoint)) {
+      ctx.gesto.mode = 'painting-mancha'
+      return
+    }
+    ctx.gestoDasManchas.largar()
   }
 
   // FORMA NOVA NA MÃO, em qualquer ferramenta (`porForma.ts`): sem ela, cada uma segue no gesto de sempre, aqui embaixo.

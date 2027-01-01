@@ -23,6 +23,7 @@ import { comQuemVaiJunto } from './quemVaiJunto'
 import { reguaDaZona } from './moraNaZona'
 import { noCampo } from './noCampo'
 import { chaoSobOTeto } from './chaoSobOTeto'
+import { centroDoTirado } from '../../regras/bordas/semMato'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { gasPeloLadoDeFora } from './gasParaJogador'
 import { pisoDe } from '../pisoDaEntidade'
@@ -76,6 +77,7 @@ const ambientesCortados = cortesPorLista<ItemDoTerreno<'ambientePintado'>>()
 const penhascosCortados = cortesPorLista<ItemDoTerreno<'penhascos'>>()
 const carimbosCortados = cortesPorLista<ItemDoTerreno<'carimbos'>>()
 const abismosCortados = cortesPorLista<ItemDoTerreno<'abismos'>>()
+const semMatoCortado = cortesPorLista<ItemDoTerreno<'semMato'>>()
 const pocasCortadas = cortesPorLista<ItemDoTerreno<'pocas'>>()
 
 const ruasCortadas = new WeakMap<FloorPiece, { readonly chave: string; readonly pecas: readonly FloorPiece[] }>()
@@ -257,6 +259,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
     ...(terreno.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(terreno.trilhos, escondido, chave, map.grid) }),
     ...(terreno.pocas === undefined ? {} : { pocas: pocasCortadas(terreno.pocas, chave, (lista) => ficam(lista, foraDaZona)) }),
+    // MATO TIRADO À MÃO: o vão limpo dentro da zona contaria que o mestre mexeu ali.
+    ...(terreno.semMato === undefined ? {} : { semMato: semMatoCortado(terreno.semMato, `${chave}|${map.grid}`, (lista) => ficam(lista, (casa) => foraDaZona(centroDoTirado(casa, map.grid)))) }),
     // GÁS PINTADO: dentro da zona vale o que há em volta. Com o pincel, a casa cujo centro está escondido sai (sem casa, o campo some).
     ...(terreno.gas === undefined ? {} : { gas: pintada ? comGasForaDaZona(terreno.gas, chave, foraDaZona).gas : gasPeloLadoDeFora(terreno.gas, pisoDaZona, playerConcealZones, escondido, lembrado) }),
   })

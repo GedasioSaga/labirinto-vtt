@@ -4,12 +4,14 @@ import { COR_PADRAO_DO_GAS, DANO_DO_GAS, PINCEL_DO_GAS, quantasCasas, respostaDo
 import { limitarNaFaixa } from '../regras/faixa'
 import { LISTA_DA_FABRICA } from '../lib/condicoes/fabrica'
 import { CORES_DO_AMBIENTE } from '../lib/corDoAmbiente'
+import { useManchaEscolhida } from '../stores/manchaEscolhida'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDoGas } from '../stores/ferramentaDoGas'
 import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
 import { EscolhaDeCorDoAmbiente } from './EscolhaDeCorDoAmbiente'
 import { BotaoQuePergunta } from './vida/BotaoQuePergunta'
 import { FazerCom } from './formaDoTraco/FazerCom'
+import { BotaoEscolherMancha, DICA_DO_ESCOLHER } from './manchas/BotaoEscolherMancha'
 import { TOOL_HINTS } from './labels'
 import { Toggle } from './Toggle'
 
@@ -88,6 +90,11 @@ export function GasControls() {
   const cor = useFerramentaDoGas((s) => s.cor)
   const forma = useFormaDasFerramentas((s) => s.forma.gas)
   const { escolherModo, escolherTamanho, escolherCor } = useFerramentaDoGas.getState()
+  const escolhendo = useManchaEscolhida((s) => s.escolhendo)
+  const pintar = (qual: 'pincel' | 'borracha'): void => {
+    useManchaEscolhida.setState({ escolhendo: false })
+    escolherModo(qual)
+  }
   const gas = useMapStore((s) => s.map.gas)
   const piso = useMapStore((s) => s.pisoAtivo)
   const mudarGas = useMapStore((s) => s.mudarGas)
@@ -95,17 +102,18 @@ export function GasControls() {
   const gases = gas === undefined ? [] : gas.gases.filter((g) => g.nuvem === undefined && quantasCasas(gas, g, piso) > 0)
   return (
     <div className="lb-section" data-testid="painel-do-gas">
-      <p className="lb-field__hint">{TOOL_HINTS.gas}</p>
+      <p className="lb-field__hint">{escolhendo ? DICA_DO_ESCOLHER : TOOL_HINTS.gas}</p>
       <div className="lb-seg" role="radiogroup" aria-label="Pincel do gás">
-        <button type="button" role="radio" aria-checked={modo === 'pincel'} className="lb-seg__option" onClick={() => escolherModo('pincel')}>
+        <BotaoEscolherMancha />
+        <button type="button" role="radio" aria-checked={!escolhendo && modo === 'pincel'} className="lb-seg__option" onClick={() => pintar('pincel')}>
           Pintar
         </button>
-        <button type="button" role="radio" aria-checked={modo === 'borracha'} className="lb-seg__option" onClick={() => escolherModo('borracha')}>
+        <button type="button" role="radio" aria-checked={!escolhendo && modo === 'borracha'} className="lb-seg__option" onClick={() => pintar('borracha')}>
           Apagar
         </button>
       </div>
-      <FazerCom ferramenta="gas" />
-      {(forma === 'pincel' || forma === 'linha') && (
+      {!escolhendo && <FazerCom ferramenta="gas" />}
+      {!escolhendo && (forma === 'pincel' || forma === 'linha') && (
         <div className="lb-field">
           <label className="lb-label" htmlFor={tamanhoId}>
             Tamanho do pincel: {tamanho === 1 ? '1 casa' : `${tamanho} casas`}

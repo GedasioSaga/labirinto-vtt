@@ -12,7 +12,8 @@ import { Graphics } from 'pixi.js'
 import { createEmptyMap } from '../lib/mapFactory'
 import { useFerramentaDoAbismo } from '../stores/ferramentaDoAbismo'
 import { useMapStore } from '../stores/mapStore'
-import { AVISO_DE_BURACO_PINTADO, criarGestoDoAbismo } from './abismoNoEditor'
+import { useManchaEscolhida } from '../stores/manchaEscolhida'
+import { criarGestoDoAbismo } from './abismoNoEditor'
 
 const GRADE = 40
 
@@ -82,7 +83,7 @@ describe('abismo no editor: o pincel', () => {
     expect(cavados()).toBe(0)
   })
 
-  it('largar o traço não grava; o buraco pintado não se escolhe, e o contorno à mão continua nascendo', () => {
+  it('largar o traço não grava; o clique no buraco pintado o escolhe como mancha, e o contorno à mão continua nascendo', () => {
     const { gesto, avisos } = gestoNovo()
     const antes = passos()
     gesto.comecar({ x: 420, y: 420 }, false)
@@ -95,11 +96,12 @@ describe('abismo no editor: o pincel', () => {
 
     cavarBloco(gesto)
     useFerramentaDoAbismo.getState().setModo('contornar')
-    // Clique dentro do buraco pintado: nada fica escolhido, Delete não apaga, e o aviso diz por onde mexer.
+    // Clique dentro do buraco pintado: quem o segura é a mancha, e não o escolhido do Contornar.
     gesto.comecar({ x: 460, y: 460 }, false)
     gesto.soltar({ x: 460, y: 460 })
     expect(useFerramentaDoAbismo.getState().escolhido).toBeNull()
-    expect(avisos).toContain(AVISO_DE_BURACO_PINTADO)
+    expect(avisos).toEqual([])
+    expect(useManchaEscolhida.getState().mancha?.onde).toBe('abismoPintado')
     expect(gesto.apagarEscolhido()).toBe(false)
     expect(cavados()).toBe(25)
 

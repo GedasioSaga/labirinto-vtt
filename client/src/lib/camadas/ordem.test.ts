@@ -127,6 +127,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['floorSelectionGraphics', []],
   ['handlesGraphics', []],
   ['contornoDaSolta', []],
+  ['contornoDaMancha', []],
   ['hoverGraphics', []],
   ['areaSelectionOutlineGraphics', []],
   ['draftGraphics', []],

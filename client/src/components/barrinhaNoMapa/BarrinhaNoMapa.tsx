@@ -98,7 +98,7 @@ export function BarrinhaNoMapa({ rotulo, caixa: [x0, y0, x1, y1], grade, andou, 
   }
   return createPortal(
     <div className="lb-forma" data-some={some || undefined}>
-      <div ref={barra} className="lb-forma__barra" role="toolbar" aria-label={rotulo} style={{ transform: `translate(${lugar.x}px, ${lugar.y}px)` }}>
+      <div ref={barra} className="lb-forma__barra" role="toolbar" aria-label={rotulo} data-na-metade-de-baixo={lugar.y > alto / 2 || undefined} style={{ transform: `translate(${lugar.x}px, ${lugar.y}px)` }}>
         {children(emQuadrados)}
       </div>
     </div>,
@@ -138,8 +138,11 @@ export const Menor = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao
 /** `porqueNao` = o botão fica apagado, e a dica e o clique dizem por quê. */
 export const Virar = ({ aoClicar, nome = 'Virar', porqueNao }: { readonly aoClicar: () => void; readonly nome?: string; readonly porqueNao?: string }) => <Botao nome={nome} apagado={porqueNao === undefined ? undefined : true} dica={porqueNao ?? 'Um quarto de volta a cada clique'} traco="M5 20V9a4 4 0 0 1 4-4h10M15.5 1.5 19 5l-3.5 3.5" aoClicar={aoClicar} />
 export const Copiar = ({ dica = 'Ctrl+D', aoClicar }: { readonly dica?: string; readonly aoClicar: () => void }) => <Botao nome="Copiar" dica={dica} traco="M9 9h11v11H9zM5 15H4V4h11v1" aoClicar={aoClicar} />
-export const Trocar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Trocar" dica="Põe outra do mesmo tipo no lugar, a cada clique" traco="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5" aoClicar={aoClicar} />
+/** `aberto`: as escolhas dele estão abertas ao lado da barrinha. */
+export const Trocar = ({ aoClicar, dica = 'Põe outra do mesmo tipo no lugar, a cada clique', aberto }: { readonly aoClicar: () => void; readonly dica?: string; readonly aberto?: boolean }) => <Botao nome="Trocar" dica={dica} ligado={aberto} traco="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5" aoClicar={aoClicar} />
 export const Apagar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Apagar" dica="Delete" traco="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" aoClicar={aoClicar} />
+export const MaisFraca = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Mais fraca" dica="Deixa ver mais o que está por baixo, a cada clique" traco="M12 3.5S5.5 11 5.5 15a6.5 6.5 0 0 0 13 0c0-4-6.5-11.5-6.5-11.5z" aoClicar={aoClicar} />
+export const MaisForte = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Mais forte" dica="Cobre mais o que está por baixo, a cada clique" traco="M12 3.5S5.5 11 5.5 15a6.5 6.5 0 0 0 13 0c0-4-6.5-11.5-6.5-11.5zM6.3 12.5h11.4M5.6 15.5h12.8M6.9 18.5h10.2" aoClicar={aoClicar} />
 export const MaisEscolhas = ({ dica, aoClicar }: { readonly dica: string; readonly aoClicar: () => void }) => <Botao nome="Mais escolhas" dica={dica} traco="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" aoClicar={aoClicar} />
 export const Trancar = ({ trancada, nome = trancada ? 'Destrancar' : 'Trancar', dica = 'Nada muda esta forma até destrancar', aoClicar }: { readonly trancada: boolean; readonly nome?: string; readonly dica?: string; readonly aoClicar: () => void }) => (
   <Botao nome={nome} dica={trancada ? 'Volta a deixar mexer' : dica} traco={trancada ? 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 8 0v3' : 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 7.6-1.7'} ligado={trancada} aoClicar={aoClicar} />

@@ -305,6 +305,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // BORDAS VIVAS (22/12/2026): só o encontro e a margem (`bordasParaJogador`); as peças vão prontas, só as conhecidas.
   bordas: 'vai',
   bordasVistas: 'vai',
+  // O MATO TIRADO À MÃO (01/01/2027): as peças já saem sem ele.
+  semMato: 'fica',
   // TRILHOS (28/12/2026): a linha inteira diria para onde ela vai; o jogador recebe só os blocos do que conhece.
   trilhos: 'fica',
   trilhosVistos: 'vai',

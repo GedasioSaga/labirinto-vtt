@@ -84,6 +84,8 @@ export type ModoDoGesto =
   | 'painting-relevo'
   // A planta ou pedra do relevo e da caverna na mão (`soltas/gestoDasSoltas.ts`).
   | 'painting-solta'
+  // A mancha de textura, neblina, clima ou gás na mão (`manchas/gestoDasManchas.ts`).
+  | 'painting-mancha'
   // Retângulo, círculo, polígono, à mão, pincel ou linha de qualquer ferramenta (`canvas/ponteiro/porForma.ts`).
   | 'painting-forma'
   | 'painting-poca'

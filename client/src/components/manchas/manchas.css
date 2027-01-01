@@ -1,0 +1,66 @@
+/* As escolhas do Trocar da mancha pintada, presas à barrinha: embaixo dela, ou em cima quando ela está na metade de baixo do mapa. */
+.lb-mancha {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 300px;
+  max-height: min(320px, 42vh);
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: 11px;
+  background: rgba(19, 19, 23, 0.96);
+  box-shadow: var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+  transform-origin: top left;
+  transition:
+    opacity 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.lb-forma__barra[data-na-metade-de-baixo] > .lb-mancha {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom left;
+}
+
+/* Perto da beira direita do mapa: cresce para a esquerda. */
+.lb-mancha[data-pela-direita] {
+  right: 0;
+  left: auto;
+  transform-origin: top right;
+}
+
+.lb-forma__barra[data-na-metade-de-baixo] > .lb-mancha[data-pela-direita] {
+  transform-origin: bottom right;
+}
+
+@starting-style {
+  .lb-mancha {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.lb-mancha__grade {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-mancha {
+    transition: opacity 140ms linear;
+  }
+
+  @starting-style {
+    .lb-mancha {
+      transform: none;
+    }
+  }
+}
