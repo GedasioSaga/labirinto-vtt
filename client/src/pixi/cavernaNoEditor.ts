@@ -8,15 +8,17 @@
  * Plantas e pedras o clique no chão já é o gesto. Com outra forma no cartão, quem traça é `caverna/porForma.ts`; levar com a mão o que está escolhido, no
  * Mover, é `caverna/edicao/levarAEscolhida.ts`, e puxar o contorno, os cantos e o giro dele, `caverna/edicao/alcasDaCaverna.ts`.
  *
- * Na SELECIONAR, o clique na rocha sem mais nada ali escolhe a caverna do andar. Na BORRACHA, a passada que começa na caverna
+ * Na SELECIONAR (a seta), a parte, a ponte ou a rocha em volta do que se cavou se escolhem na ordem de `canvas/ponteiro/ordemDoClique.ts`, e a escolhida
+ * se puxa, se gira e se leva como no Mover, sem trocar de ferramenta. A rocha que enche o mapa todo não se pega. Na BORRACHA, a passada que começa na caverna
  * tira caverna; a que começa em outra coisa só apaga coisas.
  */
-import type { Graphics } from 'pixi.js'
+import { Graphics } from 'pixi.js'
 import { FEATURES } from '../lib/features'
 import { isEditableTarget, resolverAtalhoDeSom } from '../lib/keymap'
 import { PINCEL_DA_CAVERNA, porSalao, porTunel, type GestoFeito } from '../regras/caverna/gestos'
-import { ROCHA, ehAberta, ehDaCaverna } from '../regras/caverna/malha'
-import { cavernaDoPiso, celulaDoMapa, gradeDaCaverna } from '../regras/caverna/noMapa'
+import { CELULAS, ROCHA, ehAberta, ehDaCaverna } from '../regras/caverna/malha'
+import { cavernaDoPiso, celulaDoMapa, gradeDaCaverna, larguraDaRocha } from '../regras/caverna/noMapa'
+import { celulasDe, tem } from '../regras/caverna/partes/celulas'
 import { voltasDoQueAbriu } from '../regras/caverna/previa'
 import type { Ponto } from '../regras/cidade/contas'
 import { PONTOS_DO_POLIGONO } from '../regras/formaDoTraco/formaDoTraco'
@@ -24,9 +26,10 @@ import { outraSemente } from '../stores/cidade/fazerACidade'
 import { TECLA_DO_MODO_DA_CAVERNA, useFerramentaDaCaverna, type ModoDaCaverna } from '../stores/ferramentaDaCaverna'
 import { porLuzNaCaverna } from '../stores/luzNaCaverna'
 import { useMapStore } from '../stores/mapStore'
-import { apagarAEscolhida, copiarAParte, parteEscolhida, pegarAParteEm } from '../stores/parteEscolhida'
+import { apagarAEscolhida, copiarAParte, GRANDE, modoNaMao, parteEscolhida, pegarAParteEm } from '../stores/parteEscolhida'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData, RegionPoint } from '../types/map'
+import type { CoisaNoPonto } from './canvas/ponteiro/descerNaOrdem'
 import { criarAguaNaMao } from './caverna/aguaNaMao'
 import type { CavernaNoMapa } from './caverna/cavernaNoMapa'
 import { criarAlcasDaCaverna } from './caverna/edicao/alcasDaCaverna'
@@ -53,8 +56,8 @@ export interface GestoDaCavernaNoEditor {
   comecar: (p: RegionPoint, alt: boolean) => void
   /** Todos os pontos que o navegador juntou neste movimento. `iguala`: o Shift. `true` = o arrasto é de andar no mapa. */
   mover: (pontos: readonly RegionPoint[], iguala?: boolean) => boolean
-  /** `null` = soltou fora do palco: o que já foi feito vale. */
-  soltar: (p: RegionPoint | null) => void
+  /** `null` = soltou fora do palco: o que já foi feito vale. `true` = com a seta, foi um clique parado na escolhida: quem decide é a ordem do clique. */
+  soltar: (p: RegionPoint | null) => boolean
   pairar: (p: RegionPoint) => void
   pontosDoTracado: () => number
   minimoDoTracado: () => { readonly minimo: number; readonly oQue: string }
@@ -64,8 +67,16 @@ export interface GestoDaCavernaNoEditor {
   redesenhar: () => void
   /** O segundo clique numa planta: a parte da caverna que está embaixo dela. */
   escolherEmbaixo: (p: RegionPoint) => void
-  /** O clique da Selecionar na rocha escolhe a caverna do andar. `true` = escolheu. */
-  escolherNaSeta: (p: RegionPoint) => boolean
+  /** O contorno e as alças da escolhida com a seta na mão, por cima do mapa. */
+  readonly contorno: Graphics
+  /** Com a seta: o aperto caiu numa alça da escolhida, ou o pincel da parte está ligado? Então o gesto é dela. */
+  pegarAlcaNaSeta: (p: RegionPoint, alt: boolean) => boolean
+  /** Com a seta: o aperto caiu no corpo da escolhida? Então ela vai com a mão. */
+  pegarNaSeta: (p: RegionPoint) => boolean
+  /** O dedo está no que a seta escolheu? */
+  dedoNaEscolhida: (p: RegionPoint) => boolean
+  /** O que a seta pega neste ponto, de cima para baixo. */
+  noPonto: (p: RegionPoint) => readonly CoisaNoPonto[]
   soltarEscolhida: () => void
   /** `true` = havia caverna escolhida: ela saiu inteira do andar, ou o cadeado avisou. */
   apagarEscolhida: () => boolean
@@ -95,7 +106,17 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
   let quadro: number | null = null
 
   const naMao = (): boolean => useMapStore.getState().activeTool === 'caverna'
-  const modo = (): ModoDaCaverna => useFerramentaDaCaverna.getState().modo
+  const comASeta = (): boolean => useMapStore.getState().activeTool === 'select'
+  /** A seta com uma parte ou uma ponte escolhida: as alças, o arrasto e as teclas são dela. */
+  const naSeta = (): boolean => {
+    const { tocada, parte } = useFerramentaDaCaverna.getState()
+    return comASeta() && (tocada !== null || parte !== null)
+  }
+  const modo = modoNaMao
+  const contorno = new Graphics()
+  contorno.label = 'contornoDaParte'
+  contorno.eventMode = 'none'
+  let riscado = false
   const oQueTraca = (): 'salao' | 'tunel' | null => {
     const m = modo()
     return m === 'salao' || m === 'tunel' ? m : null
@@ -126,7 +147,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
   // ---------------------------------------------------------------- teclado
 
   function aoTeclar(evento: KeyboardEvent): void {
-    if (!naMao()) return
+    if (!naMao() && !naSeta()) return
     if (evento.key === 'Alt') {
       segurarAlt(true)
       return
@@ -140,12 +161,15 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
       evento.stopImmediatePropagation()
       return
     }
+    // Com a seta, o `[` e o `]` só são do pincel de Aumentar e de Tirar um pedaço; o resto do teclado é o do editor.
+    if (!naMao() && useFerramentaDaCaverna.getState().mexer === 'nada') return
     if ((evento.key === '[' || evento.key === ']') && !evento.ctrlKey && !evento.metaKey && livre) {
       evento.preventDefault()
       const { pincel, setPincel } = useFerramentaDaCaverna.getState()
       setPincel(pincel + (evento.key === ']' ? PINCEL_DA_CAVERNA.passo : -PINCEL_DA_CAVERNA.passo))
       return
     }
+    if (!naMao()) return
     const numero = resolverAtalhoDeSom({ key: evento.key, code: evento.code, ctrlKey: evento.ctrlKey, metaKey: evento.metaKey, shiftKey: evento.shiftKey, altKey: evento.altKey, repeticao: evento.repeat, targetTagName, targetInputType, targetContentEditable, modalAberto })
     const semMais = !evento.ctrlKey && !evento.metaKey && !evento.altKey && !evento.shiftKey && livre
     const tecla = numero !== null ? String(numero) : semMais ? evento.key.toUpperCase() : null
@@ -223,22 +247,30 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
   function redesenhar(): void {
     if (quadro !== null) cancelAnimationFrame(quadro)
     quadro = null
-    // O rascunho é de todas as ferramentas: só mexe nele quem está na mão.
-    if (!naMao()) return
-    rascunho.clear()
-    const pena = { g: rascunho, z: pxDaTela() }
+    if (riscado) contorno.clear()
+    riscado = false
+    // O rascunho é de todas as ferramentas, e com a seta é do laço: só mexe nele quem está na mão.
+    if (!naMao() && !naSeta()) {
+      if (comPlaca) noMapa.mostrarPlacas([])
+      comPlaca = false
+      return
+    }
+    const g = naMao() ? rascunho : contorno
+    if (naMao()) rascunho.clear()
+    else riscado = true
+    const pena = { g, z: pxDaTela() }
     const { pincel, enfeites: { jeito } } = useFerramentaDaCaverna.getState()
-    if (modo() === 'apagar' && cursor !== null) riscarDaCaverna(rascunho, pena.z, noPonto(cursor))
+    if (modo() === 'apagar' && cursor !== null) riscarDaCaverna(g, pena.z, noPonto(cursor))
     else {
-      levar.riscar(rascunho, pena.z, alcas.noAr())
+      levar.riscar(g, pena.z, alcas.noAr())
       // Uma alça por cima do que ele está levando, ou do traço aberto, só atrapalha.
       const puxa = !levar.levando() && semTraco() && useFerramentaDaCaverna.getState().levada === null
       const placas = puxa ? alcas.riscar({ ...pena, grade: gradeDeAgora() }) : []
       if (placas.length > 0 || comPlaca) noMapa.mostrarPlacas(placas)
       comPlaca = placas.length > 0
     }
-    agua.riscar(rascunho)
-    if (alcas.emGesto()) return
+    agua.riscar(g)
+    if (alcas.emGesto() || (!naMao() && useFerramentaDaCaverna.getState().mexer === 'nada')) return
     if (porForma.riscar(pena)) return
     if (porForma.vale()) {
       if (cursor !== null && porForma.forma() === 'pincel') riscarPincel(pena, cursor, (pincel / 2) * gradeDeAgora(), (useFerramentaDaCaverna.getState().mexer === 'tirar') !== alt)
@@ -333,15 +365,14 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
       if (recado !== '') dizer('')
       tocar(null)
     }
+    // A caverna é escolha exclusiva, como o pino e o papel: pegar outra coisa, outra ferramenta ou outro andar a solta.
+    const pegouOutra = (s.selection !== antes.selection && s.selection.length > 0) || (s.selectedPinId !== antes.selectedPinId && s.selectedPinId !== null) || (s.selectedConcealZoneId !== antes.selectedConcealZoneId && s.selectedConcealZoneId !== null)
+    if (antes.activeTool === 'select' && (s.activeTool !== 'select' || pegouOutra)) largarAParte()
     const { escolhida, escolher, parte, pegarParte } = useFerramentaDaCaverna.getState()
     // O Ctrl+Z, ou outra caverna, pode ter levado a parte que estava na mão.
     if (parte !== null && s.map.cavernas !== antes.map.cavernas && parteEscolhida() === null) pegarParte(null)
-    if (escolhida) {
-      // A caverna é escolha exclusiva, como o pino e o papel: pegar outra coisa, outra ferramenta ou outro andar a solta.
-      const pegouOutra = (s.selection !== antes.selection && s.selection.length > 0) || (s.selectedPinId !== antes.selectedPinId && s.selectedPinId !== null) || (s.selectedConcealZoneId !== antes.selectedConcealZoneId && s.selectedConcealZoneId !== null)
-      if (outroLugar || pegouOutra || s.activeTool !== 'select' || cavernaDoPiso(s.map, s.pisoAtivo) === undefined) escolher(false)
-    }
-    if (s.activeTool !== 'caverna') return
+    if (escolhida && (outroLugar || pegouOutra || s.activeTool !== 'select' || cavernaDoPiso(s.map, s.pisoAtivo) === undefined)) escolher(false)
+    if (s.activeTool !== 'caverna' && !naSeta()) return
     if (s.camera.scale !== antes.camera.scale || s.map !== antes.map || outroLugar || s.activeTool !== antes.activeTool) pedirRisco()
   })
   const pararDeOuvirAFerramenta = useFerramentaDaCaverna.subscribe((s, antes) => {
@@ -388,14 +419,69 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
     redesenhar()
   }
 
+  function comecar(p: RegionPoint, comAlt: boolean): void {
+    alt = comAlt
+    cursor = p
+    if ((semTraco() && alcas.apertar(emQuadrados(p), comAlt)) || levar.pegar(p)) return
+    if (espera(p)) toque = { x: p.x, y: p.y }
+    else agir(p)
+  }
+
+  // ---------------------------------------------------------------- a seta
+
+  /** Solta a parte e a ponte. Sem nada na mão não mexe na store: todo aperto da seta passa aqui. */
+  function largarAParte(): void {
+    const { tocada, parte, tocar } = useFerramentaDaCaverna.getState()
+    if (tocada !== null || parte !== null) tocar(null)
+  }
+  function naParte(p: RegionPoint): boolean {
+    const parte = parteEscolhida()
+    const [x, y] = emQuadrados(p)
+    return parte !== null && tem(celulasDe(parte), Math.floor(x * CELULAS), Math.floor(y * CELULAS))
+  }
+  function dedoNaEscolhida(p: RegionPoint): boolean {
+    const { map, pisoAtivo } = useMapStore.getState()
+    const { tocada, escolhida } = useFerramentaDaCaverna.getState()
+    if (escolhida) return celulaDoMapa(map, pisoAtivo, p) === ROCHA
+    if (tocada === null) return naParte(p)
+    const aqui = noPonto(p)
+    return aqui !== null && aqui.que === tocada.que && aqui.id === tocada.id
+  }
+  /** A água e a luz da caverna são peças comuns para a seta, com a ficha delas. */
+  function asDaSeta(p: RegionPoint): readonly CoisaNoPonto[] {
+    const { map, pisoAtivo } = useMapStore.getState()
+    if (!FEATURES.caverna || terrenoTravado(map)) return []
+    const { tocada, escolhida } = useFerramentaDaCaverna.getState()
+    const [ponto, celula] = [noPonto(p), celulaDoMapa(map, pisoAtivo, p)]
+    const coisas: CoisaNoPonto[] = ponto?.que === 'ligacao' ? [{ escolhida: tocada?.que === 'ligacao' && tocada.id === ponto.id, escolher: () => useFerramentaDaCaverna.getState().tocar(ponto) }] : []
+    if (ehAberta(celula)) {
+      coisas.push({
+        escolhida: naParte(p),
+        escolher: () => {
+          if (pegarAParteEm(p) === 'grande') useToastStore.getState().push('info', GRANDE)
+        },
+      })
+    }
+    if (celula === ROCHA && larguraDaRocha(map, pisoAtivo) !== null) coisas.push({ escolhida, escolher: () => useFerramentaDaCaverna.getState().escolher(true) })
+    return coisas
+  }
+
   return {
-    comecar(p, comAlt) {
-      alt = comAlt
-      cursor = p
-      if ((semTraco() && alcas.apertar(emQuadrados(p), comAlt)) || levar.pegar(p)) return
-      if (espera(p)) toque = { x: p.x, y: p.y }
-      else agir(p)
+    contorno,
+    comecar,
+    pegarAlcaNaSeta(p, comAlt) {
+      if (!naSeta() || terrenoTravado(useMapStore.getState().map)) return false
+      if (useFerramentaDaCaverna.getState().mexer === 'nada' && alcas.cursorEm(emQuadrados(p)) === null) return false
+      comecar(p, comAlt)
+      return true
     },
+    pegarNaSeta(p) {
+      if (!naSeta() || terrenoTravado(useMapStore.getState().map) || !levar.pegar(p)) return false
+      cursor = p
+      return true
+    },
+    dedoNaEscolhida,
+    noPonto: asDaSeta,
     mover(pontos, iguala = false) {
       const p = pontos[pontos.length - 1]
       if (p === undefined) return false
@@ -462,20 +548,21 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
         alcas.soltar()
         dizerQuePuxa()
         redesenhar()
-        return
+        return false
       }
       if (levar.levando()) {
-        if (!levar.soltar() && p !== null && !escolherAqui(p)) useFerramentaDaCaverna.getState().tocar(null)
+        const parado = !levar.soltar() && p !== null
+        if (parado && !comASeta() && !escolherAqui(p)) useFerramentaDaCaverna.getState().tocar(null)
         dizerQuePuxa()
         redesenhar()
-        return
+        return parado && comASeta()
       }
       if (toque !== null) {
         const em = toque
         toque = null
         if (escolherAqui(em)) {
           redesenhar()
-          return
+          return false
         }
         // Grande demais para escolher: o clique continua sendo o gesto do modo.
         agir(em)
@@ -483,20 +570,20 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
       if (porForma.aberto()) {
         const primeiro = porForma.quantosCantos() === 0
         porForma.soltar()
-        if (primeiro && porForma.quantosCantos() === 1 && p !== null) escolherAqui(p)
+        if (primeiro && porForma.quantosCantos() === 1 && p !== null && naMao()) escolherAqui(p)
         dizerQueRisca()
         redesenhar()
-        return
+        return false
       }
       if (pincelada.oQue() !== null) {
         pincelada.soltar()
         redesenhar()
-        return
+        return false
       }
       if (modo() === 'enfeites') {
         enfeites.soltar()
         redesenhar()
-        return
+        return false
       }
       if (modo() === 'ponte') {
         // Soltou fora do palco: não há outra ponta, e o que já estava posto continua esperando.
@@ -505,7 +592,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
         if (p !== null && ponte.temComeco()) pegarAParteEm(p)
         dizerQueRisca()
         redesenhar()
-        return
+        return false
       }
       if (agua.pintando()) agua.soltar()
       if (apagar.apagando()) apagar.soltar()
@@ -514,18 +601,18 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
       const tipo = oQueTraca()
       if (solto === null || tipo === null) {
         if (solto !== null && p !== null && modo() === 'luz' && !escolherNoPonto(p, false)) porLuzNaCaverna(p)
-        if (solto !== null && p !== null && modo() === 'mover') escolherAqui(p)
+        if (solto !== null && p !== null && modo() === 'mover' && naMao()) escolherAqui(p)
         redesenhar()
-        return
+        return false
       }
       const em = p ?? solto.pontos[0]
       if (solto.arrastou) {
         entregar(tipo, solto.pontos)
-        return
+        return false
       }
       if (fechaNoComeco(em)) {
         terminar()
-        return
+        return false
       }
       const ultima = quinas[quinas.length - 1]
       // O segundo clique do duplo cai no mesmo lugar: não é ponto novo.
@@ -533,8 +620,11 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
       if (ultima === undefined) escolherAqui(em)
       dizerQueRisca()
       redesenhar()
+      return false
     },
     pairar(p) {
+      // A seta sem nada da caverna na mão: nenhuma conta no movimento do mouse.
+      if (!naMao() && !naSeta()) return
       cursor = { x: p.x, y: p.y }
       ponte.pairar(cursor)
       porForma.pairar(cursor)
@@ -566,14 +656,13 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
       redesenhar()
     },
     redesenhar,
-    escolherNaSeta(p) {
-      const { map, pisoAtivo } = useMapStore.getState()
-      if (!FEATURES.caverna || celulaDoMapa(map, pisoAtivo, p) !== ROCHA) return false
-      if (!terrenoTravado(map)) useFerramentaDaCaverna.getState().escolher(true)
-      return true
+    soltarEscolhida() {
+      const { escolhida, escolher } = useFerramentaDaCaverna.getState()
+      if (escolhida) escolher(false)
+      if (comASeta()) largarAParte()
     },
-    soltarEscolhida: () => useFerramentaDaCaverna.getState().escolher(false),
     apagarEscolhida() {
+      if (naSeta()) return apagarAEscolhida()
       const { escolhida, escolher } = useFerramentaDaCaverna.getState()
       if (!escolhida) return false
       if (!useMapStore.getState().apagarACaverna()) return true
@@ -598,6 +687,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
       window.removeEventListener('blur', aoSairDaJanela)
       pararDeOuvirOMapa()
       pararDeOuvirAFerramenta()
+      contorno.destroy()
     },
   }
 }

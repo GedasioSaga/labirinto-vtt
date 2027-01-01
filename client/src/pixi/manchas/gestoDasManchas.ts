@@ -32,11 +32,9 @@ export interface GestoDasManchas {
   cursorDoPonto: () => string | null
   /** O aperto do "Escolher" da ferramenta: pega a escolhida, ou espera o soltar para escolher outra. */
   apertar: (p: RegionPoint) => void
-  /** O clique da seta onde não há mais nada. */
-  clicar: (p: RegionPoint) => boolean
   mover: (p: RegionPoint) => void
-  /** `null` = soltou fora do palco: fica onde estava. */
-  soltar: (p: RegionPoint | null) => void
+  /** `null` = soltou fora do palco: fica onde estava. `true` = com a seta, foi um clique parado nela: quem decide é a ordem do clique. */
+  soltar: (p: RegionPoint | null) => boolean
   cancelar: () => void
   largar: () => void
   destruir: () => void
@@ -136,7 +134,6 @@ export function criarGestoDasManchas(): GestoDasManchas {
     apertar(p) {
       aperto = { de: { x: p.x, y: p.y }, nela: dedoNaEscolhida(p), andou: false }
     },
-    clicar: clicarNaMancha,
     mover(p) {
       borracha.mover(p)
       if (pontos.emGesto()) pontos.mover(p)
@@ -154,10 +151,12 @@ export function criarGestoDasManchas(): GestoDasManchas {
       }
       const solto = aperto
       aperto = null
-      if (solto === null) return
+      if (solto === null) return false
       if (solto.andou && solto.nela && p !== null) andarComAMancha(p.x - solto.de.x, p.y - solto.de.y)
       else if (solto.andou || p === null) useManchaEscolhida.setState({ andou: null })
+      else if (useMapStore.getState().activeTool === 'select') return true
       else clicarNaMancha(solto.de)
+      return false
     },
     cancelar() {
       borracha.soltar()

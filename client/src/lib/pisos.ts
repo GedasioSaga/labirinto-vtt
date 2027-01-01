@@ -1,5 +1,6 @@
 import type { AlturaDeUmPiso, AlturaDoPiso, Desafio, Light, MapData, NoPiso, Pin, Stair, Token } from '../types/map'
 import type { SelectionKind } from '../types/tools'
+import { ehGenteDoBairro } from '../regras/populacao/rua/doBairro'
 import { carriedBy, carrierIdOf, withoutCarrier } from './carry'
 import { comOChaoDaPlanta } from './chaoDaPlanta'
 import { pecasDaPlantaDaCasa, reparentRoom } from './fabricaDoMapa/salas'
@@ -245,7 +246,7 @@ export function nascemNoPiso(antes: MapData, depois: MapData, piso: number): Map
   // Os tipos do editor vêm da tabela (`lib/tiposDoEditor.ts`): antes a lista
   // era escrita à mão e a água, o abismo e o risco do Barranco colados ou
   // duplicados em outro piso nasciam no piso de origem (análise de 18/11/2026).
-  const comOsTipos = comCadaTipo(depois, (lista, tipo) => nascidosNoPiso(TIPOS_DO_EDITOR[tipo].lista(antes), lista, piso))
+  const comOsTipos = comCadaTipo(depois, (lista, tipo) => (SEM_CAMPO_DE_PISO.has(tipo) ? lista : nascidosNoPiso(TIPOS_DO_EDITOR[tipo].lista(antes), lista, piso)))
   // O que tem piso e não é selecionável: a linha, o marcador, o passo de textura e o risco de penhasco.
   const lines = nascidosNoPiso(antes.lines, comOsTipos.lines, piso)
   const markers = nascidosNoPiso(antes.markers, comOsTipos.markers, piso)
@@ -261,6 +262,17 @@ export function nascemNoPiso(antes: MapData, depois: MapData, piso: number): Map
     ...(penhascos === undefined ? {} : { penhascos }),
   }
 }
+/** A plataforma é dos andares em que para, e a gente guarda o piso na mancha: quem os ajusta é `comNoChaoNoPiso` (`lib/noChaoDaSelecao.ts`). */
+const SEM_CAMPO_DE_PISO: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['plataforma', 'gente'])
+
+/** A gente da rua escolhida vai ao piso; a do bairro do Construtor fica com o bairro. */
+function comAGenteNoPiso(map: MapData, ids: ReadonlySet<string>, piso: number): MapData {
+  const vai = (map.gente ?? []).filter((a) => ids.has(a.id) && a.mancha !== undefined && pisoDe(a.mancha) !== piso && !ehGenteDoBairro(a))
+  if (vai.length === 0) return map
+  const quais = new Set(vai.map((a) => a.id))
+  return { ...map, gente: map.gente?.map((a) => (a.mancha === undefined || !quais.has(a.id) ? a : { ...a, mancha: comPiso(a.mancha, piso) })) }
+}
+
 /** O que o mestre pode levar a outro piso pela seleção (`lib/selectionModel.ts`). */
 export interface ItemParaPiso {
   readonly kind: SelectionKind
@@ -323,6 +335,11 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
     barranco: escolhido('barranco'),
     abismo: escolhido('abismo'),
     trilho: escolhido('trilho'),
+    poca: escolhido('poca'),
+    // A plataforma já passa pelos andares dela: quem os muda é a ficha.
+    plataforma: () => false,
+    // A gente vai por `comAGenteNoPiso`, abaixo.
+    gente: () => false,
   }
   // A ficha leva o que anda com ela (a ficha levada, a tocha, o pino preso): `comFichasNoPiso`.
   const comFichas = comFichasNoPiso(map, ids('token'), piso)
@@ -337,7 +354,7 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
     if (!lista.some((item) => vaiDoTipo(item) && pisoDe(item) !== piso)) return lista
     return lista.map((item) => (vaiDoTipo(item) && pisoDe(item) !== piso ? comPiso(item, piso) : item))
   })
-  return semEscadaAoProprioPiso(comASalaDeForaDoPiso(map, levado, salas, piso), ids('stair'))
+  return semEscadaAoProprioPiso(comASalaDeForaDoPiso(map, comAGenteNoPiso(levado, ids('gente'), piso), salas, piso), ids('stair'))
 }
 
 /**

@@ -34,12 +34,17 @@ export interface RespostaProntaDoGas {
   condicao: string
 }
 
-/** Um gás da cena. A cor é o que separa um gás do outro: pintar com outra cor é outro gás. */
+/** Um gás da cena. A cor e a força são o que separa um gás do outro: pintar com outra cor é outro gás. */
 export interface GasPintado extends PlayerSecret {
   id: string
   /** `#rrggbb`. */
   cor: string
   resposta?: RespostaProntaDoGas
+  /**
+   * A FORÇA do desenho (01/01/2027, Mais fraca e Mais forte da mancha): de `FORCA_MIN` a 1. Ausente = inteira, o gás de antes. Dois
+   * gases da mesma cor e força diferente são dois gases; o pincel pinta no inteiro. Não muda a pergunta de quem entra.
+   */
+  forca?: number
   /**
    * DESLIGADO (a automação dos acionáveis, efeito 8, 19/12/2026: a válvula fecha o gás): as casas ficam pintadas, mas
    * a entrada não pergunta (`gasEm` o pula) e ele não vai à jogadora (`lib/nevoa/gasParaJogador.ts`). O editor do

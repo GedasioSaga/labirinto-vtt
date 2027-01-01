@@ -15,6 +15,7 @@ import { isStairPin } from './stairTravel'
 import { veiculoDaPorta } from './veiculo/mapaDeDentro'
 import { withoutCarrier } from './carry'
 import { trilhoMovido } from './trilhosNaSelecao'
+import { cloneGente, clonePlataforma, clonePoca } from './noChaoDaSelecao'
 import { presaNaCopiaDaCena } from './paredesPresas'
 import { withoutAttachment } from './lightAttachment'
 import { comIdsNovos } from './idsDaCopia'
@@ -463,6 +464,12 @@ export function cloneEntity(input: CloneableEntity, offset: Offset): CloneableEn
       return { kind: 'abismo', entity: cloneAbismo(input.entity, offset) }
     case 'trilho':
       return { kind: 'trilho', entity: cloneTrilho(input.entity, offset) }
+    case 'poca':
+      return { kind: 'poca', entity: clonePoca(input.entity, offset.dx, offset.dy) }
+    case 'plataforma':
+      return { kind: 'plataforma', entity: clonePlataforma(input.entity, offset.dx, offset.dy) }
+    case 'gente':
+      return { kind: 'gente', entity: cloneGente(input.entity, offset.dx, offset.dy) }
     default:
       return assertNeverSelectionKind(input)
   }

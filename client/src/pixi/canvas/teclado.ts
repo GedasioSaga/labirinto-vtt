@@ -25,6 +25,7 @@ import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import { guardarABorracha } from '../../stores/borrachaDoMato'
+import { andarComOEscolhido } from '../../stores/escolhidoDoTerreno'
 import { fecharAsEscolhas, useManchaEscolhida } from '../../stores/manchaEscolhida'
 import { useSoltaEscolhida } from '../../stores/soltaEscolhida'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
@@ -105,8 +106,12 @@ function ehCampoEditavel(target: EventTarget | null): boolean {
  */
 function nudgeSelected(dx: number, dy: number, fine: boolean): void {
   const { selection, map } = useMapStore.getState()
-  if (isSelectionEmpty(selection)) return
   const scale = fine ? 1 : map.grid
+  if (isSelectionEmpty(selection)) {
+    // A planta, a mancha, a parte da caverna e a forma do relevo moram fora da seleção.
+    andarComOEscolhido(dx * scale, dy * scale)
+    return
+  }
   useMapStore.getState().moveSelectionBy(dx * scale, dy * scale)
   // Uma ficha só: se ela encostou numa porta trancada que chama, o convite aparece, como ao soltar o arrasto.
   const [item, ...outros] = selection

@@ -8,14 +8,17 @@ import type { Ponto } from '../regras/cidade/contas'
 import { quantasCelulas } from '../regras/formaDoTraco/voltas'
 import type { MapData, RegionPoint } from '../types/map'
 import type { CavernaDoMapa, ParteDaCaverna } from '../types/mapa/caverna'
-import { useFerramentaDaCaverna, type ParteNaMao } from './ferramentaDaCaverna'
+import { useFerramentaDaCaverna, type ModoDaCaverna, type ParteNaMao } from './ferramentaDaCaverna'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
 
 const SAIU: Readonly<Record<ParteDaCaverna['que'], string>> = { salao: 'O salão saiu', tunel: 'O túnel saiu', nivel: 'O nível saiu', abismo: 'O abismo saiu' }
-const GRANDE = 'Aqui a caverna é uma área só, grande demais para escolher de uma vez. Use o Cavar e o Encher para mudar um pedaço.'
+export const GRANDE = 'Aqui a caverna é uma área só, grande demais para escolher de uma vez. Use o Cavar e o Encher para mudar um pedaço.'
 /** Quanto a cópia fica longe da outra, em quadrados: a rocha entre as duas segura. */
 const ENTRE_AS_DUAS = 2
+
+/** O modo que vale agora. Com a seta, o que está escolhido se puxa e se leva como no Mover, seja qual for o que ficou ligado na Caverna. */
+export const modoNaMao = (): ModoDaCaverna => (useMapStore.getState().activeTool === 'select' ? 'mover' : useFerramentaDaCaverna.getState().modo)
 
 /** Achar no desenho é caro: a mesma escolha, na mesma caverna, responde do que já foi lido. */
 let lida: { readonly caverna: CavernaDoMapa; readonly naMao: ParteNaMao; readonly parte: ParteDaCaverna | null } | null = null

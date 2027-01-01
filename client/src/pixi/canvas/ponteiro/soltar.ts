@@ -25,16 +25,18 @@ import { LIGHT_CLICK_THRESHOLD, REGION_DRAG_THRESHOLD, TRAVEL_CLICK_SLOP_PX } fr
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { RegionPoint } from '../../../types/map'
 import type { ContextoDoPonteiro } from './contexto'
+import { clicarNaOrdem, cliqueDeNovoNaPeca } from './ordemDoClique'
 import { acabarACurva } from './passoDaFicha'
 import { soltarPincelDaZona } from './pincelDaZona'
 import { soltarPincelDoConjunto } from './pincelDoConjunto'
 
-/** O clique na planta que já estava escolhida é de quem está embaixo dela: a montanha, no Relevo, ou o salão, na Caverna. */
-function soltarAPlanta(ctx: ContextoDoPonteiro, p: RegionPoint): void {
-  if (!ctx.gestoDasSoltas.soltar(p)) return
+/** O clique na planta que já estava escolhida é de quem está embaixo dela: a montanha, no Relevo, ou o salão, na Caverna. `true` = com a seta, decide a ordem do clique. */
+function soltarAPlanta(ctx: ContextoDoPonteiro, p: RegionPoint): boolean {
+  if (!ctx.gestoDasSoltas.soltar(p)) return false
   const { activeTool } = useMapStore.getState()
   if (activeTool === 'relevo') ctx.gestoDoRelevo.escolherEmbaixo(p)
   if (activeTool === 'caverna') ctx.gestoDaCaverna.escolherEmbaixo(p)
+  return activeTool === 'select'
 }
 
 /**
@@ -232,10 +234,12 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-agua') ctx.gestoDaAgua.soltar(ctx.toWorldPoint(event.global.x, event.global.y), { shift: event.shiftKey, ctrl: event.ctrlKey })
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event.ctrlKey)
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
-  if (ctx.gesto.mode === 'painting-solta') soltarAPlanta(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
-  if (ctx.gesto.mode === 'painting-mancha') ctx.gestoDasManchas.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
-  if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
-  if (ctx.gesto.mode === 'painting-relevo') ctx.gestoDoRelevo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  /** O clique parado da seta onde nenhuma peça o pegou no aperto: quem decide é a ordem (`ordemDoClique.ts`), com o gesto já fechado. */
+  let pelaOrdem = false
+  if (ctx.gesto.mode === 'painting-solta') pelaOrdem = soltarAPlanta(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-mancha') pelaOrdem = ctx.gestoDasManchas.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-caverna') pelaOrdem = ctx.gestoDaCaverna.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-relevo') pelaOrdem = ctx.gestoDoRelevo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-forma') ctx.porForma.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event)
   // O clique no primeiro canto fechou o polígono: o segundo clique de quem dá dois ali não pode começar outro (`apertar.ts`).
   if (ctx.gesto.tinhaTracadoAoApertar && !ctx.hasPointDraft()) ctx.gesto.fechadoPorDoisToquesEmMs = performance.now()
@@ -525,16 +529,14 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       if (store.selectedPinId !== null) store.setSelectedPin(null)
       if (store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
       ctx.gestoDoBairro.escolherNaSeta(ctx.gesto.areaMarqueeStart)
-    } else if (gesture === 'click' && ctx.gesto.areaMarqueeClickItem !== null) {
+    } else if (gesture === 'click' && ctx.gesto.areaMarqueeClickItem !== null && ctx.gesto.descerNoClique === null) {
       const item = ctx.gesto.areaMarqueeClickItem
       if (event.shiftKey) store.alternarNaSelecao(item)
       else store.setSelection(ctx.selectionOnClick(store.map, item))
     } else if (gesture === 'click') {
       if (!event.shiftKey && store.selection.length > 0) store.setSelection(EMPTY_SELECTION)
-      // CAVERNA: na rocha, sem mais nada ali, o clique escolhe a do andar.
-      // RELEVO: idem, na pedra, na escada e na ponte, que são desenhadas por cima da caverna.
-      // MANCHA PINTADA: por último, onde não há mais nada.
-      if (!event.shiftKey && !ctx.gestoDoRelevo.escolherNaSeta(ctx.gesto.areaMarqueeStart) && !ctx.gestoDaCaverna.escolherNaSeta(ctx.gesto.areaMarqueeStart)) ctx.gestoDasManchas.clicar(ctx.gesto.areaMarqueeStart)
+      // O Ctrl parado em cima do que está travado só limpa a escolha, como sempre.
+      pelaOrdem = !event.shiftKey && !isFreeMoveModifier(event)
       // A zona aberta pelo Selecionar (ver `findConcealZoneForSelect` no
       // pointerdown) fecha no clique no vazio, como fecha na ferramenta Zona.
       if (!event.shiftKey && store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
@@ -616,13 +618,10 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   ctx.gesto.resizingPropId = null
   ctx.gesto.resizingPropCorner = null
   ctx.gesto.resizingPropSnapshot = null
-  // O segundo clique parado na peça de Chão já escolhida: a mancha pintada em cima dela.
-  const { manchaNoClique } = ctx.gesto
-  if (manchaNoClique !== null) {
-    const p = ctx.toWorldPoint(event.global.x, event.global.y)
-    if (Math.hypot(p.x - manchaNoClique.x, p.y - manchaNoClique.y) < REGION_DRAG_THRESHOLD / ctx.camera.scale) ctx.gestoDasManchas.clicar(manchaNoClique)
-    ctx.gesto.manchaNoClique = null
-  }
+  // O clique parado de novo na peça já escolhida passa para o que está embaixo dela.
+  const ondeSoltou = ctx.toWorldPoint(event.global.x, event.global.y)
+  if (pelaOrdem || cliqueDeNovoNaPeca(ctx, ondeSoltou)) clicarNaOrdem(ctx, ctx.gesto.apertoDaSeta ?? ondeSoltou)
+  ctx.gesto.descerNoClique = null
   ctx.gesto.areaMarqueeStart = null
   ctx.gesto.areaMarqueeClickItem = null
   ctx.gesto.casaNoClique = false

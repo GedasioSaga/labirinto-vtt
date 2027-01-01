@@ -10,6 +10,7 @@ import { selectionFromAreaSelection, type SelectionSet } from './selectionModel'
 import type { SelectionKind } from '../types/tools'
 import { riscosDoPiso, trilhoPorCima, type TrilhoPorCima } from './terrenoNaSelecao'
 import { abismosDoPiso } from './abismo'
+import { genteNoPiso, plataformasNoPiso } from './noChaoDaSelecao'
 
 /**
  * PISOS NA MESMA CENA — as ferramentas do editor que MIRAM o mapa agem só no
@@ -45,6 +46,9 @@ export function selecaoNoPiso(map: MapData, piso: number, selection: SelectionSe
     // Nem o abismo: os do piso, pelo campo `piso` de cada um.
     abismo: abismosDoPiso(map.abismos, piso),
     trilho: doPiso.trilhos ?? [],
+    poca: doPiso.pocas ?? [],
+    plataforma: plataformasNoPiso(map, piso),
+    gente: genteNoPiso(map, piso),
   }
   // Os ids de cada tipo num conjunto, só dos tipos que a seleção tem: o laço
   // que pega 5.000 carimbos não pode virar 5.000 × 5.000 comparações.
@@ -97,9 +101,9 @@ export function camadaTravadaNoPiso(map: MapData, piso: number, point: Point, pi
   return trilho === null ? findLockedLayerAt(mapaDoPiso(map, piso), point, pinos) : trilho.travada
 }
 
-/** O trilho que o clique do Selecionar pega no ponto (`trilhoPorCima`), entre os do piso em edição. */
+/** O trilho, a plataforma ou a poça que o clique do Selecionar pega no ponto (`trilhoPorCima`), entre os do piso em edição. */
 export function trilhoNoClique(map: MapData, piso: number, point: Point, pinos?: PinosNoToque): TrilhoPorCima | null {
-  if (map.trilhos === undefined) return null
+  if (map.trilhos === undefined && map.pocas === undefined && map.plataformas === undefined) return null
   const doPiso = mapaDoPiso(map, piso)
   return trilhoPorCima(doPiso, piso, point, findSelectableAt(doPiso, point, pinos))
 }

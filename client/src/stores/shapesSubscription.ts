@@ -47,6 +47,10 @@ export function subscribeToShapesRedraw(onChange: () => void): () => void {
       // O ABISMO E O RISCO DO BARRANCO (01/01/2027): idem. Puxado por um ponto, a moldura ficava na boca de antes.
       state.selection.length > 0 ? state.map.abismos : null,
       state.selection.length > 0 ? state.map.barranco : null,
+      // A POÇA, A PLATAFORMA E A GENTE DA RUA (01/01/2027): idem.
+      state.selection.length > 0 ? state.map.pocas : null,
+      state.selection.length > 0 ? state.map.plataformas : null,
+      state.selection.length > 0 ? state.map.gente : null,
       // A5 — overlay das zonas ocultas e o destaque da zona aberta no painel.
       state.map.concealZones,
       state.selectedConcealZoneId,

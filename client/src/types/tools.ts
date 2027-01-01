@@ -149,8 +149,9 @@ export type RoomFreeKind = 'sala' | 'parede'
  * `MapData.barranco.riscos`). O pino e a zona abertos no painel continuam em `selectedPinId` e
  * `selectedConcealZoneId`; estes entram pelo laço, pelo Shift+clique e pelo clique no Terreno.
  * 'trilho' (28/12/2026): uma linha de trem (`MapData.trilhos`).
+ * 01/01/2027 (`lib/noChaoDaSelecao.ts`): 'poca' (`MapData.pocas`), 'plataforma' (o elevador, `MapData.plataformas`) e 'gente' (a da rua, `MapData.gente`).
  */
-export type SelectionKind = 'token' | 'wall' | 'light' | 'region' | 'stair' | 'prop' | 'drawing' | 'floor' | 'carimbo' | 'pin' | 'zone' | 'agua' | 'barranco' | 'abismo' | 'trilho'
+export type SelectionKind = 'token' | 'wall' | 'light' | 'region' | 'stair' | 'prop' | 'drawing' | 'floor' | 'carimbo' | 'pin' | 'zone' | 'agua' | 'barranco' | 'abismo' | 'trilho' | 'poca' | 'plataforma' | 'gente'
 
 export interface Selection {
   kind: SelectionKind

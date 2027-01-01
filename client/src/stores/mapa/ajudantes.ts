@@ -10,6 +10,7 @@ import { gruposDoMapa } from '../../lib/gruposSalvos'
 import { planoDeEndireitarSala, regioesDaSelecao } from '../../lib/alinhamento'
 import { selectionToAreaSelection, type SelectionSet } from '../../lib/selectionModel'
 import { comRamaisDosMovidos } from '../../lib/trilhosNaSelecao'
+import { comAGenteNoArrasto } from '../../lib/noChaoDaSelecao'
 import { type AndadoNoArrasto } from './acoesDaCena'
 import { type MapStoreState } from './estado'
 
@@ -97,7 +98,10 @@ function comASelecaoMovida(
   andado: AndadoNoArrasto | undefined,
   juntos: readonly string[],
 ): MapData {
-  const escolhidos = selectionToAreaSelection(selection)
+  const { gente, ...resto } = selectionToAreaSelection(selection)
+  // A gente da rua também anda de casa em casa.
+  if (andado !== undefined && gente !== undefined) return comAGenteNoArrasto(comASelecaoMovida(map, selection.filter((i) => i.kind !== 'gente'), dx, dy, andado, juntos), gente, andado.antes, andado.depois)
+  const escolhidos = gente === undefined ? resto : { ...resto, gente }
   const area = juntos.length === 0 ? escolhidos : { ...escolhidos, props: [...escolhidos.props, ...juntos] }
   const pecas = area.pecasDeChao
   if (andado === undefined || pecas === undefined) return moveAreaSelection(map, area, dx, dy)

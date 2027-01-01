@@ -9,8 +9,10 @@ import { describe, expect, it } from 'vitest'
 import type { MapData, Region, Token } from '../types/map'
 import type { GasDaCena } from '../types/mapa/gas'
 import { comPincelada, gasEm, type Casa } from '../regras/gas'
+import { mudarMancha } from '../regras/manchas/mexer'
+import { createExploration, markRings } from './exploration'
 import { createEmptyMap } from './mapFactory'
-import { filterMapForPlayer } from './fogFilter'
+import { emptyPlanMemory, filterMapForPlayer, type PlanMemory } from './fogFilter'
 
 const RAIO = 300
 const CASA = 50
@@ -54,7 +56,51 @@ function cena(): MapData {
   return { ...createEmptyMap('m-gas', 'Mundo', 40, 10, CASA), tokens: [ANA], regions: [SALA_SECRETA], gas }
 }
 
+const VERDE = '#6fa452'
+const centro = ([c, l]: Casa) => ({ x: (c + 0.5) * CASA, y: (l + 0.5) * CASA })
+
+/** O mestre usou o Mais fraca na mancha que passa por esta casa. */
+function enfraquecido(map: MapData, semente: Casa, piso = 0): MapData {
+  const gas = gasEm(map.gas, centro(semente), piso)?.id
+  if (gas === undefined) throw new Error('sem gás ali')
+  return mudarMancha(map, piso, { onde: 'gas', gas, semente }, { forca: 0.4 }, VERDE, () => 'gas-fraco').map
+}
+
 describe('Gás pintado no recorte do jogador', () => {
+  it('o gás enfraquecido chega à vista; longe, só quando ela vê de novo; em zona oculta, sala secreta e outro piso, nada muda no que vai', () => {
+    const com = (casas: Casa[], extra: Partial<MapData> = {}): MapData => ({ ...createEmptyMap('m-gas', 'Mundo', 40, 10, CASA), tokens: [ANA], gas: pintado(undefined, casas, VERDE), ...extra })
+    const exploracao = createExploration({ width: 2000, height: 500, grid: CASA })
+    let lembra: PlanMemory = emptyPlanMemory()
+    const forcaQueElaVe = (map: MapData, x: number): number | undefined | null => {
+      const view = filterMapForPlayer({ ...map, tokens: [{ ...ANA, x }] }, 'p1', POSSE, RAIO, exploracao, new Map(), undefined, undefined, undefined, undefined, undefined, undefined, undefined, lembra)
+      markRings(exploracao, view.vision, view.blocked)
+      lembra = view.plan
+      const gas = gasEm(view.map.gas, centro([3, 2]), 0)
+      return gas === null ? null : gas.forca
+    }
+    const perto = com([[2, 2], [3, 2], [36, 2]])
+    expect(forcaQueElaVe(perto, 100)).toBeUndefined()
+    // Ela foi embora e o mestre enfraqueceu: a lembrança é a de antes, até ela voltar.
+    expect(forcaQueElaVe(perto, 1500)).toBeUndefined()
+    expect(forcaQueElaVe(enfraquecido(perto, [3, 2]), 1500)).toBeUndefined()
+    expect(forcaQueElaVe(enfraquecido(perto, [3, 2]), 100)).toBe(0.4)
+
+    const oQueVai = (map: MapData): string => JSON.stringify(filterMapForPlayer(map, 'p1', POSSE, RAIO).map)
+    // A zona de uma casa só, num lugar aberto à vista dela, com gás inteiro em volta: o fraco é o do meio.
+    const meio: Casa = [5, 4]
+    const emVolta = [3, 4, 5].flatMap((l) => [4, 5, 6].map((c): Casa => [c, l])).filter(([c, l]) => c !== meio[0] || l !== meio[1])
+    const zona = { id: 'z', name: 'Ala', revealed: false, points: [{ x: 250, y: 200 }, { x: 300, y: 200 }, { x: 300, y: 250 }, { x: 250, y: 250 }] }
+    const soOMeio = com([meio], { concealZones: [zona] })
+    const cercado = (map: MapData): MapData => ({ ...map, gas: pintado(map.gas, emVolta, VERDE) })
+    expect(oQueVai(cercado(enfraquecido(soOMeio, meio)))).toBe(oQueVai(cercado(soOMeio)))
+    expect(oQueVai(enfraquecido(soOMeio, meio))).toBe(oQueVai(soOMeio))
+    const comCofre = com([[4, 4], [1, 2]], { regions: [SALA_SECRETA] })
+    expect(oQueVai(enfraquecido(comCofre, [4, 4]))).toBe(oQueVai(comCofre))
+    const noutroPiso = comPincelada(com([[1, 2]]).gas, { casas: [[3, 2]], modo: 'pincel', cor: VERDE, piso: 1 }, MEDIDA, () => 'x') ?? undefined
+    const doisPisos = com([[1, 2]], { gas: noutroPiso })
+    expect(oQueVai(enfraquecido(doisPisos, [3, 2], 1))).toBe(oQueVai(doisPisos))
+  })
+
   it('sai só a casa que ela conhece, sem a resposta pronta, sem o oculto e sem o cofre secreto', () => {
     const view = filterMapForPlayer(cena(), 'p1', POSSE, RAIO)
     const recebido = view.map.gas

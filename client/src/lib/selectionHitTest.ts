@@ -588,6 +588,9 @@ function camadaDoAcerto(map: MapData, hit: Selection): CamadaId | null {
       return pin ? camadas.camadaDe('pino', pin) : null
     }
     case 'agua':
+    case 'poca':
+    case 'plataforma':
+    case 'gente':
       return 'chao'
     case 'barranco':
     case 'abismo':

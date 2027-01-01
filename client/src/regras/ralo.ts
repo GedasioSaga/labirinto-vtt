@@ -206,7 +206,7 @@ export interface PontoDoMundo {
 
 /**
  * As casas do andar `piso` que `a` tem e `b` não tem, gás a gás pela COR (o recorte da jogadora renumera os ids; a
- * cor é única na cena, porque pintar com outra cor é outro gás). O desenho do puxão usa as que SAÍRAM,
+ * mesma cor com outra força conta como o mesmo gás, que só ficou mais fraco ali). O desenho do puxão usa as que SAÍRAM,
  * `casasQueSairam(antes, depois)`, e as que VOLTARAM, `casasQueSairam(depois, antes)`. Grade diferente (outra cena)
  * ou nada de diferente: `undefined`.
  */
@@ -218,19 +218,20 @@ export function casasQueSairam(a: GasDaCena | undefined, b: GasDaCena | undefine
   for (const g of a.gases) {
     const deA = casasDoPiso(g, piso)
     if (deA === undefined) continue
-    const outro = b?.gases.find((o) => o.cor === g.cor)
-    const deB = outro === undefined ? undefined : casasDoPiso(outro, piso)
-    if (deB?.bits === deA.bits) continue
-    // As duas grades vêm do cache do `lerBits`: só leitura; o resto nasce numa grade nova.
+    const daCor = (b?.gases ?? []).flatMap((o) => (o.cor === g.cor ? (casasDoPiso(o, piso)?.bits ?? []) : []))
+    if (daCor.includes(deA.bits)) continue
+    // As grades vêm do cache do `lerBits`: só leitura; o resto nasce numa grade nova.
     const bitsA = lerBits(deA.bits, total)
-    const bitsB = deB === undefined ? null : lerBits(deB.bits, total)
+    const grades = daCor.map((bits) => lerBits(bits, total))
     const resto = new Uint8Array(bitsA.length)
     let algum = false
     for (let i = 0; i < resto.length; i += 1) {
-      resto[i] = (bitsA[i] ?? 0) & ~(bitsB?.[i] ?? 0)
+      let ficou = 0
+      for (const grade of grades) ficou |= grade[i] ?? 0
+      resto[i] = (bitsA[i] ?? 0) & ~ficou
       if (resto[i] !== 0) algum = true
     }
-    if (algum) gases.push({ id: g.id, cor: g.cor, casas: [{ ...(piso === 0 ? {} : { piso }), bits: gravarBits(resto) }] })
+    if (algum) gases.push({ id: g.id, cor: g.cor, ...(g.forca === undefined ? {} : { forca: g.forca }), casas: [{ ...(piso === 0 ? {} : { piso }), bits: gravarBits(resto) }] })
   }
   return gases.length === 0 ? undefined : { casa: a.casa, colunas: a.colunas, linhas: a.linhas, gases }
 }
