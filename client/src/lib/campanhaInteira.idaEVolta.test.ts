@@ -1640,7 +1640,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
     compararCampoACampo('Mapa do mundo', comVisualNovo(cenaDoMundo()), mapaDaCenaDeFundo(MUNDO))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 81], [FAROL, 85], [MUNDO, 76]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 81], [FAROL, 86], [MUNDO, 76]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1945,6 +1945,8 @@ const POPULACAO_DA_CIDADE: PopulacaoDaCampanha = {
         { zona: 'z_cais', n: 731, oficio: 'Estivadora', desde: 2, vista: 2, memorias: [] },
         { zona: 'z_mercado', n: 44, oficio: 'Peixeira', desde: 1, vista: 1, memorias: [{ sessao: 1, texto: 'Vende fiado ao grupo.' }] },
       ],
+      // O Construtor de cidade: o nome, a idade e a anotação que o mestre pôs numa pessoa do censo.
+      mudados: [{ zona: 'z_cais', n: 12, nome: 'Rosa do Farol', dela: true, idade: 41, sai: 5, nota: 'Deve dinheiro ao mestre do cais.' }],
       // B8: a feira com outro número de bancas, a festa com o lugar escolhido e o toque de recolher.
       eventos: { feira: { ligado: true, valor: 60, bancas: 1 }, recolher: { ligado: true, valor: 5 }, festa: { ligado: false, valor: 70, onde: 'z_cais', enfeites: ENFEITES_DO_CAIS } },
       cenas: ['s_cais'],

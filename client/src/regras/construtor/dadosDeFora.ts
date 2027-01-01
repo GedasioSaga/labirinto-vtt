@@ -52,10 +52,10 @@ export function porQueNaoAbre(dado: unknown): string | null {
   return lido.estragada === null ? null : `O arquivo está estragado na parte "${lido.estragada}".`
 }
 
-/** Todo registro aponta para outro que existe: a casa para a rua e a zona dela, a beira para o bairro, a pessoa para a casa. */
+/** Todo registro aponta para outro que existe: a casa para a rua e a zona dela, a beira para o bairro, a pessoa para a casa (0 = sem casa). */
 export function semPontaSolta({ tabelas: t }: DadosDaCidade): boolean {
   const ids = (registros: readonly { readonly id: number }[]): ReadonlySet<number> => new Set(registros.map((r) => r.id))
   const [ruas, zonas, casas] = [ids(t.ruas), ids(t.zonas), ids(t.casas)]
-  return t.casas.every((c) => (c.rua === 0 || ruas.has(c.rua)) && zonas.has(c.zona)) && t.npcs.every((n) => casas.has(n.casa))
+  return t.casas.every((c) => (c.rua === 0 || ruas.has(c.rua)) && zonas.has(c.zona)) && t.npcs.every((n) => n.casa === 0 || casas.has(n.casa))
     && t.ruas.every(({ faixas }) => [...faixas.e, ...faixas.d].every(([, , zona]) => zona <= 0 || zonas.has(zona)))
 }

@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { soOsQueExistem } from '../../regras/construtor/escolha'
+import type { ContaDaGente } from '../../regras/construtor/genteDoMapa'
 import { olharDe, type Olhar } from '../../regras/construtor/olhar'
 import { plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import type { Escolhido } from '../../regras/construtor/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
-import { acordarOConstrutor, dadosDoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
+import { acordarOConstrutor, dadosDoConstrutor, genteDoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
+import type { Cidade as CidadeDaPopulacao } from '../../types/populacao'
 
 /** A cidade de agora, arrumada para ler; `null` enquanto o worker lê o mapa. */
 export function useOlhar(): Olhar | null {
@@ -20,6 +22,18 @@ export function useOlhar(): Olhar | null {
   return dados === null ? null : olharDe(dados, plantasDoLugar(map.cidade, map))
 }
 
+/** O placar da cidade: quem mora, quem trabalha e o que falta; `null` enquanto o worker conta. */
+export function useConta(): ContaDaGente | null {
+  const map = useMapStore((s) => s.map)
+  useConstrutorStore((s) => s.abrindo)
+  useConstrutorStore((s) => s.esperando)
+  return genteDoConstrutor(map)
+}
+
+const NENHUMA_CIDADE: readonly CidadeDaPopulacao[] = []
+/** As cidades da População da aventura aberta. */
+export const useCidadesDaPopulacao = (): readonly CidadeDaPopulacao[] => useAdventureStore((s) => s.adventure?.populacao?.cidades ?? NENHUMA_CIDADE)
+
 /** O que está escolhido e ainda existe: um Ctrl+Z pode ter levado parte. */
 export function useEscolhidos(olhar: Olhar | null): readonly Escolhido[] {
   const itens = useConstrutorStore((s) => s.selecao.itens)
@@ -30,12 +44,14 @@ export function useEscolhidos(olhar: Olhar | null): readonly Escolhido[] {
 export function useCidadeAberta(): void {
   const map = useMapStore((s) => s.map)
   const parado = useConstrutorStore((s) => !s.abrindo && s.esperando.length === 0)
-  const pedido = useRef<MapData | null>(null)
+  const cidades = useCidadesDaPopulacao()
+  const pedido = useRef<{ readonly map: MapData; readonly cidades: readonly CidadeDaPopulacao[] } | null>(null)
   useEffect(() => {
-    if (!parado || pedido.current === map || dadosDoConstrutor(map) !== null) return
-    pedido.current = map
-    acordarOConstrutor(useAdventureStore.getState().adventure?.populacao?.cidades.flatMap((c) => c.zonas) ?? [])
-  }, [map, parado])
+    const mesmas = pedido.current?.cidades === cidades
+    if (!parado || (mesmas && (pedido.current?.map === map || dadosDoConstrutor(map) !== null))) return
+    pedido.current = { map, cidades }
+    acordarOConstrutor()
+  }, [map, cidades, parado])
   // Quem mandou refazer um quarteirão continua nele quando a conta volta.
   const voltarAo = useMaoDoConstrutor((s) => s.voltarAo)
   useEffect(() => {

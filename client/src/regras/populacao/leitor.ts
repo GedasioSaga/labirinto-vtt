@@ -34,6 +34,7 @@ import {
   MORADORES_DA_CIDADE_PADRAO,
   MORADORES_MAXIMOS_DA_CIDADE,
   MORADORES_MINIMOS_DA_CIDADE,
+  type MudadoNoCenso,
   NOMES_DOS_EVENTOS,
   type PopulacaoDaCampanha,
   TETO_DE_CIDADES,
@@ -44,6 +45,7 @@ import {
   type Zona,
 } from '../../types/populacao'
 import { idBom } from '../vida/diaNoArquivo'
+import { mudadoLimpo } from './mudadoNoCenso'
 import { balancoPreso, lotacaoPresa, passagemPresa, sentaPreso, sustoPreso } from './genteDaZona'
 
 const ROTA = 'arquivo:aventura'
@@ -174,6 +176,17 @@ function lerConsultado(valor: unknown, moradoresDaZona: ReadonlyMap<string, numb
   return { zona: valor.zona, n: valor.n, oficio, desde: valor.desde, vista: valor.vista, memorias }
 }
 
+/** O que o mestre mudou numa pessoa: o campo torto sai e os outros ficam; `null` = nada bom, ou a pessoa não existe. */
+function lerMudado(valor: unknown, moradoresDaZona: ReadonlyMap<string, number>): MudadoNoCenso | null {
+  if (!isRecord(valor) || typeof valor.zona !== 'string') return null
+  const moradores = moradoresDaZona.get(valor.zona)
+  if (moradores === undefined || !inteiroEntre(valor.n, 0, moradores - 1)) return null
+  const letras = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+  const inteiro = (v: unknown): number | null => (numero(v) ? v : null)
+  const { zona, n, nome, dela, idade, oficio, traco, sai, volta, nota } = valor
+  return mudadoLimpo({ zona, n, nome: letras(nome), dela: typeof dela === 'boolean' ? dela : null, idade: inteiro(idade), oficio: letras(oficio), traco: letras(traco), sai: inteiro(sai), volta: inteiro(volta), nota: letras(nota) })
+}
+
 /** Os enfeites da festa: o campo torto volta ao de fábrica, e o que não é nem objeto deixa a festa com a chave desligada. */
 function lerEnfeites(valor: unknown, onde: string): EnfeitesDaFesta {
   if (!isRecord(valor) || typeof valor.ligado !== 'boolean') {
@@ -268,6 +281,8 @@ function lerCidade(valor: unknown, i: number): Cidade | null {
   if (consultados === null || cenas === null) return null
   const moradores = lerMoradoresDaCidade(valor.moradores, `${onde}.moradores`)
   const cidade: Cidade = { id: valor.id, nome, semente, epoca, moradores, zonas, consultados, cenas }
+  const mudados = valor.mudados === undefined ? null : listaBoa(valor.mudados, `${onde}.mudados`, TETO_DE_CONSULTADOS, (m) => lerMudado(m, moradoresDaZona), (m) => `${m.zona}:${m.n}`)
+  if (mudados !== null && mudados.length > 0) cidade.mudados = mudados
   const eventos = valor.eventos === undefined ? undefined : lerEventos(valor.eventos, `${onde}.eventos`)
   return eventos === undefined ? cidade : { ...cidade, eventos }
 }

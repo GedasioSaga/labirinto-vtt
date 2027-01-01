@@ -26,7 +26,9 @@ export function BarrinhaDoConstrutor() {
   const itens = useEscolhidos(olhar)
   const quarteirao = useConstrutorStore((s) => s.selecao.quarteirao)
   const pedido = useMaoDoConstrutor((s) => s.pedido)
-  if (olhar === null || pedido !== null) return null
+  // Quem está vendo gente ou cores clica de casa em casa: a barrinha tapava a vizinha, com o Apagar em cima dela.
+  const soOlhando = useMaoDoConstrutor((s) => s.gaveta === 'gente' || s.gaveta === 'vistas')
+  if (olhar === null || pedido !== null || soOlhando) return null
   if (quarteirao !== null) return <DoQuarteirao olhar={olhar} em={quarteirao} />
   if (itens.length > 1) {
     return (

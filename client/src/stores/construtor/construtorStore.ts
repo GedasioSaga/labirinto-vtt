@@ -17,6 +17,8 @@ export interface RecadoDoConstrutor {
 
 interface EstadoDoConstrutor {
   readonly selecao: SelecaoDoConstrutor
+  /** O NPC solto escolhido: é uma ficha do mapa (`Token.id`), e não um registro da cidade. Escolher outra coisa o larga. */
+  readonly npc: string | null
   /** Os gestos já feitos pela mão e ainda na conta, na ordem: é deles que a tela desenha o rascunho. */
   readonly esperando: readonly GestoDoConstrutor[]
   readonly abrindo: boolean
@@ -25,6 +27,7 @@ interface EstadoDoConstrutor {
   /** Com Shift: entra na seleção, ou sai se já estava. */
   readonly alternar: (item: Escolhido) => void
   readonly escolherQuarteirao: (em: Ponto) => void
+  readonly escolherNpc: (ficha: string) => void
   readonly calar: () => void
 }
 
@@ -33,11 +36,13 @@ const mesmo = (a: Escolhido) => (b: Escolhido): boolean => a.tabela === b.tabela
 
 export const useConstrutorStore = create<EstadoDoConstrutor>()((set) => ({
   selecao: NADA,
+  npc: null,
   esperando: [],
   abrindo: false,
   recado: null,
-  escolher: (itens) => set({ selecao: itens.length === 0 ? NADA : { itens, quarteirao: null } }),
-  alternar: (item) => set(({ selecao: { itens } }) => ({ selecao: { itens: itens.some(mesmo(item)) ? itens.filter((i) => !mesmo(item)(i)) : [...itens, item], quarteirao: null } })),
-  escolherQuarteirao: (em) => set({ selecao: { itens: [], quarteirao: em } }),
+  escolher: (itens) => set({ selecao: itens.length === 0 ? NADA : { itens, quarteirao: null }, npc: null }),
+  alternar: (item) => set(({ selecao: { itens } }) => ({ selecao: { itens: itens.some(mesmo(item)) ? itens.filter((i) => !mesmo(item)(i)) : [...itens, item], quarteirao: null }, npc: null })),
+  escolherQuarteirao: (em) => set({ selecao: { itens: [], quarteirao: em }, npc: null }),
+  escolherNpc: (ficha) => set({ selecao: NADA, npc: ficha }),
   calar: () => set({ recado: null }),
 }))
