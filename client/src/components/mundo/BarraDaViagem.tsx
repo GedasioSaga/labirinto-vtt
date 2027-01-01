@@ -5,7 +5,7 @@ import { ORDEM_DOS_MODOS, type PlanoDeViagem, emDias, emKm, kmDoPlano } from '..
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useTelaDoMundo } from '../../stores/mundo/telaDoMundo'
-import { veiculosDaCampanha } from '../../stores/mundo/veiculosDaCampanha'
+import { veiculosDaCampanha, viajantesDe } from '../../stores/mundo/veiculosDaCampanha'
 import { Botao } from '../grimorio/Botao'
 import { BotaoDeIcone, CampoQueConfirma } from './pecas'
 
@@ -14,7 +14,7 @@ function ComQual({ plano, parado }: { plano: PlanoDeViagem; parado: boolean }) {
   const map = useMapStore((s) => s.map), cache = useAdventureStore((s) => s.cache), palco = useTelaDoMundo((s) => s.palco)
   // As cenas de fundo entram pelo `cache`: a ficha que mudou numa delas aparece aqui na hora.
   const veiculos = useMemo(() => veiculosDaCampanha({ ...useAdventureStore.getState(), cache }, map).filter((v) => v.modo === plano.modo), [map, cache, plano.modo])
-  const { veiculo } = plano, escolhido = veiculo && veiculos.find((v) => v.ficha === veiculo.ficha)
+  const { veiculo } = plano, escolhido = veiculo && veiculos.find((v) => v.ficha === veiculo.ficha), viajam = escolhido ? viajantesDe(escolhido, map) : []
   if (veiculos.length === 0 || !map.mundo) return null
   const porKm = (texto: string): void => {
     const km = Math.round(Number(texto.replace(',', '.')))
@@ -31,7 +31,7 @@ function ComQual({ plano, parado }: { plano: PlanoDeViagem; parado: boolean }) {
         </select>
       </label>
       {veiculo && <label><CampoQueConfirma nome={`Quantos km ${veiculo.nome} anda por dia`} valor={String(kmDoPlano(map.mundo, plano))} maximo={4} aoGravar={porKm} /> km por dia</label>}
-      {escolhido && <span>{escolhido.aBordo.length ? `A bordo: ${escolhido.aBordo.map((t) => t.name).join(', ')}` : 'Ninguém a bordo.'}</span>}
+      {escolhido && <span>{viajam.length ? `A bordo: ${viajam.map((t) => t.name).join(', ')}` : 'Ninguém a bordo.'}</span>}
     </div>
   )
 }

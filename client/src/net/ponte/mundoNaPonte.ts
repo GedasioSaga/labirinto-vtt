@@ -20,6 +20,8 @@ import type { AndouNoFio } from '../protocoloDoMundo'
 export const PASSO_DO_MUNDO_MS = 250
 /** Quem consulta de outra cena recebe no máximo uma folha a cada tanto: pintar "Revelar" mandaria centenas de KB por traço. O passo da viagem e o fim não esperam. */
 export const ESPERA_DE_QUEM_CONSULTA_MS = 2_000
+/** Os companheiros entram e saem da vista dela a cada passo no convés: só por isso a folha não vai de novo tão cedo. */
+const ESPERA_DE_QUEM_VIAJA_MS = 10_000
 const ASSUNTO = 'Mapa do mundo para os jogadores', ESPERA_DEPOIS_DA_FALHA_MS = 5_000
 
 export interface ContextoDoMundoNaPonte {
@@ -51,14 +53,16 @@ function passoDeAgora(m: MundoDaCena): AndouNoFio | undefined {
 
 /** `nome`: o título, só se ele está escrito na folha. */
 interface Cortada { partes: readonly unknown[]; folha: string; grupo: PontoDoMundo | null; nome: string }
-interface Mandado { lugar: string; folha: string; grupo: PontoDoMundo | null; andou: readonly number[] | undefined; veiculo: string; quando: number }
+interface Mandado { lugar: string; folha: string; grupo: PontoDoMundo | null; andou: readonly number[] | undefined; veiculo: string; desenho: string; quando: number }
 interface Consultado { lugar: string; mandado: Mandado | null }
 
-/** O que esta tela ainda não tem; `null` = nada mudou para ela. */
-function novidade(antes: Mandado | null | undefined, lugar: string, { folha, grupo }: Cortada, { mundo, veiculo }: { mundo: MundoDaCena; veiculo?: VeiculoNaTela }): { vai: { lugar: string; folha: string; grupo: PontoDoMundo | null; veiculo?: VeiculoNaTela; andou?: AndouNoFio }; fica: Mandado } | null {
-  const andou = passoDeAgora(mundo), leva = JSON.stringify(veiculo ?? null), novoPasso = andou !== undefined && antes?.andou !== andou.pts
-  if (antes && antes.lugar === lugar && antes.folha === folha && antes.grupo?.x === grupo?.x && antes.grupo?.y === grupo?.y && antes.veiculo === leva && !novoPasso) return null
-  return { vai: { lugar, folha, grupo, ...(veiculo && { veiculo }), ...(novoPasso && { andou }) }, fica: { lugar, folha, grupo, andou: andou?.pts ?? antes?.andou, veiculo: leva, quando: Date.now() } }
+function semGente(veiculo: VeiculoNaTela | undefined): string { if (!veiculo) return 'null'; const { aBordo: _gente, ...desenho } = veiculo; return JSON.stringify(desenho) }
+/** O que esta tela ainda não tem; `null` = nada mudou para ela. `soGente`: só mudou quem está a bordo. */
+function novidade(antes: Mandado | null | undefined, lugar: string, { folha, grupo }: Cortada, { mundo, veiculo }: { mundo: MundoDaCena; veiculo?: VeiculoNaTela }): { soGente: boolean; vai: { lugar: string; folha: string; grupo: PontoDoMundo | null; veiculo?: VeiculoNaTela; andou?: AndouNoFio }; fica: Mandado } | null {
+  const andou = passoDeAgora(mundo), leva = JSON.stringify(veiculo ?? null), desenho = semGente(veiculo), novoPasso = andou !== undefined && antes?.andou !== andou.pts
+  const mesmaFolha = !!antes && antes.lugar === lugar && antes.folha === folha && antes.grupo?.x === grupo?.x && antes.grupo?.y === grupo?.y && !novoPasso
+  if (mesmaFolha && antes.veiculo === leva) return null
+  return { soGente: mesmaFolha && antes.desenho === desenho, vai: { lugar, folha, grupo, ...(veiculo && { veiculo }), ...(novoPasso && { andou }) }, fica: { lugar, folha, grupo, andou: andou?.pts ?? antes?.andou, veiculo: leva, desenho, quando: Date.now() } }
 }
 
 export function criarMundoNaPonte({ lerSessao, world, dispatch, reportError, deTeste = false }: ContextoDoMundoNaPonte, corte: CorteDoMundo = NO_TRABALHADOR): { esquecerMundo: () => void; passoDoMundo: () => Promise<void> } {
@@ -106,7 +110,7 @@ export function criarMundoNaPonte({ lerSessao, world, dispatch, reportError, deT
         const agora = lerSessao() === sessao ? sessao.quemConsultaOMundo(world()).find((q) => q.clientId === clientId)?.mundos.find((m) => m.mapId === mapId) : undefined
         if (!agora || !partesDaFolha(agora.mundo).every((v, i) => v === cortada.partes[i])) continue
         const nova = novidade(c.mandado, c.lugar, cortada, agora)
-        if (!nova) continue
+        if (!nova || (nova.soGente && c.mandado && Date.now() - c.mandado.quando < ESPERA_DE_QUEM_VIAJA_MS)) continue
         c.mandado = nova.fica
         await dispatch({ outbound: [{ clientId, msg: { type: 'mundo.consulta', nome: cortada.nome, ...nova.vai } }] })
       }

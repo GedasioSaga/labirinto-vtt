@@ -1,7 +1,7 @@
 /** O MAPA DO MUNDO na sessão: quem joga agora numa cena de mundo, e a tela da mesa que a mostra. O corte e o envio são da ponte (`net/ponte/mundoNaPonte.ts`). */
-import { passengerIdsOf } from '../../lib/vehicle'
+import { passengersOf } from '../../lib/vehicle'
 import { fichasDentro } from '../../lib/veiculo/mapaDeDentro'
-import { comoPassageiro, escondidoDosJogadores, veiculoNoMapa } from '../../regras/mundo/veiculoNaViagem'
+import { comoPassageiro, escondidoDosJogadores, quemViajaNele, veiculoNoMapa } from '../../regras/mundo/veiculoNaViagem'
 import type { MapData } from '../../types/map'
 import type { MundoDaCena, VeiculoNaTela } from '../../types/mapa/mundo'
 import type { PlayerMemory } from '../memoriaNoHost'
@@ -39,16 +39,16 @@ export function criarMundoNaSessao({ byClient, tableClients, statusOf, sceneFor,
   }
   /**
    * O veículo como ela o vê: a ficha oculta não aparece, e quem está a bordo só entra se é ficha de jogador que já está na tela dela.
-   * Sem `memoria` (a tela da mesa, e quem consulta de outra cena), ninguém a bordo aparece.
+   * Sem `memoria` (a tela da mesa), ninguém a bordo aparece.
    */
-  function veiculoParaEla(world: HostWorld, mundo: MundoDaCena, memoria?: PlayerMemory): { veiculo?: VeiculoNaTela } {
-    const veiculo = veiculoNoMapa(mundo), { transporte: t } = mundo
+  function veiculoParaEla(world: HostWorld, { mundo, tokens }: MapData, memoria?: PlayerMemory): { veiculo?: VeiculoNaTela } {
+    const veiculo = mundo && veiculoNoMapa(mundo), t = mundo?.transporte
     if (!veiculo || !t) return {}
     const cenas = allScenes(world), onde = cenas.find(({ map }) => map.tokens.some((q) => q.id === t.ficha)), ficha = onde?.map.tokens.find((q) => q.id === t.ficha)
     if (escondidoDosJogadores(t, ficha)) return {}
     if (!memoria || !onde || !ficha) return { veiculo }
-    const deJogador = new Set(Object.values(ownership).flat()), dentro = new Set([...passengerIdsOf(onde.map, ficha.id), ...fichasDentro(cenas, onde.sceneId, ficha).map((f) => f.token.id)])
-    const aBordo = memoria.tokens.filter((q) => dentro.has(q.id) && deJogador.has(q.id)).map(comoPassageiro)
+    const deJogador = new Set(Object.values(ownership).flat()), viajam = new Set(quemViajaNele([...passengersOf(onde.map, ficha.id), ...fichasDentro(cenas, onde.sceneId, ficha).map((f) => f.token)], tokens, deJogador).map((q) => q.id))
+    const aBordo = memoria.tokens.filter((q) => viajam.has(q.id) && deJogador.has(q.id)).map(comoPassageiro)
     return { veiculo: aBordo.length ? { ...veiculo, aBordo } : veiculo }
   }
   return {
@@ -57,15 +57,18 @@ export function criarMundoNaSessao({ byClient, tableClients, statusOf, sceneFor,
         const world = toWorld(source), saida: QuemVeOMundo[] = []
         for (const [clientId, playerId] of byClient) {
           const aqui = comTela(playerId, world), mundo = aqui?.cena.map.mundo
-          if (aqui && mundo) saida.push({ clientId, lugar: aqui.lugar, mapId: aqui.cena.map.id, mundo, ...veiculoParaEla(world, mundo, aqui.memoria) })
+          if (aqui && mundo) saida.push({ clientId, lugar: aqui.lugar, mapId: aqui.cena.map.id, mundo, ...veiculoParaEla(world, aqui.cena.map, aqui.memoria) })
         }
         const naMesa = lerVistaDaMesa(), doGrupo = naMesa ? allScenes(world).find(({ map }) => map.id === naMesa.mapId)?.map : undefined
-        if (doGrupo?.mundo) for (const clientId of tableClients) saida.push({ clientId, lugar: LUGAR_DA_MESA_NO_MUNDO, mapId: doGrupo.id, mundo: doGrupo.mundo, naMesa: true, ...veiculoParaEla(world, doGrupo.mundo) })
+        if (doGrupo?.mundo) for (const clientId of tableClients) saida.push({ clientId, lugar: LUGAR_DA_MESA_NO_MUNDO, mapId: doGrupo.id, mundo: doGrupo.mundo, naMesa: true, ...veiculoParaEla(world, doGrupo) })
         return saida
       },
       quemConsultaOMundo(source) {
-        const world = toWorld(source), abertos = allScenes(world).flatMap(({ map: { id, mundo } }) => (mundo?.consulta && mundo.visitado ? [{ mapId: id, mundo, ...veiculoParaEla(world, mundo) }] : []))
-        return [...byClient].map(([clientId, playerId]) => { const aqui = comTela(playerId, world); return { clientId, mundos: aqui ? abertos.filter((m) => m.mapId !== aqui.cena.map.id) : [] } })
+        const world = toWorld(source), abertos = allScenes(world).flatMap(({ map }) => (map.mundo?.consulta && map.mundo.visitado ? [{ map, mundo: map.mundo }] : []))
+        return [...byClient].map(([clientId, playerId]) => {
+          const aqui = abertos.length ? comTela(playerId, world) : null
+          return { clientId, mundos: aqui ? abertos.flatMap(({ map, mundo }) => (map.id === aqui.cena.map.id ? [] : [{ mapId: map.id, mundo, ...veiculoParaEla(world, map, aqui.memoria) }])) : [] }
+        })
       },
     },
   }

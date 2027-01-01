@@ -4,6 +4,9 @@
  * de jogador não contam. O que o mestre esconde depois some da folha dele, e a chave desligada manda o fim na hora. Mutações que deixam
  * vermelho: `quemConsultaOMundo` sem olhar `visitado` ou `consulta`; marcar o mapa pela TV ou pela ponte de teste; `folhaDaJogadora` mandar
  * o título desligado; esperar os 2 s para avisar o fim.
+ *
+ * QUEM VAI A BORDO: a Ana vê ao lado do navio quem ela tem na tela, no porto e depois no mapa; a TV, e quem não vê ninguém, só veem o navio.
+ * Mutação: `veiculoParaEla` sem a memória dela, ou sem as fichas que já estão no mapa do mundo.
  */
 import { afterEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -16,7 +19,9 @@ import type { Mundo } from '../regras/mundo/tipos'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { pedidoDaFolha } from '../stores/mundo/pedidoDaFolha'
-import type { MundoDaCena } from '../types/mapa/mundo'
+import { veiculosDeAgora, viajantesDe } from '../stores/mundo/veiculosDaCampanha'
+import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
+import type { MundoDaCena, VeiculoNaTela } from '../types/mapa/mundo'
 import type { MapData, Token } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import { type CorteDoMundo, ESPERA_DE_QUEM_CONSULTA_MS, criarMundoNaPonte } from './ponte/mundoNaPonte'
@@ -39,6 +44,39 @@ afterEach(() => {
   vi.useRealTimers()
   useMapStore.setState(useMapStore.getInitialState())
   useAdventureStore.setState(useAdventureStore.getInitialState())
+  useDonosDasFichasStore.getState().clear()
+})
+
+it('a jogadora vê a bordo quem está na tela dela, no porto e depois no mapa do mundo', () => {
+  const arte = 'data:image/webp;base64,AAAA', navio: Token = { ...ficha('navio'), veiculo: { lugares: 6, passageiros: ['ana', 'beto', 'marujo'] } }
+  const mundo: MundoDaCena = { semente: SEMENTE, escolhas: deFabrica(), estilo: 'ilustrado', pele: 77, consulta: true, visitado: true, transporte: { ficha: 'navio', modo: 'navio', arte, frente: 90, rumo: 0 } }
+  const porto = createEmptyMap('m-porto', 'Porto', 20, 20, 40), serra = createEmptyMap('m-serra', 'Serra', 20, 20, 40), doMundo = { ...createEmptyMap('m-mundo', 'Mapa', 57, 40, 36), mundo }
+  const comFichas = (noPorto: readonly Token[], noMundo: readonly Token[]): HostWorld => ({
+    open: { sceneId: 's-mundo', name: 'Mapa', map: { ...doMundo, tokens: [...noMundo] } },
+    background: [{ sceneId: 's-porto', name: 'Porto', map: { ...porto, tokens: [...noPorto] } }, { sceneId: 's-serra', name: 'Serra', map: { ...serra, tokens: [ficha('caio')] } }],
+  })
+  const embarcados = comFichas([navio, ficha('ana'), ficha('beto'), ficha('marujo')], []), noMapa = comFichas([navio, ficha('marujo')], [ficha('ana'), ficha('beto'), ficha('guia')])
+  let n = 0
+  const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => `id-${(n += 1)}` }), posse: [string, string][] = []
+  for (const nome of ['ana', 'beto', 'caio']) {
+    const [{ msg }] = s.handleMessage(`c-${nome}`, { type: 'join', code: CODE, name: nome }, embarcados).outbound
+    if (msg.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(msg.playerId, nome)
+    posse.push([msg.playerId, nome])
+  }
+  s.handleMessage('c-tv', { type: 'join', code: CODE, name: 'TV', role: 'table', tableKey: s.tableKey() }, embarcados)
+  s.setTableScene('s-mundo')
+  s.broadcast(embarcados)
+  const iniciais = (v: { veiculo?: VeiculoNaTela } | undefined): string | undefined => v?.veiculo && (v.veiculo.aBordo ?? []).map((q) => q.inicial).join('')
+  const deLonge = s.quemConsultaOMundo(embarcados).map(({ clientId, mundos }) => [clientId, mundos.map(iniciais)])
+  expect(deLonge).toEqual([['c-ana', ['AB']], ['c-beto', ['AB']], ['c-caio', ['']]])
+  s.broadcast(noMapa)
+  expect(s.quemVeOMundo(noMapa).map((q) => [q.clientId, iniciais(q)])).toEqual([['c-ana', 'AB'], ['c-beto', 'AB'], ['c-tv', '']])
+  expect(s.quemConsultaOMundo(noMapa).map(({ mundos }) => mundos.map(iniciais))).toEqual([[], [], ['']])
+  // A barra do mestre conta os dois do mesmo jeito, e quem ficou no navio também: o guia que ele pôs no mapa não é de ninguém.
+  useDonosDasFichasStore.setState({ posse: Object.fromEntries(posse.map(([quem, dela]) => [quem, [dela]])) })
+  useMapStore.setState({ map: { ...noMapa.open.map, tokens: [...noMapa.open.map.tokens, navio] } })
+  expect(veiculosDeAgora().map((v) => viajantesDe(v, useMapStore.getState().map).map((t) => t.name))).toEqual([['ana', 'beto']])
 })
 
 it('quem está em outra cena só consulta o mapa em que o grupo já esteve, e só com a chave ligada', { timeout: 90_000 }, async () => {

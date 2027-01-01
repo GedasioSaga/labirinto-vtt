@@ -28,7 +28,7 @@ import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { pedidoDaFolha } from '../../stores/mundo/pedidoDaFolha'
 import { type PalcoDoMundo, fecharTelaDoMundo, useTelaDoMundo } from '../../stores/mundo/telaDoMundo'
-import { veiculoParaEles, veiculosDeAgora } from '../../stores/mundo/veiculosDaCampanha'
+import { veiculoParaEles, veiculosDeAgora, viajantesDe } from '../../stores/mundo/veiculosDaCampanha'
 import type { ConhecidoDoMundo, ModoDeViagem, MundoDaCena, PontoDoMundo, TransporteDoGrupo, VeiculoNaTela } from '../../types/mapa/mundo'
 import { arteDoVeiculo } from './arteDoVeiculo'
 
@@ -175,7 +175,9 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
   function veiculoAgora(): VeiculoNaTela | null {
     const cena = cenaAgora(), v = cena && veiculoNoMapa(cena)
     if (!cena || !v) return null
-    return tela.getState().verComo ? (veiculoParaEles(cena).veiculo ?? null) : { ...v, aBordo: veiculosDeAgora().find((q) => q.ficha === cena.transporte?.ficha)?.aBordo.map(comoPassageiro) }
+    if (tela.getState().verComo) return veiculoParaEles(cena).veiculo ?? null
+    const dele = veiculosDeAgora().find((q) => q.ficha === cena.transporte?.ficha)
+    return { ...v, aBordo: dele && viajantesDe(dele, useMapStore.getState().map).map(comoPassageiro) }
   }
   const vestirGrupo = (): void => { const { plano } = tela.getState(); grupo.porVeiculo(veiculoAgora()); grupo.porGrupo(grupoAgora()); grupo.porCaminho(plano?.caminhos[plano.modo]?.pts ?? null) }
 
@@ -348,6 +350,8 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
 
   const parar = useMapStore.subscribe((agora, antes) => {
     const cena = agora.map.mundo, velha = antes.map.mundo
+    // A ficha que entrou no mapa ou saiu dele muda quem aparece ao lado do veículo.
+    if (cena && agora.map.tokens !== antes.map.tokens) grupo.porVeiculo(veiculoAgora())
     if (cena === velha || !cena) return
     forma.cumprir(); conferirAMao()
     if (velha && velha.semente !== cena.semente) { largarViagem(); palco.escolher(null); v.folhaInteira() }
@@ -391,6 +395,6 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
       palco.trocarFerramenta(f)
       return true
     },
-    fechar: () => { fechado = true; clearTimeout(relogio); parar(); mao.fechar(); v.fechar(); pintores.fechar(); fecharTelaDoMundo() },
+    fechar: () => { fechado = true; clearTimeout(relogio); parar(); mao.fechar(); v.fechar(); pintores.fechar(); for (const f of Object.values(fotos.prontas)) f.close(); fecharTelaDoMundo() },
   }
 }

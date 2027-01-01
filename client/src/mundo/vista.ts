@@ -213,6 +213,8 @@ export function criarVista({ canvas, pintores, teto, beirada, aoVirar, aoFalhar,
       cancelAnimationFrame(quadro); medidor.disconnect()
       for (const c of [cena, nova, antiga]) if (c) largar(c)
       cena = nova = antiga = null
+      // O navegador só devolve a memória da tela quando recolhe o canvas, e isso demora: sem tamanho, ela volta já.
+      canvas.width = canvas.height = 0
     },
   }
 }
