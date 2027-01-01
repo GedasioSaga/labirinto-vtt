@@ -152,7 +152,7 @@ function esperaDoNome(janela: Box, caixa: Box): RegionPoint {
 const comTelhado = ({ room }: Region): boolean => room?.roof === true || room?.tetoAberto === true
 
 const salas = cortador<Region>({
-  // O telhado com forma, chaminé ou fachada é um prédio desenhado pelo tamanho: vai inteiro.
+  // O telhado com forma, chaminé ou fachada é um prédio só.
   caixa: (r) => (comTelhado(r) && (r.room?.telhado !== undefined || r.room?.chamine === true || r.room?.predio !== undefined) ? null : boxOf(r.points)),
   // As águas do telhado se fecham a meia largura da ponta: com esta folga, as que ela vê são as do telhado inteiro.
   folga: (r, caixa, grid) => (comTelhado(r) ? Math.min(caixa.maxX - caixa.minX, caixa.maxY - caixa.minY) / 2 + grid : 0),
