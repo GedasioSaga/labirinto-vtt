@@ -29,8 +29,11 @@ export interface EstiloBranco extends TintasDoEstilo {
   readonly sino: boolean
 }
 
-/** `[id, x, y, tamanho]`, em casas da grade da cidade. O tamanho 1 é o do protótipo: 13 casas de pá. */
-export type MoinhoDaCidade = readonly [id: number, x: number, y: number, tamanho: number]
+/**
+ * `[id, x, y, tamanho]`, em casas da grade da cidade. O tamanho 1 é o do protótipo: 13 casas de pá. O que o mestre mexeu leva mais dois: o
+ * `rumo`, para que lado as pás olham, em radianos (0 = para baixo na tela), e as marcas dele (`MARCAS_DO_MOINHO`, em `regras/cidade/estilo.ts`).
+ */
+export type MoinhoDaCidade = readonly [id: number, x: number, y: number, tamanho: number] | readonly [id: number, x: number, y: number, tamanho: number, rumo: number, marcas: number]
 
 export interface MoinhosDaCidade {
   /** Quanto as pás giram, de 0 (paradas) a 1. */

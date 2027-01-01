@@ -24,6 +24,8 @@ export interface MoinhoNoPalco {
   readonly tam: number
   /** Onde as pás começam, em radianos. */
   readonly giro: number
+  /** Para que lado elas olham, em radianos; ausente = para baixo na tela. */
+  readonly rumo?: number
 }
 
 const COR_DA_SOMBRA: Cor = [34, 48, 84]
@@ -94,8 +96,9 @@ export function criarMoinhosNoPalco({ aoGirar, semMovimento }: { readonly aoGira
 
   /** A sombra e as pás: o giro é da imagem, e o achatado, de quem a segura. */
   function montar(moinho: MoinhoNoPalco, giro: number): Pas {
-    const { x, y, tam } = moinho
-    const [raio, cai, meio] = [MOINHO.pas * tam, QUEDA_DAS_PAS * tam, y + MOINHO.frente * tam]
+    const { x, y, tam, rumo = 0 } = moinho
+    const [raio, cai] = [MOINHO.pas * tam, QUEDA_DAS_PAS * tam]
+    const [aoLado, meio] = [x - Math.sin(rumo) * MOINHO.frente * tam, y + Math.cos(rumo) * MOINHO.frente * tam]
     const giram: Sprite[] = []
     const nos = texturas.map((textura, i) => {
       const s = new Sprite(textura)
@@ -105,13 +108,14 @@ export function criarMoinhosNoPalco({ aoGirar, semMovimento }: { readonly aoGira
       giram.push(s)
       const segura = new Container({ children: [s] })
       const queda = i === 0 ? cai : 0
-      segura.position.set(x + DIRECAO_DA_SOMBRA.x * queda, meio + DIRECAO_DA_SOMBRA.y * queda)
+      segura.position.set(aoLado + DIRECAO_DA_SOMBRA.x * queda, meio + DIRECAO_DA_SOMBRA.y * queda)
       segura.scale.y = DEITADAS
+      segura.rotation = rumo
       segura.visible = false
       return segura
     })
     const folga = raio + cai
-    return { moinho, caixa: [x - folga, meio - folga, x + folga, meio + folga], nos, giram, giro }
+    return { moinho, caixa: [aoLado - folga, meio - folga, aoLado + folga, meio + folga], nos, giram, giro }
   }
 
   const aVista = (p: Pas): boolean => area !== null && p.nos[0].visible && caixasSeTocam(p.caixa, area)
@@ -155,7 +159,7 @@ export function criarMoinhosNoPalco({ aoGirar, semMovimento }: { readonly aoGira
       vestir(moinhos.tinta)
       pas = lista.map((m) => {
         const mesmo = deAntes.find(({ moinho: a }) => a.x === m.x && a.y === m.y)
-        if (mesmo !== undefined && !outraTinta && mesmo.moinho.tam === m.tam) return mesmo
+        if (mesmo !== undefined && !outraTinta && mesmo.moinho.tam === m.tam && mesmo.moinho.rumo === m.rumo) return mesmo
         const nova = montar(m, mesmo?.giro ?? m.giro)
         if (mesmo !== undefined && acesas.has(mesmo)) for (const filho of nova.nos) filho.visible = true
         return nova

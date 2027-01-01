@@ -22,6 +22,8 @@ export interface IlhaMexida extends AneisTrocados {
   readonly pedras: readonly FloorPiece[]
   /** Presente = a ilha andou inteira, com tudo o que há nela. */
   readonly anda?: PassoDaIlha
+  /** A ilha inteira saiu do mapa. */
+  readonly sumiu?: true
   /** As ruas que andaram com ela. */
   readonly ruas: readonly string[]
   /** As que a ligam a outra terra, no traçado novo. */
@@ -40,3 +42,5 @@ export function levarPonto({ x: cx, y: cy, dx, dy, giro }: PassoDaIlha): (p: Pon
   const [c, s] = giro === 0 ? [1, 0] : [Math.cos(giro), Math.sin(giro)]
   return ([x, y]) => (giro === 0 ? [x + dx, y + dy] : [cx + dx + (x - cx) * c - (y - cy) * s, cy + dy + (x - cx) * s + (y - cy) * c])
 }
+/** De onde veio um ponto da ilha que foi assim. */
+export const trazerPonto = ({ x, y, dx, dy, giro }: PassoDaIlha): ((p: Ponto) => Ponto) => levarPonto({ x: x + dx, y: y + dy, dx: -dx, dy: -dy, giro: -giro })

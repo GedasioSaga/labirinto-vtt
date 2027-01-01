@@ -38,7 +38,13 @@ const FORA_DE_FILA = 26
 const [MAIOR_PASSO, PASSO, RUMOS] = [40, 0.8, 16]
 
 /** O que impede um terreno de ficar num lugar. */
-export type Motivo = 'beira' | 'rua' | 'casa' | 'lote' | 'agua' | 'muro' | 'obra' | 'praca' | 'plantacao' | 'caminho' | 'planta'
+export type Motivo = 'beira' | 'rua' | 'casa' | 'lote' | 'agua' | 'muro' | 'obra' | 'praca' | 'plantacao' | 'caminho' | 'planta' | 'moinho'
+/** O chão que um moinho do mapa toma, em casas. */
+export interface RodaNoChao {
+  readonly x: number
+  readonly y: number
+  readonly r: number
+}
 
 export interface PerguntaDoLugar {
   /** O número de quem pergunta. */
@@ -102,6 +108,8 @@ export class Cidade {
   private ultimoCampo: CampoDoMar | null = null
   private aguaMudou: Caixa[] = []
   private quieto = false
+  /** O chão dos moinhos do mapa de agora (`moinhoNoConstrutor.ts`): nenhuma casa nasce em cima. */
+  rodas: readonly RodaNoChao[] = []
   /** De onde a cidade cresce: o lugar do último gesto. */
   foco: Ponto
   versao = 0
@@ -295,6 +303,7 @@ export class Cidade {
     if (this.molhado(P, naAreia)) return 'agua'
     if (this.muros.perto(caixa).some((s) => encosta(s, FOLGA_DO_MURO))) return 'muro'
     if (this.obras.perto(caixa).some((s) => encosta(s, 0.3))) return 'obra'
+    if (this.rodas.some(({ x, y, r }) => comprimento(mx - x, my - y) < raio + r && distanciaDoRetangulo(P, [x, y], [x, y]) < r)) return 'moinho'
     const area = this.areas.perto(caixa).find((a) => retanguloNoContorno(P, a.p, 0.1))
     if (area !== undefined) return area.tipo
     if (this.caminhos.perto(caixa).some((s) => s.casa !== casa && distanciaDoRetangulo(P, s.a, s.b) < 0.55)) return 'caminho'
@@ -568,8 +577,9 @@ export class Cidade {
     for (const p of this.plantas.perto(caixa)) if (this.pisada(p)) this.mesa.tira('plantas', p.id)
   }
 
-  /** A planta (ou peça solta) ficou na rua, na água, no muro ou numa praça? */
-  pisada(p: Pick<Planta, 'x' | 'y' | 'r' | 'grupo'>): boolean {
+  /** A planta (ou peça solta) ficou na rua, na água, no muro ou numa praça? A peça que ele pegou do lugar (o barco, o guindaste) fica onde ele puser. */
+  pisada(p: Pick<Planta, 'x' | 'y' | 'r' | 'grupo' | 'qual'>): boolean {
+    if (p.grupo === 'solta' && p.qual === undefined) return false
     const caixa = caixaDaPlanta(p)
     const solta = p.grupo === 'solta'
     const longeDe = (indice: Indice<Segmento>, folga: number): boolean => indice.perto(caixa).every((s) => distanciaAoTrecho(p.x, p.y, s.a[0], s.a[1], s.b[0], s.b[1]) > s.r + folga)

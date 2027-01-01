@@ -7,6 +7,7 @@ import { CLASSES } from '../../regras/cidade/imperio/estilos'
 import { marDaCosta } from '../../regras/cidade/obstaculos'
 import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { BAIRRO } from '../../regras/cidade/modelos'
+import { moinhoPeloNumero } from '../../regras/cidade/moinho'
 import { pecaEscolhida } from '../../regras/cidade/pecasDaPraca'
 import { ruaDaCidade } from '../../regras/cidade/ruas'
 import { fazerNaCidade, outraSemente } from '../../stores/cidade/fazerACidade'
@@ -23,6 +24,7 @@ import { CartaoDaPeca } from './CartaoDaPeca'
 import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
 import { CartaoDaAgua } from './CartaoDaAgua'
 import { CartaoDoCaisNovo } from './CartaoDoCais'
+import { CartaoDoMoinho } from './CartaoDoMoinho'
 import { CartaoDoMonumento, CartaoDoMonumentoNovo } from './CartaoDoMonumento'
 import { Escolha } from './Escolha'
 import { EscolhasDoBairro } from './EscolhasDoBairro'
@@ -126,6 +128,10 @@ function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
   if (escolhido?.tipo === 'monumento') {
     const monumento = cidade?.monumentos?.find((m) => m.id === escolhido.id)
     if (monumento !== undefined) return <CartaoDoMonumento monumento={monumento} />
+  }
+  if (escolhido?.tipo === 'moinho') {
+    const moinho = moinhoPeloNumero(cidade, escolhido.id)
+    if (moinho !== null) return <CartaoDoMoinho moinho={moinho} />
   }
   if (escolhido?.tipo === 'peca') {
     const peca = pecaEscolhida(map, escolhido.bairro, escolhido.qual)

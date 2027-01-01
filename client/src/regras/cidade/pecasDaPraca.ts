@@ -6,8 +6,10 @@
 import type { MapData } from '../../types/map'
 import type { BairroDoMapa, PecaDaPraca, PracaDoBairro } from '../../types/mapa/cidade'
 import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
+import type { GrupoDoLugar, TiradoDaCidade } from '../../types/mapa/tiradoDaCidade'
 import { PECAS_DO_QUINTAL, type NomeDaPecaDoQuintal, type PecaPintada } from './blocoDoQuintal'
 import { comprimento, curto, dentroDoContorno, type Caixa, type Ponto } from './contas'
+import { celulasDoGesto, marcar, SEGUE } from './doLugar/marcas'
 import { cantosDoLugar, voltaDoCirculo } from './modelos'
 import { pecasDaPraca } from './praca'
 import { semMudar, type ResultadoDoGesto } from './resultado'
@@ -132,6 +134,20 @@ export function lugarNaPraca(praca: PracaDoBairro, [x, y]: Ponto): Ponto {
 /** Quem a peça passa a ser depois da mudança; `null` = saiu. */
 export const depoisDaMudanca = (qual: QualPeca, faz: MudancaDaPeca): QualPeca | null =>
   'tirar' in faz ? null : 'trocar' in faz ? { ...qual, peca: faz.trocar } : { ...qual, x: faz.levar[0], y: faz.levar[1] }
+
+/** O que há numa praça: a árvore dela e o resto. */
+const DA_PRACA: readonly GrupoDoLugar[] = ['arvores', 'coisas']
+/** A peça que o mestre pôs agora onde tinha tirado outra coisa aparece: a marca velha daquele ponto não a esconde. */
+export function semMarcaNaPecaNova(tirado: TiradoDaCidade | undefined, antes: readonly BairroDoMapa[], depois: readonly BairroDoMapa[], estilo: EstiloBranco | undefined): TiradoDaCidade | undefined {
+  if (tirado === undefined) return undefined
+  const novas = depois.flatMap(({ id, praca }): readonly Ponto[] => {
+    const era = antes.find((b) => b.id === id)?.praca
+    if (praca?.pecas === undefined || era === undefined) return []
+    const tinha = era.pecas ?? pecasDaPraca(era, estilo).map((p) => daqui(era, p))
+    return praca.pecas.filter((p) => !tinha.some((t) => ehEsta(t, p))).map((p): Ponto => [praca.x + p.x, praca.y + p.y])
+  })
+  return novas.length === 0 ? tirado : marcar(tirado, celulasDoGesto(null, novas), DA_PRACA, SEGUE)
+}
 
 export function mexerNaPraca(cena: CenaDaCidade, bairro: BairroDoMapa, gesto: GestoNaPraca): ResultadoDoGesto {
   const { praca } = bairro

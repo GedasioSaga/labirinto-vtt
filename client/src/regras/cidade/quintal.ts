@@ -9,7 +9,7 @@ import { campoDaCidade, temChaoForaDosBairros } from './campo'
 import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, dentroDoContorno, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho, moitaDaSorte } from './copas'
 import { campoDeAreia, plantasDaTerra } from './emVolta/naCidade'
-import { giroDoMoinho } from './estilo'
+import { pecaDoMoinho } from './moinho'
 import { meioDoLargo, vidaDoParque } from './formatos/parque'
 import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio'
 import { campoDaCena } from './mar/campoDaCena'
@@ -79,7 +79,7 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
     vidaDoImperio(cena, pecas)
     plantasDaTerra(cena, pecas, daCapital, true)
   }
-  for (const [, x, y, tam] of cena.moinhos?.lugares ?? []) pecas.push({ tipo: 'objeto', peca: 'moinho', x, y, giro: giroDoMoinho(x, y), tam })
+  for (const m of cena.moinhos?.lugares ?? []) pecas.push(pecaDoMoinho(m))
   return { pecas, patios, noCampo }
 }
 

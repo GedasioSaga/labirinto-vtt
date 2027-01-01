@@ -7,6 +7,8 @@ import { soOsQueExistem } from '../../regras/construtor/escolha'
 import { criarAtendente, LIDOS, type PedidoDoConstrutor, type VoltaDoConstrutor } from '../../regras/construtor/atender'
 import type { DadosDaCidade } from '../../regras/construtor/dados'
 import type { GestoDoConstrutor } from '../../regras/construtor/gestos'
+import { olharDe } from '../../regras/construtor/olhar'
+import { ehDoLugar, plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import { mapaRemendado } from '../../regras/construtor/remendo'
 import type { MapData } from '../../types/map'
 import type { Zona as ZonaDaPopulacao } from '../../types/populacao'
@@ -16,7 +18,7 @@ import { useConstrutorStore } from './construtorStore'
 
 interface Pedido {
   /** `null` = só abrir. */
-  readonly gesto: GestoDoConstrutor | null
+  gesto: GestoDoConstrutor | null
   readonly juntar: string | undefined
   /** A cena em que o gesto nasceu. */
   readonly cena: string
@@ -39,7 +41,7 @@ let emCurso: Pedido | null = null
 let contador = 0
 let revisoes: readonly Revisao[] = []
 /** O arrasto no meio: cada passo dele parte da revisão em que ele começou. */
-let arrasto: { readonly juntar: string; readonly de: number } | null = null
+let arrasto: { readonly juntar: string; readonly de: number; /** A planta do lugar que o primeiro passo tornou dele: nos outros ela volta a ser chamada como era. */ era?: { readonly id: number; readonly virou: number } } | null = null
 let zonas: readonly ZonaDaPopulacao[] = []
 /** Sem worker, a mesma conta corre aqui. */
 let daPagina: ((pedido: PedidoDoConstrutor) => VoltaDoConstrutor) | null = null
@@ -84,6 +86,8 @@ function mandar(pedido: Pedido): void {
   const sobre = naTela?.numero ?? -contador
   const continua = arrasto !== null && arrasto.juntar === pedido.juntar && naTela !== undefined && revisoes.some((r) => r.numero === arrasto?.de)
   if (!continua) arrasto = pedido.juntar === undefined ? null : { juntar: pedido.juntar, de: sobre }
+  const { gesto } = pedido
+  if (gesto?.tipo === 'mudarPlanta' && arrasto?.era?.virou === gesto.id) pedido.gesto = { ...gesto, id: arrasto.era.id }
   const conta: PedidoDoConstrutor = {
     numero: contador,
     construtor: {
@@ -138,7 +142,7 @@ function receber({ numero, construtor: { aberta, fez } }: VoltaDoConstrutor): vo
   acabar()
 }
 
-function aplicar(pedido: Pedido, { remendo, revisao, ficou }: Extract<VoltaDoConstrutor['construtor']['fez'], { como: 'feito' }>): void {
+function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, aviso }: Extract<VoltaDoConstrutor['construtor']['fez'], { como: 'feito' }>): void {
   if (remendo !== null) {
     let posto: MapData | null = null
     const entrou = useMapStore.getState().porDoConstrutor((m) => (posto = mapaRemendado(m, remendo)), pedido.juntar)
@@ -147,14 +151,18 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou }: Extract<VoltaDoCon
       return
     }
     const { map } = useMapStore.getState()
-    const dados = map.cidade?.construtor?.dados
+    // Tirar uma árvore do lugar não toca nos registros: continuam os que a leitura deu.
+    const doMapa = map.cidade?.construtor
+    const dados = relidos !== undefined ? relidos : doMapa === undefined || doMapa === pedido.base.cidade?.construtor ? revisaoDe(pedido.base)?.dados : doMapa.dados
     // O passo do meio de um arrasto não volta em Ctrl+Z nenhum.
     const passado = revisaoDe(pedido.base)?.numero
     if (arrasto !== null && arrasto.juntar === pedido.juntar && passado !== arrasto.de) revisoes = revisoes.filter((r) => r.numero !== passado)
     // Se a store mexeu em mais alguma coisa no mesmo passo, o atendente não tem este mapa: o próximo gesto o lê de novo.
     if (posto !== null && mesmoMapa(map, posto) && dados !== undefined) guardar({ numero: revisao, map, dados })
   }
-  useConstrutorStore.setState({ recado: null })
+  const [planta] = ficou
+  if (arrasto !== null && arrasto.juntar === pedido.juntar && pedido.gesto?.tipo === 'mudarPlanta' && ehDoLugar(pedido.gesto.id) && planta !== undefined) arrasto.era = { id: pedido.gesto.id, virou: planta.id }
+  useConstrutorStore.setState({ recado: aviso === undefined ? null : { frase: aviso, onde: null } })
   if (pedido.gesto?.tipo !== 'copiar') useConstrutorStore.getState().escolher(ficou)
 }
 
@@ -187,6 +195,7 @@ export function novoArrasto(): string {
 /** A seleção sem o que um Ctrl+Z levou. */
 export function selecaoQueExiste(): ReturnType<typeof soOsQueExistem> {
   const { itens } = useConstrutorStore.getState().selecao
-  const dados = dadosDoConstrutor(useMapStore.getState().map)
-  return dados === null ? itens : soOsQueExistem(dados, itens)
+  const { map } = useMapStore.getState()
+  const dados = dadosDoConstrutor(map)
+  return dados === null ? itens : soOsQueExistem(olharDe(dados, plantasDoLugar(map.cidade, map)), itens)
 }

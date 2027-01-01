@@ -16,6 +16,7 @@ import type { AvisosDaCena } from '../../lib/vida/tiro'
 import type { MarcaDeRastro } from '../../types/mapa/rastros'
 import type { ViagemDaCena } from '../../regras/veiculo/viagem'
 import type { TremNaCena } from '../../regras/ferrovia/naCena'
+import { mesaSemOsTirados } from '../../lib/nevoa/semOsTirados'
 import { mapaDaMesa } from '../../regras/cidade/abertas'
 import { comQuemTem } from '../../regras/pinos/quemTem'
 
@@ -126,11 +127,11 @@ export function singleSceneWorld(map: MapData): HostWorld {
 /**
  * A PORTA ÚNICA DA SESSÃO: a casa da cidade que o mestre abriu e a mesa ainda não viu por dentro entra aqui como telhado
  * (`mapaDaMesa`), então nenhuma conta da sessão, do eco ou do recorte chega a saber que há uma sala ali. O pino que pede uma perícia ou um
- * item sai daqui já com as fichas que o têm (`comQuemTem`).
+ * item sai daqui já com as fichas que o têm (`comQuemTem`), e a planta que ele tirou da cidade já não está no quintal (`mesaSemOsTirados`).
  */
 export function toWorld(source: HostMapSource): HostWorld {
-  if (!('open' in source)) return singleSceneWorld(comQuemTem(mapaDaMesa(source)))
-  const servido = (map: MapData): MapData => comQuemTem(mapaDaMesa(map), source.rpg?.personagens)
+  if (!('open' in source)) return singleSceneWorld(comQuemTem(mesaSemOsTirados(mapaDaMesa(source))))
+  const servido = (map: MapData): MapData => comQuemTem(mesaSemOsTirados(mapaDaMesa(map)), source.rpg?.personagens)
   if (allScenes(source).every(({ map }) => servido(map) === map)) return source
   const pronto = mundosDaMesa.get(source)
   if (pronto !== undefined) return pronto
