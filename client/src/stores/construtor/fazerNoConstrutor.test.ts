@@ -97,8 +97,8 @@ it('dois cliques seguidos no muro, antes de o primeiro chegar ao mapa, deixam do
   if (muro === undefined) throw new Error('sem muro')
   porAqui(muro, 'canhao', [30, 20])
   porAqui(muro, 'canhao', [60, 20])
-  const naFila = [daVez(), daVez()]
-  for (const pedido of naFila) atravessar(atender(pedido))
+  expect(useConstrutorStore.getState().esperando.map((g) => g.tipo)).toEqual(['mexerNoMuro', 'mexerNoMuro'])
+  for (let k = 0; k < 2; k += 1) atravessar(atender(daVez()))
   expect(canhoes()).toHaveLength(2)
   expect(useMapStore.getState().map.props.map(({ id }) => id)).toEqual(canhoes())
   useMapStore.getState().undo()
