@@ -12,7 +12,7 @@ ao lado do que existe, e os botões antigos só saem na última.
 | C2 | A ferramenta Cidade vira o Construtor: barra, gavetas, ficha, barrinha, alças, rascunho do gesto; os nomes que a jogadora conhece | feito |
 | C3 | O uso: cada ferramenta do Construtor usada com a mão, a gaveta mais baixa, a pintura do meio da vista para fora | feito |
 | D | A gente: moradores, ofícios, horários, lojas e NPC na mesma ficha; gente na rua; Vistas | feito |
-| E | Água e muros por pontos: rio, lago, cais, quebra-mar e muralha, com ponte e portão sozinhos | |
+| E | Água e muros por pontos: rio, lago, canal, costa, cais, píer, quebra-mar e muralha, com ponte e portão sozinhos, torre, portão e canhão um a um, e a Seta que leva ao Construtor (formato 90) | feito; o peso com milhares de casas está por medir no PC do dono |
 | F | Cidade pronta: todos os tipos e formatos de hoje como ponto de partida, editáveis depois | |
 | G | Saem os botões Bairro e Zona e a página População; a busca de ferramenta leva ao Construtor | |
 
@@ -129,7 +129,12 @@ fica no meio do pedaço que ELA conhece, para não contar o tamanho nem o meio d
 - **D (paga).** Cada pessoa tem um lugar só. Bairro ligado a uma zona da População: a pessoa é a do censo, e o que muda nela mora na campanha
   (`Cidade.mudados`). Bairro sem zona: ela sai da conta do Construtor, e o que muda mora em `casa.pessoas`, no mapa. Quem mora em que casa é
   sempre do mapa, e a casa de quem o grupo já consultou guarda os números da família ao abrir. Formato 86 só quando há dado novo de gente.
-- **E.** A largura do rio do mapa vai de 0,5 a 6; o protótipo deixa passar disso. Hoje o quebra-mar não se puxa: a conta já puxa, falta a alça.
+- **E (paga).** O rio da cidade vai a 60 casas de largura, e a largura é uma só do começo ao fim: um rio que alarga no meio ainda não há. A rua
+  que já cruzava a água antes só ganha ponte quando ele mexe nela ou na água. A costa se puxa pela conta da costa (`fazerNaCidade`), que já leva
+  areia, obra e casa: continente só se puxa; ilha também se leva, gira e apaga. O canhão é o objeto do catálogo, e o muro só guarda onde ele está.
+  Ficou por fazer: medir o peso no PC do dono com 3.000 casas (só há a medida do GitHub, sem placa de vídeo: 250 ms puxando o rio e 396 ms ao
+  soltar, e a muralha nunca foi medida); a largura que muda ao longo do rio; e a Terra por cima do Mar desenhado à mão num mapa sem costa, onde
+  a beira se puxa pelos pontos. O cais e a ponte de pedra dos mapas antigos passam a mostrar a pedra de que são feitos, no lugar da tábua.
 - **F.** As receitas de hoje escrevem a cidade no mapa e o Construtor a lê: nenhuma receita é reescrita.
 
 ## Decisões do Claude

@@ -21,6 +21,8 @@ export interface ObraNoPintor {
   readonly tipo: ObraPintada
   readonly linha: readonly Ponto[]
   readonly largura: number
+  /** O chão que o mestre pôs no cais, no píer ou no quebra-mar. Ausente = o de fábrica. */
+  readonly chao?: ChaoDaRua
   /** De que lado da linha fica a água: 1 à esquerda de quem anda nela, na tela. */
   readonly mar?: 1 | -1
   /** Onde estão as lanternas, em casas. O pintor não as usa: elas são do mapa de luz (`regras/cidade/luzes.ts`). */
@@ -53,6 +55,11 @@ interface Trecho {
   readonly adiante: number
 }
 
+interface DaVez {
+  readonly tipo: ObraDePe
+  readonly chao: ChaoDaRua | undefined
+  readonly trechos: readonly Trecho[]
+}
 type Tinta = readonly [number, number, number]
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
@@ -93,14 +100,21 @@ export const FOLGA_DA_OBRA_PINTADA = 3
 const daPonta = ([x, y]: Ponto): string => `${Math.round(x * 4)}|${Math.round(y * 4)}`
 
 export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, ruido }: FerramentasDoPintor & { readonly pedaco: (id: ChaoDaRua, T: Azulejo) => Uint8ClampedArray }): PintorDasObras {
-  const dePe = new Map<ObraDePe, Blocos<Trecho>>()
+  /** Um grupo para cada tipo e cada chão. */
+  const dePe = new Map<string, { readonly tipo: ObraDePe; readonly chao: ChaoDaRua | undefined; readonly blocos: Blocos<Trecho> }>()
   let penhasco = new Blocos<Trecho>(16)
   let soltas: readonly Ponto[] = []
   let branco = false
   /** Os rascunhos só nascem na primeira obra: são 1,5 MB. */
-  let rascunho: { readonly borda: Float32Array; readonly aoLongo: Float32Array; readonly aoLado: Float32Array; readonly rumoX: Float32Array; readonly rumoY: Float32Array; readonly fim: Float32Array } | null = null
-  const rascunhos = () => (rascunho ??= { borda: new Float32Array(lado * lado), aoLongo: new Float32Array(lado * lado), aoLado: new Float32Array(lado * lado), rumoX: new Float32Array(lado * lado), rumoY: new Float32Array(lado * lado), fim: new Float32Array(lado * lado) })
+  let rascunho: { readonly borda: Float32Array; readonly aoLongo: Float32Array; readonly aoLado: Float32Array; readonly rumoX: Float32Array; readonly rumoY: Float32Array; readonly fim: Float32Array; readonly meia: Float32Array } | null = null
+  const rascunhos = () => (rascunho ??= { borda: new Float32Array(lado * lado), aoLongo: new Float32Array(lado * lado), aoLado: new Float32Array(lado * lado), rumoX: new Float32Array(lado * lado), rumoY: new Float32Array(lado * lado), fim: new Float32Array(lado * lado), meia: new Float32Array(lado * lado) })
 
+  function blocosDe(tipo: ObraDePe, chao: ChaoDaRua | undefined): Blocos<Trecho> {
+    const chave = `${tipo}|${chao ?? ''}`
+    const grupo = dePe.get(chave) ?? { tipo, chao, blocos: new Blocos<Trecho>(16) }
+    dePe.set(chave, grupo)
+    return grupo.blocos
+  }
   const pintarUm = (q: number, tinta: Tinta, luz: number, cobre: number): void => { if (cobre > 0) por(q, tinta[0] * luz, tinta[1] * luz, tinta[2] * luz, cobre) }
 
   function trocar(todas: readonly ObraNoPintor[], clara = false): void {
@@ -113,9 +127,8 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
     for (const { linha } of obras) for (const p of [linha[0], linha[linha.length - 1]]) quantas.set(daPonta(p), (quantas.get(daPonta(p)) ?? 0) + 1)
     const livre = (p: Ponto): boolean => quantas.get(daPonta(p)) === 1
     soltas = obras.flatMap(({ tipo, linha }) => (tipo === 'costao' || tipo === 'quebramar' ? [] : [linha[0], linha[linha.length - 1]].filter(livre)))
-    for (const { tipo, linha, largura, mar = 1 } of obras) {
-      const blocos = tipo === 'costao' ? penhasco : (dePe.get(tipo) ?? new Blocos<Trecho>(16))
-      if (tipo !== 'costao') dePe.set(tipo, blocos)
+    for (const { tipo, linha, largura, chao, mar = 1 } of obras) {
+      const blocos = tipo === 'costao' ? penhasco : blocosDe(tipo, chao)
       const total = linha.slice(1).reduce((soma, p, i) => soma + comprimento(p[0] - linha[i][0], p[1] - linha[i][1]), 0)
       const [abre, fecha] = [livre(linha[0]), livre(linha[linha.length - 1])]
       let andado = 0
@@ -134,10 +147,10 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
 
   const caixaDe = ({ a, b }: Trecho, folga: number): Caixa => caixaDosPontos([a, b], folga)
 
-  function somarSombras(T: Azulejo, daqui: readonly (readonly [ObraDePe, readonly Trecho[]])[]): void {
+  function somarSombras(T: Azulejo, daqui: readonly DaVez[]): void {
     const { borda: sombra } = rascunhos()
     sombra.fill(0)
-    for (const [tipo, trechos] of daqui) {
+    for (const { tipo, trechos } of daqui) {
       const alto = ALTURA[tipo]
       for (const t of trechos) {
         cadaPixel(T, caixaDe(t, t.r + alto + 0.4), (q, x, y) => {
@@ -155,7 +168,7 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
 
   /** A linha mais perto de cada pixel: a distância até a beira, onde na obra ele está e para que lado dela. `reta`: a ponta acaba reta. */
   function medir(T: Azulejo, trechos: readonly Trecho[], folga: number, reta: boolean): void {
-    const { borda, aoLongo, aoLado, rumoX, rumoY, fim } = rascunhos()
+    const { borda, aoLongo, aoLado, rumoX, rumoY, fim, meia } = rascunhos()
     borda.fill(99)
     for (const t of trechos) {
       const [ux, uy] = t.u
@@ -170,6 +183,7 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
         // Por fora da quina os dois trechos empatam: fica o primeiro, senão cada pixel sorteava um.
         if (d >= borda[q] - 0.001) return
         borda[q] = d
+        meia[q] = t.r
         aoLongo[q] = t.s + anda
         aoLado[q] = v * t.mar
         rumoX[q] = -uy * t.mar
@@ -185,12 +199,20 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
     return -(rumoX[q] * SX + rumoY[q] * SY) * Math.sign(v)
   }
 
-  /** Tábuas de través, com a viga de cada lado; no píer, as estacas. */
-  function tabuas(q: number, d: number, s: number, v: number, r: number, aa: number, fina: number, ponte: boolean): void {
+  /** O chão que o mestre pôs por cima, com a beira um pouco na sombra. */
+  function outroChao(q: number, x: number, y: number, chao: Uint8ClampedArray, beira: number, cobre: number): void {
+    const o = q * 4
+    const luz = 1 - 0.2 * beira + ruido(x * 0.7, y * 0.7) * 0.08
+    por(q, chao[o] * luz, chao[o + 1] * luz, chao[o + 2] * luz, cobre)
+  }
+
+  /** Tábuas de través, com a viga de cada lado; no píer, as estacas. `chao` = o que ele pôs no lugar das tábuas. */
+  function tabuas(q: number, x: number, y: number, d: number, s: number, v: number, r: number, aa: number, fina: number, ponte: boolean, chao: Uint8ClampedArray | null): void {
     const k = Math.floor(s / 0.46)
     const f = s / 0.46 - k
-    const cobre = 1 - suave(-aa, aa, d + (sorte(51, k) - 0.5) * 0.14 * fina)
-    if (cobre > 0) {
+    const cobre = 1 - suave(-aa, aa, d + (chao === null ? (sorte(51, k) - 0.5) * 0.14 * fina : 0))
+    if (cobre > 0 && chao !== null) outroChao(q, x, y, chao, 1 - suave(0, 0.5, -d), cobre)
+    else if (cobre > 0) {
       const fresta = 1 - 0.42 * (1 - suave(0.02, 0.12, Math.min(f, 1 - f))) * fina
       pintarUm(q, TABUA, (0.86 + sorte(52, k) * 0.24 * (0.35 + 0.65 * fina)) * fresta + ruido(s * 9, v * 1.1 + k * 3) * 0.24 * fina, cobre)
     }
@@ -297,8 +319,8 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
     pintarUm(q, pedra, 1.12 - beira * 0.3 + sol * 0.08 * (1 - beira) + ruido(x * 4, y * 4) * 0.1, 1 - suave(RAIO_DA_TORRE - aa, RAIO_DA_TORRE + aa, daTorre))
   }
 
-  /** Blocos soltos, cada um com a sua luz, e no alto um passeio de laje. */
-  function quebraMar(q: number, x: number, y: number, d: number, s: number, v: number, r: number, aa: number, fina: number): void {
+  /** Blocos soltos, cada um com a sua luz, e no alto um passeio de laje, ou do chão que ele pôs. */
+  function quebraMar(q: number, x: number, y: number, d: number, s: number, v: number, r: number, aa: number, fina: number, chao: Uint8ClampedArray | null): void {
     const cobre = 1 - suave(-aa, aa * 1.6 + 0.05, d + ruido(x * 1.3, y * 1.3) * 1.3)
     if (cobre <= 0) return
     const [cx, cy] = [Math.floor(x / 0.82), Math.floor(y / 0.82)]
@@ -315,27 +337,32 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
     const vao = 1 - suave(0.02, 0.16, segundo - perto)
     pintarUm(q, branco ? BLOCO_CLARO : BLOCO_SOLTO, (0.72 + qual * 0.3 - (lx * SX + ly * SY) * 0.55) * (0.8 + suave(0, 0.9, -d) * 0.22) * (1 - vao * 0.5 * (0.4 + 0.6 * fina)) + ruido(x * 6, y * 6) * 0.12, cobre)
     if (d > -r * 0.4) return
+    // Com outro chão, o passeio toma o alto inteiro do quebra-mar: é onde ele se vê.
+    const ate = chao === null ? 0.62 : r * 0.58
+    const noPasseio = (1 - suave(ate - aa, ate + 0.04 + aa, Math.abs(v) + ruido(x * 2, y * 2) * 0.16)) * cobre
+    if (chao !== null) return noPasseio > 0 ? outroChao(q, x, y, chao, suave(ate - 0.3, ate, Math.abs(v)), noPasseio) : undefined
     const laje = Math.floor(s / 1.1)
     const f = s / 1.1 - laje
-    pintarUm(q, PASSEIO, (0.92 + sorte(56, laje) * 0.14) * (1 - 0.3 * (1 - suave(0.02, 0.07, Math.min(f, 1 - f))) * fina) + ruido(x * 5, y * 5) * 0.08, (1 - suave(0.62 - aa, 0.66 + aa, Math.abs(v) + ruido(x * 2, y * 2) * 0.16)) * cobre)
+    return pintarUm(q, PASSEIO, (0.92 + sorte(56, laje) * 0.14) * (1 - 0.3 * (1 - suave(0.02, 0.07, Math.min(f, 1 - f))) * fina) + ruido(x * 5, y * 5) * 0.08, noPasseio)
   }
 
-  function pintarObra(T: Azulejo, tipo: ObraDePe, trechos: readonly Trecho[]): void {
+  function pintarObra(T: Azulejo, { tipo, chao: doMestre, trechos }: DaVez): void {
     medir(T, trechos, FOLGA_DA_OBRA, tipo !== 'quebramar')
-    const { borda, aoLongo, aoLado, fim } = rascunhos()
-    const chao = tipo === 'cais' ? pedaco('lajotas', T) : tipo === 'pedra' || tipo === 'casas' || tipo === 'torres' ? pedaco('paralelepipedo', T) : null
+    const { borda, aoLongo, aoLado, fim, meia } = rascunhos()
+    const posto = doMestre === undefined ? null : pedaco(doMestre, T)
+    const daPedra = tipo === 'cais' ? (posto ?? pedaco('lajotas', T)) : tipo === 'pedra' || tipo === 'casas' || tipo === 'torres' ? pedaco('paralelepipedo', T) : null
     const aa = Math.max(0.03, T.passo * 0.6)
     const fina = entre(1.5 - T.passo * 3.5, 0, 1)
-    const { r } = trechos[0]
     cadaPixel(T, T.caixa, (q, x, y) => {
-      const d = borda[q]
+      const [d, r] = [borda[q], meia[q]]
       if (d >= 2.2) return
-      if (tipo === 'cais' && chao !== null) cais(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, chao)
-      else if (chao !== null) ponteDePedra(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, chao, fim[q])
-      if (tipo === 'torres') ameiasETorres(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, fim[q])
-      else if (tipo === 'quebramar') quebraMar(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina)
-      else if (tipo === 'pier' && branco) pierDePedra(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina)
-      else tabuas(q, d, aoLongo[q], aoLado[q], r, aa, fina, tipo === 'madeira')
+      if (daPedra !== null) {
+        if (tipo === 'cais') cais(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, daPedra)
+        else ponteDePedra(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, daPedra, fim[q])
+        if (tipo === 'torres') ameiasETorres(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, fim[q])
+      } else if (tipo === 'quebramar') quebraMar(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, posto)
+      else if (tipo === 'pier' && branco && posto === null) pierDePedra(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina)
+      else tabuas(q, x, y, d, aoLongo[q], aoLado[q], r, aa, fina, tipo === 'madeira', posto)
     })
   }
 
@@ -371,17 +398,17 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
   return {
     trocar,
     pontas: () => soltas,
-    temAqui: (T) => penhasco.perto(T.caixa).length > 0 || [...dePe.values()].some((b) => b.perto(T.caixa).length > 0),
+    temAqui: (T) => penhasco.perto(T.caixa).length > 0 || [...dePe.values()].some(({ blocos }) => blocos.perto(T.caixa).length > 0),
     pintar(T) {
       const pedras = penhasco.perto(T.caixa)
       if (pedras.length > 0) pintarPenhasco(T, pedras)
-      const daqui = ORDEM.flatMap((tipo): (readonly [ObraDePe, readonly Trecho[]])[] => {
-        const trechos = dePe.get(tipo)?.perto(T.caixa) ?? []
-        return trechos.length === 0 ? [] : [[tipo, trechos]]
+      const daqui = ORDEM.flatMap((tipo) => [...dePe.values()].filter((g) => g.tipo === tipo)).flatMap(({ tipo, chao, blocos }): DaVez[] => {
+        const trechos = blocos.perto(T.caixa)
+        return trechos.length === 0 ? [] : [{ tipo, chao, trechos }]
       })
       if (daqui.length === 0) return
       somarSombras(T, daqui)
-      for (const [tipo, trechos] of daqui) pintarObra(T, tipo, trechos)
+      for (const obra of daqui) pintarObra(T, obra)
     },
   }
 }

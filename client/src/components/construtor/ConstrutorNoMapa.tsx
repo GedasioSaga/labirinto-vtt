@@ -69,7 +69,11 @@ function Recusa({ onde }: { readonly onde: React.RefObject<HTMLParagraphElement 
   return <p ref={onde} className="lb-ctr-recusa" role="status" data-vazia={recado === null || undefined}>{recado?.frase}</p>
 }
 
-const FRASE_DO_PEDIDO: Readonly<Record<PedidoDoConstrutor['tipo'], string>> = {
+const FRASE_NO_MURO = {
+  por: { torre: 'Clique no muro, onde a torre fica.', portao: 'Clique no muro, onde o portão abre.', canhao: 'Clique no muro, do lado para onde o canhão atira.' },
+  tirar: { torre: 'Clique na torre que sai.', portao: 'Clique no portão que sai.', canhao: 'Clique no canhão que sai.' },
+}
+const FRASE_DO_PEDIDO: Readonly<Record<Exclude<PedidoDoConstrutor['tipo'], 'noMuro'>, string>> = {
   colar: 'Clique onde colar. Com Shift, cola mais de uma vez.',
   mover: 'Clique no lugar novo.',
   dividir: 'Clique no lugar onde a rua vira duas.',
@@ -96,8 +100,8 @@ function NoAlto() {
   if (pedido !== null) {
     return (
       <div className="lb-ctr-pedido" role="status">
-        <span>{pedido.tipo === 'trecho' && pedido.de !== null ? 'Agora clique no fim do trecho.' : FRASE_DO_PEDIDO[pedido.tipo]}</span>
-        <Botao texto="Cancelar" titulo="Esc" ao={() => pedir(null)} />
+        <span>{pedido.tipo === 'trecho' && pedido.de !== null ? 'Agora clique no fim do trecho.' : pedido.tipo === 'noMuro' ? FRASE_NO_MURO[pedido.faz][pedido.oQue] : FRASE_DO_PEDIDO[pedido.tipo]}</span>
+        <Botao texto={pedido.tipo === 'noMuro' ? 'Pronto' : 'Cancelar'} titulo="Esc" ao={() => pedir(null)} />
       </div>
     )
   }

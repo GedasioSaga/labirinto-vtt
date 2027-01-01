@@ -6,8 +6,10 @@
 import type { MapData, Wall } from '../../types/map'
 import type { CasaVista, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha } from '../../types/mapa/cidade'
 import { comprimento, numeroDoTexto } from './contas'
+import { funduraDaCena } from './mar/aguasDeDentro'
 import { PORTAO } from './modelos'
 import { mesmasPecas, partesDaMuralha, pecasDaMuralha, quedaDaMuralha } from './muralha'
+import { comOsTrechosMolhados } from './muroQueParaNaAgua'
 import type { CenaDaCidade, ParedeDoPortao } from './terreno'
 
 /** Até onde um portão pode ter andado e ainda ser o mesmo, em casas. */
@@ -53,6 +55,15 @@ function idDoPortao([, x, y]: PecaDoMuro, ocupados: ReadonlySet<string>): string
   }
 }
 
+/** O portão nasce aberto. */
+const portaNova = (id: string, vao: PecaDoMuro, grade: number): Wall => ({ id, ...pontasDoPortao(vao, grade), blocksLight: true, blocksMove: true, door: { open: true, locked: false, kind: 'gate' } })
+/** A porta deste portão, para pôr de volta a que o mestre tirou. `null` = a passagem não é mais desta muralha. */
+export function paredeDoPortao({ pecas, portoes }: MuralhaDoMapa, id: string, grade: number): Wall | null {
+  const portao = portoes.find((p) => p[0] === id)
+  const vao = portao === undefined ? undefined : pecas.find(([tipo, x, y]) => tipo === PORTAO && x === portao[1] && y === portao[2])
+  return vao === undefined ? null : portaNova(id, vao, grade)
+}
+
 /** As peças e os portões de todas as muralhas, pelas ruas de agora. Nada mudou: a própria cena, e `portas` ausente. */
 export function comAsMuralhas(cena: CenaDaCidade): { readonly cena: CenaDaCidade; readonly portas?: PortasDoGesto } {
   const vivas = new Map((cena.portas ?? []).map((p) => [p.id, p]))
@@ -62,7 +73,9 @@ export function comAsMuralhas(cena: CenaDaCidade): { readonly cena: CenaDaCidade
   const ficam = new Set<string>()
   const novas: Wall[] = []
   const mudam: ParedeDoPortao[] = []
-  const prontas = muralhas.map((m): MuralhaDoMapa => {
+  const agua = muralhas.some((m) => m.naAgua !== undefined) ? funduraDaCena(cena) : null
+  const prontas = muralhas.map((como): MuralhaDoMapa => {
+    const m = comOsTrechosMolhados(como, agua)
     const partes = partesDaMuralha(m, cena.ruas)
     const pecas = mesmasPecas(m.pecas, pecasDaMuralha(partes, m.largura, quedaDaMuralha(m)))
     const vaos = pecas.filter(([tipo]) => tipo === PORTAO)
@@ -74,7 +87,7 @@ export function comAsMuralhas(cena: CenaDaCidade): { readonly cena: CenaDaCidade
       if (antigo === undefined) {
         const id = idDoPortao(vao, ocupados)
         ocupados.add(id)
-        novas.push({ id, ...pontas, blocksLight: true, blocksMove: true, door: { open: true, locked: false, kind: 'gate' } })
+        novas.push(portaNova(id, vao, cena.grade))
         return [id, vao[1], vao[2], s, abertura]
       }
       const [id] = antigo

@@ -35,6 +35,7 @@ const ALCANCE_DA_COSTA = 12
 /** Até onde do traço nasce casa na terra nova, e até onde se olha a rua dela. */
 const [CASA_NA_TERRA_NOVA, RUA_DA_TERRA_NOVA] = [3, 12]
 const MARGEM_DO_TRACO = 1.5
+const MARGEM_PARADA = `A margem quase não andou. Puxe o ponto pelo menos ${MARGEM_DO_TRACO * 2} quadrados para dentro ou para fora da água.`
 /** Com este tanto de água a mais debaixo, a casa que já nasceu na areia molhada também sai. */
 const AGUA_A_MAIS = 0.25
 /** Com mais água que isto debaixo, a rua e o píer não estão mais em terra. */
@@ -50,7 +51,8 @@ export interface PuxarABeira {
   readonly tipo: 'puxarABeira'
   readonly traco: readonly Ponto[]
   readonly faz: 'agua' | 'terra'
-  readonly jeito: 'pincel' | 'contorno'
+  /** `margem` = o pedaço entre a beira velha e a que ele puxou pelo ponto: pode ser fino. */
+  readonly jeito: 'pincel' | 'contorno' | 'margem'
   /** O pincel, de ponta a ponta. */
   readonly tamanho: number
   readonly beira: FormaDoMar['beira']
@@ -81,7 +83,7 @@ function formaDoTraco({ traco, faz, jeito, tamanho, beira }: PuxarABeira): Forma
     return { faz, beira, raio: tamanho / 2, p: enxuto.length > 1 ? enxuto : [primeiro, [curto(primeiro[0] + 0.1), primeiro[1]]] }
   }
   const [x0, y0, x1, y1] = enxuto.length < 3 ? [0, 0, 0, 0] : caixaDosPontos(enxuto)
-  if (x1 - x0 < MENOR_CONTORNO || y1 - y0 < MENOR_CONTORNO) return `O contorno ficou pequeno demais: precisa de pelo menos ${MENOR_CONTORNO} x ${MENOR_CONTORNO} quadrados.`
+  if (jeito === 'margem' ? enxuto.length < 3 : x1 - x0 < MENOR_CONTORNO || y1 - y0 < MENOR_CONTORNO) return `O contorno ficou pequeno demais: precisa de pelo menos ${MENOR_CONTORNO} x ${MENOR_CONTORNO} quadrados.`
   return { faz, beira, p: enxuto }
 }
 
@@ -204,7 +206,7 @@ function puxarABeira(cena: CenaDaCidade, gesto: PuxarABeira & Pick<GestoNoMar, '
   const forma = formaDoTraco(gesto)
   if (typeof forma === 'string') return semMudar(cena, forma)
   const doTraco = caixaDosPontos(tracoDaForma(forma), forma.raio ?? 0)
-  if (!mudaAlgo(antes, forma, doTraco, mar)) return semMudar(cena, forma.faz === 'agua' ? 'Ali já é mar.' : 'Ali já é terra.')
+  if (!mudaAlgo(antes, forma, doTraco, mar)) return semMudar(cena, gesto.jeito === 'margem' ? MARGEM_PARADA : forma.faz === 'agua' ? 'Ali já é mar.' : 'Ali já é terra.')
   const caixa = caixaDosPontos([[doTraco[0], doTraco[1]], [doTraco[2], doTraco[3]]], ALCANCE_DA_COSTA)
 
   const aneis = trocarTerra(mar, new Set(), [forma])

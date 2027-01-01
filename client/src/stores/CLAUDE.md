@@ -252,15 +252,19 @@ O estado vivo do app do mestre, em stores zustand.
   | Arrastar, girar, puxar o lado, Menor e Maior, ficha da casa, cor do telhado | `moverCasa`, `girarCasa`, `mudarCasa` |
   | Trancar e destrancar | `trancarCasa` |
   | Várias casas de uma vez, num passo só do desfazer | `mudarCasas`, `trancarCasas` |
-  | A jogadora conhece este bairro, rua, praça ou plantação | `darAConhecer` |
+  | A jogadora conhece este bairro, rua, praça, plantação, água, cais ou muralha | `darAConhecer` |
   | Quarteirão: refazer, encher com outro tipo, limpar casas ou plantas | `refazerQuarteirao`, `encherQuarteirao`, `limparQuarteirao`, com `onde: quarteirao` |
   | Praça e plantação: desenhar ou encher o quarteirão; ficha; apagador | `desenharArea`, `mudarArea`, `comerArea` |
   | Plantar com o pincel; pôr chafariz, barraca, carroça | `plantar`, `porPeca`, `mudarPlanta` |
   | Tirar e devolver com o pincel, o que ele plantou e o que nasceu sozinho; as plantas em volta | `arrancar`, `devolver`, `plantasEmVolta`: marcam o lugar (`cidade.tirado`, regra em `regras/cidade/doLugar/`), e nada verde volta a nascer na marca |
   | Pegar a árvore, o barco ou a barraca que nasceu sozinha | `mudarPlanta`, `mover`, `girar`, `copiar`, `apagar` com o número negativo que o olhar dá (`regras/construtor/pegarDoLugar.ts`): ao mexer, ela vira dele |
   | Pôr terra, areia, pedra ou grama; tirar o chão dele | `porChao`, `tirarChao`. Terra no mar e água com mar são da conta da costa (`fazerNaCidade`, `puxarABeira`); água sem mar é um lago (`desenharAgua`) |
+  | Rio, lago e canal; cais, píer e quebra-mar; muralha | `desenharAgua`, `mudarAgua`; `porObra`, `mudarObra`; `porMuro`, `mudarMuro`; os pontos, por `puxarPonto`, `porPonto` e `tirarPonto` com a tabela. Trancar é `mudar…` com `trancada` |
+  | Puxar a praia; levar, girar e apagar a ilha | `construtor/costaNaMao.ts`: vira `puxarABeira`, `moverIlha` ou `apagarIlha` da outra ferramenta (`fazerNaCidade`) |
+  | Torre, portão e canhão no muro, um a um | `construtor/muroNaTela.ts` manda `mexerNoMuro` com a operação, e nunca a lista pronta: dois cliques seguidos valem os dois (regra em `regras/construtor/muroNaMao.ts`, feita no worker por `noLugar.ts`) |
+  | Abrir o Construtor com a peça da Seta escolhida | `abrirNoConstrutor` (`construtor/abrirNoConstrutor.ts`) |
   | Moinho: pôr, mover, girar, tamanho, parar, copiar, apagar | `porPeca` com `moinho`; `mudarMoinho`; os de qualquer peça com `idDoMoinho(n)` (`regras/construtor/pegarDoLugar.ts`) |
-  | Água, obra (píer, cais, quebra-mar) e muralha | `desenharAgua`, `porObra`, `porMuro`; `mudarAgua`, `mudarObra`, `mudarMuro` |
+
   | Quem mora: mais ou menos gente (pincel, + e -), tirar, levar para outra casa | `pintarGente`, `porMorador`, `tirarMorador`, `levarMorador` |
   | Nome, idade, ofício, horário, jeito e anotação de um morador | `mudarQuemMora` (`construtor/genteDaTela.ts`): `mudarPessoa` no mapa ou, no bairro ligado, `mudarPessoaDoCenso` na campanha |
   | Ficha da gente do bairro; de que zona ela vem; gente na rua | `mudarGente`, `ligarAZona`, `genteNaRua` |

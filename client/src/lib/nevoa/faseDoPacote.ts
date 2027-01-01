@@ -19,7 +19,7 @@ import { chaoAteOndeConhece } from './chaoAteOndeConhece'
 import type { CaixaDoConhecido } from './ondeConhece'
 import { chaveDosObjetos } from './cortesDaZona'
 import { estacoesParaJogador } from './estacoesParaJogador'
-import { nomesParaJogador } from './nomesParaJogador'
+import { nomesParaJogador, pecaNaTelaDela } from './nomesParaJogador'
 import { trilhosAteABorda, trilhosParaJogador, trilhosSemASala } from './trilhosParaJogador'
 import { tetosAbertosDoRecorte } from './tetosAbertos'
 import { lerCoberturas } from '../../regras/coberturas'
@@ -359,7 +359,7 @@ export function faseDoPacote(ctx: {
       ? estacoesParaJogador(mapaDoMestre, { piso: pisoDoGrupo(mapaInteiro, viewers, loans), conhece: conhecidoSemASalaSecreta, mora: moraEscondido, escondido: escondidoSemASalaSecreta })
       : undefined,
     // OS NOMES DA CIDADE: sem a cidade na tela dela (a camada escondida), nenhum.
-    nomesVistos: map.cidade === undefined ? undefined : nomesParaJogador(mapaDoMestre.cidade, { conhece: conhecidoSemASalaSecreta, mora: moraEscondido, escondido: escondidoSemASalaSecreta }),
+    nomesVistos: map.cidade === undefined ? undefined : nomesParaJogador(mapaDoMestre.cidade, { conhece: conhecidoSemASalaSecreta, mora: moraEscondido, escondido: escondidoSemASalaSecreta, naTela: pecaNaTelaDela(mapaDoMestre, camadas.jogadorVe('chao')) }),
     // PRÉDIO POR FORA (Cidade viva, A5): os efeitos da cena só com um prédio que ela recebe.
     predios: efeitosParaJogador(map.predios, temPredioDela),
     // A ÉPOCA DA CENA: escrita sempre, para nunca vir pelo `...map`; dita sem prédio, ela contaria do que a cena é.

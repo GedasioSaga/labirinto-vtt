@@ -103,6 +103,9 @@ export type PecaDoMuro = readonly [tipo: number, x: number, y: number, giro: num
  */
 export type PortaoDaMuralha = readonly [parede: string, x: number, y: number, s: number, vao: number]
 
+/** Um lugar no muro: o lado que sai do ponto de número `lado`, e onde ele fica nesse lado, de 0 a 1. Puxar um ponto leva junto o que está preso ali. */
+export type LugarNoMuro = readonly [lado: number, parte: number]
+
 /** A linha é do mestre; as peças e os portões saem dela e das ruas que passam (`regras/cidade/muralha.ts`). */
 export interface MuralhaDoMapa {
   id: number
@@ -116,6 +119,13 @@ export interface MuralhaDoMapa {
   quina: number
   /** Quanto o chão de dentro fica acima do de fora, em casas: é o tamanho da encosta e da sombra dela. Ausente = o mesmo chão dos dois lados. */
   degrau?: number
+  /** As torres que o mestre tirou e as que ele pôs à mão. Ausente = só as da conta. */
+  tiradas?: readonly LugarNoMuro[]
+  postas?: readonly LugarNoMuro[]
+  /** Os portões que ele pôs onde rua nenhuma passa. */
+  portoesPostos?: readonly LugarNoMuro[]
+  /** O muro para na água: os pedaços sem muro, em casas andadas na linha. Ausente = ele atravessa a água. */
+  naAgua?: readonly (readonly [de: number, ate: number])[]
   pecas: readonly PecaDoMuro[]
   portoes: readonly PortaoDaMuralha[]
 }

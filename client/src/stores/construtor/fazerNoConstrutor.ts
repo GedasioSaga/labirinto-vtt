@@ -4,9 +4,10 @@
  * Se outra ferramenta mexeu no mapa enquanto a conta corria, o gesto é refeito em cima do de agora.
  */
 import { soOsQueExistem } from '../../regras/construtor/escolha'
-import { criarAtendente, LIDOS, type PedidoDoConstrutor, type VoltaDoConstrutor } from '../../regras/construtor/atender'
+import { criarAtendente, LIDOS, type DonosDasPecas, type PedidoDoConstrutor, type VoltaDoConstrutor } from '../../regras/construtor/atender'
 import type { DadosDaCidade } from '../../regras/construtor/dados'
 import { marcaDosConhecidos, type ContaDaGente } from '../../regras/construtor/genteDoMapa'
+import { comALuzDoFarol } from '../../regras/construtor/farolNaPonta'
 import type { GestoDoConstrutor } from '../../regras/construtor/gestos'
 import { comAsLojasNaPorta } from '../../regras/construtor/lojaNaPorta'
 import { olharDe } from '../../regras/construtor/olhar'
@@ -41,6 +42,7 @@ interface Revisao {
   readonly numero: number
   readonly map: MapData
   readonly dados: DadosDaCidade
+  readonly donos: DonosDasPecas
   /** Quem mora: depois de um Ctrl+Z o placar volta junto com o mapa. */
   readonly gente?: ContaDaGente
 }
@@ -48,6 +50,8 @@ interface Revisao {
 const AVISO_DA_CENA_TROCADA = 'A cena mudou antes de a cidade ficar pronta: o último gesto nela não valeu.'
 const TRANCADA = 'A camada da cidade está trancada. Destranque Telhados e Terreno para mexer.'
 const REVISOES_GUARDADAS = 60
+/** Copiar não muda nada, e o chão não é peça que se escolhe: a muralha que pediu o chão de dentro continua na ficha. */
+const NAO_MUDAM_A_ESCOLHA: ReadonlySet<GestoDoConstrutor['tipo']> = new Set(['copiar', 'porChao', 'tirarChao'])
 const NENHUMA: readonly CidadeDaPopulacao[] = []
 
 let fila: Pedido[] = []
@@ -75,6 +79,11 @@ const guardar = (nova: Revisao): void => {
 export const genteDoConstrutor = (map: MapData): ContaDaGente | null => revisaoDe(map)?.gente ?? null
 /** Os registros da cidade deste mapa, para desenhar alça e achar o que há no clique; `null` = ainda não aberta (`acordarOConstrutor`). */
 export const dadosDoConstrutor = (map: MapData): DadosDaCidade | null => revisaoDe(map)?.dados ?? null
+/** O registro que esta peça de chão ou esta água é; `null` = nenhum, ou a cidade ainda não foi aberta. */
+export function registroDaPeca(map: MapData, peca: string): number | null {
+  const daqui = [...(map.cidade?.construtor?.elo.pecas ?? []), ...(map.cidade?.construtor?.elo.aguas ?? []), ...(revisaoDe(map)?.donos ?? [])]
+  return daqui.find(([, qual]) => qual === peca)?.[0] ?? null
+}
 
 ouvirOFio({
   aoVoltar: (volta) => {
@@ -163,7 +172,7 @@ function receber({ numero, construtor: { aberta, gente, fez } }: VoltaDoConstrut
   const pedido = emCurso
   // O mapa lido vale mesmo se o gesto que o pediu já foi trocado por outro: mas só para o mapa de quem pediu.
   if (pedido === null || pedido.numero !== numero) return
-  if (aberta !== undefined) guardar({ numero: aberta.revisao, map: pedido.base, dados: aberta.dados })
+  if (aberta !== undefined) guardar({ numero: aberta.revisao, map: pedido.base, dados: aberta.dados, donos: aberta.donos })
   const { map } = useMapStore.getState()
   if (map.id !== pedido.cena) {
     if (pedido.gesto !== null) dizer(AVISO_DA_CENA_TROCADA)
@@ -181,11 +190,11 @@ function receber({ numero, construtor: { aberta, gente, fez } }: VoltaDoConstrut
   acabar()
 }
 
-function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, aviso }: Extract<VoltaDoConstrutor['construtor']['fez'], { como: 'feito' }>): void {
+function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, donos, aviso }: Extract<VoltaDoConstrutor['construtor']['fez'], { como: 'feito' }>): void {
   if (remendo !== null) {
     let posto: MapData | null = null
     const entrou = useMapStore.getState().porDoConstrutor((m) => {
-      const remendado = comAsLojasNaPorta(m, mapaRemendado(m, remendo))
+      const remendado = comALuzDoFarol(m, comAsLojasNaPorta(m, mapaRemendado(m, remendo)))
       posto = pedido.junto?.(remendado) ?? remendado
       return posto
     }, pedido.juntar)
@@ -201,12 +210,12 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, avis
     const passado = revisaoDe(pedido.base)?.numero
     if (arrasto !== null && arrasto.juntar === pedido.juntar && passado !== arrasto.de) revisoes = revisoes.filter((r) => r.numero !== passado)
     // Se a store mexeu em mais alguma coisa no mesmo passo, o atendente não tem este mapa: o próximo gesto o lê de novo.
-    if (posto !== null && mesmoMapa(map, posto) && dados !== undefined) guardar({ numero: revisao, map, dados })
+    if (posto !== null && mesmoMapa(map, posto) && dados !== undefined) guardar({ numero: revisao, map, dados, donos: donos ?? revisaoDe(pedido.base)?.donos ?? [] })
   }
   const [planta] = ficou
   if (arrasto !== null && arrasto.juntar === pedido.juntar && pedido.gesto?.tipo === 'mudarPlanta' && ehDoLugar(pedido.gesto.id) && planta !== undefined) arrasto.era = { id: pedido.gesto.id, virou: planta.id }
   useConstrutorStore.setState({ recado: aviso === undefined ? null : { frase: aviso, onde: null } })
-  if (pedido.gesto?.tipo !== 'copiar') useConstrutorStore.getState().escolher(ficou)
+  if (pedido.gesto === null || !NAO_MUDAM_A_ESCOLHA.has(pedido.gesto.tipo)) useConstrutorStore.getState().escolher(ficou)
   pedido.aoEntrar?.()
 }
 

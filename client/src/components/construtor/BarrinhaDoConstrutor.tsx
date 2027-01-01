@@ -1,9 +1,12 @@
 /** A BARRINHA: o que mais se faz com o que está escolhido, ao lado dele. Quem a leva pelo mapa é `ligarAoMapa`. */
-import type { Casa, Escolhido, Planta, Rua, Zona } from '../../regras/construtor/tipos'
+import { LARGURA_DA_AGUA, LARGURA_DA_OBRA } from '../../regras/construtor/catalogo'
+import { ehIlhaInteira } from '../../regras/construtor/costa'
+import { ehMarComTerra } from '../../regras/construtor/naTela'
+import type { AguaDaCidade, Casa, Escolhido, Muro, Obra, Planta, Rua, Zona } from '../../regras/construtor/tipos'
 import type { Olhar } from '../../regras/construtor/olhar'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
-import { apagarOEscolhido, duplicarOEscolhido, girarOEscolhido, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, tamanhosDa, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
+import { apagarOEscolhido, duplicarOEscolhido, girarOEscolhido, mexerNaCosta, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, tamanhosDa, trancar, umQuartoDeVolta, type ComTranca } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
 import { PASSO_DO_GIRO } from './maoNoMapa'
 import { Icone, type NomeDoIcone } from './pecas'
@@ -50,10 +53,69 @@ function DeUm({ olhar, item: { tabela, id } }: { readonly olhar: Olhar; readonly
   if (casa !== null) return <DaCasa casa={casa} />
   const rua = tabela === 'ruas' ? olhar.pega('ruas', id) : null
   if (rua !== null) return <DaRua rua={rua} />
+  const agua = tabela === 'aguas' ? olhar.pega('aguas', id) : null
+  if (agua !== null) return <DaAgua agua={agua} olhar={olhar} />
+  const obra = tabela === 'obras' ? olhar.pega('obras', id) : null
+  if (obra !== null) return <DaObra obra={obra} />
+  const muro = tabela === 'muros' ? olhar.pega('muros', id) : null
+  if (muro !== null) return <DoMuro muro={muro} />
   const planta = tabela === 'plantas' ? olhar.pega('plantas', id) : null
   return (
     <>
       {planta !== null && <DaPlanta planta={planta} />}
+      <Copiar />
+      <Apagar />
+    </>
+  )
+}
+
+const Trancar = ({ item, trancada = false }: { readonly item: ComTranca; readonly trancada?: boolean }) => (
+  <Botao ic={trancada ? 'tranca' : 'destranca'} texto={trancada ? 'Destrancar' : 'Trancar'} titulo="Com a tranca, nada muda aqui" ligado={trancada} ao={() => trancar(item, !trancada)} />
+)
+/** Quanto o rio e o cais alargam a cada clique, em casas; segurar na régua da ficha vai mais fino. */
+const [PASSO_DO_RIO, PASSO_DA_OBRA] = [2, 0.6]
+const umDecimo = (v: number): number => Math.round(v * 10) / 10
+const Largura = ({ valor, limites: [menor, maior], passo, ao }: { readonly valor: number; readonly limites: readonly [number, number]; readonly passo: number; readonly ao: (valor: number) => void }) => (
+  <>
+    <Botao ic="alarga" texto="Alargar" parado={valor >= maior} ao={() => ao(umDecimo(Math.min(maior, valor + passo)))} />
+    <Botao ic="estreita" texto="Estreitar" parado={valor <= menor} ao={() => ao(umDecimo(Math.max(menor, valor - passo)))} />
+  </>
+)
+function DaAgua({ agua, olhar }: { readonly agua: AguaDaCidade; readonly olhar: Olhar }) {
+  const { id, raio, faz, trancada = false } = agua
+  // O mar com terra não se escolhe para mover: a beira dele é a da terra, e é ela que se pega.
+  if (ehMarComTerra(olhar, { tabela: 'aguas', id })) return <Botao ic="mover" texto="Mexer na costa" titulo="Pega a terra mais perto de onde você clicou" ao={mexerNaCosta} />
+  return (
+    <>
+      {raio !== undefined && !trancada && <Largura valor={raio * 2} limites={LARGURA_DA_AGUA} passo={PASSO_DO_RIO} ao={(v) => fazerNoConstrutor({ tipo: 'mudarAgua', id, partes: { raio: v / 2 } })} />}
+      <Trancar item={{ tabela: 'aguas', id }} trancada={trancada} />
+      {faz !== 'terra' && <Copiar />}
+      {/* O continente só se puxa: apagar é da ilha. */}
+      {!trancada && (faz !== 'terra' || ehIlhaInteira(agua, [olhar.dados.largura, olhar.dados.altura])) && <Apagar />}
+    </>
+  )
+}
+const DaObra = ({ obra: { id, largura, trancada = false } }: { readonly obra: Obra }) => (
+  <>
+    {!trancada && <Largura valor={largura} limites={LARGURA_DA_OBRA} passo={PASSO_DA_OBRA} ao={(v) => fazerNoConstrutor({ tipo: 'mudarObra', id, partes: { largura: v } })} />}
+    <Trancar item={{ tabela: 'obras', id }} trancada={trancada} />
+    <Copiar />
+    {!trancada && <Apagar />}
+  </>
+)
+function DoMuro({ muro: { id, p, fechada, trancada = false } }: { readonly muro: Muro }) {
+  const pedir = useMaoDoConstrutor((s) => s.pedir)
+  const tranca = <Trancar item={{ tabela: 'muros', id }} trancada={trancada} />
+  if (trancada) return <>{tranca}<Copiar /></>
+  return (
+    <>
+      <Botao ic="torre" texto="Pôr torre" titulo="Clique no muro, onde a torre fica" ao={() => pedir({ tipo: 'noMuro', id, oQue: 'torre', faz: 'por' })} />
+      <Botao ic="portao" texto="Pôr portão" titulo="Clique no muro, onde o portão abre" ao={() => pedir({ tipo: 'noMuro', id, oQue: 'portao', faz: 'por' })} />
+      <Botao ic="canhao" texto="Pôr canhão" titulo="Clique no muro, do lado para onde ele atira" ao={() => pedir({ tipo: 'noMuro', id, oQue: 'canhao', faz: 'por' })} />
+      {fechada
+        ? <Botao ic="laco" texto="Abrir a volta" titulo="Tira o pedaço que liga a última ponta à primeira" ao={() => fazerNoConstrutor({ tipo: 'mudarMuro', id, partes: { fechada: false } })} />
+        : <Botao ic="circulo" texto="Fechar a volta" titulo="Liga a última ponta à primeira" parado={p.length < 3} ao={() => fazerNoConstrutor({ tipo: 'mudarMuro', id, partes: { fechada: true } })} />}
+      {tranca}
       <Copiar />
       <Apagar />
     </>

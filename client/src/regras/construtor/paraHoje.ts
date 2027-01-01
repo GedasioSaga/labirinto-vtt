@@ -4,14 +4,14 @@
  * `soNoConstrutor`. A ida é `deHoje.ts`. Puro.
  */
 import { areaComSinal, invertido } from '../../lib/agua/aneis'
-import { COR_PRONTA_DO_TIPO, corProntaDaAgua, LARGURA_DO_RIO } from '../../lib/agua/dados'
+import { COR_PRONTA_DO_TIPO, corProntaDaAgua, LARGURA_DO_RIO, TETO_DA_LARGURA_DO_RIO } from '../../lib/agua/dados'
 import { pontosDoCorredor } from '../../lib/floorSdf'
 import type { Agua, FloorPiece, MapData, RegionPoint } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, CidadeDoMapa, MuralhaDoMapa, PaletaDoBairro, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import { casasAbertas } from '../cidade/abertas'
 import { LARGURA_DO_BECO, PRIMEIRA_CHAVE_DE_BECO } from '../cidade/becos'
 import { zonaDoQuintal } from '../cidade/blocosDoGesto'
-import { caixaDosPontos, comprimento, numeroDoTexto, type Caixa, type Ponto } from '../cidade/contas'
+import { caixaDosPontos, caixasSeTocam, comprimento, numeroDoTexto, type Caixa, type Ponto } from '../cidade/contas'
 import { temMoinhoDaMao } from '../cidade/moinho'
 import { curva } from '../cidade/mar/curvas'
 import { comAsObras } from '../cidade/mar/travessias'
@@ -20,12 +20,15 @@ import { cenaDoMapa, cidadeComQuintal, comACidade, comAsRuas } from '../cidade/n
 import { comAsMuralhas } from '../cidade/portoes'
 import { quintalDaCidade } from '../cidade/quintal'
 import { assinaturaDaRua, pecaDaRua } from '../cidade/ruas'
+import { comOsCanhoesDoMuro } from './canhoesDoMuro'
 import type { Cidade } from './cidade'
 import { pontosQueSeguem } from './curvaDeHoje'
 import { comOConstrutor } from './combinar'
 import { emDados, type DadosDaCidade } from './dados'
 import { DA_PRACA, materialDoChao, TRAVESSIAS_DE_HOJE, type EloDaCidade, type EmComum } from './deHoje'
 import { meioDoContorno } from './arruar'
+import { comOsFaroisNaPonta } from './farolNaPonta'
+import { comOsPortoesLevados } from './portoesLevados'
 import { temSoDele } from './guardado'
 import { juntarCaixas } from './indice'
 import { cantosDaCasa, contornoDoBairro, linhaDaRua, temForma, type ZonaComForma } from './lugares'
@@ -55,9 +58,14 @@ const NO_MAPA = {
   zonas: ({ p, curva: suave, nome, semente, aperto, torto, tamanho, cores, quintal }: Zona) => [p, suave, nome, semente, aperto, torto, tamanho, cores, quintal],
   casas: ({ x, y, giro, w, d, zona, mao, trancada, andares, telhado }: Casa) => [x, y, giro, w, d, zona, mao, trancada, andares, telhado],
   areas: ({ p }: Area) => [p],
-  aguas: ({ p, raio, nome }: AguaDaCidade) => [p, raio, nome],
-  muros: ({ p, fechada, largura, cadaTorre, quina }: Muro) => [p, fechada, largura, cadaTorre, quina],
+  aguas: ({ p, raio, nome, beira }: AguaDaCidade) => [p, raio, nome, beira],
+  muros: ({ p, fechada, largura, cadaTorre, quina, tiradas, postas, portoes, paraNaAgua, canhoes }: Muro) => [p, fechada, largura, cadaTorre, quina, tiradas, postas, portoes, paraNaAgua === true, canhoes],
 } as const satisfies { readonly [T in Exclude<Tabela, 'plantas' | 'npcs'>]: (r: Registros[T]) => readonly unknown[] } // as const: cada tabela fica com a conta dela
+
+/** O que ele pôs e tirou à mão no muro, nos campos do mapa. A água em que ele para se mede depois, com o muro no lugar. */
+function aMaoNoMuro({ tiradas = [], postas = [], portoes = [], paraNaAgua }: Muro, naAgua: MuralhaDoMapa['naAgua'] = []): Pick<MuralhaDoMapa, 'tiradas' | 'postas' | 'portoesPostos' | 'naAgua'> {
+  return { ...(tiradas.length === 0 ? {} : { tiradas }), ...(postas.length === 0 ? {} : { postas }), ...(portoes.length === 0 ? {} : { portoesPostos: portoes }), ...(paraNaAgua === true ? { naAgua } : {}) }
+}
 
 interface OQueMudou<R> {
   readonly novos: readonly R[]
@@ -179,12 +187,22 @@ function anelDaTerra(p: readonly Ponto[], sinal: number, grade: number): number[
   const anel = curva([...p, p[0]], 1).slice(0, -1).flatMap(([x, y]) => [umDecimo(x * grade), umDecimo(y * grade)])
   return Math.sign(areaComSinal(anel)) === sinal ? anel : invertido(anel)
 }
-function aguaNova({ qual, p, raio = 0, nome }: AguaDaCidade, id: string, grade: number, grid: number): Agua {
+function aguaNova({ qual, p, raio = 0, nome, beira }: AguaDaCidade, id: string, grade: number, grid: number): Agua {
   const tipo = qual === 'rio' || qual === 'mar' ? qual : 'lago'
   const corPronta = COR_PRONTA_DO_TIPO[tipo]
-  return { id, tipo, pontos: emPx(p, grade), cor: corProntaDaAgua(corPronta), corPronta, ...(tipo === 'rio' ? { largura: larguraNoMapa(raio, grade, grid) } : {}), ...(nome === undefined || nome === '' ? {} : { nome }) }
+  // A água da cidade segura quem anda a pé: por cima dela passa a ponte. as const: a beira é uma palavra da lista.
+  return { id, tipo, pontos: emPx(p, grade), cor: corProntaDaAgua(corPronta), corPronta, barra: true, ...(tipo === 'rio' ? { largura: larguraNoMapa(raio, grade, grid), ...(beira === 'cais' ? { beira: 'pedra' as const } : {}) } : {}), ...(nome === undefined || nome === '' ? {} : { nome }) }
 }
-const larguraNoMapa = (raio: number, grade: number, grid: number): number => Math.min(LARGURA_DO_RIO.max, Math.max(LARGURA_DO_RIO.min, (raio * 2 * grade) / grid))
+const larguraNoMapa = (raio: number, grade: number, grid: number): number => Math.min(TETO_DA_LARGURA_DO_RIO, Math.max(LARGURA_DO_RIO.min, (raio * 2 * grade) / grid))
+
+function aguaMudada(a: Agua, antes: AguaDaCidade, depois: AguaDaCidade, grade: number, grid: number): Agua {
+  const { nome: _nome, beira, ...resto } = a
+  const daBeira = a.tipo === 'rio' && antes.beira !== depois.beira ? (depois.beira === 'cais' ? { beira: 'pedra' as const } : {}) : beira === undefined ? {} : { beira } // as const: a beira é uma palavra da lista
+  return {
+    ...resto, ...daBeira, ...(iguais(antes.p, depois.p) ? {} : { pontos: emPx(depois.p, grade) }),
+    ...(a.tipo === 'rio' && antes.raio !== depois.raio ? { largura: larguraNoMapa(depois.raio ?? 0, grade, grid) } : {}), ...(depois.nome === undefined || depois.nome === '' ? {} : { nome: depois.nome }),
+  }
+}
 
 interface AguasDeVolta {
   readonly aguas: readonly Agua[]
@@ -204,8 +222,7 @@ function aguasDeVolta(map: MapData, elo: EloDaCidade, mudou: OQueMudou<AguaDaCid
     const inteira = dela.find(({ anel }) => anel === undefined)
     if (inteira !== undefined && mudou.sairam.has(inteira.id)) return []
     const troca = inteira === undefined ? undefined : mudou.mudados.get(inteira.id)
-    const { nome: _nome, ...semNome } = a
-    const nova: Agua = troca === undefined ? a : { ...semNome, ...(iguais(troca.antes.p, troca.depois.p) ? {} : { pontos: emPx(troca.depois.p, grade) }), ...(a.tipo === 'rio' && troca.antes.raio !== troca.depois.raio ? { largura: larguraNoMapa(troca.depois.raio ?? 0, grade, map.grid) } : {}), ...(troca.depois.nome === undefined || troca.depois.nome === '' ? {} : { nome: troca.depois.nome }) }
+    const nova: Agua = troca === undefined ? a : aguaMudada(a, troca.antes, troca.depois, grade, map.grid)
     const porAnel = new Map(dela.flatMap(({ id, anel }) => (anel === undefined ? [] : [[anel, id] as const]))) // as const: o par vira entrada do Map
     const entram = a.id === comTerra ? terras : []
     if (entram.length === 0 && ![...porAnel.values()].some((id) => mudou.sairam.has(id) || mudou.mudados.has(id))) return [nova]
@@ -359,9 +376,10 @@ export function paraHoje(map: MapData, em: EmComum, cidade: Cidade): DeVolta {
       const troca = muros.mudados.get(m.id)
       if (troca === undefined) return m
       const { p, fechada, largura, cadaTorre, quina } = troca.depois
-      return { ...m, p, fechada, largura, cadaTorre, quina }
+      const { tiradas: _tiradas, postas: _postas, portoesPostos: _portoes, naAgua, ...resto } = m
+      return { ...resto, p, fechada, largura, cadaTorre, quina, ...aMaoNoMuro(troca.depois, naAgua) }
     }),
-    ...muros.novos.map(({ id, p, fechada, largura, cadaTorre, quina }): MuralhaDoMapa => ({ id, p, fechada, largura, cadaTorre, quina, pecas: [], portoes: [] })),
+    ...muros.novos.map((muro): MuralhaDoMapa => ({ id: muro.id, p: muro.p, fechada: muro.fechada, largura: muro.largura, cadaTorre: muro.cadaTorre, quina: muro.quina, ...aMaoNoMuro(muro), pecas: [], portoes: [] })),
   ]
 
   const deAntes: CidadeDoMapa = map.cidade ?? { grade, proximo: 1, bairros: [], casas: [], quintal: [] }
@@ -370,18 +388,26 @@ export function paraHoje(map: MapData, em: EmComum, cidade: Cidade): DeVolta {
   const comCidade: CidadeDoMapa = { ...daqui, proximo: cidade.mesa.proximo, bairros, casas: casasDepois, ...(muralhas.length === 0 ? {} : { muralhas }) }
   const semAgua = comOConstrutor({ ...map, cidade: comCidade, floor: comAsRuas(map.floor, { cidade: comCidade, ruasNovas: novas, ruasTrocadas: trocadas, ruasQueSaem: saem }) }, elo, dados, false)
   const posto: MapData = nada(aguas) ? semAgua : { ...semAgua, aguas: [...daAgua.aguas] }
-  const pronto = comOQueSaiDaConta(posto, caixaDoQueMudou([...todos(casas), ...todos(noQuintal[0])], todos(noQuintal[2]), [ruas, obras, zonas, areas, noQuintal[1], aguas, muros]), abertas)
+  // A ponte do rio nasce na rua que ele mexeu e na que passa pela água que ele mexeu; as outras ficam como estão.
+  const daAguaMexida = todos(aguas).map(({ p, raio = 0 }) => caixaDosPontos(p, raio + PERTO_DA_AGUA))
+  const naAguaMexida = ({ p, largura }: Rua): boolean => daAguaMexida.some((c) => caixasSeTocam(c, caixaDosPontos(p, largura)))
+  const comPonte = new Set([...ruas.novos, ...[...ruas.mudados.values()].map(({ depois }) => depois), ...foto.ruas.filter(naAguaMexida)].flatMap(({ id }) => pecas.get(id) ?? []))
+  const pronto = comOQueSaiDaConta(posto, comPonte, map.cidade?.muralhas ?? [], caixaDoQueMudou([...todos(casas), ...todos(noQuintal[0])], todos(noQuintal[2]), [ruas, obras, zonas, areas, noQuintal[1], aguas, muros]), abertas)
+  const comOsObjetos = comOsFaroisNaPonta(comOsCanhoesDoMuro(pronto, em.foto.muros, foto.muros), [...obras.mudados.values(), ...[...obras.sairam.values()].map((antes) => ({ antes }))])
   const proximo = pronto.cidade?.proximo ?? cidade.mesa.proximo
   // A marca é a do mapa pronto: com as pontes e os portões que saíram da conta.
-  return { map: comOConstrutor(pronto, elo, { ...dados, proximo: Math.max(proximo, dados.proximo) }), foto, elo, proximo, soNoConstrutor: soDaqui(daAgua.semLugar) }
+  return { map: comOConstrutor(comOsObjetos, elo, { ...dados, proximo: Math.max(proximo, dados.proximo) }), foto, elo, proximo, soNoConstrutor: soDaqui(daAgua.semLugar) }
 }
+/** Quanto a curva da água e a margem passam dos pontos que ele puxa, em casas. */
+const PERTO_DA_AGUA = 8
 /** Fica longe das chaves que a praça e a rua principal usam. */
 const TETO_DA_CHAVE = 9000
 
-/** O que o mapa de hoje calcula em cima disto: as pontes, os portões com as portas e o quintal em volta do que mudou. */
-function comOQueSaiDaConta(map: MapData, mexida: Caixa, abertas: readonly CasaLeve[]): MapData {
-  const naAgua = comAsObras(cenaDoMapa(map))
-  const { cena, portas } = comAsMuralhas(naAgua.cena)
+/** O que o mapa de hoje calcula em cima disto: as pontes, os portões com as portas e o quintal em volta do que mudou. `eram` = as muralhas de antes do gesto. */
+function comOQueSaiDaConta(map: MapData, comPonte: ReadonlySet<string>, eram: readonly MuralhaDoMapa[], mexida: Caixa, abertas: readonly CasaLeve[]): MapData {
+  const antes = cenaDoMapa(map)
+  const naAgua = comAsObras(antes, antes, comPonte)
+  const { cena, portas } = comAsMuralhas(comOsPortoesLevados(naAgua.cena, eram))
   const vazia = !temMoinhoDaMao(cena) && cena.bairros.length + cena.casas.length + (cena.muralhas ?? []).length + (cena.monumentos ?? []).length === 0 && (map.cidade?.construtor === undefined || !temSoDele(map.cidade.construtor))
   const abertasAinda = new Set(abertas.map((c) => c[N]))
   // A casa aberta que ele apagou sai da lista, e leva a sala dela.

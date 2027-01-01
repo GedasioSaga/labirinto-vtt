@@ -3,6 +3,7 @@ import { LIMITES_DA_MURALHA, type MedidasDaMuralha } from '../../regras/cidade/m
 import { fazerNaCidade, torresEPortoes } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import type { MuralhaDoMapa } from '../../types/mapa/cidade'
+import { EditarNaCidade } from '../construtor/agua/EditarNaCidade'
 import { ApagarNoFim, Cabeca } from './Cabeca'
 import { Regua } from './Regua'
 
@@ -17,7 +18,7 @@ function EscolhasDaMuralha({ chave, valor, aoMudar }: {
 }) {
   return (
     <>
-      <Regua key={`largura-${chave}`} id="lb-cidade-muro-largura" rotulo="Largura" limites={LIMITES_DA_MURALHA.largura} passo={0.5} dizer={quadrados} valor={valor.largura} aoMudar={(largura, juntar) => aoMudar({ largura }, juntar)} />
+      <Regua key={`largura-${chave}`} id="lb-cidade-muro-largura" rotulo="Largura" limites={LIMITES_DA_MURALHA.largura} passo={0.1} dizer={quadrados} valor={valor.largura} aoMudar={(largura, juntar) => aoMudar({ largura }, juntar)} />
       <Regua key={`torre-${chave}`} id="lb-cidade-muro-torre" rotulo="Torre a cada" limites={LIMITES_DA_MURALHA.cadaTorre} passo={1} dizer={quadrados} valor={valor.cadaTorre} aoMudar={(cadaTorre, juntar) => aoMudar({ cadaTorre }, juntar)} />
       <Regua key={`quina-${chave}`} id="lb-cidade-muro-quina" rotulo="Torre na quina a partir de" limites={LIMITES_DA_MURALHA.quina} passo={5} dizer={graus} valor={valor.quina} aoMudar={(quina, juntar) => aoMudar({ quina }, juntar)} />
     </>
@@ -44,6 +45,7 @@ export function CartaoDaMuralha({ muralha }: { readonly muralha: MuralhaDoMapa }
       <Cabeca titulo="Muralha">
         {`${muralha.fechada ? 'Dá a volta inteira' : 'Aberta nas pontas'}, com ${torresEPortoes({ torres: quantas(TORRE), portoes })}`}
       </Cabeca>
+      <EditarNaCidade peca={{ muro: muralha.id }} />
       <EscolhasDaMuralha chave={String(muralha.id)} valor={muralha} aoMudar={(muda, juntar) => fazerNaCidade({ tipo: 'mudarMuralha', id: muralha.id, muda }, { juntar })} />
       <p className="lb-field__hint">
         {naBairro ? 'Puxe um dos pontos do mapa para levar uma quina. ' : ''}

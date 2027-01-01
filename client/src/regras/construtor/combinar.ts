@@ -11,6 +11,7 @@ import { comprimento, numeroDoTexto, type Ponto } from '../cidade/contas'
 import { COR, GIRO, MODELO, N, PALETAS, PINTURA, PINTURAS, X, Y, medidaDoModelo } from '../cidade/modelos'
 import { assinaturaDaRua, chaoDosLugares, serveDeRua } from '../cidade/ruas'
 import { pisoDe } from '../../lib/pisos'
+import { aneisNoLugar } from './aneisNoLugar'
 import { meioDoContorno } from './arruar'
 import { dosDados, emDados, type DadosDaCidade } from './dados'
 import { segurarOsConhecidos } from './genteDoMapa'
@@ -28,7 +29,11 @@ const resumo = (v: unknown): string => {
 }
 /** Campo por campo, na mesma ordem sempre: o mapa que voltou do disco tem os campos noutra ordem. */
 const marcaDoBairro = ({ contorno }: BairroDoMapa): string => resumo(contorno)
-const marcaDoMuro = ({ p, fechada, largura, cadaTorre, quina }: MuralhaDoMapa): string => resumo([p, fechada, largura, cadaTorre, quina])
+/** Muro em que ele não pôs nem tirou nada à mão tem a marca de sempre: o mapa de antes não se relê. */
+const marcaDoMuro = ({ p, fechada, largura, cadaTorre, quina, tiradas, postas, portoesPostos, naAgua }: MuralhaDoMapa): string => {
+  const aMao = tiradas ?? postas ?? portoesPostos ?? naAgua
+  return resumo([p, fechada, largura, cadaTorre, quina, ...(aMao === undefined ? [] : [[tiradas, postas, portoesPostos, naAgua !== undefined]])])
+}
 const marcaDaAgua = ({ tipo, pontos, largura, ilhas, nome }: Agua, anel: number): string => resumo(anel < 0 ? [tipo, pontos.map((p) => [p.x, p.y]), largura, nome] : ilhas?.[anel])
 
 /** O resumo de tudo o que `noConstrutor` lê do mapa. Não leva id de peça: a cópia da cena troca todos e continua a mesma cidade. */
@@ -78,6 +83,7 @@ export function comOConstrutor(map: MapData, elo: EloDaCidade, dados: DadosDaCid
 export function* abrirDoMapa(map: MapData, cidades: readonly CidadeDaPopulacao[] = []): Generator<undefined, NoConstrutor, undefined> {
   const aberto = yield* lerOMapa(map, cidades.flatMap((c) => c.zonas))
   const { cidade } = aberto
+  yield* cidade.reconhecerAsApertadas()
   cidade.mesa.abre('Abrir a cidade')
   const prendeu = segurarOsConhecidos(cidade, { map, cidades })
   cidade.mesa.fecha()
@@ -109,8 +115,9 @@ function* lerDeNovo(map: MapData, { dados, elo: guardado }: ConstrutorNoMapa, zo
   const agora = emDados(lido.cidade)
   const { tabelas: t } = agora
   const { tabelas: eram } = dados
-  const numeros = numerosDeAntes(eloAberto(guardado, lido.elo.grade), Math.max(dados.proximo, agora.proximo))
-  const [ruaOuObra, aguas, pracas] = [numeros.troca(lido.elo.pecas), numeros.troca(lido.elo.aguas), numeros.troca(lido.elo.pracas)]
+  const deAntes = eloAberto(guardado, lido.elo.grade)
+  const numeros = numerosDeAntes(deAntes, Math.max(dados.proximo, agora.proximo))
+  const [ruaOuObra, aguas, pracas] = [numeros.troca(lido.elo.pecas), numeros.troca(aneisNoLugar(lido.elo.aguas, t.aguas, deAntes.aguas, eram.aguas)), numeros.troca(lido.elo.pracas)]
   const noMapa = (id: number, troca: ReadonlyMap<number, number>): number => troca.get(id) ?? id
 
   const mesma = marcasIguais(map, guardado)
@@ -235,4 +242,5 @@ function mesmaRoda(a: readonly Ponto[], b: readonly Ponto[]): boolean {
 const PERTO_DA_RODA = 0.15
 
 const aguaDepois = (antes: AguaDaCidade | undefined, agora: AguaDaCidade, iguais: ReadonlySet<number>): AguaDaCidade =>
-  (antes === undefined ? agora : iguais.has(agora.id) ? antes : { ...antes, ...agora, ordem: antes.ordem, beira: antes.beira })
+  // A terra não se confia à marca: com a costa mexida, o anel que tem o número dela pode ser o de outra ilha.
+  (antes === undefined ? agora : iguais.has(agora.id) && agora.faz !== 'terra' ? antes : { ...antes, ...agora, ordem: antes.ordem, beira: antes.beira })

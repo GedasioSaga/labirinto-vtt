@@ -2,7 +2,7 @@
 //   1. Verde > Tira: o pincel tira as árvores que nasceram sozinhas, e um Ctrl+Z traz todas.
 //   2. Com Selecionar, um clique pega uma árvore só, e Apagar tira só ela.
 //   3. Um clique pega o moinho: arrasta, gira, apaga, e o Ctrl+Z traz o moinho virado de volta.
-//   4. Chão > Terra põe terra no campo, e as plantas de baixo saem; Terra no mar faz terra na água.
+//   4. Chão > Terra põe terra no campo, e as plantas de baixo saem; Água e muros > Terra faz terra na água.
 //   5. Salva, sai e abre de novo: tudo igual, e o bosque tirado continua tirado.
 //
 // COMO RODAR (de client/): npx playwright test e2e/task-jornada-cidade-na-mao.spec.ts --workers=1
@@ -183,7 +183,8 @@ test('tira as árvores, pega o moinho, põe terra no campo e no mar, salva e abr
   await ate((map) => [map.floor.filter((p) => p.id.startsWith('chao-')).map((p) => p.material), verdes(map, campo, 4)], [['terra'], 0])
   await foto(mestre, '6-terra-no-campo')
   await chegarEm(mestre, mar, 16)
-  await escolher('Terra no mar')
+  await gaveta('Água e muros').click()
+  await escolher('Terra')
   const antesDoMar = JSON.stringify((await mapaDoMestre(mestre)).aguas)
   await arrastar(mestre, mar, [mar[0] + 1, mar[1]])
   await expect.poll(async () => JSON.stringify((await mapaDoMestre(mestre)).aguas), { timeout: CONTA_MS }).not.toBe(antesDoMar)

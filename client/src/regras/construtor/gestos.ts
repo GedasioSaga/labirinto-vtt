@@ -3,7 +3,7 @@
  * atravessa para o worker como está. A tabela "gesto da tela -> ficha" fica em `stores/CLAUDE.md`. Medida em casas da grade. Puro.
  */
 import type { GrupoDoLugar } from '../../types/mapa/tiradoDaCidade'
-import type { Ponto } from '../cidade/contas'
+import { numeroDoTexto, type Ponto } from '../cidade/contas'
 import { apagarBairro, encherVazios, formaAMao, formaDoPincel, moverPontoDoBairro, mudarBairro, mudarForma, porBairro, porPontoNoBairro, refazerBairro, somarForma, tirarPontoDoBairro, type JeitoDoBairro } from './bairro'
 import type { GestoDoMoinho } from '../cidade/gestoDoMoinho'
 import { encaixe, girarCasa, moverCasa, mudarCasa, mudarCasas, porPredio, sementeNova, trancarCasa, trancarCasas, type JeitoDoPredio, type PartesDaCasa } from './casas'
@@ -13,6 +13,7 @@ import { fazer, naoDa, valorDe } from './fazer'
 import type { GestoDaGente } from './gestosDaGente'
 import { apagarTudo, colarTudo, girarTudo, moverTudo, type CopiaComBairro } from './levar'
 import { temForma } from './lugares'
+import type { PedidoNoMuro } from './muroNaMao'
 import { apagarNaMancha, darForma, encherPedaco, fazerArea, mudarLugar, puxarRua, puxarRuas } from './noBairro'
 import { GRUPO_NO_LUGAR } from './pegarDoLugar'
 import { apagarTrecho, darAConhecer, darNome, dividirRua, juntarRuas, moverPontoDaRua, mudarRua, porPontoNaRua, tirarPontoDaRua, type ComNome, type JeitoDaRua, type QueElaConhece } from './ruas'
@@ -88,10 +89,12 @@ export type GestoDoConstrutor =
   // A água, a obra e a muralha
   | { readonly tipo: 'desenharAgua'; readonly qual: QualAgua; readonly linha: readonly Ponto[]; readonly jeito?: JeitoDaAgua }
   | { readonly tipo: 'mudarAgua'; readonly id: number; readonly partes: Partial<AguaDaCidade> }
-  | { readonly tipo: 'porObra'; readonly feitio: FeitioDaObra; readonly linha: readonly Ponto[]; readonly largura?: number }
+  | { readonly tipo: 'porObra'; readonly feitio: FeitioDaObra; readonly linha: readonly Ponto[]; readonly largura?: number; readonly reta?: boolean }
   | { readonly tipo: 'mudarObra'; readonly id: number; readonly partes: Partial<Obra> }
   | { readonly tipo: 'porMuro'; readonly linha: readonly Ponto[]; readonly jeito?: JeitoDoMuro }
   | { readonly tipo: 'mudarMuro'; readonly id: number; readonly partes: Partial<Muro> }
+  /** Pôr, tirar ou levar a torre, o portão ou o canhão. Vai a operação, e não a lista pronta: com a lista, o segundo clique apagava o primeiro. */
+  | { readonly tipo: 'mexerNoMuro'; readonly id: number; readonly pedido: PedidoNoMuro }
   // O que está selecionado
   | { readonly tipo: 'mover'; readonly selecao: readonly Escolhido[]; readonly dx: number; readonly dy: number }
   | { readonly tipo: 'girar'; readonly selecao: readonly Escolhido[]; readonly meio: Ponto; readonly giro: number }
@@ -154,7 +157,7 @@ function alvosDe(g: GestoDoConstrutor): readonly Escolhido[] {
     case 'mudarPlanta': return um('plantas')(g.id)
     case 'mudarAgua': return um('aguas')(g.id)
     case 'mudarObra': return um('obras')(g.id)
-    case 'mudarMuro': return um('muros')(g.id)
+    case 'mudarMuro': case 'mexerNoMuro': return um('muros')(g.id)
     case 'mover': case 'girar': case 'apagar': case 'copiar': return g.selecao
     default: return []
   }
@@ -165,6 +168,8 @@ function colarComOutraGente(c: Cidade, prancheta: CopiaComBairro, em: Ponto): Fe
   return fazer(c, 'Colar', em, () => {
     const colados = valorDe(colarTudo(c, prancheta, em))
     for (const { tabela, id } of colados) {
+      // O canhão da cópia é outro objeto: com o mesmo, os dois muros o puxariam.
+      if (tabela === 'muros') c.mesa.troca('muros', id, { canhoes: c.exige('muros', id).canhoes?.map((v) => ({ ...v, peca: `canhao-${numeroDoTexto(`${v.peca}|${id}`).toString(36)}` })) })
       if (tabela !== 'casas') continue
       const casa = c.exige('casas', id)
       c.mesa.troca('casas', id, { pessoas: { semente: sementeNova(id) }, loja: casa.loja ?? lojaDaCasa(casa) ?? undefined })
@@ -231,14 +236,14 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
     case 'comerArea': return ficou(comerArea(c, g.linha, g.raio), nenhum)
     case 'plantar': return naMancha(c, g.onde, (mancha) => ficou(plantar(c, g.grupo, mancha, g.quanto), nenhum))
     case 'arrancar': return naMancha(c, g.onde, (mancha) => ficou(arrancar(c, mancha, g.grupos === null ? null : daMao(g.grupos)), nenhum))
-    // As marcas do lugar, o chão e o moinho são do mapa, e a gente pede a População: quem os muda é `noLugar.ts`. Aqui nada muda.
-    case 'devolver': case 'plantasEmVolta': case 'porChao': case 'tirarChao': case 'porMoinho': case 'mudarMoinho': case 'copiarMoinho': case 'tirarMoinho':
+    // As marcas do lugar, o chão, o moinho e as portas do muro são do mapa, e a gente pede a População: quem os muda é `noLugar.ts`. Aqui nada muda.
+    case 'mexerNoMuro': case 'devolver': case 'plantasEmVolta': case 'porChao': case 'tirarChao': case 'porMoinho': case 'mudarMoinho': case 'copiarMoinho': case 'tirarMoinho':
     case 'mudarGente': case 'mudarPessoa': case 'porMorador': case 'tirarMorador': case 'levarMorador': case 'pintarGente': case 'npcNaCasa': case 'tirarNpc': case 'lojaNaPorta': case 'ligarAZona': case 'genteNaRua': return { ok: true, valor: [] }
     case 'porPeca': return ficou(porSolta(c, g.qual, g.em, g.giro), um('plantas'))
     case 'mudarPlanta': return ficou(mudarPlanta(c, g.id, g.partes), um('plantas'))
     case 'desenharAgua': return ficou(porAgua(c, g.qual, g.linha, g.jeito), um('aguas'))
     case 'mudarAgua': return ficou(mudarAgua(c, g.id, g.partes), um('aguas'))
-    case 'porObra': return ficou(porObra(c, g.feitio, g.linha, { largura: g.largura }), um('obras'))
+    case 'porObra': return ficou(porObra(c, g.feitio, g.linha, { largura: g.largura, reta: g.reta }), um('obras'))
     case 'mudarObra': return ficou(mudarObra(c, g.id, g.partes, 'Mudar a obra'), um('obras'))
     case 'porMuro': return ficou(porMuro(c, g.linha, g.jeito), um('muros'))
     case 'mudarMuro': return ficou(mudarMuro(c, g.id, g.partes, 'Mudar a muralha'), um('muros'))

@@ -12,6 +12,7 @@ import { fazer, naoDa } from './fazer'
 import { contornoDaMancha, distanciaAoContorno, juntarManchas, longe, pontoCurto, pontosCurtos, type Pincelada } from './indice'
 import { caixasDaLinha, caixasDaMudanca, folgaDaAgua, linhaDaRua, linhaDoMuro } from './lugares'
 import { Recusa } from './mesa'
+import { presosNoMuro } from './noMuro'
 import { noRumo } from './pegarDoLugar'
 import type { AguaDaCidade, Area, Feito, FeitioDaObra, GrupoDePlanta, Muro, Obra, Planta, QualAgua, TipoDeArea } from './tipos'
 import type { Mancha } from './zonas'
@@ -45,9 +46,16 @@ export function porAgua(c: Cidade, qual: QualAgua, p: readonly Ponto[], { raio =
 const caixasDaForma = (forma: AguaDaCidade): readonly Caixa[] =>
   (forma.raio === undefined ? [caixaDosPontos(tracoDaForma(forma), (forma.folga ?? 0) + 7)] : caixasDaLinha(tracoDaForma(forma), forma.raio + 7))
 
+const TRANCADA = { aguas: 'Esta água está trancada. Destranque na ficha para mexer.', obras: 'Isto está trancado. Destranque na ficha para mexer.', muros: 'Esta muralha está trancada. Destranque na ficha para mexer.' } as const // as const: uma frase por tabela
+/** Trancar e destrancar passam: o resto espera ele destrancar. */
+function exigeSolta(tabela: keyof typeof TRANCADA, { id, trancada }: { readonly id: number; readonly trancada?: boolean }, partes: { readonly trancada?: boolean }): void {
+  if (trancada === true && !('trancada' in partes)) throw new Recusa(TRANCADA[tabela], { tabela, id })
+}
+
 export function mudarAgua(c: Cidade, id: number, partes: Partial<AguaDaCidade>, nome = 'Mudar a água'): Feito<number> {
   return fazer(c, nome, null, () => {
     const antes = c.exige('aguas', id)
+    exigeSolta('aguas', antes, partes)
     const depois = c.mesa.troca('aguas', id, partes)
     const soOsPontos = partes.p !== undefined && partes.raio === undefined
     c.acomodar(soOsPontos ? caixasDaMudanca(tracoDaForma(antes), tracoDaForma(depois), folgaDaAgua(antes, depois)) : [...caixasDaForma(antes), ...caixasDaForma(depois)])
@@ -57,12 +65,12 @@ export function mudarAgua(c: Cidade, id: number, partes: Partial<AguaDaCidade>, 
 
 // ---------------------------------------------------------------- cais, píer e quebra-mar
 
-export function porObra(c: Cidade, feitio: FeitioDaObra, p: readonly Ponto[], { largura }: { readonly largura?: number } = {}): Feito<number> {
+export function porObra(c: Cidade, feitio: FeitioDaObra, p: readonly Ponto[], { largura, reta = feitio !== 'quebramar' }: { readonly largura?: number; readonly reta?: boolean } = {}): Feito<number> {
   const obra = OBRAS[feitio]
   return fazer(c, `Fazer ${obra.nome.toLowerCase()}`, null, () => {
     const pontos = pontosDaObra(c, feitio, p, largura ?? obra.largura)
     if (pontos === null || pontos.length < 2) throw new Recusa(feitio === 'cais' ? 'O cais acompanha a margem: comece e termine perto da água.' : 'Ficou curto demais. Arraste mais longe.')
-    const posta = c.mesa.poe('obras', { id: 0, feitio, p: enxugar(pontosCurtos(pontos), 0.5), largura: largura ?? obra.largura, chao: obra.chao, reta: feitio !== 'quebramar' })
+    const posta = c.mesa.poe('obras', { id: 0, feitio, p: enxugar(pontosCurtos(pontos), 0.5), largura: largura ?? obra.largura, chao: obra.chao, reta })
     c.acomodar(caixasDaLinha(linhaDaRua(posta), posta.largura / 2 + 3))
     return posta.id
   })
@@ -76,13 +84,13 @@ function pontosDaObra(c: Cidade, feitio: FeitioDaObra, p: readonly Ponto[], larg
 
 /** O traço que termina perto de onde começou é uma volta: a muralha se fecha sozinha. */
 const FECHA_SOZINHA = 9
-export type JeitoDoMuro = Partial<Pick<Muro, 'largura' | 'fechada' | 'cadaTorre' | 'nome'>>
-export function porMuro(c: Cidade, p: readonly Ponto[], { largura = 2, fechada: pedida = false, cadaTorre = 20, nome = '' }: JeitoDoMuro = {}): Feito<number> {
+export type JeitoDoMuro = Partial<Pick<Muro, 'largura' | 'fechada' | 'cadaTorre' | 'nome' | 'paraNaAgua'>>
+export function porMuro(c: Cidade, p: readonly Ponto[], { largura = 2, fechada: pedida = false, cadaTorre = 20, nome = '', paraNaAgua = false }: JeitoDoMuro = {}): Feito<number> {
   return fazer(c, 'Fazer a muralha', null, () => {
     const fechada = pedida || (p.length > 3 && longe(p[p.length - 1], p[0]) < FECHA_SOZINHA)
     const pontos = pontosCurtos(enxugar(fechada ? [...p, p[0]] : p, 1)).slice(0, fechada ? -1 : undefined)
     if (pontos.length < (fechada ? 3 : 2)) throw new Recusa('A muralha ficou curta demais. Arraste mais longe.')
-    const muro = c.mesa.poe('muros', { id: 0, p: pontos, fechada, largura, cadaTorre, quina: 25, nome })
+    const muro = c.mesa.poe('muros', { id: 0, p: pontos, fechada, largura, cadaTorre, quina: 25, nome, ...(paraNaAgua ? { paraNaAgua } : {}) })
     c.acomodar(caixasDaLinha(linhaDoMuro(muro), largura / 2 + 2))
     return muro.id
   })
@@ -92,18 +100,25 @@ export function porMuro(c: Cidade, p: readonly Ponto[], { largura = 2, fechada: 
 export const mudarMuro = (c: Cidade, id: number, partes: Partial<Muro>, nome: string): Feito<number> =>
   fazer(c, nome, null, () => {
     const antes = c.exige('muros', id)
-    const depois = c.mesa.troca('muros', id, partes)
-    acomodarALinha(c, [linhaDoMuro(antes), linhaDoMuro(depois)], Math.max(antes.largura, depois.largura))
+    exigeSolta('muros', antes, partes)
+    const depois = c.mesa.troca('muros', id, { ...partes, ...presosNoMuro(antes, { ...antes, ...partes }) })
+    acomodarALinha(c, linhaDoMuro(antes), linhaDoMuro(depois), antes.largura, depois.largura)
     return id
   })
 export const mudarObra = (c: Cidade, id: number, partes: Partial<Obra>, nome: string): Feito<number> =>
   fazer(c, nome, null, () => {
     const antes = c.exige('obras', id)
+    exigeSolta('obras', antes, partes)
     const depois = c.mesa.troca('obras', id, partes)
-    acomodarALinha(c, [linhaDaRua(antes), linhaDaRua(depois)], Math.max(antes.largura, depois.largura))
+    acomodarALinha(c, linhaDaRua(antes), linhaDaRua(depois), antes.largura, depois.largura)
     return id
   })
-const acomodarALinha = (c: Cidade, linhas: readonly (readonly Ponto[])[], largura: number): void => c.acomodar(linhas.flatMap((linha) => caixasDaLinha(linha, largura / 2 + 4)))
+/** Com a mesma largura, só o pedaço que andou: a cidade do outro lado do muro não se mexe. */
+function acomodarALinha(c: Cidade, antes: readonly Ponto[], depois: readonly Ponto[], era: number, e: number): void {
+  const folga = Math.max(era, e) / 2 + 4
+  if (era !== e) return c.acomodar([antes, depois].flatMap((linha) => caixasDaLinha(linha, folga)))
+  return String(antes) === String(depois) ? undefined : c.acomodar(caixasDaMudanca(antes, depois, folga))
+}
 
 // ---------------------------------------------------------------- os pontos de qualquer forma, menos os da rua
 

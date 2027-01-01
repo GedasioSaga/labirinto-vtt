@@ -11,7 +11,8 @@ import { quintalQueSeVe } from '../../regras/cidade/doLugar/queSeVe'
 import { abrirMoinho, moinhoDaPeca, type Moinho } from '../../regras/cidade/moinho'
 import { giroDoMoinho, soAsTintas, tintaQueSeVe, tintasEmNumeros } from '../../regras/cidade/estilo'
 import { cantosDoCorpo, type PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
-import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
+import { chaoDaRuaPintada, CHAOS_DA_RUA, type ChaoDaRua } from '../../regras/cidade/ruas'
+import { FEITIOS_DO_CAIS } from '../../regras/cidade/mar/travessias'
 import { DE_PEDRA } from '../../texturas/cidade/branca/rotor'
 import { ALCANCE_DA_RUA_NA_AREIA, FOLGA_DA_PINTURA, type CenaDoPintor, type LadosDoMapa, type RuaNoPintor } from '../../texturas/cidade/pintor'
 import { FOLGA_DO_MURO_PINTADO } from '../../texturas/cidade/pintorDaMuralha'
@@ -29,6 +30,7 @@ import { temMaterial } from '../../lib/terrenoDoChao'
 import { corDaHoraDaCena, esticaDaSombra } from '../../regras/luz/corDaHora'
 import type { FloorPiece, MapData, Periodo } from '../../types/map'
 import type { BlocoDoQuintal, CasaLeve, CasaVista, PecaDoMuro } from '../../types/mapa/cidade'
+import type { TipoDaObra } from '../../types/mapa/cidadeDoMar'
 import type { TintasDoEstilo } from '../../types/mapa/estiloDaCidade'
 import type { ImperioVisto } from '../../types/mapa/imperio'
 import type { TerrenoVisto } from '../../types/mapa/terrenoDaCidade'
@@ -124,9 +126,16 @@ function lerAPeca(peca: FloorPiece, { grade, mapa }: Medida): DaPeca {
     ruas: pedacos.flatMap(({ tipo, linha }) => (tipo === null ? [comBorda(linha)] : [])),
     obras: pedacos.flatMap(({ tipo, linha }): ObraNoPintor[] => {
       const qual = tipo === null ? null : obraPintada(tipo)
-      return tipo === null || qual === null ? [] : [{ tipo: qual, linha, largura: largura + aMaisNaLargura(tipo), ...(obra.mar === undefined ? {} : { mar: obra.mar }), ...(obra.lanternas === undefined ? {} : { lanternas: obra.lanternas.map(([x, y]): Ponto => [x / grade, y / grade]) }) }]
+      const chao = tipo === null ? null : chaoTrocado(tipo, peca.material)
+      return tipo === null || qual === null ? [] : [{ tipo: qual, linha, ...(chao === null ? {} : { chao }), largura: largura + aMaisNaLargura(tipo), ...(obra.mar === undefined ? {} : { mar: obra.mar }), ...(obra.lanternas === undefined ? {} : { lanternas: obra.lanternas.map(([x, y]): Ponto => [x / grade, y / grade]) }) }]
     }),
   }
+}
+
+/** O chão que o mestre pôs no cais, no píer ou no quebra-mar. O de fábrica já é o do desenho, e volta `null`. */
+function chaoTrocado(tipo: TipoDaObra, material: string | undefined): ChaoDaRua | null {
+  if (tipo !== 'cais' && tipo !== 'pier' && tipo !== 'quebramar') return null
+  return material === FEITIOS_DO_CAIS[tipo].chao ? null : (CHAOS_DA_RUA.find((c) => c === material) ?? null)
 }
 
 /** O chão que tapa a rua que já estava lá: a área, o Caminho comum e o buraco. */
@@ -304,7 +313,7 @@ const caixasDaRua = (folga: number) => ({ linha, largura }: Tracada): Caixa[] =>
 }
 
 const textoDaRua = (r: RuaNoPintor): string => `${r.largura}|${r.pintada ?? String(r.terra)}|${r.borda ?? ''}|${r.tampas?.join() ?? ''}|${r.mapa?.join() ?? ''}|${r.linha.join()}`
-const textoDaObra = (o: ObraNoPintor): string => `${o.tipo}|${o.largura}|${o.mar ?? ''}|${o.linha.join()}`
+const textoDaObra = (o: ObraNoPintor): string => `${o.tipo}|${o.chao ?? ''}|${o.largura}|${o.mar ?? ''}|${o.linha.join()}`
 const textoDaTampa = ({ id, shape, op, rotation = 0, modifiers }: FloorPiece): string => JSON.stringify([id, op, rotation, modifiers, shape])
 
 /** O que está numa lista e não na outra. O igual com outro objeto (chegou de novo pela rede) não conta. */

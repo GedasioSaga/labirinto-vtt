@@ -52,7 +52,7 @@ export interface NoConstrutor extends EmComum {
 }
 
 /** A travessia que o Construtor pede, para as de hoje. A de casas, a balsa e o barco não têm par: ficam como estão enquanto ele não escolhe outra. */
-export const TRAVESSIAS_DE_HOJE: readonly (readonly [hoje: NonNullable<ObraDaRua['travessia']>, daqui: TravessiaPedida])[] = [['madeira', 'madeira'], ['pedra', 'pedra'], ['torres', 'castelo'], ['nada', 'nada']]
+export const TRAVESSIAS_DE_HOJE: readonly (readonly [hoje: NonNullable<ObraDaRua['travessia']>, daqui: TravessiaPedida])[] = [['madeira', 'madeira'], ['pedra', 'pedra'], ['casas', 'casas'], ['torres', 'castelo'], ['nada', 'nada']]
 
 /** O que cada uso da População vira no bairro. O que não tem par é casa simples. */
 const TIPO_DO_USO: Readonly<Record<UsoDaZona, TipoDeLote>> = { moradia: 'simples', comercio: 'comercio', porto: 'porto', obra: 'oficina', parque: 'simples', industria: 'oficina', templo: 'templo', militar: 'simples', campo: 'simples', servico: 'comercio' }
@@ -183,13 +183,16 @@ export function* guardarOsVazios(c: Cidade): Generator<undefined, void, undefine
     yield* c.lotesAosPoucos()
     const vagas = c.vagas()
     if (vagas.length === 0) return
-    for (const { rua: id, lado, s, w } of vagas) {
+    for (const vaga of vagas) {
+      const { rua: id, lado, s, w } = vaga
       const rua = c.exige('ruas', id)
       const { total } = medirLinha(linhaDaRua(rua))
       // Da segunda vez em diante sobra só nesga entre dois vazios: a beira inteira em volta dela se fecha mais larga a cada vez.
       const meia = (w / 2 + vez * w) / total
       const beira = pintarFaixa(rua.faixas[lado], s / total - meia, s / total + meia, () => [VAGO, 0])
       c.mesa.troca('ruas', id, { faixas: lado === 'e' ? { ...rua.faixas, e: beira } : { ...rua.faixas, d: beira } })
+      // Sem isto o lote que este espremia só aparecia no primeiro gesto, e uma casa nascia longe da mão dele.
+      c.largarOLote(vaga)
     }
     yield
   }
@@ -221,7 +224,10 @@ export function* noConstrutor(map: MapData, zonas: readonly ZonaDaPopulacao[] = 
     pracas.set(area.id, id)
     return [area]
   })
-  const muros = muralhas.map(({ id, p, fechada, largura, cadaTorre, quina }): Muro => ({ id, p: pontosCurtos(p), fechada, largura, cadaTorre, quina, nome: '' }))
+  const muros = muralhas.map(({ id, p, fechada, largura, cadaTorre, quina, tiradas, postas, portoesPostos, naAgua }): Muro => ({
+    id, p: pontosCurtos(p), fechada, largura, cadaTorre, quina, nome: '',
+    ...(tiradas === undefined ? {} : { tiradas }), ...(postas === undefined ? {} : { postas }), ...(portoesPostos === undefined ? {} : { portoes: portoesPostos }), ...(naAgua === undefined ? {} : { paraNaAgua: true }),
+  }))
   const lado = (casasDoMapa: number): number => (casasDoMapa * map.grid) / grade
   const dados: DadosDaCidade = {
     versao: 1, largura: lado(map.width), altura: lado(map.height), semente: cidade?.pronta?.semente ?? 1, proximo,

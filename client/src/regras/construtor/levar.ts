@@ -31,7 +31,7 @@ export function dentroDoBairro(c: Cidade, id: number): DentroDoBairro {
   return {
     ruas: [...ruas.values()].filter((r) => r.da === id || inteiro(r)).map((r) => r.id),
     areas: [...areas.values()].filter(inteiro).map((r) => r.id),
-    muros: [...muros.values()].filter(inteiro).map((r) => r.id),
+    muros: [...muros.values()].filter((r) => r.trancada !== true && inteiro(r)).map((r) => r.id),
     casas: [...casas.values()].filter((r) => (r.mao || r.trancada) && noChao(r)).map((r) => r.id),
     plantas: [...plantas.values()].filter((r) => r.mao && noChao(r)).map((r) => r.id),
   }
