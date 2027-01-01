@@ -14,7 +14,7 @@ import { meioDoLargo, vidaDoParque } from './formatos/parque'
 import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio'
 import { campoDaCena } from './mar/campoDaCena'
 import { portoDaCidade } from './mar/porto'
-import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
+import { BAIRRO, MODELO, medidaDoModelo, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
 import { quemFicaNaPraca } from './pecasDaPraca'
 import { vidaDaPraca } from './praca'
 import { barradoDoQuintal, caixaDaRua, riscar, riscarARua, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
@@ -175,7 +175,7 @@ export function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes:
   /** Atrás de cada casa: o puxado, a mureta que divide os lotes, e horta, galinheiro, varal ou lenha. */
   const fundosDaCasa = (casa: CasaLeve): void => {
     const { x, y, giro } = lugarDaCasa(casa)
-    const [w, d] = MODELOS[casa[MODELO]]
+    const [w, d] = medidaDoModelo(casa[MODELO])
     const q = (k: number): number => sorte(71, Math.round(x * 8), Math.round(y * 8), k)
     const ate = (u: number, v: number): Ponto => [x + u * Math.cos(giro) - v * Math.sin(giro), y + u * Math.sin(giro) + v * Math.cos(giro)]
     let fundo = d / 2 + 0.2

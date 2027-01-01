@@ -7,7 +7,7 @@ import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { ehDaPraca } from './becos'
 import { Blocos, CASA, LIVRE, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, medirLinha, mistura, naMalha, sorte, type Malha, type Ponto } from './contas'
-import { BAIRRO, MODELOS, ehArmazem, X, Y, lugarDaCasa } from './modelos'
+import { BAIRRO, medidaDoModelo, ehArmazem, X, Y, lugarDaCasa } from './modelos'
 import { caixaDaRua, type CenaDaCidade } from './terreno'
 
 /** Acima disto a cidade tem um anexo por casa em vez de quatro: é o que segura 10.000 casas lisas. */
@@ -69,7 +69,7 @@ export function vidaBranca(cena: CenaDaCidade, bairro: BairroDoMapa, estilo: Est
 
   const emVolta = (casa: CasaLeve): void => {
     const { x, y, giro, modelo } = lugarDaCasa(casa)
-    const [w, d] = MODELOS[modelo]
+    const [w, d] = medidaDoModelo(modelo)
     const q = (k: number): number => sorte(152, Math.round(x * 8), Math.round(y * 8), k)
     const ate = (u: number, v: number): Ponto => [x + u * Math.cos(giro) - v * Math.sin(giro), y + u * Math.sin(giro) + v * Math.cos(giro)]
     let postos = 0

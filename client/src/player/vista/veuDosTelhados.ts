@@ -1,6 +1,6 @@
 import { BufferImageSource, Container, Particle, ParticleContainer, Rectangle, Texture } from 'pixi.js'
 import { amostrasNosAneis, boxRings } from '../../lib/nevoa/caixas'
-import { MODELOS, TORRE, contornoVisto, lugarDaVista } from '../../regras/cidade/modelos'
+import { medidaDoModelo, TORRE, contornoVisto, lugarDaVista } from '../../regras/cidade/modelos'
 import { casasDoMapa } from '../../regras/cidade/paredes'
 import { roomHasRoof } from '../../lib/roomOps'
 import type { PortaDeFora } from '../../lib/telhado/portasDeFora'
@@ -81,7 +81,7 @@ const NA_LINHA = 0.6
 
 /** O trecho sem o pedaço que está debaixo das torres que ela conhece: dois véus no mesmo lugar escureceriam em dobro. */
 function formaDoVeu({ c: [x, y, giro, modelo], m }: CasaVista, torres: readonly CasaVista[]): FormaDoVeu {
-  if (m === undefined) return { x, y, w: MODELOS[modelo][0], d: MODELOS[modelo][1], redondo: false }
+  if (m === undefined) return { x, y, w: medidaDoModelo(modelo)[0], d: medidaDoModelo(modelo)[1], redondo: false }
   const [tipo, comprimento, largura] = m
   if (tipo === TORRE) return { x, y, w: comprimento, d: comprimento, redondo: true }
   const [ux, uy] = [Math.cos(giro), Math.sin(giro)]
