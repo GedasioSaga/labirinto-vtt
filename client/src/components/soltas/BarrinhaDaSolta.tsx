@@ -28,7 +28,7 @@ export function BarrinhaDaSolta() {
     useSoltaEscolhida.setState({ andou: null })
   }
   return (
-    <BarrinhaNoMapa rotulo={`${nomeDaPlanta(qual.tipo) ?? 'Planta'} escolhida no mapa`} caixa={caixa} grade={grade} andou={passo} some={andouNaMao !== null && passo === null}>
+    <BarrinhaNoMapa rotulo={`O que fazer com: ${nomeDaPlanta(qual.tipo) ?? 'Planta'}`} caixa={caixa} grade={grade} andou={passo} some={andouNaMao !== null && passo === null}>
       {(onde) => (
         <>
           <Mover

@@ -6,7 +6,7 @@
 import { Graphics } from 'pixi.js'
 import { EMPTY_SELECTION } from '../../lib/selectionModel'
 import type { MapData, RegionPoint } from '../../types/map'
-import { CORPO, carimboDaPlantaEm } from '../../regras/soltas/noMapa'
+import { CORPO, carimboDaPlantaEm, comoCarimbo } from '../../regras/soltas/noMapa'
 import { FERRAMENTAS_DA_SOLTA, andarComASolta, escolherCarimbo, escolherNatural, fantasmaDaSolta, largarSolta, meioDaSolta, soltaNaMao, useSoltaEscolhida } from '../../stores/soltaEscolhida'
 import { useMapStore } from '../../stores/mapStore'
 import { LATAO } from '../bairro/riscos'
@@ -35,7 +35,7 @@ export interface GestoDasSoltas {
   destruir: () => void
 }
 
-export function criarGestoDasSoltas({ naturais, carimbos }: { readonly naturais: Naturais; readonly carimbos: Pick<CarimbosRenderer, 'mostrarPrevia' | 'limparPrevia'> }): GestoDasSoltas {
+export function criarGestoDasSoltas({ naturais, carimbos }: { readonly naturais: Naturais; readonly carimbos: Pick<CarimbosRenderer, 'mostrarPrevia' | 'limparPrevia' | 'aquecer'> }): GestoDasSoltas {
   const contorno = new Graphics()
   contorno.eventMode = 'none'
   let aperto: { readonly de: RegionPoint; readonly direto: boolean; andou: boolean } | null = null
@@ -87,7 +87,10 @@ export function criarGestoDasSoltas({ naturais, carimbos }: { readonly naturais:
     }
     if (s.camera.scale !== antes.camera.scale || s.selection !== antes.selection || s.activeTool !== antes.activeTool || (s.map !== antes.map && s.selection.length === 1)) desenhar()
   })
-  const pararDeOuvirAEscolhida = useSoltaEscolhida.subscribe(desenhar)
+  const pararDeOuvirAEscolhida = useSoltaEscolhida.subscribe((s, antes) => {
+    if (s.natural !== null && s.natural !== antes.natural) carimbos.aquecer(comoCarimbo(s.natural, useMapStore.getState().pisoAtivo, 'solta-na-mao'))
+    desenhar()
+  })
 
   return {
     contorno,
