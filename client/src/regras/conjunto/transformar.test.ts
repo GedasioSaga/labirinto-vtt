@@ -13,7 +13,7 @@ const parede = (id: string, [x1, y1, x2, y2]: readonly [number, number, number, 
 /** Uma sala de 4 x 3 com um móvel, um muro solto ao lado, uma ficha, e longe dali um vaso que ninguém escolheu. */
 const MAPA: MapData = {
   ...createEmptyMap('m', 'm', 40, 40, G),
-  regions: [{ id: 'sala', points: [casa(10, 10), casa(14, 10), casa(14, 13), casa(10, 13)], tag: '', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { name: 'Quarto' } }],
+  regions: [{ id: 'sala', points: [casa(10, 10), casa(14, 10), casa(14, 13), casa(10, 13)], tag: '', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { name: 'Quarto', shape: 'rect' } }],
   walls: [parede('a', [10, 10, 14, 10], 'sala'), parede('b', [14, 10, 14, 13], 'sala'), parede('c', [14, 13, 10, 13], 'sala'), parede('d', [10, 13, 10, 10], 'sala'), parede('muro', [16, 10, 16, 13])],
   props: [criarMovel('cadeira', casa(11, 11), G, 'cadeira'), criarMovel('cadeira', casa(30, 30), G, 'longe')],
   lights: [{ id: 'luz', ...casa(12, 11), radius: 3 * G, color: '#ffffff', intensity: 1 }],

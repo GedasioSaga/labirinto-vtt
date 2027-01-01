@@ -179,6 +179,8 @@ function quemVai(map: MapData, itens: readonly SelectionItem[]): ReadonlyMap<Sel
   return new Map([...vao, ['wall', paredes]])
 }
 
+const presa = (p: object): boolean => 'locked' in p && p.locked === true
+
 /** O conjunto girado e crescido. Nada a fazer: o MESMO mapa. */
 export function comOConjunto(map: MapData, itens: readonly SelectionItem[], gesto: GestoDoConjunto): MapData {
   const conta = contaDo(gesto)
@@ -191,7 +193,7 @@ export function comOConjunto(map: MapData, itens: readonly SelectionItem[], gest
     const ids = vao.get(tipo)
     if (ids === undefined || ids.size === 0) return lista
     const faz: (peca: EntidadePorTipo[K], conta: Conta) => EntidadePorTipo[K] = FAZ[tipo]
-    return lista.map((p) => (!ids.has(p.id) || (!comSala.has(p.id) && !salas.has(p.id) && !canInteract(p)) || (tipo === 'agua' && aguaPresaNoLugar(map, p.id)) ? p : faz(p, conta)))
+    return lista.map((p) => (!ids.has(p.id) || (!comSala.has(p.id) && !salas.has(p.id) && presa(p)) || (tipo === 'agua' && aguaPresaNoLugar(map, p.id)) ? p : faz(p, conta)))
   })
   for (const s of map.stairs) {
     if (vao.get('stair')?.has(s.id) !== true || !canInteract(s)) continue
