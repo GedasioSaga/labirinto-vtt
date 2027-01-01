@@ -84,6 +84,8 @@ export type PropertyGroupId =
   | 'trilhos'
   /** Bairro (P30): as escolhas do PRÓXIMO, ou o bairro e a casa escolhidos (`CartaoDoBairro`). */
   | 'bairro'
+  /** Construtor de cidade: a ficha do que está escolhido, do bairro à casa (`FichaDoConstrutor`). */
+  | 'construtor'
   /** Caverna: o modo da mão, a próxima pincelada, salão ou túnel, e a cara da caverna do andar (`FichaDaCaverna`). */
   | 'caverna'
   | 'poca'
@@ -105,7 +107,7 @@ export const PROPERTY_GROUP_IDS: readonly PropertyGroupId[] = [
   'lightControls', 'lightPreset', 'stairControls', 'stairSize', 'room',
   'layers', 'selection',
   'floorPiece', 'floorStyle', 'playerVisibility', 'concealZone', 'pin', 'pathStyle',
-  'revealBrush', 'penhasco', 'barranco', 'relevo', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'trilhos', 'bairro', 'caverna', 'poca', 'gas', 'zona', 'conjunto', 'paredesAoRedor', 'paredePresa',
+  'revealBrush', 'penhasco', 'barranco', 'relevo', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'trilhos', 'bairro', 'construtor', 'caverna', 'poca', 'gas', 'zona', 'conjunto', 'paredesAoRedor', 'paredePresa',
 ]
 
 /**
@@ -405,6 +407,7 @@ export function relevantPropertyGroups(
   if (activeTool === 'agua') groups.add('agua')
   if (activeTool === 'trilhos') groups.add('trilhos')
   if (activeTool === 'bairro') groups.add('bairro')
+  if (activeTool === 'construtor') groups.add('construtor')
   if (activeTool === 'caverna') groups.add('caverna')
   if (activeTool === 'poca') groups.add('poca')
   if (activeTool === 'gas') groups.add('gas')

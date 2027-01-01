@@ -273,7 +273,8 @@ function slotView(slot: ToolbarSlot, activeTool: DrawingTool, ultima: UltimaDoGr
   return {
     label,
     Icon,
-    pressed: activeTool === tool,
+    // A Cidade pronta é uma página do Construtor: o botão continua aceso com ela na mão.
+    pressed: activeTool === tool || (tool === 'construtor' && activeTool === 'bairro'),
     texto: label,
     atalho: TOOL_SHORTCUTS[tool] || undefined,
     target: tool,

@@ -47,8 +47,9 @@ export const TOOL_LABELS: Partial<Record<DrawingTool, string>> = {
   relevo: 'Relevo',
   abismo: 'Abismo',
   trilhos: 'Trilhos',
-  // 31/12/2026: o botão da barra. O id continua 'bairro' (arquivos abrem igual).
-  bairro: 'Cidade',
+  // 31/12/2026: o botão da barra é o Construtor; as criações de um clique moram nele, em 'Cidade pronta'. O id continua 'bairro'.
+  bairro: 'Cidade pronta',
+  construtor: 'Cidade',
   caverna: 'Caverna',
   texturas: 'Texturas',
   // 16/11/2026 (decisão do mestre, Fase 6): "Ambiente vira Clima" — "Ambiente da cena" é a luz do
@@ -165,6 +166,8 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
     'Desenhar: arraste à mão, ou clique ponto a ponto; a curva sai suave. Comece na ponta de uma linha para continuá-la, ou no meio dela para fazer um desvio. Um clique numa linha a escolhe; ponto a ponto, o clique seguinte nela puxa um ramal. Ponte, Túnel e Apagar trecho: arraste ao longo da linha. Delete apaga a escolhida. Os trilhos não seguram a ficha.',
   bairro:
     'Escolha o tipo de cidade no painel e clique num dos botões: ela nasce pronta no mapa. Para fazer aos poucos, Bairro, Rua e Muralha ficam no alto do painel. Em A cidade, o clique escolhe a casa, a rua ou o bairro, e Delete apaga.',
+  construtor:
+    'Desenhe um bairro no mapa e ele se enche de ruas e casas. Clique nele para mudar: de novo pega o quarteirão, e de novo a casa. Cidade pronta faz uma inteira num clique.',
   caverna:
     'Cavar: arraste na rocha e ela abre na hora; segure Alt para encher, e as teclas [ e ] mudam o pincel. Salão: contorne o tamanho e solte. Túnel: puxe de um lugar a outro. Níveis e Abismo: pinte o chão mais alto, mais fundo ou o buraco, e Alt volta. Ponte: arraste de uma ponta à outra. Clicar ponto a ponto também vale: duplo clique ou Enter termina, Backspace tira o último, Esc desiste. A rocha segura a ficha, a visão e a luz.',
   abismo:
@@ -225,6 +228,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   abismo: 'Contorne o buraco ou cave com o pincel.',
   trilhos: 'Arraste para traçar a linha; clique nela para escolher.',
   bairro: 'Uma cidade pronta num clique, ou bairro a bairro.',
+  construtor: 'Desenhe no mapa, ou clique numa coisa para mudar.',
   caverna: 'Arraste na rocha e ela abre na hora, em qualquer curva.',
   texturas: 'Pinte a textura por cima do mapa.',
   neblina: 'Pinte o efeito do clima por cima do mapa.',
@@ -268,8 +272,8 @@ export interface ToolCluster {
 
 export type ToolClusterId = 'drawing' | 'sala' | 'objeto' | 'desnivel' | 'perigo'
 
-/** A Cidade (`bairro`) só aparece com a chave dela ligada (`lib/features.ts`). */
-const BOTAO_DA_CIDADE: ToolbarSlot[] = FEATURES.bairro ? ['bairro'] : []
+/** A Cidade (`construtor`) só aparece com a chave dela ligada (`lib/features.ts`). */
+const BOTAO_DA_CIDADE: ToolbarSlot[] = FEATURES.bairro ? ['construtor'] : []
 const FERRAMENTA_DA_CAVERNA: DrawingTool[] = FEATURES.caverna ? ['caverna'] : []
 
 export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {

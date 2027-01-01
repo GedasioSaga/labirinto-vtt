@@ -791,6 +791,7 @@ export function cenaTorta(): Record<string, unknown> {
     },
     trilhos: [{ id: 'sem_pontos', pontos: [] }, { ...TRILHO_DA_VILA, nome: 7, bitola: 99, trechos: [{ jeito: 'voar', de: 0, ate: 0.25 }, { jeito: 'ponte', de: 0.5, ate: 99 }] }],
     estacoesVistas: { fatias: [], placas: [{ x: 0, y: 0, ang: 0, nome: 'de fio' }] },
+    nomesVistos: [{ nome: 'de fio', x: 0, y: 0, lado: 1 }],
     estacoes: [{ id: 'estacao_sem_linha', nome: 'Perdida', trilho: 'sem_pontos', pos: 1 }, { ...ESTACAO_DA_VILA, nome: 7, pos: -4, lado: 'direita', esperaS: 900, plataforma: 500, secret: 'sim' }],
     areasVistas: [{ id: 'area-0', cor: '#ffffff', forca: 1, faixas: [[0, 0, 1]] }],
     moveisLembrados: [{ id: 'movel-de-fio', x: 32, y: 32, width: 64, height: 64, src: '', linkedMapPath: null, mobilia: 'bau' }],

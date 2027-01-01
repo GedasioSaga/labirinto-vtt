@@ -1,13 +1,14 @@
 import { Container, Graphics, Text } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import { dentroDoPredio, type PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
+import { lugaresComNome, placaNosPontos } from '../../regras/construtor/nomes'
 import type { MapData } from '../../types/map'
 import { theme } from '../../theme'
 
 /**
  * O NOME DO MONUMENTO NO MAPA (P57), numa plaquinha de pedra clara em cima do prédio principal. No mestre sai do monumento, e o que os
  * jogadores não veem fica esmaecido; na jogadora sai da parte que ela conhece. A letra tem tamanho de tela, e a plaquinha maior que o
- * monumento some: de longe os nomes não se amontoam.
+ * monumento some: de longe os nomes não se amontoam. O bairro, a rua e a praça a que o mestre deu nome usam a mesma plaquinha.
  */
 export interface NomeDoMonumento {
   readonly texto: string
@@ -27,15 +28,22 @@ export interface NomesDosMonumentos {
 }
 
 const [LETRA, RESPIRO, CANTO, ESMAECIDO] = [14, 8, 4, 0.55]
+/** A rua e a praça pequenas, e o pedaço que ela mal viu: o nome aparece como se o lugar tivesse isto, em casas. */
+const MENOR_LUGAR = 10
 const [PEDRA, TINTA] = [0xc9c1ac, 0x1d2026]
 
 export function nomesDaCidade(map: MapData): readonly NomeDoMonumento[] {
   if (map.cidade !== undefined) {
-    const { grade, monumentos = [] } = map.cidade
-    return monumentos.flatMap((m) => (m.nome === undefined ? [] : [{ texto: m.nome, x: m.x * grade, y: m.y * grade, lado: Math.max(m.w, m.d) * grade, esmaecido: m.nomeEscondido === true }]))
+    const { grade, monumentos = [], construtor } = map.cidade
+    const lugares = (construtor === undefined ? [] : lugaresComNome(construtor)).map(({ nome, conhecida, pontos }): NomeDoMonumento => {
+      const { x, y, lado } = placaNosPontos(pontos)
+      return { texto: nome, x: x * grade, y: y * grade, lado: Math.max(lado, MENOR_LUGAR) * grade, esmaecido: !conhecida }
+    })
+    return [...lugares, ...monumentos.flatMap((m) => (m.nome === undefined ? [] : [{ texto: m.nome, x: m.x * grade, y: m.y * grade, lado: Math.max(m.w, m.d) * grade, esmaecido: m.nomeEscondido === true }]))]
   }
   const grade = map.gradeDasCasas ?? map.grid
-  return (map.casasVistas ?? []).flatMap(({ nome, c: [x, y], o }) => (nome === undefined || o === undefined ? [] : [{ texto: nome, x: x * grade, y: y * grade, lado: Math.max(o[0][4], o[0][5]) * grade, esmaecido: false }]))
+  const lugares = (map.nomesVistos ?? []).map(({ nome, x, y, lado }): NomeDoMonumento => ({ texto: nome, x, y, lado: Math.max(lado, MENOR_LUGAR * grade), esmaecido: false }))
+  return [...lugares, ...(map.casasVistas ?? []).flatMap(({ nome, c: [x, y], o }) => (nome === undefined || o === undefined ? [] : [{ texto: nome, x: x * grade, y: y * grade, lado: Math.max(o[0][4], o[0][5]) * grade, esmaecido: false }]))]
 }
 
 function plaquinha({ texto, x, y, esmaecido }: NomeDoMonumento): { readonly no: Container; readonly largura: number } {

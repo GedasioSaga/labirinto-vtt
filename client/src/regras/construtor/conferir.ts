@@ -53,16 +53,16 @@ const pessoa = ficha({ nome: talvez(texto), ela: talvez(booleano), oficio: talve
 const pessoas = ficha({ quantos: talvez(entre(0, 1000)), mudou: talvez(registro(chave, pessoa, MAIS_PESSOAS)) })
 
 const CAMPOS: Readonly<Record<Tabela, Readonly<Record<string, Confere>>>> = {
-  ruas: { id: inteiro(1), p: pontos(2), tipo: chave, largura, chao: opcaoDe(CHAOS), reta: talvez(booleano), travessia: opcaoDe(PONTES), faixas: ficha({ e: faixas, d: faixas }), da: talvez(inteiro(0)), grande: talvez(booleano), semLotes: talvez(booleano), nome: talvez(texto) } satisfies Campos<Rua>,
+  ruas: { id: inteiro(1), p: pontos(2), tipo: chave, largura, chao: opcaoDe(CHAOS), reta: talvez(booleano), travessia: opcaoDe(PONTES), faixas: ficha({ e: faixas, d: faixas }), da: talvez(inteiro(0)), grande: talvez(booleano), semLotes: talvez(booleano), nome: talvez(texto), conhecida: talvez(booleano) } satisfies Campos<Rua>,
   zonas: {
     id: inteiro(1), tipo: tipoDeZona, nome: texto, estilo: umDe(Object.keys(ESTILOS)), cores: chave, andares: ouNulo(par(entre(0, MAIOR_ALTURA))), tamanho: regua, aperto: regua, quintal: regua, semente: numero, gente: ouNulo(genteDaZona),
-    verde: talvez(regua), torto: talvez(regua), p: talvez(pontos(3)), curva: talvez(booleano), tracado: talvez(umDe(TRACADOS.map(([id]) => id))), ordem: talvez(numero),
+    verde: talvez(regua), torto: talvez(regua), p: talvez(pontos(3)), curva: talvez(booleano), tracado: talvez(umDe(TRACADOS.map(([id]) => id))), ordem: talvez(numero), conhecida: talvez(booleano),
   } satisfies Campos<Zona>,
   casas: {
     id: inteiro(1), rua: inteiro(0), lado: umDe(LADOS), t: numero, x: lugar, y: lugar, giro: numero, w: entre(0.5, MAIOR_LADO), d: entre(0.5, MAIOR_LADO), q: entre(0, MAIOR_LADO), zona: inteiro(0), uso: tipoDeZona, semente: numero, mao: booleano, trancada: booleano, aberta: booleano,
     verde: talvez(regua), andares: entre(0, MAIOR_ALTURA), telhado, loja: talvez(chave), nome: talvez(texto), pessoas: talvez(pessoas), solta: talvez(booleano), caminho: talvez(ouNulo(pontos(2))), semRua: talvez(booleano),
   } satisfies Campos<Casa>,
-  areas: { id: inteiro(1), tipo: umDe(['praca', 'plantacao']), p: pontos(3), semente: numero, meio: talvez(chave), barracas: talvez(booleano), arvores: talvez(booleano), lavoura: talvez(chave), giro: talvez(numero), cerca: talvez(booleano), nome: talvez(texto) } satisfies Campos<Area>,
+  areas: { id: inteiro(1), tipo: umDe(['praca', 'plantacao']), p: pontos(3), semente: numero, meio: talvez(chave), barracas: talvez(booleano), arvores: talvez(booleano), lavoura: talvez(chave), giro: talvez(numero), cerca: talvez(booleano), nome: talvez(texto), conhecida: talvez(booleano) } satisfies Campos<Area>,
   aguas: { id: inteiro(1), qual: umDe(['mar', 'rio', 'lago', 'terra']), faz: umDe(['agua', 'terra']), p: pontos(2), raio: talvez(entre(0, MAIOR_LUGAR)), folga: talvez(numero), beira: umDe(['praia', 'falesia', 'cais']), ordem: numero, nome: talvez(texto) } satisfies Campos<AguaDaCidade>,
   obras: { id: inteiro(1), feitio: umDe(Object.keys(OBRAS)), p: pontos(2), largura, chao: opcaoDe(CHAOS), reta: booleano, nome: talvez(texto) } satisfies Campos<Obra>,
   muros: { id: inteiro(1), p: pontos(2), fechada: booleano, largura, cadaTorre: entre(0, MAIOR_LUGAR), quina: entre(0, 360), nome: texto } satisfies Campos<Muro>,

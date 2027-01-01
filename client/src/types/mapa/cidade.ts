@@ -57,6 +57,14 @@ export interface PracaDoBairro {
   readonly pecas?: readonly PecaDaPraca[]
 }
 
+/** SÓ NO RECORTE DO JOGADOR: o nome de um bairro, rua ou praça que ele conhece, em px do mapa. `lado` = quanto do lugar ele conhece. */
+export interface NomeVisto {
+  readonly nome: string
+  readonly x: number
+  readonly y: number
+  readonly lado: number
+}
+
 /** De que zona da População saem os moradores, e quantos por casa. Só do mestre. */
 export interface QuemMoraNoBairro {
   readonly zona: string
