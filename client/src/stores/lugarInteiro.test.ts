@@ -35,6 +35,7 @@ describe('o lugar inteiro na mão', () => {
     store().trancarInteiro(ref, true)
     const trancado = noDisco()
     expect(store().levarInteiro(ref, PASSO, false)).toBe('trancado')
+    expect([store().tirarLugar(ref.id), store().refazerLugar(ref.id, { tamanho: 'grande' })], 'nem tirar nem refazer').toEqual(['trancado', null])
     expect(noDisco(), 'trancado não sai do lugar').toBe(trancado)
     store().trancarInteiro(ref, false)
     const pecas = [store().map.props.length, store().map.floor.length, store().map.walls.length]

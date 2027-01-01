@@ -36,7 +36,7 @@ const ENTRADAS: readonly { readonly id: EntradaDaMega; readonly nome: string }[]
 /** Na cidade que anda, o giro é para onde ela anda: a frente do veículo e a do convés. */
 const FRENTES: readonly { readonly id: EntradaDaMega; readonly nome: string }[] = [{ id: 0, nome: 'À direita' }, { id: 1, nome: 'Embaixo' }, { id: 2, nome: 'À esquerda' }, { id: 3, nome: 'Em cima' }]
 const DONOS: readonly { readonly id: DonoDoCanhaoDaMega; readonly nome: string }[] = [{ id: 'grupo', nome: 'Do grupo' }, { id: 'inimigo', nome: 'Inimigo' }, { id: 'enfeite', nome: 'Só enfeite' }]
-const PRESA = 'Uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
+const PRESA = 'Ela está trancada, ou uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 const PASSO_DA_GENTE = 2
 const porCento = (n: number): string => `${Math.round(n * 100)}%`
 

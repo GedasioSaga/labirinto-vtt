@@ -10,6 +10,7 @@ import { semAMega } from '../../regras/megaestruturas/tirar'
 import type { EscolhasDaMega, MegaNoMapa, MudancaNaMega } from '../../types/mapa/megaestruturas'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
+import { seguraOTrancado } from './lugarTrancado'
 
 const CAMADAS_DA_MEGA = ['paredes', 'salas', 'objetos'] as const // as const: os ids das camadas são os do tipo delas
 
@@ -63,7 +64,7 @@ export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPe
       acabarAsLevas()
       const mega = achar(id)
       if (mega === undefined) return 'sumiu'
-      if (barrado()) return 'presa'
+      if (barrado() || seguraOTrancado(get().map, { qual: 'mega', id })) return 'presa'
       const posta = comAMegaRefeita(get().map, mega, escolhas, planta, novoId, nome?.slice(0, TETO_DO_NOME_DA_MEGA))
       if (posta === null) return 'semEspaco'
       const feito = comASaidaNaRua(posta.map, mega, posta.mega)
@@ -76,7 +77,7 @@ export function criarFatiaDasMegas({ get, withHistory, terrenoBarrado, barradoPe
     },
     tirarMega: (id) => {
       const mega = achar(id)
-      if (mega === undefined || barrado()) return false
+      if (mega === undefined || barrado() || seguraOTrancado(get().map, { qual: 'mega', id })) return false
       withHistory((map) => semAMega(map, mega))
       return true
     },

@@ -37,7 +37,7 @@ const HORAS: readonly { readonly id: HoraDaBase; readonly nome: string }[] = [{ 
 const ENTRADAS: readonly { readonly id: EntradaDaBase; readonly nome: string }[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À esquerda' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À direita' }]
 const EMBLEMAS: readonly { readonly id: EmblemaDaBase; readonly nome: string }[] = [{ id: 'nosso', nome: 'O nosso' }, { id: 'imagem', nome: 'Imagem sua' }, { id: 'nenhum', nome: 'Nenhum' }]
 const DONOS: readonly { readonly id: DonoDoCanhao; readonly nome: string }[] = [{ id: 'grupo', nome: 'Do grupo' }, { id: 'inimigo', nome: 'Inimigo' }, { id: 'enfeite', nome: 'Só enfeite' }]
-const PRESA = 'Uma das camadas da base está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
+const PRESA = 'A base está trancada, ou uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 const PASSO_DA_GUARNICAO = 2
 
 /** O recado de um gesto. A base que entrou é mostrada. */

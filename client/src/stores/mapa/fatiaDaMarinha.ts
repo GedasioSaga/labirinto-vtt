@@ -9,6 +9,7 @@ import { semABase } from '../../regras/marinha/tirar'
 import type { BaseNoMapa, EscolhasDaBase } from '../../types/mapa/marinha'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
+import { seguraOTrancado } from './lugarTrancado'
 
 const CAMADAS_DA_BASE = ['paredes', 'salas', 'objetos'] as const // as const: os ids das camadas são os do tipo delas
 
@@ -16,7 +17,7 @@ export interface BaseFeita {
   readonly base: BaseNoMapa
   readonly avisos: readonly string[]
 }
-/** `presa` = o cadeado de uma camada segurou. */
+/** `presa` = o cadeado de uma camada, ou o dela inteira, segurou. */
 export type RecusaDaBase = 'semEspaco' | 'presa' | 'sumiu'
 
 export interface AcoesDaMarinha {
@@ -48,7 +49,7 @@ export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoP
       acabarAsLevas()
       const base = achar(id)
       if (base === undefined) return 'sumiu'
-      if (barrado()) return 'presa'
+      if (barrado() || seguraOTrancado(get().map, { qual: 'base', id })) return 'presa'
       const posta = comABaseRefeita(get().map, base, escolhas, planta, novoId, nome?.slice(0, TETO_DO_NOME_DA_BASE))
       if (posta === null) return 'semEspaco'
       withHistory(() => posta.map, undefined, 'cadaUmNoSeu', emPedacos)
@@ -60,7 +61,7 @@ export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoP
     },
     tirarBase: (id) => {
       const base = achar(id)
-      if (base === undefined || barrado()) return false
+      if (base === undefined || barrado() || seguraOTrancado(get().map, { qual: 'base', id })) return false
       withHistory((map) => semABase(map, base))
       return true
     },

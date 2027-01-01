@@ -13,13 +13,13 @@ import { useFerramentaDosLugares } from '../ferramentaDosLugares'
 import { useLivroDoMestreStore } from '../livroDoMestreStore'
 import { useLugarInteiro } from '../lugarInteiroStore'
 import { contarEGravar } from '../mapa/levasNaTela'
+import { TRANCADO } from '../mapa/lugarTrancado'
 import { useMapStore } from '../mapStore'
 import { contaNaMao, useSombraDoLugar, type LugarNaMao } from '../sombraDoLugarStore'
 import { useToastStore } from '../toastStore'
 import { COM_GENTE } from './fazerOLugar'
 
 const CRESCEU = ' O mapa cresceu para caber.'
-const TRANCADO = (nome: string): string => `“${nome}” está trancado. Destranque na barrinha dele para mudar de lugar.`
 function recado(texto: string): void {
   useToastStore.getState().push('info', texto, undefined, { chave: 'lugar-inteiro' })
 }
@@ -138,7 +138,7 @@ export function tirarOInteiro(ref: RefDoInteiro): void {
   const inteiro = acharInteiro(map, ref)
   if (inteiro === null) return
   const saiu = `${inteiro.nome} saiu do mapa. Ctrl+Z traz de volta.`
-  if (inteiro.qual === 'lugar') return recado({ saiu, cadeado: oQuePrende(inteiro.registro.tipo), comGente: COM_GENTE }[tirarLugar(ref.id)])
+  if (inteiro.qual === 'lugar') return recado({ saiu, cadeado: oQuePrende(inteiro.registro.tipo), trancado: TRANCADO(inteiro.nome), comGente: COM_GENTE }[tirarLugar(ref.id)])
   // A camada presa já tem o aviso dela.
   if (inteiro.qual === 'base' ? tirarBase(ref.id) : tirarMega(ref.id)) recado(saiu)
 }

@@ -5,6 +5,7 @@ import { trensNele } from '../../regras/lugares/tirar'
 import { lugaresDeDentro, nomeEscrito } from '../../regras/lugares/vivos'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
 import { COM_GENTE, refazerOLugar, trocarOLugar } from '../../stores/lugares/fazerOLugar'
+import { TRANCADO } from '../../stores/mapa/lugarTrancado'
 import { pegarParaLevar } from '../../stores/lugares/inteiroNaMao'
 import { irAte } from '../../stores/lugares/naTela'
 import { useMapStore } from '../../stores/mapStore'
@@ -101,7 +102,7 @@ export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
     const { map } = useMapStore.getState()
     const trens = trensNele(map, lugar).doMestre.length
     const comQuem = [...lugaresDeDentro(map, lugar).map((l) => nomeDele(nomeEscrito(map, l), l)), ...(trens === 0 ? [] : [trens === 1 ? 'o trem que você pôs na linha dele' : `os ${trens} trens que você pôs nas linhas dele`])]
-    dizer({ saiu: `${nome} saiu do mapa${comQuem.length === 0 ? '' : `, com ${emLista.format(comQuem)}`}. Ctrl+Z traz de volta.`, cadeado: oQuePrende(lugar.tipo), comGente: COM_GENTE }[tirarLugar(lugar.id)])
+    dizer({ saiu: `${nome} saiu do mapa${comQuem.length === 0 ? '' : `, com ${emLista.format(comQuem)}`}. Ctrl+Z traz de volta.`, cadeado: oQuePrende(lugar.tipo), trancado: TRANCADO(nome), comGente: COM_GENTE }[tirarLugar(lugar.id)])
   }
   return (
     <li ref={item} className="lb-lugares__item" data-escolhido={aberto || undefined} aria-current={aberto || undefined}>

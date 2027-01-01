@@ -16,6 +16,7 @@ import { ehCena, temEstado, type EscolhasDoLugar, type LugarNoMapa, type TipoDeL
 import { criarContaAdiantada } from './contaAdiantada'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
+import { seguraOTrancado } from './lugarTrancado'
 import { seguraPorGenteNoTrem } from './genteNoTrem'
 
 export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBarrada, barradoPelaCamada, proximaLeva, acabarAsLevas }: ContextoDaStore) {
@@ -75,7 +76,7 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
     refazerLugar: (id, muda, zona, emPedacos) => {
       acabarAsLevas()
       const lugar = achar(id)
-      if (barrado(lugar?.tipo)) return null
+      if (barrado(lugar?.tipo) || seguraOTrancado(get().map, { qual: 'lugar', id })) return null
       // O trem dele nasce outro: quem está dentro ficaria sem saída. O do mestre continua na linha.
       if (lugar !== undefined && seguraPorGenteNoTrem(trensNele(get().map, lugar).dele)) return 'comGente'
       const posto = refeitoAntes.usar(get().map, [id, muda, zona], () => deNovo(id, muda, zona))
@@ -86,6 +87,7 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
     tirarLugar: (id) => {
       const lugar = achar(id)
       if (lugar === undefined || barrado(lugar.tipo)) return 'cadeado'
+      if (seguraOTrancado(get().map, { qual: 'lugar', id })) return 'trancado'
       const { dele, doMestre } = trensNele(get().map, lugar)
       if (seguraPorGenteNoTrem([...dele, ...doMestre])) return 'comGente'
       withHistory((map) => (ehUmaCena(lugar) ? semACena(map, lugar) : tirados(map, [lugar])))
@@ -149,7 +151,7 @@ export interface AcoesDosLugares {
   proximaLeva: () => boolean
   /** Põe de uma vez as levas que faltam. */
   acabarAsLevas: () => void
-  /** `cadeado` = uma camada presa segurou. */
-  tirarLugar: (id: string) => 'saiu' | 'cadeado' | 'comGente'
+  /** `cadeado` = uma camada presa segurou; `trancado` = o cadeado do lugar inteiro. */
+  tirarLugar: (id: string) => 'saiu' | 'cadeado' | 'trancado' | 'comGente'
   renomearLugar: (id: string, nome: string) => void
 }
