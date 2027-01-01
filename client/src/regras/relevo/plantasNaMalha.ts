@@ -69,7 +69,7 @@ export function plantasDoPiso(M: MalhaDoRelevo, { formas, plantasDaMao }: Pick<A
 }
 
 /** Até onde a régua da forma vale fora dela, em células: a pedra mais larga e o mato que nasce no pé dela. */
-const EM_VOLTA = 17
+export const EM_VOLTA = 17
 const DISCO: (readonly [i: number, j: number])[] = []
 for (let j = -EM_VOLTA; j <= EM_VOLTA; j += 1) for (let i = -EM_VOLTA; i <= EM_VOLTA; i += 1) if (i * i + j * j <= EM_VOLTA * EM_VOLTA) DISCO.push([i, j])
 DISCO.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1])

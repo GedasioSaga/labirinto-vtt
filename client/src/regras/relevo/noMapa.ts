@@ -19,6 +19,7 @@ import { casasDoMapa } from '../cidade/paredes'
 import { veiculoNoArDe } from '../veiculo/noAr'
 import { desceComoEsta } from './agua'
 import { cabeDePe, lugarPerto } from './altura'
+import { aguaTrancada, comAsTrancadasNoLugar } from './aguaTrancada'
 import { celula, gravarMancha, lerMancha } from './celulas'
 import { chaoNoPonto, relevoDoAndar } from './dePe'
 import { dizerQuemPerdeuOApoio, LAGO_SEM_CHAO, MENOR_LAGO, semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo, type QuePassagem } from './gestos'
@@ -26,6 +27,7 @@ import { cadaUma, malhaDoPiso, soMudaramAsPlantas, type MalhaDoRelevo } from './
 import { CARA_PADRAO, dizerAltura } from './medidas'
 import { plantasDaCara } from './plantas'
 import { pisoDaPonte } from './passagens'
+import { RECADO_DO_CADEADO } from './partesDoVulcao'
 import { temAlgo } from './temAlgo'
 
 export const alturasDoAndar = (map: Pick<MapData, 'alturas'>, piso: number): AlturasDoPiso | undefined => map.alturas?.find((a) => pisoDe(a) === piso)
@@ -447,20 +449,35 @@ export function comORelevoAcertado(map: MapData, piso: number): MapData {
 
 const SOBEM: readonly (keyof MapData)[] = ['regions', 'walls', 'cidade', 'floor', 'width', 'height', 'grid']
 
+/** O passo que só mexeu na água não leva nem apaga a de uma forma trancada. O gesto do relevo e o mapa que mudou de tamanho têm a conta deles. */
+function semMexerNasTrancadas(antes: MapData, depois: MapData): MapData {
+  if (antes.aguas === depois.aguas || antes.alturas !== depois.alturas || (['grid', 'width', 'height'] as const).some((k) => antes[k] !== depois[k])) return depois // `as const`: são campos do mapa
+  const aguas = comAsTrancadasNoLugar(antes, depois)
+  return aguas === depois.aguas ? depois : comAguas(depois, aguas ?? [])
+}
+
 /** O passo que mexeu em sala, parede, casa, água ou no tamanho do mapa refaz o que sobe inteiro e a garganta, em todo andar com relevo. */
-export function comORelevoSeguido(antes: MapData, depois: MapData): MapData {
-  if (depois.alturas === undefined) return depois
+export function comORelevoSeguido(antes: MapData, pedido: MapData): MapData {
+  if (pedido.alturas === undefined) return pedido
+  const depois = semMexerNasTrancadas(antes, pedido)
   const comAgua = antes.aguas === depois.aguas && antes.grid === depois.grid ? depois : comAsFormasDaAgua(antes, depois)
   if (comAgua.alturas === undefined || SOBEM.every((k) => antes[k] === depois[k])) return comAgua
   return comAgua.alturas.reduce((map, a) => comORelevoAcertado(map, pisoDe(a)), comAgua)
 }
 
+/** O passo levou ou apagou a água de uma forma trancada, e ela voltou? */
+function aguaTrancadaVoltou(pedido: Pick<MapData, 'aguas'>, feito: Pick<MapData, 'alturas' | 'aguas'>): boolean {
+  if (pedido.aguas === feito.aguas) return false
+  const pedida = new Map((pedido.aguas ?? []).map((a) => [a.id, a.pontos]))
+  return (feito.aguas ?? []).some((a) => pedida.get(a.id) !== a.pontos && aguaTrancada(feito, a.id))
+}
+
 /**
  * O recado do que saiu do relevo num passo que não é dele (a Sala, a parede, a água redesenhada, o tamanho do mapa): a escada e a ponte
- * sem apoio, e o lago sem chão. `pedido`: o mapa como o passo o deixou. `null` = nada saiu.
+ * sem apoio, o lago sem chão, e a água que o cadeado segurou. `pedido`: o mapa como o passo o deixou. `null` = nada saiu.
  */
 export function avisoDoQueSaiuDoRelevo(pedido: Pick<MapData, 'alturas' | 'aguas'>, feito: Pick<MapData, 'alturas' | 'aguas'>): string | null {
-  if (pedido.alturas === feito.alturas) return null
+  if (pedido.alturas === feito.alturas) return aguaTrancadaVoltou(pedido, feito) ? RECADO_DO_CADEADO : null
   const semApoio = new Map<QuePassagem, number>()
   let lagos = 0
   const havia = new Set((pedido.aguas ?? []).map((a) => a.id))

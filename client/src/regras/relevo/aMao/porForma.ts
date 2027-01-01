@@ -9,6 +9,7 @@ import { malhaDoPiso } from '../malha'
 import { PENHASCO_PADRAO, RAIO_DA_MONTANHA } from '../medidas'
 import { alturasDosAndares, paraDentro, recuoDoAndar } from '../montanha'
 import { MENOR_FORMA } from './contorno'
+import { areaCabe, contornoCabe, GRANDE_DEMAIS } from './tetos'
 
 const PEQUENA = 'Ficou pequeno demais: puxe uma área maior.'
 /** Menos que isto de chão, em células, e o andar de cima seria só uma ponta de pedra. */
@@ -35,9 +36,12 @@ function andaresNaArea(pe: CelulasNaCaixa, alturas: readonly number[], beira: Pa
 
 /** A área vira o pé, e os andares sobem recuando dela. */
 export function porMontanhaNaArea(cena: CenaDoRelevo, area: AreaDoTraco, escolhas: Omit<EscolhasDaMontanha, 'x' | 'y' | 'raio' | 'semente'>, semente: number): FeitoNoRelevo {
+  if (!areaCabe(area)) return nada(cena, GRANDE_DEMAIS)
   const pe = celulasDaArea(area)
-  const caixa = caixaDasVoltas(voltasExatas(pe))
+  const contorno = voltasExatas(pe)
+  const caixa = caixaDasVoltas(contorno)
   if (caixa === null || quantasCelulas(pe) < MENOR_TOPO) return nada(cena, PEQUENA)
+  if (!contornoCabe(contorno)) return nada(cena, GRANDE_DEMAIS)
   const [x0, y0, x1, y1] = caixa
   const pedida = montanhaDe({ ...escolhas, x: (x0 + x1) / 2, y: (y0 + y1) / 2, raio: Math.min(RAIO_DA_MONTANHA[1], Math.max(x1 - x0, y1 - y0) / 2), semente })
   const alturas = alturasDosAndares(pedida)
@@ -68,13 +72,17 @@ function linhaDaBase({ piso, medida }: CenaDoRelevo, { i0, j0, L, A, dentro }: C
 
 /** A área inteira fica alta, a pique em toda a volta. */
 export function porPenhascoNaArea(cena: CenaDoRelevo, area: AreaDoTraco, escolhas: Omit<EscolhasDoPenhasco, 'lado' | 'area'>): FeitoNoRelevo {
+  if (!areaCabe(area)) return nada(cena, GRANDE_DEMAIS)
   const celulas = celulasDaArea(area)
   if (quantasCelulas(celulas) < MENOR_FORMA) return nada(cena, PEQUENA)
-  return juntar(cena, { tipo: 'penhasco', ...PENHASCO_PADRAO, ...escolhas, linha: linhaDaBase(cena, celulas), lado: 1, area: voltasExatas(celulas) })
+  const contorno = voltasExatas(celulas)
+  if (!contornoCabe(contorno)) return nada(cena, GRANDE_DEMAIS)
+  return juntar(cena, { tipo: 'penhasco', ...PENHASCO_PADRAO, ...escolhas, linha: linhaDaBase(cena, celulas), lado: 1, area: contorno })
 }
 
 /** A água fica no andar mais comum da área: não sobe parede nem cai na beira. */
 export function porLagoNaArea(cena: CenaDoRelevo, area: AreaDoTraco, agua: AguaDoGesto): FeitoNoRelevo {
+  if (!areaCabe(area)) return nada(cena, GRANDE_DEMAIS)
   const M = malhaDoPiso(cena.piso, cena.medida)
   const porAltura = new Map<number, number[]>()
   cadaCelulaDaArea(cena.medida, area, (q) => {

@@ -74,6 +74,10 @@ export function tirarPlantas(antes: PlantasDaMao | undefined, onde: Quadrados, q
   })
 }
 
+/** Sem as que o pincel pôs nestes quadrados. O que nasce sozinho ali não muda: disso cuidam as réguas da forma. */
+export const tirarPostas = (antes: PlantasDaMao | undefined, onde: Quadrados): PlantasDaMao | undefined =>
+  trocarAsManchas(antes, (faz, _planta, tem) => (faz === 'tira' ? tem : new Set([...tem].filter((q) => !onde.has(q)))))
+
 /** Dos quadrados debaixo do pincel, os que ganham planta. `cabe` = nada a impede de nascer ali. */
 export const ondePlantar = (onde: Quadrados, tamanho: number, cabe: (i: number, j: number) => boolean): number[] =>
   [...onde].filter((q) => cabe(colunaDe(q), linhaDe(q)) && (tamanho <= PINCEL_CERTO || sorteDoEnfeite(colunaDe(q), linhaDe(q), 8) <= NO_PINCEL_GRANDE))

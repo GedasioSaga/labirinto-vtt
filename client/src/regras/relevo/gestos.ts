@@ -14,7 +14,7 @@ import { celula, colunaDe, gravarMancha, lerMancha, linhaDe, temCelula } from '.
 import { cadaUma, celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { dizerAltura, FUNDO, MONTANHA_PADRAO, numeroDoMaterial, PENHASCO_PADRAO, PONTES, RAIO_DA_MONTANHA, TETO } from './medidas'
 import { alturasDosAndares, comOSorteioNovo, degrausDaMontanha, degrausDoPenhasco } from './montanha'
-import { aguasDoVulcao, estaTrancada, partesNoAndar, RECADO_DO_CADEADO, vulcaoDaParte } from './partesDoVulcao'
+import { aguasDoVulcao, estaTrancada, oQueSegura, partesNoAndar, RECADO_DO_CADEADO, vulcaoDaParte } from './partesDoVulcao'
 import { encaixarPonte, lancesNaLinha, pisoDaPonte, type AndarSemEscada, type Lance, type LancesDaLinha, type RecusaDaPassagem, type RecusaDaPonte } from './passagens'
 
 export interface CenaDoRelevo {
@@ -260,7 +260,8 @@ function semAParte(formas: readonly FormaDoRelevo[], dono: MontanhaDoRelevo | un
 /** O rio e o lago levam a água deles; o vulcão, tudo o que nasceu com ele. */
 export function apagarForma(cena: CenaDoRelevo, id: string): FeitoNoRelevo {
   const { piso } = cena
-  if (estaTrancada(piso, id)) return nada(cena, RECADO_DO_CADEADO)
+  const preso = oQueSegura(piso, id)
+  if (preso !== null) return nada(cena, preso)
   const f = piso.formas.find((v) => v.id === id)
   if (f?.tipo === 'montanha' && f.vulcao !== undefined) {
     const saem = new Set<FormaDoRelevo>([f, ...partesNoAndar(piso, f)])
@@ -297,7 +298,8 @@ export const preverRio = ({ piso, medida }: CenaDoRelevo, linha: readonly Ponto[
 export const prenderRio = (cena: CenaDoRelevo, agua: string, linha: readonly Ponto[], largura: number): FeitoNoRelevo => comQuedasContadas(cena, juntar(cena, { tipo: 'rio', agua, linha: [...linha], largura }))
 
 /** O rio deixa de cortar o relevo: a garganta fecha, e a água segue no mapa como era antes do relevo. */
-export const soltarForma = ({ piso }: CenaDoRelevo, id: string): FeitoNoRelevo => ({ piso: { ...piso, formas: piso.formas.filter((f) => f.id !== id) }, id: null, avisos: [] })
+export const soltarForma = (cena: CenaDoRelevo, id: string): FeitoNoRelevo =>
+  estaTrancada(cena.piso, id) ? nada(cena, RECADO_DO_CADEADO) : { piso: { ...cena.piso, formas: cena.piso.formas.filter((f) => f.id !== id) }, id: null, avisos: [] }
 
 export const chaoSeco = (M: MalhaDoRelevo, q: number): boolean => M.face[q] === 0 && M.pass[q] === 0 && M.sob[q] === 0 && M.agua[q] === 0
 
@@ -326,8 +328,11 @@ function molhadaNoPonto(formas: readonly FormaDoRelevo[], c: number, x: number, 
   return null
 }
 
-/** A forma num ponto (em quadrados), da mais solta à mais presa: ponte, passagem, água, montanha ou penhasco, pincelada, pintura. */
-export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: number): FormaDoRelevo | null {
+/**
+ * A forma num ponto (em quadrados), da mais solta à mais presa: ponte, passagem, água, montanha ou penhasco, pincelada, pintura. `vale`: das que
+ * erguem ou pintam o chão, quais ele quer achar; a que não vale deixa ver a de baixo.
+ */
+export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: number, vale: (f: FormaDoRelevo) => boolean = () => true): FormaDoRelevo | null {
   const M: MalhaDoRelevo = malhaDoPiso(piso, medida)
   const q = celulaEm(M, x, y)
   if (q < 0) return null
@@ -344,6 +349,7 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
   const [i, j] = [onde % M.L, Math.floor(onde / M.L)]
   for (let k = piso.formas.length - 1; k >= 0; k -= 1) {
     const f = piso.formas[k]
+    if (!vale(f)) continue
     if (f.tipo === 'pincel' && temCelula(f.celulas, celula(i, j))) return f
     if (f.tipo !== 'montanha' && f.tipo !== 'penhasco') continue
     const d = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
@@ -351,7 +357,7 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
     if (a >= 0 && b >= 0 && a < d.L && b < d.A && d.degrau[b * d.L + a] !== 0) return f
   }
   // A pintura fica por último: é o chão de todo o resto.
-  const pinturas = piso.formas.filter((f) => f.tipo === 'tinta' && temCelula(f.celulas, celula(q % M.L, Math.floor(q / M.L))))
+  const pinturas = piso.formas.filter((f) => f.tipo === 'tinta' && vale(f) && temCelula(f.celulas, celula(q % M.L, Math.floor(q / M.L))))
   return pinturas.at(-1) ?? null
 }
 

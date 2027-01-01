@@ -14,7 +14,7 @@ import { PLANTAS } from '../plantasNaMalha'
 import { porVulcao, VULCAO_NOVO } from '../vulcao'
 import { mover } from './editar'
 import { quadradosDoPincel } from './plantas'
-import { carimbosNoPincel, limparEmVolta, ondeCabePlanta, passarPlantas } from './plantasNoMapa'
+import { carimbosNoPincel, limparEmVolta, ondeCabePlanta, passarPlantas, temOQueTirar } from './plantasNoMapa'
 
 const G = 64
 const [MONTANHA, VIZINHA]: readonly [Ponto, Ponto] = [[26, 30], [80, 30]]
@@ -72,6 +72,15 @@ it('a forma sem plantas limpa só o que é dela; a árvore tirada não volta no 
   const nova = plantasDe(cenaDe(plantada)).filter(perto([54.5, 60.5], 1))
   expect(nova.map((e) => plantaDaPeca(e.nome))).toEqual(['arvores'])
   expect(caixaDoRelevo(cenaDe(plantada))?.[3]).toBeGreaterThan(caixaDoRelevo(antes)?.[3] ?? 0)
+
+  // O que o pincel pôs nela e no chão em volta também sai com "Tirar tudo em volta"; a da vizinha e a de longe ficam.
+  const plantar = (map: MapData, onde: readonly Ponto[]): MapData => passarPlantas(map, 0, { quadrados: new Set(onde.map(([x, y]) => celula(x, y))), quais: ['mato'], tira: false, tamanho: 1, carimbos: new Set() }, () => true).map
+  const postas: readonly Ponto[] = [[26, 30], [26, 48], [80, 30], [54, 60]]
+  const comPostas = plantar(limpa, postas)
+  expect([temOQueTirar(limpa, 0, '1'), temOQueTirar(comPostas, 0, '1')]).toEqual([false, true])
+  const limpaDeNovo = limparEmVolta(comPostas, 0, '1').map
+  expect(limpaDeNovo.alturas?.[0].plantasDaMao).toEqual(plantar(comDuas, postas.slice(2)).alturas?.[0].plantasDaMao)
+  expect(temOQueTirar(limpaDeNovo, 0, '1')).toBe(false)
 
   // Do jeito que vai ao pintor: só os blocos que mudaram, também quando a lista de plantas aparece e some.
   let naMao = comOsPedacos(null, empacotar(antes, oQueMudou({ ...antes, H: new Int8Array(antes.H.length) }, antes)?.blocos ?? []))

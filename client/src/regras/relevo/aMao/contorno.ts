@@ -4,11 +4,12 @@
  */
 import type { AndarDaMao, FormaDoRelevo, ManchaDeCelulas, MontanhaDoRelevo } from '../../../types/mapa/relevo'
 import type { MedidaDaMalha } from '../../caverna/malha'
-import { curto, type Caixa, type Ponto } from '../../cidade/contas'
+import { curto, entre, type Caixa, type Ponto } from '../../cidade/contas'
 import { caixaDasVoltas, encherVoltas, mapearVoltas, quantasCelulas, voltasExatas, type CelulasNaCaixa, type Volta } from '../../formaDoTraco/voltas'
 import { fioDoRio } from '../agua'
 import { celula, colunaDe, gravarMancha, lerMancha, linhaDe } from '../celulas'
 import { MENOR_LAGO } from '../gestos'
+import { RAIO_DA_MONTANHA } from '../medidas'
 import { degrausDaMontanha, degrausDoPenhasco, emContorno } from '../montanha'
 
 /** O que da forma está na mão: um andar da montanha (0 = o pé), a boca do vulcão, ou `null` = a forma inteira. */
@@ -156,6 +157,12 @@ export function deslocada(f: FormaDoRelevo, dx: number, dy: number, medida: Medi
   return { ...lago, celulas }
 }
 
+/** Quantas vezes o lado médio fica maior depois de `leva`: girar não muda, e esticar só para um lado conta metade. */
+function quantoCresce(leva: (p: Ponto) => Ponto): number {
+  const [[ox, oy], [ax, ay], [bx, by]] = [leva([0, 0]), leva([1, 0]), leva([0, 1])]
+  return Math.sqrt(Math.abs((ax - ox) * (by - oy) - (ay - oy) * (bx - ox)))
+}
+
 /** A forma girada ou esticada: cada ponto dela passa por `leva`. `null` = não sobraria nada. */
 export function transformada(f: FormaDoRelevo, leva: (p: Ponto) => Ponto, medida: MedidaDaMalha): FormaDoRelevo | null {
   const certo = (p: Ponto): Ponto => {
@@ -176,7 +183,9 @@ export function transformada(f: FormaDoRelevo, leva: (p: Ponto) => Ponto, medida
     const boca = f.vulcao?.bocaDaMao === undefined ? undefined : refeitas(f.vulcao.bocaDaMao)
     if (boca === null) return null
     const [x, y] = certo([f.x, f.y])
-    const nova = { ...comAndares(f, andaresDaMao), x, y, ...(f.vulcao === undefined || boca === undefined ? {} : { vulcao: { ...f.vulcao, bocaDaMao: boca } }) }
+    // O raio vai junto: é dele que saem a cinza, as pedras da erupção e o tamanho do próximo sorteio.
+    const raio = curto(entre(f.raio * quantoCresce(leva), ...RAIO_DA_MONTANHA))
+    const nova = { ...comAndares(f, andaresDaMao), x, y, raio, ...(f.vulcao === undefined || boca === undefined ? {} : { vulcao: { ...f.vulcao, bocaDaMao: boca } }) }
     return semCratera(f, nova) ? null : nova
   }
   if (f.tipo === 'penhasco') {

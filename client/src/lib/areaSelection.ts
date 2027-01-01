@@ -44,7 +44,7 @@ import { caixasDosTrilhos, CAMADA_DOS_TRILHOS, comTrilhosMovidos, idsDosTrilhosN
 import { isStairPin } from './stairTravel'
 import {
   CAMADA_DA_AGUA,
-  ehOMarDaCidade,
+  aguaPresaNoLugar,
   CAMADA_DO_BARRANCO,
   caixaDaAguaNaSelecao,
   caixaDosPontos,
@@ -529,7 +529,7 @@ export function selectEntitiesInArea(map: MapData, rect: AreaRect, pinos?: Pinos
     .map((pin) => pin.id)
   const zonas = map.concealZones.filter((zona) => zona.points.length >= 3 && inArea({ kind: 'polygon', points: zona.points })).map((zona) => zona.id)
   const aguas = camadaMexivel(map, CAMADA_DA_AGUA)
-    ? (map.aguas ?? []).filter((agua) => agua.pontos.length > 0 && !ehOMarDaCidade(map, agua.id) && inArea({ kind: agua.tipo === 'rio' ? 'polyline' : 'polygon', points: agua.pontos })).map((agua) => agua.id)
+    ? (map.aguas ?? []).filter((agua) => agua.pontos.length > 0 && !aguaPresaNoLugar(map, agua.id) && inArea({ kind: agua.tipo === 'rio' ? 'polyline' : 'polygon', points: agua.pontos })).map((agua) => agua.id)
     : []
   const riscosDoBarranco = camadaMexivel(map, CAMADA_DO_BARRANCO)
     ? riscosDoPiso(map.barranco, piso).filter((risco) => risco.pontos.length > 0 && inArea({ kind: 'polyline', points: risco.pontos })).map((risco) => risco.id)
@@ -861,7 +861,7 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
     if (concealZones !== next.concealZones) next = { ...next, concealZones }
   }
   if (selection.aguas !== undefined && selection.aguas.length > 0 && next.aguas !== undefined) {
-    const aguas = moverAguas(next.aguas, new Set(selection.aguas.filter((id) => !ehOMarDaCidade(map, id))), dx, dy)
+    const aguas = moverAguas(next.aguas, new Set(selection.aguas.filter((id) => !aguaPresaNoLugar(map, id))), dx, dy)
     if (aguas !== next.aguas) next = { ...next, aguas }
   }
   if (selection.riscosDoBarranco !== undefined && selection.riscosDoBarranco.length > 0 && next.barranco !== undefined) {

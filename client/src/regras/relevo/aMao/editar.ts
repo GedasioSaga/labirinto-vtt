@@ -10,8 +10,9 @@ import { comEstas, encherVoltas, quantasCelulas, type CelulasNaCaixa, type Volta
 import { apagarForma, type CenaDoRelevo, type FeitoNoRelevo } from '../gestos'
 import { celulaEm, malhaDoPiso, type MalhaDoRelevo } from '../malha'
 import { emContorno } from '../montanha'
-import { campoDeCinza, daMaoNoVulcao, estaTrancada, lagoNaBoca, partesNoAndar, passoQueCabe, RECADO_DO_CADEADO, vulcaoDaParte } from '../partesDoVulcao'
+import { campoDeCinza, daMaoNoVulcao, estaTrancada, lagoNaBoca, oQueSegura, partesNoAndar, passoQueCabe, RECADO_DO_CADEADO, vulcaoDaParte } from '../partesDoVulcao'
 import { levarAsPlantas } from './plantas'
+import { areaCabe, contornoCabe, formaCabe, GRANDE_DEMAIS } from './tetos'
 import { andaEmPassos, areaDaForma, caixaDaForma, celulasDaParte, comAndares, comCelulas, deslocada, MENOR_FORMA, passoDeCelula, semCratera, transformada, type ParteDaForma } from './contorno'
 
 export const nadaMudou = ({ piso }: CenaDoRelevo, ...avisos: string[]): FeitoNoRelevo => ({ piso, id: null, avisos })
@@ -39,10 +40,10 @@ export function trocar(piso: AlturasDoPiso, novas: ReadonlyMap<string, FormaDoRe
   return { ...piso, formas }
 }
 
-/** O contorno do vulcão mudou: o lago enche a boca nova, e os rios ficam onde estão. */
+/** O contorno do vulcão mudou: o lago enche a boca nova, e os rios ficam onde estão. O lago trancado também fica. */
 function comOLago(piso: AlturasDoPiso, m: FormaDoRelevo, medida: MedidaDaMalha): Map<string, FormaDoRelevo> {
   const novas = new Map([[m.id, m]])
-  if (m.tipo === 'montanha') for (const f of partesNoAndar(piso, m)) if (f.tipo === 'lago' && !daMaoNoVulcao(m, f.id)) novas.set(f.id, lagoNaBoca(f, m, medida))
+  if (m.tipo === 'montanha') for (const f of partesNoAndar(piso, m)) if (f.tipo === 'lago' && f.trancada !== true && !daMaoNoVulcao(m, f.id)) novas.set(f.id, lagoNaBoca(f, m, medida))
   return novas
 }
 
@@ -52,6 +53,7 @@ const mesma = (a: FormaDoRelevo, b: FormaDoRelevo): boolean => a === b || JSON.s
 export function porAMudada({ piso, medida }: CenaDoRelevo, f: FormaDoRelevo, nova: FormaDoRelevo | null, seSumir = SUMIRIA): FeitoNoRelevo {
   if (estaTrancada(piso, f.id)) return nadaMudou({ piso, medida }, RECADO_DO_CADEADO)
   if (nova === null) return nadaMudou({ piso, medida }, seSumir)
+  if (!formaCabe(nova)) return nadaMudou({ piso, medida }, GRANDE_DEMAIS)
   return mesma(f, nova) ? nadaMudou({ piso, medida }) : { piso: trocar(piso, comOLago(piso, nova, medida)), id: f.id, avisos: [] }
 }
 
@@ -60,7 +62,9 @@ export function porAMudada({ piso, medida }: CenaDoRelevo, f: FormaDoRelevo, nov
 /** A parte com o contorno que a mão acabou de puxar. */
 export function comVoltas(cena: CenaDoRelevo, id: string, parte: ParteDaForma, voltas: readonly Volta[]): FeitoNoRelevo {
   const f = formaDoId(cena.piso, id)
-  return f === undefined ? nadaMudou(cena) : porAMudada(cena, f, comCelulas(f, parte, encherVoltas(voltas), cena.medida), parte === 'cratera' ? SEM_BOCA : SUMIRIA)
+  if (f === undefined) return nadaMudou(cena)
+  if (!contornoCabe(voltas)) return nadaMudou(cena, GRANDE_DEMAIS)
+  return porAMudada(cena, f, comCelulas(f, parte, encherVoltas(voltas), cena.medida), parte === 'cratera' ? SEM_BOCA : SUMIRIA)
 }
 
 /** O rio com a linha nova, ou a passagem com as pontas novas. A que perdesse o apoio fica como estava. */
@@ -121,6 +125,7 @@ export function somarOuTirar(cena: CenaDoRelevo, id: string, parte: ParteDaForma
   if (f === undefined) return nadaMudou(cena)
   const antes = celulasDaParte(f, parte)
   if (antes === null) return nadaMudou(cena, f.tipo === 'rio' ? O_RIO_NAO : '')
+  if (!areaCabe(area)) return nadaMudou(cena, GRANDE_DEMAIS)
   const celulas = celulasDaArea(area)
   if (tira && f.tipo === 'montanha' && parte !== 'cratera') {
     const nova = semEstas(f, parte ?? 0, celulas, cena.medida)
@@ -176,7 +181,8 @@ function comAsPlantasJunto(depois: AlturasDoPiso, formas: readonly FormaDoRelevo
 export function mover(cena: CenaDoRelevo, ids: readonly string[], dx: number, dy: number, copia = false): FeitoNoRelevo {
   const { piso, medida } = cena
   const formas = semRepetir(piso, ids)
-  if (formas.some((f) => estaTrancada(piso, f.id))) return nadaMudou(cena, RECADO_DO_CADEADO)
+  const [preso] = formas.flatMap((f) => oQueSegura(piso, f.id) ?? [])
+  if (preso !== undefined) return nadaMudou(cena, preso)
   const [px, py] = passoDasFormas(cena, ids, dx, dy)
   if (formas.length === 0) return nadaMudou(cena)
   if (px === 0 && py === 0) return { piso, id: formas[0].id, avisos: [] }
@@ -201,16 +207,36 @@ export function moverAParte(cena: CenaDoRelevo, id: string, parte: ParteDaForma,
   return porAMudada(cena, f, comCelulas(f, parte, { ...antes, i0: antes.i0 + px * 2, j0: antes.j0 + py * 2 }, cena.medida), parte === 'cratera' ? SEM_BOCA : SUMIRIA)
 }
 
+/**
+ * Os rios e a cinza que a mão girou ou esticou ficam com o vulcão desse jeito: refeitos pela receita, que é redonda, o próximo gesto os tiraria do
+ * lugar. O lago não precisa: ele sempre enche a boca.
+ */
+function comAsPartesNaMao(m: FormaDoRelevo, partes: readonly FormaDoRelevo[]): FormaDoRelevo {
+  const daMao = partes.flatMap((f) => (f.tipo === 'lago' ? [] : [f.id]))
+  if (m.tipo !== 'montanha' || m.vulcao === undefined || daMao.length === 0) return m
+  return { ...m, vulcao: { ...m.vulcao, partesDaMao: [...new Set([...(m.vulcao.partesDaMao ?? []), ...daMao])] } }
+}
+
+/** A caixa da forma depois de `leva`, pelos quatro cantos. */
+const cantosDepois = (f: FormaDoRelevo, leva: (p: Ponto) => Ponto): Ponto[] => {
+  const [x0, y0, x1, y1] = caixaDaForma(f)
+  return [leva([x0, y0]), leva([x1, y0]), leva([x1, y1]), leva([x0, y1])]
+}
+
 /** Cada ponto da forma passa por `leva`; o vulcão leva os rios e a cinza, e o lago enche a boca de novo. */
 export function transformar(cena: CenaDoRelevo, id: string, leva: (p: Ponto) => Ponto): FeitoNoRelevo {
   const { piso, medida } = cena
   const f = formaDoId(piso, id)
   if (f === undefined) return nadaMudou(cena)
-  if (estaTrancada(piso, id)) return nadaMudou(cena, RECADO_DO_CADEADO)
-  const nova = transformada(f, leva, medida)
-  if (nova === null) return nadaMudou(cena, SUMIRIA)
-  const novas = comOLago(piso, nova, medida)
-  if (f.tipo === 'montanha') for (const parte of partesNoAndar(piso, f)) if (!novas.has(parte.id)) novas.set(parte.id, transformada(parte, leva, medida) ?? parte)
+  const preso = oQueSegura(piso, id)
+  if (preso !== null) return nadaMudou(cena, preso)
+  // Antes da conta: esticada demais, ela pediria células que não cabem na memória.
+  const esticada = contornoCabe([cantosDepois(f, leva)]) ? transformada(f, leva, medida) : undefined
+  if (esticada === null) return nadaMudou(cena, SUMIRIA)
+  if (esticada === undefined || !formaCabe(esticada)) return nadaMudou(cena, GRANDE_DEMAIS)
+  const partes = f.tipo === 'montanha' ? partesNoAndar(piso, f) : []
+  const novas = comOLago(piso, comAsPartesNaMao(esticada, partes), medida)
+  for (const parte of partes) if (!novas.has(parte.id)) novas.set(parte.id, transformada(parte, leva, medida) ?? parte)
   return comApoio(cena, { piso: comAsPlantasJunto(trocar(piso, novas), [f], leva, false), id, avisos: [] })
 }
 
@@ -230,9 +256,11 @@ export const esticadaDe = ([px, py]: Ponto, ex: number, ey: number) => ([x, y]: 
 
 // ---------------------------------------------------------------- trancar e apagar
 
+/** Destrancar uma parte do vulcão trancado solta o vulcão: o cadeado que a segura é o dele. */
 export function trancar({ piso, medida }: CenaDoRelevo, ids: readonly string[], sim: boolean): FeitoNoRelevo {
+  const quais = new Set(sim ? ids : ids.flatMap((id) => [id, vulcaoDaParte(piso, id)?.id ?? id]))
   const formas = piso.formas.map((f): FormaDoRelevo => {
-    if (!ids.includes(f.id) || (f.trancada === true) === sim) return f
+    if (!quais.has(f.id) || (f.trancada === true) === sim) return f
     const { trancada: _antes, ...solta } = f
     return sim ? { ...f, trancada: true } : solta
   })
@@ -242,8 +270,8 @@ export function trancar({ piso, medida }: CenaDoRelevo, ids: readonly string[], 
 /** As trancadas ficam, e o recado diz. */
 export function apagar(cena: CenaDoRelevo, ids: readonly string[]): FeitoNoRelevo {
   const formas = semRepetir(cena.piso, ids)
-  const saem = formas.filter((f) => !estaTrancada(cena.piso, f.id))
-  const avisos = saem.length === formas.length ? [] : [RECADO_DO_CADEADO]
+  const saem = formas.filter((f) => oQueSegura(cena.piso, f.id) === null)
+  const avisos = [...new Set(formas.flatMap((f) => oQueSegura(cena.piso, f.id) ?? []))]
   if (saem.length === 0) return nadaMudou(cena, ...avisos)
   return saem.reduce<FeitoNoRelevo>((feito, f) => {
     const { piso, tiraAguas = [] } = apagarForma({ ...cena, piso: feito.piso }, f.id)

@@ -28,6 +28,14 @@ export const daMaoNoVulcao = ({ vulcao }: Pick<MontanhaDoRelevo, 'vulcao'>, id: 
 /** O cadeado do vulcão vale para o que nasceu com ele. */
 export const estaTrancada = (piso: Pick<AlturasDoPiso, 'formas'>, id: string): boolean => piso.formas.some((f) => f.id === id && f.trancada === true) || vulcaoDaParte(piso, id)?.trancada === true
 export const RECADO_DO_CADEADO = 'Esta forma está trancada. Destranque para mudar.'
+export const PARTE_TRANCADA = 'Uma parte deste vulcão está trancada. Destranque a parte para mudar o vulcão inteiro.'
+
+/** Por que esta forma não sai do lugar nem do mapa; `null` = ela sai. A parte trancada segura o vulcão inteiro: sem ela, ele se partiria. */
+export function oQueSegura(piso: Pick<AlturasDoPiso, 'formas'>, id: string): string | null {
+  if (estaTrancada(piso, id)) return RECADO_DO_CADEADO
+  const f = piso.formas.find((v) => v.id === id)
+  return f?.tipo === 'montanha' && partesNoAndar(piso, f).some((parte) => parte.trancada === true) ? PARTE_TRANCADA : null
+}
 
 // ---------------------------------------------------------------- a cinza
 

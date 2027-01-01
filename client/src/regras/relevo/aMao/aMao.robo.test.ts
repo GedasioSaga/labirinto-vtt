@@ -5,17 +5,19 @@ import { useMapStore } from '../../../stores/mapStore'
 import type { MapData } from '../../../types/map'
 import type { FormaDoRelevo, MontanhaDoRelevo } from '../../../types/mapa/relevo'
 import { sorte, type Ponto } from '../../cidade/contas'
-import { porMontanha, porPenhasco, passarPincel, porLago, porRio, mudarForma, type AguaDoGesto, type CenaDoRelevo, type FeitoNoRelevo } from '../gestos'
+import { lerMancha } from '../celulas'
+import { porMontanha, porPenhasco, passarPincel, porLago, porRio, mudarForma, soltarForma, type AguaDoGesto, type CenaDoRelevo, type FeitoNoRelevo } from '../gestos'
 import { malhaDoPiso } from '../malha'
 import { emContorno } from '../montanha'
-import { alturasDoAndar, cenaDoRelevo, comOGestoNoRelevo } from '../noMapa'
-import { estaTrancada, vulcaoDaParte } from '../partesDoVulcao'
-import { mudarVulcao, porVulcao, VULCAO_NOVO } from '../vulcao'
-import { alturaDoAndar, andarEmCima, andaresDa, tirarAndar } from './andares'
-import { linhaDaForma, voltasDaForma } from './contorno'
+import { alturasDoAndar, cenaDoRelevo, comOGestoNoRelevo, comORelevoSeguido } from '../noMapa'
+import { estaTrancada, partesNoAndar } from '../partesDoVulcao'
+import { mudarVulcao, porVulcao, VULCAO_NOVO, vulcaoAoSorteio } from '../vulcao'
+import { alturaDoAndar, andarEmCima, andaresDa, tirarAndar, voltarAoSorteio } from './andares'
+import { caixaDaForma, linhaDaForma, voltasDaForma } from './contorno'
 import { copiar } from './copiar'
 import { quadradosDoPincel } from './plantas'
 import { limparEmVolta, passarPlantas, temPlantas } from './plantasNoMapa'
+import { porPenhascoNaArea } from './porForma'
 import { apagar, comLinha, comVoltas, esticadaDe, giroEmVolta, meioDaForma, mover, moverAParte, somarOuTirar, trancar, transformar } from './editar'
 
 /** O robô que mexe em tudo à mão: cada edição cai num lugar sorteado de semente fixa, e o desfazer tem de voltar por onde veio. */
@@ -121,7 +123,7 @@ describe('editar o relevo à mão', () => {
         for (const f of era?.formas ?? []) {
           const nova = ficou?.formas.find((v) => v.id === f.id)
           // Trancar e destrancar é a única mudança que uma trancada aceita.
-          if (era !== undefined && estaTrancada(era, f.id) && vulcaoDaParte(era, f.id) === undefined) expect(comoFicou(nova), `edição ${vez}: a trancada`).toEqual(comoFicou(f))
+          if (era !== undefined && estaTrancada(era, f.id)) expect(comoFicou(nova), `edição ${vez}: a trancada`).toEqual(comoFicou(f))
         }
         const lagosERios = (ficou?.formas ?? []).flatMap((f) => (f.tipo === 'rio' || f.tipo === 'lago' ? [f.agua] : []))
         expect(new Set((depois.aguas ?? []).map((a) => a.id)), `edição ${vez}: a água de cada forma`).toEqual(new Set(lagosERios))
@@ -171,5 +173,85 @@ describe('editar o relevo à mão', () => {
     })
     expect(recados.some((r) => r.includes('se abriu'))).toBe(true)
     expect(recados.some((r) => r.includes('mais baixo'))).toBe(true)
+  })
+
+  it('a forma de 900 quadrados guarda o contorno ao salvar, e a que passaria do que o mapa guarda não cresce: o recado diz', () => {
+    const vazio = createEmptyMap('comprido', 'Comprido', 1000, 60, 64)
+    const comprida = (ate: number): FeitoNoRelevo => porPenhascoNaArea(cenaDoRelevo(vazio, 0), { tipo: 'contorno', voltas: [[[40, 20], [ate, 20], [ate, 40], [40, 40]]] }, { altura: 4 })
+    const { map } = comOGestoNoRelevo(vazio, 0, comprida(940))
+    expect(map.alturas?.[0].formas[0]).toHaveProperty('area')
+    expect(deserializeMap(serializeMap(map)).alturas).toEqual(map.alturas)
+
+    const cena = cenaDoRelevo(map, 0)
+    const esticada = transformar(cena, '1', esticadaDe([40, 20], 5, 1))
+    expect([esticada.piso === cena.piso, esticada.avisos.join(' ')]).toEqual([true, expect.stringContaining('grande demais')])
+    expect([comprida(6000).id, comprida(6000).avisos.join(' ')]).toEqual([null, expect.stringContaining('grande demais')])
+  })
+
+  it('o vulcão esticado anda inteiro, e a parte trancada fica: nem o sorteio, nem mover ou apagar o vulcão, nem a ferramenta Água a tiram do lugar', () => {
+    let n = 0
+    const noMeio = porVulcao(createEmptyMap('v', 'V', 160, 130, 64), 0, { ...VULCAO_NOVO, raio: 15 }, { lugar: [80, 64], semente: 3, novoId: () => `lava${n++}`, novoIdDoCarimbo: () => `pedra${n++}` }).map
+    useMapStore.setState({ map: noMeio, past: [], future: [] })
+    const { noRelevo, mudarAgua, apagarAgua } = useMapStore.getState()
+    const fazer = (conta: (c: CenaDoRelevo) => FeitoNoRelevo): string => noRelevo((map, piso) => comOGestoNoRelevo(map, piso, conta(cenaDoRelevo(map, piso))))?.avisos.join(' ') ?? 'a camada segurou'
+    const vulcao = (): MontanhaDoRelevo => {
+      const f = formas().find((v) => v.tipo === 'montanha')
+      if (f?.tipo !== 'montanha') throw new Error('o vulcão saiu')
+      return f
+    }
+    const partes = (): FormaDoRelevo[] => partesNoAndar({ formas: [...formas()] }, vulcao())
+    const cinza = (): number[] => partes().flatMap((f) => (f.tipo === 'tinta' ? lerMancha(f.celulas) ?? [] : []))
+    const rios = () => partes().flatMap((f) => (f.tipo === 'rio' ? [f] : []))
+
+    fazer((c) => transformar(c, vulcao().id, esticadaDe(meioDaForma(vulcao()), 1.4, 1)))
+    fazer((c) => transformar(c, vulcao().id, giroEmVolta(meioDaForma(vulcao()), 0.5)))
+    expect(vulcao().raio).toBeCloseTo(15 * Math.sqrt(1.4), 1)
+    const [eraCinza, eramRios] = [cinza(), rios().map((r) => r.linha)]
+    expect([eraCinza.length > 1000, eramRios.length > 0]).toEqual([true, true])
+    fazer((c) => mover(c, [vulcao().id], 1, 0))
+    // Um quadrado são duas células para o lado.
+    expect(cinza()).toEqual(eraCinza.map((q) => q + 2))
+    expect(rios().map((r) => r.linha)).toEqual(eramRios.map((linha) => linha.map(([x, y]) => [expect.closeTo(x + 1, 3), y])))
+
+    // O vulcão esticado que volta ao sorteio refaz a cinza redonda em volta dele: em duas réguas iguais, e não na oval que a mão deixou.
+    const aoSorteio = vulcaoAoSorteio(agora(), 0, vulcao().id, () => `volta${n++}`)
+    const redonda = cenaDoRelevo(aoSorteio.map, 0).piso
+    const [dele, tinta] = [redonda.formas.find((f) => f.id === vulcao().id), redonda.formas.find((f) => f.tipo === 'tinta')]
+    expect(dele?.tipo === 'montanha' && [dele.raio, dele.andaresDaMao, dele.vulcao?.partesDaMao]).toEqual([vulcao().raio, undefined, undefined])
+    expect(tinta?.tipo === 'tinta' ? lerMancha(tinta.celulas) : null).not.toEqual(cinza())
+
+    // A montanha comum esticada volta ao sorteio do tamanho em que está.
+    const largura = (f: FormaDoRelevo): number => caixaDaForma(f)[2] - caixaDaForma(f)[0]
+    const comum = cenaDoRelevo(nova(4), 0)
+    const maior = transformar(comum, '1', esticadaDe(meioDaForma(comum.piso.formas[0]), 1.5, 1.5))
+    const [sorteada] = voltarAoSorteio({ ...comum, piso: maior.piso }, '1').piso.formas
+    expect(Math.abs(largura(sorteada) / largura(maior.piso.formas[0]) - 1)).toBeLessThan(0.1)
+
+    // Só um rio trancado, com a água dele.
+    const [rio] = rios()
+    fazer((c) => trancar(c, [rio.id], true))
+    const trancado = (): unknown => [formas().find((f) => f.id === rio.id), agora().aguas?.find((a) => a.id === rio.agua)?.pontos]
+    const era = trancado()
+    useMapStore.getState().noRelevo((map, piso) => mudarVulcao(map, piso, vulcao().id, { semente: 77, vulcao: { rios: 1, larguraDoRio: 3 } }, () => `outra${n++}`))
+    expect([trancado(), rios().length]).toEqual([era, 1])
+    const passos = useMapStore.getState().past.length
+    expect(fazer((c) => mover(c, [vulcao().id], 4, 0))).toContain('trancada')
+    expect(fazer((c) => apagar(c, [vulcao().id]))).toContain('trancada')
+    expect(fazer((c) => soltarForma(c, rio.id))).toContain('trancada')
+    mudarAgua(rio.agua, { largura: 4 })
+    mudarAgua(rio.agua, { pontos: [...(agora().aguas?.find((a) => a.id === rio.agua)?.pontos ?? [])] }, 'mao')
+    apagarAgua(rio.agua)
+    expect([trancado(), useMapStore.getState().past.length]).toEqual([era, passos])
+    // O arrasto do conjunto e o que mais mexer na água por fora: ela volta ao lugar, com a cor nova.
+    const arrastada = { ...agora(), aguas: agora().aguas?.map((a) => (a.id === rio.agua ? { ...a, cor: '#123456', pontos: a.pontos.map((p) => ({ x: p.x + 640, y: p.y })) } : a)) }
+    const seguida = comORelevoSeguido(agora(), arrastada)
+    expect([seguida.alturas, seguida.aguas?.find((a) => a.id === rio.agua)]).toEqual([agora().alturas, { ...agora().aguas?.find((a) => a.id === rio.agua), cor: '#123456' }])
+    mudarAgua(rio.agua, { cor: '#123456' })
+    expect(agora().aguas?.find((a) => a.id === rio.agua)?.cor).toBe('#123456')
+
+    // Com o vulcão trancado, destrancar a parte que está na mão solta o vulcão.
+    fazer((c) => trancar(c, [vulcao().id], true))
+    fazer((c) => trancar(c, [rio.id], false))
+    expect(formas().some((f) => f.trancada === true)).toBe(false)
   })
 })

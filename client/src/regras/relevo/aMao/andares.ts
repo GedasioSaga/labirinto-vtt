@@ -114,12 +114,12 @@ export function tirarAndar(cena: CenaDoRelevo, id: string, n: number): FeitoNoRe
   return porAMudada(cena, m, semCratera(m, nova) ? null : nova, SEM_BOCA)
 }
 
-/** Esquece o que a mão fez: os andares voltam a sair do sorteio, com a altura e quantos andares ela tem agora. */
+/** Esquece o que a mão fez: os andares voltam a sair do sorteio, com a altura e quantos andares ela tem agora. O vulcão volta por `vulcaoAoSorteio`, que refaz a lava e a cinza. */
 export function voltarAoSorteio(cena: CenaDoRelevo, id: string): FeitoNoRelevo {
   const m = montanhaDoId(cena, id)
   if (m === null) return nadaMudou(cena)
   const { andaresDaMao: _daMao, ...solta } = m
   if (solta.vulcao === undefined) return porAMudada(cena, m, solta)
-  const { bocaDaMao: _boca, ...vulcao } = solta.vulcao
+  const { bocaDaMao: _boca, partesDaMao: _partes, ...vulcao } = solta.vulcao
   return porAMudada(cena, m, { ...solta, vulcao })
 }

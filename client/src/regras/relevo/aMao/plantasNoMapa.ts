@@ -7,15 +7,18 @@ import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { Carimbo, MapData } from '../../../types/map'
 import type { FormaDoRelevo, MontanhaDoRelevo, PenhascoDoRelevo, PinceladaDoRelevo } from '../../../types/mapa/relevo'
 import { comprimento, type Ponto } from '../../cidade/contas'
+import { colunaDe, lerMancha, linhaDe } from '../celulas'
 import { mudarForma } from '../gestos'
 import { lugarDoEnfeite } from '../lugarDosEnfeites'
 import { celulaEm, malhaDoPiso } from '../malha'
 import { alturasDoAndar, cenaDoRelevo, comOGestoNoRelevo, comPlantasDaMao, type RelevoNoMapa } from '../noMapa'
+import { estaTrancada } from '../partesDoVulcao'
 import type { PlantaDoRelevo } from '../plantas'
+import { EM_VOLTA, PLANTAS } from '../plantasNaMalha'
 import { ARVORES_DO_VULCAO, PEDRA_DO_VULCAO } from '../vulcao'
-import { caixaDaForma } from './contorno'
+import { areaDaForma, caixaDaForma } from './contorno'
 import { formaDoId } from './editar'
-import { porPlantas, tirarPlantas, type Quadrados } from './plantas'
+import { porPlantas, tirarPlantas, tirarPostas, type Quadrados } from './plantas'
 
 /** O desenho do carimbo não enche a caixa dele: é por esta parte que o pincel o encontra. */
 const CORPO_DO_CARIMBO = 0.4
@@ -72,16 +75,70 @@ export type FormaComPlantas = MontanhaDoRelevo | PenhascoDoRelevo | PinceladaDoR
 /** As que erguem ou cavam chão: a pedra delas é que faz nascer mato em volta. */
 export const temPlantas = (f: FormaDoRelevo | undefined): f is FormaComPlantas => f?.tipo === 'montanha' || f?.tipo === 'penhasco' || f?.tipo === 'pincel'
 
-/** Nem árvore, nem mato, nem pedra nesta forma e em volta dela. No vulcão, também as queimadas que nasceram com ele. */
+/** Os quadrados desta forma e do chão em volta dela em que o pincel pôs planta. O que está em cima de outra forma é da outra. */
+function postasEmVolta(map: MapData, piso: number, f: FormaComPlantas): Set<number> {
+  const { formas, plantasDaMao } = cenaDoRelevo(map, piso).piso
+  const longe = EM_VOLTA / 2
+  const [x0, y0, x1, y1] = caixaDaForma(f)
+  const postas = PLANTAS.flatMap((planta) => {
+    const mancha = plantasDaMao?.poe?.[planta]
+    return mancha === undefined ? [] : (lerMancha(mancha) ?? [])
+  }).filter((q) => colunaDe(q) > x0 - longe - 1 && colunaDe(q) < x1 + longe && linhaDe(q) > y0 - longe - 1 && linhaDe(q) < y1 + longe)
+  if (postas.length === 0) return new Set()
+  const nela = quePisa(f)
+  const vizinhas = formas.filter((v) => {
+    const [a0, b0, a1, b1] = caixaDaForma(v)
+    return v.id !== f.id && temPlantas(v) && a0 < x1 + longe && a1 > x0 - longe && b0 < y1 + longe && b1 > y0 - longe
+  }).map(quePisa)
+  return new Set(postas.filter((q) => {
+    const [x, y] = [colunaDe(q) + 0.5, linhaDe(q) + 0.5]
+    return nela(x, y) || (pertoDe(nela, x, y, longe) && !vizinhas.some((outra) => outra(x, y)))
+  }))
+}
+
+/** Este ponto, em quadrados, é desta forma? */
+function quePisa(f: FormaDoRelevo): (x: number, y: number) => boolean {
+  const area = areaDaForma(f)
+  if (area === null) return () => false
+  const { i0, j0, L, A, dentro } = area
+  return (x, y) => {
+    const [i, j] = [Math.floor(x * 2) - i0, Math.floor(y * 2) - j0]
+    return i >= 0 && j >= 0 && i < L && j < A && dentro[j * L + i] === 1
+  }
+}
+
+/** Há chão da forma a até esta distância? De quadrado em quadrado: são poucas as plantas postas à mão. */
+function pertoDe(nela: (x: number, y: number) => boolean, x: number, y: number, longe: number): boolean {
+  for (let dy = -Math.ceil(longe); dy <= longe; dy += 1) for (let dx = -Math.ceil(longe); dx <= longe; dx += 1) if (comprimento(dx, dy) <= longe && nela(x + dx, y + dy)) return true
+  return false
+}
+
+/** As árvores queimadas e as pedras do vulcão em volta dele. A trancada fica. */
+function queimadasEmVolta(map: MapData, piso: number, f: FormaComPlantas): Carimbo[] {
+  if (f.tipo !== 'montanha' || f.vulcao === undefined) return []
+  const { grade } = cenaDoRelevo(map, piso).piso
+  const [x0, y0, x1, y1] = caixaDaForma(f)
+  const folga = f.raio * Math.max(0.5, f.vulcao.cinza)
+  const perto = (c: Carimbo): boolean => c.x / grade > x0 - folga && c.x / grade < x1 + folga && c.y / grade > y0 - folga && c.y / grade < y1 + folga
+  return (map.carimbos ?? []).filter((c) => plantaDoCarimbo(c.tipo) !== null && c.locked !== true && pisoDe(c) === piso && perto(c))
+}
+
+/** "Tirar tudo em volta" ainda mudaria alguma coisa nesta forma? */
+export function temOQueTirar(map: MapData, piso: number, id: string): boolean {
+  const { piso: andar } = cenaDoRelevo(map, piso)
+  const f = formaDoId(andar, id)
+  if (!temPlantas(f)) return false
+  const { plantas } = f
+  return plantas === undefined || PLANTAS.some((planta) => plantas[planta] !== 0) || postasEmVolta(map, piso, f).size > 0 || queimadasEmVolta(map, piso, f).length > 0
+}
+
+/** Nem árvore, nem mato, nem pedra nesta forma e em volta dela: nem as que nascem sozinhas, nem as que o pincel pôs, nem as queimadas do vulcão. */
 export function limparEmVolta(map: MapData, piso: number, id: string): RelevoNoMapa {
   const cena = cenaDoRelevo(map, piso)
   const f = formaDoId(cena.piso, id)
   if (!temPlantas(f)) return { map, id: null, avisos: [] }
   const feito = comOGestoNoRelevo(map, piso, mudarForma(cena, id, { plantas: { arvores: 0, mato: 0, pedras: 0 } }))
-  if (f.tipo !== 'montanha' || f.vulcao === undefined || f.trancada === true) return feito
-  const [x0, y0, x1, y1] = caixaDaForma(f)
-  const [folga, { grade }] = [f.raio * Math.max(0.5, f.vulcao.cinza), cena.piso]
-  const perto = (c: Carimbo): boolean => c.x / grade > x0 - folga && c.x / grade < x1 + folga && c.y / grade > y0 - folga && c.y / grade < y1 + folga
-  const saem = (feito.map.carimbos ?? []).filter((c) => plantaDoCarimbo(c.tipo) !== null && c.locked !== true && pisoDe(c) === piso && perto(c))
-  return { ...feito, id, map: semCarimbos(feito.map, new Set(saem.map((c) => c.id))) }
+  if (estaTrancada(cena.piso, id)) return feito
+  const semAsPostas = comPlantasDaMao(feito.map, piso, tirarPostas(cena.piso.plantasDaMao, postasEmVolta(map, piso, f)))
+  return { ...feito, id, map: semCarimbos(semAsPostas, new Set(queimadasEmVolta(map, piso, f).map((c) => c.id))) }
 }
