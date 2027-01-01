@@ -215,7 +215,7 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, dono
   const [planta] = ficou
   if (arrasto !== null && arrasto.juntar === pedido.juntar && pedido.gesto?.tipo === 'mudarPlanta' && ehDoLugar(pedido.gesto.id) && planta !== undefined) arrasto.era = { id: pedido.gesto.id, virou: planta.id }
   useConstrutorStore.setState({ recado: aviso === undefined ? null : { frase: aviso, onde: null } })
-  if (pedido.gesto === undefined || !NAO_MUDAM_A_ESCOLHA.has(pedido.gesto.tipo)) useConstrutorStore.getState().escolher(ficou)
+  if (pedido.gesto === null || !NAO_MUDAM_A_ESCOLHA.has(pedido.gesto.tipo)) useConstrutorStore.getState().escolher(ficou)
   pedido.aoEntrar?.()
 }
 

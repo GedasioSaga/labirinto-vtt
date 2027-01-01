@@ -644,7 +644,13 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
   if (mao.fantasma?.tipo === 'casa') aCasa(mao.fantasma.casa, mao.fantasma.motivo)
   else if (mao.fantasma?.tipo === 'peca') aPeca(mao.fantasma.peca, mao.fantasma.x, mao.fantasma.y, mao.fantasma.giro)
   // Com a gaveta pondo coisa no muro, as marcas dizem onde já há uma.
-  if (acao === null || acao.tipo === 'ponto') for (const a of mao.alcas()) if (acao === null ? estado.pedido?.tipo !== 'noMuro' || a.tipo === 'noMuro' : a.tipo === 'ponto' || a.tipo === 'novo') umaAlca(a, mesmaAlca(a, mao.alca))
+  if (acao === null) {
+    for (const a of mao.alcas()) if (estado.pedido?.tipo !== 'noMuro' || a.tipo === 'noMuro') umaAlca(a, mesmaAlca(a, mao.alca))
+  } else if (acao.tipo === 'ponto') {
+    // O ponto puxado vai com o mouse, e os losangos voltam quando ele solta: a linha debaixo deles já é outra.
+    for (const a of mao.alcas()) if (a.tipo === 'ponto' && (acao.novo || a.k !== acao.k)) umaAlca(a, false)
+    bolinha(acao.para[0], acao.para[1], LATAO, 7.5)
+  }
   // A recusa acende o que segurou o gesto.
   if (recado?.onde !== null && recado?.onde !== undefined) marcar(recado.onde, RUIM, 3)
 }
