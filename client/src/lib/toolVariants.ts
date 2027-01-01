@@ -87,6 +87,11 @@ export type ToolVariantGroupInativo =
       paredeDePedra: true
       motivo: string
     }
+  | {
+      /** O grupo mexe nos cantos da Sala livre, e a forma na mão (Círculo, À mão, Pincel) não tem canto. */
+      semCanto: true
+      motivo: string
+    }
 
 /**
  * Um eixo de variante dentro de uma ferramenta (uma ferramenta pode ter mais
@@ -264,6 +269,10 @@ const ROOM_FREE_ROUNDED_GROUP: ToolVariantGroup = {
     { id: 'cantos-vivos', label: 'Desligado', value: false, description: 'Cantos vivos, do jeito que foram clicados.' },
     { id: 'arredondado', label: 'Ligado', value: true, description: 'Cada canto vira uma curva suave.' },
   ],
+  inativoQuando: {
+    semCanto: true,
+    motivo: 'Vale com o Polígono e o Retângulo. As outras formas não têm canto para arredondar.',
+  },
 }
 
 /**

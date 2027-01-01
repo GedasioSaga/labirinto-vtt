@@ -120,6 +120,7 @@ export type GestureMode =
   | 'painting-bairro'
   | 'painting-caverna'
   | 'painting-relevo'
+  | 'painting-forma'
   | 'painting-poca'
   | 'painting-gas'
   // Zona (Cidade viva, B4): o pincel que leva a zona às salas tocadas.
@@ -434,6 +435,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'painting-bairro':
     case 'painting-caverna':
     case 'painting-relevo':
+    case 'painting-forma':
     case 'painting-poca':
     case 'painting-gas':
     case 'painting-zona':

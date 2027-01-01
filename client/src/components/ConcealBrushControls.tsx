@@ -1,4 +1,6 @@
 import type { RevealBrushMode, RevealBrushWidth } from '../lib/concealBrush'
+import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
+import { FazerCom } from './formaDoTraco/FazerCom'
 
 export interface ConcealBrushControlsProps {
   mode: RevealBrushMode
@@ -28,6 +30,7 @@ const WIDTHS: Array<{ width: RevealBrushWidth; label: string; hint: string }> = 
  * modo fixo é o caminho. O Alt continua valendo e INVERTE o modo escolhido.
  */
 export function ConcealBrushControls({ mode, onModeChange, width, onWidthChange }: ConcealBrushControlsProps) {
+  const forma = useFormaDasFerramentas((s) => s.forma.revelar)
   return (
     <section className="lb-section">
       <h2 className="lb-eyebrow">Ao pintar</h2>
@@ -50,22 +53,27 @@ export function ConcealBrushControls({ mode, onModeChange, width, onWidthChange 
           ? 'Arraste sobre o que foi revelado para esconder de novo. Segure Alt para revelar.'
           : 'Arraste sobre uma zona oculta: os jogadores veem só o pedaço pintado. Segure Alt para esconder.'}
       </p>
-      <h2 className="lb-eyebrow">Largura do pincel</h2>
-      <div className="lb-seg" role="radiogroup" aria-label="Largura do pincel">
-        {WIDTHS.map((option) => (
-          <button
-            key={option.width}
-            type="button"
-            role="radio"
-            aria-checked={width === option.width}
-            className="lb-seg__option"
-            title={option.hint}
-            onClick={() => onWidthChange(option.width)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <FazerCom ferramenta="revelar" />
+      {(forma === 'pincel' || forma === 'linha') && (
+        <>
+          <h2 className="lb-eyebrow">Largura do pincel</h2>
+          <div className="lb-seg" role="radiogroup" aria-label="Largura do pincel">
+            {WIDTHS.map((option) => (
+              <button
+                key={option.width}
+                type="button"
+                role="radio"
+                aria-checked={width === option.width}
+                className="lb-seg__option"
+                title={option.hint}
+                onClick={() => onWidthChange(option.width)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   )
 }

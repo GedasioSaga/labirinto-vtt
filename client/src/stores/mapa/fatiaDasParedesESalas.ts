@@ -216,6 +216,10 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
       if (after === before) return
       withHistory(() => after)
     },
+    mudarFormaDaRegiao: (regionId, pedacos) => {
+      const proximo = mapFactory.comFormaDaRegiao(get().map, regionId, pedacos, () => crypto.randomUUID())
+      if (proximo !== get().map) withHistory(() => proximo)
+    },
     setRegionFillColor: (color) => set({ regionFillColor: color }),
     setRoomFillColor: (color) => set({ roomFillColor: color }),
     setRegionColor: (id, color) => withHistory((map) => ({

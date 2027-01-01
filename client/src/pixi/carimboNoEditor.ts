@@ -1,6 +1,8 @@
 import type { Carimbo, CarimboImportado, MapData } from '../types/map'
 import type { Point } from './world'
-import { criarSpray, criarTraco, idsDebaixoDaBorracha, raioDoSpray, tamanhoNatural, TETO_DE_CARIMBOS, type ResultadoDoCarimbo, type Spray } from '../lib/carimbos'
+import { criarSpray, criarTraco, idsDebaixoDaBorracha, raioDoSpray, tamanhoNatural, TETO_DE_CARIMBOS, type ResultadoDoCarimbo, type Spray, type SprayDeLata } from '../lib/carimbos'
+import { pointInRing } from '../lib/floorContour'
+import { caixaDoAnel } from '../regras/formaDoTraco/casas'
 import { criarTracoDoFio } from '../lib/tracoDoFio'
 import { carimboDoCatalogo, tracoDoCarimbo } from '../carimbos/catalogo'
 import { consultaDaTerra, unidadeDoRelevo } from '../lib/relevo'
@@ -26,7 +28,7 @@ const TAMANHO_NATURAL_DO_IMPORTADO = 14
 const LIMIAR_DO_SPRAY_PX = 6
 
 /** O que a tela diz depois de soltar o gesto da ferramenta Carimbos, ou `null` quando fez o que se pediu. */
-function avisoDoCarimbo(resultado: ResultadoDoCarimbo): string | null {
+export function avisoDoCarimbo(resultado: ResultadoDoCarimbo): string | null {
   switch (resultado) {
     case 'nada-a-apagar':
       return AVISO_CARIMBO_NADA_A_APAGAR
@@ -53,6 +55,47 @@ export interface GestoDoCarimbo {
   descartar: () => void
   /** Sem spray em curso: no gesto, é a borracha (o anel do Traço só aparece nela). */
   semSpray: () => boolean
+}
+
+/** O spray do painel, com o objeto, o tamanho e a densidade de lá, no piso em edição. `aceita`: a régua da costa. */
+function sprayDoPainel(map: MapData, aceita: (p: Point) => boolean): SprayDeLata {
+  const { carimboEscolhido, carimboTamanho, carimboLargura, carimboDensidade } = useMapStore.getState()
+  const unidade = unidadeDoRelevo(map)
+  const existentes = map.carimbos ?? []
+  const escolhido = carimboDoCatalogo(carimboEscolhido)
+  return criarSpray({
+    tipo: carimboEscolhido,
+    tamanho: tamanhoNatural(unidade, map.grid, escolhido?.tamanho ?? TAMANHO_NATURAL_DO_IMPORTADO, carimboTamanho, escolhido?.casas),
+    raio: raioDoSpray(unidade, carimboLargura),
+    densidade: carimboDensidade,
+    existentes,
+    aceita,
+    vagas: TETO_DE_CARIMBOS - existentes.length,
+  })
+}
+
+/** De quantos em quantos pontos da caixa se pergunta se a área está mais na terra ou mais no mar. */
+const AMOSTRAS_DA_COSTA = 12
+
+/**
+ * UMA ÁREA CHEIA DE OBJETOS de uma vez, no lugar do arrasto do spray. A costa manda igual: a área que está mais na terra só ganha objeto na terra, e a
+ * que está mais no mar, só no mar. Vazio = não coube nenhum.
+ */
+export function carimbosNaArea(map: MapData, anel: readonly Point[]): readonly Carimbo[] {
+  const caixa = caixaDoAnel(anel)
+  const dentro = (p: Point): boolean => pointInRing(p, anel)
+  const naTerra = consultaDaTerra(visibleRegions(map.regions, map.hiddenLayers))
+  let saldo = 0
+  for (let i = 0; i < AMOSTRAS_DA_COSTA * AMOSTRAS_DA_COSTA; i += 1) {
+    const p = {
+      x: caixa.minX + ((caixa.maxX - caixa.minX) * ((i % AMOSTRAS_DA_COSTA) + 0.5)) / AMOSTRAS_DA_COSTA,
+      y: caixa.minY + ((caixa.maxY - caixa.minY) * (Math.floor(i / AMOSTRAS_DA_COSTA) + 0.5)) / AMOSTRAS_DA_COSTA,
+    }
+    if (dentro(p)) saldo += naTerra(p) ? 1 : -1
+  }
+  const spray = sprayDoPainel(map, (p) => naTerra(p) === saldo >= 0)
+  spray.naArea(caixa, dentro)
+  return spray.soltos()
 }
 
 export function criarGestoDoCarimbo(dep: {
@@ -112,7 +155,7 @@ export function criarGestoDoCarimbo(dep: {
      * caminho e apaga na prévia o que vai sair.
      */
     comecar(worldPoint, screen, alt) {
-      const { map: mapaInteiro, carimboModo, carimboEscolhido, carimboTamanho, carimboLargura, carimboDensidade, carimboEspaco } = useMapStore.getState()
+      const { map: mapaInteiro, carimboModo, carimboEscolhido, carimboTamanho, carimboLargura, carimboEspaco } = useMapStore.getState()
       // PISOS: a terra, os objetos que o spray evita e os que a borracha apaga são os do piso em edição.
       const map = dep.doPiso(mapaInteiro)
       const unidade = unidadeDoRelevo(map)
@@ -143,15 +186,7 @@ export function criarGestoDoCarimbo(dep: {
         // só no mar (pedras no mar). Sem terra no mapa, em qualquer lugar.
         const naTerra = consultaDaTerra(visibleRegions(map.regions, map.hiddenLayers))
         const comecouNaTerra = naTerra(worldPoint)
-        novo = criarSpray({
-          tipo: carimboEscolhido,
-          tamanho,
-          raio,
-          densidade: carimboDensidade,
-          existentes,
-          aceita: (p) => naTerra(p) === comecouNaTerra,
-          vagas,
-        })
+        novo = sprayDoPainel(map, (p) => naTerra(p) === comecouNaTerra)
       }
       spray = novo
       novo.comecar(worldPoint)

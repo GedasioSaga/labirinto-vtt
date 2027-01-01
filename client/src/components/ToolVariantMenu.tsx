@@ -1,4 +1,5 @@
 import { createContext, Fragment, useContext, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { salaSemCanto } from '../stores/formaDasFerramentas'
 import { useMapStore } from '../stores/mapStore'
 import type { AcabamentoDaParede, DoorKind, FeitioDaParede, FloorPiece, FreehandTexture, MaterialDaParede, Region, TipoMobilia, Wall } from '../types/map'
 import type { EstiloVisual } from '../lib/estiloDoMapa'
@@ -140,6 +141,7 @@ const GrupoInativo = createContext(false)
 /** A regra `inativoQuando` vale agora? Pelo valor de outro eixo, ou pelo estilo do mapa aberto. */
 export function grupoInativo(regra: ToolVariantGroupInativo, bindings: ToolVariantBindings): boolean {
   if ('soNoEstilo' in regra) return bindings.estiloDoMapa.value !== regra.soNoEstilo
+  if ('semCanto' in regra) return salaSemCanto()
   if ('paredeDePedra' in regra) {
     return bindings.estiloDoMapa.value === 'desenhado' && bindings.wallFeitio.value === 'pedra' && bindings.wallAcabamento.value !== 'textura'
   }

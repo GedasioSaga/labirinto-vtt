@@ -6,8 +6,10 @@ import { LISTA_DA_FABRICA } from '../lib/condicoes/fabrica'
 import { CORES_DO_AMBIENTE } from '../lib/corDoAmbiente'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDoGas } from '../stores/ferramentaDoGas'
+import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
 import { EscolhaDeCorDoAmbiente } from './EscolhaDeCorDoAmbiente'
 import { BotaoQuePergunta } from './vida/BotaoQuePergunta'
+import { FazerCom } from './formaDoTraco/FazerCom'
 import { TOOL_HINTS } from './labels'
 import { Toggle } from './Toggle'
 
@@ -84,6 +86,7 @@ export function GasControls() {
   const modo = useFerramentaDoGas((s) => s.modo)
   const tamanho = useFerramentaDoGas((s) => s.tamanho)
   const cor = useFerramentaDoGas((s) => s.cor)
+  const forma = useFormaDasFerramentas((s) => s.forma.gas)
   const { escolherModo, escolherTamanho, escolherCor } = useFerramentaDoGas.getState()
   const gas = useMapStore((s) => s.map.gas)
   const piso = useMapStore((s) => s.pisoAtivo)
@@ -101,12 +104,15 @@ export function GasControls() {
           Apagar
         </button>
       </div>
-      <div className="lb-field">
-        <label className="lb-label" htmlFor={tamanhoId}>
-          Tamanho do pincel: {tamanho === 1 ? '1 casa' : `${tamanho} casas`}
-        </label>
-        <input id={tamanhoId} className="lb-range" type="range" min={PINCEL_DO_GAS.minimo} max={PINCEL_DO_GAS.maximo} step={1} value={tamanho} onChange={(event) => escolherTamanho(Number(event.target.value))} />
-      </div>
+      <FazerCom ferramenta="gas" />
+      {(forma === 'pincel' || forma === 'linha') && (
+        <div className="lb-field">
+          <label className="lb-label" htmlFor={tamanhoId}>
+            Tamanho do pincel: {tamanho === 1 ? '1 casa' : `${tamanho} casas`}
+          </label>
+          <input id={tamanhoId} className="lb-range" type="range" min={PINCEL_DO_GAS.minimo} max={PINCEL_DO_GAS.maximo} step={1} value={tamanho} onChange={(event) => escolherTamanho(Number(event.target.value))} />
+        </div>
+      )}
       <EscolhaDeCorDoAmbiente
         rotulo="Cor do gás"
         cor={cor === COR_PADRAO_DO_GAS ? null : cor}

@@ -82,6 +82,8 @@ export type ModoDoGesto =
   | 'painting-caverna'
   // Relevo: a montanha, o penhasco e a passagem que se puxam, e o pincel (`relevoNoEditor.ts`).
   | 'painting-relevo'
+  // Retângulo, círculo, polígono, à mão, pincel ou linha de qualquer ferramenta (`canvas/ponteiro/porForma.ts`).
+  | 'painting-forma'
   | 'painting-poca'
   | 'painting-gas'
   // Zona (Cidade viva, B4): a pincelada que leva a zona às salas (`canvas/ponteiro/pincelDaZona.ts`).

@@ -21,14 +21,19 @@ import { RECADO_DO_CADEADO } from '../../regras/relevo/partesDoVulcao'
 import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
 import { INTENSIDADE_DA_QUANTIDADE, comAmbiente, comAmbientePintado, somarPinceladaDeAmbiente, temPincelDoEfeito, type MudancaDoAmbiente } from '../../lib/ambiente'
 import { alvoComParedes, caixaDoAlvo } from '../../lib/baldeDeTextura'
-import { comCarimbos, comCarimbosImportados, idsDebaixoDaBorracha, nomeDoCarimbo, PREFIXO_IMPORTADO, semCarimboImportado, semCarimbos, carimboPorId, carimboDestravado, comMudancaDoCarimbo, soAsChaves, TETO_DE_CARIMBOS } from '../../lib/carimbos'
+import { comCarimbos, comCarimbosImportados, idsDebaixoDaBorracha, nomeDoCarimbo, PREFIXO_IMPORTADO, semCarimboImportado, semCarimbos, carimboPorId, carimboDestravado, comMudancaDoCarimbo, soAsChaves, TETO_DE_CARIMBOS, type ResultadoDoCarimbo } from '../../lib/carimbos'
+import { pointInRing } from '../../lib/floorContour'
 import { consultaDaTerra, regioesDaTerra } from '../../lib/relevo'
 import { useToastStore } from '../toastStore'
 import { type MapStoreState } from './estado'
+import type { ParteDaPintura } from './acoesDaCena'
 import { type ContextoDaStore } from './contexto'
 import { barradoPeloTrem } from './tremNaLinha'
 import { CHAVE_DOS_TRAVADOS, textoDosTravadosQueFicaram } from './textos'
 import { TEXTURA_ESCOLHIDA_PADRAO, texturaNaCena, CARIMBO_ESCOLHIDO_PADRAO, escolhaDoCarimbo, carimboNaCena } from './escolhasDasFerramentas'
+
+/** O id de uma pincelada: um novo, ou o que a área feita por forma deu ao pedaço dela. */
+const idDaParte = (parte: ParteDaPintura | undefined): string => parte?.id ?? crypto.randomUUID()
 
 export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
   const { set, get, withHistory, barradoPelaCamada, terrenoBarrado, aguaBarrada } = ctx
@@ -38,6 +43,23 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
     if (presa) useToastStore.getState().push('info', RECADO_DO_CADEADO, undefined, { chave: 'agua-trancada' })
     return presa
   }
+  /** A borracha dos carimbos, por caminho ou por área: `debaixo` diz quais dos destravados saem. */
+  const apagarOsCarimbos = (debaixo: (lista: readonly Carimbo[] | undefined) => Set<string>): ResultadoDoCarimbo => {
+    // PISOS: a borracha alcança só os objetos do piso em edição.
+    const { map, pisoAtivo } = get()
+    const antes = mapaDoPiso(map, pisoAtivo).carimbos
+    // O de cadeado fechado não está debaixo da borracha: passar por cima não o leva, como no "Apagar todos" (22/12/2026, item 26).
+    const sai = debaixo(antes?.filter(carimboDestravado))
+    if (antes === undefined || sai.size === 0) return 'nada-a-apagar'
+    // O de camada travada fica onde está (e avisa); o livre ao lado sai.
+    const presos = antes.filter((c) => sai.has(c.id) && camadaTravadaDoItem(map, 'carimbo', c) !== null)
+    barradoPelaCamada(camadasTravadasDosItens(map, 'carimbo', presos))
+    if (presos.length === sai.size) return 'camada-travada'
+    const ficam = new Set(presos.map((c) => c.id))
+    withHistory((m) => comCarimbos(m, (m.carimbos ?? []).filter((c) => !sai.has(c.id) || ficam.has(c.id))))
+    return 'apagou'
+  }
+
   return {
     riscarPenhasco: (traco) => {
       // Fase 4: o cadeado de Terreno segura o penhasco, como já segurava a textura e o barranco
@@ -54,7 +76,7 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       if (lista !== antes) withHistory((m) => comPenhascos(m, comListaDoPiso(m.penhascos ?? [], lista, pisoAtivo)))
       return resultado
     },
-    pintarTextura: (pincelada) => {
+    pintarTextura: (pincelada, parte) => {
       if (terrenoBarrado()) return 'camada-travada'
       const { map, pisoAtivo } = get()
       if (pincelada.tipo === 'pincel' && !texturaNaCena(map, pincelada.textura)) {
@@ -68,10 +90,10 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       const regioes = visibleRegions(doPiso.regions, map)
       const desenhos = visibleDrawings(doPiso.drawings, map)
       // Num piso com Chão com material, ou com caverna, a tinta nova vai por cima do que já está ali.
-      const passo = porCimaDoChao(map, pisoAtivo, { ...pincelada, id: crypto.randomUUID() })
+      const passo = porCimaDoChao(map, pisoAtivo, { ...pincelada, id: idDaParte(parte) })
       const { lista, resultado } = somarPincelada(antes, passo, (alvo) => caixaDoAlvo(alvo, regioes, desenhos))
       // O passo novo ganha o piso em edição no `withHistory` (`nascemNoPiso`).
-      if (lista !== antes) withHistory((m) => comTexturas(m, comListaDoPiso(m.texturas ?? [], lista, pisoAtivo)))
+      if (lista !== antes) withHistory((m) => comTexturas(m, comListaDoPiso(m.texturas ?? [], lista, pisoAtivo)), parte?.gesto)
       return resultado
     },
     encherComTextura: (ponto, esvaziar = false) => {
@@ -189,6 +211,12 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
         ),
       )
     },
+    mudarFormaDoAbismo: (id, pedacos) => {
+      if (pedacos.length === 0 || !(get().map.abismos ?? []).some((a) => a.id === id)) return
+      if (terrenoBarrado()) return
+      const novos = pedacos.map((pontos, k) => ({ id: k === 0 ? id : crypto.randomUUID(), pontos }))
+      withHistory((m) => comAbismos(m, (m.abismos ?? []).flatMap((a) => (a.id === id ? novos.map((novo) => ({ ...a, ...novo })) : [a]))))
+    },
     apagarAbismo: (id) => {
       if (!(get().map.abismos ?? []).some((a) => a.id === id)) return
       if (terrenoBarrado()) return
@@ -228,19 +256,19 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       if (aguaBarrada() || presaNoRelevo(id)) return
       withHistory((m) => comAguas(m, (m.aguas ?? []).filter((a) => a.id !== id)))
     },
-    pintarNeblina: (pincelada) => {
+    pintarNeblina: (pincelada, parte) => {
       const { map, pisoAtivo } = get()
       const antes = mapaDoPiso(map, pisoAtivo).neblinaPintada ?? []
       // A densidade e a cor só valem para o pincel (a borracha só tira).
       const { densidade, cor, ...resto } = pincelada
       const doPincel = resto.tipo === 'pincel'
-      const passo = { ...resto, id: crypto.randomUUID(), ...(doPincel && densidade !== undefined ? { densidade } : {}), ...(doPincel ? comCorOuNada(cor) : {}) }
+      const passo = { ...resto, id: idDaParte(parte), ...(doPincel && densidade !== undefined ? { densidade } : {}), ...(doPincel ? comCorOuNada(cor) : {}) }
       // O teto conta o mapa todo (todos os pisos): é o que a leitura do arquivo aplica.
       const { lista, resultado } = somarPinceladaDeNeblina(antes, passo, (map.neblinaPintada ?? []).length)
       // Os passos novos (um, ou os pedaços de um traço longo) ganham o piso em edição; `nascemNoPiso` não conhece a neblina.
       if (lista !== antes) {
         const comOPiso = lista.map((p, i) => (i >= antes.length ? comPiso(p, pisoAtivo) : p))
-        withHistory((m) => comNeblinaPintada(m, comListaDoPiso(m.neblinaPintada ?? [], comOPiso, pisoAtivo)))
+        withHistory((m) => comNeblinaPintada(m, comListaDoPiso(m.neblinaPintada ?? [], comOPiso, pisoAtivo)), parte?.gesto)
       }
       return resultado
     },
@@ -265,17 +293,17 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       if (comAmbiente(get().map, mudanca) === get().map) return
       withHistory((map) => comAmbiente(map, mudanca), juntar === undefined ? undefined : `ambiente-${juntar}`)
     },
-    pintarAmbiente: (pincelada) => {
+    pintarAmbiente: (pincelada, parte) => {
       const { map, pisoAtivo } = get()
       const antes = mapaDoPiso(map, pisoAtivo).ambientePintado ?? []
       // A cor só tinge a fumaça do pincel: nos outros efeitos e na borracha ela não vai para o mapa.
       const { cor, ...resto } = pincelada
-      const passo = { ...resto, id: crypto.randomUUID(), ...(resto.tipo === 'pincel' && resto.efeito === 'fumaca' ? comCorOuNada(cor) : {}) }
+      const passo = { ...resto, id: idDaParte(parte), ...(resto.tipo === 'pincel' && resto.efeito === 'fumaca' ? comCorOuNada(cor) : {}) }
       // O teto conta o mapa todo (todos os pisos e efeitos): é o que a leitura do arquivo aplica.
       const { lista, resultado } = somarPinceladaDeAmbiente(antes, passo, (map.ambientePintado ?? []).length)
       if (lista !== antes) {
         const comOPiso = lista.map((p, i) => (i >= antes.length ? comPiso(p, pisoAtivo) : p))
-        withHistory((m) => comAmbientePintado(m, comListaDoPiso(m.ambientePintado ?? [], comOPiso, pisoAtivo)))
+        withHistory((m) => comAmbientePintado(m, comListaDoPiso(m.ambientePintado ?? [], comOPiso, pisoAtivo)), parte?.gesto)
       }
       return resultado
     },
@@ -303,21 +331,8 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       if (entram.length > 0) withHistory((m) => comCarimbos(m, [...(m.carimbos ?? []), ...entram]))
       return entram.length < novos.length ? 'teto' : 'carimbou'
     },
-    apagarCarimbos: (caminho, raio) => {
-      // PISOS: a borracha alcança só os objetos do piso em edição.
-      const { map, pisoAtivo } = get()
-      const antes = mapaDoPiso(map, pisoAtivo).carimbos
-      // O de cadeado fechado não está debaixo da borracha: passar por cima não o leva, como no "Apagar todos" (22/12/2026, item 26).
-      const sai = idsDebaixoDaBorracha(antes?.filter(carimboDestravado), caminho, raio)
-      if (antes === undefined || sai.size === 0) return 'nada-a-apagar'
-      // O de camada travada fica onde está (e avisa); o livre ao lado sai.
-      const presos = antes.filter((c) => sai.has(c.id) && camadaTravadaDoItem(map, 'carimbo', c) !== null)
-      barradoPelaCamada(camadasTravadasDosItens(map, 'carimbo', presos))
-      if (presos.length === sai.size) return 'camada-travada'
-      const ficam = new Set(presos.map((c) => c.id))
-      withHistory((m) => comCarimbos(m, (m.carimbos ?? []).filter((c) => !sai.has(c.id) || ficam.has(c.id))))
-      return 'apagou'
-    },
+    apagarCarimbos: (caminho, raio) => apagarOsCarimbos((lista) => idsDebaixoDaBorracha(lista, caminho, raio)),
+    apagarCarimbosNaArea: (anel) => apagarOsCarimbos((lista) => new Set((lista ?? []).filter((c) => pointInRing(c, anel)).map((c) => c.id))),
     importarCarimbo: (nome, imagem) => {
       const id = PREFIXO_IMPORTADO + crypto.randomUUID()
       withHistory((m) => comCarimbosImportados(m, [...(m.carimbosImportados ?? []), { id, nome: nomeDoCarimbo(nome), imagem }]))

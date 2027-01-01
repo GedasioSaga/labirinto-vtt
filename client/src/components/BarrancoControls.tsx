@@ -11,7 +11,9 @@ import {
 } from '../lib/barranco'
 import { pisoDe } from '../lib/pisos'
 import { useFerramentaDoBarranco } from '../stores/ferramentaDoBarranco'
+import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
 import { useMapStore } from '../stores/mapStore'
+import { FazerCom } from './formaDoTraco/FazerCom'
 import { ESCOLHAS_DO_MATERIAL, NOME_DA_ESCOLHA, TONS_POR_CHAO, type EscolhaDoMaterial, type MaterialDoBarranco } from '../texturas/meioTermo/barrancoPorChao'
 
 const MODOS: Array<{ modo: ModoDoBarranco; rotulo: string }> = [
@@ -39,7 +41,7 @@ const PINCEIS: Array<{ pincel: PincelDaArea; rotulo: string }> = [
 
 const DICA_DO_MODO: Readonly<Record<ModoDoBarranco, string>> = {
   risco: 'Arraste para riscar a beira. O lado alto começa para cima; clique na alça Virar (ou F) para trocar. Clique num risco para escolher, Delete apaga, Esc solta.',
-  area: 'Pinte a parte alta: a borda inteira vira barranco. Começar dentro de uma área alta sobe mais um degrau (até 3). Segure Alt, ou escolha Descer, para baixar um degrau.',
+  area: 'Pinte a parte alta, ou faça com uma forma: a borda inteira vira barranco. Começar dentro de uma área alta sobe mais um degrau (até 3). Segure Alt, ou escolha Descer, para baixar um degrau.',
   rampa: 'Passe o ponteiro sobre um barranco e clique para abrir uma rampa de 2 casas. Clique numa rampa para tirar.',
 }
 
@@ -109,6 +111,7 @@ export function BarrancoControls() {
     return b.riscos.some(doPiso) || b.quadrados.some(doPiso) || b.rampas.some(doPiso)
   })
 
+  const forma = useFormaDasFerramentas((s) => s.forma.barranco)
   const material = useFerramentaDoBarranco((s) => s.material)
   const setMaterial = useFerramentaDoBarranco((s) => s.setMaterial)
   // Com um risco escolhido, o painel mostra e muda o material DELE; sem, o dos próximos riscos e traços.
@@ -163,10 +166,15 @@ export function BarrancoControls() {
       )}
       {modo === 'area' && (
         <>
+          <FazerCom ferramenta="barranco" />
           <h2 className="lb-eyebrow">Ao pintar</h2>
           <Segmentado rotulo="Ao pintar" opcoes={AREAS.map((o) => ({ valor: o.area, rotulo: o.rotulo }))} valor={area} aoEscolher={setArea} />
-          <h2 className="lb-eyebrow">Pincel</h2>
-          <Segmentado rotulo="Pincel" opcoes={PINCEIS.map((o) => ({ valor: o.pincel, rotulo: o.rotulo }))} valor={pincel} aoEscolher={setPincel} />
+          {(forma === 'pincel' || forma === 'linha') && (
+            <>
+              <h2 className="lb-eyebrow">Pincel</h2>
+              <Segmentado rotulo="Pincel" opcoes={PINCEIS.map((o) => ({ valor: o.pincel, rotulo: o.rotulo }))} valor={pincel} aoEscolher={setPincel} />
+            </>
+          )}
         </>
       )}
       {modo === 'risco' && escolhido !== undefined && (
