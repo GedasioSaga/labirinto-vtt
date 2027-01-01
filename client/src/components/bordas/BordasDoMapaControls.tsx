@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { bordasNovas } from '../../regras/bordas/limites'
 import { useMapStore } from '../../stores/mapStore'
 import { Toggle } from '../Toggle'
+import { BorrachaDoMato } from './BorrachaDoMato'
 import './bordas.css'
 
 const TEXTOS = {
@@ -31,6 +32,7 @@ export function BordasDoMapaControls() {
         {ligada ? TEXTOS.ligada : TEXTOS.desligada}
       </p>
       <p className="lb-field__hint">{TEXTOS.onde}</p>
+      {ligada && <BorrachaDoMato />}
     </div>
   )
 }

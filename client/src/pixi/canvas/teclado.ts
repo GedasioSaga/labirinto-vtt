@@ -24,6 +24,7 @@ import type { criarGestoDaAgua } from '../aguaNoEditor'
 import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
+import { guardarABorracha } from '../../stores/borrachaDoMato'
 import { useManchaEscolhida } from '../../stores/manchaEscolhida'
 import { useSoltaEscolhida } from '../../stores/soltaEscolhida'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
@@ -499,6 +500,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
    * clique continuava pondo móvel. Medido ANTES de limpar.
    */
   const cancelarNoEsc = () => {
+    // A borracha do mato na mão: o Esc só a guarda, e a água ou a trilha da ficha aberta continua escolhida.
+    if (ctx.gesto.mode === 'idle' && guardarABorracha()) return
     const estadoNoEsc = useMapStore.getState()
     const nadaParaCancelar =
       estadoNoEsc.activeTool !== 'select' &&

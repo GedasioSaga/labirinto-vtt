@@ -6,6 +6,7 @@
 import { emLinha } from '../../regras/bordas/formas'
 import { beirasDoBloco, gravarBloco, lerBloco, pecasDosBlocos, type PecaDaBorda } from '../../regras/bordas/pecas'
 import { limparParaAMesa, type SegredosDaMesa } from '../../regras/bordas/mesa'
+import { foiTirado } from '../../regras/bordas/semMato'
 import { ehCaminhoPintado } from '../../regras/bordas/tabelas'
 import type { MapData, PinceladaDeTextura, RegionPoint } from '../../types/map'
 import type { BlocoDeBordas, BordasDoMapa, EncontroDeChaos } from '../../types/mapa/bordas'
@@ -78,18 +79,20 @@ function pecasDoBloco(bloco: BlocoDeBordas, grid: number): readonly PecaDaBorda[
 /**
  * As peças que ele conhece, contadas no mapa SEM o segredo (`limparParaAMesa`): o mesmo mapa com e sem um rio secreto dá a
  * mesma lista. A peça só vai com a beira que a chamou: sozinho, o mato conta da trilha ou da água que ela ainda não viu. O
- * bloco conhecido por inteiro volta o mesmo, e a rede só manda o que mudou.
+ * bloco conhecido por inteiro volta o mesmo, e a rede só manda o que mudou. O mato tirado à mão é o que ela lembra (`terrenoLembrado.ts`), menos o da
+ * sala secreta fechada, que para ela é chão.
  */
 export function bordasVistasDoJogador(map: MapData, olhos: OlhosDasBordas): BlocoDeBordas[] | undefined {
   if (map.bordas === undefined) return undefined
   const limpo = limparParaAMesa(map, olhos)
   const naoVai = deTrilhaQueNaoVai(limpo, olhos)
+  const tirado = foiTirado(map.semMato, map.grid)
   const vistas = pecasDosBlocos(limpo, (caixa) => talvezConhecido(olhos.conhece, caixa)).flatMap((bloco) => {
     const pecas = pecasDoBloco(bloco, map.grid)
     const beiras = beirasDoBloco(bloco)
     const dele = pecas.filter((p, i) => {
       const beira = beiras.at(i)
-      return beira !== undefined && olhos.conhece(p) && olhos.conhece(beira) && !naoVai(beira) && olhos.aguaPorVer?.(beira) !== true
+      return beira !== undefined && olhos.conhece(p) && olhos.conhece(beira) && !naoVai(beira) && olhos.aguaPorVer?.(beira) !== true && (!tirado(p) || (p.x < 0 && olhos.moraEmSalaSecreta([p])))
     })
     if (dele.length === pecas.length) return [bloco]
     if (dele.length === 0) return []

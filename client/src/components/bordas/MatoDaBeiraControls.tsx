@@ -5,6 +5,7 @@ import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import type { MatoDaBeira } from '../../types/mapa/bordas'
 import { FichaLembrada } from '../livro/FichaLembrada'
 import { Toggle } from '../Toggle'
+import { BorrachaDoMato } from './BorrachaDoMato'
 import '../grimorio/grimorio.css'
 import './bordas.css'
 
@@ -128,6 +129,7 @@ export function MatoDaBeiraControls({ mato, deQuem, motivo = null, nota, aoMudar
       </p>
       {nota !== undefined && <p className="lb-field__hint">{nota}</p>}
       {ligado && <AjustesDoMato mato={mato} sorteia={deQuem !== 'proxima'} aoMudar={aoMudar} />}
+      {ligado && deQuem !== 'proxima' && <BorrachaDoMato />}
     </div>
   )
 }

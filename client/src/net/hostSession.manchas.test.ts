@@ -3,10 +3,13 @@
  * o lugar. O que ele fez longe, na zona oculta, na sala secreta ou noutro piso dá, letra por letra, as mensagens de um mapa em que ninguém mexeu.
  */
 import { expect, it } from 'vitest'
+import { lerBloco, pecasDasBordas } from '../regras/bordas/pecas'
+import { comOPasseDoMato, lugaresDoPasse, semOsTirados, type PasseDoMato } from '../regras/bordas/semMato'
 import { comPincelada, type Casa } from '../regras/gas'
 import { manchasEm, type Mancha, type OndeHaMancha } from '../regras/manchas/achar'
 import { apagarMancha, levarMancha, mudarMancha, type MudaNaMancha } from '../regras/manchas/mexer'
-import type { ConcealZone, MapData, Region } from '../types/map'
+import { useMapStore } from '../stores/mapStore'
+import type { ConcealZone, Drawing, MapData, Region } from '../types/map'
 import { createHostSession } from './hostSession'
 import { caixa, ficha, G, pontos, RAIO, vazio as semRelevo, type Lugar } from './oQueElaViu.fixture'
 import type { HostMessage } from './protocol'
@@ -26,11 +29,15 @@ function fio(passos: readonly Passo[]): HostMessage[] {
   mesa.assignToken(welcome.playerId, 'ana')
   return [...entrada, ...mapas.flatMap((m) => mesa.broadcast(m).outbound.map((o) => o.msg))]
 }
-/** O que ela tem das manchas depois do último passo. */
-function dela(...passos: readonly Passo[]): unknown {
+/** O mapa na tela dela depois do último passo. */
+function naTelaDela(...passos: readonly Passo[]) {
   const ultima = fio(passos).flatMap((m) => (m.type === 'snapshot' ? [m.map] : [])).at(-1)
   if (ultima === undefined) throw new Error('esperava snapshot')
-  const { texturas, neblinaPintada, ambientePintado, gas, penhascos, abismos, abismoPintado, barranco } = ultima
+  return ultima
+}
+/** O que ela tem das manchas. */
+function dela(...passos: readonly Passo[]): unknown {
+  const { texturas, neblinaPintada, ambientePintado, gas, penhascos, abismos, abismoPintado, barranco } = naTelaDela(...passos)
   return { texturas, neblinaPintada, ambientePintado, gas, penhascos, abismos, abismoPintado, barranco }
 }
 
@@ -45,6 +52,10 @@ interface Caso {
   readonly muda: readonly MudaNaMancha[]
   readonly poe: (map: MapData, id: string, lugar: Lugar, piso?: number) => MapData
 }
+/** A zona oculta pequena, num lugar aberto em que ela está, e a sala secreta do mesmo tamanho. */
+const ESCONDIDO = caixa(5, 11.5, 11, 15.5)
+const ZONA: ConcealZone = { id: 'z', name: 'Zona', revealed: false, points: ESCONDIDO }
+const SECRETA: Region = { id: 's', tag: 'region', fillColor: '#a8776a', fillPattern: 'solid', data: {}, points: ESCONDIDO, secret: true }
 const noPiso = (piso: number) => (piso === 0 ? {} : { piso })
 const risco = ([x, y]: Lugar) => ({ raio: G / 2, pontos: pontos([x - 0.5, y], [x + 0.5, y]) })
 /** Os quadrados do abismo pintado e da parte alta: dois lado a lado. */
@@ -105,13 +116,55 @@ it('a mancha só muda quando ela vê o lugar; longe, na zona oculta, na sala sec
     // O que ela nunca viu, na zona oculta (também a pequena, num lugar aberto em que ela está) e na sala secreta: o fio inteiro é o de quem não mexeu.
     const mexidas = (m: MapData, lugar: Lugar, piso = 0): MapData[] => [...trocadas(m, lugar, piso), apagada(m, lugar, piso), levada(m, lugar, [lugar[0] + 1, lugar[1]], piso)]
     for (const nova of mexidas(map, DE_LA)) expect(fio([[nova, AQUI]]), `${onde}: nunca viu`).toEqual(fio([[map, AQUI]]))
-    const zona: ConcealZone = { id: 'z', name: 'Zona', revealed: false, points: caixa(5, 11.5, 11, 15.5) }
-    const secreta: Region = { id: 's', tag: 'region', fillColor: '#a8776a', fillPattern: 'solid', data: {}, points: caixa(5, 11.5, 11, 15.5), secret: true }
     for (const nova of mexidas(map, PERTO)) {
-      expect(fio([[{ ...nova, concealZones: [zona] }, AQUI]]), `${onde}: na zona oculta`).toEqual(fio([[{ ...map, concealZones: [zona] }, AQUI]]))
-      expect(fio([[{ ...nova, regions: [secreta] }, AQUI]]), `${onde}: na sala secreta`).toEqual(fio([[{ ...map, regions: [secreta] }, AQUI]]))
+      expect(fio([[{ ...nova, concealZones: [ZONA] }, AQUI]]), `${onde}: na zona oculta`).toEqual(fio([[{ ...map, concealZones: [ZONA] }, AQUI]]))
+      expect(fio([[{ ...nova, regions: [SECRETA] }, AQUI]]), `${onde}: na sala secreta`).toEqual(fio([[{ ...map, regions: [SECRETA] }, AQUI]]))
     }
     const noDeCima = poe(map, 'de-cima', PERTO, 1)
     for (const nova of mexidas(noDeCima, PERTO, 1)) expect(fio([[nova, AQUI]]), `${onde}: noutro piso`).toEqual(fio([[noDeCima, AQUI]]))
   }
+})
+
+it('o mato tirado à mão some só no trecho, volta igual, e na tela dela só quando ela vê o lugar', { timeout: SEM_PRESSA_MS }, () => {
+  const trilha = (id: string, x: number, piso = 0): Drawing => ({ id, kind: 'path', points: pontos([x - 4.5, 13.5], [x + 4.5, 13.5]), color: '#8a6a45', width: G, ...noPiso(piso) })
+  const campo: MapData = { ...vazio, bordas: { beira: { ligado: true, valor: 100 }, semente: 7 }, drawings: [trilha('perto', PERTO[0]), trilha('longe', DE_LA[0])] }
+  const passe = (m: MapData, [x, y]: Lugar, qual: PasseDoMato, piso = 0): MapData => {
+    const [de, ate] = pontos([x - 1.5, y], [x + 1.5, y])
+    return comOPasseDoMato(m, lugaresDoPasse(de, ate, 2, G), qual, piso)
+  }
+  const mato = (m: MapData) => semOsTirados(pecasDasBordas(m), m.semMato, G).flatMap((bloco) => lerBloco(bloco, G))
+  const noTrecho = ({ x }: { readonly x: number }): boolean => Math.abs(x / G - PERTO[0]) < 1.5
+
+  // No mapa do mestre: só o trecho, e a volta é o mapa de antes.
+  const limpo = passe(campo, PERTO, 'tirar')
+  expect(mato(campo).some(noTrecho)).toBe(true)
+  expect(mato(limpo).some(noTrecho)).toBe(false)
+  expect(mato(limpo).filter((p) => Math.abs(p.x / G - PERTO[0]) > 4)).toEqual(mato(campo).filter((p) => Math.abs(p.x / G - PERTO[0]) > 4))
+  expect(passe(limpo, PERTO, 'devolver')).toEqual(campo)
+
+  // Um arrasto inteiro é um Ctrl+Z.
+  useMapStore.getState().loadMap(campo)
+  const passos = useMapStore.getState().past.length
+  for (const x of [6, 7, 8]) useMapStore.getState().passarABorrachaDoMato([[x * 2, 27]], 'tirar', 'um-arrasto')
+  expect(useMapStore.getState().map.semMato).toHaveLength(3)
+  expect(useMapStore.getState().past.length).toBe(passos + 1)
+
+  // Na tela dela: à vista, some e volta na hora; longe, só quando ela torna a ver.
+  const bordas = (...ps: readonly Passo[]) => naTelaDela(...ps).bordasVistas
+  const inteiro = bordas([campo, AQUI])
+  expect(inteiro).toBeDefined()
+  const semTrecho = bordas([campo, AQUI], [limpo, AQUI])
+  expect(semTrecho).not.toEqual(inteiro)
+  expect(bordas([limpo, AQUI], [campo, AQUI])).toEqual(inteiro)
+  expect.soft(bordas([campo, AQUI], [campo, LONGE], [limpo, LONGE]), 'tirado longe').toEqual(bordas([campo, AQUI], [campo, LONGE]))
+  expect.soft(bordas([limpo, AQUI], [limpo, LONGE], [campo, LONGE]), 'devolvido longe').toEqual(bordas([limpo, AQUI], [limpo, LONGE]))
+  expect(bordas([campo, AQUI], [campo, LONGE], [limpo, LONGE], [limpo, AQUI])).toEqual(bordas([limpo, AQUI], [limpo, LONGE], [limpo, AQUI]))
+  expect(JSON.stringify(fio([[limpo, AQUI]]))).not.toContain('semMato')
+
+  // Onde ela não vê, nada conta que o mestre passou a borracha.
+  expect.soft(fio([[passe(campo, DE_LA, 'tirar'), AQUI]]), 'nunca viu').toEqual(fio([[campo, AQUI]]))
+  expect.soft(fio([[{ ...limpo, concealZones: [ZONA] }, AQUI]]), 'na zona oculta').toEqual(fio([[{ ...campo, concealZones: [ZONA] }, AQUI]]))
+  expect.soft(fio([[{ ...limpo, regions: [SECRETA] }, AQUI]]), 'na sala secreta').toEqual(fio([[{ ...campo, regions: [SECRETA] }, AQUI]]))
+  const comOutroPiso: MapData = { ...campo, drawings: [...campo.drawings, trilha('de-cima', PERTO[0], 1)] }
+  expect.soft(fio([[passe(comOutroPiso, PERTO, 'tirar', 1), AQUI]]), 'noutro piso').toEqual(fio([[comOutroPiso, AQUI]]))
 })
