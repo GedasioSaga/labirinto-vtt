@@ -10,7 +10,7 @@ import { parseSavedExploration } from '../lib/savedTable'
 import { celula, gravarMancha } from '../regras/relevo/celulas'
 import { CARA_PADRAO } from '../regras/relevo/medidas'
 import type { FloorPiece, MapData, Region, RoomMeta, Token, Wall } from '../types/map'
-import { createHostSession, tableSceneKey, type HostResult, type HostSession, type HostWorld } from './hostSession'
+import { createHostSession, tableSceneKey, type HostResult, type HostSession, type HostSessionOptions, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 import { applyViewPatch, type PlayerViewContent } from './viewPatch'
 
@@ -38,7 +38,7 @@ const chao = (id: string, [x0, y0]: Ponto, [x1, y1]: Ponto, extra: Partial<Floor
 })
 
 function sala(m: MapData, id: string, [x0, y0]: Ponto, [x1, y1]: Ponto, room: Partial<RoomMeta>, extra: Partial<Region> = {}): MapData {
-  const { region, walls } = buildRoomFromDraft(id, [1, 2, 3, 4].map((n) => `${id}-${n}`), { x: x0, y: y0 }, { x: x1, y: y1 }, undefined, undefined, id)
+  const { region, walls } = buildRoomFromDraft(id, [`${id}-1`, `${id}-2`, `${id}-3`, `${id}-4`], { x: x0, y: y0 }, { x: x1, y: y1 }, undefined, undefined, id)
   return { ...m, regions: [...m.regions, { ...region, ...extra, room: { shape: 'rect', name: id, ...room } }], walls: [...m.walls, ...walls] }
 }
 
@@ -112,10 +112,7 @@ function fotoDaTela(tela: PlayerViewContent, andares: readonly { rotulo: string;
   return partes.join(' | ')
 }
 
-interface Guardado {
-  readonly restoreSeats: ReturnType<HostSession['savedSeats']>
-  readonly restoreExploration: ReturnType<HostSession['savedExploration']>
-}
+export type Guardado = Required<Pick<HostSessionOptions, 'restoreSeats' | 'restoreExploration' | 'restoreNevoaDoGrupo'>>
 
 export interface Mesa {
   readonly s: HostSession

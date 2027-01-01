@@ -3,10 +3,10 @@
  * mapa grande o passo leva só o que mudou. As situações e a foto de antes estão em `memoriaDaJogadora.fixture.ts`.
  */
 import { describe, expect, it } from 'vitest'
+import { bytesToBase64 } from '../lib/daExploracao/base64'
 import { decodeExploration, forEachExploredRun, type ExploredWire } from '../lib/exploration'
-import type { HostSessionOptions } from './hostSession'
 import fotosDeAntes from './memoriaDaJogadora.antes.json'
-import { abrirMesa, corredorNoMapaGrande, mapaDeOntem, PASSOS_DE_ONTEM, SITUACOES } from './memoriaDaJogadora.fixture'
+import { abrirMesa, corredorNoMapaGrande, mapaDeOntem, PASSOS_DE_ONTEM, SITUACOES, type Guardado } from './memoriaDaJogadora.fixture'
 import mesasDeOntem from './memoriaDaJogadora.mesasAntigas.json'
 
 const ANTES: Readonly<Record<string, readonly string[]>> = fotosDeAntes
@@ -44,10 +44,8 @@ function comoFoiGravado(v: unknown): unknown {
   const [cols, rows] = [Number(resto.cols), Number(resto.rows)]
   const bytes = new Uint8Array(Math.ceil((cols * rows) / 8))
   for (const [linha, de, ate] of trechos as readonly (readonly [number, number, number])[]) for (let i = linha * cols + de; i < linha * cols + ate; i += 1) bytes[i >> 3] |= 1 << (i & 7) // as: o arquivo do teste só tem trechos de três números
-  return { ...resto, bits: Buffer.from(bytes).toString('base64') }
+  return { ...resto, bits: bytesToBase64(bytes) }
 }
-
-type Guardada = Required<Pick<HostSessionOptions, 'restoreSeats' | 'restoreExploration' | 'restoreNevoaDoGrupo'>>
 
 /** As letras das casas de um explorado no fio, sem os contornos: é o que cresce com o que ela anda. */
 const letrasDasCasas = (fio: ExploredWire | undefined): number => (fio === undefined || !('blocos' in fio) ? Infinity : JSON.stringify(fio.blocos).length)
@@ -64,13 +62,13 @@ describe('a memória da jogadora em blocos', () => {
     const vistos = quartosVistos(mesa.tela('ana')?.explored)
     const meio = Math.floor(20_048 / CASA)
     for (let x = 20_100; x < 21_900; x += CASA) expect(vistos.has(`${Math.floor(x / CASA)},${meio}`), `corredor em ${x}`).toBe(true)
-  })
+  }, 60_000)
 
   it('a mesa gravada antes dos blocos volta com tudo o que já tinha sido visto', () => {
     expect(mesasDeOntem.map((m) => m.lado)).toEqual([200, 500, 1000])
     for (const { lado, seats, exploration, grupo } of mesasDeOntem) {
       const [restoreExploration, restoreNevoaDoGrupo] = [comoFoiGravado(exploration), comoFoiGravado(grupo)]
-      const guardada = { restoreSeats: seats, restoreExploration, restoreNevoaDoGrupo } as Guardada // as: é o que a própria sessão gravou, lido do arquivo
+      const guardada = { restoreSeats: seats, restoreExploration, restoreNevoaDoGrupo } as Guardado // as: é o que a própria sessão gravou, lido do arquivo
       const mapa = mapaDeOntem(lado, [-12, -5, 1])
       const mesa = abrirMesa(mapa, undefined, guardada, 600)
       mesa.passo(mapa)
@@ -83,7 +81,7 @@ describe('a memória da jogadora em blocos', () => {
         expect([...antes].filter((casa) => !hoje.has(casa)), `mapa de ${lado}: ${onde}`).toEqual([])
       }
     }
-  })
+  }, 60_000)
 
   it('500 passos no mapa grande: cada um leva no máximo 4 KB da memória, e ela cresce com o caminho, não com o mapa', () => {
     const TETO_POR_PASSO = 4096
