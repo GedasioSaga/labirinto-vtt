@@ -13,8 +13,6 @@ import { buildStairFromDraft, isValidStairDraft, stairStepWidthForPreset } from 
 import { comTerreno } from '../../../lib/terrenoDoChao'
 import { PONTOS_DO_POLIGONO } from '../../../regras/formaDoTraco/formaDoTraco'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
-import { useFerramentaDaCaverna } from '../../../stores/ferramentaDaCaverna'
-import { useFerramentaDoRelevo } from '../../../stores/ferramentaDoRelevo'
 import { useFechaduraDoMestreStore } from '../../../stores/fechaduraDoMestreStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
@@ -31,17 +29,12 @@ import { acabarACurva } from './passoDaFicha'
 import { soltarPincelDaZona } from './pincelDaZona'
 import { soltarPincelDoConjunto } from './pincelDoConjunto'
 
-/** O clique na planta que já estava escolhida é de quem está embaixo dela: a montanha, no Relevo, ou o salão, na Caverna. Só no Mover: nos outros modos o clique cria. */
+/** O clique na planta que já estava escolhida é de quem está embaixo dela: a montanha, no Relevo, ou o salão, na Caverna. */
 function soltarAPlanta(ctx: ContextoDoPonteiro, p: RegionPoint): void {
   if (!ctx.gestoDasSoltas.soltar(p)) return
   const { activeTool } = useMapStore.getState()
-  if (activeTool === 'relevo' && useFerramentaDoRelevo.getState().modo === 'mover') {
-    ctx.gestoDoRelevo.comecar(p, false, false)
-    ctx.gestoDoRelevo.soltar(p)
-  } else if (activeTool === 'caverna' && useFerramentaDaCaverna.getState().modo === 'mover') {
-    ctx.gestoDaCaverna.comecar(p, false)
-    ctx.gestoDaCaverna.soltar(p)
-  }
+  if (activeTool === 'relevo') ctx.gestoDoRelevo.escolherEmbaixo(p)
+  if (activeTool === 'caverna') ctx.gestoDaCaverna.escolherEmbaixo(p)
 }
 
 /**

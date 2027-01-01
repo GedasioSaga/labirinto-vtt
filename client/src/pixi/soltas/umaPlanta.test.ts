@@ -29,7 +29,7 @@ it('no relevo, a movida é um carimbo igual a ela, as outras ficam, e nem a rég
     expect([id, aviso, map.carimbos]).toEqual(['mexida', null, [{ ...comoCarimbo(s, 0, 'mexida'), x: 40 * G, y: 8 * G }]])
     expect(plantasDoRelevo(map)).toEqual(antes.filter((e) => e !== alvo))
 
-    const cheia = comACaraDoRelevo(map, 0, { plantas: { arvores: 1, mato: 1, pedras: 1 } })
+    const cheia = comACaraDoRelevo(map, 0, { arvores: 1, mato: 1, pedras: 1 })
     const maior = comOGestoNoRelevo(cheia, 0, mudarForma(cenaDoRelevo(cheia, 0), '1', { altura: 5 })).map
     for (const m of [cheia, maior]) expect([plantasDoRelevo(m).filter((e) => longe(e, alvo) < 0.01), m.carimbos]).toEqual([[], map.carimbos])
 

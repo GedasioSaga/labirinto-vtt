@@ -52,6 +52,11 @@ export function naturalEm(map: MapData, [x, y]: Lugar, piso = 0): SoltaNatural |
   const naturais = criarNaturais({ plantasPerto: ([px, py], raio) => plantasDoRelevo(map, piso).filter((e) => Math.hypot(e.x - px, e.y - py) <= Math.max(raio, e.raio)) })
   return naturais.em(map, piso, { x: x * map.grid, y: y * map.grid })
 }
+/** As da caverna que dá para pegar: o cascalho miúdo fica de fora. */
+export const pegaveisDaCaverna = (map: MapData): Solto[] => soltosDaCaverna(map).filter((solto) => {
+  const natural = naturalEm(map, [solto.x, solto.y])
+  return natural !== null && natural.x === solto.x && natural.y === solto.y
+})
 export function esperada(map: MapData, em: Lugar, piso = 0): SoltaNatural {
   const natural = naturalEm(map, em, piso)
   if (natural === null) throw new Error(`esperava uma planta em ${em.join(', ')}`)

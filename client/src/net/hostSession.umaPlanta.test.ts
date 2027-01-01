@@ -5,7 +5,7 @@
 import { expect, it } from 'vitest'
 import { comCarimbos } from '../lib/carimbos'
 import { createEmptyMap } from '../lib/mapFactory'
-import { comMontanha, comSaloes, esperada, plantasDoRelevo, soltosDaCaverna, type Lugar } from '../pixi/soltas/soltas.testkit'
+import { comMontanha, comSaloes, esperada, pegaveisDaCaverna, plantasDoRelevo, type Lugar } from '../pixi/soltas/soltas.testkit'
 import { comoCarimbo, mexerNaNatural, semANatural, type SoltaNatural } from '../regras/soltas/noMapa'
 import type { ConcealZone, MapData } from '../types/map'
 import { createHostSession } from './hostSession'
@@ -42,7 +42,7 @@ const montanha = comMontanha(CAMPO, [24, 20])
 const mina = comSaloes(G, [[12, 9], [46, 9]])
 const casos = [
   { nome: 'relevo', map: montanha, aqui: [10, 20], longe: [80, 20], lugares: plantasDoRelevo(montanha) },
-  { nome: 'caverna', map: mina, aqui: [12, 9], longe: [46, 9], lugares: soltosDaCaverna(mina) },
+  { nome: 'caverna', map: mina, aqui: [12, 9], longe: [46, 9], lugares: pegaveisDaCaverna(mina) },
 ] satisfies readonly { nome: string; map: MapData; aqui: Lugar; longe: Lugar; lugares: readonly { readonly x: number; readonly y: number }[] }[]
 
 it('a planta tirada ou levada só muda quando ela vê o lugar; longe, na zona oculta e noutro piso, nada conta que o mestre mexeu', () => {

@@ -10,7 +10,7 @@ import { mudarSolta, useSoltaEscolhida } from '../stores/soltaEscolhida'
 import { useToastStore } from '../stores/toastStore'
 import type { Carimbo, MapData } from '../types/map'
 import { PixiCanvas } from './PixiCanvas'
-import { comMontanha, comSaloes, esperada, plantasDoRelevo, soltosDaCaverna } from './soltas/soltas.testkit'
+import { comMontanha, comSaloes, esperada, pegaveisDaCaverna, plantasDoRelevo } from './soltas/soltas.testkit'
 
 /**
  * UMA PLANTA DE CADA VEZ, com o PixiCanvas montado e só por gesto: com a seta o aperto a pega e o arrasto a leva; com o Relevo na mão o clique a
@@ -195,7 +195,7 @@ it('com a seta, arrastar a árvore leva só ela num Ctrl+Z, Esc no meio desiste,
   // Na caverna, a mesma seta.
   const mina = comSaloes(GRADE, [[14, 9]])
   act(() => useMapStore.setState({ map: mina, selection: [], past: [], future: [] }))
-  const [primeiro] = soltosDaCaverna(mina)
+  const [primeiro] = pegaveisDaCaverna(mina)
   clica([primeiro.x, primeiro.y])
   const daCaverna = natural()
   expect(daCaverna).toMatch(/^solta-[cp]-/)

@@ -62,6 +62,8 @@ export interface GestoDaCavernaNoEditor {
   tirarUltimoPonto: () => void
   cancelar: () => void
   redesenhar: () => void
+  /** O segundo clique numa planta: a parte da caverna que está embaixo dela. */
+  escolherEmbaixo: (p: RegionPoint) => void
   /** O clique da Selecionar na rocha escolhe a caverna do andar. `true` = escolheu. */
   escolherNaSeta: (p: RegionPoint) => boolean
   soltarEscolhida: () => void
@@ -363,6 +365,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
   function escolherPlanta(p: RegionPoint): boolean {
     if (!soltas.clicar(p)) return false
     useFerramentaDaCaverna.getState().tocar(null)
+    useFerramentaDaCaverna.getState().dizer('Só esta está escolhida. Clique nela de novo para escolher a parte da caverna que está embaixo.')
     return true
   }
 
@@ -558,6 +561,10 @@ export function criarGestoDaCaverna({ rascunho, noMapa, soltas }: { readonly ras
       redesenhar()
     },
     cancelar: largar,
+    escolherEmbaixo(p) {
+      pegarAParteEm(p, modo() === 'mover')
+      redesenhar()
+    },
     redesenhar,
     escolherNaSeta(p) {
       const { map, pisoAtivo } = useMapStore.getState()

@@ -39,8 +39,6 @@ export function criarGestoDasSoltas({ naturais, carimbos }: { readonly naturais:
   const contorno = new Graphics()
   contorno.eventMode = 'none'
   let aperto: { readonly de: RegionPoint; readonly direto: boolean; andou: boolean } | null = null
-  /** O próximo clique passa direto para a forma ou a parte debaixo da planta. */
-  let passa = false
   let comFantasma = false
 
   const noDedo = (p: RegionPoint) => {
@@ -107,9 +105,7 @@ export function criarGestoDasSoltas({ naturais, carimbos }: { readonly naturais:
       return true
     },
     clicar(p) {
-      const passou = passa
-      passa = false
-      if (passou || terrenoTravado(useMapStore.getState().map)) return false
+      if (terrenoTravado(useMapStore.getState().map)) return false
       const qual = noDedo(p)
       if (qual === null) {
         largarSolta()
@@ -138,7 +134,6 @@ export function criarGestoDasSoltas({ naturais, carimbos }: { readonly naturais:
       if (solto.direto || p === null) return false
       largarSolta()
       useMapStore.getState().setSelection(EMPTY_SELECTION)
-      passa = true
       return true
     },
     cancelar() {
