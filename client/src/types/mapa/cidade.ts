@@ -3,7 +3,7 @@
  * nem parede: é uma tupla curta, e quem a transforma em parede, em telhado ou em recusa são as contas de `regras/cidade/`.
  * Medida em casas da grade em que a cidade nasceu (`grade`), para mudar o quadriculado do mapa não encolher casa nenhuma.
  */
-import type { ConstrutorNoMapa } from '../../regras/construtor/guardado'
+import type { ConstrutorNoMapa } from '../../regras/construtor/tiposDoArquivo'
 import type { EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, MarDaCidade, TipoDaCidade } from './cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco, MoinhosDaCidade } from './estiloDaCidade'
 import type { EscolhasDoFormato, ManchaDaCidade } from './formatoDaCidade'

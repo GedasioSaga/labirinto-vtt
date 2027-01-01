@@ -37,7 +37,7 @@ it('cada forma do Construtor tem a sua cara, na cor que ele escolheu', () => {
 it('na cidade branca a casa vestida à mão sai com a roupa dela, e é a mesma no mapa da jogadora', () => {
   const vestida: CasaLeve = [1, 10, 10, 0, 4, pinturaDoTelhado({ forma: 'duas', atraves: false, chamine: true, mansarda: false }, 2), corLivre('ardosia', COR), 1, 0]
   const doEstilo: CasaLeve = [2, 30, 10, 0, 4, 1, 3, 1, 0]
-  const cidade: CidadeDoMapa = { grade: 50, casas: [vestida, doEstilo], bairros: [], quintal: [], estilo: ESTILO_DE_FABRICA }
+  const cidade: CidadeDoMapa = { grade: 50, proximo: 3, casas: [vestida, doEstilo], bairros: [], quintal: [], estilo: ESTILO_DE_FABRICA }
   const doMestre = cidadeDoMapa({ ...createEmptyMap('m', 'Mapa', 40, 20, 50), cidade })?.casas.map((c) => c[5])
   const dela = [...cidadeInteira(cidade).casas.values()].map((v) => v.c[5])
   expect(doMestre?.[0]).toBe(corLivre('ardosia', COR))

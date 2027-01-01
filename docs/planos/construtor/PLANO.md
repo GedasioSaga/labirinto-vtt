@@ -119,8 +119,9 @@ lugar dela, e os da rua e da água nova são resumos do número, e não o númer
 ## Contas a pagar em cada parte
 
 - **C1 (paga).** O leitor do arquivo aceita a medida, a forma e a cor livres. O pintor tem as formas de telhado que só o Construtor tem, a cor
-  livre e o estilo por bairro. Ida, gesto e volta correm no worker da cidade, que guarda a cidade aberta entre um gesto e outro. A campanha
-  inteira de ida e volta tem uma cidade do Construtor.
+  livre e o estilo por bairro. Ida, gesto e volta correm no worker da cidade, que guarda a cidade aberta entre um gesto e outro. Medido com
+  3.466 casas: abrir 1,3 s e cada gesto 0,13 a 0,38 s, tudo fora da tela; na tela, 17 ms para mandar a cidade uma vez, até 31 ms para receber
+  os dados dela e menos de 2 ms por gesto. A campanha inteira de ida e volta tem uma cidade do Construtor.
 - **C2.** A tela: o rascunho na hora sai de `esperando` (a tabela está em `client/src/stores/CLAUDE.md`). A chave "A jogadora conhece" dos nomes.
 - **D.** Converter a zona da População em ficha do bairro sem trocar a pessoa de quem o grupo já consultou: o morador consultado vem gravado.
 - **E.** A largura do rio do mapa vai de 0,5 a 6; o protótipo deixa passar disso. Hoje o quebra-mar não se puxa: a conta já puxa, falta a alça.

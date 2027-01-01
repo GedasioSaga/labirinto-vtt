@@ -240,7 +240,7 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
   `prontas.ts` ergue vila, cidade e a de 3.000 casas. `deHoje.ts` lê a cidade do mapa e `paraHoje.ts` devolve: o que ele não mexeu continua A MESMA peça, e nada nasce ao abrir. Campo novo numa
   tabela entra em `dados.ts` e nos dois lados da ponte. A casa puxada pelo lado guarda a medida no número do modelo: leia sempre por `medidaDoModelo` (`cidade/modelos.ts`), nunca `MODELOS[n]`.
   Prova: `robo.test.ts` (300 gestos, marca por marca, contra o protótipo) e `deHoje.test.ts` (ida e volta de quatro cidades).
-  - NO ARQUIVO (C1, formato 82): `guardado.ts` lê `cidade.construtor` e `conferir.ts` confere registro por registro, com teto (`dadosDeFora.ts`); o que não passa sai, e a cidade do mapa fica. `combinar.ts`
+  - NO ARQUIVO (C1, formato 82; os tipos em `tiposDoArquivo.ts`, que não importa conta nenhuma porque `MapData` o lê): `guardado.ts` lê `cidade.construtor` e `conferir.ts` confere registro por registro, com teto (`dadosDeFora.ts`); o que não passa sai, e a cidade do mapa fica. `combinar.ts`
     abre pelo que foi guardado e, pela `marca`, sabe se outra ferramenta mexeu: aí lê o mapa de novo e mantém o que só ele sabe. Só do mestre: nunca vai à rede (`net/hostSession.construtor.test.ts`).
   - NO DESENHO (C1): `quintal.ts` transforma praça, plantação e planta em quintal da cidade, e `cidade/retalho.ts` é a forma livre delas. Cor, forma e medida livres da casa: `cidade/modelos.ts` (`temRoupaPropria`,
     `corLivre`) e `tintaQueSeVe` (`cidade/estilo.ts`), a mesma nas duas telas.

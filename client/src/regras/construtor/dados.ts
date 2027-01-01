@@ -6,15 +6,9 @@ import { Cidade } from './cidade'
 import { VERSAO } from './dadosDeFora'
 import { Mesa } from './mesa'
 import type { Registros, Tabela } from './tipos'
+import type { DadosDaCidade } from './tiposDoArquivo'
 
-export interface DadosDaCidade {
-  readonly versao: number
-  readonly largura: number
-  readonly altura: number
-  readonly semente: number
-  readonly proximo: number
-  readonly tabelas: { readonly [T in Tabela]: readonly Registros[T][] }
-}
+export type { DadosDaCidade } from './tiposDoArquivo'
 /** Na ordem em que se abrem: a água e o bairro antes da rua, a rua antes da casa. */
 const AO_ABRIR: readonly Tabela[] = ['aguas', 'zonas', 'areas', 'obras', 'muros', 'ruas', 'plantas', 'casas', 'npcs']
 /** Registros postos entre um respiro e outro da tela, e quantos ms cada pedaço gasta traçando lotes. */

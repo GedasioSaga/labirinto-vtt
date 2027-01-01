@@ -86,7 +86,7 @@ export function* abrirDoMapa(map: MapData, zonas: readonly ZonaDaPopulacao[] = [
 }
 
 /** Os números da leitura nova trocados pelos de antes, peça por peça. O que é novo ganha um número que ninguém usou. */
-function numerosDeAntes(agora: EloDaCidade, antes: EloDaCidade, proximo: number): { readonly troca: (daqui: ReadonlyMap<number, unknown>) => ReadonlyMap<number, number>; readonly proximo: () => number } {
+function numerosDeAntes(antes: EloDaCidade, proximo: number): { readonly troca: (daqui: ReadonlyMap<number, unknown>) => ReadonlyMap<number, number>; readonly proximo: () => number } {
   let livre = proximo
   const chave = (v: unknown): string => JSON.stringify(v)
   const deAntes = new Map([...antes.pecas, ...antes.aguas, ...antes.pracas].map(([id, peca]) => [chave(peca), id]))
@@ -98,7 +98,7 @@ function* lerDeNovo(map: MapData, { dados, elo: guardado }: ConstrutorNoMapa, zo
   const agora = emDados(lido.cidade)
   const { tabelas: t } = agora
   const { tabelas: eram } = dados
-  const numeros = numerosDeAntes(lido.elo, eloAberto(guardado, lido.elo.grade), Math.max(dados.proximo, agora.proximo))
+  const numeros = numerosDeAntes(eloAberto(guardado, lido.elo.grade), Math.max(dados.proximo, agora.proximo))
   const [ruaOuObra, aguas, pracas] = [numeros.troca(lido.elo.pecas), numeros.troca(lido.elo.aguas), numeros.troca(lido.elo.pracas)]
   const noMapa = (id: number, troca: ReadonlyMap<number, number>): number => troca.get(id) ?? id
 
