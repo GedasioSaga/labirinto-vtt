@@ -25,7 +25,7 @@ import { ruido } from '../../regras/cidade/mar/curvas'
 import { folgaDaPeca } from './folgaDaPeca'
 import { criarPintorDoTerreno, type TerrenoNoPintor } from './terreno/pintorDoTerreno'
 import { SEM_TERRA, pisadaNaAreia, terraPisada, type TerraPisada } from './terraPisada'
-import { PRIMEIRA_VILA, cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
+import { cantosDoLugar, ehVila, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
 import { BORDA_DA_RUA, CHAOS_DA_RUA, type ChaoDaRua } from '../../regras/cidade/ruas'
 import { esticaDaSombra } from '../../regras/luz/corDaHora'
 import type { FloorPiece } from '../../types/map'
@@ -37,7 +37,7 @@ import { LADO_DO_LADRILHO, pixelsDoLadrilho } from '../ladrilhos'
 import { pintarPedaco, sementeDoChao, torcaoDaTextura, type ChaoDaTextura } from '../meioTermo/chaoNoMundo'
 import { comecarTelhado } from '../telhado'
 import { LAJE, SEM_ESTILO, criarEnfeitesBrancos, laje } from './branca/enfeitesBrancos'
-import { contornoDaSombra, pintarTelhadoBranco } from './branca/telhadoBranco'
+import { contornoDaSombra, pintarTelhadoBranco, type TintasDaCasa } from './branca/telhadoBranco'
 import { SOMBRA_AZUL } from './branca/tom'
 import { distanciaAoConvexo, varrer } from './contornoConvexo'
 import { metadeDoTelhado, type TelhadoDoNivel } from './imagemDoNivel'
@@ -46,6 +46,9 @@ import { pintarTelhadoDaCapital } from './imperio/telhadosDaCapital'
 import { PX, ehCopa, giroDaImagem, navioCaiado, pecaDoQuintal, temImagem, type NomeDaPecaPintada } from './pecasDoQuintal'
 import { criarPintorDaMuralha } from './pintorDaMuralha'
 import { criarPintorDasObras, type ObraNoPintor } from './pintorDasObras'
+import { pintarLaje, type LajeDeHoje } from './construtor/lajeDeHoje'
+import { criarPintorDosRetalhos } from './construtor/pintorDosRetalhos'
+import { roupaDoConstrutor } from './construtor/roupaDoTelhado'
 import { criarPintorDosDegraus } from './pintorDosDegraus'
 import { BEIRA_NITIDA, LUZ_DO_CHAO, PEDRA_DA_MURETA, criarPintorDosFundos } from './pintorDosFundos'
 
@@ -157,6 +160,10 @@ interface Telhado {
   readonly quente: number
   /** A casa branca: a forma dela, no lugar da telha. */
   readonly veste?: VesteDaCasa
+  /** O que só a casa do Construtor traz: as cores da parede e da tinta dela, a laje de hoje e até onde vai a sombra do prédio. */
+  readonly tintas?: TintasDaCasa
+  readonly laje?: LajeDeHoje
+  readonly alcance?: number
 }
 
 interface TrechoDeRua {
@@ -192,16 +199,20 @@ export interface Azulejo {
 /** O puxado é um telhado mais baixo, encostado no fundo da casa. */
 const TELHAS_DO_PUXADO: readonly (readonly [ModeloDoTeto, string])[] = [['tabuinhas', '#7f7062'], ['madeira', '#7b776e'], ['telhas', '#8a5a46'], ['palha', '#a39478']]
 
-function telhadoDaCasa([x, y, giro, modelo, pintura, tinta]: CasaVista['c']): Telhado {
+function telhadoDaCasa(casa: CasaVista['c']): Telhado {
+  const [x, y, giro, modelo, pintura, tinta] = casa
   const cantos = cantosDoLugar({ x, y, giro, modelo })
   const [A, B, , D] = cantos
   const area = comprimento(B[0] - A[0], B[1] - A[1]) * comprimento(D[0] - A[0], D[1] - A[1])
   const [kx, ky] = [Math.round(A[0] * 8), Math.round(A[1] * 8)]
   const h = sorte(3, kx, ky)
   const claro = 0.93 + sorte(4, kx, ky) * 0.15
+  const doLugar = { altura: 0.75 + area / 95 + (h < 0.22 ? 0.35 : 0) + h * 0.12, claro, quente: (h - 0.5) * 0.07 }
+  const doConstrutor = roupaDoConstrutor(casa)
+  if (doConstrutor !== null) return { cantos, ...doLugar, ...doConstrutor }
   if (ehTintaBranca(tinta)) return telhadoVestido(cantos, vesteDaTinta(tinta, x, y), claro)
   const [telha, cor] = telhaDaTinta(tinta)
-  return { cantos, pintura, telha, cor, ...(modelo >= PRIMEIRA_VILA ? { patio: true } as const : {}), altura: 0.75 + area / 95 + (h < 0.22 ? 0.35 : 0) + h * 0.12, claro, quente: (h - 0.5) * 0.07 }
+  return { cantos, pintura, telha, cor, ...(ehVila(modelo) ? { patio: true } as const : {}), ...doLugar }
 }
 
 const telhadoVestido = (cantos: Cantos, veste: VesteDaCasa, claro: number): Telhado => ({ cantos, veste, claro, altura: veste.alto, pintura: 0, telha: 'telhas', cor: '', quente: 0 })
@@ -283,6 +294,7 @@ export function criarPintor(): PintorDaCidade {
   const daMuralha = criarPintorDaMuralha({ ...ferramentas, manchar: (...onde) => daAreia.manchar(...onde) })
   const dosDegraus = criarPintorDosDegraus(ferramentas)
   const dosFundos = criarPintorDosFundos({ ...ferramentas, pedaco, branco: () => branco, porLaje })
+  const dosRetalhos = criarPintorDosRetalhos({ ...ferramentas, pedaco, branco: () => branco, porLaje })
   const dasObras = criarPintorDasObras({ ...ferramentas, pedaco })
   const daAreia = criarPintorDoTerreno({ lado: S, cor, alfa, cadaPixel, desenharPeca })
   const daCapital = criarPintorDaCapital({ lado: S, sombra, cadaPixel, por, escurecer })
@@ -343,7 +355,7 @@ export function criarPintor(): PintorDaCidade {
     const pisos: PisoNoQuintal[] = []
     for (const c of cena.casas) {
       const t = telhadoDaCasa(c)
-      telhados.por(caixaDosPontos(t.cantos, (t.veste === undefined ? 1.6 : 3.8) * estica + 0.9), t)
+      telhados.por(caixaDosPontos(t.cantos, (t.alcance ?? (t.veste === undefined ? 1.6 : 3.8)) * estica + 0.9), t)
     }
     for (const bloco of cena.quintal) {
       for (const p of lerBlocoDoQuintal(bloco)) {
@@ -567,15 +579,15 @@ export function criarPintor(): PintorDaCidade {
 
   /** O telhado pronto num nível, com x e y em pixels do nível. */
   function telhadoNoNivel(t: Telhado, nivel: number): TelhadoDoNivel {
-    const { veste } = t
-    const chave = veste === undefined ? `${t.cantos.join()}|${t.pintura}|${t.telha}|${t.cor}|${nivel}|${t.patio ?? ''}` : `${t.cantos.join()}|${Object.values(veste).join()}|${tintas.parede.join()}|${tintas.tinta.join()}|${nivel}`
+    const { veste, laje: deHoje, tintas: daCasa = tintas } = t
+    const chave = deHoje !== undefined ? `${t.cantos.join()}|laje|${Object.values(deHoje).join()}|${nivel}` : veste === undefined ? `${t.cantos.join()}|${t.pintura}|${t.telha}|${t.cor}|${nivel}|${t.patio ?? ''}` : `${t.cantos.join()}|${Object.values(veste).join()}|${daCasa.parede.join()}|${daCasa.tinta.join()}|${nivel}`
     const guardado = telhadosPintados.get(chave)
     if (guardado !== undefined) {
       telhadosPintados.delete(chave)
       telhadosPintados.set(chave, guardado)
       return guardado
     }
-    const img = nivel > 2 ? metadeDoTelhado(telhadoNoNivel(t, nivel - 1)) : veste === undefined ? pintarTelhaNoNivel(t, nivel) : pintarTelhadoBranco(t.cantos, veste, nivel, tintas)
+    const img = nivel > 2 ? metadeDoTelhado(telhadoNoNivel(t, nivel - 1)) : deHoje !== undefined ? pintarLaje(t.cantos, deHoje, nivel) : veste === undefined ? pintarTelhaNoNivel(t, nivel) : pintarTelhadoBranco(t.cantos, veste, nivel, daCasa)
     telhadosPintados.set(chave, img)
     bytesDosTelhados += img.px.byteLength
     for (const [velha, saindo] of telhadosPintados) {
@@ -712,6 +724,11 @@ export function criarPintor(): PintorDaCidade {
         carimbarBranco(T, t, marca)
         return
       }
+      if (t.laje !== undefined) {
+        sombraNosVizinhos(T, t, ordem, varrer(t.cantos, entre(t.altura * 0.42, 0.3, 2.4)), 0.1, 0.38)
+        carimbarBranco(T, t, marca)
+        return
+      }
       sombraNosVizinhos(T, t, ordem, varrer(t.cantos, 0.42), 0.1, 0.34)
       carimbarTelhado(T, t, marca)
       if (lerPintura(t.pintura).chamine) pintarChamine(T, t)
@@ -816,6 +833,7 @@ export function criarPintor(): PintorDaCidade {
     const baixos = [...puxados.perto(T.caixa)]
     pintarTerra(T)
     if (dosDegraus.temAqui(T)) dosDegraus.pintarEncosta(T)
+    dosRetalhos(T, daqui.flatMap((e) => (e.tipo === 'retalho' ? [e] : [])))
     pintarRuas(T, naAreia)
     if (dasObras.temAqui(T)) dasObras.pintar(T)
     daCapital.pintarBeiraDoCanal(T)

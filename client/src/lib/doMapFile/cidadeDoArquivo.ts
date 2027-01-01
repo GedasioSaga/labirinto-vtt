@@ -9,15 +9,18 @@ import { lerTerrenoDaCidade } from '../../regras/cidade/emVolta/escolhasDoTerren
 import { lerObras } from '../../regras/cidade/imperio/corpos'
 import { lerAquedutos, lerClasse, lerImperio, lerMonumentos } from '../../regras/cidade/imperio/escolhas'
 import { PALETAS_DO_IMPERIO } from '../../regras/cidade/imperio/estilos'
-import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/modelos'
+import { PALETAS, PORTAO, serveDeCor, serveDeModelo } from '../../regras/cidade/modelos'
 import { ehPecaDoQuintal } from '../../regras/cidade/pecasDaPraca'
 import { lerMar, lerTerras } from '../../regras/cidade/mar/escolhas'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
 import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
+import { lerConstrutor } from '../../regras/construtor/guardado'
+import { serveDePintura } from '../../regras/construtor/roupaDeHoje'
 import type { MapData } from '../../types/map'
 import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, CidadeDoMapa, CidadePronta, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import type { ManchaDaCidade } from '../../types/mapa/formatoDaCidade'
 import { TETO_DE_MORADORES_POR_CASA } from '../../types/populacao'
+import { leitorTolerante } from '../fio/leitorTolerante'
 import { isRecord } from '../fio/validar'
 
 const TETO_DE_PONTOS = 2000
@@ -40,10 +43,11 @@ const numeros = (v: unknown, quantos: number): v is number[] => Array.isArray(v)
 const fracao = (v: unknown, padrao: number): number => (numero(v) ? Math.min(1, Math.max(0, v)) : padrao)
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
+/** A medida, a forma e a cor que o mestre escolheu à mão vêm em números acima dos da lista, e cada um se confere. */
 export function lerCasa(v: unknown): CasaLeve | null {
   if (!numeros(v, 9)) return null
   const [n, x, y, giro, modelo, pintura, cor, bairro, marcas] = v
-  if (!inteiro(n) || !inteiro(modelo, MODELOS.length) || !inteiro(pintura, PINTURAS) || !inteiro(cor, TONS) || !inteiro(bairro) || !inteiro(marcas)) return null
+  if (!inteiro(n) || !inteiro(modelo) || !serveDeModelo(modelo) || !inteiro(pintura) || !serveDePintura(pintura) || !inteiro(cor) || !serveDeCor(cor) || !inteiro(bairro) || !inteiro(marcas)) return null
   return [n, x, y, giro, modelo, pintura, cor, bairro, marcas]
 }
 
@@ -206,14 +210,18 @@ function semRepetir<T>(valores: readonly (T | null)[], chave: (v: T) => number |
   })
 }
 
+const opcionalDoMapa = leitorTolerante('arquivo:mapa')
+
 export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
   if (!isRecord(valor) || !numero(valor.grade) || valor.grade <= 0) return {}
   const bairros = semRepetir(lista(valor.bairros).map(lerBairro), (b) => b.id)
   const muralhas = semRepetir(lista(valor.muralhas).slice(0, TETO_DE_MURALHAS).map(lerMuralha), (m) => m.id)
   const capital = lerCapital(valor)
-  // Só com monumentos ou aquedutos ela ainda é uma cidade: o mestre tirou os bairros e o muro, e não o templo.
-  if (bairros.length === 0 && muralhas.length === 0 && capital.monumentos === undefined && capital.aquedutos === undefined) return {}
-  const donos = new Set(bairros.map((b) => b.id))
+  const construtor = opcionalDoMapa('cidade.construtor', valor.construtor, lerConstrutor)
+  // Só com monumentos ou aquedutos ela ainda é uma cidade: o mestre tirou os bairros e o muro, e não o templo. Só com o que ele desenhou no Construtor, também.
+  if (bairros.length === 0 && muralhas.length === 0 && capital.monumentos === undefined && capital.aquedutos === undefined && construtor === undefined) return {}
+  // A casa da beira só pintada é de uma zona sem contorno, que só o Construtor guarda.
+  const donos = new Set([...bairros.map((b) => b.id), ...(construtor?.dados.tabelas.zonas ?? []).map((z) => z.id)])
   // A aberta entra primeiro: ela já é sala no mapa, e o telhado repetido por cima dela é que sobra.
   const abertas = semRepetir(semRepetir(lista(valor.abertas).map(lerAberta), (a) => a.sala), (a) => a.c[0]).filter((a) => donos.has(a.c[7])).slice(0, TETO_DE_CASAS)
   const jaAbertas = new Set(abertas.map((a) => a.c[0]))
@@ -236,6 +244,7 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       ...capital,
       ...lerTerrenoDaCidade(valor.terreno),
       ...lerChaoDeAntes(valor.chaoDeAntes),
+      ...(construtor === undefined ? {} : { construtor }),
     },
   }
 }

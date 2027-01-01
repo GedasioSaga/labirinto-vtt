@@ -5,6 +5,7 @@
 import type { BlocoDoQuintal } from '../../types/mapa/cidade'
 import { gravarBits } from '../gas'
 import { bytesDoPiso, lerPiso, type PisoNoQuintal } from './imperio/pecasEmBytes'
+import { bytesDoRetalho, lerRetalho, type RetalhoDoChao } from './retalho'
 
 /** De 8 para 16, o nome e as aspas de cada bloco custam menos da metade: 22 KB no arquivo de 3.000 casas. */
 export const LADO_DO_BLOCO = 16
@@ -55,6 +56,8 @@ export type PecaDoQuintal =
   /** Um pedaço do chão de um monumento. */
   | PisoNoQuintal
   | ChaoDaAreia
+  /** Um pedaço da praça, da plantação ou do caminho que o mestre desenhou (`retalho.ts`). */
+  | RetalhoDoChao
 
 /** O que se pinta na própria areia em volta da cidade. Nos três redondos, `frente` é o raio; a trilha vai ao longo do `giro`. */
 export interface ChaoDaAreia {
@@ -83,6 +86,7 @@ const TIPO_ARCO = 206
 const TIPO_ESCADA = 207
 const TIPO_PISO = 208
 const TIPO_DA_AREIA = 209
+const TIPO_RETALHO = 210
 /** Quantas plantas de roça o pintor tem (`TINTAS_DA_ROCA`, `texturas/cidade/pintor.ts`). */
 export const PLANTAS_DA_ROCA = 4
 const VOLTA = Math.PI * 2
@@ -112,6 +116,7 @@ function bytesDaPeca(p: PecaDoQuintal, x0: number, y0: number): number[] {
     case 'escada': return [p.tipo === 'arco' ? TIPO_ARCO : TIPO_ESCADA, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA), byte(p.larga * NA_MEDIDA)]
     case 'daAreia': return [TIPO_DA_AREIA, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), ...dois(p.jeito), CHAOS_DA_AREIA.indexOf(p.qual)]
     case 'piso': return [TIPO_PISO, ...lugar, ...bytesDoPiso(p)]
+    case 'retalho': return [TIPO_RETALHO, ...lugar, ...dois(voltaEm(p.giro, 65536)), ...bytesDoRetalho(p)]
     case 'mureta': return [p.sebe ? TIPO_SEBE : TIPO_MURO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA)]
   }
 }
@@ -202,6 +207,14 @@ function ler(bloco: BlocoDoQuintal): PecaDoQuintal[] {
       continue
     }
     const giro = (((b(i + 5) << 8) | b(i + 6)) / 65536) * VOLTA
+    if (tipo === TIPO_RETALHO) {
+      const de = i + 7
+      const lido = lerRetalho((k) => b(de + k), cru.length - de, x, y, giro)
+      if (lido === null) break
+      pecas.push(lido.retalho)
+      i = de + lido.bytes
+      continue
+    }
     if (tipo === TIPO_PUXADO && i + 10 <= cru.length) {
       pecas.push({ tipo: 'puxado', x, y, giro, frente: b(i + 7) / NA_MEDIDA, fundo: b(i + 8) / NA_MEDIDA, jeito: b(i + 9) })
       i += 10

@@ -14,20 +14,22 @@ import { zonaDoQuintal } from '../cidade/blocosDoGesto'
 import { caixaDosPontos, comprimento, numeroDoTexto, type Caixa, type Ponto } from '../cidade/contas'
 import { curva } from '../cidade/mar/curvas'
 import { comAsObras } from '../cidade/mar/travessias'
-import { BAIRRO, COR, MARCAS, MARCA_ABERTA, MODELO, N, modeloDaMedida, PALETAS, PINTURA } from '../cidade/modelos'
+import { BAIRRO, COR, MARCAS, MARCA_ABERTA, MODELO, N, ehVila, modeloDaMedida, PALETAS, PINTURA, temRoupaPropria } from '../cidade/modelos'
 import { cenaDoMapa, cidadeComQuintal, comACidade, comAsRuas } from '../cidade/noMapa'
 import { comAsMuralhas } from '../cidade/portoes'
 import { quintalDaCidade } from '../cidade/quintal'
 import { assinaturaDaRua, pecaDaRua } from '../cidade/ruas'
 import type { Cidade } from './cidade'
 import { pontosQueSeguem } from './curvaDeHoje'
+import { comOConstrutor } from './combinar'
 import { emDados, type DadosDaCidade } from './dados'
 import { DA_PRACA, TRAVESSIAS_DE_HOJE, type EloDaCidade, type EmComum } from './deHoje'
 import { meioDoContorno } from './arruar'
+import { temSoDele } from './guardado'
 import { juntarCaixas } from './indice'
 import { cantosDaCasa, contornoDoBairro, linhaDaRua, temForma, type ZonaComForma } from './lugares'
 import { corDoTelhado, MARCA_DA_MAO, MARCA_TRANCADA, pinturaDoTelhado } from './roupaDeHoje'
-import type { AguaDaCidade, Area, Casa, Escolhido, Muro, Obra, Registros, Rua, Tabela, Zona } from './tipos'
+import { TABELAS, type AguaDaCidade, type Area, type Casa, type Escolhido, type Muro, type Obra, type Planta, type Registros, type Rua, type Tabela, type Zona } from './tipos'
 
 export interface DeVolta extends EmComum {
   readonly map: MapData
@@ -39,11 +41,17 @@ export interface DeVolta extends EmComum {
 
 // ---------------------------------------------------------------- o que mudou
 
+/** O que muda o quintal que o Construtor faz (`quintal.ts`), mesmo quando o mapa não sabe de nada disto. */
+const NO_QUINTAL = {
+  casas: ({ x, y, giro, w, d, q, uso, semente, verde, solta, caminho, telhado: { forma, material } }: Casa) => [x, y, giro, w, d, q, uso, semente, verde, solta, caminho, forma, material],
+  areas: (a: Area) => [a],
+  plantas: ({ peca, x, y, giro, tam }: Planta) => [peca, x, y, giro, tam],
+}
 /** Só o que o mapa de hoje sabe de cada coisa: a beira pintada e o endereço na rua são do Construtor. */
 const NO_MAPA = {
   ruas: ({ p, largura, chao, reta, travessia, da }: Rua) => [p, largura, chao, reta, travessia, da],
   obras: ({ p, largura, chao, reta }: Obra) => [p, largura, chao, reta],
-  zonas: ({ p, curva: suave, nome, semente, aperto, torto, tamanho, cores }: Zona) => [p, suave, nome, semente, aperto, torto, tamanho, cores],
+  zonas: ({ p, curva: suave, nome, semente, aperto, torto, tamanho, cores, quintal }: Zona) => [p, suave, nome, semente, aperto, torto, tamanho, cores, quintal],
   casas: ({ x, y, giro, w, d, zona, mao, trancada, andares, telhado }: Casa) => [x, y, giro, w, d, zona, mao, trancada, andares, telhado],
   areas: ({ p }: Area) => [p],
   aguas: ({ p, raio, nome }: AguaDaCidade) => [p, raio, nome],
@@ -66,6 +74,8 @@ function oQueMudou<R extends { readonly id: number }>(antes: readonly R[], agora
   return { novos: agora.filter((r) => !eram.has(r.id)), mudados, sairam: new Map(antes.filter((r) => !ficaram.has(r.id)).map((r) => [r.id, r])) }
 }
 const iguais = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
+/** A mesa troca o registro por outro quando muda alguma coisa nele: o mesmo objeto é o mesmo conteúdo. */
+const mesmosRegistros = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((r, k) => r === b[k])
 const nada = ({ novos, mudados, sairam }: OQueMudou<unknown>): boolean => novos.length + mudados.size + sairam.size === 0
 const todos = <R>({ novos, mudados, sairam }: OQueMudou<R>): readonly R[] => [...novos, ...sairam.values(), ...[...mudados.values()].flatMap(({ antes, depois }) => [antes, depois])]
 
@@ -128,8 +138,8 @@ function bairroNovo(z: ZonaComForma): BairroDoMapa {
 }
 function bairroMudado(b: BairroDoMapa, antes: Zona, depois: Zona): BairroDoMapa {
   const { nome: _nome, ...semNome } = b
-  const { aperto, torto = b.escolhas.torto, tamanho, semente, nome, cores } = depois
-  return { ...semNome, ...(nome === '' ? {} : { nome }), contorno: temForma(depois) && !iguais([antes.p, antes.curva], [depois.p, depois.curva]) ? contornoDoBairro(depois) : b.contorno, semente, escolhas: { ...b.escolhas, aperto, torto, tamanho }, paleta: cores !== antes.cores && ehPaleta(cores) ? cores : b.paleta }
+  const { aperto, torto = b.escolhas.torto, tamanho, semente, nome, cores, quintal } = depois
+  return { ...semNome, ...(nome === '' ? {} : { nome }), contorno: temForma(depois) && !iguais([antes.p, antes.curva], [depois.p, depois.curva]) ? contornoDoBairro(depois) : b.contorno, semente, escolhas: { ...b.escolhas, aperto, torto, tamanho, ...(quintal === antes.quintal ? {} : { patio: quintal > COM_PATIO }) }, paleta: cores !== antes.cores && ehPaleta(cores) ? cores : b.paleta }
 }
 
 /** O meio e o raio da praça que ele puxou: hoje ela é sempre redonda. */
@@ -151,12 +161,15 @@ const SEM_BAIRRO: PaletaDoBairro = 'barro'
 const marcasDa = ({ mao, trancada, aberta }: Casa): number => (mao ? MARCA_DA_MAO : 0) + (trancada && !aberta ? MARCA_TRANCADA : 0)
 const casaNova = (c: Casa, paleta: PaletaDoBairro): CasaLeve => [c.id, c.x, c.y, c.giro, modeloDaMedida(c.w, c.d), pinturaDoTelhado(c.telhado, c.andares), corDoTelhado(c.telhado, paleta), c.zona, marcasDa(c)]
 /** `outraPaleta`: o número da cor conta dentro da paleta do bairro, e a dela mudou. */
-function casaMudada(hoje: CasaLeve, antes: Casa, c: Casa, paleta: PaletaDoBairro, outraPaleta: boolean): CasaLeve {
+function casaMudada(hoje: CasaLeve, antes: Casa, c: Casa, paleta: PaletaDoBairro, outraPaleta: boolean, doEstilo: boolean): CasaLeve {
   const mesmaMedida = antes.w === c.w && antes.d === c.d
-  const mesmaForma = antes.andares === c.andares && iguais(antes.telhado, c.telhado)
+  const mesmaForma = antes.andares === c.andares && iguais(antes.telhado, c.telhado) && (mesmaMedida || !ehVila(hoje[MODELO]))
+  const mesmaCor = antes.telhado.cor === c.telhado.cor && antes.zona === c.zona && !outraPaleta
+  // Quem a vestia era o estilo da cidade: saiu dele a forma ou a cor, a casa passa a trazer as duas.
+  const [aForma, aCor] = doEstilo && !temRoupaPropria(hoje[PINTURA], hoje[COR]) ? [mesmaForma && mesmaCor, mesmaForma && mesmaCor] : [mesmaForma, mesmaCor]
   return [
-    c.id, c.x, c.y, c.giro, mesmaMedida ? hoje[MODELO] : modeloDaMedida(c.w, c.d), mesmaForma ? hoje[PINTURA] : pinturaDoTelhado(c.telhado, c.andares),
-    antes.telhado.cor === c.telhado.cor && antes.zona === c.zona && !outraPaleta ? hoje[COR] : corDoTelhado(c.telhado, paleta), c.zona === antes.zona ? hoje[BAIRRO] : c.zona, (hoje[MARCAS] & ~(MARCA_DA_MAO | MARCA_TRANCADA)) | marcasDa(c),
+    c.id, c.x, c.y, c.giro, mesmaMedida ? hoje[MODELO] : modeloDaMedida(c.w, c.d), aForma ? hoje[PINTURA] : pinturaDoTelhado(c.telhado, c.andares),
+    aCor ? hoje[COR] : corDoTelhado(c.telhado, paleta), c.zona === antes.zona ? hoje[BAIRRO] : c.zona, (hoje[MARCAS] & ~(MARCA_DA_MAO | MARCA_TRANCADA)) | marcasDa(c),
   ]
 }
 
@@ -220,9 +233,10 @@ function aguasDeVolta(map: MapData, elo: EloDaCidade, mudou: OQueMudou<AguaDaCid
 
 // ---------------------------------------------------------------- a volta
 
-/** `em` = o que os dois tinham em comum da última vez. Nada mudou: o próprio mapa. */
+/** `em` = o que os dois tinham em comum da última vez. Nada mudou: o próprio mapa. O que volta já leva o Construtor guardado nele. */
 export function paraHoje(map: MapData, em: EmComum, cidade: Cidade): DeVolta {
-  const foto = emDados(cidade).tabelas
+  const dados = emDados(cidade)
+  const foto = dados.tabelas
   const { grade } = em.elo
   const ruas = oQueMudou(em.foto.ruas, foto.ruas, NO_MAPA.ruas)
   const obras = oQueMudou(em.foto.obras, foto.obras, NO_MAPA.obras)
@@ -232,7 +246,13 @@ export function paraHoje(map: MapData, em: EmComum, cidade: Cidade): DeVolta {
   const aguas = oQueMudou(em.foto.aguas, foto.aguas, NO_MAPA.aguas)
   const muros = oQueMudou(em.foto.muros, foto.muros, NO_MAPA.muros)
   const soDaqui = (daAgua: readonly Escolhido[]): readonly Escolhido[] => [...daAgua, ...soDoConstrutor(foto, em.elo.pracas)]
-  if ([ruas, obras, zonas, casas, areas, aguas, muros].every(nada)) return { map, foto, elo: em.elo, proximo: cidade.mesa.proximo, soNoConstrutor: soDaqui([]) }
+  const noQuintal = [oQueMudou(em.foto.casas, foto.casas, NO_QUINTAL.casas), oQueMudou(em.foto.areas, foto.areas, NO_QUINTAL.areas), oQueMudou(em.foto.plantas, foto.plantas, NO_QUINTAL.plantas)] as const // as const: cada tabela com o seu registro
+  const comum = { foto, proximo: cidade.mesa.proximo }
+  if ([ruas, obras, zonas, casas, areas, aguas, muros, ...noQuintal].every(nada)) {
+    // Só o que é do Construtor mudou (um nome, a loja, quem mora): as casas e o chão continuam as mesmas peças.
+    const soGuarda = TABELAS.some((t) => !mesmosRegistros(em.foto[t], foto[t]))
+    return { ...comum, map: soGuarda ? comOConstrutor(map, em.elo, dados) : map, elo: em.elo, soNoConstrutor: soDaqui([]) }
+  }
 
   const semente = map.cidade?.pronta?.semente ?? 1
   const ocupados = new Set([...map.floor.map((p) => p.id), ...(map.aguas ?? []).map((a) => a.id)])
@@ -329,7 +349,7 @@ export function paraHoje(map: MapData, em: EmComum, cidade: Cidade): DeVolta {
       const trocouDePaleta = pintura !== undefined && pintura.antes.cores !== pintura.depois.cores
       if (troca === undefined && !trocouDePaleta) return c
       const casa = troca?.depois ?? cidade.pega('casas', c[N])
-      return casa === null ? c : casaMudada(c, troca?.antes ?? casa, casa, paletas.get(casa.zona) ?? SEM_BAIRRO, trocouDePaleta)
+      return casa === null ? c : casaMudada(c, troca?.antes ?? casa, casa, paletas.get(casa.zona) ?? SEM_BAIRRO, trocouDePaleta, map.cidade?.estilo !== undefined)
     }),
     ...casas.novos.map((c) => casaNova(c, paletas.get(c.zona) ?? SEM_BAIRRO)),
   ]
@@ -345,11 +365,14 @@ export function paraHoje(map: MapData, em: EmComum, cidade: Cidade): DeVolta {
 
   const deAntes: CidadeDoMapa = map.cidade ?? { grade, proximo: 1, bairros: [], casas: [], quintal: [] }
   const { muralhas: _muralhas, ...daqui } = deAntes
+  const elo: EloDaCidade = { grade, pecas, aguas: daAgua.elo, pracas, nascidos: new Set(bairros.flatMap((b) => (em.elo.nascidos.has(b.id) || !jaNoMapa.has(b.id) ? [b.id] : []))) }
   const comCidade: CidadeDoMapa = { ...daqui, proximo: cidade.mesa.proximo, bairros, casas: casasDepois, ...(muralhas.length === 0 ? {} : { muralhas }) }
-  const semAgua: MapData = { ...map, cidade: comCidade, floor: comAsRuas(map.floor, { cidade: comCidade, ruasNovas: novas, ruasTrocadas: trocadas, ruasQueSaem: saem }) }
+  const semAgua = comOConstrutor({ ...map, cidade: comCidade, floor: comAsRuas(map.floor, { cidade: comCidade, ruasNovas: novas, ruasTrocadas: trocadas, ruasQueSaem: saem }) }, elo, dados, false)
   const posto: MapData = nada(aguas) ? semAgua : { ...semAgua, aguas: [...daAgua.aguas] }
-  const pronto = comOQueSaiDaConta(posto, caixaDoQueMudou(casas, [ruas, obras, zonas, areas, aguas, muros]), abertas)
-  return { map: pronto, foto, elo: { grade, pecas, aguas: daAgua.elo, pracas }, proximo: pronto.cidade?.proximo ?? cidade.mesa.proximo, soNoConstrutor: soDaqui(daAgua.semLugar) }
+  const pronto = comOQueSaiDaConta(posto, caixaDoQueMudou([...todos(casas), ...todos(noQuintal[0])], todos(noQuintal[2]), [ruas, obras, zonas, areas, noQuintal[1], aguas, muros]), abertas)
+  const proximo = pronto.cidade?.proximo ?? cidade.mesa.proximo
+  // A marca é a do mapa pronto: com as pontes e os portões que saíram da conta.
+  return { map: comOConstrutor(pronto, elo, { ...dados, proximo: Math.max(proximo, dados.proximo) }), foto, elo, proximo, soNoConstrutor: soDaqui(daAgua.semLugar) }
 }
 /** Fica longe das chaves que a praça e a rua principal usam. */
 const TETO_DA_CHAVE = 9000
@@ -358,7 +381,7 @@ const TETO_DA_CHAVE = 9000
 function comOQueSaiDaConta(map: MapData, mexida: Caixa, abertas: readonly CasaLeve[]): MapData {
   const naAgua = comAsObras(cenaDoMapa(map))
   const { cena, portas } = comAsMuralhas(naAgua.cena)
-  const vazia = cena.bairros.length + cena.casas.length + (cena.muralhas ?? []).length + (cena.monumentos ?? []).length === 0
+  const vazia = cena.bairros.length + cena.casas.length + (cena.muralhas ?? []).length + (cena.monumentos ?? []).length === 0 && (map.cidade?.construtor === undefined || !temSoDele(map.cidade.construtor))
   const abertasAinda = new Set(abertas.map((c) => c[N]))
   // A casa aberta que ele apagou sai da lista, e leva a sala dela.
   const semAsApagadas = { ...cena, casas: cena.casas.filter((c) => (c[MARCAS] & MARCA_ABERTA) === 0 || abertasAinda.has(c[N])) }
@@ -369,8 +392,10 @@ function comOQueSaiDaConta(map: MapData, mexida: Caixa, abertas: readonly CasaLe
   })
 }
 
-function caixaDoQueMudou(casas: OQueMudou<Casa>, outros: readonly OQueMudou<{ readonly p?: readonly Ponto[] }>[]): Caixa {
-  return juntarCaixas([...todos(casas).map((c) => caixaDosPontos(cantosDaCasa(c))), ...outros.flatMap((o) => todos(o).flatMap(({ p }) => (p === undefined ? [] : [caixaDosPontos(p)])))])
+/** Quanto o quintal passa da casa, em casas. */
+const FUNDOS = 8
+function caixaDoQueMudou(casas: readonly Casa[], plantas: readonly Planta[], outros: readonly OQueMudou<{ readonly p?: readonly Ponto[] }>[]): Caixa {
+  return juntarCaixas([...casas.map((c) => caixaDosPontos([...cantosDaCasa(c), ...(c.caminho ?? [])], FUNDOS)), ...plantas.map(({ x, y }) => caixaDosPontos([[x, y]], 1)), ...outros.flatMap((o) => todos(o).flatMap(({ p }) => (p === undefined ? [] : [caixaDosPontos(p)])))])
 }
 
 /** O que o mapa de hoje não sabe guardar: a beira pintada sem contorno, a planta e a praça que ele desenhou, e quem ele escreveu. */
