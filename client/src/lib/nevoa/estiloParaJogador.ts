@@ -14,6 +14,7 @@ import type { FloorPiece, MapData } from '../../types/map'
 import type { BlocoDoQuintal } from '../../types/mapa/cidade'
 import type { EstiloVisto } from '../../types/mapa/estiloDaCidade'
 import type { TerrenoVisto } from '../../types/mapa/terrenoDaCidade'
+import type { PlanMemory } from './tiposDaVista'
 
 /** Que a água da cidade é de rio, só para quem já conhece alguma: sem ela o campo contaria que há um canal. */
 function semOCanal(terreno: TerrenoVisto | undefined, conheceAgua: boolean): TerrenoVisto | undefined {
@@ -42,14 +43,19 @@ export interface EstiloLembrado {
   readonly grade?: number
 }
 
-/** O lado da casa da cidade: a que saiu do mapa longe dela segue na lembrança com a grade que tinha. */
-export const gradeDaCidade = ({ cidade, grid }: Pick<MapData, 'cidade' | 'grid'>, lembranca: { readonly estilo?: EstiloLembrado } | undefined): number => cidade?.grade ?? lembranca?.estilo?.grade ?? grid
+type CidadeLembrada = Pick<PlanMemory, 'casas' | 'quintal' | 'estilo'>
+/** O lado da casa em que as casas e os fundos da lembrança estão; ausente = ela não lembra nenhum, ou a mesa gravada não o diz. */
+export const gradeLembrada = (lembranca: CidadeLembrada | undefined): number | undefined => (lembranca?.casas === undefined && lembranca?.quintal === undefined ? undefined : lembranca.estilo?.grade)
+/** O lado da casa da cidade: a que saiu do mapa longe dela, ou deu lugar a outra, segue na lembrança com a grade em que ela a viu. */
+export const gradeDaCidade = ({ cidade, grid }: Pick<MapData, 'cidade' | 'grid'>, lembranca: CidadeLembrada | undefined): number => gradeLembrada(lembranca) ?? cidade?.grade ?? grid
 
 /** O que ela vê agora. Só se pergunta quando a parte mudou. */
 export interface VeDaCidade {
   readonly areia: () => boolean
   readonly cara: () => boolean
   readonly moinho: () => boolean
+  /** O lado da casa em que ela tem a cidade (`cidadeParaJogador.ts`). */
+  readonly grade: number | undefined
 }
 
 function caraDaCidade({ cidade }: Pick<MapData, 'cidade'>): CaraDaCidade | undefined {
@@ -72,7 +78,7 @@ export function estiloComoElaViu(map: Pick<MapData, 'cidade'>, ve: VeDaCidade, l
   const areia = parte(cidade === undefined ? undefined : terrenoDoMapa(cidade), ve.areia, lembrado?.areia)
   const cara = parte(caraDaCidade(map), ve.cara, lembrado?.cara)
   const vento = parte(cidade?.moinhos?.vento, ve.moinho, lembrado?.vento)
-  const grade = cidade?.grade ?? lembrado?.grade
+  const grade = ve.grade ?? lembrado?.grade
   if (areia === lembrado?.areia && cara === lembrado?.cara && vento === lembrado?.vento && grade === lembrado?.grade) return lembrado
   return { ...(areia === undefined ? {} : { areia }), ...(cara === undefined ? {} : { cara }), ...(vento === undefined ? {} : { vento }), ...(grade === undefined ? {} : { grade }) }
 }

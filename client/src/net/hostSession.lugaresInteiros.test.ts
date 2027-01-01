@@ -100,7 +100,7 @@ function erros(lugar: Posto): string[] {
     'nunca visto': [[longe(map)], [longe(sem)]],
     'dentro da zona oculta': [emVolta(naZona(lugar, map)), emVolta(naZona(lugar, sem))],
     'dentro da sala secreta fechada': [emVolta(naSecreta(lugar, map)), emVolta(naSecreta(lugar, sem))],
-    [APAGADO]: [[...emVolta(map), longe(map), longe(sem)], [...emVolta(map), longe(map), longe(map)]],
+    [APAGADO]: [[...porDentro(map), longe(map), longe(sem)], [...porDentro(map), longe(map), longe(map)]],
   }
   const telas: readonly ('ana' | 'tv')[] = ['ana', 'tv']
   const diferem = telas.flatMap((quem) => {

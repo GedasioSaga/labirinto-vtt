@@ -51,10 +51,10 @@ export interface RecallRules<T> {
   /** Item que o jogador nunca viu (ou esqueceu) ainda sai. */
   unseenOk: (item: T) => boolean
   /**
-   * Da peça à vista que o mestre mexeu, o que mudou está à vista? `false` = ela segue como o jogador a viu (`mudouAVista.ts`).
-   * Ausente = basta ver a peça.
+   * A versão que o jogador recebe da peça à vista que o mestre mexeu: a parte que mudou longe do olhar dele segue como ele a viu
+   * (`mudouAVista.ts`). Ausente = a de agora: basta ver a peça.
    */
-  mudouAVista?: (era: T, eh: T) => boolean
+  comoElaVe?: (era: T, eh: T) => T
 }
 
 interface Recalled<T> {
@@ -87,13 +87,15 @@ export function recallItems<T extends { id: string }>(
       if (remembered !== undefined) plan.set(current.id, remembered)
       continue
     }
-    const seguePelaLembranca =
-      allowedNow && remembered !== undefined && remembered !== current && rules.mudouAVista !== undefined &&
-      rules.allowed(remembered) && rules.shown(remembered) && rules.placeOk(remembered) && (rules.seenNow(current) || rules.seenNow(remembered)) && !rules.mudouAVista(remembered, current)
-    if (seguePelaLembranca) {
-      // Ela está vendo a peça: só a mudança é que não.
-      items.push({ item: remembered, source: 'agora' })
-      plan.set(current.id, remembered)
+    const mexida =
+      allowedNow && remembered !== undefined && remembered !== current && rules.comoElaVe !== undefined &&
+      rules.allowed(remembered) && rules.shown(remembered) && rules.placeOk(remembered) && (rules.seenNow(current) || rules.seenNow(remembered))
+        ? rules.comoElaVe(remembered, current)
+        : current
+    if (mexida !== current) {
+      // Ela está vendo a peça: só a mudança de lugar é que não.
+      items.push({ item: mexida, source: 'agora' })
+      plan.set(current.id, mexida)
       continue
     }
     if (allowedNow && rules.placeOk(current) && rules.seenNow(current)) {
