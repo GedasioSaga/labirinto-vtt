@@ -142,8 +142,16 @@ describe('levar o lugar inteiro', () => {
     const eram = new Set(antes.pecas.map((p) => p.id))
     expect(nova.pecas.filter((p) => p.tipo !== 'relevo' && eram.has(p.id)), 'números repetidos').toEqual([])
     for (const lista of ['walls', 'regions', 'props', 'stairs'] as const) expect(feito.map[lista].slice(0, mexido[lista].length), lista).toEqual(mexido[lista]) // as const: nomes de campo
-    const chaoDe = ({ floor }: MapData, pecas: readonly { id: string }[]): unknown[] => floor.filter((p) => pecas.some(({ id }) => id === p.id)).map((p) => p.material)
-    expect(chaoDe(feito.map, nova.pecas), 'o chão da cópia empilhado igual').toEqual(chaoDe(mexido, antes.pecas))
+    // O que se vê é a pilha de materiais de cada andar, do mais baixo ao mais alto.
+    const pilhaDe = ({ floor }: MapData, pecas: readonly { id: string }[]): Record<string, unknown[]> => {
+      const pilhas: Record<string, unknown[]> = {}
+      for (const p of floor.filter((f) => f.hidden !== true && f.op === 'add' && pecas.some(({ id }) => id === f.id))) {
+        const faixa = `${p.piso ?? 0} ${p.noFundo === true}`
+        pilhas[faixa] = [...(pilhas[faixa] ?? []).filter((m) => m !== p.material), p.material]
+      }
+      return pilhas
+    }
+    expect([pilhaDe(feito.map, antes.pecas), pilhaDe(feito.map, nova.pecas)], 'o chão dos dois empilhado igual').toEqual([pilhaDe(mexido, antes.pecas), pilhaDe(mexido, antes.pecas)])
     const [era, ficou] = [pecasNoEditor(antes), pecasNoEditor(nova)]
     const fora = era.filter(({ kind, id }, i) => kind !== 'agua' && !andouCom(caixaNoMapa(mexido, kind, id), caixaNoMapa(feito.map, kind, ficou[i].id), passo))
     expect(fora, 'peças fora do lugar na cópia').toEqual([])

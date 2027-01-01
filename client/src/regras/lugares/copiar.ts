@@ -78,8 +78,10 @@ const comMais = <C extends string, T>(campo: C, antes: readonly T[] | undefined,
   mais === undefined || mais.length === 0 ? {} : ({ [campo]: [...(antes ?? []), ...mais] } as Partial<Record<C, T[]>>) // as: a chave calculada é o próprio `campo`
 
 /** O que a cópia levou entra no mapa por cima do que já havia ali, como um lugar recém-posto. */
-function juntos(map: MapData, copia: MapData, pecas: readonly PecaDoInteiro[]): MapData {
-  const doLugar = new Set(pecas.map((p) => p.id))
+function juntos(map: MapData, copia: MapData): MapData {
+  // As peças da cena e as de cada lugar de dentro: o asfalto que ficasse de fora subiria por cima da faixa de pedestres, na cópia e na primeira.
+  const registros: readonly { readonly pecas: readonly { readonly id: string }[] }[] = [...(copia.lugares ?? []), ...(copia.basesDaMarinha ?? []), ...(copia.megaestruturas ?? [])]
+  const doLugar = new Set(registros.flatMap((r) => r.pecas.map((p) => p.id)))
   return {
     ...map, width: copia.width, height: copia.height,
     floor: [...chaoComOLugar(map.floor, copia.floor.filter((p) => doLugar.has(p.id)), map.grid, map.floor, true), ...copia.floor.filter((p) => !doLugar.has(p.id))],
@@ -116,7 +118,7 @@ export function copiado(map: MapData, ref: RefDoInteiro, passo: PassoDoLugar, no
   const foi = no === undefined ? null : levado(copia, { qual: ref.qual, id: no.id }, passo, false)
   if (no === undefined || foi === null) return null
   const nova: RefDoInteiro = { qual: ref.qual, id: no.id }
-  const junto = juntos(map, foi, no.pecas)
+  const junto = juntos(map, foi)
   if (inteiro.qual === 'lugar') return { map: junto, ref: nova }
   // A marca diz se o mestre mexeu: a da cópia de uma que ele não mexeu confere com ela, no canto novo.
   if (inteiro.qual === 'mega') {
