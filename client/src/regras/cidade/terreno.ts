@@ -17,7 +17,7 @@ import { barradoDoImperio, riscarOImperio } from './imperio/obstaculos'
 import type { MarEmCasas } from './mar/aneisDoMar'
 import { aguaEm, molhaNaMalha, type CampoDoMar } from './mar/campo'
 import { campoDaCena } from './mar/campoDaCena'
-import { MODELOS, TORRE, X, Y, cantosDaCasa } from './modelos'
+import { medidaDoModelo, TORRE, X, Y, cantosDaCasa } from './modelos'
 
 /** Uma rua ou beco, já com a curva amostrada, em casas da grade da cidade. */
 export interface RuaDaCena {
@@ -259,7 +259,7 @@ export function guardarCasa(T: Terreno, casa: CasaLeve): void {
 
 /** O lote serve? Primeiro a malha (barato, recusa quase tudo), depois a conta exata. */
 export function cabe(T: Terreno, x: number, y: number, giro: number, modelo: number, folgaDaRua = FOLGA_DA_RUA): boolean {
-  const [w, d] = MODELOS[modelo]
+  const [w, d] = medidaDoModelo(modelo)
   const P = cantosDoRetangulo(x, y, giro, w, d)
   for (let e = 0; e < 4; e += 1) {
     const p = P[e]

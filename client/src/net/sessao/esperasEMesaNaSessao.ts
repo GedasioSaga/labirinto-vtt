@@ -9,6 +9,7 @@ import { type EfeitosDaDanca, type DancaNoHost } from '../dancaNoHost'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { MAX_SECRET_CHECKS } from './limitesDaSessao'
 import { type HostWorld, type HostScene, allScenes, tableSceneKey, sceneKey, MAX_TABLE_SCREENS } from './mundoDaSessao'
+import { LUGAR_DA_MESA_NO_MUNDO } from './mundoNaSessao'
 import { type MapData, type RegionPoint, type DoorState, type TokenContract, type Token, type HazardKind } from '../../types/map'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { createExploration, mergeExploration, markRings, forgetInside, encodeExploration } from '../../lib/exploration'
@@ -431,7 +432,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     // prédio de teto fechado para o grupo sai dela.
     markRings(merged, view.vision, view.blocked)
     forgetInside(merged, view.roofs)
-    const snapshot: TelaSemRev = { type: 'snapshot', map: view.map, vision: view.vision, explored: encodeExploration(merged), ownTokens: [], concealed: view.concealed }
+    const snapshot: TelaSemRev = { type: 'snapshot', map: view.map, vision: view.vision, explored: encodeExploration(merged), ownTokens: [], concealed: view.concealed, ...(map.mundo && { place: LUGAR_DA_MESA_NO_MUNDO }) }
     // ZONA DE PERIGO: o que o GRUPO enxerga agora, mesma regra do jogador.
     if (view.hazards.length > 0) snapshot.hazards = view.hazards
     // GATILHO DE ÁREA: o revelado, mesma regra do jogador.

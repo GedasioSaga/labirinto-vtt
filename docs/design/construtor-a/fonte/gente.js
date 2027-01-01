@@ -3,10 +3,11 @@
  * gravado (na casa). Também conta a cidade: moradores, ofícios e o que falta.
  */
 import { comprimento, sorte } from '../../cidades/fonte/contas.js'
-import { OFICIOS, PRECISA, ZONAS } from './catalogo.js'
+import { LOJAS, OFICIOS, PRECISA, ZONAS } from './catalogo.js'
 import { JEITOS, NOMES_DELA, NOMES_DELE, SOBRENOMES } from './nomes.js'
 import { fazer } from './gestos.js'
-import { tituloDaCasa } from './vestir.js'
+import { Recusa } from './mesa.js'
+import { lojaDaCasa, tituloDaCasa } from './vestir.js'
 
 /** Casa deste tamanho (em quadrados de chão) tem a gente que a zona diz; a menor tem menos, a maior mais. */
 const CASA_COMUM = 34
@@ -37,6 +38,7 @@ function contarGente(casa, zona) {
   const quantos = mudou.quantos ?? natural
   const pesos = Object.entries(ficha.oficios)
   const total = pesos.reduce((s, [, p]) => s + p, 0) || 1
+  const loja = LOJAS[lojaDaCasa(casa)]
   const familia = SOBRENOMES[Math.floor(q(2) * SOBRENOMES.length)]
   const outra = SOBRENOMES[Math.floor(q(3) * SOBRENOMES.length)]
   return Array.from({ length: quantos }, (_, k) => {
@@ -45,7 +47,8 @@ function contarGente(casa, zona) {
     const idade = k < 2 ? 22 + Math.floor(h(2) * 40) : h(3) < 0.5 ? 3 + Math.floor(h(2) * 12) : 15 + Math.floor(h(2) * 60)
     let resta = h(4) * total
     const [escolhido] = pesos.find(([, p]) => (resta -= p) <= 0) || pesos[0] || ['lavadeira']
-    const oficio = idade < 14 ? 'crianca' : escolhido
+    // O primeiro da casa é o dono do que funciona nela.
+    const oficio = idade < 14 ? 'crianca' : k === 0 && loja ? loja[2] : escolhido
     const nomes = ela ? NOMES_DELA : NOMES_DELE
     const novo = (mudou.mudou && mudou.mudou[k]) || {}
     const feito = novo.oficio || oficio
@@ -116,7 +119,7 @@ export function rotina(c, casa, pessoa) {
 }
 const bairroDaCasa = (c, casa) => {
   const z = c.pega('zonas', casa.zona)
-  return z ? `, em ${z.nome}` : ''
+  return z && z.nome ? `, em ${z.nome}` : ''
 }
 
 /** Onde a pessoa está nesta hora (0 a 24): `casa`, `indo`, `trabalho`, `voltando`, `taverna`, com `t` do caminho. */
@@ -137,7 +140,7 @@ export function agora(pessoa, h) {
 
 // ---------------------------------------------------------------- os números
 
-/** `{ casas, moradores, npcs, oficios: Map, faltam: [[oficio, quantos]], porZona: Map id -> { casas, moradores } }` */
+/** `{ casas, moradores, trabalham, npcs, oficios: Map, faltam: [[oficio, quantos]], porZona: Map id -> { casas, moradores } }` */
 export function numeros(c) {
   const oficios = new Map()
   const porZona = new Map()
@@ -158,7 +161,8 @@ export function numeros(c) {
     if (n.oficio) oficios.set(n.oficio, (oficios.get(n.oficio) || 0) + 1)
   }
   const faltam = Object.entries(PRECISA).map(([o, cada]) => [o, Math.ceil((gente + npcs) / cada) - (oficios.get(o) || 0)]).filter(([, n]) => n > 0 && gente > 40).sort((a, b) => b[1] - a[1])
-  return { casas: c.mesa.t.casas.size, moradores: gente + npcs, npcs, oficios, faltam, porZona }
+  const trabalham = [...oficios].reduce((s, [o, n]) => s + (o === 'crianca' ? 0 : n), 0)
+  return { casas: c.mesa.t.casas.size, moradores: gente + npcs, trabalham, npcs, oficios, faltam, porZona }
 }
 
 // ---------------------------------------------------------------- gestos
@@ -166,6 +170,30 @@ export function numeros(c) {
 const comPessoas = (c, id, nome, muda) => fazer(c, nome, null, () => c.mesa.troca('casas', id, { mao: true, pessoas: muda(c.pega('casas', id).pessoas || {}) }).id)
 
 export const mudarPessoa = (c, id, k, partes) => comPessoas(c, id, 'Mudar a pessoa', (p) => ({ ...p, mudou: { ...p.mudou, [k]: { ...(p.mudou && p.mudou[k]), ...partes } } }))
+/** Outro nome para a pessoa, sorteado do mesmo censo. */
+export function outroNome(pessoa) {
+  const nomes = pessoa.ela ? NOMES_DELA : NOMES_DELE
+  const [k, f] = [nomes, SOBRENOMES].map((l) => Math.floor(Math.random() * l.length))
+  const novo = `${nomes[k]} ${SOBRENOMES[f]}`
+  return novo === pessoa.nome ? `${nomes[(k + 1) % nomes.length]} ${SOBRENOMES[f]}` : novo
+}
+/** O pincel de gente: põe ou tira moradores das casas da mancha. */
+export function pincelDeGente(c, { dentro, caixa }, quanto) {
+  return fazer(c, quanto > 0 ? 'Pôr mais gente' : 'Tirar gente', null, () => {
+    let n = 0
+    for (const { casa: { id } } of c.casas.perto(caixa)) {
+      const casa = c.pega('casas', id)
+      if (casa.trancada || !dentro(casa.x, casa.y)) continue
+      const tem = moradores(c, casa).length
+      const fica = Math.max(0, Math.min(40, tem + quanto))
+      if (fica === tem) continue
+      c.mesa.troca('casas', id, { mao: true, pessoas: { ...casa.pessoas, quantos: fica } })
+      n += 1
+    }
+    if (!n) throw new Recusa(quanto > 0 ? 'Não há casa com lugar aqui. Pinte por cima das casas.' : 'Não há morador para tirar aqui.')
+    return n
+  })
+}
 /** Quantos moram nesta casa, por cima do que a zona diz. */
 export const quantosMoram = (c, id, quantos) => comPessoas(c, id, 'Mudar quantos moram', (p) => ({ ...p, quantos: Math.max(0, Math.min(40, quantos)) }))
 

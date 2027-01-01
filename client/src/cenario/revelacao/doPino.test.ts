@@ -30,7 +30,8 @@ describe('revelacaoDoPino', () => {
   })
 
   it('pino longe (sem texto, sem nome) ou de outro tipo: só o cartão', () => {
-    expect(revelacaoDoPino({ ...base, description: '', nome: undefined, longe: true })).toBeNull()
+    const longe: Pin = { ...base, description: '', nome: undefined, longe: true }
+    expect(revelacaoDoPino(longe)).toBeNull()
     expect(revelacaoDoPino({ ...base, kind: 'interrogacao' })).toBeNull()
   })
 

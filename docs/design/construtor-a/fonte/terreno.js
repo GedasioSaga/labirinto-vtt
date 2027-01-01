@@ -59,11 +59,15 @@ const SEM_FAIXAS = { e: [], d: [] }
 
 // ---------------------------------------------------------------- muralha
 
-export function porMuro(c, p, { largura = 2, fechada = false } = {}) {
+/** O traço que termina perto de onde começou é uma volta: a muralha se fecha sozinha. */
+const FECHA_SOZINHA = 9
+export function porMuro(c, p, { largura = 2, fechada: pedida = false, cadaTorre = 20, nome = '' } = {}) {
   return fazer(c, 'Fazer a muralha', null, () => {
+    const fim = p[p.length - 1]
+    const fechada = pedida || (p.length > 3 && comprimento(fim[0] - p[0][0], fim[1] - p[0][1]) < FECHA_SOZINHA)
     const pontos = arredonda(enxugar(fechada ? [...p, p[0]] : p, 1)).slice(0, fechada ? -1 : undefined)
     if (pontos.length < (fechada ? 3 : 2)) throw new Recusa('A muralha ficou curta demais. Arraste mais longe.')
-    const muro = c.mesa.poe('muros', { p: pontos, fechada, largura, cadaTorre: 20, quina: 25 })
+    const muro = c.mesa.poe('muros', { p: pontos, fechada, largura, cadaTorre, quina: 25, nome })
     c.acomodar(caixasDaLinha(linhaDoMuro(muro), largura / 2 + 2))
     return muro.id
   })

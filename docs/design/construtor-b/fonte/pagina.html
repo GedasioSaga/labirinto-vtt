@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa de desenho: a cidade feita à mão</title>
+<style>/*ESTILO*/</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Mesa de desenho</h1>
+  <div class="comecar"><button type="button" class="bt" id="comecar" aria-haspopup="true" aria-expanded="false"><span>Começar</span></button>
+    <div class="menu" id="menu-comecar" hidden>
+      <button type="button" data-comeco="cidade"><b>Com uma cidade pronta</b><small>Costa, rio, muralha e sete bairros para mudar à mão</small></button>
+      <button type="button" data-comeco="vazio"><b>Do terreno vazio</b><small>Só o mar, o rio e a mata</small></button>
+      <button type="button" data-comeco="grande"><b>Com uma cidade grande</b><small>Umas quatro mil casas, para ver se aguenta</small></button>
+    </div>
+  </div>
+  <div class="numeros" id="numeros" aria-live="off"></div>
+  <div class="topo__fim">
+    <button type="button" class="bt" id="desfazer" title="Ctrl+Z" disabled></button>
+    <button type="button" class="bt" id="refazer" title="Ctrl+Y" disabled></button>
+    <button type="button" class="bt" id="jogadora" aria-pressed="false"></button>
+  </div>
+</header>
+<main class="vidro">
+  <canvas class="mapa" id="mapa"></canvas>
+  <canvas class="mapa" id="cima" tabindex="0" aria-label="Mapa. Arraste para andar, clique para escolher, roda do mouse para chegar perto."></canvas>
+  <nav class="paleta" id="paleta" aria-label="Pincéis"></nav>
+  <section class="gaveta" id="gaveta" aria-label="Opções do pincel" hidden></section>
+  <div class="barrinha" id="barrinha" role="toolbar" aria-label="O que fazer com o que está escolhido" hidden></div>
+  <aside class="ficha" id="ficha" aria-label="Ficha do que está escolhido" hidden></aside>
+  <section class="desafios" id="desafios" aria-label="Experimente"></section>
+  <div class="vistas" id="vistas"></div>
+  <div class="relogio" id="relogio"></div>
+  <div class="perto" role="group" aria-label="Distância"><button type="button" id="menos" aria-label="Mais longe"></button><button type="button" id="inteira" aria-label="Mapa inteiro"></button><button type="button" id="mais" aria-label="Mais perto"></button></div>
+  <p class="recado" id="recado" role="status"></p>
+  <div class="convite" id="convite"><b>Desenhe o primeiro bairro</b><span>Arraste no chão e faça a volta dele. As casas nascem quando você soltar.</span></div>
+  <div class="dela" id="dela" hidden><b>Você está vendo como a jogadora</b><span>Só aparecem os bairros que ela conhece.</span><button type="button" class="bt bt--forte" id="voltar"><span>Voltar para a mesa</span></button></div>
+  <div class="abrindo" id="abrindo"><b>Mesa de desenho</b><span id="abrindo-diz">Preparando o terreno</span></div>
+</main>
+<script type="application/json" id="pecas">/*PECAS*/</script>
+<script type="text/plain" id="motor">/*MOTOR*/</script>
+<script type="text/plain" id="obreiro">/*OBREIRO*/</script>
+<script>/*PAGINA*/</script>
+</body>
+</html>

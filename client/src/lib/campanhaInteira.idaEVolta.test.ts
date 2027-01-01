@@ -131,6 +131,7 @@ import {
   FRASES_DO_ECO,
   NOME_DA_ATMOSFERA_GUARDADA,
   HEROINA,
+  MUNDO,
   NOME_DA_LINHA,
   NOME_DA_ESTACAO,
   NOME_DA_ESTACAO_OCULTA,
@@ -148,6 +149,7 @@ import {
   cenaDaTorre,
   cenaDaVilaNova,
   cenaDoFarol,
+  cenaDoMundo,
   cenaTorta,
   cenaTortaAberta,
   cenasDoVisualNovo,
@@ -1610,7 +1612,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 67 a que tem os pinos por intenção, a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 80 a que tem o vulcão em erupção, a lava que fere, o rio que cai, o relevo sem árvores e a montanha mexida à mão, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo e ponte, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 77 a que tem os pinos por intenção com a animação do lugar, a cidade com mar, as luzes e a ilha com cartão, o aviso de uso, o cofre com senha e o eco, no 80 a que tem o vulcão em erupção, a lava que fere, o rio que cai, o relevo sem árvores e a montanha mexida à mão, trilhos, trens, estações, um bairro com casa aberta, praça, muralha e moradores e a caverna com água, luz, níveis, abismo e ponte, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1636,7 +1638,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 80], [FAROL, 79]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    compararCampoACampo('Mapa do mundo', comVisualNovo(cenaDoMundo()), mapaDaCenaDeFundo(MUNDO))
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 80], [FAROL, 79], [MUNDO, 76]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1704,7 +1707,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(`${PASTA_DO_VISUAL}/map.json`)
     const donos = { p1: [HEROINA.id] }
     const recorte = (mapa: MapData): string => JSON.stringify(filterMapForPlayer(mapa, 'p1', donos, 700))
-    const pacotes = { torre: recorte(useMapStore.getState().map), vila: recorte(mapaDaCenaDeFundo(VILA_NOVA)), farol: recorte(mapaDaCenaDeFundo(FAROL)) }
+    const pacotes = { torre: recorte(useMapStore.getState().map), vila: recorte(mapaDaCenaDeFundo(VILA_NOVA)), farol: recorte(mapaDaCenaDeFundo(FAROL)), mundo: recorte(mapaDaCenaDeFundo(MUNDO)) }
     const daJogadora = { torre: ['"sombras"', '"coberturas"', '"altura":3', '"terreno"', '"molduraNaTela":{"id":"osso","grossura":130,"sai":0}'], vila: ['"bordasVistas"', '"trilhosVistos"', '"estacoesVistas"', NOME_DA_ESTACAO, '"casasVistas"', '"quintalVisto"', '"cavernaVista"', '"caraDaCaverna"', '"alturasVistas"', '"caraDasAlturas"', '"emCima"', '"desgaste"', '"custoDeAndar"', '"encontro"', '"video"'], farol: ['"luzViva"', '"forma"', '"janelaDePerto":3', '"abrivel":"fechado"'] }
     const doMestre = [
       'estadoDoInterior', '"semente"', '"beira"', '"parede"', 'efeitosNasFichas', 'naFicha', 'doDono', 'visualDasFichas', '"moldura"', '"golpes"', '"areas"', 'aoEntrar',
@@ -1721,6 +1724,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"atmosfera"', '"raioFere"', NOME_DA_ATMOSFERA_GUARDADA,
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
+      '"mundo"', 'O mundo do farol', 'Forte da Maré', 'O mapa verdadeiro está aqui.',
       '"pinosDoMapa"', '"trilhasDePinos"', '"soPara"', 'O mapa está no fundo falso', 'Chave de latão',
     ]
     // Peças calculadas de funções ainda NEUTRAS: a frente dona (entre parênteses) troca a linha dela quando as encher.

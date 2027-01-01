@@ -11,6 +11,7 @@ import { mapaDoPiso } from '../../lib/pisos'
 import type { EfeitoDoPino } from '../../regras/automacao/doPino'
 import { temVitrine } from '../../regras/loja/naTela'
 import { fraseGasta, oQueFalta, soUmaVez } from '../../regras/pinos/frases'
+import { INTENCOES } from '../../regras/pinos/intencoes'
 import { comAbriram, comAcharam, comDestrancado, comNota, comResolvido, comUsado } from '../../regras/pinos/mesa'
 import { chegaAsFichas, estaTrancado, foraDaMesa, jaAbriu, mesmaCoisa } from '../../regras/pinos/quemVe'
 import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
@@ -94,6 +95,9 @@ export interface ContextoDosPinos {
   leiturasDe: (playerId: string) => LeiturasDoJogador
   acervo: () => Pick<AcervoDaMochila, 'paraDar'>
   itemParaElas: ItemParaElas
+  /** A TV: quem a mostra, e o mapa e o piso que ela está mostrando. */
+  tableClients: ReadonlySet<string>
+  lerVistaDaMesa: () => { mapId: string; piso: number } | null
 }
 
 export interface SessaoDosPinos {
@@ -174,8 +178,11 @@ const nomeDoPino = (pin: Pin): string => pin.nome?.trim() || pin.regra?.lembrete
 function cartaoSemPino(limpo: Pin): CartaoSemPino | null {
   if (limpo.estilo === undefined) return null
   const { forma, material, icone } = limpo.estilo
-  return { description: limpo.description, image: limpo.image, estilo: { forma, material, icone }, ...(limpo.nome === undefined ? {} : { nome: limpo.nome }), ...(limpo.cor === undefined ? {} : { cor: limpo.cor }) }
+  return { description: limpo.description, image: limpo.image, estilo: { forma, material, icone }, ...(limpo.nome === undefined ? {} : { nome: limpo.nome }), ...(limpo.cor === undefined ? {} : { cor: limpo.cor }), ...(limpo.cenario?.lugar === undefined ? {} : { cenario: limpo.cenario }) }
 }
+
+/** A TV não desenha o papel do pino: a cara vai sempre a mesma, só para a mensagem estar inteira. */
+const CARA_NA_TV: CartaoSemPino['estilo'] = { forma: INTENCOES.algo.forma, material: INTENCOES.algo.material, icone: INTENCOES.algo.icone }
 
 export function criarPinosNaSessao(ctx: ContextoDosPinos) {
   const { now, byClient, players, ownership, jogando, sceneFor, inPausedScene, backgroundSceneId, seenPins } = ctx
@@ -203,10 +210,13 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
     [...players.values()].filter(({ playerId, clientId }) => clientId !== null && jogando(playerId) && sceneFor(playerId, world)?.map.id === scene.map.id).map(({ playerId }) => playerId)
 
   /** "Para todos" não passa por cima de "quem vê": o pino de alguns, ou de quem tem a perícia, conta só a eles. */
-  function alcanca(pin: Pin, playerId: string, map: MapData): boolean {
+  function chegariaA(pin: Pin, fichas: readonly string[]): boolean {
     const { escondido: _escondido, depois: _depois, ...regra } = pin.regra ?? {}
-    return chegaAsFichas({ ...pin, secret: false, regra }, ids(fichasDe(playerId, map)), undefined)
+    return chegaAsFichas({ ...pin, secret: false, regra }, fichas, undefined)
   }
+  const alcanca = (pin: Pin, playerId: string, map: MapData): boolean => chegariaA(pin, ids(fichasDe(playerId, map)))
+  /** Quem não tem ficha nenhuma, como a TV: só o pino que não é de alguns nem pede perícia. */
+  const paraQualquerUm = (pin: Pin): boolean => chegariaA(pin, [])
 
   /** O pino que ela tem na tela, com o do mestre ao lado; `null` = para ela não existe. */
   function pinoDela(clientId: string, pinId: string, world: HostWorld) {
@@ -235,6 +245,26 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
     const longe = seenPins.get(playerId)?.pins.find(({ id }) => id === pin.id)?.longe === true
     const limpo = falasParaJogador(cenarioParaJogador(pinForPlayer(lido, [], 0, !longe, true), lido, leituras), lido, leituras)
     return { ...limpo, estilo: pin.estilo }
+  }
+
+  /** O pino como está na tela dela agora; `undefined` = não está. */
+  const naTelaDela = (playerId: string, pinId: string): Pin | undefined => seenPins.get(playerId)?.pins.find(({ id }) => id === pinId)
+
+  /**
+   * A ANIMAÇÃO DO LUGAR NA TV. Quem estiver na sala a vê, então ela só toca o que TODAS as desta cena receberam agora, com a mesma imagem e o
+   * mesmo nome: `recebeu` devolve o pino que abriu na tela de cada uma, e a que ficou sem a animação cala a TV. O texto nunca vai.
+   */
+  function naTv(pin: Pin, scene: HostScene, world: HostWorld, recebeu: (playerId: string) => Pin | null | undefined): Outbound[] {
+    const vista = ctx.lerVistaDaMesa()
+    if (pin.cenario?.lugar === undefined || vista?.mapId !== scene.map.id || vista.piso !== (pin.piso ?? 0) || !paraQualquerUm(pin)) return []
+    const delas = naCena(scene, world).map((playerId) => {
+      const dela = recebeu(playerId)
+      return dela?.cenario?.lugar === undefined ? null : { ...(dela.nome === undefined ? {} : { nome: dela.nome }), image: dela.image, cenario: dela.cenario }
+    })
+    const cena = delas[0] ?? null
+    if (cena === null || delas.some((outra) => JSON.stringify(outra) !== JSON.stringify(cena))) return []
+    const cartao: CartaoSemPino = { description: '', estilo: CARA_NA_TV, ...cena }
+    return [...ctx.tableClients].map((clientId) => ({ clientId, msg: { type: 'pino.acontece', pinId: pin.id, cartao } }))
   }
 
   /** A pista no diário dela, com o nome do pino por título, e a peça de coleção que ele traz. Pino sem texto nem foto não é pista. */
@@ -425,7 +455,8 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
       const pode = (playerId: string): boolean => alcanca(pin, playerId, map)
       // "Só eu" e a camada fechada só falam com elas quando o mestre manda à mão: nem o relógio nem outro pino passam por cima.
       const calado = frase.aMao !== true && foraDaMesa(pin, map.pinosDoMapa)
-      const para = calado ? [] : quem === null || frase.paraTodos ? naCena(scene, world).filter((playerId) => playerId === quem || pode(playerId)) : [quem]
+      const deTodos = quem === null || frase.paraTodos
+      const para = calado ? [] : deTodos ? naCena(scene, world).filter((playerId) => playerId === quem || pode(playerId)) : [quem]
       const fichasDeTodas = para.flatMap((playerId) => ids(fichasDe(playerId, map)))
       let mostrar: JeitoDeMostrar | undefined
       let [abre, aparece, leva, guarda] = [false, false, false, false]
@@ -474,6 +505,10 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
         }
       }
       const change: ItemChange | null = ficha === undefined || mochila === null || ganhou.length === 0 ? null : { mochilas: [{ tokenId: ficha.id, mochila }] }
+      /** Quem não tem o pino na tela, ou o perde agora, lê pelo cartão que vai junto; as outras, pelo pino delas. */
+      const vaiNoCartao = (playerId: string): boolean => mostrar !== undefined && (naTelaDela(playerId, pin.id) === undefined || someDepois(pin, [frase]))
+      /** O que abriu na tela dela. "Levar" só abre na de quem tem o pino: a que ouviu o som da porta não recebeu nada para ver. */
+      const abriu = (playerId: string): Pin | null | undefined => (!para.includes(playerId) ? undefined : vaiNoCartao(playerId) ? comoElaLe(playerId, pin) : naTelaDela(playerId, pin.id))
       return {
         nome: nomeDoPino(pin),
         mudar: comPino(pin.id, (p) => {
@@ -483,9 +518,9 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
         itens: change === null ? [] : [{ ...change, ...(sceneId === undefined ? {} : { sceneId }) }],
         para,
         recados,
-        depois: (gravou) => para.flatMap((playerId): Outbound[] => {
-          const temNaTela = seenPins.get(playerId)?.pins.some(({ id }) => id === pin.id) === true
-          const lido = mostrar === undefined || (temNaTela && !someDepois(pin, [frase])) ? null : comoElaLe(playerId, pin)
+        depois: (gravou) => [...(deTodos && (mostrar !== undefined || leva) ? naTv(pin, scene, world, abriu) : []), ...para.flatMap((playerId): Outbound[] => {
+          const temNaTela = naTelaDela(playerId, pin.id) !== undefined
+          const lido = vaiNoCartao(playerId) ? comoElaLe(playerId, pin) : null
           const cartao = lido === null ? null : cartaoSemPino(lido)
           // Com o texto ainda oculto a ela, não há o que abrir.
           const abreNela = mostrar !== undefined && ((temNaTela && !esperaOMestre(playerId, pin)) || cartao !== null)
@@ -498,7 +533,7 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
             ...(aparece && temNaTela ? { achou: true } : {}), ...(entrou.length === 0 ? {} : { ganhou: entrou }), ...(leva && temNaTela ? { leva: true } : {}), ...(guardou ? { guardou: true } : {}),
           }
           return Object.keys(oque).length === 1 ? clue : [...clue, ...acontece(playerId, oque)]
-        }),
+        })],
       }
     },
 
@@ -522,5 +557,13 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
     proximaHoraDosPinos: (source) => deTempo(toWorld(source)).reduce<number | null>((menor, { vence }) => (menor === null || vence < menor ? vence : menor), null),
   }
 
-  return { handlePinos, pistaComoToque, metodosDosPinos, pinosPorJogador }
+  /** "Ler agora" para todos: a TV toca a animação do "!" que `para` acabou de ouvir. O pino novo abre pelo que ela já tem dele na tela. */
+  function lidoNaTv(pinId: string, para: readonly string[], world: HostWorld): Outbound[] {
+    const scene = cenas(world).find(({ map }) => map.pins.some(({ id }) => id === pinId))
+    const pin = scene?.map.pins.find(({ id }) => id === pinId)
+    if (scene === undefined || pin === undefined) return []
+    return naTv(pin, scene, world, (playerId) => (!para.includes(playerId) ? undefined : pin.estilo === undefined ? comoElaLe(playerId, pin) : naTelaDela(playerId, pinId)))
+  }
+
+  return { handlePinos, pistaComoToque, metodosDosPinos, pinosPorJogador, lidoNaTv }
 }

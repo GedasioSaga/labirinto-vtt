@@ -7,7 +7,7 @@ import type { SceneTreeRow } from '../../lib/adventure'
 import type { SceneListItem } from '../../stores/adventureStore'
 import type { ScenesSectionProps } from './props'
 
-interface RodapeDasCenasProps extends Pick<ScenesSectionProps, 'scenes' | 'maps' | 'pisoAberto' | 'onGoToPoint' | 'onFix' | 'onSelect'> {
+interface RodapeDasCenasProps extends Pick<ScenesSectionProps, 'scenes' | 'maps' | 'pisoAberto' | 'onGoToPoint' | 'onFix' | 'onSelect' | 'onCriarMundo'> {
   /** A árvore das cenas: a Visão geral mostra nesta ordem. */
   tree: readonly SceneTreeRow<SceneListItem>[]
   towerPlayers: readonly CorteJogador[]
@@ -31,6 +31,7 @@ export function RodapeDasCenas({
   onGoToPoint,
   onFix,
   onSelect,
+  onCriarMundo,
   towerPlayers,
   canOverview,
   createButtonRef,
@@ -85,6 +86,11 @@ export function RodapeDasCenas({
         <button ref={createButtonRef} type="button" className="lb-btn" onClick={() => startEditing({ kind: 'create' }, `Cena ${scenes.length + 1}`)}>
           + Nova cena
         </button>
+        {onCriarMundo && (
+          <button type="button" className="lb-btn" title="Um continente ou um planeta inteiro numa folha" onClick={onCriarMundo}>
+            + Mapa do mundo
+          </button>
+        )}
         {canOverview && (
           <button
             ref={overviewButtonRef}

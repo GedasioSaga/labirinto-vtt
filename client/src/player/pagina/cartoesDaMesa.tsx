@@ -18,7 +18,6 @@ import { PlayerPinCard } from '../PlayerPinCard'
 import { NO_STAIRS, withGive, RECARGA_SEM_A_FICHA, RECARGA_NA_BATALHA, PADRAO_SEM_A_FICHA } from './constantes'
 import { PlayerPinChooser } from '../PlayerPinChooser'
 import { PlayerItemCard } from '../PlayerItemCard'
-import { isPlayerSafePinImage } from '../../lib/pins'
 import { carriedItemsOf } from '../../lib/items'
 import type { CarriedItem, Token } from '../../types/map'
 import { moedasDe } from '../../lib/troca'
@@ -57,6 +56,7 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
     closeInventory, itemTexts, ficha, closeFicha, inventarioDoPersonagem, openClue, closeClue, noCardOnTop, askCluePeers, semPinoNaTela,
     closeShownClue,
   } = ctx
+  const paraRever = openPin?.cenario === undefined ? null : revelacaoDoPino(openPin)
   return (
     <>
       {noteDraft && (
@@ -117,13 +117,8 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           onClose={closePinPeloCartao}
           onRead={(pinId) => connection.markPinRead(pinId)}
           onVerAnimacao={
-            openPin.kind === 'exclamacao' && openPin.cenario && isPlayerSafePinImage(openPin.image)
-              ? () => {
-                  // Sem `pinId`: rever a animação não é ler de novo (fechar não avisa o host).
-                  const dados = revelacaoDoPino(openPin)
-                  if (dados !== null) abrirRevelacao(dados)
-                }
-              : undefined
+            // Sem `pinId`: rever a animação não é ler de novo (fechar não avisa o host).
+            paraRever !== null && (paraRever.imagem !== null || paraRever.lugar !== undefined) ? () => abrirRevelacao(paraRever) : undefined
           }
           travelWaiting={state.travel?.phase === 'waiting'}
           watching={(state.passageWatch ?? []).includes(openPin.id)}

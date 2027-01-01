@@ -1,5 +1,5 @@
 import { casaMostrada, casasAbertas } from '../../regras/cidade/abertas'
-import { BAIRRO, MODELO, MODELOS, N, naPonte } from '../../regras/cidade/modelos'
+import { BAIRRO, MODELO, medidaDoModelo, N, naPonte } from '../../regras/cidade/modelos'
 import { alternarTelhado } from '../../stores/cidade/abrirCasa'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
@@ -18,7 +18,7 @@ export function CartaoDaCasa({ casa }: { readonly casa: CasaLeve }) {
   const escolher = useFerramentaDoBairro((s) => s.escolher)
   return (
     <>
-      <Cabeca titulo="Casa">{`${MODELOS[casa[MODELO]].join(' x ')} quadrados`}</Cabeca>
+      <Cabeca titulo="Casa">{`${medidaDoModelo(casa[MODELO]).join(' x ')} quadrados`}</Cabeca>
       {naPonte(casa) ? <p className="lb-field__hint">Está em cima da ponte: não abre, e sai com ela. Apagada, não volta sozinha.</p> : (
         <>
           <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={() => alternarTelhado(n)}>

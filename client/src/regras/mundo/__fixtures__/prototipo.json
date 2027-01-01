@@ -1,0 +1,142 @@
+[
+ {
+  "nome": "coroas",
+  "semente": 20265,
+  "receita": "continente 20265 estilo=ilustrado",
+  "resumo": 2122164843,
+  "nomes": [
+   "Porto Silluvia",
+   "Porto Ilyvia",
+   "Ogrthur",
+   "Porto Ilydell",
+   "Porto Tarria",
+   "Hadah"
+  ]
+ },
+ {
+  "nome": "elementos",
+  "semente": 7123,
+  "receita": "continente 7123 estilo=tematico mar=0.56 reinos=12 recorte=0.55 ilhas=0.65 vulcoes=3",
+  "resumo": 2586550060,
+  "nomes": [
+   "Porto Toshijin",
+   "Porto Drakzad",
+   "Sanvento",
+   "Porto Kajin",
+   "Porto Sulzir",
+   "Toshen"
+  ]
+ },
+ {
+  "nome": "crateras",
+  "semente": 5150,
+  "receita": "continente 5150 estilo=pergaminho reinos=6 recorte=0.9 calor=0.6 umidade=0.35 crateras=3",
+  "resumo": 255858043,
+  "nomes": [
+   "Alta Hahet",
+   "Alta Barimar",
+   "Hrimgard",
+   "Zargash",
+   "Manur",
+   "Krogash"
+  ]
+ },
+ {
+  "nome": "ilhas",
+  "semente": 31337,
+  "receita": "continente 31337 estilo=ilustrado mar=0.8 reinos=8 continentes=4 recorte=0.75 ilhas=1 calor=0.7",
+  "resumo": 2094966128,
+  "nomes": [
+   "Sulsan",
+   "Tanokawa",
+   "Porto Silvia",
+   "Alta Jorfell",
+   "Hrimenvik",
+   "Khahadah"
+  ]
+ },
+ {
+  "nome": "gelo",
+  "semente": 90210,
+  "receita": "continente 90210 estilo=ilustrado reinos=6 recorte=0.85 calor=0.12 umidade=0.6 vulcoes=1 grandeDeserto=nao",
+  "resumo": 80768320,
+  "nomes": [
+   "Vardegard",
+   "Porto Syldell",
+   "Pallorosa",
+   "Gorrak",
+   "Drakgunak",
+   "Alta Khashafar"
+  ]
+ },
+ {
+  "nome": "fronteira",
+  "semente": 4242,
+  "receita": "continente 4242 estilo=pergaminho mar=0.44 reinos=6 borda=leste",
+  "resumo": 1685436130,
+  "nomes": [
+   "Torines",
+   "Porto Sakahet",
+   "Porto Sanzana",
+   "Alta Ramiquim",
+   "Porto Mogthur",
+   "Alta Marlonova"
+  ]
+ },
+ {
+  "nome": "atlas",
+  "semente": 1884,
+  "receita": "continente 1884 estilo=atlas reinos=6 cidades=0.8 vilas=0.9",
+  "resumo": 3567136964,
+  "nomes": [
+   "Yuzan",
+   "Alta Mognak",
+   "Alta Ulheim",
+   "Porto Rukamok",
+   "Porto Shihara",
+   "Porto Tokawa"
+  ]
+ },
+ {
+  "nome": "planeta",
+  "semente": 60606,
+  "receita": "mundi 60606 estilo=satelite continentes=6 vulcoes=4 furacao=sim",
+  "resumo": 3389609505,
+  "nomes": [
+   "Burdush",
+   "Vokzul",
+   "Nazerei",
+   "Porto Drakar",
+   "Rukgudum",
+   "Baquim"
+  ]
+ },
+ {
+  "nome": "mao-1",
+  "semente": 20265,
+  "receita": "continente 20265 estilo=ilustrado mao=eyJnZXN0b3MiOlt7InRpcG8iOiJ0ZXJyYSIsInB0cyI6WzE2MCwxNjAsMjMwLDE5MCwzMDAsMjYwXSwicmFpbyI6NjB9LHsidGlwbyI6Im1hciIsInB0cyI6WzExMDAsNzAwLDExODAsNzIwXSwicmFpbyI6NDZ9LHsidGlwbyI6ImlsaGEiLCJ4IjoyNjAsInkiOjExODAsInJhaW8iOjcwfSx7InRpcG8iOiJzZXJyYSIsImlkIjoic2VycmEtZGVsZS0xIiwicHRzIjpbOTAwLDUwMCwxMDAwLDU0MCwxMTAwLDUyMF0sImxhcmd1cmEiOjQ2LCJhbHR1cmEiOjAuOH0seyJ0aXBvIjoicmlvIiwicHRzIjpbOTQwLDU2MCw5MzAsNzAwLDg4MCw4NjBdfSx7InRpcG8iOiJsYWdvIiwieCI6ODIwLCJ5Ijo2MDAsInJhaW8iOjM0LCJhIjowLjZ9LHsidGlwbyI6InZ1bGNhbyIsImlkIjoidnVsY2FvLWRlbGUtMSIsIngiOjEwNDAsInkiOjg2MCwicmFpbyI6NzB9LHsidGlwbyI6ImNsaW1hIiwicHRzIjpbNzAwLDY0MCw4MDAsNjYwXSwicmFpbyI6NjAsImJpb21hIjoiZGVzZXJ0byJ9LHsidGlwbyI6ImFwbGFpbmFyIiwicHRzIjpbMTMwMCw2MjAsMTM2MCw2NjBdLCJyYWlvIjo2MH0seyJ0aXBvIjoibHVnYXIiLCJpZCI6Imx1Z2FyLWRlbGUtMSIsInF1YWwiOiJmb3J0YWxlemEiLCJ4Ijo3NjAsInkiOjcwMH1dfQ",
+  "resumo": 3222184712,
+  "nomes": [
+   "Porto Silluvia",
+   "Porto Ilyvia",
+   "Ogrthur",
+   "Porto Ilydell",
+   "Hadah",
+   "Alta Orlozana"
+  ]
+ },
+ {
+  "nome": "mao-2",
+  "semente": 20265,
+  "receita": "continente 20265 estilo=ilustrado mao=eyJnZXN0b3MiOlt7InRpcG8iOiJtb3ZlciIsImlkIjoiYzYtNTI0NzAiLCJ4Ijo4OTEsInkiOjkzM30seyJ0aXBvIjoidGlyYXIiLCJpZCI6InY0LTI5OTY3In0seyJ0aXBvIjoidW5pciIsImEiOjAsImIiOjF9LHsidGlwbyI6InNlcGFyYXIiLCJ4Ijo4NzMsInkiOjkwM30seyJ0aXBvIjoiZnJvbnRlaXJhIiwicmVpbm8iOjMsInB0cyI6WzkwMCw3MDAsOTYwLDcyMF0sInJhaW8iOjYwfV0sIm5vbWVzIjp7InRpdHVsbyI6IlRlcnJhIGRlIFByb3ZhIiwiYzYtNTI0NzAiOiJQb3J0byBkYSBQcm92YSJ9LCJyZWlub3MiOnsiMCI6eyJjb3IiOiIjYWEzMzIyIiwidGVtYSI6ImZvZ28ifX0sInBlY2FzIjp7InJvc2EiOnsieCI6MzAwLCJ5IjozMDB9fX0",
+  "resumo": 3678718757,
+  "nomes": [
+   "Silluvia",
+   "Porto Ilyvia",
+   "Ogrthur",
+   "Porto Ilydell",
+   "Porto Tarria",
+   "Hadah"
+  ]
+ }
+]

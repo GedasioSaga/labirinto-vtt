@@ -698,7 +698,7 @@ function App() {
   })
 
   // AS CENAS no editor (trocar, criar, duplicar, apagar, pausar, Voltar e pino de viagem): `doApp/cenasDoEditor.ts`.
-  const { handleSelectScene, handleToggleScenePause, handleCreateScene, handleDuplicateScene, handleDeleteScene, handleGoBack, handleTravelPin } = acoesDasCenas({
+  const { handleSelectScene, handleToggleScenePause, handleCreateScene, handleCriarMundo, handleDuplicateScene, handleDeleteScene, handleGoBack, handleTravelPin } = acoesDasCenas({
     adventure,
     activeSceneId,
     previousSceneId,
@@ -842,7 +842,7 @@ function App() {
     canvasObstacles, setTokenMenu, imageExporterRef, esperasDoMapaRef, fantasmaDaVisao, fichaDoFantasma, miraDoMestreLigada, miraDBTLigada, chaveDaCenaAberta, tokenMenu,
     tokenDoMenu, jogadoresDoMenu, closeTokenMenu, editorTopRef, handleSelectScene, canGoBackToScene, handleGoBack, setCenasExpandidas, sala,
     editorBaseRef, armarPelaBarra, lastDrawingTool, mestreEmBatalha, setRightOpen, rightColumnRef, chatUnread, algumNpcAndando, npcsPausados, chatDaMesa,
-    paginaDaBatalhaDBT, esperandoNaBatalha, handleCreateScene, scenePeople, waitingSince, notificarPontes, handleDuplicateScene, handleDeleteScene, sceneAlarm,
+    paginaDaBatalhaDBT, esperandoNaBatalha, handleCreateScene, handleCriarMundo, scenePeople, waitingSince, notificarPontes, handleDuplicateScene, handleDeleteScene, sceneAlarm,
     setSceneAlarm, pausedScenes, handleToggleScenePause, configuringSceneId, andarDaCena, configuringSecao, setSceneVisionCells, setSceneDark, setSceneOffFloor,
     setTipoDeMapa, setWorldMap, setRelevo, setNomesDosLugares, setNuvens, definirTemaDoAndar, usarTemaDoAndarEmTodos, cenasExpandidas, setResetZoomRequest, mapaTemPisos,
     mundoNoEditor, garantirAventuraDoMapa, exportImageState, handleExportImage, diceRolls, visaoDeTeste

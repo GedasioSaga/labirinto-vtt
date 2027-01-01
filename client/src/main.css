@@ -5542,6 +5542,17 @@ html.lb-arrastando-cena * {
   display: flex;
 }
 
+/* Com três ou mais, uma linha só cortava o nome de todos: vão de dois em dois. */
+.lb-cenas__rodape:has(> :nth-child(3)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lb-space-1);
+}
+
+.lb-cenas__rodape > :nth-child(3):last-child {
+  grid-column: 1 / -1;
+}
+
 .lb-cenas__rodape > .lb-btn {
   flex: 1 1 auto;
   min-width: 0;
@@ -5552,16 +5563,16 @@ html.lb-arrastando-cena * {
 }
 
 /* As bordas vizinhas se sobrepõem: um fio só entre dois segmentos. */
-.lb-cenas__rodape > .lb-btn + .lb-btn {
+.lb-cenas__rodape:not(:has(> :nth-child(3))) > .lb-btn + .lb-btn {
   margin-left: -1px;
 }
 
-.lb-cenas__rodape > .lb-btn:not(:first-child) {
+.lb-cenas__rodape:not(:has(> :nth-child(3))) > .lb-btn:not(:first-child) {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
 
-.lb-cenas__rodape > .lb-btn:not(:last-child) {
+.lb-cenas__rodape:not(:has(> :nth-child(3))) > .lb-btn:not(:last-child) {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }

@@ -1,6 +1,6 @@
 /**
  * MAIS ESCOLHAS: a página Ficha do Livro com um pino novo aberto. São quatro abas (Aparência, O que acontece, Quem vê e Caminho). Os recursos que o
- * pino já tinha (viagem, loja, cabine, alavanca, fechadura, falas, animação do lugar, coleção, minigame) continuam na ficha de sempre, embaixo de O que acontece.
+ * pino já tinha (viagem, loja, cabine, alavanca, fechadura, falas, coleção, minigame) continuam na ficha de sempre, embaixo de O que acontece.
  */
 import { useState, type ReactNode } from 'react'
 import { useMaoDosPinos, type AbaDoPino } from '../../stores/maoDosPinosStore'
@@ -8,6 +8,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { virarNovo } from '../../regras/pinos/molde'
 import { mudarPinos } from '../../regras/pinos/mudar'
 import type { Pin } from '../../types/map'
+import { AnimacaoDoPino } from './AnimacaoDoPino'
 import { AparenciaDoPino, type MudarOPino } from './AparenciaDoPino'
 import { CaminhosDoPino } from './CaminhosDoPino'
 import { FrasesDoPino, type FrasesDoPinoProps } from './FrasesDoPino'
@@ -41,8 +42,9 @@ export function FichaDoPinoNovo({ pin, recursos, aoExperimentar, salaAberta }: A
         {aba === 'acontece' && (
           <>
             <FrasesDoPino key={pin.id} pin={pin} mudar={mudar} aoExperimentar={aoExperimentar} salaAberta={salaAberta} />
+            <AnimacaoDoPino key={`lugar-${pin.id}`} pin={pin} mudar={mudar} />
             <BotaoDePino mini aria-expanded={comRecursos} onClick={() => setComRecursos(!comRecursos)}>
-              Destino, loja, cabine, alavanca, fechadura e animação do lugar
+              Destino, loja, cabine, alavanca e fechadura
               <Traco nome="baixo" />
             </BotaoDePino>
           </>
