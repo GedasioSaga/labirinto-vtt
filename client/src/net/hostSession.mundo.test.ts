@@ -87,7 +87,8 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
   await passoDoMundo()
   expect(folhas.map((f) => f.clientId)).toEqual(['c-ana'])
   expect(folhas[0].msg.grupo).toEqual({ x: capital.x, y: capital.y })
-  expect(folhas[0].msg.veiculo).toEqual({ arte: 'data:image/webp;base64,QkFSQ08=', frente: 90, rumo: 45 })
+  // A ficha da Ana já está no mapa do mundo: ela vai no barco.
+  expect(folhas[0].msg.veiculo).toEqual({ arte: 'data:image/webp;base64,QkFSQ08=', frente: 90, rumo: 45, aBordo: [{ inicial: 'A', cor: '#5a8fd6' }] })
 
   const plano: PlanoDeViagem = { alvo: { x: alvo.x, y: alvo.y }, caminhos: { cavalo: { pts: new Float32Array([capital.x, capital.y, alvo.x, alvo.y]), km: 1 } }, modo: 'cavalo', feito: 0 }, andada = andarNoMundo(mundo, cru.km, plano, 1)
   if (!andada) throw new Error('o grupo devia andar')

@@ -6,7 +6,7 @@
  */
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../../lib/fio/validar'
 import type { PontoDoMundo } from '../../types/mapa/mundo'
-import { ALT, FINA, GROSSA, LARG } from './base'
+import { ALT, ESCALA_MAXIMA, FINA, GROSSA, LARG } from './base'
 import { BIOMAS } from './clima'
 import { LISTA_DE_ESTILOS, ligasDe } from './escolhas'
 import type { FolhaDaJogadora, LugarNaFolha, MarNaFolha, RegiaoNaFolha, ReinoNaFolha, RioNaFolha, SoltoNaFolha } from './folha'
