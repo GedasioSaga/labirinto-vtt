@@ -78,8 +78,9 @@ function Pergunta({ tipo, semente, pronta }: { readonly tipo: TipoDaPronta; read
   useEffect(() => deixar.current?.focus(), [])
   return (
     <div className="lb-cidade-pergunta" role="alertdialog" aria-labelledby="lb-caverna-pergunta-texto">
-      <p id="lb-caverna-pergunta-texto">{`Trocar a caverna que está aqui? ${pronta ? 'Você mudou esta à mão, e as mudanças saem com ela.' : 'Ela foi cavada à mão.'} A água, as luzes e os objetos que você pôs ficam.`}</p>
-      <button type="button" className="lb-btn lb-btn--block" onClick={() => void fazerACavernaPronta(tipo, { semente, trocar: true })}>Trocar a caverna</button>
+      <p id="lb-caverna-pergunta-texto">{`Trocar a caverna que está aqui? ${pronta ? 'Você mudou esta à mão.' : 'Ela foi cavada à mão.'} O que está trancado, a água, as luzes e os objetos que você pôs ficam nas duas trocas.`}</p>
+      <button type="button" className="lb-btn lb-btn--block" onClick={() => void fazerACavernaPronta(tipo, { semente, trocar: true, guardar: true })}>Trocar e guardar o que eu mexi</button>
+      <button type="button" className="lb-btn lb-btn--block" onClick={() => void fazerACavernaPronta(tipo, { semente, trocar: true })}>Trocar tudo</button>
       <button ref={deixar} type="button" className="lb-btn lb-btn--block" onClick={() => useCavernaPronta.getState().largarAPergunta()}>Deixar como está</button>
     </div>
   )

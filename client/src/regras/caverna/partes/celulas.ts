@@ -1,9 +1,15 @@
 /** AS CÉLULAS DE UMA PARTE DA CAVERNA: da mancha guardada para a caixa em que se faz conta, e de volta. Pura. */
 import type { ManchaDeCelulas } from '../../../types/mapa/relevo'
 import type { ParteDaCaverna } from '../../../types/mapa/caverna'
+import type { Ponto } from '../../cidade/contas'
 import type { CelulasNaCaixa } from '../../formaDoTraco/voltas'
 import { LINHA, celula, colunaDe, gravarMancha, lerMancha, linhaDe } from '../../relevo/celulas'
-import { ABISMO, ALTO, CHAO, type MedidaDaMalha } from '../malha'
+import { ABISMO, ALTO, CELULAS, CHAO, type MedidaDaMalha } from '../malha'
+import { voltasDasCelulas } from '../previa'
+
+/** O contorno das células sem os dentes delas, em quadrados do mapa: é assim que o olho lê a beira. */
+export const contornoDasCelulas = (c: CelulasNaCaixa): Ponto[][] =>
+  voltasDasCelulas(c, (q) => c.dentro[q] === 1, [0, 0, c.L / CELULAS, c.A / CELULAS]).map((volta) => volta.map(([x, y]): Ponto => [x + c.i0 / CELULAS, y + c.j0 / CELULAS]))
 
 /** Salão e túnel abrem a rocha; nível e abismo mudam o que já está aberto, ou abrem o lugar deles. */
 export const ehEspaco = ({ que }: Pick<ParteDaCaverna, 'que'>): boolean => que === 'salao' || que === 'tunel'

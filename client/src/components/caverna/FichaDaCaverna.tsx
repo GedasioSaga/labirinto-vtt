@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
-import { LARGURAS_DO_TUNEL, LARGURA_DA_FICHA, LARGURA_LIVRE_DO_TUNEL, PINCEL_DA_CAVERNA } from '../../regras/caverna/gestos'
+import { LARGURAS_DO_TUNEL, LARGURA_DA_FICHA, LARGURA_LIVRE_DO_TUNEL } from '../../regras/caverna/gestos'
 import { aguaTocada, ligacaoTocada, luzTocada } from '../../regras/caverna/luzDaCaverna'
 import { cavernaDoPiso } from '../../regras/caverna/noMapa'
 import { useFerramentaDaCaverna, type ModoDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
+import { parteDaMao } from '../../stores/parteEscolhida'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import { ApagarNoFim, Cabeca } from '../cidade/Cabeca'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
@@ -13,10 +14,12 @@ import '../cidade/cidade.css'
 import { AparenciaDaCaverna } from './AparenciaDaCaverna'
 import { CartaoDaAgua } from './CartaoDaAgua'
 import { CartaoDaLuz } from './CartaoDaLuz'
+import { CartaoDaParte } from './CartaoDaParte'
 import { CartaoDaPonte } from './CartaoDaPonte'
 import { CartaoDaPronta } from './CartaoDaPronta'
 import { CartaoDoAbismo, CartaoDosNiveis } from './CartaoDosNiveis'
 import './caverna.css'
+import { FormaDoModo } from './FormaDoModo'
 import { ModosDaCaverna } from './ModosDaCaverna'
 import { CartaoDosEnfeites, PlantasEPedras } from './PlantasEPedras'
 import { ReguaDeMedida } from './ReguaDeMedida'
@@ -28,10 +31,10 @@ import { RochaEmVolta } from './RochaEmVolta'
  */
 
 const DICAS: Readonly<Record<ModoDaCaverna, string>> = {
-  mover: 'Arraste para andar no mapa e use a roda para chegar perto.',
+  mover: 'Arraste para andar no mapa. Clique num salão, túnel, nível, abismo, água, luz ou ponte para mudar ou levar.',
   cavar: 'Arraste na rocha: ela abre na hora. Segure Alt para encher. As teclas [ e ] mudam o pincel.',
   encher: 'Arraste para devolver a rocha. As teclas [ e ] mudam o pincel.',
-  salao: 'Contorne o tamanho do salão e solte. Clicar ponto a ponto também vale.',
+  salao: 'Trace o salão com a forma que está aqui embaixo. À mão, clicar ponto a ponto também vale.',
   tunel: 'Puxe de um lugar a outro: o túnel faz a curva e se alarga sozinho.',
   niveis: 'Pinte um nível mais alto ou mais fundo. Só se passa de um a outro por ponte, escada ou rampa. Alt volta ao chão de sempre.',
   abismo: 'Pinte o buraco: ele desce em degraus até o escuro. Alt volta ao chão de sempre.',
@@ -47,12 +50,6 @@ const DICA_DO_TRACADO = 'Clique para pôr mais um ponto. Duplo clique ou Enter t
 const COLUNAS = [{ valor: 'nenhuma', nome: 'Nenhuma' }, { valor: 'poucas', nome: 'Poucas' }, { valor: 'muitas', nome: 'Muitas' }] as const
 const NOMES_DO_TUNEL = ['Aperto', 'Passagem', 'Galeria']
 const LARGURAS = LARGURAS_DO_TUNEL.map((valor, i) => ({ valor, nome: NOMES_DO_TUNEL[i] }))
-
-function Pincel() {
-  const pincel = useFerramentaDaCaverna((s) => s.pincel)
-  const setPincel = useFerramentaDaCaverna((s) => s.setPincel)
-  return <ReguaDeMedida id="lb-caverna-pincel" rotulo="Pincel" faixa={PINCEL_DA_CAVERNA} valor={pincel} aoMudar={setPincel} />
-}
 
 function BeiraDoTraco() {
   const irregular = useFerramentaDaCaverna((s) => s.irregular)
@@ -76,18 +73,19 @@ function CartaoDoApagar() {
 }
 
 function CartaoDoModo({ modo, caverna }: { readonly modo: Exclude<ModoDaCaverna, 'mover'>; readonly caverna: CavernaDoMapa | undefined }) {
-  const { pincel, colunas, setColunas, tunel, setTunel } = useFerramentaDaCaverna()
+  const { pincel, formas, colunas, setColunas, tunel, setTunel } = useFerramentaDaCaverna()
   if (modo === 'agua') return <CartaoDaAgua />
   if (modo === 'luz') return <CartaoDaLuz />
   if (modo === 'ponte') return <CartaoDaPonte />
-  if (modo === 'niveis') return <CartaoDosNiveis caverna={caverna}><Pincel /><BeiraDoTraco /></CartaoDosNiveis>
-  if (modo === 'abismo') return <CartaoDoAbismo caverna={caverna}><Pincel /><BeiraDoTraco /></CartaoDoAbismo>
+  if (modo === 'niveis') return <CartaoDosNiveis caverna={caverna}><FormaDoModo faz="niveis" /><BeiraDoTraco /></CartaoDosNiveis>
+  if (modo === 'abismo') return <CartaoDoAbismo caverna={caverna}><FormaDoModo faz="abismo" /><BeiraDoTraco /></CartaoDoAbismo>
   if (modo === 'enfeites') return <CartaoDosEnfeites caverna={caverna} />
   if (modo === 'apagar') return <CartaoDoApagar />
   if (modo === 'salao') {
     return (
       <>
-        <Cabeca titulo="Salão novo">Vale para o próximo que você contornar</Cabeca>
+        <Cabeca titulo="Salão novo">Vale para o próximo que você traçar</Cabeca>
+        <FormaDoModo faz="salao" />
         <div className="lb-field">
           <p className="lb-label lb-cidade-titulo">Colunas de rocha</p>
           <GrupoDeEscolha rotulo="Colunas de rocha" className="lb-seg" opcaoClassName="lb-seg__option" opcoes={COLUNAS} valor={colunas} aoEscolher={setColunas} />
@@ -110,11 +108,11 @@ function CartaoDoModo({ modo, caverna }: { readonly modo: Exclude<ModoDaCaverna,
   }
   return (
     <>
-      <Cabeca titulo={modo === 'cavar' ? 'Cavar' : 'Encher'}>Vale para a próxima pincelada</Cabeca>
-      <Pincel />
-      {modo === 'cavar' && pincel < LARGURA_DA_FICHA && <p className="lb-field__hint">Tão fino, sai só uma fresta: a ficha passa, com o corpo por cima da pedra.</p>}
+      <Cabeca titulo={modo === 'cavar' ? 'Cavar' : 'Encher'}>Vale para o próximo traço</Cabeca>
+      <FormaDoModo faz={modo} />
+      {modo === 'cavar' && formas.cavar === 'pincel' && pincel < LARGURA_DA_FICHA && <p className="lb-field__hint">Tão fino, sai só uma fresta: a ficha passa, com o corpo por cima da pedra.</p>}
       <BeiraDoTraco />
-      <p className="lb-field__hint">Ctrl+Z desfaz a pincelada inteira de uma vez.</p>
+      <p className="lb-field__hint">Ctrl+Z desfaz o traço inteiro de uma vez.</p>
     </>
   )
 }
@@ -162,8 +160,9 @@ export function FichaDaCaverna() {
   const caverna = useCavernaDoAndar()
   const map = useMapStore((s) => s.map)
   const piso = useMapStore((s) => s.pisoAtivo)
-  /** O Mover também escolhe: o cartão dela toma o lugar do da caverna, até ela sair do mapa ou o mestre soltar. */
-  const daMao = modo !== 'mover' ? null : aguaTocada(map, tocada) !== null ? <CartaoDaAgua /> : luzTocada(map, tocada) !== null ? <CartaoDaLuz /> : ligacaoTocada(map, piso, tocada) !== null ? <CartaoDaPonte /> : null
+  const parte = parteDaMao(map, piso, useFerramentaDaCaverna((s) => s.parte))
+  /** O que o clique escolheu toma o lugar do cartão do modo, até sair do mapa ou o mestre soltar. No meio de um traço ponto a ponto, quem manda é o modo. */
+  const daMao = riscando ? null : parte !== null ? <CartaoDaParte parte={parte} /> : aguaTocada(map, tocada) !== null ? <CartaoDaAgua /> : luzTocada(map, tocada) !== null ? <CartaoDaLuz /> : ligacaoTocada(map, piso, tocada) !== null ? <CartaoDaPonte /> : null
   return (
     <section className="lb-section" aria-label="Caverna">
       <ModosDaCaverna />

@@ -10,6 +10,8 @@ import { LARGURAS_DO_TUNEL, LARGURA_LIVRE_DO_TUNEL, PINCEL_DA_CAVERNA, ROCHA_EM_
 import { caberNaLargura } from '../regras/caverna/ligacoes'
 import type { DaCaverna, LuzNaMao, MudaNaLuz, TipoDeLuz } from '../regras/caverna/luzDaCaverna'
 import type { NivelDaCaverna } from '../regras/caverna/niveis'
+import type { Ponto } from '../regras/cidade/contas'
+import type { FormaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
 import type { MatoDaBeira } from '../types/mapa/bordas'
 import type { AparenciaDaCaverna, EnfeiteDaCaverna, TipoDeLigacao } from '../types/mapa/caverna'
 
@@ -19,6 +21,18 @@ export type ModoDaCaverna = 'mover' | 'cavar' | 'encher' | 'salao' | 'tunel' | '
 
 /** A tecla de cada modo, com a ferramenta na mão. */
 export const TECLA_DO_MODO_DA_CAVERNA: Readonly<Record<ModoDaCaverna, string>> = { mover: '1', cavar: '2', encher: '3', salao: '4', tunel: '5', niveis: '6', abismo: '7', ponte: '8', agua: '9', luz: 'L', enfeites: 'P', apagar: 'X' }
+
+/** Quem cria por área, e somar ou tirar contorno da parte escolhida: cada um lembra a forma dele. */
+export type FazComForma = 'cavar' | 'encher' | 'salao' | 'niveis' | 'abismo' | 'agua' | 'enfeites' | 'parte'
+const FORMAS_DE_FABRICA: Readonly<Record<FazComForma, FormaDoTraco>> = { cavar: 'pincel', encher: 'pincel', salao: 'mao', niveis: 'pincel', abismo: 'pincel', agua: 'pincel', enfeites: 'pincel', parte: 'pincel' }
+
+/** A parte da caverna que o clique escolheu. `id` vazio = ela só se vê no desenho; `em`, em quadrados, é um lugar dentro dela. */
+export interface ParteNaMao {
+  readonly id: string
+  readonly em: Ponto
+}
+/** O que o traço faz com a parte escolhida; `nada` = o traço é do modo do cartão. */
+export type MexerNaParte = 'nada' | 'somar' | 'tirar'
 
 /** O que a próxima água vai ser: cada líquido lembra a cara dele. */
 export interface AguaNaMaoDoMestre {
@@ -92,6 +106,9 @@ interface FerramentaDaCaverna {
   ligacoes: Readonly<Record<TipoDeLigacao, JeitoDaLigacao>>
   /** A água, a luz ou a ponte da Caverna que o cartão está mudando. */
   tocada: DaCaverna | null
+  formas: Readonly<Record<FazComForma, FormaDoTraco>>
+  parte: ParteNaMao | null
+  mexer: MexerNaParte
   /** O que o último gesto tem a dizer; vazio = nada. */
   recado: string
   /** Um traço ponto a ponto está aberto. */
@@ -117,7 +134,11 @@ interface FerramentaDaCaverna {
   setTipoDeLigacao: (que: TipoDeLigacao) => void
   /** O jeito da próxima do tipo que está na mão; `null` = o de fábrica. */
   setJeitoDaLigacao: (muda: Partial<JeitoDaLigacao> | null) => void
+  setForma: (faz: FazComForma, forma: FormaDoTraco) => void
+  /** Escolhe a água, a luz ou a ponte, e solta a parte. `null` solta as duas. */
   tocar: (tocada: DaCaverna | null) => void
+  pegarParte: (parte: ParteNaMao | null) => void
+  setMexer: (mexer: MexerNaParte) => void
   dizer: (recado: string) => void
   setRiscando: (riscando: boolean) => void
   escolher: (escolhida: boolean) => void
@@ -169,10 +190,14 @@ export const useFerramentaDaCaverna = create<FerramentaDaCaverna>((set) => ({
   tipoDeLigacao: 'madeira',
   ligacoes: LIGACOES_DE_FABRICA,
   tocada: null,
+  formas: FORMAS_DE_FABRICA,
+  parte: null,
+  mexer: 'nada',
   recado: '',
   riscando: false,
   escolhida: false,
-  setModo: (modo) => set({ modo, recado: '', tocada: null }),
+  // No Mover se leva o que está escolhido: ir para ele não solta nada.
+  setModo: (modo) => set({ modo, recado: '', mexer: 'nada', ...(modo === 'mover' ? {} : { tocada: null, parte: null }) }),
   setPincel: (pincel) => set({ pincel: noPasso(pincel, PINCEL_DA_CAVERNA) }),
   setColunas: (colunas) => set({ colunas }),
   setTunel: (tunel) => set({ tunel: noPasso(tunel, LARGURA_LIVRE_DO_TUNEL) }),
@@ -201,7 +226,10 @@ export const useFerramentaDaCaverna = create<FerramentaDaCaverna>((set) => ({
       const novo = muda === null ? LIGACOES_DE_FABRICA[s.tipoDeLigacao] : { ...antes, ...muda, largura: caberNaLargura(muda.largura ?? antes.largura) }
       return { ligacoes: { ...s.ligacoes, [s.tipoDeLigacao]: novo } }
     }),
-  tocar: (tocada) => set((s) => (s.tocada?.id === tocada?.id && s.tocada?.que === tocada?.que ? s : { tocada })),
+  setForma: (faz, forma) => set((s) => ({ formas: { ...s.formas, [faz]: forma } })),
+  tocar: (tocada) => set((s) => (s.parte === null && s.tocada?.id === tocada?.id && s.tocada?.que === tocada?.que ? s : { tocada, parte: null, mexer: 'nada' })),
+  pegarParte: (parte) => set((s) => ({ parte, tocada: null, mexer: parte === null ? 'nada' : s.mexer })),
+  setMexer: (mexer) => set({ mexer, recado: '' }),
   dizer: (recado) => set({ recado }),
   setRiscando: (riscando) => set({ riscando }),
   escolher: (escolhida) => set({ escolhida }),

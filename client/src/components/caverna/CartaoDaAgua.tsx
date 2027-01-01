@@ -14,6 +14,7 @@ import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
 import { SomDaQuedaNoCartao } from '../SomDaQueda'
 import { Toggle } from '../Toggle'
+import { FormaDoModo } from './FormaDoModo'
 import { ReguaDeMedida } from './ReguaDeMedida'
 
 /** O CARTÃO DA ÁGUA DA CAVERNA (tecla 9): o que o pincel vai pintar, ou a água da Caverna que o clique escolheu. */
@@ -132,7 +133,7 @@ export function CartaoDaAgua() {
         <GrupoDeEscolha rotulo="Forma" className="lb-seg" opcaoClassName="lb-seg__option" opcoes={FORMAS} valor={agua.tipo} aoEscolher={(tipo) => setAgua({ tipo })} />
         <p className="lb-field__hint">{agua.tipo === 'rio' ? 'Puxe no sentido da correnteza. A largura é a do pincel.' : 'Uma pincelada que encosta em outro lago do mesmo líquido aumenta ele.'}</p>
       </div>
-      <ReguaDeMedida id="lb-caverna-agua-pincel" rotulo="Pincel" faixa={PINCEL_DA_CAVERNA} valor={pincel} aoMudar={setPincel} />
+      {agua.tipo === 'lago' ? <FormaDoModo faz="agua" id="lb-caverna-agua-pincel" /> : <ReguaDeMedida id="lb-caverna-agua-pincel" rotulo="Pincel" faixa={PINCEL_DA_CAVERNA} valor={pincel} aoMudar={setPincel} />}
       <CaraDaAguaNoCartao cara={cara} tipo={agua.tipo} mudar={setCaraDaAgua} />
     </>
   )

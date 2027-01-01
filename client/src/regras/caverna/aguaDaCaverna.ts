@@ -15,7 +15,7 @@ import { AGUAS_MAX, LARGURA_DO_RIO, PONTOS_MAX, larguraDoRio, liquidoDa, semCamp
 import { curvaGuardada, noFioDaAgua, pontoNaAgua } from '../../lib/agua/forma'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Agua, RegionPoint } from '../../types/map'
-import { caixaDosPontos, caixasSeTocam, comprimento, distanciaAoTrecho, entre, enxugar, type Caixa, type Ponto } from '../cidade/contas'
+import { caixaDosPontos, caixasSeTocam, comprimento, dentroDoContorno, distanciaAoTrecho, entre, enxugar, type Caixa, type Ponto } from '../cidade/contas'
 import { DE_OUTRO, cavar, naoEscreve, pincelar, type CenaDaCaverna } from './gestos'
 import { ABISMO, CELULAS, CHAO, ROCHA, SEM, cadaCelula, ehAberta, type MedidaDaMalha } from './malha'
 import { voltasCruas } from './previa'
@@ -327,31 +327,49 @@ const trocar = (aguas: readonly Agua[], por: ReadonlyMap<string, readonly Agua[]
 
 const CHEIO = 'O mapa já tem o máximo de águas. Apague uma para pintar outra.'
 
-/** O pincel do modo Água. Começou na rocha, cava e molha; começou no chão, só molha o chão. */
-export function pintarAgua(c: CenaDaAgua, pontos: readonly Ponto[], pincel: PincelDaAgua): AguaFeita {
-  const comeco = pontos.length === 0 ? -1 : celulaDe(c.cena, pontos[0])
+/** Numa área não há começo do traço: vale o nível que mais aparece dentro dela; sem chão nenhum, é a rocha que ela vai cavar. */
+function comecoDaArea({ cena }: CenaDaAgua, contorno: readonly Ponto[]): number {
+  const doNivel = new Map<number, { quantas: number; readonly q: number }>()
+  let rocha = -1
+  pincelar(cena, contorno, 0, (q) => {
+    const aqui = cena.celulas[q]
+    if (!ehAberta(aqui)) {
+      if (rocha < 0 && !naoEscreve(cena.reservas[q])) rocha = q
+      return
+    }
+    const nivel = doNivel.get(aqui)
+    if (nivel === undefined) doNivel.set(aqui, { quantas: 1, q })
+    else nivel.quantas += 1
+  }, true)
+  return [...doNivel.values()].sort((a, b) => b.quantas - a.quantas)[0]?.q ?? rocha
+}
+
+/** O pincel do modo Água. Começou na rocha, cava e molha; começou no chão, só molha o chão. `fechado`: os pontos são o contorno de um lago. */
+export function pintarAgua(c: CenaDaAgua, pontos: readonly Ponto[], pincel: PincelDaAgua, fechado = false): AguaFeita {
+  const comeco = pontos.length === 0 ? -1 : fechado ? comecoDaArea(c, pontos) : celulaDe(c.cena, pontos[0])
   if (comeco < 0) return nada(c)
-  const cavado = ehAberta(c.cena.celulas[comeco]) || c.cena.reservas[comeco] === DE_OUTRO ? { cena: c.cena, caixa: null } : cavar(c.cena, pontos, pincel.largura)
+  const cavado = ehAberta(c.cena.celulas[comeco]) || c.cena.reservas[comeco] === DE_OUTRO ? { cena: c.cena, caixa: null } : cavar(c.cena, pontos, pincel.largura, fechado)
   const nivel = ehAberta(cavado.cena.celulas[comeco]) ? cavado.cena.celulas[comeco] : CHAO
-  if (nivel !== ABISMO) return pintarNoNivel(c, cavado.cena, cenaDoNivel(cavado.cena, nivel), cavado.caixa, pontos, pincel)
+  if (nivel !== ABISMO) return pintarNoNivel(c, cavado.cena, cenaDoNivel(cavado.cena, nivel), cavado.caixa, pontos, pincel, fechado)
   const noFundo = { ...pincel, cara: { ...pincel.cara, cor: maisEscura(pincel.cara.cor) } }
   for (const longe of LONGE_DA_BEIRA) {
     const cena = cenaDoNivel(cavado.cena, ABISMO, longe)
     let cabe = false
-    pincelar(cena, pontos, pincel.largura, (q) => { cabe ||= molhavel(cena, q) })
-    if (cabe) return pintarNoNivel(c, cavado.cena, cena, cavado.caixa, pontos, noFundo)
+    pincelar(cena, pontos, pincel.largura, (q) => { cabe ||= molhavel(cena, q) }, fechado)
+    if (cabe) return pintarNoNivel(c, cavado.cena, cena, cavado.caixa, pontos, noFundo, fechado)
   }
   return nada(c, 'O abismo é estreito demais aqui: pinte mais para o meio dele.')
 }
 
 /** `cena` é `inteira` com só o nível do traço como chão. */
-function pintarNoNivel(c: CenaDaAgua, inteira: CenaDaCaverna, cena: CenaDaCaverna, caixa: Caixa | null, pontos: readonly Ponto[], pincel: PincelDaAgua): AguaFeita {
+function pintarNoNivel(c: CenaDaAgua, inteira: CenaDaCaverna, cena: CenaDaCaverna, caixa: Caixa | null, pontos: readonly Ponto[], pincel: PincelDaAgua, fechado: boolean): AguaFeita {
   if (pincel.tipo === 'rio') return { ...porRio(c, cena, caixa, pontos, pincel), cena: inteira }
   const cobertas = new Set<number>()
-  const dentro = pincelar(cena, pontos, pincel.largura, (q) => { if (molhavel(cena, q)) cobertas.add(q) })
+  const dentro = pincelar(cena, pontos, pincel.largura, (q) => { if (molhavel(cena, q)) cobertas.add(q) }, fechado)
   if (cobertas.size === 0) return nada(c, 'Pinte no chão da caverna, ou comece na rocha para cavar junto.')
-  // O pincel largo passa por cima da parede: o chão do outro lado, que ele não alcança por dentro da pincelada, fica seco.
-  const { alcancadas } = porDentro(cena, cobertas, pontos)
+  // O pincel largo passa por cima da parede: o chão do outro lado, que ele não alcança por dentro da pincelada, fica seco. A área foi contornada
+  // de propósito: molha tudo o que há nela.
+  const alcancadas = fechado ? cobertas : porDentro(cena, cobertas, pontos).alcancadas
   const pintadas = new Uint8Array(cena.celulas.length)
   for (const q of alcancadas) pintadas[q] = 1
   const liquido = liquidoDa(pincel.cara)
@@ -440,11 +458,11 @@ function doOutroLado(cena: CenaDaCaverna, linha: readonly Ponto[], meia: number)
 }
 
 /** O Alt do modo Água: tira a água só de onde passa. O lago encolhe, parte em dois ou some; do rio sai o trecho. */
-export function tirarAgua(c: CenaDaAgua, pontos: readonly Ponto[], largura: number, novoId: () => string): AguaFeita {
+export function tirarAgua(c: CenaDaAgua, pontos: readonly Ponto[], largura: number, novoId: () => string, fechado = false): AguaFeita {
   if (pontos.length === 0) return nada(c)
   const { cena } = c
   const fora = new Uint8Array(cena.celulas.length)
-  const dentro = pincelar(cena, pontos, largura, (q) => { fora[q] = 1 })
+  const dentro = pincelar(cena, pontos, largura, (q) => { fora[q] = 1 }, fechado)
   const por = new Map<string, readonly Agua[]>()
   let fechou = 0
   for (const lago of lagosPerto(c, dentro)) {
@@ -457,7 +475,7 @@ export function tirarAgua(c: CenaDaAgua, pontos: readonly Ponto[], largura: numb
   }
   for (const rio of c.aguas) {
     if (rio.tipo !== 'rio' || !ehDaqui(rio, c.piso)) continue
-    const sobra = semOTrecho(c, rio, pontos, largura / 2, novoId)
+    const sobra = semOTrecho(c, rio, pontos, largura / 2, novoId, fechado)
     if (sobra !== null) por.set(rio.id, sobra)
   }
   if (por.size === 0) return nada(c, fechou > 0 ? 'É pequeno demais para uma ilha, e a água fechou de novo. Use um pincel maior.' : undefined)
@@ -466,12 +484,12 @@ export function tirarAgua(c: CenaDaAgua, pontos: readonly Ponto[], largura: numb
 }
 
 /** O rio sem o trecho debaixo do pincel; `null` = o pincel não passou nele. */
-function semOTrecho({ grade, grid }: CenaDaAgua, rio: Agua, traco: readonly Ponto[], raio: number, novoId: () => string): Agua[] | null {
+function semOTrecho({ grade, grid }: CenaDaAgua, rio: Agua, traco: readonly Ponto[], raio: number, novoId: () => string, fechado: boolean): Agua[] | null {
   const xy = curvaGuardada(rio, grid)
   // Encostar na margem já conta: ninguém mira na linha do meio.
   const alcance = raio + (larguraDoRio(rio) * grid) / grade / 4
   const linha = traco.length > 1 ? traco : [traco[0], traco[0]]
-  const debaixo = (x: number, y: number): boolean => linha.some(([bx, by], k) => k > 0 && distanciaAoTrecho(x, y, linha[k - 1][0], linha[k - 1][1], bx, by) <= alcance)
+  const debaixo = (x: number, y: number): boolean => fechado ? dentroDoContorno(traco, x, y) : linha.some(([bx, by], k) => k > 0 && distanciaAoTrecho(x, y, linha[k - 1][0], linha[k - 1][1], bx, by) <= alcance)
   const pedacos: Ponto[][] = [[]]
   let saiu = false
   for (let k = 0; k + 1 < xy.length; k += 2) {

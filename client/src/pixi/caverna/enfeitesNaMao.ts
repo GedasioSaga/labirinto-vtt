@@ -25,6 +25,29 @@ export interface EnfeitesNaMao {
   readonly pintando: () => boolean
 }
 
+/** O que o próximo traço faz, com o andar em que ele começa. `null` = não há o que mexer, e o cartão já disse por quê. */
+export function comecoDosEnfeites(alt: boolean): { readonly map: MapData; readonly piso: number; readonly enfeites: EnfeitesDaCaverna | undefined; readonly marca: number } | null {
+  const { map, pisoAtivo } = useMapStore.getState()
+  const { enfeites: { jeito, muitas, tocam }, dizer } = useFerramentaDaCaverna.getState()
+  const caverna = cavernaDoPiso(map, pisoAtivo)
+  if (terrenoTravado(map)) return null
+  if (caverna === undefined || tocam.length === 0) {
+    dizer(caverna === undefined ? 'Cave primeiro: as plantas e as pedras nascem no chão da caverna.' : 'Marque no cartão o que o pincel toca.')
+    return null
+  }
+  dizer('')
+  const faz = alt ? AO_CONTRARIO[jeito] : jeito
+  return { map, piso: pisoAtivo, enfeites: caverna.enfeites, marca: faz === 'tirar' ? TIRADO : faz === 'voltar' ? DO_SORTEIO : muitas ? MUITOS : POUCOS }
+}
+
+/** Tira ou põe na área inteira de uma vez. */
+export function gravarEnfeites(contorno: readonly Ponto[], alt: boolean): void {
+  const comeco = comecoDosEnfeites(alt)
+  if (comeco === null) return
+  const { map, piso, enfeites, marca } = comeco
+  useMapStore.getState().porEnfeitesNaCaverna(pintarEnfeites(enfeites, medidaDaMalha(map, gradeDaCaverna(map, piso)), contorno, 0, useFerramentaDaCaverna.getState().enfeites.tocam, marca, true))
+}
+
 export function criarEnfeitesNaMao(noMapa: Pick<CavernaNoMapa, 'rascunhar'>): EnfeitesNaMao {
   interface EmCurso {
     readonly map: MapData
@@ -62,18 +85,12 @@ export function criarEnfeitesNaMao(noMapa: Pick<CavernaNoMapa, 'rascunhar'>): En
 
   return {
     comecar(p, alt) {
-      const { map, pisoAtivo } = useMapStore.getState()
-      const { enfeites: { jeito, muitas, tocam }, dizer } = useFerramentaDaCaverna.getState()
-      const caverna = cavernaDoPiso(map, pisoAtivo)
-      if (terrenoTravado(map)) return
-      if (caverna === undefined) return dizer('Cave primeiro: as plantas e as pedras nascem no chão da caverna.')
-      if (tocam.length === 0) return dizer('Marque no cartão o que o pincel toca.')
+      const doTraco = comecoDosEnfeites(alt)
+      if (doTraco === null) return
       acabar()
-      dizer('')
-      const faz = alt ? AO_CONTRARIO[jeito] : jeito
-      const grade = gradeDaCaverna(map, pisoAtivo)
+      const grade = gradeDaCaverna(doTraco.map, doTraco.piso)
       const comeco: Ponto = [p.x / grade, p.y / grade]
-      traco = { map, piso: pisoAtivo, grade, marca: faz === 'tirar' ? TIRADO : faz === 'voltar' ? DO_SORTEIO : muitas ? MUITOS : POUCOS, enfeites: caverna.enfeites, de: comeco, espera: [comeco], relogio: null }
+      traco = { ...doTraco, grade, de: comeco, espera: [comeco], relogio: null }
       passar()
     },
     mover(pontos) {

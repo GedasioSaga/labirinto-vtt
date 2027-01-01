@@ -1,5 +1,4 @@
 import { ENFEITES, quantoHa } from '../../regras/caverna/enfeites'
-import { PINCEL_DA_CAVERNA } from '../../regras/caverna/gestos'
 import { useFerramentaDaCaverna, type JeitoDosEnfeites } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import { nasceNaRocha } from '../../texturas/caverna/soltos'
@@ -8,7 +7,7 @@ import { Toggle } from '../Toggle'
 import { Cabeca } from '../cidade/Cabeca'
 import { Escolha } from '../cidade/Escolha'
 import { Regua } from '../cidade/Regua'
-import { ReguaDeMedida } from './ReguaDeMedida'
+import { FormaDoModo } from './FormaDoModo'
 
 /** AS PLANTAS, OS COGUMELOS E AS PEDRAS DO CHÃO, à vista em todos os modos: cada um com a chave e a régua dele. E o cartão do pincel que os tira e põe num lugar só. */
 
@@ -53,11 +52,11 @@ const JEITOS: readonly { readonly id: JeitoDosEnfeites; readonly nome: string }[
 const QUANTAS = [{ id: 'poucas', nome: 'Poucas' }, { id: 'muitas', nome: 'Muitas' }] as const // as const: os dois ids, e não um texto qualquer
 
 export function CartaoDosEnfeites({ caverna }: { readonly caverna: CavernaDoMapa | undefined }) {
-  const { enfeites: { tocam, jeito, muitas }, setEnfeites, pincel, setPincel } = useFerramentaDaCaverna()
+  const { enfeites: { tocam, jeito, muitas }, setEnfeites } = useFerramentaDaCaverna()
   const porEnfeites = useMapStore((s) => s.porEnfeitesNaCaverna)
   return (
     <>
-      <Cabeca titulo="Plantas e pedras">Muda só onde o pincel passa</Cabeca>
+      <Cabeca titulo="Plantas e pedras">Muda só onde o traço passa</Cabeca>
       <div className="lb-field">
         <p className="lb-label lb-cidade-titulo">O que o pincel toca</p>
         <div className="lb-caverna-tocam" role="group" aria-label="O que o pincel toca">
@@ -70,7 +69,7 @@ export function CartaoDosEnfeites({ caverna }: { readonly caverna: CavernaDoMapa
       </div>
       <Escolha rotulo="O que ele faz" opcoes={JEITOS} valor={jeito} aoEscolher={(novo) => setEnfeites({ jeito: novo })} />
       {jeito === 'por' && <Escolha rotulo="Quantas" opcoes={QUANTAS} valor={muitas ? 'muitas' : 'poucas'} aoEscolher={(quantas) => setEnfeites({ muitas: quantas === 'muitas' })} />}
-      <ReguaDeMedida id="lb-caverna-pincel" rotulo="Pincel" faixa={PINCEL_DA_CAVERNA} valor={pincel} aoMudar={setPincel} />
+      <FormaDoModo faz="enfeites" />
       <p className="lb-field__hint">{jeito === 'voltar' ? 'Onde passar, volta a valer o sorteio e as réguas de baixo.' : 'O que você tira não volta com outra rocha nem com outro sorteio. Alt troca tirar por pôr.'}</p>
       {caverna?.enfeites !== undefined && <button type="button" className="lb-btn lb-btn--block" onClick={() => porEnfeites(undefined)}>Voltar tudo ao sorteio</button>}
     </>

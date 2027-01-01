@@ -8,12 +8,15 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { GestoFeito } from '../../regras/caverna/gestos'
 import { ligacoesDoPiso, mudarLigacao, porLigacao, tirarLigacoes, type LigacaoNaMao, type MudaNaLigacao } from '../../regras/caverna/ligacoes'
 import { comALuz, type DaCaverna, type MudaNaLuz } from '../../regras/caverna/luzDaCaverna'
-import { cavernaDoPiso, comACara, comARocha, comEnfeites, comODegrau, comTudoNoLugar, gestoNoMapa, type CaraNova } from '../../regras/caverna/noMapa'
+import { cavernaDoPiso, comACara, comARocha, comEnfeites, comODegrau, comTudoNoLugar, gestoNoMapa, gradeDaCaverna, type CaraNova, type JeitoDeCavar } from '../../regras/caverna/noMapa'
+import { levarJunto } from '../../regras/caverna/partes/dentro'
+import { andarNaMao, mudarParte, vaoComAParte, type MudaNaParte, type ParteMudada } from '../../regras/caverna/partes/editar'
 import { comAPronta, semAPronta, type ProntaFeita } from '../../regras/caverna/pronta/fazer'
+import { comOQueEraMeu, type OQueFica } from '../../regras/caverna/pronta/guardar'
 import type { LugarDaPronta } from '../../regras/caverna/pronta/lugar'
 import type { Ponto } from '../../regras/cidade/contas'
 import type { Agua, MapData } from '../../types/map'
-import type { AparenciaDaCaverna, DegrauDaCaverna, EnfeitesDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, DegrauDaCaverna, EnfeitesDaCaverna, ParteDaCaverna } from '../../types/mapa/caverna'
 import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
@@ -25,14 +28,19 @@ export interface MudaNaCaverna {
   readonly aparencia?: Partial<AparenciaDaCaverna>
 }
 
+/** Nestas, a água, as luzes e as pontes de dentro da parte vão junto. */
+const LEVAM_JUNTO: ReadonlySet<MudaNaParte['como']> = new Set(['mover', 'copiar', 'transformar', 'apagar'])
+const NAO_PARA_EM_PE = 'Aí ela não para em pé: as duas pontas precisam de chão firme.'
+
 export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBarrado, aguaBarrada, barradoPelaCamada }: ContextoDaStore) {
+  const livre = (m: MapData): MapData => (m.offFloor === 'free' ? m : { ...m, offFloor: 'free' })
   /**
    * O mapa com o gesto. A borda do Chão segura a ficha, e ninguém entraria na caverna do lado de fora dele. Gravado em todo gesto, mesmo
    * sem Chão: o que o mestre puser depois, ou a cena que ele voltar a bloquear, fecharia a caverna do mesmo jeito.
    */
   const comACaverna = (m: MapData, feito: GestoFeito, nascer: CaraNova): { readonly map: MapData; readonly avisos: readonly string[] } => {
     const { map: com, avisos } = gestoNoMapa(m, get().pisoAtivo, feito, nascer)
-    return { map: com === m || com.offFloor === 'free' ? com : { ...com, offFloor: 'free' }, avisos }
+    return { map: com === m ? com : livre(com), avisos }
   }
   /** A pronta mexe no terreno, na água e nos objetos de uma vez. */
   const prontaBarrada = (): boolean => terrenoBarrado() || aguaBarrada() || barradoPelaCamada(isLayerLocked(get().map.lockedLayers, 'objetos') ? ['objetos'] : [])
@@ -44,6 +52,30 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
       const { map: novo, avisos } = comACaverna(map, feito, nascer)
       withHistory(() => novo)
       return { como: foraDoChaoLivre(map) ? 'gravou' : 'liberou', avisos }
+    },
+    naParteDaCaverna: (parte, muda, jeito, juntar) => {
+      const { map, pisoAtivo } = get()
+      if (terrenoBarrado()) return null
+      const andar = andarNaMao(map, pisoAtivo, jeito)
+      if (andar === null) return null
+      if (LEVAM_JUNTO.has(muda.como)) {
+        const { aguas, luzes } = vaoComAParte(andar, parte)
+        if ((aguas.size > 0 && aguaBarrada()) || (luzes.size > 0 && barradoPelaCamada(camadasTravadasDosItens(map, 'objeto', map.props.filter((p) => luzes.has(p.id)))))) return null
+      }
+      const feita = mudarParte(andar, parte, muda)
+      if (feita.map !== map) passoSeMudou(() => livre(feita.map), juntar === undefined ? undefined : `parte-da-caverna-${feita.parte?.id ?? parte.id}-${juntar}`)
+      return feita
+    },
+    moverDaCaverna: ({ que, id }, dx, dy) => {
+      const { map, pisoAtivo } = get()
+      const barrada = que === 'agua' ? aguaBarrada() : que === 'luz' ? barradoPelaCamada(camadasTravadasDosItens(map, 'objeto', map.props.filter((p) => p.id === id))) : terrenoBarrado()
+      if (barrada) return ''
+      const vao = { aguas: new Set(que === 'agua' ? [id] : []), luzes: new Set(que === 'luz' ? [id] : []), ligacoes: new Set(que === 'ligacao' ? [id] : []) }
+      const levado = levarJunto(map, pisoAtivo, gradeDaCaverna(map, pisoAtivo), vao, { como: 'vai', leva: ([x, y]) => [x + dx, y + dy] })
+      const { map: novo, avisos } = comTudoNoLugar(levado, pisoAtivo)
+      if (que === 'ligacao' && !ligacoesDoPiso(novo, pisoAtivo).some((l) => l.id === id)) return NAO_PARA_EM_PE
+      passoSeMudou(() => novo)
+      return avisos.join(' ')
     },
     porAguaNaCaverna: (feito, aguas, nascer) => {
       const { map } = get()
@@ -131,9 +163,10 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
       return true
     },
     cavernaProntaBarrada: prontaBarrada,
-    porACavernaPronta: (feita, { largura, altura }, piso) => {
+    porACavernaPronta: (feita, { largura, altura }, piso, fica) => {
       if (prontaBarrada()) return null
-      const { map: novo, avisos } = comAPronta({ ...semAPronta(get().map, piso), width: largura, height: altura }, piso, feita)
+      const pronta = comAPronta({ ...semAPronta(get().map, piso), width: largura, height: altura }, piso, feita)
+      const { map: novo, avisos } = fica === undefined ? pronta : comOQueEraMeu(pronta.map, piso, fica)
       withHistory(() => novo, undefined, piso)
       return avisos
     },
@@ -151,6 +184,10 @@ export interface GravouNaCaverna {
 
 export interface AcoesDaCaverna {
   porNaCaverna: (feito: GestoFeito, nascer: CaraNova) => GravouNaCaverna
+  /** A parte escolhida, mudada num passo só, com o que há dentro dela. `null` = o cadeado de uma camada segurou. */
+  naParteDaCaverna: (parte: ParteDaCaverna, muda: MudaNaParte, jeito: JeitoDeCavar, juntar?: string) => ParteMudada | null
+  /** Leva a água, a luz ou a ponte escolhida, em quadrados da caverna. Devolve o que dizer ao mestre; vazio = nada. */
+  moverDaCaverna: (qual: DaCaverna, dx: number, dy: number) => string
   /** O pincel de Água: o que cavou e a lista de águas que ficou, num passo só. `null` = nenhuma água mudou. */
   porAguaNaCaverna: (feito: GestoFeito, aguas: readonly Agua[] | null, nascer: CaraNova) => GravouNaCaverna
   /** A ponte, a escada ou a rampa de um ponto a outro, em quadrados da caverna; ou por que não dá. */
@@ -172,6 +209,6 @@ export interface AcoesDaCaverna {
   apagarACaverna: () => boolean
   /** Uma das camadas que a caverna pronta usa está com o cadeado? Avisa qual. */
   cavernaProntaBarrada: () => boolean
-  /** A caverna do botão no lugar da que havia, com o mapa no tamanho dela, num passo só. `null` = barrada; senão, quem saiu do lugar. */
-  porACavernaPronta: (feita: ProntaFeita, lugar: Pick<LugarDaPronta, 'largura' | 'altura'>, piso: number) => readonly string[] | null
+  /** A caverna do botão no lugar da que havia, com o mapa no tamanho dela, num passo só. `fica`: o que passa da que estava aqui para ela. `null` = barrada; senão, quem saiu do lugar. */
+  porACavernaPronta: (feita: ProntaFeita, lugar: Pick<LugarDaPronta, 'largura' | 'altura'>, piso: number, fica?: OQueFica) => readonly string[] | null
 }

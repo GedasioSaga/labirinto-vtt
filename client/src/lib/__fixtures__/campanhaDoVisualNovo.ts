@@ -15,7 +15,7 @@ import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
 import type { Agua, Carimbo, CondicaoPropria, FloorPiece, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
 import { APARENCIA_PADRAO } from '../../regras/caverna/aparencia'
-import { ABISMO, ALTO, CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
+import { ABISMO, ALTO, CHAO, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
 import { TIRADO } from '../../regras/caverna/enfeites'
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { deFabrica, deFabricaNoTamanho } from '../../regras/mundo/escolhas'
@@ -207,6 +207,12 @@ const CAVERNA_DA_VILA: CavernaDoMapa = {
     return i >= 25 && i <= 27 && j >= 28 && j <= 29 ? CHAO : ROCHA
   }))],
 }
+/** Um retângulo de células da caverna. */
+function manchaDaCaverna(i0: number, j0: number, L: number, A: number): ManchaDeCelulas {
+  const mancha = gravarMancha(Array.from({ length: L * A }, (_, k) => celula(i0 + (k % L), j0 + Math.floor(k / L))))
+  if (mancha === null) throw new Error('a mancha da caverna saiu vazia')
+  return mancha
+}
 /** A do andar de cima, com os NÍVEIS: um salão mais alto, a fenda, uma ponte e uma rampa, nascida do botão das cavernas prontas. */
 const CAVERNA_DO_ANDAR: CavernaDoMapa = {
   ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1, escuro: 0.6, corDoEscuro: '#101820', patamares: 0.75, cogumelos: 0.2, estalagmites: 0 },
@@ -219,6 +225,12 @@ const CAVERNA_DO_ANDAR: CavernaDoMapa = {
     if (i < 2 || i > 25 || j < 2 || j > 9) return ROCHA
     if (i >= 10 && i <= 15) return ABISMO
     return i > 21 ? ALTO : CHAO
+  }))],
+  // O salão alto que ele mexeu e trancou, e o túnel com a linha dele; embaixo do alto há rocha.
+  partes: [{ id: 'p1', que: 'tunel', celulas: manchaDaCaverna(2, 2, 8, 8), linha: [[1, 3], [5, 3]], largura: 4 }, { id: 'p3', que: 'nivel', nivel: ALTO, trancada: true, celulas: manchaDaCaverna(22, 2, 4, 8) }],
+  embaixo: [gravarBloco('0,0', Uint8Array.from({ length: LADO_DO_BLOCO * LADO_DO_BLOCO }, (_, q) => {
+    const [i, j] = [q % LADO_DO_BLOCO, Math.floor(q / LADO_DO_BLOCO)]
+    return j >= 2 && j <= 9 && ((i >= 2 && i <= 9) || (i >= 22 && i <= 25)) ? ROCHA : DESCONHECIDA
   }))],
   ligacoes: [{ id: 'c1', que: 'corda', a: [4.25, 3], b: [8.75, 3], largura: 1, cor: '#8a6a3a' }, { id: 'c2', que: 'rampa', a: [9.5, 3], b: [11.5, 3], largura: 1.5 }],
   pronta: { tipo: 'toca', semente: 7, escolhas: { ...ESCOLHAS_DE_FABRICA, teias: 2 }, pecas: ['p_tocha_da_caverna'], aguas: ['agua_da_caverna'], marca: 11 },
@@ -732,7 +744,7 @@ export function cenaTorta(): Record<string, unknown> {
     cavernas: [
       7,
       { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33', escuro: 7, corDoEscuro: 'breu', patamares: 'dois', cogumelos: 'muitos' }, degrau: 9, casca: 'grossa', enfeites: { plantas: 3, pedras: [{ id: '0,0', p: '!' }] }, ligacoes: [{ id: 'ponte', que: 'tabua', a: [1, 1], b: [2, 1] }, { id: 'c1', que: 'teleférico', a: [1, 1], b: [2, 1] }, { id: 'c2', que: 'corda', a: [1], b: [2, 1] }], pronta: { tipo: 'castelo', semente: 1 }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
-      { ...CAVERNA_DO_ANDAR, piso: 0 },
+      { ...CAVERNA_DO_ANDAR, piso: 0, partes: ['torta', { id: 'p1', que: 'poço' }, { id: 7, que: 'salao', celulas: CAVERNA_DO_ANDAR.partes?.[0]?.celulas }, { ...CAVERNA_DO_ANDAR.partes?.[0], id: 'p2', linha: [[1]], largura: 'larga' }, ...(CAVERNA_DO_ANDAR.partes ?? [])], embaixo: [{ id: 'nada', p: 'AAAA' }, ...(CAVERNA_DO_ANDAR.embaixo ?? [])] },
     ],
     cidade: {
       grade: CASA, proximo: 'muitos',

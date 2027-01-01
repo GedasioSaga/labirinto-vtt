@@ -98,8 +98,18 @@ function contar(map: MapData, pedido: PedidoDaCaverna): Promise<ProntaFeita> {
   })
 }
 
-/** Uma caverna pronta neste andar. `trocar` = o mestre já disse sim à troca da que ele cavou. */
-export async function fazerACavernaPronta(tipo: TipoDaPronta, { semente: pedida = null, trocar = false }: { readonly semente?: number | null; readonly trocar?: boolean } = {}): Promise<void> {
+/** A que está no andar como o botão a fez, pela semente dela. `null` = foi cavada à mão, ou a conta de hoje não a refaz igual. */
+async function comoNasceu(livre: MapData, piso: number, { pronta, casca }: CavernaDoMapa): Promise<CavernaDoMapa | null> {
+  if (pronta === undefined) return null
+  const { tipo, semente, escolhas, marca } = pronta
+  const lugar = lugarDaPronta(livre, piso, escolhas.tamanho)
+  if (lugar === null) return null
+  const { caverna } = await contar({ ...livre, width: lugar.largura, height: lugar.altura }, { tipo, semente, escolhas, piso, canto: lugar.canto, rocha: casca === undefined ? 'tudo' : 'volta', caras: CARAS_DE_FABRICA })
+  return caverna.pronta?.marca === marca ? caverna : null
+}
+
+/** Uma caverna pronta neste andar. `trocar` = o mestre já disse sim à troca da que ele cavou; `guardar` = o que ele mexeu vai por cima da nova. */
+export async function fazerACavernaPronta(tipo: TipoDaPronta, { semente: pedida = null, trocar = false, guardar = false }: { readonly semente?: number | null; readonly trocar?: boolean; readonly guardar?: boolean } = {}): Promise<void> {
   const { fazendo, escolhas, semente: doCartao } = useCavernaPronta.getState()
   if (fazendo !== null) return
   const { map: antes, pisoAtivo: piso, cavernaProntaBarrada } = useMapStore.getState()
@@ -128,10 +138,11 @@ export async function fazerACavernaPronta(tipo: TipoDaPronta, { semente: pedida 
       }
       const rocha = comoNasce(livre, piso, encheOVazio)
       const feita = await contar({ ...livre, width: lugar.largura, height: lugar.altura }, { tipo, semente, escolhas, piso, canto: lugar.canto, rocha, caras: CARAS_DE_FABRICA })
+      const original = deAgora !== undefined && guardar ? await comoNasceu(livre, piso, deAgora) : null
       const agora = useMapStore.getState()
       if (agora.map.id !== antes.id) return
       if (oQueAContaLe.some((campo) => agora.map[campo] !== map[campo])) continue
-      const avisos = agora.porACavernaPronta(feita, lugar, piso)
+      const avisos = agora.porACavernaPronta(feita, lugar, piso, deAgora === undefined ? undefined : { antes: deAgora, original, tudo: guardar })
       if (avisos === null) return
       tocar(null)
       const cresceu = lugar.largura !== map.width || lugar.altura !== map.height

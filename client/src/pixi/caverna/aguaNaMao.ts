@@ -28,22 +28,21 @@ export interface AguaNaMao {
   readonly riscar: (g: Graphics) => void
 }
 
+/** Molha ou seca o que o traço cobriu, em quadrados. `fechado`: a linha é o contorno de uma área. */
+export function gravarAgua(linha: readonly Ponto[], tira: boolean, fechado = false): void {
+  const { map, pisoAtivo, porAguaNaCaverna } = useMapStore.getState()
+  const { agua, pincel, tocar } = useFerramentaDaCaverna.getState()
+  const { cena, nascida, nascer } = cenaDoGesto(map, pisoAtivo, !tira)
+  const antes = { cena, piso: pisoAtivo, grade: gradeDaCaverna(map, pisoAtivo), grid: map.grid, aguas: map.aguas ?? [] }
+  const novoId = (): string => crypto.randomUUID()
+  const feita: AguaFeita = tira ? tirarAgua(antes, linha, pincel, novoId, fechado) : pintarAgua(antes, linha, { tipo: agua.tipo, cara: agua.caras[agua.liquido], largura: pincel, novoId }, fechado)
+  const gravou = porAguaNaCaverna({ cena: feita.cena, caixa: feita.caixa, nascida }, feita.aguas === antes.aguas ? null : feita.aguas, nascer)
+  if (feita.tocada !== undefined) tocar({ que: 'agua', id: feita.tocada })
+  dizerDaCaverna([feita.aviso], gravou)
+}
+
 export function criarAguaNaMao(): AguaNaMao {
   let traco: { readonly pontos: RegionPoint[]; readonly tira: boolean } | null = null
-
-  function gravar(pontos: readonly RegionPoint[], tira: boolean): void {
-    const { map, pisoAtivo, porAguaNaCaverna } = useMapStore.getState()
-    const { agua, pincel, tocar } = useFerramentaDaCaverna.getState()
-    const grade = gradeDaCaverna(map, pisoAtivo)
-    const linha = pontos.map((p): Ponto => [p.x / grade, p.y / grade])
-    const { cena, nascida, nascer } = cenaDoGesto(map, pisoAtivo, !tira)
-    const antes = { cena, piso: pisoAtivo, grade, grid: map.grid, aguas: map.aguas ?? [] }
-    const novoId = (): string => crypto.randomUUID()
-    const feita: AguaFeita = tira ? tirarAgua(antes, linha, pincel, novoId) : pintarAgua(antes, linha, { tipo: agua.tipo, cara: agua.caras[agua.liquido], largura: pincel, novoId })
-    const gravou = porAguaNaCaverna({ cena: feita.cena, caixa: feita.caixa, nascida }, feita.aguas === antes.aguas ? null : feita.aguas, nascer)
-    if (feita.tocada !== undefined) tocar({ que: 'agua', id: feita.tocada })
-    dizerDaCaverna([feita.aviso], gravou)
-  }
 
   return {
     comecar(p, tira) {
@@ -63,7 +62,10 @@ export function criarAguaNaMao(): AguaNaMao {
     soltar() {
       const feito = traco
       traco = null
-      if (feito !== null) gravar(feito.pontos, feito.tira)
+      if (feito === null) return
+      const { map, pisoAtivo } = useMapStore.getState()
+      const grade = gradeDaCaverna(map, pisoAtivo)
+      gravarAgua(feito.pontos.map((p): Ponto => [p.x / grade, p.y / grade]), feito.tira)
     },
     desistir() {
       traco = null

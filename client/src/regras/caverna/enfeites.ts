@@ -3,7 +3,7 @@
  * planta: outro sorteio, outra rocha ou outra régua mudam o que nasce, e o que se tirou continua tirado. Pura.
  */
 import type { AparenciaDaCaverna, EnfeiteDaCaverna, EnfeitesDaCaverna } from '../../types/mapa/caverna'
-import { caixaDosPontos, distanciaAoTrecho, sorte, type Ponto } from '../cidade/contas'
+import { caixaDosPontos, dentroDoContorno, distanciaAoTrecho, sorte, type Ponto } from '../cidade/contas'
 import { pincelar } from './gestos'
 import { CELULAS, LADO_DO_BLOCO, comAJanela, janelaEmVolta, lerBlocos, malhaDaJanela, type MedidaDaMalha } from './malha'
 import { alargar } from './ruido'
@@ -25,6 +25,20 @@ const PINCEL_DE_UM_SO = 1.5
 const QUANTOS_SALTEADOS = 0.4
 const SORTEIO_DO_SALTO = 83
 
+/** "Poucos" pula este quadrado? */
+const salteia = (marca: number, i: number, j: number): boolean => marca === POUCOS && sorte(SORTEIO_DO_SALTO, i, j, 1) > QUANTOS_SALTEADOS
+
+/** Os quadrados inteiros de meio dentro da área. Menor que um quadrado, vale o do primeiro canto. */
+function quadradosDaArea({ L, A }: MedidaDaMalha, contorno: readonly Ponto[], marca: number): Set<number> {
+  const [colunas, linhas] = [Math.ceil(L / CELULAS), Math.ceil(A / CELULAS)]
+  const quadrados = new Set<number>()
+  const [x0, y0, x1, y1] = caixaDosPontos(contorno)
+  for (let j = Math.max(0, Math.floor(y0)); j <= Math.min(linhas - 1, y1); j += 1) {
+    for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(colunas - 1, x1); i += 1) if (dentroDoContorno(contorno, i + 0.5, j + 0.5) && !salteia(marca, i, j)) quadrados.add(j * colunas + i)
+  }
+  return quadrados
+}
+
 /** Os quadrados inteiros em que o traço põe: o da mão e os de meio coberto pelo pincel. */
 function quadradosDoTraco({ L, A }: MedidaDaMalha, linha: readonly Ponto[], largura: number, marca: number): Set<number> {
   const colunas = Math.ceil(L / CELULAS)
@@ -42,7 +56,7 @@ function quadradosDoTraco({ L, A }: MedidaDaMalha, linha: readonly Ponto[], larg
     for (let j = Math.max(0, Math.floor(y0)); j <= Math.min(linhas - 1, y1); j += 1) {
       for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(colunas - 1, x1); i += 1) {
         if (distanciaAoTrecho(i + 0.5, j + 0.5, a[0], a[1], b[0], b[1]) >= alcance) continue
-        if (marca === POUCOS && largura > PINCEL_DE_UM_SO && sorte(SORTEIO_DO_SALTO, i, j, 1) > QUANTOS_SALTEADOS) continue
+        if (largura > PINCEL_DE_UM_SO && salteia(marca, i, j)) continue
         quadrados.add(j * colunas + i)
       }
     }
@@ -52,9 +66,10 @@ function quadradosDoTraco({ L, A }: MedidaDaMalha, linha: readonly Ponto[], larg
 
 /**
  * As marcas com o que o traço deixou nestes tipos. Tirar e devolver à régua vão por célula, na beira exata do pincel; pôr vai por quadrado
- * inteiro, para um clique dar uma peça. Nada mudou: o mesmo objeto; tudo de volta à régua: `undefined`.
+ * inteiro, para um clique dar uma peça. `fechado`: os pontos são o contorno de uma área. Nada mudou: o mesmo objeto; tudo de volta à régua:
+ * `undefined`.
  */
-export function pintarEnfeites(antes: EnfeitesDaCaverna | undefined, medida: MedidaDaMalha, pontos: readonly Ponto[], largura: number, tipos: readonly EnfeiteDaCaverna[], marca: number): EnfeitesDaCaverna | undefined {
+export function pintarEnfeites(antes: EnfeitesDaCaverna | undefined, medida: MedidaDaMalha, pontos: readonly Ponto[], largura: number, tipos: readonly EnfeiteDaCaverna[], marca: number, fechado = false): EnfeitesDaCaverna | undefined {
   if (pontos.length === 0 || tipos.length === 0) return antes
   const linha = pontos.length > 1 ? pontos : [pontos[0], pontos[0]]
   const [x0, y0, x1, y1] = alargar(caixaDosPontos(linha), largura / 2 + 1)
@@ -67,13 +82,13 @@ export function pintarEnfeites(antes: EnfeitesDaCaverna | undefined, medida: Med
   }
   if (marca >= POUCOS) {
     const colunas = Math.ceil(medida.L / CELULAS)
-    for (const s of quadradosDoTraco(medida, linha, largura, marca)) {
+    for (const s of fechado ? quadradosDaArea(medida, linha, marca) : quadradosDoTraco(medida, linha, largura, marca)) {
       const [i, j] = [(s % colunas) * CELULAS, Math.floor(s / colunas) * CELULAS]
       // Com mais de um tipo marcado, cada quadrado fica com um deles: sai uma mistura, e não uma pilha.
       const que = tipos[Math.floor(sorte(SORTEIO_DO_SALTO, i, j, 2) * tipos.length)]
       for (let v = 0; v < CELULAS; v += 1) for (let u = 0; u < CELULAS; u += 1) por(que, i + u, j + v)
     }
-  } else pincelar({ ...medida, irregular: 0 }, linha, largura, (q) => tipos.forEach((que) => por(que, q % medida.L, Math.floor(q / medida.L))))
+  } else pincelar({ ...medida, irregular: 0 }, linha, largura, (q) => tipos.forEach((que) => por(que, q % medida.L, Math.floor(q / medida.L))), fechado)
   let depois: EnfeitesDaCaverna = antes ?? {}
   for (const [que, celulas] of tocadas) {
     if (celulas.length === 0) continue
