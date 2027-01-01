@@ -53,12 +53,12 @@ describe('as cenas prontas na lista dos lugares', () => {
 
   const daLista = (id: string): LugarNoMapa => store().map.lugares?.find((l) => l.id === id) ?? expect.fail('saiu da lista')
   /** Como na tela: o passo entra em levas, e a linha nova não pode faltar nem na primeira. */
-  const refazerEmLevas = (id: string, muda: Partial<EscolhasDoLugar>, em?: readonly [number, number]): void => {
-    expect(store().refazerLugar(id, muda, undefined, true, em === undefined ? undefined : { em })).toMatchObject({ lugar: { id } })
+  const refazerEmLevas = (id: string, muda: Partial<EscolhasDoLugar>): void => {
+    expect(store().refazerLugar(id, muda, undefined, true)).toMatchObject({ lugar: { id } })
     while (store().proximaLeva());
   }
 
-  it('a quadra refeita, de outra hora e em outro canto, guarda a estação e o trem do mestre na linha dela', () => {
+  it('a quadra refeita, de outra hora, e levada para outro canto guarda a estação e o trem do mestre na linha dela', () => {
     const feita = store().porLugar(escolhas('quadraDieselpunk'), { x: 300, y: 300 })
     if (feita === null || feita === 'semEspaco') throw new Error('a quadra não entrou')
     const { id } = feita.lugar
@@ -74,8 +74,9 @@ describe('as cenas prontas na lista dos lugares', () => {
     refazerEmLevas(id, { hora: 'noite' })
     expect(doMestre(), 'de noite').toEqual(antes)
     expect(store().pecasMexidas(id), 'o trem da quadra que ficou de fora não é uma mudança dele').toBe(0)
-    refazerEmLevas(id, {}, [100, 70])
-    expect([doMestre(), daLista(id).x], 'em outro canto').toEqual([antes, 100 * G])
+    const { x } = daLista(id)
+    expect(store().levarInteiro({ qual: 'lugar', id }, { dx: 9, dy: 4 }, false)).toBe('foi')
+    expect([doMestre(), daLista(id).x], 'em outro canto').toEqual([antes, x + 9 * G])
   })
 
   it('o lugar de dentro levado para longe não é mais da cena: Tirar a cena o deixa, e o que ficou nela sai junto', () => {

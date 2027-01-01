@@ -6,7 +6,6 @@
 import { moveAreaSelection } from '../../lib/areaSelection'
 import { doEditor, levarSemSelecao } from '../../lib/foraDoMapa/semSelecao'
 import { MAP_SIDE_MAX } from '../../lib/mapFactory'
-import { pisoDe } from '../../lib/pisoDaEntidade'
 import { selectionToAreaSelection, type SelectionItem } from '../../lib/selectionModel'
 import { comCadaTipo } from '../../lib/tiposDoEditor'
 import { comRamaisDosMovidos } from '../../lib/trilhosNaSelecao'
@@ -163,7 +162,6 @@ function comORegistro(antes: MapData, map: MapData, inteiro: Inteiro, { dx, dy }
 // ---------------------------------------------------------------- levar
 
 const NADA: CoisasNele = { itens: [], extras: [] }
-const SO_O_ARRASTO: boolean = true
 
 /**
  * O mapa com ele `passo` casas adiante. `comAsSoltas` = a ficha, o pino e o que o mestre pôs no terreno, fora das salas, também vão. `null` = ele não
@@ -179,7 +177,6 @@ export function levado(map: MapData, ref: RefDoInteiro, passo: PassoDoLugar, com
   const [largura, altura] = [Math.max(map.width, Math.ceil((caixa.maxX + px.dx) / grid)), Math.max(map.height, Math.ceil((caixa.maxY + px.dy) / grid))]
   if (caixa.minX + px.dx < 0 || caixa.minY + px.dy < 0 || largura > Math.max(MAP_SIDE_MAX, map.width) || altura > Math.max(MAP_SIDE_MAX, map.height)) return null
 
-  if (SO_O_ARRASTO) return comORegistro(map, moveAreaSelection(map, selectionToAreaSelection(pecasNoEditor(inteiro)), px.dx, px.dy), inteiro, px, true)
   const { dentro, soltas } = oQueEstaNele(map, inteiro)
   const suas = comAsSoltas ? soltas : NADA
   const itens = [...dentro.itens, ...suas.itens]
