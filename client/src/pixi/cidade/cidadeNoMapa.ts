@@ -174,7 +174,8 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento, aoAbrir }: Conte
 
   refazer()
   const parar = useMapStore.subscribe(
-    (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo, s.map.ambiente?.vento, s.map.aguas] as const,
+    // A caverna e a pintura tiram as plantas de cima delas: sem cidade, não há nenhuma.
+    (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo, s.map.ambiente?.vento, s.map.aguas, s.map.cidade && s.map.cavernas, s.map.cidade && s.map.texturas] as const, // as const: a mesma lista de campos, na mesma ordem
     mudou,
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )

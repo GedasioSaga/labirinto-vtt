@@ -5,11 +5,12 @@
 import type { MapData } from '../../types/map'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { GrupoDoLugar, TiradoDaCidade } from '../../types/mapa/tiradoDaCidade'
-import { LADO_DO_BLOCO, lerBlocoDoQuintal, lugarDoBloco, type PecaDoQuintal } from '../cidade/blocoDoQuintal'
+import { LADO_DO_BLOCO, lerBlocoDoQuintal, lugarDoBloco } from '../cidade/blocoDoQuintal'
 import type { Ponto } from '../cidade/contas'
-import { grupoDaPeca, PLANTAS_DO_LUGAR, raioDaPeca } from '../cidade/doLugar/grupos'
+import { grupoDaPeca, PLANTAS_DO_LUGAR } from '../cidade/doLugar/grupos'
 import { celulasDoGesto, codigoEm, comEmVolta, FICA, marcar, marcarAPeca, SEGUE, TIRADA, type ManchaDoLugar } from '../cidade/doLugar/marcas'
 import { quintalQueSeVe } from '../cidade/doLugar/queSeVe'
+import { tocou } from '../cidade/doLugar/tocou'
 import { aguaEm } from '../cidade/mar/campo'
 import { cenaDoMapa, comACidade, contaDoGesto } from '../cidade/noMapa'
 import { chaoPequeno, comOChaoDaMao, type FormaDoChao } from './chaoNaMao'
@@ -47,19 +48,6 @@ const FEITO: Ficou = { ok: true, valor: [] }
 
 /** Que parte da copa o pincel precisa tocar para pegar a planta inteira. */
 const DA_COPA = 0.35
-const RUMOS = Array.from({ length: 8 }, (_, k): Ponto => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)])
-const NA_TIRA = [-0.5, -0.25, 0, 0.25, 0.5]
-/** A árvore pela copa; a tira de roça, que é comprida, em qualquer pedaço dela. */
-function tocou(p: PecaDoQuintal, { dentro }: ManchaDoLugar): boolean {
-  if (dentro(p.x, p.y)) return true
-  if (p.tipo === 'objeto') {
-    const r = raioDaPeca(p) * DA_COPA
-    return RUMOS.some(([x, y]) => dentro(p.x + x * r, p.y + y * r))
-  }
-  if (!('frente' in p) || !('fundo' in p)) return false
-  const [co, si] = [Math.cos(p.giro), Math.sin(p.giro)]
-  return NA_TIRA.some((u) => NA_TIRA.some((v) => dentro(p.x + co * u * p.frente - si * v * p.fundo, p.y + si * u * p.frente + co * v * p.fundo)))
-}
 /** O meio de cada planta destes grupos que a mancha toca. */
 function tocadas(quintal: CidadeDoMapa['quintal'], mancha: ManchaDoLugar, grupos: ReadonlySet<GrupoDoLugar>): readonly Ponto[] {
   const [x0, y0, x1, y1] = mancha.caixa
@@ -69,7 +57,7 @@ function tocadas(quintal: CidadeDoMapa['quintal'], mancha: ManchaDoLugar, grupos
     if (x > x1 + LADO_DO_BLOCO || y > y1 + LADO_DO_BLOCO || x + LADO_DO_BLOCO * 2 < x0 || y + LADO_DO_BLOCO * 2 < y0) return []
     return lerBlocoDoQuintal(bloco).flatMap((p): readonly Ponto[] => {
       const grupo = grupoDaPeca(p)
-      return grupo !== null && grupos.has(grupo) && tocou(p, mancha) ? [[p.x, p.y]] : []
+      return grupo !== null && grupos.has(grupo) && tocou(p, mancha.dentro, DA_COPA) ? [[p.x, p.y]] : []
     })
   })
 }

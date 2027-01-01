@@ -6,6 +6,7 @@ import { MODELOS, cantosDoLugar, ehMedidaLivre, lugarDaPeca, medidaDoModelo } fr
 import { caixaDosPontos, caixasSeTocam, type Caixa, type Ponto } from '../../regras/cidade/contas'
 import { LADO_DO_BLOCO, alcanceDaPeca, lerBlocoDoQuintal, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { ehMoinho } from '../../regras/cidade/doLugar/grupos'
+import { semPlantasNoChaoAberto } from '../../regras/cidade/doLugar/noCavado'
 import { quintalQueSeVe } from '../../regras/cidade/doLugar/queSeVe'
 import { abrirMoinho, moinhoDaPeca, type Moinho } from '../../regras/cidade/moinho'
 import { giroDoMoinho, soAsTintas, tintaQueSeVe, tintasEmNumeros } from '../../regras/cidade/estilo'
@@ -169,7 +170,7 @@ function ruasDoChao({ floor, width, height, grid }: Pick<MapData, 'floor' | 'wid
   return saida
 }
 
-type MapaDaCidade = Pick<MapData, 'aguas' | 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas' | 'ambiente'> & Partial<Pick<MapData, 'regions'>>
+type MapaDaCidade = Pick<MapData, 'aguas' | 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas' | 'ambiente'> & Partial<Pick<MapData, 'regions' | 'drawings' | 'texturas' | 'cavernas'>>
 
 type AparenciaPintada = Pick<CidadeParaDesenhar, 'estilo' | 'moinhos' | 'imperio'>
 
@@ -229,7 +230,7 @@ export function cidadeDoMapa(map: MapaDaCidade, periodo?: Periodo): CidadeParaDe
     const { estilo, moinhos } = cidade
     const tinta = tintaQueSeVe(cidade)
     const cara = aparencia(estilo === undefined ? undefined : soAsTintas(estilo), moinhos?.vento, () => (moinhos?.lugares ?? []).map(abrirMoinho).flatMap(queGira), cidade.imperio)
-    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: quintalQueSeVe(cidade), ...comOMuro(muro), ...comAsPilhas(cidade.obras ?? []), ...ruas, ...cara, ...comOTerreno(map, cidade.grade, terrenoDoMapa(cidade)), ...sol }
+    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: semPlantasNoChaoAberto(quintalQueSeVe(cidade), map, cidade), ...comOMuro(muro), ...comAsPilhas(cidade.obras ?? []), ...ruas, ...cara, ...comOTerreno(map, cidade.grade, terrenoDoMapa(cidade)), ...sol }
   }
   const { casasVistas = [], quintalVisto = [], estiloDasCasas } = map
   const grade = map.gradeDasCasas ?? map.grid

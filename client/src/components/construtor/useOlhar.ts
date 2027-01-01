@@ -17,7 +17,7 @@ export function useOlhar(): Olhar | null {
   useConstrutorStore((s) => s.abrindo)
   useConstrutorStore((s) => s.esperando)
   const dados = dadosDoConstrutor(map)
-  return dados === null ? null : olharDe(dados, plantasDoLugar(map.cidade))
+  return dados === null ? null : olharDe(dados, plantasDoLugar(map.cidade, map))
 }
 
 /** O que está escolhido e ainda existe: um Ctrl+Z pode ter levado parte. */

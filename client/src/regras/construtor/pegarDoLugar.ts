@@ -9,6 +9,7 @@ import type { GrupoDoLugar } from '../../types/mapa/tiradoDaCidade'
 import { idDoBloco, LADO_DO_BLOCO, lerBlocoDoQuintal, PECAS_DO_QUINTAL, type NomeDaPecaDoQuintal, type PecaPintada } from '../cidade/blocoDoQuintal'
 import { curto, type Caixa, type Ponto } from '../cidade/contas'
 import { grupoDaPeca, raioDaPeca } from '../cidade/doLugar/grupos'
+import { semPlantasNoChaoAberto, type MapaDoChaoAberto } from '../cidade/doLugar/noCavado'
 import { chaveDaPeca, daMao, quintalQueSeVe } from '../cidade/doLugar/queSeVe'
 import { abrirMoinho, moinhoPeloNumero, RAIO_DA_VARANDA, type Moinho } from '../cidade/moinho'
 import { PLANTAS } from './catalogo'
@@ -53,6 +54,8 @@ function plantasDoBloco(bloco: BlocoDoQuintal): readonly Planta[] {
   return plantas
 }
 
+const mesmosBlocos = (a: readonly BlocoDoQuintal[], b: readonly BlocoDoQuintal[]): boolean => a === b || (a.length === b.length && a.every((v, k) => v === b[k]))
+
 /** O que se vê na cidade e não está na mesa. */
 export interface PlantasDoLugar {
   readonly pega: (id: number) => Planta | null
@@ -62,13 +65,16 @@ export const SEM_LUGAR: PlantasDoLugar = { pega: () => null, perto: () => [] }
 /** Até onde do meio dela vai a maior peça, em casas: o navio. */
 const MAIOR_PECA = 6
 
-const daCidade = new WeakMap<CidadeDoMapa, PlantasDoLugar>()
-/** As mesmas para a mesma cidade: a tela guarda o que calculou por elas. */
-export function plantasDoLugar(cidade: CidadeDoMapa | undefined): PlantasDoLugar {
+const daCidade = new WeakMap<CidadeDoMapa, { readonly quintal: readonly BlocoDoQuintal[]; readonly prontas: PlantasDoLugar }>()
+/** As mesmas para a mesma cidade: a tela guarda o que calculou por elas. Com `map`, a que sumiu em cima de uma caverna ou de terra pintada não se pega. */
+export function plantasDoLugar(cidade: CidadeDoMapa | undefined, map?: MapaDoChaoAberto): PlantasDoLugar {
   if (cidade === undefined) return SEM_LUGAR
-  let prontas = daCidade.get(cidade)
+  const doQueSeVe = quintalQueSeVe(cidade)
+  const quintal = map === undefined ? doQueSeVe : semPlantasNoChaoAberto(doQueSeVe, map, cidade)
+  const guardadas = daCidade.get(cidade)
+  let prontas = guardadas !== undefined && mesmosBlocos(guardadas.quintal, quintal) ? guardadas.prontas : undefined
   if (prontas === undefined) {
-    const blocos = new Map(quintalQueSeVe(cidade).map((b) => [b.id, b]))
+    const blocos = new Map(quintal.map((b) => [b.id, b]))
     const dele = daMao(cidade)
     const no = (id: string): readonly Planta[] => {
       const bloco = blocos.get(id)
@@ -92,7 +98,7 @@ export function plantasDoLugar(cidade: CidadeDoMapa | undefined): PlantasDoLugar
         return achadas
       },
     }
-    daCidade.set(cidade, prontas)
+    daCidade.set(cidade, { quintal, prontas })
   }
   return prontas
 }

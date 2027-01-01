@@ -197,5 +197,5 @@ export function selecaoQueExiste(): ReturnType<typeof soOsQueExistem> {
   const { itens } = useConstrutorStore.getState().selecao
   const { map } = useMapStore.getState()
   const dados = dadosDoConstrutor(map)
-  return dados === null ? itens : soOsQueExistem(olharDe(dados, plantasDoLugar(map.cidade)), itens)
+  return dados === null ? itens : soOsQueExistem(olharDe(dados, plantasDoLugar(map.cidade, map)), itens)
 }

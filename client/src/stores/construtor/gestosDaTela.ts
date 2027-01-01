@@ -31,7 +31,7 @@ const AO_LADO = 4
 export function olharDeAgora(): Olhar | null {
   const { map } = useMapStore.getState()
   const dados = dadosDoConstrutor(map)
-  return dados === null ? null : olharDe(dados, plantasDoLugar(map.cidade))
+  return dados === null ? null : olharDe(dados, plantasDoLugar(map.cidade, map))
 }
 export const avisar = (frase: string): void => useConstrutorStore.setState({ recado: { frase, onde: null } })
 const mao = (): ReturnType<typeof useMaoDoConstrutor.getState> => useMaoDoConstrutor.getState()
