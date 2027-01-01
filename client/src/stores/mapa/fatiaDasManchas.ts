@@ -8,8 +8,8 @@ import type { MapStoreState } from './estado'
 export function criarFatiaDasManchas({ get, withHistory, terrenoBarrado }: ContextoDaStore) {
   return {
     naMancha: (onde, conta, juntar) => {
-      // O cadeado do Terreno segura a textura, como segura o pincel dela; a neblina, o clima e o gás não têm cadeado.
-      if (onde === 'texturas' && terrenoBarrado()) return null
+      // O cadeado do Terreno segura a textura, o penhasco, o abismo e o barranco, como segura o pincel deles; a neblina, o clima e o gás não têm cadeado.
+      if (onde !== 'neblinaPintada' && onde !== 'ambientePintado' && onde !== 'gas' && terrenoBarrado()) return null
       const { map, pisoAtivo } = get()
       const feito = conta(map, pisoAtivo)
       // O andar do gás já está dentro dele: nada nasce com andar.

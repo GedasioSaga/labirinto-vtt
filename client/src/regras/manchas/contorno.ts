@@ -6,6 +6,7 @@ import type { Caixa } from '../../lib/texturas'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { Casa } from '../gas'
 import { casasLigadas, contornoDoBalde, pinceladasDaMancha, type Mancha } from './achar'
+import { penhascoDaMancha, quadradosDaMancha } from './terreno'
 
 /** O que enche a mancha: o caminho com a largura do pincel, a área do balde ou as casas do gás. */
 export type CorpoDaMancha =
@@ -54,7 +55,7 @@ function voltasDosCaminhos(caminhos: readonly Extract<CorpoDaMancha, { tipo: 'ca
 }
 
 /** As faixas de casas seguidas e os lados que dão para fora, cada lado comprido num traço só. */
-function dasCasas(casas: readonly Casa[], lado: number): Pick<DesenhoDaMancha, 'linhas' | 'corpo'> {
+function dasCasas(casas: readonly Casa[], lado: number, origem: RegionPoint = { x: 0, y: 0 }): DesenhoDaMancha {
   const chave = (c: number, l: number): string => `${c},${l}`
   const ha = new Set(casas.map(([c, l]) => chave(c, l)))
   const linhas: RegionPoint[][] = []
@@ -82,7 +83,13 @@ function dasCasas(casas: readonly Casa[], lado: number): Pick<DesenhoDaMancha, '
       }
     }
   }
-  return { linhas, corpo }
+  const caixa = casas.reduce((k, [c, l]) => ({ minX: Math.min(k.minX, c * lado), minY: Math.min(k.minY, l * lado), maxX: Math.max(k.maxX, (c + 1) * lado), maxY: Math.max(k.maxY, (l + 1) * lado) }), { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity })
+  const noLugar = ({ x, y }: RegionPoint): RegionPoint => ({ x: x + origem.x, y: y + origem.y })
+  return {
+    linhas: linhas.map((pontos) => pontos.map(noLugar)),
+    corpo: corpo.map((parte) => (parte.tipo === 'faixa' ? { ...parte, ...noLugar(parte) } : parte)),
+    caixa: { minX: caixa.minX + origem.x, minY: caixa.minY + origem.y, maxX: caixa.maxX + origem.x, maxY: caixa.maxY + origem.y },
+  }
 }
 
 /** `null` = a mancha não está mais no mapa. */
@@ -90,9 +97,18 @@ export function desenhoDaMancha(map: MapData, piso: number, m: Mancha): DesenhoD
   if (m.onde === 'gas') {
     const casas = map.gas === undefined ? null : casasLigadas(map.gas, m.gas, piso, m.semente)
     if (map.gas === undefined || casas === null) return null
-    const lado = map.gas.casa
-    const caixa = casas.reduce((k, [c, l]) => ({ minX: Math.min(k.minX, c * lado), minY: Math.min(k.minY, l * lado), maxX: Math.max(k.maxX, (c + 1) * lado), maxY: Math.max(k.maxY, (l + 1) * lado) }), { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity })
-    return { ...dasCasas(casas, lado), caixa }
+    return dasCasas(casas, map.gas.casa)
+  }
+  if (m.onde === 'abismoPintado' || m.onde === 'areaAlta') {
+    const dela = quadradosDaMancha(map, piso, m)
+    return dela === null ? null : dasCasas(dela.casas, dela.lado, dela.origem)
+  }
+  if (m.onde === 'penhascos') {
+    const risco = penhascoDaMancha(map, piso, m)
+    if (risco === null) return null
+    const caminho = { tipo: 'caminho' as const, pontos: risco.pontos, raio: risco.raio }
+    const caixa = caixaDe(risco.pontos, risco.raio)
+    return { corpo: [caminho], caixa, linhas: voltasDosCaminhos([caminho], caixa) }
   }
   const doPiso = mapaDoPiso(map, piso)
   const corpo = pinceladasDaMancha(map, piso, m).flatMap((t): Exclude<CorpoDaMancha, { tipo: 'faixa' }>[] => {

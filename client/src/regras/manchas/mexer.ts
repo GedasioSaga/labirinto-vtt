@@ -12,9 +12,10 @@ import type { EfeitoDoAmbiente, PinceladaDeAmbiente, PinceladaDeNeblina } from '
 import type { GasDaCena, GasPintado } from '../../types/mapa/gas'
 import { bytesDe, casasDoPiso, gradeQueCabe, gravarBits, lerBits, porBit, temBit, TETO_DE_GASES, type Casa } from '../gas'
 import { casasLigadas, contornoDoBalde, gestoDe, pinceladasDaMancha, type Mancha, type ManchaDeGas, type ManchaPintada } from './achar'
+import { apagarTerreno, copiarTerreno, levarTerreno, mudarTerreno, type MudaNoTerreno } from './terreno'
 
 export type EfeitoDaMancha = 'neblina' | EfeitoDoAmbiente
-export interface MudaNaMancha {
+export interface MudaNaMancha extends MudaNoTerreno {
   readonly textura?: string
   /** De `FORCA_MIN` a `FORCA_MAX`. O gás não tem. */
   readonly forca?: number
@@ -261,25 +262,29 @@ function copiarGas(map: MapData, piso: number, m: ManchaDeGas, { gas, casas }: C
 /* ------------------------------------------------------------ o que a barrinha faz */
 
 export function mudarMancha(map: MapData, piso: number, m: Mancha, muda: MudaNaMancha, corDeSempre: string, novoId: () => string): ManchaMexida {
-  if (m.onde !== 'gas') return mudarPintada(map, piso, m, muda)
+  if ('ids' in m) return mudarPintada(map, piso, m, muda)
+  if (m.onde !== 'gas') return mesmo(mudarTerreno(map, piso, m, muda), m)
   const cena = cenaDoGas(map, piso, m)
   return cena === null || muda.cor === undefined ? mesmo(map, m) : pintarGasDeNovo(map, piso, m, cena, muda.cor ?? corDeSempre, novoId)
 }
 
 export function levarMancha(map: MapData, piso: number, m: Mancha, dx: number, dy: number): ManchaMexida {
-  if (m.onde !== 'gas') return levarPintada(map, piso, m, dx, dy)
+  if ('ids' in m) return levarPintada(map, piso, m, dx, dy)
+  if (m.onde !== 'gas') return levarTerreno(map, piso, m, dx, dy)
   const cena = cenaDoGas(map, piso, m)
   return cena === null ? mesmo(map, null) : levarGas(map, piso, m, cena, dx, dy)
 }
 
 export function copiarMancha(map: MapData, piso: number, m: Mancha, novoId: () => string): ManchaMexida {
-  if (m.onde !== 'gas') return copiarPintada(map, piso, m, novoId)
+  if ('ids' in m) return copiarPintada(map, piso, m, novoId)
+  if (m.onde !== 'gas') return copiarTerreno(map, piso, m, novoId)
   const cena = cenaDoGas(map, piso, m)
   return cena === null ? mesmo(map, null) : copiarGas(map, piso, m, cena)
 }
 
 export function apagarMancha(map: MapData, piso: number, m: Mancha): ManchaMexida {
-  if (m.onde !== 'gas') return mesmo(semAPintada(map, m), null)
+  if ('ids' in m) return mesmo(semAPintada(map, m), null)
+  if (m.onde !== 'gas') return mesmo(apagarTerreno(map, piso, m), null)
   const cena = cenaDoGas(map, piso, m)
   return mesmo(cena === null ? map : comGas(map, comCasas(cena.gas, m.gas, piso, cena.casas, [])), null)
 }

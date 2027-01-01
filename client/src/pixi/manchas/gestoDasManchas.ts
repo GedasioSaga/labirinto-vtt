@@ -10,6 +10,7 @@ import { andarComAMancha, clicarNaMancha, dedoNaEscolhida, largarMancha, manchas
 import { useMapStore } from '../../stores/mapStore'
 import type { RegionPoint } from '../../types/map'
 import { LATAO } from '../bairro/riscos'
+import { criarPontosDoTerreno } from './pontosDoTerreno'
 
 /** A mão que treme não arrasta. */
 const TREMOR_PX = 4
@@ -22,6 +23,12 @@ export interface GestoDasManchas {
   readonly contorno: Container
   /** O aperto caiu na já escolhida? Então ela vai com a mão. */
   pegar: (p: RegionPoint) => boolean
+  /** O aperto caiu num ponto da boca do abismo ou da linha do barranco? Então ele vai com a mão. */
+  pegarPonto: (p: RegionPoint, alt: boolean) => boolean
+  /** O ponteiro solto: acende o ponto debaixo dele. */
+  pairar: (p: RegionPoint) => void
+  /** O cursor do ponto debaixo do ponteiro; `null` = nenhum. */
+  cursorDoPonto: () => string | null
   /** O aperto do "Escolher" da ferramenta: pega a escolhida, ou espera o soltar para escolher outra. */
   apertar: (p: RegionPoint) => void
   /** O clique da seta onde não há mais nada. */
@@ -41,7 +48,9 @@ export function criarGestoDasManchas(): GestoDasManchas {
   const corpo = new Graphics()
   const linha = new Graphics()
   corpo.alpha = ALFA_DO_CORPO
-  contorno.addChild(corpo, linha)
+  const pontos = criarPontosDoTerreno()
+  let cursorDoPonto: string | null = null
+  contorno.addChild(corpo, linha, pontos.desenho)
   let aperto: { readonly de: RegionPoint; readonly nela: boolean; andou: boolean } | null = null
 
   function desenhar(): void {
@@ -51,8 +60,8 @@ export function criarGestoDasManchas(): GestoDasManchas {
     const { map, pisoAtivo, camera } = useMapStore.getState()
     const desenho = mancha === null ? null : desenhoDaMancha(map, pisoAtivo, mancha)
     if (desenho === null) return
-    for (const pontos of desenho.linhas) {
-      const [primeiro, ...resto] = pontos
+    for (const traco of desenho.linhas) {
+      const [primeiro, ...resto] = traco
       if (primeiro === undefined) continue
       linha.moveTo(primeiro.x, primeiro.y)
       for (const p of resto) linha.lineTo(p.x, p.y)
@@ -86,7 +95,7 @@ export function criarGestoDasManchas(): GestoDasManchas {
       largarMancha()
       return
     }
-    const mexeu = s.map.texturas !== antes.map.texturas || s.map.neblinaPintada !== antes.map.neblinaPintada || s.map.ambientePintado !== antes.map.ambientePintado || s.map.gas !== antes.map.gas
+    const mexeu = s.map.texturas !== antes.map.texturas || s.map.neblinaPintada !== antes.map.neblinaPintada || s.map.ambientePintado !== antes.map.ambientePintado || s.map.gas !== antes.map.gas || s.map.penhascos !== antes.map.penhascos || s.map.abismoPintado !== antes.map.abismoPintado || s.map.barranco !== antes.map.barranco
     if (mexeu) {
       const agora = manchaDeAgora(s.map, s.pisoAtivo, mancha)
       // Trocada de lista ou de gás no mesmo passo, a escolha nova chega logo depois: só o que sumiu de vez se larga, no quadro seguinte.
@@ -113,11 +122,20 @@ export function criarGestoDasManchas(): GestoDasManchas {
       aperto = dedoNaEscolhida(p) ? { de: { x: p.x, y: p.y }, nela: true, andou: false } : null
       return aperto !== null
     },
+    pegarPonto(p, alt) {
+      aperto = null
+      return pontos.pegar(p, alt)
+    },
+    pairar(p) {
+      cursorDoPonto = pontos.passar(p)
+    },
+    cursorDoPonto: () => (pontos.emGesto() ? 'grabbing' : cursorDoPonto),
     apertar(p) {
       aperto = { de: { x: p.x, y: p.y }, nela: dedoNaEscolhida(p), andou: false }
     },
     clicar: clicarNaMancha,
     mover(p) {
+      if (pontos.emGesto()) pontos.mover(p)
       if (aperto === null) return
       const [x, y] = [p.x - aperto.de.x, p.y - aperto.de.y]
       if (!aperto.andou && Math.hypot(x, y) < TREMOR_PX / useMapStore.getState().camera.scale) return
@@ -125,6 +143,10 @@ export function criarGestoDasManchas(): GestoDasManchas {
       if (aperto.nela) useManchaEscolhida.setState({ andou: { x, y } })
     },
     soltar(p) {
+      if (pontos.emGesto()) {
+        if (p === null) pontos.cancelar()
+        else pontos.soltar()
+      }
       const solto = aperto
       aperto = null
       if (solto === null) return
@@ -133,6 +155,7 @@ export function criarGestoDasManchas(): GestoDasManchas {
       else clicarNaMancha(solto.de)
     },
     cancelar() {
+      pontos.cancelar()
       if (aperto === null) return
       aperto = null
       useManchaEscolhida.setState({ andou: null })
@@ -141,6 +164,7 @@ export function criarGestoDasManchas(): GestoDasManchas {
     destruir() {
       pararDeOuvirOMapa()
       pararDeOuvirAEscolhida()
+      pontos.destruir()
       largarMancha()
       contorno.destroy({ children: true })
     },

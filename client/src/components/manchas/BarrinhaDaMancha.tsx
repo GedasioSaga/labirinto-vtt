@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Caixa, Ponto } from '../../regras/cidade/contas'
-import { pinceladasDaMancha, type Mancha } from '../../regras/manchas/achar'
+import { pinceladasDaMancha, type Mancha, type OndeHaMancha } from '../../regras/manchas/achar'
 import { desenhoDaMancha } from '../../regras/manchas/contorno'
 import type { MapData } from '../../types/map'
 import { andarComAMancha, apagarAMancha, copiarAMancha, manchasDaFerramenta, mudarAMancha, nomeDaMancha, useManchaEscolhida } from '../../stores/manchaEscolhida'
@@ -11,13 +11,18 @@ import { EscolhasDaMancha } from './EscolhasDaMancha'
 /** Quanto a força muda a cada clique. */
 const PASSO_DA_FORCA = 0.15
 
-/** A força de agora; `null` = o gás, que não tem. */
+const DICA_DO_TROCAR: Readonly<Record<OndeHaMancha, string>> = {
+  texturas: 'Escolhe outra textura', gas: 'Escolhe outra cor', neblinaPintada: 'Escolhe outro clima ou outra cor', ambientePintado: 'Escolhe outro clima ou outra cor',
+  penhascos: 'Escolhe outra altura ou outra largura', abismoPintado: 'Escolhe outro brilho', areaAlta: 'Escolhe outra altura ou outro material',
+}
+
+/** A força de agora; `null` = o gás e o terreno, que não têm. */
 function forcaDe(map: MapData, piso: number, mancha: Mancha): number | null {
-  return mancha.onde === 'gas' ? null : (pinceladasDaMancha(map, piso, mancha)[0]?.forca ?? null)
+  return !('ids' in mancha) ? null : (pinceladasDaMancha(map, piso, mancha)[0]?.forca ?? null)
 }
 
 /**
- * A BARRINHA DA MANCHA PINTADA (01/01/2027): a textura, a neblina, o clima ou o gás escolhido no mapa. Cada botão mexe só nela; o que está por baixo
+ * A BARRINHA DA MANCHA PINTADA (01/01/2027): a textura, a neblina, o clima, o gás, o penhasco, o abismo pintado ou a parte alta do barranco que está na mão. Cada botão mexe só nela; o que está por baixo
  * aparece.
  */
 export function BarrinhaDaMancha() {
@@ -38,10 +43,10 @@ export function BarrinhaDaMancha() {
   const forca = forcaDe(map, piso, mancha)
   const nome = nomeDaMancha(map, mancha)
   return (
-    <BarrinhaNoMapa rotulo={`O que fazer com a mancha: ${nome}`} caixa={caixa} grade={grade} andou={passo} some={andouNaMao !== null && passo === null}>
+    <BarrinhaNoMapa rotulo={`O que fazer com: ${nome}`} caixa={caixa} grade={grade} andou={passo} some={andouNaMao !== null && passo === null}>
       {(onde) => (
         <>
-          <Trocar aberto={trocando} dica={mancha.onde === 'texturas' ? 'Escolhe outra textura' : mancha.onde === 'gas' ? 'Escolhe outra cor' : 'Escolhe outro clima ou outra cor'} aoClicar={() => useManchaEscolhida.setState({ trocando: !trocando })} />
+          <Trocar aberto={trocando} dica={DICA_DO_TROCAR[mancha.onde]} aoClicar={() => useManchaEscolhida.setState({ trocando: !trocando })} />
           {forca !== null && <MaisFraca aoClicar={() => mudarAMancha({ forca: forca - PASSO_DA_FORCA })} />}
           {forca !== null && <MaisForte aoClicar={() => mudarAMancha({ forca: forca + PASSO_DA_FORCA })} />}
           <Mover

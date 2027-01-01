@@ -146,6 +146,11 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       ctx.el.style.cursor = 'crosshair'
       return
     }
+    const doPonto = ctx.gesto.mode === 'idle' || ctx.gesto.mode === 'painting-mancha' ? ctx.gestoDasManchas.cursorDoPonto() : null
+    if (doPonto !== null && !ctx.gesto.spaceHeld) {
+      ctx.el.style.cursor = doPonto
+      return
+    }
     ctx.el.style.cursor = resolveCursor({
       mode: ctx.gesto.mode,
       // No "Escolher" das manchas o clique pega, não pinta: a seta de sempre.

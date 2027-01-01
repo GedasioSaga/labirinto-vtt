@@ -1,5 +1,5 @@
 /**
- * A MANCHA PINTADA NO FIO: a textura, a neblina, o clima e o gás que o mestre troca, clareia, leva ou apaga só mudam na tela da jogadora quando ela vê
+ * A MANCHA PINTADA NO FIO: a textura, a neblina, o clima, o gás, o penhasco, o abismo pintado e a parte alta do barranco que o mestre troca, clareia, leva ou apaga só mudam na tela da jogadora quando ela vê
  * o lugar. O que ele fez longe, na zona oculta, na sala secreta ou noutro piso dá, letra por letra, as mensagens de um mapa em que ninguém mexeu.
  */
 import { expect, it } from 'vitest'
@@ -8,10 +8,12 @@ import { manchasEm, type Mancha, type OndeHaMancha } from '../regras/manchas/ach
 import { apagarMancha, levarMancha, mudarMancha, type MudaNaMancha } from '../regras/manchas/mexer'
 import type { ConcealZone, MapData, Region } from '../types/map'
 import { createHostSession } from './hostSession'
-import { caixa, ficha, G, pontos, RAIO, vazio, type Lugar } from './oQueElaViu.fixture'
+import { caixa, ficha, G, pontos, RAIO, vazio as semRelevo, type Lugar } from './oQueElaViu.fixture'
 import type { HostMessage } from './protocol'
 
-const SEM_PRESSA_MS = 30_000
+const SEM_PRESSA_MS = 60_000
+/** O penhasco da costa só aparece com o relevo ligado. */
+const vazio: MapData = { ...semRelevo, relevo: true }
 type Passo = readonly [map: MapData, ana: Lugar]
 
 function fio(passos: readonly Passo[]): HostMessage[] {
@@ -28,8 +30,8 @@ function fio(passos: readonly Passo[]): HostMessage[] {
 function dela(...passos: readonly Passo[]): unknown {
   const ultima = fio(passos).flatMap((m) => (m.type === 'snapshot' ? [m.map] : [])).at(-1)
   if (ultima === undefined) throw new Error('esperava snapshot')
-  const { texturas, neblinaPintada, ambientePintado, gas } = ultima
-  return { texturas, neblinaPintada, ambientePintado, gas }
+  const { texturas, neblinaPintada, ambientePintado, gas, penhascos, abismos, abismoPintado, barranco } = ultima
+  return { texturas, neblinaPintada, ambientePintado, gas, penhascos, abismos, abismoPintado, barranco }
 }
 
 const AQUI: Lugar = [8, 9]
@@ -45,7 +47,17 @@ interface Caso {
 }
 const noPiso = (piso: number) => (piso === 0 ? {} : { piso })
 const risco = ([x, y]: Lugar) => ({ raio: G / 2, pontos: pontos([x - 0.5, y], [x + 0.5, y]) })
+/** Os quadrados do abismo pintado e da parte alta: dois lado a lado. */
+const quadradosEm = ([x, y]: Lugar, piso: number) => [-1, 0].map((d) => ({ x: Math.floor(x) + d, y: Math.floor(y), ...noPiso(piso) }))
+const QUADRICULADO = { quadrado: G, origem: { x: 0, y: 0 } }
 const CASOS: readonly Caso[] = [
+  { onde: 'penhascos', muda: [{ alturaDoPenhasco: 'alto' }, { raio: G * 0.7 }], poe: (m, id, l, piso = 0) => ({ ...m, penhascos: [...(m.penhascos ?? []), { id, modo: 'riscar', ...risco(l), ...noPiso(piso) }] }) },
+  { onde: 'abismoPintado', muda: [{ brilho: 'brasa' }], poe: (m, _id, l, piso = 0) => ({ ...m, abismoPintado: { ...QUADRICULADO, quadrados: [...(m.abismoPintado?.quadrados ?? []), ...quadradosEm(l, piso)] } }) },
+  {
+    onde: 'areaAlta',
+    muda: [{ material: 'neve' }, { alturaDaArea: 'alto' }],
+    poe: (m, _id, l, piso = 0) => ({ ...m, barranco: { ...QUADRICULADO, riscos: [], rampas: [], quadrados: [...(m.barranco?.quadrados ?? []), ...quadradosEm(l, piso).map((q) => ({ ...q, alturas: ['medio' as const] }))] } }),
+  },
   { onde: 'texturas', muda: [{ textura: 'areia' }, { forca: 0.3 }], poe: (m, id, l, piso = 0) => ({ ...m, texturas: [...(m.texturas ?? []), { id, tipo: 'pincel', textura: 'grama', forca: 1, ...risco(l), ...noPiso(piso) }] }) },
   { onde: 'neblinaPintada', muda: [{ cor: '#aa3333' }, { forca: 0.3 }, { efeito: 'neve' }], poe: (m, id, l, piso = 0) => ({ ...m, neblinaPintada: [...(m.neblinaPintada ?? []), { id, tipo: 'pincel', forca: 1, ...risco(l), ...noPiso(piso) }] }) },
   { onde: 'ambientePintado', muda: [{ efeito: 'chuva' }, { forca: 0.3 }], poe: (m, id, l, piso = 0) => ({ ...m, ambientePintado: [...(m.ambientePintado ?? []), { id, tipo: 'pincel', efeito: 'neve', forca: 1, ...risco(l), ...noPiso(piso) }] }) },

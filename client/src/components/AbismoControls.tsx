@@ -20,7 +20,7 @@ export const BRILHOS: Array<{ valor: BrilhoEscolhido; rotulo: string }> = [
 ]
 
 const DICA_DO_MODO: Readonly<Record<ModoDoAbismo, string>> = {
-  contornar: 'Clique num abismo contornado para escolher; Delete apaga, Esc solta.',
+  contornar: 'Clique num abismo para escolher; Delete apaga, Esc solta. O contornado se puxa pelos pontos: o losango no meio cria um, e dois cliques tiram.',
   pincel: 'Pinte para cavar o buraco. Segure Alt para tapar: tapar no meio deixa uma ilha de chão.',
 }
 
@@ -91,7 +91,7 @@ export function AbismoControls() {
           </div>
         </>
       )}
-      <p className="lb-field__hint">O buraco pintado só muda pelo Pincel (Alt tapa). Clique e Delete valem para o contornado.</p>
+      <p className="lb-field__hint">Fora do Pincel, o clique no buraco pintado abre a barrinha dele: mudar o brilho, mover, copiar e apagar.</p>
       <p className="lb-field__hint">O abismo segura a ficha do jogador: ela não entra no buraco, mas fica de pé na ilha. A visão passa por cima, e o mestre atravessa.</p>
       {temPintadoNoPiso && (
         <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => mudarAbismoPintado(semAbismoPintadoNoPiso)}>

@@ -2,9 +2,17 @@ import { useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } f
 import { COR_PADRAO_DO_GAS } from '../../regras/gas'
 import { pinceladasDaMancha, type Mancha, type ManchaPintada } from '../../regras/manchas/achar'
 import { efeitoDaMancha, type EfeitoDaMancha } from '../../regras/manchas/mexer'
+import { penhascoDaMancha, type ManchaDePenhasco, type ManchaDeQuadrados } from '../../regras/manchas/terreno'
+import { alturaDoTraco, raioDoPincelDePenhasco } from '../../lib/penhasco'
+import { pisoDe } from '../../lib/pisoDaEntidade'
+import { unidadeDoRelevo } from '../../lib/relevo'
 import { mudarAMancha, NOME_DO_EFEITO } from '../../stores/manchaEscolhida'
 import { assinarTexturas, listarTexturas } from '../../texturas/catalogo'
+import { ESCOLHAS_DO_MATERIAL, NOME_DA_ESCOLHA } from '../../texturas/meioTermo/barrancoPorChao'
 import type { MapData } from '../../types/map'
+import { BRILHOS } from '../AbismoControls'
+import { ALTURAS_DO_BARRANCO, Segmentado } from '../BarrancoControls'
+import { ALTURAS_DO_PENHASCO, LARGURAS_DO_PENHASCO } from '../PenhascoControls'
 import { EscolhaDeCorDoAmbiente } from '../EscolhaDeCorDoAmbiente'
 import { MiniaturaDoCatalogo } from '../texturas/MiniaturaDoCatalogo'
 import '../TexturasControls.css'
@@ -79,6 +87,50 @@ function OutroClima({ mancha, map, piso }: { readonly mancha: ManchaPintada; rea
   )
 }
 
+function OutroPenhasco({ mancha, map, piso }: { readonly mancha: ManchaDePenhasco; readonly map: MapData; readonly piso: number }) {
+  const risco = penhascoDaMancha(map, piso, mancha)
+  if (risco === null) return null
+  const raioDe = (largura: (typeof LARGURAS_DO_PENHASCO)[number]['largura']): number => raioDoPincelDePenhasco(unidadeDoRelevo(map), largura)
+  // O mapa pode ter mudado de tamanho desde o risco: vale a largura mais parecida.
+  const [maisPerto] = [...LARGURAS_DO_PENHASCO].sort((a, b) => Math.abs(raioDe(a.largura) - risco.raio) - Math.abs(raioDe(b.largura) - risco.raio))
+  return (
+    <>
+      <span className="lb-eyebrow">Altura</span>
+      <Segmentado rotulo="Altura do penhasco escolhido" opcoes={ALTURAS_DO_PENHASCO.map((o) => ({ valor: o.altura, rotulo: o.rotulo }))} valor={alturaDoTraco(risco)} aoEscolher={(alturaDoPenhasco) => mudarAMancha({ alturaDoPenhasco })} />
+      <span className="lb-eyebrow">Largura</span>
+      <Segmentado rotulo="Largura do penhasco escolhido" opcoes={LARGURAS_DO_PENHASCO.map((o) => ({ valor: o.largura, rotulo: o.rotulo }))} valor={maisPerto.largura} aoEscolher={(largura) => mudarAMancha({ raio: raioDe(largura) })} />
+    </>
+  )
+}
+
+function OutroTerreno({ mancha, map, piso }: { readonly mancha: ManchaDeQuadrados; readonly map: MapData; readonly piso: number }) {
+  const aqui = (q: { readonly x: number; readonly y: number; readonly piso?: number }): boolean => q.x === mancha.semente[0] && q.y === mancha.semente[1] && pisoDe(q) === piso
+  if (mancha.onde === 'abismoPintado') {
+    return (
+      <>
+        <span className="lb-eyebrow">Brilho no fundo</span>
+        <Segmentado rotulo="Brilho do abismo escolhido" opcoes={BRILHOS} valor={map.abismoPintado?.quadrados.find(aqui)?.brilho ?? 'nenhum'} aoEscolher={(brilho) => mudarAMancha({ brilho: brilho === 'nenhum' ? null : brilho })} />
+      </>
+    )
+  }
+  const quadrado = map.barranco?.quadrados.find(aqui)
+  const material = quadrado?.material ?? 'automatico'
+  return (
+    <>
+      <span className="lb-eyebrow">Altura</span>
+      <Segmentado rotulo="Altura da parte alta escolhida" opcoes={ALTURAS_DO_BARRANCO.map((o) => ({ valor: o.altura, rotulo: o.rotulo }))} valor={quadrado?.alturas[0] ?? 'medio'} aoEscolher={(alturaDaArea) => mudarAMancha({ alturaDaArea })} />
+      <span className="lb-eyebrow">Material</span>
+      <div className="lb-seg lb-seg--grid" role="radiogroup" aria-label="Material da parte alta escolhida">
+        {ESCOLHAS_DO_MATERIAL.map((qual) => (
+          <button key={qual} type="button" role="radio" aria-checked={material === qual} className="lb-seg__option" onClick={() => mudarAMancha({ material: qual === 'automatico' ? null : qual })}>
+            {NOME_DA_ESCOLHA[qual]}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
 /** As escolhas do Trocar, ao lado da barrinha. Esc fecha e devolve o foco a ela. */
 export function EscolhasDaMancha({ mancha, map, piso, fechar }: { readonly mancha: Mancha; readonly map: MapData; readonly piso: number; readonly fechar: () => void }) {
   const caixa = useRef<HTMLDivElement>(null)
@@ -94,6 +146,8 @@ export function EscolhasDaMancha({ mancha, map, piso, fechar }: { readonly manch
     <div ref={caixa} className="lb-mancha" role="group" aria-label="Trocar a mancha" onKeyDown={noEsc}>
       {mancha.onde === 'texturas' && <OutraTextura mancha={mancha} map={map} piso={piso} />}
       {(mancha.onde === 'neblinaPintada' || mancha.onde === 'ambientePintado') && <OutroClima mancha={mancha} map={map} piso={piso} />}
+      {mancha.onde === 'penhascos' && <OutroPenhasco mancha={mancha} map={map} piso={piso} />}
+      {(mancha.onde === 'abismoPintado' || mancha.onde === 'areaAlta') && <OutroTerreno mancha={mancha} map={map} piso={piso} />}
       {gas !== undefined && <EscolhaDeCorDoAmbiente rotulo="Cor do gás" semCor="Padrão" corDeSempre={COR_PADRAO_DO_GAS} cor={gas.cor === COR_PADRAO_DO_GAS ? null : gas.cor} onChange={(cor) => mudarAMancha({ cor }, 'cor')} />}
     </div>
   )

@@ -5,9 +5,10 @@
 import { create } from 'zustand'
 import { EMPTY_SELECTION } from '../lib/selectionModel'
 import { COR_PADRAO_DO_GAS } from '../regras/gas'
-import { DE_CIMA_PARA_BAIXO, manchasEm, mesmaMancha, type Mancha, type OndeHaMancha } from '../regras/manchas/achar'
+import { DE_CIMA_PARA_BAIXO, manchasEm, mesmaMancha, type Mancha, type ManchaPintada, type OndeHaMancha } from '../regras/manchas/achar'
 import { apagarMancha, copiarMancha, efeitoDaMancha, levarMancha, mudarMancha, type EfeitoDaMancha, type ManchaMexida, type MudaNaMancha } from '../regras/manchas/mexer'
 import type { MapData, RegionPoint } from '../types/map'
+import { useFerramentaDoAbismo } from './ferramentaDoAbismo'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
 
@@ -28,16 +29,25 @@ const DA_FERRAMENTA: Readonly<Record<string, readonly OndeHaMancha[]>> = {
   texturas: ['texturas'],
   neblina: ['ambientePintado', 'neblinaPintada'],
   gas: ['gas'],
+  penhasco: ['penhascos'],
+  abismo: ['abismoPintado'],
+  barranco: ['areaAlta'],
 }
 /** As manchas que a ferramenta na mão pega; `undefined` = nenhuma. */
 export const manchasDaFerramenta = (ferramenta: string): readonly OndeHaMancha[] | undefined => DA_FERRAMENTA[ferramenta]
-/** Com uma delas na mão, o painel tem o "Escolher". */
+/** Com uma delas na mão, o clique pinta; o painel das que não têm outro jeito de escolher ganha o "Escolher". */
 export const pintaMancha = (ferramenta: string): boolean => ferramenta !== 'select' && ferramenta in DA_FERRAMENTA
+/** No Contornar do Abismo e no Risco do Barranco, o clique já escolhe: a mancha escolhida vai com a mão ali também. */
+export function escolheNoClique(ferramenta: string): boolean {
+  return (ferramenta === 'abismo' && useFerramentaDoAbismo.getState().modo !== 'pincel') || (ferramenta === 'barranco' && useMapStore.getState().barrancoModo === 'risco')
+}
 
 export const NOME_DO_EFEITO: Readonly<Record<EfeitoDaMancha, string>> = { neblina: 'Neblina', chuva: 'Chuva', brasas: 'Brasas', neve: 'Neve', folhas: 'Folhas e cinzas', fumaca: 'Fumaça' }
 
+const NOME_DO_TERRENO: Readonly<Record<Exclude<Mancha, ManchaPintada>['onde'], string>> = { gas: 'Gás', penhascos: 'Penhasco', abismoPintado: 'Abismo', areaAlta: 'Parte alta' }
+
 export function nomeDaMancha(map: MapData, m: Mancha): string {
-  if (m.onde === 'gas') return 'Gás'
+  if (!('ids' in m)) return NOME_DO_TERRENO[m.onde]
   const efeito = efeitoDaMancha(map, m)
   return efeito === null ? 'Textura' : NOME_DO_EFEITO[efeito]
 }
@@ -80,7 +90,7 @@ export function clicarNaMancha(p: RegionPoint): boolean {
   }
   const { mancha } = useManchaEscolhida.getState()
   const qual = mancha === null ? -1 : aqui.findIndex((m) => mesmaMancha(mancha, m, map, pisoAtivo))
-  escolherMancha(aqui[Math.max(0, qual)])
+  escolherMancha(aqui[(qual + 1) % aqui.length])
   return true
 }
 
@@ -98,7 +108,7 @@ const novoId = (): string => crypto.randomUUID()
 function naEscolhida(conta: (map: MapData, piso: number, mancha: Mancha) => ManchaMexida, juntar?: string): boolean {
   const { mancha } = useManchaEscolhida.getState()
   if (mancha === null) return false
-  const quem = mancha.onde === 'gas' ? mancha.gas : mancha.ids[0]
+  const quem = mancha.onde === 'gas' ? mancha.gas : mancha.onde === 'penhascos' ? mancha.id : 'ids' in mancha ? mancha.ids[0] : `${mancha.onde}-${mancha.semente.join()}`
   return concluir(useMapStore.getState().naMancha(mancha.onde, (map, piso) => conta(map, piso, mancha), juntar === undefined ? undefined : `mancha-${quem}-${juntar}`))
 }
 
@@ -113,7 +123,7 @@ export function apagarAMancha(): boolean {
   const nome = nomeDaMancha(useMapStore.getState().map, mancha)
   if (naEscolhida(apagarMancha)) {
     largarMancha()
-    useToastStore.getState().push('info', `${nome}: mancha fora do mapa. Ctrl+Z traz de volta.`)
+    useToastStore.getState().push('info', `${nome} fora do mapa. Ctrl+Z traz de volta.`)
   }
   return true
 }

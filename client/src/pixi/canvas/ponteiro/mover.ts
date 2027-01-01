@@ -82,6 +82,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     if (useMapStore.getState().activeTool === 'bairro' || useMapStore.getState().activeTool === 'select') ctx.gestoDoBairro.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'caverna') ctx.gestoDaCaverna.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'relevo') ctx.gestoDoRelevo.pairar(worldPoint)
+    ctx.gestoDasManchas.pairar(worldPoint)
     // No "Escolher" das manchas nada vai ser pintado: a prévia da forma não aparece.
     if (!useManchaEscolhida.getState().escolhendo) ctx.porForma.pairar(worldPoint, event)
     // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).

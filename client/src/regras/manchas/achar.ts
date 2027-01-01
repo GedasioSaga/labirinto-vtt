@@ -14,6 +14,7 @@ import type { PinceladaDeAmbiente, PinceladaDeNeblina } from '../../types/mapa/a
 import type { GasDaCena } from '../../types/mapa/gas'
 import { distanciaAoTrecho } from '../cidade/contas'
 import { casaDoPonto, casasDoPiso, lerBits, temBit, type Casa } from '../gas'
+import { penhascoDaMancha, quadradosDaMancha, terrenoEm, type ManchaDoTerreno } from './terreno'
 
 export type ListaDaMancha = 'texturas' | 'neblinaPintada' | 'ambientePintado'
 /** As pinceladas de um gesto só. */
@@ -27,7 +28,7 @@ export interface ManchaDeGas {
   readonly gas: string
   readonly semente: Casa
 }
-export type Mancha = ManchaPintada | ManchaDeGas
+export type Mancha = ManchaPintada | ManchaDeGas | ManchaDoTerreno
 export type OndeHaMancha = Mancha['onde']
 
 type Pincelada = PinceladaDeTextura | PinceladaDeNeblina | PinceladaDeAmbiente
@@ -35,7 +36,7 @@ type Pincelada = PinceladaDeTextura | PinceladaDeNeblina | PinceladaDeAmbiente
 export type PinceladaPintada = Extract<PinceladaDeTextura, { tipo: 'pincel' | 'balde' }> | PinceladaDeNeblina | PinceladaDeAmbiente
 
 /** Do que está por cima na tela para o que está embaixo. */
-export const DE_CIMA_PARA_BAIXO: readonly OndeHaMancha[] = ['ambientePintado', 'neblinaPintada', 'gas', 'texturas']
+export const DE_CIMA_PARA_BAIXO: readonly OndeHaMancha[] = ['ambientePintado', 'neblinaPintada', 'gas', 'penhascos', 'abismoPintado', 'areaAlta', 'texturas']
 /** A borracha com esta força ou mais não deixa nada à vista. */
 const APAGA_DE_VEZ = 0.9
 
@@ -140,7 +141,9 @@ export function manchasEm(map: MapData, piso: number, p: RegionPoint, quais: rea
   const doPiso = mapaDoPiso(map, piso)
   return DE_CIMA_PARA_BAIXO.filter((onde) => quais.includes(onde)).flatMap((onde): Mancha[] => {
     if (onde === 'gas') return gasesEm(map.gas, piso, p)
-    if (onde === 'texturas' && !contextoDeCamadas(map).mestreVe('terreno')) return []
+    // O Terreno escondido esconde a textura, o penhasco, o abismo e o barranco.
+    if (onde !== 'neblinaPintada' && onde !== 'ambientePintado' && !contextoDeCamadas(map).mestreVe('terreno')) return []
+    if (onde === 'penhascos' || onde === 'abismoPintado' || onde === 'areaAlta') return [...terrenoEm(map, piso, p, onde)]
     const lista = pinceladasDe(map, piso, onde)
     return gestosEm(doPiso, lista, p).map((gesto) => ({ onde, ids: lista.filter((t) => ehPintada(t) && gestoDe(t.id) === gesto).map((t) => t.id) }))
   })
@@ -149,11 +152,16 @@ export function manchasEm(map: MapData, piso: number, p: RegionPoint, quais: rea
 /** A mancha como está no mapa agora (um Ctrl+Z pode ter tirado um pedaço, ou ela inteira). A mesma, se nada mudou. */
 export function manchaDeAgora(map: MapData, piso: number, m: Mancha): Mancha | null {
   if (m.onde === 'gas') return map.gas !== undefined && casasLigadas(map.gas, m.gas, piso, m.semente) !== null ? m : null
+  if (m.onde === 'penhascos') return penhascoDaMancha(map, piso, m) === null ? null : m
+  if (!('ids' in m)) return quadradosDaMancha(map, piso, m) === null ? null : m
   const ids = pinceladasDaMancha(map, piso, m).map((t) => t.id)
   return ids.length === 0 ? null : ids.length === m.ids.length ? m : { ...m, ids }
 }
 
 export const mesmaMancha = (a: Mancha, b: Mancha, map: MapData, piso: number): boolean => {
   if (a.onde === 'gas' && b.onde === 'gas') return a.gas === b.gas && map.gas !== undefined && (casasLigadas(map.gas, a.gas, piso, a.semente) ?? []).some(([c, l]) => c === b.semente[0] && l === b.semente[1])
-  return a.onde !== 'gas' && b.onde !== 'gas' && a.onde === b.onde && a.ids[0] === b.ids[0]
+  if (a.onde === 'penhascos' && b.onde === 'penhascos') return a.id === b.id
+  if (a.onde !== b.onde) return false
+  if ('ids' in a && 'ids' in b) return a.ids[0] === b.ids[0]
+  return 'semente' in a && a.onde !== 'gas' && 'semente' in b && (quadradosDaMancha(map, piso, a)?.casas ?? []).some(([x, y]) => x === b.semente[0] && y === b.semente[1])
 }
