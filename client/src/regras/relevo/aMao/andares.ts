@@ -1,8 +1,9 @@
 /** OS ANDARES DA MONTANHA, um por um: subir, descer, pôr mais um em cima, tirar, levar para o lado e voltar ao sorteio. Puro. */
 import type { AndarDaMao, MontanhaDoRelevo } from '../../../types/mapa/relevo'
 import { entre } from '../../cidade/contas'
-import { encherVoltas, quantasCelulas, voltasExatas } from '../../formaDoTraco/voltas'
+import { caixaDasDuas, encherVoltas, naCaixa, quantasCelulas, voltasExatas, type CelulasNaCaixa } from '../../formaDoTraco/voltas'
 import type { CenaDoRelevo, FeitoNoRelevo } from '../gestos'
+import { malhaDoPiso } from '../malha'
 import { ANDARES_MAX, metrosDe, TETO } from '../medidas'
 import { emContorno, paraDentro, recuoDoAndar } from '../montanha'
 import { celulasDaParte, comAndares, semCratera } from './contorno'
@@ -11,6 +12,10 @@ import { formaDoId, nadaMudou, porAMudada, semOAndar } from './editar'
 const SEM_BOCA = 'Assim a cratera não caberia mais no topo.'
 /** Menos que isto de chão, em células, e o andar de cima é só uma ponta de pedra. */
 const MENOR_TOPO = 40
+/** Quanto o topo estreito se abre, em quadrados, até o andar novo caber em cima dele: o menor que bastar. */
+const ABERTURAS = [0, 1, 2, 3, 4, 6, 8, 10] as const
+/** Quanto do chão que sobra em volta de cada andar, em quadrados, a montanha pequena cede. Primeiro nada: é nele que a escada pousa. */
+const APERTOS = [0, 1, 2] as const
 
 const montanhaDoId = (cena: CenaDoRelevo, id: string): MontanhaDoRelevo | null => {
   const f = formaDoId(cena.piso, id)
@@ -39,24 +44,53 @@ export function alturaDoAndar(cena: CenaDoRelevo, id: string, n: number, altura:
   return passo === 0 ? nadaMudou(cena) : porAndares(cena, m, andaresDa(m).map((a, k) => (k < n ? a : { ...a, altura: a.altura + passo, daMao: true })))
 }
 
-/** Mais um andar em cima: o topo encolhido o bastante para caber a face e sobrar chão em volta. */
+/** O topo aberto por igual para os lados, sem passar do chão que o andar de baixo segura. O 1º andar não tem quem o segure: fica como está. */
+function topoAberto(m: MontanhaDoRelevo, topo: AndarDaMao, baixo: AndarDaMao | undefined, aperto: number): (quanto: number) => CelulasNaCaixa {
+  const dele = encherVoltas(topo.voltas)
+  if (baixo === undefined) return () => dele
+  const chao = encherVoltas(baixo.voltas)
+  const caixa = caixaDasDuas(dele, chao)
+  const { dentro } = naCaixa(dele, caixa)
+  const ateEle = paraDentro(dentro.map((v) => 1 - v), caixa.L, caixa.A)
+  const ateABeira = paraDentro(naCaixa(chao, caixa).dentro, caixa.L, caixa.A)
+  const recuo = recuoDoAndar(topo.altura - baixo.altura, m.beira) - aperto
+  return (quanto) => (quanto === 0 ? dele : { ...caixa, dentro: dentro.map((v, q) => (v === 1 || (ateEle[q] <= quanto && ateABeira[q] >= recuo) ? 1 : 0)) })
+}
+
+/** Mais um andar em cima: o topo encolhido o bastante para caber a face e sobrar chão em volta. No topo estreito, ele se abre ou o andar novo sai mais baixo. */
 export function andarEmCima(cena: CenaDoRelevo, id: string): FeitoNoRelevo {
   const m = montanhaDoId(cena, id)
   if (m === null) return nadaMudou(cena)
   const lista = andaresDa(m)
   const topo = lista[lista.length - 1]
   if (lista.length >= ANDARES_MAX) return nadaMudou(cena, `A montanha já tem ${ANDARES_MAX} andares, que é o máximo.`)
-  const igual = Math.min(TETO - topo.altura, topo.altura - (lista[lista.length - 2]?.altura ?? 0))
+  const debaixo = lista[lista.length - 2]
+  const igual = Math.min(TETO - topo.altura, topo.altura - (debaixo?.altura ?? 0))
   if (igual < 1) return nadaMudou(cena, `O topo já está no mais alto (+${TETO}).`)
-  const chao = encherVoltas(topo.voltas)
-  const longe = paraDentro(chao.dentro, chao.L, chao.A)
-  // Quanto mais alto o degrau, mais larga a pedra dele: no topo estreito cabe um mais baixo.
-  for (let sobe = igual; sobe >= 1; sobe -= 1) {
-    const recuo = recuoDoAndar(sobe, m.beira)
-    const cima = { ...chao, dentro: chao.dentro.map((_, q) => (longe[q] >= recuo ? 1 : 0)) }
-    if (quantasCelulas(cima) < MENOR_TOPO) continue
-    const feito = porAndares(cena, m, [...lista, { voltas: voltasExatas(cima), altura: topo.altura + sobe, daMao: true }])
-    return sobe === igual ? feito : { ...feito, avisos: [...feito.avisos, `O topo é estreito: coube um andar mais baixo, de ${metrosDe(sobe)}.`] }
+  for (const aperto of APERTOS) {
+    const aberto = topoAberto(m, topo, debaixo, aperto)
+    const topos = ABERTURAS.map((quanto) => {
+      const chao = aberto(quanto)
+      return { quanto, chao, longe: paraDentro(chao.dentro, chao.L, chao.A) }
+    })
+    // Quanto mais alto o degrau, mais larga a pedra dele: quando nem o topo aberto chega, o andar novo sai mais baixo.
+    for (let sobe = igual; sobe >= 1; sobe -= 1) {
+      const recuo = recuoDoAndar(sobe, m.beira) - aperto
+      for (const { quanto, chao, longe } of topos) {
+        const cima = { ...chao, dentro: chao.dentro.map((_, q) => (longe[q] >= recuo ? 1 : 0)) }
+        if (quantasCelulas(cima) < MENOR_TOPO) continue
+        const deBaixo: readonly AndarDaMao[] = quanto === 0 ? lista : [...lista.slice(0, -1), { ...topo, voltas: voltasExatas(chao), daMao: true }]
+        const feito = porAndares(cena, m, [...deBaixo, { voltas: voltasExatas(cima), altura: topo.altura + sobe, daMao: true }])
+        if (feito.piso === cena.piso) return feito
+        const [antes, agora] = [cena.piso, feito.piso].map((piso) => malhaDoPiso(piso, cena.medida).passagens.length)
+        const avisos = [
+          ...(quanto > 0 ? ['O topo era estreito e se abriu para o andar novo caber.'] : []),
+          ...(sobe < igual ? [`Coube um andar mais baixo, de ${metrosDe(sobe)}.`] : []),
+          ...(agora <= antes ? ['Não sobrou chão para a escada dele: abra o andar de baixo, ou puxe uma em Passagem.'] : []),
+        ]
+        return { ...feito, avisos }
+      }
+    }
   }
   return nadaMudou(cena, 'O topo é pequeno demais para mais um andar: puxe o contorno dele para fora, ou some chão nele com o pincel.')
 }

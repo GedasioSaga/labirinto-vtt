@@ -157,18 +157,19 @@ describe('editar o relevo à mão', () => {
     expect(andaresDa(montanha())[0].voltas).not.toEqual(pe)
   }, 240_000)
 
-  it('no topo estreito, o botão de pôr um andar põe um mais baixo e diz, em vez de não fazer nada', () => {
-    const maisBaixos = Array.from({ length: SEMENTES }, (_, semente) => {
+  it(`em ${SEMENTES} montanhas do sorteio, pôr um andar em cima põe: no topo estreito ele se abre ou o andar sai mais baixo, e o recado diz`, () => {
+    const recados = Array.from({ length: SEMENTES }, (_, semente) => {
       const cena = cenaDoRelevo(nova(semente), 0)
       const [antes] = cena.piso.formas
       const feito = andarEmCima(cena, antes.id)
       const [depois] = feito.piso.formas
-      if (antes.tipo !== 'montanha' || depois.tipo !== 'montanha' || depois === antes) return null
-      const alturas = [0, ...andaresDa(depois).map((a) => a.altura)]
-      const [deCima, deBaixo] = [alturas[alturas.length - 1] - alturas[alturas.length - 2], alturas[alturas.length - 2] - alturas[alturas.length - 3]]
-      return alturas[alturas.length - 1] < 20 && deCima < deBaixo ? feito.avisos.join(' ') : null
-    }).filter((aviso) => aviso !== null)
-    expect(maisBaixos.length).toBeGreaterThan(0)
-    for (const aviso of maisBaixos) expect(aviso).toMatch(/coube um andar mais baixo/)
+      if (antes.tipo !== 'montanha' || depois.tipo !== 'montanha') throw new Error('só há montanha')
+      const [eram, sao] = [andaresDa(antes), andaresDa(depois)]
+      expect(sao.length, `montanha ${semente}: ${feito.avisos.join(' ')}`).toBe(eram.length + 1)
+      expect(sao.every((a, n) => n === 0 || a.altura > sao[n - 1].altura), `montanha ${semente}: andares em ordem`).toBe(true)
+      return feito.avisos.join(' ')
+    })
+    expect(recados.some((r) => r.includes('se abriu'))).toBe(true)
+    expect(recados.some((r) => r.includes('mais baixo'))).toBe(true)
   })
 })

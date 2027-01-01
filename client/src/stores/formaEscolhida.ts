@@ -4,7 +4,6 @@ import { copiar } from '../regras/relevo/aMao/copiar'
 import { apagar, giroEmVolta, meioDaForma, mover, transformar, trancar } from '../regras/relevo/aMao/editar'
 import type { CenaDoRelevo, FeitoNoRelevo } from '../regras/relevo/gestos'
 import { cenaDoRelevo, comOGestoNoRelevo } from '../regras/relevo/noMapa'
-import { estaTrancada } from '../regras/relevo/partesDoVulcao'
 import type { FormaDoRelevo } from '../types/mapa/relevo'
 import { idsEscolhidos, useFerramentaDoRelevo } from './ferramentaDoRelevo'
 import { useMapStore } from './mapStore'
@@ -67,13 +66,6 @@ export function apagarEscolhidas(): boolean {
   else push('info', `${sairam.length === 1 ? SAIU[sairam[0].tipo] : `${sairam.length} formas saíram`}. Ctrl+Z traz de volta.`)
   useFerramentaDoRelevo.getState().escolherVarias([...ficaram])
   return true
-}
-
-/** Alguma das escolhidas está trancada? */
-export function escolhidaTrancada(): boolean {
-  const { map, pisoAtivo } = useMapStore.getState()
-  const { piso } = cenaDoRelevo(map, pisoAtivo)
-  return ids().some((id) => estaTrancada(piso, id))
 }
 
 /** O passo do arrasto, para os riscos acompanharem a mão. */
