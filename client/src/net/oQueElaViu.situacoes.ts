@@ -1,10 +1,15 @@
 /**
  * AS SITUAÇÕES DA TABELA (`hostSession.oQueElaViu.test.ts`): cada uma é um par de mesas iguais no que ela viu. Uma coluna nova entra aqui.
+ *
+ * A visão de jogador (`net/visaoDeTeste/visaoDeTeste.ts`) é outra ponte com esta mesma sessão: a coluna dela é a da Ana. Têm prova
+ * própria o relevo (`hostSession.relevo.test.ts`), o construtor de cidade (`hostSession.construtor.test.ts`), as árvores tiradas e o chão
+ * da mão (`hostSession.cidadeNaMao.test.ts`), o moinho (`hostSession.cidadeLembrada.test.ts`), o mapa do mundo (`hostSession.mundo.test.ts`)
+ * e as áreas de raio, que ficam no mestre (`lib/nevoa/pacoteDoRecorte.ts`).
  */
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import { TRECHO } from '../regras/cidade/modelos'
 import type { MapData } from '../types/map'
-import { COMPRIDAS, DE_PONTOS, EM_AREA, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, muroComPassagem, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { COMPRIDAS, DE_PONTOS, EM_AREA, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, monumentoGrande, muroComPassagem, noPiso, por, recebe, semNada, ultimaColuna, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 const PERTO: Lugar = [9, 12]
 const AQUI: Lugar = [12, 12]
@@ -31,6 +36,9 @@ const zonaNoCaminho = (map: MapData): MapData => ({ ...map, concealZones: [{ id:
 const comChuva = (map: MapData): MapData => ({ ...map, atmosfera: { sempre: { pronta: 'tempestadeRoxa' } } })
 /** Uma abertura no chão, por onde se vê um pedaço do andar de baixo. */
 const comAbertura = (map: MapData, [x, y]: Lugar): MapData => ({ ...map, aberturas: [{ id: 'ab', tipo: 'sacada', fundo: 'andar', mostrar: 'aoVivo', deOnde: 'beira', altura: 'media', cenaDeBaixo: 'embaixo', pontos: caixa(x - 2, y - 2, x + 2, y + 2) }] })
+
+/** A coluna em que para uma peça de longe a longe, vista só na ponta de cá. */
+const LONGE_DO_QUE_CONHECE = 28
 
 /** Duas mesas iguais no que ela viu. */
 type Par = readonly [Passo[], Passo[]]
@@ -61,11 +69,13 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     const map = por(tipo, nada, 'p', AQUI, false, [8, ate])
     return [{ map, ana: PERTO }, { map, ana: [9, 3] }]
   }
-  /** A que ela conheceu de ponta a ponta; do lado de cá, ela não vê o mestre encurtar o lado de lá. */
-  const naOutraPonta = (ate: number): Passo[] => {
-    const [antes, agora] = [42, ate].map((fim) => por(tipo, nada, 'p', AQUI, false, [8, fim]))
-    return [[40, antes], [33, antes], [25, antes], [17, antes], [9, antes], [9, agora], [9, agora]].map(([x, map]): Passo => ({ map, ana: [x, 12] }))
+  /** A que ela conheceu de ponta a ponta; do lado de cá, ela não vê o mestre mexer no lado de lá. */
+  const naOutraPonta = (fim: number, ate: number, com: (map: MapData) => MapData = semLugar, linha = 12): Passo[] => {
+    const [antes, agora] = [fim, ate].map((coluna) => com(por(tipo, nada, 'p', AQUI, false, [8, coluna])))
+    return [...[40, 33, 25, 17, 9].map((x): Passo => ({ map: antes, ana: [x, linha] })), { map: agora, ana: [9, linha] }, { map: agora, ana: [9, linha] }]
   }
+  /** O chão e o móvel ao lado da ponta de lá. */
+  const comVizinhos = (map: MapData): MapData => por('móvel', por('chão', map, 'chao-vizinho', [39, 12]), 'movel-vizinho', [39, 12])
   /** A água nova, com mato na beira, que ela vê só por um canto: na outra ponta, que ela já conhecia, nada conta até onde a água vai. */
   const porUmCanto = (ate: number): Passo[] => {
     const comMato = (map: MapData): MapData => ({ ...map, bordas: { beira: { ligado: true, valor: 100 } } })
@@ -118,13 +128,21 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'acaba na zona, vista do outro lado': [deAte(6, 12, zonaNoCaminho, [[14, 12]], DO_OUTRO_LADO), deAte(6, 11, zonaNoCaminho, [[14, 12]], DO_OUTRO_LADO)],
     'acaba na zona, quase toda lá': [deAte(7, 14, zonaNoCaminho, NA_ZONA), deAte(7, 13, zonaNoCaminho, NA_ZONA)],
   }
-  /** O lugar cresce, ou nasce, em cima da peça já pronta, com ela longe: quando ela volta, a peça para na divisa de agora. */
-  const depoisDaPeca = (ate: number, antes: (map: MapData) => MapData): Passo[] => {
+  /** O lugar cresce em cima da peça já pronta, com ela longe: quando ela volta, a peça para na divisa de agora. */
+  const depoisDaPeca = (ate: number, antes: (map: MapData) => MapData, depois: (map: MapData) => MapData): Passo[] => {
     const map = por(tipo, nada, 'p', AQUI, false, [3, ate])
-    return [{ map: antes(map), ana: [6, 8.5], anda: [[6, 14]] }, { map: antes(map), ana: LONGE }, { map: zonaNoCaminho(map), ana: LONGE }, { map: zonaNoCaminho(map), ana: [6, 8.5], anda: [[6, 14]] }]
+    return [{ map: antes(map), ana: [6, 8.5], anda: [[6, 14]] }, { map: antes(map), ana: LONGE }, { map: depois(map), ana: LONGE }, { map: depois(map), ana: [6, 8.5], anda: [[6, 14]] }]
   }
   const zonaMenor = (map: MapData): MapData => ({ ...map, concealZones: [{ id: 'z', name: 'Zona', revealed: false, points: caixa(11, 8, 16, 16) }] })
-  const cresce: Record<string, Par> = { 'acaba na zona, que cresce depois': [depoisDaPeca(13, zonaMenor), depoisDaPeca(12, zonaMenor)] }
+  const salaMenor = (map: MapData): MapData => casaEm(map, [13, 12], false, 2)
+  const cresce: Record<string, Par> = {
+    'acaba na zona, que cresce depois': [depoisDaPeca(13, zonaMenor, zonaNoCaminho), depoisDaPeca(12, zonaMenor, zonaNoCaminho)],
+    'acaba na sala secreta fechada, que cresce depois': [depoisDaPeca(13, salaMenor, comSala), depoisDaPeca(12, salaMenor, comSala)],
+  }
+  /** Ela entra na zona, passa pelo meio e sai do outro lado: para ela, é chão aberto. */
+  const peloMeio = (map: MapData): Passo[] => [6, 9.5, 11, 12.5, 14, 18].map((x) => ({ map: comZona(map, AQUI), ana: [x, 12], anda: [[x + 1.5, 12]] }))
+  /** A cidade que o mestre fez no lugar da que ela viu, com casas de outro tamanho. */
+  const cidadeDeOutraGrade: MapData = { ...vazio, cidade: uma.cidade && { ...uma.cidade, grade: uma.cidade.grade * 2, casas: [], quintal: [], obras: [], monumentos: [], muralhas: [] } }
   /** A que só tem um canto no lugar: o contorno dela lá dentro é do mestre. */
   const noCanto = (com: (map: MapData) => MapData): Par => {
     const map = por(tipo, nada, 'p', AQUI, false, [6, 12])
@@ -146,7 +164,10 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'longe da abertura por onde ela olha': [embaixo(por(tipo, nada, 'p', LA)), embaixo(nada)],
     ...(tipo === 'gás' ? { 'dos dois lados da sala secreta fechada, com e sem ele lá dentro': [emVolta(true), emVolta(false)] satisfies Par } : {}),
     ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) && !EM_AREA.has(tipo) ? { 'vista em parte': [ateLonge(34), ateLonge(43)] satisfies Par } : {}),
-    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { 'comprida, mudada na outra ponta': [naOutraPonta(39), naOutraPonta(42)] satisfies Par } : {}),
+    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo)
+      ? { 'comprida, encurtada na outra ponta': [naOutraPonta(42, 39), naOutraPonta(42, 42)], 'comprida, aumentada na outra ponta': [naOutraPonta(36, 42), naOutraPonta(36, 36)] } satisfies Record<string, Par>
+      : {}),
+    ...(tipo === 'telhado' ? { 'aumentada na outra ponta por cima do que está ao lado': [naOutraPonta(36, 42, comVizinhos, 9), naOutraPonta(36, 36, comVizinhos, 9)] satisfies Par } : {}),
     ...(tipo === 'lago' || tipo === 'rio' ? { 'vista por um canto, com mato na beira': [porUmCanto(34), porUmCanto(43)] satisfies Par } : {}),
     ...(tipo === 'rio' ? { 'comporta baixada longe': [passeio(comComporta(false), comComporta(false), comComporta(true)), passeio(comComporta(false), comComporta(false), comComporta(false))] satisfies Par } : {}),
     'vista, com um muro escondido por cima': [passeio(comMuroEscondido(uma), comMuroEscondido(uma)), passeio(uma, uma)],
@@ -155,12 +176,13 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     // O campo é chão: na zona ele segue como está, e é o lugar que nasce em volta dele que não muda nada.
     ...(tipo === 'bosque da cidade'
       ? { 'a zona nasce em volta, longe': [passeio(uma, uma, comZona(uma, AQUI)), passeio(uma, uma, uma)], 'a sala secreta nasce em volta, longe': [passeio(uma, uma, naCasa(uma, false)), passeio(uma, uma, uma)] } satisfies Record<string, Par>
-      : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]] } satisfies Record<string, Par>),
+      : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]], 'dentro da zona oculta, com ela passando pelo meio': [peloMeio(uma), peloMeio(nada)] } satisfies Record<string, Par>),
     ...(COMPRIDAS.has(tipo) ? passa : {}),
     ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { ...acaba, ...cresce } : {}),
     ...(tipo === 'monumento' || tipo === 'rua da cidade' || tipo === 'rua acesa' ? { 'com as cores e as luzes da cidade trocadas longe': [passeio(uma, uma, comOutraCara(uma)), passeio(uma, uma, uma)] satisfies Par } : {}),
     ...(tipo === 'muralha' ? { 'com a passagem dentro da zona': passagemEm((map) => comZona(map, AQUI)), 'com a passagem dentro da sala secreta fechada': passagemEm((map) => naCasa(map, false)) } : {}),
     ...(tipo === 'monumento' ? { 'a cidade inteira apagada longe': [passeio(uma, uma, vazio), passeio(uma, uma, uma)] satisfies Par } : {}),
+    ...(tipo === 'monumento' || tipo === 'bosque da cidade' || tipo === 'muralha' ? { 'a cidade refeita longe, com casas de outro tamanho': [passeio(uma, uma, vazio, cidadeDeOutraGrade), passeio(uma, uma, uma, uma)] satisfies Par } : {}),
     ...(DE_PONTOS.has(tipo) ? { 'com um canto na sala secreta fechada': noCanto((map) => casaEm(map, [13, 15], false)), 'com um canto na zona': noCanto(zonaNoCanto) } : {}),
     ...(tipo === 'sala' ? { 'entra na sala secreta fechada, com um guarda no fundo': comGuarda((map) => casaEm(map, [14, 14], false)), 'entra na zona, com um guarda no fundo': comGuarda((map) => zonaNoCanto(map)) } : {}),
     ...(tipo === 'rua da cidade' ? { 'com a travessia trocada longe': [passeio(comTravessia('madeira'), comTravessia('madeira'), comTravessia('pedra')), passeio(comTravessia('madeira'), comTravessia('madeira'), comTravessia('madeira'))] satisfies Par } : {}),
@@ -247,9 +269,27 @@ export function errosDoTipo(tipo: Tipo): string[] {
       if (laDentro.length > 0) erros.push(`acaba n${nome} em ${ate}: foi até ${laDentro.join(' ')}`)
     }
   }
+  // A que só se compara pelo tamanho também para perto do que ela conhece.
+  if (PELO_TAMANHO.has(tipo)) {
+    const { tela } = recebe([9, 3].map((y) => ({ map: por(tipo, semNada(tipo), 'p', AQUI, false, [8, 43]), ana: [9, y] })))
+    const ate = ultimaColuna(tela)
+    if (ate > LONGE_DO_QUE_CONHECE) erros.push(`vista em parte: foi até a coluna ${ate}`)
+  }
+  // A cor da hora chega com a cidade e fica em todos os andares.
+  if (tipo === 'rua da cidade') {
+    const map: MapData = { ...uma, externa: true, cidade: uma.cidade && { ...uma.cidade, corDaHora: 1 } }
+    const naEscada = [0, 1, 0, -1, 0, 2, 0].map((piso): Passo => ({ map, ana: PERTO, piso }))
+    const cores = recebe(naEscada, 'noite').passos.map((fala) => /"luz":\{"periodo":"noite","cor":"([^"]+)"/.exec(fala)?.[1])
+    if (new Set(cores).size !== 1) erros.push(`a cor da hora trocou na escada: ${cores.join(' ')}`)
+  }
   // O prédio do monumento é um só: chega inteiro quando ela vê um lado dele, e sai inteiro quando ela vê o lugar vazio.
   if (tipo === 'monumento') {
-    const { com, sem } = temploGrande([24, 12])
+    const biblioteca = monumentoGrande('biblioteca', [24, 12]).com
+    for (const ana of [[15, 12], [33, 12], [24, 20]] satisfies Lugar[]) {
+      const chegaram = recebe([{ map: biblioteca, ana }]).tela.casasVistas?.length ?? 0
+      if (chegaram !== biblioteca.cidade?.obras?.length) erros.push(`a biblioteca não chegou inteira em ${ana}: ${chegaram}`)
+    }
+    const { com, sem } = monumentoGrande('templo', [24, 12])
     const obras = (com.cidade?.obras ?? []).map(([base]) => base)
     const [, x, y, , w, d] = obras.reduce((a, b) => (b[4] * b[5] > a[4] * a[5] ? b : a))
     const nele = ([, a, b]: readonly number[]): boolean => Math.abs(a - x) < w / 2 && Math.abs(b - y) < d / 2

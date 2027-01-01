@@ -3,7 +3,9 @@
  * no mesmo lugar; o roteiro de uma mesa, passo a passo; e tudo o que a jogadora recebe em cada passo.
  */
 import { buildRoomFromDraft } from '../lib/drawingFactory'
+import { pieceBounds } from '../lib/floorSdf'
 import { createEmptyMap } from '../lib/mapFactory'
+import { drawingOutline } from '../lib/nevoa/pincelNoChao'
 import { celula, gravarMancha } from '../regras/relevo/celulas'
 import { CARA_PADRAO } from '../regras/relevo/medidas'
 import { bytesDe, gravarBits, lerBits, porBit } from '../regras/gas'
@@ -140,10 +142,10 @@ export function muroComPassagem(tem: boolean): MapData {
   if (gesto === null) throw new Error('o muro não coube')
   return { ...comACidade(naCidade, contaDoGesto(cenaDoMapa(naCidade), gesto)), floor: [] }
 }
-/** Um templo de dez casas do mapa por quinze, do qual ela só vê um lado de cada vez, e o mesmo mapa sem ele. */
-export function temploGrande(em: Lugar): { com: MapData; sem: MapData } {
+/** Um monumento de dez casas do mapa por quinze, do qual ela só vê um lado de cada vez, e o mesmo mapa sem ele. */
+export function monumentoGrande(qual: 'templo' | 'biblioteca', em: Lugar): { com: MapData; sem: MapData } {
   const sem: MapData = { ...vazio, cidade: cidadeDe(vazio, 20) }
-  return { com: comMonumento(sem, 'templo', em), sem }
+  return { com: comMonumento(sem, qual, em), sem }
 }
 /** A mesma cidade com outras cores, outras luzes, nas janelas e nas ruas, e outro império. */
 export const comOutraCara = (map: MapData): MapData => ({ ...map, cidade: { ...cidadeDe(map), estilo: ESTILO_DE_FABRICA, luzes: 0.8, ruasAcesas: 0.3, imperio: { ...FABRICA_DO_IMPERIO, estilo: 'deserto' } } })
@@ -228,7 +230,8 @@ export const TIPOS = {
   },
   'chão girado': piso((m) => ({ shape: retangulo(m), rotation: 10 })),
   'chão redondo': piso((m) => ({ shape: { kind: 'ellipse', cx: redondo(m).cx, cy: redondo(m).cy, rx: redondo(m).meia, ry: G } })),
-  'chão polígono': piso((m) => ({ shape: { kind: 'polygon', cx: redondo(m).cx, cy: redondo(m).cy, radius: redondo(m).meia, sides: 6 } })),
+  // De bico para cima: dos lados, o de seis lados só chega a esta parte do raio.
+  'chão polígono': piso((m) => ({ shape: { kind: 'polygon', cx: redondo(m).cx, cy: redondo(m).cy, radius: redondo(m).meia / Math.cos(Math.PI / 6), sides: 6 } })),
   'chão torto': piso((m) => {
     const [[de, ate], y] = [vaoDe(m), m.em[1]]
     return { shape: { kind: 'poly', points: pontos([de, y - 1], [ate, y - 0.6], [ate - 0.1, y + 1], [de, y + 0.8]) } }
@@ -270,10 +273,10 @@ export type Tipo = keyof typeof TIPOS
 /** As que vão de uma coluna a outra. */
 export const COMPRIDAS: ReadonlySet<Tipo> = new Set<Tipo>([
   'chão', 'plataforma', 'ponte', 'tinta', 'tinta em área', 'neblina em área', 'ambiente em área', 'balde', 'lago', 'lago recolorido', 'rio', 'lava', 'sala', 'parede', 'desenho', 'curva', 'linha', 'relevo', 'telhado', 'neblina', 'ambiente', 'penhasco', 'gás', 'trilho', 'abismo', 'terreno da cidade', 'campo da cidade',
-  'chão girado', 'chão redondo', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'parede curva', 'barranco', 'barranco pintado', 'abismo pintado', 'muralha', 'muralha em degrau', 'rua da cidade', 'parque da cidade', 'ponte com torres', 'rua acesa',
+  'chão girado', 'chão redondo', 'chão polígono', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'parede curva', 'barranco', 'barranco pintado', 'abismo pintado', 'muralha', 'muralha em degrau', 'rua da cidade', 'parque da cidade', 'ponte com torres', 'rua acesa',
 ])
 /** Mais curta, a peça é outra também na ponta de cá: a inclinação, a curva e o passo das torres saem do tamanho dela. */
-export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão redondo', 'chão torto', 'desenho redondo', 'parede curva', 'muralha', 'muralha em degrau'])
+export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão redondo', 'chão polígono', 'chão torto', 'desenho redondo', 'parede curva', 'muralha', 'muralha em degrau'])
 /** As pintadas por área: o pincel que as enche é outro em cada tamanho. */
 export const EM_AREA: ReadonlySet<Tipo> = new Set<Tipo>(['tinta em área', 'neblina em área', 'ambiente em área'])
 /** As que o mestre desenha ponto a ponto. */
@@ -317,6 +320,12 @@ export function lugaresNaCaixa({ floor, drawings, casasVistas }: MapData, x0: nu
   for (const { shape } of floor) if (shape.kind === 'poly') lugares.push(...shape.points.map((p): Lugar => [p.x / G, p.y / G]))
   for (const d of drawings) if (d.kind === 'polygon') lugares.push(...d.points.map((p): Lugar => [p.x / G, p.y / G]))
   return lugares.filter(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1)
+}
+
+/** Até que coluna vão o chão, os desenhos, as paredes e o muro desta tela. */
+export function ultimaColuna({ floor, drawings, walls, casasVistas = [], gradeDasCasas = G }: MapData): number {
+  const colunas = [...floor.map((f) => pieceBounds(f).maxX), ...drawings.flatMap((d) => (d.kind === 'text' ? [] : drawingOutline(d).points.map((p) => p.x))), ...walls.flatMap((w) => [w.x1, w.x2]), ...casasVistas.map(({ c: [x] }) => x * gradeDasCasas)]
+  return Math.max(0, ...colunas.map((x) => x / G))
 }
 
 /** O mapa com tudo o que há nele num piso de cima. */
