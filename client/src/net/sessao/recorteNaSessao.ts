@@ -527,8 +527,10 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const sessao = sessionPeriod()
     // O SOL DO CALENDÁRIO e a troca de período em curso entram na mesma tinta (22/12/2026, itens 13 e 44).
     const ceu = ceuDaCena(map, horaDoSol())
-    // A cor da hora é da cidade: antes de conhecê-la, a tinta é a de sempre.
-    const daLuz = conheceACidade(view.map, memory.plan) || conheceACidade(olharParaBaixo?.view.map, deCima?.plan) ? map : { ...map, cidade: undefined }
+    // A cor da hora é da cidade: antes de conhecê-la, a tinta é a de sempre. Ela fica no térreo, e quem a conheceu, de lá ou olhando do
+    // andar de cima, leva a tinta para todos os andares.
+    const conheceu = [memory, existingMemory(playerId, map, 0), existingMemory(playerId, map, 1)].some((m) => conheceACidade(undefined, m?.plan) || conheceACidade(undefined, m?.deCima?.plan))
+    const daLuz = conheceu || conheceACidade(view.map, undefined) || conheceACidade(olharParaBaixo?.view.map, undefined) ? map : { ...map, cidade: undefined }
     const luz = luzParaJogador(daLuz, sessao, pisoDele, { passagem: options.getPassagem?.(map) ?? null, ceu })
     if (luz !== null) base.luz = luz
     // O CORPO NA TELA: só a configuração (3 chaves e números, só os ligados); nunca a vida nem a condição de outra ficha.
