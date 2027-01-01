@@ -14,7 +14,7 @@ import { bairroComCasas, pintarFaixa, zonaPara, type JeitoDaZona } from './zonas
 
 const MOTIVOS: Readonly<Partial<Record<Motivo, string>>> = {
   rua: 'há uma rua aqui', casa: 'há outra casa que você mexeu aqui', agua: 'é água', muro: 'a muralha passa aqui', obra: 'o cais passa aqui', praca: 'é uma praça', plantacao: 'é uma plantação',
-  beira: 'o mapa acaba aqui', caminho: 'o caminho de outra casa passa aqui',
+  moinho: 'há um moinho aqui', beira: 'o mapa acaba aqui', caminho: 'o caminho de outra casa passa aqui',
 }
 /** Da parede da frente até a rua, na casa que ele encosta. */
 const RECUO_DA_MAO = 0.7

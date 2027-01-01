@@ -8,7 +8,7 @@ import { BarrinhaDoConstrutor } from './BarrinhaDoConstrutor'
 import { ligarAoMapa } from './ligarAoMapa'
 import { Botao } from './pecas'
 import { useCidadeAberta, useOlhar } from './useOlhar'
-import '../relevo/barrinha.css'
+import '../barrinhaNoMapa/barrinha.css'
 import './construtor.css'
 
 const MAPA_DO_MESTRE = '.lb-editor__canvas canvas[data-camera]'

@@ -1,7 +1,8 @@
 /**
  * PEGAR O QUE NASCEU SOZINHO: a árvore do campo, a pedra, o barco e a barraca não são registro do Construtor, e mesmo assim o mestre as
  * escolhe com um clique. Na tela cada uma é uma planta de número NEGATIVO, que é o lugar dela escrito em centésimos de casa. Quando ele
- * mexe, ela passa a ser dele (`noLugar.ts`): entra na mesa com número de verdade e o lugar de onde saiu fica marcado. Puro.
+ * mexe, ela passa a ser dele (`noLugar.ts`): entra na mesa com número de verdade e o lugar de onde saiu fica marcado. O moinho também é uma
+ * delas na tela, com o número dele na cidade, e nunca vai para a mesa (`moinhoNoConstrutor.ts`). Puro.
  */
 import type { BlocoDoQuintal, CidadeDoMapa } from '../../types/mapa/cidade'
 import type { GrupoDoLugar } from '../../types/mapa/tiradoDaCidade'
@@ -9,6 +10,7 @@ import { idDoBloco, LADO_DO_BLOCO, lerBlocoDoQuintal, PECAS_DO_QUINTAL, type Nom
 import { curto, type Caixa, type Ponto } from '../cidade/contas'
 import { grupoDaPeca, raioDaPeca } from '../cidade/doLugar/grupos'
 import { chaveDaPeca, daMao, quintalQueSeVe } from '../cidade/doLugar/queSeVe'
+import { abrirMoinho, moinhoPeloNumero, RAIO_DA_VARANDA, type Moinho } from '../cidade/moinho'
 import { PLANTAS } from './catalogo'
 import type { GrupoDePlanta, Planta } from './tipos'
 
@@ -21,6 +23,13 @@ function lugarDoId(id: number): Ponto {
   const n = -id - 1
   return [(n % LINHA) / CENTESIMOS, Math.floor(n / LINHA) / CENTESIMOS]
 }
+
+/** Mais longe do zero que qualquer lugar: de um número destes para baixo é um moinho. */
+const DO_MOINHO = 2 ** 50
+export const idDoMoinho = (numero: number): number => -DO_MOINHO - numero
+export const ehMoinhoDoLugar = (id: number): boolean => id <= -DO_MOINHO
+export const numeroDoMoinho = (id: number): number => -id - DO_MOINHO
+const comoPeca = ({ id, x, y, tam, rumo }: Moinho): Planta => ({ id: idDoMoinho(id), grupo: 'solta', qual: 'moinho', peca: 'moinho', x, y, giro: rumo, tam, r: curto(RAIO_DA_VARANDA * tam), mao: false })
 
 /** O que a gaveta Verde chama de outro jeito. O que não está nela vale pelo grupo do lugar. */
 const NO_CATALOGO = new Map(Object.entries(PLANTAS).flatMap(([grupo, { pecas }]) => pecas.map((p) => [p, grupo as GrupoDePlanta] as const))) // as GrupoDePlanta: as chaves de PLANTAS são os grupos; as const: o par como tupla
@@ -65,13 +74,19 @@ export function plantasDoLugar(cidade: CidadeDoMapa | undefined): PlantasDoLugar
       const bloco = blocos.get(id)
       return bloco === undefined ? [] : plantasDoBloco(bloco).filter((p) => !dele.has(chaveDaPeca(p.peca, p)))
     }
+    const moinhos = (cidade.moinhos?.lugares ?? []).map((m) => comoPeca(abrirMoinho(m)))
+    const oMoinho = (id: number): Planta | null => {
+      const m = moinhoPeloNumero(cidade, numeroDoMoinho(id))
+      return m === null ? null : comoPeca(m)
+    }
     prontas = {
-      pega: (id) => (ehDoLugar(id) ? (no(idDoBloco(...lugarDoId(id))).find((p) => p.id === id) ?? null) : null),
+      pega: (id) => (ehMoinhoDoLugar(id) ? oMoinho(id) : ehDoLugar(id) ? (no(idDoBloco(...lugarDoId(id))).find((p) => p.id === id) ?? null) : null),
       perto: ([x0, y0, x1, y1]) => {
-        const achadas: Planta[] = []
+        const naCaixa = (p: Planta): boolean => p.x + p.r >= x0 && p.y + p.r >= y0 && p.x - p.r <= x1 && p.y - p.r <= y1
+        const achadas: Planta[] = moinhos.filter(naCaixa)
         for (let y = y0 - MAIOR_PECA; y < y1 + MAIOR_PECA + LADO_DO_BLOCO; y += LADO_DO_BLOCO) {
           for (let x = x0 - MAIOR_PECA; x < x1 + MAIOR_PECA + LADO_DO_BLOCO; x += LADO_DO_BLOCO) {
-            for (const p of no(idDoBloco(x, y))) if (p.x + p.r >= x0 && p.y + p.r >= y0 && p.x - p.r <= x1 && p.y - p.r <= y1) achadas.push(p)
+            for (const p of no(idDoBloco(x, y))) if (naCaixa(p)) achadas.push(p)
           }
         }
         return achadas

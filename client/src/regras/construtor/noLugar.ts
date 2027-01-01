@@ -15,6 +15,7 @@ import { fazer, naoDa, valorDe } from './fazer'
 import { fazerGesto, naMancha, type Ficou, type GestoDoConstrutor } from './gestos'
 import { copiarTudo, type CopiaComBairro } from './levar'
 import { Recusa } from './mesa'
+import { fazerNoMoinho } from './moinhoNoConstrutor'
 import { ehDoLugar, GRUPO_NO_LUGAR, plantasDoLugar } from './pegarDoLugar'
 import type { Escolhido } from './tipos'
 
@@ -24,6 +25,10 @@ export interface FeitoNoLugar {
   readonly map: MapData
   /** O que foi para a prancheta. */
   readonly copia?: CopiaComBairro
+  /** Deu certo, com uma ressalva que ele precisa saber. */
+  readonly aviso?: string
+  /** As casas mudaram no mapa, e não na mesa: a cidade se relê de `map`. */
+  readonly releia?: true
 }
 
 const NADA_A_DEVOLVER = 'Nada foi tirado aqui: não há o que devolver.'
@@ -131,6 +136,8 @@ const gruposQueSaem = (g: GestoDoConstrutor): readonly GrupoDoLugar[] | null =>
 
 /** Todo gesto do Construtor passa por aqui. `map` = o mapa de onde ele parte. */
 export function fazerNoLugar(c: Cidade, map: MapData, g: GestoDoConstrutor, prancheta: CopiaComBairro | null): FeitoNoLugar {
+  const doMoinho = fazerNoMoinho(map, g, prancheta)
+  if (doMoinho !== null) return doMoinho
   const noMapa = map.cidade
   const tirado = noMapa?.tirado
   if (g.tipo === 'devolver') {

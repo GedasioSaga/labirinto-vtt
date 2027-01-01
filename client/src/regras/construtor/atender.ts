@@ -16,6 +16,7 @@ import type { EmComum } from './deHoje'
 import type { GestoDoConstrutor } from './gestos'
 import { copiarTudo, type CopiaComBairro } from './levar'
 import type { GestoFeito } from './mesa'
+import { chaoDosMoinhos } from './moinhoNoConstrutor'
 import { fazerNoLugar } from './noLugar'
 import { paraHoje } from './paraHoje'
 import { ateOFim } from './prontas'
@@ -43,7 +44,15 @@ export interface RespostaDoConstrutor {
   readonly aberta?: { readonly revisao: number; readonly dados: DadosDaCidade }
   readonly fez:
     | { readonly como: 'abriu' | 'perdida' }
-    | { readonly como: 'feito'; readonly revisao: number; readonly remendo: Remendo | null; readonly ficou: readonly Escolhido[] }
+    | {
+        readonly como: 'feito'
+        readonly revisao: number
+        readonly remendo: Remendo | null
+        readonly ficou: readonly Escolhido[]
+        /** Os registros relidos do mapa novo: o gesto mudou casas que não estavam na mesa. */
+        readonly dados?: DadosDaCidade
+        readonly aviso?: string
+      }
     | { readonly como: 'recusado'; readonly frase: string; readonly onde: Escolhido | null }
 }
 export interface VoltaDoConstrutor {
@@ -76,8 +85,9 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
   let prancheta: CopiaComBairro | null = null
   const revisoes = new Map<number, Revisao>()
 
-  function abrir({ mapa, zonas, revisao }: NonNullable<PedidoDoConstrutor['construtor']['abre']>): DadosDaCidade {
-    const map = JSON.parse(mapa) as MapData // as MapData: o texto é o mapa que a página acabou de montar
+  let zonas: readonly ZonaDaPopulacao[] = []
+
+  function ler(map: MapData, revisao: number): DadosDaCidade {
     const aberto = ateOFim(abrirDoMapa(map, zonas))
     cidade = aberto.cidade
     // O que a leitura fez não é gesto dele.
@@ -86,6 +96,11 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     revisoes.clear()
     revisoes.set(revisao, { map, em: aberto, ultimo: null, doMeio: false })
     return emDados(cidade)
+  }
+
+  function abrir({ mapa, zonas: daPopulacao, revisao }: NonNullable<PedidoDoConstrutor['construtor']['abre']>): DadosDaCidade {
+    zonas = daPopulacao
+    return ler(JSON.parse(mapa) as MapData, revisao) // as MapData: o texto é o mapa que a página acabou de montar
   }
 
   /** Leva a mesa até uma revisão, para trás ou para a frente. */
@@ -110,8 +125,12 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     if (cidade === null || daTela === undefined || partida === undefined || !irPara(cidade, partida)) return { como: 'perdida' }
     const { mesa } = cidade
     const eram = mesa.t.casas.size
-    const { feito, map, copia } = fazerNoLugar(cidade, partida.map, gesto, prancheta)
+    cidade.rodas = chaoDosMoinhos(partida.map)
+    const { feito, map, copia, aviso, releia } = fazerNoLugar(cidade, partida.map, gesto, prancheta)
     if (!feito.ok) return { como: 'recusado', frase: feito.frase, onde: feito.onde }
+    const recado = aviso === undefined ? {} : { aviso }
+    // O Ctrl+Z para antes daqui não acha a revisão, e a página pede a leitura de novo.
+    if (releia === true) return { como: 'feito', revisao, dados: ler(map, revisao), remendo: remendoDe(soOsLidos(daTela.map), soOsLidos(map)), ficou: feito.valor, ...recado }
     if (gesto.tipo === 'copiar') {
       prancheta = copia ?? copiarTudo(cidade, gesto.selecao)
       // Para copiar a árvore do lugar, a mesa a pegou: ela volta para onde estava.
@@ -138,7 +157,7 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
       // No arrasto comprido, a de onde ele partiu é a mais velha e a que mais falta faz.
       if (velha !== de && velha !== sobre) revisoes.delete(velha)
     }
-    return { como: 'feito', revisao, remendo: remendoDe(soOsLidos(daTela.map), soOsLidos(volta.map)), ficou: feito.valor }
+    return { como: 'feito', revisao, remendo: remendoDe(soOsLidos(daTela.map), soOsLidos(volta.map)), ficou: feito.valor, ...recado }
   }
 
   return ({ numero, construtor: { abre, faz } }) => {

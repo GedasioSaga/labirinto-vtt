@@ -8,11 +8,11 @@ import { PREDIOS } from '../../regras/construtor/catalogo'
 import type { TabelaComPontos } from '../../regras/construtor/gestos'
 import { alcasDe, casaPeloLado, oQueImpede, queOCliquePega, temPontos, type Alca, type EscolhaNoMapa, type LadoDaCasa } from '../../regras/construtor/naTela'
 import type { QuarteiraoVisto } from '../../regras/construtor/olhar'
-import { ehDoLugar } from '../../regras/construtor/pegarDoLugar'
+import { ehDoLugar, ehMoinhoDoLugar } from '../../regras/construtor/pegarDoLugar'
 import type { Casa, Escolhido } from '../../regras/construtor/tipos'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor, selecaoQueExiste } from '../../stores/construtor/fazerNoConstrutor'
-import { avisar, concluirTraco, girarOEscolhido, levarOEscolhido, mudarTamanho, olharDeAgora, porOQueEstaNaMao, TAMANHO_DA_PLANTA } from '../../stores/construtor/gestosDaTela'
+import { avisar, concluirTraco, girarOEscolhido, levarOEscolhido, mudarTamanho, olharDeAgora, porOQueEstaNaMao, tamanhosDa } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor, type FormaDoTraco } from '../../stores/construtor/maoDoConstrutor'
 
 export interface PontoDoMouse {
@@ -130,8 +130,8 @@ export class MaoNoMapa {
     const alvo = olharDeAgora()?.alvoEm(p.x, p.y, this.folga()) ?? null
     const ja = alvo !== null && selecaoQueExiste().some((s) => mesmo(s, alvo))
     // Rua, praça e água só andam depois de escolhidas: ninguém arrasta uma rua sem querer. O bairro anda pela alça dele.
-    // A árvore que nasceu sozinha também: na mata cerrada, arrastar é escolher várias.
-    const leva = alvo !== null && !p.shift && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && !ehDoLugar(alvo.id))) && alvo.tabela !== 'zonas'
+    // A árvore que nasceu sozinha também: na mata cerrada, arrastar é escolher várias. O moinho é um só, e anda na hora.
+    const leva = alvo !== null && !p.shift && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && (!ehDoLugar(alvo.id) || ehMoinhoDoLugar(alvo.id)))) && alvo.tabela !== 'zonas'
     this.acao = leva ? { tipo: 'mover', de: p, alvo, ja, andou: false } : { tipo: 'caixa', de: p, andou: false }
     return undefined
   }
@@ -164,7 +164,7 @@ export class MaoNoMapa {
       this.fantasma = casa === null ? null : this.noAr({ ...casa, ...casaPeloLado(casa, acao.lado, [p.x, p.y]) }, true)
     } else if (acao.tipo === 'tam') {
       const planta = olharDeAgora()?.pega('plantas', acao.id) ?? null
-      if (planta !== null) acao.tam = Math.round(entre(comprimento(p.x - planta.x, p.y - planta.y) / (planta.r / planta.tam), ...TAMANHO_DA_PLANTA) * 20) / 20
+      if (planta !== null) acao.tam = Math.round(entre(comprimento(p.x - planta.x, p.y - planta.y) / (planta.r / planta.tam), ...tamanhosDa(planta)) * 20) / 20
     } else if (acao.tipo === 'mover') {
       if (!acao.ja && acao.alvo !== null) useConstrutorStore.getState().escolher([acao.alvo])
       acao.ja = true

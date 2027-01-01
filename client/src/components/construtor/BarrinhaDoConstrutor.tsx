@@ -3,7 +3,7 @@ import type { Casa, Escolhido, Planta, Rua, Zona } from '../../regras/construtor
 import type { Olhar } from '../../regras/construtor/olhar'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
-import { apagarOEscolhido, duplicarOEscolhido, girarOEscolhido, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, TAMANHO_DA_PLANTA, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
+import { apagarOEscolhido, duplicarOEscolhido, girarOEscolhido, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, tamanhosDa, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
 import { PASSO_DO_GIRO } from './maoNoMapa'
 import { Icone, type NomeDoIcone } from './pecas'
@@ -62,8 +62,8 @@ const DaPlanta = ({ planta }: { readonly planta: Planta }) => (
   <>
     <Botao ic="mover" texto="Mover" titulo="Clique aqui e depois no lugar novo, ou arraste" ao={() => useMaoDoConstrutor.getState().pedir({ tipo: 'mover' })} />
     <Botao ic="girar" texto="Girar" titulo="Tecla R" ao={() => girarOEscolhido(Math.PI / 4)} />
-    <Botao ic="mais" texto="Maior" parado={planta.tam >= TAMANHO_DA_PLANTA[1]} ao={() => mudarTamanho(planta, planta.tam + PASSO_DO_TAMANHO)} />
-    <Botao ic="menos" texto="Menor" parado={planta.tam <= TAMANHO_DA_PLANTA[0]} ao={() => mudarTamanho(planta, planta.tam - PASSO_DO_TAMANHO)} />
+    <Botao ic="mais" texto="Maior" parado={planta.tam >= tamanhosDa(planta)[1]} ao={() => mudarTamanho(planta, planta.tam + PASSO_DO_TAMANHO)} />
+    <Botao ic="menos" texto="Menor" parado={planta.tam <= tamanhosDa(planta)[0]} ao={() => mudarTamanho(planta, planta.tam - PASSO_DO_TAMANHO)} />
   </>
 )
 

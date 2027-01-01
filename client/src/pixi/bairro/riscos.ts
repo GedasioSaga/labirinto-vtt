@@ -9,6 +9,7 @@ import { cantosDoMonumento } from '../../regras/cidade/imperio/obstaculos'
 import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
 import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
+import { moinhoPeloNumero, RAIO_DA_VARANDA, type Moinho } from '../../regras/cidade/moinho'
 import { partesDaMuralha, type MedidasDaMuralha, type TracoDaMuralha } from '../../regras/cidade/muralha'
 import { contornoDaPeca, pecaEscolhida } from '../../regras/cidade/pecasDaPraca'
 import { pecaDaRua, ruaDaCidade, ruaDoMestre, ruasDaTela } from '../../regras/cidade/ruas'
@@ -84,6 +85,11 @@ function beiraDoMuro({ p, fechada }: Pick<TracoDaMuralha, 'p' | 'fechada'>, d: n
   })
 }
 
+const LADOS_DA_RODA = 40
+/** A varanda do moinho, de onde o clique o pega. */
+export const contornoDoMoinho = ({ x, y, tam }: Moinho): readonly Ponto[] =>
+  Array.from({ length: LADOS_DA_RODA }, (_, k): Ponto => [x + Math.cos((k * Math.PI * 2) / LADOS_DA_RODA) * RAIO_DA_VARANDA * tam, y + Math.sin((k * Math.PI * 2) / LADOS_DA_RODA) * RAIO_DA_VARANDA * tam])
+
 function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: number, grossura: number, alpha: number): void {
   const grade = gradeDaCidade(map)
   if (coisa.tipo === 'ilha') {
@@ -92,6 +98,9 @@ function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: numb
   } else if (coisa.tipo === 'casa') {
     const casa = casaPeloNumero(map, coisa.n)
     if (casa !== undefined) riscar(pena, naTela(cantosDaCasa(casa, 0.12), grade), { fechada: true, cor, grossura, alpha })
+  } else if (coisa.tipo === 'moinho') {
+    const moinho = moinhoPeloNumero(map.cidade, coisa.id)
+    if (moinho !== null) riscar(pena, naTela(contornoDoMoinho(moinho), grade), { fechada: true, cor, grossura, alpha })
   } else if (coisa.tipo === 'peca') {
     const peca = pecaEscolhida(map, coisa.bairro, coisa.qual)
     if (peca !== null) riscar(pena, naTela(contornoDaPeca(peca.pintada), grade), { fechada: true, cor, grossura, alpha })

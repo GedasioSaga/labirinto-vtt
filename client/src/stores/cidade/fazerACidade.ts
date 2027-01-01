@@ -221,6 +221,8 @@ function contarOsMoinhos({ sairam, nasceram, cidade }: RespostaDaCidade): string
   return `${n === 0 ? 'Nenhum moinho' : n === 1 ? '1 moinho' : `${n} moinhos`} de pé. ${contarNaRua({ sairam, nasceram })}`
 }
 
+const abriram = (sairam: number): string => (sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`)
+
 function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQueSairam: number): string {
   const { nasceram, sairam, patios, patiosDeAntes = 0, semCampo, igual } = resposta
   if (igual) return ''
@@ -248,6 +250,11 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'mexerNaPraca': return ''
     case 'mudarEstilo': return 'As casas mudaram de cara. Nenhuma saiu do lugar.'
     case 'mudarMoinhos': return contarOsMoinhos(resposta)
+    case 'porMoinho': return `Moinho no lugar.${abriram(sairam)}`
+    case 'copiarMoinho': return `Outro moinho igual, ao lado.${abriram(sairam)}`
+    case 'tirarMoinho': return `Moinho apagado.${nasceram === 0 ? '' : ` ${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'} no lugar.`}`
+    // Girar e parar se veem no mapa; o que ele fez com as casas, não.
+    case 'mudarMoinho': return nasceram + sairam === 0 ? '' : contarNaRua(resposta)
     case 'mudarImperio': return 'A capital mudou de cara. Nenhuma casa saiu do lugar.'
     case 'mudarMonumento': return `Monumento mudado.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
     case 'porMonumento': return `Monumento no lugar.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
@@ -282,16 +289,19 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): 
     if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
     const posto = gesto.tipo === 'porMonumento' ? map.cidade?.monumentos?.at(-1) : undefined
     if (posto !== undefined) escolher({ tipo: 'monumento', id: posto.id })
+    const moinho = gesto.tipo === 'porMoinho' || gesto.tipo === 'copiarMoinho' ? map.cidade?.moinhos?.lugares.at(-1) : undefined
+    if (moinho !== undefined) escolher({ tipo: 'moinho', id: moinho[0] })
     if (gesto.tipo === 'mexerNaPraca') {
       const agora = depoisDaMudanca(gesto.qual, gesto.faz)
       escolher(agora === null ? null : { tipo: 'peca', bairro: gesto.bairro, qual: agora })
     }
     if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })
     if ((gesto.tipo === 'puxarMuralha' || gesto.tipo === 'muralhaEmVolta') && resposta.muralha !== undefined) escolher({ tipo: 'muralha', id: resposta.muralha.id })
-    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha' || gesto.tipo === 'apagarMonumento') escolher(null)
+    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha' || gesto.tipo === 'apagarMonumento' || gesto.tipo === 'tirarMoinho') escolher(null)
   }
   // O cartão mostra quantos moinhos ficaram de pé, e não quantos foram pedidos. Com outro pedido na fila, é ele que vale.
   if (gesto.tipo === 'mudarMoinhos' && !fila.some((p) => p.gesto.tipo === 'mudarMoinhos' || p.gesto.tipo === 'mudarEstilo')) acertarACara()
+  if (gesto.tipo === 'copiarMoinho' || gesto.tipo === 'tirarMoinho') acertarACara()
   const faltaChao = gesto.tipo === 'mudarTerreno' && gesto.terreno !== null && !resposta.igual && !temOTerreno(map)
   const texto = faltaChao ? SEM_CHAO_EM_VOLTA : `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
   // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.

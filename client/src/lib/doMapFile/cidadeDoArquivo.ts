@@ -10,6 +10,7 @@ import { lerObras } from '../../regras/cidade/imperio/corpos'
 import { lerAquedutos, lerClasse, lerImperio, lerMonumentos } from '../../regras/cidade/imperio/escolhas'
 import { PALETAS_DO_IMPERIO } from '../../regras/cidade/imperio/estilos'
 import { PALETAS, PORTAO, serveDeCor, serveDeModelo } from '../../regras/cidade/modelos'
+import { temMoinhoDaMao } from '../../regras/cidade/moinho'
 import { ehPecaDoQuintal } from '../../regras/cidade/pecasDaPraca'
 import { lerMar, lerTerras } from '../../regras/cidade/mar/escolhas'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
@@ -220,15 +221,15 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
   const capital = lerCapital(valor)
   const construtor = opcionalDoMapa('cidade.construtor', valor.construtor, lerConstrutor)
   const tirado = opcionalDoMapa('cidade.tirado', valor.tirado, lerTirado)
-  // Só com monumentos ou aquedutos ela ainda é uma cidade: o mestre tirou os bairros e o muro, e não o templo. Só com o que ele desenhou no Construtor, também.
-  if (bairros.length === 0 && muralhas.length === 0 && capital.monumentos === undefined && capital.aquedutos === undefined && construtor === undefined) return {}
+  const aparencia = lerAparencia(valor)
+  // Só com monumentos ou aquedutos ela ainda é uma cidade: o mestre tirou os bairros e o muro, e não o templo. Só com o que ele desenhou no Construtor, ou com o moinho que pôs, também.
+  if (!temMoinhoDaMao(aparencia) && bairros.length === 0 && muralhas.length === 0 && capital.monumentos === undefined && capital.aquedutos === undefined && construtor === undefined) return {}
   // A casa da beira só pintada é de uma zona sem contorno, que só o Construtor guarda.
   const donos = new Set([...bairros.map((b) => b.id), ...(construtor?.dados.tabelas.zonas ?? []).map((z) => z.id)])
   // A aberta entra primeiro: ela já é sala no mapa, e o telhado repetido por cima dela é que sobra.
   const abertas = semRepetir(semRepetir(lista(valor.abertas).map(lerAberta), (a) => a.sala), (a) => a.c[0]).filter((a) => donos.has(a.c[7])).slice(0, TETO_DE_CASAS)
   const jaAbertas = new Set(abertas.map((a) => a.c[0]))
   const casas = semRepetir(lista(valor.casas).map(lerCasa), (c) => c[0]).filter((c) => donos.has(c[7]) && !jaAbertas.has(c[0])).slice(0, TETO_DE_CASAS - abertas.length)
-  const aparencia = lerAparencia(valor)
   const maior = [...bairros.map((b) => b.id), ...(capital.monumentos ?? []).map((m) => m.id), ...(capital.aquedutos ?? []).map((a) => a.id), ...(aparencia.moinhos?.lugares ?? []).map(([id]) => id), ...muralhas.map((m) => m.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
   return {
     cidade: {

@@ -142,7 +142,7 @@ function receber({ numero, construtor: { aberta, fez } }: VoltaDoConstrutor): vo
   acabar()
 }
 
-function aplicar(pedido: Pedido, { remendo, revisao, ficou }: Extract<VoltaDoConstrutor['construtor']['fez'], { como: 'feito' }>): void {
+function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, aviso }: Extract<VoltaDoConstrutor['construtor']['fez'], { como: 'feito' }>): void {
   if (remendo !== null) {
     let posto: MapData | null = null
     const entrou = useMapStore.getState().porDoConstrutor((m) => (posto = mapaRemendado(m, remendo)), pedido.juntar)
@@ -153,7 +153,7 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou }: Extract<VoltaDoCon
     const { map } = useMapStore.getState()
     // Tirar uma árvore do lugar não toca nos registros: continuam os que a leitura deu.
     const doMapa = map.cidade?.construtor
-    const dados = doMapa === undefined || doMapa === pedido.base.cidade?.construtor ? revisaoDe(pedido.base)?.dados : doMapa.dados
+    const dados = relidos !== undefined ? relidos : doMapa === undefined || doMapa === pedido.base.cidade?.construtor ? revisaoDe(pedido.base)?.dados : doMapa.dados
     // O passo do meio de um arrasto não volta em Ctrl+Z nenhum.
     const passado = revisaoDe(pedido.base)?.numero
     if (arrasto !== null && arrasto.juntar === pedido.juntar && passado !== arrasto.de) revisoes = revisoes.filter((r) => r.numero !== passado)
@@ -162,7 +162,7 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou }: Extract<VoltaDoCon
   }
   const [planta] = ficou
   if (arrasto !== null && arrasto.juntar === pedido.juntar && pedido.gesto?.tipo === 'mudarPlanta' && ehDoLugar(pedido.gesto.id) && planta !== undefined) arrasto.era = { id: pedido.gesto.id, virou: planta.id }
-  useConstrutorStore.setState({ recado: null })
+  useConstrutorStore.setState({ recado: aviso === undefined ? null : { frase: aviso, onde: null } })
   if (pedido.gesto?.tipo !== 'copiar') useConstrutorStore.getState().escolher(ficou)
 }
 

@@ -1,5 +1,6 @@
 /** LEVAR, APAGAR E COPIAR a seleção inteira, com bairro ou sem. O bairro leva junto o que nasceu com ele e o que está inteiro dentro dele. */
 import { areaDoContorno, caixaDosPontos, curto, type Caixa, type Ponto } from '../cidade/contas'
+import type { JeitoDoMoinho } from '../cidade/gestoDoMoinho'
 import { MENOR_BAIRRO, apagarBairro, apararRuas, doBairro, encherDeRuas, exigeBairro, largarChao, naAgua, noMapa, tomarChao } from './bairro'
 import { apagarVarios, assentar, colar, comOsDonos, copiar, ehCasa, ehRua, levarVarios, porQueNaoCabe, type Copia } from './casas'
 import type { Cidade } from './cidade'
@@ -130,7 +131,7 @@ export function apagarTudo(c: Cidade, selecao: readonly Escolhido[]): Feito<numb
 
 // ---------------------------------------------------------------- copiar e colar
 
-export type CopiaComBairro = Copia & { readonly bairros: readonly ZonaComForma[] }
+export type CopiaComBairro = Copia & { readonly bairros: readonly ZonaComForma[]; /** O que foi copiado é um moinho: colar põe outro igual (`moinhoNoConstrutor.ts`). */ readonly moinho?: JeitoDoMoinho }
 export function copiarTudo(c: Cidade, selecao: readonly Escolhido[]): CopiaComBairro {
   const bairros = bairrosDa(c, selecao)
   const tudo = new Map([...selecao.filter((s) => s.tabela !== 'zonas'), ...bairros.flatMap((z) => escolhidos(dentroDoBairro(c, z.id)))].map((s) => [chaveDe(s), s]))

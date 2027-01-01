@@ -9,15 +9,17 @@ import type { PartesDaCasa } from '../../regras/construtor/casas'
 import type { ComNome, QueElaConhece } from '../../regras/construtor/ruas'
 import { bairroDaCasa } from '../../regras/construtor/naTela'
 import { nomeDaPeca } from '../../regras/construtor/nomeDaPeca'
+import { ehMoinhoDoLugar, numeroDoMoinho } from '../../regras/construtor/pegarDoLugar'
 import type { Olhar } from '../../regras/construtor/olhar'
 import type { Area, Casa, Escolhido, Planta, Rua, Tabela, TipoDeLote, Zona } from '../../regras/construtor/tipos'
 import { tituloDaCasa, vestirCasa } from '../../regras/construtor/vestir'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
-import { apagarOEscolhido, avisar, duplicarOEscolhido, encherOQuarteirao, girarOEscolhido, jeitoDe, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, TAMANHO_DA_PLANTA, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
+import { apagarOEscolhido, avisar, duplicarOEscolhido, encherOQuarteirao, girarOEscolhido, jeitoDe, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, tamanhosDa, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
 import { pegarACidade } from '../../stores/pegarACidade'
 import { Escolha } from '../cidade/Escolha'
+import { JeitoDasPas } from '../cidade/CartaoDoMoinho'
 import { Toggle } from '../Toggle'
 import { Chapas, ESTILOS_NA_TELA, LOJAS_NA_LISTA, PLANTAS_NA_TELA, RUAS_NA_TELA, TORTAS, TRACADOS_NA_TELA } from './BarraDoConstrutor'
 import { MAIS_ANDARES } from './BarrinhaDoConstrutor'
@@ -339,6 +341,7 @@ function DaArea({ area }: { readonly area: Area }) {
 function DaPlanta({ planta: p }: { readonly planta: Planta }) {
   const { id, grupo, tam } = p
   const solta = grupo === 'solta'
+  const [menor, maior] = tamanhosDa(p)
   const mudar = (partes: Partial<Planta>): void => fazerNoConstrutor({ tipo: 'mudarPlanta', id, partes })
   return (
     <>
@@ -346,15 +349,20 @@ function DaPlanta({ planta: p }: { readonly planta: Planta }) {
       <div className="lb-ctr-acoes">
         <Botao ic="mover" texto="Mover" titulo="Clique aqui e depois no lugar novo" ao={() => useMaoDoConstrutor.getState().pedir({ tipo: 'mover' })} />
         <Botao ic="girar" texto="Girar" titulo="Tecla R" ao={() => girarOEscolhido(Math.PI / 4)} />
-        <Botao ic="menos" texto="Menor" parado={tam <= TAMANHO_DA_PLANTA[0]} ao={() => mudarTamanho(p, tam - PASSO_DO_TAMANHO)} />
-        <Botao ic="mais" texto="Maior" parado={tam >= TAMANHO_DA_PLANTA[1]} ao={() => mudarTamanho(p, tam + PASSO_DO_TAMANHO)} />
+        <Botao ic="menos" texto="Menor" parado={tam <= menor} ao={() => mudarTamanho(p, tam - PASSO_DO_TAMANHO)} />
+        <Botao ic="mais" texto="Maior" parado={tam >= maior} ao={() => mudarTamanho(p, tam + PASSO_DO_TAMANHO)} />
       </div>
       <Secao titulo={solta ? 'O tamanho' : 'O que é'}>
         {!solta && (
           <Quadros rotulo="Tipo de planta" pequenos opcoes={PLANTAS_NA_TELA} valor={grupo} aoEscolher={(novo) => mudar({ grupo: novo, peca: PLANTAS[novo].pecas[Math.abs(id) % PLANTAS[novo].pecas.length], r: PLANTAS[novo].raio * tam })} />
         )}
-        <Medida rotulo="Tamanho" limites={TAMANHO_DA_PLANTA} passo={0.05} valor={tam} dizer={porCento} aoMudar={(v, juntar) => mudarTamanho(p, v, juntar)} />
+        <Medida rotulo="Tamanho" limites={[menor, maior]} passo={0.05} valor={tam} dizer={porCento} aoMudar={(v, juntar) => mudarTamanho(p, v, juntar)} />
       </Secao>
+      {ehMoinhoDoLugar(id) && (
+        <Secao titulo="As pás">
+          <JeitoDasPas numero={numeroDoMoinho(id)} aoFazer={(gesto, juntar) => fazerNoConstrutor(gesto, { juntar })} />
+        </Secao>
+      )}
       <CopiarEApagar />
     </>
   )

@@ -7,7 +7,7 @@ import { tracoDaForma } from '../cidade/mar/campo'
 import type { DadosDaCidade } from './dados'
 import { Indice, distanciaAoContorno } from './indice'
 import { VAGO, cantosDaCasa, contornoDoBairro, ladoELugar, linhaDaRua, linhaDoMuro, segmento, temForma, type ZonaComForma } from './lugares'
-import { SEM_LUGAR, type PlantasDoLugar } from './pegarDoLugar'
+import { ehMoinhoDoLugar, SEM_LUGAR, type PlantasDoLugar } from './pegarDoLugar'
 import { LADOS, type Casa, type Escolhido, type Lado, type Planta, type Registros, type Segmento, type Tabela } from './tipos'
 
 export interface BairroVisto {
@@ -143,7 +143,7 @@ export class Olhar {
     const bairros = new Set([...this.bairros.values()].filter(({ caixa: c }) => dentro(c[0], c[1]) && dentro(c[2], c[3])).map(({ zona }) => zona.id))
     const { ruas, areas } = this.dados.tabelas
     // As do lugar entram num canto com poucas: numa caixa sobre a mata, quem tira é o pincel do Verde.
-    const doLugar = bairros.size > 0 ? [] : this.lugar.perto(caixa).filter((p) => dentro(p.x, p.y))
+    const doLugar = bairros.size > 0 ? [] : this.lugar.perto(caixa).filter((p) => dentro(p.x, p.y) && !ehMoinhoDoLugar(p.id))
     return [
       ...[...bairros].map((id): Escolhido => ({ tabela: 'zonas', id })),
       ...this.casas.perto(caixa).filter((c) => dentro(c.x, c.y) && (c.mao || !bairros.has(c.zona))).map(({ id }): Escolhido => ({ tabela: 'casas', id })),

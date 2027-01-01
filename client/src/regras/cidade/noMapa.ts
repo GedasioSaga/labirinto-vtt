@@ -16,6 +16,7 @@ import type { Caixa } from './contas'
 import { fazerGesto, type GestoDaCidade, type GestoPedido } from './gestos'
 import { escolhasDosMoinhosDaqui } from './gestosDosMoinhos'
 import { MARCAS, MARCA_ABERTA, N, PORTAO, TORRE } from './modelos'
+import { temMoinhoDaMao } from './moinho'
 import { mesmasMuralhas } from './muralha'
 import type { IlhaMexida } from './mar/ilhas/mexida'
 import { comAIlha, comAsAssinaturas, medidaDoMar, prendeOGiro } from './mar/ilhas/noMapa'
@@ -194,8 +195,8 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
     ...contarAMuralha(cena, r.muralha), ...(portas === undefined ? {} : { portas }), igual: cena === antes && portas === undefined,
   }
   const { bairros, casas, muralhas = [] } = cena
-  // A ilha com anotação segura a cidade: a única ilha, virada em mata, ainda é dela.
-  if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (cena.monumentos ?? []).length === 0 && (comum.ilha?.terras ?? cena.mar?.enfeites?.terras ?? []).length === 0) return { ...comum, cidade: null, patios: 0 }
+  // A ilha com anotação segura a cidade: a única ilha, virada em mata, ainda é dela. O moinho que o mestre pôs num campo vazio, também.
+  if (!temMoinhoDaMao(cena) && bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (cena.monumentos ?? []).length === 0 && (comum.ilha?.terras ?? cena.mar?.enfeites?.terras ?? []).length === 0) return { ...comum, cidade: null, patios: 0 }
   const quintal = quintalDaCidade(cena, mexida === undefined ? undefined : zonaDoQuintal(mexida))
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
   const ligouOCampo = (gesto.tipo === 'escolhas' && gesto.muda.campo === true) || (gesto.tipo === 'contornar' && gesto.escolhas.campo === true)

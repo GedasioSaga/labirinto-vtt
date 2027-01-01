@@ -5,7 +5,9 @@
 import { MODELOS, cantosDoLugar, ehMedidaLivre, lugarDaPeca, medidaDoModelo } from '../../regras/cidade/modelos'
 import { caixaDosPontos, caixasSeTocam, type Caixa, type Ponto } from '../../regras/cidade/contas'
 import { LADO_DO_BLOCO, alcanceDaPeca, lerBlocoDoQuintal, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
+import { ehMoinho } from '../../regras/cidade/doLugar/grupos'
 import { quintalQueSeVe } from '../../regras/cidade/doLugar/queSeVe'
+import { abrirMoinho, moinhoDaPeca, type Moinho } from '../../regras/cidade/moinho'
 import { giroDoMoinho, soAsTintas, tintaQueSeVe, tintasEmNumeros } from '../../regras/cidade/estilo'
 import { cantosDoCorpo, type PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
 import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
@@ -171,7 +173,8 @@ type MapaDaCidade = Pick<MapData, 'aguas' | 'grid' | 'width' | 'height' | 'floor
 
 type AparenciaPintada = Pick<CidadeParaDesenhar, 'estilo' | 'moinhos' | 'imperio'>
 
-const moinhoEm = (x: number, y: number, tam: number): MoinhoNoPalco => ({ x, y, tam, giro: giroDoMoinho(x, y) })
+/** O de pás paradas não gira na tela: ele já está pintado, com elas, no azulejo. */
+const queGira = ({ x, y, tam, rumo, parado }: Pick<Moinho, 'x' | 'y' | 'tam' | 'rumo' | 'parado'>): readonly MoinhoNoPalco[] => (parado ? [] : [{ x, y, tam, giro: giroDoMoinho(x, y), ...(rumo === 0 ? {} : { rumo }) }])
 /** A cidade de telhas, sem moinho, sai sem nenhum dos dois campos. */
 function aparencia(tintas: TintasDoEstilo | undefined, vento: number | undefined, moinhos: () => readonly MoinhoNoPalco[], imperio: ImperioVisto | undefined): AparenciaPintada {
   const lista = vento === undefined ? [] : moinhos()
@@ -225,7 +228,7 @@ export function cidadeDoMapa(map: MapaDaCidade, periodo?: Periodo): CidadeParaDe
     if (casas.length === 0 && muro.length === 0 && (cidade.obras ?? []).length === 0 && cidade.quintal.length === 0 && !temRuaPintada(ruas)) return null
     const { estilo, moinhos } = cidade
     const tinta = tintaQueSeVe(cidade)
-    const cara = aparencia(estilo === undefined ? undefined : soAsTintas(estilo), moinhos?.vento, () => (moinhos?.lugares ?? []).map(([, x, y, tam]) => moinhoEm(x, y, tam)), cidade.imperio)
+    const cara = aparencia(estilo === undefined ? undefined : soAsTintas(estilo), moinhos?.vento, () => (moinhos?.lugares ?? []).map(abrirMoinho).flatMap(queGira), cidade.imperio)
     return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: quintalQueSeVe(cidade), ...comOMuro(muro), ...comAsPilhas(cidade.obras ?? []), ...ruas, ...cara, ...comOTerreno(map, cidade.grade, terrenoDoMapa(cidade)), ...sol }
   }
   const { casasVistas = [], quintalVisto = [], estiloDasCasas } = map
@@ -239,7 +242,7 @@ export function cidadeDoMapa(map: MapaDaCidade, periodo?: Periodo): CidadeParaDe
     const peca = pecaDaVista(v)
     return peca === null ? [] : [peca]
   })
-  const cara = aparencia(estiloDasCasas?.tintas, estiloDasCasas?.vento, () => quintalVisto.flatMap(lerBlocoDoQuintal).flatMap((p) => (p.tipo === 'objeto' && p.peca === 'moinho' ? [moinhoEm(p.x, p.y, p.tam)] : [])), estiloDasCasas?.imperio)
+  const cara = aparencia(estiloDasCasas?.tintas, estiloDasCasas?.vento, () => quintalVisto.flatMap(lerBlocoDoQuintal).map(moinhoDaPeca).flatMap((m) => (m === null ? [] : queGira(m))), estiloDasCasas?.imperio)
   return { grade, casas, quintal: quintalVisto, ...comOMuro(muro), ...comAsPilhas(pilhas), ...ruas, ...cara, ...doTerreno, ...sol }
 }
 
@@ -309,7 +312,7 @@ function osDiferentes<T>(antes: readonly T[], depois: readonly T[], chave: (v: T
 const diferentes = <T>(antes: readonly T[], depois: readonly T[], chave: (v: T) => string, caixas: (v: T) => Caixa[]): Caixa[] => osDiferentes(antes, depois, chave).flatMap(caixas)
 
 /** O arco, a torre do sino e o moinho são do quintal e ficam no andar dos telhados. */
-const sobeAoTelhado = (b: BlocoDoQuintal): boolean => lerBlocoDoQuintal(b).some((p) => p.tipo === 'arco' || (p.tipo === 'objeto' && (p.peca === 'campanario' || p.peca === 'moinho')))
+const sobeAoTelhado = (b: BlocoDoQuintal): boolean => lerBlocoDoQuintal(b).some((p) => p.tipo === 'arco' || (p.tipo === 'objeto' && (p.peca === 'campanario' || ehMoinho(p.peca))))
 /** Em volta do moinho que passa a girar na tela, ou volta a ficar parado no azulejo, em casas. */
 const FOLGA_DO_MOINHO = 32
 

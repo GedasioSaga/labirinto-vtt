@@ -15,8 +15,10 @@ import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
 import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { ehMoinho } from '../../regras/cidade/doLugar/grupos'
+import { moinhoDaPeca } from '../../regras/cidade/moinho'
 import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
-import { ESTILO_DE_FABRICA, ehTintaBranca, tintasEmNumeros, vesteDaTinta, vesteDoAnexo, type Cor, type VesteDaCasa } from '../../regras/cidade/estilo'
+import { ESTILO_DE_FABRICA, ehTintaBranca, giroDoMoinho, tintasEmNumeros, vesteDaTinta, vesteDoAnexo, type Cor, type VesteDaCasa } from '../../regras/cidade/estilo'
 import type { PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
 import type { TelhaDoImperio } from '../../regras/cidade/imperio/estilos'
 import type { PisoNoQuintal } from '../../regras/cidade/imperio/pecasEmBytes'
@@ -365,7 +367,7 @@ export function criarPintor(): PintorDaCidade {
         } else if (p.tipo === 'piso') pisos.push(p)
         else {
           const folga = folgaDaPeca(p) * (p.tipo === 'objeto' && ehCopa(p.peca) ? 1 + QUEDA_DA_COPA * (estica - 1) : 1)
-          const alta = p.tipo === 'arco' || (p.tipo === 'objeto' && (p.peca === 'campanario' || p.peca === 'moinho'))
+          const alta = p.tipo === 'arco' || (p.tipo === 'objeto' && (p.peca === 'campanario' || ehMoinho(p.peca)))
           const noAndar = alta ? altas : pecas
           noAndar.por([p.x - folga, p.y - folga, p.x + folga, p.y + folga], p)
         }
@@ -825,7 +827,13 @@ export function criarPintor(): PintorDaCidade {
   function pintarAltas(T: Azulejo, daqui: readonly PecaDoQuintal[]): void {
     const naOrdem = [...daqui].sort((a, b) => a.y - b.y || a.x - b.x)
     for (const e of naOrdem) if (e.tipo === 'objeto' && e.peca === 'campanario') daBranca.campanario(T, e, tintas)
-    for (const e of naOrdem) if (e.tipo === 'objeto' && e.peca === 'moinho') daBranca.moinho(T, e, branco ? tintas : null, girando ? null : e.giro)
+    for (const e of naOrdem) {
+      const m = moinhoDaPeca(e)
+      if (m === null) continue
+      // A tela só gira as que não estão paradas: as outras já entram pintadas aqui.
+      const pas = girando && !m.parado ? null : e.peca === 'moinho' ? e.giro : giroDoMoinho(m.x, m.y)
+      daBranca.moinho(T, m, branco ? tintas : null, pas, m.rumo)
+    }
   }
 
   function pintarQuintal(T: Azulejo): boolean {

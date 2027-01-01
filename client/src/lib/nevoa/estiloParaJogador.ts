@@ -9,6 +9,7 @@ import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/bloco
 import { ehChaoDoTerreno } from '../../regras/cidade/emVolta/chaoEmVolta'
 import { terrenoDoMapa } from '../../regras/cidade/emVolta/escolhasDoTerreno'
 import { soAsTintas } from '../../regras/cidade/estilo'
+import { moinhoDaPeca } from '../../regras/cidade/moinho'
 import type { FloorPiece, MapData } from '../../types/map'
 import type { BlocoDoQuintal } from '../../types/mapa/cidade'
 import type { EstiloVisto } from '../../types/mapa/estiloDaCidade'
@@ -21,8 +22,9 @@ function semOCanal(terreno: TerrenoVisto | undefined, conheceAgua: boolean): Ter
   return resto
 }
 
-export const ehMoinho = (p: PecaDoQuintal): boolean => p.tipo === 'objeto' && p.peca === 'moinho'
-const temMoinho = (bloco: BlocoDoQuintal): boolean => lerBlocoDoQuintal(bloco).some(ehMoinho)
+/** O de pás paradas não conta: o vento, com ele só, diria que há outro girando. */
+export const ehMoinhoQueGira = (p: PecaDoQuintal): boolean => moinhoDaPeca(p)?.parado === false
+const temMoinho = (bloco: BlocoDoQuintal): boolean => lerBlocoDoQuintal(bloco).some(ehMoinhoQueGira)
 
 /** `visto` ausente = não havia nenhum. */
 interface Visto<T> {

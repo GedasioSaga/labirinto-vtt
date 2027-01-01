@@ -26,6 +26,8 @@ export const PIERES_DO_ESTILO: readonly Opcao<PierDoEstilo>[] = [{ id: 'pedra', 
 export const ESTILO_DE_FABRICA: EstiloBranco = { parede: 'branca', cor: 'azul', cupulas: 0.35, cones: 0.35, abobadas: 0.35, terracos: 0.5, flores: 0.5, palmeiras: 0.5, sino: true, pier: 'pedra' }
 
 export const QUANTOS_MOINHOS: Faixa = { minimo: 0, maximo: 12, padrao: 0 }
+/** A régua pede até 12; o que o mestre põe um a um passa disso, até aqui. */
+export const LUGARES_PARA_MOINHO = 60
 export const TAMANHO_DO_MOINHO = { minimo: 0.4, maximo: 1.6, padrao: 1 }
 export const VENTO_DE_FABRICA = 0.4
 export const MOINHOS_DE_FABRICA: EscolhasDosMoinhos = { quantos: QUANTOS_MOINHOS.padrao, tamanho: TAMANHO_DO_MOINHO.padrao, vento: VENTO_DE_FABRICA }
@@ -60,19 +62,24 @@ export function lerEscolhasDosMoinhos(v: unknown): EscolhasDosMoinhos | undefine
   return { quantos: typeof v.quantos === 'number' ? limitarNaFaixa(v.quantos, QUANTOS_MOINHOS) : QUANTOS_MOINHOS.padrao, tamanho: tamanhoLido(v.tamanho), vento: fracao(v.vento, VENTO_DE_FABRICA) }
 }
 
+/** As de `MARCAS_DO_MOINHO` somadas (`moinho.ts`). */
+const TODAS_AS_MARCAS = 3
 /** Sem nenhum de pé, a cidade fica sem o campo. */
 export function lerMoinhos(v: unknown): MoinhosDaCidade | undefined {
   if (!isRecord(v) || !Array.isArray(v.lugares)) return undefined
   const lidos: readonly unknown[] = v.lugares
   const vistos = new Set<number>()
   const lugares = lidos.flatMap((m): MoinhoDaCidade[] => {
-    if (!Array.isArray(m) || m.length !== 4) return []
-    const [id, x, y, tam]: unknown[] = m
+    if (!Array.isArray(m) || (m.length !== 4 && m.length !== 6)) return []
+    const [id, x, y, tam, rumo = 0, marcas = 0]: unknown[] = m
     if (typeof id !== 'number' || !Number.isInteger(id) || id < 0 || vistos.has(id)) return []
     if (typeof x !== 'number' || typeof y !== 'number' || typeof tam !== 'number' || ![x, y, tam].every(Number.isFinite)) return []
     vistos.add(id)
-    return [[id, x, y, entre(tam, MENOR_MOINHO, TAMANHO_DO_MOINHO.maximo)]]
-  }).slice(0, QUANTOS_MOINHOS.maximo)
+    const t = entre(tam, MENOR_MOINHO, TAMANHO_DO_MOINHO.maximo)
+    // O lado e as marcas tortos não levam o moinho junto: ele fica como nasceu.
+    const inteiro = typeof rumo === 'number' && Number.isFinite(rumo) && typeof marcas === 'number' && Number.isInteger(marcas) && marcas >= 0 && marcas <= TODAS_AS_MARCAS
+    return [!inteiro || (rumo === 0 && marcas === 0) ? [id, x, y, t] : [id, x, y, t, rumo, marcas]]
+  }).slice(0, LUGARES_PARA_MOINHO)
   return lugares.length === 0 ? undefined : { vento: fracao(v.vento, VENTO_DE_FABRICA), tamanho: tamanhoLido(v.tamanho), lugares }
 }
 

@@ -238,6 +238,8 @@ export const SOLTAS: readonly PecaSolta[] = [
   { id: 'caixas', nome: 'Caixas', peca: 'caixas', raio: 1 },
   { id: 'horta', nome: 'Horta', peca: 'horta0', raio: 1.4 },
   { id: 'torre', nome: 'Torre', peca: 'torre', raio: 2.2 },
+  // Este entra no mapa como moinho da cidade (`moinhoNoConstrutor.ts`), com as pás girando.
+  { id: 'moinho', nome: 'Moinho', peca: 'moinho', raio: 7 },
 ]
 
 export interface PlantaDoCatalogo {

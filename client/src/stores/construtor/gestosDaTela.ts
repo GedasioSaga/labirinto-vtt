@@ -7,7 +7,8 @@ import { tipoDeRua } from '../../regras/construtor/catalogo'
 import type { Onde } from '../../regras/construtor/gestos'
 import { circulo } from '../../regras/construtor/indice'
 import { olharDe, type Olhar } from '../../regras/construtor/olhar'
-import { plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
+import { TAMANHO_DO_MOINHO } from '../../regras/cidade/estilo'
+import { ehMoinhoDoLugar, numeroDoMoinho, plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import { anelDaRua, linhasDaGrade } from '../../regras/construtor/ruas'
 import type { Casa, Escolhido, Lado, Planta } from '../../regras/construtor/tipos'
 import type { JeitoDaZona } from '../../regras/construtor/zonas'
@@ -141,6 +142,9 @@ export function copiarOEscolhido(): boolean {
   return true
 }
 export function duplicarOEscolhido(): void {
+  const unico = unicoEscolhido()
+  // O moinho acha sozinho o lugar mais perto em que a cópia cabe.
+  if (unico?.tabela === 'plantas' && ehMoinhoDoLugar(unico.id)) return fazerNoConstrutor({ tipo: 'copiarMoinho', id: numeroDoMoinho(unico.id) })
   const caixa = olharDeAgora()?.caixaDe(selecaoQueExiste()) ?? null
   if (caixa === null || !copiarOEscolhido()) return
   fazerNoConstrutor({ tipo: 'colar', em: [(caixa[0] + caixa[2]) / 2 + (caixa[2] - caixa[0]) + AO_LADO, (caixa[1] + caixa[3]) / 2] })
@@ -164,11 +168,12 @@ export function levarOEscolhido([x, y]: Ponto): void {
   const caixa = olharDeAgora()?.caixaDe(selecao) ?? null
   if (caixa !== null) fazerNoConstrutor({ tipo: 'mover', selecao, dx: x - (caixa[0] + caixa[2]) / 2, dy: y - (caixa[1] + caixa[3]) / 2 })
 }
-/** O menor e o maior tamanho da planta e da peça solta. */
-export const TAMANHO_DA_PLANTA: Ponto = [0.5, 2.5]
+const [TAMANHO_DA_PLANTA, DO_MOINHO]: readonly [Ponto, Ponto] = [[0.5, 2.5], [TAMANHO_DO_MOINHO.minimo, TAMANHO_DO_MOINHO.maximo]]
+/** O menor e o maior tamanho da planta, da peça solta ou do moinho. */
+export const tamanhosDa = ({ id }: Pick<Planta, 'id'>): Ponto => (ehMoinhoDoLugar(id) ? DO_MOINHO : TAMANHO_DA_PLANTA)
 export const PASSO_DO_TAMANHO = 0.1
 export function mudarTamanho({ id, tam: antes, r }: Planta, pedido: number, juntar?: string): void {
-  const tam = Math.round(entre(pedido, ...TAMANHO_DA_PLANTA) * 100) / 100
+  const tam = Math.round(entre(pedido, ...tamanhosDa({ id })) * 100) / 100
   fazerNoConstrutor({ tipo: 'mudarPlanta', id, partes: { tam, r: Math.round((r / antes) * tam * 100) / 100 } }, { juntar })
 }
 export const umQuartoDeVolta = (casa: Casa): void => fazerNoConstrutor({ tipo: 'girarCasa', id: casa.id, giro: casa.giro + QUARTO_DE_VOLTA })
