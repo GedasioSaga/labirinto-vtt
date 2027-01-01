@@ -32,12 +32,14 @@ export const PECAS_DO_QUINTAL = [
   'escoria0', 'escoria1', 'placa0', 'placa90', 'chapa0', 'chapa90', 'sucata0', 'sucata90', 'engrenagem', 'espinheiro0', 'espinheiro1', 'metalica0', 'metalica1', 'paraRaio', 'puas',
   // A neve em volta (`emVolta/vidaDoCampo.ts`). Peça nova entra sempre no fim: o arquivo guarda o lugar dela na lista.
   'pinheiro0Nevado', 'pinheiro1Nevado', 'pinheiro2Nevado', 'pinheiro3Nevado',
+  // O moinho que o mestre virou e o de pás paradas (`moinho.ts`): neles o giro é para que lado as pás olham.
+  'moinhoVirado', 'moinhoParado',
 ] as const
 export type NomeDaPecaDoQuintal = (typeof PECAS_DO_QUINTAL)[number]
 export type BarcoDoPorto = 'navio' | 'navioDeDois' | 'pesqueiro' | 'veleiro' | 'cargueiro' | 'velaAberta' | 'balsa' | 'bote'
 
 /** Quanto o desenho de uma peça passa do meio dela, em casas: o mastro e a sombra do navio vão longe. */
-export const alcanceDaPeca = (nome: NomeDaPecaDoQuintal, tam: number): number => (nome.startsWith('navio') ? 7.5 : nome === 'moinho' ? ALCANCE_DO_MOINHO * tam + 3 : nome === 'campanario' ? 9 : 4)
+export const alcanceDaPeca = (nome: NomeDaPecaDoQuintal, tam: number): number => (nome.startsWith('navio') ? 7.5 : nome.startsWith('moinho') ? ALCANCE_DO_MOINHO * tam + 3 : nome === 'campanario' ? 9 : 4)
 /** Da torre do moinho de tamanho 1 até onde a sombra dele chega. */
 const ALCANCE_DO_MOINHO = 19
 

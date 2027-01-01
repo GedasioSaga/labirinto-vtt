@@ -8,10 +8,11 @@ import { PREDIOS } from '../../regras/construtor/catalogo'
 import type { TabelaComPontos } from '../../regras/construtor/gestos'
 import { alcasDe, casaPeloLado, oQueImpede, queOCliquePega, temPontos, type Alca, type EscolhaNoMapa, type LadoDaCasa } from '../../regras/construtor/naTela'
 import type { QuarteiraoVisto } from '../../regras/construtor/olhar'
+import { ehDoLugar, ehMoinhoDoLugar } from '../../regras/construtor/pegarDoLugar'
 import type { Casa, Escolhido } from '../../regras/construtor/tipos'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor, selecaoQueExiste } from '../../stores/construtor/fazerNoConstrutor'
-import { avisar, concluirTraco, girarOEscolhido, olharDeAgora, porOQueEstaNaMao } from '../../stores/construtor/gestosDaTela'
+import { avisar, concluirTraco, girarOEscolhido, levarOEscolhido, mudarTamanho, olharDeAgora, porOQueEstaNaMao, tamanhosDa } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor, type FormaDoTraco } from '../../stores/construtor/maoDoConstrutor'
 
 export interface PontoDoMouse {
@@ -58,7 +59,6 @@ const PASSO_DO_RETO = Math.PI / 4
 const ENCAIXA = 7
 /** Entre um ponto e outro do traço à mão, em pixels. */
 const ENTRE_PONTOS = 2.5
-export const TAMANHO_DA_PLANTA: Ponto = [0.5, 2.6]
 /** A linha à mão, a reta e as formas são de arrastar; um clique parado com elas só escolhe. */
 const DE_ARRASTAR: ReadonlySet<FormaDoTraco> = new Set<FormaDoTraco>(['mao', 'reta', 'laco', 'retangulo', 'circulo', 'grade'])
 const A_MAO: ReadonlySet<FormaDoTraco> = new Set<FormaDoTraco>(['mao', 'pincel', 'laco'])
@@ -76,9 +76,9 @@ const mesmo = (a: Escolhido, b: Escolhido): boolean => a.tabela === b.tabela && 
 
 /** A forma da gaveta aberta, ou `null` quando o clique é de escolher. */
 export function formaDaMao(): FormaDoTraco | null {
-  const { gaveta, pedido, ruas, zonas, verde, apagar } = mao()
+  const { gaveta, pedido, ruas, zonas, verde, chao, apagar } = mao()
   if (pedido !== null || gaveta === 'selecionar' || gaveta === 'predios') return null
-  return { ruas, zonas, verde, apagar }[gaveta].forma
+  return { ruas, zonas, verde, chao, apagar }[gaveta].forma
 }
 
 export class MaoNoMapa {
@@ -130,7 +130,8 @@ export class MaoNoMapa {
     const alvo = olharDeAgora()?.alvoEm(p.x, p.y, this.folga()) ?? null
     const ja = alvo !== null && selecaoQueExiste().some((s) => mesmo(s, alvo))
     // Rua, praça e água só andam depois de escolhidas: ninguém arrasta uma rua sem querer. O bairro anda pela alça dele.
-    const leva = alvo !== null && !p.shift && (ja || TABELAS_SOLTAS.has(alvo.tabela)) && alvo.tabela !== 'zonas'
+    // A árvore que nasceu sozinha também: na mata cerrada, arrastar é escolher várias. O moinho é um só, e anda na hora.
+    const leva = alvo !== null && !p.shift && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && (!ehDoLugar(alvo.id) || ehMoinhoDoLugar(alvo.id)))) && alvo.tabela !== 'zonas'
     this.acao = leva ? { tipo: 'mover', de: p, alvo, ja, andou: false } : { tipo: 'caixa', de: p, andou: false }
     return undefined
   }
@@ -163,7 +164,7 @@ export class MaoNoMapa {
       this.fantasma = casa === null ? null : this.noAr({ ...casa, ...casaPeloLado(casa, acao.lado, [p.x, p.y]) }, true)
     } else if (acao.tipo === 'tam') {
       const planta = olharDeAgora()?.pega('plantas', acao.id) ?? null
-      if (planta !== null) acao.tam = Math.round(entre(comprimento(p.x - planta.x, p.y - planta.y) / (planta.r / planta.tam), ...TAMANHO_DA_PLANTA) * 20) / 20
+      if (planta !== null) acao.tam = Math.round(entre(comprimento(p.x - planta.x, p.y - planta.y) / (planta.r / planta.tam), ...tamanhosDa(planta)) * 20) / 20
     } else if (acao.tipo === 'mover') {
       if (!acao.ja && acao.alvo !== null) useConstrutorStore.getState().escolher([acao.alvo])
       acao.ja = true
@@ -200,7 +201,10 @@ export class MaoNoMapa {
       const { w, d, x, y } = fantasma.casa
       return fazerNoConstrutor({ tipo: 'mudarCasa', id: acao.id, partes: { w, d, x, y } })
     }
-    if (acao.tipo === 'tam') return acao.tam === null ? undefined : mudarTamanho(acao.id, acao.tam)
+    if (acao.tipo === 'tam') {
+      const planta = olharDeAgora()?.pega('plantas', acao.id) ?? null
+      return acao.tam === null || planta === null ? undefined : mudarTamanho(planta, acao.tam)
+    }
     if (acao.tipo === 'caixa') return this.escolherNaCaixa(acao.de, p)
     if (fantasma?.tipo === 'casa' && selecaoQueExiste().length === 1) {
       const { casa: { x, y, giro }, motivo } = fantasma
@@ -360,6 +364,10 @@ export class MaoNoMapa {
       if (!p.shift) pedir(null)
       return fazerNoConstrutor({ tipo: 'colar', em })
     }
+    if (pedido.tipo === 'mover') {
+      pedir(null)
+      return levarOEscolhido(em)
+    }
     if (pedido.tipo === 'trecho' && pedido.de === null) return pedir({ ...pedido, de: em })
     if (pedido.tipo === 'juntar') {
       const alvo = olharDeAgora()?.alvoEm(p.x, p.y, this.folga() * 2)
@@ -399,7 +407,3 @@ export class MaoNoMapa {
 }
 
 const TRANCADA = 'a casa está trancada'
-function mudarTamanho(id: number, tam: number): void {
-  const planta = olharDeAgora()?.pega('plantas', id) ?? null
-  if (planta !== null) fazerNoConstrutor({ tipo: 'mudarPlanta', id, partes: { tam, r: Math.round((planta.r / planta.tam) * tam * 100) / 100 } })
-}

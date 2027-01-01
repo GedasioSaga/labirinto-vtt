@@ -18,6 +18,7 @@ import { salasFechadasPara } from './nevoa/escondidoDela'
 import { mapaAteABorda } from './nevoa/mapaAteABorda'
 import { penduradoNaSecreta } from './nevoa/penduradoNaSecreta'
 import { strictlyInside } from './nevoa/salaSecreta'
+import { mesaSemOsTirados } from './nevoa/semOsTirados'
 import { mapaDaMesa } from '../regras/cidade/abertas'
 import { ehPortaDeObra } from '../regras/cidade/imperio/portasDasObras'
 import { dentroDoPredio, prediosDoMapa } from '../regras/cidade/imperio/tetosDasObras'
@@ -114,7 +115,7 @@ export function dataUrlToBytes(dataUrl: string): Uint8Array {
 export function mapForImageExport(cena: MapData, options: ImageExportOptions, piso = 0): MapData {
   // A casa da cidade que só o mestre abriu sai na imagem dos jogadores como o telhado que eles veem.
   // O portão secreto da muralha sai como o muro liso que eles conhecem.
-  const inteiro = options.masterOnly ? cena : semPortoesSecretos(mapaDaMesa(cena))
+  const inteiro = options.masterOnly ? cena : semPortoesSecretos(mesaSemOsTirados(mapaDaMesa(cena)))
   // O MAPA ACABA NA BORDA para os jogadores: nem a ponta do que o mestre guarda do lado de fora sai na imagem deles.
   const map = options.masterOnly ? inteiro : mapaAteABorda(inteiro)
   const shown: MapData = {

@@ -21,6 +21,8 @@ import { TIRADO } from '../../regras/caverna/enfeites'
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { deFabrica, deFabricaNoTamanho } from '../../regras/mundo/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { TIRADA, comEmVolta, marcarAPeca } from '../../regras/cidade/doLugar/marcas'
+import { MARCAS_DO_MOINHO } from '../../regras/cidade/moinho'
 import { asObras, cenaDoMapa } from '../../regras/cidade/noMapa'
 import type { AtmosferaPorHora } from '../../types/mapa/atmosfera'
 import type { AreaDeRaios } from '../../types/mapa/raiosNaArea'
@@ -424,6 +426,9 @@ const MAR_DO_FAROL: Agua = {
 }
 const SO_A_COSTA: CidadeDoMapa = {
   grade: CASA, proximo: 6,
+  // O que o mestre mexeu à mão (01/01/2027): uma árvore e as plantas em volta de um bairro tiradas, e um moinho virado e parado.
+  tirado: comEmVolta(marcarAPeca(undefined, [2.5, 2.5], 'arvores', TIRADA), 1, true),
+  moinhos: { vento: 0.6, tamanho: 1, lugares: [[3, 15, 9, 0.8, 1.2, MARCAS_DO_MOINHO.parado]] },
   bairros: [{ id: 1, nome: 'Cais velho', contorno: [[1.5, 1.5], [4.5, 1.5], [4.5, 3.5], [1.5, 3.5]], semente: 77, escolhas: { aperto: 0.6, torto: 0.2, tamanho: 0.5, becos: false, patio: false }, paleta: 'barro', vazios: [], ruasDele: [], classe: 'nobres' }],
   casas: [[2, 12, 2.5, 0, 12, 0, 1, 1, 0]],
   quintal: gravarQuintal([{ tipo: 'objeto', peca: 'bote90', x: 5.6, y: 2.5, giro: 0, tam: 1 }]),

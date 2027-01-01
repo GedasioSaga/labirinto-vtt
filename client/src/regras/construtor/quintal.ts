@@ -50,7 +50,7 @@ function separar({ dados: { tabelas: t }, elo }: ConstrutorNoMapa): DoConstrutor
 export function soOConstrutor(cidade: CidadeDoMapa | undefined): CidadeDoMapa | null {
   const construtor = cidade?.construtor
   if (cidade === undefined || construtor === undefined || !temSoDele(construtor)) return null
-  return { grade: cidade.grade, proximo: cidade.proximo, bairros: [], casas: [], quintal: gravarQuintal(quintalDoConstrutor(doConstrutor(construtor), [])), construtor }
+  return { grade: cidade.grade, proximo: cidade.proximo, bairros: [], casas: [], quintal: gravarQuintal(quintalDoConstrutor(doConstrutor(construtor), [])), construtor, ...(cidade.tirado === undefined ? {} : { tirado: cidade.tirado }) }
 }
 
 const PERTO_DA_CASA = 12
@@ -76,9 +76,11 @@ export function quintalDoConstrutor({ casas, areas, plantas }: DoConstrutor, noM
 const NOME_NO_MAPA: Readonly<Record<string, NomeDaPecaDoQuintal>> = { rochedo0: 'rochedo', torre: 'torreEmRuina' }
 const ehPeca = (nome: string): nome is NomeDaPecaDoQuintal => PECAS_DO_QUINTAL.some((p) => p === nome)
 /** O byte do tamanho não passa disto. */
-const MAIOR_TAMANHO = 2.5
+export const MAIOR_TAMANHO = 2.5
+/** `null` = o pintor da cidade não tem essa peça. */
+export const nomeNoMapa = (nome: string): NomeDaPecaDoQuintal | null => (ehPeca(nome) ? nome : Object.hasOwn(NOME_NO_MAPA, nome) ? NOME_NO_MAPA[nome] : null)
 function por(pecas: PecaDoQuintal[], nome: string, [x, y]: Ponto, giro = 0, tam = 1): void {
-  const peca = ehPeca(nome) ? nome : Object.hasOwn(NOME_NO_MAPA, nome) ? NOME_NO_MAPA[nome] : null
+  const peca = nomeNoMapa(nome)
   if (peca !== null) pecas.push({ tipo: 'objeto', peca, x: curto(x), y: curto(y), giro, tam: Math.min(MAIOR_TAMANHO, tam) })
 }
 /** O byte do comprimento não passa de 12,75 casas. */

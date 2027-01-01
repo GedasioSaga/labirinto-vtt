@@ -8,6 +8,7 @@ import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa } from '../../types/mapa/cidade'
 import type { PecaDoQuintal } from './blocoDoQuintal'
 import { BARRADO, CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, curto, dentroDoContorno, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
+import { ficaAqui } from './doLugar/marcas'
 import { cantosDaCasa } from './modelos'
 import type { CampoDaCidade } from '../../types/mapa/terrenoDaCidade'
 import { ehChaoDoTerreno } from './emVolta/chaoEmVolta'
@@ -117,7 +118,8 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
   for (const r of cena.ruas) if (r.linha.length > 1) riscarARua(M, r, 0.6, RUA)
   for (const c of cena.casas) varrerContorno(M, cantosDaCasa(c, 1), riscar(M, CASA))
 
-  const noCapim = criarNoChao(terreno.chao, cena.grade, (material) => material.startsWith('grama') || ehChaoDoTerreno(material))
+  const capim = criarNoChao(terreno.chao, cena.grade, (material) => material.startsWith('grama') || ehChaoDoTerreno(material))
+  const noCapim = (x: number, y: number): boolean => ficaAqui(cena.tirado, x, y) || capim(x, y)
   const beiras = com.map((b) => ({ linha: fechado(b.contorno), caixa: caixaDosPontos(b.contorno, LARGURA_DO_CAMPO) }))
   /** O ponto mais perto na beira de um bairro com campo; `null` = longe demais de todos. */
   const naBeira = (x: number, y: number): { readonly x: number; readonly y: number; readonly d: number } | null => {

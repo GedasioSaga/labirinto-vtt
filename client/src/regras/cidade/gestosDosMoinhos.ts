@@ -1,7 +1,7 @@
 /**
  * OS MOINHOS (P46): cada um de pé num lugar alto e aberto perto do mar. O cartão pede quantos, e o que ele mostra é quantos estão de
  * pé. O tamanho pedido vale para todos; onde não cabe um tão grande, aquele nasce menor. A casa no chão dele sai, e volta com ele fora.
- * Pura.
+ * O que o mestre pegou na mão não obedece a estas réguas: quem mexe nele é `gestoDoMoinho.ts`. Pura.
  */
 import type { EscolhasDosMoinhos, MoinhoDaCidade } from '../../types/mapa/estiloDaCidade'
 import { Blocos, caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, sorte, type Caixa, type Ponto } from './contas'
@@ -10,6 +10,7 @@ import { abrirEEncher, type TracoDaRua } from './gestosDaRua'
 import { aguaEm } from './mar/campo'
 import { campoDaCena } from './mar/campoDaCena'
 import { MARCAS, MODELO, X, Y, ehArmazem } from './modelos'
+import { abrirMoinho, fecharMoinho } from './moinho'
 import { semMudar, type ResultadoDoGesto } from './resultado'
 import { RAIO_DO_MOINHO, linhaDaMuralha, type CenaDaCidade } from './terreno'
 
@@ -21,9 +22,10 @@ export interface GestoDosMoinhos {
 /** Entre um e outro cabem as pás dos dois. */
 const LONGE_DO_OUTRO = 29
 /** Do mar ele fica perto o bastante para o vento, com a torre em chão seco. */
-const [SECO, LONGE_DO_MAR] = [1.6, -17]
+const LONGE_DO_MAR = -17
+export const SECO = 1.6
 /** A varanda pode passar por cima da areia e da água, com os postes nela: numa vila pequena o moinho grande só cabe na beira. */
-const PARTE_EM_TERRA = 0.62
+export const PARTE_EM_TERRA = 0.62
 const PASSO_DO_TAMANHO = 0.05
 /** Um armazém no caminho pesa muito mais do que uma casa: o número deles também foi escolhido. */
 const [PESO_DA_CASA, PESO_DO_ARMAZEM, MEIO_ARMAZEM] = [0.7, 20, 6]
@@ -34,9 +36,9 @@ const PERTO_DE_CASA = 26
 const LUGAR_NENHUM: Caixa = [0, 0, 0, 0]
 
 const moinhosDe = (cena: CenaDaCidade): readonly MoinhoDaCidade[] => cena.moinhos?.lugares ?? []
-const pesDoMoinho = ([, x, y, tam]: MoinhoDaCidade): TracoDaRua => ({ linha: [[x, y], [x + 0.01, y]], largura: RAIO_DO_MOINHO * tam * 2, folga: 0 })
+export const pesDoMoinho = ([, x, y, tam]: MoinhoDaCidade): TracoDaRua => ({ linha: [[x, y], [x + 0.01, y]], largura: RAIO_DO_MOINHO * tam * 2, folga: 0 })
 
-function comLugares(cena: CenaDaCidade, lugares: readonly MoinhoDaCidade[], { tamanho, vento }: Pick<EscolhasDosMoinhos, 'tamanho' | 'vento'>): CenaDaCidade {
+export function comLugares(cena: CenaDaCidade, lugares: readonly MoinhoDaCidade[], { tamanho, vento }: Pick<EscolhasDosMoinhos, 'tamanho' | 'vento'>): CenaDaCidade {
   const { moinhos: _antes, ...resto } = cena
   return lugares.length === 0 ? resto : { ...resto, moinhos: { tamanho, vento, lugares } }
 }
@@ -47,7 +49,9 @@ export const escolhasDosMoinhosDaqui = ({ moinhos }: Pick<CenaDaCidade, 'moinhos
 
 export function mudarMoinhos(cena: CenaDaCidade, { muda }: GestoDosMoinhos): ResultadoDoGesto {
   const antes = escolhasDosMoinhosDaqui(cena)
-  const pedido: EscolhasDosMoinhos = { ...antes, ...muda, quantos: Math.min(QUANTOS_MOINHOS.maximo, muda.quantos ?? antes.quantos) }
+  const quantos = muda.quantos ?? antes.quantos
+  // Quem pôs mais do que a régua alcança não perde nenhum por mudar o vento.
+  const pedido: EscolhasDosMoinhos = { ...antes, ...muda, quantos: quantos <= antes.quantos ? quantos : Math.max(antes.quantos, Math.min(QUANTOS_MOINHOS.maximo, quantos)) }
   if (antes.quantos === 0 && pedido.quantos <= 0) return semMudar(cena)
   const base = comLugares(cena, moinhosDe(cena), pedido)
   if (pedido.quantos === antes.quantos && pedido.tamanho === antes.tamanho) return pedido.vento === antes.vento ? semMudar(cena) : { ...semMudar(base), mexida: LUGAR_NENHUM }
@@ -60,11 +64,12 @@ export function mudarMoinhos(cena: CenaDaCidade, { muda }: GestoDosMoinhos): Res
 
 const somar = (a: ResultadoDoGesto, b: ResultadoDoGesto): ResultadoDoGesto => ({ ...a, cena: b.cena, nasceram: a.nasceram + b.nasceram, sairam: a.sairam + b.sairam, avisos: [...a.avisos, ...b.avisos] })
 
-/** Os que sobram saem do último para o primeiro, e o chão deles volta a ter casas. */
+/** Os que sobram saem do último para o primeiro, os que o mestre pôs ou moveu só no fim, e o chão deles volta a ter casas. */
 function comMenos(cena: CenaDaCidade, pedido: EscolhasDosMoinhos): ResultadoDoGesto {
   const ha = moinhosDe(cena)
-  const saem = ha.slice(pedido.quantos)
-  return { ...semMudar(cena), ...abrirEEncher(comLugares(cena, ha.slice(0, pedido.quantos), pedido), saem.map(pesDoMoinho), [], 'O moinho') }
+  const ficam = new Set([...ha].sort((a, b) => Number(abrirMoinho(b).mexido) - Number(abrirMoinho(a).mexido)).slice(0, pedido.quantos))
+  const saem = ha.filter((m) => !ficam.has(m))
+  return { ...semMudar(cena), ...abrirEEncher(comLugares(cena, ha.filter((m) => ficam.has(m)), pedido), saem.map(pesDoMoinho), [], 'O moinho') }
 }
 
 /** Mais `faltam`, do tamanho pedido: primeiro um em cada ilha com casas. `zona` = só nesta parte do mapa. */
@@ -107,7 +112,7 @@ interface LugarDoMoinho {
 
 /** Põe o moinho aqui. `quem` = o que já existia e só mudou de lugar ou de tamanho. */
 function porAqui(cena: CenaDaCidade, { x, y, tam }: LugarDoMoinho, pedido: EscolhasDosMoinhos, quem?: MoinhoDaCidade): ResultadoDoGesto {
-  const novo: MoinhoDaCidade = [quem?.[0] ?? cena.proximo, curto(x), curto(y), tam]
+  const novo: MoinhoDaCidade = quem === undefined ? [cena.proximo, curto(x), curto(y), tam] : fecharMoinho({ ...abrirMoinho(quem), x: curto(x), y: curto(y), tam })
   const comEle = comLugares({ ...cena, proximo: cena.proximo + (quem === undefined ? 1 : 0) }, [...moinhosDe(cena), novo], pedido)
   // Em volta dele fica aberto: só o chão de um que saiu volta a encher.
   return { ...semMudar(cena), ...abrirEEncher(comEle, quem === undefined ? [] : [pesDoMoinho(quem)], [pesDoMoinho(novo)], 'O moinho') }
@@ -117,7 +122,7 @@ function porAqui(cena: CenaDaCidade, { x, y, tam }: LugarDoMoinho, pedido: Escol
 function comOTamanho(cena: CenaDaCidade, pedido: EscolhasDosMoinhos): ResultadoDoGesto {
   const procura = lugaresParaMoinho(cena, pedido.tamanho)
   let menores = 0
-  const fim = moinhosDe(cena).reduce((r, m): ResultadoDoGesto => {
+  const fim = moinhosDe(cena).filter((m) => !abrirMoinho(m).mexido).reduce((r, m): ResultadoDoGesto => {
     const sem = comLugares(r.cena, moinhosDe(r.cena).filter(([id]) => id !== m[0]), pedido)
     const aqui = { x: m[1], y: m[2], tam: procura.tamanhoEm(sem, m[1], m[2]) }
     const outro = aqui.tam < pedido.tamanho ? procura.melhor(sem, m) : null

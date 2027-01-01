@@ -2,14 +2,20 @@
  * O QUE CADA TRAÇO E CADA BOTÃO DO CONSTRUTOR VIRA: a mesma forma (à mão, reta, círculo, pincel) é rua, bairro, árvore ou borracha, conforme a
  * gaveta aberta. A barrinha, a ficha, o teclado e o mapa chamam os mesmos gestos daqui. Quem faz a conta é `fazerNoConstrutor`.
  */
-import { comprimento, type Ponto } from '../../regras/cidade/contas'
+import { comprimento, entre, type Ponto } from '../../regras/cidade/contas'
+import { PINCEL_DO_MAR } from '../../regras/cidade/mar/acomodar'
+import { marDaCosta } from '../../regras/cidade/obstaculos'
+import { formaDoPincel } from '../../regras/construtor/bairro'
 import { tipoDeRua } from '../../regras/construtor/catalogo'
 import type { Onde } from '../../regras/construtor/gestos'
 import { circulo } from '../../regras/construtor/indice'
 import { olharDe, type Olhar } from '../../regras/construtor/olhar'
+import { TAMANHO_DO_MOINHO } from '../../regras/cidade/estilo'
+import { ehMoinhoDoLugar, numeroDoMoinho, plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import { anelDaRua, linhasDaGrade } from '../../regras/construtor/ruas'
-import type { Casa, Escolhido, Lado } from '../../regras/construtor/tipos'
+import type { Casa, Escolhido, Lado, Planta } from '../../regras/construtor/tipos'
 import type { JeitoDaZona } from '../../regras/construtor/zonas'
+import { fazerNaCidade } from '../cidade/fazerACidade'
 import { useMapStore } from '../mapStore'
 import { useConstrutorStore } from './construtorStore'
 import { dadosDoConstrutor, fazerNoConstrutor, selecaoQueExiste } from './fazerNoConstrutor'
@@ -23,8 +29,9 @@ const AO_LADO = 4
 
 /** A cidade de agora, para ler; `null` enquanto o worker não leu o mapa. */
 export function olharDeAgora(): Olhar | null {
-  const dados = dadosDoConstrutor(useMapStore.getState().map)
-  return dados === null ? null : olharDe(dados)
+  const { map } = useMapStore.getState()
+  const dados = dadosDoConstrutor(map)
+  return dados === null ? null : olharDe(dados, plantasDoLugar(map.cidade, map))
 }
 export const avisar = (frase: string): void => useConstrutorStore.setState({ recado: { frase, onde: null } })
 const mao = (): ReturnType<typeof useMaoDoConstrutor.getState> => useMaoDoConstrutor.getState()
@@ -51,10 +58,11 @@ export function concluirTraco(forma: FormaDoTraco, pontos: readonly Ponto[]): vo
   if (gaveta === 'ruas') fazerRua(forma, pontos)
   else if (gaveta === 'zonas') fazerBairro(forma, pontos)
   else if (gaveta === 'verde') {
-    const { grupo, tirar, todas, quanto, raio } = mao().verde
+    const { grupo, faz, sai, quanto, raio } = mao().verde
     const onde = ondeDoTraco(forma, pontos, raio)
-    fazerNoConstrutor(tirar ? { tipo: 'arrancar', onde, grupos: todas ? null : [grupo] } : { tipo: 'plantar', grupo, onde, quanto })
-  } else if (gaveta === 'apagar') {
+    fazerNoConstrutor(faz === 'planta' ? { tipo: 'plantar', grupo, onde, quanto } : { tipo: faz === 'tira' ? 'arrancar' : 'devolver', onde, grupos: sai === 'tudo' ? null : [sai] })
+  } else if (gaveta === 'chao') mexerNoChao(forma, pontos)
+  else if (gaveta === 'apagar') {
     const { oQue, raio } = mao().apagar
     fazerNoConstrutor({ tipo: 'limparQuarteirao', onde: ondeDoTraco(forma, pontos, raio), casas: oQue !== 'plantas', plantas: oQue !== 'casas' })
   }
@@ -63,6 +71,27 @@ export function concluirTraco(forma: FormaDoTraco, pontos: readonly Ponto[]): vo
     abrir('selecionar')
     useConstrutorStore.getState().escolher(itens)
   }
+}
+
+const SEM_MAR = 'Este mapa não tem mar para virar terra. Para pôr chão, escolha Põe.'
+const temMar = (): boolean => marDaCosta(useMapStore.getState().map) !== undefined
+/** A conta da costa aceita pincel até certo tamanho: a tela desenha o que ela vai usar. */
+export function raioDoChao(): number {
+  const { faz, raio } = mao().chao
+  return (faz === 'aterra' || faz === 'alaga') && temMar() ? entre(raio, PINCEL_DO_MAR.minimo / 2, PINCEL_DO_MAR.maximo / 2) : raio
+}
+/** O mar é da conta da costa, que acerta a praia e as casas em volta. Sem mar, a água que ele pinta é um lago. */
+function mexerNoChao(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
+  const { faz, material, plantas } = mao().chao
+  const raio = raioDoChao()
+  const onde = ondeDoTraco(forma, pontos, raio)
+  if (faz === 'poe') return fazerNoConstrutor({ tipo: 'porChao', onde, material, plantas })
+  if (faz === 'tira') return fazerNoConstrutor({ tipo: 'tirarChao', onde })
+  const contorno = contornoDoGesto(forma, pontos)
+  if (temMar()) return fazerNaCidade({ tipo: 'puxarABeira', traco: contorno, faz: faz === 'aterra' ? 'terra' : 'agua', jeito: forma === 'pincel' ? 'pincel' : 'contorno', tamanho: raio * 2, beira: 'praia' })
+  if (faz === 'aterra') return avisar(SEM_MAR)
+  const linha = forma === 'pincel' ? formaDoPincel(pontos, raio) : contorno
+  return linha === null ? undefined : fazerNoConstrutor({ tipo: 'desenharAgua', qual: 'lago', linha })
 }
 
 function fazerRua(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
@@ -139,6 +168,9 @@ export function copiarOEscolhido(): boolean {
   return true
 }
 export function duplicarOEscolhido(): void {
+  const unico = unicoEscolhido()
+  // O moinho acha sozinho o lugar mais perto em que a cópia cabe.
+  if (unico?.tabela === 'plantas' && ehMoinhoDoLugar(unico.id)) return fazerNoConstrutor({ tipo: 'copiarMoinho', id: numeroDoMoinho(unico.id) })
   const caixa = olharDeAgora()?.caixaDe(selecaoQueExiste()) ?? null
   if (caixa === null || !copiarOEscolhido()) return
   fazerNoConstrutor({ tipo: 'colar', em: [(caixa[0] + caixa[2]) / 2 + (caixa[2] - caixa[0]) + AO_LADO, (caixa[1] + caixa[3]) / 2] })
@@ -155,5 +187,19 @@ export function girarOEscolhido(quanto: number, emVolta?: Ponto): void {
   const caixa = olhar?.caixaDe(selecao) ?? null
   if (caixa === null) return undefined
   return fazerNoConstrutor({ tipo: 'girar', selecao, meio: emVolta ?? [(caixa[0] + caixa[2]) / 2, (caixa[1] + caixa[3]) / 2], giro: quanto })
+}
+/** Leva o que está escolhido para este ponto, pelo meio dele. */
+export function levarOEscolhido([x, y]: Ponto): void {
+  const selecao = selecaoQueExiste()
+  const caixa = olharDeAgora()?.caixaDe(selecao) ?? null
+  if (caixa !== null) fazerNoConstrutor({ tipo: 'mover', selecao, dx: x - (caixa[0] + caixa[2]) / 2, dy: y - (caixa[1] + caixa[3]) / 2 })
+}
+const [TAMANHO_DA_PLANTA, DO_MOINHO]: readonly [Ponto, Ponto] = [[0.5, 2.5], [TAMANHO_DO_MOINHO.minimo, TAMANHO_DO_MOINHO.maximo]]
+/** O menor e o maior tamanho da planta, da peça solta ou do moinho. */
+export const tamanhosDa = ({ id }: Pick<Planta, 'id'>): Ponto => (ehMoinhoDoLugar(id) ? DO_MOINHO : TAMANHO_DA_PLANTA)
+export const PASSO_DO_TAMANHO = 0.1
+export function mudarTamanho({ id, tam: antes, r }: Planta, pedido: number, juntar?: string): void {
+  const tam = Math.round(entre(pedido, ...tamanhosDa({ id })) * 100) / 100
+  fazerNoConstrutor({ tipo: 'mudarPlanta', id, partes: { tam, r: Math.round((r / antes) * tam * 100) / 100 } }, { juntar })
 }
 export const umQuartoDeVolta = (casa: Casa): void => fazerNoConstrutor({ tipo: 'girarCasa', id: casa.id, giro: casa.giro + QUARTO_DE_VOLTA })

@@ -181,7 +181,7 @@ export function criarNeblinaDoEditor(dep: {
         neblina.setAbrigo(ambiente.ar(), largura, altura)
       }
       if (mudouOAbrigo || antes === null || antes.props !== doPiso.props) atmosfera.setAbrigo(ambiente.seco(), altosDaNevoa(doPiso))
-      if (mudouOVento || antes === null || antes.alturas !== doPiso.alturas || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
+      if (mudouOVento || antes === null || antes.alturas !== doPiso.alturas || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.cidade?.tirado !== doPiso.cidade?.tirado || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
         definirVentoDaCena(ventoEscolhido(map))
         chover()
       }

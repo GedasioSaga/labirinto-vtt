@@ -6,7 +6,7 @@ import { useMaoDoConstrutor, type GavetaDoConstrutor } from '../../stores/constr
 import { useMapStore } from '../../stores/mapStore'
 import { PASSO_DO_GIRO, type MaoNoMapa } from './maoNoMapa'
 
-const EM_ORDEM: readonly GavetaDoConstrutor[] = ['selecionar', 'zonas', 'ruas', 'predios', 'verde', 'apagar']
+const EM_ORDEM: readonly GavetaDoConstrutor[] = ['selecionar', 'zonas', 'ruas', 'predios', 'verde', 'chao', 'apagar']
 /** Onde a tecla é da pessoa, e não do mapa. */
 const ESCREVENDO = 'input:not([type="range"], [type="checkbox"], [type="color"]), textarea, select, [contenteditable="true"], dialog, [role="dialog"]'
 

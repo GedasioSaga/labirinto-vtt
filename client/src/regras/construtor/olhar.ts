@@ -7,6 +7,7 @@ import { tracoDaForma } from '../cidade/mar/campo'
 import type { DadosDaCidade } from './dados'
 import { Indice, distanciaAoContorno } from './indice'
 import { VAGO, cantosDaCasa, contornoDoBairro, ladoELugar, linhaDaRua, linhaDoMuro, segmento, temForma, type ZonaComForma } from './lugares'
+import { ehMoinhoDoLugar, SEM_LUGAR, type PlantasDoLugar } from './pegarDoLugar'
 import { LADOS, type Casa, type Escolhido, type Lado, type Planta, type Registros, type Segmento, type Tabela } from './tipos'
 
 export interface BairroVisto {
@@ -41,6 +42,8 @@ export class Olhar {
   readonly casas = new Indice<Casa>(14)
   readonly plantas = new Indice<Planta>(10)
   readonly bairros = new Map<number, BairroVisto>()
+  /** O que nasceu sozinho e ele também pega (`pegarDoLugar.ts`). */
+  readonly lugar: PlantasDoLugar = SEM_LUGAR
   private readonly porNumero: { readonly [T in Tabela]: Map<number, Registros[T]> }
   private ultimo: QuarteiraoVisto | null = null
   private readonly vazios = new Map<number, number>()
@@ -65,8 +68,14 @@ export class Olhar {
     }
   }
 
+  /** O mesmo olhar, com os mesmos índices, sobre outras plantas do lugar: tirar uma árvore não refaz o índice de mil casas. */
+  comOLugar(lugar: PlantasDoLugar): Olhar {
+    const novo: Olhar = Object.create(this, { lugar: { value: lugar } }) // Object.create devolve any: o protótipo é este Olhar, e só o lugar é outro
+    return novo
+  }
+
   pega<T extends Tabela>(tabela: T, id: number): Registros[T] | null {
-    return this.porNumero[tabela].get(id) ?? null
+    return this.porNumero[tabela].get(id) ?? (tabela === 'plantas' ? (this.lugar.pega(id) as Registros[T] | null) : null) // as: aqui a tabela é 'plantas', e o TypeScript não estreita o T
   }
 
   exige<T extends Tabela>(tabela: T, id: number): Registros[T] {
@@ -93,7 +102,8 @@ export class Olhar {
   alvoEm(x: number, y: number, folga: number): Escolhido | null {
     const caixa: Caixa = [x - folga, y - folga, x + folga, y + folga]
     const longe = (p: Planta): number => comprimento(p.x - x, p.y - y)
-    const planta = this.plantas.perto(caixa).filter((p) => longe(p) < Math.max(p.r, folga))
+    // A do lugar só se pega quando aparece maior que o erro do dedo: de longe, o clique na mata é do bairro.
+    const planta = [...this.plantas.perto(caixa), ...this.lugar.perto(caixa).filter((p) => p.r >= folga)].filter((p) => longe(p) < Math.max(p.r, folga))
       .sort((a, b) => Number(b.grupo === 'solta') - Number(a.grupo === 'solta') || longe(a) - longe(b)).at(0)
     if (planta?.grupo === 'solta') return { tabela: 'plantas', id: planta.id }
     const casa = this.casas.perto(caixa).find((c) => dentroDoContorno(cantosDaCasa(c), x, y))
@@ -132,10 +142,12 @@ export class Olhar {
     // O bairro que entrou inteiro leva o que nasceu nele: a casa de lá não precisa ser escolhida uma a uma.
     const bairros = new Set([...this.bairros.values()].filter(({ caixa: c }) => dentro(c[0], c[1]) && dentro(c[2], c[3])).map(({ zona }) => zona.id))
     const { ruas, areas } = this.dados.tabelas
+    // As do lugar entram num canto com poucas: numa caixa sobre a mata, quem tira é o pincel do Verde.
+    const doLugar = bairros.size > 0 ? [] : this.lugar.perto(caixa).filter((p) => dentro(p.x, p.y) && !ehMoinhoDoLugar(p.id))
     return [
       ...[...bairros].map((id): Escolhido => ({ tabela: 'zonas', id })),
       ...this.casas.perto(caixa).filter((c) => dentro(c.x, c.y) && (c.mao || !bairros.has(c.zona))).map(({ id }): Escolhido => ({ tabela: 'casas', id })),
-      ...this.plantas.perto(caixa).filter((p) => dentro(p.x, p.y)).map(({ id }): Escolhido => ({ tabela: 'plantas', id })),
+      ...[...this.plantas.perto(caixa).filter((p) => dentro(p.x, p.y)), ...(doLugar.length > MUITAS_DO_LUGAR ? [] : doLugar)].map(({ id }): Escolhido => ({ tabela: 'plantas', id })),
       ...ruas.filter((r) => !bairros.has(r.da ?? 0) && r.p.every(([x, y]) => dentro(x, y))).map(({ id }): Escolhido => ({ tabela: 'ruas', id })),
       ...areas.filter((a) => a.p.every(([x, y]) => dentro(x, y))).map(({ id }): Escolhido => ({ tabela: 'areas', id })),
     ]
@@ -231,10 +243,18 @@ function porLinha(indice: Indice<Segmento>, id: number, linha: readonly Ponto[],
   for (let i = 1; i < linha.length; i += 1) indice.por(id, caixaDosPontos([linha[i - 1], linha[i]], largura / 2 + 1), segmento(linha, i, largura, id))
 }
 
-const olhares = new WeakMap<DadosDaCidade, Olhar>()
-/** O mesmo olhar para os mesmos dados: montar o índice de 3.000 casas uma vez por gesto, e não por quadro. */
-export function olharDe(dados: DadosDaCidade): Olhar {
+/** Mais plantas do lugar que isto numa caixa, e nenhuma delas se escolhe. */
+const MUITAS_DO_LUGAR = 300
+
+const olhares = new WeakMap<DadosDaCidade, { readonly base: Olhar; agora: Olhar }>()
+/** O mesmo olhar para os mesmos dados e o mesmo lugar: montar o índice de 3.000 casas uma vez por gesto, e não por quadro. */
+export function olharDe(dados: DadosDaCidade, lugar: PlantasDoLugar = SEM_LUGAR): Olhar {
   let olhar = olhares.get(dados)
-  if (olhar === undefined) olhares.set(dados, (olhar = new Olhar(dados)))
-  return olhar
+  if (olhar === undefined) {
+    const base = new Olhar(dados)
+    olhar = { base, agora: base }
+    olhares.set(dados, olhar)
+  }
+  if (olhar.agora.lugar !== lugar) olhar.agora = olhar.base.comOLugar(lugar)
+  return olhar.agora
 }

@@ -5,9 +5,11 @@
  */
 import type { CasaLeve, EscolhasDaCidade } from '../../../../types/mapa/cidade'
 import type { ConteudoDaIlha, FormaDaIlha, TerraDoMar } from '../../../../types/mapa/cidadeDoMar'
+import type { MoinhoDaCidade } from '../../../../types/mapa/estiloDaCidade'
 import { indiceDosAneis } from '../../../../lib/agua/aneis'
 import { caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaDaLinha, entre, enxugar, milesimo, sorte, type Caixa, type Ponto } from '../../contas'
 import { casasNoCaminho } from '../../gestosDaRua'
+import { abrirMoinho, fecharMoinho } from '../../moinho'
 import { escolhasDosMoinhosDaqui, moinhoNoMeio, porMais } from '../../gestosDosMoinhos'
 import { BAIRRO, MARCAS, MARCA_ABERTA, N, X, Y, naPonte } from '../../modelos'
 import { comecarAObra } from '../../pronta/obra'
@@ -224,7 +226,13 @@ function moverIlha(cena: CenaDaCidade, { em, dx = 0, dy = 0, giro: pedido = 0, g
     }),
   }
   if (cena.muralhas !== undefined) nova = { ...nova, muralhas: cena.muralhas.map((m) => (dela.muralhas.has(m.id) ? { ...m, p: m.p.map(leva), portoes: m.portoes.map(([id, x, y, s, vao]) => [id, ...leva([x, y]), s, vao] as const) } : m)) } // as const: o portão como tupla
-  if (cena.moinhos !== undefined) nova = { ...nova, moinhos: { ...cena.moinhos, lugares: cena.moinhos.lugares.map((m) => (dela.moinhos.has(m[0]) ? [m[0], ...leva([m[1], m[2]]), m[3]] as const : m)) } } // as const: o moinho como tupla
+  const levarMoinho = (m: MoinhoDaCidade): MoinhoDaCidade => {
+    const antes = abrirMoinho(m)
+    const [x, y] = leva([antes.x, antes.y])
+    // O que ele nunca virou continua olhando para baixo: só o lado que o mestre escolheu gira com a ilha.
+    return fecharMoinho({ ...antes, x, y, rumo: m.length === 6 ? giroNovo(antes.rumo) : 0 })
+  }
+  if (cena.moinhos !== undefined) nova = { ...nova, moinhos: { ...cena.moinhos, lugares: cena.moinhos.lugares.map((m) => (dela.moinhos.has(m[0]) ? levarMoinho(m) : m)) } }
   const comPontes = comAsObras(nova, cena)
   const { cena: fim, sairam } = abrirLigacoes(comPontes.cena, new Set(porId.keys()))
   const mexida: IlhaMexida = { ...aneis, terras: anotadas, eram: [ilha.p, ...ilha.lagoas.map((k) => pares(mar.ilhas[k]))], pedras: [], anda: passo, ruas: [...dela.inteiras], ligam, saem: [], marcos: [], em: leva(em), nota: `${passo.giro === 0 ? 'A ilha mudou de lugar' : 'A ilha girou'} com tudo o que há nela.${sairam === 0 ? '' : ` ${dizerCasas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}` }
@@ -491,7 +499,7 @@ function apagarIlha(cena: CenaDaCidade, { em, marcos }: ApagarIlha & Pick<OQueOM
   })
   const soltas = terras.todas.filter((t) => t.ehIlha).length > 2 ? [...vizinhas].filter((t) => !ligadas(t)).length : 0
   const nota = `Ilha apagada.${soltas === 0 ? '' : soltas === 1 ? ' Uma ilha ficou sem ligação: puxe uma rua até ela.' : ` ${soltas} ilhas ficaram sem ligação: puxe uma rua até elas.`}`
-  return { ...semMudar(r.cena, ...caminhosNaAgua(cena, r.cena)), obras: r.obras, ruasQueSaem: [...dela.inteiras, ...acabam], sairam: dela.casas.size, ilha: { ...aneis, terras: anotadas, eram: margensDe(daVez), pedras: [], ruas: [], ligam, saem: marcos.filter((m) => terras.donoDe(m.x, m.y, 3) === ilha), marcos: [], nota } }
+  return { ...semMudar(r.cena, ...caminhosNaAgua(cena, r.cena)), obras: r.obras, ruasQueSaem: [...dela.inteiras, ...acabam], sairam: dela.casas.size, ilha: { ...aneis, terras: anotadas, eram: margensDe(daVez), sumiu: true, pedras: [], ruas: [], ligam, saem: marcos.filter((m) => terras.donoDe(m.x, m.y, 3) === ilha), marcos: [], nota } }
 }
 
 export function fazerGestoNaIlha(cena: CenaDaCidade, gesto: GestoNaIlha): ResultadoDoGesto {

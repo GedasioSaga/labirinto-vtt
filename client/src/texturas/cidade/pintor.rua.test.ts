@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { MATERIAIS_DO_CHAO, comTerreno } from '../../lib/terrenoDoChao'
-import { cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
+import { caixasMudadas, cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
 import { pecaDaRua } from '../../regras/cidade/ruas'
 import type { FloorPiece } from '../../types/map'
 import { texturaDoCatalogo } from '../catalogo'
 import { pixelsDoLadrilho } from '../ladrilhos'
-import { criarPintor } from './pintor'
+import { criarPintor, type CenaDoPintor } from './pintor'
 
 /** A RUA DA CIDADE IGUAL À DO PROTÓTIPO (P45): a cor medida nele, o cruzamento sem emenda e a amostra que diz a verdade. */
 const G = 64
@@ -65,6 +65,22 @@ describe('a rua do pintor da cidade', () => {
     expect([media(ateABorda, S, fora, 40)[3], Math.round(media(ateABorda, S, naBorda, 40)[3])]).toEqual([0, 255])
     expect(luz(media(ateABorda, S, naBorda, 40)) / luz(media(ateABorda, S, noMeio, 40))).toBeGreaterThan(0.93)
     expect(Math.round(media(pintar([rua('a', [[0, 3], [14, 3]], 3)], 5), S, fora, 40)[3])).toBe(255)
+  })
+
+  it('a terra em volta das casas não cobre o chão que o mestre pôs à mão', () => {
+    const semEle: CenaDoPintor = { casas: [[-2, 3, 0, 0, 0, 0]], quintal: [], ruas: [] }
+    const posto: FloorPiece = { id: 'chao-a', op: 'add', modifiers: {}, material: 'areia', shape: { kind: 'rect', cx: 3 * G, cy: 3 * G, w: 4 * G, h: 4 * G } }
+    const comEle: CenaDoPintor = { ...semEle, chaoDaMao: { grade: G, pecas: [posto] } }
+    const terra = (cena: CenaDoPintor, onde: readonly number[]): number => {
+      pintor.trocarCena(cena)
+      return media(pintor.pintarAzulejo('quintal', 0, 0, 0) ?? new Uint8Array(S * S * 4), S, onde, 40)[3]
+    }
+    const [dentro, fora] = [[2.5, 2.5, 3.5, 3.5], [0.3, 2.5, 0.8, 3.5]]
+    expect(terra(semEle, dentro)).toBeGreaterThan(60)
+    expect(terra(comEle, dentro)).toBe(0)
+    expect(terra(comEle, fora)).toBe(terra(semEle, fora))
+    // Só o lugar dele se pinta de novo.
+    expect([caixasMudadas(semEle, comEle).quintal, caixasMudadas(comEle, comEle).quintal]).toEqual([[[1, 1, 5, 5]], []])
   })
 
   it('a amostra do painel do Caminho é a cor que o chão tem no mapa', () => {

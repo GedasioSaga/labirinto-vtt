@@ -16,12 +16,14 @@ import type { Caixa } from './contas'
 import { fazerGesto, type GestoDaCidade, type GestoPedido } from './gestos'
 import { escolhasDosMoinhosDaqui } from './gestosDosMoinhos'
 import { MARCAS, MARCA_ABERTA, N, PORTAO, TORRE } from './modelos'
+import { temMoinhoDaMao } from './moinho'
 import { mesmasMuralhas } from './muralha'
 import type { IlhaMexida } from './mar/ilhas/mexida'
 import { comAIlha, comAsAssinaturas, medidaDoMar, prendeOGiro } from './mar/ilhas/noMapa'
 import { ehOCanal, marComTerra, obstaculosDoCampo, obstaculosDoMapa } from './obstaculos'
 import { comAsMuralhas, comAsPortas, type PortasDoGesto } from './portoes'
 import { ESCOLHAS_DA_CIDADE } from './pronta/escolhas'
+import { semMarcaNaPecaNova } from './pecasDaPraca'
 import { aindaEComoNasceu, marcaDaCidade } from './pronta/lugar'
 import { enfeitesDoImperio } from './imperio/escolhas'
 import { mesmasObras } from './imperio/pilhasDaCidade'
@@ -132,7 +134,7 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   // A praça e a plantação que ele desenhou seguram casa, horta e copa das outras ferramentas.
   const comAsAreas = (b: Barrado): Barrado => (daMao === undefined || daMao.areas.length === 0 ? b : { ...b, areas: [...b.areas, ...daMao.areas.map(({ p }) => ({ p }))] })
   return {
-    ...(daMao === undefined ? {} : { doConstrutor: daMao }),
+    ...(daMao === undefined ? {} : { doConstrutor: daMao }), ...(cidade?.tirado === undefined ? {} : { tirado: cidade.tirado }),
     ...(limpas.length === 0 ? {} : { limpas }),
     ...(mar === undefined ? {} : { mar: marDaCena(mar, map, grade) }),
     ...aparenciaDe({ estilo: cidade?.estilo, moinhos: cidade?.moinhos }), ...(cidade?.terreno === undefined ? {} : { emVolta: cidade.terreno }), ...(cidade?.pronta === undefined ? {} : { sementeDaCidade: cidade.pronta.semente }), ...capitalDe(cidade),
@@ -194,8 +196,8 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
     ...contarAMuralha(cena, r.muralha), ...(portas === undefined ? {} : { portas }), igual: cena === antes && portas === undefined,
   }
   const { bairros, casas, muralhas = [] } = cena
-  // A ilha com anotação segura a cidade: a única ilha, virada em mata, ainda é dela.
-  if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (cena.monumentos ?? []).length === 0 && (comum.ilha?.terras ?? cena.mar?.enfeites?.terras ?? []).length === 0) return { ...comum, cidade: null, patios: 0 }
+  // A ilha com anotação segura a cidade: a única ilha, virada em mata, ainda é dela. O moinho que o mestre pôs num campo vazio, também.
+  if (!temMoinhoDaMao(cena) && bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (cena.monumentos ?? []).length === 0 && (comum.ilha?.terras ?? cena.mar?.enfeites?.terras ?? []).length === 0) return { ...comum, cidade: null, patios: 0 }
   const quintal = quintalDaCidade(cena, mexida === undefined ? undefined : zonaDoQuintal(mexida))
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
   const ligouOCampo = (gesto.tipo === 'escolhas' && gesto.muda.campo === true) || (gesto.tipo === 'contornar' && gesto.escolhas.campo === true)
@@ -279,6 +281,7 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   const abertas = casasAbertas(map)
   const antiga = map.cidade?.pronta
   const { mar, luzes, ruasAcesas, corDaHora, construtor } = map.cidade ?? {}
+  const tirado = semMarcaNaPecaNova(map.cidade?.tirado, map.cidade?.bairros ?? [], resposta.cidade.bairros, resposta.cidade.estilo)
   const nova = resposta.ilha === undefined ? resposta.cidade : { ...resposta.cidade, bairros: comAsAssinaturas(resposta.cidade.bairros, doMapa.floor, floor) }
   const comLuzes = luzes === undefined && ruasAcesas === undefined && corDaHora === undefined ? nova : { ...nova, ...(luzes === undefined ? {} : { luzes }), ...(ruasAcesas === undefined ? {} : { ruasAcesas }), ...(corDaHora === undefined ? {} : { corDaHora }) }
   // Trocar a cara da cidade do botão não a faz do mestre: a próxima ainda pode tomar o lugar dela, e repetir esta traz a cara de agora.
@@ -286,7 +289,7 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   const pronta = resposta.soAparencia === true && antiga !== undefined ? { ...antiga, escolhas: comAAparencia(antiga.escolhas, comLuzes) } : antiga
   const depois = comAsPortasDeAntes(comAsPortasDasObras({
     ...map, floor, walls,
-    cidade: { ...comLuzes, ...(pronta === undefined ? {} : { pronta }), ...(mar === undefined ? {} : { mar }), ...(construtor === undefined ? {} : { construtor }), ...(chaoDeAntes.length === 0 ? {} : { chaoDeAntes }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(obras === undefined ? {} : { obras: mesmasObras(map.cidade?.obras ?? [], obras) }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
+    cidade: { ...comLuzes, ...(pronta === undefined ? {} : { pronta }), ...(mar === undefined ? {} : { mar }), ...(construtor === undefined ? {} : { construtor }), ...(tirado === undefined ? {} : { tirado }), ...(chaoDeAntes.length === 0 ? {} : { chaoDeAntes }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(obras === undefined ? {} : { obras: mesmasObras(map.cidade?.obras ?? [], obras) }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
   }, doMapa.cidade?.obras), doMapa)
   return mesma && depois.cidade !== undefined && pronta !== undefined ? { ...depois, cidade: { ...depois.cidade, pronta: { ...pronta, marca: marcaDaCidade(depois) } } } : depois
 }
