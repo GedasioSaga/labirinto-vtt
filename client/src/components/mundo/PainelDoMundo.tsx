@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ESTILOS } from '../../mundo/pintor/estilos'
 import { MODOS } from '../../regras/mundo/caminhos'
 import { AO_TROCAR, ESCOLHAS, type EscolhaDoMundo, GAVETAS, LIGAS, LISTA_DE_ESTILOS, PRONTOS, escolhasDe, escolhasDoPronto, ligasDe } from '../../regras/mundo/escolhas'
 import { FAIXA_MAXIMA, SEMENTE_MAXIMA } from '../../regras/mundo/leitura'
+import { temCoisaDele } from '../../regras/mundo/levarParaOutro'
 import { abrir, guardar } from '../../regras/mundo/receita'
 import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, emKm, kmPorDia } from '../../regras/mundo/viagem'
 import { useMapStore } from '../../stores/mapStore'
 import { outroMundo, sortearSemente } from '../../stores/mundo/mundoNovo'
+import { outroMundoGuardando } from '../../stores/mundo/outroGuardando'
 import { useTelaDoMundo } from '../../stores/mundo/telaDoMundo'
 import type { MundoDaCena } from '../../types/mapa/mundo'
 import { Regua } from '../cidade/Regua'
@@ -77,19 +79,46 @@ function Viagem({ cena, km }: { cena: MundoDaCena; km: number }) {
   )
 }
 
+interface Troca { cena: MundoDaCena; muda: Partial<MundoDaCena>; dizer: string }
+/** Antes de trocar um mundo em que ele mexeu. Nada muda até ele responder. */
+function PerguntaDaTroca({ troca: { muda, dizer }, aoFechar }: { troca: Troca; aoFechar: () => void }) {
+  const deixar = useRef<HTMLButtonElement>(null), [fazendo, setFazendo] = useState(false)
+  useEffect(() => deixar.current?.focus(), [])
+  const levar = async (): Promise<void> => {
+    setFazendo(true)
+    try {
+      if (await outroMundoGuardando(muda)) recado(`${dizer} O que você fez veio junto.`)
+      else recado('O mapa mudou no meio da troca, e nada foi trocado. Tente de novo.', true)
+    } catch {
+      recado('Não consegui trocar o mundo. Nada mudou.', true)
+    }
+    aoFechar()
+  }
+  return (
+    <div className="lb-mundo-pergunta" role="alertdialog" aria-labelledby="lb-mundo-pergunta-texto" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); aoFechar() } }}>
+      <p id="lb-mundo-pergunta-texto">Trocar este mundo? Você mexeu nele. Guardando, vêm junto o que você desenhou, os lugares em que mexeu com nome, nota e mapa, as estradas entre eles e os reinos que você batizou. A viagem do grupo recomeça nas duas trocas.</p>
+      <Botao largo disabled={fazendo} onClick={() => void levar()}>{fazendo ? 'Trocando...' : 'Trocar e guardar o que eu fiz'}</Botao>
+      <Botao largo disabled={fazendo} onClick={() => { mudar((c) => outroMundo(c, muda)); recado(dizer); aoFechar() }}>Trocar tudo</Botao>
+      <Botao ref={deixar} largo disabled={fazendo} onClick={aoFechar}>Deixar como está</Botao>
+    </div>
+  )
+}
+
 /** A página Cena de um mapa do mundo: sortear, estilo, três escolhas à vista e os prontos; o resto em gavetas. */
 export function PainelDoMundo({ aoBaixarImagem, aoTrazerGrupo }: { aoBaixarImagem: () => void; aoTrazerGrupo?: () => void }) {
   const cena = useMapStore((s) => s.map.mundo), nome = useMapStore((s) => s.map.name), km = useTelaDoMundo((s) => s.mundo?.km), verComo = useTelaDoMundo((s) => s.verComo), palco = useTelaDoMundo((s) => s.palco)
+  const [troca, setTroca] = useState<Troca | null>(null)
   if (!cena) return null
   const ligas = ligasDe(cena.ligas)
-  const novo = (m: Partial<MundoDaCena>): void => mudar((c) => outroMundo(c, m))
+  const novo = (muda: Partial<MundoDaCena>, dizer: string): void => { if (temCoisaDele(cena)) { setTroca({ cena, muda, dizer }); return } mudar((c) => outroMundo(c, muda)); recado(dizer) }
   return (
     <div className="lb-mundo-painel">
       <TituloDaPagina titulo="O mundo" sub={nome} />
       <div className="lb-mundo-linha">
-        <Botao variante="primario" onClick={() => { novo({ semente: sortearSemente() }); recado('Mundo novo com as mesmas escolhas. Ctrl+Z traz o anterior de volta.') }}><Icone nome="dado" />Sortear mundo</Botao>
-        <CampoQueConfirma nome="Semente" valor={String(cena.semente)} aoGravar={(v) => { const n = Number(v); if (Number.isInteger(n) && n >= 0 && n <= SEMENTE_MAXIMA) novo({ semente: n }); else recado('A semente é um número inteiro, como 20265.', true) }} />
+        <Botao variante="primario" onClick={() => novo({ semente: sortearSemente() }, 'Mundo novo com as mesmas escolhas. Ctrl+Z traz o anterior de volta.')}><Icone nome="dado" />Sortear mundo</Botao>
+        <CampoQueConfirma nome="Semente" valor={String(cena.semente)} aoGravar={(v) => { const n = Number(v); if (Number.isInteger(n) && n >= 0 && n <= SEMENTE_MAXIMA) novo({ semente: n }, `Mundo da semente ${n}. Ctrl+Z traz o anterior de volta.`); else recado('A semente é um número inteiro, como 20265.', true) }} />
       </div>
+      {troca && troca.cena === cena && <PerguntaDaTroca troca={troca} aoFechar={() => setTroca(null)} />}
       <div className="gr-campo">
         <span className="gr-campo__rot">Estilo do desenho</span>
         <div className="lb-mundo-quadros" role="group" aria-label="Estilo do desenho">
@@ -100,7 +129,7 @@ export function PainelDoMundo({ aoBaixarImagem, aoTrazerGrupo }: { aoBaixarImage
       <div className="gr-campo">
         <span className="gr-campo__rot">Começar de um pronto</span>
         <div className="lb-mundo-quadros lb-mundo-quadros--quatro" role="group" aria-label="Mundos prontos">
-          {PRONTOS.map((p) => <Quadro key={p.id} foto={FOTO_DO_PRONTO[p.id] ?? ''} nome={p.nome} dica={p.dica} ligado={cena.semente === p.semente} aoClicar={() => { novo({ semente: p.semente, estilo: p.estilo ?? 'ilustrado', escolhas: escolhasDoPronto(p) }); recado(`${p.nome}: ${p.dica.toLowerCase()}.`) }} />)}
+          {PRONTOS.map((p) => <Quadro key={p.id} foto={FOTO_DO_PRONTO[p.id] ?? ''} nome={p.nome} dica={p.dica} ligado={cena.semente === p.semente} aoClicar={() => novo({ semente: p.semente, estilo: p.estilo ?? 'ilustrado', escolhas: escolhasDoPronto(p) }, `${p.nome}: ${p.dica.toLowerCase()}.`)} />)}
         </div>
       </div>
       <Gaveta nome="Mais escolhas">

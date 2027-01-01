@@ -5,7 +5,8 @@
 import { erguer, mesmoChao, receitaDaCena } from '../../mundo/erguidos'
 import { fotosDosBrasoes } from '../../mundo/fotosDosBrasoes'
 import { FERRAMENTAS, type IdDaFerramenta } from '../../mundo/ferramentas'
-import { criarMao } from '../../mundo/mao'
+import { criarFormaNoMapa } from '../../mundo/formaEscolhida'
+import { criarMao, novoId } from '../../mundo/mao'
 import { abrirPintores, operarioDaConta } from '../../mundo/operarios'
 import { ESTILOS } from '../../mundo/pintor/estilos'
 import type { FotosDosReinos } from '../../mundo/pintor/pintor'
@@ -16,9 +17,11 @@ import { ALT, GROSSA, LARG, celula, comprimento } from '../../regras/mundo/base'
 import { MODOS } from '../../regras/mundo/caminhos'
 import { beiraDoConhecido, chaoDoGrupo, comecoDoGrupo, grupoParaEla } from '../../regras/mundo/conhecido'
 import { ligasDe } from '../../regras/mundo/escolhas'
+import { copiarLugar, tirarLugar } from '../../regras/mundo/lugarNaMao'
 import { TIPOS_DE_LUGAR } from '../../regras/mundo/lugares'
+import { type Forma, type Mudanca, apagar, copiar, formaDe, formaDoLugar, mexer, pegarEm, posicaoDoPego } from '../../regras/mundo/naMao'
 import { nivelPara } from '../../regras/mundo/rotulos'
-import type { Mundo } from '../../regras/mundo/tipos'
+import type { Lugar, Mundo } from '../../regras/mundo/tipos'
 import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, type PlanoDeViagem, andarNoMundo, emDias, emKm, kmPorDia, planoDe, recorteDoCaminho } from '../../regras/mundo/viagem'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -39,7 +42,7 @@ const PERTO: Readonly<Record<string, number | undefined>> = { '+': 1.3, '=': 1.3
 export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Beirada): { palco: PalcoDoMundo; tecla: (e: KeyboardEvent, solta: boolean) => boolean; fechar: () => void } {
   const tela = useTelaDoMundo, pintores = abrirPintores()
   const cenaAgora = (): MundoDaCena | undefined => useMapStore.getState().map.mundo
-  const mudar = (f: (c: MundoDaCena) => MundoDaCena): void => useMapStore.getState().mudarMundo(f)
+  const mudar = (f: (c: MundoDaCena) => MundoDaCena, juntar?: string): void => useMapStore.getState().mudarMundo(f, juntar)
   let fechado = false, correndo = false, denovo = false, relogio = 0
   /** O que já foi mandado aos pintores. */
   let enviado: { mundo: Mundo; cena: MundoDaCena; papel: boolean } | null = null, fotos: { de: MundoDaCena['brasoes']; prontas: FotosDosReinos } = { de: undefined, prontas: {} }
@@ -61,13 +64,13 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     aoVirar: () => { mao.soltarRastro(); tela.setState({ fazendo: false }) },
     aoMexer: () => { if (tela.getState().editando) tela.setState({ editando: null }) },
   })
-  const grupo = criarGrupoNoMapa(v.pedirQuadro)
+  const grupo = criarGrupoNoMapa(v.pedirQuadro), forma = criarFormaNoMapa({ vista: v, agora: formaEscolhida, temMarca: () => tela.getState().escolhido?.lugar !== undefined, gravar: mexerNoEscolhido })
   const mao = criarMao({
-    canvas, vista: v, recado, mundo: () => tela.getState().mundo, opcoes: () => tela.getState().opcoes, ligas: () => ligasDe(cenaAgora()?.ligas), soOlhar: () => tela.getState().verComo,
+    canvas, vista: v, forma, recado, mundo: () => tela.getState().mundo, opcoes: () => tela.getState().opcoes, ligas: () => ligasDe(cenaAgora()?.ligas), soOlhar: () => tela.getState().verComo,
     aoGesto: (g) => { if (g.tipo === 'lugar') abrirDepois = g.id; useMapStore.getState().gestoNoMundo(g) },
     aoRevelar: (c) => mudar((m) => ({ ...m, conhecido: [...(m.conhecido ?? []), c] })),
     aoPorPeca: (id, x, y) => mudar((m) => ({ ...m, pecas: { ...m.pecas, [id]: { x, y } } })),
-    aoEscolher: (q) => palco.escolher(q), aoEditar: (id) => void editar(id), aoMedir: (x, y) => void medir({ x, y }),
+    aoEscolher: (q) => palco.escolher(q), aoPegar: pegar, aoEditar: (id) => void editar(id), aoMedir: (x, y) => void medir({ x, y }),
   })
   v.camadas.unshift((g, { um }) => {
     const { escolhido, mundo, verComo } = tela.getState(), l = escolhido?.lugar === undefined || verComo ? undefined : mundo?.lugares.find((q) => q.id === escolhido.lugar), cena = cenaAgora()
@@ -77,6 +80,38 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     return false
   })
   v.camadas.push(grupo.camada)
+
+  /* ---- o que está na mão ---- */
+  let lida: { de: unknown; mundo: Mundo; gestos: unknown; forma: Forma | null } | null = null
+  const lugarEscolhido = (): Lugar | undefined => { const { escolhido, mundo } = tela.getState(); return escolhido?.lugar === undefined ? undefined : mundo?.lugares.find((l) => l.id === escolhido.lugar) }
+  /** A forma do que está escolhido. Muda de objeto só quando a escolha, o mundo ou o desenho mudam: o mapa a lê a cada quadro. */
+  function formaEscolhida(): Forma | null {
+    const { escolhido, mundo, verComo } = tela.getState(), gestos = cenaAgora()?.gestos
+    if (!escolhido || !mundo || verComo) return null
+    if (lida?.de !== escolhido || lida.mundo !== mundo || lida.gestos !== gestos) { const l = lugarEscolhido(); lida = { de: escolhido, mundo, gestos, forma: escolhido.feito ? formaDe(escolhido.feito, mundo, gestos ?? []) : l ? formaDoLugar(l) : null } }
+    return lida.forma
+  }
+  /** O clique de novo no mesmo lugar passa para o que está embaixo. */
+  function pegar(x: number, y: number): void {
+    const { mundo, escolhido } = tela.getState(), cena = cenaAgora()
+    if (!mundo || !cena) return
+    const lista = pegarEm(mundo, cena.gestos ?? [], ligasDe(cena.ligas), x, y, 1 / v.ver().z), i = escolhido?.feito ? posicaoDoPego(lista, escolhido.feito) : -1, feito = lista[(i + 1) % Math.max(1, lista.length)]
+    palco.escolher(feito ? { feito } : null)
+  }
+  function mexerNoEscolhido(m: Mudanca, juntar?: string): void {
+    const { mundo, escolhido } = tela.getState(), cena = cenaAgora(), l = lugarEscolhido(), era = formaEscolhida()
+    if (l && m.tipo === 'andou') { mao.largarLugar(l, l.x + m.dx, l.y + m.dy); return }
+    const r = mundo && cena && escolhido?.feito ? mexer(cena, mundo, escolhido.feito, m, novoId) : null
+    if (!r || !era) return
+    if (r.erro !== undefined) { recado(r.erro, true); return }
+    // A escolha vai antes: o que era do sorteio virou traço dele, e a cena nova já não tem o de antes.
+    tela.setState({ escolhido: r.pego && { feito: r.pego } })
+    mudar(() => r.cena, juntar)
+    // O traço já mudou na cena. A estrada e a fronteira só mudam com o mundo refeito.
+    if (r.pego?.qual === 'estrada' || r.pego?.qual === 'divisa') forma.prometer(era, m)
+  }
+  /** O que foi desfeito, apagado ou ficou noutro mundo sai da mão. */
+  function conferirAMao(): void { const { escolhido } = tela.getState(); if (escolhido?.feito && !formaEscolhida()) palco.escolher(null) }
 
   /* ---- a cena e o mapa ---- */
   async function sincronizar(): Promise<void> {
@@ -92,7 +127,7 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     await pintores.carregando
     const mundo = await erguer(cena)
     if (fechado) return
-    if (tela.getState().mundo !== mundo) tela.setState({ mundo })
+    if (tela.getState().mundo !== mundo) { tela.setState({ mundo }); forma.cumprir(); conferirAMao() }
     vestirGrupo()
     if (tela.getState().verComo) await pintarADela(cena)
     else await pintarADele(cena, mundo)
@@ -206,6 +241,28 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
       if (!q && !tela.getState().escolhido) return
       tela.setState({ escolhido: q }); useLivroDoMestreStore.getState().abrirPagina(q ? 'ficha' : 'cena'); v.pedirQuadro()
     },
+    mexerNoEscolhido, ensaiar: forma.ensaiar, seguir: forma.seguir, onde: (e) => v.paraMundo(e.clientX, e.clientY),
+    copiarEscolhido: () => {
+      const { mundo, escolhido } = tela.getState(), cena = cenaAgora(), l = lugarEscolhido()
+      if (!mundo || !cena) return
+      if (l) {
+        const id = novoId('lugar'), nova = copiarLugar(cena, mundo, l, id)
+        if (!nova) { recado(`Não há terra livre ao lado de ${l.nome}.`, true); return }
+        abrirDepois = id; mudar(() => nova)
+        return
+      }
+      const r = escolhido?.feito ? copiar(cena, mundo, escolhido.feito, novoId) : null
+      if (!r) return
+      if (r.erro !== undefined) { recado(r.erro, true); return }
+      tela.setState({ escolhido: r.pego && { feito: r.pego } }); mudar(() => r.cena)
+    },
+    apagarEscolhido: () => {
+      const { mundo, escolhido } = tela.getState(), cena = cenaAgora(), l = lugarEscolhido()
+      if (!mundo || !cena) return
+      const nova = l ? tirarLugar(cena, mundo, l) : escolhido?.feito ? apagar(cena, mundo, escolhido.feito) : null, nome = l?.nome ?? formaEscolhida()?.nome ?? ''
+      if (!nova) return
+      palco.escolher(null); mudar(() => nova); recado(`${nome}: saiu do mapa. Ctrl+Z traz de volta.`)
+    },
     perguntar: (texto, responder) => { recado(texto); mao.perguntar((x, y) => { const { mundo } = tela.getState(); tela.setState({ recado: null }); responder({ x, y }, mundo?.reinos.de[celula(GROSSA, x, y)] ?? -1) }) },
     planejar, andar, desistirDaViagem: largarViagem,
     trocarModo: (m) => {
@@ -255,6 +312,7 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
   const parar = useMapStore.subscribe((agora, antes) => {
     const cena = agora.map.mundo, velha = antes.map.mundo
     if (cena === velha || !cena) return
+    forma.cumprir(); conferirAMao()
     if (velha && velha.semente !== cena.semente) { largarViagem(); palco.escolher(null); v.folhaInteira() }
     // Desfazer no meio do passo: vale o que está gravado, e o grupo volta na hora.
     const { passeio, plano } = tela.getState(), ultimo = cena.conhecido?.at(-1), daViagem = passeio !== null && ultimo?.tipo === 'andou' && ultimo.pts === passeio.pts
@@ -272,14 +330,17 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     tecla: (e, solta) => {
       if (e.key === ' ') { if (e.target !== canvas && e.target !== document.body) return false; mao.comEspaco(!solta); return true }
       if (solta) return false
+      const { escolhido, verComo } = tela.getState(), naMao = !verComo && escolhido !== null && escolhido.reino === undefined
+      if (e.ctrlKey || e.metaKey) { if (naMao) palco.copiarEscolhido(); return true }
+      if (naMao && (e.key === 'Delete' || e.key === 'Backspace')) { palco.apagarEscolhido(); return true }
       const seta = SETAS[e.key], perto = PERTO[e.key]
       if (seta) { if (e.target !== canvas) return false; v.mover(...seta); return true }
       if (perto) { v.aproximar(perto); return true }
       if (e.key === '0') { v.folhaInteira(); return true }
-      if (tela.getState().verComo) { if (e.key === 'Escape') palco.verComo(false); return e.key === 'Escape' }
+      if (verComo) { if (e.key === 'Escape') palco.verComo(false); return e.key === 'Escape' }
       if (e.key === 'Escape') {
         if (mao.desistir()) { tela.setState({ recado: null }); return true }
-        const { plano, passeio, escolhido, ferramenta } = tela.getState()
+        const { plano, passeio, ferramenta } = tela.getState()
         if (plano && !passeio) largarViagem()
         else if (escolhido) palco.escolher(null)
         else if (ferramenta !== 'mao') palco.trocarFerramenta('mao')

@@ -116,7 +116,7 @@ export function fazerTerreno(semente: number, e: EscolhasDoMundo, gestos: readon
   })
   const forca = e.montanhas
   const serras: Serra[] = placas.flatMap((p, i) => p.serras.filter((_, j) => j === 0 || forca > (j === 1 ? 0.25 : 0.45)).map((r, j) => ({
-    pts: torcer(r.pts, ruido, 78 * Math.min(1, p.R / 420), i * 3 + j), largura: r.largura * (0.72 + forca * 0.6) * entre(p.R / 480, 0.55, 1), altura: r.altura * (0.6 + forca * 0.5), propria: true,
+    id: `serra-da-placa-${i}-${p.serras.indexOf(r)}`, pts: torcer(r.pts, ruido, 78 * Math.min(1, p.R / 420), i * 3 + j), largura: r.largura * (0.72 + forca * 0.6) * entre(p.R / 480, 0.55, 1), altura: r.altura * (0.6 + forca * 0.5), propria: true,
   })))
 
   // 1. A nota de cada ponto: perto dos lobos é terra, longe é mar. As coordenadas são torcidas antes, e o ruído recorta. A forma
@@ -214,7 +214,7 @@ export function fazerTerreno(semente: number, e: EscolhasDoMundo, gestos: readon
   limparMiudezas(nota, e)
 
   // 6. A mão do mestre, na ordem em que ele desenhou. O ruído é o do lugar: a costa nova sai com o mesmo recorte da antiga.
-  const erguidas: Serra[] = []
+  const erguidas: Serra[] = [], tiradas = new Set<string>()
   for (const g of gestos) {
     if (g.tipo === 'terra' || g.tipo === 'mar') {
       const sinal = g.tipo === 'terra' ? 1 : -1
@@ -229,11 +229,13 @@ export function fazerTerreno(semente: number, e: EscolhasDoMundo, gestos: readon
         const t = 1 - d / g.raio + ruidoB.fbm(px / 40, py / 40, 5, 0.58) * 0.8
         if (t > 0) nota[i] = Math.max(nota[i], t * 0.5)
       })
-    } else if (g.tipo === 'serra') erguidas.push({ pts: new Float32Array(g.pts), largura: g.largura, altura: g.altura, propria: false })
+    } else if (g.tipo === 'serra') erguidas.push({ id: g.id, dele: g.id, pts: new Float32Array(g.pts), largura: g.largura, altura: g.altura, propria: false })
+    else if (g.tipo === 'tirar') tiradas.add(g.id)
     else if (g.tipo === 'aplainar') { for (const r of [...serras, ...erguidas]) (r.cortes ||= []).push(g) }
   }
   for (const r of erguidas) noTraco(r.pts, r.largura * 1.2, FINA, (i, d) => { nota[i] = Math.max(nota[i], (1 - d / (r.largura * 1.2)) * 0.34 + ruidoB.n((i % w) / 14, i / w / 14) * 0.08) })
-  return { nota, serras: [...serras, ...erguidas], lugares, ruido, ruidoB }
+  // A que ele tirou fica sem altura, no lugar dela na lista: o nível do mar já contou com ela, e a costa não se mexe.
+  return { nota, serras: [...serras.map((r) => (tiradas.has(r.id) ? { ...r, altura: 0 } : r)), ...erguidas], lugares, ruido, ruidoB }
 }
 
 /** Cada pedaço ligado de água ou de terra da malha fina: a área e se encosta na borda da folha. */

@@ -2,7 +2,7 @@
  * OS CAMINHOS: estrada que contorna a serra e aproveita a que já existe, e rota de navio que se afasta das pedras. A mesma
  * busca serve ao grupo que viaja e à régua que mede dias.
  */
-import type { EscolhasDoMundo, ModoDeViagem, PontoDoMundo } from '../../types/mapa/mundo'
+import type { EscolhasDoMundo, GestoDoMundo, ModoDeViagem, PontoDoMundo } from '../../types/mapa/mundo'
 import type { Caminhos, Chao, Estrada, Lugar, Rota, Trajeto } from './tipos'
 import { Fila, GROSSA, celula, comprimento, cortarCantos, criarRuido } from './base'
 
@@ -88,15 +88,34 @@ const custoDeTerra = (m: Chao, estrada: Uint8Array): Custo => (k: number) => {
   return estrada[k] ? Math.max(0.4, base * 0.3) : base
 }
 
-export function fazerCaminhos(e: EscolhasDoMundo, m: Chao, lugares: readonly Lugar[], km: number): Caminhos {
+type EstradaDele = Extract<GestoDoMundo, { tipo: 'estrada' }>
+/** O par de lugares, em qualquer ordem. */
+export const parDaEstrada = (a: string, b: string): string => [a, b].sort().join(' ')
+/** Até onde se procura chão firme em volta do ponto que ele puxou, em células. */
+const FIRME_PERTO = 9
+/** O caminho que passa pelos pontos dele. Um trecho sem passagem e ele volta a ser o da conta: a estrada nunca some por um ponto ruim. */
+function passarPor(de: number, para: number, a: Lugar, dele: EstradaDele | undefined, custo: Custo): number[] | null {
+  const vias: number[] = [], pts = dele?.pts ?? []
+  for (let i = 0; i < pts.length; i += 2) { const k = perto(celula(GROSSA, pts[i], pts[i + 1]), custo, FIRME_PERTO); if (k >= 0) vias.push(k) }
+  if (dele && dele.a !== a.id) vias.reverse()
+  const c = [de]
+  for (const k of vias.length ? [...vias, para] : []) { const t = buscar(c[c.length - 1], k, custo, 0.4, 26000); if (!t) return buscar(de, para, custo, 0.4, 26000); c.push(...t.slice(1)) }
+  return vias.length ? c : buscar(de, para, custo, 0.4, 26000)
+}
+
+export function fazerCaminhos(e: EscolhasDoMundo, m: Chao, lugares: readonly Lugar[], km: number, gestos: readonly GestoDoMundo[] = []): Caminhos {
   const estrada = new Uint8Array(m.terra.length), estradas: Estrada[] = [], rotas: Rota[] = [], trajetos: Trajeto[] = []
   if (e.estradas) {
-    const custo = custoDeTerra(m, estrada)
+    const custo = custoDeTerra(m, estrada), dele = new Map<string, EstradaDele>()
+    for (const g of gestos) if (g.tipo === 'estrada') dele.set(parDaEstrada(g.a, g.b), g)
     const grandes = lugares.filter((l) => ['capital', 'cidade', 'porto', 'fortaleza'].includes(l.tipo)), pequenos = lugares.filter((l) => ['vila', 'mina', 'templo'].includes(l.tipo))
     const abrir = (a: Lugar, b: Lugar, tipo: Estrada['tipo']) => {
+      const minha = dele.get(parDaEstrada(a.id, b.id))
+      // A que ele tirou conta como feita: se não contasse, outra nasceria ao lado para ligar os mesmos dois.
+      if (minha?.fora) return true
       const de = perto(daCelula(a), custo), para = perto(daCelula(b), custo)
       if (de < 0 || para < 0) return false
-      const c = buscar(de, para, custo, 0.4, 26000)
+      const c = passarPor(de, para, a, minha, custo)
       if (!c) return false
       // O trecho que já era estrada não é desenhado de novo: a nova começa onde se separa da velha.
       let trecho: number[] = []
@@ -127,6 +146,9 @@ export function fazerCaminhos(e: EscolhasDoMundo, m: Chao, lugares: readonly Lug
       const alvo = lugares.filter((l) => l !== p && (ligados.has(l.id) || l.tipo === 'vila')).map((l): [number, Lugar] => [Math.hypot(l.x - p.x, l.y - p.y), l]).sort((a, b) => a[0] - b[0]).slice(0, 2).find(([d, l]) => d < 170 && m.ilha[daCelula(l)] === m.ilha[daCelula(p)])
       if (alvo && abrir(p, alvo[1], 'trilha')) ligados.add(p.id)
     }
+    // As que ele abriu e a conta não faria.
+    const feitas = new Set(trajetos.map((t) => parDaEstrada(t.a, t.b)))
+    for (const [par, g] of dele) { const a = lugares.find((l) => l.id === g.a), b = lugares.find((l) => l.id === g.b); if (a && b && !g.fora && !feitas.has(par)) abrir(a, b, 'real') }
   }
   if (e.rotas) {
     const custo = custoDeMar(m), portos = lugares.filter((l) => l.tipo === 'porto' || (l.tipo === 'capital' && l.costa)), feitos = new Set<string>()
