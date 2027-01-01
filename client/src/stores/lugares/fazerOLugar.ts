@@ -90,7 +90,8 @@ function sombraDoLugar(escolhas: EscolhasDoLugar): Pick<LugarNaMao, 'lados' | 'p
   const planta = plantaDoLugar(escolhas)
   return { lados: ladosDoLugar(planta, entrada), porta: { lado: entrada, nome: 'entrada' }, desniveis: [0, ...(planta.andares ?? []).map((a) => a.desnivel)], ...(tipo === 'praia' ? { praia: tamanho } : {}) }
 }
-const virada = (entrada: EntradaDoLugar): EntradaDoLugar => ENTRADAS_DO_LUGAR[(entrada + 1) % ENTRADAS_DO_LUGAR.length]
+/** A porta um quarto de volta adiante, no sentido do relógio. */
+export const virada = (entrada: EntradaDoLugar): EntradaDoLugar => ENTRADAS_DO_LUGAR[(entrada + 1) % ENTRADAS_DO_LUGAR.length]
 
 /** O lugar das escolhas da tela vai para a mão: a sombra anda com o mouse, e o clique o põe. */
 export function pegarOLugar(): void {
