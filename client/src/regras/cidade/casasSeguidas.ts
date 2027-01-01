@@ -8,7 +8,7 @@ import type { MapData, RegionPoint } from '../../types/map'
 import type { CasaAberta, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
 import { casaMostrada, semAsCasasAbertas } from './abertas'
 import { comprimento, curto, milesimo } from './contas'
-import { BAIRRO, GIRO, MODELO, MODELOS, X, Y } from './modelos'
+import { BAIRRO, GIRO, MODELO, medidaDoModelo, X, Y } from './modelos'
 
 /** Quanto o lado pode fugir da medida do modelo, em casas da grade, e ainda ser o mesmo retângulo. */
 const FOLGA_DA_MEDIDA = 0.05
@@ -17,7 +17,7 @@ const FOLGA_DA_MEDIDA = 0.05
 export function telhadoDaSala(c: CasaLeve, pontos: readonly RegionPoint[], grade: number): CasaLeve | null {
   if (pontos.length !== 4) return null
   const [a, b, d, e] = pontos
-  const [frente, fundo] = MODELOS[c[MODELO]]
+  const [frente, fundo] = medidaDoModelo(c[MODELO])
   const mede = (p: RegionPoint, q: RegionPoint, casas: number): boolean => Math.abs(comprimento(q.x - p.x, q.y - p.y) / grade - casas) <= FOLGA_DA_MEDIDA
   const espelhada = (b.x - a.x) * (e.y - a.y) - (b.y - a.y) * (e.x - a.x) <= 0
   if (espelhada || !mede(a, b, frente) || !mede(b, d, fundo) || !mede(d, e, frente) || !mede(e, a, fundo) || !mede(a, d, comprimento(frente, fundo))) return null
@@ -27,7 +27,7 @@ export function telhadoDaSala(c: CasaLeve, pontos: readonly RegionPoint[], grade
 }
 
 export const loteDaCasa = (casa: CasaLeve): LoteVazio => {
-  const [frente, fundo] = MODELOS[casa[MODELO]]
+  const [frente, fundo] = medidaDoModelo(casa[MODELO])
   return [casa[X], casa[Y], casa[GIRO], frente, fundo]
 }
 

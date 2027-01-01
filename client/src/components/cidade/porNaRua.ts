@@ -1,6 +1,6 @@
 /** "PÔR NA RUA" (P32): o morador da casa vira ficha diante da porta, com o nome só para o mestre, e a cidade passa a lembrar dele. */
 import { corDaRoupa } from '../../pixi/gente/desenhoDoBoneco'
-import { GIRO, MODELO, MODELOS, X, Y } from '../../regras/cidade/modelos'
+import { GIRO, MODELO, medidaDoModelo, X, Y } from '../../regras/cidade/modelos'
 import { censoDaPessoa, fichaDaPessoa } from '../../regras/cidade/quemMora'
 import { consultar, type PessoaDoCenso } from '../../regras/populacao/censo'
 import { valoresDaZona } from '../../regras/populacao/zonas'
@@ -20,7 +20,7 @@ const PASSO_ATE_A_RUA = 0.75
 function dianteDaPorta(casa: CasaLeve): { x: number; y: number } {
   const { cidade, grid } = useMapStore.getState().map
   const grade = cidade?.grade ?? grid
-  const longe = (MODELOS[casa[MODELO]][1] / 2) * grade + PASSO_ATE_A_RUA * grid
+  const longe = (medidaDoModelo(casa[MODELO])[1] / 2) * grade + PASSO_ATE_A_RUA * grid
   return { x: casa[X] * grade - Math.sin(casa[GIRO]) * longe, y: casa[Y] * grade + Math.cos(casa[GIRO]) * longe }
 }
 

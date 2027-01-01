@@ -8,7 +8,7 @@ import { continuarRuas, encherVazios, moverPontoDoBairro, mudarBairro, porBairro
 import { caminhoAteARua } from './caminho'
 import { apagarCasa, colar, copiar, encaixe, girarCasa, moverCasa, moverVarios, mudarCasa, outraMedida, porPredio, trancarCasa } from './casas'
 import type { Cidade } from './cidade'
-import { mudarPessoa, pincelDeGente, quantosMoram } from './gente'
+import { moradores, mudarPessoa, pincelDeGente, quantosMoram, rotina } from './gente'
 import { circulo, retanguloNoContorno } from './indice'
 import { apagarTudo, colarTudo, copiarTudo, girarTudo, moverTudo } from './levar'
 import { cantosDaCasa, temForma, type ZonaComForma } from './lugares'
@@ -45,7 +45,7 @@ export interface GestoDoRobo {
   readonly voltou: boolean
 }
 type Resultado = { readonly ok: boolean } | null
-type Gesto = readonly [nome: string, faz: () => Resultado, apagou?: () => readonly number[]]
+type Gesto = readonly [nome: string, faz: () => Resultado]
 
 export function robo(c: Cidade, semente: number): () => GestoDoRobo {
   const h = dados(semente)
@@ -193,7 +193,7 @@ export function robo(c: Cidade, semente: number): () => GestoDoRobo {
     }],
     ['praça', () => porArea(c, 'praca', { contorno: circulo(...lugar(), 5 + h() * 7, 12) })],
     ['plantar', () => plantar(c, um<GrupoDePlanta>(['arvore', 'moita', 'pedra']), mancha())],
-    ['tirar plantas', () => arrancar(c, mancha(), h() < 0.5 ? null : new Set(['arvore']))],
+    ['tirar plantas', () => arrancar(c, mancha(), h() < 0.5 ? null : new Set<GrupoDePlanta>(['arvore']))],
     ['copiar e colar', () => {
       const casa = umOuNada(todos('casas'))
       const rua = umOuNada(todos('ruas'))
@@ -231,6 +231,10 @@ function emOrdem(v: unknown, fora?: ReadonlySet<string>): unknown {
 /** Um número por tabela: a mesma cidade dá sempre os mesmos, e o que difere diz onde olhar. */
 export const marcaDaCidade = (c: Cidade): string =>
   TABELAS.map((tabela) => numeroDoTexto([...c.mesa.t[tabela].values()].sort((a, b) => a.id - b.id).map((r) => JSON.stringify(emOrdem(r, SO_LA[tabela]))).join('\n')).toString(36)).join('.')
+
+/** Quem mora em cada casa, no que trabalha e por onde anda a cada hora, num número só. */
+export const marcaDaGente = (c: Cidade): string =>
+  numeroDoTexto([...c.mesa.t.casas.values()].flatMap((casa) => moradores(c, casa).map((p) => JSON.stringify(emOrdem(p)) + JSON.stringify(rotina(c, casa, p)))).join('\n')).toString(36)
 
 /** Nada em cima de nada, e nada apontando para o que não existe. Lista vazia = a cidade está inteira. */
 export function conferir(c: Cidade): readonly string[] {

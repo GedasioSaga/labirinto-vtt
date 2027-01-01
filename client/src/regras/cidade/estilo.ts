@@ -9,7 +9,7 @@ import { isRecord } from '../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../faixa'
 import { entre, sorte } from './contas'
 import { ruido } from './mar/curvas'
-import { MODELO, MODELOS, X, Y, ehArmazem } from './modelos'
+import { MODELO, medidaDoModelo, X, Y, ehArmazem } from './modelos'
 
 export type Cor = readonly [r: number, g: number, b: number]
 type Opcao<T> = { readonly id: T; readonly nome: string }
@@ -127,7 +127,7 @@ const [COM_TERRACO, COM_FAIXA] = [FORMAS.length, FORMAS.length * 2]
 /** A tinta que se vê da casa branca: a forma, o terraço e a faixa, e nada das escolhas. É ela que vai no telhado que a jogadora conhece. */
 export function tintaBranca(estilo: EstiloBranco, casa: CasaLeve): number {
   const [x, y, modelo] = [casa[X], casa[Y], casa[MODELO]]
-  const [w, d] = MODELOS[modelo]
+  const [w, d] = medidaDoModelo(modelo)
   const quadrada = Math.abs(w - d) <= 2
   const h = sorteDaVeste(x, y, 0)
   const cupula = estilo.cupulas * (quadrada ? 0.34 : 0.1)

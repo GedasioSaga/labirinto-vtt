@@ -15,7 +15,7 @@ import { BufferImageSource, Container, Particle, ParticleContainer, Rectangle, S
 import type { Caixa as Vista } from '../../lib/texturas'
 import { caixasSeTocam, type Caixa } from '../../regras/cidade/contas'
 import { ESTILO_DE_FABRICA, ehTintaBranca, tintasEmNumeros, vesteDaTinta } from '../../regras/cidade/estilo'
-import { MODELOS, TORRE, telhaDaTinta } from '../../regras/cidade/modelos'
+import { medidaDoModelo, TORRE, telhaDaTinta } from '../../regras/cidade/modelos'
 import { abrirMaosDaCidade, type MaosDaCidade, type PedidoDeAzulejo } from '../../texturas/cidade/azulejosNoWorker'
 import type { AzulejoPintado } from '../../texturas/cidade/azulejos.worker'
 import { corDeLonge, type TintasDaCasa } from '../../texturas/cidade/branca/telhadoBranco'
@@ -137,7 +137,7 @@ function corDaCasa(tinta: number, x: number, y: number, tintas: TintasDaCasa): n
 /** O retângulo de uma casa, na cor e no giro dela. */
 function particulaDaCasa([x, y, rotation, modelo, , tinta]: CidadeParaDesenhar['casas'][number], tintas: TintasDaCasa): Particle {
   const { width, height } = Texture.WHITE
-  const [w, d] = MODELOS[modelo]
+  const [w, d] = medidaDoModelo(modelo)
   return new Particle({ texture: Texture.WHITE, x, y, anchorX: 0.5, anchorY: 0.5, rotation, scaleX: (w - RECUO_DA_SILHUETA * 2) / width, scaleY: (d - RECUO_DA_SILHUETA * 2) / height, tint: corDaCasa(tinta, x, y, tintas) })
 }
 

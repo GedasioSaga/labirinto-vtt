@@ -23,6 +23,19 @@ export const naPonte = (c: CasaLeve): boolean => (c[MARCAS] & MARCA_DA_PONTE) !=
 
 /** Frente x fundo de cada modelo, em casas inteiras (é o que a planta de cômodos pede), do menor ao maior: as comuns, os dois armazéns e as vilas dos nobres. */
 export const MODELOS: readonly (readonly [frente: number, fundo: number])[] = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], ...VILAS]
+/** Daqui em diante o número guarda a própria medida, em centésimos de casa: a casa que o mestre puxou pelo lado. A lista acima cresce sem encostar nele. */
+const MEDIDA_LIVRE = 1000
+const [CENTESIMOS, POR_LADO] = [100, 100_000]
+export function modeloDaMedida(frente: number, fundo: number): number {
+  const daLista = MODELOS.findIndex(([w, d]) => w === frente && d === fundo)
+  return daLista >= 0 ? daLista : MEDIDA_LIVRE + Math.round(frente * CENTESIMOS) * POR_LADO + Math.round(fundo * CENTESIMOS)
+}
+/** Frente x fundo da casa deste modelo. */
+export function medidaDoModelo(modelo: number): readonly [frente: number, fundo: number] {
+  if (modelo < MEDIDA_LIVRE) return MODELOS[modelo]
+  const v = modelo - MEDIDA_LIVRE
+  return [Math.floor(v / POR_LADO) / CENTESIMOS, (v % POR_LADO) / CENTESIMOS]
+}
 /** Os dois que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. */
 export const CASAS_COMUNS = 12
 /** Dali em diante são as vilas com pátio, que só o bairro dos nobres da capital sorteia. */
@@ -114,7 +127,7 @@ export const lugarDaVista = ({ c: [x, y, giro, modelo], m, o }: CasaVista): Luga
   (o !== undefined ? { x, y, giro, modelo, medida: [o[0][4], o[0][5]] } : m === undefined ? { x, y, giro, modelo } : lugarDaPeca([m[0], x, y, giro, m[1], m[2]]))
 
 export function cantosDoLugar({ x, y, giro, modelo, medida }: LugarDaCasa, folga = 0): Cantos {
-  const [w, d] = medida ?? MODELOS[modelo]
+  const [w, d] = medida ?? medidaDoModelo(modelo)
   return cantosDoRetangulo(x, y, giro, w, d, folga)
 }
 
