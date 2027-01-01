@@ -114,6 +114,8 @@ export interface AcoesDosObjetos {
   reparentAfterMoveLive: (before: MapData, regionIds?: string[], sources?: Record<string, string>) => void
   linkRegionWalls: (regionId: string) => void
   smoothRegion: (regionId: string) => void
+  /** O contorno da região (que não é Sala) mexido com o pincel: um passo só; cada pedaço a mais vira outra região igual. */
+  mudarFormaDaRegiao: (regionId: string, pedacos: Point[][]) => void
   regionFillColor: string
   setRegionFillColor: (color: string) => void
   /** Cor de piso da próxima Sala (Sala, Sala Circular, Polígono Regular); Região usa `regionFillColor`. */

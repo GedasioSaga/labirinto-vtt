@@ -16,6 +16,8 @@ import {
 import { TOOL_SHORTCUTS } from '../lib/keymap'
 import { isContinente } from '../lib/marcadorDeContinente'
 import { useMapStore } from '../stores/mapStore'
+import { useFormaNaMao } from '../stores/formaDasFerramentas'
+import { FORMAS } from './formaDoTraco/dicas'
 import { useSombraDoLugar } from '../stores/sombraDoLugarStore'
 import { placeHint, type HintPlacement } from './hintPlacement'
 import {
@@ -365,10 +367,14 @@ export function Toolbar({ activeTool, onSelectTool, lastDrawingTool, variantBind
     // barra volta a falar só da ferramenta ativa.
     if (variantChoice && !toolHasVariantAxis(activeTool, variantChoice.storeKey)) setVariantChoice(null)
   }
+  // Com uma das formas novas na mão ("Fazer com"), o balão ensina o gesto dela.
   // A Sala livre em "Criar: Parede" faz o mesmo traçado com outro fim (2 pontos,
   // linha aberta, sem sala): a dica acompanha o modo escolhido na setinha.
+  const formaNaMao = useFormaNaMao(activeTool)
   const toolHint =
-    activeTool === 'roomFree' && variantBindings.roomFreeKind.value === 'parede'
+    formaNaMao !== null
+      ? FORMAS[formaNaMao].dica
+      : activeTool === 'roomFree' && variantBindings.roomFreeKind.value === 'parede'
       ? ROOM_FREE_WALL_HINT
       : activeTool === 'penhasco' && !continente
         ? PENHASCO_HINT_FORA_DO_CONTINENTE

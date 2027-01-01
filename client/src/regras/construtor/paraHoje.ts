@@ -12,6 +12,7 @@ import { casasAbertas } from '../cidade/abertas'
 import { LARGURA_DO_BECO, PRIMEIRA_CHAVE_DE_BECO } from '../cidade/becos'
 import { zonaDoQuintal } from '../cidade/blocosDoGesto'
 import { caixaDosPontos, comprimento, numeroDoTexto, type Caixa, type Ponto } from '../cidade/contas'
+import { temMoinhoDaMao } from '../cidade/moinho'
 import { curva } from '../cidade/mar/curvas'
 import { comAsObras } from '../cidade/mar/travessias'
 import { BAIRRO, COR, MARCAS, MARCA_ABERTA, MODELO, N, ehVila, modeloDaMedida, PALETAS, PINTURA, temRoupaPropria } from '../cidade/modelos'
@@ -381,7 +382,7 @@ const TETO_DA_CHAVE = 9000
 function comOQueSaiDaConta(map: MapData, mexida: Caixa, abertas: readonly CasaLeve[]): MapData {
   const naAgua = comAsObras(cenaDoMapa(map))
   const { cena, portas } = comAsMuralhas(naAgua.cena)
-  const vazia = cena.bairros.length + cena.casas.length + (cena.muralhas ?? []).length + (cena.monumentos ?? []).length === 0 && (map.cidade?.construtor === undefined || !temSoDele(map.cidade.construtor))
+  const vazia = !temMoinhoDaMao(cena) && cena.bairros.length + cena.casas.length + (cena.muralhas ?? []).length + (cena.monumentos ?? []).length === 0 && (map.cidade?.construtor === undefined || !temSoDele(map.cidade.construtor))
   const abertasAinda = new Set(abertas.map((c) => c[N]))
   // A casa aberta que ele apagou sai da lista, e leva a sala dela.
   const semAsApagadas = { ...cena, casas: cena.casas.filter((c) => (c[MARCAS] & MARCA_ABERTA) === 0 || abertasAinda.has(c[N])) }

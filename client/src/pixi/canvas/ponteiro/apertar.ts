@@ -11,6 +11,7 @@ import { buildPin } from '../../../lib/mapFactory'
 import { ROOM_CIRCLE_SIDES } from '../../../lib/roomCircle'
 import { findDoorAt, findSelectableAt, findWallAt } from '../../../lib/selectionHitTest'
 import { selectionOfItem, selectionSingle } from '../../../lib/selectionModel'
+import { PONTOS_DO_POLIGONO } from '../../../regras/formaDoTraco/formaDoTraco'
 import { juntarFalaDaColocacao, pinoDaColocacao, terminarColocacao, useColocacaoDoPreludio } from '../../../stores/colocacaoDoPreludio'
 import { useMapStore } from '../../../stores/mapStore'
 import { porMovelNoPonto } from '../../../stores/mobiliaNoPonto'
@@ -25,6 +26,7 @@ import { botaoDireitoEhDaParede } from '../../wallGesture'
 import type { FederatedPointerEvent } from 'pixi.js'
 import { apertarNaSelecao } from './apertarNaSelecao'
 import type { ContextoDoPonteiro } from './contexto'
+import { FECHAMENTO_DOIS_TOQUES_JANELA_MS } from './folgas'
 import { comecarPincelDaZona } from './pincelDaZona'
 import { comecarPincelDoConjunto } from './pincelDoConjunto'
 
@@ -193,12 +195,19 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   // diferentes continuam sendo dois vértices, por mais rápidos que
   // sejam.
   if (event.button === 0 && ctx.eSegundoToqueNoMesmoPonto(event.global.x, event.global.y)) {
-    if (ctx.fecharTracadoPontoAPonto(activeTool)) {
+    // O primeiro dos dois pode já ter fechado a forma, no canto de partida: o segundo é o eco dele, e não o começo de outra.
+    if (ctx.fecharTracadoPontoAPonto(activeTool) || performance.now() - ctx.gesto.fechadoPorDoisToquesEmMs <= FECHAMENTO_DOIS_TOQUES_JANELA_MS) {
       ctx.gesto.ultimoToqueDoTracado = null
       ctx.gesto.fechadoPorDoisToquesEmMs = performance.now()
       ctx.updateCursor()
       return
     }
+  }
+
+  // FORMA NOVA NA MÃO, em qualquer ferramenta (`porForma.ts`): sem ela, cada uma segue no gesto de sempre, aqui embaixo.
+  if (event.button === 0 && ctx.porForma.comecar(activeTool, worldPoint, event)) {
+    ctx.gesto.mode = 'painting-forma'
+    return
   }
 
   if (activeTool === 'wall') {
@@ -698,6 +707,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     }
     const point = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
     if (floorShapeKind === 'corridor' || floorShapeKind === 'livre') {
+      const primeiro = ctx.gesto.corridorDraftPoints[0]
+      // A Forma livre fecha no clique do primeiro canto, como o Polígono de toda ferramenta. O corredor é aberto.
+      if (floorShapeKind === 'livre' && ctx.gesto.corridorDraftPoints.length >= PONTOS_DO_POLIGONO && Math.hypot(worldPoint.x - primeiro.x, worldPoint.y - primeiro.y) <= ctx.vertexMagnetTolerance()) {
+        ctx.fecharTracadoPontoAPonto(activeTool)
+        ctx.gesto.fechadoPorDoisToquesEmMs = performance.now()
+        return
+      }
       ctx.gesto.corridorDraftPoints = [...ctx.gesto.corridorDraftPoints, point]
       ctx.drawCorridorDraft(null)
       return

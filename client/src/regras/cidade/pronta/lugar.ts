@@ -12,6 +12,7 @@ import type { CidadeDoMapa, EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { aguaNoFormato, formatoDe } from '../formatos/qualFormato'
 import { casasAbertas, semAsCasasAbertas } from '../abertas'
 import { LARGURA_DO_CAMPO, temCampo } from '../campo'
+import { GRUPOS_DO_LUGAR } from '../doLugar/grupos'
 import { CHAOS_EM_VOLTA, type ChaoEmVolta } from '../emVolta/chaoEmVolta'
 import { tempestadeSoNoFerro } from '../emVolta/tempestade'
 import { caixaDosPontos, caixasSeTocam, entre, numeroDoTexto, type Caixa, type Ponto } from '../contas'
@@ -98,7 +99,8 @@ const resumos = new WeakMap<CidadeDoMapa, string>()
 function resumoDaCidade(cidade: CidadeDoMapa): string {
   const guardado = resumos.get(cidade)
   if (guardado !== undefined) return guardado
-  const { bairros, casas, muralhas = [], abertas = [], monumentos = [], aquedutos = [] } = cidade
+  const { bairros, casas, muralhas = [], abertas = [], monumentos = [], aquedutos = [], tirado, moinhos } = cidade
+  const daMao = moinhos?.lugares.filter((m) => m.length > 4) ?? []
   const novo = [
     resumo(bairros.flatMap(({ id, nome, contorno, semente, escolhas: e, paleta, vazios, ruasDele, praca, quemMora }) =>
       [id, nome, contorno, semente, e.aperto, e.torto, e.tamanho, e.becos, e.patio, e.campo === true, e.praca === true, paleta, vazios, ruasDele, praca?.x, praca?.y, praca?.raio, ...(praca?.pecas?.flatMap((p) => [p.peca, p.x, p.y]) ?? []), quemMora?.zona, quemMora?.porCasa])),
@@ -106,6 +108,9 @@ function resumoDaCidade(cidade: CidadeDoMapa): string {
     resumo(muralhas.flatMap((m) => [m.id, m.p, m.fechada, m.largura, m.cadaTorre, m.quina, m.portoes])),
     resumo(abertas.map((a) => a.sala)),
     ...(monumentos.length + aquedutos.length === 0 ? [] : [resumo([...monumentos.flatMap((m) => [m.id, m.tipo, m.x, m.y, m.giro, m.w, m.d, m.nome, m.nomeEscondido === true]), ...aquedutos.flatMap((a) => [a.id, a.p])])]),
+    // A planta que ele tirou e o moinho que ele virou: só quando há, e a marca das outras cidades é a de sempre.
+    ...(tirado === undefined ? [] : [resumo([tirado.emVolta, ...GRUPOS_DO_LUGAR.map((g) => (tirado[g] ?? []).map((b) => `${b.id}:${b.p}`).sort())])]),
+    ...(daMao.length === 0 ? [] : [resumo(daMao)]),
   ].join('.')
   resumos.set(cidade, novo)
   return novo

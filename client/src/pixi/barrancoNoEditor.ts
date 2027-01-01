@@ -43,6 +43,9 @@ import { pintarRampa, type EntradaDoBarranco } from './drawBarranco'
  * a lista inteira só muda ao soltar.
  */
 
+export const AVISO_DO_LIMITE = `Limite de ${NIVEL_MAXIMO} degraus acima do chão.`
+export const AVISO_DO_CHAO = 'Aqui já é o chão: não dá para descer mais.'
+
 const COR_DO_RISCO = 0xc69a66
 const ALFA_DO_RISCO = 0.6
 const COR_DA_RAMPA_SAI = 0xc0563a
@@ -184,8 +187,8 @@ export function criarGestoDoBarranco(dep: { rascunho: Graphics; aoMudarDesenho: 
       const ini = nivelNoPonto(antes, p, s.pisoAtivo)
       const descer = altKey || s.barrancoArea === 'descer'
       const alvo = descer ? ini - 1 : ini + 1
-      if (alvo > NIVEL_MAXIMO) dep.avisar(`Limite de ${NIVEL_MAXIMO} degraus acima do chão.`)
-      else if (alvo < 0) dep.avisar('Aqui já é o chão: não dá para descer mais.')
+      if (alvo > NIVEL_MAXIMO) dep.avisar(AVISO_DO_LIMITE)
+      else if (alvo < 0) dep.avisar(AVISO_DO_CHAO)
       const material = materialDoPainel()
       const rascunho = pincelarArea(antes, p, RAIO_DO_PINCEL_DA_AREA[s.barrancoPincel], ini, descer, s.barrancoAltura, s.pisoAtivo, material)
       gesto = { tipo: 'pintar', ini, descer, material, ultimo: p, antes, rascunho }

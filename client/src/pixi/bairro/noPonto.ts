@@ -1,4 +1,4 @@
-/** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: a casa, a muralha, a peça da praça, a rua ou, no vão entre elas, a ilha inteira; no continente, o bairro. */
+/** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: o moinho, a casa, a muralha, a peça da praça, a rua ou, no vão entre elas, a ilha inteira; no continente, o bairro. */
 import { camadaOcultaDoMestre } from '../../lib/camadas/trava'
 import { pisoDe } from '../../lib/pisos'
 import { casaAbertaNoPonto } from '../../regras/cidade/abertas'
@@ -7,6 +7,7 @@ import { comprimento, dentroDoContorno, distanciaDaLinha } from '../../regras/ci
 import { obraNoPonto } from '../../regras/cidade/imperio/obstaculos'
 import { pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import { N, PORTAO, TORRE, cantosDoLugar, casaNoPonto, lugarDaPeca } from '../../regras/cidade/modelos'
+import { moinhoNoLugar, type Moinho } from '../../regras/cidade/moinho'
 import { pecaNoPonto, quemFicaNaPraca, type PecaNoMapa } from '../../regras/cidade/pecasDaPraca'
 import { portoesDePe } from '../../regras/cidade/portoes'
 import { ruasDaTela } from '../../regras/cidade/ruas'
@@ -86,9 +87,17 @@ export function pecaDaPracaNoPonto(map: MapData, p: RegionPoint): PecaNoMapa | n
   return pecaNoPonto(map, p.x / map.cidade.grade, p.y / map.cidade.grade, quemFicaNaPraca(chaoLimpoDaFesta(map)))
 }
 
+/** O moinho neste ponto. Ele passa por cima da casa, da rua e do muro, e por isso ganha de todos. */
+export function moinhoNoPonto(map: MapData, p: RegionPoint): Moinho | null {
+  const { cidade } = map
+  return cidade === undefined || camadaOcultaDoMestre(map, 'telhados') !== null ? null : moinhoNoLugar(cidade, p.x / cidade.grade, p.y / cidade.grade)
+}
+
 export function noPonto(map: MapData, p: RegionPoint): EscolhidoNaCidade | null {
   const grade = gradeDaCidade(map)
   const [x, y] = [p.x / grade, p.y / grade]
+  const moinho = moinhoNoPonto(map, p)
+  if (moinho !== null) return { tipo: 'moinho', id: moinho.id }
   const casa = casaDaCidadeNoPonto(map, p)
   if (casa !== null) return { tipo: 'casa', n: casa[N] }
   // O monumento passa por cima da rua e do muro. O aqueduto não tem cartão.

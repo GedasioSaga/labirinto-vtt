@@ -16008,6 +16008,43 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </button>
 </div>
 </div>
+<div class="lb-field">
+<p class="lb-label lb-cidade-titulo">Fazer com<output>Polígono</output>
+</p>
+<div class="lb-forma-do-traco" role="radiogroup" aria-label="Fazer com">
+<button type="button" role="radio" aria-checked="true" tabindex="0" class="lb-forma-do-traco__opcao" aria-label="Polígono" title="Polígono">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="m12 3 9 6.8L17.6 20H6.4L3 9.8z">
+</path>
+</svg>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" class="lb-forma-do-traco__opcao" aria-label="Retângulo" title="Retângulo">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 6h16v12H4z">
+</path>
+</svg>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" class="lb-forma-do-traco__opcao" aria-label="Círculo" title="Círculo">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z">
+</path>
+</svg>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" class="lb-forma-do-traco__opcao" aria-label="À mão" title="À mão">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 15c0-5 4-9 8-8s2 5 6 5 3 6-2 7-12 2-12-4z">
+</path>
+</svg>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" class="lb-forma-do-traco__opcao" aria-label="Pincel" title="Pincel">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 17c0-3 4-3 4-6L16 3l5 5-8 8c-3 0-3 4-6 4-1.5 0-3-1-3-3zM13 6l5 5">
+</path>
+</svg>
+</button>
+</div>
+<p class="lb-field__hint">Cada clique põe um canto. Enter, dois cliques ou o primeiro canto fecham; Backspace tira o último.</p>
+</div>
 <section class="lb-section">
 <h2 class="lb-eyebrow">Região</h2>
 <div class="lb-section__row">
@@ -24366,6 +24403,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>À mão</span>
 <kbd class="gr-kbd" aria-hidden="true">Shift+3</kbd>
+</button>
+<button type="button" role="radio" data-valor="retangulo" class="gr-seg__op" aria-checked="false" tabindex="-1" title="Retângulo (Shift+4)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 19.5V4.5h15v15h-5.5">
+</path>
+<path d="M4.5 19.5h5.5">
+</path>
+</svg>
+<span>Retângulo</span>
+<kbd class="gr-kbd" aria-hidden="true">Shift+4</kbd>
+</button>
+<button type="button" role="radio" data-valor="circulo" class="gr-seg__op" aria-checked="false" tabindex="-1" title="Círculo (Shift+5)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<ellipse cx="12" cy="12" rx="9" ry="6">
+</ellipse>
+<path d="M12 12l6 3">
+</path>
+</svg>
+<span>Círculo</span>
+<kbd class="gr-kbd" aria-hidden="true">Shift+5</kbd>
+</button>
+<button type="button" role="radio" data-valor="poligono" class="gr-seg__op" aria-checked="false" tabindex="-1" title="Polígono (Shift+6)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M12 4.5L18.5 8.25L18.5 15.75L12 19.5L5.5 15.75L5.5 8.25Z">
+</path>
+</svg>
+<span>Polígono</span>
+<kbd class="gr-kbd" aria-hidden="true">Shift+6</kbd>
 </button>
 </div>
 </div>
@@ -35809,6 +35874,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">Lago, rio ou mar: com o relevo ligado, fica plana, sem virar morro, e não segura penhasco. A gente das ruas pintadas dá a volta nela.</p>
+</div>
+<div class="lb-field">
+<p class="lb-label lb-cidade-titulo">Mudar a forma</p>
+<div class="lb-cidade-opcoes" role="radiogroup" aria-label="Mudar a forma">
+<button type="button" role="radio" aria-checked="true" tabindex="0" class="lb-cidade-opcao">Não mexer</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" class="lb-cidade-opcao">Somar</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" class="lb-cidade-opcao">Tirar</button>
+</div>
 </div>
 <div class="lb-movimento">
 <label class="lb-switch">

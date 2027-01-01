@@ -101,8 +101,8 @@ function nosQuatroRumos<N extends string>(nome: N, montar: MontarMovel, casasW: 
 }
 
 /** As que o pintor desenha direto no azulejo (`branca/enfeitesBrancos.ts`, `terreno/pintorDoTerreno.ts`): não têm imagem guardada. */
-type NoAzulejo = 'sol0' | 'sol1' | 'farolete' | 'campanario' | 'moinho' | 'puas'
-const NO_AZULEJO: Readonly<Record<NoAzulejo, true>> = { sol0: true, sol1: true, farolete: true, campanario: true, moinho: true, puas: true }
+type NoAzulejo = 'sol0' | 'sol1' | 'farolete' | 'campanario' | 'moinho' | 'moinhoVirado' | 'moinhoParado' | 'puas'
+const NO_AZULEJO: Readonly<Record<NoAzulejo, true>> = { sol0: true, sol1: true, farolete: true, campanario: true, moinho: true, moinhoVirado: true, moinhoParado: true, puas: true }
 /** As do quintal, que vão no arquivo pelo número, e as torres da muralha, que não são quintal. */
 export type NomeDaPecaPintada = Exclude<NomeDaPecaDoQuintal, NoAzulejo> | 'torre' | 'torreao'
 export const temImagem = (nome: NomeDaPecaDoQuintal): nome is Exclude<NomeDaPecaDoQuintal, NoAzulejo> => !Object.hasOwn(NO_AZULEJO, nome)

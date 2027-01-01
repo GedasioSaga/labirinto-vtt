@@ -23,6 +23,7 @@ import type { createCarimboAlcaGesture } from '../../carimboAlcaGesture'
 import type { criarGestoDoCarimbo } from '../../carimboNoEditor'
 import type { createCercaCurvaGesture } from '../../cercaCurvaGesture'
 import type { createParedeCurvaGesture } from '../../paredeCurvaGesture'
+import type { PorForma } from './porForma'
 import type { TracoCurvo } from './tracoCurvo'
 import type { createContaGotasGesture } from '../../contaGotasGesture'
 import type { createDoorEndGesture } from '../../doorEndGesture'
@@ -116,6 +117,8 @@ export interface ContextoDoPonteiro {
   readonly esconderPontaPuxada: () => void
   readonly eSegundoToqueNoMesmoPonto: (x: number, y: number) => boolean
   readonly fazTracadoPontoAPonto: (tool: DrawingTool) => boolean
+  /** Há um traçado de canto em canto aberto, em qualquer ferramenta? */
+  readonly hasPointDraft: () => boolean
   readonly fecharArrastoDePonta: () => void
   readonly assentarQuemChega: () => void
   readonly fecharTracadoPontoAPonto: (tool: DrawingTool) => boolean
@@ -126,6 +129,7 @@ export interface ContextoDoPonteiro {
   readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoBairro: GestoDoBairroNoEditor
   readonly gestoDaCaverna: GestoDaCavernaNoEditor
+  readonly porForma: PorForma
   readonly gestoDoRelevo: GestoDoRelevoNoEditor
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>
   readonly pocasNoEditor: PocasNoEditor

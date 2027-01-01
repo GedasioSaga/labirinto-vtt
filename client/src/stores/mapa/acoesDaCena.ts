@@ -50,6 +50,12 @@ export interface AndadoNoArrasto {
   readonly doComeco: MapData
 }
 
+/** Um pedaço de uma pintura feita de várias pinceladas: o mesmo `gesto` seguido é um Ctrl+Z só. `id` = o dela, `<gesto>` ou `<gesto>~<sufixo>`. */
+export interface ParteDaPintura {
+  readonly gesto: string
+  readonly id: string
+}
+
 /** CIDADE: em que passo do desfazer entra o resultado de um gesto do bairro. */
 export interface ComoGuardar {
   /** Os gestos seguidos da mesma chave são um passo só. */
@@ -239,6 +245,10 @@ export interface AcoesDaCena {
    * Traço que não muda nada não gasta entrada de histórico.
    */
   paintRevealBrush: (stroke: Point[], radius: number, mode: RevealBrushMode) => boolean
+  /** O mesmo, com uma área fechada no lugar do traço; `'grande'` = passa do que dá para guardar, e nada mudou. */
+  paintRevealArea: (ring: Point[], mode: RevealBrushMode) => boolean | 'grande'
+  /** SOMAR E TIRAR com o pincel: a zona fica com o primeiro pedaço, e cada um dos outros vira outra zona igual a ela. Um Ctrl+Z só. */
+  mudarFormaDaZona: (id: string, pedacos: Point[][]) => void
   resizeRoomDimensions: (id: string, wPx: number, hPx: number) => void
   /** Variante "live" do resize por canto — SEM histórico, aplica direto no
    *  `map` a cada pointermove do arrasto. Par de `commitDragHistory(before)`
@@ -351,7 +361,7 @@ export interface AcoesDaCena {
    * Uma pincelada é UM passo no desfazer; a borracha onde não há textura não
    * vira passo e devolve o motivo para a tela dizer.
    */
-  pintarTextura: (pincelada: { tipo: 'pincel'; textura: string; forca: number; raio: number; pontos: PontoDoMundo[] } | { tipo: 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[] }) => ResultadoDaTextura
+  pintarTextura: (pincelada: { tipo: 'pincel'; textura: string; forca: number; raio: number; pontos: PontoDoMundo[] } | { tipo: 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[] }, parte?: ParteDaPintura) => ResultadoDaTextura
   /**
    * Balde: enche com a textura escolhida a área fechada por paredes em volta do
    * ponto, ou a forma pintada debaixo dele (`alvoComParedes`,
@@ -377,6 +387,8 @@ export interface AcoesDaCena {
   porAbismo: (abismo: Abismo) => void
   /** ABISMO: muda o brilho do fundo (`null` = sem brilho). Com desfazer. */
   mudarAbismo: (id: string, brilho: BrilhoDoAbismo | null) => void
+  /** ABISMO: a boca com outra forma (Somar e Tirar). O primeiro pedaço fica com ele; cada um dos outros vira outro abismo igual. Um Ctrl+Z só. */
+  mudarFormaDoAbismo: (id: string, pedacos: readonly PontoDoMundo[][]) => void
   /** ABISMO: tira um abismo. Com desfazer. */
   apagarAbismo: (id: string) => void
   /**
@@ -420,7 +432,7 @@ export interface AcoesDaCena {
    */
   apagarItemDoTerreno: (item: AcertoNoTerreno) => void
   /** NEBLINA (`lib/neblina.ts`): UMA pincelada do pincel de Neblina no piso em edição, um passo no desfazer (mesmo dividida em pedaços). */
-  pintarNeblina: (pincelada: { tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[]; densidade?: number; cor?: string }) => ResultadoDaNeblina
+  pintarNeblina: (pincelada: { tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[]; densidade?: number; cor?: string }, parte?: ParteDaPintura) => ResultadoDaNeblina
   /** Tira a neblina pintada do piso em edição (a chave do mapa inteiro fica). Com desfazer. */
   apagarTodaANeblinaPintada: () => void
   /**
@@ -436,7 +448,7 @@ export interface AcoesDaCena {
    */
   setAmbiente: (mudanca: MudancaDoAmbiente, juntar?: string) => void
   /** AMBIENTE: UMA pincelada do pincel do Ambiente (um efeito) no piso em edição, um passo no desfazer. */
-  pintarAmbiente: (pincelada: { efeito: EfeitoDoAmbiente; tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[]; cor?: string }) => ResultadoDaNeblina
+  pintarAmbiente: (pincelada: { efeito: EfeitoDoAmbiente; tipo: 'pincel' | 'borracha'; forca: number; raio: number; pontos: PontoDoMundo[]; cor?: string }, parte?: ParteDaPintura) => ResultadoDaNeblina
   /** Tira o efeito pintado do piso em edição (a chave do mapa inteiro fica). Com desfazer. */
   apagarTodoOAmbientePintado: (efeito: EfeitoDoAmbiente) => void
   /**
@@ -447,6 +459,8 @@ export interface AcoesDaCena {
   carimbar: (novos: readonly Carimbo[]) => ResultadoDoCarimbo
   /** Borracha: tira os objetos debaixo do caminho (`idsDebaixoDaBorracha`). Um passo no desfazer; no vazio, nada. */
   apagarCarimbos: (caminho: PontoDoMundo[], raio: number) => ResultadoDoCarimbo
+  /** A borracha por forma: tira os objetos com a base dentro do contorno. */
+  apagarCarimbosNaArea: (anel: readonly PontoDoMundo[]) => ResultadoDoCarimbo
   /** Acrescenta um carimbo importado (a imagem já reduzida) e o deixa escolhido. Com desfazer. Devolve o id. */
   importarCarimbo: (nome: string, imagem: string) => string
   /** Tira um carimbo importado e os objetos dele. Com desfazer. */

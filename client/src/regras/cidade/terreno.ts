@@ -8,6 +8,7 @@ import type { MarDaCidade, ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import type { EstiloBranco, MoinhosDaCidade } from '../../types/mapa/estiloDaCidade'
 import type { AquedutoDoMapa, EscolhasDoImperio, MonumentoDoMapa } from '../../types/mapa/imperio'
 import type { TerrenoDaCidade } from '../../types/mapa/terrenoDaCidade'
+import type { TiradoDaCidade } from '../../types/mapa/tiradoDaCidade'
 import {
   BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
   caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
@@ -124,6 +125,8 @@ export interface CenaDaCidade {
   readonly limpas?: readonly Caixa[]
   /** O que o mestre desenhou no Construtor e o quintal das casas dele. Ausente = nada. */
   readonly doConstrutor?: DoConstrutor
+  /** O que ele tirou do lugar. Aqui só importa onde a planta fica mesmo com o chão pintado: o resto se decide na hora de ver. */
+  readonly tirado?: TiradoDaCidade
   /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
   readonly semTeto?: true
 }

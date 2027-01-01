@@ -3,11 +3,14 @@ import { create } from 'zustand'
 import type { Ponto } from '../../regras/cidade/contas'
 import { paletaPadrao } from '../../regras/construtor/catalogo'
 import type { EstiloDaCasa, GrupoDePlanta, TipoDeArea, TipoDeLote, TipoDeZona, Tracado, TravessiaPedida } from '../../regras/construtor/tipos'
+import type { GrupoDoLugar } from '../../types/mapa/tiradoDaCidade'
 import { useConstrutorStore } from './construtorStore'
 
-export type GavetaDoConstrutor = 'selecionar' | 'zonas' | 'ruas' | 'predios' | 'verde' | 'apagar'
+export type GavetaDoConstrutor = 'selecionar' | 'zonas' | 'ruas' | 'predios' | 'verde' | 'chao' | 'apagar'
 export type FormaDoTraco = 'mao' | 'curva' | 'reta' | 'grade' | 'circulo' | 'pincel' | 'quarteirao' | 'retangulo' | 'poligono' | 'laco'
 export type OQueNasce = TipoDeZona | TipoDeArea
+/** O que sai do lugar com o pincel de Verde: um grupo só, ou todos. */
+export type OQueSai = Exclude<GrupoDoLugar, 'coisas'> | 'tudo'
 export const ehArea = (tipo: OQueNasce): tipo is TipoDeArea => tipo === 'praca' || tipo === 'plantacao'
 
 interface JeitoDeCadaGaveta {
@@ -16,11 +19,14 @@ interface JeitoDeCadaGaveta {
   readonly zonas: { readonly forma: FormaDoTraco; readonly tipo: OQueNasce; readonly raio: number; readonly modo: 'por' | 'pintar' | 'tirar' | 'refazer' | 'aumentar' | 'diminuir'; readonly zona: number; readonly tracado: Tracado; readonly torto: number; readonly curva: boolean }
   /** `girado`: ele girou à mão, e a casa não vira mais sozinha para a rua. `loja`: `null` = a de costume. */
   readonly predios: { readonly grupo: 'predio' | 'solta'; readonly peca: string; readonly giro: number; readonly girado: boolean; readonly loja: string | null }
-  readonly verde: { readonly forma: FormaDoTraco; readonly grupo: GrupoDePlanta; readonly tirar: boolean; readonly todas: boolean; readonly raio: number; readonly quanto: number }
+  /** `sai`: o que o pincel de tirar leva, e o que o de devolver traz. */
+  readonly verde: { readonly forma: FormaDoTraco; readonly grupo: GrupoDePlanta; readonly faz: 'planta' | 'tira' | 'devolve'; readonly sai: OQueSai; readonly raio: number; readonly quanto: number }
+  /** `aterra` e `alaga`: a terra no mar e a água. `plantas`: as de baixo do chão novo saem. */
+  readonly chao: { readonly forma: FormaDoTraco; readonly faz: 'poe' | 'tira' | 'aterra' | 'alaga'; readonly material: string; readonly plantas: boolean; readonly raio: number }
   readonly apagar: { readonly forma: FormaDoTraco; readonly oQue: 'plantas' | 'casas' | 'tudo'; readonly raio: number }
 }
 /** O que a ficha pediu e só termina com um clique no mapa. */
-export type PedidoDoConstrutor = { readonly tipo: 'colar' } | { readonly tipo: 'dividir' | 'juntar'; readonly id: number } | { readonly tipo: 'trecho'; readonly id: number; readonly de: Ponto | null }
+export type PedidoDoConstrutor = { readonly tipo: 'colar' } | { readonly tipo: 'mover' } | { readonly tipo: 'dividir' | 'juntar'; readonly id: number } | { readonly tipo: 'trecho'; readonly id: number; readonly de: Ponto | null }
 
 interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly gaveta: GavetaDoConstrutor
@@ -58,9 +64,10 @@ export const useMaoDoConstrutor = create<EstadoDaMao>()((set, get) => ({
   ruas: { forma: 'mao', tipo: 'pedra', largura: 0, nascem: 'simples', lados: 'ed', quarteirao: [44, 24], travessia: 'auto' },
   zonas: { forma: 'laco', tipo: 'simples', raio: 9, modo: 'por', zona: 0, tracado: 'torto', torto: 0.3, curva: true },
   predios: { grupo: 'predio', peca: 'casinha', giro: 0, girado: false, loja: null },
-  verde: { forma: 'pincel', grupo: 'arvore', tirar: false, todas: false, raio: 8, quanto: 0.8 },
+  verde: { forma: 'pincel', grupo: 'arvore', faz: 'planta', sai: 'tudo', raio: 8, quanto: 0.8 },
+  chao: { forma: 'pincel', faz: 'poe', material: 'terra', plantas: true, raio: 6 },
   apagar: { forma: 'pincel', oQue: 'plantas', raio: 6 },
-  fica: { ruas: true, zonas: true, predios: true, verde: true, apagar: true },
+  fica: { ruas: true, zonas: true, predios: true, verde: true, chao: true, apagar: true },
   pedido: null,
   clicou: null,
   temCopia: false,

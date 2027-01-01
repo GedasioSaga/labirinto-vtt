@@ -15,8 +15,10 @@ import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
 import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { ehMoinho } from '../../regras/cidade/doLugar/grupos'
+import { moinhoDaPeca } from '../../regras/cidade/moinho'
 import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
-import { ESTILO_DE_FABRICA, ehTintaBranca, tintasEmNumeros, vesteDaTinta, vesteDoAnexo, type Cor, type VesteDaCasa } from '../../regras/cidade/estilo'
+import { ESTILO_DE_FABRICA, ehTintaBranca, giroDoMoinho, tintasEmNumeros, vesteDaTinta, vesteDoAnexo, type Cor, type VesteDaCasa } from '../../regras/cidade/estilo'
 import type { PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
 import type { TelhaDoImperio } from '../../regras/cidade/imperio/estilos'
 import type { PisoNoQuintal } from '../../regras/cidade/imperio/pecasEmBytes'
@@ -36,6 +38,7 @@ import { texturaDoCatalogo } from '../catalogo'
 import { LADO_DO_LADRILHO, pixelsDoLadrilho } from '../ladrilhos'
 import { pintarPedaco, sementeDoChao, torcaoDaTextura, type ChaoDaTextura } from '../meioTermo/chaoNoMundo'
 import { comecarTelhado } from '../telhado'
+import { criarBeiraDoChaoDaMao, type ChaoDaMaoNoPintor } from './beiraDoChaoDaMao'
 import { LAJE, SEM_ESTILO, criarEnfeitesBrancos, laje } from './branca/enfeitesBrancos'
 import { contornoDaSombra, pintarTelhadoBranco, type TintasDaCasa } from './branca/telhadoBranco'
 import { SOMBRA_AZUL } from './branca/tom'
@@ -90,6 +93,8 @@ export interface CenaDoPintor {
   readonly obras?: readonly ObraNoPintor[]
   /** As peças de que alguma rua fala em `tampas`, em px do mapa, com `grade` px por casa. */
   readonly tampas?: { readonly grade: number; readonly pecas: readonly FloorPiece[] }
+  /** O chão que o mestre pôs à mão: a terra pisada em volta das casas para na beira dele. Ausente = nenhum. */
+  readonly chaoDaMao?: ChaoDaMaoNoPintor
   /** As tintas da cidade branca; ausente = a de telhas. */
   readonly estilo?: TintasDoEstilo
   /** O estilo e a riqueza da capital (P57); ausente = não é uma. */
@@ -298,6 +303,7 @@ export function criarPintor(): PintorDaCidade {
   const dasObras = criarPintorDasObras({ ...ferramentas, pedaco })
   const daAreia = criarPintorDoTerreno({ lado: S, cor, alfa, cadaPixel, desenharPeca })
   const daCapital = criarPintorDaCapital({ lado: S, sombra, cadaPixel, por, escurecer })
+  const doChaoDaMao = criarBeiraDoChaoDaMao(S)
   const daBranca = criarEnfeitesBrancos({ cadaPixel, por, escurecer, cor, alfa })
 
   /** Chama `f(índice, x, y)` em cada pixel do azulejo dentro da caixa (em casas). */
@@ -365,7 +371,7 @@ export function criarPintor(): PintorDaCidade {
         } else if (p.tipo === 'piso') pisos.push(p)
         else {
           const folga = folgaDaPeca(p) * (p.tipo === 'objeto' && ehCopa(p.peca) ? 1 + QUEDA_DA_COPA * (estica - 1) : 1)
-          const alta = p.tipo === 'arco' || (p.tipo === 'objeto' && (p.peca === 'campanario' || p.peca === 'moinho'))
+          const alta = p.tipo === 'arco' || (p.tipo === 'objeto' && (p.peca === 'campanario' || ehMoinho(p.peca)))
           const noAndar = alta ? altas : pecas
           noAndar.por([p.x - folga, p.y - folga, p.x + folga, p.y + folga], p)
         }
@@ -390,6 +396,7 @@ export function criarPintor(): PintorDaCidade {
     dosDegraus.trocar(cena.muro ?? [])
     daCapital.trocar(cena, pisos)
     daAreia.trocar(cena)
+    doChaoDaMao.trocar(cena.chaoDaMao)
     // No deserto e na areia de ferro o chão pisado já vem com a areia, na cor dela.
     pisada = cena.terreno === undefined ? terraPisada(cena) : SEM_TERRA
     daAreiaPisada = null
@@ -507,6 +514,7 @@ export function criarPintor(): PintorDaCidade {
         if (d < doCaminho[q]) doCaminho[q] = d
       })
     }
+    const foraDaMao = doChaoDaMao.medir(T)
     let tinta: Uint8ClampedArray | null = null
     cadaPixel(T, [x0, y0, x0 + L - 1, y0 + A - 1], (q, x, y) => {
       const ix = entre(Math.floor(x - x0), 0, L - 2)
@@ -518,12 +526,14 @@ export function criarPintor(): PintorDaCidade {
       const livre = comRuas && daRua[q] <= FOLGA_DA_RUA ? 1 - cobreDaRua(q, beiraDaRua(q, x, y), nitido) : 1
       if (livre <= 0) return
       if (doCaminho[q] < 0) gastarOCaminho(q, doCaminho[q], suave(0.02, 0.3, quanto) * livre)
+      const aVista = suave(-0.12, 0.16, doCaminho[q]) * livre * (foraDaMao?.[q] ?? 1)
+      if (aVista <= 0) return
       const n = ruido(x * 0.21, y * 0.21) * 0.7 + ruido(x * 0.83 + 40, y * 0.83) * 0.5
       if (branco) {
-        porTerraClara(q, x, y, (tinta ??= pedaco('areia', T)), n, quanto, suave(-0.12, 0.16, doCaminho[q]) * livre)
+        porTerraClara(q, x, y, (tinta ??= pedaco('areia', T)), n, quanto, aVista)
         return
       }
-      const m = entre(quanto * 0.62 + n * 0.55 * Math.min(1, quanto * 2), 0, 0.86) * suave(-0.12, 0.16, doCaminho[q]) * livre
+      const m = entre(quanto * 0.62 + n * 0.55 * Math.min(1, quanto * 2), 0, 0.86) * aVista
       if (m <= 0.004) return
       tinta ??= pedaco('terra-batida', T)
       const o = q * 4
@@ -825,7 +835,13 @@ export function criarPintor(): PintorDaCidade {
   function pintarAltas(T: Azulejo, daqui: readonly PecaDoQuintal[]): void {
     const naOrdem = [...daqui].sort((a, b) => a.y - b.y || a.x - b.x)
     for (const e of naOrdem) if (e.tipo === 'objeto' && e.peca === 'campanario') daBranca.campanario(T, e, tintas)
-    for (const e of naOrdem) if (e.tipo === 'objeto' && e.peca === 'moinho') daBranca.moinho(T, e, branco ? tintas : null, girando ? null : e.giro)
+    for (const e of naOrdem) {
+      const m = moinhoDaPeca(e)
+      if (m === null || e.tipo !== 'objeto') continue
+      // A tela só gira as que não estão paradas: as outras já entram pintadas aqui.
+      const pas = girando && !m.parado ? null : e.peca === 'moinho' ? e.giro : giroDoMoinho(m.x, m.y)
+      daBranca.moinho(T, m, branco ? tintas : null, pas, m.rumo)
+    }
   }
 
   function pintarQuintal(T: Azulejo): boolean {

@@ -31,7 +31,8 @@ export interface CamadaDoPlano {
   altura: number
 }
 
-export type FormaDoPasso = { tipo: 'caminho'; pontos: RegionPoint[]; raio: number } | { tipo: 'balde'; forma: FormaDoBalde }
+/** `outros`: os outros pedaços da MESMA pincelada (`emUmaDemao`), pintados juntos. */
+export type FormaDoPasso = { tipo: 'caminho'; pontos: RegionPoint[]; raio: number; outros?: RegionPoint[][] } | { tipo: 'balde'; forma: FormaDoBalde }
 
 export interface PassoDoPlano {
   /** Índice da camada em que a tinta cai; `null` = borracha. */
@@ -156,11 +157,33 @@ function caixaComSangria(c: Caixa, mapa: Caixa, quanto: number): Caixa {
 }
 
 interface PassoBruto {
+  /** Pincel e borracha: o id da pincelada inteira, sem o sufixo do pedaço (`<id>~<pedaço>`). */
+  pincelada?: string
   textura: string | null
   forca: number
   forma: FormaDoPasso
   caixa: Caixa
   doChao: boolean
+}
+
+/**
+ * A MESMA PINCELADA NUMA DEMÃO SÓ. O recorte do jogador parte o caminho em pedaços, e a área feita por forma pode ter mais de um caminho: pintados um
+ * de cada vez, os pedaços que se cruzam somavam a força duas vezes e apareciam como listras. Seguidos, do mesmo id e iguais, são um passo só.
+ */
+function emUmaDemao(brutos: readonly PassoBruto[]): PassoBruto[] {
+  const juntos: PassoBruto[] = []
+  for (const passo of brutos) {
+    const antes = juntos[juntos.length - 1]
+    if (
+      antes === undefined || passo.pincelada === undefined || antes.pincelada !== passo.pincelada || antes.forma.tipo !== 'caminho' || passo.forma.tipo !== 'caminho' ||
+      antes.forma.raio !== passo.forma.raio || antes.textura !== passo.textura || antes.forca !== passo.forca || antes.doChao !== passo.doChao
+    ) {
+      juntos.push(passo)
+      continue
+    }
+    juntos[juntos.length - 1] = { ...antes, forma: { ...antes.forma, outros: [...(antes.forma.outros ?? []), passo.forma.pontos] }, caixa: unir(antes.caixa, passo.caixa) }
+  }
+  return juntos
 }
 
 /**
@@ -176,14 +199,14 @@ export function planoDasTexturas(
   opcoes: Opcoes = {},
 ): PlanoDasTexturas | null {
   if (passos === undefined || passos.length === 0) return null
-  const brutos: PassoBruto[] = []
+  const soltos: PassoBruto[] = []
   for (const passo of passos) {
     const doChao = opcoes.doChao?.has(passo.id) === true
     if (passo.tipo === 'balde') {
       if (!disponivel(passo.textura)) continue
       const forma = formaDoBalde(passo.alvo, regioes, desenhos)
       if (forma === null) continue
-      brutos.push({ textura: passo.textura, forca: passo.forca, forma: { tipo: 'balde', forma }, caixa: forma.caixa, doChao })
+      soltos.push({ textura: passo.textura, forca: passo.forca, forma: { tipo: 'balde', forma }, caixa: forma.caixa, doChao })
       continue
     }
     // SALA POR CIMA (`salasPorCimaDasTexturas`): a sala que nasceu aqui apaga, na
@@ -193,18 +216,19 @@ export function planoDasTexturas(
     if (passo.tipo === 'sala') {
       const forma = formaDoBalde({ tipo: 'regiao', id: passo.regiao }, regioes, [])
       if (forma === null) continue
-      brutos.push({ textura: null, forca: 1, forma: { tipo: 'balde', forma: { ...forma, recortes: [] } }, caixa: forma.caixa, doChao })
+      soltos.push({ textura: null, forca: 1, forma: { tipo: 'balde', forma: { ...forma, recortes: [] } }, caixa: forma.caixa, doChao })
       continue
     }
     // ESVAZIAR (Alt + clique do Balde): uma borracha na forma inteira do alvo, com força cheia, como a sala.
     if (passo.tipo === 'esvaziar') {
       const forma = formaDoBalde(passo.alvo, regioes, desenhos)
       if (forma === null) continue
-      brutos.push({ textura: null, forca: 1, forma: { tipo: 'balde', forma: { ...forma, recortes: [] } }, caixa: forma.caixa, doChao })
+      soltos.push({ textura: null, forca: 1, forma: { tipo: 'balde', forma: { ...forma, recortes: [] } }, caixa: forma.caixa, doChao })
       continue
     }
     if (passo.tipo === 'pincel' && !disponivel(passo.textura)) continue
-    brutos.push({
+    soltos.push({
+      pincelada: passo.id.split('~')[0],
       textura: passo.tipo === 'pincel' ? passo.textura : null,
       forca: passo.forca,
       forma: { tipo: 'caminho', pontos: passo.pontos, raio: passo.raio },
@@ -212,6 +236,8 @@ export function planoDasTexturas(
       doChao,
     })
   }
+
+  const brutos = emUmaDemao(soltos)
 
   // Camadas (em mundo, antes da grade): onde cada passo de tinta cai.
   const camadas: { textura: string; caixa: Caixa; doChao: boolean }[] = []

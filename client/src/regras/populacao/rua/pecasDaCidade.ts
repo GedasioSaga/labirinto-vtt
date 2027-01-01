@@ -2,6 +2,7 @@ import type { MapData, Wall } from '../../../types/map'
 import type { BlocoDoQuintal } from '../../../types/mapa/cidade'
 import { lerBlocoDoQuintal, type NomeDaPecaDoQuintal } from '../../cidade/blocoDoQuintal'
 import type { Ponto } from '../../cidade/contas'
+import { quintalQueSeVe } from '../../cidade/doLugar/queSeVe'
 import { cantosDoLugar, voltaDoCirculo } from '../../cidade/modelos'
 import { PEGADA_DA_PECA } from '../../cidade/pecasDaPraca'
 
@@ -55,7 +56,7 @@ const MEIA_COPA_CASAS = 1.2
 /** As copas que a cidade pinta: a gente passa por baixo, mas a fogueira, o palco e a banca ficariam em cima das folhas. */
 export function copasDaCidade({ cidade }: Pick<MapData, 'cidade'>, piso: number): readonly { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }[] {
   if (piso !== 0 || cidade === undefined) return []
-  return cidade.quintal.flatMap(lerBlocoDoQuintal).flatMap((peca) => {
+  return quintalQueSeVe(cidade).flatMap(lerBlocoDoQuintal).flatMap((peca) => {
     if (peca.tipo !== 'objeto' || !peca.peca.startsWith('copa')) return []
     const meia = MEIA_COPA_CASAS * peca.tam
     return [{ x1: (peca.x - meia) * cidade.grade, y1: (peca.y - meia) * cidade.grade, x2: (peca.x + meia) * cidade.grade, y2: (peca.y + meia) * cidade.grade }]
@@ -66,9 +67,10 @@ export function copasDaCidade({ cidade }: Pick<MapData, 'cidade'>, piso: number)
 export function pecasDaCidade(map: Pick<MapData, 'cidade'>, piso: number): readonly PecaQueSegura[] {
   const { cidade } = map
   if (piso !== 0 || cidade === undefined || cidade.quintal.length === 0) return NENHUMA
-  const antes = guardadas.get(cidade.quintal)
+  const quintal = quintalQueSeVe(cidade)
+  const antes = guardadas.get(quintal)
   if (antes?.grade === cidade.grade) return antes.pecas
-  const pecas = pecasDoQuintal(cidade.quintal, cidade.grade)
-  guardadas.set(cidade.quintal, { grade: cidade.grade, pecas })
+  const pecas = pecasDoQuintal(quintal, cidade.grade)
+  guardadas.set(quintal, { grade: cidade.grade, pecas })
   return pecas
 }

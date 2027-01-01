@@ -45,7 +45,7 @@ export interface EnfeitesBrancos {
   farolete: (T: Azulejo, e: NoLugar & { readonly tam: number }, tintas: TintasDaCasa) => void
   campanario: (T: Azulejo, e: NoLugar, tintas: TintasDaCasa) => void
   /** `parado` = as pás entram no desenho, neste giro. `null` = a página as desenha girando. */
-  moinho: (T: Azulejo, e: NoLugar & { readonly tam: number }, tintas: TintasDaCasa | null, parado: number | null) => void
+  moinho: (T: Azulejo, e: Omit<NoLugar, 'giro'> & { readonly tam: number }, tintas: TintasDaCasa | null, parado: number | null, rumo: number) => void
 }
 
 const pontasDe = ({ x, y, giro, comp }: DeTraves): readonly [Ponto, Ponto] => {
@@ -114,20 +114,23 @@ export function criarEnfeitesBrancos({ cadaPixel, por, escurecer, cor, alfa }: F
     cadaPixel(T, caixaDosPontos([a, b], folga), (q, x, y) => faz(q, (x - a[0]) * ux + (y - a[1]) * uy, (y - a[1]) * ux - (x - a[0]) * uy, x, y))
   }
 
-  function rotor(T: Azulejo, e: NoLugar & { readonly tam: number }, tinta: Cor, vira: number): void {
+  /** `rumo` = para que lado as pás olham: a roda delas é achatada e fica na frente da torre, e as duas coisas viram com ele. */
+  function rotor(T: Azulejo, e: Omit<NoLugar, 'giro'> & { readonly tam: number }, tinta: Cor, vira: number, rumo: number): void {
     const { lado, pixels } = imagemDoRotor(tinta)
     const R = MOINHO.pas * e.tam
-    const [cx, cy] = [e.x, e.y + MOINHO.frente * e.tam]
+    const [cr, sr] = [Math.cos(rumo), Math.sin(rumo)]
+    const [cx, cy] = [e.x - sr * MOINHO.frente * e.tam, e.y + cr * MOINHO.frente * e.tam]
     const [co, si] = [Math.cos(vira), Math.sin(vira)]
     /** Onde na imagem o ponto cai; `-1` = fora dela. */
     const ler = (x: number, y: number): number => {
-      const [dx, dy] = [(x - cx) / R, (y - cy) / (R * DEITADAS)]
+      const [dx, dy] = [((x - cx) * cr + (y - cy) * sr) / R, ((y - cy) * cr - (x - cx) * sr) / (R * DEITADAS)]
       const [i, j] = [Math.floor(((dx * co + dy * si + 1) / 2) * lado), Math.floor(((dy * co - dx * si + 1) / 2) * lado)]
       return i < 0 || j < 0 || i >= lado || j >= lado ? -1 : (j * lado + i) * 4
     }
     // De longe um ponto só por pixel cintilaria: soma quatro.
     const pontos = T.passo > 0.12 ? [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] : [[0.5, 0.5]]
-    const caixa: Caixa = [cx - R, cy - R * DEITADAS, cx + R, cy + R * DEITADAS]
+    const [lado2, alto2] = [Math.hypot(R * cr, R * DEITADAS * sr), Math.hypot(R * sr, R * DEITADAS * cr)]
+    const caixa: Caixa = [cx - lado2, cy - alto2, cx + lado2, cy + alto2]
     const [cai, desce] = [SX * QUEDA_DAS_PAS * e.tam, SY * QUEDA_DAS_PAS * e.tam]
     cadaPixel(T, [caixa[0] + cai, caixa[1] + desce, caixa[2] + cai, caixa[3] + desce], (q, x, y) => {
       const o = ler(x - cai, y - desce)
@@ -239,7 +242,7 @@ export function criarEnfeitesBrancos({ cadaPixel, por, escurecer, cor, alfa }: F
       })
     },
 
-    moinho(T, e, tintas, parado) {
+    moinho(T, e, tintas, parado, rumo) {
       const { parede, tinta } = tintas ?? DE_PEDRA
       const [torre, varanda] = [MOINHO.torre * e.tam, MOINHO.varanda * e.tam]
       const [alto, meiaAltura] = [7.2 * e.tam, 2.4 * e.tam]
@@ -286,7 +289,7 @@ export function criarEnfeitesBrancos({ cadaPixel, por, escurecer, cor, alfa }: F
           cone(casa, { u: e.x, v: e.y, r: chapeu, so: false }, x, y)
         })
       })
-      if (parado !== null) rotor(T, e, tinta, parado)
+      if (parado !== null) rotor(T, e, tinta, parado, rumo)
     },
   }
 }

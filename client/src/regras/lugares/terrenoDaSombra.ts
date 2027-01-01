@@ -13,6 +13,7 @@ import type { EntradaDoLugar, TamanhoDoLugar } from '../../types/mapa/lugares'
 import { CELULAS, celulaEm, ehAberta, lerBlocos } from '../caverna/malha'
 import { cavernaDoPiso } from '../caverna/noMapa'
 import { caixaDosPontos, dentroDoContorno, type Caixa, type Ponto } from '../cidade/contas'
+import { pesDoMoinho } from '../cidade/gestosDosMoinhos'
 import { nomeDaBase } from '../marinha/escolhas'
 import { nomeDaMega } from '../megaestruturas/escolhas'
 import { alturaNoPonto } from '../relevo/altura'
@@ -115,6 +116,11 @@ function pintarOAndar(map: MapData, piso: number, { colunas, linhas, quem }: Pic
     const qual = motivo('Tem casa da cidade aqui.')
     const so: MapData = { ...map, walls: [], regions: [], props: [], tokens: [], pins: [], drawings: [], stairs: [], lines: [], lights: [], floor: [], texturas: [], carimbos: [], aguas: [], trilhos: [], abismos: [], penhascos: [], cavernas: [], lugares: [], barranco: undefined, alturas: undefined }
     ocupacaoDoMapa(so, 0).m.forEach((v, q) => { if (v === 1 && quem[q] === 0) quem[q] = qual })
+    const { grade, moinhos } = map.cidade
+    for (const moinho of moinhos?.lugares ?? []) {
+      const { linha, largura } = pesDoMoinho(moinho)
+      faixa(linha.map(([x, y]) => ({ x: x * grade, y: y * grade })), (largura / 2) * (grade / grid), 'Tem um moinho aqui.')
+    }
   }
   const pronto = (nome: string, { x, y, largura, altura }: { readonly x: number; readonly y: number; readonly largura: number; readonly altura: number }): void => caixa([x / grid, y / grid, (x + largura) / grid, (y + altura) / grid], `Aqui já está “${nome}”.`)
   for (const b of daqui(map.basesDaMarinha)) pronto(b.nome.trim() === '' ? nomeDaBase(b) : b.nome, b)

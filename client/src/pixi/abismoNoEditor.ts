@@ -64,6 +64,10 @@ export interface GestoDoAbismo {
   soltar: (p: RegionPoint | null) => void
   cancelar: () => void
   apagarEscolhido: () => boolean
+  /** Um clique no Contornar (e nas formas de arrasto): escolhe o abismo contornado no ponto, ou solta o escolhido. */
+  clicar: (p: RegionPoint) => void
+  /** A boca pronta vira um abismo, com o brilho do painel, e fica escolhida. */
+  porContorno: (contorno: RegionPoint[]) => void
   /** O raio do pincel em px de mundo, para o anel em volta do ponteiro; `null` no Contornar. */
   raioDoPincel: () => number | null
   /** O que a camada do abismo desenha agora (o rascunho do pincel entra aqui). */
@@ -187,23 +191,32 @@ export function criarGestoDoAbismo(dep: { rascunho: Graphics; aoMudarDesenho: ()
     const pontos = traco
     traco = null
     dep.rascunho.clear()
-    const s = useMapStore.getState()
-    const ferramenta = useFerramentaDoAbismo.getState()
-    const grid = s.map.grid
+    const { grid } = useMapStore.getState().map
     if (percorrido < CLIQUE_EM_CASAS * grid) {
-      // Um clique: escolhe o abismo contornado no ponto (o buraco já cortado pela parede:
-      // o clique do outro lado da parede não o pega); fora de todos, solta o escolhido.
-      const contornado = contornadoNoPonto(s.pisoAtivo, pontos[0])
-      ferramenta.escolher(contornado?.id ?? null)
-      // O buraco pintado não se escolhe: o clique nele diz por onde ele muda.
-      if (contornado === null) {
-        const noPonto = abismoNoPonto(abismosDoMapa(s.map), s.pisoAtivo, pontos[0])
-        if (noPonto !== null && ehAbismoPintado(noPonto.id)) dep.avisar(AVISO_DE_BURACO_PINTADO)
-      }
-      dep.aoMudarDesenho()
+      clicar(pontos[0])
       return
     }
-    const contorno = contornoSimplificado(pontos, TOLERANCIA_EM_CASAS * grid)
+    porContorno(contornoSimplificado(pontos, TOLERANCIA_EM_CASAS * grid))
+  }
+
+  const clicar = (p: RegionPoint): void => {
+    // Escolhe o abismo contornado no ponto (o buraco já cortado pela parede:
+    // o clique do outro lado da parede não o pega); fora de todos, solta o escolhido.
+    const s = useMapStore.getState()
+    const contornado = contornadoNoPonto(s.pisoAtivo, p)
+    useFerramentaDoAbismo.getState().escolher(contornado?.id ?? null)
+    // O buraco pintado não se escolhe: o clique nele diz por onde ele muda.
+    if (contornado === null) {
+      const noPonto = abismoNoPonto(abismosDoMapa(s.map), s.pisoAtivo, p)
+      if (noPonto !== null && ehAbismoPintado(noPonto.id)) dep.avisar(AVISO_DE_BURACO_PINTADO)
+    }
+    dep.aoMudarDesenho()
+  }
+
+  const porContorno = (contorno: RegionPoint[]): void => {
+    const s = useMapStore.getState()
+    const ferramenta = useFerramentaDoAbismo.getState()
+    const { grid } = s.map
     if (!contornoValeAbismo(contorno, grid)) {
       dep.avisar(AVISO_DE_ABISMO_PEQUENO)
       return
@@ -272,5 +285,5 @@ export function criarGestoDoAbismo(dep: { rascunho: Graphics; aoMudarDesenho: ()
     return ultimaEntrada
   }
 
-  return { comecar, mover, soltar, cancelar, apagarEscolhido, raioDoPincel, entrada }
+  return { comecar, mover, soltar, cancelar, apagarEscolhido, clicar, porContorno, raioDoPincel, entrada }
 }

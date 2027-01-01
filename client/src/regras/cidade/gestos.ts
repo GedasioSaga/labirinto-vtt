@@ -16,6 +16,7 @@ import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoCon
 import { comArmazens, encher, type ZonaDoGesto } from './encher'
 import { apagarMuralha, fazerGestoDaMuralha, type GestoDaMuralha } from './gestosDaMuralha'
 import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
+import { fazerGestoDoMoinho, type GestoDoMoinho } from './gestoDoMoinho'
 import { mudarMoinhos, type GestoDosMoinhos } from './gestosDosMoinhos'
 import { ehIlhaNova, fazerGestoNaIlha, type GestoNaIlha, type PedidoNaIlha } from './mar/ilhas/gestosDasIlhas'
 import { ilhaNova } from './mar/ilhas/ilhaNova'
@@ -70,7 +71,7 @@ export interface GestoDoTerreno {
   readonly terreno: TerrenoDaCidade | null
 }
 
-export type GestoDaCidade = GestoDoMonumento | PorMonumento | GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoDosEnfeites | GestoDoTerreno | GestoNaIlha | GestoNoMar
+export type GestoDaCidade = GestoDoMonumento | PorMonumento | GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoDoMoinho | GestoDosEnfeites | GestoDoTerreno | GestoNaIlha | GestoNoMar
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
 export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' | 'moverIlha' | 'refazerIlha' | 'apagarIlha' | GestoNoMar['tipo'] }> | MudancaDaRua | PedidoNaIlha | PedidoNoMar
 
@@ -231,6 +232,7 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
     case 'mudarTerreno': return mudarTerreno(cena, gesto)
     case 'mudarEstilo': return mudarEstilo(cena, gesto)
     case 'mudarMoinhos': return mudarMoinhos(cena, gesto)
+    case 'porMoinho': case 'mudarMoinho': case 'copiarMoinho': case 'tirarMoinho': return fazerGestoDoMoinho(cena, gesto)
     case 'contornar': {
       const comEstilo = gesto.estilo === undefined ? cena : { ...cena, estilo: gesto.estilo }
       return ehIlhaNova(cena, gesto.contorno) ? ilhaNova(comEstilo, gesto.contorno, (comTerra) => contornar(comTerra, gesto)) : contornar(comEstilo, gesto)

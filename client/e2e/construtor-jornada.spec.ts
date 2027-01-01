@@ -110,9 +110,9 @@ test('o mestre desenha um bairro, muda a forma e uma casa, conta o nome, desfaz 
   await pickTool(mestre, 'Cidade')
   await expect(barra(mestre)).toBeVisible()
   await expect(mestre.getByRole('heading', { name: 'Desenhe o primeiro bairro' })).toBeVisible()
-  await expect(barra(mestre).getByRole('button')).toHaveText(['Selecionar', 'Bairros', 'Ruas', 'Prédios', 'Verde', 'Apagar', 'Cidade pronta'])
+  await expect(barra(mestre).getByRole('button')).toHaveText(['Selecionar', 'Bairros', 'Ruas', 'Prédios', 'Verde', 'Chão', 'Apagar', 'Cidade pronta'])
   await foto(mestre, '01-convite')
-  for (const [k, nome] of ['Ruas', 'Prédios', 'Verde', 'Apagar', 'Bairros'].entries()) {
+  for (const [k, nome] of ['Ruas', 'Prédios', 'Verde', 'Chão', 'Apagar', 'Bairros'].entries()) {
     await barra(mestre).getByRole('button', { name: nome, exact: true }).click()
     await foto(mestre, `02-gaveta-${k + 1}-${nome.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}`)
   }

@@ -10,6 +10,7 @@ import type { BairroDoMapa } from '../../../../types/mapa/cidade'
 import type { ConteudoDaIlha, TerraDoMar } from '../../../../types/mapa/cidadeDoMar'
 import { gasOndePassa } from '../../../gas'
 import { caixaDosPontos, dentroDoContorno, distanciaDaLinha, type Ponto } from '../../contas'
+import { marcasComAIlha } from '../../doLugar/marcasDaIlha'
 import { ehPortaDeObra } from '../../imperio/portasDasObras'
 import { enfeitesDoMar } from '../escolhas'
 import { X, Y, naPonte } from '../../modelos'
@@ -18,7 +19,7 @@ import { comOsMarcos, idDaLuz, marcosDoMapa } from '../../pronta/marDaObra'
 import { MATERIAL_DA_RUA, assinaturaDaRua, pecaDaRua, ruasDaTela, serveDeRua } from '../../ruas'
 import type { RuaDaCena } from '../../terreno'
 import { longeDaMargem, oQueHa } from './gestosDasIlhas'
-import { levarPonto, type IlhaMexida, type PassoDaIlha } from './mexida'
+import { levarPonto, trazerPonto, type IlhaMexida, type PassoDaIlha } from './mexida'
 import { levarAsZonas, levarOResto, maioriaDela, temElevador, zonasDela, type LugarDaIlha, type PassoNaTela } from './oResto'
 import { ilhaNoPonto, medidaDaIlha, pontoNaTerra, terrasDoMar, type MarMedido, type Terra, type TerrasDoMar } from './terras'
 import { montarAneis } from './trocarTerra'
@@ -331,8 +332,23 @@ export function comAIlha(map: MapData, ilha: IlhaMexida): MapData {
   }
 }
 
-/** A cidade com o que o cartão guarda das ilhas, e com as casas abertas onde a ilha as deixou. */
-function comAsNotas(cidade: NonNullable<MapData['cidade']>, agua: string, { terras, anda, eram }: IlhaMexida): NonNullable<MapData['cidade']> {
+/** A marca do lugar está na beira quando a célula dela passa um pouco da margem. */
+const NA_BEIRA = 0.5
+/** O que ele tirou na ilha anda com ela, e sai com ela. A que só se refez, ou mudou de margem, continua no lugar. */
+function marcasDepoisDaIlha(cidade: NonNullable<MapData['cidade']>, { anda, eram, sumiu }: IlhaMexida): NonNullable<MapData['cidade']>['tirado'] {
+  const [margem] = eram
+  if (margem === undefined || cidade.tirado === undefined || (anda === undefined && sumiu !== true)) return cidade.tirado
+  const [x0, y0, x1, y1] = caixaDosPontos(margem, NA_BEIRA)
+  const dela = (x: number, y: number): boolean => x >= x0 && y >= y0 && x <= x1 && y <= y1 && (dentroDoContorno(margem, x, y) || longeDaMargem(margem, x, y) <= NA_BEIRA)
+  return marcasComAIlha(cidade.tirado, dela, anda === undefined ? null : { leva: levarPonto(anda), traz: trazerPonto(anda) })
+}
+
+/** A cidade com o que o cartão guarda das ilhas, e com as casas abertas e as marcas do lugar onde a ilha as deixou. */
+function comAsNotas(antes: NonNullable<MapData['cidade']>, agua: string, ilha: IlhaMexida): NonNullable<MapData['cidade']> {
+  const { terras, anda, eram } = ilha
+  const tirado = marcasDepoisDaIlha(antes, ilha)
+  const { tirado: _tirado, ...semMarcas } = antes
+  const cidade = tirado === antes.tirado ? antes : { ...semMarcas, ...(tirado === undefined ? {} : { tirado }) }
   const { mar, abertas } = cidade
   // A cidade sem enfeite nenhum no mar não guarda `mar`: a anotação da ilha o faz nascer.
   const { terras: _antes, ...semNotas } = mar ?? { agua, ...enfeitesDoMar({}) }

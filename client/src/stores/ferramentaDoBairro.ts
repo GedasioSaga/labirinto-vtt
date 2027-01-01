@@ -19,7 +19,7 @@ export type ModoDoBairro = 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar' | '
 export const SO_COM_MAR: ReadonlySet<ModoDoBairro> = new Set<ModoDoBairro>(['cais', 'agua'])
 
 export type EscolhidoNaCidade = { readonly tipo: 'bairro'; readonly id: number } | { readonly tipo: 'casa'; readonly n: number } | { readonly tipo: 'rua'; readonly id: string } | { readonly tipo: 'muralha'; readonly id: number }
-  | { readonly tipo: 'monumento'; readonly id: number }
+  | { readonly tipo: 'monumento'; readonly id: number } | { readonly tipo: 'moinho'; readonly id: number }
   /** Uma peça pintada na praça do bairro. */
   | { readonly tipo: 'peca'; readonly bairro: number; readonly qual: QualPeca }
   /** A ilha não tem número: é a que está neste ponto, em casas da grade da cidade. `bairro` = o que estava debaixo do clique. */

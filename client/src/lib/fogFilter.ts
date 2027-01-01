@@ -15,7 +15,9 @@ import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import type { DoorState, HazardKind, FloorPiece, MapData, Pin, RegionPoint, Token, TokenContract, Wall } from '../types/map'
 import { cellCenter, cellRunRects } from './concealBrush'
+import { comOChaoNaCavernaDela } from './nevoa/chaoNaCavernaDela'
 import { pinturaDeCimaParaJogador } from './pinturaDeCima'
+import { recorteSemAsDoChaoAberto } from '../regras/cidade/doLugar/noCavado'
 import { areaPassaPorParede, importadasParaJogador, texturasParaJogador } from './texturas'
 import { comNeblinaPintada, neblinaParaJogador, temNeblina } from './neblina'
 import { ambienteParaJogador, ambienteSemOsSegredosDoMestre, comAmbientePintado, temAmbiente } from './ambiente'
@@ -101,7 +103,7 @@ import { faseDasParedesTetosEVisao } from './nevoa/faseDasParedesTetosEVisao'
 import { faseDosComodos } from './nevoa/faseDosComodos'
 import { cidadeSemAsDaSecreta, paredesSemPortoes, semPortoesSecretos } from './nevoa/cidadeEscondida'
 import { cidadeInteira, cidadeParaJogador, lembrancaSemPortoesSecretos } from './nevoa/cidadeParaJogador'
-import { ehMoinho, ehPecaDaCidade, ehPecaDeAreia, estiloComoElaViu, estiloParaJogador, gradeDaCidade } from './nevoa/estiloParaJogador'
+import { ehMoinhoQueGira, ehPecaDaCidade, ehPecaDeAreia, estiloComoElaViu, estiloParaJogador, gradeDaCidade } from './nevoa/estiloParaJogador'
 import { cacheDoRecorte } from './cacheDoRecorte'
 import { caixaDoConhecido, ondeConhece } from './nevoa/ondeConhece'
 import { soNoHost } from './nevoa/soNoHost'
@@ -434,7 +436,7 @@ function recorteDoGrupo(
   const { perigosDoMestre, vistaDoMestre, mapSemConfronto, construcoes, propsDoRecorte, moveisLembrados, pinosDaMesa, papeisDoRecorte, pins, recalledPinIds, pelosObjetos } = faseDosObjetosEPinos({ fichasDosPinos, escondidoParaALembranca: tetosDela.inRoomHiddenFromPlayer, authorityByToken, moveisNaMemoria: lembranca?.construcoes, brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers })
   const veNoChao = (serve: (peca: FloorPiece) => boolean) => (): boolean => floor.items.some(({ item, source }) => source === 'agora' && serve(item))
   const veRua = veNoChao(ehPecaDaCidade)
-  const estiloDela = estiloComoElaViu(map, { areia: veNoChao(ehPecaDeAreia), cara: () => veRua() || cidadeDela.veCasa() || cidadeDela.veFundo(() => true), moinho: () => cidadeDela.veFundo(ehMoinho) }, remembered?.estilo)
+  const estiloDela = estiloComoElaViu(map, { areia: veNoChao(ehPecaDeAreia), cara: () => veRua() || cidadeDela.veCasa() || cidadeDela.veFundo(() => true), moinho: () => cidadeDela.veFundo(ehMoinhoQueGira) }, remembered?.estilo)
   const telhadosDela = telhadosComoElaViu(closedRoofs, regions, walls, memoryMode, (r) => jogadorVeItem('telhado', r), inSecretRoom, naoVistos)
   const { perguntasCaladas, porAchar: aAchar, filtered } = faseDoPacote({ fichasDosPinos, escondidoDeVerdade: inRoomHiddenFromPlayer, caixaDoConhecido: () => caixaDoConhecido(map, explored, [...rings, ...knownComodos], { zonas: pintadas, aVista: inBrushReveal }), interiorRoofOf: tetosDela.interiorRoofOf, aguasVelhas: aguaDela.velhas, naSecreta, zonaPintada: corte?.pintada === true, camadas, carimboConhecido, ceuDoMundi, chaveDoEscondidoDaAgua, closedRoofIds: telhadosDela.fechados, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, comAsParedesLembradas, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map: mapaDela, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers })
   // FORA DO CHÃO: na cena antiga sem o campo, o que vale depende do Chão inteiro
@@ -528,7 +530,7 @@ function recorteDoGrupo(
   // seco dela desenharia a forma. Só com Ambiente ou neblina ligados; sempre presente, para nunca vir pelo `...map`.
   // Nº 26 do levantamento: o teto do piso de cima tapa a chuva também para ele, só nas casas que conhece.
   const cobertas = (temAmbiente(comCamadas) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDela + 1), map, conhecidoSemASalaSecreta) : []
-  const recorte: MapData = pinturaDeCimaParaJogador<MapData>({
+  const recorte: MapData = recorteSemAsDoChaoAberto(pinturaDeCimaParaJogador<MapData>(comOChaoNaCavernaDela({
     ...comCamadas,
     // CIDADE (P30): só as casas e os fundos que ela conhece; sempre escritos, para nunca virem pelo `...map`.
     ...cidadeDela.noRecorte,
@@ -547,7 +549,7 @@ function recorteDoGrupo(
     ambienteSeco: temAmbiente(comCamadas) || temNeblina(comCamadas) || map.atmosferaNaTela !== undefined || erupcaoDela.erupcaoNaTela !== undefined ? salasSecasDoRecorte(map.regions, comCamadas.regions, telhadosDela.fechados) : undefined,
     ambienteCoberto: cobertas.length > 0 ? cobertas : undefined,
     atmosferaSeca: salasDeParedesParaJogador(map, pisoDela, paredesEscondidasDele, comCamadas.walls, conhecidoSemASalaSecreta),
-  })
+  })), map)
 
   /**
    * O mesmo pedaço entra na VISÃO enviada. Sem isto o buraco no preto

@@ -2,6 +2,7 @@
 import { dentroDoContorno, distanciaAoTrecho, comprimento, type Ponto } from '../cidade/contas'
 import type { DadosDaCidade } from './dados'
 import { cantosDaCasa, contornoDoBairro, linhaDaRua, linhaDoMuro, temForma } from './lugares'
+import type { Olhar } from './olhar'
 import type { Escolhido, Tabela } from './tipos'
 
 const noTraco = (linha: readonly Ponto[], [x, y]: Ponto, meia: number): boolean => linha.some((b, i) => i > 0 && distanciaAoTrecho(x, y, linha[i - 1][0], linha[i - 1][1], b[0], b[1]) <= meia)
@@ -23,8 +24,8 @@ export function noPonto({ tabelas: t }: DadosDaCidade, ponto: Ponto, folga = 0.5
   ]
 }
 
-/** A seleção sem o que um gesto ou um Ctrl+Z levou. */
-export function soOsQueExistem({ tabelas }: DadosDaCidade, itens: readonly Escolhido[]): readonly Escolhido[] {
-  const ficam = itens.filter(({ tabela, id }) => tabelas[tabela].some((r) => r.id === id))
+/** A seleção sem o que um gesto ou um Ctrl+Z levou. A árvore do lugar também conta: o olhar a acha. */
+export function soOsQueExistem(olhar: Pick<Olhar, 'pega'>, itens: readonly Escolhido[]): readonly Escolhido[] {
+  const ficam = itens.filter(({ tabela, id }) => olhar.pega(tabela, id) !== null)
   return ficam.length === itens.length ? itens : ficam
 }
