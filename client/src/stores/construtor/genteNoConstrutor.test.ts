@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { MaoNoMapa } from '../../components/construtor/maoNoMapa'
 import { teclar } from '../../components/construtor/tecladoDoConstrutor'
 import { createEmptyMap } from '../../lib/mapFactory'
-import { quemMora } from '../../regras/construtor/genteDoMapa'
+import { numeroNoCenso, quemMora } from '../../regras/construtor/genteDoMapa'
 import { chaveDoMorador, type Morador } from '../../regras/construtor/gente'
 import type { Casa } from '../../regras/construtor/tipos'
 import { pessoaDoCenso } from '../../regras/populacao/censo'
@@ -78,7 +78,7 @@ it('no bairro ligado à População, o nome mudado na casa é o do Censo, e o Ct
   const [pessoa] = gente(casa)
   const noCenso = (): string | undefined => {
     const agora = cidade()
-    return agora === undefined ? undefined : pessoaDoCenso(agora, agora.zonas[0], pessoa.k).nome
+    return agora === undefined ? undefined : pessoaDoCenso(agora, agora.zonas[0], numeroNoCenso(chaveDoMorador(pessoa)) ?? -1).nome
   }
   expect(noCenso()).toBe(pessoa.nome)
   const mapa = passos()
@@ -93,9 +93,9 @@ it('no bairro ligado à População, o nome mudado na casa é o do Censo, e o Ct
 it('o NPC solto se põe, se move, se copia e se apaga, um Ctrl+Z cada, e nasce sem nome para os jogadores', () => {
   useMaoDoConstrutor.getState().mexer('gente', { faz: 'npc', nome: 'Guarda Nogueira' })
   const fichas = () => useMapStore.getState().map.tokens
-  umPasso(() => porNpcAqui([5, 6]), () => expect(fichas()).toMatchObject([{ name: 'Guarda Nogueira', publicName: null, npc: true, x: 250, y: 300 }]))
+  umPasso(() => porNpcAqui([5, 6]), () => expect(fichas()).toMatchObject([{ name: 'Guarda Nogueira', publicName: null, npc: true, x: 275, y: 325 }]))
   const [{ id }] = fichas()
-  umPasso(() => moverNpc(id, [8, 6]), () => expect(fichas()[0]).toMatchObject({ x: 400, y: 300 }))
+  umPasso(() => moverNpc(id, [8, 6]), () => expect(fichas()[0]).toMatchObject({ x: 425, y: 325 }))
   umPasso(() => copiarNpc(id), () => expect(fichas().map((t) => [t.name, t.publicName])).toEqual([['Guarda Nogueira', null], ['Guarda Nogueira', null]]))
   umPasso(() => apagarNpc(id), () => expect(fichas()).toHaveLength(1))
 })
