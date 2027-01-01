@@ -320,8 +320,8 @@ it('a região escolhida perde e ganha pedaço com o pincel: o lado que não mudo
   const { points } = zona('praça', [10, 10])
   act(() => useMapStore.getState().addRegion({ id: 'praça', points, tag: 'region', fillColor: '#335577', fillPattern: 'solid', data: {}, secret: true }))
   act(() => useMapStore.getState().linkRegionWalls('praça'))
-  act(() => useMapStore.setState((s) => ({ past: [], map: { ...s.map, walls: s.map.walls.map((w) => (w.regionEdgeIndex === 0 ? { ...w, door: { kind: 'normal', open: false, secret: false } } : w)) } })))
   const [deCima, , deBaixo] = agora().walls.map((w) => w.id)
+  act(() => useMapStore.setState((s) => ({ past: [], map: { ...s.map, walls: s.map.walls.map((w) => (w.id === deCima ? { ...w, door: { kind: 'normal', open: false, locked: false } } : w)) } })))
   act(() => useMapStore.getState().setSelection([{ kind: 'region', id: 'praça' }]))
   act(() => useFormaDasFerramentas.getState().mudarMexer('tirar'))
   // Morde o canto de cima à direita: o lado de baixo não mudou.
