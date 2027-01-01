@@ -40,7 +40,7 @@ export function criarBorrachaDoMato(): GestoDaBorrachaDoMato {
     if (passe !== null) passarABorrachaDoMato(lugaresDoPasse(de, ate, RAIO_DA_BORRACHA[tamanho], map.grid), passe, `mato-${passes}`)
   }
 
-  const pararDeOuvirABorracha = useBorrachaDoMato.subscribe((s, antes) => {
+  const pararDeOuvirABorracha = useBorrachaDoMato.subscribe((_agora, antes) => {
     // Ela nasce fora do mapa até o ponteiro passar por ele.
     if (antes.passe === null) aro.visible = false
     desenhar()

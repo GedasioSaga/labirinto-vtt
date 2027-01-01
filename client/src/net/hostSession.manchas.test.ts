@@ -126,7 +126,8 @@ it('a mancha só muda quando ela vê o lugar; longe, na zona oculta, na sala sec
 })
 
 it('o mato tirado à mão some só no trecho, volta igual, e na tela dela só quando ela vê o lugar', { timeout: SEM_PRESSA_MS }, () => {
-  const trilha = (id: string, x: number, piso = 0): Drawing => ({ id, kind: 'path', points: pontos([x - 4.5, 13.5], [x + 4.5, 13.5]), color: '#8a6a45', width: G, ...noPiso(piso) })
+  // Dois dos pontos dela ficam à vista e fora do escondido: a trilha vai sempre no recorte.
+  const trilha = (id: string, x: number, piso = 0): Drawing => ({ id, kind: 'path', points: pontos([x - 4.5, 13.5], [x - 3, 13.5], [x + 4, 13.5], [x + 4.5, 13.5]), color: '#8a6a45', width: G, ...noPiso(piso) })
   const campo: MapData = { ...vazio, bordas: { beira: { ligado: true, valor: 100 }, semente: 7 }, drawings: [trilha('perto', PERTO[0]), trilha('longe', DE_LA[0])] }
   const passe = (m: MapData, [x, y]: Lugar, qual: PasseDoMato, piso = 0): MapData => {
     const [de, ate] = pontos([x - 1.5, y], [x + 1.5, y])
