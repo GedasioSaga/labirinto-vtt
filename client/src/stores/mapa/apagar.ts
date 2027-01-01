@@ -12,7 +12,10 @@ import { ficouAVistaPorDescoberta, type OQueAMesaViu, quantosViraramSecretos, se
 import { useToastStore } from '../toastStore'
 import { CHAVE_DO_SEGREDO, CHAVE_DOS_TRAVADOS, textoDosQueViraramSecretos, textoDosTravadosQueFicaram } from './textos'
 
-const GENTE_DO_BAIRRO_FICA = 'A gente das ruas do bairro fica: quem a muda é a ficha do bairro, no Construtor.'
+/** A gente do bairro fica: o Delete que não apaga nada tem de dizer por quê. */
+export function avisarDaGenteDoBairro(): void {
+  useToastStore.getState().push('info', 'A gente das ruas do bairro fica: quem a muda é a ficha do bairro, no Construtor.')
+}
 
 /**
  * O mapa sem os itens. Despacho por `item.kind`, que reusa mapFactory direto (as mesmas funções que os removers de 1 item
@@ -58,8 +61,7 @@ export function semOsItens(map: MapData, itens: SelectionSet, viu: OQueAMesaViu)
       }
     }
   }
-  // A gente do bairro fica: o Delete que não apaga nada tem de dizer por quê.
-  if ((next.gente ?? []).some((a) => noChao.has(a.id) && ehGenteDoBairro(a))) useToastStore.getState().push('info', GENTE_DO_BAIRRO_FICA)
+  if ((next.gente ?? []).some((a) => noChao.has(a.id) && ehGenteDoBairro(a))) avisarDaGenteDoBairro()
   return comOSegredoDeBaixo(map, semNoChao(semOsTrilhos(semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos), trilhos), noChao), objetos, viu.descobertas)
 }
 

@@ -267,8 +267,10 @@ it('com a seta, a poça, a plataforma e a gente da rua se escolhem, andam, entra
   clica([20.5, 5.5])
   expect(ids()).toEqual(['bairro-1'])
   tecla('ArrowRight')
-  tecla('Delete')
   expect([agora().gente, passos()]).toEqual([rua.gente, 0])
+  tecla('Delete')
+  tecla('d', { code: 'KeyD', ctrlKey: true })
+  expect([agora().gente, passos(), ids()]).toEqual([rua.gente, 0, ['bairro-1']])
   expect(['bairro-1', 'rua-1'].map((id) => ehGenteDoBairro({ id }))).toEqual(['bairro-1', 'rua-1'].map((id) => ehDoBairro({ id })))
 
   arrasta([[3, 2], [12, 7], [23, 9]])
