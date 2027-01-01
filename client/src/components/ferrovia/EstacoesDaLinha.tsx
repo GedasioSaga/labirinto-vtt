@@ -19,8 +19,11 @@ function FichaDaEstacao({ estacao, escondida, naPonta }: { estacao: Estacao; esc
   const { mudarEstacao, apagarEstacao } = useMapStore.getState()
   const { id, nome, esperaS, plataforma = PLATAFORMA.fabrica, secret } = estacao
   const ficha = useRef<HTMLDivElement>(null)
-  // Aberta pela placa no mapa, ela nasce abaixo da ficha do trem, fora da vista.
-  useEffect(() => ficha.current?.scrollIntoView?.({ block: 'nearest' }), [])
+  // Aberta pela placa no mapa, ela nasce abaixo da ficha do trem, fora da vista. Com chaves: o navegador novo devolve uma promessa
+  // ao rolar, e o React a chamaria como limpeza do efeito, derrubando o editor.
+  useEffect(() => {
+    ficha.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
   const comPlataforma = (casas: number): void => {
     const maior = casas > plataforma
     const mudada = { ...estacao, plataforma: casas }
