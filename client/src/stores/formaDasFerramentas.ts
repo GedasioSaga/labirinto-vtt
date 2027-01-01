@@ -13,7 +13,7 @@ import { formaFechada, useTracadoDaParede } from './tracadoDaParede'
 /** A linha é das ferramentas de pincel: uma pincelada reta de um ponto ao outro. */
 export type FormaDaFerramenta = FormaDoTraco | 'linha'
 
-export type FerramentaComForma = 'sala' | 'regiao' | 'chao' | 'texturas' | 'zonaOculta' | 'revelar' | 'carimbos' | 'abismo' | 'clima' | 'gas'
+export type FerramentaComForma = 'sala' | 'regiao' | 'chao' | 'texturas' | 'zonaOculta' | 'revelar' | 'carimbos' | 'abismo' | 'barranco' | 'clima' | 'gas'
 
 /** As formas de cada ferramenta, na ordem do seletor. A primeira é a que ela sempre teve. */
 export const FORMAS_DA: Readonly<Record<FerramentaComForma, readonly FormaDaFerramenta[]>> = {
@@ -25,6 +25,7 @@ export const FORMAS_DA: Readonly<Record<FerramentaComForma, readonly FormaDaFerr
   revelar: ['pincel', 'retangulo', 'circulo', 'poligono', 'mao', 'linha'],
   carimbos: ['pincel', 'retangulo', 'circulo', 'poligono', 'mao'],
   abismo: ['mao', 'pincel', 'retangulo', 'circulo', 'poligono'],
+  barranco: ['pincel', 'retangulo', 'circulo', 'poligono', 'mao', 'linha'],
   clima: ['pincel', 'retangulo', 'circulo', 'poligono', 'mao', 'linha'],
   gas: ['pincel', 'retangulo', 'circulo', 'poligono', 'mao', 'linha'],
 }
@@ -39,6 +40,7 @@ const DE_ANTES: Readonly<Record<FerramentaComForma, readonly FormaDaFerramenta[]
   revelar: ['pincel'],
   carimbos: ['pincel'],
   abismo: ['mao', 'pincel'],
+  barranco: ['pincel'],
   clima: ['pincel'],
   gas: ['pincel'],
 }
@@ -68,6 +70,7 @@ export const useFormaDasFerramentas = create<FormaDasFerramentas>((set) => ({
     revelar: 'pincel',
     carimbos: 'pincel',
     abismo: 'mao',
+    barranco: 'pincel',
     clima: 'pincel',
     gas: 'pincel',
   },
@@ -79,7 +82,10 @@ export const useFormaDasFerramentas = create<FormaDasFerramentas>((set) => ({
 }))
 
 /** Qual das listas vale com esta ferramenta na mão, do jeito que ela está; `null` = agora ela não faz área por forma. */
-export function ferramentaComForma(tool: DrawingTool, { floorShapeKind, texturaModo, carimboModo }: Pick<ReturnType<typeof useMapStore.getState>, 'floorShapeKind' | 'texturaModo' | 'carimboModo'>): FerramentaComForma | null {
+export function ferramentaComForma(
+  tool: DrawingTool,
+  { floorShapeKind, texturaModo, carimboModo, barrancoModo }: Pick<ReturnType<typeof useMapStore.getState>, 'floorShapeKind' | 'texturaModo' | 'carimboModo' | 'barrancoModo'>,
+): FerramentaComForma | null {
   if (tool === 'roomFree') return 'sala'
   if (tool === 'region') return 'regiao'
   if (tool === 'floor') return floorShapeKind === 'livre' ? 'chao' : null
@@ -88,6 +94,8 @@ export function ferramentaComForma(tool: DrawingTool, { floorShapeKind, texturaM
   if (tool === 'revealBrush') return 'revelar'
   if (tool === 'carimbos') return carimboModo === 'traco' ? null : 'carimbos'
   if (tool === 'abismo') return 'abismo'
+  // O risco e a rampa não fazem área: só a Área alta.
+  if (tool === 'barranco') return barrancoModo === 'area' ? 'barranco' : null
   if (tool === 'neblina') return 'clima'
   return tool === 'gas' ? 'gas' : null
 }

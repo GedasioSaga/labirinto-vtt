@@ -219,6 +219,7 @@ const FERRAMENTAS: readonly Ferramenta[] = [
     useFormaDasFerramentas.getState().escolher('abismo', forma)
     useFerramentaDoAbismo.getState().setModo(forma === 'pincel' ? 'pincel' : 'contornar')
   }, conta: (m) => (m.abismos ?? []).length + (m.abismoPintado === undefined ? 0 : 1) },
+  { nome: 'Área alta do Barranco', tool: 'barranco', ...comuns('barranco'), antes: () => useMapStore.setState({ barrancoModo: 'area' }), conta: (m) => new Set((m.barranco?.quadrados ?? []).map((q) => Math.floor((q.x - 2) / 18) + 3 * Math.floor((q.y - 2) / 16))).size },
   { nome: 'Clima', tool: 'neblina', ...comuns('clima'), conta: (m) => (m.neblinaPintada ?? []).length },
   { nome: 'Gás', tool: 'gas', formas: FORMAS_DA.gas, escolhe: (forma, k) => {
     useFormaDasFerramentas.getState().escolher('gas', forma)
@@ -263,6 +264,27 @@ it('a zona escolhida perde e ganha pedaço com o pincel: partir faz duas, buraco
   act(() => useMapStore.getState().undo())
   act(() => useMapStore.getState().undo())
   expect(agora().concealZones.map((z) => z.id)).toEqual(['longa'])
+})
+
+it('a área alta por forma aumenta a que já existe, sobe mais um degrau de dentro dela, e Descer ou Alt baixa um degrau de tudo o que cobre', async () => {
+  await abre('barranco')
+  act(() => useMapStore.setState({ barrancoModo: 'area' }))
+  act(() => useFormaDasFerramentas.getState().escolher('barranco', 'retangulo'))
+  const degraus = (): number[] => [1, 2, 3].map((n) => (agora().barranco?.quadrados ?? []).filter((q) => q.alturas.length === n).length)
+  arrasta([[4, 4], [8, 8]])
+  expect(degraus()).toEqual([16, 0, 0])
+  // Começa no chão e passa por cima da área alta: fica tudo no mesmo degrau.
+  arrasta([[2, 4], [8, 8]])
+  expect(degraus()).toEqual([24, 0, 0])
+  arrasta([[5, 5], [7, 7]])
+  expect(degraus()).toEqual([20, 4, 0])
+  arrasta([[0, 0], [20, 20]], { alt: true })
+  expect(degraus()).toEqual([4, 0, 0])
+  act(() => useMapStore.getState().setBarrancoArea('descer'))
+  arrasta([[0, 0], [20, 20]])
+  expect([...degraus(), passos()]).toEqual([0, 0, 0, 5])
+  arrasta([[0, 0], [20, 20]])
+  expect([passos(), useToastStore.getState().toasts.length]).toEqual([5, 1])
 })
 
 it('Shift iguala os lados, Esc desiste, Backspace tira o último canto, dois cliques e Enter fecham, e a Parede faz a volta inteira num passo', async () => {

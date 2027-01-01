@@ -8,16 +8,19 @@ import { casasNoAnel } from '../../../regras/formaDoTraco/casas'
 import { mexerNoContorno } from '../../../regras/formaDoTraco/mexer'
 import { pinturaPorLugar } from '../../../regras/formaDoTraco/porLugar'
 import { AVISO_PINCEL_SEM_ZONA } from '../../../components/labels'
+import { barrancoOuVazio, degrauNasCasas, NIVEL_MAXIMO, nivelNoPonto, RAIO_DO_PINCEL_DA_AREA } from '../../../lib/barranco'
 import { findConcealZoneAt } from '../../../lib/concealZones'
 import { DEFAULT_CONCEAL_ZONE_NAME } from '../../../lib/mapFactory'
 import { unidadeDoRelevo } from '../../../lib/relevo'
 import { raioDoPincelDeTextura } from '../../../lib/texturas'
+import { useFerramentaDoBarranco } from '../../../stores/ferramentaDoBarranco'
 import { useFerramentaDoGas } from '../../../stores/ferramentaDoGas'
 import { usePincelDaNeblina } from '../../../stores/pincelDaNeblina'
 import type { ParteDaPintura } from '../../../stores/mapa/acoesDaCena'
 import { useFerramentaDoAbismo } from '../../../stores/ferramentaDoAbismo'
 import type { Abismo, ConcealZone, MapData } from '../../../types/map'
 import type { GestoDoAbismo } from '../../abismoNoEditor'
+import { AVISO_DO_CHAO, AVISO_DO_LIMITE } from '../../barrancoNoEditor'
 import { avisoDoCarimbo, carimbosNaArea } from '../../carimboNoEditor'
 import { avisoDoPincel, raioDoPincelDeNeblina } from '../../neblinaNoEditor'
 import { avisoDaTextura } from '../../pinceisNoEditor'
@@ -41,6 +44,8 @@ export interface ContextoDasReceitas {
 
 /** Quantas casas de gás uma área põe de uma vez. */
 const CASAS_DE_GAS = 250_000
+/** Quantos quadrados de barranco uma área sobe ou desce de uma vez: cada um é guardado, e a beira deles é refeita. */
+const QUADRADOS_DO_BARRANCO = 40_000
 const AREA_GRANDE = 'Essa área é grande demais para pintar de uma vez. Faça em partes.'
 const BURACO_NO_MEIO = 'Isso abriria um buraco no meio, e a área não guarda buraco. Tire a partir da beira.'
 export const CONTORNO_CRUZADO = 'O traço passou por cima dele mesmo. Faça o contorno sem cruzar.'
@@ -203,6 +208,32 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
           }
           const novos = carimbosNaArea(ctx.doPisoEmEdicao(map), anel)
           ctx.avisar(novos.length > 0 ? avisoDoCarimbo(carimbar(novos)) : 'Não coube nenhum objeto nessa área. Aumente a área, ou diminua o tamanho deles.')
+        },
+      }
+    case 'barranco':
+      return {
+        forma,
+        tamanho: () => {
+          const { map, barrancoPincel } = useMapStore.getState()
+          return (RAIO_DO_PINCEL_DA_AREA[barrancoPincel] * 2 * barrancoOuVazio(map).quadrado) / map.grid
+        },
+        encaixa: true,
+        tira: (alt) => alt || useMapStore.getState().barrancoArea === 'descer',
+        fazer(area, { alt, inicio }) {
+          const { map, pisoAtivo, barrancoArea, barrancoAltura: altura, mudarBarranco } = useMapStore.getState()
+          const { material } = useFerramentaDoBarranco.getState()
+          const antes = barrancoOuVazio(map)
+          const casas = casasNoAnel(contornoDaArea(area, map.grid).map((p) => ({ x: p.x - antes.origem.x, y: p.y - antes.origem.y })), antes.quadrado, QUADRADOS_DO_BARRANCO)
+          if (casas === null) {
+            ctx.avisar(AREA_GRANDE)
+            return
+          }
+          const descer = alt || barrancoArea === 'descer'
+          // Subir segue a altura de onde a forma começou, como o pincel: a que encosta numa área alta a aumenta, em vez de pôr um degrau em cima.
+          const ini = descer ? null : nivelNoPonto(antes, inicio, pisoAtivo)
+          const depois = degrauNasCasas(antes, casas, { ini, descer, altura, material: material === 'automatico' ? null : material }, pisoAtivo)
+          if (depois !== antes) mudarBarranco(() => depois)
+          else if (casas.length > 0) ctx.avisar(descer ? AVISO_DO_CHAO : ini === NIVEL_MAXIMO ? AVISO_DO_LIMITE : 'Tudo aí já está mais alto. Para subir mais um degrau, comece a forma dentro da área alta.')
         },
       }
     case 'abismo': {

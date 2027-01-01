@@ -669,28 +669,42 @@ export function pincelarArea(
   piso: number,
   material?: MaterialDoBarranco | null,
 ): BarrancoDoMapa {
-  const alvo = descer ? ini - 1 : ini + 1
-  if (alvo < 0 || alvo > NIVEL_MAXIMO || b.quadrado <= 0) return b
+  if (b.quadrado <= 0) return b
   const q = b.quadrado
   const raio = raioEmQuadrados * q
   const x0 = Math.floor((centro.x - raio - b.origem.x) / q)
   const x1 = Math.floor((centro.x + raio - b.origem.x) / q)
   const y0 = Math.floor((centro.y - raio - b.origem.y) / q)
   const y1 = Math.floor((centro.y + raio - b.origem.y) / q)
+  const casas: [number, number][] = []
+  for (let y = y0; y <= y1; y += 1) {
+    for (let x = x0; x <= x1; x += 1) if (Math.hypot(b.origem.x + (x + 0.5) * q - centro.x, b.origem.y + (y + 0.5) * q - centro.y) <= raio) casas.push([x, y])
+  }
+  return degrauNasCasas(b, casas, { ini, descer, altura, material }, piso)
+}
+
+/** O degrau que um gesto da área põe ou tira. `ini`: só os quadrados neste nível mudam; `null` = todos (a forma passa uma vez só por cada um). */
+export interface DegrauDaArea {
+  readonly ini: number | null
+  readonly descer: boolean
+  readonly altura: AlturaDoBarranco
+  readonly material?: MaterialDoBarranco | null
+}
+
+/** O degrau nestes quadrados `[x, y]` da grade do barranco, de uma vez: o pincel e as formas da área. O MESMO barranco quando nada mudou. */
+export function degrauNasCasas(b: BarrancoDoMapa, casas: readonly (readonly [number, number])[], { ini, descer, altura, material }: DegrauDaArea, piso: number): BarrancoDoMapa {
   const doPiso = niveisDoPiso(b, piso)
   const mudados = new Map<string, QuadradoAlto | null>()
-  for (let y = y0; y <= y1; y += 1) {
-    for (let x = x0; x <= x1; x += 1) {
-      if (Math.hypot(b.origem.x + (x + 0.5) * q - centro.x, b.origem.y + (y + 0.5) * q - centro.y) > raio) continue
-      const chave = chaveDoQuadrado(x, y, piso)
-      const antes = doPiso.get(chave)
-      const alturas = antes?.alturas ?? []
-      if (alturas.length !== ini) continue
-      if (alvo === 0) mudados.set(chave, null)
-      else {
-        const doQuadrado = descer || material === undefined ? antes?.material : material
-        mudados.set(chave, { x, y, alturas: descer ? alturas.slice(0, alvo) : [...alturas, altura], ...comMaterialDoItem(doQuadrado), ...comPisoDoItem(piso) })
-      }
+  for (const [x, y] of casas) {
+    const chave = chaveDoQuadrado(x, y, piso)
+    const antes = doPiso.get(chave)
+    const alturas = antes?.alturas ?? []
+    const alvo = alturas.length + (descer ? -1 : 1)
+    if ((ini !== null && alturas.length !== ini) || alvo < 0 || alvo > NIVEL_MAXIMO) continue
+    if (alvo === 0) mudados.set(chave, null)
+    else {
+      const doQuadrado = descer || material === undefined ? antes?.material : material
+      mudados.set(chave, { x, y, alturas: descer ? alturas.slice(0, alvo) : [...alturas, altura], ...comMaterialDoItem(doQuadrado), ...comPisoDoItem(piso) })
     }
   }
   if (mudados.size === 0) return b

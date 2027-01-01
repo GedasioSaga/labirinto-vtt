@@ -28,8 +28,8 @@ export interface ReceitaDaForma {
   readonly encaixa: boolean
   /** O gesto tira em vez de pôr? O Alt é o do começo do gesto. */
   readonly tira?: (alt: boolean) => boolean
-  /** A área ficou pronta. */
-  readonly fazer: (area: AreaDoTraco, feito: { readonly forma: FormaDaFerramenta; readonly alt: boolean }) => void
+  /** A área ficou pronta. `inicio`: onde o gesto começou, em px de mundo. */
+  readonly fazer: (area: AreaDoTraco, feito: { readonly forma: FormaDaFerramenta; readonly alt: boolean; readonly inicio: Point }) => void
   /** Clique sem arrasto, fora do polígono; sem isto, o clique do pincel é um carimbo e o das outras formas não faz nada. */
   readonly clicou?: (ponto: Point) => void
 }
@@ -65,6 +65,7 @@ export function criarPorForma(dep: DependenciasDoPorForma) {
   let receita: ReceitaDaForma | null = null
   let forma: FormaDaFerramenta = 'pincel'
   let alt = false
+  let inicio: Point = { x: 0, y: 0 }
   let apertou: Point | null = null
   let arrastou = false
   let reta: readonly [Ponto, Ponto] | null = null
@@ -109,7 +110,7 @@ export function criarPorForma(dep: DependenciasDoPorForma) {
   }
 
   function entregar(area: AreaDoTraco | null): void {
-    const [pronta, feito] = [receita, { forma, alt }]
+    const [pronta, feito] = [receita, { forma, alt, inicio }]
     // O rascunho sai antes: o que a receita põe no mapa pode trocar de ferramenta, e a troca limpa o resto.
     cancelar()
     if (area !== null) pronta?.fazer(area, feito)
@@ -144,6 +145,7 @@ export function criarPorForma(dep: DependenciasDoPorForma) {
         receita = agora.receita
         forma = agora.forma
         alt = teclas.altKey
+        inicio = ponto
       }
       apertou = ponto
       arrastou = false
