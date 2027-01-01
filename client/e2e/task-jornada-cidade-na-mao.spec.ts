@@ -116,6 +116,8 @@ async function clicar(page: Page, onde: Ponto): Promise<void> {
 }
 async function foto(page: Page, nome: string): Promise<void> {
   if (PROVAS === '') return
+  // A foto espera a cidade acabar de se pintar.
+  await expect(page.locator('[data-cidade-faltam]')).toHaveAttribute('data-cidade-faltam', '0', { timeout: CONTA_MS })
   mkdirSync(PROVAS, { recursive: true })
   await page.screenshot({ path: `${PROVAS}/p78-${nome}.jpg`, type: 'jpeg', quality: 70 })
 }
