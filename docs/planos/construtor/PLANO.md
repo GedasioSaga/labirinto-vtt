@@ -10,6 +10,7 @@ ao lado do que existe, e os botões antigos só saem na última.
 | B | A conta pura em `client/src/regras/construtor/`, igual ao protótipo, e a cidade de hoje entrando e saindo dela | feito |
 | C1 | O chão da ferramenta, sem tela: arquivo (formato 82), o desenho do que o mapa não sabia guardar, a conta no worker, os gestos e a seleção na store | feito |
 | C2 | A ferramenta Cidade vira o Construtor: barra, gavetas, ficha, barrinha, alças, rascunho do gesto; os nomes que a jogadora conhece | feito |
+| C3 | O uso: cada ferramenta do Construtor usada com a mão, a gaveta mais baixa, a pintura do meio da vista para fora | em obra |
 | D | A gente: moradores, ofícios, horários, lojas e NPC na mesma ficha; gente na rua; Vistas | |
 | E | Água e muros por pontos: rio, lago, cais, quebra-mar e muralha, com ponte e portão sozinhos | |
 | F | Cidade pronta: todos os tipos e formatos de hoje como ponto de partida, editáveis depois | |
@@ -146,4 +147,7 @@ fica no meio do pedaço que ELA conhece, para não contar o tamanho nem o meio d
   Ctrl+V, Delete, Enter, Backspace e Esc.
 - C2: com a Cidade na mão, a barra de atalhos do mestre se esconde, para o mapa não ficar tapado.
 - C2: o nome sai na mesma plaquinha dos monumentos. No mestre, o nome que a jogadora não conhece fica esmaecido.
+- C3: o losango no meio da rua põe o ponto onde a mão soltou; antes ele entrava na linha e a rua não dobrava.
+- C3: a gaveta se arruma em colunas e vai até um terço da tela; o que não cabe rola dentro dela.
+- C3: a cidade se pinta do meio da vista para fora, com o telhado antes do chão em cada lugar, e quem conta e quem pinta aquecem ao pegar o botão Cidade.
 - C1: se a conta quebrar, o gesto é recusado com uma frase, nada muda no mapa e o próximo gesto relê a cidade.
