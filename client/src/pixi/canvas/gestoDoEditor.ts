@@ -59,7 +59,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   const { activateLaserKey, arrastoDaEstacao, arrastoDoTrem, anelDoPincelGraphics, angleIndicatorContainer, angleIndicatorRenderer, applyCamera,
     areaMarqueeGraphics, carimboAlcaGesture, carimbos, cercaCurvaGesture, paredeCurvaGesture, comecarMuroDeFogo, computeViewport,
     contaGotasArmado, contaGotasGesture, dimensionLabelRenderer, doPisoEmEdicao, doorEndGesture, draftGraphics,
-    escolhaNoCanvas, fitToContent, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaCaverna, gestoDoRelevo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
+    escolhaNoCanvas, fitToContent, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaCaverna, gestoDasSoltas, gestoDasManchas, gestoDoRelevo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, guideLabels, guidesGraphics, hoverGraphics, judgeGesture, laserGesture, marqueeHint,
     measurementIndicatorRenderer, noiseGesture, nomesDosLugares, objetoPrendeOCliqueDePor, papelEscolhidoNoPiso,
     papelGesture, pinosDaCena, pinosNoToque, pinosNovos, redrawEditHandles, redrawShapes, releaseLaserKey, resetZoom,
@@ -252,6 +252,8 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     gestoDosTrilhos,
     gestoDoBairro,
     gestoDaCaverna,
+    gestoDasSoltas,
+    gestoDasManchas,
     gestoDoRelevo,
     gestoDoMuroDeFogo,
     anelDoPincelGraphics,
@@ -314,6 +316,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     get gestoDosTrilhos() { return gestoDosTrilhos },
     get gestoDoBairro() { return gestoDoBairro },
     get gestoDaCaverna() { return gestoDaCaverna },
+    get gestoDasManchas() { return gestoDasManchas },
     get gestoDoRelevo() { return gestoDoRelevo },
     porForma,
     get gestoDoMuroDeFogo() { return gestoDoMuroDeFogo },
@@ -379,6 +382,8 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     gestoDosTrilhos,
     gestoDoBairro,
     gestoDaCaverna,
+    gestoDasSoltas,
+    gestoDasManchas,
     gestoDoRelevo,
     porForma,
     gestoDoMuroDeFogo,
@@ -522,7 +527,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     if (state.selectedPinId !== null && pinAt(state.map, ponto)?.id === state.selectedPinId) return true
     if (state.selection.length === 0) return false
     const trilho = trilhoNoClique(state.map, state.pisoAtivo, ponto, pinosNoToque(state.map))
-    if (trilho !== null) return selectionHas(state.selection, { kind: 'trilho', id: trilho.id })
+    if (trilho !== null) return selectionHas(state.selection, { kind: trilho.kind, id: trilho.id })
     const alvo = findSelectableAt(clickSelectMap(state.map), ponto, pinosNoToque(state.map)) ?? floorHitAt(state.map, ponto)
     return alvo !== null && selectionHas(state.selection, { kind: alvo.kind, id: alvo.id })
   }

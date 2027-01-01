@@ -48,6 +48,7 @@ import { lerPenhascos } from './penhasco'
 import { lerBarranco } from './barranco'
 import { lerAbismos } from './abismo'
 import { lerAbismoPintado } from './abismoPintado'
+import { semMatoDoArquivo } from './doMapFile/formato93'
 import { lerTexturas, lerTexturasImportadas } from './texturas'
 import { lerNeblina, lerNeblinaPintada } from './neblina'
 import { ambienteDoArquivo } from './doMapFile/ambienteDoArquivo'
@@ -797,6 +798,7 @@ function deserializeMapFields(json: string): MapData {
     ...abismosDoArquivo(parsed.abismos),
     // ABISMO POR PINCEL: campo NOVO e OPCIONAL. Quadrado torto sai; vazio abre sem o campo (`lerAbismoPintado`).
     ...abismoPintadoDoArquivo(parsed.abismoPintado),
+    ...semMatoDoArquivo(parsed.semMato),
     // TEXTURAS: campos NOVOS e OPCIONAIS. Passo torto sai; lista vazia abre sem o campo (`lerTexturas`).
     ...texturasDoArquivo(parsed.texturas, parsed.texturasImportadas),
     // CARIMBOS: campos NOVOS e OPCIONAIS. Objeto torto sai; lista vazia abre sem o campo (`lerCarimbos`).

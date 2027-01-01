@@ -4,6 +4,7 @@
  * (`lib/carimbosQueBarram.ts`) e a ordem do desenho leem daqui. A fonte é uma só, `carimbos/pintados/tabela.ts`.
  */
 import { FAMILIAS_VISTAS_DE_CIMA } from '../carimbos/pintados/tabela'
+import { CASAS_DA_PEDRA, lerSolta, origemDaSolta } from './soltas/tipos'
 
 export interface CarimboDeCima {
   /** O lado natural, em casas. */
@@ -40,7 +41,21 @@ const POR_TIPO: ReadonlyMap<string, CarimboDeCima> = new Map(
 
 /** A ficha do visto de cima; `undefined` = o carimbo de antes, visto de lado, com o pé no clique (e o importado). */
 export function carimboDeCima(tipo: string): CarimboDeCima | undefined {
-  return POR_TIPO.get(tipo)
+  return POR_TIPO.get(tipo) ?? daSolta(tipo)
+}
+
+const soltas = new Map<string, CarimboDeCima>()
+/** A planta ou pedra que o mestre pegou do relevo ou da caverna: a medida do carimbo de onde o desenho saiu, e nunca por cima da ficha. */
+function daSolta(tipo: string): CarimboDeCima | undefined {
+  const pronta = soltas.get(tipo)
+  if (pronta !== undefined) return pronta
+  const s = lerSolta(tipo)
+  if (s === null) return undefined
+  const origem = origemDaSolta(s)
+  const base = origem === null ? undefined : POR_TIPO.get(origem)
+  const ficha = { casas: base?.casas ?? CASAS_DA_PEDRA, altura: s.de === 'relevo' ? (base?.altura ?? 0) : 0, andar: ANDAR_DO_CARIMBO.dePe, ladoCerto: true, desenhos: 0 }
+  soltas.set(tipo, ficha)
+  return ficha
 }
 
 export function andarDoCarimbo(tipo: string): number {

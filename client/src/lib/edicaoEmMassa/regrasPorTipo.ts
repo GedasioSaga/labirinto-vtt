@@ -5,6 +5,7 @@
  */
 import { tamanhoNaturalDoTipo } from '../../carimbos/catalogo'
 import { bitolaValida } from '../../regras/ferrovia/tabelas'
+import { limitarRaioDaPoca } from '../../regras/pocas'
 import type { BrilhoDoAbismo, CamadaId, Drawing, Light, MapData, Pin, Prop, Region, Stair, Token, Wall } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 import { CAMADA_DO_ABISMO } from '../abismo'
@@ -22,6 +23,7 @@ import { aguaPresaNoLugar, CAMADA_DA_AGUA, CAMADA_DO_BARRANCO } from '../terreno
 import { selectedTokenColor } from '../tokenColor'
 import { TOKEN_SIZE_MIN_SQUARES, tetoDoTamanho, tokenSizeInSquares } from '../tokenSize'
 import { CAMADA_DOS_TRILHOS } from '../trilhosNaSelecao'
+import { CAMADA_DO_QUE_ESTA_NO_CHAO } from '../noChaoDaSelecao'
 import { abismoNoTamanho, aguaNoTamanho, riscoNoTamanho, zonaNoTamanho } from './formaNoTamanho'
 import { movelAceitaCor } from './materialDoMovel'
 
@@ -291,4 +293,26 @@ export const REGRAS_POR_TIPO: { readonly [K in SelectionKind]: RegraDoTipo<Entid
     },
     camadaQueSegura: (map) => camadaTravada(map, CAMADA_DOS_TRILHOS),
   },
+  poca: {
+    cor: {
+      aceita: sempre,
+      agora: (poca) => poca.cor?.toLowerCase() ?? null,
+      temFabrica: true,
+      com: (poca, cor) => {
+        if ((poca.cor ?? null) === cor) return poca
+        const { cor: _antes, ...resto } = poca
+        return cor === null ? resto : { ...resto, cor }
+      },
+    },
+    tamanho: {
+      aceita: sempre,
+      com: (poca, fator) => {
+        const raio = limitarRaioDaPoca(poca.raio * fator)
+        return raio === poca.raio ? poca : { ...poca, raio }
+      },
+    },
+    camadaQueSegura: (map) => camadaTravada(map, CAMADA_DO_QUE_ESTA_NO_CHAO),
+  },
+  plataforma: { camadaQueSegura: (map) => camadaTravada(map, CAMADA_DO_QUE_ESTA_NO_CHAO) },
+  gente: { camadaQueSegura: (map) => camadaTravada(map, CAMADA_DO_QUE_ESTA_NO_CHAO) },
 }

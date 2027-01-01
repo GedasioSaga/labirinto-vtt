@@ -338,10 +338,13 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
   if (q < 0) return null
   // A muralha se pega pela peça dela, que está por cima: aqui ela não é de ninguém.
   const doId = (id: string | undefined): FormaDoRelevo | null => piso.formas.find((f) => f.id === id && f.tipo !== 'muralha') ?? null
+  // Quem não vale deixa passar para a que está embaixo dela, seja ponte, passagem ou água.
   const ponte = M.pontes.find((p) => pisoDaPonte(p, x, y, 0.1) !== null)
-  if (ponte !== undefined) return doId(ponte.id)
-  if (M.pass[q] !== 0) return doId(M.passagens[M.pass[q] - 1].id)
-  const molhada = M.agua[q] === 0 ? null : molhadaNoPonto(piso.formas, celula(q % M.L, Math.floor(q / M.L)), x, y)
+  const daPonte = ponte === undefined ? undefined : doId(ponte.id)
+  if (daPonte === null || (daPonte !== undefined && vale(daPonte))) return daPonte
+  const daPassagem = M.pass[q] === 0 ? undefined : doId(M.passagens[M.pass[q] - 1].id)
+  if (daPassagem === null || (daPassagem !== undefined && vale(daPassagem))) return daPassagem
+  const molhada = M.agua[q] === 0 ? null : molhadaNoPonto(piso.formas.filter(vale), celula(q % M.L, Math.floor(q / M.L)), x, y)
   if (molhada !== null) return molhada
   // A face é da montanha de quem ela desce: vale a célula alta de onde ela saiu.
   const onde = M.face[q] === 1 ? M.origem[q] - 1 : q

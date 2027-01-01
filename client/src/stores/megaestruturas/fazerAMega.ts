@@ -8,6 +8,7 @@ import type { OndeCai } from '../../regras/lugares/terrenoLivre'
 import { escolhasDoVeiculo, LADOS_DO_VEICULO, type CidadeNoMapa } from '../../regras/megaestruturas/cidadeNoMapa'
 import type { PedidoDaConta, VoltaDaConta } from '../../regras/megaestruturas/conta.worker'
 import { comOTipoDeMega, nomeDaMega } from '../../regras/megaestruturas/escolhas'
+import { megaDeNovo } from '../../regras/megaestruturas/guardando'
 import { ladosVirados } from '../../regras/megaestruturas/levantar'
 import type { PlantaDaMega } from '../../regras/megaestruturas/obra'
 import { plantaDaMega } from '../../regras/megaestruturas/planta'
@@ -15,8 +16,9 @@ import type { Token } from '../../types/map'
 import { ENTRADAS_DO_LUGAR } from '../../types/mapa/lugares'
 import type { EscolhasDaMega } from '../../types/mapa/megaestruturas'
 import { useAdventureStore } from '../adventureStore'
-import { useFerramentaDasMegas } from '../ferramentaDasMegas'
+import { escolhasDaMega, useFerramentaDasMegas } from '../ferramentaDasMegas'
 import { criarPegada } from '../lugares/naMaoComConta'
+import type { ModoDeRefazer } from '../mapa/fatiaDosLugares'
 import type { MegaFeita, RecusaDaMega } from '../mapa/fatiaDasMegas'
 import { levarAoFim, umQuadro } from '../mapa/levasNaTela'
 import { useMapStore } from '../mapStore'
@@ -63,14 +65,14 @@ function planejar(escolhas: EscolhasDaMega): Promise<PlantaDaMega> {
 
 export type VoltaDoPedidoDaMega = MegaFeita | RecusaDaMega | 'cenaTrocada'
 
-async function naMesmaCena(escolhas: EscolhasDaMega, por: (planta: PlantaDaMega) => MegaFeita | RecusaDaMega): Promise<VoltaDoPedidoDaMega> {
+async function naMesmaCena(escolhas: EscolhasDaMega, por: (planta: PlantaDaMega) => MegaFeita | RecusaDaMega | Promise<VoltaDoPedidoDaMega>): Promise<VoltaDoPedidoDaMega> {
   const { map: { id: cena }, pisoAtivo } = useMapStore.getState()
   const planta = await planejar(escolhas)
   // A planta acabou de chegar do worker: levantá-la é outra tarefa.
   await umQuadro()
   const agora = useMapStore.getState()
   if (agora.map.id !== cena || agora.pisoAtivo !== pisoAtivo) return 'cenaTrocada'
-  const volta = por(planta)
+  const volta = await por(planta)
   if (typeof volta !== 'string') await levarAoFim()
   return volta
 }
@@ -103,8 +105,21 @@ export async function porOConves(token: Token, nome: string, caminhoDoMapa: stri
 export const porAMega = (escolhas: EscolhasDaMega, onde: OndeCai, nome: string): Promise<VoltaDoPedidoDaMega> =>
   naMesmaCena(escolhas, (planta) => useMapStore.getState().porMega(escolhas, planta, onde, nome, true))
 
-export const refazerAMega = (id: string, escolhas: EscolhasDaMega, nome?: string): Promise<VoltaDoPedidoDaMega> =>
-  naMesmaCena(escolhas, (planta) => useMapStore.getState().refazerMega(id, escolhas, planta, nome, true))
+/**
+ * De novo com estas escolhas. Guardando, a planta de antes também é feita, e ela de antes se levanta num quadro só dela: é com ela que se vê o que o
+ * mestre mexeu.
+ */
+export async function refazerAMega(id: string, escolhas: EscolhasDaMega, nome?: string, modo: ModoDeRefazer = 'guardando'): Promise<VoltaDoPedidoDaMega> {
+  const { map } = useMapStore.getState()
+  const era = modo === 'guardando' ? map.megaestruturas?.find((b) => b.id === id) : undefined
+  const deAntes = era === undefined ? null : planejar(escolhasDaMega(era))
+  return naMesmaCena(escolhas, async (planta) => {
+    const nasceu = era === undefined || deAntes === null ? undefined : megaDeNovo(map, era, await deAntes)
+    if (nasceu !== undefined) await umQuadro()
+    if (useMapStore.getState().map.id !== map.id) return 'cenaTrocada'
+    return useMapStore.getState().refazerMega(id, escolhas, planta, nome, true, nasceu)
+  })
+}
 
 /** A megaestrutura das escolhas da tela vai para a mão; o que se passa aqui a põe onde ele clicar. A cidade que anda é só o veículo, e a marca dela é a frente, que começa à direita. */
 export const pegarAMega = criarPegada({

@@ -24,6 +24,10 @@ import type { criarGestoDaAgua } from '../aguaNoEditor'
 import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
+import { guardarABorracha } from '../../stores/borrachaDoMato'
+import { andarComOEscolhido } from '../../stores/escolhidoDoTerreno'
+import { fecharAsEscolhas, useManchaEscolhida } from '../../stores/manchaEscolhida'
+import { useSoltaEscolhida } from '../../stores/soltaEscolhida'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
 import type { GestoDoRelevoNoEditor } from '../relevoNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
@@ -102,8 +106,12 @@ function ehCampoEditavel(target: EventTarget | null): boolean {
  */
 function nudgeSelected(dx: number, dy: number, fine: boolean): void {
   const { selection, map } = useMapStore.getState()
-  if (isSelectionEmpty(selection)) return
   const scale = fine ? 1 : map.grid
+  if (isSelectionEmpty(selection)) {
+    // A planta, a mancha, a parte da caverna e a forma do relevo moram fora da seleção.
+    andarComOEscolhido(dx * scale, dy * scale)
+    return
+  }
   useMapStore.getState().moveSelectionBy(dx * scale, dy * scale)
   // Uma ficha só: se ela encostou numa porta trancada que chama, o convite aparece, como ao soltar o arrasto.
   const [item, ...outros] = selection
@@ -497,6 +505,10 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
    * clique continuava pondo móvel. Medido ANTES de limpar.
    */
   const cancelarNoEsc = () => {
+    // A borracha do mato na mão: o Esc só a guarda, e a água ou a trilha da ficha aberta continua escolhida.
+    if (ctx.gesto.mode === 'idle' && guardarABorracha()) return
+    // As escolhas do Trocar abertas: o primeiro Esc só as fecha, e a mancha continua escolhida.
+    if (ctx.gesto.mode === 'idle' && fecharAsEscolhas()) return
     const estadoNoEsc = useMapStore.getState()
     const nadaParaCancelar =
       estadoNoEsc.activeTool !== 'select' &&
@@ -505,6 +517,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       estadoNoEsc.selection.length === 0 &&
       estadoNoEsc.selectedPinId === null &&
       estadoNoEsc.barrancoEscolhido === null &&
+      useSoltaEscolhida.getState().natural === null &&
+      useManchaEscolhida.getState().mancha === null &&
       (estadoNoEsc.activeTool !== 'trilhos' || useFerramentaDosTrilhos.getState().escolhido === null) &&
       (estadoNoEsc.activeTool !== 'bairro' || useFerramentaDoBairro.getState().escolhido === null) &&
       (estadoNoEsc.activeTool !== 'relevo' || useFerramentaDoRelevo.getState().escolhido === null)

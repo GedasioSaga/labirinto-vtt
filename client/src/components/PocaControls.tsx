@@ -67,7 +67,8 @@ function EfeitoComNumero({ rotulo, unidade, efeito, faixa, aoMudar }: EfeitoComN
   )
 }
 
-function PainelDaEscolhida({ poca, aoSoltar }: { poca: Poca; aoSoltar: () => void }) {
+/** `aoSoltar` ausente: escolhida com a seta, e o Apagar e o Esc já estão na cabeça da ficha. */
+function PainelDaEscolhida({ poca, aoSoltar }: { poca: Poca; aoSoltar?: () => void }) {
   const corId = useId()
   const mudarPoca = useMapStore((s) => s.mudarPoca)
   const apagarPoca = useMapStore((s) => s.apagarPoca)
@@ -94,14 +95,16 @@ function PainelDaEscolhida({ poca, aoSoltar }: { poca: Poca; aoSoltar: () => voi
       <Toggle label="Avisa ao pisar" checked={efeitos.avisaAoPisar === true} onChange={(liga) => mudarEfeitos({ avisaAoPisar: liga ? true : undefined })} />
       <EfeitoComNumero rotulo="Escorrega" unidade="Casas" efeito={efeitos.escorrega} faixa={ESCORREGA} aoMudar={(escorrega) => mudarEfeitos({ escorrega })} />
       <EfeitoComNumero rotulo="Dano" unidade="Pontos de dano" efeito={efeitos.dano} faixa={DANO} aoMudar={(dano) => mudarEfeitos({ dano })} />
-      <div className="lb-section__row">
-        <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" aria-keyshortcuts="Delete" onClick={() => { apagarPoca(poca.id); aoSoltar() }}>
-          Apagar a poça
-        </button>
-        <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" aria-keyshortcuts="Escape" onClick={aoSoltar}>
-          Soltar
-        </button>
-      </div>
+      {aoSoltar !== undefined && (
+        <div className="lb-section__row">
+          <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" aria-keyshortcuts="Delete" onClick={() => { apagarPoca(poca.id); aoSoltar() }}>
+            Apagar a poça
+          </button>
+          <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" aria-keyshortcuts="Escape" onClick={aoSoltar}>
+            Soltar
+          </button>
+        </div>
+      )}
     </>
   )
 }
@@ -111,23 +114,25 @@ function PainelDaEscolhida({ poca, aoSoltar }: { poca: Poca; aoSoltar: () => voi
  * (ordem do conselho): o líquido e o raio da próxima poça e, com uma poça
  * escolhida, o dela na hora, a cor livre, "Oculta para jogadores" e os efeitos
  * (liga e desliga, com valor). Lê e escreve as stores direto, como o Abismo.
+ * `pelaSeta`: a poça escolhida com a seta, com os mesmos controles e sem mexer na próxima poça da ferramenta.
  */
-export function PocaControls() {
+export function PocaControls({ pelaSeta }: { pelaSeta?: Poca }) {
   const raioId = useId()
   const liquido = useFerramentaDaPoca((s) => s.liquido)
   const raio = useFerramentaDaPoca((s) => s.raio)
   const escolhidaId = useFerramentaDaPoca((s) => s.escolhida)
   const { escolherLiquido, escolherRaio, escolher } = useFerramentaDaPoca.getState()
-  const escolhida = useMapStore((s) => (escolhidaId === null ? undefined : s.map.pocas?.find((p) => p.id === escolhidaId && (p.piso ?? 0) === s.pisoAtivo)))
+  const daFerramenta = useMapStore((s) => (escolhidaId === null ? undefined : s.map.pocas?.find((p) => p.id === escolhidaId && (p.piso ?? 0) === s.pisoAtivo)))
+  const escolhida = pelaSeta ?? daFerramenta
   const mudarPoca = useMapStore((s) => s.mudarPoca)
 
   const aoEscolherLiquido = (novo: LiquidoDaPoca) => {
-    escolherLiquido(novo)
+    if (pelaSeta === undefined) escolherLiquido(novo)
     // Trocar o líquido da escolhida volta à cor dele: a cor livre era do líquido de antes.
     if (escolhida !== undefined) mudarPoca(escolhida.id, { liquido: novo, cor: null })
   }
   const aoMudarRaio = (novo: number) => {
-    escolherRaio(novo)
+    if (pelaSeta === undefined) escolherRaio(novo)
     if (escolhida !== undefined) mudarPoca(escolhida.id, { raio: novo }, `poca-raio:${escolhida.id}`)
   }
   const raioMostrado = escolhida?.raio ?? raio
@@ -155,7 +160,7 @@ export function PocaControls() {
         />
       </div>
       <p className="lb-field__hint">{escolhida === undefined ? TOOL_HINTS.poca : 'Muda a poça escolhida na hora.'}</p>
-      {escolhida !== undefined && <PainelDaEscolhida poca={escolhida} aoSoltar={() => escolher(null)} />}
+      {escolhida !== undefined && <PainelDaEscolhida poca={escolhida} aoSoltar={pelaSeta === undefined ? () => escolher(null) : undefined} />}
     </section>
   )
 }

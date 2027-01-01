@@ -1,13 +1,15 @@
-import { Container, Graphics } from 'pixi.js'
+import { Container, Graphics, GraphicsContext } from 'pixi.js'
 import type { FloorPiece, MapData, PinceladaDeTextura, TexturaImportada } from '../types/map'
 import { mapFloorClip } from '../lib/floorContour'
+import { pieceBounds } from '../lib/floorSdf'
 import { movimentoReduzido } from '../lib/movimento'
 import type { Caixa } from '../lib/texturas'
 import { MATERIAIS_DO_CHAO, ehChaoDeFundo, temMaterial } from '../lib/terrenoDoChao'
 import { pedirTerreno } from '../lib/terrenoNoWorker'
 import { criarPlataformasNoAr, temGradeVazada } from './ceu/plataformasNoAr'
+import { NADA_LEVADO, chaoLevado, juntar, seTocam, type ChaoLevado } from './chaoLevado'
 import { pintarLisa, temBuracoDepois } from './chaoLiso'
-import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
+import { LOGO_DEPOIS_MS, createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
 import { salasNoTerreno, type MapaComSalasNoTerreno } from './entradasDaPintura'
 
 /**
@@ -31,6 +33,10 @@ import { salasNoTerreno, type MapaComSalasNoTerreno } from './entradasDaPintura'
  * baixo dele, que esmaece. Numa cidade grande ela leva segundos, e sem isto a rua nova
  * era um rasgo escuro e o mapa abria preto.
  *
+ * O CHÃO LEVADO (01/01/2027, `chaoLevado.ts`, só no editor, `naHora`): o que andou, girou ou saiu do mapa deixa o canto velho
+ * no mesmo quadro das peças, por um furo na pintura que está na tela, e aparece liso no canto novo. Quem ficou e estava embaixo ou
+ * em cima dele aparece liso no lugar, e a pintura nova toma o lugar de tudo.
+ *
  * EMBAIXO DE TUDO (P35): a peça com `noFundo` vai para uma segunda faixa, igual a esta, que
  * quem monta o palco põe embaixo do Liso (`fundo`). Ela só nasce no mapa que tem uma.
  *
@@ -42,6 +48,9 @@ export const ESPERA_DO_TERRENO_MS = 150
 
 /** Quanto o tom liso leva para dar lugar à pintura pronta. */
 const SAIDA_DO_LISO_MS = 250
+
+/** Quanto a beira pintada passa da forma limpa, em casas: a ondulação e as pedras soltas (`lib/terrenoDoChao.ts`). */
+const SOBRA_DA_BEIRA_EM_CASAS = 0.6
 
 /** O tom liso de um chão deste material; `undefined` = um que o painel não oferece. */
 export function tintaDoCaminho(material: string): number | string | undefined {
@@ -209,6 +218,64 @@ export function criarTerrenoDoChao(opcoes: OpcoesDoTerreno = {}): TerrenoDoChao 
   }
 }
 
+const tomDaPeca = (peca: FloorPiece): number | string | undefined => (peca.material === undefined ? undefined : tintaDoCaminho(peca.material))
+
+interface CantoVelho {
+  readonly mostrar: (levado: ChaoLevado, floor: readonly FloorPiece[], grade: number) => void
+  readonly destruir: () => void
+}
+
+/** O furo que o chão levado deixa na `pintura`, e o que ficou dentro dele. */
+function criarCantoVelho(camada: Container, pintura: Container): CantoVelho {
+  const forma = new GraphicsContext()
+  // Duas máscaras com a mesma forma: uma tira da pintura, a outra segura o que ficou dentro do furo.
+  const [furo, janela] = [new Graphics(forma), new Graphics(forma)]
+  const ficou = new Graphics()
+  camada.addChildAt(ficou, camada.getChildIndex(pintura) + 1)
+  let aberto = false
+  const fechar = (): void => {
+    if (!aberto) return
+    aberto = false
+    pintura.mask = null
+    ficou.mask = null
+    furo.removeFromParent()
+    janela.removeFromParent()
+    ficou.clear()
+  }
+  return {
+    mostrar: ({ ids, deOnde }, floor, grade) => {
+      if (deOnde.length === 0) {
+        fechar()
+        return
+      }
+      forma.clear()
+      let area: ReturnType<typeof pieceBounds> | null = null
+      for (const era of deOnde) {
+        pintarLisa(furo, era, 0xffffff, SOBRA_DA_BEIRA_EM_CASAS * grade)
+        area = juntar(area, pieceBounds(era))
+      }
+      ficou.clear()
+      floor.forEach((peca, i) => {
+        const tinta = tomDaPeca(peca)
+        if (tinta === undefined || peca.op !== 'add' || peca.hidden === true || ids.has(peca.id) || !seTocam(area, pieceBounds(peca)) || temBuracoDepois(floor, i)) return
+        pintarLisa(ficou, peca, tinta)
+      })
+      if (aberto) return
+      aberto = true
+      camada.addChild(furo, janela)
+      pintura.setMask({ mask: furo, inverse: true })
+      ficou.mask = janela
+    },
+    destruir: () => {
+      fechar()
+      furo.destroy()
+      janela.destroy()
+      ficou.destroy()
+      forma.destroy()
+    },
+  }
+}
+
 function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPalco {
   // A espera é daqui (antes da conta do contorno), não do pintor.
   const pintor = createTexturasRenderer({
@@ -218,9 +285,10 @@ function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPa
       pintado = agora
       mostrar()
     },
-    aoAssentar: () => {
+    aoAssentar: (faltam) => {
       if (entregue === null) return
-      prontos = new Set(entregue.map((p) => p.id))
+      naPintura = new Map(entregue.filter((p) => p.material === undefined || !faltam.has(p.material)).map((p) => [p.id, p]))
+      acharOLevado()
       soltarLisos()
     },
   })
@@ -230,14 +298,21 @@ function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPa
   camada.label = faixa === 'cima' ? 'terrenoDoChao' : 'terrenoDoFundo'
   camada.eventMode = 'none'
   camada.addChild(pintor.camada, lisos)
+  /** O canto velho do chão levado: um furo na pintura, e dentro dele, lisas, as peças que ficaram. Só no editor. */
+  const canto = opcoes.naHora === true ? criarCantoVelho(camada, pintor.camada) : null
   let pintado = false
   let comLisos = false
   let visivel = false
   let floorDeAgora: readonly FloorPiece[] = []
   /** O chão da última conta que o pintor recebeu; `null` = ele ainda não recebeu nenhuma desta cena. */
   let entregue: readonly FloorPiece[] | null = null
-  /** As peças que já têm pintura. A que só mudou de forma ou de material segue com a de antes até a nova chegar. */
-  let prontos: ReadonlySet<string> = new Set()
+  /** As peças como estão na pintura da tela. A que só mudou de forma ou de material segue com a de antes até a nova chegar. */
+  let naPintura: ReadonlyMap<string, FloorPiece> = new Map()
+  let levado: ChaoLevado = NADA_LEVADO
+  let grade = 0
+  let ultimoPedido = -Infinity
+  /** A lista que está sendo contada agora: o mesmo chão pedido de novo (mudou outra coisa do mapa) não recomeça a conta. */
+  let contando: { readonly floor: readonly FloorPiece[]; entrada: EntradaDoTerreno } | null = null
   let pendente: ReturnType<typeof setTimeout> | null = null
   let cenaPedida: string | null = null
   let destruido = false
@@ -259,13 +334,24 @@ function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPa
     lisos.alpha = 1
   }
 
+  const acharOLevado = () => {
+    if (canto === null) return
+    levado = chaoLevado(naPintura, floorDeAgora, (p) => p.op === 'add' && tomDaPeca(p) !== undefined)
+    canto.mostrar(levado, floorDeAgora, grade)
+  }
+
   const desenharLisos = () => {
     pararDeSair()
     if (comLisos) lisos.clear()
     comLisos = false
+    // A que está por cima de uma levada também sai lisa: a grama que chega não cobre a rua que já passava ali.
+    let chegada: ReturnType<typeof pieceBounds> | null = null
     floorDeAgora.forEach((peca, i) => {
-      const tinta = peca.material === undefined ? undefined : tintaDoCaminho(peca.material)
-      if (tinta === undefined || peca.op !== 'add' || peca.hidden === true || prontos.has(peca.id)) return
+      const tinta = tomDaPeca(peca)
+      if (tinta === undefined || peca.op !== 'add' || peca.hidden === true) return
+      const daLevada = levado.ids.has(peca.id)
+      if (daLevada) chegada = juntar(chegada, pieceBounds(peca))
+      else if (naPintura.has(peca.id) && !seTocam(chegada, pieceBounds(peca))) return
       if (peca.shape.kind !== 'corridor' && temBuracoDepois(floorDeAgora, i)) return
       pintarLisa(lisos, peca, tinta)
       comLisos = true
@@ -275,7 +361,7 @@ function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPa
 
   /** A pintura chegou embaixo: o tom liso das que já a têm esmaece. */
   const soltarLisos = () => {
-    if (!comLisos || movimentoReduzido() || floorDeAgora.some((p) => temMaterial(p) && !prontos.has(p.id))) {
+    if (!comLisos || movimentoReduzido() || levado.ids.size > 0 || floorDeAgora.some((p) => temMaterial(p) && !naPintura.has(p.id))) {
       desenharLisos()
       return
     }
@@ -305,16 +391,23 @@ function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPa
 
   const atualizar = (entrada: EntradaDoTerreno | null) => {
     if (destruido) return
+    const cenaNova = (entrada?.cena ?? null) !== cenaPedida
+    if (!cenaNova && entrada !== null && contando !== null && contando.floor === entrada.floor) {
+      contando.entrada = entrada
+      return
+    }
     cancelar()
+    contando = null
     versao += 1
     const minha = versao
-    const cenaNova = (entrada?.cena ?? null) !== cenaPedida
     cenaPedida = entrada?.cena ?? null
     if (cenaNova) {
       entregue = null
-      prontos = new Set()
+      naPintura = new Map()
     }
     floorDeAgora = entrada?.floor ?? []
+    grade = entrada?.mapa.grid ?? 0
+    acharOLevado()
     desenharLisos()
     if (entrada === null || !entrada.floor.some(temMaterial)) {
       entregue = []
@@ -332,15 +425,24 @@ function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPa
       }
       // Cena nova contando no worker: a pintura da anterior não fica por cima do mapa novo.
       if (cenaNova) pintor.atualizar(null)
+      const esta = { floor: entrada.floor, entrada }
+      contando = esta
       passos.then(
         (contados) => {
-          if (!destruido && minha === versao) entregar(entrada, contados)
+          if (destruido || minha !== versao) return
+          contando = null
+          entregar(esta.entrada, contados)
         },
-        (erro: unknown) => console.warn('[terreno] a conta do contorno falhou', erro),
+        (erro: unknown) => {
+          if (contando === esta) contando = null
+          console.warn('[terreno] a conta do contorno falhou', erro)
+        },
       )
     }
+    const maoParada = opcoes.naHora === true && performance.now() - ultimoPedido > ESPERA_DO_TERRENO_MS
+    ultimoPedido = performance.now()
     if (cenaNova) pintar()
-    else pendente = setTimeout(pintar, ESPERA_DO_TERRENO_MS)
+    else pendente = setTimeout(pintar, maoParada ? LOGO_DEPOIS_MS : ESPERA_DO_TERRENO_MS)
   }
 
   const entradaContada = async (entrada: EntradaDoTerreno): Promise<EntradaDasTexturas | null> => {
@@ -365,6 +467,7 @@ function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPa
       destruido = true
       cancelar()
       pararDeSair()
+      canto?.destruir()
       pintor.destruir()
       lisos.destroy()
       camada.destroy()

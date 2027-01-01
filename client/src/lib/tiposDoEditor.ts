@@ -1,7 +1,7 @@
 /**
  * A TABELA DOS TIPOS DO EDITOR (análise de 18/11/2026, seção 3, causa 1).
  *
- * O editor tem 15 tipos de objeto selecionável (`SelectionKind`), e cada
+ * O editor tem 18 tipos de objeto selecionável (`SelectionKind`), e cada
  * operação de conjunto tinha a própria lista deles escrita à mão: caixa,
  * mover, alinhar, levar ao piso, nascer no piso. Todo tipo novo das Fases 2 e
  * 4 (carimbo, pino, zona, água, risco do Barranco, abismo) escapou de alguma.
@@ -23,6 +23,9 @@
  * valor daqui para qualquer um deles fecharia um ciclo.
  */
 import type { Abismo, Agua, Carimbo, ConcealZone, Drawing, FloorPiece, Light, MapData, NoPiso, Pin, Prop, Region, RiscoDeBarranco, Stair, Token, Trilho, Wall } from '../types/map'
+import type { Plataforma } from '../types/mapa/plataformas'
+import type { Poca } from '../types/mapa/pocas'
+import type { AreaDeGente } from '../types/mapa/vida'
 import type { SelectionKind } from '../types/tools'
 import type { AreaSelection } from './areaSelection'
 
@@ -42,6 +45,11 @@ export interface EntidadePorTipo {
   barranco: RiscoDeBarranco
   abismo: Abismo
   trilho: Trilho
+  poca: Poca
+  /** A plataforma e a gente não têm campo de piso: uma tem paradas, a outra o guarda na mancha (`lib/noChaoDaSelecao.ts`). */
+  plataforma: Plataforma & NoPiso
+  /** A lista é a do mapa inteira, mas só a gente da rua entra na seleção: a de uma Sala é da ficha da Sala. */
+  gente: AreaDeGente & NoPiso
   floor: FloorPiece
 }
 
@@ -100,6 +108,9 @@ export const TIPOS_DO_EDITOR: { readonly [K in SelectionKind]: TipoDoEditor<K> }
     comLista: (map, trilhos) => (map.trilhos === undefined ? map : { ...map, trilhos }),
     naArea: 'trilhos',
   },
+  poca: { lista: (map) => map.pocas ?? [], comLista: (map, pocas) => (map.pocas === undefined ? map : { ...map, pocas }), naArea: 'pocas' },
+  plataforma: { lista: (map) => map.plataformas ?? [], comLista: (map, plataformas) => (map.plataformas === undefined ? map : { ...map, plataformas }), naArea: 'plataformas' },
+  gente: { lista: (map) => map.gente ?? [], comLista: (map, gente) => (map.gente === undefined ? map : { ...map, gente }), naArea: 'gente' },
   floor: { lista: (map) => map.floor, comLista: (map, floor) => ({ ...map, floor }), naArea: 'pecasDeChao' },
 }
 
@@ -109,7 +120,7 @@ export function ehTipoDoEditor(chave: string): chave is SelectionKind {
 }
 
 /**
- * Os 15 tipos, na ordem das linhas da tabela — a mesma em que a seleção por
+ * Os 18 tipos, na ordem das linhas da tabela — a mesma em que a seleção por
  * área sempre os listou, com a peça de chão (que entrou por último) no fim.
  * Sai das chaves da própria tabela: não há segunda lista para esquecer.
  */

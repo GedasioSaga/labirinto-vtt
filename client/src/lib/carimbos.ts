@@ -2,6 +2,7 @@ import type { Carimbo, CarimboImportado, MapData, RegionPoint } from '../types/m
 import { pisoLido } from './pisoDaEntidade'
 import { camadaLida } from './camadas/arquivo'
 import { andarDoCarimbo, carimboDeCima, estaNoAr } from '../regras/carimbosDeCima'
+import { ehSolta } from '../regras/soltas/tipos'
 import { alturaLida } from '../regras/sombra/leitura'
 import { sementeDoTexto } from './dados3d/acaso'
 
@@ -130,6 +131,8 @@ export interface ImagemDoCarimbo {
  * escolhe o desenho é o id. Com os dois presos ao giro, a reta repetia sempre o mesmo e a diagonal livre saía em escada.
  */
 export function imagemNoGiro(c: Pick<Carimbo, 'id' | 'tipo' | 'giro'>): ImagemDoCarimbo {
+  // A planta tirada do chão tem um desenho só, e é ele que gira: assim ela não muda de cara ao virar do mestre.
+  if (ehSolta(c.tipo)) return { variante: 0, rumo: 0 }
   const variante = varianteDoGiro(c.giro)
   const desenhos = desenhosDaLinha(c.tipo)
   return desenhos === 0 ? { variante } : { variante: variante + 8 * desenhoDoId(c.id, desenhos), rumo: variante * 45 }

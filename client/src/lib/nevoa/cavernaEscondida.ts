@@ -3,8 +3,9 @@
  * (`cidadeEscondida.ts`). Onde há segredo, ela tem de ver o que veria se ele não existisse:
  * - na zona oculta, o túnel e o salão fechados por rocha viram rocha; o pedaço de um salão aberto segue chão, e a coluna que só
  *   existe lá dentro vira chão. O nível e o abismo que MORAM nela viram o nível de fora; o que só passa por ela fica inteiro. A
- *   ponte, a escada e a rampa seguem a mesma conta;
+ *   ponte, a escada e a rampa seguem a mesma conta, e as plantas e as pedras de lá são as da régua;
  * - na sala secreta fechada, o lugar dela vira o que está encostado do lado de fora: rocha no meio da rocha, nada fora dela;
+ * - a caverna que cabe inteira num dos dois vira o chão de antes (`ilhaDaCaverna.ts`);
  * - além da borda do mapa não há caverna nenhuma.
  * Pura.
  */
@@ -16,7 +17,8 @@ import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa, LigacaoDaCaverna } f
 import type { TrechoDePassagem } from '../../types/mapa/relevo'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
-import { enfeitesDeVolta, enfeitesSomados, soDoQueConhece } from './enfeitesDaCaverna'
+import { enfeitesDeVolta, enfeitesForaDe, enfeitesSomados, enfeitesTapadosDeVolta, soDoQueConhece } from './enfeitesDaCaverna'
+import { blocosSemAsIlhas, type LugarDaCaverna } from './ilhaDaCaverna'
 import { lugaresDaLinha, mesmaPassagem, mora, type LinhasDaMalha } from './trechosDoRelevo'
 
 type Blocos = readonly BlocoDaCaverna[]
@@ -164,8 +166,13 @@ function semColunasDaZona(malha: Uint8Array, medida: MedidaDaMalha, grade: numbe
   for (let q = 0; q < dono.length; q += 1) if (dono[q] !== 0 && !presas.has(dono[q])) malha[q] = chaoEmVolta.get(dono[q]) ?? CHAO
 }
 
-/** `chave` diz qual é a zona; `fichas`: onde está quem é dela, porque o túnel em que ela pisa continua aberto na tela dela. */
-export function blocosSemAZona(blocos: Blocos, map: Tamanho, grade: number, chave: string, escondido: (p: RegionPoint) => boolean, fichas: readonly RegionPoint[], falta: number = SEM): Blocos {
+/**
+ * `zona.chave` diz qual é a zona; `fichas`: onde está quem é dela, porque o túnel em que ela pisa continua aberto na tela dela.
+ * `deAgora`: os blocos do mapa, quando `inteiros` são os lembrados.
+ */
+export function blocosSemAZona(inteiros: Blocos, map: Tamanho, grade: number, zona: LugarDaCaverna, fichas: readonly RegionPoint[], falta: number = SEM, deAgora: Blocos = inteiros): Blocos {
+  const { chave, escondido } = zona
+  const blocos = blocosSemAsIlhas(inteiros, map, grade, zona, falta, deAgora)
   const medida = medidaDaMalha(map, grade)
   const cortes = naZonaDe.get(blocos) ?? new Map<string, NaZona>()
   naZonaDe.set(blocos, cortes)
@@ -200,7 +207,7 @@ export function blocosSemAZona(blocos: Blocos, map: Tamanho, grade: number, chav
 /** A lembrança depois do recorte com o que a zona só tapou de volta: a célula que ela não viu de novo é a que lembrava. */
 export function comOTapadoDeVolta(agora: CavernaLembrada, antes: CavernaLembrada, tapada: CavernaLembrada, map: Tamanho): CavernaLembrada {
   if (antes === tapada || agora.cara.grade !== antes.cara.grade) return agora
-  const cara = comAsPassagensDeVolta(agora.cara, antes.cara.passagens, tapada.cara.passagens)
+  const cara = comEnfeites(comAsPassagensDeVolta(agora.cara, antes.cara.passagens, tapada.cara.passagens), enfeitesTapadosDeVolta(agora.cara.enfeites, antes.cara.enfeites, tapada.cara.enfeites))
   if (antes.blocos === tapada.blocos) return cara === agora.cara ? agora : { ...agora, cara }
   const medida = medidaDaMalha(map, antes.cara.grade)
   const [a, b, c] = [antes, tapada, agora].map((v) => malhaInteira(v.blocos, medida, DESCONHECIDA))
@@ -233,6 +240,9 @@ function comAsPassagensDeVolta(cara: CaraDaCaverna, antes: readonly TrechoDePass
   return comPassagens(cara, [...agora, ...voltam.map((p) => (usados.has(p.id) ? { ...p, id: `c${(ultimo += 1)}` } : p))])
 }
 
+/** A cara lembrada sem as marcas de plantas e pedras de dentro da zona. */
+export const enfeitesSemAZona = (cara: CaraDaCaverna, { chave, escondido }: LugarDaCaverna): CaraDaCaverna => comEnfeites(cara, enfeitesForaDe(cara.enfeites, cara.grade, `zona:${chave}`, escondido))
+
 /** As passagens lembradas sem as que a zona passou a esconder: as que saíram do mapa com ela e as que ela lembrava lá dentro. */
 export function passagensSemAZona(cara: CaraDaCaverna, inteiras: LinhasDaMalha, semEla: LinhasDaMalha, escondido: (p: RegionPoint) => boolean): CaraDaCaverna {
   if (cara.passagens === undefined) return cara
@@ -262,9 +272,10 @@ export function cavernasSomadas(antiga: CavernaLembrada | undefined, nova: Caver
 const semSecretaDe = new WeakMap<Blocos, Map<string, Blocos>>()
 
 /** O lugar da sala secreta que continua fechada vira o que está encostado nela do lado de fora. */
-function blocosSemASecreta(blocos: Blocos, map: Tamanho, grade: number, fechadas: readonly Region[]): Blocos {
+function blocosSemASecreta(inteiros: Blocos, map: Tamanho, grade: number, fechadas: readonly Region[], secreta: LugarDaCaverna): Blocos {
   const salas = fechadas.flatMap((r) => celulasDoContorno(r.points, grade) ?? [])
-  if (salas.length === 0) return blocos
+  if (salas.length === 0) return inteiros
+  const blocos = blocosSemAsIlhas(inteiros, map, grade, secreta)
   const cortes = semSecretaDe.get(blocos) ?? new Map<string, Blocos>()
   semSecretaDe.set(blocos, cortes)
   const chave = `${chaveDosObjetos(fechadas)}|${map.width}x${map.height}`
@@ -358,17 +369,19 @@ export function blocosAteABorda(blocos: Blocos, map: Tamanho, grade: number, fal
 
 const trocadas = new WeakMap<CavernaDoMapa, WeakMap<Blocos, CavernaDoMapa>>()
 
-/** As cavernas do mapa com outros blocos e outras ligações; nada mudou: a própria lista. A caverna trocada volta sempre no mesmo objeto. */
-function comOsBlocos(cavernas: CavernaDoMapa[], trocar: (caverna: CavernaDoMapa) => Blocos, ligacoesDe = ({ ligacoes }: CavernaDoMapa): LigacaoDaCaverna[] | undefined => ligacoes): CavernaDoMapa[] {
+/** As cavernas do mapa com outros blocos, outras ligações e outras marcas; nada mudou: a própria lista. A caverna trocada volta sempre no mesmo objeto. */
+function comOsBlocos(cavernas: CavernaDoMapa[], trocar: (caverna: CavernaDoMapa) => Blocos, ligacoesDe = ({ ligacoes }: CavernaDoMapa): LigacaoDaCaverna[] | undefined => ligacoes, enfeitesDe = ({ enfeites }: CavernaDoMapa): CavernaDoMapa['enfeites'] => enfeites): CavernaDoMapa[] {
   const novas = cavernas.map((caverna) => {
     const blocos = trocar(caverna)
     const ligacoes = ligacoesDe(caverna)
-    if (blocos === caverna.blocos && ligacoes === caverna.ligacoes) return caverna
+    const enfeites = enfeitesDe(caverna)
+    if (blocos === caverna.blocos && ligacoes === caverna.ligacoes && enfeites === caverna.enfeites) return caverna
     const guardadas = trocadas.get(caverna) ?? new WeakMap<Blocos, CavernaDoMapa>()
     trocadas.set(caverna, guardadas)
     const antes = guardadas.get(blocos)
-    if (antes !== undefined && antes.ligacoes === ligacoes) return antes
-    const nova: CavernaDoMapa = { ...caverna, blocos, ...(ligacoes === undefined ? {} : { ligacoes }) }
+    if (antes !== undefined && antes.ligacoes === ligacoes && antes.enfeites === enfeites) return antes
+    const { enfeites: _doMestre, ...resto } = caverna
+    const nova: CavernaDoMapa = { ...resto, blocos, ...(ligacoes === undefined ? {} : { ligacoes }), ...(enfeites === undefined ? {} : { enfeites }) }
     guardadas.set(blocos, nova)
     return nova
   })
@@ -393,8 +406,8 @@ function ligacoesDeFora({ ligacoes, grade }: CavernaDoMapa, chave: string, escon
 
 type MapaDoAndar = Tamanho & Pick<MapData, 'cavernas'>
 
-export const cavernasSemAZona = (map: MapaDoAndar, chave: string, escondido: (p: RegionPoint) => boolean, fichas: readonly RegionPoint[]): CavernaDoMapa[] | undefined =>
-  map.cavernas === undefined ? undefined : comOsBlocos(map.cavernas, (c) => blocosSemAZona(c.blocos, map, c.grade, chave, escondido, fichas), (c) => ligacoesDeFora(c, `zona:${chave}`, escondido))
+export const cavernasSemAZona = (map: MapaDoAndar, zona: LugarDaCaverna, fichas: readonly RegionPoint[]): CavernaDoMapa[] | undefined =>
+  map.cavernas === undefined ? undefined : comOsBlocos(map.cavernas, (c) => blocosSemAZona(c.blocos, map, c.grade, zona, fichas), (c) => ligacoesDeFora(c, `zona:${zona.chave}`, zona.escondido), (c) => enfeitesForaDe(c.enfeites, c.grade, `zona:${zona.chave}`, zona.escondido))
 
 const semAsSecretas = new WeakMap<CavernaDoMapa[], Map<string, CavernaDoMapa[]>>()
 
@@ -408,7 +421,7 @@ export function cavernasSemASecreta(map: MapaDoAndar, fechadas: readonly Region[
   const pronta = cortes.get(chave)
   if (pronta !== undefined) return pronta
   const naSecreta = (p: RegionPoint): boolean => fechadas.some((r) => dentroDoAnel(p, r.points))
-  const semElas = semSaberDasSalas(comOsBlocos(cavernas, (c) => blocosSemASecreta(c.blocos, map, c.grade, fechadas), (c) => ligacoesDeFora(c, `secreta:${chave}`, naSecreta)), fechadas.map((r) => r.id))
+  const semElas = semSaberDasSalas(comOsBlocos(cavernas, (c) => blocosSemASecreta(c.blocos, map, c.grade, fechadas, { chave: `secreta:${chave}`, escondido: naSecreta, noAnel: naSecreta }), (c) => ligacoesDeFora(c, `secreta:${chave}`, naSecreta)), fechadas.map((r) => r.id))
   if (cortes.size >= MAX_CORTES) cortes.clear()
   cortes.set(chave, semElas)
   return semElas

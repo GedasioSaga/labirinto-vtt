@@ -66,6 +66,7 @@ import { STROKE_WEIGHT } from './constants'
 import { pieceBounds } from '../lib/floorSdf'
 import { caixaDoCarimbo } from '../lib/carimbos'
 import { curvaDoTrilho } from '../lib/trilhosNaSelecao'
+import { contornoNoChao } from '../lib/noChaoDaSelecao'
 import { circuloDaEscada } from '../lib/escadaDeBueiro'
 import { resolveCameraScale } from './drawWalls'
 import { areaDoPino, type PinosNoToque } from '../lib/marcadorDeContinente'
@@ -242,6 +243,12 @@ export function resolveHoverGeometry(map: MapData, target: HoverTarget, pinos?: 
     case 'trilho': {
       const trilho = map.trilhos?.find((t) => t.id === target.id)
       return trilho === undefined || trilho.pontos.length < 2 ? null : { shape: 'polyline', points: curvaDoTrilho(trilho, map.grid) }
+    }
+    case 'poca':
+    case 'plataforma':
+    case 'gente': {
+      const points = contornoNoChao(map, target)
+      return points === null ? null : { shape: 'polygon', points }
     }
     case 'pin':
       return null

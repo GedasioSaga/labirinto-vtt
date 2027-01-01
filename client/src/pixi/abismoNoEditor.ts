@@ -6,6 +6,7 @@ import { abismoPintadoOuVazio, abismosDoMapa, ehAbismoPintado, pincelarAbismo } 
 import { RAIO_DO_PINCEL_DA_AREA } from '../lib/barranco'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDoAbismo } from '../stores/ferramentaDoAbismo'
+import { clicarNaMancha, largarMancha } from '../stores/manchaEscolhida'
 import type { EntradaDoAbismo } from './drawAbismo'
 
 /**
@@ -18,8 +19,8 @@ import type { EntradaDoAbismo } from './drawAbismo'
  *   escolhido.
  * - Pincel (`lib/abismoPintado.ts`): o traço cava quadrado por quadrado, com o
  *   brilho do painel; com Alt, tapa (tapar no meio do buraco deixa uma ilha). A
- *   prévia é o próprio abismo, e soltar vira UM passo do desfazer. O buraco
- *   pintado não se escolhe nem se apaga com Delete: só o pincel mexe nele. O
+ *   prévia é o próprio abismo, e soltar vira UM passo do desfazer. Fora do
+ *   Pincel, o clique no buraco pintado o escolhe como mancha (`regras/manchas/terreno.ts`). O
  *   traço não passa de parede: fica do lado em que começou (`lib/abismoNaParede.ts`).
  * O estado transitório (o traço da boca, o rascunho do pincel) fica aqui, fora
  * da store: o mapa só muda ao soltar.
@@ -35,7 +36,6 @@ const TOLERANCIA_EM_CASAS = 0.04
 const PASSO_DO_PINCEL_EM_QUADRADOS = 0.5
 const COR_DO_RASCUNHO = 0xd9a441
 export const AVISO_DE_ABISMO_PEQUENO = 'Contorno pequeno demais: arraste em volta da boca do buraco.'
-export const AVISO_DE_BURACO_PINTADO = 'Este buraco foi feito com o Pincel. Escolha Pincel e segure Alt para tapar.'
 export const AVISO_DE_ABISMO_CONTORNADO = 'O Pincel só tapa o buraco pintado. Este foi contornado: escolha Contornar, clique nele e aperte Delete.'
 
 /** Um traço do pincel em andamento. O que decide o traço (Alt, brilho, grossura, piso) é o de quando ele começou. */
@@ -205,11 +205,9 @@ export function criarGestoDoAbismo(dep: { rascunho: Graphics; aoMudarDesenho: ()
     const s = useMapStore.getState()
     const contornado = contornadoNoPonto(s.pisoAtivo, p)
     useFerramentaDoAbismo.getState().escolher(contornado?.id ?? null)
-    // O buraco pintado não se escolhe: o clique nele diz por onde ele muda.
-    if (contornado === null) {
-      const noPonto = abismoNoPonto(abismosDoMapa(s.map), s.pisoAtivo, p)
-      if (noPonto !== null && ehAbismoPintado(noPonto.id)) dep.avisar(AVISO_DE_BURACO_PINTADO)
-    }
+    // O buraco pintado é uma mancha: a barrinha dela mexe só nele.
+    if (contornado === null) clicarNaMancha(p)
+    else largarMancha()
     dep.aoMudarDesenho()
   }
 

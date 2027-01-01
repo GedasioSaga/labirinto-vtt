@@ -52,7 +52,9 @@ export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Le
   const todos = apagam(closedRoofs.filter((roof) => !naoVistos.has(roof)))
   const deAgora: TelhadosDela = { fechados: new Set(closedRoofs.map((roof) => roof.id)), contornos: () => todos }
   if (!memoryMode) return deAgora
-  const lembradas = new Map(salas.items.filter(({ source }) => source === 'lembrado').map(({ item }) => [item.id, item]))
+  // A que ela vê só de um lado, e que o mestre mexeu do outro, também segue com o contorno de antes.
+  const deHoje = new Map(closedRoofs.map(({ id, points }) => [id, points]))
+  const lembradas = new Map(salas.items.filter(({ item, source }) => source === 'lembrado' || (deHoje.get(item.id) ?? item.points) !== item.points).map(({ item }) => [item.id, item]))
   // Quem só viu uma parede da casa já sabe que há uma casa ali.
   let casasDasParedes: ReadonlySet<string | undefined> | null = null
   const conhece = (roof: ClosedRoof): boolean =>

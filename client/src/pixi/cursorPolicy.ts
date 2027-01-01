@@ -121,6 +121,8 @@ export type GestureMode =
   | 'painting-bairro'
   | 'painting-caverna'
   | 'painting-relevo'
+  | 'painting-solta'
+  | 'painting-mancha'
   | 'painting-forma'
   | 'painting-poca'
   | 'painting-gas'
@@ -400,6 +402,12 @@ export function resolveCursor(input: ResolveCursorInput): string {
     if (modoDaCaverna === 'mover') return CURSOR_GRAB
     if (modoDaCaverna === 'luz' || modoDaCaverna === 'apagar') return CURSOR_POINTER
   }
+  // Com a seta, a alça do que está escolhido no relevo ou na caverna acende, e o arrasto o leva como qualquer peça.
+  if (activeTool === 'select' && !spaceHeld && (mode === 'idle' || mode === 'painting-relevo' || mode === 'painting-caverna')) {
+    const daAlca = cursorDaAlcaDoRelevo ?? cursorDaAlcaDaCaverna
+    if (daAlca !== null) return daAlca
+    if (mode !== 'idle') return CURSOR_MOVE
+  }
   switch (mode) {
     case 'idle':
       return resolveIdleCursor(activeTool, hoverKind, corner, spaceHeld)
@@ -436,6 +444,8 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'painting-bairro':
     case 'painting-caverna':
     case 'painting-relevo':
+    case 'painting-solta':
+    case 'painting-mancha':
     case 'painting-forma':
     case 'painting-poca':
     case 'painting-gas':

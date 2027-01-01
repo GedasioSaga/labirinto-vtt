@@ -133,6 +133,8 @@ export interface MalhaDoGas {
   mascara: () => MascaraDoGas | null
   /** A nuvem do frasco: a força de 0 a 1. Com ela o gás nasce e some aos poucos; ausente = o gás pintado, inteiro. */
   nuvem?: number
+  /** O gás pintado mais fraco (`GasPintado.forca`): multiplica o desenho. Ausente = inteiro. */
+  forca?: number
 }
 
 /** As malhas do gás do piso: uma por gás, com a chave do desenho (o texto dos bits muda quando as casas mudam). */
@@ -143,7 +145,8 @@ export function malhasDoGas(gas: GasDaCena | undefined, piso: number): MalhaDoGa
     if (doPiso === undefined) return []
     let feita: MascaraDoGas | null | undefined
     const mascara = (): MascaraDoGas | null => (feita === undefined ? (feita = mascaraDoGas(gas, g, piso)) : feita)
-    return [{ chave: `${g.cor}|${gas.casa}|${gas.colunas}|${doPiso.bits}`, cor: g.cor, casa: gas.casa, retangulos: retangulosDoGas(gas, g, piso), mascara, ...(g.nuvem === undefined ? {} : { nuvem: g.nuvem }) }]
+    const comForca = g.forca === undefined ? {} : { forca: g.forca }
+    return [{ ...comForca, chave: `${g.cor}|${gas.casa}|${gas.colunas}|${doPiso.bits}${g.forca === undefined ? '' : `|f${g.forca}`}`, cor: g.cor, casa: gas.casa, retangulos: retangulosDoGas(gas, g, piso), mascara, ...(g.nuvem === undefined ? {} : { nuvem: g.nuvem }) }]
   })
 }
 
@@ -719,7 +722,7 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
       const comFumaca = leve !== true && malhas.length > 0 && compila(dep.renderer, programaDaFumaca(), 'fumaça do gás pintado')
       drawHazardAreas(chapado, comGas ? areas.filter((a) => !ehGas(a)) : areas)
       // Sem o shader (placa antiga, modo leve): o gás pintado em cor chapada, como o perigo sem cor.
-      if (!comFumaca) for (const malha of malhas) for (const r of malha.retangulos) chapado.rect(r.x, r.y, r.w, r.h).fill({ color: malha.cor, alpha: AJUSTE_DO_GAS.alfaRalo * (malha.nuvem ?? 1) })
+      if (!comFumaca) for (const malha of malhas) for (const r of malha.retangulos) chapado.rect(r.x, r.y, r.w, r.h).fill({ color: malha.cor, alpha: AJUSTE_DO_GAS.alfaRalo * (malha.nuvem ?? malha.forca ?? 1) })
       const livres = new Map(salas.map((s) => [s.chave, s]))
       const proximas: GasDeUmaSala[] = []
       for (const area of comGas ? areas : []) {
@@ -741,6 +744,7 @@ export function criarPerigosDasSalas(dep: DependenciasDoGas): PerigosDasSalas {
         livres.delete(chave)
         sala.nuvem = malha.nuvem
         if (malha.nuvem !== undefined && jaTinha === undefined) sala.mesh.alpha = 0
+        if (malha.nuvem === undefined) sala.mesh.alpha = malha.forca ?? 1
         // O olho de 2 casas: a ficha numa casa deste gás (no mestre não há olhos: ele vê o gás inteiro).
         sala.alvos = sala.fumaca === undefined ? [] : olhosNoGasPintado(sala.fumaca.mascara, sala.fumaca.casa, olhos ?? [])
         if (sala.mesh.parent !== gasDeFora) gasDeFora.addChild(sala.mesh)

@@ -38,7 +38,9 @@ function genteNova(map: MapData, lugar: LugarNoMapa, cheio: Feito, novoId: () =>
 /** O lugar com outra cor ou outra gente, no mesmo canto e com as mesmas peças. `null` = a planta de hoje é outra: só refazendo. */
 export function trocado(map: MapData, lugar: LugarNoMapa, { cor = lugar.cor, gente = lugar.gente }: Partial<Pick<EscolhasDoLugar, 'cor' | 'gente'>>, novoId: () => string, zona?: string): Feito | null {
   const [antes, depois] = [deNovo(map, lugar), deNovo(map, lugar, { cor })]
-  const [fixas, deAntes, deDepois] = [semGente(lugar), semGente(antes.lugar), semGente(depois.lugar)]
+  // O que ele guardou de outro arranjo não está na planta: fica como está.
+  const [suas, doBotao] = [lugar.pecas.filter((p) => p.doMestre === true), { ...lugar, pecas: lugar.pecas.filter((p) => p.doMestre !== true) }]
+  const [fixas, deAntes, deDepois] = [semGente(doBotao), semGente(antes.lugar), semGente(depois.lugar)]
   if (fixas.length !== deAntes.length || fixas.some((p, i) => p.tipo !== deAntes[i].tipo)) return null
   const [achar, acharAntes, acharDepois] = [achadorDePecas(map), achadorDePecas(antes.map), achadorDePecas(depois.map)]
   const novas = new Map(fixas.flatMap((peca, i) => {
@@ -49,12 +51,12 @@ export function trocado(map: MapData, lugar: LugarNoMapa, { cor = lugar.cor, gen
   const comNovas = <T extends { readonly id: string }>(lista: readonly T[]): T[] => lista.map((peca) => (novas.has(peca.id) ? (novas.get(peca.id) as T) : peca))
 
   const outraGente = gente !== lugar.gente
-  const sai = new Set(outraGente ? lugar.pecas.filter(ehGente).map((p) => p.id) : [])
-  const entram = outraGente ? genteNova(map, lugar, deNovo(map, lugar, { cor, gente }, zona), novoId) : []
+  const sai = new Set(outraGente ? doBotao.pecas.filter(ehGente).map((p) => p.id) : [])
+  const entram = outraGente ? genteNova(map, doBotao, deNovo(map, lugar, { cor, gente }, zona), novoId) : []
   const pessoas = [...(map.gente ?? []).filter((area) => !sai.has(area.id)), ...entram]
-  const daGente = outraGente ? entram.map(({ id }): PecaDoLugar => ({ tipo: 'gente', id })) : lugar.pecas.filter(ehGente)
+  const daGente = outraGente ? entram.map(({ id }): PecaDoLugar => ({ tipo: 'gente', id })) : doBotao.pecas.filter(ehGente)
   const depoisDaGente = (p: PecaDoLugar): boolean => PECAS_DO_LUGAR.indexOf(p.tipo) > PECAS_DO_LUGAR.indexOf('gente')
-  const trocada: LugarNoMapa = { ...lugar, cor, gente, pecas: [...fixas.filter((p) => !depoisDaGente(p)), ...daGente, ...fixas.filter(depoisDaGente)] }
+  const trocada: LugarNoMapa = { ...lugar, cor, gente, pecas: [...fixas.filter((p) => !depoisDaGente(p)), ...daGente, ...fixas.filter(depoisDaGente), ...suas] }
   const { gente: _antes, ...resto } = map
   return {
     lugar: trocada,

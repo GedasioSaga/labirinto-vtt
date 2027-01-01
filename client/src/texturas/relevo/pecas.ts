@@ -28,6 +28,8 @@ const CENAS = {
 } as const satisfies Readonly<Record<string, () => Cena>>
 
 export type NomeDaPeca = keyof typeof CENAS
+/** A cena desta peça, para quem a pinta fora do azulejo: a que o mestre pegou. */
+export const cenaDaPeca = (nome: NomeDaPeca): Cena => CENAS[nome]()
 
 export interface PecaPintada {
   /** Do meio da peça ao canto da imagem, em px do nível 0. */

@@ -2,7 +2,8 @@ import { Container } from 'pixi.js'
 import { noOcioso } from '../../lib/noOcioso'
 import type { Caixa } from '../../lib/texturas'
 import { mapaDoPiso } from '../../lib/pisos'
-import { contaDaImagem, contaDasBordas, type MapaDasBordas } from '../../regras/bordas/pecas'
+import { contaDaImagem, contaDasBordas, osQueAindaTemBeira, type MapaDasBordas } from '../../regras/bordas/pecas'
+import { semOsTirados } from '../../regras/bordas/semMato'
 import { blocosDosTrilhos } from '../../regras/ferrovia/blocos'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
@@ -22,10 +23,13 @@ const FATIA_MS = 8
 const FATIA_MINIMA_MS = 3
 /** A página que não folga (um mapa pesado abrindo) dá uma fatia à conta de tanto em tanto. */
 const PRAZO_DA_FATIA_MS = 250
+/** A edição não espera tanto: o chão e as sombras do que o mestre acabou de mexer se pintam ao mesmo tempo, e a página quase não folga. */
+const PRAZO_DA_EDICAO_MS = 32
 
 /** Anda a conta em fatias, na folga da página, e entrega as peças no fim. `jaComeca`: a primeira fatia é agora. Devolve quem desiste. */
 function andarEmFatias(conta: ReturnType<typeof contaDasBordas>, jaComeca: boolean, aoFim: (blocos: readonly BlocoDeBordas[]) => void): () => void {
   let desistir: (() => void) | null = null
+  const prazo = jaComeca ? PRAZO_DA_EDICAO_MS : PRAZO_DA_FATIA_MS
   const andar = (sobra: number): void => {
     desistir = null
     const fim = performance.now() + Math.min(FATIA_MS, Math.max(FATIA_MINIMA_MS, sobra))
@@ -36,12 +40,12 @@ function andarEmFatias(conta: ReturnType<typeof contaDasBordas>, jaComeca: boole
         return
       }
       if (performance.now() < fim) continue
-      desistir = noOcioso(andar, PRAZO_DA_FATIA_MS)
+      desistir = noOcioso(andar, prazo)
       return
     }
   }
   if (jaComeca) andar(FATIA_MS)
-  else desistir = noOcioso(andar, PRAZO_DA_FATIA_MS)
+  else desistir = noOcioso(andar, prazo)
   return () => desistir?.()
 }
 
@@ -75,7 +79,9 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
   function mostrar(blocos: readonly BlocoDeBordas[], grid: number): void {
     camada.visible = true
     blocosNaTela = blocos
-    if (blocos.length === 0) {
+    const { map, pisoAtivo } = useMapStore.getState()
+    const aMostra = semOsTirados(blocos, mapaDoPiso(map, pisoAtivo).semMato, grid)
+    if (aMostra.length === 0) {
       desenho?.destruir()
       desenho = null
     } else {
@@ -84,7 +90,7 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
         desenho.ajustarAVista(vista)
         camada.addChild(desenho.no)
       }
-      desenho.atualizar(blocos, grid, trilhosDoPiso())
+      desenho.atualizar(aMostra, grid, trilhosDoPiso())
     }
     el.dataset.bordas = String(desenho?.quantas() ?? 0)
   }
@@ -99,6 +105,11 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
     const doPiso = mapaDoPiso(map, piso)
     // Até a conta do mapa que abre acabar, o mato que está na tela é o da cena de antes.
     if (abrindo) camada.visible = false
+    else {
+      // O mato do lugar que saiu dali some já: a conta do mapa inteiro acaba bem depois de as peças mudarem de canto.
+      const ficam = osQueAindaTemBeira(doPiso, blocosNaTela)
+      if (ficam !== blocosNaTela) mostrar(ficam, doPiso.grid)
+    }
     contando = true
     desistir = andarEmFatias(contaDasBordas(doPiso), !abrindo, (blocos) => {
       contando = false
@@ -119,16 +130,17 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
     },
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
-  // O trilho não muda a conta do mato, só o que se desenha dele. Com uma conta em curso, ela mesma mostra no fim.
-  const pararDosTrilhos = useMapStore.subscribe(
-    (s) => s.map.trilhos,
+  // O trilho e a borracha do mato não mudam a conta, só o que se desenha dela. Com uma conta em curso, ela mesma mostra no fim.
+  const pararDoQueTapa = useMapStore.subscribe(
+    (s) => [s.map.trilhos, s.map.semMato],
     () => {
-      if (!contando && desenho !== null) mostrar(blocosNaTela, useMapStore.getState().map.grid)
+      if (!contando && blocosNaTela.length > 0) mostrar(blocosNaTela, useMapStore.getState().map.grid)
     },
+    { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
   camada.on('destroyed', () => {
     parar()
-    pararDosTrilhos()
+    pararDoQueTapa()
     desistir?.()
     desenho?.destruir()
     desenho = null
@@ -142,9 +154,10 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
     },
     async pintarAParte(map) {
       // Em fatias: a miniatura da cidade grande que abre segurava a tela por 9 segundos nesta conta.
-      const blocos = await new Promise<readonly BlocoDeBordas[]>((pronto) => {
+      const todos = await new Promise<readonly BlocoDeBordas[]>((pronto) => {
         andarEmFatias(contaDaImagem(map), true, pronto)
       })
+      const blocos = semOsTirados(todos, map.semMato, map.grid)
       if (blocos.length === 0) return null
       const daImagem = criarDesenhoDasBordas()
       daImagem.atualizar(blocos, map.grid, blocosDosTrilhos(map.trilhos ?? [], map.grid, false))

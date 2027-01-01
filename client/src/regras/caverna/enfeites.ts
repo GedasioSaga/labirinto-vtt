@@ -2,23 +2,29 @@
  * AS PLANTAS, OS COGUMELOS E AS PEDRAS DO CHÃO DA CAVERNA: a régua de cada um e o que a mão tirou ou pôs. A marca é do lugar, e não da
  * planta: outro sorteio, outra rocha ou outra régua mudam o que nasce, e o que se tirou continua tirado. Pura.
  */
-import type { AparenciaDaCaverna, EnfeiteDaCaverna, EnfeitesDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, EnfeiteDaCaverna, EnfeitesDaCaverna, TipoDeEnfeite, UmaTirada } from '../../types/mapa/caverna'
 import { caixaDosPontos, dentroDoContorno, distanciaAoTrecho, sorte, type Ponto } from '../cidade/contas'
 import { pincelar } from './gestos'
-import { CELULAS, LADO_DO_BLOCO, comAJanela, janelaEmVolta, lerBlocos, malhaDaJanela, type MedidaDaMalha } from './malha'
+import { CELULAS, LADO_DO_BLOCO, celulaEm, comAJanela, janelaEmVolta, lerBlocos, malhaDaJanela, type MedidaDaMalha } from './malha'
 import { alargar } from './ruido'
 
-export const ENFEITES: readonly EnfeiteDaCaverna[] = ['plantas', 'cogumelos', 'pedras', 'estalagmites']
+/** Os que têm régua e botão no painel. */
+export const TIPOS_DE_ENFEITE: readonly TipoDeEnfeite[] = ['plantas', 'cogumelos', 'pedras', 'estalagmites']
+const TIRADAS: readonly UmaTirada[] = ['umaPlanta', 'umaPedra', 'umaDoMonte', 'umaDaMao']
+/** Todas as listas de marcas: o arquivo, o recorte da jogadora e o azulejo sujo leem por aqui. */
+export const ENFEITES: readonly EnfeiteDaCaverna[] = [...TIPOS_DE_ENFEITE, ...TIRADAS]
+const ehTipo = (que: EnfeiteDaCaverna): que is TipoDeEnfeite => TIPOS_DE_ENFEITE.some((t) => t === que)
 
 /** Ali vale a régua. */
 export const DO_SORTEIO = 0
 export const TIRADO = 1
 export const POUCOS = 2
 export const MUITOS = 3
-export const MARCA_MAX = MUITOS
+/** A maior marca de cada lista: nas tiradas de uma em uma, os três bits juntos. */
+export const marcaMaxDe = (que: EnfeiteDaCaverna): number => (ehTipo(que) ? MUITOS : 7)
 
 /** Quanto há de cada um, de 0 a 1. Sem régua própria, os cogumelos e as pontas de pedra seguem a das plantas. */
-export const quantoHa = ({ plantas, pedras, cogumelos = plantas, estalagmites = plantas }: AparenciaDaCaverna): Readonly<Record<EnfeiteDaCaverna, number>> => ({ plantas, cogumelos, pedras, estalagmites })
+export const quantoHa = ({ plantas, pedras, cogumelos = plantas, estalagmites = plantas }: AparenciaDaCaverna): Readonly<Record<TipoDeEnfeite, number>> => ({ plantas, cogumelos, pedras, estalagmites })
 
 /** Com o pincel até esta largura, cada clique põe um. Mais largo, "poucos" salteia. */
 const PINCEL_DE_UM_SO = 1.5
@@ -69,14 +75,15 @@ function quadradosDoTraco({ L, A }: MedidaDaMalha, linha: readonly Ponto[], larg
  * inteiro, para um clique dar uma peça. `fechado`: os pontos são o contorno de uma área. Nada mudou: o mesmo objeto; tudo de volta à régua:
  * `undefined`.
  */
-export function pintarEnfeites(antes: EnfeitesDaCaverna | undefined, medida: MedidaDaMalha, pontos: readonly Ponto[], largura: number, tipos: readonly EnfeiteDaCaverna[], marca: number, fechado = false): EnfeitesDaCaverna | undefined {
+export function pintarEnfeites(antes: EnfeitesDaCaverna | undefined, medida: MedidaDaMalha, pontos: readonly Ponto[], largura: number, pedidos: readonly EnfeiteDaCaverna[], marca: number, fechado = false): EnfeitesDaCaverna | undefined {
+  const tipos = pedidos.filter(ehTipo)
   if (pontos.length === 0 || tipos.length === 0) return antes
   const linha = pontos.length > 1 ? pontos : [pontos[0], pontos[0]]
   const [x0, y0, x1, y1] = alargar(caixaDosPontos(linha), largura / 2 + 1)
   const janela = janelaEmVolta([Math.floor(x0 * CELULAS), Math.floor(y0 * CELULAS), Math.min(medida.L - 1, Math.floor(x1 * CELULAS)), Math.min(medida.A - 1, Math.floor(y1 * CELULAS))])
   if (janela === null) return antes
   const [di, dj] = [janela.coluna * LADO_DO_BLOCO, janela.linha * LADO_DO_BLOCO]
-  const tocadas = new Map(tipos.map((que): [EnfeiteDaCaverna, number[]] => [que, []]))
+  const tocadas = new Map<EnfeiteDaCaverna, number[]>(tipos.map((que) => [que, []]))
   const por = (que: EnfeiteDaCaverna, i: number, j: number): void => {
     if (i < medida.L && j < medida.A) tocadas.get(que)?.push((j - dj) * janela.L + i - di)
   }
@@ -89,12 +96,17 @@ export function pintarEnfeites(antes: EnfeitesDaCaverna | undefined, medida: Med
       for (let v = 0; v < CELULAS; v += 1) for (let u = 0; u < CELULAS; u += 1) por(que, i + u, j + v)
     }
   } else pincelar({ ...medida, irregular: 0 }, linha, largura, (q) => tipos.forEach((que) => por(que, q % medida.L, Math.floor(q / medida.L))), fechado)
+  // Pôr e devolver à régua valem para o lugar inteiro: as que tinham saído dali de uma em uma voltam.
+  if (marca !== TIRADO && antes !== undefined) {
+    const daArea = [...tocadas.values()].flat()
+    for (const uma of TIRADAS) if (antes[uma] !== undefined && (uma === 'umaDaMao' || tipos.some((t) => (t === 'pedras') === (uma !== 'umaPlanta')))) tocadas.set(uma, daArea)
+  }
   let depois: EnfeitesDaCaverna = antes ?? {}
   for (const [que, celulas] of tocadas) {
     if (celulas.length === 0) continue
     const lista = depois[que] ?? []
     const malha = malhaDaJanela(lerBlocos(lista, DO_SORTEIO), janela)
-    for (const q of celulas) malha[q] = marca
+    for (const q of celulas) malha[q] = ehTipo(que) ? marca : DO_SORTEIO
     const nova = comAJanela(lista, malha, janela, DO_SORTEIO)
     if (nova === lista) continue
     const { [que]: _antes, ...resto } = depois
@@ -102,4 +114,23 @@ export function pintarEnfeites(antes: EnfeitesDaCaverna | undefined, medida: Med
   }
   if (depois === antes) return antes
   return Object.keys(depois).length === 0 ? undefined : depois
+}
+
+/** A peça de um sorteio numa célula: a lista, o bit dela e a célula de meio quadrado. */
+export interface UmaDaCaverna {
+  readonly lista: UmaTirada
+  readonly bit: number
+  readonly i: number
+  readonly j: number
+}
+
+/** As marcas com esta peça tirada: só o bit dela na célula. Já tirada: o mesmo objeto. */
+export function tirarUma(antes: EnfeitesDaCaverna | undefined, { lista: que, bit, i, j }: UmaDaCaverna): EnfeitesDaCaverna | undefined {
+  const lista = antes?.[que] ?? []
+  const janela = janelaEmVolta([i, j, i, j])
+  const tem = celulaEm(lerBlocos(lista, DO_SORTEIO), i, j)
+  if (janela === null || (tem & bit) !== 0) return antes
+  const malha = malhaDaJanela(lerBlocos(lista, DO_SORTEIO), janela)
+  malha[(j - janela.linha * LADO_DO_BLOCO) * janela.L + i - janela.coluna * LADO_DO_BLOCO] = tem | bit
+  return { ...antes, [que]: comAJanela(lista, malha, janela, DO_SORTEIO) }
 }

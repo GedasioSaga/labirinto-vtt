@@ -22,10 +22,12 @@ import { TAMANHO_DO_PINCEL_MAX, TAMANHO_DO_PINCEL_MIN } from '../lib/texturas'
 import { ventoNaCena } from '../regras/atmosfera/noClima'
 import { useAdventureStore } from '../stores/adventureStore'
 import { comAtmosferaDaCampanha } from '../stores/atmosferaDaCampanha'
+import { useManchaEscolhida } from '../stores/manchaEscolhida'
 import { useMapStore } from '../stores/mapStore'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
 import { useFormaDasFerramentas } from '../stores/formaDasFerramentas'
 import { FazerCom } from './formaDoTraco/FazerCom'
+import { BotaoEscolherMancha, DICA_DO_ESCOLHER } from './manchas/BotaoEscolherMancha'
 import type { EfeitoDoAmbiente, FrequenciaDoRelampago, TipoDeFolhas } from '../types/map'
 import { AvisoDaAtmosfera } from './atmosfera/AvisoDaAtmosfera'
 import { ChuvaDeFogoControls } from './ChuvaDeFogoControls'
@@ -309,18 +311,30 @@ function PincelDoAmbiente({ efeito, temPintada }: { efeito: EfeitoDoPainel; temP
   const densidadeId = useId()
   const borracha = modo === 'borracha'
   const forma = useFormaDasFerramentas((s) => s.forma.clima)
+  const escolhendo = useManchaEscolhida((s) => s.escolhendo)
   return (
     <>
       <h2 className="lb-eyebrow">Pincel</h2>
       <div className="lb-seg" role="radiogroup" aria-label={`Pincel de ${NOMES[efeito].toLowerCase()}`}>
+        <BotaoEscolherMancha />
         {MODOS.map((opcao) => (
-          <button key={opcao.modo} type="button" role="radio" aria-checked={modo === opcao.modo} className="lb-seg__option" onClick={() => setModo(opcao.modo)}>
+          <button
+            key={opcao.modo}
+            type="button"
+            role="radio"
+            aria-checked={!escolhendo && modo === opcao.modo}
+            className="lb-seg__option"
+            onClick={() => {
+              useManchaEscolhida.setState({ escolhendo: false })
+              setModo(opcao.modo)
+            }}
+          >
             {opcao.rotulo}
           </button>
         ))}
       </div>
       <p className="lb-field__hint">
-        {borracha ? 'Arraste por cima do que foi pintado para tirar.' : `Arraste por cima do mapa para pintar ${NOMES_NA_FRASE[efeito]}. Segure Alt para apagar.`}
+        {escolhendo ? DICA_DO_ESCOLHER : borracha ? 'Arraste por cima do que foi pintado para tirar.' : `Arraste por cima do mapa para pintar ${NOMES_NA_FRASE[efeito]}. Segure Alt para apagar.`}
       </p>
       <FazerCom ferramenta="clima" />
       {(forma === 'pincel' || forma === 'linha') && (

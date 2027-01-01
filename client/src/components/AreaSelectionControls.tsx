@@ -35,6 +35,9 @@ const AREA_CATEGORY_LABELS: ReadonlyArray<{ key: keyof AreaSelection; singular: 
   { key: 'riscosDoBarranco', singular: 'barranco', plural: 'barrancos' },
   { key: 'abismos', singular: 'abismo', plural: 'abismos' },
   { key: 'trilhos', singular: 'trilho', plural: 'trilhos' },
+  { key: 'pocas', singular: 'poça', plural: 'poças' },
+  { key: 'plataformas', singular: 'plataforma', plural: 'plataformas' },
+  { key: 'gente', singular: 'área de gente', plural: 'áreas de gente' },
   { key: 'pecasDeChao', singular: 'peça de chão', plural: 'peças de chão' },
 ]
 

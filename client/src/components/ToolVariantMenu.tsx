@@ -249,6 +249,19 @@ function eixo<V>(
 }
 
 /**
+ * O desenho de cada móvel, feito uma vez só: com o mesmo elemento o React não refaz as centenas de ícones da lista cada vez que o mapa muda
+ * (soltar um circo inteiro passava quase meio segundo nisso).
+ */
+const desenhosDosMoveis = new Map<TipoMobilia, ReactNode>()
+function desenhoDoMovel(tipo: TipoMobilia): ReactNode {
+  const feito = desenhosDosMoveis.get(tipo)
+  if (feito !== undefined) return feito
+  const novo = <MobiliaIcon tipo={tipo} size={MOBILIA_ICON_SIZE} />
+  desenhosDosMoveis.set(tipo, novo)
+  return novo
+}
+
+/**
  * O eixo `group.storeKey` lido de `bindings`. `iconFor` só vale para o grupo
  * Forma (`drawShape`): ali a opção é uma ferramenta da barra, com o ícone e a
  * letra dela. O grupo Objeto (`mobiliaTipo`) desenha o móvel de cima sozinho.
@@ -305,13 +318,9 @@ export function eixoDaVariante(
     case 'roomFreeRounded':
       return eixo(group.options, bindings.roomFreeRounded.value, bindings.roomFreeRounded.onChange)
     case 'mobiliaTipo':
-      return eixo(group.options, bindings.mobiliaTipo.value, bindings.mobiliaTipo.onChange, (tipo) => ({
-        icon: <MobiliaIcon tipo={tipo} size={MOBILIA_ICON_SIZE} />,
-      }))
+      return eixo(group.options, bindings.mobiliaTipo.value, bindings.mobiliaTipo.onChange, (tipo) => ({ icon: desenhoDoMovel(tipo) }))
     case 'construcaoTipo':
-      return eixo(group.options, bindings.construcaoTipo.value, bindings.construcaoTipo.onChange, (tipo) => ({
-        icon: <MobiliaIcon tipo={tipo} size={MOBILIA_ICON_SIZE} />,
-      }))
+      return eixo(group.options, bindings.construcaoTipo.value, bindings.construcaoTipo.onChange, (tipo) => ({ icon: desenhoDoMovel(tipo) }))
     case 'drawShape':
       return eixo(group.options, bindings.drawShape.value, bindings.drawShape.onChange, (tool) => ({
         icon: iconFor?.(tool),

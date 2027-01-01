@@ -27,6 +27,8 @@ import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
 import { PONTOS_DO_POLIGONO } from '../../../regras/formaDoTraco/formaDoTraco'
 import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
+import type { GestoDasManchas } from '../../manchas/gestoDasManchas'
+import type { GestoDasSoltas } from '../../soltas/gestoDasSoltas'
 import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { desbotarNoCaminho } from '../../bairro/riscos'
 import type { criarGestoDoBarranco } from '../../barrancoNoEditor'
@@ -87,6 +89,8 @@ export interface ContextoDosRascunhos {
   readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoBairro: GestoDoBairroNoEditor
   readonly gestoDaCaverna: GestoDaCavernaNoEditor
+  readonly gestoDasSoltas: GestoDasSoltas
+  readonly gestoDasManchas: GestoDasManchas
   readonly gestoDoRelevo: GestoDoRelevoNoEditor
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>
   readonly pocasNoEditor: PocasNoEditor
@@ -158,6 +162,10 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (ctx.gesto.mode === 'painting-trilhos') ctx.gesto.mode = 'idle'
     ctx.gestoDoBairro.cancelar()
     if (ctx.gesto.mode === 'painting-bairro') ctx.gesto.mode = 'idle'
+    ctx.gestoDasSoltas.cancelar()
+    if (ctx.gesto.mode === 'painting-solta') ctx.gesto.mode = 'idle'
+    ctx.gestoDasManchas.cancelar()
+    if (ctx.gesto.mode === 'painting-mancha') ctx.gesto.mode = 'idle'
     ctx.gestoDaCaverna.cancelar()
     if (ctx.gesto.mode === 'painting-caverna') ctx.gesto.mode = 'idle'
     ctx.gestoDoRelevo.cancelar()

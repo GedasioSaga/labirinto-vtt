@@ -56,8 +56,11 @@ const NOUNS: Record<SelectionKind, string> = {
   barranco: 'Risco de barranco',
   abismo: 'Abismo',
   trilho: 'Trilho',
+  poca: 'Poça',
+  plataforma: 'Plataforma',
+  gente: 'Área de gente',
 }
-const FEMININE: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['wall', 'region', 'stair', 'light', 'zone', 'agua'])
+const FEMININE: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['wall', 'region', 'stair', 'light', 'zone', 'agua', 'poca', 'plataforma', 'gente'])
 
 /** "Sala "Despensa"", "Desenho", "3 itens" — o que o aviso diz que foi guardado. */
 function describeItems(map: MapData, items: SelectionSet): Noun {

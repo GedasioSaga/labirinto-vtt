@@ -9,9 +9,11 @@
  */
 import type { MapData, Region, RegionPoint, Token, Wall } from '../types/map'
 import { pinoComoElaLe, type LeitorDoPreludio } from '../regras/reveladoNoPino'
+import { bordaDoMapa } from '../regras/bordaDoMapa'
 import { gasOndePassa } from '../regras/gas'
 import { gasSugado } from '../regras/ralo'
 import { abismosParaJogador } from './abismo'
+import { centroDoTirado } from '../regras/bordas/semMato'
 import { abismosDoMapa } from './abismoPintado'
 import { aguaEscondidaDosJogadores } from './nevoa/escondidoDosJogadores'
 import { barrancoParaJogador } from './barranco'
@@ -33,6 +35,7 @@ import { chaveDosObjetos } from './nevoa/cortesDaZona'
 import { caminhoMoraEm } from './penhasco'
 import { isPinReadDistance } from './pins'
 import { NESTING_TOLERANCE, pertoDoSegmento } from './roomNesting'
+import { dentroDoAnel } from './faixasDoPoligono'
 import { sumiuDoMapa } from '../documentos/recorte'
 import { tokenAsSeenByPlayer } from './tokenPublicName'
 
@@ -87,13 +90,14 @@ export function chaoDaImagem(
   naZona: Lugar,
   naSalaSecreta: Lugar,
   fechadas: readonly Region[],
-): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade' | 'cavernas' | 'alturas'> {
+): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade' | 'cavernas' | 'alturas' | 'semMato'> {
   const camadas = contextoDeCamadas(map)
   const [chao, terreno] = [camadas.jogadorVe('chao'), camadas.jogadorVe('terreno')]
   const mora: Lugar = (p) => naSalaSecreta(p) || naZona(p)
+  const noAnel: Lugar = (p) => cru.concealZones.some((z) => !z.revealed && dentroDoAnel(p, z.points))
   const aguaEscondida = aguaEscondidaDosJogadores(map)
   const gas = map.gas === undefined || !chao ? undefined : gasSugado(map.gas, cru.props, cru.regions)
-  const cidade = map.cidade === undefined || !camadas.jogadorVe('telhados') ? undefined : cidadeSemOQueMora(map.cidade, `imagem:${chaveDosObjetos(map.regions)}`, moraPelaMaioria(naSalaSecreta), naSalaSecreta, {})
+  const cidade = map.cidade === undefined || !camadas.jogadorVe('telhados') ? undefined : cidadeSemOQueMora(map.cidade, `imagem:${chaveDosObjetos(map.regions)}`, moraPelaMaioria(naSalaSecreta), naSalaSecreta, { borda: bordaDoMapa(map) })
   const gasesQueSaem = gas === undefined ? undefined : { ...gas, gases: gas.gases.filter((g) => g.secret !== true && g.desligado !== true) }
   return {
     pocas: chao ? map.pocas?.filter((p) => p.secret !== true && !naSalaSecreta(p)) : undefined,
@@ -102,6 +106,8 @@ export function chaoDaImagem(
     // Os contornados e os do pincel já juntos, como o jogador os recebe.
     abismos: terreno ? abismosParaJogador(abismosDoMapa(map), piso, map.grid, SEMPRE, NUNCA, mora) : undefined,
     abismoPintado: undefined,
+    // O vão limpo num lugar escondido contaria que há algo ali.
+    semMato: map.semMato?.filter((casa) => !mora(centroDoTirado(casa, map.grid))),
     barranco: terreno ? barrancoParaJogador(map.barranco, piso, map.grid, SEMPRE, NUNCA, mora) : undefined,
     penhascos: terreno ? map.penhascos?.filter((t) => !caminhoMoraEm(t, naSalaSecreta)) : undefined,
     trilhos: terreno && map.trilhos !== undefined ? trilhosSemOSegredo(map.trilhos, mora, map.grid) : undefined,
@@ -112,7 +118,7 @@ export function chaoDaImagem(
     // CIDADE (P30): as casas são da camada dos telhados, e os fundos, do terreno.
     cidade: cidade === undefined || terreno ? cidade : { ...cidade, quintal: [] },
     // CAVERNA: o que a zona oculta e a sala secreta tapam vira a pedra em volta, a mesma conta do recorte.
-    cavernas: terreno && map.cavernas !== undefined ? cavernasSemASecreta({ ...map, cavernas: cavernasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona, []) }, fechadas) : undefined,
+    cavernas: terreno && map.cavernas !== undefined ? cavernasSemASecreta({ ...map, cavernas: cavernasSemAZona(map, { chave: `imagem:${chaveDosObjetos(cru.concealZones)}`, escondido: naZona, noAnel }, []) }, fechadas) : undefined,
     // RELEVO: idem, o morro como se o escondido não estivesse nele.
     alturas: terreno ? alturasSemASecreta({ ...map, alturas: alturasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona, aguaEscondida) }, fechadas, chao) : undefined,
     // A areia pintada no mar do fundo conta como Chão (`lib/agua/areiaDoFundo.ts`).

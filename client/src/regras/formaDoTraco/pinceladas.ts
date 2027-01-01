@@ -29,9 +29,13 @@ const RAIO_DE_PARTIDA = 0.3
 /** O quanto o pincel pode passar da beira, em quadrados, e nunca mais que esta parte do raio. */
 const PASSA_DA_BEIRA = 0.25
 const PARTE_QUE_PASSA = 0.15
+/** A que distância da beira o meio do pincel anda. */
+export const folgaDaBeira = (raio: number): number => Math.max(raio * (1 - PARTE_QUE_PASSA), raio - PASSA_DA_BEIRA)
 const COBERTURA = 0.96
 /** Quanto o pincel afina quando a beira curva sobra: aos poucos, porque a metade do raio custa quatro vezes mais pontos. */
 const AFINA = 1.25
+/** Até quanto, em quadrados, a beira exata deixa o pincel passar: só o erro da conta. */
+const EXATA = 1e-6
 /** O corte da jogadora pergunta a cada quarto de raio do caminho: acima disto o pincel não afina mais. */
 export const PONTOS_DO_CAMINHO = 12_000
 const AMOSTRAS_DA_COBERTURA = 4_000
@@ -208,16 +212,28 @@ const deRaioEmRaio = (caminho: readonly Ponto[], raio: number): Ponto[] =>
     return Array.from({ length: n }, (_, i): Ponto => (i === n - 1 ? p : [x + ((p[0] - x) * (i + 1)) / n, y + ((p[1] - y) * (i + 1)) / n]))
   })
 
-/** As pinceladas com este raio, e quanto da área elas cobrem. */
-function comEsteRaio(volta: Volta, parte: ParteDaArea | undefined, altura: readonly [number, number], raio: number, celulas: readonly Ponto[]): { pinceladas: PinceladaDaArea[]; coberto: number } {
-  const folga = Math.max(raio * (1 - PARTE_QUE_PASSA), raio - PASSA_DA_BEIRA)
+/** Os mesmos pontos, contados do mapa, e não do começo de cada reta: o pedaço do caminho não muda com o resto dele. */
+const deCasaEmCasa = (caminho: readonly Ponto[], passo: number): Ponto[] =>
+  caminho.flatMap((p, k) => {
+    if (k === 0) return [p]
+    const [x, y] = caminho[k - 1]
+    const [dx, dy] = [p[0] - x, p[1] - y]
+    const [de, anda] = Math.abs(dx) >= Math.abs(dy) ? [x, dx] : [y, dy]
+    const marcas = naFileira(Math.min(de, de + anda), Math.max(de, de + anda), passo).slice(1, -1)
+    return [...(anda < 0 ? marcas.reverse() : marcas).map((v): Ponto => [x + (dx * (v - de)) / anda, y + (dy * (v - de)) / anda]), p]
+  })
+
+/** As pinceladas com este raio, e quanto da área elas cobrem. `naGrade`: as fileiras e os pontos são contados do mapa. */
+function comEsteRaio(volta: Volta, parte: Omit<ParteDaArea, 'celulas'> | undefined, altura: readonly [number, number], raio: number, celulas: readonly Ponto[], tremor: number, naGrade = false): { pinceladas: PinceladaDaArea[]; coberto: number } {
+  const folga = folgaDaBeira(raio)
   const linhas = [[volta[volta.length - 1], ...volta], ...(parte?.divisas ?? [])].map((linha) => ({ xs: linha.map((p) => p[0]), ys: linha.map((p) => p[1]) }))
   const cabe: Cabe = (x, y) => {
     if (!dentroDoContorno(volta, x, y) || parte?.pertence(x, y) === false) return false
-    for (const { xs, ys } of linhas) for (let i = 1; i < xs.length; i += 1) if (distanciaAoTrecho(x, y, xs[i - 1], ys[i - 1], xs[i], ys[i]) < folga - 1e-6) return false
+    for (const { xs, ys } of linhas) for (let i = 1; i < xs.length; i += 1) if (distanciaAoTrecho(x, y, xs[i - 1], ys[i - 1], xs[i], ys[i]) < folga - tremor) return false
     return true
   }
-  const { trechos, fileiras } = trechosDaArea(cabe, volta, alturas(cabe, volta, altura, raio, folga, parte === undefined), raio)
+  const presas = naGrade && altura[1] - altura[0] > folga * 2
+  const { trechos, fileiras } = trechosDaArea(cabe, volta, presas ? naFileira(altura[0] + folga, altura[1] - folga, raio) : alturas(cabe, volta, altura, raio, folga, naGrade || parte === undefined), raio)
   for (let f = 0; f + 1 < fileiras.length; f += 1) {
     for (const a of fileiras[f]) {
       for (const b of fileiras[f + 1]) {
@@ -230,7 +246,7 @@ function comEsteRaio(volta: Volta, parte: ParteDaArea | undefined, altura: reado
   const visto = new Set<number>()
   const pinceladas: PinceladaDaArea[] = []
   trechos.forEach((_, k) => {
-    if (!visto.has(k)) pinceladas.push({ pontos: deRaioEmRaio(caminhoDoPedaco(cabe, trechos, k, visto), raio), raio })
+    if (!visto.has(k)) pinceladas.push({ pontos: (naGrade ? deCasaEmCasa : deRaioEmRaio)(caminhoDoPedaco(cabe, trechos, k, visto), raio), raio })
   })
   const perto = (x: number, y: number): boolean => trechos.some((t) => Math.abs(t.y - y) <= raio && comprimento(Math.max(t.de - x, 0, x - t.ate), t.y - y) <= raio)
   return { pinceladas, coberto: celulas.length === 0 ? 1 : celulas.filter(([x, y]) => perto(x, y)).length / celulas.length }
@@ -261,20 +277,20 @@ export const comprimentoDoCaminho = (pontos: readonly Ponto[]): number => pontos
 
 /**
  * As pinceladas que enchem a área, uma por pedaço solto. O traço de pincel já é uma pincelada, e vai como foi feito. `parte`: só este pedaço dela, com o
- * pincel de até `raioMaximo`.
+ * pincel de até `raioMaximo`. `tremor`: o quanto a beira pode estar fora do lugar, em quadrados, quando o contorno não é o do gesto.
  */
-export function pinceladasQueEnchem(area: AreaDoTraco, parte?: ParteDaArea, raioMaximo = Infinity): readonly PinceladaDaArea[] {
+export function pinceladasQueEnchem(area: AreaDoTraco, parte?: ParteDaArea, raioMaximo = Infinity, tremor = EXATA): readonly PinceladaDaArea[] {
   if (area.tipo === 'pincel') return [{ pontos: area.traco, raio: area.tamanho / 2 }]
   const { caixa, quantas, meios } = medir(parte?.celulas ?? celulasDaArea(area))
   return area.voltas.slice(0, 1).flatMap((inteira) => {
     const [x0, y0, x1, y1] = parte === undefined ? caixaDosPontos(inteira) : caixa
     let raio = Math.max(MENOR_RAIO, Math.min(raioMaximo, (x1 - x0) / 4, (y1 - y0) / 4, Math.max(RAIO_DE_PARTIDA, Math.sqrt(quantas / (CELULAS * CELULAS) / RAIOS_POR_AREA))))
     // A beira à mão tem centenas de pontinhos que um pincel deste tamanho nem sente.
-    const volta = enxugar(inteira, raio * 0.08)
-    let melhor = comEsteRaio(volta, parte, [y0, y1], raio, meios)
+    const volta = enxugar(inteira, tremor > EXATA ? tremor / 2 : raio * 0.08)
+    let melhor = comEsteRaio(volta, parte, [y0, y1], raio, meios, tremor)
     while (melhor.coberto < COBERTURA && raio > MENOR_RAIO) {
       raio = Math.max(MENOR_RAIO, raio / AFINA)
-      const outro = comEsteRaio(volta, parte, [y0, y1], raio, meios)
+      const outro = comEsteRaio(volta, parte, [y0, y1], raio, meios, tremor)
       const pontos = outro.pinceladas.reduce((soma, p) => soma + comprimentoDoCaminho(p.pontos) / (raio / 4), 0)
       if (outro.coberto <= melhor.coberto || pontos > PONTOS_DO_CAMINHO) break
       melhor = outro
@@ -282,3 +298,16 @@ export function pinceladasQueEnchem(area: AreaDoTraco, parte?: ParteDaArea, raio
     return melhor.pinceladas
   })
 }
+
+/**
+ * As pinceladas que enchem a área com um pincel que não conta o tamanho dela: o raio é o da faixa (`raioDaFaixa`), e as fileiras e os pontos são contados do
+ * mapa. O pedaço de cá sai o mesmo, seja qual for o de lá. `buracos`: o que fica sem tinta dentro da área.
+ */
+export function pinceladasNaGrade(volta: Volta, buracos: readonly Volta[], raio: number, tremor: number): readonly PinceladaDaArea[] {
+  const [, y0, , y1] = caixaDosPontos(volta)
+  const parte = { pertence: (x: number, y: number): boolean => !buracos.some((b) => dentroDoContorno(b, x, y)), divisas: buracos.map((b) => [...b, b[0]]) }
+  return comEsteRaio(enxugar(volta, tremor / 2), parte, [y0, y1], raioDaFaixa(raio), [], tremor, true).pinceladas
+}
+
+/** O maior raio da faixa que não passa deste: a faixa dobra de uma para a outra, e diz só se a área é uma praça, um campo ou uma planície. */
+const raioDaFaixa = (raio: number): number => MENOR_RAIO * 2 ** Math.floor(Math.log2(raio / MENOR_RAIO + EXATA))

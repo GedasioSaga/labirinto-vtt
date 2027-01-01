@@ -119,6 +119,29 @@ function umBloco(map: MapaDasBordas, { receitaDe, receitaEmTexto }: ReceitaDoMap
   return { bloco, novo: true }
 }
 
+/** Os itens deste mapa, lidos uma vez: quem pergunta o que ainda tem beira e a conta leem os mesmos. */
+const doMapa = new WeakMap<MapaDasBordas, ItensDoMapa>()
+function itensGuardados(map: MapaDasBordas): ItensDoMapa {
+  const itens = doMapa.get(map) ?? itensDoMapa(map)
+  doMapa.set(map, itens)
+  return itens
+}
+
+/**
+ * Os blocos que ainda têm beira por perto: o mato de um lugar que saiu dali não espera a conta do mapa inteiro para sumir. Não planta nada. Nenhum
+ * saiu: a mesma lista.
+ */
+export function osQueAindaTemBeira(map: MapaDasBordas, blocos: readonly BlocoDeBordas[]): readonly BlocoDeBordas[] {
+  if (blocos.length === 0) return blocos
+  if (receitaDoMapa(map) === null) return NENHUMA
+  const itens = itensGuardados(map)
+  const ficam = blocos.filter(({ id }) => {
+    const [coluna, linha] = id.split(',').map(Number)
+    return pertoDoBloco(itens, caixaDoBloco(coluna, linha, map.grid), ALCANCE_DO_BLOCO * map.grid).temBeira
+  })
+  return ficam.length === blocos.length ? blocos : ficam
+}
+
 /** As peças do piso, em blocos. Mesmas referências = o mesmo resultado, sem conta. */
 export function pecasDasBordas(map: MapaDasBordas): readonly BlocoDeBordas[] {
   const conta = contaDasBordas(map)
@@ -144,7 +167,7 @@ export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly Bl
     return lista.blocos
   }
 
-  const itens = itensDoMapa(map)
+  const itens = itensGuardados(map)
   const blocos: BlocoDeBordas[] = []
   let quantas = 0
   for (let linha = 0; linha * CASAS_DO_BLOCO < height; linha += 1) {

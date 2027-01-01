@@ -27,6 +27,8 @@ import type { GestoDaCavernaNoEditor } from './cavernaNoEditor'
 import type { GestoDoRelevoNoEditor } from './relevoNoEditor'
 import type { PocasNoEditor } from './pocaNoEditor'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
+import { apagarAMancha, copiarAMancha, largarMancha, useManchaEscolhida } from '../stores/manchaEscolhida'
+import { apagarSolta, copiarASolta, largarSolta, useSoltaEscolhida } from '../stores/soltaEscolhida'
 import type { GestoDaAgua } from './aguaNoEditor'
 
 /**
@@ -102,6 +104,9 @@ const ENTITY_LABELS: Record<SelectionKind, EntityLabel> = {
   barranco: { um: 'risco de barranco', varios: 'riscos de barranco', feminino: false },
   abismo: { um: 'abismo', varios: 'abismos', feminino: false },
   trilho: { um: 'trilho', varios: 'trilhos', feminino: false },
+  poca: { um: 'poça', varios: 'poças', feminino: true },
+  plataforma: { um: 'plataforma', varios: 'plataformas', feminino: true },
+  gente: { um: 'área de gente', varios: 'áreas de gente', feminino: true },
 }
 
 /** Sala é uma `Region` COM `room` (`types/map.ts`), e quem a apagou leu "Sala"
@@ -206,6 +211,8 @@ export function criarEscolhaNoCanvas(dep: {
       dep.agua.soltarEscolhida()
       dep.trilhos.soltarEscolhido()
       dep.bairro.soltarEscolhido()
+      largarSolta()
+      largarMancha()
       dep.caverna.soltarEscolhida()
       dep.relevo.soltarEscolhido()
       // Poça: Esc solta a escolhida.
@@ -234,6 +241,11 @@ export function criarEscolhaNoCanvas(dep: {
     },
     copiar() {
       const { activeTool } = useMapStore.getState()
+      if (!barradoPeloGesto() && useSoltaEscolhida.getState().natural !== null && copiarASolta()) return true
+      if (!barradoPeloGesto() && useManchaEscolhida.getState().mancha !== null) {
+        copiarAMancha()
+        return true
+      }
       return (activeTool === 'relevo' || activeTool === 'select') && !barradoPeloGesto() && dep.relevo.copiarEscolhido()
     },
     apagar() {
@@ -241,6 +253,9 @@ export function criarEscolhaNoCanvas(dep: {
       if (barradoPeloGesto()) return
       // As escolhas do terreno: cada gesto confere a dele e devolve `false` sem mexer em nada quando não há o que apagar.
       const { activeTool } = useMapStore.getState()
+      // A planta ou pedra da conta, escolhida sozinha: some só ela. A que já é do mestre sai com o conjunto, embaixo.
+      if (useSoltaEscolhida.getState().natural !== null && apagarSolta()) return
+      if (apagarAMancha()) return
       if (activeTool === 'barranco' && dep.barranco.apagarEscolhido()) return
       if (activeTool === 'abismo' && dep.abismo.apagarEscolhido()) return
       if (activeTool === 'agua' && dep.agua.apagarEscolhida()) return

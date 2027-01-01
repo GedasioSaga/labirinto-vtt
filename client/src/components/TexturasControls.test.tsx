@@ -106,11 +106,11 @@ describe('TexturasControls', () => {
   it('a borracha esconde a biblioteca; o balde esconde o tamanho', () => {
     montar()
     expect(palco.querySelector('#lb-textura-tamanho')).not.toBeNull()
-    act(() => radios('Ao pintar')[2].click())
+    act(() => radios('Ao pintar')[3].click())
     expect(useMapStore.getState().texturaModo).toBe('borracha')
     expect(grupo('Textura')).toBeNull()
     expect(palco.querySelector('#lb-textura-tamanho')).not.toBeNull()
-    act(() => radios('Ao pintar')[1].click())
+    act(() => radios('Ao pintar')[2].click())
     expect(grupo('Textura')).not.toBeNull()
     expect(palco.querySelector('#lb-textura-tamanho')).toBeNull()
     expect(palco.querySelector('#lb-textura-forca')).not.toBeNull()

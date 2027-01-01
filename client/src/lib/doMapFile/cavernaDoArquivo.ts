@@ -1,7 +1,7 @@
 /** A leitura tolerante da CAVERNA (`types/mapa/caverna.ts`) do `map.json`: o bloco torto sai, e o resto dela fica. */
 import { APARENCIA_PADRAO, ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
 import { LIGACOES, TIPOS_DE_LIGACAO } from '../../regras/caverna/apoio'
-import { ENFEITES, MARCA_MAX } from '../../regras/caverna/enfeites'
+import { ENFEITES, marcaMaxDe } from '../../regras/caverna/enfeites'
 import { LARGURA_LIVRE_DO_TUNEL, ROCHA_EM_VOLTA } from '../../regras/caverna/gestos'
 import { caberNaLargura, LIGACOES_MAX } from '../../regras/caverna/ligacoes'
 import { ALTO, FUNDO_DA_CAVERNA, MAIS_ALTO, lugarDoBloco, lerBloco } from '../../regras/caverna/malha'
@@ -72,7 +72,7 @@ function lerBlocosDoArquivo(v: unknown, serve: (celulas: Uint8Array) => boolean 
 function lerEnfeites(v: unknown): EnfeitesDaCaverna | null {
   if (!isRecord(v)) return null
   const lidos = ENFEITES.flatMap((que) => {
-    const blocos = lerBlocosDoArquivo(v[que], (celulas) => celulas.every((c) => c <= MARCA_MAX))
+    const blocos = lerBlocosDoArquivo(v[que], (celulas) => celulas.every((c) => c <= marcaMaxDe(que)))
     return blocos.length === 0 ? [] : [[que, blocos] as const] // as const: o par, e não uma lista
   })
   return lidos.length === 0 ? null : Object.fromEntries(lidos)

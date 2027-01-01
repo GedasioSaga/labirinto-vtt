@@ -54,7 +54,14 @@ export interface BlocoDaCaverna {
 }
 
 /** O que nasce solto no chão da caverna, cada um com a sua régua. */
-export type EnfeiteDaCaverna = 'plantas' | 'cogumelos' | 'pedras' | 'estalagmites'
+export type TipoDeEnfeite = 'plantas' | 'cogumelos' | 'pedras' | 'estalagmites'
+/**
+ * As tiradas de uma em uma (01/01/2027): de que sorteio a peça saiu. Cada célula guarda até três bits, um por peça que pode cair nela
+ * (`regras/caverna/enfeites.ts`): só a peça do bit some, e as vizinhas ficam.
+ */
+export type UmaTirada = 'umaPlanta' | 'umaPedra' | 'umaDoMonte' | 'umaDaMao'
+/** Cada lista de marcas que a caverna guarda. */
+export type EnfeiteDaCaverna = TipoDeEnfeite | UmaTirada
 
 /**
  * O que a mão tirou ou pôs de cada um, por célula: 0 segue a régua, 1 tirado, 2 poucos, 3 muitos (`regras/caverna/enfeites.ts`). É do lugar, e

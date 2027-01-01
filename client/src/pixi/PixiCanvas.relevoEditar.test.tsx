@@ -9,6 +9,7 @@ import { celulaEm } from '../regras/relevo/malha'
 import { idsEscolhidos, useFerramentaDoRelevo } from '../stores/ferramentaDoRelevo'
 import { trancarEscolhidas } from '../stores/formaEscolhida'
 import { useMapStore } from '../stores/mapStore'
+import { useSoltaEscolhida } from '../stores/soltaEscolhida'
 import { useToastStore } from '../stores/toastStore'
 import { enfeitesDoBloco, plantaDaPeca, type Enfeite } from '../texturas/relevo/enfeites'
 import type { MapData } from '../types/map'
@@ -190,7 +191,9 @@ it('em qualquer modo o clique escolhe a montanha; o ponto puxado muda só o cont
   // No modo Subir e descer, o clique não pinta por cima dela: põe na mão o andar debaixo do dedo.
   const pronta = agora()
   const beiraDoPe = maisADireita(alcas(montanha(), 0, 'ponto'))
+  // A planta que nasceu ali vem primeiro; o segundo clique passa para a montanha.
   clica([beiraDoPe[0] - 0.75, beiraDoPe[1]])
+  if (useSoltaEscolhida.getState().natural !== null) clica([beiraDoPe[0] - 0.75, beiraDoPe[1]])
   expect([escolhidas(), useFerramentaDoRelevo.getState().parte, agora()]).toEqual([[montanha().id], 0, pronta])
 
   const longe: Lugar = [beiraDoPe[0] + 6, beiraDoPe[1]]

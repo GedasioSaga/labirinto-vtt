@@ -339,6 +339,9 @@ function measureBoxOfItem(map: MapData, item: SelectionItem): AreaBounds | null 
     case 'barranco':
     case 'abismo':
     case 'trilho':
+    case 'poca':
+    case 'plataforma':
+    case 'gente':
       return areaSelectionBounds(map, selectionToAreaSelection([item]))
   }
 }

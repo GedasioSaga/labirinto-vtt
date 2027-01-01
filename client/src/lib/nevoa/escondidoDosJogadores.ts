@@ -211,7 +211,7 @@ function cidadeForaDaZona(map: MapData, piso: number): MapData['cidade'] {
   if (map.cidade === undefined || piso !== 0) return map.cidade
   const zonas = faseDasZonasOcultas({ map: mapaDoPiso(map, piso), revealedToPlayer: () => false })
   if (zonas.zones.length === 0) return map.cidade
-  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone, { borda: bordaDoMapa(map), pintada: reguaDaZona(zonas).pintada })
+  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone, { borda: bordaDoMapa(map), zona: true, pintada: reguaDaZona(zonas).pintada })
 }
 
 /** CIDADE (P30): sem as casas da sala secreta que continua fechada para `quem`. */
@@ -219,7 +219,7 @@ function semAsCasasDaSecreta(map: MapData, piso: number, { olhos, descobertas }:
   if (map.cidade === undefined || piso !== 0 || secretRoomsOf(map).length === 0) return map
   const doPiso = mapaDoPiso(map, piso)
   const abertas = new Set(salasSecretasPara(doPiso, olhos, descobertas).abertas.map((sala) => sala.id))
-  const cidade = cidadeSemAsDaSecreta(map.cidade, secretRoomsOf(doPiso).filter((sala) => !abertas.has(sala.id)))
+  const cidade = cidadeSemAsDaSecreta(map.cidade, secretRoomsOf(doPiso).filter((sala) => !abertas.has(sala.id)), bordaDoMapa(map))
   return cidade === map.cidade ? map : { ...map, walls: paredesSemPortoes(map.walls, map.cidade, cidade), cidade }
 }
 
@@ -235,7 +235,7 @@ function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPis
   if (doPiso.cavernas === undefined && doPiso.alturas === undefined) return map
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: zonaAberta })
   const chave = chaveDasZonas(zonas.playerConcealZones)
-  const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, chave, zonas.inConcealZone, fichas.filter((t) => pisoDe(t) === piso))
+  const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, { chave, escondido: zonas.inConcealZone, noAnel: reguaDaZona(zonas).noAnel }, fichas.filter((t) => pisoDe(t) === piso))
   const secretas = fechadas(doPiso)
   const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, secretas)
   const semOQueMoraNaZona = (): MapData => {

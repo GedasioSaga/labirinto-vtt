@@ -4,11 +4,11 @@ import { isEditableTarget } from '../../lib/keymap'
 import type { Caixa, Ponto } from '../../regras/cidade/contas'
 import { acharInteiro, type RefDoInteiro } from '../../regras/lugares/inteiro'
 import { estaTrancado } from '../../regras/lugares/trancar'
-import { cantoDele, levarSeCouber, mudarOInteiro, pegarParaCopiar, porQueNaoCabe, soltarAsPecas, sombraDoInteiro, tirarOInteiro, trancarOInteiro } from '../../stores/lugares/inteiroNaMao'
+import { cantoDele, girarOInteiro, levarSeCouber, mudarOInteiro, pegarParaCopiar, porQueNaoCabe, porQueNaoGira, soltarAsPecas, sombraDoInteiro, tirarOInteiro, trancarOInteiro } from '../../stores/lugares/inteiroNaMao'
 import { useLugarInteiro, type PerguntaDoLugar } from '../../stores/lugarInteiroStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useSombraDoLugar, type LugarNaMao } from '../../stores/sombraDoLugarStore'
-import { BarrinhaNoMapa, Copiar, Largar, Mover, Mudar, SoltarAsPecas, Tirar, Trancar } from '../barrinhaNoMapa/BarrinhaNoMapa'
+import { BarrinhaNoMapa, Copiar, Largar, Mover, Mudar, SoltarAsPecas, Tirar, Trancar, Virar } from '../barrinhaNoMapa/BarrinhaNoMapa'
 import { useCamera, useCanvasDoMapa } from '../sobreOMapa'
 import './lugarInteiro.css'
 import './sombraDoLugar.css'
@@ -123,6 +123,7 @@ function Pego({ qual }: { readonly qual: RefDoInteiro }) {
               }}
               pelaSeta={([dx, dy]) => !trancado && levarSeCouber(qual, sombra, de, { dx, dy })}
             />
+            {!trancado && <Virar nome="Girar" porqueNao={porQueNaoGira(inteiro)} aoClicar={() => void girarOInteiro(qual)} />}
             <Copiar dica="Põe outro igual, com o que você mexeu neste (Ctrl+D)" aoClicar={() => pegarParaCopiar(qual)} />
             <Trancar trancada={trancado} dica="Nenhuma peça dele sai do lugar até destrancar" aoClicar={() => trancarOInteiro(qual, !trancado)} />
             {!trancado && <Mudar aoClicar={() => mudarOInteiro(qual)} />}

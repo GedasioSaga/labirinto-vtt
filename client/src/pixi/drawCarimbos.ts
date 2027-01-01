@@ -158,6 +158,8 @@ export interface CarimbosRenderer {
    */
   mostrarPrevia: (novos: readonly Carimbo[], apagando: ReadonlySet<string>, importados: readonly CarimboImportado[] | undefined) => void
   limparPrevia: () => void
+  /** O desenho dele começa a se fazer já: o que o mestre vai pegar não chega à mão sem imagem. */
+  aquecer: (carimbo: Carimbo) => void
   destruir: () => void
 }
 
@@ -773,6 +775,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     atualizar,
     mostrarPrevia,
     limparPrevia,
+    aquecer: (c) => void arteDe(c, undefined),
     destruir: () => {
       destruido = true
       if (lote !== null) clearTimeout(lote)

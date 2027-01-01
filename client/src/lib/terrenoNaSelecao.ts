@@ -21,11 +21,13 @@ import { aguaNoPonto, caixaDaAgua } from './agua/forma'
 import { comAguas } from './agua/dados'
 import { comBarranco, escalaDoBarranco, geosDoBarranco, riscoPerto } from './barranco'
 import { CAMADA_DOS_TRILHOS, trilhoNoPonto } from './trilhosNaSelecao'
+import { noChaoNoPonto, type NoChao } from './noChaoDaSelecao'
 import { abismoNoPonto, CAMADA_DO_ABISMO, comAbismos } from './abismo'
 import { contextoDeCamadas, type CamposDeCamadas } from './camadas/consulta'
 import { carimboNoPonto } from './carimbos'
 import { desenhoFicaSobAsSalas } from './desenhoSobAsSalas'
 import { estacaoNoPonto } from './estacoesNosTrilhos'
+import { comLinhasNovas } from '../regras/manchas/riscoDoBarranco'
 import { pisoDe } from './pisos'
 import { REVEAL_BRUSH_CELL } from './revealBrushCell'
 
@@ -150,16 +152,10 @@ export function areiaMovida(areia: readonly TracoDeAreia[], dx: number, dy: numb
   return areia.map((traco) => ({ ...traco, pontos: moverForma(traco.pontos, dx, dy) }))
 }
 
-/** Os riscos do Barranco de `ids` andam (dx, dy). A área alta e as rampas ficam (a rampa acha o barranco mais perto). */
-export function moverRiscos(barranco: BarrancoDoMapa, ids: ReadonlySet<string>, dx: number, dy: number): BarrancoDoMapa {
+/** Os riscos do Barranco de `ids` andam (dx, dy), com as rampas deles. A área alta é outra peça: ela se leva pela mancha (`regras/manchas/terreno.ts`). */
+export function moverRiscos(barranco: BarrancoDoMapa, grid: number, ids: ReadonlySet<string>, dx: number, dy: number): BarrancoDoMapa {
   if ((dx === 0 && dy === 0) || ids.size === 0) return barranco
-  let mudou = false
-  const riscos = barranco.riscos.map((risco) => {
-    if (!ids.has(risco.id)) return risco
-    mudou = true
-    return { ...risco, pontos: moverForma(risco.pontos, dx, dy) }
-  })
-  return mudou ? { ...barranco, riscos } : barranco
+  return comLinhasNovas(barranco, grid, new Map(barranco.riscos.filter((r) => ids.has(r.id)).map((r) => [r.id, moverForma(r.pontos, dx, dy)])))
 }
 
 /**
@@ -232,8 +228,9 @@ export function terrenoNoPonto(
   return null
 }
 
-/** O trilho que ganha o clique, e a camada travada que o segura (ele barra o gesto: não passa para o de baixo). */
+/** O trilho, a plataforma ou a poça que ganha o clique. Só o trilho pode vir com a camada travada: ele barra o gesto, e as outras duas deixam passar. */
 export interface TrilhoPorCima {
+  kind: 'trilho' | NoChao['kind']
   id: string
   travada: CamadaId | null
   /** O clique foi na placa ou na plataforma desta estação da linha. */
@@ -246,12 +243,14 @@ export interface TrilhoPorCima {
  * cima dele e ganha. `hit`: o que o clique acharia sem o trilho (`findSelectableAt`), `null` = nada, ou só a peça de chão.
  */
 export function trilhoPorCima(doPiso: MapData, piso: number, ponto: RegionPoint, hit: Selection | null): TrilhoPorCima | null {
-  if (doPiso.trilhos === undefined) return null
   if (hit !== null && hit.kind !== 'region' && !(hit.kind === 'drawing' && doPiso.drawings.some((d) => d.id === hit.id && desenhoFicaSobAsSalas(d)))) return null
   const achado = terrenoNoPonto(doPiso, piso, ponto, false)
-  if (achado !== null) return achado.acerto.kind === 'trilho' ? { id: achado.acerto.id, travada: achado.travada } : null
+  if (achado !== null) return achado.acerto.kind === 'trilho' ? { kind: 'trilho', id: achado.acerto.id, travada: achado.travada } : null
+  const [noChao] = noChaoNoPonto(doPiso, piso, ponto)
+  if (noChao !== undefined) return { ...noChao, travada: null }
+  if (doPiso.trilhos === undefined) return null
   // A placa e a plataforma da estação pegam a linha dela. Só no Selecionar: na borracha, o clique na placa apagaria a linha inteira.
   const camadas = contextoDeCamadas(doPiso)
   const estacao = camadas.mestreVe(CAMADA_DOS_TRILHOS) ? estacaoNoPonto(doPiso, ponto) : null
-  return estacao === null ? null : { id: estacao.trilho, estacao: estacao.id, travada: camadas.travada(CAMADA_DOS_TRILHOS) ? camadas.camadaQueManda(CAMADA_DOS_TRILHOS) : null }
+  return estacao === null ? null : { kind: 'trilho', id: estacao.trilho, estacao: estacao.id, travada: camadas.travada(CAMADA_DOS_TRILHOS) ? camadas.camadaQueManda(CAMADA_DOS_TRILHOS) : null }
 }

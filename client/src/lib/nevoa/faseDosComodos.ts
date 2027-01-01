@@ -30,6 +30,8 @@ export function faseDosComodos(ctx: {
   authoritySegmentsDeLonge: ReturnType<typeof faseDasParedesTetosEVisao>['authoritySegmentsDeLonge']
   authorityVision: ReturnType<typeof faseDasParedesTetosEVisao>['authorityVision']
   brushed: ReturnType<typeof faseDasParedesTetosEVisao>['brushed']
+  /** Quais telhados seguem como ela os viu (`tetosQueElaConhece.ts`). */
+  chaveDosLembrados: string
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
   closedSecretSubtreeIds: ReturnType<typeof faseDasSalasSecretas>['closedSecretSubtreeIds']
   deCima: OlharDeCima | null
@@ -58,7 +60,7 @@ export function faseDosComodos(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authoritySegmentsDeLonge, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, escondidoDeVerdade, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, emCima, olhoDeCima, olhosNoChao, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authoritySegmentsDeLonge, authorityVision, brushed, chaveDosLembrados, closedRoofIds, closedSecretSubtreeIds, deCima, escondidoDeVerdade, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, emCima, olhoDeCima, olhosNoChao, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   // Ponto na sala secreta FECHADA nunca está à vista: a autoridade olha através dela (F09, "Duas visões"), e o de dentro continua escondido.
@@ -257,6 +259,7 @@ export function faseDosComodos(ctx: {
           map.width,
           map.height,
           [...closedRoofIds].join(','),
+          chaveDosLembrados,
           unseenComodos.map((r) => r.id).join(','),
           secretRooms.map((r) => r.id).join(','),
         ])

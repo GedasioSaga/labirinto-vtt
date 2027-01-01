@@ -1,6 +1,7 @@
 import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena, visaoDaTela, zonaAbertaA } from '../../lib/fogFilter'
+import { conheceACidade } from '../../lib/nevoa/estiloParaJogador'
 import { oDoTerreno } from '../../lib/nevoa/memoriaDaPlanta'
 import { semALojaDosFechados } from '../../lib/nevoa/pinoNovoParaJogador'
 import { signalColor } from '../../lib/signals'
@@ -526,13 +527,17 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const sessao = sessionPeriod()
     // O SOL DO CALENDÁRIO e a troca de período em curso entram na mesma tinta (22/12/2026, itens 13 e 44).
     const ceu = ceuDaCena(map, horaDoSol())
-    const luz = luzParaJogador(map, sessao, pisoDele, { passagem: options.getPassagem?.(map) ?? null, ceu })
+    // A cor da hora é da cidade: antes de conhecê-la, a tinta é a de sempre. Ela fica no térreo, e quem a conheceu, de lá ou olhando do
+    // andar de cima, leva a tinta para todos os andares.
+    const conheceu = [memory, existingMemory(playerId, map, 0), existingMemory(playerId, map, 1)].some((m) => conheceACidade(undefined, m?.plan) || conheceACidade(undefined, m?.deCima?.plan))
+    const daLuz = conheceu || conheceACidade(view.map, undefined) || conheceACidade(olharParaBaixo?.view.map, undefined) ? map : { ...map, cidade: undefined }
+    const luz = luzParaJogador(daLuz, sessao, pisoDele, { passagem: options.getPassagem?.(map) ?? null, ceu })
     if (luz !== null) base.luz = luz
     // O CORPO NA TELA: só a configuração (3 chaves e números, só os ligados); nunca a vida nem a condição de outra ficha.
     const corpoNaTela = corpoParaOFio(options.getCorpoNaTela?.())
     if (corpoNaTela !== null) base.corpoNaTela = corpoNaTela
     // A vista do piso de baixo leva a tinta DELE quando é outra (cada piso no seu tema); igual, nada a mais sai.
-    const luzDeBaixo = alto?.abaixo === undefined ? undefined : luzDoPisoDeBaixo(map, sessao, pisoDele, ceu)
+    const luzDeBaixo = alto?.abaixo === undefined ? undefined : luzDoPisoDeBaixo(daLuz, sessao, pisoDele, ceu)
     const doQueLembra = lembrado?.explored ?? undefined
     if (alto !== null) base.alto = alto.abaixo === undefined ? alto : { ...alto, abaixo: { ...alto.abaixo, ...(luzDeBaixo === undefined ? {} : { luz: luzDeBaixo }), ...(doQueLembra === undefined ? {} : { explored: doQueLembra }) } }
     // CONE PELO VÃO: campo aditivo, só vai quando há cone.
