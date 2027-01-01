@@ -3,7 +3,9 @@
  * `emPedacos` as peças entram uma leva por quadro (`passoEmLevas.ts`); quem chama as traz com `levarAoFim` (`levasNaTela.ts`).
  */
 import { cenaMexida, cenaRefeita, comACena, ehUmaCena, semACena } from '../../regras/cenaPronta/cenas'
+import { cenaGuardando } from '../../regras/cenaPronta/guardando'
 import { camadasPresas } from '../../regras/lugares/cadeado'
+import { NAO_DA_PARA_GUARDAR, refeitoGuardando } from '../../regras/lugares/guardando/lugar'
 import { comOLugar, nomeNaPlaca, pecasMexidas, refeito, type LugarPosto, type OndePor } from '../../regras/lugares/montar'
 import { LETRAS_DO_NOME } from '../../regras/lugares/nomes'
 import { tirados } from '../../regras/lugares/quarteirao'
@@ -31,16 +33,17 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
     return { lugar, avisos: [...avisos, ...daHora.avisos] }
   }
   const novoId = (): string => crypto.randomUUID()
-  const [adiantado, refeitoAntes] = [criarContaAdiantada<LugarPosto | null>(), criarContaAdiantada<LugarPosto | null>()]
+  const [adiantado, refeitoAntes] = [criarContaAdiantada<LugarPosto | null>(), criarContaAdiantada<ReturnType<typeof refeitoGuardando>>()]
   const por = (onde: PontoDoMapa | CantoDoMapa, escolhas: EscolhasDoLugar, dados: DadosDoLugar | undefined): LugarPosto | null => {
     const { map, pisoAtivo } = get()
     const ali: OndePor = 'em' in onde ? onde : { alvo: onde }
     const { tipo } = escolhas
     return ehCena(tipo) ? comACena(map, pisoAtivo, { ...escolhas, tipo }, ali, novoId, dados?.nome) : comOLugar(map, pisoAtivo, escolhas, ali, novoId, dados)
   }
-  const deNovo = (id: string, muda: Partial<EscolhasDoLugar>, zona: string | undefined): LugarPosto | null => {
+  const deNovo = (id: string, muda: Partial<EscolhasDoLugar>, zona: string | undefined, modo: ModoDeRefazer): ReturnType<typeof refeitoGuardando> => {
     const lugar = achar(id)
-    return lugar !== undefined && ehUmaCena(lugar) ? cenaRefeita(get().map, lugar, muda, novoId) : refeito(get().map, id, muda, novoId, zona)
+    if (lugar !== undefined && ehUmaCena(lugar)) return modo === 'guardando' ? cenaGuardando(get().map, lugar, muda, novoId) : cenaRefeita(get().map, lugar, muda, novoId)
+    return modo === 'guardando' ? refeitoGuardando(get().map, id, muda, novoId, zona) : refeito(get().map, id, muda, novoId, zona)
   }
   const achar = (id: string): LugarNoMapa | undefined => get().map.lugares?.find((l) => l.id === id)
   return {
@@ -48,9 +51,9 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
       acabarAsLevas()
       adiantado.adiantar(get().map, [get().pisoAtivo, escolhas, onde, dados], () => por(onde, escolhas, dados))
     },
-    adiantarRefazer: (id, muda, zona) => {
+    adiantarRefazer: (id, muda, zona, modo = 'doZero') => {
       acabarAsLevas()
-      refeitoAntes.adiantar(get().map, [id, muda, zona], () => deNovo(id, muda, zona))
+      refeitoAntes.adiantar(get().map, [id, muda, zona, modo], () => deNovo(id, muda, zona, modo))
     },
     porLugar: (escolhas, onde, dados, emPedacos) => {
       if (barrado(escolhas.tipo)) return null
@@ -73,13 +76,14 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
       withHistory(() => feito.map, undefined, 'cadaUmNoSeu')
       return { lugar: feito.lugar, avisos: [] }
     },
-    refazerLugar: (id, muda, zona, emPedacos) => {
+    refazerLugar: (id, muda, zona, emPedacos, modo = 'doZero') => {
       acabarAsLevas()
       const lugar = achar(id)
       if (barrado(lugar?.tipo) || seguraOTrancado(get().map, { qual: 'lugar', id })) return null
       // O trem dele nasce outro: quem está dentro ficaria sem saída. O do mestre continua na linha.
       if (lugar !== undefined && seguraPorGenteNoTrem(trensNele(get().map, lugar).dele)) return 'comGente'
-      const posto = refeitoAntes.usar(get().map, [id, muda, zona], () => deNovo(id, muda, zona))
+      const posto = refeitoAntes.usar(get().map, [id, muda, zona, modo], () => deNovo(id, muda, zona, modo))
+      if (posto === NAO_DA_PARA_GUARDAR) return posto
       return posto === null ? 'semEspaco' : gravar(posto, muda.hora, emPedacos)
     },
     proximaLeva,
@@ -126,6 +130,9 @@ export interface DadosDoLugar {
   readonly zona?: string
 }
 
+/** `guardando` = a peça que ele mexeu fica, a que ele apagou não volta; `doZero` = tudo como o botão faz. */
+export type ModoDeRefazer = 'guardando' | 'doZero'
+
 export interface LugarFeito {
   readonly lugar: LugarNoMapa
   readonly avisos: readonly string[]
@@ -135,7 +142,7 @@ export interface AcoesDosLugares {
   /** Faz já a conta de um `porLugar` igual a este, para ele só gravar (`contaAdiantada.ts`). */
   adiantarLugar: (escolhas: EscolhasDoLugar, onde: PontoDoMapa | CantoDoMapa, dados?: DadosDoLugar) => void
   /** O mesmo para o `refazerLugar`. */
-  adiantarRefazer: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string) => void
+  adiantarRefazer: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string, modo?: ModoDeRefazer) => void
   /** Põe o lugar, ou a cena pronta, no andar em edição. `null` = o cadeado segurou. */
   porLugar: (escolhas: EscolhasDoLugar, onde: PontoDoMapa | CantoDoMapa, dados?: DadosDoLugar, emPedacos?: boolean) => LugarFeito | 'semEspaco' | null
   /**
@@ -145,8 +152,11 @@ export interface AcoesDosLugares {
   pecasMexidas: (id: string, soGente?: boolean, muda?: Partial<EscolhasDoLugar>) => number | null
   /** Troca a cor ou a gente sem refazer: o que o mestre mexeu fica. `precisaRefazer` = a planta de hoje é outra. `null` = o cadeado segurou. */
   trocarLugar: (id: string, muda: Partial<Pick<EscolhasDoLugar, 'cor' | 'gente'>>, zona?: string) => LugarFeito | 'precisaRefazer' | null
-  /** `comGente` = há jogador num trem das linhas dele: nada muda, e o aviso da tela oferece tirá-los. */
-  refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string, emPedacos?: boolean) => LugarFeito | 'semEspaco' | 'comGente' | null
+  /**
+   * `comGente` = há jogador num trem das linhas dele: nada muda, e o aviso da tela oferece tirá-los. `naoDaParaGuardar` = a planta dele mudou numa versão
+   * nova, e não há como saber o que ele mexeu: nada muda.
+   */
+  refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string, emPedacos?: boolean, modo?: ModoDeRefazer) => LugarFeito | 'semEspaco' | 'comGente' | 'naoDaParaGuardar' | null
   /** Põe mais uma leva do passo que entra em pedaços. `false` = não falta nenhuma. */
   proximaLeva: () => boolean
   /** Põe de uma vez as levas que faltam. */

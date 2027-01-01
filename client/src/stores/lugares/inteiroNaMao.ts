@@ -5,19 +5,21 @@
 import { acharInteiro, oQueEstaNele, perguntaDasSoltas, pisosDoInteiro, semOInteiro, type Inteiro, type RefDoInteiro } from '../../regras/lugares/inteiro'
 import type { PassoDoLugar } from '../../regras/lugares/levar'
 import type { Ponto } from '../../regras/cidade/contas'
-import { ehCena } from '../../types/mapa/lugares'
+import { ehCena, type LugarNoMapa } from '../../types/mapa/lugares'
 import { oQuePrende } from '../../regras/lugares/cadeado'
-import { useFerramentaDaMarinha } from '../ferramentaDaMarinha'
-import { useFerramentaDasMegas } from '../ferramentaDasMegas'
+import { escolhasDaBase, useFerramentaDaMarinha } from '../ferramentaDaMarinha'
+import { escolhasDaMega, useFerramentaDasMegas } from '../ferramentaDasMegas'
 import { useFerramentaDosLugares } from '../ferramentaDosLugares'
 import { useLivroDoMestreStore } from '../livroDoMestreStore'
 import { useLugarInteiro } from '../lugarInteiroStore'
 import { contarEGravar } from '../mapa/levasNaTela'
+import { refazerABase } from '../marinha/fazerABase'
+import { refazerAMega } from '../megaestruturas/fazerAMega'
 import { TRANCADO } from '../mapa/lugarTrancado'
 import { useMapStore } from '../mapStore'
 import { contaNaMao, useSombraDoLugar, type LugarNaMao } from '../sombraDoLugarStore'
 import { useToastStore } from '../toastStore'
-import { COM_GENTE } from './fazerOLugar'
+import { COM_GENTE, virada, zonaDoParque } from './fazerOLugar'
 
 const CRESCEU = ' O mapa cresceu para caber.'
 function recado(texto: string): void {
@@ -74,6 +76,60 @@ async function copiarAgora(ref: RefDoInteiro, passo: PassoDoLugar): Promise<void
     recado(`Outro “${nome}” no mapa, igual ao primeiro, com o que você mexeu nele. Ctrl+Z tira.`)
     if (useMapStore.getState().activeTool === 'select') useLugarInteiro.getState().pegar(volta)
   })
+}
+
+/** Por que este não gira. `undefined` = gira. */
+export function porQueNaoGira(inteiro: Inteiro): string | undefined {
+  if (inteiro.qual !== 'lugar') return undefined
+  const { tipo } = inteiro.registro
+  if (ehCena(tipo)) return 'A cena pronta não gira: as ruas e os lugares dela têm um lado só.'
+  return tipo === 'praia' ? 'A praia não gira: ela fica virada para o mar.' : undefined
+}
+
+const NAO_GIROU = {
+  semEspaco: 'Virado, ele não cabe no mapa, e ficou como estava.', comGente: COM_GENTE, sumiu: 'Ele não está mais no mapa.', cenaTrocada: 'A cena mudou antes de ele girar.',
+  naoDaParaGuardar: 'Ele foi feito numa versão antiga, e girar perderia o que você mexeu. Ficou como estava.',
+} as const // as const: uma frase para cada recusa
+const girou = (nome: string, avisos: readonly string[]): string => [`“${nome}” girou um quarto de volta, com o que você mexeu. Ctrl+Z desfaz.`, ...avisos].join(' ')
+
+async function girarOLugar({ id, tipo, entrada }: LugarNoMapa, nome: string): Promise<string> {
+  const { map: { id: cena }, adiantarRefazer } = useMapStore.getState()
+  const [muda, zona] = [{ entrada: virada(entrada) }, zonaDoParque()]
+  let texto: string = NAO_GIROU.cenaTrocada
+  await contarEGravar(() => adiantarRefazer(id, muda, zona, 'guardando'), () => {
+    const { map, refazerLugar } = useMapStore.getState()
+    if (map.id !== cena) return
+    const volta = refazerLugar(id, muda, zona, true, 'guardando')
+    texto = volta === null ? oQuePrende(tipo) : typeof volta === 'string' ? NAO_GIROU[volta] : girou(nome, volta.avisos)
+  })
+  return texto
+}
+
+/** O clique dado enquanto ele ainda gira não conta: a porta de onde ele parte seria a mesma. */
+let girando = false
+/**
+ * UM QUARTO DE VOLTA em volta do meio. É o mesmo arranjo com a porta no lado seguinte, pela conta do Refazer guardando: a placa e o que só se vê de frente
+ * continuam de pé, e o que o mestre mexeu, pôs ou apagou gira junto e continua contando como dele.
+ */
+export async function girarOInteiro(ref: RefDoInteiro): Promise<void> {
+  const inteiro = acharInteiro(useMapStore.getState().map, ref)
+  if (inteiro === null || girando) return
+  const porque = porQueNaoGira(inteiro)
+  if (porque !== undefined) return recado(porque)
+  const { nome } = inteiro
+  girando = true
+  try {
+    if (inteiro.qual === 'lugar') return recado(await girarOLugar(inteiro.registro, nome))
+    const { registro } = inteiro
+    useMapStore.getState().setPisoAtivo(inteiro.piso)
+    const volta = inteiro.qual === 'base'
+      ? await refazerABase(ref.id, { ...escolhasDaBase(inteiro.registro), entrada: virada(registro.entrada) })
+      : await refazerAMega(ref.id, { ...escolhasDaMega(inteiro.registro), entrada: virada(registro.entrada) })
+    // A camada presa já tem o aviso dela.
+    if (volta !== 'presa') recado(typeof volta === 'string' ? NAO_GIROU[volta] : girou(nome, volta.avisos))
+  } finally {
+    girando = false
+  }
 }
 
 /** A marca da porta na sombra. A cena pronta não tem lado. */

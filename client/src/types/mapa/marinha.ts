@@ -3,6 +3,7 @@
  * parede, sala, porta, objeto, água, altura, árvore e gente); aqui fica só a lista do que ela pôs e o que o mestre escolheu, para poder refazer e
  * tirar. É do mestre: nunca vai ao jogador (`lib/nevoa/pacoteDoRecorte.ts`), porque contaria o que há dentro dos prédios.
  */
+import type { PecaGuardada } from './guardada'
 import type { ImagemDaPintura } from './objetos'
 import type { NoPiso } from './pisos'
 
@@ -73,7 +74,7 @@ export const PECAS_DA_BASE = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agu
 export type TipoDePecaDaBase = (typeof PECAS_DA_BASE)[number]
 
 /** Uma coisa que a base pôs no mapa. O `piso` só vem quando não é o da base (os andares da torre). */
-export interface PecaDaBase {
+export interface PecaDaBase extends PecaGuardada {
   readonly tipo: TipoDePecaDaBase
   readonly id: string
   readonly piso?: number

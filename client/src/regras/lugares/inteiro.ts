@@ -35,7 +35,7 @@ export interface RefDoInteiro {
 }
 export const mesmoInteiro = (a: RefDoInteiro | null, b: RefDoInteiro | null): boolean => a?.qual === b?.qual && a?.id === b?.id
 
-type TipoDePeca = TipoDePecaDoLugar | TipoDePecaDaBase | TipoDePecaDaMega
+export type TipoDePeca = TipoDePecaDoLugar | TipoDePecaDaBase | TipoDePecaDaMega
 export interface PecaDoInteiro {
   readonly tipo: TipoDePeca
   readonly id: string
@@ -43,7 +43,7 @@ export interface PecaDoInteiro {
 }
 
 /** O que o editor chama cada peça; `null` = o editor não a escolhe, e ela anda por conta própria (`levar.ts`). */
-const NO_EDITOR: Readonly<Record<TipoDePeca, SelectionKind | null>> = {
+export const NO_EDITOR: Readonly<Record<TipoDePeca, SelectionKind | null>> = {
   chao: 'floor', sala: 'region', parede: 'wall', objeto: 'prop', arvore: 'carimbo', agua: 'agua', escada: 'stair', trilho: 'trilho', risco: 'barranco', abismo: 'abismo', ficha: 'token', gente: null, plataforma: null, trem: null, relevo: null,
 }
 

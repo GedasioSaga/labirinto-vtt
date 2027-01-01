@@ -44,6 +44,7 @@ import { semGenteNasCasas, separarMoradores } from '../lib/vida/moradores/naCena
 import { passoDosMoradores } from '../lib/vida/moradores/passo'
 import { genteComAreaViva, genteNaRuaCerta, sustoDaArea } from '../lib/vida/gente/area'
 import { vistaDosJogadores } from '../lib/vida/gente/aVista'
+import { genteComOLugar } from '../lib/vida/gente/seguirLugar'
 import { assustarGente } from '../lib/vida/gente/susto'
 import type { HostScene, HostWorld } from '../net/hostSession'
 import { periodoDaSessao, subscribeToOpenings, useAdventureStore } from './adventureStore'
@@ -197,6 +198,26 @@ function largarGenteSemArea(): void {
     else nova.delete(sceneId)
   }
   if (nova === null) return
+  regarAgenda()
+  useVidaStore.setState({ gente: nova })
+}
+
+/** O LUGAR ANDOU, E A GENTE DELE JUNTO (B101, `lib/vida/gente/seguirLugar.ts`): levado, girado, copiado, a sala arrastada à mão e o Ctrl+Z de cada um. */
+function levarAGenteDoLugar(antes: MapData, map: MapData): void {
+  if (antes.id !== map.id) return
+  const sceneId = cenaAbertaDaVida()
+  const levar = (gente: VidaState['gente']): VidaState['gente'] => {
+    const lista = gente.get(sceneId) ?? []
+    const feito = genteComOLugar(antes, map, lista, proximoFigurante)
+    if (feito.figurantes === lista) return gente
+    proximoFigurante = feito.proximoId
+    for (const id of feito.levados) motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
+    return new Map(gente).set(sceneId, feito.figurantes)
+  }
+  const { gente } = useVidaStore.getState()
+  const nova = levar(gente)
+  if (tiroPendente !== null) tiroPendente = { ...tiroPendente, gente: levar(tiroPendente.gente) }
+  if (nova === gente) return
   regarAgenda()
   useVidaStore.setState({ gente: nova })
 }
@@ -875,6 +896,7 @@ const pararAoAbrir = subscribeToOpenings(() => useVidaStore.getState().reset())
 // Vida que aparece ou some (ficha, área de gente, casa com moradores, a Furtividade da cena, cena que carrega): o relógio liga ou desliga.
 const seguirOMapa = useMapStore.subscribe((estado, antes) => {
   if (estado.map.vidaDaCena !== antes.map.vidaDaCena) esquecerAFurtividade(estado.map)
+  levarAGenteDoLugar(antes.map, estado.map)
   if (estado.map.gente !== antes.map.gente) {
     passarARuaCerta(antes.map, estado.map)
     // A gente que o mestre pinta com a cena já aberta não brota na frente de quem olha. A cena que entra no editor chega sem passo nenhum

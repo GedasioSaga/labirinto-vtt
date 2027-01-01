@@ -42,15 +42,17 @@ interface Conta {
   readonly deita: boolean
 }
 
+const comLeva = (leva: Conta['leva'], graus: number, k: number): Conta => ({
+  leva, k, trig: rotationTrig(graus), graus: normalizeRotation(graus), deita: Math.abs((Math.abs(normalizeRotation(graus)) % 180) - 90) < QUASE_RETO,
+})
+
 function contaDo({ parado, graus, escala }: GestoDoConjunto): Conta {
   const trig = rotationTrig(graus)
   const k = Math.max(ESCALAS[0], Math.min(ESCALAS[1], escala))
-  const leva = ({ x, y }: RegionPoint): RegionPoint => {
+  return comLeva(({ x, y }) => {
     const girado = rotatePointAround({ x, y }, parado, trig)
     return k === 1 ? girado : { x: parado.x + (girado.x - parado.x) * k, y: parado.y + (girado.y - parado.y) * k }
-  }
-  const resto = Math.abs(normalizeRotation(graus)) % 180
-  return { leva, trig, graus: normalizeRotation(graus), k, deita: Math.abs(resto - 90) < QUASE_RETO }
+  }, graus, k)
 }
 
 /** O anel da água: x, y, x, y… */
@@ -159,6 +161,12 @@ const FAZ: { readonly [K in SelectionKind]: (peca: EntidadePorTipo[K], conta: Co
   abismo: (a, { leva }) => ({ ...a, pontos: a.pontos.map(leva), ...(a.ilhas === undefined ? {} : { ilhas: a.ilhas.map((i) => i.map(leva)) }) }),
   trilho: (t, { leva }) => ({ ...t, pontos: t.pontos.map(leva) }),
   floor: chao,
+}
+
+/** Uma peça sozinha, por uma conta de fora: ela gira `graus`, e cada ponto dela vai para onde `leva` diz. A ficha, o pino e a escada não mudam aqui. */
+export function pecaPelaConta<K extends SelectionKind>(tipo: K, peca: EntidadePorTipo[K], graus: number, leva: (p: RegionPoint) => RegionPoint): EntidadePorTipo[K] {
+  const faz: (p: EntidadePorTipo[K], conta: Conta) => EntidadePorTipo[K] = FAZ[tipo]
+  return faz(peca, comLeva(leva, graus, 1))
 }
 
 /** O que vai de verdade: a sala leva as de dentro, as paredes e a planta da casa; a parede de uma sala que não foi escolhida fica com ela. */

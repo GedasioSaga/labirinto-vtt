@@ -95,9 +95,9 @@ const Desenho = ({ traco }: { readonly traco: string }): ReactNode => (
   </svg>
 )
 
-function Botao({ nome, dica, traco, ligado, aoClicar }: { readonly nome: string; readonly dica: string; readonly traco: string; readonly ligado?: boolean; readonly aoClicar: () => void }) {
+function Botao({ nome, dica, traco, ligado, apagado, aoClicar }: { readonly nome: string; readonly dica: string; readonly traco: string; readonly ligado?: boolean; readonly apagado?: true; readonly aoClicar: () => void }) {
   return (
-    <button type="button" className="lb-forma__botao" title={dica} aria-pressed={ligado} onClick={aoClicar}>
+    <button type="button" className="lb-forma__botao" title={dica} aria-pressed={ligado} aria-disabled={apagado} onClick={aoClicar}>
       <Desenho traco={traco} />
       {nome}
     </button>
@@ -107,7 +107,8 @@ function Botao({ nome, dica, traco, ligado, aoClicar }: { readonly nome: string;
 /** Os que são um clique, iguais em toda forma. */
 export const Maior = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Maior" dica="Aumenta um pouco a cada clique" traco="M12 5v14M5 12h14" aoClicar={aoClicar} />
 export const Menor = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Menor" dica="Diminui um pouco a cada clique" traco="M5 12h14" aoClicar={aoClicar} />
-export const Virar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Virar" dica="Um quarto de volta a cada clique" traco="M5 20V9a4 4 0 0 1 4-4h10M15.5 1.5 19 5l-3.5 3.5" aoClicar={aoClicar} />
+/** `porqueNao` = o botão fica apagado, e a dica e o clique dizem por quê. */
+export const Virar = ({ aoClicar, nome = 'Virar', porqueNao }: { readonly aoClicar: () => void; readonly nome?: string; readonly porqueNao?: string }) => <Botao nome={nome} apagado={porqueNao === undefined ? undefined : true} dica={porqueNao ?? 'Um quarto de volta a cada clique'} traco="M5 20V9a4 4 0 0 1 4-4h10M15.5 1.5 19 5l-3.5 3.5" aoClicar={aoClicar} />
 export const Copiar = ({ dica = 'Ctrl+D', aoClicar }: { readonly dica?: string; readonly aoClicar: () => void }) => <Botao nome="Copiar" dica={dica} traco="M9 9h11v11H9zM5 15H4V4h11v1" aoClicar={aoClicar} />
 export const Apagar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Apagar" dica="Delete" traco="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" aoClicar={aoClicar} />
 export const MaisEscolhas = ({ dica, aoClicar }: { readonly dica: string; readonly aoClicar: () => void }) => <Botao nome="Mais escolhas" dica={dica} traco="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" aoClicar={aoClicar} />

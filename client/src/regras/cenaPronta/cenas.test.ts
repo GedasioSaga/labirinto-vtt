@@ -40,7 +40,7 @@ describe('as cenas prontas na lista dos lugares', () => {
     store().undo()
 
     const denoite = store().refazerLugar(id, { hora: 'noite' })
-    if (denoite === null || denoite === 'semEspaco' || denoite === 'comGente') throw new Error(`${tipo} não virou noite`)
+    if (denoite === null || typeof denoite === 'string') throw new Error(`${tipo} não virou noite`)
     expect([denoite.lugar.id, denoite.lugar.nome, denoite.lugar.hora, store().map.periodoFixo, store().pecasMexidas(id)], 'de noite').toEqual([id, 'NOME DELE', 'noite', 'noite', 0])
     expect([denoite.lugar.x, denoite.lugar.y, store().map.width, store().map.props.length], 'no mesmo canto').toEqual([feita.lugar.x, feita.lugar.y, cheio.width, cheio.props.length])
 
