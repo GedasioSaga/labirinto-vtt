@@ -111,7 +111,16 @@ function lerMuralha(v: unknown): MuralhaDoMapa | null {
     const [parede, x, y, s, vao]: unknown[] = q
     return typeof parede === 'string' && parede !== '' && numero(x) && numero(y) && numero(s) && numero(vao) ? [[parede, x, y, s, vao]] : []
   })
-  return { id: v.id, p, fechada, largura: daRegua('largura'), cadaTorre: daRegua('cadaTorre'), quina: daRegua('quina'), ...(numero(v.degrau) && v.degrau > 0 ? { degrau: Math.min(MAIOR_DEGRAU, v.degrau) } : {}), pecas, portoes }
+  const naAgua = Array.isArray(v.naAgua) ? { naAgua: lista(v.naAgua).slice(0, TETO_DE_PONTOS).flatMap((q) => (numeros(q, 2) && q[1] > q[0] ? [[q[0], q[1]] as const] : [])) } : {} // as const: o pedaço como par
+  return {
+    id: v.id, p, fechada, largura: daRegua('largura'), cadaTorre: daRegua('cadaTorre'), quina: daRegua('quina'), ...(numero(v.degrau) && v.degrau > 0 ? { degrau: Math.min(MAIOR_DEGRAU, v.degrau) } : {}),
+    ...lerNoMuro('tiradas', v.tiradas), ...lerNoMuro('postas', v.postas), ...lerNoMuro('portoesPostos', v.portoesPostos), ...naAgua, pecas, portoes,
+  }
+}
+/** O que o mestre pôs ou tirou à mão: cada um pelo lado do muro e por onde ele fica nesse lado. */
+function lerNoMuro(campo: 'tiradas' | 'postas' | 'portoesPostos', v: unknown): Partial<Pick<MuralhaDoMapa, typeof campo>> {
+  const lugares = lista(v).slice(0, TETO_DE_PONTOS).flatMap((q) => (numeros(q, 2) && inteiro(q[0]) && q[1] >= 0 && q[1] <= 1 ? [[q[0], q[1]] as const] : [])) // as const: o lugar como par
+  return lugares.length === 0 ? {} : { [campo]: lugares }
 }
 
 function lerBairro(v: unknown): BairroDoMapa | null {

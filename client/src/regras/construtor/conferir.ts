@@ -46,6 +46,10 @@ const regua = entre(0, 10)
 const largura = entre(0.05, MAIOR_LADO)
 const faixas = lista(lista(numero, 4, 4), 0, MAIS_PONTOS)
 const tipoDeZona = umDe(Object.keys(ZONAS))
+/** Do que o mestre põe à mão num muro só. */
+const MAIS_NO_MURO = 400
+const noMuro: Confere = (v) => Array.isArray(v) && v.length === 2 && inteiro(0)(v[0]) && entre(0, 1)(v[1])
+const lugaresNoMuro = talvez(lista(noMuro, 0, MAIS_NO_MURO))
 
 const genteDaZona = ficha({ porCasa: talvez(par(entre(0, 1000))), contava: talvez(entre(0, 1000)), oficios: talvez(registro(chave, numero, MAIS_OFICIOS)), sai: talvez(numero), volta: talvez(numero), movimento: talvez(numero), riqueza: talvez(numero), perigo: talvez(numero) })
 const telhado = ficha({ forma: opcaoDe(TELHADOS), cor, material: umDe(MATERIAIS_GUARDADOS), atraves: booleano, chamine: booleano, mansarda: booleano, parede: talvez(lista(entre(0, 255), 3, 3)), h: numero })
@@ -69,9 +73,12 @@ const CAMPOS: Readonly<Record<Tabela, Readonly<Record<string, Confere>>>> = {
     verde: talvez(regua), andares: entre(0, MAIOR_ALTURA), telhado, loja: talvez(chave), nome: talvez(texto), pessoas: talvez(pessoas), ponto: talvez(texto), solta: talvez(booleano), caminho: talvez(ouNulo(pontos(2))), semRua: talvez(booleano),
   } satisfies Campos<Casa>,
   areas: { id: inteiro(1), tipo: umDe(['praca', 'plantacao']), p: pontos(3), semente: numero, meio: talvez(chave), barracas: talvez(booleano), arvores: talvez(booleano), lavoura: talvez(chave), giro: talvez(numero), cerca: talvez(booleano), nome: talvez(texto), conhecida: talvez(booleano) } satisfies Campos<Area>,
-  aguas: { id: inteiro(1), qual: umDe(['mar', 'rio', 'lago', 'terra']), faz: umDe(['agua', 'terra']), p: pontos(2), raio: talvez(entre(0, MAIOR_LUGAR)), folga: talvez(numero), beira: umDe(['praia', 'falesia', 'cais']), ordem: numero, nome: talvez(texto) } satisfies Campos<AguaDaCidade>,
-  obras: { id: inteiro(1), feitio: umDe(Object.keys(OBRAS)), p: pontos(2), largura, chao: opcaoDe(CHAOS), reta: booleano, nome: talvez(texto) } satisfies Campos<Obra>,
-  muros: { id: inteiro(1), p: pontos(2), fechada: booleano, largura, cadaTorre: entre(0, MAIOR_LUGAR), quina: entre(0, 360), nome: texto } satisfies Campos<Muro>,
+  aguas: { id: inteiro(1), qual: umDe(['mar', 'rio', 'lago', 'terra']), faz: umDe(['agua', 'terra']), p: pontos(2), raio: talvez(entre(0, MAIOR_LUGAR)), folga: talvez(numero), beira: umDe(['praia', 'falesia', 'cais']), ordem: numero, nome: talvez(texto), conhecida: talvez(booleano), trancada: talvez(booleano) } satisfies Campos<AguaDaCidade>,
+  obras: { id: inteiro(1), feitio: umDe(Object.keys(OBRAS)), p: pontos(2), largura, chao: opcaoDe(CHAOS), reta: booleano, nome: talvez(texto), conhecida: talvez(booleano), trancada: talvez(booleano) } satisfies Campos<Obra>,
+  muros: {
+    id: inteiro(1), p: pontos(2), fechada: booleano, largura, cadaTorre: entre(0, MAIOR_LUGAR), quina: entre(0, 360), nome: texto, conhecida: talvez(booleano), trancada: talvez(booleano), paraNaAgua: talvez(booleano),
+    tiradas: lugaresNoMuro, postas: lugaresNoMuro, portoes: lugaresNoMuro, canhoes: talvez(lista(ficha({ peca: chave, em: noMuro }), 0, MAIS_NO_MURO)),
+  } satisfies Campos<Muro>,
   plantas: { id: inteiro(1), grupo: umDe([...Object.keys(PLANTAS), 'solta']), qual: talvez(chave), peca: chave, x: lugar, y: lugar, giro: numero, tam: entre(0.05, 20), r: entre(0, MAIOR_LADO), mao: booleano } satisfies Campos<Planta>,
   npcs: { id: inteiro(1), nome: texto, oficio: chave, ela: booleano, jeito: texto, casa: inteiro(0), ficha: talvez(texto) } satisfies Campos<Npc>,
 }

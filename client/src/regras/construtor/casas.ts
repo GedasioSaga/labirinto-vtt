@@ -167,7 +167,10 @@ const aLinha = (o: FeitoDePontos): readonly Ponto[] => ('faixas' in o || 'feitio
 const aLargura = (o: FeitoDePontos): number => ('largura' in o ? o.largura : 'raio' in o ? (o.raio ?? 2) : 2)
 
 function semAsTrancadas(c: Cidade, selecao: readonly Escolhido[]): Escolhido[] {
-  return selecao.filter((s) => (s.tabela === 'casas' ? c.pega('casas', s.id)?.trancada === false : c.pega(s.tabela, s.id) !== null))
+  return selecao.filter(({ tabela, id }) => {
+    const r = c.pega(tabela, id)
+    return r !== null && !('trancada' in r && r.trancada === true)
+  })
 }
 
 /** Leva a seleção inteira: `leva` é o novo lugar de um ponto e `vira` o giro a mais. */
@@ -244,13 +247,16 @@ export interface Copia {
 export const ehCasa = (r: Casa | Planta): r is Casa => 'uso' in r
 export const ehRua = (r: FeitoDePontos): r is Rua => 'faixas' in r
 
+/** A cópia nasce solta: ele a cola para levar a outro lugar. */
+const semTranca = (r: FeitoDePontos): FeitoDePontos => ('trancada' in r ? { ...r, trancada: undefined } : r)
+
 export function copiar(c: Cidade, selecao: readonly Escolhido[]): Copia {
   const dePontos: Copia['dePontos'][number][] = []
   const soltos: (Casa | Planta)[] = []
   for (const s of selecao) {
     if (ehDePontos(s)) {
       const r = c.pega(s.tabela, s.id)
-      if (r !== null) dePontos.push({ tabela: s.tabela, r })
+      if (r !== null) dePontos.push({ tabela: s.tabela, r: semTranca(r) })
     } else if (s.tabela === 'casas' || s.tabela === 'plantas') {
       const r = c.pega(s.tabela, s.id)
       if (r !== null) soltos.push(r)

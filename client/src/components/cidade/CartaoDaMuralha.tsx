@@ -17,7 +17,7 @@ function EscolhasDaMuralha({ chave, valor, aoMudar }: {
 }) {
   return (
     <>
-      <Regua key={`largura-${chave}`} id="lb-cidade-muro-largura" rotulo="Largura" limites={LIMITES_DA_MURALHA.largura} passo={0.5} dizer={quadrados} valor={valor.largura} aoMudar={(largura, juntar) => aoMudar({ largura }, juntar)} />
+      <Regua key={`largura-${chave}`} id="lb-cidade-muro-largura" rotulo="Largura" limites={LIMITES_DA_MURALHA.largura} passo={0.1} dizer={quadrados} valor={valor.largura} aoMudar={(largura, juntar) => aoMudar({ largura }, juntar)} />
       <Regua key={`torre-${chave}`} id="lb-cidade-muro-torre" rotulo="Torre a cada" limites={LIMITES_DA_MURALHA.cadaTorre} passo={1} dizer={quadrados} valor={valor.cadaTorre} aoMudar={(cadaTorre, juntar) => aoMudar({ cadaTorre }, juntar)} />
       <Regua key={`quina-${chave}`} id="lb-cidade-muro-quina" rotulo="Torre na quina a partir de" limites={LIMITES_DA_MURALHA.quina} passo={5} dizer={graus} valor={valor.quina} aoMudar={(quina, juntar) => aoMudar({ quina }, juntar)} />
     </>

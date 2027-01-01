@@ -3,7 +3,7 @@
  * partes saem da linha do mestre e das ruas de agora: a rua puxada depois ganha portão sozinha. Veio do protótipo aprovado
  * (`docs/design/cidades/fonte/muralha.js`), com os mesmos números. Medida em casas da grade da cidade. Pura.
  */
-import type { MuralhaDoMapa, PecaDoMuro } from '../../types/mapa/cidade'
+import type { LugarNoMuro, MuralhaDoMapa, PecaDoMuro } from '../../types/mapa/cidade'
 import { ehDaPraca } from './becos'
 import { caixaDosPontos, caixasSeTocam, comprimento, cruzamentoDosTrechos, curto, distanciaAoTrecho, entre, medirLinha, mistura, type Ponto } from './contas'
 import { PORTAO, TORRE, TRECHO } from './modelos'
@@ -12,10 +12,10 @@ import { linhaDaMuralha, type RuaDaCena } from './terreno'
 export type MedidasDaMuralha = Pick<MuralhaDoMapa, 'largura' | 'cadaTorre' | 'quina'>
 export const MURALHA_PADRAO: Readonly<MedidasDaMuralha> = { largura: 2, cadaTorre: 20, quina: 25 }
 /** Os limites do cartão e da leitura do arquivo. */
-export const LIMITES_DA_MURALHA: Readonly<Record<keyof MedidasDaMuralha, readonly [minimo: number, maximo: number]>> = { largura: [1.5, 4], cadaTorre: [10, 60], quina: [10, 80] }
+export const LIMITES_DA_MURALHA: Readonly<Record<keyof MedidasDaMuralha, readonly [minimo: number, maximo: number]>> = { largura: [1.2, 6], cadaTorre: [8, 60], quina: [10, 80] }
 
-/** O traço de uma muralha, já com as medidas: é dele que saem as partes. */
-export type TracoDaMuralha = Pick<MuralhaDoMapa, 'p' | 'fechada'> & MedidasDaMuralha
+/** O traço de uma muralha, já com as medidas e com o que o mestre pôs e tirou à mão: é dele que saem as partes. */
+export type TracoDaMuralha = Pick<MuralhaDoMapa, 'p' | 'fechada' | 'tiradas' | 'postas' | 'portoesPostos' | 'naAgua'> & MedidasDaMuralha
 
 /** As duas torres que apertam o portão. */
 const RAIO_DO_TORREAO = 1.5
@@ -24,6 +24,8 @@ const MENOR_TORRE = 1.8
 const PERTO_DO_PORTAO = RAIO_DO_TORREAO * 2.6
 /** A torre da reta encosta na quina leve a menos que isto. */
 const ENCOSTA_NA_QUINA = 3
+/** O portão que o mestre põe onde rua nenhuma passa: uma carroça entra. */
+export const VAO_DO_PORTAO_POSTO = 4
 /** Lado de um pedaço de muro: é o que a jogadora descobre de cada vez. */
 const PEDACO = 4
 const MENOR_PEDACO = 0.05
@@ -37,8 +39,17 @@ export interface VaoDaMuralha {
   readonly vao: number
 }
 
+/** `s` = onde ela fica, em casas andadas na linha. `de`: a conta a pôs, o mestre a pôs, ou ela aperta um portão. */
+export interface TorreDaMuralha {
+  readonly x: number
+  readonly y: number
+  readonly raio: number
+  readonly s: number
+  readonly de: 'conta' | 'mao' | 'portao'
+}
+
 export interface PartesDaMuralha {
-  readonly torres: readonly { readonly x: number; readonly y: number; readonly raio: number }[]
+  readonly torres: readonly TorreDaMuralha[]
   /** O vão de cada portão, com as duas pontas dele. */
   readonly vaos: readonly (VaoDaMuralha & { readonly pontas: readonly [Ponto, Ponto] })[]
   readonly panos: readonly (readonly [Ponto, Ponto])[]
@@ -90,7 +101,28 @@ function quinas({ p, fechada, quina }: TracoDaMuralha, ate: readonly number[]): 
 const MENOR_VAO = 0.5
 
 export function partesDaMuralha(m: TracoDaMuralha, ruas: readonly RuaDaCena[]): PartesDaMuralha {
-  return partesComOsVaos(m, ({ linha, ate, L, distancia }) => cruzamentos(linha, ate, ruas, distancia).map(({ s, vao }) => ({ s, vao: Math.min(vao, L / 2) })))
+  return partesComOsVaos(m, ({ linha, ate, L, distancia }) => {
+    const vaos = cruzamentos(linha, ate, ruas, distancia).map(({ s, vao }) => ({ s, vao: Math.min(vao, L / 2) }))
+    const posto = Math.min(VAO_DO_PORTAO_POSTO, L / 2)
+    for (const lugar of m.portoesPostos ?? []) {
+      const s = andadoNoMuro(ate, lugar)
+      // A rua que passou a cruzar ali já abriu o portão dela.
+      if (!vaos.some((v) => distancia(v.s, s) < (v.vao + posto) / 2 + 1)) vaos.push({ s, vao: posto })
+    }
+    return vaos
+  })
+}
+
+/** Quanto se anda na linha até este lugar. O lado que não existe mais vale o último. */
+export function andadoNoMuro(ate: readonly number[], [lado, parte]: LugarNoMuro): number {
+  const k = Math.min(lado, ate.length - 2)
+  return ate[k] + (ate[k + 1] - ate[k]) * parte
+}
+/** O comprimento andado até cada quina da linha. */
+export function andadoAteCadaQuina(linha: readonly Ponto[]): readonly number[] {
+  const ate = [0]
+  for (let i = 1; i < linha.length; i += 1) ate.push(ate[i - 1] + comprimento(linha[i][0] - linha[i - 1][0], linha[i][1] - linha[i - 1][1]))
+  return ate
 }
 
 interface LinhaMedida {
@@ -104,28 +136,36 @@ function partesComOsVaos(m: TracoDaMuralha, acharVaos: (medida: LinhaMedida) => 
   const linha = linhaDaMuralha(m)
   const medida = medirLinha(linha)
   const L = medida.total
-  const ate = [0]
-  for (let i = 1; i < linha.length; i += 1) ate.push(ate[i - 1] + comprimento(linha[i][0] - linha[i - 1][0], linha[i][1] - linha[i - 1][1]))
+  const ate = andadoAteCadaQuina(linha)
   const distancia = (a: number, b: number): number => (m.fechada ? Math.min(Math.abs(a - b), L - Math.abs(a - b)) : Math.abs(a - b))
   const em = (s: number): Ponto => {
     const [x, y] = medida.em(m.fechada ? ((s % L) + L) % L : entre(s, 0, L))
     return [firme(x), firme(y)]
   }
 
+  // Onde o muro para na água não há pedra, torre nem portão.
+  const molhados = m.naAgua ?? []
+  const naAgua = (s: number): boolean => molhados.some(([de, fim]) => s > de + NA_BEIRA_DA_AGUA && s < fim - NA_BEIRA_DA_AGUA)
+
   // De ponta a ponta do vão, e não na direção do lado: o portão em cima de uma quina leve não deixa fresta.
   const portoes = acharVaos({ linha, ate, L, distancia })
+    .filter(({ s }) => !naAgua(s))
     .map(({ s, vao }) => ({ s, vao, pontas: [em(s - vao / 2), em(s + vao / 2)] as const })) // as const: o par como tupla
     .filter(({ pontas: [a, b] }) => comprimento(b[0] - a[0], b[1] - a[1]) > MENOR_VAO)
-  const torres: { readonly x: number; readonly y: number; readonly raio: number }[] = []
+  const torres: TorreDaMuralha[] = []
   const noPortao = (s: number, folga: number): boolean => portoes.some((p) => distancia(p.s, s) <= p.vao / 2 + folga)
-  const porTorre = (s: number, raio: number): void => {
+  const porTorre = (s: number, raio: number, de: TorreDaMuralha['de'] = 'conta'): void => {
+    if (naAgua(m.fechada ? ((s % L) + L) % L : s)) return
     const [x, y] = em(s)
-    torres.push({ x, y, raio })
+    torres.push({ x, y, raio, s, de })
   }
-  for (const p of portoes) for (const lado of [-1, 1]) porTorre(p.s + lado * (p.vao / 2 + RAIO_DO_TORREAO * 0.8), RAIO_DO_TORREAO)
+  for (const p of portoes) for (const lado of [-1, 1]) porTorre(p.s + lado * (p.vao / 2 + RAIO_DO_TORREAO * 0.8), RAIO_DO_TORREAO, 'portao')
 
   // Entre duas quinas fortes, torres a cada tantas casas, encostadas nas quinas leves.
-  const { fortes, leves } = quinas(m, ate)
+  const { fortes: dasQuinas, leves } = quinas(m, ate)
+  // O muro que para na água acaba numa torre.
+  const pontas = molhados.flatMap((trecho) => trecho.filter((s) => s > NA_BEIRA_DA_AGUA && s < L - NA_BEIRA_DA_AGUA))
+  const fortes = pontas.length === 0 ? dasQuinas : [...dasQuinas, ...pontas].sort((a, b) => a - b)
   const raio = curto(Math.max(MENOR_TORRE, m.largura / 2 + 1))
   for (const s of fortes) if (!noPortao(s, PERTO_DO_PORTAO)) porTorre(s, raio)
   if (fortes.length === 0 && !noPortao(0, 4)) porTorre(0, raio)
@@ -138,7 +178,36 @@ function partesComOsVaos(m: TracoDaMuralha, acharVaos: (medida: LinhaMedida) => 
       if (!noPortao(onde, PERTO_DO_PORTAO)) porTorre(onde, raio)
     }
   }
-  return { torres, vaos: portoes, panos: panosDaMuralha(linha, ate, portoes, L, m.fechada) }
+  const passagens = [...portoes, ...molhados.map(([de, fim]) => ({ s: (de + fim) / 2, vao: fim - de }))]
+  return { torres: comAsTorresDaMao(torres, m, ate, { distancia, noPortao, naAgua, em, raio }), vaos: portoes, panos: panosDaMuralha(linha, ate, passagens, L, m.fechada) }
+}
+/** Da beira da água até onde o muro ainda é muro. */
+const NA_BEIRA_DA_AGUA = 0.05
+
+interface ContaDasTorres {
+  readonly distancia: (a: number, b: number) => number
+  readonly noPortao: (s: number, folga: number) => boolean
+  readonly naAgua: (s: number) => boolean
+  readonly em: (s: number) => Ponto
+  readonly raio: number
+}
+/** Sem as que o mestre tirou e com as que ele pôs. A marca tira a torre da conta mais perto dela: mudar a distância entre as torres não traz a tirada de volta. */
+function comAsTorresDaMao(torres: readonly TorreDaMuralha[], { tiradas = [], postas = [], cadaTorre }: TracoDaMuralha, ate: readonly number[], { distancia, noPortao, naAgua, em, raio }: ContaDasTorres): readonly TorreDaMuralha[] {
+  if (tiradas.length + postas.length === 0) return torres
+  const sairam = new Set<TorreDaMuralha>()
+  for (const lugar of tiradas) {
+    const s = andadoNoMuro(ate, lugar)
+    const dela = torres.filter((t) => t.de === 'conta' && !sairam.has(t) && distancia(t.s, s) <= cadaTorre / 2 + 1).sort((a, b) => distancia(a.s, s) - distancia(b.s, s))[0]
+    if (dela !== undefined) sairam.add(dela)
+  }
+  const ficam = torres.filter((t) => !sairam.has(t))
+  for (const lugar of postas) {
+    const s = andadoNoMuro(ate, lugar)
+    if (naAgua(s) || noPortao(s, RAIO_DO_TORREAO) || ficam.some((t) => distancia(t.s, s) < raio)) continue
+    const [x, y] = em(s)
+    ficam.push({ x, y, raio, s, de: 'mao' })
+  }
+  return ficam
 }
 
 /** O muro sem os vãos dos portões, um pedaço por lado. */
@@ -225,6 +294,8 @@ export function mesmasPecas(antes: readonly PecaDoMuro[], agora: readonly PecaDo
   return novas.length === antes.length && novas.every((p, i) => p === antes[i]) ? antes : novas
 }
 
+const deQueEFeita = (m: MuralhaDoMapa): string => JSON.stringify([m.p, m.fechada, m.largura, m.cadaTorre, m.quina, m.portoes, m.tiradas, m.postas, m.portoesPostos, m.naAgua])
+
 /** As muralhas do gesto com o que não mudou no MESMO objeto; tudo igual: a própria lista de antes. */
 export function mesmasMuralhas(antes: readonly MuralhaDoMapa[], agora: readonly MuralhaDoMapa[]): readonly MuralhaDoMapa[] {
   const velhas = new Map(antes.map((m) => [m.id, m]))
@@ -232,7 +303,7 @@ export function mesmasMuralhas(antes: readonly MuralhaDoMapa[], agora: readonly 
     const velha = velhas.get(m.id)
     if (velha === undefined || velha === m) return m
     const pecas = mesmasPecas(velha.pecas, m.pecas)
-    const igual = pecas === velha.pecas && JSON.stringify([velha.p, velha.fechada, velha.largura, velha.cadaTorre, velha.quina, velha.portoes]) === JSON.stringify([m.p, m.fechada, m.largura, m.cadaTorre, m.quina, m.portoes])
+    const igual = pecas === velha.pecas && deQueEFeita(velha) === deQueEFeita(m)
     return igual ? velha : { ...m, pecas }
   })
   return novas.length === antes.length && novas.every((m, i) => m === antes[i]) ? antes : novas

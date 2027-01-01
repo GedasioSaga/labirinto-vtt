@@ -221,7 +221,10 @@ export function* noConstrutor(map: MapData, zonas: readonly ZonaDaPopulacao[] = 
     pracas.set(area.id, id)
     return [area]
   })
-  const muros = muralhas.map(({ id, p, fechada, largura, cadaTorre, quina }): Muro => ({ id, p: pontosCurtos(p), fechada, largura, cadaTorre, quina, nome: '' }))
+  const muros = muralhas.map(({ id, p, fechada, largura, cadaTorre, quina, tiradas, postas, portoesPostos, naAgua }): Muro => ({
+    id, p: pontosCurtos(p), fechada, largura, cadaTorre, quina, nome: '',
+    ...(tiradas === undefined ? {} : { tiradas }), ...(postas === undefined ? {} : { postas }), ...(portoesPostos === undefined ? {} : { portoes: portoesPostos }), ...(naAgua === undefined ? {} : { paraNaAgua: true }),
+  }))
   const lado = (casasDoMapa: number): number => (casasDoMapa * map.grid) / grade
   const dados: DadosDaCidade = {
     versao: 1, largura: lado(map.width), altura: lado(map.height), semente: cidade?.pronta?.semente ?? 1, proximo,

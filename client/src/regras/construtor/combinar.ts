@@ -28,7 +28,11 @@ const resumo = (v: unknown): string => {
 }
 /** Campo por campo, na mesma ordem sempre: o mapa que voltou do disco tem os campos noutra ordem. */
 const marcaDoBairro = ({ contorno }: BairroDoMapa): string => resumo(contorno)
-const marcaDoMuro = ({ p, fechada, largura, cadaTorre, quina }: MuralhaDoMapa): string => resumo([p, fechada, largura, cadaTorre, quina])
+/** Muro em que ele não pôs nem tirou nada à mão tem a marca de sempre: o mapa de antes não se relê. */
+const marcaDoMuro = ({ p, fechada, largura, cadaTorre, quina, tiradas, postas, portoesPostos, naAgua }: MuralhaDoMapa): string => {
+  const aMao = tiradas ?? postas ?? portoesPostos ?? naAgua
+  return resumo([p, fechada, largura, cadaTorre, quina, ...(aMao === undefined ? [] : [[tiradas, postas, portoesPostos, naAgua !== undefined]])])
+}
 const marcaDaAgua = ({ tipo, pontos, largura, ilhas, nome }: Agua, anel: number): string => resumo(anel < 0 ? [tipo, pontos.map((p) => [p.x, p.y]), largura, nome] : ilhas?.[anel])
 
 /** O resumo de tudo o que `noConstrutor` lê do mapa. Não leva id de peça: a cópia da cena troca todos e continua a mesma cidade. */
