@@ -8,12 +8,16 @@ import type { Mundo } from '../../regras/mundo/tipos'
 import type { Enfeite, EstiloDoPintor, JeitoDasCasas, NomeDaRocha, Planta, VisualDoTema } from './tipos'
 import { N } from '../../regras/mundo/clima'
 import { TIPOS_DE_LUGAR } from '../../regras/mundo/lugares'
+import { LARGURA_DO_SOLTO } from '../../regras/mundo/soltos'
 import { VISUAL_DO_TEMA } from './estilos'
 
 const ROCHA_DO_CLIMA: readonly NomeDaRocha[] = ['rocha', 'gelo', 'fria', 'fria', 'rocha', 'rocha', 'rocha', 'areia', 'rocha', 'rocha', 'rocha', 'cinza']
 const PLANTA: Record<number, readonly [Planta, number, number] | null> = { [N.gelo]: null, [N.tundra]: ['pinheiro', 0.12, 7.5], [N.taiga]: ['pinheiro', 0.85, 8.2], [N.mata]: ['copa', 0.8, 8.4], [N.pradaria]: ['copa', 0.13, 8], [N.savana]: ['acacia', 0.1, 9], [N.deserto]: ['cacto', 0.02, 7], [N.selva]: ['copa', 0.96, 9.6], [N.pantano]: ['junco', 0.4, 7], [N.magica]: ['copa', 0.94, 9.4], [N.cinzas]: ['seca', 0.12, 8] }
 const TAMANHO_DO_EXTRA: Partial<Record<Planta, number>> = { duna: 34, nuvem: 42, escura: 40, onda: 20, cristal: 15, chama: 12, pedra: 13, gelinho: 20, junco: 11 }
 const CASA_DO_CLIMA: readonly JeitoDasCasas[] = ['comum', 'neve', 'neve', 'neve', 'comum', 'comum', 'areia', 'areia', 'mata', 'lama', 'magia', 'fogo']
+
+/** Nos estilos pintados o navio tem vela cheia, e é um pouco maior. */
+const NAVIO_BONITO = 26
 
 /** Uma malha de marcas: diz se um ponto está perto demais de água, estrada, cidade ou letreiro. */
 function marcar(mundo: Mundo, estilo: EstiloDoPintor): Uint8Array {
@@ -97,11 +101,8 @@ export function fazerEnfeites(mundo: Mundo, estilo: EstiloDoPintor, op: Record<L
     }
   }
   for (const l of mundo.lugares) lista.push({ x: l.x, y: l.y, t: 'lugar', forma: l.tipo, v: l.semente % 7, tam: TIPOS_DE_LUGAR[l.tipo].raio * 2.1, cor: (estilo.base === 'tema' && temaDe.get(l.reino)?.casa) || CASA_DO_CLIMA[l.bioma] || 'comum', nivel: TIPOS_DE_LUGAR[l.tipo].nivel })
-  // Navios nas rotas e um monstro no mar aberto.
-  if (op.navios && estilo.base !== 'altitude') {
-    mundo.rotas.forEach((q, i) => { if (i % 2) return; const n = Math.floor(q.pts.length / 4) * 2; lista.push({ x: q.pts[n], y: q.pts[n + 1], t: 'navio', tam: estilo.bonito ? 26 : 24, v: i }) })
-  }
-  if (op.monstros && estilo.base !== 'altitude') mundo.geografia.mares.slice(0, 5).forEach((m, i) => { if (i % 2 === 0 && m.folga > 60) lista.push({ x: m.x + (i % 4 ? -1 : 1) * m.folga * 0.4, y: m.y + m.folga * 0.52, t: 'monstro', tam: 62, v: i }) })
+  // Navios nas rotas e monstros no mar aberto: os do sorteio, ou os que o mestre arrumou.
+  if (estilo.base !== 'altitude') for (const q of mundo.soltos) if (q.qual === 'navio' ? op.navios : op.monstros) lista.push({ x: q.x, y: q.y, t: q.qual, tam: (q.qual === 'navio' && estilo.bonito ? NAVIO_BONITO : LARGURA_DO_SOLTO[q.qual]) * q.escala, v: 0 })
   lista.sort((a, b) => a.y - b.y)
   return lista
 }

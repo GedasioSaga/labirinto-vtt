@@ -85,7 +85,7 @@ export function criarFormaNoMapa({ vista, agora, temMarca, gravar }: OpcoesDaFor
     },
     noCorpo(x: number, y: number): boolean {
       const f = parada()
-      return Boolean(f?.pode.mover && aoTraco(f.pts, x, y)[0] < Math.max(f.raio, PEGA_A_LINHA / vista.ver().z))
+      return Boolean(f?.pode.mover && !f.soPeloBotao && aoTraco(f.pts, x, y)[0] < Math.max(f.raio, PEGA_A_LINHA / vista.ver().z))
     },
     levar(alca: number | null, dx: number, dy: number): void { puxando = alca; ensaiar(mudancaDe(alca, dx, dy)) },
     soltar(alca: number | null, dx: number, dy: number): void { largar(); gravar(mudancaDe(alca, dx, dy)) },

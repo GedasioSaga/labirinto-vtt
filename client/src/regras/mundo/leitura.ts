@@ -2,11 +2,12 @@
  * O MUNDO QUE VEM DE FORA (arquivo do mapa, receita colada): cada parte é conferida sozinha, e a que veio torta cai sozinha.
  * Um gesto com número errado não derruba o mundo nem os outros gestos.
  */
-import type { ConhecidoDoMundo, EstiloDoMundo, GestoDoMundo, IdDoBioma, LigaDoMundo, ModoDeViagem, MundoDaCena, PecaDaFolha, PontoDoMundo, TemaDoReino, TipoDeLugar, TransporteDoGrupo } from '../../types/mapa/mundo'
-import { entre } from './base'
+import type { ConhecidoDoMundo, EstiloDoMundo, GestoDoMundo, IdDoBioma, LigaDoMundo, ModoDeViagem, MundoDaCena, PecaDaFolha, PontoDoMundo, QualSolto, SoltoDoMar, TemaDoReino, TipoDeLugar, TransporteDoGrupo } from '../../types/mapa/mundo'
+import { FINA, entre } from './base'
 import { BIOMAS } from './clima'
 import { ESTILO_DE_FABRICA, LIGAS, LISTA_DE_ESTILOS, escolhasDe } from './escolhas'
 import { TEMAS } from './reinos'
+import { SOLTOS_MAXIMOS } from './soltos'
 import { EH_IMAGEM, lerVeiculoNoMapa } from './veiculoNaViagem'
 
 /** A maior semente que se digita e que cabe na conta. */
@@ -22,6 +23,9 @@ export const FAIXA_MAXIMA = 400
 const COR = /^#[0-9a-f]{6}$/i
 export const OS_TIPOS: readonly TipoDeLugar[] = ['capital', 'cidade', 'porto', 'fortaleza', 'vila', 'mina', 'torre', 'templo', 'ruina', 'misterio']
 export const AS_PECAS: readonly PecaDaFolha[] = ['titulo', 'legenda', 'rosa', 'escala']
+export const OS_SOLTOS: readonly QualSolto[] = ['navio', 'monstro']
+/** De quantas vezes menor a quantas vezes maior fica o que ele pega do sorteio. */
+export const ESCALA_MINIMA = 0.05, ESCALA_MAXIMA = 20
 const OS_MODOS: readonly ModoDeViagem[] = ['pe', 'cavalo', 'carroca', 'navio', 'dirigivel']
 
 type Bruto = Readonly<Record<string, unknown>>
@@ -60,8 +64,16 @@ function gestoDe(v: unknown): GestoDoMundo | null {
     case 'unir': { const a = numero(g.a, 0, 999), b = numero(g.b, 0, 999); return a !== undefined && b !== undefined ? { tipo, a, b } : null }
     case 'separar': return noPonto ? { tipo, x, y } : null
     case 'estrada': { const a = texto(g.a, 80), b = texto(g.b, 80), pts = Array.isArray(g.pts) && g.pts.length === 0 ? [] : pontos(g.pts); return a && b && a !== b && pts ? { tipo, a, b, pts, ...(g.fora === true && { fora: true }) } : null }
+    case 'pedaco': { const qual = umDe(['ilha', 'lago'], g.qual), k = numero(g.k, 0, FINA.w * FINA.h - 1), escala = escalaDe(g.escala); return noPonto && qual && k !== undefined && raio !== undefined && escala !== undefined ? { tipo, qual, k: Math.round(k), x, y, raio, escala, ...levado(g) } : null }
+    case 'mata': { const bioma = umDe<IdDoBioma>(BIOMAS.map((b) => b.id), g.bioma), escala = escalaDe(g.escala); return noPonto && id && bioma && bioma !== 'mar' && raio !== undefined && escala !== undefined ? { tipo, id, x, y, raio, escala, bioma, ...levado(g) } : null }
     default: return null
   }
+}
+const escalaDe = (v: unknown): number | undefined => numero(v, ESCALA_MINIMA, ESCALA_MAXIMA)
+const levado = (g: Bruto): { copia?: true; fora?: true } => ({ ...(g.copia === true && { copia: true }), ...(g.fora === true && { fora: true }) })
+function soltoDe(v: unknown): SoltoDoMar | null {
+  const q = objeto(v) ?? {}, id = texto(q.id, 80), qual = umDe(OS_SOLTOS, q.qual), p = ponto(q), escala = escalaDe(q.escala)
+  return id && qual && p && escala !== undefined ? { id, qual, ...p, escala } : null
 }
 function conhecidoDe(v: unknown): ConhecidoDoMundo | null {
   const g = objeto(v)
@@ -116,10 +128,12 @@ export function lerFeitoPeloMestre(v: unknown): FeitoPeloMestre {
   const ligas = porChave<LigaDoMundo, boolean>(LIGAS.map(([id]) => id), o.ligas, bandeira), gestos = lista(o.gestos, gestoDe), nomes = dicionario(o.nomes, (q) => texto(q, MAX_NOME)), reinos = dicionario(o.reinos, reinoDe)
   const pecas = porChave(AS_PECAS, o.pecas, ponto), segredos = dicionario(o.segredos, bandeira), notas = dicionario(o.notas, (q) => texto(q, MAX_NOTA) || undefined)
   const brasoes = dicionario(o.brasoes, (q) => (typeof q === 'string' && q.length <= MAX_BRASAO && EH_IMAGEM.test(q) ? q : undefined)), conhecido = lista(o.conhecido, conhecidoDe), grupo = ponto(o.grupo)
+  // A lista vazia se guarda: é o mestre que tirou todos.
+  const soltos = Array.isArray(o.soltos) ? (lista(o.soltos.slice(0, SOLTOS_MAXIMOS), soltoDe) ?? []) : undefined
   const minutos = numero(o.minutos, 0, 1e9), faixa = numero(o.faixa, 0, FAIXA_MAXIMA), ritmo = porChave(OS_MODOS, o.ritmo, (q) => numero(q, 1, RITMO_MAXIMO))
   const pinos = dicionario(o.pinos, (q) => texto(q, 80) || undefined), sementesDasCidades = dicionario(o.sementesDasCidades, (q) => { const n = numero(q, 0, SEMENTE_MAXIMA); return n === undefined ? undefined : Math.round(n) })
   return {
-    ...(ligas && { ligas }), ...(gestos && { gestos }), ...(nomes && { nomes }), ...(reinos && { reinos }), ...(pecas && { pecas }), ...(segredos && { segredos }), ...(notas && { notas }), ...(brasoes && { brasoes }),
+    ...(ligas && { ligas }), ...(gestos && { gestos }), ...(soltos && { soltos }), ...(nomes && { nomes }), ...(reinos && { reinos }), ...(pecas && { pecas }), ...(segredos && { segredos }), ...(notas && { notas }), ...(brasoes && { brasoes }),
     ...(conhecido && { conhecido }), ...(grupo && { grupo }), ...(minutos && { minutos }), ...(faixa !== undefined && { faixa }), ...(ritmo && { ritmo }), ...(pinos && { pinos }), ...(sementesDasCidades && { sementesDasCidades }),
   }
 }

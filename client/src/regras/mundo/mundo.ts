@@ -11,17 +11,20 @@ import { fazerCaminhos } from './caminhos'
 import { N, fazerClima, latitudes } from './clima'
 import { fazerLugares } from './lugares'
 import { arrumarPecas, nomear } from './nomear'
+import { comAsIlhas } from './pedacos'
 import { desenharFronteiras, fazerReinos } from './reinos'
+import { soltosAVista } from './soltos'
 import { costaDoCampo, fazerTerreno } from './terreno'
 
 export const fazerMundo = (receita: ReceitaDoMundo): Mundo => vestirMundo(erguerMundo(receita, receita.gestos?.length ? mundoDeAntes(receita) : null), receita.ajustes)
 /** O mesmo mundo sem o desenho à mão: é dele que vêm os nomes, as sedes e os lugares que já existiam. */
 export const mundoDeAntes = ({ semente, escolhas }: Pick<ReceitaDoMundo, 'semente' | 'escolhas'>): Lembranca => lembrar(vestirMundo(erguerMundo({ semente, escolhas })))
-export const lembrar = ({ reinos, lugares, terra, geografia, vulcoes, canion }: Mundo): Lembranca => ({ reinos, lugares: lugares.map((l) => ({ ...l })), terra, geografia, vulcoes, canion })
+export const lembrar = ({ reinos, lugares, terra, geografia, vulcoes, canion, nota, bioma }: Mundo): Lembranca => ({ reinos, lugares: lugares.map((l) => ({ ...l })), terra, geografia, vulcoes, canion, nota, bioma })
 
 /** Tudo o que depende de semente, escolhas e desenho: é a parte demorada. */
-export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMundo, antes: Lembranca | null = null): Mundo {
-  const t = fazerTerreno(semente, e, gestos)
+export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMundo, limpo: Lembranca | null = null): Mundo {
+  const antes = limpo && comAsIlhas(limpo, gestos)
+  const t = fazerTerreno(semente, e, gestos, limpo?.nota)
   const { nota, ruido, ruidoB, lugares: especiais } = t
   let q = terraDaMalha(nota)
   const { altura, serra } = fazerAltura(q.terra, t.serras, ruido)
@@ -30,9 +33,9 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMund
   if (nascentes.length) fluxo = inundar(q.terra, altura)
   // Os buracos do chão ficam cheios até a borda: assim o rio desce sempre, sem subir degrau nenhum.
   for (let k = 0; k < altura.length; k += 1) if (q.terra[k]) altura[k] = fluxo.cheio[k]
-  const clima = fazerClima(semente, e, q.terra, altura, ruido, gestos)
+  const clima = fazerClima(semente, e, q.terra, altura, ruido, gestos, limpo)
   const agua = fazerRios(semente, e, q.terra, clima.U, clima.T, fluxo, nascentes, ruido)
-  abrirLagos(semente, e, nota, q.terra, serra, agua.vazao, agua.corte, ruidoB, gestos)
+  abrirLagos(semente, e, nota, q.terra, serra, agua.vazao, agua.corte, ruidoB, gestos, limpo?.nota)
   // Depois dos lagos: eles nascem no caminho dos rios, e tirar um rio não muda os lagos de lugar.
   const rios = secarRios(gestos, agua.rios, nascentes, agua.vazao)
   const semLagos = q.terra
@@ -53,7 +56,7 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMund
   const mundo: Mundo = {
     semente, escolhas: e, km, latitudes: latitudes(e), nota, terra: m.terra, lago: m.lago, mar: m.mar, ilha: m.ilha, altura, serra, T: m.T, U: m.U, bioma: m.bioma, vazao: m.vazao, corte: m.corte,
     costa: costaDoCampo(nota, semente), rios, serras: t.serras, reinos, lugares, ...caminhos, vulcoes: m.vulcoes, crateras: especiais.crateras, redemoinho: especiais.redemoinho, furacao: especiais.furacao,
-    canion: !e.canion ? null : antes ? mesmoCanion(antes.canion, m) : acharCanion(semente, m, rios), batismo: antes?.geografia,
+    canion: !e.canion ? null : antes ? mesmoCanion(antes.canion, m) : acharCanion(semente, m, rios), batismo: antes?.geografia, limpa: limpo?.nota, matas: gestos.filter((g) => g.tipo === 'mata'), soltos: [],
     titulo: '', subtitulo: '', geografia: { mares: [], serras: [], regioes: [], regiaoDe: new Int16Array(0), rios: [] }, pecas: { titulo: vazia, legenda: vazia, rosa: vazia, escala: vazia },
   }
   for (const r of reinos.lista) r.deFabrica = { cor: r.cor, tema: r.tema }
@@ -63,6 +66,8 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMund
 export function vestirMundo(mundo: Mundo, ajustes: AjustesDoMundo = {}): Mundo {
   nomear(mundo, ajustes)
   mundo.pecas = arrumarPecas(mundo, ajustes)
+  mundo.soltos = soltosAVista(mundo, ajustes.soltos)
+  mundo.soltosDele = ajustes.soltos !== undefined
   return mundo
 }
 

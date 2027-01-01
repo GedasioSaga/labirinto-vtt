@@ -4,7 +4,9 @@
  */
 import type { EscolhasDoMundo, GestoDoMundo, IdDoBioma } from '../../types/mapa/mundo'
 import type { Ruido, Sorte } from './base'
+import type { Lembranca } from './tipos'
 import { ALT, GROSSA, LARG, amostra, entre, misto, noTraco, sorte, suave } from './base'
+import { climaDasMatas } from './pedacos'
 
 /** `t` e `u`: a temperatura e a umidade que o clima pintado à mão põe no chão. O mar não se pinta. */
 export const BIOMAS: readonly { id: IdDoBioma; nome: string; t: number; u: number }[] = [
@@ -22,7 +24,7 @@ export function latitudes(e: EscolhasDoMundo): [number, number] {
 }
 export const latitudeEm = (e: EscolhasDoMundo, y: number): number => { const [a, b] = latitudes(e); return misto(a, b, y / ALT) }
 
-export function fazerClima(semente: number, e: EscolhasDoMundo, terra: Float32Array, altura: Float32Array, ruido: Ruido, gestos: readonly GestoDoMundo[]): { T: Float32Array; U: Float32Array; bioma: Uint8Array } {
+export function fazerClima(semente: number, e: EscolhasDoMundo, terra: Float32Array, altura: Float32Array, ruido: Ruido, gestos: readonly GestoDoMundo[], antes: Pick<Lembranca, 'geografia' | 'bioma'> | null = null): { T: Float32Array; U: Float32Array; bioma: Uint8Array } {
   const { w, h, passo } = GROSSA
   const s = sorte(semente ^ 0x51f3)
   const T = new Float32Array(w * h), U = new Float32Array(w * h), bioma = new Uint8Array(w * h)
@@ -72,13 +74,15 @@ export function fazerClima(semente: number, e: EscolhasDoMundo, terra: Float32Ar
     bioma[k] = classificar(T[k], U[k])
     if (magica) { const px = (k % w) * passo, py = Math.floor(k / w) * passo; if (Math.hypot(px - magica.x, (py - magica.y) * 1.2) < magica.r * (1 + ruido.fbm(px / 60, py / 60, 3) * 0.9)) bioma[k] = N.magica }
   }
+  const vestir = (k: number, alvo: number): void => { const b = BIOMAS[alvo]; bioma[k] = alvo; T[k] = b.t - Math.max(0, altura[k] - 300) * 0.0052 * (b.t > -10 ? 1 : 0); U[k] = b.u }
+  climaDasMatas(gestos, antes, terra, bioma, (id) => N[id])?.forEach((alvo, k) => { if (alvo >= 0 && alvo !== bioma[k]) vestir(k, alvo) })
   // O clima pintado à mão manda no da conta, com a beira esgarçada pelo mesmo ruído.
   for (const g of gestos) if (g.tipo === 'clima') {
-    const alvo = N[g.bioma], b = BIOMAS[alvo]
+    const alvo = N[g.bioma]
     noTraco(g.pts, g.raio * 1.4, GROSSA, (k, d) => {
       if (!terra[k]) return
       const px = (k % w) * passo, py = Math.floor(k / w) * passo
-      if (d < g.raio * (1 + ruido.fbm(px / 48, py / 48, 3) * 0.8)) { bioma[k] = alvo; T[k] = b.t - Math.max(0, altura[k] - 300) * 0.0052 * (b.t > -10 ? 1 : 0); U[k] = b.u }
+      if (d < g.raio * (1 + ruido.fbm(px / 48, py / 48, 3) * 0.8)) vestir(k, alvo)
     })
   }
   return { T, U, bioma }

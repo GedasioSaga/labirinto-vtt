@@ -1,5 +1,5 @@
 /** O MUNDO ERGUIDO: o que a conta devolve e o pintor, a tela e a folha da jogadora leem. Tudo cabe numa mensagem de worker. */
-import type { EscolhasDoMundo, GestoDoMundo, MundoDaCena, PecaDaFolha, TemaDoReino, TipoDeLugar } from '../../types/mapa/mundo'
+import type { EscolhasDoMundo, GestoDoMundo, MundoDaCena, PecaDaFolha, SoltoDoMar, TemaDoReino, TipoDeLugar } from '../../types/mapa/mundo'
 
 export interface Disco { x: number; y: number; r: number }
 /** `dele`: a chave do traço do mestre de que ela nasceu. O nome que ele deu vai por ela, e anda junto quando o traço anda. */
@@ -126,6 +126,13 @@ export interface Mundo extends Chao, Caminhos {
   canion: Canion | null
   /** Os nomes do mundo de antes do primeiro traço: quem já tinha nome guarda o seu. */
   batismo?: Geografia
+  /** A costa do mundo de antes do primeiro traço: é dela que se recortam a ilha e o lago. */
+  limpa?: Float32Array
+  /** As florestas que ele levou de lugar, para o nome ir atrás. */
+  matas?: Extract<GestoDoMundo, { tipo: 'mata' }>[]
+  soltos: SoltoDoMar[]
+  /** A lista acima é a do mestre, e não a do sorteio. */
+  soltosDele?: boolean
   titulo: string
   subtitulo: string
   geografia: Geografia
@@ -134,10 +141,10 @@ export interface Mundo extends Chao, Caminhos {
   conhecido?: Uint8Array
 }
 /** O que um traço da mão não pode mudar: o que já existia antes dele. */
-export type Lembranca = Pick<Mundo, 'reinos' | 'lugares' | 'terra' | 'geografia' | 'vulcoes' | 'canion'>
+export type Lembranca = Pick<Mundo, 'reinos' | 'lugares' | 'terra' | 'geografia' | 'vulcoes' | 'canion' | 'nota' | 'bioma'>
 
 /** O que o mestre trocou sem desenhar: nome, cor e tema, e onde pôs cada peça da folha. */
-export type AjustesDoMundo = Pick<MundoDaCena, 'nomes' | 'reinos' | 'pecas'>
+export type AjustesDoMundo = Pick<MundoDaCena, 'nomes' | 'reinos' | 'pecas' | 'soltos'>
 export interface ReceitaDoMundo {
   semente: number
   escolhas: EscolhasDoMundo

@@ -7,7 +7,7 @@ import type { EscolhasDoMundo, GestoDoMundo } from '../../types/mapa/mundo'
 import type { Ruido } from './base'
 import type { Rio, Serra } from './tipos'
 import { FINA, Fila, GROSSA, acaso, celula, cortarCantos, distancias, entre, noTraco, suave } from './base'
-import { pedacos } from './terreno'
+import { AREA_DO_LAGO, mudarPedacos, pedacos } from './pedacos'
 
 export interface Fluxo { cheio: Float32Array; para: Int32Array; ordem: number[] }
 interface Nascente { k: number; topo: number; x: number; chave: string }
@@ -20,7 +20,7 @@ const VX = [1, -1, 0, 0, 1, 1, -1, -1], VY = [0, 0, 1, -1, 1, -1, 1, -1]
 export function terraDaMalha(nota: Float32Array): { terra: Float32Array; lago: Uint8Array } {
   const { w, h } = GROSSA
   const { de, lista } = pedacos(nota, FINA.w, FINA.h)
-  const ehLago = lista.map((p) => !p.terra && !p.borda && p.area < 9000), ehMar = lista.map((p, i) => !p.terra && !ehLago[i])
+  const ehLago = lista.map((p) => !p.terra && !p.borda && p.area < AREA_DO_LAGO), ehMar = lista.map((p, i) => !p.terra && !ehLago[i])
   const marFino = new Uint8Array(nota.length)
   for (let i = 0; i < nota.length; i += 1) marFino[i] = ehMar[de[i]] ? 1 : 0
   const d = distancias(marFino, FINA.w, FINA.h)
@@ -177,7 +177,7 @@ export function secarRios(gestos: readonly GestoDoMundo[], rios: readonly Rio[],
 export const larguraEm = (r: { pts: ArrayLike<number>; larg: ArrayLike<number> }, i: number): number => { const n = r.pts.length / 2 - 1, f = (i / n) * (r.larg.length - 1), a = Math.floor(f), b = Math.min(r.larg.length - 1, a + 1); return r.larg[a] + (r.larg[b] - r.larg[a]) * (f - a) }
 
 /** Lagos novos nascem no caminho dos rios, no chão plano e longe do mar: sempre com água que entra e água que sai. */
-export function abrirLagos(semente: number, e: EscolhasDoMundo, nota: Float32Array, terra: Float32Array, serra: Float32Array, vazao: Float32Array, corte: number, ruidoB: Ruido, gestos: readonly GestoDoMundo[]): void {
+export function abrirLagos(semente: number, e: EscolhasDoMundo, nota: Float32Array, terra: Float32Array, serra: Float32Array, vazao: Float32Array, corte: number, ruidoB: Ruido, gestos: readonly GestoDoMundo[], limpa?: Float32Array): void {
   const { w, passo } = GROSSA
   const achados: { x: number; y: number; r: number; a: number }[] = []
   const quer = Math.round(e.lagos * 9)
@@ -192,11 +192,14 @@ export function abrirLagos(semente: number, e: EscolhasDoMundo, nota: Float32Arr
       achados.push({ x, y, r: 11 + acaso(semente, k, 13) ** 2 * 26, a: acaso(semente, k, 14) * 3.14 })
     }
   }
-  for (const g of gestos) if (g.tipo === 'lago') achados.push({ x: g.x, y: g.y, r: g.raio, a: g.a || 0.4 })
-  for (const l of achados) noTraco([l.x, l.y], l.r * 2, FINA, (i) => {
+  const abrir = (l: { x: number; y: number; r: number; a: number }): void => noTraco([l.x, l.y], l.r * 2, FINA, (i) => {
     const px = ((i % FINA.w) + 0.5) * FINA.passo, py = (Math.floor(i / FINA.w) + 0.5) * FINA.passo
     const c = Math.cos(l.a), n = Math.sin(l.a), dx = px - l.x, dy = py - l.y, u = (dx * c + dy * n) / 1.5, v = -dx * n + dy * c
     const d = Math.hypot(u, v) / l.r + ruidoB.fbm(px / 30, py / 30, 4, 0.55) * 0.7
     if (d < 1) nota[i] = Math.min(nota[i], (d - 1) * 0.5)
   })
+  achados.forEach(abrir)
+  // Os do sorteio andam depois de abertos, e antes dos que ele pôs.
+  mudarPedacos(nota, limpa, gestos, 'lago')
+  for (const g of gestos) if (g.tipo === 'lago') abrir({ x: g.x, y: g.y, r: g.raio, a: g.a || 0.4 })
 }

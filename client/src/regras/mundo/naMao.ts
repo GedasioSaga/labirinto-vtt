@@ -3,14 +3,16 @@
  * muda no próprio traço. O que nasceu do sorteio sai do sorteio e vira traço dele, no mesmo lugar e com o mesmo nome. Tudo puro: quem grava é a
  * tela, num passo só do Ctrl+Z.
  */
-import type { GestoDoMundo, IdDoBioma, LigaDoMundo, MundoDaCena, PontoDoMundo } from '../../types/mapa/mundo'
+import type { GestoDoMundo, IdDoBioma, LigaDoMundo, MundoDaCena, PontoDoMundo, QualSolto } from '../../types/mapa/mundo'
 import { chaveDoRio, idDoRio, rioDoId } from './agua'
-import { ALT, GROSSA, LARG, aoTraco, celula, comprimento, entre } from './base'
+import { ALT, FINA, GROSSA, LARG, aoTraco, celula, comprimento, entre } from './base'
 import { parDaEstrada } from './caminhos'
 import { BIOMAS } from './clima'
-import { naFolha } from './leitura'
+import { ESCALA_MAXIMA, ESCALA_MINIMA, naFolha } from './leitura'
 import { TIPOS_DE_LUGAR } from './lugares'
+import { cobre, comOQueEstaEmCima, retratoDaMata, retratoEm } from './pedacos'
 import { enxugar } from './receita'
+import { apagarSolto, copiarSolto, formaDoSolto, mexerNoSolto, soltosEm } from './soltosNaMao'
 import type { Lugar, Mundo } from './tipos'
 
 /** O que ele pegou. `gesto`: um traço dele, pela posição na lista. O resto nasceu do sorteio. */
@@ -20,6 +22,12 @@ export type Pego =
   | { qual: 'estrada'; a: string; b: string }
   /** A linha entre dois reinos. Ela se parte em pedaços: vale o que passa mais perto de `x`, `y`. */
   | { qual: 'divisa'; a: number; b: number; x: number; y: number }
+  /** A ilha e o lago do sorteio, pela primeira célula deles no mundo sem desenho, e a floresta, pela região. */
+  | { qual: 'ilha' | 'lago'; k: number }
+  | { qual: 'mata'; regiao: string }
+  | { qual: 'solto'; solto: string }
+/** O que nasceu do sorteio e vira traço dele no primeiro toque. */
+type DoSorteio = Extract<Pego, { qual: 'vulcao' | 'serra' | 'rio' | 'ilha' | 'lago' | 'mata' }>
 
 export interface Forma {
   nome: string
@@ -32,8 +40,10 @@ export interface Forma {
   /** Os pontos que se puxam, pela posição no traço. */
   alcas: number[]
   pode: { mover?: boolean; girar?: boolean; crescer?: boolean; copiar?: boolean; apagar?: boolean }
+  /** Cobre meio mapa: arrastar por cima anda o mapa, e ela só se leva pelo botão Mover. */
+  soPeloBotao?: boolean
 }
-export type Mudanca = { tipo: 'andou'; dx: number; dy: number } | { tipo: 'girou'; angulo: number } | { tipo: 'cresceu'; fator: number } | { tipo: 'puxou'; alca: number; dx: number; dy: number } | { tipo: 'trocou'; raio?: number; altura?: number; bioma?: IdDoBioma }
+export type Mudanca = { tipo: 'andou'; dx: number; dy: number } | { tipo: 'girou'; angulo: number } | { tipo: 'cresceu'; fator: number } | { tipo: 'puxou'; alca: number; dx: number; dy: number } | { tipo: 'trocou'; raio?: number; altura?: number; bioma?: IdDoBioma; solto?: QualSolto }
 export type Mexido = { erro: string } | { erro?: undefined; cena: MundoDaCena; pego: Pego | null }
 
 /** Quanto cada clique em Maior ou Menor muda. */
@@ -46,9 +56,12 @@ const COLINA = 0.5
 const SERRA_A_VISTA = 0.12
 /** O pincel que preenche a fronteira puxada, em `u`. */
 const PINCEL_DA_FRONTEIRA = 12
-const LADO_DA_COPIA = 44
+const LADO_DA_COPIA = 44, FOLGA_DA_COPIA = 16
+/** As florestas que se pegam. Campo, deserto e gelo são o chão do mapa, e se mudam com o pincel de clima. */
+export const FLORESTAS: readonly IdDoBioma[] = ['mata', 'selva', 'taiga', 'magica']
+const limpaDe = (mundo: Mundo): Float32Array => mundo.limpa ?? mundo.nota
 
-const TUDO = { mover: true, girar: true, crescer: true, copiar: true, apagar: true }
+const TUDO = { mover: true, girar: true, crescer: true, copiar: true, apagar: true }, SEM_GIRAR = { ...TUDO, girar: false }
 const pares = (pts: ArrayLike<number>, f: (x: number, y: number, i: number) => void): void => { for (let i = 0; i < pts.length; i += 2) f(pts[i], pts[i + 1], i / 2) }
 const pontoEm = (pts: ArrayLike<number>, i: number): PontoDoMundo => ({ x: pts[2 * i], y: pts[2 * i + 1] })
 export const caixaDaForma = ({ pts, raio, feitio, angulo }: Forma): [number, number, number, number] => {
@@ -77,6 +90,8 @@ function formaDoGesto(g: GestoDoMundo): Forma | null {
     case 'vulcao': return { nome: 'Vulcão', feitio: 'disco', pts: [g.x, g.y], raio: g.raio, alcas: [], pode: { ...TUDO, girar: false } }
     case 'terra': case 'mar': case 'aplainar': case 'clima': case 'fronteira':
       return { nome: { terra: 'Terra', mar: 'Mar', aplainar: 'Serra baixada', fronteira: 'Pedaço de reino', clima: g.tipo === 'clima' ? BIOMAS.find((b) => b.id === g.bioma)?.nome ?? 'Chão' : '' }[g.tipo], feitio: 'faixa', pts: g.pts, raio: g.raio, alcas: alcasDe(g.pts), pode: { ...TUDO, girar: g.pts.length > 2 } }
+    case 'pedaco': return g.fora ? null : { nome: g.qual === 'ilha' ? 'Ilha' : 'Lago', feitio: 'disco', pts: [g.x, g.y], raio: g.raio * g.escala, alcas: [], pode: SEM_GIRAR }
+    case 'mata': return g.fora ? null : { nome: BIOMAS.find((b) => b.id === g.bioma)?.nome ?? 'Floresta', feitio: 'disco', pts: [g.x, g.y], raio: g.raio * g.escala, alcas: [], pode: SEM_GIRAR, soPeloBotao: true }
     default: return null
   }
 }
@@ -101,23 +116,38 @@ export function formaDe(pego: Pego, mundo: Mundo, gestos: readonly GestoDoMundo[
     const dele = estradaDele(gestos, pego.a, pego.b), pts = dele?.fora ? undefined : tracoDaEstrada(mundo, pego.a, pego.b)
     return pts ? { nome: 'Estrada', feitio: 'linha', pts: Array.from(pts), raio: 0, alcas: [...new Set([...alcasDe(pts).slice(1, -1), ...viasNoTraco(pts, dele?.pts ?? [])])].sort((a, b) => a - b), pode: { apagar: true } } : null
   }
-  if (gestos.some((g) => g.tipo === 'tirar' && g.id === pego.id)) return null
-  const g = comoTraco(pego, mundo, pego.id)
+  if (pego.qual === 'solto') { const q = mundo.soltos.find((s) => s.id === pego.solto); return q ? formaDoSolto(q) : null }
+  if (jaSaiu(pego, gestos)) return null
+  const g = comoTraco(pego, mundo)
   return g && formaDoGesto(g)
+}
+/** O que era do sorteio e já virou traço dele, ou saiu do mapa. */
+function jaSaiu(pego: DoSorteio, gestos: readonly GestoDoMundo[]): boolean {
+  if (pego.qual === 'mata') return gestos.some((g) => g.tipo === 'mata' && !g.copia && g.id === pego.regiao)
+  if (pego.qual === 'ilha' || pego.qual === 'lago') return gestos.some((g) => g.tipo === 'pedaco' && !g.copia && g.k === pego.k)
+  return gestos.some((g) => g.tipo === 'tirar' && g.id === pego.id)
 }
 /** O lugar também se pega: o círculo dele, sem ponto para puxar. */
 export const formaDoLugar = ({ tipo, x, y }: Lugar): Forma => ({ nome: TIPOS_DE_LUGAR[tipo].nome, feitio: 'disco', pts: [x, y], raio: TIPOS_DE_LUGAR[tipo].raio * 0.8, alcas: [], pode: { mover: true, copiar: true, apagar: true } })
 /** O traço que está na mão; o que nasceu do sorteio vem como o traço que o faria. A estrada e a fronteira não são traço. */
-export const tracoDe = (pego: Pego, mundo: Mundo, gestos: readonly GestoDoMundo[]): GestoDoMundo | null => (pego.qual === 'gesto' ? gestos[pego.i] ?? null : pego.qual === 'estrada' || pego.qual === 'divisa' ? null : comoTraco(pego, mundo, pego.id))
+export const tracoDe = (pego: Pego, mundo: Mundo, gestos: readonly GestoDoMundo[]): GestoDoMundo | null => (pego.qual === 'gesto' ? gestos[pego.i] ?? null : pego.qual === 'estrada' || pego.qual === 'divisa' || pego.qual === 'solto' ? null : comoTraco(pego, mundo))
 /** O nome que está no mapa, e por qual chave ele se troca. Só serra e rio compridos o bastante têm nome. */
 export function nomeDaForma(pego: Pego, mundo: Mundo, gestos: readonly GestoDoMundo[]): { id: string; nome: string } | null {
-  const g = pego.qual === 'gesto' ? gestos[pego.i] : undefined, dele = g ? chaveDoNome(g) : null, nome = dele ? [...mundo.serras, ...mundo.rios].find((r) => r.dele === dele)?.nome : nomeDe(pego, mundo)
+  const g = pego.qual === 'gesto' ? gestos[pego.i] : undefined
+  if (pego.qual === 'mata' || g?.tipo === 'mata') {
+    const { regioes, regiaoDe } = mundo.geografia, r = pego.qual === 'mata' ? regioes.find((q) => q.id === pego.regiao) : g?.tipo === 'mata' ? regioes[regiaoDe[celula(GROSSA, g.x, g.y)]] : undefined
+    return r ? { id: r.id, nome: r.nome } : null
+  }
+  const dele = g ? chaveDoNome(g) : null, nome = dele ? [...mundo.serras, ...mundo.rios].find((r) => r.dele === dele)?.nome : nomeDe(pego, mundo)
   if (!nome) return null
   const id = dele ?? [...mundo.geografia.serras, ...mundo.geografia.rios].find((q) => q.nome === nome)?.id
   return id === undefined ? null : { id, nome }
 }
 /** O traço que faria, à mão, o que o sorteio fez. */
-function comoTraco(pego: Extract<Pego, { id: string }>, mundo: Mundo, id: string): GestoDoMundo | null {
+function comoTraco(pego: DoSorteio, mundo: Mundo, novo?: string): GestoDoMundo | null {
+  if (pego.qual === 'ilha' || pego.qual === 'lago') { const r = retratoEm(limpaDe(mundo), pego.k); return r?.qual === pego.qual ? { tipo: 'pedaco', qual: r.qual, k: r.k, x: r.x, y: r.y, raio: r.raio, escala: 1 } : null }
+  if (pego.qual === 'mata') { const geo = mundo.batismo ?? mundo.geografia, r = retratoDaMata(geo, pego.regiao), b = geo.regioes.find((q) => q.id === pego.regiao)?.bioma; return r && b !== undefined ? { tipo: 'mata', id: pego.regiao, x: r.x, y: r.y, raio: r.raio, escala: 1, bioma: BIOMAS[b].id } : null }
+  const id = novo ?? pego.id
   if (pego.qual === 'vulcao') { const v = mundo.vulcoes.find((q) => q.id === pego.id); return v ? { tipo: 'vulcao', id, x: Math.round(v.x), y: Math.round(v.y), raio: Math.round(v.r) } : null }
   if (pego.qual === 'serra') { const r = mundo.serras.find((q) => q.id === pego.id); return r && r.altura > 0 ? { tipo: 'serra', id, pts: enxugar([...r.pts], 14), largura: Math.round(r.largura), altura: Math.round(r.altura * 100) / 100 } : null }
   const r = rioDoId(mundo.rios, pego.id)
@@ -129,6 +159,9 @@ const mesmoPego = (a: Pego, b: Pego): boolean => {
   if (a.qual === 'gesto') return b.qual === 'gesto' && a.i === b.i
   if (a.qual === 'divisa') return b.qual === 'divisa' && a.a === b.a && a.b === b.b
   if (a.qual === 'estrada') return b.qual === 'estrada' && parDaEstrada(a.a, a.b) === parDaEstrada(b.a, b.b)
+  if (a.qual === 'mata') return b.qual === 'mata' && a.regiao === b.regiao
+  if (a.qual === 'solto') return b.qual === 'solto' && a.solto === b.solto
+  if (a.qual === 'ilha' || a.qual === 'lago') return b.qual === a.qual && 'k' in b && a.k === b.k
   return b.qual === a.qual && 'id' in b && b.id === a.id
 }
 export const posicaoDoPego = (lista: readonly Pego[], p: Pego): number => lista.findIndex((q) => mesmoPego(q, p))
@@ -140,16 +173,24 @@ export function pegarEm(mundo: Mundo, gestos: readonly GestoDoMundo[], ligas: Re
   const achados: { pego: Pego; vez: number; longe: number }[] = [], fino = 7 * um
   const por = (vez: number, longe: number, pego: Pego): void => { if (!achados.some((q) => mesmoPego(q.pego, pego))) achados.push({ pego, vez, longe }) }
   const doGesto = (serve: (g: GestoDoMundo) => boolean): Pego | null => { const i = gestos.findIndex(serve); return i < 0 ? null : { qual: 'gesto', i, tipo: gestos[i].tipo } }
+  for (const { q, d } of soltosEm(mundo, ligas, x, y, fino)) por(0, d, { qual: 'solto', solto: q.id })
   for (const v of mundo.vulcoes) { const d = Math.hypot(v.x - x, v.y - y), dele = v.dele ? doGesto((g) => g.tipo === 'vulcao' && g.id === v.id) : null; if (d < Math.max(v.r * 0.6, fino) && (dele || !v.dele)) por(0, d, dele ?? { qual: 'vulcao', id: v.id }) }
   for (const r of mundo.rios) { const d = aoTraco(r.pts, x, y)[0], dele = r.dele ? doGesto((g) => g.tipo === 'rio' && chaveDoRio(g.pts) === r.dele) : null; if (d < fino && (dele || !r.dele)) por(1, d, dele ?? { qual: 'rio', id: idDoRio(r) }) }
   if (ligas.estradas) for (const e of mundo.estradas) { const d = aoTraco(e.pts, x, y)[0]; if (d < fino) por(1, d, { qual: 'estrada', a: e.a, b: e.b }) }
   if (ligas.fronteiras) for (const l of mundo.reinos.linhas) { const d = aoTraco(l.pts, x, y)[0]; if (d < fino) por(1, d + um, { qual: 'divisa', a: l.a, b: l.b, x, y }) }
   const alta = ligas.serras && mundo.serra[celula(GROSSA, x, y)] > SERRA_A_VISTA
   if (alta) for (const r of mundo.serras) if (r.propria && r.altura > 0) { const d = aoTraco(r.pts, x, y)[0]; if (d < r.largura * 0.8) por(4, d, { qual: 'serra', id: r.id }) }
+  const limpa = limpaDe(mundo), r = retratoEm(limpa, celula(FINA, x, y)), molhado = mundo.nota[celula(FINA, x, y)] <= 0, chao = mundo.geografia.regiaoDe[celula(GROSSA, x, y)], clima = mundo.bioma[celula(GROSSA, x, y)]
+  if (r && molhado === (r.qual === 'lago')) { const pego: Pego = { qual: r.qual, k: r.k }; if (!jaSaiu(pego, gestos)) por(r.qual === 'lago' ? 2 : 4, r.raio, pego) }
+  // A floresta vem por último: ela cobre o chão em que tudo o mais está.
+  const geo = mundo.batismo ?? mundo.geografia, regiao = geo.regioes[geo.regiaoDe[celula(GROSSA, x, y)]]
+  if (regiao && chao >= 0 && clima === regiao.bioma && FLORESTAS.includes(BIOMAS[clima].id)) { const pego: Pego = { qual: 'mata', regiao: regiao.id }; if (!jaSaiu(pego, gestos)) por(6, 0, pego) }
   gestos.forEach((g, i) => {
     const f = formaDoGesto(g)
     if (!f) return
     const pego: Pego = { qual: 'gesto', i, tipo: g.tipo }, d = aoTraco(f.pts, x, y)[0]
+    if (g.tipo === 'pedaco') { if (cobre(limpa, g, x, y) && molhado === (g.qual === 'lago')) por(g.qual === 'lago' ? 2 : 4, f.raio, pego); return }
+    if (g.tipo === 'mata') { if (d < f.raio * 1.5 && BIOMAS[clima].id === g.bioma) por(6, d, pego); return }
     if (f.feitio === 'linha') { if (d < fino) por(1, d, pego) } else if (f.feitio === 'disco') { if (d < Math.max(f.raio, fino)) por(g.tipo === 'vulcao' ? 0 : g.tipo === 'lago' ? 2 : 3, d, pego) } else if (d < f.raio) por(ehPintura(pego) ? 5 : 4, ehPintura(pego) ? -i : d, pego)
   })
   return achados.sort((a, b) => a.vez - b.vez || a.longe - b.longe).map((q) => q.pego)
@@ -175,6 +216,9 @@ export function formaMudada(f: Forma, m: Mudanca): Forma {
 const noPapel = (pts: readonly number[]): number[] => pts.map((v) => Math.round(naFolha(v) * 2) / 2)
 /** O ângulo cabe no arquivo, e nunca é zero: zero quer dizer "o de fábrica". */
 const anguloCurto = (a: number): number => Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 100) / 100 || 0.01
+/** O recorte anda de célula em célula da malha: a costa sai idêntica, e o porto da beira continua na beira. */
+const celulaInteira = (v: number, era: number): number => era + Math.round((v - era) / GROSSA.passo) * GROSSA.passo
+const escalaPara = (raio: number, era: number): number => entre(Math.round(raio / era * 1000) / 1000, ESCALA_MINIMA, ESCALA_MAXIMA)
 function tracoMudado(g: GestoDoMundo, f: Forma, m: Mudanca): GestoDoMundo {
   const d = formaMudada(f, m), pts = noPapel(d.pts), raio = Math.round(d.raio)
   switch (g.tipo) {
@@ -184,6 +228,8 @@ function tracoMudado(g: GestoDoMundo, f: Forma, m: Mudanca): GestoDoMundo {
     case 'ilha': case 'vulcao': return { ...g, x: Math.round(pts[0]), y: Math.round(pts[1]), raio }
     case 'clima': return { ...g, pts, raio, bioma: m.tipo === 'trocou' ? m.bioma ?? g.bioma : g.bioma }
     case 'terra': case 'mar': case 'aplainar': case 'fronteira': return { ...g, pts, raio }
+    case 'pedaco': return { ...g, x: celulaInteira(pts[0], g.x), y: celulaInteira(pts[1], g.y), escala: escalaPara(d.raio, g.raio) }
+    case 'mata': return { ...g, x: celulaInteira(pts[0], g.x), y: celulaInteira(pts[1], g.y), escala: escalaPara(d.raio, g.raio), bioma: m.tipo === 'trocou' ? m.bioma ?? g.bioma : g.bioma }
     default: return g
   }
 }
@@ -191,7 +237,8 @@ function tracoMudado(g: GestoDoMundo, f: Forma, m: Mudanca): GestoDoMundo {
 function falta(g: GestoDoMundo, mundo: Mundo): string | null {
   const seco = (x: number, y: number): boolean => mundo.terra[celula(GROSSA, x, y)] > 0
   if (g.tipo === 'rio' && !seco(g.pts[0], g.pts[1])) return 'A nascente precisa ficar em terra.'
-  return g.tipo === 'lago' && !seco(g.x, g.y) ? 'O lago precisa de terra em volta.' : null
+  if (g.tipo === 'mata' && !seco(g.x, g.y)) return 'A floresta precisa de terra.'
+  return (g.tipo === 'lago' || (g.tipo === 'pedaco' && g.qual === 'lago')) && !seco(g.x, g.y) ? 'O lago precisa de terra em volta.' : null
 }
 /**
  * O nome sorteado de uma serra ou de um rio dele vem da ordem e do lugar, e mudaria quando outro traço anda ou sai: antes de mexer, cada um fica
@@ -201,6 +248,7 @@ export function nomesPresos(mundo: Pick<Mundo, 'serras' | 'rios'>, { gestos = []
   const vivos = new Set(gestos.map(chaveDoNome))
   return { ...Object.fromEntries([...mundo.serras, ...mundo.rios].flatMap((r) => (r.dele && r.nome && vivos.has(r.dele) ? [[r.dele, r.nome]] : []))), ...nomes }
 }
+const idDoSorteio = (pego: DoSorteio): string => ('id' in pego ? pego.id : '')
 const nomeDe = (pego: Pego, mundo: Mundo): string | undefined => (pego.qual === 'serra' ? mundo.serras.find((r) => r.id === pego.id)?.nome : pego.qual === 'rio' ? rioDoId(mundo.rios, pego.id)?.nome : undefined)
 const chaveDoNome = (g: GestoDoMundo): string | null => (g.tipo === 'serra' ? g.id : g.tipo === 'rio' ? chaveDoRio(g.pts) : null)
 const semChave = (o: Record<string, string>, fora: string | null): Record<string, string> => Object.fromEntries(Object.entries(o).filter(([k]) => k !== fora))
@@ -238,13 +286,16 @@ export function mexer(cena: MundoDaCena, mundo: Mundo, pego: Pego, m: Mudanca, n
   if (!f) return null
   if (pego.qual === 'divisa') { const g = m.tipo === 'puxou' ? fronteiraPuxada(mundo, pego, f, m) : null; if (!g || m.tipo !== 'puxou') return null; const p = pontoEm(f.pts, m.alca); return { cena: { ...cena, gestos: [...gestos, g] }, pego: { ...pego, x: p.x + m.dx, y: p.y + m.dy } } }
   if (pego.qual === 'estrada') return m.tipo === 'puxou' ? { cena: { ...cena, gestos: estradaPuxada(gestos, pego, f, m) }, pego } : null
+  if (pego.qual === 'solto') { const r = mexerNoSolto(cena, mundo, pego.solto, m); return r && ('erro' in r ? r : { cena: r, pego }) }
   const era = pego.qual === 'gesto' ? gestos[pego.i] : comoTraco(pego, mundo, novoId(pego.qual))
   if (!era) return null
   const g = tracoMudado(era, f, m), erro = falta(g, mundo)
   if (erro) return { erro }
+  if (era.tipo === 'pedaco' && g.tipo === 'pedaco') { const junto = comOQueEstaEmCima(gestos, limpaDe(mundo), era, g); return pego.qual === 'gesto' ? { cena: { ...cena, gestos: junto.map((q, i) => (i === pego.i ? g : q)) }, pego } : { cena: { ...cena, gestos: [...junto, g] }, pego: { qual: 'gesto', i: junto.length, tipo: 'pedaco' } } }
+  if (g.tipo === 'mata' && pego.qual !== 'gesto') return { cena: { ...cena, gestos: [...gestos, g] }, pego: { qual: 'gesto', i: gestos.length, tipo: 'mata' } }
   const chave = chaveDoNome(g), presos = chave ? nomesPresos(mundo, cena) : {}, velha = chaveDoNome(era), nome = (velha ? presos[velha] : undefined) ?? nomeDe(pego, mundo)
   return {
-    cena: { ...cena, gestos: pego.qual === 'gesto' ? gestos.map((q, i) => (i === pego.i ? g : q)) : [...gestos, { tipo: 'tirar', id: pego.id }, g], ...(chave && { nomes: { ...semChave(presos, velha), ...(nome && { [chave]: nome }) } }) },
+    cena: { ...cena, gestos: pego.qual === 'gesto' ? gestos.map((q, i) => (i === pego.i ? g : q)) : [...gestos, { tipo: 'tirar', id: idDoSorteio(pego) }, g], ...(chave && { nomes: { ...semChave(presos, velha), ...(nome && { [chave]: nome }) } }) },
     pego: pego.qual === 'gesto' ? pego : { qual: 'gesto', i: gestos.length + 1, tipo: g.tipo },
   }
 }
@@ -252,7 +303,14 @@ export function apagar(cena: MundoDaCena, mundo: Mundo, pego: Pego): MundoDaCena
   const { gestos = [] } = cena
   if (pego.qual === 'divisa') return null
   if (pego.qual === 'estrada') return { ...cena, gestos: comEstrada(gestos, { tipo: 'estrada', a: pego.a, b: pego.b, pts: [], fora: true }) }
-  if (pego.qual !== 'gesto') return { ...cena, gestos: [...gestos, { tipo: 'tirar', id: pego.id }] }
+  if (pego.qual === 'solto') return apagarSolto(cena, mundo, pego.solto)
+  // A ilha, o lago e a floresta do sorteio ficam anotados como tirados: sem a linha, eles voltariam ao lugar de origem.
+  const levado = pego.qual === 'gesto' ? gestos[pego.i] : comoTraco(pego, mundo)
+  if ((levado?.tipo === 'pedaco' || levado?.tipo === 'mata') && !levado.copia) {
+    const fora: GestoDoMundo = { ...levado, fora: true }, resto = levado.tipo === 'pedaco' && fora.tipo === 'pedaco' ? comOQueEstaEmCima(gestos, limpaDe(mundo), levado, fora) : gestos
+    return { ...cena, gestos: [...resto.filter((g) => g !== levado), fora] }
+  }
+  if (pego.qual !== 'gesto') return { ...cena, gestos: [...gestos, { tipo: 'tirar', id: idDoSorteio(pego) }] }
   const era = gestos[pego.i], chave = era ? chaveDoNome(era) : null
   return era ? { ...cena, gestos: gestos.filter((_, i) => i !== pego.i), ...(chave && { nomes: semChave(nomesPresos(mundo, cena), chave) }) } : null
 }
@@ -260,9 +318,11 @@ export function apagar(cena: MundoDaCena, mundo: Mundo, pego: Pego): MundoDaCena
 export function copiar(cena: MundoDaCena, mundo: Mundo, pego: Pego, novoId: (tipo: string) => string): Mexido | null {
   const { gestos = [] } = cena, f = formaDe(pego, mundo, gestos)
   if (!f || pego.qual === 'divisa' || pego.qual === 'estrada') return null
-  const era = pego.qual === 'gesto' ? gestos[pego.i] : comoTraco(pego, mundo, '')
-  if (!era) return null
-  const [, , x1, y1] = caixaDaForma(f), passo = f.feitio === 'disco' ? Math.max(LADO_DA_COPIA, f.raio) : LADO_DA_COPIA
-  const lado = tracoMudado(era, f, { tipo: 'andou', dx: x1 + passo > LARG ? -passo : passo, dy: y1 + passo > ALT ? -passo : passo }), g: GestoDoMundo = lado.tipo === 'serra' || lado.tipo === 'vulcao' ? { ...lado, id: novoId(lado.tipo) } : lado, erro = falta(g, mundo)
+  if (pego.qual === 'solto') { const r = copiarSolto(cena, mundo, pego.solto, novoId); return r && ('erro' in r ? r : { cena: r.cena, pego: { qual: 'solto', solto: r.id } }) }
+  const aqui = pego.qual === 'gesto' ? gestos[pego.i] : comoTraco(pego, mundo, '')
+  if (!aqui) return null
+  const recorte = aqui.tipo === 'pedaco' || aqui.tipo === 'mata', era: GestoDoMundo = recorte ? { ...aqui, copia: true } : aqui
+  const [, , x1, y1] = caixaDaForma(f), passo = recorte ? f.raio * 2 + FOLGA_DA_COPIA : f.feitio === 'disco' ? Math.max(LADO_DA_COPIA, f.raio) : LADO_DA_COPIA
+  const lado = tracoMudado(era, f, { tipo: 'andou', dx: x1 + passo > LARG ? -passo : passo, dy: recorte ? 0 : y1 + passo > ALT ? -passo : passo }), g: GestoDoMundo = lado.tipo === 'serra' || lado.tipo === 'vulcao' ? { ...lado, id: novoId(lado.tipo) } : lado, erro = falta(g, mundo)
   return erro ? { erro } : { cena: { ...cena, gestos: [...gestos, g] }, pego: { qual: 'gesto', i: gestos.length, tipo: g.tipo } }
 }

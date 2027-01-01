@@ -1,7 +1,7 @@
 /** NOME DE CADA COISA e o canto de cada peça da folha: troca sem erguer o mundo de novo. */
 import type { IdDoBioma, PecaDaFolha } from '../../types/mapa/mundo'
 import type { AjustesDoMundo, Geografia, Mundo, PecaPosta, Rio, Serra } from './tipos'
-import { ALT, FINA, GROSSA, LARG, amostra, comprimento, distancias, embaralhar, entre, misto, sorte } from './base'
+import { ALT, FINA, GROSSA, LARG, amostra, celula, comprimento, distancias, embaralhar, entre, misto, sorte } from './base'
 import { BIOMAS, N } from './clima'
 import { criarNomeador } from './nomes'
 import { trilhoDeNome } from './rotulos'
@@ -77,7 +77,10 @@ export function nomear(mundo: Mundo, ajustes: AjustesDoMundo): void {
     donos.set(g.rios[g.rios.length - 1], r)
   })
   const distancia: readonly ['mares' | 'regioes' | 'rios' | 'serras', number][] = [['mares', 90], ['regioes', 80], ['rios', 60], ['serras', 60]]
-  if (mundo.batismo) for (const [tipo, longe] of distancia) herdar(g[tipo], mundo.batismo[tipo], longe, tipo, novo)
+  const { batismo, matas = [] } = mundo, levada = (r: ComNome): boolean => matas.some((q) => !q.copia && q.id === r.id)
+  if (batismo) for (const [tipo, longe] of distancia) herdar(g[tipo], matas.length && tipo === 'regioes' ? batismo.regioes.filter((r) => !levada(r)) : batismo[tipo], longe, tipo, novo)
+  // A floresta que ele levou de lugar leva o nome: é a que está onde ele a deixou.
+  for (const q of matas) if (!q.copia && !q.fora) { const ali = g.regioes[regiaoDe[celula(GROSSA, q.x, q.y)]], velha = batismo?.regioes.find((v) => v.id === q.id), r = ali?.bioma === N[q.bioma] ? ali : g.regioes.filter((v) => v.bioma === N[q.bioma] && Math.hypot(v.x - q.x, v.y - q.y) < q.raio * q.escala)[0]; if (velha && r) { r.id = q.id; r.nome = novo(q.id, velha.nome) } }
   // O nome preso ao traço dele vale mais que o do lugar: a serra que andou leva o nome. E o que a folha das jogadoras diz é o que está aqui.
   for (const [q, dono] of donos) { const preso = dono.dele && ajustes.nomes?.[dono.dele]; if (dono.dele && preso) { q.id = dono.dele; q.nome = preso } dono.nome = q.nome }
   mundo.geografia = g

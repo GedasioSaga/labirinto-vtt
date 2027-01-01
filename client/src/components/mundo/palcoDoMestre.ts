@@ -96,11 +96,13 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     if (lida?.de !== escolhido || lida.mundo !== mundo || lida.gestos !== gestos) { const l = lugarEscolhido(); lida = { de: escolhido, mundo, gestos, forma: escolhido.feito ? formaDe(escolhido.feito, mundo, gestos ?? []) : l ? formaDoLugar(l) : null } }
     return lida.forma
   }
+  /** O Atlas não desenha navio nem monstro: lá eles também não se pegam. */
+  const ligasNaFolha = (cena: MundoDaCena): ReturnType<typeof ligasDe> => ({ ...ligasDe(cena.ligas), ...(cena.estilo === 'atlas' && { navios: false, monstros: false }) })
   /** O clique de novo no mesmo lugar passa para o que está embaixo. */
   function pegar(x: number, y: number): void {
     const { mundo, escolhido } = tela.getState(), cena = cenaAgora()
     if (!mundo || !cena) return
-    const lista = pegarEm(mundo, cena.gestos ?? [], ligasDe(cena.ligas), x, y, 1 / v.ver().z), i = escolhido?.feito ? posicaoDoPego(lista, escolhido.feito) : -1, feito = lista[(i + 1) % Math.max(1, lista.length)]
+    const lista = pegarEm(mundo, cena.gestos ?? [], ligasNaFolha(cena), x, y, 1 / v.ver().z), i = escolhido?.feito ? posicaoDoPego(lista, escolhido.feito) : -1, feito = lista[(i + 1) % Math.max(1, lista.length)]
     palco.escolher(feito ? { feito } : null)
   }
   function mexerNoEscolhido(m: Mudanca, juntar?: string): void {
@@ -112,8 +114,8 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     // A escolha vai antes: o que era do sorteio virou traço dele, e a cena nova já não tem o de antes.
     tela.setState({ escolhido: r.pego && { feito: r.pego } })
     mudar(() => r.cena, juntar)
-    // O traço já mudou na cena. A estrada e a fronteira só mudam com o mundo refeito.
-    if (r.pego?.qual === 'estrada' || r.pego?.qual === 'divisa') forma.prometer(era, m)
+    // O traço já mudou na cena. A estrada, a fronteira, o navio e o monstro só mudam com o mundo refeito.
+    if (r.pego && ['estrada', 'divisa', 'solto'].includes(r.pego.qual)) forma.prometer(era, m)
   }
   /** O que foi desfeito, apagado ou ficou noutro mundo sai da mão. */
   function conferirAMao(): void { const { escolhido } = tela.getState(); if (escolhido?.feito && !formaEscolhida()) palco.escolher(null) }

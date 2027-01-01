@@ -49,6 +49,10 @@ export interface EscolhasDoMundo {
 }
 
 /** Um traço da mão do mestre. `pts` é x, y, x, y... em `u`. */
+export type QualSolto = 'navio' | 'monstro'
+/** O navio e o monstro do mar que o mestre pegou (formato 92 do arquivo). `escala` 1 é o tamanho de fábrica. */
+export interface SoltoDoMar { id: string; qual: QualSolto; x: number; y: number; escala: number }
+
 export type GestoDoMundo =
   | { tipo: 'terra' | 'mar' | 'aplainar'; pts: number[]; raio: number }
   | { tipo: 'clima'; pts: number[]; raio: number; bioma: IdDoBioma }
@@ -65,6 +69,13 @@ export type GestoDoMundo =
   | { tipo: 'separar'; x: number; y: number }
   /** A estrada entre dois lugares: por onde ela passa no caminho de `a` para `b`, ou `fora`. Uma por par (formato 87 do arquivo). */
   | { tipo: 'estrada'; a: string; b: string; pts: number[]; fora?: boolean }
+  /**
+   * A ilha ou o lago do sorteio, com o contorno que tinha: `k` é uma célula dele no mundo sem desenho, e `raio`, o tamanho que tinha lá. `copia`
+   * deixa o de antes no lugar; `fora` o tira do mapa (formato 92 do arquivo).
+   */
+  | { tipo: 'pedaco'; qual: 'ilha' | 'lago'; k: number; x: number; y: number; raio: number; escala: number; copia?: true; fora?: true }
+  /** A floresta do sorteio: `id` é o da região no mundo sem desenho, e o nome vai com ela (formato 92 do arquivo). */
+  | { tipo: 'mata'; id: string; x: number; y: number; raio: number; escala: number; bioma: IdDoBioma; copia?: true; fora?: true }
 
 /** O que o grupo conhece, na ordem em que o mestre abriu e fechou. */
 export type ConhecidoDoMundo =
@@ -96,6 +107,8 @@ export interface MundoDaCena {
   pele: number
   ligas?: Partial<Record<LigaDoMundo, boolean>>
   gestos?: GestoDoMundo[]
+  /** Os navios e os monstros do mar, desde que o mestre mexeu no primeiro. Ausente = os do sorteio. Vazia = nenhum. */
+  soltos?: SoltoDoMar[]
   /** Nome trocado pelo mestre, pelo id da coisa: `titulo`, `subtitulo`, `reino-3`, o id do lugar, do rio, da serra. */
   nomes?: Record<string, string>
   reinos?: Record<string, { cor?: string; tema?: TemaDoReino }>

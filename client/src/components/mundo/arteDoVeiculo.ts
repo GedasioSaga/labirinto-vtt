@@ -49,9 +49,9 @@ async function doDisco(caminho: string): Promise<string | null> {
 /** `null` = este veículo não tem desenho que sirva, e o grupo segue como bandeira. */
 export async function arteDoVeiculo({ corpo, image }: Pick<Token, 'corpo' | 'image'>): Promise<ArteDoVeiculo | null> {
   try {
-    if (corpo) { const arte = await daPeca(corpo.objeto); return arte && { arte, frente: frenteDoObjeto(corpo.objeto) } }
+    if (corpo) { const arte = await daPeca(corpo.objeto); return arte ? { arte, frente: frenteDoObjeto(corpo.objeto) } : null }
     const arte = image ? await doDisco(image) : null
-    return arte && { arte, frente: 0, disco: true }
+    return arte ? { arte, frente: 0, disco: true } : null
   } catch {
     // Imagem que sumiu do disco: a viagem continua, com a bandeira.
     return null
