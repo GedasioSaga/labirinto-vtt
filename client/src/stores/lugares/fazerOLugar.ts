@@ -1,12 +1,9 @@
 /** PÔR E MUDAR UM LUGAR PRONTO: o gesto inteiro, do pedido ao recado que a tela mostra. A conta mora em `regras/lugares/` e a gravação em `mapa/fatiaDosLugares.ts`. */
-import { ehUmaCena, semACena } from '../../regras/cenaPronta/cenas'
 import { LADOS_DA_CENA, OUTROS_ANDARES } from '../../regras/cenaPronta/lados'
 import { oQuePrende } from '../../regras/lugares/cadeado'
 import { ladosDoLugar, plantaDoLugar, SEM_ESPACO } from '../../regras/lugares/montar'
 import { NOME_DO_TIPO } from '../../regras/lugares/nomes'
-import { tirados } from '../../regras/lugares/quarteirao'
 import { cidadeDaCena } from '../../regras/populacao/quemE'
-import type { MapData } from '../../types/map'
 import { ehCena, ENTRADAS_DO_LUGAR, type EntradaDoLugar, type EscolhasDoLugar, type HoraDoLugar, type TipoDeCena, type TipoDeLugar } from '../../types/mapa/lugares'
 import { useAdventureStore } from '../adventureStore'
 import { useFerramentaDosLugares } from '../ferramentaDosLugares'
@@ -35,11 +32,11 @@ function contar(feito: LugarFeito | 'semEspaco' | 'comGente' | null, tipo: TipoD
   dizer([pronto, ...feito.avisos].join(' '))
 }
 
-/** Refaz o lugar com outras escolhas, no mesmo terreno ou no canto apontado. */
-export async function refazerOLugar(id: string, tipo: TipoDeLugar, muda: Partial<EscolhasDoLugar>, pronto: string, onde?: CantoDoMapa): Promise<void> {
+/** Refaz o lugar com outras escolhas, no mesmo terreno. */
+export async function refazerOLugar(id: string, tipo: TipoDeLugar, muda: Partial<EscolhasDoLugar>, pronto: string): Promise<void> {
   const { adiantarRefazer, refazerLugar } = useMapStore.getState()
   const zona = zonaDoParque()
-  await contarEGravar(() => adiantarRefazer(id, muda, zona, onde), () => contar(refazerLugar(id, muda, zona, true, onde), tipo, pronto))
+  await contarEGravar(() => adiantarRefazer(id, muda, zona), () => contar(refazerLugar(id, muda, zona, true), tipo, pronto))
 }
 
 /** Troca a cor ou a gente, sem refazer. `false` = a planta de hoje é outra, e só refazendo. */
@@ -110,25 +107,4 @@ useFerramentaDosLugares.subscribe((agora, antes) => {
 export function pegarACena(tipo: TipoDeCena, hora: HoraDoLugar): void {
   const escolhas = { ...useFerramentaDosLugares.getState().escolhas, tipo, hora }
   useSombraDoLugar.getState().pegar({ dono: 'cena', nome: NOME_DO_TIPO[tipo], ...sombraDoLugar(escolhas), por: (onde, cresce) => void porEsteLugar(escolhas, onde, '', cresce) })
-}
-
-/** Um lugar do mapa vai para a mão: o clique o põe no outro canto, feito de novo ali com as escolhas dele. */
-export function levarOLugar(id: string, nome: string, entrada?: EntradaDoLugar): void {
-  const { map, setPisoAtivo } = useMapStore.getState()
-  const lugar = map.lugares?.find((l) => l.id === id)
-  if (lugar === undefined) return
-  const { tipo, piso = 0 } = lugar
-  const escolhas = { ...lugar, entrada: entrada ?? lugar.entrada }
-  setPisoAtivo(piso)
-  useSombraDoLugar.getState().pegar({
-    dono: 'levar', nome, ...sombraDoLugar(escolhas), piso, semEle: (m) => semOLugar(m, id),
-    por: (onde, cresce) => void refazerOLugar(id, tipo, ehCena(tipo) ? {} : { entrada: escolhas.entrada }, `${nome} está no canto novo. Ctrl+Z traz de volta.${cresce ? CRESCEU : ''}`, onde),
-    ...(ehCena(tipo) ? {} : { girar: () => levarOLugar(id, nome, virada(escolhas.entrada)) }),
-  })
-}
-
-function semOLugar(map: MapData, id: string): MapData {
-  const lugar = map.lugares?.find((l) => l.id === id)
-  if (lugar === undefined) return map
-  return ehUmaCena(lugar) ? semACena(map, lugar) : tirados(map, [lugar])
 }

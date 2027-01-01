@@ -4,7 +4,8 @@ import { LETRAS_DO_NOME, NOME_DO_TIPO } from '../../regras/lugares/nomes'
 import { trensNele } from '../../regras/lugares/tirar'
 import { lugaresDeDentro, nomeEscrito } from '../../regras/lugares/vivos'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
-import { COM_GENTE, levarOLugar, refazerOLugar, trocarOLugar } from '../../stores/lugares/fazerOLugar'
+import { COM_GENTE, refazerOLugar, trocarOLugar } from '../../stores/lugares/fazerOLugar'
+import { pegarParaLevar } from '../../stores/lugares/inteiroNaMao'
 import { irAte } from '../../stores/lugares/naTela'
 import { useMapStore } from '../../stores/mapStore'
 import { ehCena, type EscolhasDoLugar, type LugarNoMapa } from '../../types/mapa/lugares'
@@ -96,18 +97,6 @@ export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
     if (Object.keys(pedido).every((campo) => campo === 'cor' || campo === 'gente')) trocar(pedido)
     else refazerMudando(pedido)
   }
-  /** Levar refaz o lugar no canto novo: o que o mestre mudou nele não vai junto, e a pergunta vem antes de pegar. */
-  function levar(): void {
-    const quantas = pecasMexidas(lugar.id, false, {})
-    perguntarSe(quantas, {
-      frase: `Levar põe “${nome}” de novo no outro canto e desfaz ${oQueEleMudou(quantas)}.`,
-      sim: 'Levar assim mesmo',
-      fazer: () => {
-        setPergunta(null)
-        levarOLugar(lugar.id, nome)
-      },
-    })
-  }
   function tirar(): void {
     const { map } = useMapStore.getState()
     const trens = trensNele(map, lugar).doMestre.length
@@ -136,7 +125,7 @@ export function CartaoDoLugar({ lugar }: { readonly lugar: LugarNoMapa }) {
           <button type="button" className="lb-btn" aria-label={`Mudar ${nome}`} aria-expanded={aberto} onClick={() => escolher(aberto ? null : lugar.id)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} onClick={refazerDeNovo}>Refazer</button>
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} onClick={tirar}>Tirar</button>
-          <button type="button" className="lb-btn lb-lugares__levar" aria-label={`Levar ${nome} para outro canto`} onClick={levar}>Levar para outro canto</button>
+          <button type="button" className="lb-btn lb-lugares__levar" aria-label={`Levar ${nome} para outro canto`} title="Vai inteiro, com tudo o que você mexeu nele" onClick={() => pegarParaLevar({ qual: 'lugar', id: lugar.id })}>Levar para outro canto</button>
         </div>
       )}
       {aberto && (

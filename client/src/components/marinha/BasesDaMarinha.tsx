@@ -9,6 +9,7 @@ import { escolhasDaBase, TETO_DA_SEMENTE_DA_BASE, useFerramentaDaMarinha } from 
 import { pegarABase, porABase, refazerABase, type VoltaDoPedido } from '../../stores/marinha/fazerABase'
 import type { CantoDoMapa, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
 import { useMapStore } from '../../stores/mapStore'
+import { pegarParaLevar } from '../../stores/lugares/inteiroNaMao'
 import { irAte, meioDaTela, mostrar } from '../../stores/lugares/naTela'
 import {
   ESTADOS_DA_BASE, JEITOS_DA_BASE, LUGARES_DO_CANHAO, PREDIOS_DA_BASE, TAMANHOS_DA_BASE, TIPOS_DE_BASE,
@@ -315,6 +316,7 @@ function BaseDoMapa({ base, nova, ocupada, fazer, dizer }: { readonly base: Base
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarABase(base)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (baseMexida(base.id) ? setPergunta(true) : refazer())}>Refazer</button>
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={tirar}>Tirar</button>
+          <button type="button" className="lb-btn lb-lugares__levar" aria-label={`Levar ${nome} para outro canto`} title="Vai inteira, com tudo o que você mexeu nela" disabled={ocupada} onClick={() => pegarParaLevar({ qual: 'base', id: base.id })}>Levar para outro canto</button>
         </div>
       )}
     </li>

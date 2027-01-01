@@ -8,6 +8,7 @@ import { SEM_ESPACO_PARA_A_MEGA } from '../../regras/megaestruturas/montar'
 import { escolhasDaMega, sortearSemente, TETO_DA_SEMENTE_DA_MEGA, useFerramentaDasMegas } from '../../stores/ferramentaDasMegas'
 import type { CantoDoMapa, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
 import { useMapStore } from '../../stores/mapStore'
+import { pegarParaLevar } from '../../stores/lugares/inteiroNaMao'
 import { irAte, meioDaTela, mostrar } from '../../stores/lugares/naTela'
 import { pegarAMega, porACidade, porAMega, refazerAMega, type VoltaDaCidade, type VoltaDoPedidoDaMega } from '../../stores/megaestruturas/fazerAMega'
 import {
@@ -284,6 +285,7 @@ function MegaDoMapa({ mega, nova, ocupada, fazer, dizer }: { readonly mega: Mega
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarAMega(mega)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (megaMexida(mega.id) ? setPergunta(true) : refazer())}>Refazer</button>
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={() => dizer(tirarMega(mega.id) ? `${nome} saiu do mapa.${oTamanho(mega)} Ctrl+Z traz de volta.` : PRESA)}>Tirar</button>
+          <button type="button" className="lb-btn lb-lugares__levar" aria-label={`Levar ${nome} para outro canto`} title="Vai inteira, com tudo o que você mexeu nela" disabled={ocupada} onClick={() => pegarParaLevar({ qual: 'mega', id: mega.id })}>Levar para outro canto</button>
         </div>
       )}
       <details className="lb-megas__mexe">

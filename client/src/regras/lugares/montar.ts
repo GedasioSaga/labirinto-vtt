@@ -396,7 +396,7 @@ const nelaAinda = (cena: LugarNoMapa, { x, y, largura, altura, piso = 0 }: Lugar
 }
 
 /** O lugar que nasceu numa cena pronta e foi levado para fora dela não é mais dela: tirar ou refazer a cena não o leva. */
-function soltoDaCena(lista: readonly LugarNoMapa[], lugar: LugarNoMapa): LugarNoMapa[] {
+export function soltoDaCena(lista: readonly LugarNoMapa[], lugar: LugarNoMapa): LugarNoMapa[] {
   return lista.map((cena) => {
     if (cena.dentro?.includes(lugar.id) !== true || nelaAinda(cena, lugar)) return cena
     const { dentro, ...resto } = cena
