@@ -82,7 +82,7 @@ function juntos(map: MapData, copia: MapData, pecas: readonly PecaDoInteiro[]): 
   const doLugar = new Set(pecas.map((p) => p.id))
   return {
     ...map, width: copia.width, height: copia.height,
-    floor: [...chaoComOLugar(map.floor, copia.floor.filter((p) => doLugar.has(p.id)), map.grid, map.floor), ...copia.floor.filter((p) => !doLugar.has(p.id))],
+    floor: [...chaoComOLugar(map.floor, copia.floor.filter((p) => doLugar.has(p.id)), map.grid, map.floor, true), ...copia.floor.filter((p) => !doLugar.has(p.id))],
     walls: [...map.walls, ...copia.walls], regions: [...map.regions, ...copia.regions], props: [...map.props, ...copia.props], stairs: [...map.stairs, ...copia.stairs], lights: [...map.lights, ...copia.lights],
     tokens: [...map.tokens, ...copia.tokens], drawings: [...map.drawings, ...copia.drawings], concealZones: [...map.concealZones, ...copia.concealZones],
     ...comMais('carimbos', map.carimbos, copia.carimbos), ...comMais('aguas', map.aguas, copia.aguas), ...comMais('abismos', map.abismos, copia.abismos), ...comMais('trilhos', map.trilhos, copia.trilhos), ...comMais('trens', map.trens, copia.trens),

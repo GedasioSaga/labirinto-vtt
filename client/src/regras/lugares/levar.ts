@@ -142,7 +142,7 @@ function naOrdem(antes: MapData, map: MapData, doLugar: ReadonlySet<string>, doM
   return {
     ...map,
     // O chão que o mestre pintou dentro do lugar continua por cima do dele.
-    floor: [...chaoComOLugar(resto, dele, map.grid, antes.floor), ...dela],
+    floor: [...chaoComOLugar(resto, dele, map.grid, antes.floor, true), ...dela],
     regions: porCima(map.regions, todos), props: porCima(map.props, todos), drawings: porCima(map.drawings, todos),
     ...(map.carimbos === undefined ? {} : { carimbos: porCima(map.carimbos, todos) }), ...(map.aguas === undefined ? {} : { aguas: porCima(map.aguas, todos) }),
   }

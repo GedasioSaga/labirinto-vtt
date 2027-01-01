@@ -89,6 +89,7 @@ describe('levar o lugar inteiro', () => {
     const deNovo = levado(posto, ref, PASSO, false)
     if (deNovo === null) throw new Error('não levou')
     expect(mexidas(deNovo, ref), 'levar não é mexer').toBe(mexidas(posto, ref))
+    expect(deNovo.floor.map((p) => p.id), 'a grama por cima da areia continua por cima').toEqual(posto.floor.map((p) => p.id))
 
     // A mão do mestre: um objeto puxado, um apagado, um trancado, um móvel dele numa sala e uma ficha em cima de tudo.
     const objetos = recem.pecas.filter((p) => p.tipo === 'objeto' && !(recem.qual === 'lugar' && recem.registro.placa === p.id)).map((p) => p.id)
@@ -141,6 +142,8 @@ describe('levar o lugar inteiro', () => {
     const eram = new Set(antes.pecas.map((p) => p.id))
     expect(nova.pecas.filter((p) => p.tipo !== 'relevo' && eram.has(p.id)), 'números repetidos').toEqual([])
     for (const lista of ['walls', 'regions', 'props', 'stairs'] as const) expect(feito.map[lista].slice(0, mexido[lista].length), lista).toEqual(mexido[lista]) // as const: nomes de campo
+    const chaoDe = ({ floor }: MapData, pecas: readonly { id: string }[]): unknown[] => floor.filter((p) => pecas.some(({ id }) => id === p.id)).map((p) => p.material)
+    expect(chaoDe(feito.map, nova.pecas), 'o chão da cópia empilhado igual').toEqual(chaoDe(mexido, antes.pecas))
     const [era, ficou] = [pecasNoEditor(antes), pecasNoEditor(nova)]
     const fora = era.filter(({ kind, id }, i) => kind !== 'agua' && !andouCom(caixaNoMapa(mexido, kind, id), caixaNoMapa(feito.map, kind, ficou[i].id), passo))
     expect(fora, 'peças fora do lugar na cópia').toEqual([])

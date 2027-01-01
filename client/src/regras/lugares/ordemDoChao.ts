@@ -51,13 +51,14 @@ function pilhas(lista: readonly FloorPiece[]): Map<string, FloorPiece[]> {
 /**
  * O chão do mapa com o do lugar que chega. Cada par de pilhas que se cobre pede uma ordem, e a que contradiz as de antes dela fica de fora. Valem
  * primeiro as do lugar que chega, depois as do que já está no mapa, e por último a dos dois juntos: ele por cima. `deAntes` é o chão com o lugar que
- * este refaz: o que passava por cima dele (uma rua) continua por cima.
+ * este refaz: o que passava por cima dele (uma rua) continua por cima. `jaPosto` = o lugar já estava no mapa e só anda, ou é a cópia dele: vale a
+ * ordem em que o mestre o via. A base da Marinha põe a grama por cima da areia, e a tabela daqui a punha por baixo.
  */
-export function chaoComOLugar(doMapa: readonly FloorPiece[], daPlanta: readonly FloorPiece[], grid: number, deAntes: readonly FloorPiece[] = []): FloorPiece[] {
-  const doLugar = [...daPlanta].sort((a, b) => postoDe(a) - postoDe(b))
+export function chaoComOLugar(doMapa: readonly FloorPiece[], daPlanta: readonly FloorPiece[], grid: number, deAntes: readonly FloorPiece[] = [], jaPosto = false): FloorPiece[] {
+  const doLugar = jaPosto ? [...daPlanta] : [...daPlanta].sort((a, b) => postoDe(a) - postoDe(b))
   const juntos = [...doMapa, ...doLugar]
   const eram = new Map([...pilhas(deAntes).keys()].map((pilha, i) => [pilha, i]))
-  const novas = pilhas(doLugar)
+  const novas = jaPosto ? new Map([...pilhas(doLugar)].sort(([a], [b]) => (eram.get(a) ?? 0) - (eram.get(b) ?? 0))) : pilhas(doLugar)
   // Sem o lugar que sai, a pilha desce para a altura da peça que sobrou: vale a altura em que o mestre a via.
   const antes = new Map([...pilhas(doMapa)].sort(([a], [b]) => (eram.get(a) ?? 0) - (eram.get(b) ?? 0)))
   // O buraco corta só o que veio antes dele: com um no meio, mudar a ordem mudaria o corte.
