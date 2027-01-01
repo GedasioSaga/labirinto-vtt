@@ -103,7 +103,8 @@ it('200 mudanças: a célula é sempre a conta das partes, o bloco que não mudo
   for (const { map: antes, texto } of passos.reverse()) expect(JSON.stringify(caverna(antes) ?? null)).toBe(texto)
   const lido = deserializeMap(serializeMap(map))
   expect(caverna(lido)).toEqual(caverna(map))
-})
+  // Duzentas mudanças, cada uma lida e gravada de novo.
+}, 40_000)
 
 it('na pronta e na de antes das partes, escolher não muda nada, e o salão movido leva o que tem dentro e deixa rocha no lugar', () => {
   const [escolhas, tamanho] = [{ ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, 80]

@@ -7,7 +7,7 @@ import type { MapData } from '../../../types/map'
 import type { AparenciaDaCaverna, CavernaDoMapa, LigacaoDaCaverna, ParteDaCaverna } from '../../../types/mapa/caverna'
 import { naoEscreve, type GestoFeito } from '../gestos'
 import { CELULAS, SEM, caixaDasMudancas, ehAberta, malhaInteira } from '../malha'
-import { cavernaDoPiso, cenaDaCaverna, comAsPartes, comOGesto, comTudoNoLugar, gestoNoMapa, larguraDaRocha } from '../noMapa'
+import { CAMPOS_DA_APARENCIA, cavernaDoPiso, cenaDaCaverna, comAsPartes, comOGesto, comTudoNoLugar, gestoNoMapa, larguraDaRocha } from '../noMapa'
 import { trocarPartes } from '../partes/compor'
 
 export interface OQueFica {
@@ -47,10 +47,14 @@ function comEstasPartes(map: MapData, piso: number, partes: readonly ParteDaCave
   return comAsPartes(comOGesto(map, piso, feito, nova), piso, doAndar)
 }
 
-/** As escolhas de aparência que ele mudou depois de a caverna nascer. */
-function aparenciaDele(antes: AparenciaDaCaverna, original: AparenciaDaCaverna): Partial<AparenciaDaCaverna> {
-  const mudou = Object.entries(antes).filter(([campo, valor]) => Object.entries(original).every(([outro, deFabrica]) => outro !== campo || deFabrica !== valor))
-  return Object.fromEntries(mudou)
+/** A da nova, com as escolhas de aparência que ele mudou depois de a outra nascer. */
+function comAAparenciaDele(nova: AparenciaDaCaverna, antes: AparenciaDaCaverna, original: AparenciaDaCaverna): AparenciaDaCaverna {
+  const feita = { ...nova }
+  const levar = <K extends keyof AparenciaDaCaverna>(campo: K): void => {
+    if (antes[campo] !== original[campo]) feita[campo] = antes[campo]
+  }
+  CAMPOS_DA_APARENCIA.forEach((campo) => levar(campo))
+  return feita
 }
 
 export function comOQueEraMeu(map: MapData, piso: number, fica: OQueFica): { readonly map: MapData; readonly avisos: readonly string[] } {
@@ -67,7 +71,7 @@ export function comOQueEraMeu(map: MapData, piso: number, fica: OQueFica): { rea
   const inteira: CavernaDoMapa = {
     ...nova,
     ...(antes.enfeites === undefined ? {} : { enfeites: antes.enfeites }),
-    ...(original === null ? {} : { aparencia: { ...nova.aparencia, ...aparenciaDele(antes.aparencia, original.aparencia) } }),
+    ...(original === null ? {} : { aparencia: comAAparenciaDele(nova.aparencia, antes.aparencia, original.aparencia) }),
     ...(dele.length === 0 ? {} : { ligacoes: [...(nova.ligacoes ?? []), ...dele] }),
   }
   return comTudoNoLugar({ ...com, cavernas: (com.cavernas ?? []).map((c) => (c === nova ? inteira : c)) }, piso)

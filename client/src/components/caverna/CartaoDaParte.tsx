@@ -22,8 +22,8 @@ const NOMES: Readonly<Record<ParteDaCaverna['que'], { readonly nome: string; rea
 const CONTORNO: readonly { readonly id: MexerNaParte; readonly nome: string }[] = [{ id: 'nada', nome: 'Deixar' }, { id: 'somar', nome: 'Aumentar' }, { id: 'tirar', nome: 'Tirar um pedaço' }]
 const DICA_DO_CONTORNO: Readonly<Record<MexerNaParte, string>> = {
   nada: 'Escolha Aumentar ou Tirar um pedaço e passe no mapa.',
-  somar: 'O que você cobrir entra nela. Alt tira.',
-  tirar: 'O que você cobrir sai dela. Alt aumenta.',
+  somar: 'O que você cobrir entra nele. Alt tira.',
+  tirar: 'O que você cobrir sai dele. Alt aumenta.',
 }
 const ALTURAS = [{ id: MAIS_ALTO, nome: 'Mais alto' }, { id: ALTO, nome: 'Alto' }, { id: FUNDO_DA_CAVERNA, nome: 'Fundo' }, { id: ABISMO, nome: 'Abismo' }]
 const UM_DECIMO = 1.1
