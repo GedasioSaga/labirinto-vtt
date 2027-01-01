@@ -94,6 +94,7 @@ import { lembrancaAteABorda, mapaAteABorda } from './nevoa/mapaAteABorda'
 import { clarosDeFora } from './nevoa/clarosDeFora'
 import { comQuemVaiAlemDaBorda } from './nevoa/quemVaiJunto'
 import { areasParaJogador } from './nevoa/areasParaJogador'
+import { comPincelDaGrade, soAsPontasDasFileiras } from './nevoa/areaPintada'
 import { bordasParaJogador } from './nevoa/bordasParaJogador'
 import { tetosQueElaLembra, tetosQueElaNaoViu } from './nevoa/tetosDosMonumentos'
 import { faseDasSalasSecretas } from './nevoa/faseDasSalasSecretas'
@@ -496,8 +497,8 @@ function recorteDoGrupo(
   // O que passa pela sala secreta fechada, ou acaba nela, já saiu de `mapaDela` como vai (`formaNoLugar.ts`). Para a área que
   // só encosta na sala, `denunciaSegredo` olha a parede dela.
   const texturasDoJogador = terrenoVisivel
-    ? texturasParaJogador(
-        mapaDela.texturas,
+    ? soAsPontasDasFileiras(texturasParaJogador(
+        comPincelDaGrade(mapaDela.texturas, map.grid, conhecidoSemASalaSecreta),
         conhecidoSemASalaSecreta,
         escondidoSemASalaSecreta,
         (alvo) => (alvo.tipo === 'regiao' ? regioesDoRecorte.has(alvo.id) : desenhosDoRecorte.has(alvo.id)),
@@ -509,15 +510,16 @@ function recorteDoGrupo(
         // borda da textura. Descoberta (aberta para ele), a sala sai de `secretRoomIds` e a área volta.
         // O lado só conta se for feito de parede (`todas`): a faixa que só passa rente à sala vai (F-N09).
         (pontos) => !naSecreta.aparado(pontos) && (touchesSecretRoom(pontos) || areaPassaPorParede(pontos, paredesEscondidasDele, map.grid, map.walls)),
-      )
+      ))
     : undefined
   const importadasDoJogador = importadasParaJogador(map.texturasImportadas, texturasDoJogador)
+  // A pintada por área sai com o pincel contado do mapa (`comPincelDaGrade`): o pedaço que ela vê não conta o tamanho da área.
   // NEBLINA pintada: o mesmo corte do pincel de Texturas (a chave do mapa inteiro não tem forma e vai como está).
   // A pincelada que atravessa a sala secreta fechada passa por ela como pelo chão aberto (`conhecidoSemASalaSecreta`, F-N08).
   const comNeblinaDoJogador = comAmbientePintado(
-    comNeblinaPintada(comPerigos, neblinaParaJogador(mapaDela.neblinaPintada, conhecidoSemASalaSecreta, escondidoSemASalaSecreta) ?? []),
+    comNeblinaPintada(comPerigos, soAsPontasDasFileiras(neblinaParaJogador(comPincelDaGrade(mapaDela.neblinaPintada, map.grid, conhecidoSemASalaSecreta), conhecidoSemASalaSecreta, escondidoSemASalaSecreta)) ?? []),
     // AMBIENTE pintado (chuva, brasas, neve, folhas, fumaça): o mesmo corte da neblina pintada.
-    ambienteParaJogador(mapaDela.ambientePintado, conhecidoSemASalaSecreta, escondidoSemASalaSecreta) ?? [],
+    soAsPontasDasFileiras(ambienteParaJogador(comPincelDaGrade(mapaDela.ambientePintado, map.grid, conhecidoSemASalaSecreta), conhecidoSemASalaSecreta, escondidoSemASalaSecreta)) ?? [],
   )
   // BORDAS VIVAS (22/12/2026, itens 8 e 9): só o encontro dos chãos que ele recebeu e a margem da água, que a tela dele pinta.
   const comBordas: MapData = { ...comNeblinaDoJogador, bordas: terrenoVisivel ? bordasParaJogador(map.bordas, texturasDoJogador) : undefined }

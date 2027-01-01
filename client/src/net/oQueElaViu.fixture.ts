@@ -238,6 +238,7 @@ export const TIPOS = {
   }),
   'chão de borda irregular': piso((m) => ({ shape: retangulo(m), modifiers: { rounding: 20, noise: { amplitude: 4, scale: 40, seed: 3 } } })),
   'chão de blocos': piso((m) => ({ shape: emBlocos(m) })),
+  'chão de blocos girado': piso((m) => ({ shape: emBlocos(m), rotation: 10 })),
   'desenho redondo': peca((m) => ({ drawings: [{ id: m.id, kind: 'circle', cx: redondo(m).cx, cy: redondo(m).cy, radius: redondo(m).meia, ...DESENHO }] })),
   'desenho em retângulo': peca((m) => ({ drawings: [{ id: m.id, kind: 'rect', x: vaoDe(m)[0] * G, y: (m.em[1] - 1) * G, w: (vaoDe(m)[1] - vaoDe(m)[0]) * G, h: 2 * G, ...DESENHO }] })),
   'desenho à mão': peca((m) => ({ drawings: [{ id: m.id, kind: 'freehand', points: risco(m), color: '#112233', width: 2 }] })),
@@ -273,12 +274,10 @@ export type Tipo = keyof typeof TIPOS
 /** As que vão de uma coluna a outra. */
 export const COMPRIDAS: ReadonlySet<Tipo> = new Set<Tipo>([
   'chão', 'plataforma', 'ponte', 'tinta', 'tinta em área', 'neblina em área', 'ambiente em área', 'balde', 'lago', 'lago recolorido', 'rio', 'lava', 'sala', 'parede', 'desenho', 'curva', 'linha', 'relevo', 'telhado', 'neblina', 'ambiente', 'penhasco', 'gás', 'trilho', 'abismo', 'terreno da cidade', 'campo da cidade',
-  'chão girado', 'chão redondo', 'chão polígono', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'parede curva', 'barranco', 'barranco pintado', 'abismo pintado', 'muralha', 'muralha em degrau', 'rua da cidade', 'parque da cidade', 'ponte com torres', 'rua acesa',
+  'chão girado', 'chão redondo', 'chão polígono', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'chão de blocos girado', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'parede curva', 'barranco', 'barranco pintado', 'abismo pintado', 'muralha', 'muralha em degrau', 'rua da cidade', 'parque da cidade', 'ponte com torres', 'rua acesa',
 ])
 /** Mais curta, a peça é outra também na ponta de cá: a inclinação, a curva e o passo das torres saem do tamanho dela. */
-export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão redondo', 'chão polígono', 'chão torto', 'desenho redondo', 'parede curva', 'muralha', 'muralha em degrau'])
-/** As pintadas por área: o pincel que as enche é outro em cada tamanho. */
-export const EM_AREA: ReadonlySet<Tipo> = new Set<Tipo>(['tinta em área', 'neblina em área', 'ambiente em área'])
+export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão de blocos girado', 'chão redondo', 'chão polígono', 'chão torto', 'desenho redondo', 'parede curva', 'muralha', 'muralha em degrau'])
 /** As que o mestre desenha ponto a ponto. */
 export const DE_PONTOS: ReadonlySet<Tipo> = new Set<Tipo>(['balde', 'desenho', 'abismo', 'chão torto'])
 /** A cidade é sempre do térreo. */

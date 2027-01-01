@@ -9,7 +9,7 @@
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import { TRECHO } from '../regras/cidade/modelos'
 import type { MapData } from '../types/map'
-import { COMPRIDAS, DE_PONTOS, EM_AREA, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, monumentoGrande, muroComPassagem, noPiso, por, recebe, semNada, ultimaColuna, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { COMPRIDAS, DE_PONTOS, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, monumentoGrande, muroComPassagem, noPiso, por, recebe, semNada, ultimaColuna, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 const PERTO: Lugar = [9, 12]
 const AQUI: Lugar = [12, 12]
@@ -163,7 +163,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     ...(SO_NO_TERREO.has(tipo) ? {} : { 'em outro piso': [[{ map: noPiso(uma, 1), ana: PERTO }], [{ map: nada, ana: PERTO }]] satisfies Par }),
     'longe da abertura por onde ela olha': [embaixo(por(tipo, nada, 'p', LA)), embaixo(nada)],
     ...(tipo === 'gás' ? { 'dos dois lados da sala secreta fechada, com e sem ele lá dentro': [emVolta(true), emVolta(false)] satisfies Par } : {}),
-    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) && !EM_AREA.has(tipo) ? { 'vista em parte': [ateLonge(34), ateLonge(43)] satisfies Par } : {}),
+    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { 'vista em parte': [ateLonge(34), ateLonge(43)] satisfies Par } : {}),
     ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo)
       ? { 'comprida, encurtada na outra ponta': [naOutraPonta(42, 39), naOutraPonta(42, 42)], 'comprida, aumentada na outra ponta': [naOutraPonta(36, 42), naOutraPonta(36, 36)] } satisfies Record<string, Par>
       : {}),
