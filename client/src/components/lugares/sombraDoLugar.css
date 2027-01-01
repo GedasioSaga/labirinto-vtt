@@ -19,6 +19,8 @@
   background: color-mix(in srgb, var(--lb-sombra-cor) 24%, transparent);
   /* O traço escuro segura o contorno em cima de neve e de noite. */
   outline: 1px solid rgba(0, 0, 0, 0.7);
+  /* Andar só muda a camada de lugar, sem pintar de novo. */
+  will-change: transform;
 }
 .lb-sombra__terreno[data-estado='porCima'] { --lb-sombra-cor: #ffd866; }
 /* O vermelho também vem riscado: quem não separa as cores vê que não cabe. */

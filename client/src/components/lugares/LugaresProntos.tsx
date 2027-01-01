@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import { LETRAS_DO_NOME, NOME_DO_TIPO } from '../../regras/lugares/nomes'
 import { lugaresVivos } from '../../regras/lugares/vivos'
 import { TETO_DA_SEMENTE_DO_LUGAR, useFerramentaDosLugares } from '../../stores/ferramentaDosLugares'
@@ -21,13 +21,14 @@ import './lugares.css'
  * tudo. Embaixo, os que já estão no mapa, cada um com o cartão dele (`CartaoDoLugar.tsx`).
  */
 export function LugaresProntos() {
-  const { escolhas, nome, pedido, recado, mudar, nomear, sortearOutra } = useFerramentaDosLugares()
+  const { escolhas, nome, pedido, atendido, recado, mudar, nomear, sortearOutra, atender } = useFerramentaDosLugares()
   const lugares = useMapStore((s) => lugaresVivos(s.map))
   const [idDaSemente, idDoNome] = [useId(), useId()]
   const tema = temaDoTipo(escolhas.tipo)
   const cena = ehCena(escolhas.tipo)
+  useEffect(atender, [pedido, atender])
   return (
-    <CollapsibleSection id="lugares-prontos" title="Lugares prontos" defaultOpen={false} headingLevel={3} lazy openRequest={pedido} contagem={lugares?.length}>
+    <CollapsibleSection id="lugares-prontos" title="Lugares prontos" defaultOpen={false} headingLevel={3} lazy openRequest={atendido} contagem={lugares?.length}>
       <Escolha rotulo="Tema" opcoes={TEMAS} valor={tema} aoEscolher={(novo) => mudar({ tipo: TIPOS_DO_TEMA[novo][0] })} />
       <div className="lb-field">
         <GrupoDeEscolha

@@ -16,6 +16,7 @@ import {
 import { TOOL_SHORTCUTS } from '../lib/keymap'
 import { isContinente } from '../lib/marcadorDeContinente'
 import { useMapStore } from '../stores/mapStore'
+import { useSombraDoLugar } from '../stores/sombraDoLugarStore'
 import { placeHint, type HintPlacement } from './hintPlacement'
 import {
   TOOL_VARIANTS,
@@ -372,7 +373,9 @@ export function Toolbar({ activeTool, onSelectTool, lastDrawingTool, variantBind
       : activeTool === 'penhasco' && !continente
         ? PENHASCO_HINT_FORA_DO_CONTINENTE
         : TOOL_HINTS[activeTool]
-  const hint = hintDismissed ? undefined : toolHint
+  // Com um lugar pronto na mão, quem diz o que fazer é a barra dele: o clique não põe o objeto da ferramenta.
+  const comLugarNaMao = useSombraDoLugar((s) => s.naMao !== null)
+  const hint = hintDismissed || comLugarNaMao ? undefined : toolHint
   /** O que a barra diz sobre a escolha, recalculado do valor corrente do eixo. */
   const echo = variantChoice ? variantEcho(variantChoice.storeKey, readVariantValue(variantBindings, variantChoice.storeKey)) : null
   const dockRef = useRef<HTMLDivElement>(null)
