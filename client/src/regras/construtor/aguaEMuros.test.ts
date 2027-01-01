@@ -15,7 +15,10 @@ import { construtorNoMapa } from './cidadeNaMao.testkit'
 import type { Cidade } from './cidade'
 import { abrirDoMapa } from './combinar'
 import { pedacoDaCosta, pontoDeDentro } from './costa'
+import { emDados } from './dados'
 import { linhaDaRua } from './lugares'
+import { olharDe } from './olhar'
+import { plantasDoLugar } from './pegarDoLugar'
 import { ateOFim } from './prontas'
 import type { Obra } from './tipos'
 
@@ -76,6 +79,18 @@ describe('as obras do mar que já estavam no mapa', () => {
     expect(mesa.map()).toBe(trancada)
     mesa.faz({ tipo: 'mudarObra', id: obra.id, partes: { trancada: false } })
     expect(mudaram(trancada, mesa.faz(levar))).toHaveLength(1)
+  })
+
+  it('clicar na tábua pega o píer, mesmo com o barco encostado nele', () => {
+    const dados = emDados(ateOFim(abrirDoMapa(costeira)).cidade)
+    const olhar = olharDe(dados, plantasDoLugar(costeira.cidade, costeira))
+    const piers = dados.tabelas.obras.filter((o) => o.feitio === 'pier')
+    const pegos = piers.map((o) => {
+      const [[ax, ay], [bx, by]] = [o.p[0], o.p[o.p.length - 1]]
+      return [0.35, 0.5, 0.65, 0.8].map((u) => olhar.alvoEm(ax + (bx - ax) * u, ay + (by - ay) * u, 0.5)).filter((alvo) => alvo?.tabela === 'obras').length
+    })
+    expect(pegos).toEqual(piers.map(() => 4))
+    expect(piers.length).toBeGreaterThan(1)
   })
 
   it('puxar a praia muda a água e a areia só ali, e a beira do outro lado do mapa fica igual', () => {

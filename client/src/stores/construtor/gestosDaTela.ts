@@ -108,7 +108,7 @@ function fazerAgua(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
     return contorno === null ? undefined : fazerNoConstrutor({ tipo: 'desenharAgua', qual: 'mar', linha: contorno, jeito: { mao: aMao } })
   }
   if (peca === 'muro') return fazerNoConstrutor({ tipo: 'porMuro', linha, jeito: { largura: largo.muro, cadaTorre, fechada: !DE_LINHA.has(forma), paraNaAgua } })
-  return fazerNoConstrutor({ tipo: 'porObra', feitio: peca, linha, largura: largo[peca] })
+  return fazerNoConstrutor({ tipo: 'porObra', feitio: peca, linha, largura: largo[peca], ...(peca === 'pier' && forma === 'curva' ? { reta: false } : {}) })
 }
 
 function fazerRua(forma: FormaDoTraco, pontos: readonly Ponto[]): void {

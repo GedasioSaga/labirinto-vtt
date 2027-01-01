@@ -88,7 +88,7 @@ export type GestoDoConstrutor =
   // A água, a obra e a muralha
   | { readonly tipo: 'desenharAgua'; readonly qual: QualAgua; readonly linha: readonly Ponto[]; readonly jeito?: JeitoDaAgua }
   | { readonly tipo: 'mudarAgua'; readonly id: number; readonly partes: Partial<AguaDaCidade> }
-  | { readonly tipo: 'porObra'; readonly feitio: FeitioDaObra; readonly linha: readonly Ponto[]; readonly largura?: number }
+  | { readonly tipo: 'porObra'; readonly feitio: FeitioDaObra; readonly linha: readonly Ponto[]; readonly largura?: number; readonly reta?: boolean }
   | { readonly tipo: 'mudarObra'; readonly id: number; readonly partes: Partial<Obra> }
   | { readonly tipo: 'porMuro'; readonly linha: readonly Ponto[]; readonly jeito?: JeitoDoMuro }
   | { readonly tipo: 'mudarMuro'; readonly id: number; readonly partes: Partial<Muro> }
@@ -240,7 +240,7 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
     case 'mudarPlanta': return ficou(mudarPlanta(c, g.id, g.partes), um('plantas'))
     case 'desenharAgua': return ficou(porAgua(c, g.qual, g.linha, g.jeito), um('aguas'))
     case 'mudarAgua': return ficou(mudarAgua(c, g.id, g.partes), um('aguas'))
-    case 'porObra': return ficou(porObra(c, g.feitio, g.linha, { largura: g.largura }), um('obras'))
+    case 'porObra': return ficou(porObra(c, g.feitio, g.linha, { largura: g.largura, reta: g.reta }), um('obras'))
     case 'mudarObra': return ficou(mudarObra(c, g.id, g.partes, 'Mudar a obra'), um('obras'))
     case 'porMuro': return ficou(porMuro(c, g.linha, g.jeito), um('muros'))
     case 'mudarMuro': return ficou(mudarMuro(c, g.id, g.partes, 'Mudar a muralha'), um('muros'))

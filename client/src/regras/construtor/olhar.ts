@@ -110,7 +110,8 @@ export class Olhar {
     if (planta?.grupo === 'solta') return { tabela: 'plantas', id: planta.id }
     const casa = this.casas.perto(caixa).find((c) => dentroDoContorno(cantosDaCasa(c), x, y))
     if (casa !== undefined) return { tabela: 'casas', id: casa.id }
-    if (planta !== undefined) return { tabela: 'plantas', id: planta.id }
+    // O alcance do barco é o casco inteiro em volta dele: quem clica na tábua do píer quer o píer, e não o barco encostado.
+    if (planta !== undefined && (!this.emCimaDeObra(x, y) || this.emCimaDeObra(planta.x, planta.y))) return { tabela: 'plantas', id: planta.id }
     for (const tabela of SO_LINHAS) {
       let melhor: { readonly d: number; readonly id: number } | null = null
       for (const s of this[tabela].perto(caixa)) {
@@ -127,6 +128,10 @@ export class Olhar {
     if (agua !== null && agua.faz !== 'terra') return { tabela: 'aguas', id: agua.id }
     const dono = this.donoDoChao(x, y)
     return dono === null ? null : { tabela: 'zonas', id: dono.id }
+  }
+
+  private emCimaDeObra(x: number, y: number): boolean {
+    return this.obras.perto([x, y, x, y]).some((s) => distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) < s.r)
   }
 
   /** A terra cuja beira passa aqui: a praia se pega pela margem, e o miolo dela continua sendo do bairro. */

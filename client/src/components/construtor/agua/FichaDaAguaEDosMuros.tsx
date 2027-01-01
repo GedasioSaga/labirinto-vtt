@@ -81,6 +81,8 @@ export function FichaDaAgua({ agua, olhar, cabeca, nome, naVistaDela }: PecasDaF
 const DA_OBRA: Readonly<Record<Obra['feitio'], { readonly rotulo: string; readonly qual: string }>> = {
   quebramar: { rotulo: 'Nome do quebra-mar', qual: 'este quebra-mar' }, pier: { rotulo: 'Nome do píer', qual: 'este píer' }, cais: { rotulo: 'Nome do cais', qual: 'este cais' },
 }
+/** O píer de fábrica é de tábua, com o nome de terra que o mapa sempre guardou. */
+const CHAOS_DO_PIER: typeof CHAOS = CHAOS.map(([chao, nome]) => [chao, chao === OBRAS.pier.chao ? 'Tábua' : nome])
 export function FichaDaObra({ obra: { id, feitio, largura, chao, reta, nome: dele = '', trancada = false }, cabeca, nome, naVistaDela }: PecasDaFicha & { readonly obra: Obra }) {
   const mudar = (partes: Partial<Obra>, juntar?: string): void => fazerNoConstrutor({ tipo: 'mudarObra', id, partes }, { juntar })
   return (
@@ -89,7 +91,7 @@ export function FichaDaObra({ obra: { id, feitio, largura, chao, reta, nome: del
       {nome(DA_OBRA[feitio].rotulo)}
       <Secao titulo="A forma">
         <Medida rotulo="Largura" limites={LARGURA_DA_OBRA} passo={0.2} valor={largura} dizer={emCasas} aoMudar={(v, juntar) => mudar({ largura: v }, juntar)} />
-        <Lista rotulo="Feito de" opcoes={CHAOS} valor={chao} aoEscolher={(c) => mudar({ chao: c })} parado={trancada} />
+        <Lista rotulo="Feito de" opcoes={feitio === 'pier' ? CHAOS_DO_PIER : CHAOS} valor={chao} aoEscolher={(c) => mudar({ chao: c })} parado={trancada} />
         <Toggle label="Reta entre os pontos" checked={reta} onChange={(v) => mudar({ reta: v })} />
       </Secao>
       {naVistaDela(DA_OBRA[feitio].qual)}

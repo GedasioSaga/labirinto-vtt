@@ -358,7 +358,7 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     if (g.tipo === 'porChao') return mancha(g.onde, corDoChao(g.material), false)
     if (g.tipo === 'tirarChao') return mancha(g.onde, RUIM, true)
     if (g.tipo === 'desenharAgua') return aAgua({ p: g.linha, faz: g.qual === 'terra' ? 'terra' : 'agua', beira: g.jeito?.beira ?? 'praia', ...(g.jeito?.raio === undefined ? {} : { raio: g.jeito.raio }) })
-    if (g.tipo === 'porObra') return aObra({ p: g.linha, reta: false, largura: g.largura ?? OBRAS[g.feitio].largura, chao: OBRAS[g.feitio].chao })
+    if (g.tipo === 'porObra') return aObra({ p: g.linha, reta: g.reta ?? g.feitio !== 'quebramar', largura: g.largura ?? OBRAS[g.feitio].largura, chao: OBRAS[g.feitio].chao })
     if (g.tipo === 'porMuro') return oMuro({ p: g.linha, fechada: g.jeito?.fechada ?? false, largura: g.jeito?.largura ?? MURALHA_PADRAO.largura })
     if (g.tipo === 'mudarAgua') {
       const agua = olhar?.pega('aguas', g.id) ?? null

@@ -65,12 +65,12 @@ export function mudarAgua(c: Cidade, id: number, partes: Partial<AguaDaCidade>, 
 
 // ---------------------------------------------------------------- cais, píer e quebra-mar
 
-export function porObra(c: Cidade, feitio: FeitioDaObra, p: readonly Ponto[], { largura }: { readonly largura?: number } = {}): Feito<number> {
+export function porObra(c: Cidade, feitio: FeitioDaObra, p: readonly Ponto[], { largura, reta = feitio !== 'quebramar' }: { readonly largura?: number; readonly reta?: boolean } = {}): Feito<number> {
   const obra = OBRAS[feitio]
   return fazer(c, `Fazer ${obra.nome.toLowerCase()}`, null, () => {
     const pontos = pontosDaObra(c, feitio, p, largura ?? obra.largura)
     if (pontos === null || pontos.length < 2) throw new Recusa(feitio === 'cais' ? 'O cais acompanha a margem: comece e termine perto da água.' : 'Ficou curto demais. Arraste mais longe.')
-    const posta = c.mesa.poe('obras', { id: 0, feitio, p: enxugar(pontosCurtos(pontos), 0.5), largura: largura ?? obra.largura, chao: obra.chao, reta: feitio !== 'quebramar' })
+    const posta = c.mesa.poe('obras', { id: 0, feitio, p: enxugar(pontosCurtos(pontos), 0.5), largura: largura ?? obra.largura, chao: obra.chao, reta })
     c.acomodar(caixasDaLinha(linhaDaRua(posta), posta.largura / 2 + 3))
     return posta.id
   })
