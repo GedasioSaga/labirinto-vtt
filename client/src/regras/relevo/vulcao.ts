@@ -9,19 +9,19 @@ import { LAVA_VIVA_DE_FABRICA } from '../../lib/agua/viva'
 import { comCarimbos, novoIdDeCarimbo, TETO_DE_CARIMBOS } from '../../lib/carimbos'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Agua, Carimbo, DanoDaLava, MapData } from '../../types/map'
-import type { AlturasDoPiso, FormaDoRelevo, LagoDoRelevo, ManchaDeCelulas, MontanhaDoRelevo, RioDoRelevo, TintaDoRelevo } from '../../types/mapa/relevo'
+import type { AlturasDoPiso, FormaDoRelevo, LagoDoRelevo, MontanhaDoRelevo, RioDoRelevo, TintaDoRelevo } from '../../types/mapa/relevo'
 import type { AtividadeDoVulcao, EscolhasDaErupcao, VulcaoDaMontanha } from '../../types/mapa/vulcao'
 import type { CaraDaAgua } from '../caverna/aguaDaCaverna'
-import { ruido } from '../caverna/ruido'
 import { comprimento, curto, entre, sorte, type Ponto } from '../cidade/contas'
+import { voltarAoSorteio } from './aMao/andares'
+import { mover } from './aMao/editar'
 import { fioDoRio } from './agua'
-import { celula, gravarMancha } from './celulas'
-import { montanhaDe, moverForma, mudarForma, type AguaDoGesto, type CenaDoRelevo } from './gestos'
+import { montanhaDe, mudarMesmoTrancada, type AguaDoGesto, type CenaDoRelevo } from './gestos'
 import { celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
-import { RAIO_DA_MONTANHA } from './medidas'
-import { degrausDaMontanha } from './montanha'
+import { LIMITES_DO_VULCAO, RAIO_DA_MONTANHA } from './medidas'
+import { comOSorteioNovo, degrausDaMontanha } from './montanha'
 import { celulasOcupadas, cenaDoRelevo, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
-import { aguasDoVulcao, partesNoAndar, passoDoVulcao } from './partesDoVulcao'
+import { aguasDoVulcao, bocaEmCelulas, campoDeCinza, daMaoNoVulcao, estaTrancada, partesNoAndar, passoDoVulcao, RECADO_DO_CADEADO } from './partesDoVulcao'
 
 /** O que o cartão escolhe para o próximo. `altura` e `andares` ausentes = os que combinam com o tamanho. */
 export interface PedidoDoVulcao extends Omit<VulcaoDaMontanha, 'partes'> {
@@ -137,32 +137,6 @@ export function lugarDoVulcao(map: MapData, piso: number, raio: number, perto: P
   return melhor.p
 }
 
-// ---------------------------------------------------------------- a cinza
-
-const NO_MAXIMO = 1.45
-
-/**
- * O campo de cinza: borda torta, uma língua comprida para onde o vento levou, e manchas soltas depois dela. Cai em tudo: na Sala, na casa e na
- * água a tinta do relevo não aparece, e um buraco com a forma delas contaria o que há ali. O desenho é preso à montanha, e anda com ela.
- */
-function campoDeCinza({ x, y, raio, semente, vulcao }: MontanhaDoRelevo, { L, A }: CenaDoRelevo['medida']): ManchaDeCelulas | null {
-  const alcance = (vulcao?.cinza ?? 0) * raio
-  if (alcance <= 0) return null
-  const vento = sorte(semente, 71) * Math.PI * 2
-  const longe = alcance * NO_MAXIMO
-  const celulas: number[] = []
-  for (let j = Math.max(0, Math.floor((y - longe) * 2)); j < Math.min(A, (y + longe) * 2); j += 1) {
-    for (let i = Math.max(0, Math.floor((x - longe) * 2)); i < Math.min(L, (x + longe) * 2); i += 1) {
-      const [dx, dy] = [(i + 0.5) / 2 - x, (j + 0.5) / 2 - y]
-      const lingua = Math.max(0, Math.cos(Math.atan2(dy, dx) - vento)) ** 4 * 0.24
-      const d = comprimento(dx, dy) / alcance - lingua
-      const torta = ruido(dx * 0.16 + semente, dy * 0.16) * 0.2 + ruido(dx * 0.6, dy * 0.6 + semente) * 0.06
-      if (d < 0.86 + torta || (d < 1.12 && ruido(dx * 0.34 + 50, dy * 0.34 + semente) > 0.46)) celulas.push(celula(i, j))
-    }
-  }
-  return gravarMancha(celulas)
-}
-
 // ---------------------------------------------------------------- os rios
 
 const RUMOS = 24
@@ -234,10 +208,17 @@ function passaLivre(M: MalhaDoRelevo, numero: number, base: number, linha: reado
   return true
 }
 
+/** Para que lado da boca o rio vai: vale a ponta mais longe dela. */
+function rumoDoRio(linha: readonly Ponto[], [cx, cy]: Ponto): number {
+  const [a, b] = [linha[0], linha[linha.length - 1]]
+  const [x, y] = comprimento(a[0] - cx, a[1] - cy) > comprimento(b[0] - cx, b[1] - cy) ? a : b
+  return Math.atan2(y - cy, x - cx)
+}
+
 const giroEntre = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 
-/** Os rios que cabem, bem separados. O primeiro desce de preferência pela frente, onde os degraus aparecem mais. */
-function riosQueCabem(M: MalhaDoRelevo, m: MontanhaDoRelevo, numero: number, cheio: Uint8Array): Ponto[][] {
+/** Os rios que cabem, bem separados entre si e dos que o mestre puxou à mão. O primeiro desce de preferência pela frente, onde os degraus aparecem mais. */
+function riosQueCabem(M: MalhaDoRelevo, m: MontanhaDoRelevo, numero: number, cheio: Uint8Array, daMao: readonly RioDoRelevo[]): Ponto[][] {
   const { vulcao } = m
   const boca = bocaDe(m)
   if (vulcao === undefined || boca === null) return []
@@ -247,27 +228,20 @@ function riosQueCabem(M: MalhaDoRelevo, m: MontanhaDoRelevo, numero: number, che
     const linha = caminhoDaLava(M, numero, m, boca, rumo, k)
     return { rumo, linha, gosto: sorte(m.semente, k, 32) }
   }).flatMap(({ rumo, linha, gosto }) => (linha !== null && linha.length > 2 && passaLivre(M, numero, base, linha, vulcao.larguraDoRio, cheio, m.id) ? [{ rumo, linha, gosto }] : []))
-  const escolhidos: typeof livres = []
-  while (escolhidos.length < vulcao.rios) {
+  const rumoDaMao = daMao.map(({ linha }) => rumoDoRio(linha, boca.meio))
+  const escolhidos: { readonly rumo: number; readonly linha: Ponto[] }[] = []
+  while (escolhidos.length + daMao.length < vulcao.rios) {
+    const jaTem = [...rumoDaMao, ...escolhidos.map((e) => e.rumo)]
     const nota = ({ rumo, gosto }: (typeof livres)[number]): number => {
-      if (escolhidos.length === 0) return Math.sin(rumo) + gosto * 0.7
-      const perto = Math.min(...escolhidos.map((e) => giroEntre(e.rumo, rumo)))
+      if (jaTem.length === 0) return Math.sin(rumo) + gosto * 0.7
+      const perto = Math.min(...jaTem.map((r) => giroEntre(r, rumo)))
       return perto < SEPARADOS ? -1 : perto + gosto * 0.4
     }
     const melhor = livres.filter((v) => !escolhidos.includes(v)).reduce<(typeof livres)[number] | null>((a, b) => (a === null || nota(b) > nota(a) ? b : a), null)
-    if (melhor === null || (escolhidos.length > 0 && nota(melhor) < 0)) break
+    if (melhor === null || (jaTem.length > 0 && nota(melhor) < 0)) break
     escolhidos.push(melhor)
   }
   return escolhidos.map(({ linha }) => linha)
-}
-
-/** A boca inteira: o lago fica só com o chão dela, e a pedra da borda aparece em volta. */
-function bocaEmCelulas(m: MontanhaDoRelevo, { L, A }: CenaDoRelevo['medida']): ManchaDeCelulas | null {
-  const d = degrausDaMontanha(m)
-  if (d.boca === undefined) return null
-  const celulas: number[] = []
-  for (let j = 0; j < d.A; j += 1) for (let i = 0; i < d.L; i += 1) if (d.boca[j * d.L + i] === 1 && d.i0 + i >= 0 && d.j0 + j >= 0 && d.i0 + i < L && d.j0 + j < A) celulas.push(celula(d.i0 + i, d.j0 + j))
-  return gravarMancha(celulas)
 }
 
 // ---------------------------------------------------------------- montar
@@ -287,9 +261,10 @@ function dizerCratera(map: MapData, piso: number, grade: number, m: MontanhaDoRe
 
 /**
  * Põe o vulcão e as partes dele no andar, no lugar de `antes` se ele já existia. A lava que já corria guarda a `Agua` dela, com a cor e o som
- * que o mestre escolheu; só o caminho muda.
+ * que o mestre escolheu; só o caminho muda. O que ele mexeu à mão (`partesDaMao`) e o que ele trancou ficam como estão. `muda`: a régua que ele
+ * mexeu agora; ela vale também para o que é da mão, menos o trancado.
  */
-function assentar(map: MapData, piso: number, m: MontanhaDoRelevo, vulcao: Omit<VulcaoDaMontanha, 'partes'>, antes: MontanhaDoRelevo | null, novoId: () => string): RelevoNoMapa {
+function assentar(map: MapData, piso: number, m: MontanhaDoRelevo, vulcao: SoOVulcao, antes: MontanhaDoRelevo | null, novoId: () => string, muda: NonNullable<MudancaDoVulcao['vulcao']> = {}): RelevoNoMapa {
   const cena = cenaDoRelevo(map, piso)
   const velhas = antes === null ? [] : partesNoAndar(cena.piso, antes)
   const lavas = antes === null ? [] : aguasDoVulcao(cena.piso, antes)
@@ -307,7 +282,11 @@ function assentar(map: MapData, piso: number, m: MontanhaDoRelevo, vulcao: Omit<
   // O rio que nasce num sorteio novo fere como os que já estavam ali.
   const dano = map.aguas?.find((a) => lavas.includes(a.id) && a.dano !== undefined)?.dano
   const cara: CaraDaAgua = { ...LAVA[vulcao.atividade], ...LAVA_VIVA_DE_FABRICA, ...(dano === undefined ? {} : { dano }) }
-  const [riosDeAntes, lagoDeAntes] = [velhas.filter((f) => f.tipo === 'rio'), velhas.find((f) => f.tipo === 'lago')]
+  const daMao = antes === null ? [] : velhas.filter((f) => f.trancada === true || (daMaoNoVulcao(antes, f.id) && (f.tipo !== 'tinta' || muda.cinza === undefined)))
+  const riosDaMao = comAsReguasDosRios(daMao.filter((f) => f.tipo === 'rio'), muda)
+  const [riosDeAntes, lagoDeAntes] = [velhas.flatMap((f) => (f.tipo === 'rio' && !daMao.includes(f) ? [f] : [])), velhas.find((f) => f.tipo === 'lago')]
+  // A boca tinha lava e não tem mais: o mestre apagou o lago, e refazer o vulcão não o traz de volta.
+  const semLago = antes !== null && lagoDeAntes === undefined && bocaEmCelulas(antes, cena.medida) !== null
   const aguas: AguaDoGesto[] = []
   const lavaDe = (guardada: string | undefined): string => {
     if (guardada !== undefined) return guardada
@@ -315,14 +294,17 @@ function assentar(map: MapData, piso: number, m: MontanhaDoRelevo, vulcao: Omit<
     aguas.push(agua)
     return agua.id
   }
-  const linhas = riosQueCabem(M, eis, onde + 1, cheio)
+  const linhas = riosQueCabem(M, eis, onde + 1, cheio, riosDaMao)
   const boca = bocaEmCelulas(eis, cena.medida)
   const cinza = campoDeCinza(eis, cena.medida)
-  const tinta: TintaDoRelevo[] = cinza === null ? [] : [{ id: numerar(), tipo: 'tinta', material: 'cinza', celulas: cinza }]
-  const rios = linhas.map((linha, k): RioDoRelevo => ({ id: numerar(), tipo: 'rio', agua: lavaDe(riosDeAntes[k]?.agua), linha, largura: vulcao.larguraDoRio }))
-  const lago: LagoDoRelevo[] = boca === null ? [] : [{ id: numerar(), tipo: 'lago', agua: lavaDe(lagoDeAntes?.agua), celulas: boca }]
+  const [tintaDaMao, lagoDaMao] = [daMao.filter((f) => f.tipo === 'tinta'), daMao.filter((f) => f.tipo === 'lago')]
+  const tinta: TintaDoRelevo[] = tintaDaMao.length > 0 ? tintaDaMao : cinza === null ? [] : [{ id: numerar(), tipo: 'tinta', material: 'cinza', celulas: cinza }]
+  const rios = [...riosDaMao, ...linhas.map((linha, k): RioDoRelevo => ({ id: numerar(), tipo: 'rio', agua: lavaDe(riosDeAntes[k]?.agua), linha, largura: vulcao.larguraDoRio }))]
+  const lago: LagoDoRelevo[] = lagoDaMao.length > 0 ? lagoDaMao : boca === null || semLago ? [] : [{ id: numerar(), tipo: 'lago', agua: lavaDe(lagoDeAntes?.agua), celulas: boca }]
   const partes = [...tinta, ...rios, ...lago]
-  const pronto: MontanhaDoRelevo = { ...m, vulcao: { ...vulcao, partes: partes.map((f) => f.id) } }
+  // A que só está trancada volta a seguir o vulcão quando for destrancada.
+  const marcadas = partes.flatMap((f) => (antes !== null && daMaoNoVulcao(antes, f.id) ? [f.id] : []))
+  const pronto: MontanhaDoRelevo = { ...m, vulcao: { ...vulcao, partes: partes.map((f) => f.id), ...(marcadas.length === 0 ? {} : { partesDaMao: marcadas }) } }
   const usadas = new Set([...rios, ...lago].map((f) => f.agua))
   return comOGestoNoRelevo(map, piso, {
     piso: { ...com(...tinta, pronto, ...rios, ...lago), proximo },
@@ -333,7 +315,17 @@ function assentar(map: MapData, piso: number, m: MontanhaDoRelevo, vulcao: Omit<
   })
 }
 
-const vulcaoDe = ({ cratera, fundo, rios, larguraDoRio, cinza, atividade, erupcao }: Omit<VulcaoDaMontanha, 'partes'>): Omit<VulcaoDaMontanha, 'partes'> => ({ cratera, fundo, rios, larguraDoRio, cinza, atividade, ...(erupcao === undefined ? {} : { erupcao }) })
+/** As réguas dos rios nos que ele mexeu à mão: a largura muda e o caminho fica; menos rios do que há, saem os últimos. O trancado não muda. */
+function comAsReguasDosRios(rios: readonly RioDoRelevo[], { rios: quantos = Infinity, larguraDoRio }: NonNullable<MudancaDoVulcao['vulcao']>): RioDoRelevo[] {
+  const soltos = rios.filter((r) => r.trancada !== true)
+  const saem = new Set(soltos.slice(Math.max(0, soltos.length - Math.max(0, rios.length - quantos))))
+  const ficam = rios.filter((r) => !saem.has(r))
+  return larguraDoRio === undefined ? ficam : ficam.map((r) => (r.trancada === true ? r : { ...r, largura: larguraDoRio }))
+}
+
+/** O vulcão sem o que nasceu com ele. */
+type SoOVulcao = Omit<VulcaoDaMontanha, 'partes' | 'partesDaMao'>
+const vulcaoDe = ({ cratera, fundo, rios, larguraDoRio, cinza, atividade, erupcao, bocaDaMao }: SoOVulcao): SoOVulcao => ({ cratera, fundo, rios, larguraDoRio, cinza, atividade, ...(erupcao === undefined ? {} : { erupcao }), ...(bocaDaMao === undefined ? {} : { bocaDaMao }) })
 
 /** A montanha que o pedido faz num lugar: é ela que a maquete mostra enquanto ele puxa. */
 export function montanhaDoVulcao(pedido: PedidoDoVulcao, [x, y]: Ponto, semente: number): Omit<MontanhaDoRelevo, 'id'> {
@@ -368,8 +360,40 @@ const vulcaoNoAndar = (map: MapData, piso: number, id: string): MontanhaDoRelevo
 export function mudarVulcao(map: MapData, piso: number, id: string, { vulcao: muda, ...daMontanha }: MudancaDoVulcao, novoId: () => string = () => crypto.randomUUID()): RelevoNoMapa {
   const antes = vulcaoNoAndar(map, piso, id)
   if (antes?.vulcao === undefined) return nada(map)
-  const m: MontanhaDoRelevo = { ...antes, ...daMontanha, raio: curto(entre(daMontanha.raio ?? antes.raio, ...RAIO_DA_MONTANHA)) }
-  return assentar(map, piso, m, { ...vulcaoDe(antes.vulcao), ...muda }, antes, novoId)
+  if (estaTrancada(cenaDoRelevo(map, piso).piso, id)) return { ...nada(map), avisos: [RECADO_DO_CADEADO] }
+  const mudada: MontanhaDoRelevo = { ...antes, ...daMontanha, raio: curto(entre(daMontanha.raio ?? antes.raio, ...RAIO_DA_MONTANHA)) }
+  const m = 'raio' in daMontanha || 'irregular' in daMontanha || 'semente' in daMontanha ? comOSorteioNovo(mudada) : mudada
+  const vulcao = { ...vulcaoDe(antes.vulcao), ...muda }
+  // Quem mexe na régua do tamanho da boca quer a boca da régua, e não a que puxou à mão.
+  if (muda?.cratera !== undefined) delete vulcao.bocaDaMao
+  return assentar(map, piso, m, vulcao, antes, novoId, muda)
+}
+
+/** O vulcão sem o que a mão fez: a montanha do sorteio, e a lava e a cinza refeitas em volta dela. O trancado fica. */
+export function vulcaoAoSorteio(map: MapData, piso: number, id: string, novoId?: () => string): RelevoNoMapa {
+  const feito = comOGestoNoRelevo(map, piso, voltarAoSorteio(cenaDoRelevo(map, piso), id))
+  return feito.id === null ? feito : mudarVulcao(feito.map, piso, id, {}, novoId)
+}
+
+/** Mais um rio de lava. Os de antes ficam onde estão: só o novo procura caminho. */
+export function rioDeLavaAMais(map: MapData, piso: number, id: string, novoId?: () => string): RelevoNoMapa {
+  const m = vulcaoNoAndar(map, piso, id)
+  if (m?.vulcao === undefined) return nada(map)
+  const cena = cenaDoRelevo(map, piso)
+  const { partesDaMao = [] } = m.vulcao
+  const rios = partesNoAndar(cena.piso, m).flatMap((f) => (f.tipo === 'rio' ? [f.id] : []))
+  if (rios.length >= LIMITES_DO_VULCAO.rios[1]) return { ...nada(map), avisos: [`O vulcão já tem ${rios.length} rios de lava, que é o máximo.`] }
+  const comOsRios = (daMao: readonly string[]) => (f: FormaDoRelevo): FormaDoRelevo => {
+    if (f.id !== id || f.tipo !== 'montanha' || f.vulcao === undefined) return f
+    const { partesDaMao: _antes, ...vulcao } = f.vulcao
+    return { ...f, vulcao: daMao.length === 0 ? vulcao : { ...vulcao, partesDaMao: [...daMao] } }
+  }
+  const noAndar = (m2: MapData, muda: (f: FormaDoRelevo) => FormaDoRelevo): MapData => ({ ...m2, alturas: m2.alturas?.map((a) => (pisoDe(a) === piso ? { ...a, formas: a.formas.map(muda) } : a)) })
+  const feito = mudarVulcao(noAndar(map, comOsRios([...new Set([...partesDaMao, ...rios])])), piso, id, { vulcao: { rios: rios.length + 1 } }, novoId)
+  const agora = vulcaoNoAndar(feito.map, piso, id)
+  const cabem = agora === null ? 0 : partesNoAndar(cenaDoRelevo(feito.map, piso).piso, agora).filter((f) => f.tipo === 'rio').length
+  if (cabem <= rios.length) return { ...nada(map), avisos: ['Não coube mais um rio de lava: falta caminho livre em volta.'] }
+  return { ...feito, map: noAndar(feito.map, comOsRios(partesDaMao)), avisos: [] }
 }
 
 /** Acorda ou adormece: a lava dele troca de cor, de brilho, de correnteza e de barrar ou não. A montanha não muda. */
@@ -377,7 +401,7 @@ export function mudarAtividade(map: MapData, piso: number, id: string, atividade
   const m = vulcaoNoAndar(map, piso, id)
   if (m?.vulcao === undefined || m.vulcao.atividade === atividade) return nada(map)
   const cena = cenaDoRelevo(map, piso)
-  const feito = comOGestoNoRelevo(map, piso, mudarForma(cena, id, { vulcao: { ...m.vulcao, atividade } }))
+  const feito = comOGestoNoRelevo(map, piso, mudarMesmoTrancada(cena, id, { vulcao: { ...m.vulcao, atividade } }))
   const lavas = new Set(aguasDoVulcao(cena.piso, m))
   const cara = LAVA[atividade]
   const trocar = (a: Agua): Agua => (lavas.has(a.id) ? semCamposVazios({ ...a, ...cara, brilhoDaLava: cara.brilhoDaLava, barra: cara.barra }) : a)
@@ -409,56 +433,16 @@ export function mudarDanoDaLava(map: MapData, piso: number, id: string, dano: Da
 export function mudarErupcao(map: MapData, piso: number, id: string, muda: Partial<EscolhasDaErupcao>): RelevoNoMapa {
   const m = vulcaoNoAndar(map, piso, id)
   if (m?.vulcao === undefined) return nada(map)
-  return comOGestoNoRelevo(map, piso, mudarForma(cenaDoRelevo(map, piso), id, { vulcao: { ...m.vulcao, erupcao: { ...m.vulcao.erupcao, ...muda } } }))
+  return comOGestoNoRelevo(map, piso, mudarMesmoTrancada(cenaDoRelevo(map, piso), id, { vulcao: { ...m.vulcao, erupcao: { ...m.vulcao.erupcao, ...muda } } }))
 }
 
-// ---------------------------------------------------------------- levar de lugar
-
-/** O passo pedido, até a cratera encostar na borda do mapa: fora dele a lava não tem onde ficar. */
-function passoQueCabe(m: MontanhaDoRelevo, { L, A }: CenaDoRelevo['medida'], dx: number, dy: number): Ponto {
-  const { boca = new Uint8Array(0), i0, j0, L: largo } = degrausDaMontanha(m)
-  const [colunas, linhas]: [number[], number[]] = [[], []]
-  for (let q = 0; q < boca.length; q += 1) {
-    if (boca[q] === 0) continue
-    colunas.push(i0 + (q % largo))
-    linhas.push(j0 + Math.floor(q / largo))
-  }
-  const cabe = (passo: number, dela: readonly number[], lado: number): number => {
-    const [primeira, ultima] = dela.reduce(([a, b], v) => [Math.min(a, v), Math.max(b, v)], [Infinity, -Infinity])
-    return entre(passoDoVulcao(passo), Math.min(0, -primeira / 2), Math.max(0, (lado - 1 - ultima) / 2))
-  }
-  return [cabe(dx, colunas, L), cabe(dy, linhas, A)]
-}
-
-/**
- * Leva a forma de lugar com tudo o que é dela. No vulcão, o lago e a cinza são refeitos no lugar novo: o que a borda do mapa cortou volta
- * inteiro quando ele volta. Os rios, com a cor e o som que o mestre deu, vão como estão.
- */
-export function moverNoMapa(map: MapData, piso: number, id: string, dx: number, dy: number): RelevoNoMapa {
-  const cena = cenaDoRelevo(map, piso)
-  const antes = vulcaoNoAndar(map, piso, id)
-  if (antes === null) return comOGestoNoRelevo(map, piso, moverForma(cena, id, dx, dy))
-  const [px, py] = passoQueCabe(antes, cena.medida, dx, dy)
-  if (px === 0 && py === 0) return { map, id, avisos: [] }
-  const m: MontanhaDoRelevo = { ...antes, x: curto(antes.x + px), y: curto(antes.y + py) }
-  const [boca, cinza, dele] = [bocaEmCelulas(m, cena.medida), campoDeCinza(m, cena.medida), partesNoAndar(cena.piso, antes)]
-  const formas = cena.piso.formas.map((f): FormaDoRelevo => {
-    if (f === antes) return m
-    if (!dele.includes(f)) return f
-    if (f.tipo === 'rio') return { ...f, linha: f.linha.map(([x, y]): Ponto => [curto(x + px), curto(y + py)]) }
-    if (f.tipo === 'tinta' && cinza !== null) return { ...f, celulas: cinza }
-    if (f.tipo !== 'lago' || boca === null) return f
-    // O lago volta inteiro: quem corta de novo o que uma Sala cobre é a conta do mapa.
-    const { pintado: _antes, ...lago } = f
-    return { ...lago, celulas: boca }
-  })
-  return comOGestoNoRelevo(map, piso, { piso: { ...cena.piso, formas }, id, avisos: [] })
-}
+/** Leva a forma de lugar com tudo o que é dela. */
+export const moverNoMapa = (map: MapData, piso: number, id: string, dx: number, dy: number): RelevoNoMapa => comOGestoNoRelevo(map, piso, mover(cenaDoRelevo(map, piso), [id], dx, dy))
 
 // ---------------------------------------------------------------- em volta
 
-const PEDRA = 'pedra-da-caverna-vulcanica'
-const ARVORES = { apagada: 'arvore-carbonizada', acesa: 'arvore-em-brasa' } as const
+export const PEDRA_DO_VULCAO = 'pedra-da-caverna-vulcanica'
+export const ARVORES_DO_VULCAO = { apagada: 'arvore-carbonizada', acesa: 'arvore-em-brasa' } as const
 /** Quantas das árvores ainda queimam. */
 const QUEIMANDO: Readonly<Record<AtividadeDoVulcao, number>> = { erupcao: 0.35, fumegando: 0.15, dormindo: 0 }
 const TENTATIVAS = 14
@@ -496,7 +480,7 @@ function comPedrasEArvores(map: MapData, piso: number, m: MontanhaDoRelevo, { pe
       }
     }
   }
-  por(Math.round(m.raio * 1.2 * pedras), 3, 91, () => PEDRA)
-  por(Math.round(m.raio * 1.7 * arvores), 3, 92, (s) => (s < QUEIMANDO[atividade] ? ARVORES.acesa : ARVORES.apagada))
+  por(Math.round(m.raio * 1.2 * pedras), 3, 91, () => PEDRA_DO_VULCAO)
+  por(Math.round(m.raio * 1.7 * arvores), 3, 92, (s) => (s < QUEIMANDO[atividade] ? ARVORES_DO_VULCAO.acesa : ARVORES_DO_VULCAO.apagada))
   return novos.length === 0 ? map : comCarimbos(map, [...(map.carimbos ?? []), ...novos])
 }

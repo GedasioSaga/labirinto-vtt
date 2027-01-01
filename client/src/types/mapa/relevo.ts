@@ -20,7 +20,27 @@ export interface ManchaDeCelulas {
   p: string
 }
 
-export interface MontanhaDoRelevo {
+/** O mestre trancou a forma: ela não anda, não muda e não sai enquanto ele não a destrancar. */
+interface Trancavel {
+  trancada?: true
+}
+
+/** As árvores, o mato e as pedras desta forma e do chão em volta dela, de 0 a 1. A que falta segue a régua do andar. */
+export type PlantasDaForma = Partial<Record<'arvores' | 'mato' | 'pedras', number>>
+
+/** Um andar da montanha com contorno próprio. A lista vai do pé ao topo, com a altura sempre crescendo. */
+export interface AndarDaMao {
+  /** Os contornos, pela borda exata das células; o de dentro de outro é um buraco. */
+  voltas: PontoDoRelevo[][]
+  /** Acima do chão em que a montanha nasceu. */
+  altura: number
+  /** O meio e o raio com que ele nasceu do sorteio: é por eles que a escada sobe. Ausente = o meio do contorno. */
+  meio?: readonly [x: number, y: number, raio: number]
+  /** O mestre mexeu neste: o sorteio não o troca. */
+  daMao?: true
+}
+
+export interface MontanhaDoRelevo extends Trancavel {
   id: string
   tipo: 'montanha'
   x: number
@@ -37,9 +57,12 @@ export interface MontanhaDoRelevo {
   semente: number
   /** Ausente = montanha comum. */
   vulcao?: VulcaoDaMontanha
+  /** Os andares, um por um, depois que o mestre mexeu em algum. Ausente = todos saem do sorteio. */
+  andaresDaMao?: AndarDaMao[]
+  plantas?: PlantasDaForma
 }
 
-export interface PenhascoDoRelevo {
+export interface PenhascoDoRelevo extends Trancavel {
   id: string
   tipo: 'penhasco'
   linha: PontoDoRelevo[]
@@ -50,16 +73,20 @@ export interface PenhascoDoRelevo {
   fundo: number
   beira: BeiraDoRelevo
   material?: MaterialDoRelevo
+  /** O contorno da parte alta, redesenhado à mão ou feito por uma forma. Ausente = sai da `linha`, do `lado` e do `fundo`. */
+  area?: PontoDoRelevo[][]
+  plantas?: PlantasDaForma
 }
 
-export interface PinceladaDoRelevo {
+export interface PinceladaDoRelevo extends Trancavel {
   id: string
   tipo: 'pincel'
   sobe: number
   celulas: ManchaDeCelulas
+  plantas?: PlantasDaForma
 }
 
-export interface TintaDoRelevo {
+export interface TintaDoRelevo extends Trancavel {
   id: string
   tipo: 'tinta'
   /** Ausente = volta ao Automático. */
@@ -68,7 +95,7 @@ export interface TintaDoRelevo {
 }
 
 /** `a` é o pé e `b`, o topo. */
-export interface PassagemDoRelevo {
+export interface PassagemDoRelevo extends Trancavel {
   id: string
   tipo: 'passagem'
   que: 'escada' | 'rampa'
@@ -79,7 +106,7 @@ export interface PassagemDoRelevo {
   para: number
 }
 
-export interface PonteDoRelevo {
+export interface PonteDoRelevo extends Trancavel {
   id: string
   tipo: 'ponte'
   que: 'pedra' | 'corda'
@@ -92,7 +119,7 @@ export interface PonteDoRelevo {
  * O rio que desce pelo relevo. A água é uma `Agua` comum do mapa (`agua` = o id dela), e é lá que moram a cor, a correnteza, o som e
  * "Barra a passagem". Aqui fica só a cópia da linha e da largura, para a malha cortar a garganta.
  */
-export interface RioDoRelevo {
+export interface RioDoRelevo extends Trancavel {
   id: string
   tipo: 'rio'
   agua: string
@@ -102,7 +129,7 @@ export interface RioDoRelevo {
 }
 
 /** O lago num andar só, também ligado a uma `Agua`. */
-export interface LagoDoRelevo {
+export interface LagoDoRelevo extends Trancavel {
   id: string
   tipo: 'lago'
   agua: string
@@ -122,7 +149,7 @@ export interface FaixaDaMuralha {
  * A muralha com andar em cima (31/12/2026). A altura nasce da peça (`objeto`) e a segue: quem a refaz é `regras/muralha/seguir.ts`. Ausente o
  * `objeto`, ela vale sozinha.
  */
-export interface MuralhaDoRelevo {
+export interface MuralhaDoRelevo extends Trancavel {
   id: string
   tipo: 'muralha'
   /** `Prop.id`. */
@@ -166,6 +193,15 @@ export interface PatamarDoRelevo {
   sala?: string
 }
 
+/**
+ * O que o pincel "Plantas e pedras" fez, lugar por lugar: uma mancha de quadrados por planta. Mora no lugar do mapa, e não na forma: refazer a
+ * montanha não traz de volta a árvore que o mestre tirou.
+ */
+export interface PlantasDaMao {
+  poe?: Partial<Record<'arvores' | 'mato' | 'pedras', ManchaDeCelulas>>
+  tira?: Partial<Record<'arvores' | 'mato' | 'pedras', ManchaDeCelulas>>
+}
+
 /** O relevo de um andar. */
 export interface AlturasDoPiso extends NoPiso {
   /** O quadrado do relevo, em px de mundo. */
@@ -174,6 +210,7 @@ export interface AlturasDoPiso extends NoPiso {
   proximo: number
   formas: FormaDoRelevo[]
   patamares?: PatamarDoRelevo[]
+  plantasDaMao?: PlantasDaMao
   /** O chão do andar inteiro. Ausente = o que o mapa já tem. */
   base?: MaterialDoRelevo
   cara: CaraDoRelevo
@@ -185,6 +222,8 @@ export interface AlturasDoPiso extends NoPiso {
 export interface BlocoDoRelevo {
   id: string
   p: string
+  /** As plantas próprias das células que ela conhece, como as viu (`regras/relevo/plantasNaMalha.ts`). Ausente = todas seguem a régua do andar. */
+  v?: string
 }
 
 /** O pedaço visto de uma escada, rampa ou ponte: `za` e `zb` são as alturas das duas pontas dele. */

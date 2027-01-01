@@ -6,6 +6,7 @@
 import { ruido } from '../../regras/caverna/ruido'
 import { lugarDoEnfeite, sorteDoEnfeite } from '../../regras/relevo/lugarDosEnfeites'
 import { plantasDaCara, type PlantaDoRelevo } from '../../regras/relevo/plantas'
+import { plantasDoCodigo, postasNoCodigo } from '../../regras/relevo/plantasNaMalha'
 import type { RelevoParaPintar } from './cenaDaPintura'
 import type { NomeDaPeca } from './pecas'
 import { AREIA, CINZA, GELO, GRAMA, NEVE, PEDRA, TERRA, VULCANICA } from './rocha'
@@ -34,6 +35,16 @@ const NADA: readonly [number, number] = [0, 0]
 export const BLOCO_DE_ENFEITES = 16
 /** Até onde uma peça passa do lugar em que nasceu. */
 export const ALCANCE_DO_ENFEITE = 5
+/** A maior copa. */
+const MAIOR_RAIO = 2
+/** Os blocos com alguma peça a até `raio` deste ponto. */
+export function blocosDeEnfeites({ L, A }: Pick<RelevoParaPintar, 'L' | 'A'>, x: number, y: number, raio: number): (readonly [bi: number, bj: number])[] {
+  const folga = Math.max(raio, MAIOR_RAIO)
+  const bloco = (v: number, lado: number): number => Math.max(0, Math.min(Math.ceil(lado / 2 / BLOCO_DE_ENFEITES) - 1, Math.floor(v / BLOCO_DE_ENFEITES)))
+  const o: (readonly [number, number])[] = []
+  for (let j = bloco(y - folga, A); j <= bloco(y + folga, A); j += 1) for (let i = bloco(x - folga, L); i <= bloco(x + folga, L); i += 1) o.push([i, j])
+  return o
+}
 /** A meia medida de cada controle é o tanto do protótipo. */
 const MEIO = 0.5
 const PERTO_DA_PONTE = 2
@@ -54,16 +65,24 @@ function enfeite(nome: NomeDaPeca, x: number, y: number, z: number, tam: number,
 }
 
 /** A régua que manda em cada peça. */
-function plantaDa(nome: NomeDaPeca): PlantaDoRelevo {
+export function plantaDaPeca(nome: NomeDaPeca): PlantaDoRelevo {
   if (/^(copa|pinheiro|nevado|nua)/.test(nome)) return 'arvores'
   return /^(pedra|arenito)/.test(nome) ? 'pedras' : 'mato'
 }
 
+/** O que o mestre põe em cada chão: a peça é a que nasceria sozinha ali. */
+function pecasPostas(planta: PlantaDoRelevo, material: number): readonly NomeDaPeca[] {
+  if (planta === 'pedras') return material === AREIA ? ['arenito0', 'arenito1'] : ['pedra1', 'pedra2', 'pedra4', 'pedra5']
+  if (planta === 'mato') return material === GRAMA ? ['moita0', 'moita1', 'moita2', 'tufo0', 'tufo1'] : ['tufo0', 'tufo1']
+  if (material === GRAMA) return ['copa0', 'copa1', 'copa2', 'copa3', 'copa4', 'pinheiro0', 'pinheiro1']
+  return material === NEVE || material === GELO ? ['nevado0'] : ['nua0', 'nua1']
+}
+
 /** O que nasce no bloco `(bi, bj)`, dos mais baixos aos mais altos. */
-export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, cara }: RelevoParaPintar, bi: number, bj: number): Enfeite[] {
+export function enfeitesDoBloco({ L, A, H, face, pass, mato, plantas, conhecido, pontes, cara }: Pick<RelevoParaPintar, 'L' | 'A' | 'H' | 'face' | 'pass' | 'mato' | 'plantas' | 'conhecido' | 'pontes' | 'cara'>, bi: number, bj: number): Enfeite[] {
   const o: Enfeite[] = []
-  const tem = plantasDaCara(cara)
-  if (tem.arvores <= 0 && tem.mato <= 0 && tem.pedras <= 0) return o
+  const doAndar = plantasDaCara(cara)
+  if (plantas === undefined && doAndar.arvores <= 0 && doAndar.mato <= 0 && doAndar.pedras <= 0) return o
   const olha = (x: number, y: number): number => {
     const i = Math.floor(x * 2)
     const j = Math.floor(y * 2)
@@ -89,11 +108,23 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
       if (q < 0 || mato[q] === 0 || face[q] === 1 || pass[q] !== 0) continue
       const h = H[q]
       const m = mato[q]
+      const codigo = plantas === undefined ? 0 : plantas[q]
+      const tem = plantasDoCodigo(codigo, doAndar)
+      const postas = codigo === 0 ? [] : postasNoCodigo(codigo)
+      if (postas.length === 0 && tem.arvores <= 0 && tem.mato <= 0 && tem.pedras <= 0) continue
       let [cai, sobe, muda, encosta] = [0, 0, false, false]
       // Perto do que ela não viu só nasce o que cabe inteiro no que ela já viu. A mata acaba no tamanho de cada copa, e não numa linha reta, e a
       // conta só lê o que ela sabe: não diz se há mais mata adiante.
       const ateAVista = vistaEmVolta(x, y)
       if (ateAVista < MENOR_VISTA) continue
+      if (postas.length > 0) {
+        const planta = postas[Math.floor(s(3) * postas.length)]
+        const pecas = pecasPostas(planta, m)
+        const tam = planta === 'arvores' ? 0.75 + s(6) * 0.35 : planta === 'pedras' ? 0.6 + s(6) * 0.7 : 0.85 + s(6) * 0.5
+        const posta = enfeite(pecas[Math.floor(s(5) * pecas.length)], x, y, h, tam, s(4) * Math.PI * 2, 1, m === VULCANICA || m === CINZA)
+        if (posta.raio <= ateAVista) o.push(posta)
+        continue
+      }
       let rente = false
       for (let k = 0; k < 8; k += 1) {
         for (const d of [0.6, 1.3, 2.2, 3.1]) {
@@ -138,13 +169,13 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
       }
       if (muda || encosta) {
         const nome = escolhe(m === GRAMA ? ['tufo0', 'moita0', 'pedra4', 'pedra2'] : ['pedra4', 'pedra4', 'pedra2'])
-        if (nasce(plantaDa(nome), 0.1)) por(nome, 0.6 + s(6) * 0.4)
+        if (nasce(plantaDaPeca(nome), 0.1)) por(nome, 0.6 + s(6) * 0.4)
         continue
       }
       if (m === GRAMA) {
         const solto = escolhe(['tufo0', 'tufo1', 'tufo0', 'tufo1', 'pedra4', 'moita1', 'moita0', 'pedra2'])
         if (bosque > 0.14 && !rente && nasce('arvores', NA_MATA)) por(escolhe(['copa0', 'copa1', 'copa2', 'copa0', 'copa3', 'pinheiro0', 'pinheiro1', 'copa4']), 0.68 + s(6) * 0.4)
-        else if (nasce(plantaDa(solto), 0.085)) por(solto, 0.8 + s(6) * 0.6)
+        else if (nasce(plantaDaPeca(solto), 0.085)) por(solto, 0.8 + s(6) * 0.6)
       } else if (m === NEVE || m === GELO) {
         if (m === NEVE && bosque > 0.12 && !rente && nasce('arvores', 0.16)) por('nevado0', 0.8 + s(6) * 0.5)
         else if (nasce('pedras', 0.03)) por('pedra2', 0.6 + s(6) * 0.5)

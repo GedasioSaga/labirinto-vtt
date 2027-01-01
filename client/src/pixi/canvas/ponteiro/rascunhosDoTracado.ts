@@ -25,6 +25,7 @@ import type { criarGestoDoAbismo } from '../../abismoNoEditor'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
+import { PONTOS_DO_POLIGONO } from '../../../regras/formaDoTraco/formaDoTraco'
 import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
 import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { desbotarNoCaminho } from '../../bairro/riscos'
@@ -643,6 +644,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     ctx.gestoDosTrilhos.pontosDoTracado() > 0 ||
     ctx.gestoDoBairro.quinasDoTracado() > 0 ||
     ctx.gestoDaCaverna.pontosDoTracado() > 0 ||
+    ctx.gestoDoRelevo.pontosDoTracado() > 0 ||
     ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0
 
   /** O Muro de fogo ponto a ponto está na mão (a ferramenta Objeto com ele escolhido e a forma "Ponto a ponto")? */
@@ -668,7 +670,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * um arrasto e simplesmente não têm traçado aberto para fechar.
    */
   const fazTracadoPontoAPonto = (tool: DrawingTool): boolean =>
-    tool === 'path' || tool === 'polygon' || tool === 'floor' || tool === 'agua' || tool === 'trilhos' || tool === 'bairro' || tool === 'caverna' || ctx.usaTracadoPontoAPonto(tool) || (tool === 'mobilia' && tracaMuroDeFogoPontoAPonto())
+    tool === 'path' || tool === 'polygon' || tool === 'floor' || tool === 'agua' || tool === 'trilhos' || tool === 'bairro' || tool === 'caverna' || tool === 'relevo' || ctx.usaTracadoPontoAPonto(tool) || (tool === 'mobilia' && tracaMuroDeFogoPontoAPonto())
 
   const contagemDoTracado = (tool: DrawingTool): { tem: number; minimo: number; oQue: string } | null => {
     if (tool === 'mobilia') {
@@ -706,6 +708,11 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (tool === 'caverna') {
       const tem = ctx.gestoDaCaverna.pontosDoTracado()
       return tem > 0 ? { tem, ...ctx.gestoDaCaverna.minimoDoTracado() } : null
+    }
+    if (tool === 'relevo') {
+      // Relevo com o Polígono na mão (`relevoNoEditor.ts`): só aí há canto para fechar.
+      const tem = ctx.gestoDoRelevo.pontosDoTracado()
+      return tem > 0 ? { tem, minimo: PONTOS_DO_POLIGONO, oQue: 'O polígono' } : null
     }
     if (ctx.usaTracadoPontoAPonto(tool)) {
       const tem = normalizeDraftPolygonPoints(ctx.gesto.regionDraftPoints).length
@@ -767,6 +774,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     else if (tool === 'trilhos') ctx.gestoDosTrilhos.terminar()
     else if (tool === 'bairro') ctx.gestoDoBairro.terminar()
     else if (tool === 'caverna') ctx.gestoDaCaverna.terminar()
+    else if (tool === 'relevo') ctx.gestoDoRelevo.terminar()
     else if (tool === 'mobilia') ctx.gestoDoMuroDeFogo.fechar()
     else finishRegion()
     return true

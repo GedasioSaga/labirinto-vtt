@@ -194,6 +194,8 @@ export interface ResolveCursorInput {
   modoDaCaverna?: ModoDaCaverna
   /** O modo do cartão da ferramenta Relevo: o Mover não ergue nada, e o Apagar aponta. */
   modoDoRelevo?: ModoDoRelevo
+  /** O cursor da alça da forma do relevo debaixo do mouse; `null` = não há alça ali. */
+  cursorDaAlcaDoRelevo?: string | null
 }
 
 const CURSOR_DEFAULT = 'default'
@@ -378,13 +380,14 @@ function assertNeverHoverKind(value: never): never {
  *  - `idle` → `resolveIdleCursor` (ver tabela no docstring de cada tipo)
  */
 export function resolveCursor(input: ResolveCursorInput): string {
-  const { mode, activeTool, hoverKind, corner, spaceHeld, modoDoBairro, modoDaCaverna, modoDoRelevo } = input
+  const { mode, activeTool, hoverKind, corner, spaceHeld, modoDoBairro, modoDaCaverna, modoDoRelevo, cursorDaAlcaDoRelevo = null } = input
 
   if (activeTool === 'bairro' && !spaceHeld && (mode === 'idle' || mode === 'painting-bairro')) {
     if (modoDoBairro === 'mover') return CURSOR_GRAB
     if (modoDoBairro === 'apagar') return CURSOR_POINTER
   }
   if (activeTool === 'relevo' && !spaceHeld && (mode === 'idle' || mode === 'painting-relevo')) {
+    if (cursorDaAlcaDoRelevo !== null) return cursorDaAlcaDoRelevo
     if (modoDoRelevo === 'mover') return CURSOR_GRAB
     if (modoDoRelevo === 'apagar') return CURSOR_POINTER
   }

@@ -22,6 +22,7 @@ import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
 import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
+import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { resolveCursor } from '../../cursorPolicy'
 import { caixaDoPapel } from '../../drawDocumentos'
 import { drawPolygonDraft } from '../../drawDraft'
@@ -63,6 +64,7 @@ export interface ContextoDoCursorERascunho {
   readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoBairro: GestoDoBairroNoEditor
   readonly gestoDaCaverna: GestoDaCavernaNoEditor
+  readonly gestoDoRelevo: GestoDoRelevoNoEditor
   readonly gestoDoMuroDeFogo: ReturnType<typeof criarGestoDoMuroDeFogo>
   readonly contaGotasArmado: () => boolean
   readonly el: HTMLDivElement
@@ -123,6 +125,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     ctx.gestoDosTrilhos.tirarUltimoPonto()
     ctx.gestoDoBairro.tirarUltimaQuina()
     ctx.gestoDaCaverna.tirarUltimoPonto()
+    ctx.gestoDoRelevo.tirarUltimoPonto()
     ctx.gestoDoMuroDeFogo.tirarUltimoPonto()
   }
 
@@ -148,6 +151,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       modoDoBairro: useFerramentaDoBairro.getState().modo,
       modoDaCaverna: useFerramentaDaCaverna.getState().modo,
       modoDoRelevo: useFerramentaDoRelevo.getState().modo,
+      cursorDaAlcaDoRelevo: useFerramentaDoRelevo.getState().cursorDaAlca,
     })
   }
   updateCursor()
@@ -172,7 +176,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     if (state.modo !== previous.modo) updateCursor()
   })
   const unsubscribeModoDoRelevo = useFerramentaDoRelevo.subscribe((state, previous) => {
-    if (state.modo !== previous.modo) updateCursor()
+    if (state.modo !== previous.modo || state.cursorDaAlca !== previous.cursorDaAlca) updateCursor()
   })
   // O anel de hover sai também por isto: ele é desenhado no stage e a
   // pipeta leria a cor dele em vez da do mapa.

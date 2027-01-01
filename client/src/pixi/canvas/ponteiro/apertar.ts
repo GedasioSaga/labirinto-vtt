@@ -380,8 +380,8 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   }
 
   if (activeTool === 'relevo') {
-    // RELEVO (`relevoNoEditor.ts`): o modo do cartão diz o que o arrasto faz; Alt inverte o Subir e descer.
-    ctx.gestoDoRelevo.comecar(worldPoint, event.altKey)
+    // RELEVO (`relevoNoEditor.ts`): o clique escolhe a forma, e o modo do cartão diz o que o arrasto faz; Alt inverte o Subir e descer, e Shift soma.
+    ctx.gestoDoRelevo.comecar(worldPoint, event.altKey, event.shiftKey)
     ctx.gesto.mode = 'painting-relevo'
     return
   }

@@ -15,6 +15,7 @@ import { lerMancha, linhaDe, colunaDe } from './celulas'
 import { BEIRAS, FUNDO, larguraDaFace, numeroDoMaterial, perfil, TETO } from './medidas'
 import { degrausDaMontanha, degrausDoPenhasco } from './montanha'
 import { acharEscadasDaMontanha, conferirPassagem, conferirPonte, marcarPassagem, marcarPonte } from './passagens'
+import { plantasDoPiso } from './plantasNaMalha'
 import { acender, blocosVivos, cadaPedaco, comOsVizinhos, juntos, todosVivos, vivosEm, type BlocosVivos } from './vivos'
 
 export interface PassagemNaMalha {
@@ -84,6 +85,8 @@ export interface MalhaDoRelevo extends MedidaDaMalha {
   /** Só na malha da jogadora: 1 = ela já viu. */
   readonly conhecido?: Uint8Array
   readonly caverna?: CavernaNaMalha
+  /** As árvores, o mato e as pedras de cada célula (`plantasNaMalha.ts`). Ausente = o andar inteiro segue a régua dele, e a lista não pesa. */
+  plantas?: Uint16Array
 }
 
 /** Os vizinhos de uma célula, do mais perto ao mais longe: a face mais larga tem 4,2 quadrados. */
@@ -132,8 +135,8 @@ export function malhaVazia({ L, A }: MedidaDaMalha, material = 0): MalhaDoRelevo
   }
 }
 
-/** Quantos bytes a malha segura: 19 por célula, e 12 a mais com a caverna. Num mapa de 1.000 de lado são 76 MB. */
-export const pesoDaMalha = ({ L, A, caverna }: MalhaDoRelevo): number => L * A * (caverna === undefined ? 19 : 31)
+/** Quantos bytes a malha segura: 19 por célula, 12 a mais com a caverna e 2 com planta de lugar. Num mapa de 1.000 de lado são 76 MB. */
+export const pesoDaMalha = ({ L, A, caverna, plantas }: MalhaDoRelevo): number => L * A * ((caverna === undefined ? 19 : 31) + (plantas === undefined ? 0 : 2))
 /** O que o andar tem agora, o de antes do gesto e os que o gesto prova no caminho. O desfazer guarda 50 mapas, e não 50 malhas. */
 const prontas = criarGuardaCurta<AlturasDoPiso, MalhaDoRelevo>({ teto: 96 * 1024 * 1024, sempre: 2, peso: pesoDaMalha })
 
@@ -143,6 +146,19 @@ export function malhaDoPiso(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDo
   const malha = fazerMalha(piso, medida)
   prontas.por(piso, malha)
   return malha
+}
+
+/** A malha de `depois`, tirada da pronta de `antes`: entre os dois só mudou o que o pincel de plantas fez. */
+export function soMudaramAsPlantas(antes: AlturasDoPiso, depois: AlturasDoPiso, medida: MedidaDaMalha): void {
+  const pronta = prontas.ler(antes)
+  if (pronta === undefined || pronta.L !== medida.L || pronta.A !== medida.A) return
+  const { plantas: _asDeAntes, ...igual } = pronta
+  const M: MalhaDoRelevo = igual
+  const plantas = plantasDoPiso(M, depois)
+  if (plantas !== undefined) M.plantas = plantas
+  const altos = alturasVivas.get(pronta)
+  if (altos !== undefined) alturasVivas.set(M, altos)
+  prontas.por(depois, M)
 }
 
 function fazerMalha(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDoRelevo {
@@ -174,6 +190,8 @@ function fazerMalha(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDoRelevo {
     if (typeof p === 'string') M.semApoio.push(f.id)
     else marcarPonte(M, { id: f.id, que: f.que, a: f.a, b: f.b, largura: f.largura, ...p })
   }
+  const plantas = plantasDoPiso(M, piso)
+  if (plantas !== undefined) M.plantas = plantas
   return M
 }
 
@@ -288,6 +306,7 @@ function erguer(M: MalhaDoRelevo, f: FormaDoRelevo, numero: number): void {
     return
   }
   if (f.tipo !== 'montanha' && f.tipo !== 'penhasco') return
+  // A base sai do ponto em que a forma nasceu, e não do contorno: puxar a beira não pode mudar a altura dela.
   const d = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
   const [x, y] = f.tipo === 'montanha' ? [f.x, f.y] : peDoPenhasco(f)
   const base = H[entre(Math.floor(y * 2), 0, A - 1) * L + entre(Math.floor(x * 2), 0, L - 1)]
@@ -363,7 +382,7 @@ export function vivosDe(M: MalhaDoRelevo): BlocosVivos {
   // A pedra calculada mora ao lado do degrau, que tem altura. A que a jogadora viu pode estar longe de tudo o que ela sabe.
   const altos = alturasVivas.get(M) ?? blocosVivos(M, M.H)
   const onde = soAli.get(M) ?? null
-  const v = juntos(comOsVizinhos(M.conhecido === undefined ? altos : juntos(altos, vivosEm(onde, M, M.face))), vivosEm(onde, M, M.mat, M.agua, M.dona))
+  const v = juntos(comOsVizinhos(M.conhecido === undefined ? altos : juntos(altos, vivosEm(onde, M, M.face))), vivosEm(onde, M, M.mat, M.agua, M.dona, ...(M.plantas === undefined ? [] : [M.plantas])))
   for (const { a, b, largura } of [...M.passagens, ...M.pontes]) {
     const folga = largura + 1
     acender(v, [Math.min(a[0], b[0]) - folga, Math.min(a[1], b[1]) - folga, Math.max(a[0], b[0]) + folga, Math.max(a[1], b[1]) + folga])

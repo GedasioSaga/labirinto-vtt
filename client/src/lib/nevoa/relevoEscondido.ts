@@ -5,16 +5,18 @@
  *   inteiras: a altura da montanha sai do meio e do raio dela, e cortada ela mudaria de forma do lado de fora;
  * - o penhasco e o rio vão como caminho; a pincelada, a tinta e o lago, casa por casa; o alto da muralha, como área (`formaNoLugar.ts`);
  * - o andar em que a sala secreta foi assentada sai com ela, e o morro segue como se ali não houvesse sala;
+ * - a planta e a pedra que o mestre pôs ou tirou à mão vão quadrado por quadrado, como a pincelada;
  * - o rio e o lago que não vão para a tela dela levam junto a garganta que cavaram: canal sem água contaria que ali corre um rio.
  * O resto do relevo é refeito sem eles, pela conta de sempre. Pura.
  */
 import type { Agua, MapData, Region, RegionPoint } from '../../types/map'
-import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas, FormaDoRelevo, ManchaDeCelulas, PatamarDoRelevo } from '../../types/mapa/relevo'
+import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas, FormaDoRelevo, ManchaDeCelulas, PatamarDoRelevo, PlantasDaMao } from '../../types/mapa/relevo'
 import { LADO_DO_BLOCO, lugarDoBloco } from '../../regras/caverna/malha'
 import type { Ponto } from '../../regras/cidade/contas'
-import { celula, colunaDe, gravarBlocoVisto, gravarMancha, lerBlocoVisto, lerMancha, linhaDe } from '../../regras/relevo/celulas'
+import { celula, colunaDe, gravarBlocoVisto, gravarMancha, lerBlocoVisto, lerMancha, linhaDe, type CelulasVistas } from '../../regras/relevo/celulas'
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { degrausDaMontanha, degrausDoPenhasco } from '../../regras/relevo/montanha'
+import { PLANTAS } from '../../regras/relevo/plantasNaMalha'
 import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
@@ -69,8 +71,8 @@ const ORIGEM: RegionPoint = { x: 0, y: 0 }
 const emPx = (pontos: readonly Ponto[], grade: number): RegionPoint[] => pontos.map(([x, y]) => ({ x: x * grade, y: y * grade }))
 const emQuadrados = (pontos: readonly RegionPoint[], grade: number): Ponto[] => pontos.map(({ x, y }) => [x / grade, y / grade])
 
-/** A mancha como ela é para quem não sabe do lugar; `null` = nada. */
-function manchaDeFora(mancha: ManchaDeCelulas, grade: number, forma: FormaNoLugar): ManchaDeCelulas | null {
+/** A mancha como ela é para quem não sabe do lugar; `null` = nada. `lado` = o de cada casa dela, em px. */
+function manchaDeFora(mancha: ManchaDeCelulas, lado: number, forma: FormaNoLugar): ManchaDeCelulas | null {
   const tem = new Set(lerMancha(mancha) ?? [])
   const caixa = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
   for (const q of tem) {
@@ -79,13 +81,33 @@ function manchaDeFora(mancha: ManchaDeCelulas, grade: number, forma: FormaNoLuga
     caixa.minY = Math.min(caixa.minY, linhaDe(q))
     caixa.maxY = Math.max(caixa.maxY, linhaDe(q))
   }
-  const deDentro = tem.size === 0 ? [] : forma.casas({ lado: grade / 2, origem: ORIGEM, caixa, em: (x, y) => (tem.has(celula(x, y)) ? true : undefined) })
+  const deDentro = tem.size === 0 ? [] : forma.casas({ lado, origem: ORIGEM, caixa, em: (x, y) => (tem.has(celula(x, y)) ? true : undefined) })
   if (deDentro.every(({ x, y, tem: fica }) => tem.has(celula(x, y)) === (fica === true))) return mancha
   for (const { x, y, tem: fica } of deDentro) {
     if (fica === true) tem.add(celula(x, y))
     else tem.delete(celula(x, y))
   }
   return gravarMancha(tem)
+}
+
+/** O que o pincel de plantas fez, sem o que é do lugar fechado. Ali vale o que se veria sem ele: nem a mais, nem a menos. */
+function plantasDeFora(daMao: PlantasDaMao, grade: number, escondido: Lugar, forma: FormaNoLugar | null): PlantasDaMao | undefined {
+  const o: PlantasDaMao = {}
+  let mudou = false
+  for (const faz of ['poe', 'tira'] as const) { // `as const`: os nomes são os das duas listas
+    const manchas: NonNullable<PlantasDaMao['poe']> = {}
+    for (const planta of PLANTAS) {
+      const mancha = daMao[faz]?.[planta]
+      if (mancha === undefined) continue
+      const tem = lerMancha(mancha) ?? []
+      const ficam = tem.filter((q) => !escondido({ x: (colunaDe(q) + 0.5) * grade, y: (linhaDe(q) + 0.5) * grade }))
+      const deFora = forma !== null ? manchaDeFora(mancha, grade, forma) : ficam.length === tem.length ? mancha : gravarMancha(ficam)
+      if (deFora !== mancha) mudou = true
+      if (deFora !== null) manchas[planta] = deFora
+    }
+    if (Object.keys(manchas).length > 0) o[faz] = manchas
+  }
+  return !mudou ? daMao : Object.keys(o).length === 0 ? undefined : o
 }
 
 /** A forma do relevo num lugar fechado; `null` = não vai. */
@@ -98,7 +120,7 @@ function formaDeFora(f: FormaDoRelevo, grade: number, forma: FormaNoLugar): Form
     case 'pincel':
     case 'tinta':
     case 'lago': {
-      const celulas = manchaDeFora(f.celulas, grade, forma)
+      const celulas = manchaDeFora(f.celulas, grade / 2, forma)
       if (celulas === null || celulas === f.celulas) return celulas === null ? null : f
       if (f.tipo !== 'lago') return { ...f, celulas }
       const { pintado: _oPintado, ...lago } = f
@@ -106,6 +128,8 @@ function formaDeFora(f: FormaDoRelevo, grade: number, forma: FormaNoLugar): Form
     }
     case 'penhasco':
     case 'rio': {
+      // O contorno redesenhado à mão é uma área, como a da montanha: cortado, ele contaria onde o lugar fechado começa.
+      if (f.tipo === 'penhasco' && f.area !== undefined) return f
       const linha = emPx(f.linha, grade)
       const ficam = forma.pontas(linha)
       return ficam === null ? null : ficam === linha ? f : { ...f, linha: emQuadrados(ficam, grade) }
@@ -134,8 +158,10 @@ function semOQueMora(alturas: AlturasDoPiso[], escondido: Lugar, secas: Readonly
       return deFora === null ? [] : [deFora]
     })
     const patamares = piso.patamares?.filter((p) => !patamarSai(p) && !mora(espalhadas(p.celulas), piso.grade, escondido))
-    if (formas.length === piso.formas.length && formas.every((f, i) => f === piso.formas[i]) && patamares?.length === piso.patamares?.length) return piso
-    return { ...piso, formas, ...(patamares === undefined ? {} : { patamares }) }
+    const { plantasDaMao: daMao, ...semAMao } = piso
+    const plantasDaMao = daMao === undefined ? undefined : plantasDeFora(daMao, piso.grade, escondido, forma)
+    if (formas.length === piso.formas.length && formas.every((f, i) => f === piso.formas[i]) && patamares?.length === piso.patamares?.length && plantasDaMao === daMao) return piso
+    return { ...semAMao, formas, ...(patamares === undefined ? {} : { patamares }), ...(plantasDaMao === undefined ? {} : { plantasDaMao }) }
   })
   return novas.every((a, i) => a === alturas[i]) ? alturas : novas
 }
@@ -180,30 +206,34 @@ export function alturasSemASecreta(map: MapaDoAndar, fechadas: readonly Region[]
 
 // ---------------------------------------------------------------- a lembrança
 
+type CelulaLembrada = readonly [altura: number, resto: number, plantas: number]
+const plantasEm = ({ plantas }: { readonly plantas?: Uint16Array }, q: number): number => plantas?.[q] ?? 0
+
 /** As células de um bloco lembrado, com o lugar de cada uma na malha. Devolve o próprio bloco quando nada muda. */
-function trocarNoBloco(bloco: BlocoDoRelevo, { L, A }: MalhaDoRelevo, troca: (q: number, altura: number, resto: number) => readonly [altura: number, resto: number] | null): BlocoDoRelevo {
+function trocarNoBloco(bloco: BlocoDoRelevo, { L, A }: MalhaDoRelevo, troca: (q: number, ...antes: CelulaLembrada) => CelulaLembrada | null): BlocoDoRelevo {
   const lugar = lugarDoBloco(bloco.id)
   const celulas = lerBlocoVisto(bloco)
   if (lugar === null || celulas === null) return bloco
   const [i0, j0] = [lugar[0] * LADO_DO_BLOCO, lugar[1] * LADO_DO_BLOCO]
-  let novas: { alturas: Uint8Array; resto: Uint8Array } | null = null
+  let novas: Required<CelulasVistas> | null = null
   for (let c = 0; c < celulas.alturas.length; c += 1) {
     if (celulas.alturas[c] === 0) continue
     const [i, j] = [i0 + (c % LADO_DO_BLOCO), j0 + Math.floor(c / LADO_DO_BLOCO)]
     if (i >= L || j >= A) continue
-    const nova = troca(j * L + i, celulas.alturas[c], celulas.resto[c])
-    if (nova === null || (nova[0] === celulas.alturas[c] && nova[1] === celulas.resto[c])) continue
-    novas ??= { alturas: celulas.alturas.slice(), resto: celulas.resto.slice() }
+    const nova = troca(j * L + i, celulas.alturas[c], celulas.resto[c], plantasEm(celulas, c))
+    if (nova === null || (nova[0] === celulas.alturas[c] && nova[1] === celulas.resto[c] && nova[2] === plantasEm(celulas, c))) continue
+    novas ??= { alturas: celulas.alturas.slice(), resto: celulas.resto.slice(), plantas: celulas.plantas?.slice() ?? new Uint16Array(celulas.alturas.length) }
     novas.alturas[c] = nova[0]
     novas.resto[c] = nova[1]
+    novas.plantas[c] = nova[2]
   }
   return novas === null ? bloco : gravarBlocoVisto(bloco.id, novas)
 }
 
 /** A lembrança de um lugar que a zona passou a esconder: onde o relevo do mestre muda sem ela, vale o de sem ela. */
 export function lembradoSemAZona(lembrado: RelevoLembrado, inteira: MalhaDoRelevo, semEla: MalhaDoRelevo): RelevoLembrado {
-  const mudou = (q: number): boolean => alturaDaCelula(inteira, q) !== alturaDaCelula(semEla, q) || restoDaCelula(inteira, q) !== restoDaCelula(semEla, q)
-  const blocos = lembrado.blocos.map((b) => trocarNoBloco(b, semEla, (q) => (mudou(q) ? [alturaDaCelula(semEla, q), restoDaCelula(semEla, q)] : null)))
+  const mudou = (q: number): boolean => alturaDaCelula(inteira, q) !== alturaDaCelula(semEla, q) || restoDaCelula(inteira, q) !== restoDaCelula(semEla, q) || plantasEm(inteira, q) !== plantasEm(semEla, q)
+  const blocos = lembrado.blocos.map((b) => trocarNoBloco(b, semEla, (q) => (mudou(q) ? [alturaDaCelula(semEla, q), restoDaCelula(semEla, q), plantasEm(semEla, q)] : null)))
   const sairam = [...inteira.passagens, ...inteira.pontes].filter((p) => ![...semEla.passagens, ...semEla.pontes].some((o) => mesmaPassagem(p, o)))
   const passagens = lembrado.cara.passagens.filter((t) => !sairam.some((p) => mesmaPassagem(t, p)))
   if (blocos.every((b, i) => b === lembrado.blocos[i]) && passagens.length === lembrado.cara.passagens.length) return lembrado
@@ -221,9 +251,9 @@ export function comORelevoDeVolta(agora: RelevoLembrado | undefined, antes: Rele
     const [la, lt] = [lerBlocoVisto(a), lerBlocoVisto(t)]
     if (la === null || lt === null || a === t) return [b]
     const [i0, j0] = (lugarDoBloco(id) ?? [0, 0]).map((v) => v * LADO_DO_BLOCO)
-    return [trocarNoBloco(b, malha, (q, altura, resto) => {
+    return [trocarNoBloco(b, malha, (q, altura, resto, plantas) => {
       const c = (Math.floor(q / malha.L) - j0) * LADO_DO_BLOCO + (q % malha.L) - i0
-      return altura === lt.alturas[c] && resto === lt.resto[c] ? [la.alturas[c], la.resto[c]] : null
+      return altura === lt.alturas[c] && resto === lt.resto[c] && plantas === plantasEm(lt, c) ? [la.alturas[c], la.resto[c], plantasEm(la, c)] : null
     })]
   })
   const voltam = antes.cara.passagens.filter((p) => !tapado.cara.passagens.includes(p) && !agora.cara.passagens.some((o) => mesmaPassagem(p, o)))
@@ -238,7 +268,7 @@ export function relevosSomados(antigo: RelevoLembrado | undefined, novo: RelevoL
   const doisLados = antigo.blocos.map((b) => {
     const [a, n] = [lerBlocoVisto(b), lerBlocoVisto(doNovo.get(b.id) ?? b)]
     if (a === null || n === null || a === n || !a.alturas.some((v, c) => v === 0 && n.alturas[c] !== 0)) return b
-    return gravarBlocoVisto(b.id, { alturas: a.alturas.map((v, c) => (v === 0 ? n.alturas[c] : v)), resto: a.resto.map((v, c) => (a.alturas[c] === 0 ? n.resto[c] : v)) })
+    return gravarBlocoVisto(b.id, { alturas: a.alturas.map((v, c) => (v === 0 ? n.alturas[c] : v)), resto: a.resto.map((v, c) => (a.alturas[c] === 0 ? n.resto[c] : v)), ...(a.plantas === undefined && n.plantas === undefined ? {} : { plantas: Uint16Array.from(a.alturas, (v, c) => plantasEm(v === 0 ? n : a, c)) }) })
   })
   const tem = new Set(antigo.blocos.map((b) => b.id))
   const deNovo = novo.cara.passagens.filter((p) => !antigo.cara.passagens.some((o) => mesmaPassagem(p, o) || mesmaPassagem(o, p)))

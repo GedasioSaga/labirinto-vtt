@@ -16,6 +16,8 @@ import { comTexturas, comTexturasImportadas, nomeDaTextura, PONTOS_DA_AREA_MAX, 
 import { comCorOuNada } from '../../lib/corDoAmbiente'
 import { comNeblina, comNeblinaPintada, somarPinceladaDeNeblina } from '../../lib/neblina'
 import { comAguas, semCamposVazios } from '../../lib/agua/dados'
+import { aguaTrancada, saiDoLugar } from '../../regras/relevo/aguaTrancada'
+import { RECADO_DO_CADEADO } from '../../regras/relevo/partesDoVulcao'
 import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
 import { INTENSIDADE_DA_QUANTIDADE, comAmbiente, comAmbientePintado, somarPinceladaDeAmbiente, temPincelDoEfeito, type MudancaDoAmbiente } from '../../lib/ambiente'
 import { alvoComParedes, caixaDoAlvo } from '../../lib/baldeDeTextura'
@@ -30,6 +32,12 @@ import { TEXTURA_ESCOLHIDA_PADRAO, texturaNaCena, CARIMBO_ESCOLHIDO_PADRAO, esco
 
 export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
   const { set, get, withHistory, barradoPelaCamada, terrenoBarrado, aguaBarrada } = ctx
+  /** O cadeado da forma do relevo segura o lugar da água dela. Um aviso só, mesmo com a mão puxando o rio na ferramenta Água. */
+  const presaNoRelevo = (id: string): boolean => {
+    const presa = aguaTrancada(get().map, id)
+    if (presa) useToastStore.getState().push('info', RECADO_DO_CADEADO, undefined, { chave: 'agua-trancada' })
+    return presa
+  }
   return {
     riscarPenhasco: (traco) => {
       // Fase 4: o cadeado de Terreno segura o penhasco, como já segurava a textura e o barranco
@@ -120,9 +128,11 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       withHistory((m) => comAguas(m, [...(m.aguas ?? []), comPiso(agua, pisoAtivo)]))
     },
     mudarAgua: (id, mudanca, juntar) => {
-      const antes = get().map.aguas ?? []
-      if (!antes.some((a) => a.id === id)) return
+      const era = (get().map.aguas ?? []).find((a) => a.id === id)
+      if (era === undefined) return
       if (aguaBarrada()) return
+      // Com pontos, mesmo os de antes: é a mão puxando o rio, ou o Esc que o devolve, e nenhum dos dois vira passo do desfazer.
+      if ((mudanca.pontos !== undefined || saiDoLugar(era, { ...era, ...mudanca })) && presaNoRelevo(id)) return
       // LAVA (decisão do mestre de 15/11/2026): a água que vira lava passa a barrar a passagem, no mesmo passo do
       // desfazer (um Ctrl+Z volta a água e a chave juntas). Ele desliga no painel; a lava que volta a ser água fica como está.
       const viraLava = (a: Agua): boolean => mudanca.liquido === 'lava' && a.liquido !== 'lava'
@@ -215,7 +225,7 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
     },
     apagarAgua: (id) => {
       if (!(get().map.aguas ?? []).some((a) => a.id === id)) return
-      if (aguaBarrada()) return
+      if (aguaBarrada() || presaNoRelevo(id)) return
       withHistory((m) => comAguas(m, (m.aguas ?? []).filter((a) => a.id !== id)))
     },
     pintarNeblina: (pincelada) => {

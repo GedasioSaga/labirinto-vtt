@@ -1,10 +1,12 @@
 /** A leitura tolerante do RELEVO (`types/mapa/relevo.ts`) do `map.json`: a forma torta sai, e o resto do andar fica. */
 import { lerMancha } from '../../regras/relevo/celulas'
+import { temAlgo } from '../../regras/relevo/temAlgo'
 import { ANDARES_MAX, BEIRAS, CARA_PADRAO, ESTREITA, FUNDO, FUNDO_DO_PENHASCO, LARGA, MATERIAIS, MONTANHA_PADRAO, RAIO_DA_MONTANHA, TETO } from '../../regras/relevo/medidas'
 import type { MapData, Token } from '../../types/map'
-import type { AlturasDoPiso, CaraDoRelevo, FaixaDaMuralha, FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PontoDoRelevo } from '../../types/mapa/relevo'
+import type { AlturasDoPiso, AndarDaMao, CaraDoRelevo, FaixaDaMuralha, FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, MontanhaDoRelevo, PatamarDoRelevo, PlantasDaForma, PlantasDaMao, PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 import { pisoLido } from '../pisoDaEntidade'
+import { voltasDoArquivo } from './contornosDoRelevo'
 import { lerVulcao } from './vulcaoDoArquivo'
 
 const TETO_DE_FORMAS = 4000
@@ -32,6 +34,46 @@ function lerCelulas(v: unknown): ManchaDeCelulas | null {
 }
 
 const lerLinha = (v: unknown): PontoDoRelevo[] => lista(v).slice(0, TETO_DE_PONTOS).map(ponto).filter((p): p is PontoDoRelevo => p !== null)
+
+const PLANTAS = ['arvores', 'mato', 'pedras'] as const
+
+/** As árvores, o mato e as pedras de uma forma. Nenhuma régua escolhida: segue o andar. */
+function lerPlantas(v: unknown): { plantas?: PlantasDaForma } {
+  if (!isRecord(v)) return {}
+  const plantas: PlantasDaForma = {}
+  for (const planta of PLANTAS) if (numero(v[planta])) plantas[planta] = fracao(v[planta], 0)
+  return Object.keys(plantas).length === 0 ? {} : { plantas }
+}
+
+/** O que o pincel de plantas fez, por lugar. */
+function lerPlantasDaMao(v: unknown): Pick<AlturasDoPiso, 'plantasDaMao'> {
+  if (!isRecord(v)) return {}
+  const lidas: PlantasDaMao = {}
+  for (const faz of ['poe', 'tira'] as const) {
+    const lista = v[faz]
+    if (!isRecord(lista)) continue
+    const manchas: NonNullable<PlantasDaMao['poe']> = {}
+    for (const planta of PLANTAS) {
+      const mancha = lerCelulas(lista[planta])
+      if (mancha !== null) manchas[planta] = mancha
+    }
+    if (Object.keys(manchas).length > 0) lidas[faz] = manchas
+  }
+  return Object.keys(lidas).length === 0 ? {} : { plantasDaMao: lidas }
+}
+
+/** Os andares com contorno próprio. A lista tem de subir sempre: a que não sobe, ou com um contorno torto, volta inteira ao sorteio. */
+function lerAndares(v: unknown): Pick<MontanhaDoRelevo, 'andaresDaMao'> {
+  const andares: AndarDaMao[] = []
+  for (const a of lista(v).slice(0, ANDARES_MAX)) {
+    const voltas = isRecord(a) ? voltasDoArquivo(a.voltas) : null
+    if (!isRecord(a) || voltas === null || !numero(a.altura) || a.altura <= (andares.at(-1)?.altura ?? 0) || a.altura > TETO) return {}
+    const [meio, raio] = [ponto(a.meio), Array.isArray(a.meio) ? a.meio[2] : null]
+    andares.push({ voltas, altura: Math.round(a.altura), ...(meio === null || !numero(raio) ? {} : { meio: [meio[0], meio[1], raio] }), ...(a.daMao === true ? DA_MAO : {}) })
+  }
+  return andares.length === 0 ? {} : { andaresDaMao: andares }
+}
+const DA_MAO: Pick<AndarDaMao, 'daMao'> = { daMao: true }
 
 /** O rio e o lago só valem com a água deles no mapa. */
 function lerMolhada(v: Record<string, unknown>, id: string, aguas: ReadonlySet<string>): FormaDoRelevo | null {
@@ -63,6 +105,11 @@ function lerMuralha(v: Record<string, unknown>, id: string): FormaDoRelevo | nul
 }
 
 function lerForma(v: unknown, id: string, aguas: ReadonlySet<string>): FormaDoRelevo | null {
+  const forma = lerSemCadeado(v, id, aguas)
+  return forma !== null && isRecord(v) && v.trancada === true ? { ...forma, trancada: true } : forma
+}
+
+function lerSemCadeado(v: unknown, id: string, aguas: ReadonlySet<string>): FormaDoRelevo | null {
   if (!isRecord(v)) return null
   if (v.tipo === 'rio' || v.tipo === 'lago') return lerMolhada(v, id, aguas)
   if (v.tipo === 'muralha') return lerMuralha(v, id)
@@ -71,20 +118,21 @@ function lerForma(v: unknown, id: string, aguas: ReadonlySet<string>): FormaDoRe
     if (!numero(v.x) || !numero(v.y)) return null
     return {
       id, tipo: 'montanha', x: v.x, y: v.y, raio: dentroDe(v.raio, ...RAIO_DA_MONTANHA, 12), altura: Math.round(dentroDe(v.altura, 1, TETO, MONTANHA_PADRAO.altura)),
-      andares: Math.round(dentroDe(v.andares, 1, ANDARES_MAX, MONTANHA_PADRAO.andares)), irregular: fracao(v.irregular, MONTANHA_PADRAO.irregular), beira, ...material(v.material), escadas: v.escadas !== false, semente: numero(v.semente) ? Math.trunc(v.semente) : 1, ...lerVulcao(v.vulcao),
+      andares: Math.round(dentroDe(v.andares, 1, ANDARES_MAX, MONTANHA_PADRAO.andares)), irregular: fracao(v.irregular, MONTANHA_PADRAO.irregular), beira, ...material(v.material), escadas: v.escadas !== false, semente: numero(v.semente) ? Math.trunc(v.semente) : 1, ...lerVulcao(v.vulcao), ...lerAndares(v.andaresDaMao), ...lerPlantas(v.plantas),
     }
   }
   if (v.tipo === 'penhasco') {
     const linha = lerLinha(v.linha)
     if (linha.length < 2) return null
-    return { id, tipo: 'penhasco', linha, lado: v.lado === -1 ? -1 : 1, altura: Math.round(dentroDe(v.altura, 1, TETO, 5)), fundo: dentroDe(v.fundo, ...FUNDO_DO_PENHASCO, 14), beira, ...material(v.material) }
+    const area = voltasDoArquivo(v.area)
+    return { id, tipo: 'penhasco', linha, lado: v.lado === -1 ? -1 : 1, altura: Math.round(dentroDe(v.altura, 1, TETO, 5)), fundo: dentroDe(v.fundo, ...FUNDO_DO_PENHASCO, 14), beira, ...material(v.material), ...(area === null ? {} : { area }), ...lerPlantas(v.plantas) }
   }
   if (v.tipo === 'pincel' || v.tipo === 'tinta') {
     const celulas = lerCelulas(v.celulas)
     if (celulas === null) return null
     if (v.tipo === 'tinta') return { id, tipo: 'tinta', celulas, ...material(v.material) }
     const sobe = Math.round(dentroDe(v.sobe, FUNDO - TETO, TETO - FUNDO, 0))
-    return sobe === 0 ? null : { id, tipo: 'pincel', sobe, celulas }
+    return sobe === 0 ? null : { id, tipo: 'pincel', sobe, celulas, ...lerPlantas(v.plantas) }
   }
   const [a, b] = [ponto(v.a), ponto(v.b)]
   if (a === null || b === null) return null
@@ -123,7 +171,8 @@ function lerAndar(v: unknown, aguas: ReadonlySet<string>): AlturasDoPiso | null 
     return [forma]
   })
   const base = MATERIAIS.find((m) => m === v.base)
-  if (formas.length === 0 && base === undefined) return null
+  const { plantasDaMao } = lerPlantasDaMao(v.plantasDaMao)
+  if (!temAlgo({ formas, ...(base === undefined ? {} : { base }), ...(plantasDaMao === undefined ? {} : { plantasDaMao }) })) return null
   const patamares = lista(v.patamares).slice(0, TETO_DE_PATAMARES).flatMap((p): PatamarDoRelevo[] => {
     const celulas = isRecord(p) ? lerCelulas(p.celulas) : null
     if (!isRecord(p) || celulas === null) return []
@@ -137,6 +186,7 @@ function lerAndar(v: unknown, aguas: ReadonlySet<string>): AlturasDoPiso | null 
     proximo: Math.max(maior + 1, numero(v.proximo) ? Math.trunc(v.proximo) : 1),
     formas,
     ...(patamares.length === 0 ? {} : { patamares }),
+    ...(plantasDaMao === undefined ? {} : { plantasDaMao }),
     ...(base === undefined ? {} : { base }),
     cara: lerCara(v.cara),
   }

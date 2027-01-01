@@ -1,8 +1,10 @@
 /**
- * O RELEVO no editor, com os nove modos do cartão: Mover anda no mapa e leva a forma escolhida; Montanha, Penhasco e Passagem se
- * puxam, com a maquete do que vai nascer; Subir e descer e Material pincelam (Alt inverte, `[` `]` mudam o pincel); Água puxa o rio e
- * pincela o lago, e o clique na água que já existe a escolhe; Vulcão nasce como a montanha, com a lava e a cinza dele; Apagar tira o
- * que o clique pega. Esc desiste, F vira o lado alto do penhasco, e cada gesto é um Ctrl+Z.
+ * O RELEVO no editor. Em QUALQUER modo do cartão, o clique numa forma que já existe a escolhe (com Shift, soma), e as alças dela puxam o contorno,
+ * esticam e giram (`relevo/edicao/gestoDaEdicao.ts`). O arrasto é do modo: Escolher anda no mapa, abre a caixa ou leva o que está escolhido;
+ * Montanha, Penhasco e Passagem se puxam, com a maquete do que vai nascer; Subir e descer e Material pincelam (Alt inverte, `[` `]` mudam o
+ * pincel); Água puxa o rio e pincela o lago; Vulcão nasce como a montanha, com a lava e a cinza dele; Apagar tira o que o clique pega. Com o
+ * pincel que soma ou tira ligado no cartão da forma, o traço é dela. Com o Retângulo, o Círculo, o Polígono ou o À mão, o traço dá a área do que
+ * nasce (`relevo/criarPorForma.ts`), e no Polígono todo clique é um canto. Esc desiste, F vira o lado alto do penhasco, e cada gesto é um Ctrl+Z.
  *
  * Enquanto ele puxa, só os riscos andam: o relevo de verdade, com a pedra, a sombra e o passo, muda uma vez, ao soltar.
  */
@@ -13,15 +15,20 @@ import { isEditableTarget, resolverAtalhoDeSom } from '../lib/keymap'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { DE_OUTRO } from '../regras/caverna/gestos'
 import { comprimento, entre, type Ponto } from '../regras/cidade/contas'
+import type { AreaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
 import { colunaDe, linhaDe } from '../regras/relevo/celulas'
-import { apagarForma, celulasDoTraco, formaNoPonto, ladoDeCima, linhaDoRio, montanhaDe, mudarForma, outraSemente, passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, preverPassagem, preverRio, type CenaDoRelevo, type FeitoNoRelevo } from '../regras/relevo/gestos'
+import { andarNoPonto } from '../regras/relevo/aMao/andares'
+import { parteQueVale, type ParteDaForma } from '../regras/relevo/aMao/contorno'
+import { meioDaForma, somarOuTirar } from '../regras/relevo/aMao/editar'
+import { apagarForma, celulasDoTraco, celulasNaArea, formaNoPonto, ladoDeCima, linhaDoRio, montanhaDe, mudarForma, outraSemente, passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, preverPassagem, preverRio, type CenaDoRelevo, type FeitoNoRelevo } from '../regras/relevo/gestos'
 import { cadaUma, celulaEm, ehPedra, malhaDoPiso } from '../regras/relevo/malha'
 import { dizerAltura, FUNDO, RAIO_DA_MONTANHA, TETO } from '../regras/relevo/medidas'
 import { cenaDoRelevo, comOGestoNoRelevo, semChaoNenhum, type RelevoNoMapa } from '../regras/relevo/noMapa'
-import { montanhaDoVulcao, moverNoMapa } from '../regras/relevo/vulcao'
-import { caraDaProxima, LARGURA_DO_RIO_NO_RELEVO, PINCEL_DO_RELEVO, TECLA_DO_MODO_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo } from '../stores/ferramentaDoRelevo'
+import { oQueSegura, vulcaoDaParte } from '../regras/relevo/partesDoVulcao'
+import { montanhaDoVulcao } from '../regras/relevo/vulcao'
+import { caraDaProxima, formaDeCriar, idsEscolhidos, LARGURA_DO_RIO_NO_RELEVO, PINCEL_DA_FORMA, PINCEL_DE_PLANTAS, PINCEL_DO_RELEVO, TECLA_DO_MODO_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo } from '../stores/ferramentaDoRelevo'
 import { useMapStore } from '../stores/mapStore'
-import { useToastStore } from '../stores/toastStore'
+import { apagarEscolhidas, copiarEscolhidas, levaAte, moverEscolhidas, mudarEscolhida } from '../stores/formaEscolhida'
 import { fazerOVulcao } from '../stores/vulcaoPronto'
 import { TINTA_DO_MATERIAL } from '../texturas/relevo/medidas'
 import type { Agua, MapData, RegionPoint } from '../types/map'
@@ -29,10 +36,15 @@ import type { FormaDoRelevo, MaterialDoRelevo } from '../types/mapa/relevo'
 import { BRASA, LATAO } from './bairro/riscos'
 import { terrenoTravado } from './caverna/pincelada'
 import { corDoHex } from './luz/partePura'
+import { criarGestoDaEdicao } from './relevo/edicao/gestoDaEdicao'
+import { longeDe, riscarCaixa } from './relevo/edicao/riscosDaEdicao'
+import { criarNaArea, criarTracoPorForma } from './relevo/criarPorForma'
+import { criarPincelDePlantas } from './relevo/pincelDePlantas'
+import type { PenaDoRelevo } from './relevo/penaDoRelevo'
 import type { Placa } from './relevo/placasDoRelevo'
 import { reservasDoAndar } from './relevo/relevoDoMapa'
 import type { RelevoNoCanvas } from './relevo/relevoNoMapa'
-import { moldarMontanha, riscarForma, riscarMancha, riscarMontanha, riscarPassagem, riscarPenhasco, riscarPincel, riscarRio, type Maquete, type PenaDoRelevo } from './relevo/riscosDoRelevo'
+import { moldarMontanha, riscarForma, riscarMancha, riscarMontanha, riscarPassagem, riscarPenhasco, riscarPincel, riscarRio, type Maquete } from './relevo/riscosDoRelevo'
 
 /** Quanto a mão pode tremer e ainda ser um clique, em px da tela. */
 const TREMOR_PX = 4
@@ -43,7 +55,7 @@ const PASSO_DO_RAIO = 0.25
 /** A cor do pincel que volta o chão ao Automático. */
 const TINTA_DO_AUTOMATICO = 0xeceae4
 const CLARO = 0xfffaee
-const MODOS: readonly ModoDoRelevo[] = ['mover', 'montanha', 'altura', 'penhasco', 'passagem', 'material', 'apagar', 'agua', 'vulcao']
+const MODOS: readonly ModoDoRelevo[] = ['mover', 'montanha', 'altura', 'penhasco', 'passagem', 'material', 'apagar', 'agua', 'vulcao', 'plantas']
 
 const MATERIAL_POR_BAIXO = 'Aqui já há Sala, piso ou Caminho: o material fica por baixo e não aparece.'
 
@@ -51,18 +63,42 @@ const AJUDA = {
   rio: 'Puxe pelo caminho do rio e solte. Ele corre para o lado mais baixo.',
   montanha: 'Puxe para o tamanho e solte. Esc desiste.',
   penhasco: 'Solte para erguer. F troca o lado alto, Esc desiste.',
+  caixa: 'Solte para escolher o que tem o meio dentro da caixa.',
+  somar: 'O que o pincel cobrir entra na forma. Alt tira.',
+  tirar: 'O que o pincel cobrir sai da forma. Alt soma.',
+  poligono: 'Clique o próximo canto. Enter fecha, Backspace tira o último e Esc desiste.',
   outros: 'Solte para valer. Esc desiste.',
 }
-const NOMES: Readonly<Record<FormaDoRelevo['tipo'], string>> = { montanha: 'A montanha saiu', penhasco: 'O penhasco saiu', pincel: 'A pincelada saiu', tinta: 'A pintura saiu', passagem: 'A passagem saiu', ponte: 'A ponte saiu', rio: 'O rio saiu', lago: 'O lago saiu', muralha: 'A muralha saiu' }
+const AREA_PEQUENA = 'Ficou pequeno demais: puxe uma área maior.'
+const SO_NO_ESCOLHER: ReadonlySet<FormaDoRelevo['tipo']> = new Set(['pincel', 'tinta'])
+/** O chão pintado e o chão subido no pincel cobrem muito mapa: nos modos de criar, o clique neles vale para a montanha que está embaixo, ou cria como sempre. */
+const sePega = (modo: ModoDoRelevo) => (f: FormaDoRelevo): boolean => modo === 'mover' || !SO_NO_ESCOLHER.has(f.tipo) || vulcaoDaParte(cenaDeAgora().piso, f.id) !== undefined
 
 /** No mapa em branco a forma nasce de grama, a cor que a maquete já mostrava ao puxar; o cartão muda depois. */
 const comChao = <T extends { readonly material?: MaterialDoRelevo }>(escolhas: T): T =>
   escolhas.material === undefined && semChaoNenhum(useMapStore.getState().map) ? { ...escolhas, material: 'grama' } : escolhas
 
-/** O clique na lava ou na cinza de um vulcão pega o vulcão; a água dele sozinha se escolhe no modo Água. */
-function inteiro(forma: FormaDoRelevo | null): FormaDoRelevo | null {
+/** O que o clique pega: a forma e, na montanha, o andar debaixo do dedo. */
+interface Tocada {
+  readonly forma: FormaDoRelevo
+  readonly parte: ParteDaForma
+}
+
+/**
+ * O clique na lava ou na cinza de um vulcão pega o vulcão inteiro; com ele já na mão, o clique seguinte pega só o rio, a cinza ou a boca que está
+ * debaixo do dedo. `sempreInteiro`: somar com Shift é com a forma toda.
+ */
+function tocar([x, y]: Ponto, modo: ModoDoRelevo, sempreInteiro = false): Tocada | null {
+  const cena = cenaDeAgora()
+  if (cena.piso.formas.length === 0) return null
+  const forma = formaNoPonto(cena, x, y, sePega(modo))
   if (forma === null) return null
-  return cenaDeAgora().piso.formas.find((f) => f.tipo === 'montanha' && f.vulcao?.partes.includes(forma.id) === true) ?? forma
+  const dono = vulcaoDaParte(cena.piso, forma.id)
+  if (dono === undefined) return { forma, parte: forma.tipo === 'montanha' ? andarNoPonto(forma, x, y) : null }
+  const { escolhido } = useFerramentaDoRelevo.getState()
+  const jaNaMao = escolhido === dono.id || (escolhido !== null && dono.vulcao?.partes.includes(escolhido) === true)
+  if (sempreInteiro || !jaNaMao) return { forma: dono, parte: null }
+  return forma.tipo === 'lago' ? { forma: dono, parte: 'cratera' } : { forma, parte: null }
 }
 
 /** A montanha e o vulcão se puxam igual. São dois tipos, e não um com os dois nomes, para o compilador saber qual sobrou depois de cada `if`. */
@@ -81,13 +117,29 @@ type Traco =
   | { readonly tipo: 'passagem'; readonly a: Ponto; b: Ponto }
   | { readonly tipo: 'altura' | 'material'; readonly pontos: Ponto[]; readonly desce: boolean; readonly celulas: Set<number> }
   | { readonly tipo: 'rio' | 'lago'; readonly pontos: Ponto[]; readonly celulas: Set<number> }
-  /** Mover e Apagar: o que está debaixo do dedo. `leva` = a forma vai junto com a mão. */
+  /** O pincel que soma chão à forma escolhida, ou tira dela. */
+  | { readonly tipo: 'mexida'; readonly pontos: Ponto[]; readonly tira: boolean; readonly celulas: Set<number> }
+  /** A área de uma forma nova; os pontos dela moram no gesto da forma. */
+  | { readonly tipo: 'area' }
+  /** O pincel de plantas e pedras; o que ele já pegou mora nele. */
+  | { readonly tipo: 'plantas' }
+  /** Escolher e Apagar: o que está debaixo do dedo. `leva` = o que está escolhido vai junto com a mão. */
   | { readonly tipo: 'toque'; readonly de: Ponto; readonly forma: FormaDoRelevo | null; readonly leva: boolean; andou: Ponto | null }
+  /** A caixa de seleção. */
+  | { readonly tipo: 'caixa'; readonly de: Ponto; ate: Ponto }
+
+/** O aperto, antes de se saber se é clique ou arrasto. */
+interface Aperto {
+  readonly de: Ponto
+  readonly tocada: Tocada | null
+  readonly shift: boolean
+  andou: boolean
+}
 
 export interface GestoDoRelevoNoEditor {
-  comecar: (p: RegionPoint, alt: boolean) => void
+  comecar: (p: RegionPoint, alt: boolean, shift?: boolean) => void
   /** `true` = o arrasto é de andar no mapa. */
-  mover: (pontos: readonly RegionPoint[]) => boolean
+  mover: (pontos: readonly RegionPoint[], shift?: boolean) => boolean
   /** `null` = soltou fora do palco: o que já foi puxado vale. */
   soltar: (p: RegionPoint | null) => void
   pairar: (p: RegionPoint) => void
@@ -98,6 +150,12 @@ export interface GestoDoRelevoNoEditor {
   soltarEscolhido: () => void
   /** `true` = havia forma escolhida: ela saiu, ou o cadeado avisou. */
   apagarEscolhido: () => boolean
+  /** Ctrl+D. `true` = havia forma escolhida. */
+  copiarEscolhido: () => boolean
+  /** O polígono aberto: quantos cantos já tem, fechar e tirar o último. */
+  pontosDoTracado: () => number
+  terminar: () => void
+  tirarUltimoPonto: () => void
   /** Há pedra, passagem ou ponte neste ponto? No alto liso quem responde é o que está em cima dele. */
   temRelevoEm: (p: RegionPoint) => boolean
   /** A Borracha: tira a forma deste ponto. */
@@ -128,15 +186,18 @@ function formaPresa(p: RegionPoint): FormaDoRelevo | null {
   return M.pass[celulaEm(M, x, y)] !== 0 || ehPedra(M, celulaEm(M, x, y)) ? forma : null
 }
 
-export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Graphics; readonly noMapa: Pick<RelevoNoCanvas, 'mostrarPlacas' | 'arrastarEscolhida' | 'dizerAQueda'> }): GestoDoRelevoNoEditor {
+export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Graphics; readonly noMapa: Pick<RelevoNoCanvas, 'mostrarPlacas' | 'dizerAQueda' | 'plantasPerto'> }): GestoDoRelevoNoEditor {
   let traco: Traco | null = null
+  let aperto: Aperto | null = null
   let cursor: Ponto | null = null
   let alt = false
   let quadro: number | null = null
   let maquete: { readonly chave: string; readonly molde: Maquete } | null = null
-  /** A forma debaixo do mouse, no Mover e no Apagar. */
+  /** A forma que o clique pegaria agora. */
   let passando: FormaDoRelevo | null = null
   let sementes = 0
+  /** O Shift do movimento de agora: iguala os lados da área. */
+  let igual = false
 
   const naMao = (): boolean => useMapStore.getState().activeTool === 'relevo'
   const ferramenta = () => useFerramentaDoRelevo.getState()
@@ -147,6 +208,16 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
   }
   const tremeu = (a: Ponto, b: Ponto): boolean => comprimento(a[0] - b[0], a[1] - b[1]) * cenaDeAgora().piso.grade <= TREMOR_PX * pxDaTela()
   const desce = (): boolean => ferramenta().novo.altura.desce !== alt
+  const pxPorQuadrado = (): number => cenaDeAgora().piso.grade / pxDaTela()
+  const edicao = criarGestoDaEdicao({ cena: cenaDeAgora, pxPorQuadrado })
+  const porArea = criarTracoPorForma({ forma: () => formaDeCriar(ferramenta()), tamanho: () => ferramenta().pincelDaForma, pxPorQuadrado })
+  const asPlantas = criarPincelDePlantas({ plantasPerto: noMapa.plantasPerto })
+  /** O pincel que soma ou tira está na mão? O Alt troca um pelo outro. */
+  const pincelNaForma = (): 'somar' | 'tirar' | null => {
+    const { mexer, escolhido, modo } = ferramenta()
+    if (mexer === 'pontos' || escolhido === null || modo === 'apagar') return null
+    return (mexer === 'tirar') !== alt ? 'tirar' : 'somar'
+  }
 
   function alturaEm([x, y]: Ponto): number {
     const { piso, medida } = cenaDeAgora()
@@ -176,11 +247,18 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     ferramenta().dizer(r.avisos.join(' '))
   }
 
-  function apagar(forma: FormaDoRelevo): boolean {
-    if (!gravar((cena) => apagarForma(cena, forma.id), false)) return false
-    if (ferramenta().escolhido === forma.id) ferramenta().escolher(null)
-    passando = null
-    return true
+  function apagar(forma: FormaDoRelevo): void {
+    if (gravar((cena) => apagarForma(cena, forma.id), false)) passando = null
+  }
+
+  /** O clique numa forma. Com Shift, ela entra nas escolhidas ou sai delas. */
+  function pegar({ forma, parte }: Tocada, shift: boolean): void {
+    const { escolher, somar, setParte } = ferramenta()
+    if (shift) somar(forma.id)
+    else {
+      escolher(forma.id)
+      setParte(parte)
+    }
   }
 
   function virar(): boolean {
@@ -192,6 +270,10 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     const { escolhido } = ferramenta()
     const forma = cenaDeAgora().piso.formas.find((f) => f.id === escolhido)
     if (forma?.tipo !== 'penhasco') return false
+    if (forma.area !== undefined) {
+      ferramenta().dizer('O contorno deste penhasco é seu: puxe os pontos para o lado que quiser.')
+      return true
+    }
     gravar((cena) => mudarForma(cena, forma.id, { lado: forma.lado === 1 ? -1 : 1 }), true)
     return true
   }
@@ -200,6 +282,14 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
 
   function aoTeclar(evento: KeyboardEvent): void {
     if (!naMao()) return
+    if (evento.key === 'Escape' && (traco !== null || edicao.emGesto() || porArea.aberto())) {
+      // O Esc no meio do arrasto desfaz só o arrasto: a forma continua na mão.
+      evento.preventDefault()
+      evento.stopImmediatePropagation()
+      desistir()
+      pedirRisco()
+      return
+    }
     if (evento.key === 'Alt') {
       segurarAlt(true)
       return
@@ -209,7 +299,13 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     const [targetTagName, targetInputType, targetContentEditable] = [alvo?.tagName ?? '', alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo?.isContentEditable === true]
     const livre = !evento.ctrlKey && !evento.metaKey && !modalAberto && !isEditableTarget(targetTagName, targetInputType, targetContentEditable)
     const { modo, novo, mudarNovo, setModo } = ferramenta()
-    if (livre && (evento.key === '[' || evento.key === ']') && modo === 'agua') {
+    if (livre && (evento.key === '[' || evento.key === ']') && (pincelNaForma() !== null || formaDeCriar(ferramenta()) === 'pincel')) {
+      evento.preventDefault()
+      const { min, max, passo } = PINCEL_DA_FORMA
+      ferramenta().setPincelDaForma(entre(ferramenta().pincelDaForma + (evento.key === ']' ? passo : -passo), min, max))
+      return
+    }
+    if (livre && (evento.key === '[' || evento.key === ']') && modo === 'agua' && formaDeCriar(ferramenta()) === null) {
       evento.preventDefault()
       const rio = novo.agua.tipo === 'rio'
       const { min, max, passo } = rio ? LARGURA_DO_RIO_NO_RELEVO : PINCEL_DO_RELEVO
@@ -217,10 +313,22 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       mudarNovo('agua', rio ? { largura: vai } : { tamanho: vai })
       return
     }
-    if (livre && (evento.key === '[' || evento.key === ']') && (modo === 'altura' || modo === 'material')) {
+    if (livre && (evento.key === '[' || evento.key === ']') && (modo === 'altura' || modo === 'material') && formaDeCriar(ferramenta()) === null) {
       evento.preventDefault()
       const { min, max, passo } = PINCEL_DO_RELEVO
       mudarNovo(modo, { tamanho: entre(novo[modo].tamanho + (evento.key === ']' ? passo : -passo), min, max) })
+      return
+    }
+    if (livre && (evento.key === '[' || evento.key === ']') && modo === 'plantas') {
+      evento.preventDefault()
+      const { min, max, passo } = PINCEL_DE_PLANTAS
+      mudarNovo('plantas', { tamanho: entre(novo.plantas.tamanho + (evento.key === ']' ? passo : -passo), min, max) })
+      return
+    }
+    // O zero não é tecla de som, como as outras nove: só o Relevo na mão o usa, e o Ctrl+0 do zoom segue dele.
+    if (livre && evento.key === '0' && !evento.altKey && !evento.shiftKey) {
+      evento.preventDefault()
+      setModo('plantas')
       return
     }
     // O F do mapa enquadra a cena: com um penhasco na mão ele é só o de virar.
@@ -277,6 +385,25 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       return riscarPassagem(pena, t.a, t.b, prevista, alturaEm)
     }
     if (t.tipo === 'toque') return []
+    if (t.tipo === 'plantas') {
+      ajudar(AJUDA.outros)
+      asPlantas.riscar(pena)
+      return []
+    }
+    if (t.tipo === 'area') {
+      ajudar(porArea.cantos().length > 0 ? AJUDA.poligono : AJUDA.outros)
+      return porArea.riscarPrevia(pena)
+    }
+    if (t.tipo === 'caixa') {
+      ajudar(AJUDA.caixa)
+      riscarCaixa(pena, t.de, t.ate)
+      return []
+    }
+    if (t.tipo === 'mexida') {
+      ajudar(t.tira ? AJUDA.tirar : AJUDA.somar)
+      riscarMancha(pena, t.celulas, t.tira ? BRASA : LATAO, 0.4)
+      return []
+    }
     if (t.tipo === 'rio') {
       ajudar(AJUDA.rio)
       const caminho = linhaDoRio(t.pontos)
@@ -294,18 +421,34 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
 
   /** O anel do pincel e a forma debaixo do mouse. */
   function riscarMira(pena: PenaDoRelevo, [x, y]: Ponto): readonly Placa[] {
-    const { modo, novo, escolhido } = ferramenta()
+    const { modo, novo, pincelDaForma } = ferramenta()
+    const naForma = pincelNaForma()
+    if (naForma !== null) {
+      riscarPincel(pena, [x, y], pincelDaForma, naForma === 'tirar' ? BRASA : LATAO)
+      return []
+    }
+    // Quem vai pegar uma alça não vai criar nada: o pincel e o contorno da forma de trás só atrapalhariam.
+    if (ferramenta().cursorDaAlca !== null) return []
+    if (passando !== null && !idsEscolhidos(ferramenta()).includes(passando.id)) riscarForma(pena, passando, cenaDeAgora().medida, modo === 'apagar' ? BRASA : CLARO, 1.5)
+    const area = formaDeCriar(ferramenta())
+    if (area !== null) {
+      if (area === 'pincel') riscarPincel(pena, [x, y], pincelDaForma, LATAO)
+      return []
+    }
     if (modo === 'altura') {
       riscarPincel(pena, [x, y], novo.altura.tamanho, desce() ? BRASA : LATAO)
       const h = Math.round(alturaEm([x, y]))
       const vai = entre(h + (desce() ? -novo.altura.degrau : novo.altura.degrau), FUNDO, TETO)
       return [{ x: x * pena.grade, y: (y - novo.altura.tamanho / 2) * pena.grade, texto: `${dizerAltura(h)} vira ${dizerAltura(vai)}`, acima: 18 }]
     }
+    if (modo === 'plantas') asPlantas.mirar(pena, [x, y], alt)
     if (modo === 'agua') riscarPincel(pena, [x, y], novo.agua.tipo === 'rio' ? novo.agua.largura : novo.agua.tamanho, corDoHex(caraDaProxima(novo.agua).cor))
     if (modo === 'material') riscarPincel(pena, [x, y], novo.material.tamanho, novo.material.material === undefined ? TINTA_DO_AUTOMATICO : TINTA_DO_MATERIAL[novo.material.material])
-    if (passando !== null && passando.id !== escolhido) riscarForma(pena, passando, cenaDeAgora().medida, modo === 'apagar' ? BRASA : CLARO, 1.5)
     return []
   }
+
+  /** O aperto em cima de uma forma ainda pode ser o clique que a escolhe: a maquete e a tinta esperam a mão andar. */
+  const esperando = (): boolean => aperto !== null && !aperto.andou && aperto.tocada !== null
 
   function redesenhar(): void {
     if (quadro !== null) cancelAnimationFrame(quadro)
@@ -314,7 +457,12 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     if (!naMao()) return
     rascunho.clear()
     const pena: PenaDoRelevo = { g: rascunho, z: pxDaTela(), grade: cenaDeAgora().piso.grade }
-    noMapa.mostrarPlacas(traco !== null ? riscarTraco(pena, traco) : cursor !== null ? riscarMira(pena, cursor) : [])
+    if (traco === null && porArea.quantosCantos() > 0) {
+      noMapa.mostrarPlacas(riscarTraco(pena, { tipo: 'area' }))
+      return
+    }
+    const placas = traco === null ? (cursor === null || edicao.emGesto() ? [] : riscarMira(pena, cursor)) : esperando() ? [] : riscarTraco(pena, traco)
+    noMapa.mostrarPlacas(traco === null || esperando() ? [...placas, ...edicao.riscar(pena)] : placas)
   }
   /** Os riscos refazem a conta do gesto: uma vez por quadro, e não por movimento. */
   function pedirRisco(): void {
@@ -327,13 +475,25 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
 
   function largar(): void {
     traco = null
+    aperto = null
+    edicao.cancelar()
+    asPlantas.cancelar()
     maquete = null
-    noMapa.arrastarEscolhida(0, 0)
     ferramenta().setPuxando(null)
+  }
+
+  /** Larga também o polígono aberto. */
+  function desistir(): void {
+    porArea.cancelar()
+    largar()
   }
 
   function pincelar(t: Extract<Traco, { tipo: 'altura' | 'material' }>, de: Ponto, ate: Ponto): void {
     for (const q of celulasDoTraco(cenaDeAgora().medida, [de, ate], ferramenta().novo[t.tipo].tamanho)) t.celulas.add(q)
+  }
+
+  function mexer(t: Extract<Traco, { tipo: 'mexida' }>, de: Ponto, ate: Ponto): void {
+    for (const q of celulasDoTraco(cenaDeAgora().medida, [de, ate], ferramenta().pincelDaForma)) t.celulas.add(q)
   }
 
   /** O lago só pega o chão do andar em que começou: a prévia não promete água na parede. */
@@ -348,12 +508,26 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     }
   }
 
-  function nascer(modo: ModoDoRelevo, p: Ponto): Traco {
-    const { novo } = ferramenta()
+  function nascer(modo: ModoDoRelevo, p: Ponto, tocada: Tocada | null, shift: boolean): Traco {
+    const { novo, arrastoNoVazio } = ferramenta()
+    const naForma = pincelNaForma()
+    if (naForma !== null) {
+      const t = { tipo: 'mexida' as const, pontos: [p], tira: naForma === 'tirar', celulas: new Set<number>() } // `as const`: é o nome do traço, e não um texto qualquer
+      mexer(t, p, p)
+      return t
+    }
+    if (formaDeCriar(ferramenta()) !== null) {
+      porArea.comecar(p)
+      return { tipo: 'area' }
+    }
     if (modo === 'montanha' || modo === 'vulcao') {
       sementes += 1
       const semente = (modo === 'vulcao' ? novo.vulcao.semente : undefined) ?? outraSemente(cenaDeAgora().piso, sementes)
       return { tipo: modo, x: p[0], y: p[1], semente, raio: novo[modo].raio }
+    }
+    if (modo === 'plantas') {
+      asPlantas.comecar(p, alt)
+      return { tipo: modo }
     }
     if (modo === 'penhasco') return { tipo: modo, pontos: [p], virado: false }
     if (modo === 'passagem') return { tipo: modo, a: p, b: p }
@@ -367,11 +541,17 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       molhar(t, p, p)
       return t
     }
-    const tocada = formaNoPonto(cenaDeAgora(), p[0], p[1])
-    const forma = modo === 'mover' ? inteiro(tocada) : tocada
-    // Só a que ele já escolheu vai com a mão: quem arrasta para andar no mapa não leva a montanha junto.
-    const leva = modo === 'mover' && forma?.id === ferramenta().escolhido && (forma?.tipo === 'montanha' || forma?.tipo === 'penhasco')
-    return { tipo: 'toque', de: p, forma, leva, andou: null }
+    if (modo === 'apagar') return { tipo: 'toque', de: p, forma: formaNoPonto(cenaDeAgora(), p[0], p[1]), leva: false, andou: null }
+    // Só o que ele já escolheu vai com a mão: quem arrasta para andar no mapa não leva a montanha junto. A trancada não vai.
+    const leva = tocada !== null && !shift && naEscolha(tocada.forma) && !idsEscolhidos(ferramenta()).some((id) => oQueSegura(cenaDeAgora().piso, id) !== null)
+    if (!leva && (shift || (tocada === null && arrastoNoVazio === 'caixa'))) return { tipo: 'caixa', de: p, ate: p }
+    return { tipo: 'toque', de: p, forma: tocada?.forma ?? null, leva, andou: null }
+  }
+
+  /** Está escolhida, ou é parte do vulcão que está? */
+  function naEscolha(forma: FormaDoRelevo): boolean {
+    const ids = idsEscolhidos(ferramenta())
+    return ids.includes(forma.id) || ids.some((id) => vulcaoDaParte(cenaDeAgora().piso, id)?.id === forma.id)
   }
 
   function puxar(t: Traco, p: Ponto): boolean {
@@ -379,17 +559,21 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       const raio = comprimento(p[0] - t.x, p[1] - t.y)
       if (!tremeu([t.x, t.y], p)) t.raio = entre(Math.round(raio / PASSO_DO_RAIO) * PASSO_DO_RAIO, ...RAIO_DA_MONTANHA)
     } else if (t.tipo === 'passagem') t.b = p
+    else if (t.tipo === 'caixa') t.ate = p
+    else if (t.tipo === 'area') porArea.mover(p, igual)
+    else if (t.tipo === 'plantas') asPlantas.mover(p)
     else if (t.tipo === 'toque') {
       if (t.andou === null && tremeu(t.de, p)) return false
       if (!t.leva || t.forma === null) return true
       t.andou = [p[0] - t.de[0], p[1] - t.de[1]]
-      noMapa.arrastarEscolhida(...t.andou)
+      ferramenta().setNaMao({ tipo: 'leva', leva: levaAte(...t.andou) })
     } else {
       const ultimo = t.pontos[t.pontos.length - 1]
       if (comprimento(p[0] - ultimo[0], p[1] - ultimo[1]) < PASSO_DA_MAO) return false
       t.pontos.push(p)
       if (t.tipo === 'rio' || t.tipo === 'lago') molhar(t, ultimo, p)
       else if (t.tipo === 'altura' || t.tipo === 'material') pincelar(t, ultimo, p)
+      else if (t.tipo === 'mexida') mexer(t, ultimo, p)
     }
     return false
   }
@@ -409,17 +593,48 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     else gravar((cena) => porLago(cena, pontos, { tamanho: novo.agua.tamanho, agua: nova }), true)
   }
 
+  /** A área pronta vira a forma do modo. `null` = o polígono ainda está aberto, ou não deu área. */
+  function entregarArea(area: AreaDoTraco | null): void {
+    const { novo, modo, dizer } = ferramenta()
+    if (area === null) {
+      if (porArea.quantosCantos() === 0) dizer(AREA_PEQUENA)
+      return
+    }
+    const como = { ...novo, montanha: comChao(novo.montanha), penhasco: comChao(novo.penhasco), altura: { ...novo.altura, desce: desce() } }
+    const fez = gravar((cena) => criarNaArea(cena, modo, area, como), modo !== 'altura' && modo !== 'material')
+    if (fez && modo === 'material' && novo.material.material !== undefined && ficaPorBaixo(celulasNaArea(cenaDeAgora().medida, area))) dizer(MATERIAL_POR_BAIXO)
+  }
+
   /** Mais da metade do que o pincel tocou já é de outra ferramenta? Ali o material entra no mapa, mas não aparece. */
-  function ficaPorBaixo(pontos: readonly Ponto[], tamanho: number): boolean {
+  function ficaPorBaixo(celulas: ReadonlySet<number>): boolean {
     const { map, pisoAtivo } = useMapStore.getState()
     const { piso: { grade }, medida } = cenaDeAgora()
     const reservas = reservasDoAndar(map, pisoAtivo, grade, medida)
     let [tocadas, deOutro] = [0, 0]
-    cadaUma(medida, [...celulasDoTraco(medida, pontos, tamanho)], (q) => {
+    cadaUma(medida, [...celulas], (q) => {
       tocadas += 1
       if (reservas[q] === DE_OUTRO) deOutro += 1
     })
     return deOutro * 2 > tocadas
+  }
+
+  function entregarMexida({ pontos, tira }: Extract<Traco, { tipo: 'mexida' }>): void {
+    const { escolhido, parte, pincelDaForma } = ferramenta()
+    const forma = cenaDeAgora().piso.formas.find((f) => f.id === escolhido)
+    if (forma !== undefined) mudarEscolhida((cena) => somarOuTirar(cena, forma.id, parteQueVale(forma, parte), { tipo: 'pincel', traco: pontos, tamanho: pincelDaForma }, tira))
+  }
+
+  /** Entra quem tem o meio dentro da caixa: encostar nela não basta, e a montanha grande não vem por engano. */
+  function entregarCaixa({ de, ate }: Extract<Traco, { tipo: 'caixa' }>, soma: boolean): void {
+    const { piso } = cenaDeAgora()
+    const dentro = (v: number, a: number, b: number): boolean => v >= Math.min(a, b) && v <= Math.max(a, b)
+    const pegas = piso.formas.filter((f) => {
+      if (f.tipo === 'muralha' || vulcaoDaParte(piso, f.id) !== undefined) return false
+      const [x, y] = meioDaForma(f)
+      return dentro(x, de[0], ate[0]) && dentro(y, de[1], ate[1])
+    }).map((f) => f.id)
+    ferramenta().escolherVarias(soma ? [...new Set([...idsEscolhidos(ferramenta()), ...pegas])] : pegas)
+    if (pegas.length === 0) ferramenta().dizer('Nenhuma forma tem o meio dentro da caixa.')
   }
 
   function entregar(t: Traco): void {
@@ -430,29 +645,39 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     else if (t.tipo === 'passagem') gravar((cena) => porPassagem(cena, t.a, t.b, novo.passagem), true)
     else if (t.tipo === 'rio' || t.tipo === 'lago') entregarAgua(t)
     else if (t.tipo === 'altura') gravar((cena) => passarPincel(cena, t.pontos, { tamanho: novo.altura.tamanho, sobe: t.desce ? -novo.altura.degrau : novo.altura.degrau }), false)
+    else if (t.tipo === 'area') entregarArea(porArea.soltar())
+    else if (t.tipo === 'mexida' || t.tipo === 'caixa' || t.tipo === 'plantas') return
     else if (t.tipo !== 'toque') {
       const pintou = gravar((cena) => pintar(cena, t.pontos, novo.material), false)
-      if (pintou && novo.material.material !== undefined && ficaPorBaixo(t.pontos, novo.material.tamanho)) ferramenta().dizer(MATERIAL_POR_BAIXO)
-    } else if (t.andou !== null && t.forma !== null) {
-      const [{ id }, [dx, dy]] = [t.forma, t.andou]
-      gravarNoMapa((map, piso) => moverNoMapa(map, piso, id, dx, dy), true)
-    } else if (modo === 'mover') ferramenta().escolher(t.forma?.id ?? null)
+      if (pintou && novo.material.material !== undefined && ficaPorBaixo(t.celulas)) ferramenta().dizer(MATERIAL_POR_BAIXO)
+    } else if (t.andou !== null && t.leva) moverEscolhidas(...t.andou)
+    else if (modo === 'mover') return
     else if (t.forma !== null) apagar(t.forma)
     else ferramenta().dizer('Não há nada para apagar aqui.')
+  }
+
+  /** Agora é certo que ele está criando: a forma que estava na mão solta. */
+  function comecarATracar(t: Traco): void {
+    if (t.tipo !== 'toque' && t.tipo !== 'caixa' && t.tipo !== 'mexida') ferramenta().escolher(null)
   }
 
   // ---------------------------------------------------------------- quem mexe por fora
 
   const pararDeOuvirOMapa = useMapStore.subscribe((s, antes) => {
     const outroLugar = s.map.id !== antes.map.id || s.pisoAtivo !== antes.pisoAtivo
-    if (outroLugar) largar()
+    if (outroLugar) desistir()
     if (s.map !== antes.map) passando = null
-    const { escolhido, escolher } = ferramenta()
+    const { escolhido, escolher, escolherVarias } = ferramenta()
     if (escolhido !== null) {
       // A forma é escolha exclusiva, como o pino e o papel: pegar outra coisa, outra ferramenta ou outro andar a solta.
       const pegouOutra = (s.selection !== antes.selection && s.selection.length > 0) || (s.selectedPinId !== antes.selectedPinId && s.selectedPinId !== null) || (s.selectedConcealZoneId !== antes.selectedConcealZoneId && s.selectedConcealZoneId !== null)
       const semMao = s.activeTool !== 'select' && s.activeTool !== 'relevo'
-      if (outroLugar || pegouOutra || semMao || (s.map.alturas !== antes.map.alturas && !cenaDoRelevo(s.map, s.pisoAtivo).piso.formas.some((f) => f.id === escolhido))) escolher(null)
+      if (outroLugar || pegouOutra || semMao) escolher(null)
+      else if (s.map.alturas !== antes.map.alturas) {
+        const ha = new Set(cenaDoRelevo(s.map, s.pisoAtivo).piso.formas.map((f) => f.id))
+        const ids = idsEscolhidos(ferramenta())
+        if (ids.some((id) => !ha.has(id))) escolherVarias(ids.filter((id) => ha.has(id)))
+      }
     }
     if (s.activeTool !== 'relevo') {
       if (antes.activeTool === 'relevo') noMapa.mostrarPlacas([])
@@ -461,31 +686,55 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     if (s.camera.scale !== antes.camera.scale || s.map !== antes.map || outroLugar || s.activeTool !== antes.activeTool) pedirRisco()
   })
   const pararDeOuvirAFerramenta = useFerramentaDoRelevo.subscribe((s, antes) => {
-    // Trocar de modo no meio de um traço desiste dele.
-    if (s.modo !== antes.modo) {
-      largar()
+    // Trocar de modo ou de forma no meio de um traço desiste dele.
+    if (s.modo !== antes.modo || s.formaPara !== antes.formaPara) {
+      desistir()
       passando = null
     }
-    if (s.modo !== antes.modo || s.novo !== antes.novo || s.escolhido !== antes.escolhido) pedirRisco()
+    const mudou = s.modo !== antes.modo || s.formaPara !== antes.formaPara || s.novo !== antes.novo || s.escolhido !== antes.escolhido || s.junto !== antes.junto || s.parte !== antes.parte || s.mexer !== antes.mexer || s.pincelDaForma !== antes.pincelDaForma
+    if (mudou || s.cursorDaAlca !== antes.cursorDaAlca) pedirRisco()
   })
 
   return {
-    comecar(p, comAlt) {
+    comecar(p, comAlt, shift = false) {
       alt = comAlt
       const aqui = noQuadrado(p)
       cursor = aqui
-      const { modo, escolher, dizer } = ferramenta()
-      if (modo !== 'mover' && terrenoTravado(useMapStore.getState().map)) return
-      if (modo !== 'mover' && modo !== 'apagar') escolher(null)
+      igual = shift
+      const { modo, dizer } = ferramenta()
+      const naAlca = !shift && !porArea.aberto() && edicao.cursorEm(aqui) !== null
+      if ((modo !== 'mover' || naAlca) && terrenoTravado(useMapStore.getState().map)) return
       dizer('')
-      traco = nascer(modo, aqui)
+      if (naAlca && edicao.apertar(aqui, comAlt)) {
+        redesenhar()
+        return
+      }
+      // No modo Água, a água que não é do relevo vem antes da montanha debaixo dela.
+      const noPoligono = formaDeCriar(ferramenta()) === 'poligono' && pincelNaForma() === null
+      const tocada = modo === 'apagar' || modo === 'plantas' || noPoligono || (modo === 'agua' && aguaAqui(aqui) !== null) ? null : tocar(aqui, modo, shift)
+      aperto = { de: aqui, tocada, shift, andou: false }
+      traco = nascer(modo, aqui, tocada, shift)
       redesenhar()
     },
-    mover(pontos) {
+    mover(pontos, shift = false) {
       const p = pontos[pontos.length - 1]
       if (p === undefined) return false
       cursor = noQuadrado(p)
+      igual = shift
+      if (edicao.emGesto()) {
+        edicao.mover(cursor, shift)
+        pedirRisco()
+        return false
+      }
       if (traco === null) return false
+      if (aperto !== null && !aperto.andou) {
+        if (tremeu(aperto.de, cursor)) {
+          if (aperto.tocada !== null) return false
+        } else {
+          aperto.andou = true
+          comecarATracar(traco)
+        }
+      }
       for (const q of pontos) {
         if (!puxar(traco, noQuadrado(q))) continue
         largar()
@@ -495,39 +744,66 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       return false
     },
     soltar(p) {
-      const solto = traco
+      if (edicao.emGesto()) {
+        edicao.soltar()
+        redesenhar()
+        return
+      }
+      const [solto, toque] = [traco, aperto]
       if (solto === null) return
       if (p !== null && solto.tipo !== 'toque') puxar(solto, noQuadrado(p))
+      const clique = toque !== null && !toque.andou && (p === null || tremeu(toque.de, noQuadrado(p)))
+      const passou = asPlantas.soltar()
       largar()
-      entregar(solto)
+      if (passou !== null) gravarNoMapa(passou, false)
+      else if (solto.tipo === 'mexida') entregarMexida(solto)
+      else if (clique && toque.tocada !== null) pegar(toque.tocada, toque.shift)
+      else if (clique && toque.shift && ferramenta().escolhido !== null) ferramenta().dizer('Shift e clique numa forma a soma às escolhidas.')
+      else if (solto.tipo === 'caixa' && !clique) entregarCaixa(solto, toque?.shift === true)
+      else {
+        if (toque?.andou !== true) comecarATracar(solto)
+        if (clique && ferramenta().modo === 'mover') ferramenta().escolher(null)
+        entregar(solto)
+      }
       redesenhar()
     },
     pairar(p) {
+      const antes = cursor
       cursor = noQuadrado(p)
-      const { modo } = ferramenta()
-      if (modo === 'mover' || modo === 'apagar') {
-        const tocada = formaNoPonto(cenaDeAgora(), cursor[0], cursor[1])
-        const forma = modo === 'mover' ? inteiro(tocada) : tocada
-        if (forma?.id === passando?.id) return
-        passando = forma
-      } else if (modo !== 'altura' && modo !== 'material' && modo !== 'agua') return
+      if (antes !== null && longeDe(antes, cursor) === 0) return
+      const { modo, setCursorDaAlca } = ferramenta()
+      if (porArea.aberto()) {
+        porArea.pairar(cursor)
+        pedirRisco()
+        return
+      }
+      setCursorDaAlca(edicao.cursorEm(cursor))
+      passando = modo === 'plantas' || formaDeCriar(ferramenta()) === 'poligono' ? null : modo === 'apagar' ? formaNoPonto(cenaDeAgora(), cursor[0], cursor[1]) : (tocar(cursor, modo)?.forma ?? null)
       pedirRisco()
     },
-    cancelar: largar,
+    cancelar: desistir,
     redesenhar,
     escolherNaSeta(p) {
-      const forma = inteiro(formaPresa(p))
-      if (forma === null) return false
-      if (!terrenoTravado(useMapStore.getState().map)) ferramenta().escolher(forma.id)
+      if (formaPresa(p) === null) return false
+      const tocada = tocar(noQuadrado(p), 'mover')
+      if (tocada !== null && !terrenoTravado(useMapStore.getState().map)) pegar(tocada, false)
       return true
     },
     soltarEscolhido: () => ferramenta().escolher(null),
-    apagarEscolhido() {
-      const { escolhido } = ferramenta()
-      const forma = cenaDeAgora().piso.formas.find((f) => f.id === escolhido)
-      if (forma === undefined) return false
-      if (apagar(forma)) useToastStore.getState().push('info', `${NOMES[forma.tipo]}. Ctrl+Z traz de volta.`)
-      return true
+    apagarEscolhido: apagarEscolhidas,
+    copiarEscolhido: copiarEscolhidas,
+    pontosDoTracado: porArea.quantosCantos,
+    terminar() {
+      const area = porArea.fechar()
+      largar()
+      entregarArea(area)
+      redesenhar()
+    },
+    tirarUltimoPonto() {
+      if (porArea.quantosCantos() === 0) return
+      porArea.tirarUltimo()
+      if (porArea.quantosCantos() === 0) largar()
+      pedirRisco()
     },
     temRelevoEm: (p) => formaPresa(p) !== null,
     apagarEm(p) {
@@ -536,7 +812,7 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     },
     dizerAQueda: noMapa.dizerAQueda,
     destruir() {
-      largar()
+      desistir()
       if (quadro !== null) cancelAnimationFrame(quadro)
       window.removeEventListener('keydown', aoTeclar, true)
       window.removeEventListener('keyup', aoSoltarTecla, true)

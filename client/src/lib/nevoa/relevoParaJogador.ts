@@ -10,11 +10,12 @@ import { idDoBloco, janelaEmVolta, LADO_DO_BLOCO, lugarDoBloco, medidaDaMalha, t
 import { ligacaoNaMalha } from '../../regras/caverna/apoio'
 import type { Ponto } from '../../regras/cidade/contas'
 import { alturaDeQuemEsta, type FichaNoRelevo } from '../../regras/relevo/altura'
-import { DA_AGUA, gravarBlocoVisto, lerBlocoVisto, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
+import { DA_AGUA, gravarBlocoVisto, lerBlocoVisto, SOMA_DA_ALTURA, type CelulasVistas } from '../../regras/relevo/celulas'
 import { relevosDoMapa, soORelevo, type MapaComAlturas, type RelevoDePe } from '../../regras/relevo/dePe'
 import type { MalhaDoRelevo, PonteNaMalha } from '../../regras/relevo/malha'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
 import { caraQueSePinta } from '../../regras/relevo/plantas'
+import { temPosta } from '../../regras/relevo/plantasNaMalha'
 import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
 import type { BoxedRing } from './caixas'
 import { marcarAVista, type Pedaco } from './cavernaParaJogador'
@@ -83,6 +84,8 @@ interface MalhaDoRecorte {
   /** Por célula, o que vai no bloco: a altura somada e o resto. */
   readonly alturas: Uint8Array
   readonly resto: Uint8Array
+  /** O que é da própria célula, sem o chão em volta das formas: esse a tela dela acha pelo que ela conhece. */
+  readonly plantas?: Uint16Array
   /** 1 = pedra, passagem ou ponte: vê-la conta também a beira de cima e as encostadas. */
   readonly beira: Uint8Array
 }
@@ -99,7 +102,8 @@ function doRecorte(M: MalhaDoRelevo): MalhaDoRecorte {
     alturas[q] = alturaDaCelula(M, q)
     resto[q] = restoDaCelula(M, q)
     if (M.face[q] !== 0 || M.pass[q] !== 0 || M.sob[q] !== 0) beira[q] = 1
-    if (M.H[q] !== 0 || M.mat[q] !== 0 || M.face[q] !== 0 || M.pass[q] !== 0 || M.sob[q] !== 0) cheio[Math.floor(q / M.L / LADO_DO_BLOCO) * colunas + Math.floor((q % M.L) / LADO_DO_BLOCO)] = 1
+    // A planta que o mestre pôs à mão aparece até em chão plano. A tirada não: o bloco que só tem isso não conta nada a ela, e não vai.
+    if (M.H[q] !== 0 || M.mat[q] !== 0 || M.face[q] !== 0 || M.pass[q] !== 0 || M.sob[q] !== 0 || (M.plantas !== undefined && temPosta(M.plantas[q]))) cheio[Math.floor(q / M.L / LADO_DO_BLOCO) * colunas + Math.floor((q % M.L) / LADO_DO_BLOCO)] = 1
   }
   const o: BlocoPossivel[] = []
   for (let l = 0; l < linhas; l += 1) {
@@ -108,7 +112,7 @@ function doRecorte(M: MalhaDoRelevo): MalhaDoRecorte {
       if (temPerto) o.push({ id: idDoBloco(c, l), lugar: [c, l] })
     }
   }
-  const feita = { blocos: o, alturas, resto, beira }
+  const feita = { blocos: o, alturas, resto, beira, ...(M.plantas === undefined ? {} : { plantas: M.plantas }) }
   malhasDoRecorte.set(M, feita)
   return feita
 }
@@ -226,26 +230,29 @@ const NO_BLOCO = LADO_DO_BLOCO * LADO_DO_BLOCO
 function comOQueViu(bloco: BlocoPossivel, antes: BlocoDoRelevo | undefined, conhece: Uint8Array, pedaco: Pedaco, medida: MedidaDaMalha, M: MalhaDoRelevo | undefined, jaPlano: ((q: number) => boolean) | null): BlocoDoRelevo | null {
   const lidas = antes === undefined ? null : lerBlocoVisto(antes)
   const daMalha = M === undefined ? null : doRecorte(M)
-  let novas: { readonly alturas: Uint8Array; readonly resto: Uint8Array } | null = null
+  let novas: Required<CelulasVistas> | null = null
   for (const f of fileirasDoBloco(bloco, pedaco, medida)) {
     for (let n = 0; n < f.n; n += 1) {
       const q = f.q + n
       const c = f.c + n
       let altura = SOMA_DA_ALTURA
       let resto = 0
+      let plantas = 0
       if (conhece[f.k + n] === 1) {
         if (daMalha !== null) {
           altura = daMalha.alturas[q]
           resto = daMalha.resto[q]
+          plantas = daMalha.plantas?.[q] ?? 0
         }
         // O primeiro relevo que ela vê neste bloco: o que ela já tinha explorado aqui era chão plano, senão ele já estaria na lembrança.
       } else if (lidas !== null || jaPlano === null || !jaPlano(q)) continue
       if (novas === null) {
-        if (lidas !== null && lidas.alturas[c] === altura && lidas.resto[c] === resto) continue
-        novas = lidas === null ? { alturas: new Uint8Array(NO_BLOCO), resto: new Uint8Array(NO_BLOCO) } : { alturas: lidas.alturas.slice(), resto: lidas.resto.slice() }
+        if (lidas !== null && lidas.alturas[c] === altura && lidas.resto[c] === resto && (lidas.plantas?.[c] ?? 0) === plantas) continue
+        novas = { alturas: lidas?.alturas.slice() ?? new Uint8Array(NO_BLOCO), resto: lidas?.resto.slice() ?? new Uint8Array(NO_BLOCO), plantas: lidas?.plantas?.slice() ?? new Uint16Array(NO_BLOCO) }
       }
       novas.alturas[c] = altura
       novas.resto[c] = resto
+      novas.plantas[c] = plantas
     }
   }
   return novas === null ? (antes ?? null) : gravarBlocoVisto(bloco.id, novas)
@@ -256,7 +263,7 @@ function temRelevo(bloco: BlocoDoRelevo): boolean {
   const sabido = comRelevo.get(bloco)
   if (sabido !== undefined) return sabido
   const celulas = lerBlocoVisto(bloco)
-  const tem = celulas !== null && celulas.alturas.some((v, c) => v !== 0 && ((v & ~DA_AGUA) !== SOMA_DA_ALTURA || celulas.resto[c] !== 0))
+  const tem = celulas !== null && celulas.alturas.some((v, c) => v !== 0 && ((v & ~DA_AGUA) !== SOMA_DA_ALTURA || celulas.resto[c] !== 0 || (celulas.plantas !== undefined && temPosta(celulas.plantas[c]))))
   comRelevo.set(bloco, tem)
   return tem
 }
@@ -271,7 +278,7 @@ function ateABorda(bloco: BlocoDoRelevo, { L, A }: MedidaDaMalha): BlocoDoRelevo
   const fora = (c: number): boolean => i0 + (c % LADO_DO_BLOCO) >= L || j0 + Math.floor(c / LADO_DO_BLOCO) >= A
   if (!celulas.alturas.some((v, c) => v !== 0 && fora(c))) return bloco
   const alturas = celulas.alturas.map((v, c) => (fora(c) ? 0 : v))
-  return alturas.every((v) => v === 0) ? null : gravarBlocoVisto(bloco.id, { alturas, resto: celulas.resto.map((v, c) => (fora(c) ? 0 : v)) })
+  return alturas.every((v) => v === 0) ? null : gravarBlocoVisto(bloco.id, { alturas, resto: celulas.resto.map((v, c) => (fora(c) ? 0 : v)), ...(celulas.plantas === undefined ? {} : { plantas: celulas.plantas.map((v, c) => (fora(c) ? 0 : v)) }) })
 }
 
 function soComRelevoPerto(blocos: ReadonlyMap<string, BlocoDoRelevo>): BlocoDoRelevo[] {

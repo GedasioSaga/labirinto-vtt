@@ -1,0 +1,52 @@
+/* O seletor da forma do traço, igual em toda ferramenta que o usa. */
+.lb-forma-do-traco {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--lb-space-1);
+  padding: var(--lb-space-1);
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-sunken);
+}
+
+.lb-forma-do-traco__opcao {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--lb-radius-md) - 2px);
+  background: none;
+  color: var(--lb-color-parchment);
+  cursor: pointer;
+  transition:
+    background-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-forma-do-traco__opcao:active {
+  transform: scale(0.97);
+}
+
+.lb-forma-do-traco__opcao[aria-checked='true'] {
+  background: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+}
+
+.lb-forma-do-traco__opcao:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-forma-do-traco__opcao:not([aria-checked='true']):hover {
+    background: rgba(255, 255, 255, 0.09);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-forma-do-traco__opcao {
+    transition-duration: 0ms;
+  }
+}

@@ -174,6 +174,21 @@ function Editor({ aoAbrir }: { readonly aoAbrir: () => void }) {
   return <PixiCanvas cameraRequest={pedido} onImageExporterChange={aoAbrir} />
 }
 
+/** Onde está a alça deste cursor, vindo de fora da forma para o meio dela, um rumo por vez: o mouse passa e a tela diz. */
+function alca([x, y]: Lugar, rumos: readonly number[], cursor: string): Lugar {
+  for (const rumo of rumos) {
+    for (let longe = 60; longe > 0; longe -= 0.25) {
+      const aqui: Lugar = [x + Math.cos(rumo) * longe, y + Math.sin(rumo) * longe]
+      ponteiro('pointermove', aqui)
+      if (useFerramentaDoRelevo.getState().cursorDaAlca === cursor) return aqui
+    }
+  }
+  throw new Error(`nenhuma alça ${cursor}`)
+}
+/** O canto de cima à direita. O giro fica logo depois dele, para fora. */
+const cantoDe = (c: Lugar): Lugar => alca(c, Array.from({ length: 60 }, (_, k) => -Math.PI / 4 + (k % 2 === 0 ? 1 : -1) * k * 0.012), 'nesw-resize')
+const PARA_O_GIRO = 1.1
+
 const forro = (n: number): FloorPiece => ({ id: 'forro', shape: { kind: 'rect', cx: (n * GRADE) / 2, cy: (n * GRADE) / 2, w: n * GRADE, h: n * GRADE }, op: 'add', modifiers: {}, material: 'grama' }) as FloorPiece
 
 export async function medirEditor(n: number, so: ReadonlySet<string>): Promise<{ readonly fases: Fase[]; readonly naMao: Record<string, number>; readonly memoria: number[] }> {
@@ -218,6 +233,30 @@ export async function medirEditor(n: number, so: ReadonlySet<string>): Promise<{
     await arrastar('pintar material', [[m - 10, m + 23], [m + 10, m + 23]])
     f.setModo('agua')
     await arrastar('puxar rio', [[m - 40, m + 20], [m - 10, m + 26], [m + 30, m + 25]])
+  }
+  if (quer('editar')) {
+    store.setActiveTool('relevo')
+    const f = useFerramentaDoRelevo.getState()
+    f.mudarNovo('montanha', { andares: 3, altura: 9 })
+    f.setModo('montanha')
+    let c: Lugar = [m - 45, m - 45]
+    await arrastar('montanha para editar', [c, [c[0] + 18, c[1]]])
+    f.setModo('mover')
+    await arrastar('escolher a montanha', [[c[0] + 1, c[1] + 1]])
+    if (useFerramentaDoRelevo.getState().escolhido === null) throw new Error('o clique não escolheu a montanha')
+    await arrastar('puxar ponto', [alca(c, [0], 'grab'), [c[0] + 30, c[1] + 2]])
+    const [gx, gy] = cantoDe(c)
+    await arrastar('girar', [[gx + PARA_O_GIRO, gy - PARA_O_GIRO], [gx + 4, gy + 14]])
+    const canto = cantoDe(c)
+    await arrastar('esticar', [canto, [canto[0] + 5, canto[1] - 5]])
+    f.setMexer('somar')
+    await arrastar('somar com o pincel', [[c[0], c[1] + 10], [c[0] + 4, c[1] + 26]])
+    f.setMexer('pontos')
+    await arrastar('mover a montanha', [[c[0] + 2, c[1] + 6], [c[0] + 14, c[1] + 16]])
+    c = [c[0] + 12, c[1] + 10]
+    f.setModo('plantas')
+    f.mudarNovo('plantas', { tira: true, quais: 'tudo', tamanho: 8 })
+    await arrastar('tirar plantas', [[c[0] - 20, c[1]], [c[0], c[1] + 18], [c[0] + 20, c[1]]])
   }
   if (quer('vulcao')) {
     store.setActiveTool('relevo')

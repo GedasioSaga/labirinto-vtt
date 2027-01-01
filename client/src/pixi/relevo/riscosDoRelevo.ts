@@ -1,6 +1,4 @@
 /** OS RISCOS DO RELEVO por cima do mapa do mestre: a maquete da montanha que ele puxa, a beira do penhasco, a passagem, o pincel e a forma escolhida. */
-import type { Graphics } from 'pixi.js'
-import { computeDashSegments } from '../../lib/dashPattern'
 import type { MedidaDaMalha } from '../../regras/caverna/malha'
 import { voltasDasCelulas } from '../../regras/caverna/previa'
 import { comprimento, type Ponto } from '../../regras/cidade/contas'
@@ -11,6 +9,8 @@ import { dizerAltura, dizerQueda, larguraDaFace } from '../../regras/relevo/medi
 import { contornoDoPenhasco, degrausDaMontanha } from '../../regras/relevo/montanha'
 import type { FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, MontanhaDoRelevo, PenhascoDoRelevo } from '../../types/mapa/relevo'
 import { BRASA, LATAO } from '../bairro/riscos'
+import { contornosDaParte } from './edicao/riscosDaEdicao'
+import { fechada, linha, naTela, riscar, tracejado, type PenaDoRelevo } from './penaDoRelevo'
 import type { Placa } from './placasDoRelevo'
 
 const TINTA = 0x0c0a08
@@ -27,32 +27,6 @@ const BARRO: Readonly<Record<MaterialDoRelevo, readonly [number, number]>> = {
 }
 
 const LAVA = 0xd06a2e
-
-export interface PenaDoRelevo {
-  readonly g: Graphics
-  /** Um px da tela, em px do mundo. */
-  readonly z: number
-  /** O lado de um quadrado do relevo, em px do mundo. */
-  readonly grade: number
-}
-
-/** Risco claro com beira escura: aparece em cima de grama, pedra e neve. */
-function riscar({ g, z }: PenaDoRelevo, por: () => void, cor: number, grossura: number): void {
-  por()
-  g.stroke({ width: (grossura + 2) * z, color: TINTA, alpha: 0.65, cap: 'round', join: 'round' })
-  por()
-  g.stroke({ width: grossura * z, color: cor, cap: 'round', join: 'round' })
-}
-
-const naTela = (pontos: readonly Ponto[], grade: number): { x: number; y: number }[] => pontos.map(([x, y]) => ({ x: x * grade, y: y * grade }))
-
-function linha({ g, grade }: PenaDoRelevo, pontos: readonly Ponto[]): void {
-  pontos.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * grade, y * grade) : g.lineTo(x * grade, y * grade)))
-}
-
-function tracejado({ g, z, grade }: PenaDoRelevo, pontos: readonly Ponto[], traco: number, periodo: number): void {
-  for (const { from, to } of computeDashSegments(naTela(pontos, grade), { length: traco * z, period: periodo * z })) g.moveTo(from.x, from.y).lineTo(to.x, to.y)
-}
 
 // ---------------------------------------------------------------- a montanha
 
@@ -226,14 +200,15 @@ function voltasDaMancha(mancha: ManchaDeCelulas, medida: MedidaDaMalha): (readon
 
 /** A linha em volta de uma forma que já está no mapa. */
 export function riscarForma(pena: PenaDoRelevo, forma: FormaDoRelevo, medida: MedidaDaMalha, cor: number = LATAO, grossura = 2): void {
-  const fechar = (volta: readonly Ponto[]): readonly Ponto[] => (volta.length === 0 ? volta : [...volta, volta[0]])
   if (forma.tipo === 'montanha') {
     const d = degrausDaMontanha(forma)
     const voltas = voltasDasCelulas(d, (q) => d.degrau[q] !== 0, [0, 0, d.L / 2, d.A / 2])
-    for (const volta of voltas) riscar(pena, () => tracejado(pena, fechar(volta.map(([x, y]): Ponto => [x + d.i0 / 2, y + d.j0 / 2])), ...DA_MONTANHA), cor, grossura)
+    for (const volta of voltas) riscar(pena, () => tracejado(pena, fechada(volta.map(([x, y]): Ponto => [x + d.i0 / 2, y + d.j0 / 2])), ...DA_MONTANHA), cor, grossura)
+  } else if (forma.tipo === 'penhasco' && forma.area !== undefined) {
+    for (const volta of contornosDaParte(forma, null)) riscar(pena, () => tracejado(pena, fechada(volta), ...DO_PENHASCO), cor, grossura)
   } else if (forma.tipo === 'penhasco') {
     hachura(pena, forma.linha, forma.lado, cor)
-    riscar(pena, () => tracejado(pena, fechar(contornoDoPenhasco(forma)), ...DO_PENHASCO), cor, grossura)
+    riscar(pena, () => tracejado(pena, fechada(contornoDoPenhasco(forma)), ...DO_PENHASCO), cor, grossura)
   } else if (forma.tipo === 'rio') riscar(pena, () => linha(pena, emPontos(fioDoRio(forma.linha))), cor, grossura)
   else if (forma.tipo === 'passagem' || forma.tipo === 'ponte') riscar(pena, () => void pena.g.poly(naTela(cantosDaFaixa(forma), pena.grade), true), cor, grossura)
   else for (const volta of forma.tipo === 'muralha' ? forma.altos : voltasDaMancha(forma.celulas, medida)) riscar(pena, () => void pena.g.poly(naTela(volta, pena.grade), true), cor, grossura)
