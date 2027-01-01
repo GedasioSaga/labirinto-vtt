@@ -568,8 +568,9 @@ export class Cidade {
     for (const p of this.plantas.perto(caixa)) if (this.pisada(p)) this.mesa.tira('plantas', p.id)
   }
 
-  /** A planta (ou peça solta) ficou na rua, na água, no muro ou numa praça? */
-  pisada(p: Pick<Planta, 'x' | 'y' | 'r' | 'grupo'>): boolean {
+  /** A planta (ou peça solta) ficou na rua, na água, no muro ou numa praça? A peça que ele pegou do lugar (o barco, o guindaste) fica onde ele puser. */
+  pisada(p: Pick<Planta, 'x' | 'y' | 'r' | 'grupo' | 'qual'>): boolean {
+    if (p.grupo === 'solta' && p.qual === undefined) return false
     const caixa = caixaDaPlanta(p)
     const solta = p.grupo === 'solta'
     const longeDe = (indice: Indice<Segmento>, folga: number): boolean => indice.perto(caixa).every((s) => distanciaAoTrecho(p.x, p.y, s.a[0], s.a[1], s.b[0], s.b[1]) > s.r + folga)

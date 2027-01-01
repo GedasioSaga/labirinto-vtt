@@ -2,7 +2,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { ESTILOS, LOJAS, PLANTAS, PONTES, PREDIOS, RUAS, SOLTAS, TRACADOS, ZONAS, tipoDeRua, tituloDaZona, type Opcao } from '../../regras/construtor/catalogo'
 import type { EstiloDaCasa, GrupoDePlanta, TipoDeLote } from '../../regras/construtor/tipos'
-import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type GavetaDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
+import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type GavetaDoConstrutor, type OQueSai } from '../../stores/construtor/maoDoConstrutor'
 import { pegarACidade } from '../../stores/pegarACidade'
 import { Escolha } from '../cidade/Escolha'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
@@ -17,7 +17,7 @@ export const GAVETAS: readonly { readonly id: GavetaDoConstrutor; readonly nome:
   { id: 'zonas', nome: 'Bairros', frase: 'Desenhe a forma do bairro: ruas e casas nascem dentro dela na hora.' },
   { id: 'ruas', nome: 'Ruas', frase: 'A rua cria lotes dos dois lados. Dentro de um bairro, o que nasce na beira dela é do bairro.' },
   { id: 'predios', nome: 'Prédios', frase: 'Um clique põe. Perto de uma rua a casa vira de frente para ela; R gira, Alt solta da rua.' },
-  { id: 'verde', nome: 'Verde', frase: 'Cada planta se põe e se tira separada das outras.' },
+  { id: 'verde', nome: 'Verde', frase: 'Planta, e tira o que há: o que você plantou e o que nasceu sozinho.' },
   { id: 'apagar', nome: 'Apagar', frase: 'Pinte por cima do que deve sair. O que está trancado fica.' },
 ]
 const FORMAS: Readonly<Record<FormaDoTraco, { readonly nome: string; readonly dica: string }>> = {
@@ -255,23 +255,31 @@ function DosPredios() {
   )
 }
 
+const O_QUE_SAI: readonly { readonly id: OQueSai; readonly nome: string }[] = [{ id: 'tudo', nome: 'Tudo' }, { id: 'arvores', nome: 'Árvores' }, { id: 'moitas', nome: 'Moitas e flores' }, { id: 'pedras', nome: 'Pedras' }, { id: 'rocas', nome: 'Roças' }]
+const FRASE_DO_VERDE = {
+  planta: GAVETAS[4].frase,
+  tira: 'O que você pintar sai e não nasce de novo ali, nem quando o bairro se refaz.',
+  devolve: 'O que você tirou volta a nascer onde você pintar.',
+}
 function DoVerde() {
   const o = useMaoDoConstrutor((s) => s.verde)
   const mexer = useMaoDoConstrutor((s) => s.mexer)
   return (
     <>
-      <DicaEFica gaveta="verde" dica={`${GAVETAS[4].frase} ${FORMAS[o.forma].dica}`} />
-      <div className="lb-ctr-pecas">
-        <Quadros rotulo="O que plantar" opcoes={PLANTAS_NA_TELA} valor={o.grupo} aoEscolher={(grupo) => mexer('verde', { grupo })} />
-      </div>
+      <DicaEFica gaveta="verde" dica={`${FRASE_DO_VERDE[o.faz]} ${FORMAS[o.forma].dica}`} />
+      {o.faz === 'planta' && (
+        <div className="lb-ctr-pecas">
+          <Quadros rotulo="O que plantar" opcoes={PLANTAS_NA_TELA} valor={o.grupo} aoEscolher={(grupo) => mexer('verde', { grupo })} />
+        </div>
+      )}
       <div className="lb-ctr-controles">
-        <Escolha rotulo="O pincel" opcoes={[{ id: 'planta', nome: 'Planta' }, { id: 'tira', nome: 'Tira' }]} valor={o.tirar ? 'tira' : 'planta'} aoEscolher={(id) => mexer('verde', { tirar: id === 'tira' })} />
+        <Escolha rotulo="O pincel" opcoes={[{ id: 'planta', nome: 'Planta' }, { id: 'tira', nome: 'Tira' }, { id: 'devolve', nome: 'Devolve' }]} valor={o.faz} aoEscolher={(faz) => mexer('verde', { faz })} />
+        {o.faz !== 'planta' && <Escolha rotulo={o.faz === 'tira' ? 'O que sai' : 'O que volta'} opcoes={O_QUE_SAI} valor={o.sai} aoEscolher={(sai) => mexer('verde', { sai })} />}
         <Formas formas={DE_MANCHA} valor={o.forma} aoEscolher={(forma) => mexer('verde', { forma })} />
         {o.forma === 'pincel' && <TamanhoDoPincel valor={o.raio} aoMudar={(raio) => mexer('verde', { raio })} />}
-        {o.tirar
-          ? <Toggle label="Tirar todas as plantas e pedras" checked={o.todas} onChange={(todas) => mexer('verde', { todas })} />
-          : <Medida rotulo="Quanto planta" limites={[0.15, 1]} passo={0.05} valor={o.quanto} dizer={emPalavras('poucas', 'algumas', 'muitas', [0.4, 0.75])} aoMudar={(quanto) => mexer('verde', { quanto })} />}
+        {o.faz === 'planta' && <Medida rotulo="Quanto planta" limites={[0.15, 1]} passo={0.05} valor={o.quanto} dizer={emPalavras('poucas', 'algumas', 'muitas', [0.4, 0.75])} aoMudar={(quanto) => mexer('verde', { quanto })} />}
       </div>
+      {o.faz !== 'planta' && <p className="lb-ctr-nota">Uma árvore só: clique nela com Selecionar. Para tirar as de fora dos bairros de uma vez, veja a ficha da cidade.</p>}
     </>
   )
 }

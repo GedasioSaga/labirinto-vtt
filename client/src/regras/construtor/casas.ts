@@ -6,6 +6,7 @@ import { fazer, valorDe } from './fazer'
 import { giraEmVolta, pontosCurtos } from './indice'
 import { VAGO, caixasDaLinha, cantosDaCasa, linhaDaRua, naBeira, terrenoDaCasa, type LugarNaBeira } from './lugares'
 import { Recusa, type GestoFeito } from './mesa'
+import { noRumo } from './pegarDoLugar'
 import { DELE, EM_VOLTA_DA_RUA, tirarRua } from './ruas'
 import type { AguaDaCidade, Area, Casa, Escolhido, EstiloDaCasa, Faixa, FaixasDaRua, Feito, Lado, Muro, Obra, Planta, Rua, Segmento, Telhado, Zona } from './tipos'
 import { nomeDaCasa, telhadoDe, trocarTelhado, vestirCasa } from './vestir'
@@ -202,7 +203,7 @@ export function levarPlanta(c: Cidade, id: number, leva: (p: Ponto) => Ponto, vi
   const planta = c.pega('plantas', id)
   if (planta === null) return
   const [x, y] = leva([planta.x, planta.y])
-  c.mesa.troca('plantas', id, { x: curto(x), y: curto(y), giro: planta.giro + vira, mao: true })
+  c.mesa.troca('plantas', id, noRumo({ ...planta, x: curto(x), y: curto(y), giro: planta.giro + vira, mao: true }))
 }
 
 export const moverVarios = (c: Cidade, selecao: readonly Escolhido[], dx: number, dy: number): Feito<number> =>

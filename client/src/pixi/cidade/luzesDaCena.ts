@@ -39,7 +39,7 @@ export function criarLuzesDaCena(): (map: MapData, fatorDaLuz: number, aparece: 
     const grade = cidade?.grade ?? map.gradeDasCasas ?? map.grid
     const pintura = corDaHoraDaCena(map)
     const comACorDaHora = pintura > 0
-    const agora = [map.id, grade, telhados, chao, map.floor, map.walls, cidade?.casas, cidade?.abertas, cidade?.quintal, cidade?.muralhas, cidade?.obras, comACorDaHora, map.casasVistas, map.quintalVisto, dasCasas / forca, dasRuas / forca, dasRuas === 0 ? null : map.aguas]
+    const agora = [map.id, grade, telhados, chao, map.floor, map.walls, cidade?.casas, cidade?.abertas, cidade?.quintal, cidade?.tirado, cidade?.muralhas, cidade?.obras, comACorDaHora, map.casasVistas, map.quintalVisto, dasCasas / forca, dasRuas / forca, dasRuas === 0 ? null : map.aguas]
     if (agora.length !== lido.length || agora.some((v, i) => v !== lido[i])) {
       lido = agora
       const cena = cidadeDoMapa(map)

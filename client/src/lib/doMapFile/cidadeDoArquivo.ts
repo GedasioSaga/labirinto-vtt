@@ -22,6 +22,7 @@ import type { ManchaDaCidade } from '../../types/mapa/formatoDaCidade'
 import { TETO_DE_MORADORES_POR_CASA } from '../../types/populacao'
 import { leitorTolerante } from '../fio/leitorTolerante'
 import { isRecord } from '../fio/validar'
+import { lerTirado } from './tiradoDoArquivo'
 
 const TETO_DE_PONTOS = 2000
 const TETO_DE_BLOCOS = 20_000
@@ -218,6 +219,7 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
   const muralhas = semRepetir(lista(valor.muralhas).slice(0, TETO_DE_MURALHAS).map(lerMuralha), (m) => m.id)
   const capital = lerCapital(valor)
   const construtor = opcionalDoMapa('cidade.construtor', valor.construtor, lerConstrutor)
+  const tirado = opcionalDoMapa('cidade.tirado', valor.tirado, lerTirado)
   // Só com monumentos ou aquedutos ela ainda é uma cidade: o mestre tirou os bairros e o muro, e não o templo. Só com o que ele desenhou no Construtor, também.
   if (bairros.length === 0 && muralhas.length === 0 && capital.monumentos === undefined && capital.aquedutos === undefined && construtor === undefined) return {}
   // A casa da beira só pintada é de uma zona sem contorno, que só o Construtor guarda.
@@ -245,6 +247,7 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       ...lerTerrenoDaCidade(valor.terreno),
       ...lerChaoDeAntes(valor.chaoDeAntes),
       ...(construtor === undefined ? {} : { construtor }),
+      ...(tirado === undefined ? {} : { tirado }),
     },
   }
 }

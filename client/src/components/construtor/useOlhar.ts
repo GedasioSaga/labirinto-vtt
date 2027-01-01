@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { soOsQueExistem } from '../../regras/construtor/escolha'
 import { olharDe, type Olhar } from '../../regras/construtor/olhar'
+import { plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import type { Escolhido } from '../../regras/construtor/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
@@ -16,13 +17,13 @@ export function useOlhar(): Olhar | null {
   useConstrutorStore((s) => s.abrindo)
   useConstrutorStore((s) => s.esperando)
   const dados = dadosDoConstrutor(map)
-  return dados === null ? null : olharDe(dados)
+  return dados === null ? null : olharDe(dados, plantasDoLugar(map.cidade))
 }
 
 /** O que está escolhido e ainda existe: um Ctrl+Z pode ter levado parte. */
 export function useEscolhidos(olhar: Olhar | null): readonly Escolhido[] {
   const itens = useConstrutorStore((s) => s.selecao.itens)
-  return useMemo(() => (olhar === null ? itens : soOsQueExistem(olhar.dados, itens)), [olhar, itens])
+  return useMemo(() => (olhar === null ? itens : soOsQueExistem(olhar, itens)), [olhar, itens])
 }
 
 /** Lê a cidade ao abrir a ferramenta, e de novo quando outra parte do programa mexeu nela. Uma vez para cada mapa: se não der, não insiste. */

@@ -13,9 +13,10 @@ import type { Cidade } from './cidade'
 import { abrirDoMapa } from './combinar'
 import { emDados, type DadosDaCidade } from './dados'
 import type { EmComum } from './deHoje'
-import { fazerGesto, type GestoDoConstrutor } from './gestos'
+import type { GestoDoConstrutor } from './gestos'
 import { copiarTudo, type CopiaComBairro } from './levar'
 import type { GestoFeito } from './mesa'
+import { fazerNoLugar } from './noLugar'
 import { paraHoje } from './paraHoje'
 import { ateOFim } from './prontas'
 import { remendoDe, type Remendo } from './remendo'
@@ -67,6 +68,7 @@ interface Revisao {
 /** Quantos Ctrl+Z para trás ainda se voltam sem reler o mapa. */
 const REVISOES_GUARDADAS = 60
 const CASAS_POR_VEZ = 500
+
 const QUEBROU = 'O Construtor não conseguiu fazer isto. Nada mudou no mapa.'
 
 export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstrutor {
@@ -108,17 +110,25 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     if (cidade === null || daTela === undefined || partida === undefined || !irPara(cidade, partida)) return { como: 'perdida' }
     const { mesa } = cidade
     const eram = mesa.t.casas.size
-    const feito = fazerGesto(cidade, gesto, prancheta)
+    const { feito, map, copia } = fazerNoLugar(cidade, partida.map, gesto, prancheta)
     if (!feito.ok) return { como: 'recusado', frase: feito.frase, onde: feito.onde }
-    if (gesto.tipo === 'copiar') prancheta = copiarTudo(cidade, gesto.selecao)
-    if (mesa.ultimoFeito === partida.ultimo) return { como: 'feito', revisao: sobre, remendo: null, ficou: feito.valor }
-    continuarRuas(cidade)
-    while (mesa.t.casas.size <= TETO_DE_CASAS && crescer(cidade, CASAS_POR_VEZ).length > 0);
-    if (mesa.t.casas.size > Math.max(TETO_DE_CASAS, eram)) {
+    if (gesto.tipo === 'copiar') {
+      prancheta = copia ?? copiarTudo(cidade, gesto.selecao)
+      // Para copiar a árvore do lugar, a mesa a pegou: ela volta para onde estava.
       irPara(cidade, partida)
-      return { como: 'recusado', frase: AVISO_DO_TETO, onde: null }
     }
-    const volta = paraHoje(partida.map, partida.em, cidade)
+    const naMesa = mesa.ultimoFeito !== partida.ultimo
+    if (!naMesa && map === partida.map) return { como: 'feito', revisao: sobre, remendo: null, ficou: feito.valor }
+    if (naMesa) {
+      continuarRuas(cidade)
+      while (mesa.t.casas.size <= TETO_DE_CASAS && crescer(cidade, CASAS_POR_VEZ).length > 0);
+      if (mesa.t.casas.size > Math.max(TETO_DE_CASAS, eram)) {
+        irPara(cidade, partida)
+        return { como: 'recusado', frase: AVISO_DO_TETO, onde: null }
+      }
+    }
+    // Só o lugar mudou: nenhuma casa nem rua se refaz.
+    const volta = naMesa ? paraHoje(map, partida.em, cidade) : { ...partida.em, map, proximo: mesa.proximo }
     // A casa de cima da ponte e o portão ganharam número na conta: a próxima casa daqui começa depois deles.
     mesa.proximo = Math.max(mesa.proximo, volta.proximo)
     if (sobre === de) largarOMeio(sobre, daTela)

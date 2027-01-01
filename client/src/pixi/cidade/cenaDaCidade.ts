@@ -5,6 +5,7 @@
 import { MODELOS, cantosDoLugar, ehMedidaLivre, lugarDaPeca, medidaDoModelo } from '../../regras/cidade/modelos'
 import { caixaDosPontos, caixasSeTocam, type Caixa, type Ponto } from '../../regras/cidade/contas'
 import { LADO_DO_BLOCO, alcanceDaPeca, lerBlocoDoQuintal, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
+import { quintalQueSeVe } from '../../regras/cidade/doLugar/queSeVe'
 import { giroDoMoinho, soAsTintas, tintaQueSeVe, tintasEmNumeros } from '../../regras/cidade/estilo'
 import { cantosDoCorpo, type PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
 import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
@@ -225,7 +226,7 @@ export function cidadeDoMapa(map: MapaDaCidade, periodo?: Periodo): CidadeParaDe
     const { estilo, moinhos } = cidade
     const tinta = tintaQueSeVe(cidade)
     const cara = aparencia(estilo === undefined ? undefined : soAsTintas(estilo), moinhos?.vento, () => (moinhos?.lugares ?? []).map(([, x, y, tam]) => moinhoEm(x, y, tam)), cidade.imperio)
-    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: cidade.quintal, ...comOMuro(muro), ...comAsPilhas(cidade.obras ?? []), ...ruas, ...cara, ...comOTerreno(map, cidade.grade, terrenoDoMapa(cidade)), ...sol }
+    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: quintalQueSeVe(cidade), ...comOMuro(muro), ...comAsPilhas(cidade.obras ?? []), ...ruas, ...cara, ...comOTerreno(map, cidade.grade, terrenoDoMapa(cidade)), ...sol }
   }
   const { casasVistas = [], quintalVisto = [], estiloDasCasas } = map
   const grade = map.gradeDasCasas ?? map.grid

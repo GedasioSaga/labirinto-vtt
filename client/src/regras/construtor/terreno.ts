@@ -12,6 +12,7 @@ import { fazer, naoDa } from './fazer'
 import { contornoDaMancha, distanciaAoContorno, juntarManchas, longe, pontoCurto, pontosCurtos, type Pincelada } from './indice'
 import { caixasDaLinha, caixasDaMudanca, folgaDaAgua, linhaDaRua, linhaDoMuro } from './lugares'
 import { Recusa } from './mesa'
+import { noRumo } from './pegarDoLugar'
 import type { AguaDaCidade, Area, Feito, FeitioDaObra, GrupoDePlanta, Muro, Obra, Planta, QualAgua, TipoDeArea } from './tipos'
 import type { Mancha } from './zonas'
 
@@ -249,7 +250,7 @@ export function porSolta(c: Cidade, qual: string, [x, y]: Ponto, giro = 0): Feit
     return c.mesa.poe('plantas', peca).id
   })
 }
-export const mudarPlanta = (c: Cidade, id: number, partes: Partial<Planta>, nome = 'Mudar'): Feito<number> => fazer(c, nome, null, () => c.mesa.troca('plantas', id, { ...partes, mao: true }).id)
+export const mudarPlanta = (c: Cidade, id: number, partes: Partial<Planta>, nome = 'Mudar'): Feito<number> => fazer(c, nome, null, () => c.mesa.troca('plantas', id, noRumo({ ...c.exige('plantas', id), ...partes, mao: true })).id)
 
 /** O que cobre o chão de um mapa novo, e quanto de cada. */
 const A_MATA: readonly (readonly [grupo: GrupoDePlanta, quanto: number])[] = [['arvore', 0.3], ['pedra', 0.04], ['moita', 0.07]]

@@ -68,6 +68,7 @@ function Recusa({ onde }: { readonly onde: React.RefObject<HTMLParagraphElement 
 
 const FRASE_DO_PEDIDO: Readonly<Record<PedidoDoConstrutor['tipo'], string>> = {
   colar: 'Clique onde colar. Com Shift, cola mais de uma vez.',
+  mover: 'Clique no lugar novo.',
   dividir: 'Clique no lugar onde a rua vira duas.',
   juntar: 'Clique na rua que se junta a esta. As pontas precisam estar perto.',
   trecho: 'Clique no começo do trecho.',

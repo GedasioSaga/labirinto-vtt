@@ -234,9 +234,9 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
   }
   function corDoTraco(): { readonly cor: string; readonly tirando: boolean } {
     const { gaveta, zonas, verde } = estado
-    const tirando = gaveta === 'apagar' || (gaveta === 'verde' && verde.tirar) || (gaveta === 'zonas' && (zonas.modo === 'tirar' || zonas.modo === 'diminuir'))
+    const tirando = gaveta === 'apagar' || (gaveta === 'verde' && verde.faz === 'tira') || (gaveta === 'zonas' && (zonas.modo === 'tirar' || zonas.modo === 'diminuir'))
     if (tirando) return { cor: RUIM, tirando }
-    if (gaveta === 'verde') return { cor: BOM, tirando }
+    if (gaveta === 'verde') return { cor: verde.faz === 'devolve' ? CREME : BOM, tirando }
     const noBairro = zonas.zona === 0 ? null : (olhar?.pega('zonas', zonas.zona) ?? null)
     return { cor: zonas.modo === 'refazer' ? CREME : corDe(noBairro?.tipo ?? zonas.tipo), tirando }
   }
@@ -282,6 +282,7 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     if (g.tipo === 'refazerQuarteirao') return mancha(g.onde, CREME, false)
     if (g.tipo === 'plantar') return mancha(g.onde, BOM, false)
     if (g.tipo === 'arrancar' || g.tipo === 'limparQuarteirao') return mancha(g.onde, RUIM, true)
+    if (g.tipo === 'devolver') return mancha(g.onde, CREME, false)
     if (g.tipo === 'puxarRua') return fita(g.linha, g.jeito.tipo, g.jeito.largura, g.jeito.nascem === undefined ? null : ZONAS[g.jeito.nascem.tipo].cor)
     if (g.tipo === 'puxarRuas') return g.linhas.forEach((linha) => fita(linha, g.jeito.tipo, g.jeito.largura, null))
     if (g.tipo === 'porCasa') {

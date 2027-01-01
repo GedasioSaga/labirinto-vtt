@@ -1,5 +1,6 @@
 /** AS PONTAS DE FERRO de um mapa (P57): os espinhos, os para-raios e as plantas metálicas, de onde saem as faíscas da tempestade. Pura. */
 import { lerBlocoDoQuintal } from '../blocoDoQuintal'
+import { quintalQueSeVe } from '../doLugar/queSeVe'
 import type { MapData } from '../../../types/map'
 import type { BlocoDoQuintal } from '../../../types/mapa/cidade'
 
@@ -19,7 +20,7 @@ function lerOBloco(bloco: BlocoDoQuintal): readonly number[] {
 
 /** x e y de cada ponta, em casas. Na tela da jogadora, só as do pedaço que ela conhece. */
 export function pontasDeFerro({ cidade, quintalVisto }: Pick<MapData, 'cidade' | 'quintalVisto'>): Float32Array {
-  const blocos = cidade?.quintal ?? quintalVisto
+  const blocos = cidade === undefined ? quintalVisto : quintalQueSeVe(cidade)
   if (blocos === undefined) return NENHUMA
   const lidas = daCidade.get(blocos)
   if (lidas !== undefined) return lidas

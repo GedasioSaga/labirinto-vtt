@@ -1,9 +1,9 @@
 /** A BARRINHA: o que mais se faz com o que está escolhido, ao lado dele. Quem a leva pelo mapa é `ligarAoMapa`. */
-import type { Casa, Escolhido, Rua, Zona } from '../../regras/construtor/tipos'
+import type { Casa, Escolhido, Planta, Rua, Zona } from '../../regras/construtor/tipos'
 import type { Olhar } from '../../regras/construtor/olhar'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
-import { apagarOEscolhido, duplicarOEscolhido, girarOEscolhido, refazerOQuarteirao, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
+import { apagarOEscolhido, duplicarOEscolhido, girarOEscolhido, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, TAMANHO_DA_PLANTA, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
 import { PASSO_DO_GIRO } from './maoNoMapa'
 import { Icone, type NomeDoIcone } from './pecas'
@@ -48,14 +48,24 @@ function DeUm({ olhar, item: { tabela, id } }: { readonly olhar: Olhar; readonly
   if (casa !== null) return <DaCasa casa={casa} />
   const rua = tabela === 'ruas' ? olhar.pega('ruas', id) : null
   if (rua !== null) return <DaRua rua={rua} />
+  const planta = tabela === 'plantas' ? olhar.pega('plantas', id) : null
   return (
     <>
-      {tabela === 'plantas' && <Botao ic="girar" texto="Girar" titulo="Tecla R" ao={() => girarOEscolhido(Math.PI / 4)} />}
+      {planta !== null && <DaPlanta planta={planta} />}
       <Copiar />
       <Apagar />
     </>
   )
 }
+
+const DaPlanta = ({ planta }: { readonly planta: Planta }) => (
+  <>
+    <Botao ic="mover" texto="Mover" titulo="Clique aqui e depois no lugar novo, ou arraste" ao={() => useMaoDoConstrutor.getState().pedir({ tipo: 'mover' })} />
+    <Botao ic="girar" texto="Girar" titulo="Tecla R" ao={() => girarOEscolhido(Math.PI / 4)} />
+    <Botao ic="mais" texto="Maior" parado={planta.tam >= TAMANHO_DA_PLANTA[1]} ao={() => mudarTamanho(planta, planta.tam + PASSO_DO_TAMANHO)} />
+    <Botao ic="menos" texto="Menor" parado={planta.tam <= TAMANHO_DA_PLANTA[0]} ao={() => mudarTamanho(planta, planta.tam - PASSO_DO_TAMANHO)} />
+  </>
+)
 
 function DoQuarteirao({ olhar, em }: { readonly olhar: Olhar; readonly em: readonly [number, number] }) {
   const dono = olhar.donoDoChao(...em)

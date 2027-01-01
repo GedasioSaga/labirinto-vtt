@@ -8,19 +8,21 @@ import { outraMedida } from '../../regras/construtor/casas'
 import type { PartesDaCasa } from '../../regras/construtor/casas'
 import type { ComNome, QueElaConhece } from '../../regras/construtor/ruas'
 import { bairroDaCasa } from '../../regras/construtor/naTela'
+import { nomeDaPeca } from '../../regras/construtor/nomeDaPeca'
 import type { Olhar } from '../../regras/construtor/olhar'
 import type { Area, Casa, Escolhido, Planta, Rua, Tabela, TipoDeLote, Zona } from '../../regras/construtor/tipos'
 import { tituloDaCasa, vestirCasa } from '../../regras/construtor/vestir'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
-import { apagarOEscolhido, avisar, duplicarOEscolhido, encherOQuarteirao, girarOEscolhido, jeitoDe, refazerOQuarteirao, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
+import { apagarOEscolhido, avisar, duplicarOEscolhido, encherOQuarteirao, girarOEscolhido, jeitoDe, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, TAMANHO_DA_PLANTA, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
 import { pegarACidade } from '../../stores/pegarACidade'
 import { Escolha } from '../cidade/Escolha'
 import { Toggle } from '../Toggle'
 import { Chapas, ESTILOS_NA_TELA, LOJAS_NA_LISTA, PLANTAS_NA_TELA, RUAS_NA_TELA, TORTAS, TRACADOS_NA_TELA } from './BarraDoConstrutor'
 import { MAIS_ANDARES } from './BarrinhaDoConstrutor'
-import { PASSO_DO_GIRO, TAMANHO_DA_PLANTA } from './maoNoMapa'
+import { PASSO_DO_GIRO } from './maoNoMapa'
+import { PlantasEmVolta } from './PlantasEmVolta'
 import { Botao, Contador, Cores, Icone, Lista, Medida, Nome, Paletas, Quadros, Secao, emCasas, emPalavras, miniatura, oQueNasce, porCento } from './pecas'
 import { useEscolhidos, useOlhar } from './useOlhar'
 import './construtor.css'
@@ -123,6 +125,7 @@ function DaCidade({ olhar }: { readonly olhar: Olhar }) {
         <Botao ic="zonas" texto="Desenhar um bairro" ao={() => useMaoDoConstrutor.getState().abrir('zonas')} />
         <Botao ic="cidade" texto="Cidade pronta" titulo="Faz uma cidade inteira num clique" ao={pegarACidade} />
       </div>
+      <PlantasEmVolta bairro={null} />
       {bairros.length > 0 && (
         <Secao titulo="Bairros">
           <ul className="lb-ctr-bairros">
@@ -186,6 +189,7 @@ function DoBairro({ olhar, zona: z }: { readonly olhar: Olhar; readonly zona: Zo
           <p className="lb-ctr-nota">O que você moveu, trancou ou mudou à mão fica como está.</p>
         </Secao>
       )}
+      {comForma && <PlantasEmVolta bairro={z.id} />}
       <NaVistaDela tabela="zonas" id={z.id} qual="este bairro" conhecida={z.conhecida} />
       <div className="lb-ctr-linha">
         <Botao ic="refaz" texto="Refazer" titulo="Outras ruas e outras casas" ao={() => fazerNoConstrutor({ tipo: 'refazerBairro', id: z.id })} />
@@ -333,19 +337,24 @@ function DaArea({ area }: { readonly area: Area }) {
 }
 
 function DaPlanta({ planta: p }: { readonly planta: Planta }) {
-  const { id, grupo, tam, r } = p
+  const { id, grupo, tam } = p
   const solta = grupo === 'solta'
-  const mudar = (partes: Partial<Planta>, juntar?: string): void => fazerNoConstrutor({ tipo: 'mudarPlanta', id, partes }, { juntar })
+  const mudar = (partes: Partial<Planta>): void => fazerNoConstrutor({ tipo: 'mudarPlanta', id, partes })
   return (
     <>
-      <Cabeca titulo={solta ? (SOLTAS.find((s) => s.id === p.qual)?.nome ?? 'Peça solta') : PLANTAS[grupo].nome.replace(/s$/, '')} frase={solta ? 'Arraste para mover.' : 'Arraste para mover. Para mexer em várias, arraste uma caixa ou use o pincel em Verde.'} />
-      {!solta && (
-        <Secao titulo="O que é">
-          <Quadros rotulo="Tipo de planta" pequenos opcoes={PLANTAS_NA_TELA} valor={grupo} aoEscolher={(novo) => mudar({ grupo: novo, peca: PLANTAS[novo].pecas[id % PLANTAS[novo].pecas.length], r: PLANTAS[novo].raio * tam })} />
-          <Medida rotulo="Tamanho" limites={TAMANHO_DA_PLANTA} passo={0.05} valor={tam} dizer={porCento} aoMudar={(v, juntar) => mudar({ tam: v, r: (r / tam) * v }, juntar)} />
-        </Secao>
-      )}
-      <Botao ic="girar" texto="Girar" titulo="Tecla R" ao={() => girarOEscolhido(Math.PI / 4)} />
+      <Cabeca titulo={solta ? (SOLTAS.find((s) => s.id === p.qual)?.nome ?? nomeDaPeca(p.peca)) : PLANTAS[grupo].nome.replace(/s$/, '')} frase={solta ? 'Arraste para mover.' : 'Arraste para mover. Para mexer em várias, arraste uma caixa ou use o pincel em Verde.'} />
+      <div className="lb-ctr-acoes">
+        <Botao ic="mover" texto="Mover" titulo="Clique aqui e depois no lugar novo" ao={() => useMaoDoConstrutor.getState().pedir({ tipo: 'mover' })} />
+        <Botao ic="girar" texto="Girar" titulo="Tecla R" ao={() => girarOEscolhido(Math.PI / 4)} />
+        <Botao ic="menos" texto="Menor" parado={tam <= TAMANHO_DA_PLANTA[0]} ao={() => mudarTamanho(p, tam - PASSO_DO_TAMANHO)} />
+        <Botao ic="mais" texto="Maior" parado={tam >= TAMANHO_DA_PLANTA[1]} ao={() => mudarTamanho(p, tam + PASSO_DO_TAMANHO)} />
+      </div>
+      <Secao titulo={solta ? 'O tamanho' : 'O que é'}>
+        {!solta && (
+          <Quadros rotulo="Tipo de planta" pequenos opcoes={PLANTAS_NA_TELA} valor={grupo} aoEscolher={(novo) => mudar({ grupo: novo, peca: PLANTAS[novo].pecas[Math.abs(id) % PLANTAS[novo].pecas.length], r: PLANTAS[novo].raio * tam })} />
+        )}
+        <Medida rotulo="Tamanho" limites={TAMANHO_DA_PLANTA} passo={0.05} valor={tam} dizer={porCento} aoMudar={(v, juntar) => mudarTamanho(p, v, juntar)} />
+      </Secao>
       <CopiarEApagar />
     </>
   )

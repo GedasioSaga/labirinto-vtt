@@ -5,6 +5,7 @@
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from '../blocoDoQuintal'
 import { CASA, FORA, LIVRE, RUA, caixaDosPontos, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Caixa, type Malha, type Ponto } from '../contas'
 import { moitaDaSorte } from '../copas'
+import { ficaAqui } from '../doLugar/marcas'
 import { MEIO_AQUEDUTO } from '../imperio/obstaculos'
 import { aguaEm } from '../mar/campo'
 import { campoDaCena } from '../mar/campoDaCena'
@@ -95,7 +96,7 @@ export function campoDeAreia(cena: CenaDaCidade, pecas: PecaDoQuintal[], copa: C
   plantasDaTerra(cena, nascem, doCampo, false)
   // A areia é a peça de chão da cidade: por cima do piso que o mestre pôs não nasce nada.
   const naAreia = criarNoChao(chao, cena.grade, ehChaoDoTerreno)
-  pecas.push(...nascem.filter((p) => naAreia(p.x, p.y)))
+  pecas.push(...nascem.filter((p) => ficaAqui(cena.tirado, p.x, p.y) || naAreia(p.x, p.y)))
 }
 
 /** As copas, moitas e pinheiros de `pecas`, a partir de `de`, viram as plantas desta terra. */

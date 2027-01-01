@@ -9,6 +9,7 @@ import type { EscolhasDosMoinhos, EstiloBranco, MoinhosDaCidade } from './estilo
 import type { EscolhasDoFormato, ManchaDaCidade } from './formatoDaCidade'
 import type { AquedutoDoMapa, ClasseDoBairro, EscolhasDoImperio, MonumentoDoMapa, PaletaDoImperio } from './imperio'
 import type { TerrenoDaCidade } from './terrenoDaCidade'
+import type { TiradoDaCidade } from './tiradoDaCidade'
 
 /** As escolhas do cartão do bairro. `aperto`, `torto` e `tamanho` vão de 0 a 1. */
 export interface EscolhasDoBairro {
@@ -249,6 +250,8 @@ export interface CidadeDoMapa {
   corDaHora?: number
   /** O que o Construtor sabe a mais (formato 82). Ausente = ele nunca mexeu nesta cidade. Só do mestre. */
   construtor?: ConstrutorNoMapa
+  /** As plantas e as pedras que o mestre tirou do lugar (formato 84). Ausente = nenhuma. Só do mestre. */
+  tirado?: TiradoDaCidade
 }
 
 /** O id de cada peça de chão que virou areia e o material que ela tinha. */

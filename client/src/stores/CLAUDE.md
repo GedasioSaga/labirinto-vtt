@@ -251,7 +251,9 @@ O estado vivo do app do mestre, em stores zustand.
   | A jogadora conhece este bairro, rua, praça ou plantação | `darAConhecer` |
   | Quarteirão: refazer, encher com outro tipo, limpar casas ou plantas | `refazerQuarteirao`, `encherQuarteirao`, `limparQuarteirao`, com `onde: quarteirao` |
   | Praça e plantação: desenhar ou encher o quarteirão; ficha; apagador | `desenharArea`, `mudarArea`, `comerArea` |
-  | Plantar com o pincel; arrancar; pôr chafariz, barraca, carroça | `plantar`, `arrancar`, `porPeca`, `mudarPlanta` |
+  | Plantar com o pincel; pôr chafariz, barraca, carroça | `plantar`, `porPeca`, `mudarPlanta` |
+  | Tirar e devolver com o pincel, o que ele plantou e o que nasceu sozinho; as plantas em volta | `arrancar`, `devolver`, `plantasEmVolta`: marcam o lugar (`cidade.tirado`, regra em `regras/cidade/doLugar/`), e nada verde volta a nascer na marca |
+  | Pegar a árvore, o barco ou a barraca que nasceu sozinha | `mudarPlanta`, `mover`, `girar`, `copiar`, `apagar` com o número negativo que o olhar dá (`regras/construtor/pegarDoLugar.ts`): ao mexer, ela vira dele |
   | Água, obra (píer, cais, quebra-mar) e muralha | `desenharAgua`, `porObra`, `porMuro`; `mudarAgua`, `mudarObra`, `mudarMuro` |
   | Clique, Shift e clique, clique no quarteirão | `escolher`, `alternar`, `escolherQuarteirao` (na store, sem passo do desfazer) |
   | Mover, girar e apagar o que está selecionado | `mover`, `girar`, `apagar` com `selecaoQueExiste()` |
