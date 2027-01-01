@@ -51,13 +51,15 @@ describe.each(FORMAS)('área feita com a forma %s', (forma) => {
     for (const { p, raio } of meio) expect(Math.hypot(p.x - ANA.x, p.y - ANA.y)).toBeLessThanOrEqual(RAIO + raio * 2 + 1)
     expect(enviados(ver(cena(pintado(forma, [22, 5, 36, 15]))))).toEqual([])
 
-    // A zona é chão aberto na tela dela: a pintura que a atravessa passa como passaria sem zona, e a zona nunca acrescenta um ponto além da entrada.
+    // A zona é chão aberto na tela dela: a pintura que a atravessa passa como passaria sem zona, e a que acaba lá para onde para a pintada depois da zona.
     const ala = contorno('retangulo', [7, 0, 20, 20])
     const naEntrada = (p: RegionPoint): boolean => Math.abs(p.x - 7 * G) < 1
     const livres = new Set(meio.map(({ p }) => `${p.x},${p.y}`))
     const comZona = enviados(ver(cena({ ...pintado(forma, [3, 5, 24, 15]), concealZones: [zona(ala)] })))
     expect(comZona.length).toBeGreaterThan(0)
-    expect(comZona.filter(({ p }) => !livres.has(`${p.x},${p.y}`) && !naEntrada(p) && pointInRing(p, ala))).toEqual([])
+    const depoisDaZona = enviados(ver(cena({ ...pintado(forma, [3, 5, 24, 15], [ala]), concealZones: [zona(ala)] })))
+    const naDeDepois = ({ x, y }: RegionPoint): boolean => depoisDaZona.some(({ p, raio }) => Math.hypot(p.x - x, p.y - y) <= raio)
+    expect(comZona.filter(({ p }) => !livres.has(`${p.x},${p.y}`) && !naEntrada(p) && !naDeDepois(p) && pointInRing(p, ala))).toEqual([])
     // A que mora nela não sai, nem quando passa um pouco da beira.
     expect(enviados(ver(cena({ ...pintado(forma, [8, 6, 11, 14]), concealZones: [zona(ala)] })))).toEqual([])
     const quarto = [7, 7, 12, 13] as const

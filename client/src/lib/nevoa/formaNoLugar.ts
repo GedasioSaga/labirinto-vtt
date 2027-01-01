@@ -3,6 +3,7 @@
  * tela dela, e lá dentro só o lado de fora decide o que aparece. Quatro formas, a mesma conta para a tela e para o passo:
  * - a ÁREA (desenho cheio, balde, abismo, lago) que atravessa o lugar vai inteira; a que acaba lá dentro para na entrada, com corte reto;
  * - o CAMINHO (traço, linha, tinta, rio, penhasco, risco de barranco) com as duas pontas de fora vai inteiro; senão, sem a ponta de lá;
+ *   a tinta que enche uma área é julgada como a área que ela é (`areaPintada.ts`);
  * - as CASAS (abismo por pincel, área alta, gás, relevo) são as de `casasNoLugar.ts`;
  * - a FILA (a parede curva, a muralha) é julgada como o caminho que ela é, nunca pedaço por pedaço.
  * O que mora lá não vai: a maior parte dentro e nada a mais de meia casa do lado de fora, a régua do Chão (`chaoSobOTeto.ts`).
@@ -18,6 +19,7 @@ import { flattenCurve } from '../dashPattern'
 import { pisoDe } from '../pisoDaEntidade'
 import { pointInPolygonInclusive } from '../roomNesting'
 import { drawingSamplePoints, interiorSamples, mostly } from './amostras'
+import { contornoDaPintura, pinturaAteADivisa, type Pintura } from './areaPintada'
 import { boxOf, boxTouchesAny } from './caixas'
 import { casasDeDentro, quadradosDeFora, type CasaDeDentro, type CasasDoLugar } from './casasNoLugar'
 import { FOLGA_DE_FORA } from './chaoSobOTeto'
@@ -162,6 +164,16 @@ const listaDe = <T extends object>(corta: (item: T) => T | null): ((lista: T[]) 
     return saida.length === lista.length && saida.every((item, i) => item === lista[i]) ? lista : saida
   })
 
+/** Idem, com a peça que sai em pedaços: cada id uma vez só, que a lembrança pode trazer o pedaço e a peça inteira. */
+const listaEmPedacos = <T extends { readonly id: string }>(corta: (item: T) => readonly T[]): ((lista: T[]) => T[]) => {
+  const pedacos = lembrando(corta)
+  return lembrando((lista) => {
+    const ids = new Set<string>()
+    const saida = lista.flatMap(pedacos).filter(({ id }) => !ids.has(id) && ids.add(id))
+    return saida.length === lista.length && saida.every((item, i) => item === lista[i]) ? lista : saida
+  })
+}
+
 /** Quem guarda conta pela lista de abismos recebe sempre a mesma. */
 const emLista = lembrando((abismos: readonly Abismo[]): Abismo[] => [...abismos])
 
@@ -284,13 +296,20 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
     const pontos = pontas(t.pontos)
     return pontos === null ? null : pontos === t.pontos ? t : { ...t, pontos }
   }
-  const textura = (t: PinceladaDeTextura): PinceladaDeTextura | null => {
-    if (t.tipo === 'pincel' || t.tipo === 'borracha') return caminho(t)
-    if (t.tipo === 'sala' || t.alvo.tipo !== 'area') return t
-    if (mora(interiorSamples(t.alvo.pontos, t.alvo.pontos), t.alvo.pontos)) return null
+  const pintura = <T extends Pintura>(t: T): readonly T[] => {
+    const area = boxTouchesAny(t.pontos, sondas) ? contornoDaPintura(t, grid) : null
+    // O vaivém passa por toda a área: os pontos dele dizem onde está a maior parte dela.
+    if (area !== null) return mora(t.pontos, area) ? [] : pinturaAteADivisa(t, area, sondas, grid)
+    const risco = caminho(t)
+    return risco === null ? [] : [risco]
+  }
+  const textura = (t: PinceladaDeTextura): readonly PinceladaDeTextura[] => {
+    if (t.tipo === 'pincel' || t.tipo === 'borracha') return pintura(t)
+    if (t.tipo === 'sala' || t.alvo.tipo !== 'area') return [t]
+    if (mora(interiorSamples(t.alvo.pontos, t.alvo.pontos), t.alvo.pontos)) return []
     const pontos = contorno(t.alvo.pontos)
-    if (pontos === null || pontos === t.alvo.pontos) return pontos === null ? null : t
-    return { ...t, alvo: { tipo: 'area', pontos } }
+    if (pontos === null || pontos === t.alvo.pontos) return pontos === null ? [] : [t]
+    return [{ ...t, alvo: { tipo: 'area', pontos } }]
   }
   const quadrados = <Q extends { readonly x: number; readonly y: number; readonly piso?: number }>(lista: Q[], lado: number, origem: RegionPoint, lembrado: boolean): Q[] => {
     const daqui = lista.filter(doPiso)
@@ -323,9 +342,9 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
   const [desenhos, linhas, texturas, neblinas, ambientes, penhascos, aguas, contornados] = [
     listaDe(desenho),
     listaDe(linha),
-    listaDe(textura),
-    listaDe<Lista<'neblinaPintada'>[number]>(caminho),
-    listaDe<Lista<'ambientePintado'>[number]>(caminho),
+    listaEmPedacos(textura),
+    listaEmPedacos<Lista<'neblinaPintada'>[number]>(pintura),
+    listaEmPedacos<Lista<'ambientePintado'>[number]>(pintura),
     listaDe<Lista<'penhascos'>[number]>(caminho),
     listaDe(agua),
     listaDe(abismo),

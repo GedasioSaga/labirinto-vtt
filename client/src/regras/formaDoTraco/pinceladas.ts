@@ -29,9 +29,13 @@ const RAIO_DE_PARTIDA = 0.3
 /** O quanto o pincel pode passar da beira, em quadrados, e nunca mais que esta parte do raio. */
 const PASSA_DA_BEIRA = 0.25
 const PARTE_QUE_PASSA = 0.15
+/** A que distância da beira o meio do pincel anda. */
+export const folgaDaBeira = (raio: number): number => Math.max(raio * (1 - PARTE_QUE_PASSA), raio - PASSA_DA_BEIRA)
 const COBERTURA = 0.96
 /** Quanto o pincel afina quando a beira curva sobra: aos poucos, porque a metade do raio custa quatro vezes mais pontos. */
 const AFINA = 1.25
+/** Até quanto, em quadrados, a beira exata deixa o pincel passar: só o erro da conta. */
+const EXATA = 1e-6
 /** O corte da jogadora pergunta a cada quarto de raio do caminho: acima disto o pincel não afina mais. */
 export const PONTOS_DO_CAMINHO = 12_000
 const AMOSTRAS_DA_COBERTURA = 4_000
@@ -209,12 +213,12 @@ const deRaioEmRaio = (caminho: readonly Ponto[], raio: number): Ponto[] =>
   })
 
 /** As pinceladas com este raio, e quanto da área elas cobrem. */
-function comEsteRaio(volta: Volta, parte: ParteDaArea | undefined, altura: readonly [number, number], raio: number, celulas: readonly Ponto[]): { pinceladas: PinceladaDaArea[]; coberto: number } {
-  const folga = Math.max(raio * (1 - PARTE_QUE_PASSA), raio - PASSA_DA_BEIRA)
+function comEsteRaio(volta: Volta, parte: ParteDaArea | undefined, altura: readonly [number, number], raio: number, celulas: readonly Ponto[], tremor: number): { pinceladas: PinceladaDaArea[]; coberto: number } {
+  const folga = folgaDaBeira(raio)
   const linhas = [[volta[volta.length - 1], ...volta], ...(parte?.divisas ?? [])].map((linha) => ({ xs: linha.map((p) => p[0]), ys: linha.map((p) => p[1]) }))
   const cabe: Cabe = (x, y) => {
     if (!dentroDoContorno(volta, x, y) || parte?.pertence(x, y) === false) return false
-    for (const { xs, ys } of linhas) for (let i = 1; i < xs.length; i += 1) if (distanciaAoTrecho(x, y, xs[i - 1], ys[i - 1], xs[i], ys[i]) < folga - 1e-6) return false
+    for (const { xs, ys } of linhas) for (let i = 1; i < xs.length; i += 1) if (distanciaAoTrecho(x, y, xs[i - 1], ys[i - 1], xs[i], ys[i]) < folga - tremor) return false
     return true
   }
   const { trechos, fileiras } = trechosDaArea(cabe, volta, alturas(cabe, volta, altura, raio, folga, parte === undefined), raio)
@@ -261,20 +265,20 @@ export const comprimentoDoCaminho = (pontos: readonly Ponto[]): number => pontos
 
 /**
  * As pinceladas que enchem a área, uma por pedaço solto. O traço de pincel já é uma pincelada, e vai como foi feito. `parte`: só este pedaço dela, com o
- * pincel de até `raioMaximo`.
+ * pincel de até `raioMaximo`. `tremor`: o quanto a beira pode estar fora do lugar, em quadrados, quando o contorno não é o do gesto.
  */
-export function pinceladasQueEnchem(area: AreaDoTraco, parte?: ParteDaArea, raioMaximo = Infinity): readonly PinceladaDaArea[] {
+export function pinceladasQueEnchem(area: AreaDoTraco, parte?: ParteDaArea, raioMaximo = Infinity, tremor = EXATA): readonly PinceladaDaArea[] {
   if (area.tipo === 'pincel') return [{ pontos: area.traco, raio: area.tamanho / 2 }]
   const { caixa, quantas, meios } = medir(parte?.celulas ?? celulasDaArea(area))
   return area.voltas.slice(0, 1).flatMap((inteira) => {
     const [x0, y0, x1, y1] = parte === undefined ? caixaDosPontos(inteira) : caixa
     let raio = Math.max(MENOR_RAIO, Math.min(raioMaximo, (x1 - x0) / 4, (y1 - y0) / 4, Math.max(RAIO_DE_PARTIDA, Math.sqrt(quantas / (CELULAS * CELULAS) / RAIOS_POR_AREA))))
     // A beira à mão tem centenas de pontinhos que um pincel deste tamanho nem sente.
-    const volta = enxugar(inteira, raio * 0.08)
-    let melhor = comEsteRaio(volta, parte, [y0, y1], raio, meios)
+    const volta = enxugar(inteira, tremor > EXATA ? tremor / 2 : raio * 0.08)
+    let melhor = comEsteRaio(volta, parte, [y0, y1], raio, meios, tremor)
     while (melhor.coberto < COBERTURA && raio > MENOR_RAIO) {
       raio = Math.max(MENOR_RAIO, raio / AFINA)
-      const outro = comEsteRaio(volta, parte, [y0, y1], raio, meios)
+      const outro = comEsteRaio(volta, parte, [y0, y1], raio, meios, tremor)
       const pontos = outro.pinceladas.reduce((soma, p) => soma + comprimentoDoCaminho(p.pontos) / (raio / 4), 0)
       if (outro.coberto <= melhor.coberto || pontos > PONTOS_DO_CAMINHO) break
       melhor = outro

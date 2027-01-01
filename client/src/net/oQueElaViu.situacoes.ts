@@ -4,7 +4,7 @@
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import { TRECHO } from '../regras/cidade/modelos'
 import type { MapData } from '../types/map'
-import { COMPRIDAS, DE_PONTOS, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { COMPRIDAS, DE_PONTOS, EM_AREA, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 const PERTO: Lugar = [9, 12]
 const AQUI: Lugar = [12, 12]
@@ -60,6 +60,11 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     const map = por(tipo, nada, 'p', AQUI, false, [8, ate])
     return [{ map, ana: PERTO }, { map, ana: [9, 3] }]
   }
+  /** A que ela conheceu de ponta a ponta; do lado de cá, ela não vê o mestre encurtar o lado de lá. */
+  const naOutraPonta = (ate: number): Passo[] => {
+    const [antes, agora] = [42, ate].map((fim) => por(tipo, nada, 'p', AQUI, false, [8, fim]))
+    return [[40, antes], [33, antes], [25, antes], [17, antes], [9, antes], [9, agora], [9, agora]].map(([x, map]): Passo => ({ map, ana: [x, 12] }))
+  }
   /** A água nova, com mato na beira, que ela vê só por um canto: na outra ponta, que ela já conhecia, nada conta até onde a água vai. */
   const porUmCanto = (ate: number): Passo[] => {
     const comMato = (map: MapData): MapData => ({ ...map, bordas: { beira: { ligado: true, valor: 100 } } })
@@ -111,6 +116,13 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'acaba na zona, vista do outro lado': [deAte(6, 12, zonaNoCaminho, [[14, 12]], DO_OUTRO_LADO), deAte(6, 11, zonaNoCaminho, [[14, 12]], DO_OUTRO_LADO)],
     'acaba na zona, quase toda lá': [deAte(7, 14, zonaNoCaminho, NA_ZONA), deAte(7, 13, zonaNoCaminho, NA_ZONA)],
   }
+  /** O lugar cresce, ou nasce, em cima da peça já pronta, com ela longe: quando ela volta, a peça para na divisa de agora. */
+  const depoisDaPeca = (ate: number, antes: (map: MapData) => MapData): Passo[] => {
+    const map = por(tipo, nada, 'p', AQUI, false, [3, ate])
+    return [{ map: antes(map), ana: [6, 8.5], anda: [[6, 14]] }, { map: antes(map), ana: LONGE }, { map: zonaNoCaminho(map), ana: LONGE }, { map: zonaNoCaminho(map), ana: [6, 8.5], anda: [[6, 14]] }]
+  }
+  const zonaMenor = (map: MapData): MapData => ({ ...map, concealZones: [{ id: 'z', name: 'Zona', revealed: false, points: caixa(11, 8, 16, 16) }] })
+  const cresce: Record<string, Par> = { 'acaba na zona, que cresce depois': [depoisDaPeca(13, zonaMenor), depoisDaPeca(12, zonaMenor)] }
   /** A que só tem um canto no lugar: o contorno dela lá dentro é do mestre. */
   const noCanto = (com: (map: MapData) => MapData): Par => {
     const map = por(tipo, nada, 'p', AQUI, false, [6, 12])
@@ -131,7 +143,8 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     ...(SO_NO_TERREO.has(tipo) ? {} : { 'em outro piso': [[{ map: noPiso(uma, 1), ana: PERTO }], [{ map: nada, ana: PERTO }]] satisfies Par }),
     'longe da abertura por onde ela olha': [embaixo(por(tipo, nada, 'p', LA)), embaixo(nada)],
     ...(tipo === 'gás' ? { 'dos dois lados da sala secreta fechada, com e sem ele lá dentro': [emVolta(true), emVolta(false)] satisfies Par } : {}),
-    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { 'vista em parte': [ateLonge(34), ateLonge(43)] satisfies Par } : {}),
+    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) && !EM_AREA.has(tipo) ? { 'vista em parte': [ateLonge(34), ateLonge(43)] satisfies Par } : {}),
+    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { 'comprida, mudada na outra ponta': [naOutraPonta(39), naOutraPonta(42)] satisfies Par } : {}),
     ...(tipo === 'lago' || tipo === 'rio' ? { 'vista por um canto, com mato na beira': [porUmCanto(34), porUmCanto(43)] satisfies Par } : {}),
     ...(tipo === 'rio' ? { 'comporta baixada longe': [passeio(comComporta(false), comComporta(false), comComporta(true)), passeio(comComporta(false), comComporta(false), comComporta(false))] satisfies Par } : {}),
     'vista, com um muro escondido por cima': [passeio(comMuroEscondido(uma), comMuroEscondido(uma)), passeio(uma, uma)],
@@ -140,7 +153,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     // A rocha é a mesma na zona (`lib/nevoa/cavernaEscondida.ts`).
     ...(tipo === 'caverna' ? {} : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]] satisfies Par }),
     ...(COMPRIDAS.has(tipo) ? passa : {}),
-    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? acaba : {}),
+    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { ...acaba, ...cresce } : {}),
     ...(tipo === 'monumento' || tipo === 'rua da cidade' || tipo === 'rua acesa' ? { 'com as cores e as luzes da cidade trocadas longe': [passeio(uma, uma, comOutraCara(uma)), passeio(uma, uma, uma)] satisfies Par } : {}),
     ...(tipo === 'monumento' ? { 'a cidade inteira apagada longe': [passeio(uma, uma, vazio), passeio(uma, uma, uma)] satisfies Par } : {}),
     ...(DE_PONTOS.has(tipo) ? { 'com um canto na sala secreta fechada': noCanto((map) => casaEm(map, [13, 15], false)), 'com um canto na zona': noCanto(zonaNoCanto) } : {}),
@@ -204,8 +217,8 @@ export function errosDoTipo(tipo: Tipo): string[] {
   const erros = [...diferencas(pares, null), ...diferencas({ 'mudada longe': pares['mudada longe'], 'posta longe': pares['posta longe'] }, 'noite')]
   // A TV da mesa mostra o que as jogadoras já exploraram, como está agora, e nada do que nenhuma delas viu.
   erros.push(...diferencas(Object.fromEntries(Object.entries(pares).filter(([nome]) => nome === 'nunca vista' || nome.includes('fechad') || nome === 'dentro da zona oculta' || nome === 'em outro piso' || nome === 'vista em parte')), null, 'tv'))
-  // Voltou: a tela é a de agora, a mesma de quem viu a mudança acontecer. O que mudou na sala se vê de dentro, e na rocha, do lado.
-  const la = tipo === 'sala' ? AQUI : tipo === 'caverna' ? DO_LADO : PERTO
+  // Voltou: a tela é a de agora, a mesma de quem viu a mudança acontecer. O que mudou na sala se vê de dentro, e na rocha e na casa fechada, do lado.
+  const la = tipo === 'sala' ? AQUI : tipo === 'caverna' || tipo === 'telhado' ? DO_LADO : PERTO
   const foiEVoltou = (depois: MapData): Passo[] => [{ map: uma, ana: la }, { map: uma, ana: LONGE }, { map: depois, ana: LONGE }, { map: depois, ana: la }]
   const deVolta = recebe(foiEVoltou(outra))
   const viuMudar = recebe([{ map: uma, ana: la }, { map: uma, ana: LONGE }, { map: uma, ana: la }, { map: outra, ana: la }])

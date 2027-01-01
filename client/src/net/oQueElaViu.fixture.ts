@@ -16,6 +16,8 @@ import { MURALHA_PADRAO, partesDaMuralha, pecasDaMuralha, quedaDaMuralha } from 
 import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa } from '../regras/cidade/noMapa'
 import { MATERIAL_DA_RUA, pecaDaRua } from '../regras/cidade/ruas'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
+import { areaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
+import { pinturaPorLugar } from '../regras/formaDoTraco/porLugar'
 import { curvarParede } from '../regras/paredeCurva/noMapa'
 import type { AbismoPintado, BarrancoDoMapa, FloorPiece, FloorShape, MapData, Periodo, RegionPoint, Token, Wall } from '../types/map'
 import type { QuadradoAlto } from '../types/mapa/terreno'
@@ -76,6 +78,12 @@ const corpo = (molde: Molde): RegionPoint[] => caixa(vaoDe(molde)[0], molde.em[1
 const risco = (molde: Molde): RegionPoint[] => {
   const [[de, ate], y] = [vaoDe(molde), molde.em[1]]
   return pontos(...Array.from({ length: Math.ceil(ate - de) }, (_, i): Lugar => [de + i, y]), [ate, y])
+}
+/** As pinceladas que enchem a peça, como o mestre pinta uma área: baixa, que o pincel da área grande é maior. */
+const emArea = (m: Molde): { pontos: RegionPoint[]; raio: number }[] => {
+  const [[de, ate], y] = [vaoDe(m), m.em[1]]
+  const area = areaDoTraco('retangulo', [[de, y - 0.6], [ate, y + 0.6]], { tamanho: 1 })
+  return area === null ? [] : pinturaPorLugar(area, [], G).deFora.map((p) => ({ pontos: pontos(...p.pontos), raio: p.raio * G }))
 }
 /** A beira da água é uma curva só, de ponto a ponto: com um ponto por casa, o que muda numa ponta não mexe na outra. */
 const margem = (molde: Molde): RegionPoint[] => {
@@ -146,6 +154,9 @@ export const TIPOS = {
   ponte: peca((m) => ({ floor: [{ id: m.id, op: 'add', modifiers: {}, shape: { kind: 'corridor', points: risco(m).map((p) => ({ ...p, width: 1.5 * G })) }, flutua: { cara: 'ponte' } }] })),
   tinta: peca((m) => ({ texturas: [{ id: m.id, tipo: 'pincel', textura: 'grama', forca: 1, raio: G / 2, pontos: risco(m) }] })),
   balde: peca((m) => ({ texturas: [{ id: m.id, tipo: 'balde', textura: 'grama', forca: 1, alvo: { tipo: 'area', pontos: corpo(m) } }] })),
+  'tinta em área': peca((m) => ({ texturas: emArea(m).map((p) => ({ id: m.id, tipo: 'pincel', textura: 'grama', forca: 1, ...p })) })),
+  'neblina em área': peca((m) => ({ neblinaPintada: emArea(m).map((p) => ({ id: m.id, tipo: 'pincel', forca: 1, ...p })) })),
+  'ambiente em área': peca((m) => ({ ambientePintado: emArea(m).map((p) => ({ id: m.id, tipo: 'pincel', efeito: 'neve', forca: 1, ...p })) })),
   lago: peca((m) => ({ aguas: [{ id: m.id, tipo: 'lago', pontos: margem(m), cor: '#3a7ca5' }] })),
   'lago recolorido': peca((m) => ({ aguas: [{ id: m.id, tipo: 'lago', pontos: margem({ ...m, outra: false }), cor: m.outra ? '#224411' : '#3a7ca5' }] })),
   rio: peca((m) => ({ aguas: [{ id: m.id, tipo: 'rio', pontos: risco(m), cor: '#3a7ca5', largura: 1 }] })),
@@ -241,20 +252,19 @@ export const TIPOS = {
 export type Tipo = keyof typeof TIPOS
 /** As que vão de uma coluna a outra. */
 export const COMPRIDAS: ReadonlySet<Tipo> = new Set<Tipo>([
-  'chão', 'plataforma', 'ponte', 'tinta', 'balde', 'lago', 'lago recolorido', 'rio', 'lava', 'sala', 'parede', 'desenho', 'curva', 'linha', 'relevo', 'telhado', 'neblina', 'ambiente', 'penhasco', 'gás', 'trilho', 'abismo', 'terreno da cidade', 'campo da cidade',
+  'chão', 'plataforma', 'ponte', 'tinta', 'tinta em área', 'neblina em área', 'ambiente em área', 'balde', 'lago', 'lago recolorido', 'rio', 'lava', 'sala', 'parede', 'desenho', 'curva', 'linha', 'relevo', 'telhado', 'neblina', 'ambiente', 'penhasco', 'gás', 'trilho', 'abismo', 'terreno da cidade', 'campo da cidade',
   'chão girado', 'chão redondo', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'parede curva', 'barranco', 'barranco pintado', 'abismo pintado', 'muralha', 'muralha em degrau', 'rua da cidade', 'parque da cidade', 'ponte com torres', 'rua acesa',
 ])
 /** Mais curta, a peça é outra também na ponta de cá: a inclinação, a curva e o passo das torres saem do tamanho dela. */
 export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão redondo', 'chão torto', 'desenho redondo', 'parede curva', 'muralha', 'muralha em degrau'])
+/** As pintadas por área: o pincel que as enche é outro em cada tamanho. */
+export const EM_AREA: ReadonlySet<Tipo> = new Set<Tipo>(['tinta em área', 'neblina em área', 'ambiente em área'])
 /** As que o mestre desenha ponto a ponto. */
 export const DE_PONTOS: ReadonlySet<Tipo> = new Set<Tipo>(['balde', 'desenho', 'abismo', 'chão torto'])
 /** A cidade é sempre do térreo. */
 export const SO_NO_TERREO: ReadonlySet<Tipo> = new Set<Tipo>(['monumento', 'muralha', 'muralha em degrau'])
 export const NOMES_DOS_TIPOS = Object.keys(TIPOS).filter((nome): nome is Tipo => nome in TIPOS)
 export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = false, vao?: Molde['vao']): MapData => TIPOS[tipo](map, { id, em, outra, vao })
-
-/** As da linha 'vista em parte'. */
-export const SO_A_PARTE_VISTA: ReadonlySet<Tipo> = new Set(['chão', 'plataforma', 'ponte', 'lago', 'lago recolorido', 'rio', 'lava', 'gás'])
 
 /** De quanto é o dente, em casas: mais do que a folga com que uma forma só encosta no lugar. */
 const DENTE = 0.9
