@@ -5,7 +5,6 @@ import {
   NOME_DE_SOM_MAX,
   nomeDeSomLimpo,
   parteDe,
-  PARTES_DOS_SONS,
   type AtalhoDeSom,
   type BibliotecaDeSons,
   type EfeitoDeSom,
@@ -16,22 +15,16 @@ import { useBibliotecaDeSonsStore } from '../../../stores/bibliotecaDeSonsStore'
 import { Botao } from '../../grimorio/Botao'
 import { CampoFaixa } from '../../grimorio/CampoFaixa'
 import { CampoLiga } from '../../grimorio/CampoLiga'
-import { CampoSeg } from '../../grimorio/CampoSeg'
 import { CampoSel } from '../../grimorio/CampoTexto'
 import { IconeDoLivro } from '../icones'
 import type { MotorDaPagina, PonteDaPagina } from '../PaginaSons'
 import { EditorDoTrecho } from '../TrechoDoSom'
 import { impedimentoDaLoja, NOME_DA_PARTE } from './bibliotecaNaPagina'
-import { IconeNota, IconeOnda } from './iconesDosSons'
+import { EscolhaDaCategoria, EscolhaDoTipo } from './OndeOSomMora'
 
 /* O lápis de um som da página Sons. Saiu do `PaginaSons.tsx` (Fase 3 da arrumação). */
 
-const SEM_PASTA = 'sem'
-const NOVA_PASTA = 'nova'
 const SEM_ATALHO = 'nenhum'
-
-/** No lápis, o tipo de UM som. */
-const TIPO_DO_SOM: Record<ParteDosSons, string> = { musicas: 'Música', efeitos: 'Efeito sonoro' }
 
 /**
  * O lápis: nome, tipo (Música ou Efeito sonoro), categoria, trecho de A até
@@ -60,8 +53,6 @@ export function EditorDoSom({
   const [saiuDoNome, setSaiuDoNome] = useState(false)
   const [notaDoAtalho, setNotaDoAtalho] = useState<string | null>(null)
   const [notaDoTipo, setNotaDoTipo] = useState<string | null>(null)
-  const [novaPasta, setNovaPasta] = useState<string | null>(null)
-  const [erroDaPasta, setErroDaPasta] = useState<string | null>(null)
   const [recusa, setRecusa] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const cancelar = useRef<HTMLButtonElement>(null)
@@ -101,33 +92,9 @@ export function EditorDoSom({
   const mudarTipo = (nova: ParteDosSons) => {
     if (nova === parte) return
     const tinhaCategoria = efeito.pastaId !== null
-    setNovaPasta(null)
-    setErroDaPasta(null)
     if (!mudar({ parte: nova })) return
     // As categorias são de cada parte: a de antes não vai junto.
     setNotaDoTipo(`Foi para ${NOME_DA_PARTE[nova]}${tinhaCategoria ? ', em Sem categoria (as categorias são de cada parte)' : ''}.`)
-  }
-
-  const mudarPasta = (valor: string) => {
-    setErroDaPasta(null)
-    if (valor === NOVA_PASTA) {
-      setNovaPasta('')
-      return
-    }
-    setNovaPasta(null)
-    mudar({ pastaId: valor === SEM_PASTA ? null : valor })
-  }
-
-  const criarPasta = () => {
-    const pasta = useBibliotecaDeSonsStore.getState().criarPasta(novaPasta ?? '', parte)
-    if (pasta === null) {
-      const impedimento = impedimentoDaLoja()
-      if (impedimento !== null) setRecusa(`Nada mudou. ${impedimento}`)
-      else setErroDaPasta(`Use um nome de 1 a ${NOME_DE_SOM_MAX} caracteres (no máximo 50 categorias nas duas partes).`)
-      return
-    }
-    mudar({ pastaId: pasta.id })
-    setNovaPasta(null)
   }
 
   const apagar = () => {
@@ -141,9 +108,6 @@ export function EditorDoSom({
     onFechar()
   }
 
-  // Só as categorias da parte do som: a de outra parte não serve (o som e a categoria moram juntos).
-  const pastas = biblioteca.pastas.filter((pasta) => parteDe(pasta) === parte).sort((a, b) => a.ordem - b.ordem)
-  const opcoesDaPasta = [{ valor: SEM_PASTA, rotulo: 'Sem categoria' }, ...pastas.map((pasta) => ({ valor: pasta.id, rotulo: pasta.nome })), { valor: NOVA_PASTA, rotulo: 'Nova categoria…' }]
   const ouvir = () => (tocando ? ponte.parar(efeito.id) : motor.tocar(efeito.id, efeito.fonte, { loop: false, volumeDoEfeito: efeito.volume }))
   const opcoesDoAtalho = [
     { valor: SEM_ATALHO, rotulo: 'Nenhuma' },
@@ -180,44 +144,13 @@ export function EditorDoSom({
           </p>
         )}
       </div>
-      <CampoSeg
-        rotulo="Tipo"
-        opcoes={PARTES_DOS_SONS.map((qual) => ({ valor: qual, rotulo: TIPO_DO_SOM[qual], icone: qual === 'musicas' ? <IconeNota /> : <IconeOnda /> }))}
-        valor={parte}
-        onChange={mudarTipo}
-      />
+      <EscolhaDoTipo parte={parte} onEscolher={mudarTipo} />
       {notaDoTipo !== null && (
         <p className="lb-sons__nota lb-sons__nota--latao" role="status">
           {notaDoTipo}
         </p>
       )}
-      <CampoSel rotulo="Categoria" opcoes={opcoesDaPasta} valor={novaPasta !== null ? NOVA_PASTA : (efeito.pastaId ?? SEM_PASTA)} onChange={mudarPasta} />
-      {novaPasta !== null && (
-        <div className="lb-sons-editor__nova-pasta">
-          <input
-            className="gr-entrada"
-            type="text"
-            autoComplete="off"
-            aria-label="Nome da nova categoria"
-            maxLength={NOME_DE_SOM_MAX}
-            value={novaPasta}
-            onChange={(evento) => setNovaPasta(evento.currentTarget.value)}
-            onKeyDown={(evento) => {
-              if (evento.key !== 'Enter') return
-              evento.preventDefault()
-              criarPasta()
-            }}
-          />
-          <Botao tamanho="p" onClick={criarPasta}>
-            Criar categoria
-          </Botao>
-        </div>
-      )}
-      {erroDaPasta !== null && (
-        <p className="lb-sons__nota lb-sons__nota--erro" role="alert">
-          {erroDaPasta}
-        </p>
-      )}
+      <EscolhaDaCategoria key={parte} biblioteca={biblioteca} parte={parte} pastaId={efeito.pastaId} onEscolher={(pastaId) => mudar({ pastaId })} onImpedido={(motivo) => setRecusa(`Nada mudou. ${motivo}`)} />
       {/* Ouvir dá UMA passada do trecho no volume de agora (mesmo o loop: provar não liga o ambiente). Só do mestre; Parar alcança a mesa. */}
       <EditorDoTrecho key={efeito.fonte.tipo === 'arquivo' ? efeito.fonte.ref : efeito.fonte.video} efeito={efeito} carregar={carregarAudio} tocando={tocando} onOuvir={ouvir} onMudar={(trecho) => mudar({ trecho })} />
       <CampoFaixa rotulo="Volume" min={0} max={100} unidade="%" valor={Math.round(efeito.volume * 100)} onChange={mudarVolume} />
