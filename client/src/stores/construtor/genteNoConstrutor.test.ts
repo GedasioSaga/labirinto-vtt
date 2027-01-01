@@ -16,7 +16,7 @@ import { olharDeAgora } from './gestosDaTela'
 import { useMaoDoConstrutor } from './maoDoConstrutor'
 
 // Sem worker, a conta corre aqui mesmo e cada gesto entra na hora.
-vi.mock('../cidade/fioDaConta', () => ({ mandarAoFio: () => false, ouvirOFio: () => undefined }))
+vi.mock(import('../cidade/fioDaConta'), async (original) => ({ ...(await original()), mandarAoFio: () => false, ouvirOFio: () => undefined }))
 
 const passos = (): number => useMapStore.getState().past.length
 const olhar = () => {

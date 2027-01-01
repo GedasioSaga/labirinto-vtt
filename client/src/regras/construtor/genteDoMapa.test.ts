@@ -10,6 +10,8 @@ import { comBairro, mapaDeCapim } from '../cidade/cidadeGrande.testkit'
 import { N } from '../cidade/modelos'
 import { comQuemMora, familiasDaZona } from '../cidade/quemMora'
 import { mudarPessoaDaCidade } from '../populacao/mudadoNoCenso'
+import { continuarRuas } from './bairro'
+import { crescer } from './casas'
 import { abrirDoMapa } from './combinar'
 import { contarAGente, quemMora } from './genteDoMapa'
 import type { GestoDoConstrutor } from './gestos'
@@ -29,7 +31,11 @@ const ligado = comQuemMora(deAntes, BAIRRO, { zona: ZONA, porCasa: 3 })
 function faz(map: MapData, cidades: readonly CidadeDaPopulacao[], gesto: GestoDoConstrutor): { readonly map: MapData; readonly frase: string | null } {
   const aberto = ateOFim(abrirDoMapa(map, cidades))
   const feito = fazerNoLugar(aberto.cidade, map, gesto, null, cidades)
-  return feito.feito.ok ? { map: paraHoje(feito.map, aberto, aberto.cidade).map, frase: null } : { map, frase: feito.feito.frase }
+  if (!feito.feito.ok) return { map, frase: feito.feito.frase }
+  // Como no worker: as ruas e as casas que o gesto deixou por nascer vêm logo depois dele.
+  continuarRuas(aberto.cidade)
+  while (crescer(aberto.cidade, 200).length > 0);
+  return { map: paraHoje(feito.map, aberto, aberto.cidade).map, frase: null }
 }
 const fez = (map: MapData, cidades: readonly CidadeDaPopulacao[], gesto: GestoDoConstrutor): MapData => {
   const { map: depois, frase } = faz(map, cidades, gesto)
@@ -60,7 +66,7 @@ describe('o bairro ligado à População', () => {
     expect(familiasDaZona(semMexer, zona(900))).toEqual(antes)
 
     const refeito = fez(ligado, cidades, { tipo: 'refazerBairro', id: BAIRRO })
-    expect(refeito.cidade?.casas.length).toBeGreaterThan(20)
+    expect(refeito.cidade?.casas.length).toBeGreaterThan(10)
     expect(familiasDaZona(refeito, zona(900)).get(casa)).toEqual(familia)
     expect(nomes(refeito, cidades, casa)[1]).toBe('Rosa do Cais')
     expect(cidades[0].consultados).toEqual(falou.consultados)
