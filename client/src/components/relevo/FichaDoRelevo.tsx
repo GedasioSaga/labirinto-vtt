@@ -10,7 +10,7 @@ import { apagarEscolhidas, copiarEscolhidas, trancarEscolhidas } from '../../sto
 import { useMapStore } from '../../stores/mapStore'
 import type { FormaDoRelevo, MaterialDoRelevo, MontanhaDoRelevo, PenhascoDoRelevo } from '../../types/mapa/relevo'
 import { BarrancoControls } from '../BarrancoControls'
-import { ApagarNoFim, Cabeca } from '../cidade/Cabeca'
+import { Cabeca } from '../cidade/Cabeca'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
 import '../cidade/cidade.css'
@@ -63,7 +63,16 @@ function useMudarForma(): (id: string, muda: MudancaDaForma, juntar?: string) =>
   return (id, muda, juntar) => dizer(noRelevo((map, piso) => comOGestoNoRelevo(map, piso, mudarForma(cenaDoRelevo(map, piso), id, muda)), juntar)?.avisos.join(' ') ?? '')
 }
 
-const ApagarAForma = ({ children }: { readonly children: string }) => <ApagarNoFim onClick={apagarEscolhidas}>{children}</ApagarNoFim>
+/** O pé do cartão da forma, preso no fim da página. O recado de quem mexe nela mora aqui: em cima, o painel rolado o escondia, e o botão que não fez nada parecia quebrado. */
+function ApagarAForma({ children }: { readonly children: string }) {
+  const recado = useFerramentaDoRelevo((s) => s.recado)
+  return (
+    <div className="lb-cidade-fim">
+      <p className="lb-field__hint lb-relevo-recado" role="status">{recado}</p>
+      <button type="button" className="lb-btn lb-btn--block" onClick={apagarEscolhidas}>{children}</button>
+    </div>
+  )
+}
 
 const Largura = ({ valor, aoMudar }: { readonly valor: number; readonly aoMudar: (v: number, juntar: string) => void }) => <Regua id="lb-relevo-largura" rotulo="Largura" limites={[ESTREITA, LARGA]} passo={0.5} dizer={quadrados} valor={valor} aoMudar={aoMudar} />
 
@@ -337,11 +346,9 @@ function useFormaEscolhida(): FormaDoRelevo | undefined {
 /** Com a Selecionar na mão: o cartão da forma que o clique na pedra escolheu, ou o que a ficha mostraria sem isso. */
 export function CartaoDaSetaNoRelevo({ senao }: { readonly senao: ReactNode }) {
   const forma = useFormaEscolhida()
-  const recado = useFerramentaDoRelevo((s) => s.recado)
   if (forma === undefined) return <>{senao}</>
   return (
     <section className="lb-section" aria-label="Relevo">
-      {recado !== '' && <p className="lb-field__hint lb-cidade-recado" role="status">{recado}</p>}
       <CartaoDaEscolha forma={forma} />
     </section>
   )
@@ -368,7 +375,7 @@ export function FichaDoRelevo() {
   return (
     <section className="lb-section" aria-label="Relevo">
       <ModosDoRelevo />
-      <p className={`lb-field__hint lb-cidade-recado${puxando?.ruim === true ? ' lb-relevo-recusa' : ''}`} role="status">{puxando?.texto ?? (recado === '' ? DICAS[modo] : recado)}</p>
+      <p className={`lb-field__hint lb-cidade-recado${puxando?.ruim === true ? ' lb-relevo-recusa' : ''}`} role="status">{puxando?.texto ?? (recado === '' || forma !== undefined ? DICAS[modo] : recado)}</p>
       <FormaParaCriar modo={modo} />
       <ChaveDasArvores modo={modo} />
       {forma !== undefined ? <CartaoDaEscolha forma={forma} /> : aguaTocada !== null ? <CartaoDaAguaEscolhida aguaId={aguaTocada} /> : <CartaoDoModo modo={modo} />}

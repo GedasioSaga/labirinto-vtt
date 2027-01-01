@@ -39,6 +39,8 @@ function Barrinha() {
   const camera = useCamera(alvo)
   const barra = useRef<HTMLDivElement>(null)
   const [tamanho, setTamanho] = useState({ largura: 0, altura: 0 })
+  /** O mapa que os painéis, o nome da cena e a barra de baixo deixam à vista, em px do mapa. */
+  const [vista, setVista] = useState({ x: 0, y: 0, largura: 0, altura: 0 })
   const andar = useMapStore((s) => alturasDoAndar(s.map, s.pisoAtivo))
   const escolhido = useFerramentaDoRelevo((s) => s.escolhido)
   const junto = useFerramentaDoRelevo((s) => s.junto)
@@ -50,9 +52,21 @@ function Barrinha() {
   const formas = (andar?.formas ?? []).filter((f) => ids.includes(f.id))
   const varias = formas.length > 1
   useLayoutEffect(() => {
-    const [largura, altura] = [barra.current?.offsetWidth ?? 0, barra.current?.offsetHeight ?? 0]
-    setTamanho((antes) => (antes.largura === largura && antes.altura === altura ? antes : { largura, altura }))
-  }, [varias, camera !== null, formas.length === 0])
+    const dela = barra.current
+    const area = dela?.parentElement ?? null
+    if (dela === null || area === null) return undefined
+    const medir = (): void => {
+      setTamanho({ largura: dela.offsetWidth, altura: dela.offsetHeight })
+      setVista({ x: area.offsetLeft, y: area.offsetTop, largura: area.clientWidth, altura: area.clientHeight })
+    }
+    medir()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    // O painel que abre ou se recolhe muda o que sobra do mapa.
+    const vigia = new ResizeObserver(medir)
+    vigia.observe(area)
+    vigia.observe(dela)
+    return () => vigia.disconnect()
+  }, [camera !== null, formas.length === 0])
   if (alvo === null || alvo.parentElement === null || camera === null || andar === undefined || formas.length === 0) return null
 
   const { grade } = andar
@@ -60,8 +74,8 @@ function Barrinha() {
   const meio: Ponto = [(x0 + x1) / 2, (y0 + y1) / 2]
   const trancada = formas.some((f) => estaTrancada(andar, f.id))
   const [dx, dy] = andou ?? [0, 0]
-  const naTela = ([x, y]: Ponto): Ponto => [camera.x + (x + dx) * grade * camera.escala, camera.y + (y + dy) * grade * camera.escala]
-  const { clientWidth: largo, clientHeight: alto } = alvo.parentElement
+  const naTela = ([x, y]: Ponto): Ponto => [camera.x + (x + dx) * grade * camera.escala - vista.x, camera.y + (y + dy) * grade * camera.escala - vista.y]
+  const { largura: largo, altura: alto } = vista
   const [cx, emCima] = naTela([meio[0], y0])
   const embaixo = naTela([meio[0], y1])[1]
   const cabe = (v: number, lado: number, dela: number): number => (lado === 0 ? v : Math.max(BEIRA_PX, Math.min(v, lado - dela - BEIRA_PX)))

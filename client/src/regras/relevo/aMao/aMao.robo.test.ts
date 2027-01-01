@@ -156,4 +156,19 @@ describe('editar o relevo à mão', () => {
     expect(daMao(montanha())).toEqual(meio)
     expect(andaresDa(montanha())[0].voltas).not.toEqual(pe)
   }, 240_000)
+
+  it('no topo estreito, o botão de pôr um andar põe um mais baixo e diz, em vez de não fazer nada', () => {
+    const maisBaixos = Array.from({ length: SEMENTES }, (_, semente) => {
+      const cena = cenaDoRelevo(nova(semente), 0)
+      const [antes] = cena.piso.formas
+      const feito = andarEmCima(cena, antes.id)
+      const [depois] = feito.piso.formas
+      if (antes.tipo !== 'montanha' || depois.tipo !== 'montanha' || depois === antes) return null
+      const alturas = [0, ...andaresDa(depois).map((a) => a.altura)]
+      const [deCima, deBaixo] = [alturas[alturas.length - 1] - alturas[alturas.length - 2], alturas[alturas.length - 2] - alturas[alturas.length - 3]]
+      return alturas[alturas.length - 1] < 20 && deCima < deBaixo ? feito.avisos.join(' ') : null
+    }).filter((aviso) => aviso !== null)
+    expect(maisBaixos.length).toBeGreaterThan(0)
+    for (const aviso of maisBaixos) expect(aviso).toMatch(/coube um andar mais baixo/)
+  })
 })

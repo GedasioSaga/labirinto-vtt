@@ -105,6 +105,15 @@
   outline: none;
 }
 
+.lb-relevo-recado {
+  margin: 0 0 10px;
+  color: var(--lb-color-parchment);
+}
+
+.lb-relevo-recado:empty {
+  margin: 0;
+}
+
 .lb-relevo-dupla {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

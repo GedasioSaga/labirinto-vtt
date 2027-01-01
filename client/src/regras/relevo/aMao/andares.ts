@@ -3,7 +3,7 @@ import type { AndarDaMao, MontanhaDoRelevo } from '../../../types/mapa/relevo'
 import { entre } from '../../cidade/contas'
 import { encherVoltas, quantasCelulas, voltasExatas } from '../../formaDoTraco/voltas'
 import type { CenaDoRelevo, FeitoNoRelevo } from '../gestos'
-import { ANDARES_MAX, TETO } from '../medidas'
+import { ANDARES_MAX, metrosDe, TETO } from '../medidas'
 import { emContorno, paraDentro, recuoDoAndar } from '../montanha'
 import { celulasDaParte, comAndares, semCratera } from './contorno'
 import { formaDoId, nadaMudou, porAMudada, semOAndar } from './editar'
@@ -46,14 +46,19 @@ export function andarEmCima(cena: CenaDoRelevo, id: string): FeitoNoRelevo {
   const lista = andaresDa(m)
   const topo = lista[lista.length - 1]
   if (lista.length >= ANDARES_MAX) return nadaMudou(cena, `A montanha já tem ${ANDARES_MAX} andares, que é o máximo.`)
-  const sobe = Math.min(TETO - topo.altura, topo.altura - (lista[lista.length - 2]?.altura ?? 0))
-  if (sobe < 1) return nadaMudou(cena, `O topo já está no mais alto (+${TETO}).`)
+  const igual = Math.min(TETO - topo.altura, topo.altura - (lista[lista.length - 2]?.altura ?? 0))
+  if (igual < 1) return nadaMudou(cena, `O topo já está no mais alto (+${TETO}).`)
   const chao = encherVoltas(topo.voltas)
   const longe = paraDentro(chao.dentro, chao.L, chao.A)
-  const recuo = recuoDoAndar(sobe, m.beira)
-  const cima = { ...chao, dentro: chao.dentro.map((_, q) => (longe[q] >= recuo ? 1 : 0)) }
-  if (quantasCelulas(cima) < MENOR_TOPO) return nadaMudou(cena, 'O topo é pequeno demais para mais um andar: puxe o contorno dele para fora.')
-  return porAndares(cena, m, [...lista, { voltas: voltasExatas(cima), altura: topo.altura + sobe, daMao: true }])
+  // Quanto mais alto o degrau, mais larga a pedra dele: no topo estreito cabe um mais baixo.
+  for (let sobe = igual; sobe >= 1; sobe -= 1) {
+    const recuo = recuoDoAndar(sobe, m.beira)
+    const cima = { ...chao, dentro: chao.dentro.map((_, q) => (longe[q] >= recuo ? 1 : 0)) }
+    if (quantasCelulas(cima) < MENOR_TOPO) continue
+    const feito = porAndares(cena, m, [...lista, { voltas: voltasExatas(cima), altura: topo.altura + sobe, daMao: true }])
+    return sobe === igual ? feito : { ...feito, avisos: [...feito.avisos, `O topo é estreito: coube um andar mais baixo, de ${metrosDe(sobe)}.`] }
+  }
+  return nadaMudou(cena, 'O topo é pequeno demais para mais um andar: puxe o contorno dele para fora, ou some chão nele com o pincel.')
 }
 
 /** O andar mais alto que cobre este ponto: é ele que o clique põe na mão. Na pedra em pé, é o de baixo dela. */
