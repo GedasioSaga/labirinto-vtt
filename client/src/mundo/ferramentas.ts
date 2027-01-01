@@ -6,7 +6,7 @@ export type IdDaFerramenta = 'mao' | 'terra' | 'mar' | 'serra' | 'aplainar' | 'r
 export interface FerramentaDoMundo { id: IdDaFerramenta; tecla: string; nome: string; grupo?: boolean; dica: string }
 /** Na ordem da barra. `grupo`: abre um grupo novo, com um vão antes. */
 export const FERRAMENTAS: readonly FerramentaDoMundo[] = [
-  { id: 'mao', tecla: 'V', nome: 'Mover', dica: 'Arraste para andar. Clique no que está no mapa para pegar: cidade, serra, rio, estrada, fronteira. Clique de novo para pegar o que está embaixo. Dois cliques num nome trocam o nome.' },
+  { id: 'mao', tecla: 'V', nome: 'Mover', dica: 'Arraste para andar. Clique no que está no mapa para pegar: cidade, serra, rio, estrada, fronteira, ilha, lago, floresta, navio e monstro do mar. Clique de novo para pegar o que está embaixo. Dois cliques num nome trocam o nome.' },
   { id: 'terra', tecla: 'T', nome: 'Terra', grupo: true, dica: 'Pinte terra. A costa se refaz sozinha quando você solta.' }, { id: 'mar', tecla: 'M', nome: 'Mar', dica: 'Pinte mar: abre baías, estreitos e canais.' },
   { id: 'serra', tecla: 'S', nome: 'Serra', dica: 'Arraste uma linha: a cordilheira nasce por onde você passar.' }, { id: 'aplainar', tecla: 'A', nome: 'Aplainar', dica: 'Passe por cima da serra para baixar as montanhas.' },
   { id: 'rio', tecla: 'R', nome: 'Rio', dica: 'Arraste da nascente para baixo. No fim ele acha sozinho o caminho até o mar.' }, { id: 'lago', tecla: 'L', nome: 'Lago', dica: 'Clique em terra para abrir um lago.' },

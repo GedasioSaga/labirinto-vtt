@@ -16,8 +16,13 @@ export const TIPOS_DE_LUGAR: Record<TipoDeLugar, { nome: string; raio: number; n
 
 /** O porto encosta na água; esta é a menor folga que um lugar qualquer pode ter. */
 const FOLGA_DO_PORTO = 3
-/** `antes` é o mundo sem o desenho dele: o que já existia fica onde estava, e só a terra nova ganha lugares novos. */
-export function fazerLugares(semente: number, e: EscolhasDoMundo, m: Chao, reinos: Reinos, gestos: readonly GestoDoMundo[], antes: Lembranca | null): Lugar[] {
+export const casasDeTerra = (terra: Float32Array): number => terra.reduce((s, v) => s + (v ? 1 : 0), 0)
+/**
+ * `antes` é o mundo sem o desenho dele, com as ilhas no lugar novo: o que já existia fica onde estava, e só a terra nova ganha lugares novos. Quantos
+ * são sai de `casas`, a terra com cada ilha no lugar de origem (`null` = ele não pegou nenhuma), e de `limpo`: a ilha que sai leva os dela e não semeia
+ * nem tira nenhum noutro canto.
+ */
+export function fazerLugares(semente: number, e: EscolhasDoMundo, m: Chao, reinos: Reinos, gestos: readonly GestoDoMundo[], antes: Lembranca | null, limpo: Lembranca | null, casas: number | null): Lugar[] {
   const { w, h, passo } = GROSSA
   const lista: Lugar[] = []
   const longe = (x: number, y: number, d: number) => lista.every((l) => Math.hypot(l.x - x, (l.y - y) * 1.15) > d + TIPOS_DE_LUGAR[l.tipo].raio * 0.55)
@@ -25,13 +30,15 @@ export function fazerLugares(semente: number, e: EscolhasDoMundo, m: Chao, reino
   const borda = new Uint8Array(w * h)
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const k = y * w + x; borda[k] = (x > 0 && reinos.de[k - 1] !== reinos.de[k]) || (y > 0 && reinos.de[k - w] !== reinos.de[k]) ? 1 : 0 }
   const fronteira = distancias(borda, w, h)
-  const seco = (x: number, y: number, folga: number) => {
+  const seco = (x: number, y: number, folga: number, nota = m.nota) => {
     for (const [a, b] of [[0, 0], [folga, 0], [-folga, 0], [0, folga * 0.6], [0, -folga * 0.6]]) {
       const i = Math.floor((x + a) / FINA.passo), j = Math.floor((y + b) / FINA.passo)
-      if (i < 0 || j < 0 || i >= FINA.w || j >= FINA.h || m.nota[j * FINA.w + i] <= 0) return false
+      if (i < 0 || j < 0 || i >= FINA.w || j >= FINA.h || nota[j * FINA.w + i] <= 0) return false
     }
     return true
   }
+  /** O lugar que já nasceu encostado num lago fica: não foi o recorte que o molhou. */
+  const jaEraAssim = (l: Lugar): boolean => { const era = casas !== null && limpo?.lugares.find((q) => q.id === l.id); return !!era && !seco(era.x, era.y, FOLGA_DO_PORTO, limpo?.nota) && seco(l.x, l.y, 0) }
   /** O melhor lado para o mar, e quanto a terra abraça a água ali: é o abrigo do porto. */
   const enseada = (k: number) => {
     const x = k % w, y = (k - x) / w
@@ -45,7 +52,8 @@ export function fazerLugares(semente: number, e: EscolhasDoMundo, m: Chao, reino
     }
     return { abrigo: 1 - Math.abs(terra / total - 0.62) * 2.4, lado: Math.atan2(my, mx), agua: total - terra }
   }
-  const quantos = (n: number) => Math.max(0, Math.round(n))
+  const quantos = (n: number) => Math.max(0, Math.round(n)), noMundo = (q: Lembranca | null, tipo: TipoDeLugar) => q?.lugares.filter((l) => l.tipo === tipo).length ?? 0
+  const foramComAIlha = (tipo: TipoDeLugar) => noMundo(limpo, tipo) - noMundo(antes, tipo)
   const semear = (tipo: TipoDeLugar, n: number, dist: number, nota: (k: number) => number, extra?: (k: number) => { lado: number }) => {
     const raio = TIPOS_DE_LUGAR[tipo].raio, folga = tipo === 'porto' ? FOLGA_DO_PORTO : Math.min(raio * 0.62, 24)
     const c: [number, number][] = []
@@ -55,7 +63,7 @@ export function fazerLugares(semente: number, e: EscolhasDoMundo, m: Chao, reino
       if (v > 0) c.push([v * (0.6 + acaso(semente, k, 43 + tipo.length) * 0.8), k])
     }
     c.sort((a, b) => b[0] - a[0])
-    let feitos = tipo === 'capital' ? 0 : lista.filter((l) => l.tipo === tipo).length
+    let feitos = tipo === 'capital' ? 0 : lista.filter((l) => l.tipo === tipo).length + foramComAIlha(tipo)
     for (const [, k] of c) {
       if (feitos >= n) break
       const x = (k % w + 0.5) * passo, y = (Math.floor(k / w) + 0.5) * passo
@@ -64,8 +72,8 @@ export function fazerLugares(semente: number, e: EscolhasDoMundo, m: Chao, reino
       feitos += 1
     }
   }
-  const area = m.terra.reduce((s, v) => s + (v ? 1 : 0), 0) / 30000
-  if (antes) for (const l of antes.lugares) if (seco(l.x, l.y, FOLGA_DO_PORTO)) { const k = Math.floor(l.y / passo) * w + Math.floor(l.x / passo); lista.push({ ...l, reino: reinos.de[k], bioma: m.bioma[k] || l.bioma, altura: m.altura[k] }) }
+  const area = (casas ?? casasDeTerra(m.terra)) / 30000
+  if (antes) for (const l of antes.lugares) if (seco(l.x, l.y, FOLGA_DO_PORTO) || jaEraAssim(l)) { const k = Math.floor(l.y / passo) * w + Math.floor(l.x / passo); lista.push({ ...l, reino: reinos.de[k], bioma: m.bioma[k] || l.bioma, altura: m.altura[k] }) }
   for (const r of reinos.lista) {
     // Uma capital por reino: a que sobrou de uma união vira cidade, e o reino novo promove a cidade mais perto do seu meio.
     const sedes = lista.filter((l) => l.reino === r.id && l.tipo === 'capital'), doMeio = (a: Lugar, b: Lugar) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)

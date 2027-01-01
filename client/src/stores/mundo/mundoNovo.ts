@@ -16,10 +16,11 @@ export const mundoNovo = (): MundoDaCena => ({ semente: sortearSemente(), escolh
 
 /**
  * Outro mundo no mesmo papel: o desenho, os nomes, os segredos e a viagem eram do mundo de antes. O que aparece na folha e o jeito de viajar
- * ficam. Com a mesma semente e as mesmas escolhas é o mesmo mundo: as cenas dos lugares, as cidades guardadas e os brasões também ficam.
+ * ficam, e a chave de consultar também. Com a mesma semente e as mesmas escolhas é o mesmo mundo: as cenas dos lugares, as cidades guardadas,
+ * os brasões e o grupo já ter estado nele também ficam.
  */
 export function outroMundo(antes: MundoDaCena, muda: Partial<MundoDaCena>): MundoDaCena {
-  const { escolhas, estilo, ligas, faixa, ritmo, pele, pinos, brasoes, sementesDasCidades } = antes, novas = muda.escolhas ?? escolhas
+  const { escolhas, estilo, ligas, faixa, ritmo, pele, pinos, brasoes, sementesDasCidades, consulta, visitado } = antes, novas = muda.escolhas ?? escolhas
   const oMesmo = (muda.semente ?? antes.semente) === antes.semente && ESCOLHAS.every((e) => novas[e.id] === escolhas[e.id])
-  return { semente: antes.semente, escolhas, estilo, pele: oMesmo ? pele : sortearSemente(), ...(oMesmo && { ...(pinos && { pinos }), ...(brasoes && { brasoes }), ...(sementesDasCidades && { sementesDasCidades }) }), ...(ligas && { ligas }), ...(faixa !== undefined && { faixa }), ...(ritmo && { ritmo }), ...muda }
+  return { semente: antes.semente, escolhas, estilo, pele: oMesmo ? pele : sortearSemente(), ...(oMesmo && { ...(pinos && { pinos }), ...(brasoes && { brasoes }), ...(sementesDasCidades && { sementesDasCidades }), ...(visitado && { visitado }) }), ...(consulta && { consulta }), ...(ligas && { ligas }), ...(faixa !== undefined && { faixa }), ...(ritmo && { ritmo }), ...muda }
 }

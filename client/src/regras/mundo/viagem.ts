@@ -4,20 +4,21 @@
  */
 import type { ModoDeViagem, MundoDaCena, PontoDoMundo } from '../../types/mapa/mundo'
 import { comprimento } from './base'
-import { MODOS } from './caminhos'
+import { type VeiculoNaViagem, kmDoVeiculo, kmPorDia } from './veiculoNaViagem'
 
 /** Quanto se abre dos dois lados do caminho, em `u`, enquanto o mestre não muda. */
 export const FAIXA_DE_FABRICA = 64
 export const MINUTOS_DO_DIA = 24 * 60
 /** Na chegada, meio `u` é o fim do caminho. */
 const FOLGA_DA_CHEGADA = 0.5
-export const ORDEM_DOS_MODOS: readonly ModoDeViagem[] = ['pe', 'cavalo', 'navio', 'dirigivel']
+export const ORDEM_DOS_MODOS: readonly ModoDeViagem[] = ['pe', 'cavalo', 'carroca', 'navio', 'dirigivel']
 
-export interface CaminhoDaViagem { pts: Float32Array; km: number; dias: number }
-/** `feito`: quanto do caminho já ficou para trás, em `u`. */
-export interface PlanoDeViagem { alvo: PontoDoMundo & { nome?: string }; caminhos: Partial<Record<ModoDeViagem, CaminhoDaViagem>>; modo: ModoDeViagem; feito: number }
+export interface CaminhoDaViagem { pts: Float32Array; km: number }
+/** `feito`: quanto do caminho já ficou para trás, em `u`. `porQue`: a frase de cada jeito que não chega lá. `veiculo`: o da campanha que leva o grupo; ausente = um qualquer. */
+export interface PlanoDeViagem { alvo: PontoDoMundo & { nome?: string }; caminhos: Partial<Record<ModoDeViagem, CaminhoDaViagem>>; modo: ModoDeViagem; feito: number; porQue?: Partial<Record<ModoDeViagem, string>>; veiculo?: VeiculoNaViagem }
 
-export const kmPorDia = (cena: Pick<MundoDaCena, 'ritmo'>, modo: ModoDeViagem): number => cena.ritmo?.[modo] ?? MODOS[modo].dia
+/** Quanto se anda por dia neste plano. O veículo escolhido só conta no modo dele. */
+export const kmDoPlano = (cena: Pick<MundoDaCena, 'ritmo' | 'ritmoDosVeiculos'>, plano: Pick<PlanoDeViagem, 'modo' | 'veiculo'>, modo = plano.modo): number => (plano.veiculo && modo === plano.modo ? kmDoVeiculo(cena, modo, plano.veiculo) : kmPorDia(cena, modo))
 export const emDias = (d: number): string => (d < 1 ? 'menos de um dia' : d < 1.5 ? '1 dia' : d < 60 ? `${Math.round(d)} dias` : `${(d / 30).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} meses`)
 export const emKm = (v: number): string => `${Math.round(v).toLocaleString('pt-BR')} km`
 
@@ -40,11 +41,11 @@ export function recorteDoCaminho(pts: ArrayLike<number>, a: number, b: number): 
 }
 
 /** O plano com os caminhos que existem, e o modo pedido ou o primeiro que chega lá. Sem caminho nenhum, não há plano. */
-export function planoDe(cena: Pick<MundoDaCena, 'ritmo'>, km: number, alvo: PlanoDeViagem['alvo'], achados: Partial<Record<ModoDeViagem, Float32Array | null>>, querido: ModoDeViagem): PlanoDeViagem | null {
+export function planoDe(km: number, alvo: PlanoDeViagem['alvo'], achados: Partial<Record<ModoDeViagem, Float32Array | null>>, querido: ModoDeViagem, porQue?: PlanoDeViagem['porQue']): PlanoDeViagem | null {
   const caminhos: PlanoDeViagem['caminhos'] = {}
-  for (const m of ORDEM_DOS_MODOS) { const pts = achados[m]; if (pts) { const d = comprimento(pts) * km; caminhos[m] = { pts, km: d, dias: d / kmPorDia(cena, m) } } }
+  for (const m of ORDEM_DOS_MODOS) { const pts = achados[m]; if (pts) caminhos[m] = { pts, km: comprimento(pts) * km } }
   const modo = caminhos[querido] ? querido : ORDEM_DOS_MODOS.find((m) => caminhos[m])
-  return modo ? { alvo, caminhos, modo, feito: 0 } : null
+  return modo ? { alvo, caminhos, modo, feito: 0, ...(porQue && { porQue }) } : null
 }
 
 export interface Andada { cena: MundoDaCena; plano: PlanoDeViagem; pts: number[]; dias: number; chegou: boolean; faltam: number }
@@ -52,7 +53,7 @@ export interface Andada { cena: MundoDaCena; plano: PlanoDeViagem; pts: number[]
 export function andarNoMundo(cena: MundoDaCena, km: number, plano: PlanoDeViagem, dias = Infinity): Andada | null {
   const c = plano.caminhos[plano.modo]
   if (!c) return null
-  const total = comprimento(c.pts), porDia = kmPorDia(cena, plano.modo), ate = Math.min(total, plano.feito + (dias * porDia) / km), quantos = ((ate - plano.feito) * km) / porDia
+  const total = comprimento(c.pts), porDia = kmDoPlano(cena, plano), ate = Math.min(total, plano.feito + (dias * porDia) / km), quantos = ((ate - plano.feito) * km) / porDia
   const [x, y] = pontoEm(c.pts, ate), pts = recorteDoCaminho(c.pts, plano.feito, ate)
   return {
     cena: {

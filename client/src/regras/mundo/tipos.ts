@@ -1,5 +1,5 @@
 /** O MUNDO ERGUIDO: o que a conta devolve e o pintor, a tela e a folha da jogadora leem. Tudo cabe numa mensagem de worker. */
-import type { EscolhasDoMundo, GestoDoMundo, MundoDaCena, PecaDaFolha, TemaDoReino, TipoDeLugar } from '../../types/mapa/mundo'
+import type { EscolhasDoMundo, GestoDoMundo, MundoDaCena, PecaDaFolha, SoltoDoMar, TemaDoReino, TipoDeLugar } from '../../types/mapa/mundo'
 
 export interface Disco { x: number; y: number; r: number }
 /** `dele`: a chave do traço do mestre de que ela nasceu. O nome que ele deu vai por ela, e anda junto quando o traço anda. */
@@ -20,6 +20,13 @@ export interface Rio {
 }
 export interface Vulcao extends Disco { id: string; semente: number; dele?: boolean }
 export interface Canion { pts: Float32Array; largura: number }
+
+/** Um lago do sorteio: o meio, o tamanho e para onde ele se deita. */
+export interface LagoDoSorteio extends Disco { a: number }
+/** A temperatura, a umidade e o bioma de cada casa. */
+export type Clima = Pick<Chao, 'T' | 'U' | 'bioma'>
+/** O que um recorte não muda: o clima e, em `dono`, o reino. `de`: de que casa vem o de cada uma (a própria, longe do recorte; na ilha levada, a de onde ela saiu), ou -1. */
+export interface ChaoPreso extends Clima { dono: Int16Array; de: Int32Array }
 
 /** O chão com clima e água: o que reinos, lugares e caminhos consultam célula por célula. */
 export interface Chao {
@@ -95,7 +102,8 @@ export interface Caminhos { estradas: Estrada[]; rotas: Rota[]; estrada: Uint8Ar
 
 export interface MarComNome { id: string; x: number; y: number; folga: number; oceano: boolean; ang: number; nome: string }
 export interface SerraComNome { id: string; pts: Float32Array; nome: string }
-export interface RegiaoComNome { id: string; bioma: number; area: number; nivel: number; x: number; y: number; folga: number; nome: string }
+/** `escala`: a da ilha em que ela está, que o mestre levou de lugar. `saiu`: foi embora com a ilha. */
+export interface RegiaoComNome { id: string; bioma: number; area: number; nivel: number; x: number; y: number; folga: number; nome: string; escala?: number; saiu?: true }
 
 export interface RioComNome { id: string; nivel: number; pts: Float32Array; nome: string }
 export interface Geografia {
@@ -126,6 +134,13 @@ export interface Mundo extends Chao, Caminhos {
   canion: Canion | null
   /** Os nomes do mundo de antes do primeiro traço: quem já tinha nome guarda o seu. */
   batismo?: Geografia
+  /** A costa do mundo de antes do primeiro traço: é dela que se recortam a ilha e o lago. */
+  limpa?: Float32Array
+  /** As florestas que ele levou de lugar, para o nome ir atrás. */
+  matas?: Extract<GestoDoMundo, { tipo: 'mata' }>[]
+  soltos: SoltoDoMar[]
+  /** A lista acima é a do mestre, e não a do sorteio. */
+  soltosDele?: boolean
   titulo: string
   subtitulo: string
   geografia: Geografia
@@ -134,10 +149,10 @@ export interface Mundo extends Chao, Caminhos {
   conhecido?: Uint8Array
 }
 /** O que um traço da mão não pode mudar: o que já existia antes dele. */
-export type Lembranca = Pick<Mundo, 'reinos' | 'lugares' | 'terra' | 'geografia' | 'vulcoes' | 'canion'>
+export type Lembranca = Pick<Mundo, 'reinos' | 'lugares' | 'terra' | 'geografia' | 'vulcoes' | 'canion' | 'nota' | 'bioma'>
 
 /** O que o mestre trocou sem desenhar: nome, cor e tema, e onde pôs cada peça da folha. */
-export type AjustesDoMundo = Pick<MundoDaCena, 'nomes' | 'reinos' | 'pecas'>
+export type AjustesDoMundo = Pick<MundoDaCena, 'nomes' | 'reinos' | 'pecas' | 'soltos'>
 export interface ReceitaDoMundo {
   semente: number
   escolhas: EscolhasDoMundo

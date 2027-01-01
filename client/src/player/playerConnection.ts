@@ -605,6 +605,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         despacharFundo(data)
         return
       case 'mundo.folha':
+      case 'mundo.consulta':
         despacharMundo(data)
         return
       case 'eco.lugar':

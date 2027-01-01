@@ -90,7 +90,7 @@ import type { NarracaoNaFila } from '../narracao/filaDaNarracao'
 import type { ImagemMostrada } from './imagemMostrada'
 import type { ImagensDoChatNoEstado } from './envioDeImagem'
 import type { FundoRecebido } from './despachoDoFundo'
-import type { MundoRecebido } from './despachoDoMundo'
+import type { MundoRecebido, MundosParaConsultar } from './despachoDoMundo'
 import type { VerbeteNaTela } from '../../net/protocolo/verbetesRevelados'
 import type { CadernoNaTela } from '../../regras/alquimia/bancadaLivre'
 import type { LetterPeers, LetterSend, ChatLog, ChatUnread, ChatSend, ClueShow, MapShare } from './chatECorreio'
@@ -557,6 +557,8 @@ export interface PlayerState {
   fundo?: FundoRecebido
   /** MAPA DO MUNDO (31/12/2026): a folha só com o que o grupo conhece. Ausente = a cena não é um mapa do mundo. */
   folhaDoMundo?: MundoRecebido
+  /** Os mapas do mundo de outras cenas que ela pode abrir daqui. Ausente = nenhum. */
+  mundosParaConsultar?: MundosParaConsultar
   /** PUXAR A TELA (22/12/2026): o último ponto a que o mestre levou a tela. */
   telaPuxada?: TelaPuxada
   /** SUSSURRO (22/12/2026): as conversas de duas pontas desta jogadora, da mais antiga à mais nova. */

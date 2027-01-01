@@ -25,7 +25,7 @@ export interface ParteDaImagem { x: number; y: number; imagem: ImageBitmap }
 
 export interface Tarefas {
   mundo: { manda: { receita: ReceitaDoMundo }; volta: Mundo }
-  caminhos: { manda: { receita: ReceitaDoMundo; a: PontoDoMundo; b: PontoDoMundo; modos: readonly ModoDeViagem[] }; volta: Partial<Record<ModoDeViagem, Float32Array | null>> }
+  caminhos: { manda: { receita: ReceitaDoMundo; a: PontoDoMundo; b: PontoDoMundo; modos: readonly ModoDeViagem[] }; volta: { achados: Partial<Record<ModoDeViagem, Float32Array | null>>; /** A frase de cada jeito que não chega lá. */ porQue: Partial<Record<ModoDeViagem, string>> } }
   /** A folha já cortada e fechada, do jeito que sai do mestre. */
   folha: { manda: PedidoDaFolha; volta: string }
   /** O mundo que a folha cortada conta: só com o que veio nela. */
@@ -35,6 +35,8 @@ export interface Tarefas {
   azulejo: { manda: { cena: number; x: number; y: number; lado: number; nivel: number; escala?: number }; volta: Azulejo | null }
   pecas: { manda: { cena: number; escala: number; noPapel: boolean }; volta: Azulejo | null }
   rotulos: { manda: { cena: number; nivel: number }; volta: Rotulo[] | null }
+  /** A folha pequena da lista de cenas. */
+  miniatura: { manda: { receita: ReceitaDoMundo } & Pick<CenaDoPintor, 'estilo' | 'ligas'>; volta: Blob }
   /** `dela`: a imagem da jogadora leva o papel em branco e, por cima dele, as peças da folha. */
   juntar: { manda: { largura: number; altura: number; partes: ParteDaImagem[]; dela?: { beira: BeiraDoConhecido; pecas: ImageBitmap } }; volta: Blob }
 }

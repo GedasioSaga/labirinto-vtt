@@ -4,7 +4,7 @@
  * diferem no que ela não conhece dão a mesma folha, byte por byte. Por isso nada aqui leva número de ordem, semente, contagem
  * nem medida do que fica do lado de fora.
  */
-import type { EstiloDoMundo, LigaDoMundo, PecaDaFolha, PontoDoMundo, TamanhoDoMundo, TemaDoReino, TipoDeLugar } from '../../types/mapa/mundo'
+import type { EstiloDoMundo, LigaDoMundo, PecaDaFolha, PontoDoMundo, SoltoDoMar, TamanhoDoMundo, TemaDoReino, TipoDeLugar } from '../../types/mapa/mundo'
 import type { Disco, Estrada, Mundo, Reino, Rio } from './tipos'
 import { FINA, GROSSA, acaso, celula, comprimento, distancias } from './base'
 import { larguraEm } from './agua'
@@ -15,6 +15,7 @@ import { deFabrica } from './escolhas'
 import { arrumarPecas } from './nomear'
 import { desenharFronteiras } from './reinos'
 import { trilhoDeNome } from './rotulos'
+import { soltosDoSorteio } from './soltos'
 import { costaDoCampo } from './terreno'
 
 /** Pedaço de reino mais fino que isto, em células, fica sem nome nem brasão. */
@@ -29,6 +30,7 @@ const NOTA_MAXIMA = 0.25, METROS_POR_PASSO = 25
 const SUBTITULO = 'O que o grupo conhece'
 
 export interface ReinoNaFolha { nome: string; cor: string; tema: TemaDoReino; brasao?: string }
+export type SoltoNaFolha = Omit<SoltoDoMar, 'id'>
 export interface LugarNaFolha { tipo: TipoDeLugar; x: number; y: number; nome: string; bioma: number }
 export interface RioNaFolha { pts: number[]; larg: number[]; foz: boolean; grande: boolean; nome: string }
 export interface RegiaoNaFolha { nome: string; bioma: number; area: number; x: number; y: number }
@@ -55,6 +57,8 @@ export interface FolhaDaJogadora {
   canion: { pts: number[]; largura: number } | null
   estradas: { tipo: Estrada['tipo']; pts: number[] }[]
   rotas: number[][]
+  /** Só quando o mestre mexeu em algum: sem isto, a tela dela os tira da própria folha. */
+  soltos?: SoltoNaFolha[]
   /** Só as que o mestre arrastou: as outras se arrumam pela folha cortada. */
   pecas: Partial<Record<PecaDaFolha, PontoDoMundo>>
   /** Uma por célula da malha grossa. Fora do conhecido, tudo zero. */
@@ -143,12 +147,14 @@ export function folhaDaJogadora(mundo: Mundo, { chao, segredos, pele, estilo, li
   const ateOBranco = distancias(Uint8Array.from(chao, (v) => 1 - v), w, h)
   const mares = mundo.geografia.mares.filter((m) => em(m.x, m.y)).map((m): MarNaFolha => ({ nome: m.nome, x: decimo(m.x), y: decimo(m.y), folga: decimo(Math.min(m.folga, ateOBranco[celula(GROSSA, m.x, m.y)] * passo)), oceano: m.oceano })).sort((a, b) => porPonto([a.x, a.y], [b.x, b.y]))
   return {
-    titulo: mundo.titulo, tamanho: mundo.escolhas.tamanho, largura: mundo.escolhas.largura, latitudes: mundo.latitudes, estilo, ligas, pele,
+    // O título desligado não está escrito na folha: o nome também não vai.
+    titulo: ligas.titulo ? mundo.titulo : '', tamanho: mundo.escolhas.tamanho, largura: mundo.escolhas.largura, latitudes: mundo.latitudes, estilo, ligas, pele,
     reinos, lugares, rios, serras, regioes: regioesConhecidas(mundo, chao), mares,
     vulcoes: discos(mundo.vulcoes), crateras: discos(mundo.crateras), redemoinho: discos(mundo.redemoinho), furacao: discos(mundo.furacao),
     canion: canions.length ? { pts: canions[0], largura: decimo(mundo.canion?.largura ?? 0) } : null,
     estradas: estradasConhecidas(mundo, chao, osDois),
     rotas: mundo.rotas.filter(osDois).flatMap((r) => trechos(r.pts, em).map((t) => doTrecho(r.pts, t))).sort((a, b) => porPonto(inicio(a), inicio(b))),
+    ...(mundo.soltosDele && { soltos: mundo.soltos.filter((q) => (q.qual === 'navio' ? ligas.navios : ligas.monstros) && em(q.x, q.y)).map(({ qual, x, y, escala }): SoltoNaFolha => ({ qual, x: decimo(x), y: decimo(y), escala })).sort((a, b) => porPonto([a.x, a.y], [b.x, b.y])) }),
     pecas, chao, altura, serra, T, bioma, dono, nota,
   }
 }
@@ -224,7 +230,7 @@ export function mundoDaFolha(f: FolhaDaJogadora): Mundo {
     lugares: f.lugares.map((l, i) => { const k = celula(GROSSA, l.x, l.y); return { id: `lugar-${i}`, ...l, reino: dono[k], altura: altura[k], semente: sorteDaqui(f.pele, l), rio: false, costa: false } }),
     estradas: f.estradas.map((e) => ({ a: '', b: '', tipo: e.tipo, pts: new Float32Array(e.pts), km: 0 })), rotas: f.rotas.map((pts) => ({ a: '', b: '', pts: new Float32Array(pts), km: 0, dias: 0 })), estrada: new Uint8Array(0), trajetos: [],
     crateras: f.crateras, redemoinho: f.redemoinho, furacao: f.furacao, canion: f.canion && { pts: new Float32Array(f.canion.pts), largura: f.canion.largura },
-    titulo: f.titulo, subtitulo: SUBTITULO, conhecido: f.chao, pecas: { titulo: peca, legenda: peca, rosa: peca, escala: peca },
+    titulo: f.titulo, subtitulo: SUBTITULO, conhecido: f.chao, soltos: [], pecas: { titulo: peca, legenda: peca, rosa: peca, escala: peca },
     geografia: {
       regiaoDe: new Int16Array(0),
       mares: f.mares.map((m, i) => ({ ...m, id: `mar-${i}`, ang: (acaso(f.pele, Math.round(m.x), Math.round(m.y)) - 0.5) * 0.7 })).sort((a, b) => b.folga - a.folga),
@@ -234,6 +240,7 @@ export function mundoDaFolha(f: FolhaDaJogadora): Mundo {
     },
   }
   mundo.pecas = arrumarPecas(mundo, { pecas: f.pecas })
+  mundo.soltos = f.soltos ? f.soltos.map((q, i) => ({ ...q, id: `solto-${i}` })) : soltosDoSorteio(mundo)
   return mundo
 }
 /** O sorteio do enfeite sai do lugar e da pele da folha: a semente de verdade refaria o mundo inteiro. */

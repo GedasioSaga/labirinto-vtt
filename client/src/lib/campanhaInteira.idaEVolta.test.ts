@@ -1640,7 +1640,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
     compararCampoACampo('Mapa do mundo', comVisualNovo(cenaDoMundo()), mapaDaCenaDeFundo(MUNDO))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 81], [FAROL, 86], [MUNDO, 76]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 81], [FAROL, 86], [MUNDO, 92]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1726,7 +1726,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"construtor"', '"elo"', '"tabelas"', '"zonas"', '"npcs"', ...Object.values(SEGREDOS_DO_CONSTRUTOR),
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
-      '"mundo"', 'O mundo do farol', 'Forte da Maré', 'O mapa verdadeiro está aqui.',
+      '"mundo"', 'O mundo do farol', 'Forte da Maré', 'O mapa verdadeiro está aqui.', '"transporte"', 'UklGRk5BVklP', '"ritmoDosVeiculos"',
       '"pinosDoMapa"', '"trilhasDePinos"', '"soPara"', 'O mapa está no fundo falso', 'Chave de latão',
     ]
     // Peças calculadas de funções ainda NEUTRAS: a frente dona (entre parênteses) troca a linha dela quando as encher.

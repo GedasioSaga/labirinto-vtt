@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { JOIN_CODE_LENGTH } from '../net/protocol'
 import { pedeGzip } from '../net/pacoteComprimido'
@@ -8,6 +8,8 @@ import { PlayerView } from './PlayerView'
 import { loadPlayerSettings } from './PlayerPanel'
 import type { PlayerViewSettings } from './PlayerPanel'
 import { PlayerErrorBoundary } from './ErrorBoundary'
+import { folhaNaTela } from './conexao/despachoDoMundo'
+import { NO_ZOOM_STEP } from './playerZoom'
 import { tableScreenText } from './tableScreenText'
 import { instalarSonsAoVivo, type SonsAoVivo } from './sonsAoVivoDoJogador'
 import { SomDoTremDela } from './efeitosDaTela/SomDoTremDela'
@@ -30,6 +32,9 @@ import { useImagemDaMesa } from '../components/ImagemDaMesa'
  * zoom continuam (é o próprio `PlayerView`); nada sai daqui para o mestre além
  * do `join` e do `ping` (`playerConnection` em modo `table`).
  */
+
+/** O mapa do mundo traz o pintor inteiro: só baixa quando o mestre põe um na mesa. */
+const MundoNaPagina = lazy(() => import('./mundo/MundoNaPagina'))
 
 /** Referências estáveis: um `[]` ou função nova a cada render redesenharia o canvas sem motivo. */
 const NO_TOKENS: string[] = []
@@ -145,6 +150,7 @@ function TableScene({ connection, code, onChangeCode, state }: TableSessionProps
     return () => clearTimeout(timer)
   }, [copy.retry, connection, state.status])
 
+  const folhaDoMundo = folhaNaTela(state)
   if (state.status === 'playing' && state.map && state.vision) {
     return (
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
@@ -166,6 +172,12 @@ function TableScene({ connection, code, onChangeCode, state }: TableSessionProps
           focusSeq={0}
           onMove={IGNORE_MOVE}
         />
+        {/* MAPA DO MUNDO: a folha que o grupo conhece, com a bandeira e a viagem andando. Ninguém mexe nesta tela: não há botão. */}
+        {folhaDoMundo !== undefined && (
+          <Suspense fallback={null}>
+            <MundoNaPagina mundo={folhaDoMundo} zoomStep={NO_ZOOM_STEP} />
+          </Suspense>
+        )}
         {/* O TREM: a força só chega com "Som do trem na TV" ligado pelo mestre. O aviso de quem está no trilho nunca vem para cá. */}
         <SomDoTremDela trens={state.trens} apito={state.apitoDoTrem} aviso={undefined} map={state.map} minhasFichas={state.partyTokens ?? NO_TOKENS} volumeFixo={PREFERENCIA_DE_SOM_PADRAO} />
         <AnimacaoNaTv aconteceu={state.pinoAconteceu} />

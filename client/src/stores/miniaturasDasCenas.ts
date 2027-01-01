@@ -220,7 +220,8 @@ async function fazer(chave: string, mapa: MapData): Promise<void> {
   await vezOciosa()
   let imagem: Blob | null
   try {
-    imagem = await pintar(mapa)
+    // A cena de mundo não tem parede nem chão do editor: quem a pinta é o pintor do mapa do mundo, que só baixa aqui.
+    imagem = mapa.mundo ? await (await import('./mundo/miniaturaDoMundo')).miniaturaDoMundo(mapa.mundo) : await pintar(mapa)
   } catch (erro: unknown) {
     console.warn('[miniaturas] a pintura da cena falhou', erro)
     // Fica a imagem anterior, e o mesmo mapa não tenta de novo (só o próximo, ou o Salvar). Sem anterior,
