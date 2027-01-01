@@ -81,13 +81,14 @@ describe('a área do gesto vira o dado que a ferramenta guarda', () => {
     const onda = (comprido: number): Ponto[] => Array.from({ length: comprido * 2 }, (_, k) => [k / 2, 10 + Math.sin(k / 6) * 6])
     const cabem = [50, 100, 200, 400].map((comprido) => {
       const traco = onda(comprido)
-      const anel = contornoQueCabe({ tipo: 'pincel', traco, tamanho: 3 }, 50, CANTOS_SEM_PAREDE)
-      for (const [k, a] of (anel ?? []).entries()) {
-        const b = anel?.[(k + 1) % anel.length] ?? a
+      const cabe = contornoQueCabe({ tipo: 'pincel', traco, tamanho: 3 }, 50, CANTOS_SEM_PAREDE)
+      const anel = cabe ?? []
+      for (const [k, a] of anel.entries()) {
+        const b = anel[(k + 1) % anel.length]
         // A beira e o meio de cada lado: a 1,5 quadrado do traço, com um quinto disso de folga.
         for (const [x, y] of [[a.x, a.y], [(a.x + b.x) / 2, (a.y + b.y) / 2]]) expect(Math.abs(longe([{ pontos: traco }], x / 50, y / 50) - 1.5)).toBeLessThan(0.45)
       }
-      return anel !== null
+      return cabe !== null
     })
     expect(cabem).toEqual([true, true, true, false])
 
