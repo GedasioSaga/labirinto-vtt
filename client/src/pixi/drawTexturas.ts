@@ -79,8 +79,13 @@ export interface OpcoesDasTexturas {
   aoGerar?: (medida: MedidaDasTexturas) => void
   /** Avisado quando a camada passa a ter algo (ou nada): o jogador esconde junto o contêiner com a máscara do conhecido. */
   aoMudarVisibilidade?: (visivel: boolean) => void
-  /** O que está no palco já é a última entrada pedida, nova ou igual à de antes. */
-  aoAssentar?: () => void
+  /**
+   * O que está no palco já é a última entrada pedida, nova ou igual à de antes. `faltam`: as texturas dela cujo ladrilho
+   * ainda está sendo feito (a pintura entrou sem elas, e este aviso volta quando chegarem).
+   */
+  aoAssentar?: (faltam: ReadonlySet<string>) => void
+  /** O editor: a mudança que chega com a mão parada (o que se soltou, o clique) pinta na hora; só as seguidas esperam. */
+  naHora?: boolean
   /** Os testes trocam a pintura das máscaras e o ladrilho (não há canvas no jsdom). */
   rasterizar?: (plano: PlanoDasTexturas, cancelado: () => boolean) => Promise<HTMLCanvasElement[] | null>
   ladrilho?: (id: string, importada: TexturaImportada | undefined, cancelado: () => boolean) => Promise<Texture | null>
@@ -302,6 +307,9 @@ function ehOpaco(pixels: Uint8ClampedArray): boolean {
 }
 
 const SEM_ITENS: readonly never[] = []
+const NADA_FALTA: ReadonlySet<string> = new Set()
+
+const usadasNoPlano = (plano: PlanoDasTexturas): string[] => [...new Set(plano.camadas.map((c) => c.textura))]
 
 function mesmosItens<T>(a: readonly T[], b: readonly T[]): boolean {
   return a === b || (a.length === b.length && a.every((item, i) => item === b[i]))
@@ -422,6 +430,10 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
   let visivel = false
   /** A geração que está no palco. */
   let assentada = 0
+  /** As texturas que o palco usa agora. */
+  let texturasNoPalco: readonly string[] = []
+  /** Quando foi o último pedido (`naHora`). */
+  let ultimoPedido = -Infinity
   let ultimaEntrada: EntradaDasTexturas | null = null
   /**
    * Ladrilhos que saíram do cache (pacote novo) mas ainda podem estar no
@@ -484,7 +496,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
 
   function assentar(): void {
     assentada = geracao
-    opcoes.aoAssentar?.()
+    opcoes.aoAssentar?.(NADA_FALTA)
   }
 
   function mudarVisibilidade(agora: boolean): void {
@@ -495,6 +507,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
 
   function limparPalco(): void {
     noPalco = []
+    texturasNoPalco = []
     soltarPintura(pilha)
     vitrine?.sujar('ja')
     // Nenhuma camada usa mais os ladrilhos que o pacote novo aposentou.
@@ -539,14 +552,28 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
     entrada: EntradaDasTexturas,
     cancelado: () => boolean,
   ): Promise<{ ladrilhoDe: Map<string, Texture | null>; mascaras: HTMLCanvasElement[] } | null> {
-    const usadas = [...new Set(plano.camadas.map((c) => c.textura))]
-    // O ladrilho só desiste com o palco desmontado: a edição seguinte reaproveita o que já está saindo.
-    const prontos = await Promise.all(usadas.map((id) => obterLadrilho(id, entrada.importadas, () => destruido)))
+    const ladrilhoDe = await ladrilhosDoPlano(plano, entrada)
     if (cancelado()) return null
-    const ladrilhoDe = new Map(usadas.map((id, i) => [id, prontos[i]]))
     const mascaras = await rasterizar(plano, cancelado)
     if (cancelado() || mascaras === null) return null
     return { ladrilhoDe, mascaras }
+  }
+
+  async function ladrilhosDoPlano(plano: PlanoDasTexturas, entrada: EntradaDasTexturas): Promise<Map<string, Texture | null>> {
+    const usadas = usadasNoPlano(plano)
+    // O ladrilho só desiste com o palco desmontado: a edição seguinte reaproveita o que já está saindo.
+    const feitos = await Promise.all(usadas.map((id) => obterLadrilho(id, entrada.importadas, () => destruido)))
+    return new Map(usadas.map((id, i) => [id, feitos[i]]))
+  }
+
+  /**
+   * As texturas do plano que ainda não têm ladrilho, quando vale entrar sem elas: há pintura desta cena na tela, e nada do que ela mostra
+   * sumiria. Sem isto, levar um lugar com o chão dele ainda chegando deixava a grama pronta no canto velho até a última textura sair.
+   */
+  function faltamNoPalco(plano: PlanoDasTexturas, entrada: EntradaDasTexturas): ReadonlySet<string> {
+    if (pilha.children.length === 0 || cenaNoPalco !== entrada.cena) return NADA_FALTA
+    const faltam = new Set(usadasNoPlano(plano).filter((id) => !prontos.has(id)))
+    return texturasNoPalco.some((id) => faltam.has(id)) ? NADA_FALTA : faltam
   }
 
   /**
@@ -633,6 +660,18 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
     return montadas
   }
 
+  /** A pintura pronta toma o lugar da que está no palco. */
+  function porNoPalco(plano: PlanoDasTexturas, entrada: EntradaDasTexturas, pronto: { ladrilhoDe: Map<string, Texture | null>; mascaras: HTMLCanvasElement[] }): void {
+    limparPalco()
+    // "Chão leve" (deste aparelho): o chão sai no ladrilho repetido do desenho de linhas, sem os pedaços.
+    noPalco = montarPlano(pilha, plano, entrada, pronto, vista, meioTermoLigado() && !chaoLeveLigado(), desenhadoLigado() && chaoLeveLigado())
+    texturasNoPalco = usadasNoPlano(plano).filter((id) => (pronto.ladrilhoDe.get(id) ?? null) !== null)
+    vitrine?.sujar('ja')
+    cenaNoPalco = entrada.cena
+    marcar('texturas:no-palco')
+    mudarVisibilidade(pilha.children.length > 0)
+  }
+
   async function pintar(entrada: EntradaDasTexturas, minha: number): Promise<void> {
     const cancelado = () => destruido || minha !== geracao
     const inicio = performance.now()
@@ -643,15 +682,20 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
       assentar()
       return
     }
-    const pronto = await prepararPlano(plano, entrada, cancelado)
-    if (pronto === null) return
-    limparPalco()
-    // "Chão leve" (deste aparelho): o chão sai no ladrilho repetido do desenho de linhas, sem os pedaços.
-    noPalco = montarPlano(pilha, plano, entrada, pronto, vista, meioTermoLigado() && !chaoLeveLigado(), desenhadoLigado() && chaoLeveLigado())
-    vitrine?.sujar('ja')
-    cenaNoPalco = entrada.cena
-    marcar('texturas:no-palco')
-    mudarVisibilidade(pilha.children.length > 0)
+    const faltam = faltamNoPalco(plano, entrada)
+    if (faltam.size === 0) {
+      const pronto = await prepararPlano(plano, entrada, cancelado)
+      if (pronto === null) return
+      porNoPalco(plano, entrada, pronto)
+    } else {
+      const mascaras = await rasterizar(plano, cancelado)
+      if (cancelado() || mascaras === null) return
+      porNoPalco(plano, entrada, { ladrilhoDe: new Map(prontos), mascaras })
+      opcoes.aoAssentar?.(faltam)
+      const ladrilhoDe = await ladrilhosDoPlano(plano, entrada)
+      if (cancelado()) return
+      porNoPalco(plano, entrada, { ladrilhoDe, mascaras })
+    }
     opcoes.aoGerar?.({ ms: performance.now() - inicio, camadas: plano.camadas.length, pixels: pixelsDoPlano(plano) })
     assentar()
   }
@@ -674,9 +718,11 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
       return
     }
     if (pedida !== null && mesmaPintura(pedida, entrada, versaoDoCatalogo)) {
-      if (assentada === geracao) opcoes.aoAssentar?.()
+      if (assentada === geracao) opcoes.aoAssentar?.(NADA_FALTA)
       return
     }
+    const maoParada = opcoes.naHora === true && performance.now() - ultimoPedido > ESPERA_DAS_TEXTURAS_MS
+    ultimoPedido = performance.now()
     const cenaNova = cenaNoPalco !== entrada.cena
     // Cena nova: a pintura da anterior sai NA HORA (não fica por cima do mapa novo).
     if (cenaNova) limparPalco()
@@ -693,7 +739,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
       })
     }
     // Sem nada no palco (abriu a cena) não há o que esperar; na edição, espera a mão parar.
-    if (cenaNova || pilha.children.length === 0) comecar()
+    if (cenaNova || pilha.children.length === 0 || maoParada) comecar()
     else espera = setTimeout(comecar, esperaMs)
   }
 

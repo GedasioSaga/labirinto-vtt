@@ -7,7 +7,7 @@
  * origem do mundo; a máscara de cada pintura é destruída quando sai.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js'
+import { Container, Graphics, Point, Sprite, Texture, TilingSprite } from 'pixi.js'
 import { createEmptyMap, reorderFloorPiece, updateFloorPiece } from '../lib/mapFactory'
 import { pecasPorCimaDaPintura, porCimaDoChao } from '../lib/pinturaDeCima'
 import type { PlanoDasTexturas } from '../lib/planoDasTexturas'
@@ -106,6 +106,28 @@ describe('texturas no palco', () => {
     comRuas(caminho('r1', 400), caminho('r3', 900))
     await assentar()
     expect(lisos()).toBe(0)
+    terreno.destruir()
+  })
+
+  it('levar o chão no editor: ele sai do canto velho e aparece no novo no mesmo passo, e a textura que ainda não chegou não segura a pronta', async () => {
+    const quadrado = (id: string, cx: number, material: string, w = 200): FloorPiece =>
+      comTerreno({ id, shape: { kind: 'rect', cx, cy: 300, w, h: 200 }, op: 'add', modifiers: {} }, { material, larguraEmCasas: 1, borda: 0, contaComoChao: false })
+    const terreno = criarTerrenoDoChao({ ...falsos(), naHora: true, ladrilho: (id) => (id === 'terra-batida' ? new Promise(() => undefined) : Promise.resolve(new Texture())) })
+    const por = (...floor: FloorPiece[]) => terreno.atualizar({ cena: 'a', mapa: MAPA, floor, importadas: undefined })
+    const pintura = terreno.camada.children[0]
+    const furadoEm = (x: number): boolean => pintura.mask instanceof Graphics && pintura.mask.containsPoint(new Point(x, 300))
+    const lisoEm = (x: number): boolean => terreno.camada.children.some((c) => c instanceof Graphics && c.includeInBuild && c.containsPoint(new Point(x, 300)))
+    const pintadoEm = (x: number): boolean => pintura.children.some((c) => c instanceof TilingSprite && c.position.x <= x && x <= c.position.x + c.width)
+    por(quadrado('longe', 9000, 'cascalho'), quadrado('grama', 300, 'grama-calma'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect([pintadoEm(300), lisoEm(300), furadoEm(300)]).toEqual([true, false, false])
+
+    por(quadrado('longe', 9000, 'cascalho'), quadrado('grama', 4000, 'grama-calma'), quadrado('patio', 4000, 'terra-batida', 80))
+    expect([furadoEm(300), lisoEm(4000)], 'no mesmo passo das peças').toEqual([true, true])
+    expect([furadoEm(9000), lisoEm(9000)], 'quem ficou continua pintado').toEqual([false, false])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect([pintadoEm(300), pintadoEm(4000), pintura.mask ?? null], 'a grama não espera a terra, que continua lisa').toEqual([false, true, null])
+    expect(lisoEm(4000)).toBe(true)
     terreno.destruir()
   })
 

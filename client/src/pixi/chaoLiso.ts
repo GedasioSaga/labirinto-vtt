@@ -42,17 +42,17 @@ function* corridasDeBlocos(cells: readonly { col: number; row: number }[]): Gene
   if (corrida !== null) yield corrida
 }
 
-/** Pinta a peça inteira na cor. */
-export function pintarLisa(g: Graphics, peca: FloorPiece, cor: number | string): void {
+/** Pinta a peça inteira na cor. `folga`: quanto passa da forma limpa para cada lado, em px do mapa (a beira da pintura ondula e solta pedras). */
+export function pintarLisa(g: Graphics, peca: FloorPiece, cor: number | string, folga = 0): void {
   const { shape } = peca
   if (shape.kind === 'corridor') {
     const linha = pontosDoCorredor(shape)
     g.poly(linha.map(({ x, y }) => ({ x, y })), false)
-    g.stroke({ width: Math.max(...linha.map((p) => p.width)), color: cor, join: 'round', cap: 'round' })
+    g.stroke({ width: Math.max(...linha.map((p) => p.width)) + folga * 2, color: cor, join: 'round', cap: 'round' })
     return
   }
   if (shape.kind === 'blocos') {
-    for (const { col, row, quantas } of corridasDeBlocos(shape.cells)) g.rect(col * shape.cell, row * shape.cell, quantas * shape.cell, shape.cell)
+    for (const { col, row, quantas } of corridasDeBlocos(shape.cells)) g.rect(col * shape.cell - folga, row * shape.cell - folga, quantas * shape.cell + folga * 2, shape.cell + folga * 2)
     g.fill({ color: cor })
     return
   }
@@ -60,6 +60,7 @@ export function pintarLisa(g: Graphics, peca: FloorPiece, cor: number | string):
   if (contorno === null) return
   g.poly(contorno)
   g.fill({ color: cor })
+  if (folga > 0) g.poly(contorno).stroke({ width: folga * 2, color: cor, join: 'round' })
 }
 
 /** Um buraco posto depois da área a corta, e o tom liso o taparia: essa espera a pintura. */

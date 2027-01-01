@@ -178,6 +178,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const texturas = createTexturasRenderer({
     // F7: a pilha de camadas vira uma textura composta (um sprite por quadro, não uma máscara por camada).
     palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },
+    naHora: true,
     aoGerar: (medida) => {
       ctx.el.dataset.texturasMs = String(Math.round(medida.ms))
       ctx.el.dataset.texturasCamadas = String(medida.camadas)
@@ -188,6 +189,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // material, ACIMA das texturas e abaixo do relevo; o mesmo motor e o mesmo cache de pedaços.
   const terreno = criarTerrenoDoChao({
     palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },
+    naHora: true,
     cacheDoChao: texturas.cacheDoChao(),
     aoGerar: (medida) => {
       ctx.el.dataset.terrenoMs = String(Math.round(medida.ms))
@@ -200,6 +202,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // A PINTURA DE CIMA (29/12/2026, `pinturaDeCima.ts`): as pinceladas por cima do Chão com material e do piso da caverna.
   const pinturaDeCima = criarPinturaDeCima({
     palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },
+    naHora: true,
     cacheDoChao: texturas.cacheDoChao(),
     aoGerar: (medida) => {
       ctx.el.dataset.pinturaDeCimaMs = String(Math.round(medida.ms))
