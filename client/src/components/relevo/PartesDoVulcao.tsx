@@ -24,8 +24,8 @@ export function PartesDoVulcao({ forma }: { readonly forma: MontanhaDoRelevo }) 
       <p className="lb-label">Partes do vulcão</p>
       <div className="lb-relevo-partes" role="group" aria-label="Partes do vulcão">
         {degrausDaMontanha(forma).boca !== undefined && <button type="button" className="lb-btn" aria-pressed={parte === 'cratera'} onClick={() => setParte('cratera')}>Cratera</button>}
-        {rios.map((rio, k) => <button key={rio.id} type="button" className="lb-btn" onClick={() => escolher(rio.id)}>{`Rio ${k + 1}`}</button>)}
-        {cinza !== undefined && <button type="button" className="lb-btn" onClick={() => escolher(cinza.id)}>Cinza</button>}
+        {rios.map((rio, k) => <button key={rio.id} type="button" className="lb-btn" onClick={() => escolher(rio.id)}>{`Rio ${k + 1}${rio.trancada === true ? ' (trancado)' : ''}`}</button>)}
+        {cinza !== undefined && <button type="button" className="lb-btn" onClick={() => escolher(cinza.id)}>{cinza.trancada === true ? 'Cinza (trancada)' : 'Cinza'}</button>}
         <button type="button" className="lb-btn" onClick={maisUm}>+ Rio de lava</button>
       </div>
       <p className="lb-field__hint">No mapa também: clique de novo num rio, na cinza ou na cratera para mexer só nele.</p>

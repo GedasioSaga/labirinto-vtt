@@ -4,12 +4,13 @@ import type { Caixa, Ponto } from '../../regras/cidade/contas'
 import { caixaDaForma } from '../../regras/relevo/aMao/contorno'
 import { giroEmVolta } from '../../regras/relevo/aMao/editar'
 import { alturasDoAndar } from '../../regras/relevo/noMapa'
-import { estaTrancada } from '../../regras/relevo/partesDoVulcao'
+import { estaTrancada, vulcaoDaParte } from '../../regras/relevo/partesDoVulcao'
 import { idsEscolhidos, useFerramentaDoRelevo, type NaMao } from '../../stores/ferramentaDoRelevo'
 import { apagarEscolhidas, copiarEscolhidas, girarEscolhida, levaAte, moverEscolhidas, trancarEscolhidas } from '../../stores/formaEscolhida'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { noMundo, useCamera, useCanvasDoMapa } from '../sobreOMapa'
+import { DESTRANCAR_O_VULCAO } from './MexerNaForma'
 import './barrinha.css'
 
 /**
@@ -73,6 +74,7 @@ function Barrinha() {
   const [x0, y0, x1, y1] = juntas(formas.map(caixaDaForma))
   const meio: Ponto = [(x0 + x1) / 2, (y0 + y1) / 2]
   const trancada = formas.some((f) => estaTrancada(andar, f.id))
+  const peloVulcao = formas.some((f) => vulcaoDaParte(andar, f.id)?.trancada === true)
   const [dx, dy] = andou ?? [0, 0]
   const naTela = ([x, y]: Ponto): Ponto => [camera.x + (x + dx) * grade * camera.escala - vista.x, camera.y + (y + dy) * grade * camera.escala - vista.y]
   const { largura: largo, altura: alto } = vista
@@ -119,7 +121,7 @@ function Barrinha() {
           />
         )}
         <Botao nome="Copiar" dica="Ctrl+D" traco="M9 9h11v11H9zM5 15H4V4h11v1" aoClicar={copiarEscolhidas} />
-        <Botao nome={trancada ? 'Destrancar' : 'Trancar'} dica={trancada ? 'Volta a deixar mexer' : 'Nada muda esta forma até destrancar'} traco={trancada ? 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 8 0v3' : 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 7.6-1.7'} ligado={trancada} aoClicar={() => trancarEscolhidas(!trancada)} />
+        <Botao nome={peloVulcao ? DESTRANCAR_O_VULCAO : trancada ? 'Destrancar' : 'Trancar'} dica={trancada ? 'Volta a deixar mexer' : 'Nada muda esta forma até destrancar'} traco={trancada ? 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 8 0v3' : 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 7.6-1.7'} ligado={trancada} aoClicar={() => trancarEscolhidas(!trancada)} />
         <Botao nome="Apagar" dica="Delete" traco="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" aoClicar={apagarEscolhidas} />
         {!varias && <Botao nome="Mais escolhas" dica="Abre o cartão desta forma no painel" traco="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" aoClicar={irParaOCartao} />}
       </div>

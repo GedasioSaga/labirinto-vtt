@@ -17,6 +17,7 @@ const PELA_LINHA: Partial<Readonly<Record<FormaDoRelevo['tipo'], string>>> = {
   passagem: 'No mapa, puxe uma das duas pontas.',
   ponte: 'No mapa, puxe uma das duas pontas.',
 }
+export const DESTRANCAR_O_VULCAO = 'Destrancar o vulcão'
 const quadrados = (n: number): string => `${n} ${n === 1 ? 'quadrado' : 'quadrados'}`
 
 export function MexerNaForma({ tipo }: { readonly tipo: FormaDoRelevo['tipo'] }) {
@@ -34,12 +35,12 @@ export function MexerNaForma({ tipo }: { readonly tipo: FormaDoRelevo['tipo'] })
   )
 }
 
-/** No lugar do desenho, enquanto a forma está trancada. */
-export function FormaTrancada() {
+/** No lugar do desenho, enquanto a forma está trancada. `peloVulcao`: quem está trancado é o vulcão de que ela é parte, e é ele que solta. */
+export function FormaTrancada({ peloVulcao }: { readonly peloVulcao: boolean }) {
   return (
     <div className="lb-field">
-      <button type="button" className="lb-btn lb-btn--block" onClick={() => trancarEscolhidas(false)}>Destrancar</button>
-      <p className="lb-field__hint">Trancada: não anda, não muda e não se apaga até você destrancar.</p>
+      <button type="button" className="lb-btn lb-btn--block" onClick={() => trancarEscolhidas(false)}>{peloVulcao ? DESTRANCAR_O_VULCAO : 'Destrancar'}</button>
+      <p className="lb-field__hint">{peloVulcao ? 'O vulcão inteiro está trancado: nada dele anda, muda ou se apaga até você destrancar.' : 'Trancada: não anda, não muda e não se apaga até você destrancar.'}</p>
     </div>
   )
 }

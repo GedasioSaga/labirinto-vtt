@@ -253,7 +253,7 @@ function CartaoDaEscolha({ forma }: { readonly forma: FormaDoRelevo }) {
   return (
     <div id={ID_DO_CARTAO_DA_FORMA} className="lb-relevo-cartao" tabIndex={-1}>
       {dono !== undefined && junto.length === 0 && <button type="button" className="lb-btn lb-btn--block" onClick={() => escolher(dono.id)}>Voltar ao vulcão</button>}
-      {junto.length > 0 ? <CartaoDasFormas quantas={junto.length + 1} /> : <CartaoDaForma forma={forma} desenho={andar !== undefined && estaTrancada(andar, forma.id) ? <FormaTrancada /> : <Desenho forma={forma} />} />}
+      {junto.length > 0 ? <CartaoDasFormas quantas={junto.length + 1} /> : <CartaoDaForma forma={forma} desenho={andar !== undefined && estaTrancada(andar, forma.id) ? <FormaTrancada peloVulcao={dono?.trancada === true} /> : <Desenho forma={forma} />} />}
     </div>
   )
 }

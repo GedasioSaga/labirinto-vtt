@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { AJUSTE_PADRAO, larguraDoRio, liquidoDa, nomeDaAgua, type Liquido } from '../../lib/agua/dados'
 import { SEM_VIVA, vivaDa } from '../../lib/agua/viva'
 import type { CaraDaAgua } from '../../regras/caverna/aguaDaCaverna'
+import { aguaTrancada } from '../../regras/relevo/aguaTrancada'
 import { prenderRio, soltarForma } from '../../regras/relevo/gestos'
 import { cenaDoRelevo, comOGestoNoRelevo, linhaDaAgua } from '../../regras/relevo/noMapa'
 import { LARGURA_DO_RIO_NO_RELEVO, PINCEL_DO_RELEVO, useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
@@ -70,6 +71,7 @@ export function CartaoDaAguaEscolhida({ aguaId, forma, desenho, apagar }: { read
   const aguas = useMapStore((s) => s.map.aguas)
   const mudarAgua = useMapStore((s) => s.mudarAgua)
   const noRelevo = useMapStore((s) => s.noRelevo)
+  const trancada = useMapStore((s) => aguaTrancada(s.map, aguaId))
   const { dizer, escolher, tocarAgua } = useFerramentaDoRelevo()
   const caras = useFerramentaDoRelevo((s) => s.novo.agua.caras)
   const agua = aguas?.find((a) => a.id === aguaId)
@@ -99,10 +101,15 @@ export function CartaoDaAguaEscolhida({ aguaId, forma, desenho, apagar }: { read
       <Cabeca titulo={nomeDaAgua(agua, aguas ?? [])}>{forma === undefined ? 'Desenhado na ferramenta Água' : agua.tipo === 'rio' ? 'Corta o relevo e cai em cada beira' : 'Fica no andar em que foi pintado'}</Cabeca>
       {desenho}
       <Opcoes rotulo="Líquido" opcoes={LIQUIDOS} valor={liquidoDa(agua)} aoEscolher={trocarOLiquido} />
-      {agua.tipo === 'rio' && agua.anel !== true && (
-        <Chave ligada={forma !== undefined} aoMudar={descer} dica={forma === undefined ? 'Ligada, o rio corta a montanha e cai em cada degrau.' : 'Desligada, a garganta fecha e o rio passa por cima, como era antes.'}>Desce pelo relevo</Chave>
+      {/* Trancado, o rio não sai do relevo nem muda de largura; a cor, o jeito e o som continuam livres. */}
+      {agua.tipo === 'rio' && (
+        <fieldset className="lb-relevo-presa" disabled={trancada}>
+          {agua.anel !== true && (
+            <Chave ligada={forma !== undefined} aoMudar={descer} dica={forma === undefined ? 'Ligada, o rio corta a montanha e cai em cada degrau.' : 'Desligada, a garganta fecha e o rio passa por cima, como era antes.'}>Desce pelo relevo</Chave>
+          )}
+          <LarguraDoRio valor={larga} aoMudar={(largura, juntar) => mudarAgua(aguaId, { largura }, `largura-${juntar}`)} />
+        </fieldset>
       )}
-      {agua.tipo === 'rio' && <LarguraDoRio valor={larga} aoMudar={(largura, juntar) => mudarAgua(aguaId, { largura }, `largura-${juntar}`)} />}
       <CorDaAguaNoCartao cara={agua} mudar={mudar} />
       <BarraNoCartao cara={agua} mudar={mudar} />
       <MaisDaAgua cara={agua} tipo={agua.tipo} mudar={mudar} />

@@ -125,6 +125,15 @@
   white-space: normal;
 }
 
+/* O que o cadeado da forma segura na água dela. Sem caixa própria: os campos ficam no respiro do cartão. */
+.lb-relevo-presa {
+  display: contents;
+}
+
+.lb-relevo-presa:disabled > * {
+  opacity: 0.45;
+}
+
 .lb-relevo-partes {
   display: flex;
   flex-wrap: wrap;

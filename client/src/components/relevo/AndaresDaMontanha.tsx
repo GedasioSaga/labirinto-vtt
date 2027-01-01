@@ -1,8 +1,10 @@
 import { alturaDoAndar, andarEmCima, andaresDa, limitesDoAndar, tirarAndar, voltarAoSorteio } from '../../regras/relevo/aMao/andares'
 import { parteQueVale } from '../../regras/relevo/aMao/contorno'
 import { ANDARES_MAX, dizerAltura, metrosDe } from '../../regras/relevo/medidas'
+import { vulcaoAoSorteio } from '../../regras/relevo/vulcao'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import { mudarEscolhida } from '../../stores/formaEscolhida'
+import { useMapStore } from '../../stores/mapStore'
 import type { MontanhaDoRelevo } from '../../types/mapa/relevo'
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
@@ -10,7 +12,7 @@ import { Regua } from '../cidade/Regua'
 /** OS ANDARES DA MONTANHA, um por um: o que está na mão é o que os pontos e o pincel mudam no mapa. */
 export function AndaresDaMontanha({ forma }: { readonly forma: MontanhaDoRelevo }) {
   const pedida = useFerramentaDoRelevo((s) => s.parte)
-  const { setParte } = useFerramentaDoRelevo.getState()
+  const { setParte, dizer } = useFerramentaDoRelevo.getState()
   const lista = andaresDa(forma)
   if (lista.length === 0) return null
   const parte = parteQueVale(forma, pedida)
@@ -19,6 +21,14 @@ export function AndaresDaMontanha({ forma }: { readonly forma: MontanhaDoRelevo 
   const daMao = lista.some((a) => a.daMao === true)
   function porEmCima(): void {
     if (mudarEscolhida((cena) => andarEmCima(cena, forma.id))) setParte(lista.length)
+  }
+  function aoSorteio(): void {
+    if (forma.vulcao === undefined) {
+      mudarEscolhida((cena) => voltarAoSorteio(cena, forma.id))
+      return
+    }
+    const r = useMapStore.getState().noRelevo((map, piso) => vulcaoAoSorteio(map, piso, forma.id))
+    if (r !== null) dizer(r.avisos.join(' '))
   }
   return (
     <>
@@ -36,8 +46,8 @@ export function AndaresDaMontanha({ forma }: { readonly forma: MontanhaDoRelevo 
       </div>
       {daMao && (
         <div className="lb-field">
-          <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarEscolhida((cena) => voltarAoSorteio(cena, forma.id))}>Voltar ao sorteio</button>
-          <p className="lb-field__hint">Desfaz o que você desenhou nos andares desta montanha. Ctrl+Z traz de volta.</p>
+          <button type="button" className="lb-btn lb-btn--block" onClick={aoSorteio}>Voltar ao sorteio</button>
+          <p className="lb-field__hint">{forma.vulcao === undefined ? 'Desfaz o que você desenhou nos andares desta montanha. Ctrl+Z traz de volta.' : 'Desfaz o que você desenhou nos andares e na cratera, e refaz a lava e a cinza em volta. Ctrl+Z traz de volta.'}</p>
         </div>
       )}
     </>

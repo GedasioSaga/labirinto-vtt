@@ -220,6 +220,20 @@ it('em qualquer modo o clique escolhe a montanha; o ponto puxado muda só o cont
   expect(altura(ali)).toBeGreaterThan(0)
   arrasta([[4, 4], [8, 4]])
   expect([altura([6, 4]), escolhidas(), passos()]).toEqual([2, [], 3])
+
+  // Onde o pincel de altura passou por cima dela, o clique continua escolhendo a montanha em todo modo de criar: outra não nasce.
+  arrasta([[28, 30], [32, 30]])
+  const pincelada = agora()
+  for (const [modo, codigo] of [['3', 'Digit3'], ['2', 'Digit2'], ['4', 'Digit4']]) {
+    tecla(modo, codigo)
+    act(() => useFerramentaDoRelevo.getState().escolher(null))
+    clica([30, 30])
+    expect([escolhidas(), agora()], `modo ${modo}`).toEqual([[montanha().id], pincelada])
+  }
+  // No Escolher, a pincelada se pega como sempre.
+  tecla('1', 'Digit1')
+  clica([30, 30])
+  expect(escolhidas()).toEqual([formas().at(-1)?.id])
 })
 
 it('o pincel soma e tira na escolhida sem criar outra; a cópia nasce ao lado, a trancada não sai do lugar, e a caixa escolhe as duas', async () => {
