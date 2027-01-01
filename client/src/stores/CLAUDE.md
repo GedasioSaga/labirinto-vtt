@@ -254,6 +254,8 @@ O estado vivo do app do mestre, em stores zustand.
   | Plantar com o pincel; pôr chafariz, barraca, carroça | `plantar`, `porPeca`, `mudarPlanta` |
   | Tirar e devolver com o pincel, o que ele plantou e o que nasceu sozinho; as plantas em volta | `arrancar`, `devolver`, `plantasEmVolta`: marcam o lugar (`cidade.tirado`, regra em `regras/cidade/doLugar/`), e nada verde volta a nascer na marca |
   | Pegar a árvore, o barco ou a barraca que nasceu sozinha | `mudarPlanta`, `mover`, `girar`, `copiar`, `apagar` com o número negativo que o olhar dá (`regras/construtor/pegarDoLugar.ts`): ao mexer, ela vira dele |
+  | Pôr terra, areia, pedra ou grama; tirar o chão dele | `porChao`, `tirarChao`. Terra no mar e água com mar são da conta da costa (`fazerNaCidade`, `puxarABeira`); água sem mar é um lago (`desenharAgua`) |
+  | Moinho: pôr, mover, girar, tamanho, parar, copiar, apagar | `porPeca` com `moinho`; `mudarMoinho`; os de qualquer peça com `idDoMoinho(n)` (`regras/construtor/pegarDoLugar.ts`) |
   | Água, obra (píer, cais, quebra-mar) e muralha | `desenharAgua`, `porObra`, `porMuro`; `mudarAgua`, `mudarObra`, `mudarMuro` |
   | Clique, Shift e clique, clique no quarteirão | `escolher`, `alternar`, `escolherQuarteirao` (na store, sem passo do desfazer) |
   | Mover, girar e apagar o que está selecionado | `mover`, `girar`, `apagar` com `selecaoQueExiste()` |
