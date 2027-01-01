@@ -6,7 +6,7 @@ import { formaDoTraco as contornosDoPincel } from '../../lib/agua/bancos'
 import { simplificarAnel } from '../../lib/agua/pincel'
 import { signedArea } from '../../lib/floorContour'
 import type { RegionPoint } from '../../types/map'
-import { comprimento, cruzamentoDosTrechos, type Ponto } from '../cidade/contas'
+import { caixaDosPontos, comprimento, cruzamentoDosTrechos, type Ponto } from '../cidade/contas'
 import type { AreaDoTraco } from './formaDoTraco'
 import type { Volta } from './voltas'
 
@@ -16,6 +16,18 @@ export const CANTOS_DO_CONTORNO = 96
 const FOLGA_DA_BEIRA = 0.12
 /** A ponta que passou do fecho é tremor; mais que esta fração da volta já é desenho. */
 const PONTA_QUE_SOBRA = 0.2
+
+/** O traço que atravessa o mapa é contado numa grade mais larga (até um quinto do pincel): na fina, soltar o ponteiro travava a tela. */
+const CELULAS_DA_CONTA = 250_000
+const CELULAS_NO_PINCEL = 5
+/** `lib/agua/pincel.ts` conta em oitavos do quadrado que recebe. */
+const CONTA_EM_OITAVOS = 8
+
+function quadradoDaConta(traco: readonly Ponto[], tamanho: number): number {
+  const [x0, y0, x1, y1] = caixaDosPontos(traco)
+  const celula = Math.min(tamanho / CELULAS_NO_PINCEL, Math.sqrt(((x1 - x0 + tamanho) * (y1 - y0 + tamanho)) / CELULAS_DA_CONTA))
+  return Math.max(1, celula * CONTA_EM_OITAVOS)
+}
 
 const arredondar = (v: number): number => Math.round(v * 10) / 10 + 0
 
@@ -54,7 +66,7 @@ export function contornoDaArea(area: AreaDoTraco, grid: number, { maximo = CANTO
     const volta = area.voltas[0] ?? []
     return anelEnxuto(semPontaPassada(volta).map(([x, y]) => ({ x: x * grid, y: y * grid })), grid, maximo)
   }
-  const aneis = contornosDoPincel(area.traco.map(([x, y]) => ({ x: x * grid, y: y * grid })), (area.tamanho / 2) * grid, grid).map((xy) =>
+  const aneis = contornosDoPincel(area.traco.map(([x, y]) => ({ x: x * grid, y: y * grid })), (area.tamanho / 2) * grid, grid * quadradoDaConta(area.traco, area.tamanho)).map((xy) =>
     Array.from({ length: xy.length / 2 }, (_, k): RegionPoint => ({ x: xy[k * 2], y: xy[k * 2 + 1] })),
   )
   const deFora = aneis.reduce<RegionPoint[]>((maior, anel) => (signedArea(anel) > Math.max(0, signedArea(maior)) ? anel : maior), [])
