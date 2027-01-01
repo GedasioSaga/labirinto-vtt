@@ -23,7 +23,8 @@ function parteDaMiniatura(textura: TexturaDoCatalogo): number {
   return Math.min(1, textura.casas !== undefined ? CASAS_DA_MINIATURA / textura.casas : ESCALA_DA_MINIATURA / textura.escala)
 }
 
-function miniaturaDe(textura: TexturaDoCatalogo): Promise<Uint8ClampedArray | null> {
+/** `aindaQuer`: o cartão que saiu da tela (a busca filtrou a lista) perde a vez. Sem isto os da busca esperavam o catálogo inteiro. */
+function miniaturaDe(textura: TexturaDoCatalogo, aindaQuer: () => boolean): Promise<Uint8ClampedArray | null> {
   const chave = `${textura.origem}:${textura.id}`
   const pronta = miniaturas.get(chave)
   if (pronta !== undefined) return Promise.resolve(pronta)
@@ -34,6 +35,7 @@ function miniaturaDe(textura: TexturaDoCatalogo): Promise<Uint8ClampedArray | nu
   const vez = filaDeMiniaturas.then(async () => {
     const ja = miniaturas.get(chave)
     if (ja !== undefined) return ja
+    if (!aindaQuer()) return null
     const parte = parteDaMiniatura(textura)
     const fora = () => ladrilhoNoWorker(textura.id, LADO_DA_MINIATURA, AMOSTRAS_DA_MINIATURA, parte)
     const dados = await pixelsEmFatias(parteDoLadrilho(textura.cor, parte), LADO_DA_MINIATURA, () => false, FATIA_DO_LADRILHO_MS, AMOSTRAS_DA_MINIATURA, fora)
@@ -49,7 +51,7 @@ export function MiniaturaDoCatalogo({ textura }: { textura: TexturaDoCatalogo })
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     let vivo = true
-    void miniaturaDe(textura).then((dados) => {
+    void miniaturaDe(textura, () => vivo).then((dados) => {
       if (!vivo || dados === null) return
       const g = ref.current?.getContext('2d')
       if (g) g.putImageData(new ImageData(new Uint8ClampedArray(dados), LADO_DA_MINIATURA, LADO_DA_MINIATURA), 0, 0)

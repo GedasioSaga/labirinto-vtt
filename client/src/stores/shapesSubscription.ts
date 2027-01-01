@@ -44,6 +44,9 @@ export function subscribeToShapesRedraw(onChange: () => void): () => void {
       state.selection.length > 1 ? state.map.tokens : null,
       // O TRILHO (28/12/2026): escolhido sozinho, também só tem a moldura. Sem ele aqui, ela ficava no lugar de antes do arrasto.
       state.selection.length > 0 ? state.map.trilhos : null,
+      // O ABISMO E O RISCO DO BARRANCO (01/01/2027): idem. Puxado por um ponto, a moldura ficava na boca de antes.
+      state.selection.length > 0 ? state.map.abismos : null,
+      state.selection.length > 0 ? state.map.barranco : null,
       // A5 — overlay das zonas ocultas e o destaque da zona aberta no painel.
       state.map.concealZones,
       state.selectedConcealZoneId,

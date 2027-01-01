@@ -57,6 +57,13 @@ export function largarMancha(): void {
   if (mancha !== null || andou !== null || trocando) useManchaEscolhida.setState({ mancha: null, andou: null, trocando: false })
 }
 
+/** O Esc com as escolhas do Trocar abertas: fecha só elas. `false` = não havia o que fechar. */
+export function fecharAsEscolhas(): boolean {
+  if (!useManchaEscolhida.getState().trocando) return false
+  useManchaEscolhida.setState({ trocando: false })
+  return true
+}
+
 /** Escolher a mancha solta o que mais estava escolhido. */
 export function escolherMancha(mancha: Mancha): void {
   const mapa = useMapStore.getState()

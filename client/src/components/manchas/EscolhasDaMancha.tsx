@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { COR_PADRAO_DO_GAS } from '../../regras/gas'
 import { pinceladasDaMancha, type Mancha, type ManchaPintada } from '../../regras/manchas/achar'
 import { efeitoDaMancha, type EfeitoDaMancha } from '../../regras/manchas/mexer'
@@ -134,6 +134,15 @@ function OutroTerreno({ mancha, map, piso }: { readonly mancha: ManchaDeQuadrado
 /** As escolhas do Trocar, ao lado da barrinha. Esc fecha e devolve o foco a ela. */
 export function EscolhasDaMancha({ mancha, map, piso, fechar }: { readonly mancha: Mancha; readonly map: MapData; readonly piso: number; readonly fechar: () => void }) {
   const caixa = useRef<HTMLDivElement>(null)
+  const [pelaDireita, setPelaDireita] = useState(false)
+  // Mais largas que a barrinha: perto da beira direita do mapa elas abrem para a esquerda, e não embaixo do painel. Sem lista de
+  // dependências porque a barrinha anda com a câmera, e cada passo dela já passa por aqui.
+  useLayoutEffect(() => {
+    const dela = caixa.current
+    const [barra, area] = [dela?.parentElement, dela?.closest('.lb-forma')]
+    if (dela === null || !barra || !area) return
+    setPelaDireita(barra.getBoundingClientRect().left + dela.offsetWidth > area.getBoundingClientRect().right)
+  })
   const gas = mancha.onde === 'gas' ? map.gas?.gases.find((g) => g.id === mancha.gas) : undefined
   const noEsc = (evento: KeyboardEvent<HTMLDivElement>): void => {
     if (evento.key !== 'Escape') return
@@ -143,7 +152,7 @@ export function EscolhasDaMancha({ mancha, map, piso, fechar }: { readonly manch
     fechar()
   }
   return (
-    <div ref={caixa} className="lb-mancha" role="group" aria-label="Trocar a mancha" onKeyDown={noEsc}>
+    <div ref={caixa} className="lb-mancha" data-pela-direita={pelaDireita || undefined} role="group" aria-label="Trocar a mancha" onKeyDown={noEsc}>
       {mancha.onde === 'texturas' && <OutraTextura mancha={mancha} map={map} piso={piso} />}
       {(mancha.onde === 'neblinaPintada' || mancha.onde === 'ambientePintado') && <OutroClima mancha={mancha} map={map} piso={piso} />}
       {mancha.onde === 'penhascos' && <OutroPenhasco mancha={mancha} map={map} piso={piso} />}

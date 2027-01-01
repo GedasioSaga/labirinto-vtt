@@ -29,6 +29,17 @@
   transform-origin: bottom left;
 }
 
+/* Perto da beira direita do mapa: cresce para a esquerda. */
+.lb-mancha[data-pela-direita] {
+  right: 0;
+  left: auto;
+  transform-origin: top right;
+}
+
+.lb-forma__barra[data-na-metade-de-baixo] > .lb-mancha[data-pela-direita] {
+  transform-origin: bottom right;
+}
+
 @starting-style {
   .lb-mancha {
     opacity: 0;
