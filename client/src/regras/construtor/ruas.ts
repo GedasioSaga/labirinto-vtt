@@ -142,13 +142,11 @@ export function moverPontoDaRua(c: Cidade, id: number, k: number, lugar: Ponto):
   })
 }
 
-/** Devolve o número do ponto novo. */
-export function porPontoNaRua(c: Cidade, id: number, [x, y]: Ponto): Feito<number> {
-  return fazer(c, 'Pôr um ponto na rua', null, () => {
+/** O ponto novo, entre o de número `k - 1` e o `k`, fica onde a mão soltou: a rua passa por ali, e as casas da beira acompanham. */
+export function porPontoNaRua(c: Cidade, id: number, k: number, lugar: Ponto): Feito<number> {
+  return fazer(c, 'Pôr um ponto na rua', lugar, () => {
     const rua = c.exige('ruas', id)
-    const { k, p } = cortarOsPontos(rua, x, y)
-    c.mesa.troca('ruas', id, { p: [...rua.p.slice(0, k), p, ...rua.p.slice(k)], ...DELE })
-    return k
+    return trocarARua(c, rua, { p: [...rua.p.slice(0, k), pontoCurto(lugar), ...rua.p.slice(k)], ...DELE }).id
   })
 }
 export function tirarPontoDaRua(c: Cidade, id: number, k: number): Feito<number> {
@@ -253,7 +251,7 @@ export function apagarTrecho(c: Cidade, id: number, a: Ponto, b: Ponto): Feito<v
   return fazer(c, 'Apagar um trecho da rua', null, () => {
     const rua = c.exige('ruas', id)
     const [ta, tb] = [cortarOsPontos(rua, ...a).t, cortarOsPontos(rua, ...b).t]
-    if (Math.abs(ta - tb) < 0.01) throw new Recusa('Arraste ao longo da rua para apagar um trecho dela.')
+    if (Math.abs(ta - tb) < 0.01) throw new Recusa('Os dois cliques caíram no mesmo lugar. Clique de novo mais longe, na mesma rua.')
     const [de, ate] = ta < tb ? [a, b] : [b, a]
     const [antes, resto] = Math.min(ta, tb) < NA_PONTA ? [null, rua] : partir(c, rua, de)
     const [meio] = resto === null ? [antes ?? rua] : Math.max(ta, tb) > 1 - NA_PONTA ? [resto] : partir(c, resto, ate)
