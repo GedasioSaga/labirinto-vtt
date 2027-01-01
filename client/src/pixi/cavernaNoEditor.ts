@@ -338,7 +338,7 @@ export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: G
     const porAqui = porForma.vale()
     if (porAqui ? porForma.forma() === 'poligono' || modo() === 'enfeites' : !ESPERAM.has(modo())) return false
     const { map, pisoAtivo } = useMapStore.getState()
-    return noPonto(p, modo() !== 'agua') !== null || ehAberta(celulaDoMapa(map, pisoAtivo, p))
+    return ehAberta(celulaDoMapa(map, pisoAtivo, p)) || noPonto(p, modo() !== 'agua') !== null
   }
 
   /** O clique parado escolhe o que está ali. `false` = não há o que escolher. Quem pinta água ou põe luz em cima da ponte não a escolhe. */
