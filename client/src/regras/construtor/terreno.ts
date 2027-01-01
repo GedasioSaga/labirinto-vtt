@@ -102,7 +102,7 @@ export const mudarMuro = (c: Cidade, id: number, partes: Partial<Muro>, nome: st
     const antes = c.exige('muros', id)
     exigeSolta('muros', antes, partes)
     const depois = c.mesa.troca('muros', id, { ...partes, ...presosNoMuro(antes, { ...antes, ...partes }) })
-    acomodarALinha(c, [linhaDoMuro(antes), linhaDoMuro(depois)], Math.max(antes.largura, depois.largura))
+    acomodarALinha(c, linhaDoMuro(antes), linhaDoMuro(depois), antes.largura, depois.largura)
     return id
   })
 export const mudarObra = (c: Cidade, id: number, partes: Partial<Obra>, nome: string): Feito<number> =>
@@ -110,10 +110,15 @@ export const mudarObra = (c: Cidade, id: number, partes: Partial<Obra>, nome: st
     const antes = c.exige('obras', id)
     exigeSolta('obras', antes, partes)
     const depois = c.mesa.troca('obras', id, partes)
-    acomodarALinha(c, [linhaDaRua(antes), linhaDaRua(depois)], Math.max(antes.largura, depois.largura))
+    acomodarALinha(c, linhaDaRua(antes), linhaDaRua(depois), antes.largura, depois.largura)
     return id
   })
-const acomodarALinha = (c: Cidade, linhas: readonly (readonly Ponto[])[], largura: number): void => c.acomodar(linhas.flatMap((linha) => caixasDaLinha(linha, largura / 2 + 4)))
+/** Com a mesma largura, só o pedaço que andou: a cidade do outro lado do muro não se mexe. */
+function acomodarALinha(c: Cidade, antes: readonly Ponto[], depois: readonly Ponto[], era: number, e: number): void {
+  const folga = Math.max(era, e) / 2 + 4
+  if (era !== e) return c.acomodar([antes, depois].flatMap((linha) => caixasDaLinha(linha, folga)))
+  return String(antes) === String(depois) ? undefined : c.acomodar(caixasDaMudanca(antes, depois, folga))
+}
 
 // ---------------------------------------------------------------- os pontos de qualquer forma, menos os da rua
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import type { FloorPiece, MapData } from '../../types/map'
 import { lerBlocoDoQuintal } from '../cidade/blocoDoQuintal'
-import { caminho, comBairro, mapaDeCapim } from '../cidade/cidadeGrande.testkit'
+import { comBairro, mapaDeCapim } from '../cidade/cidadeGrande.testkit'
 import { comprimento, type Ponto } from '../cidade/contas'
 import { COSTEIRA, cidadeErguida } from '../cidade/mar/mar.testkit'
 import { travessiasDa } from '../cidade/mar/travessias'
@@ -14,7 +14,7 @@ import { comACidade, cenaDoMapa, contaDoGesto } from '../cidade/noMapa'
 import { construtorNoMapa } from './cidadeNaMao.testkit'
 import type { Cidade } from './cidade'
 import { abrirDoMapa } from './combinar'
-import { pedacoDaCosta } from './costa'
+import { pedacoDaCosta, pontoDeDentro } from './costa'
 import { linhaDaRua } from './lugares'
 import { ateOFim } from './prontas'
 import type { Obra } from './tipos'
@@ -83,10 +83,12 @@ describe('as obras do mar que já estavam no mapa', () => {
     const meio = (v: number, lado: number): number => Math.min(v, lado - v)
     const [ponto] = terra.p.map((p, i) => ({ p, i })).filter(({ p: [x, y] }) => meio(x, width) > 8 && meio(y, height) > 8 && longe([x, y], pontas[0]) > 20 && longe([x, y], pontas[1]) > 20)
     expect(ponto).toBeDefined()
-    const nova = terra.p.map((p, i): Ponto => (i === ponto.i ? [p[0] + 3, p[1] + 3] : p))
+    const dentro = pontoDeDentro(terra)
+    const passo = 6 / longe(dentro, ponto.p)
+    const nova = terra.p.map((p, i): Ponto => (i === ponto.i ? [p[0] + (dentro[0] - p[0]) * passo, p[1] + (dentro[1] - p[1]) * passo] : p))
     const pedaco = pedacoDaCosta(terra, nova, ponto.i, nova[ponto.i])
     if (pedaco === null) throw new Error('a margem não andou')
-    const conta = contaDoGesto(cenaDoMapa(costeira), { tipo: 'puxarABeira', ...pedaco, jeito: 'contorno', tamanho: 0, beira: 'praia' })
+    const conta = contaDoGesto(cenaDoMapa(costeira), { tipo: 'puxarABeira', ...pedaco, jeito: 'margem', tamanho: 0, beira: 'praia', marcos: [] })
     const depois = comACidade(costeira, conta)
     const longeDali = (map: MapData): readonly number[][] => (map.aguas ?? []).flatMap((a) => a.pontos).filter(({ x, y }) => longe([x / grid, y / grid], ponto.p) > 40).map(({ x, y }) => [Math.round(x), Math.round(y)])
     expect(depois.aguas).not.toEqual(costeira.aguas)
@@ -97,34 +99,40 @@ describe('as obras do mar que já estavam no mapa', () => {
 
 describe('o rio, a ponte e o que ele trancou', () => {
   const RIO: readonly Ponto[] = [[40, 4], [40, 30], [44, 60], [44, 92]]
-  /** Uma rua que cruza o lugar do rio, e outra que já passava por cima de um córrego desenhado antes. */
-  const semRio: MapData = { ...mapaDeCapim(96, GRADE), floor: [caminho('rua', [[6, 30], [90, 30]], 3, GRADE), caminho('viela', [[6, 70], [30, 70]], 2, GRADE)], aguas: [{ id: 'corrego', tipo: 'rio', pontos: [{ x: 18 * GRADE, y: 60 * GRADE }, { x: 18 * GRADE, y: 88 * GRADE }], cor: '#3f6f8f', largura: 3 }] }
-  const rua = (map: MapData, id: string): FloorPiece => oUnico(map.floor.filter((p) => p.id === id), id)
-  const pontes = (map: MapData, id: string): number => travessiasDa(rua(map, id).obra).length
+  const naAltura = (map: MapData, y: number): FloorPiece => oUnico(map.floor.filter(({ shape }) => shape.kind === 'corridor' && Math.abs(shape.points[0].y / GRADE - y) < 1), `rua em ${y}`)
+  const [RUA, VIELA] = [30, 70]
+  const pontes = (map: MapData, y: number): number => travessiasDa(naAltura(map, y).obra).length
+  /** Uma rua que cruza o lugar do rio, e outra que já passava por cima de um córrego, sem ponte, antes de o Construtor fazer pontes. */
+  function semRio(): MapData {
+    const mesa = construtorNoMapa(mapaDeCapim(96, GRADE))
+    mesa.faz({ tipo: 'puxarRua', linha: [[4, VIELA], [22, VIELA]], jeito: { largura: 2 } })
+    const map = mesa.faz({ tipo: 'puxarRua', linha: [[6, RUA], [90, RUA]], jeito: { largura: 3 } })
+    return { ...map, aguas: [{ id: 'corrego', tipo: 'rio', pontos: [{ x: 13 * GRADE, y: 60 * GRADE }, { x: 13 * GRADE, y: 88 * GRADE }], cor: '#3f6f8f', largura: 3 }] }
+  }
 
   it('o rio largo volta do arquivo, a ponte nasce onde a rua o cruza, acompanha os dois e sai com "Sem ponte"', () => {
-    const mesa = construtorNoMapa(semRio)
+    const mesa = construtorNoMapa(semRio())
     const comRio = mesa.faz({ tipo: 'desenharAgua', qual: 'rio', linha: RIO, jeito: { raio: 6 } })
     const novo = oUnico((comRio.aguas ?? []).filter((a) => a.id !== 'corrego'), 'rio')
     expect([novo.tipo, novo.largura, novo.nome]).toEqual(['rio', 12, undefined])
     expect(doArquivo(comRio).aguas).toEqual(comRio.aguas)
     // A rua que já cruzava o córrego antes não ganha ponte sozinha: o mapa dele fica como estava.
-    expect([pontes(comRio, 'rua'), pontes(comRio, 'viela')]).toEqual([1, 0])
+    expect([pontes(comRio, RUA), pontes(comRio, VIELA)]).toEqual([1, 0])
 
     const rio = oUnico([...lida(comRio).aguas.values()].filter((a) => a.raio === 6), 'rio no Construtor')
     const daRua = oUnico([...lida(comRio).ruas.values()].filter((r) => linhaDaRua(r)[0][1] === 30), 'rua no Construtor')
     const ondeEsta = (map: MapData): number => {
-      const [[, de, ate]] = travessiasDa(rua(map, 'rua').obra)
+      const [[, de, ate]] = travessiasDa(naAltura(map, RUA).obra)
       return (de + ate) / 2
     }
     const antes = ondeEsta(comRio)
     const meio = rio.p.findIndex(([, y]) => y === 30)
     const rioAndou = mesa.faz({ tipo: 'puxarPonto', tabela: 'aguas', id: rio.id, k: meio, em: [52, 30] })
-    expect([pontes(rioAndou, 'rua'), ondeEsta(rioAndou) - antes > 6]).toEqual([1, true])
+    expect([pontes(rioAndou, RUA), ondeEsta(rioAndou) - antes > 6]).toEqual([1, true])
     const ruaAndou = mesa.faz({ tipo: 'puxarPonto', tabela: 'ruas', id: daRua.id, k: 1, em: [90, 40] })
-    expect(pontes(ruaAndou, 'rua')).toBe(1)
+    expect(pontes(ruaAndou, RUA)).toBe(1)
     const sem = mesa.faz({ tipo: 'mudarRua', id: daRua.id, partes: { travessia: 'nada' } })
-    expect([pontes(sem, 'rua'), pontes(doArquivo(sem), 'rua')]).toEqual([0, 0])
+    expect([travessiasDa(naAltura(sem, RUA).obra).filter(([tipo]) => tipo !== 'nada'), travessiasDa(naAltura(doArquivo(sem), RUA).obra).filter(([tipo]) => tipo !== 'nada')]).toEqual([[], []])
   })
 
   it('a água nova abre caminho no bairro, e a casa trancada não sai: o gesto diz por quê', () => {

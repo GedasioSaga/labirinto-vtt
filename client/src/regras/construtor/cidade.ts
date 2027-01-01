@@ -164,10 +164,16 @@ export class Cidade {
   }
 
   private ouvirLinha<R extends { readonly p: readonly Ponto[]; readonly largura: number }>(indice: Indice<Segmento>, id: number, antes: R | null, depois: R | null, linhaDe: (r: R) => readonly Ponto[]): void {
+    const [era, e] = [antes && linhaDe(antes), depois && linhaDe(depois)]
+    const [mesmaLargura, mesmaLinha] = [antes?.largura === depois?.largura, String(era) === String(e)]
+    // Só o nome ou o chão mudou: nada em volta se mexe.
+    if (mesmaLargura && mesmaLinha) return
     indice.tirar(id)
     this.malha = null
-    if (depois !== null) this.porLinha(indice, id, linhaDe(depois), depois.largura)
-    for (const o of [antes, depois]) if (o !== null) this.sujar(caixaDosPontos(o.p, o.largura / 2 + 3))
+    if (depois !== null && e !== null) this.porLinha(indice, id, e, depois.largura)
+    // Puxar um ponto só acorda o chão dali: o outro lado do muro ou do quebra-mar fica como estava.
+    if (mesmaLargura && depois !== null && era !== null && e !== null) for (const caixa of caixasDaMudanca(era, e, depois.largura / 2 + 3)) this.sujar(caixa)
+    else for (const o of [antes, depois]) if (o !== null) this.sujar(caixaDosPontos(o.p, o.largura / 2 + 3))
   }
 
   private porLinha(indice: Indice<Segmento>, id: number, linha: readonly Ponto[], largura: number): void {

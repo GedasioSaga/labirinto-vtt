@@ -50,6 +50,8 @@ interface Revisao {
 const AVISO_DA_CENA_TROCADA = 'A cena mudou antes de a cidade ficar pronta: o último gesto nela não valeu.'
 const TRANCADA = 'A camada da cidade está trancada. Destranque Telhados e Terreno para mexer.'
 const REVISOES_GUARDADAS = 60
+/** Copiar não muda nada, e o chão não é peça que se escolhe: a muralha que pediu o chão de dentro continua na ficha. */
+const NAO_MUDAM_A_ESCOLHA: ReadonlySet<GestoDoConstrutor['tipo']> = new Set(['copiar', 'porChao', 'tirarChao'])
 const NENHUMA: readonly CidadeDaPopulacao[] = []
 
 let fila: Pedido[] = []
@@ -213,7 +215,7 @@ function aplicar(pedido: Pedido, { remendo, revisao, ficou, dados: relidos, dono
   const [planta] = ficou
   if (arrasto !== null && arrasto.juntar === pedido.juntar && pedido.gesto?.tipo === 'mudarPlanta' && ehDoLugar(pedido.gesto.id) && planta !== undefined) arrasto.era = { id: pedido.gesto.id, virou: planta.id }
   useConstrutorStore.setState({ recado: aviso === undefined ? null : { frase: aviso, onde: null } })
-  if (pedido.gesto?.tipo !== 'copiar') useConstrutorStore.getState().escolher(ficou)
+  if (pedido.gesto === undefined || !NAO_MUDAM_A_ESCOLHA.has(pedido.gesto.tipo)) useConstrutorStore.getState().escolher(ficou)
   pedido.aoEntrar?.()
 }
 

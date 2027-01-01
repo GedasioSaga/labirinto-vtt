@@ -28,7 +28,7 @@ export function puxarACosta(terra: AguaDaCidade, nova: readonly Ponto[], k: numb
   if (nova.length < 3) return dizer(MENOS_PONTOS)
   const pedaco = pedacoDaCosta(terra, nova, k, mexido)
   if (pedaco === null) return undefined
-  return pedir({ tipo: 'puxarABeira', ...pedaco, jeito: 'contorno', tamanho: 0, beira: useMaoDoConstrutor.getState().agua.beira }, pedaco, pontoDeDentro({ p: nova }))
+  return pedir({ tipo: 'puxarABeira', ...pedaco, jeito: 'margem', tamanho: 0, beira: useMaoDoConstrutor.getState().agua.beira }, pedaco, pontoDeDentro({ p: nova }))
 }
 
 function daIlha(terra: AguaDaCidade, fazer: (em: Ponto) => void): void {

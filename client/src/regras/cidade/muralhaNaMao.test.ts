@@ -69,7 +69,7 @@ describe('o muro na mão', () => {
       const [daMao] = muro.postas ?? []
       expect([ha(map, 'torre', noLugarDoMuro(muro, tirada).em), ha(map, 'torre', noLugarDoMuro(muro, daMao).em)]).toEqual([false, true])
     }
-    expect(JSON.parse(serializeMap(largo)).version).toBe(90)
+    expect([JSON.parse(serializeMap(largo)).versaoDoFormato, JSON.parse(serializeMap(inicio)).versaoDoFormato === 90]).toEqual([90, false])
     expect(doArquivo(largo).cidade).toEqual(largo.cidade)
   })
 

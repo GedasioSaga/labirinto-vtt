@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { createEmptyMap } from '../lib/mapFactory'
-import { caminho } from '../regras/cidade/cidadeGrande.testkit'
+
 import { PECA_DO_CANHAO, canhoesEmCimaDoMuro } from '../regras/cidade/canhoesNaMuralha'
 import type { Ponto } from '../regras/cidade/contas'
 import { travessiasDa } from '../regras/cidade/mar/travessias'
@@ -33,7 +33,8 @@ const X_DO_MURO = 14
 
 /** Uma rua de lado a lado, o rio e o muro perto dela, e outro rio e outro muro onde ela nunca esteve. */
 function cidade(nomes = true): MapData {
-  const mesa = construtorNoMapa({ ...createEmptyMap('m', 'Mapa', 70, 20, G), offFloor: 'free', floor: [caminho('rua', [[2, 9], [66, 9]], 2, G)] })
+  const mesa = construtorNoMapa({ ...createEmptyMap('m', 'Mapa', 70, 20, G), offFloor: 'free' })
+  mesa.faz({ tipo: 'puxarRua', linha: [[2, 9], [66, 9]], jeito: { largura: 2 } })
   const poe = (gesto: GestoDoConstrutor, tabela: 'aguas' | 'muros', nome: string, conhecida: boolean): void => {
     const id = Math.max(...registros(mesa.faz(gesto), tabela))
     if (!nomes || nome === '') return
@@ -106,9 +107,10 @@ describe('a água e os muros do Construtor no fio', () => {
 
   it('à vista ela recebe a água, a ponte, o muro e o canhão em cima dele, com os nomes que conhece, e nada do que está longe', () => {
     const dela = tela(perto)
-    const rua = dela.floor.find((p) => p.id.startsWith('rua') || p.obra !== undefined)
+
     expect([nomes(dela), dela.aguas?.length, doMuro(dela, PORTAO), doMuro(dela, TORRE) > 0, canhoes(dela), canhoesEmCimaDoMuro(dela, dela.props).length]).toEqual([['Muralha do Cedro', 'Rio das Redes'], 1, 1, true, 1, 1])
-    expect(travessiasDa(rua?.obra).length).toBeGreaterThan(0)
+    // A ponte do rio de longe não vai: nem a peça dela, nem onde fica na rua.
+    expect(dela.floor.flatMap((p) => travessiasDa(p.obra))).toHaveLength(1)
     for (const emPedacos of [false, true]) {
       const { ana, tv } = fio([perto, comAna(base, [11, 9]), perto], emPedacos)
       for (const mensagens of [ana, tv]) {
