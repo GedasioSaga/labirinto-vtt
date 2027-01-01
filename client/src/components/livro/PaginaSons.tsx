@@ -668,7 +668,7 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
         </p>
       )}
 
-      <Dialogo aberto={colandoLink} titulo="Som do YouTube" onFechar={() => setColandoLink(false)} pequeno>
+      <Dialogo aberto={colandoLink} titulo="Som do YouTube" onFechar={() => setColandoLink(false)} pequeno classe="lb-sons-yt-janela">
         {colandoLink && <ColarLinkDoYoutube biblioteca={biblioteca} lugar={{ parte, pastaId: categoriaQueServe(biblioteca, ultimaPasta, parte)?.id ?? null }} motor={motor} onGuardar={guardarLink} onFechar={() => setColandoLink(false)} />}
       </Dialogo>
 
