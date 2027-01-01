@@ -24,6 +24,7 @@ import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
 import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
+import type { GestoDasManchas } from '../../manchas/gestoDasManchas'
 import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { resolveCursor } from '../../cursorPolicy'
 import { caixaDoPapel } from '../../drawDocumentos'
@@ -66,6 +67,7 @@ export interface ContextoDoCursorERascunho {
   readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoBairro: GestoDoBairroNoEditor
   readonly gestoDaCaverna: GestoDaCavernaNoEditor
+  readonly gestoDasManchas: Pick<GestoDasManchas, 'cursorDoPonto'>
   readonly porForma: Pick<PorForma, 'tirarUltimo'>
   readonly gestoDoRelevo: GestoDoRelevoNoEditor
   readonly gestoDoMuroDeFogo: ReturnType<typeof criarGestoDoMuroDeFogo>

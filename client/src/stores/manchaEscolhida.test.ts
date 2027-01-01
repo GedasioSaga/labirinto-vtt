@@ -13,7 +13,7 @@ const risco = (...lugares: readonly (readonly [number, number])[]): RegionPoint[
 const mapa = (): MapData => useMapStore.getState().map
 const idsEscolhidos = (): readonly string[] => {
   const { mancha } = useManchaEscolhida.getState()
-  return mancha === null || mancha.onde === 'gas' ? [] : mancha.ids
+  return mancha !== null && 'ids' in mancha ? mancha.ids : []
 }
 
 beforeEach(() => {

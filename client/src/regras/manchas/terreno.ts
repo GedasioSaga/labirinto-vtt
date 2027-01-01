@@ -162,7 +162,7 @@ export function levarTerreno(map: MapData, piso: number, m: ManchaDoTerreno, dx:
   const dc = limitar(Math.round(dx / dela.lado), Math.min(0, bx0 - x0), Math.max(0, bx1 - x1))
   const dl = limitar(Math.round(dy / dela.lado), Math.min(0, by0 - y0), Math.max(0, by1 - y1))
   if (dc === 0 && dl === 0) return { map, mancha: m, aviso: null }
-  if (dc > 1e9 && !livreEm(map, piso, m, dela.casas, [dc, dl], true)) return { map, mancha: m, aviso: JA_OCUPADO[m.onde] }
+  if (!livreEm(map, piso, m, dela.casas, [dc, dl], true)) return { map, mancha: m, aviso: JA_OCUPADO[m.onde] }
   return { map: comQuadradosEm(map, piso, m, dela.casas, { dc, dl, fica: false }, nada), mancha: { ...m, semente: [m.semente[0] + dc, m.semente[1] + dl] }, aviso: null }
 }
 

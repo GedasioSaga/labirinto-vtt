@@ -99,7 +99,7 @@ export function desenhoDaMancha(map: MapData, piso: number, m: Mancha): DesenhoD
     if (map.gas === undefined || casas === null) return null
     return dasCasas(casas, map.gas.casa)
   }
-  if (m.onde === 'abismoPintado' || m.onde === 'areaAlta') {
+  if ('semente' in m) {
     const dela = quadradosDaMancha(map, piso, m)
     return dela === null ? null : dasCasas(dela.casas, dela.lado, dela.origem)
   }
