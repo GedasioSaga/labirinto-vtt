@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { contornoDaArea } from '../regras/formaDoTraco/contorno'
 import { areaDoTraco, type FormaDoTraco } from '../regras/formaDoTraco/formaDoTraco'
 import { mexerNoContorno } from '../regras/formaDoTraco/mexer'
-import { pinceladasQueEnchem } from '../regras/formaDoTraco/pinceladas'
+import { pinturaPorLugar } from '../regras/formaDoTraco/porLugar'
 import type { ConcealZone, MapData, RegionPoint, Token } from '../types/map'
 import { cellCenter, comFormaDaZona, paintRevealArea } from './concealBrush'
 import { pointInRing } from './floorContour'
@@ -33,9 +33,10 @@ function area(forma: FormaDoTraco, [x0, y0, x1, y1]: readonly [number, number, n
   return pronta
 }
 const contorno = (...a: Parameters<typeof area>): RegionPoint[] => contornoDaArea(area(...a), G)
-const pinceladas = (...a: Parameters<typeof area>) => pinceladasQueEnchem(area(...a)).map(({ pontos, raio }, n) => ({ id: `p~${n}`, tipo: 'pincel' as const, forca: 0.5, raio: raio * G, pontos: pontos.map(([x, y]) => ({ x: x * G, y: y * G })) }))
-const pintado = (...a: Parameters<typeof area>): Partial<MapData> => {
-  const feitas = pinceladas(...a)
+/** A pintura como o editor a grava: `lugares` são as zonas ocultas e as salas secretas que o piso já tem. */
+const pintado = (forma: FormaDoTraco, caixa: Parameters<typeof area>[1], lugares: readonly RegionPoint[][] = []): Partial<MapData> => {
+  const { deFora, deDentro } = pinturaPorLugar(area(forma, caixa), lugares, G)
+  const feitas = [...deFora, ...deDentro].map(({ pontos, raio }, n) => ({ id: n === 0 ? 'p' : `p~${n < deFora.length ? n : 'dentro'}`, tipo: 'pincel' as const, forca: 0.5, raio: raio * G, pontos: pontos.map(([x, y]) => ({ x: x * G, y: y * G })) }))
   return { texturas: feitas.map((p) => ({ ...p, textura: 'floresta' })), neblinaPintada: feitas.map((p) => ({ ...p, densidade: 0.5 })) }
 }
 const enviados = (mapa: MapData): { p: RegionPoint; raio: number }[] =>
@@ -63,6 +64,22 @@ describe.each(FORMAS)('área feita com a forma %s', (forma) => {
     for (const folga of [0, 0.3]) {
       const pintura = pintado(forma, [quarto[0] - folga, quarto[1] - folga, quarto[2] + folga, quarto[3] + folga])
       expect(enviados(ver(cena({ ...pintura, concealZones: [zona(contorno(forma, quarto))] })))).toEqual([])
+    }
+  })
+
+  it('a pintura que acaba num lugar fechado para na entrada dele, e o lado de fora é igual seja qual for o tamanho do de dentro', () => {
+    const ala = contorno('retangulo', [8, 4, 22, 17])
+    const secreta = { id: 'r', points: ala, tag: '', fillColor: '#222222', fillPattern: 'solid' as const, data: {}, room: { shape: 'polygon' as const, name: 'Cofre' }, secret: true }
+    const lugares: Partial<MapData>[] = [{ concealZones: [zona(ala)] }, { regions: [secreta] }]
+    for (const lugar of lugares) {
+      const vista = (caixa: Parameters<typeof area>[1]) => ver(cena({ ...pintado(forma, caixa, [ala]), ...lugar }))
+      const dela = vista([3, 6, 12, 14])
+      expect(enviados(dela).length).toBeGreaterThan(2)
+      expect(enviados(dela).filter(({ p }) => p.x > 8 * G + 1)).toEqual([])
+      expect(JSON.stringify(dela)).not.toContain('p~dentro')
+      if (forma !== 'retangulo') continue
+      const maior = vista([3, 6, 20, 14])
+      expect([maior.texturas, maior.neblinaPintada]).toEqual([dela.texturas, dela.neblinaPintada])
     }
   })
 

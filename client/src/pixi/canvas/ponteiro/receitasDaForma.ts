@@ -6,7 +6,7 @@ import type { AreaDoTraco } from '../../../regras/formaDoTraco/formaDoTraco'
 import { contornoDaArea, seCruza } from '../../../regras/formaDoTraco/contorno'
 import { casasNoAnel } from '../../../regras/formaDoTraco/casas'
 import { mexerNoContorno } from '../../../regras/formaDoTraco/mexer'
-import { pinceladasQueEnchem } from '../../../regras/formaDoTraco/pinceladas'
+import { pinturaPorLugar } from '../../../regras/formaDoTraco/porLugar'
 import { AVISO_PINCEL_SEM_ZONA } from '../../../components/labels'
 import { findConcealZoneAt } from '../../../lib/concealZones'
 import { DEFAULT_CONCEAL_ZONE_NAME } from '../../../lib/mapFactory'
@@ -51,12 +51,17 @@ function contorno(area: AreaDoTraco, forma: FormaDaFerramenta): Point[] {
   return forma === 'circulo' ? anel.filter((_, k) => k % 2 === 0) : anel
 }
 
-/** A área vira as pinceladas que a enchem, em px de mundo: a mesma coisa que a mão faria com o pincel. Vários pedaços são um Ctrl+Z só. */
-function pincelar<R>(area: AreaDoTraco, pintar: (pincelada: { raio: number; pontos: Point[] }, parte: ParteDaPintura | undefined) => R): R[] {
-  const { grid } = useMapStore.getState().map
-  const pinceladas = pinceladasQueEnchem(area)
-  const id = crypto.randomUUID()
-  return pinceladas.map(({ pontos, raio }, n) => pintar({ raio: raio * grid, pontos: pontos.map(([x, y]) => ({ x: x * grid, y: y * grid })) }, pinceladas.length > 1 ? { id, n } : undefined))
+/**
+ * A área vira as pinceladas que a enchem, em px de mundo: a mesma coisa que a mão faria com o pincel. Vários pedaços são um Ctrl+Z só. O que cai numa zona
+ * oculta (aberta ou não: ela pode fechar de novo) ou numa sala secreta do `piso` é pincelada à parte, com sufixo sorteado: número em fila contaria quantas há.
+ */
+function pincelar<R>(area: AreaDoTraco, piso: MapData, pintar: (pincelada: { raio: number; pontos: Point[] }, parte: ParteDaPintura) => R): R[] {
+  const { grid } = piso
+  const lugares = [...piso.concealZones, ...piso.regions.filter((r) => r.secret !== undefined)].map((lugar) => lugar.points)
+  const { deFora, deDentro } = pinturaPorLugar(area, lugares, grid)
+  const gesto = crypto.randomUUID()
+  const ids = [...deFora.map((_, n) => (deFora.length === 1 ? gesto : `${gesto}~${n}`)), ...deDentro.map(() => `${gesto}~${crypto.randomUUID()}`)]
+  return [...deFora, ...deDentro].map(({ pontos, raio }, n) => pintar({ raio: raio * grid, pontos: pontos.map(([x, y]) => ({ x: x * grid, y: y * grid })) }, { gesto, id: ids[n] }))
 }
 
 /** Com a zona escolhida e "Somar" ou "Tirar" ligado, o pincel mexe nela em vez de fazer outra. */
@@ -124,9 +129,9 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
         encaixa: true,
         tira: (alt) => (useMapStore.getState().texturaModo === 'borracha') !== alt,
         fazer(area, { alt }) {
-          const { texturaModo, texturaForca: forca, texturaEscolhida: textura, pintarTextura } = useMapStore.getState()
+          const { map, texturaModo, texturaForca: forca, texturaEscolhida: textura, pintarTextura } = useMapStore.getState()
           const apaga = (texturaModo === 'borracha') !== alt
-          const feitos = pincelar(area, (p, parte) => pintarTextura(apaga ? { tipo: 'borracha', forca, ...p } : { tipo: 'pincel', textura, forca, ...p }, parte))
+          const feitos = pincelar(area, ctx.doPisoEmEdicao(map), (p, parte) => pintarTextura(apaga ? { tipo: 'borracha', forca, ...p } : { tipo: 'pincel', textura, forca, ...p }, parte))
           if (!feitos.includes('pintou')) ctx.avisar(feitos[0] === undefined ? null : avisoDaTextura(feitos[0]))
         },
       }
@@ -141,10 +146,10 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
         tira: (alt) => (usePincelDaNeblina.getState().modo === 'borracha') !== alt,
         fazer(area, { alt }) {
           const { modo, forca, densidade, cor, efeito } = usePincelDaNeblina.getState()
-          const { pintarNeblina, pintarAmbiente } = useMapStore.getState()
+          const { map, pintarNeblina, pintarAmbiente } = useMapStore.getState()
           const tipo = (modo === 'borracha') !== alt ? 'borracha' : 'pincel'
           const daMao = { tipo, forca, cor: efeito === 'neblina' || efeito === 'fumaca' ? (cor ?? undefined) : undefined } as const
-          const feitos = pincelar(area, (p, parte) => (efeito === 'neblina' ? pintarNeblina({ ...daMao, ...p, densidade }, parte) : pintarAmbiente({ ...daMao, ...p, efeito }, parte)))
+          const feitos = pincelar(area, ctx.doPisoEmEdicao(map), (p, parte) => (efeito === 'neblina' ? pintarNeblina({ ...daMao, ...p, densidade }, parte) : pintarAmbiente({ ...daMao, ...p, efeito }, parte)))
           if (!feitos.includes('ok')) ctx.avisar(feitos[0] === undefined ? null : avisoDoPincel(feitos[0], efeito))
         },
       }

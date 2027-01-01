@@ -157,7 +157,7 @@ function caixaComSangria(c: Caixa, mapa: Caixa, quanto: number): Caixa {
 }
 
 interface PassoBruto {
-  /** Pincel e borracha: o id da pincelada inteira, sem o número do pedaço (`<id>~<n>`). */
+  /** Pincel e borracha: o id da pincelada inteira, sem o sufixo do pedaço (`<id>~<pedaço>`). */
   pincelada?: string
   textura: string | null
   forca: number
@@ -228,7 +228,7 @@ export function planoDasTexturas(
     }
     if (passo.tipo === 'pincel' && !disponivel(passo.textura)) continue
     soltos.push({
-      ...(passo.id.includes('~') ? { pincelada: passo.id.slice(0, passo.id.indexOf('~')) } : {}),
+      pincelada: passo.id.split('~')[0],
       textura: passo.tipo === 'pincel' ? passo.textura : null,
       forca: passo.forca,
       forma: { tipo: 'caminho', pontos: passo.pontos, raio: passo.raio },

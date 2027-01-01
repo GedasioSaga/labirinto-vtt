@@ -5,14 +5,21 @@
  * UM CAMINHO POR PEDAÇO, E NUNCA A BEIRA SEPARADA: o recorte julga cada pincelada sozinha, e a beira de uma pintura que enche um lugar secreto cai do lado
  * de fora dele. O miolo ficaria com o mestre e a beira iria à jogadora, desenhando o contorno do segredo.
  */
-import { caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, enxugar, type Ponto } from '../cidade/contas'
+import { caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, enxugar, type Caixa, type Ponto } from '../cidade/contas'
 import { CELULAS } from '../caverna/malha'
 import { celulasDaArea, type AreaDoTraco } from './formaDoTraco'
-import type { Volta } from './voltas'
+import type { CelulasNaCaixa, Volta } from './voltas'
 
 export interface PinceladaDaArea {
   readonly pontos: readonly Ponto[]
   readonly raio: number
+}
+
+/** Um pedaço da área pintado à parte: as células dele, quem é dele ponto a ponto, e as linhas que o pincel respeita além da beira da área. */
+export interface ParteDaArea {
+  readonly celulas: CelulasNaCaixa
+  readonly pertence: (x: number, y: number) => boolean
+  readonly divisas: readonly (readonly Ponto[])[]
 }
 
 /** O pincel cresce com a área, e o caminho não: a praça e a planície dão mais ou menos o mesmo tanto de pontos (a jogadora recebe um a cada quarto de raio). */
@@ -55,6 +62,13 @@ const passos = (de: number, ate: number, passo: number): number[] => {
   return Array.from({ length: n + 1 }, (_, k) => de + ((ate - de) * k) / n)
 }
 
+/** Onde perguntar numa fileira: as duas beiras, e de `passo` em `passo` contado do mapa, e não da beira. O pedaço pintado não muda com o tamanho do vizinho. */
+function naFileira(de: number, ate: number, passo: number): number[] {
+  const primeiro = Math.floor(de / passo) + 1
+  const meio = Array.from({ length: Math.max(0, Math.ceil(ate / passo) - primeiro) }, (_, k) => (primeiro + k) * passo)
+  return [de, ...meio, ate]
+}
+
 /** Os pares de beiras que a fileira cruza: só entre eles vale perguntar se o pincel cabe. */
 function dentroNaFileira(volta: Volta, y: number): [number, number][] {
   const xs: number[] = []
@@ -66,16 +80,39 @@ function dentroNaFileira(volta: Volta, y: number): [number, number][] {
   return Array.from({ length: Math.floor(xs.length / 2) }, (_, k) => [xs[k * 2], xs[k * 2 + 1]])
 }
 
-/** As fileiras de raio em raio, cada uma nos trechos em que o pincel cabe. */
-function trechosDaArea(cabe: Cabe, volta: Volta, y0: number, y1: number, raio: number, folga: number): { trechos: Trecho[]; fileiras: number[][] } {
+/** A primeira altura, de `de` para `ate`, em que o pincel cabe em algum ponto da fileira; `null` = em nenhuma. */
+function primeiraQueCabe(cabe: Cabe, volta: Volta, de: number, ate: number, raio: number): number | null {
+  const cabeNesta = (y: number): boolean => dentroNaFileira(volta, y).some(([x0, x1]) => naFileira(x0, x1, raio / 4).some((x) => cabe(x, y)))
+  const n = Math.max(1, Math.ceil((Math.abs(ate - de) / raio) * 4))
+  for (let k = 0; k <= n; k += 1) {
+    if (!cabeNesta(de + ((ate - de) * k) / n)) continue
+    let [ruim, boa] = [Math.max(0, k - 1) / n, k / n]
+    for (let v = 0; v < 8; v += 1) {
+      const meio = (ruim + boa) / 2
+      if (cabeNesta(de + (ate - de) * meio)) boa = meio
+      else ruim = meio
+    }
+    return de + (ate - de) * boa
+  }
+  return null
+}
+
+/** As alturas das fileiras, de raio em raio. Na área inteira a primeira está a uma folga da beira; no pedaço, a divisa pode ser torta, e ela é procurada. */
+function alturas(cabe: Cabe, volta: Volta, [y0, y1]: readonly [number, number], raio: number, folga: number, inteira: boolean): number[] {
+  if (inteira) return y1 - y0 <= folga * 2 ? [(y0 + y1) / 2] : passos(y0 + folga, y1 - folga, raio)
+  const [de, ate] = [primeiraQueCabe(cabe, volta, y0, y1, raio), primeiraQueCabe(cabe, volta, y1, y0, raio)]
+  return de === null || ate === null ? [] : passos(de, ate, raio)
+}
+
+/** As fileiras, cada uma nos trechos em que o pincel cabe. */
+function trechosDaArea(cabe: Cabe, volta: Volta, ys: readonly number[], raio: number): { trechos: Trecho[]; fileiras: number[][] } {
   const trechos: Trecho[] = []
-  const ys = y1 - y0 <= folga * 2 ? [(y0 + y1) / 2] : passos(y0 + folga, y1 - folga, raio)
   const fileiras = ys.map((y) => {
     const fileira: number[] = []
     for (const [x0, x1] of dentroNaFileira(volta, y)) {
       let inicio: number | null = null
       let antes = x0
-      for (const x of passos(x0, x1, raio / 4)) {
+      for (const x of naFileira(x0, x1, raio / 4)) {
         // Em cima da beira o pincel nunca cabe: todo trecho abre e fecha aqui dentro.
         const aqui = x < x1 && cabe(x, y)
         if (aqui && inicio === null) inicio = divisa(cabe, y, x, antes)
@@ -172,16 +209,15 @@ const deRaioEmRaio = (caminho: readonly Ponto[], raio: number): Ponto[] =>
   })
 
 /** As pinceladas com este raio, e quanto da área elas cobrem. */
-function comEsteRaio(volta: Volta, y0: number, y1: number, raio: number, celulas: readonly Ponto[]): { pinceladas: PinceladaDaArea[]; coberto: number } {
+function comEsteRaio(volta: Volta, parte: ParteDaArea | undefined, altura: readonly [number, number], raio: number, celulas: readonly Ponto[]): { pinceladas: PinceladaDaArea[]; coberto: number } {
   const folga = Math.max(raio * (1 - PARTE_QUE_PASSA), raio - PASSA_DA_BEIRA)
-  const [xs, ys] = [volta.map((p) => p[0]), volta.map((p) => p[1])]
-  const n = volta.length
+  const linhas = [[volta[volta.length - 1], ...volta], ...(parte?.divisas ?? [])].map((linha) => ({ xs: linha.map((p) => p[0]), ys: linha.map((p) => p[1]) }))
   const cabe: Cabe = (x, y) => {
-    if (!dentroDoContorno(volta, x, y)) return false
-    for (let i = 0, j = n - 1; i < n; j = i, i += 1) if (distanciaAoTrecho(x, y, xs[j], ys[j], xs[i], ys[i]) < folga - 1e-6) return false
+    if (!dentroDoContorno(volta, x, y) || parte?.pertence(x, y) === false) return false
+    for (const { xs, ys } of linhas) for (let i = 1; i < xs.length; i += 1) if (distanciaAoTrecho(x, y, xs[i - 1], ys[i - 1], xs[i], ys[i]) < folga - 1e-6) return false
     return true
   }
-  const { trechos, fileiras } = trechosDaArea(cabe, volta, y0, y1, raio, folga)
+  const { trechos, fileiras } = trechosDaArea(cabe, volta, alturas(cabe, volta, altura, raio, folga, parte === undefined), raio)
   for (let f = 0; f + 1 < fileiras.length; f += 1) {
     for (const a of fileiras[f]) {
       for (const b of fileiras[f + 1]) {
@@ -200,33 +236,45 @@ function comEsteRaio(volta: Volta, y0: number, y1: number, raio: number, celulas
   return { pinceladas, coberto: celulas.length === 0 ? 1 : celulas.filter(([x, y]) => perto(x, y)).length / celulas.length }
 }
 
-/** Até `AMOSTRAS_DA_COBERTURA` meios de célula espalhados pela área. */
-function amostras(area: AreaDoTraco): Ponto[] {
-  const { i0, j0, L, dentro } = celulasDaArea(area)
-  const cheias: number[] = []
-  dentro.forEach((v, q) => {
-    if (v === 1) cheias.push(q)
-  })
-  const salto = Math.max(1, Math.floor(cheias.length / AMOSTRAS_DA_COBERTURA))
-  return cheias.filter((_, k) => k % salto === 0).map((q): Ponto => [(i0 + (q % L) + 0.5) / CELULAS, (j0 + Math.floor(q / L) + 0.5) / CELULAS])
+/** As células cheias: a caixa delas em quadrados, quantas são, e os meios de umas `AMOSTRAS_DA_COBERTURA` espalhadas. De laço: a planície tem milhões. */
+function medir({ i0, j0, L, A, dentro }: CelulasNaCaixa): { caixa: Caixa; quantas: number; meios: Ponto[] } {
+  let quantas = 0
+  for (const v of dentro) quantas += v
+  const salto = Math.max(1, Math.floor(quantas / AMOSTRAS_DA_COBERTURA))
+  const meios: Ponto[] = []
+  let [vistas, a, b, c, d] = [0, L, A, 0, 0]
+  for (let j = 0; j < A; j += 1) {
+    for (let i = 0; i < L; i += 1) {
+      if (dentro[j * L + i] === 0) continue
+      if (i < a) a = i
+      if (i >= c) c = i + 1
+      if (j < b) b = j
+      d = j + 1
+      if (vistas % salto === 0) meios.push([(i0 + i + 0.5) / CELULAS, (j0 + j + 0.5) / CELULAS])
+      vistas += 1
+    }
+  }
+  return { caixa: [(i0 + a) / CELULAS, (j0 + b) / CELULAS, (i0 + c) / CELULAS, (j0 + d) / CELULAS], quantas, meios }
 }
 
 export const comprimentoDoCaminho = (pontos: readonly Ponto[]): number => pontos.slice(1).reduce((soma, [x, y], k) => soma + comprimento(x - pontos[k][0], y - pontos[k][1]), 0)
 
-/** As pinceladas que enchem a área, uma por pedaço solto. O traço de pincel já é uma pincelada, e vai como foi feito. */
-export function pinceladasQueEnchem(area: AreaDoTraco): readonly PinceladaDaArea[] {
+/**
+ * As pinceladas que enchem a área, uma por pedaço solto. O traço de pincel já é uma pincelada, e vai como foi feito. `parte`: só este pedaço dela, com o
+ * pincel de até `raioMaximo`.
+ */
+export function pinceladasQueEnchem(area: AreaDoTraco, parte?: ParteDaArea, raioMaximo = Infinity): readonly PinceladaDaArea[] {
   if (area.tipo === 'pincel') return [{ pontos: area.traco, raio: area.tamanho / 2 }]
-  const celulas = amostras(area)
+  const { caixa, quantas, meios } = medir(parte?.celulas ?? celulasDaArea(area))
   return area.voltas.slice(0, 1).flatMap((inteira) => {
-    const [x0, y0, x1, y1] = caixaDosPontos(inteira)
-    const areaCheia = celulasDaArea(area).dentro.reduce((n, v) => n + v, 0) / (CELULAS * CELULAS)
-    let raio = Math.max(MENOR_RAIO, Math.min((x1 - x0) / 4, (y1 - y0) / 4, Math.max(RAIO_DE_PARTIDA, Math.sqrt(areaCheia / RAIOS_POR_AREA))))
+    const [x0, y0, x1, y1] = parte === undefined ? caixaDosPontos(inteira) : caixa
+    let raio = Math.max(MENOR_RAIO, Math.min(raioMaximo, (x1 - x0) / 4, (y1 - y0) / 4, Math.max(RAIO_DE_PARTIDA, Math.sqrt(quantas / (CELULAS * CELULAS) / RAIOS_POR_AREA))))
     // A beira à mão tem centenas de pontinhos que um pincel deste tamanho nem sente.
     const volta = enxugar(inteira, raio * 0.08)
-    let melhor = comEsteRaio(volta, y0, y1, raio, celulas)
+    let melhor = comEsteRaio(volta, parte, [y0, y1], raio, meios)
     while (melhor.coberto < COBERTURA && raio > MENOR_RAIO) {
       raio = Math.max(MENOR_RAIO, raio / AFINA)
-      const outro = comEsteRaio(volta, y0, y1, raio, celulas)
+      const outro = comEsteRaio(volta, parte, [y0, y1], raio, meios)
       const pontos = outro.pinceladas.reduce((soma, p) => soma + comprimentoDoCaminho(p.pontos) / (raio / 4), 0)
       if (outro.coberto <= melhor.coberto || pontos > PONTOS_DO_CAMINHO) break
       melhor = outro

@@ -32,8 +32,8 @@ import { barradoPeloTrem } from './tremNaLinha'
 import { CHAVE_DOS_TRAVADOS, textoDosTravadosQueFicaram } from './textos'
 import { TEXTURA_ESCOLHIDA_PADRAO, texturaNaCena, CARIMBO_ESCOLHIDO_PADRAO, escolhaDoCarimbo, carimboNaCena } from './escolhasDasFerramentas'
 
-/** O id de uma pincelada: inteira, ou o pedaço `<id>~<n>` de uma área feita por forma, que a pintura junta numa demão só. */
-const idDaParte = (parte: ParteDaPintura | undefined): string => (parte === undefined ? crypto.randomUUID() : `${parte.id}~${parte.n}`)
+/** O id de uma pincelada: um novo, ou o que a área feita por forma deu ao pedaço dela. */
+const idDaParte = (parte: ParteDaPintura | undefined): string => parte?.id ?? crypto.randomUUID()
 
 export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
   const { set, get, withHistory, barradoPelaCamada, terrenoBarrado, aguaBarrada } = ctx
@@ -93,7 +93,7 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       const passo = porCimaDoChao(map, pisoAtivo, { ...pincelada, id: idDaParte(parte) })
       const { lista, resultado } = somarPincelada(antes, passo, (alvo) => caixaDoAlvo(alvo, regioes, desenhos))
       // O passo novo ganha o piso em edição no `withHistory` (`nascemNoPiso`).
-      if (lista !== antes) withHistory((m) => comTexturas(m, comListaDoPiso(m.texturas ?? [], lista, pisoAtivo)), parte?.id)
+      if (lista !== antes) withHistory((m) => comTexturas(m, comListaDoPiso(m.texturas ?? [], lista, pisoAtivo)), parte?.gesto)
       return resultado
     },
     encherComTextura: (ponto, esvaziar = false) => {
@@ -268,7 +268,7 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       // Os passos novos (um, ou os pedaços de um traço longo) ganham o piso em edição; `nascemNoPiso` não conhece a neblina.
       if (lista !== antes) {
         const comOPiso = lista.map((p, i) => (i >= antes.length ? comPiso(p, pisoAtivo) : p))
-        withHistory((m) => comNeblinaPintada(m, comListaDoPiso(m.neblinaPintada ?? [], comOPiso, pisoAtivo)), parte?.id)
+        withHistory((m) => comNeblinaPintada(m, comListaDoPiso(m.neblinaPintada ?? [], comOPiso, pisoAtivo)), parte?.gesto)
       }
       return resultado
     },
@@ -303,7 +303,7 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       const { lista, resultado } = somarPinceladaDeAmbiente(antes, passo, (map.ambientePintado ?? []).length)
       if (lista !== antes) {
         const comOPiso = lista.map((p, i) => (i >= antes.length ? comPiso(p, pisoAtivo) : p))
-        withHistory((m) => comAmbientePintado(m, comListaDoPiso(m.ambientePintado ?? [], comOPiso, pisoAtivo)), parte?.id)
+        withHistory((m) => comAmbientePintado(m, comListaDoPiso(m.ambientePintado ?? [], comOPiso, pisoAtivo)), parte?.gesto)
       }
       return resultado
     },

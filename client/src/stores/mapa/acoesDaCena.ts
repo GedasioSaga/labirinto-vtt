@@ -50,13 +50,13 @@ export interface AndadoNoArrasto {
   readonly doComeco: MapData
 }
 
-/** CIDADE: em que passo do desfazer entra o resultado de um gesto do bairro. */
-/** Um pedaço de uma pintura feita de várias pinceladas: o mesmo `id` seguido é um Ctrl+Z só, e a tela pinta tudo numa demão. */
+/** Um pedaço de uma pintura feita de várias pinceladas: o mesmo `gesto` seguido é um Ctrl+Z só. `id` = o dela, `<gesto>` ou `<gesto>~<sufixo>`. */
 export interface ParteDaPintura {
+  readonly gesto: string
   readonly id: string
-  readonly n: number
 }
 
+/** CIDADE: em que passo do desfazer entra o resultado de um gesto do bairro. */
 export interface ComoGuardar {
   /** Os gestos seguidos da mesma chave são um passo só. */
   readonly juntar?: string
