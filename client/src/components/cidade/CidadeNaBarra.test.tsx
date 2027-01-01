@@ -17,7 +17,7 @@ import { procuraACidade } from './CidadeNaBusca'
 it('o botão Cidade fica ao lado da Sala, abre no cartão da cidade mesmo depois da Muralha, e os impérios prontos vêm antes do detalhe', () => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
   const construir = TOOLBAR_SLOTS.find((grupo) => grupo.includes('cluster:sala')) ?? []
-  expect([construir[construir.indexOf('cluster:sala') + 1], TOOL_LABELS.bairro, TOOL_CLUSTERS.sala.tools.includes('bairro')]).toEqual(['bairro', 'Cidade', false])
+  expect([construir[construir.indexOf('cluster:sala') + 1], TOOL_LABELS.construtor, TOOL_CLUSTERS.sala.tools.includes('bairro')]).toEqual(['construtor', 'Cidade', false])
   expect(['bairro', 'cidade', 'Impér', 'costeira', 'casas'].map(procuraACidade)).toEqual([true, true, true, true, true])
   expect(['po', 'taverna'].map(procuraACidade)).toEqual([false, false])
 

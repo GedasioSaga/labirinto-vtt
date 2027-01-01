@@ -326,6 +326,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   fiosVistos: 'vai',
   casasVistas: 'vai',
   quintalVisto: 'vai',
+  // OS NOMES DA CIDADE (31/12/2026): só o escrito e marcado como conhecido dela, no pedaço que ela viu (`nomesParaJogador`).
+  nomesVistos: 'vai',
   gradeDasCasas: 'vai',
   // ESTILO DAS CASAS (P46): só as tintas, e o vento quando ela conhece um moinho (`estiloParaJogador`).
   estiloDasCasas: 'vai',

@@ -9,7 +9,7 @@ ao lado do que existe, e os botões antigos só saem na última.
 | A | Este plano | feito |
 | B | A conta pura em `client/src/regras/construtor/`, igual ao protótipo, e a cidade de hoje entrando e saindo dela | feito |
 | C1 | O chão da ferramenta, sem tela: arquivo (formato 82), o desenho do que o mapa não sabia guardar, a conta no worker, os gestos e a seleção na store | feito |
-| C2 | A ferramenta Cidade vira o Construtor: barra, gavetas, ficha, barrinha, alças, rascunho do gesto | |
+| C2 | A ferramenta Cidade vira o Construtor: barra, gavetas, ficha, barrinha, alças, rascunho do gesto; os nomes que a jogadora conhece | feito |
 | D | A gente: moradores, ofícios, horários, lojas e NPC na mesma ficha; gente na rua; Vistas | |
 | E | Água e muros por pontos: rio, lago, cais, quebra-mar e muralha, com ponte e portão sozinhos | |
 | F | Cidade pronta: todos os tipos e formatos de hoje como ponto de partida, editáveis depois | |
@@ -67,7 +67,8 @@ para a D.
 Nada novo na mensagem: `casasVistas`, `quintalVisto`, as ruas e as águas que ela já viu, pelo recorte que existe. `cidade`, com `construtor`
 dentro, nunca sai do mestre. Bairro, tipo, dono, ofício, morador e nome escondido não vão, nem por id, contagem ou ordem: o id da casa é o
 lugar dela, e os da rua e da água nova são resumos do número, e não o número. Nome de rua, bairro, praça ou porto só vai com a chave
-"A jogadora conhece", e só do que ela já viu (parte C2, com teste no recorte). Hoje nenhum nome do Construtor vai a ela.
+"A jogadora conhece", desligada de fábrica, e só do que ela já viu: `nomesVistos` no mapa do recorte (`lib/nevoa/nomesParaJogador.ts`). A plaquinha
+fica no meio do pedaço que ELA conhece, para não contar o tamanho nem o meio do bairro. A TV da mesa recebe o mesmo.
 
 ## A tabela do protótipo, linha por linha
 
@@ -122,7 +123,8 @@ lugar dela, e os da rua e da água nova são resumos do número, e não o númer
   livre e o estilo por bairro. Ida, gesto e volta correm no worker da cidade, que guarda a cidade aberta entre um gesto e outro. Medido com
   3.466 casas: abrir 1,3 s e cada gesto 0,13 a 0,38 s, tudo fora da tela; na tela, 17 ms para mandar a cidade uma vez, até 31 ms para receber
   os dados dela e menos de 2 ms por gesto. A campanha inteira de ida e volta tem uma cidade do Construtor.
-- **C2.** A tela: o rascunho na hora sai de `esperando` (a tabela está em `client/src/stores/CLAUDE.md`). A chave "A jogadora conhece" dos nomes.
+- **C2 (paga).** A tela em `client/src/components/construtor/`: o rascunho na hora sai de `esperando`, e a tela por cima do mapa corre fora do React. A
+  chave "A jogadora conhece" vale para bairro, rua, praça e plantação.
 - **D.** Converter a zona da População em ficha do bairro sem trocar a pessoa de quem o grupo já consultou: o morador consultado vem gravado.
 - **E.** A largura do rio do mapa vai de 0,5 a 6; o protótipo deixa passar disso. Hoje o quebra-mar não se puxa: a conta já puxa, falta a alça.
 - **F.** As receitas de hoje escrevem a cidade no mapa e o Construtor a lê: nenhuma receita é reescrita.
@@ -139,4 +141,9 @@ lugar dela, e os da rua e da água nova são resumos do número, e não o númer
 - C1: a casa vestida à mão vence o estilo branco da cidade, nas duas telas.
 - C1: o asfalto do Construtor é o "Asfalto com óleo" que o programa já tem; o catálogo não tem o do protótipo.
 - C1: o gesto que passa do teto de 10 mil casas é recusado inteiro, com a frase que a cidade já usa.
+- C2: o botão Cidade abre o Construtor; o cartão de antes, com todos os tipos e formatos, é o botão "Cidade pronta" na barra, no convite e na ficha.
+- C2: as letras V B U C P X do protótipo já são de outras ferramentas do programa, e ficam com elas. Aqui valem 1 a 6, R, Ctrl+D, Ctrl+C, Ctrl+X,
+  Ctrl+V, Delete, Enter, Backspace e Esc.
+- C2: com a Cidade na mão, a barra de atalhos do mestre se esconde, para o mapa não ficar tapado.
+- C2: o nome sai na mesma plaquinha dos monumentos. No mestre, o nome que a jogadora não conhece fica esmaecido.
 - C1: se a conta quebrar, o gesto é recusado com uma frase, nada muda no mapa e o próximo gesto relê a cidade.

@@ -56,6 +56,8 @@ export interface Zona {
   readonly tipo: TipoDeZona
   /** Vazio = nada aparece no mapa. Só o mestre escreve. */
   readonly nome: string
+  /** O nome dele vai à jogadora, no pedaço que ela já viu. Ausente = não. */
+  readonly conhecida?: boolean
   readonly estilo: EstiloDaCasa
   readonly cores: string
   /** `null` = o de sempre do tipo dela. */
@@ -93,6 +95,8 @@ export interface Rua {
   readonly grande?: boolean
   readonly semLotes?: boolean
   readonly nome?: string
+  /** O nome dele vai à jogadora, no pedaço que ela já viu. Ausente = não. */
+  readonly conhecida?: boolean
 }
 
 export interface Pessoa {
@@ -188,6 +192,8 @@ export interface Area {
   readonly giro?: number
   readonly cerca?: boolean
   readonly nome?: string
+  /** O nome dele vai à jogadora, no pedaço que ela já viu. Ausente = não. */
+  readonly conhecida?: boolean
 }
 
 export type GrupoDePlanta = 'arvore' | 'palmeira' | 'oliveira' | 'moita' | 'flor' | 'pedra'

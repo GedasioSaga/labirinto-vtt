@@ -87,3 +87,20 @@ it('outra ferramenta mexeu no meio da conta: o gesto se refaz em cima do mapa de
   expect(dadosDoConstrutor(depois)?.tabelas.areas.length).toBe(1)
   expect(useConstrutorStore.getState().selecao.itens).toEqual([{ tabela: 'areas', id: dadosDoConstrutor(depois)?.tabelas.areas[0].id }])
 })
+
+it('trancar várias casas é um passo só do desfazer, e a beira arredondada muda a forma do bairro', () => {
+  const id = comUmBairro()
+  const casas = (): readonly { readonly id: number; readonly trancada: boolean }[] => dadosDoConstrutor(useMapStore.getState().map)?.tabelas.casas ?? []
+  const ids = casas().slice(0, 4).map((c) => c.id)
+  expect(ids).toHaveLength(4)
+  fazerNoConstrutor({ tipo: 'trancarCasas', ids, trancada: true })
+  atravessar(atender(daVez()))
+  expect(casas().filter((c) => c.trancada).map((c) => c.id).sort()).toEqual([...ids].sort())
+  useMapStore.getState().undo()
+  expect(casas().filter((c) => c.trancada)).toEqual([])
+
+  fazerNoConstrutor({ tipo: 'mudarBairro', id, partes: { curva: true } })
+  atravessar(atender(daVez()))
+  const [cantos] = useMapStore.getState().map.cidade?.bairros.map((b) => b.contorno) ?? []
+  expect(cantos.length).toBeGreaterThan(8)
+})

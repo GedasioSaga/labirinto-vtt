@@ -74,8 +74,9 @@ describe('resolveShortcut — letras de ferramenta', () => {
     // E o 19º, Bairro (P30, 28/12/2026), o botão Cidade, também sem letra: sem letra ficam catorze.
     // E o 20º, Caverna (29/12/2026), no botão Sala, também sem letra: sem letra ficam quinze.
     // E o 21º, Relevo (29/12/2026), no botão Desnível, também sem letra: sem letra ficam dezesseis.
-    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 21)
-    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(16)
+    // E o Construtor de cidade (31/12/2026), sem letra: o botão Cidade.
+    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 22)
+    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(17)
     expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho.startsWith('Shift+'))).toHaveLength(4)
     expect(TOOL_SHORTCUTS.barranco).toBe('')
     expect(TOOL_SHORTCUTS.abismo).toBe('Shift+F')
