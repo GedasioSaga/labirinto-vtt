@@ -50,6 +50,7 @@ import { criarFatiaDaMarinha } from './mapa/fatiaDaMarinha'
 import { criarFatiaDasMegas } from './mapa/fatiaDasMegas'
 import { comALeva, emLevas, type LevaDoPasso } from './mapa/passoEmLevas'
 import { criarFatiaDosLugares } from './mapa/fatiaDosLugares'
+import { criarFatiaDoConjunto } from './mapa/fatiaDoConjunto'
 import { criarFatiaDoInteiro } from './mapa/fatiaDoInteiro'
 import { criarFatiaDoRelevo } from './mapa/fatiaDoRelevo'
 import { criarFatiaDasPlataformas } from './mapa/fatiaDasPlataformas'
@@ -487,6 +488,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoRelevo(ctx),
     ...criarFatiaDosLugares(ctx),
     ...criarFatiaDoInteiro(ctx),
+    ...criarFatiaDoConjunto(ctx),
     ...criarFatiaDaMarinha(ctx),
     ...criarFatiaDasMegas(ctx),
     ...criarFatiaDasPlataformas(ctx),
