@@ -13,7 +13,7 @@ import { useMaoDoConstrutor, type RascunhoDaCosta } from './maoDoConstrutor'
 
 const SO_A_BEIRA = 'Esta terra vai até a borda do mapa: puxe a beira dela pelos pontos claros.'
 const MENOS_PONTOS = 'A terra precisa de pelo menos três pontos.'
-const TRANCADA = 'Esta terra está trancada. Destranque na ficha para mexer.'
+export const TERRA_TRANCADA = 'Esta terra está trancada. Destranque na ficha para mexer.'
 const dizer = (frase: string): void => useConstrutorStore.setState({ recado: { frase, onde: null } })
 
 function pedir(gesto: GestoPedido, costa: RascunhoDaCosta | null, volta: Ponto | null): void {
@@ -24,7 +24,7 @@ function pedir(gesto: GestoPedido, costa: RascunhoDaCosta | null, volta: Ponto |
 
 /** `nova` = os pontos dela depois do gesto; `mexido` = o que entrou, andou ou saiu. */
 export function puxarACosta(terra: AguaDaCidade, nova: readonly Ponto[], k: number, mexido: Ponto): void {
-  if (terra.trancada === true) return dizer(TRANCADA)
+  if (terra.trancada === true) return dizer(TERRA_TRANCADA)
   if (nova.length < 3) return dizer(MENOS_PONTOS)
   const pedaco = pedacoDaCosta(terra, nova, k, mexido)
   if (pedaco === null) return undefined
@@ -32,7 +32,7 @@ export function puxarACosta(terra: AguaDaCidade, nova: readonly Ponto[], k: numb
 }
 
 function daIlha(terra: AguaDaCidade, fazer: (em: Ponto) => void): void {
-  if (terra.trancada === true) return dizer(TRANCADA)
+  if (terra.trancada === true) return dizer(TERRA_TRANCADA)
   const { cidade, grid, width, height } = useMapStore.getState().map
   const grade = cidade?.grade ?? grid
   if (ehIlhaInteira(terra, [width / grade, height / grade])) return fazer(pontoDeDentro(terra))

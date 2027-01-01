@@ -8,7 +8,7 @@ import { PREDIOS } from '../../regras/construtor/catalogo'
 import { ehTerra } from '../../regras/construtor/costa'
 import type { TabelaComPontos } from '../../regras/construtor/gestos'
 import type { PecaNoMuro } from '../../regras/construtor/muroNaMao'
-import { alcasDe, casaPeloLado, oQueImpede, queOCliquePega, temPontos, type Alca, type EscolhaNoMapa, type LadoDaCasa } from '../../regras/construtor/naTela'
+import { alcasDe, casaPeloLado, ehMarComTerra, oQueImpede, queOCliquePega, temPontos, type Alca, type EscolhaNoMapa, type LadoDaCasa } from '../../regras/construtor/naTela'
 import type { QuarteiraoVisto } from '../../regras/construtor/olhar'
 import { ehDoLugar, ehMoinhoDoLugar } from '../../regras/construtor/pegarDoLugar'
 import type { Casa, Escolhido } from '../../regras/construtor/tipos'
@@ -16,7 +16,7 @@ import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { puxarACosta } from '../../stores/construtor/costaNaMao'
 import { fazerNoConstrutor, selecaoQueExiste } from '../../stores/construtor/fazerNoConstrutor'
 import { moverNpc, npcDoMapa, npcEm, porNpcAqui, rodaDoNpc } from '../../stores/construtor/genteDaTela'
-import { avisar, concluirTraco, girarOEscolhido, levarOEscolhido, moverOEscolhido, mudarTamanho, olharDeAgora, porOQueEstaNaMao, tamanhosDa } from '../../stores/construtor/gestosDaTela'
+import { avisar, concluirTraco, girarOEscolhido, levarOEscolhido, moverOEscolhido, mudarTamanho, olharDeAgora, pecaDaAgua, porOQueEstaNaMao, tamanhosDa } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor, type FormaDoTraco } from '../../stores/construtor/maoDoConstrutor'
 import { levarAPeca, pecasDoMuro, porAqui, tirarAPeca, tirarAqui } from '../../stores/construtor/muroNaTela'
 
@@ -90,7 +90,7 @@ export function formaDaMao(): FormaDoTraco | null {
   const { gaveta, pedido, ruas, zonas, verde, chao, apagar, gente, agua } = mao()
   if (pedido !== null || gaveta === 'selecionar' || gaveta === 'predios' || gaveta === 'vistas') return null
   if (gaveta === 'gente') return gente.faz === 'poe' || gente.faz === 'tira' ? gente.forma : null
-  if (gaveta === 'agua') return agua.forma[agua.peca]
+  if (gaveta === 'agua') return agua.forma[pecaDaAgua()]
   return { ruas, zonas, verde, chao, apagar }[gaveta].forma
 }
 
@@ -167,11 +167,12 @@ export class MaoNoMapa {
       useMaoDoConstrutor.setState({ clicou: [p.x, p.y] })
       return porNpcAqui([p.x, p.y])
     }
-    const alvo = olharDeAgora()?.alvoEm(p.x, p.y, this.folga()) ?? null
+    const olhar = olharDeAgora()
+    const alvo = olhar?.alvoEm(p.x, p.y, this.folga()) ?? null
     const ja = alvo !== null && selecaoQueExiste().some((s) => mesmo(s, alvo))
     // Rua, praça e água só andam depois de escolhidas: ninguém arrasta uma rua sem querer. O bairro anda pela alça dele.
-    // A árvore que nasceu sozinha também: na mata cerrada, arrastar é escolher várias. O moinho é um só, e anda na hora.
-    const leva = alvo !== null && !p.shift && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && (!ehDoLugar(alvo.id) || ehMoinhoDoLugar(alvo.id)))) && alvo.tabela !== 'zonas' && !soCasas()
+    // A árvore que nasceu sozinha também: na mata cerrada, arrastar é escolher várias. O moinho é um só, e anda na hora. O mar com terra não anda.
+    const leva = alvo !== null && olhar !== null && !p.shift && !ehMarComTerra(olhar, alvo) && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && (!ehDoLugar(alvo.id) || ehMoinhoDoLugar(alvo.id)))) && alvo.tabela !== 'zonas' && !soCasas()
     this.acao = leva ? { tipo: 'mover', de: p, alvo, ja, andou: false } : { tipo: 'caixa', de: p, andou: false }
     return undefined
   }

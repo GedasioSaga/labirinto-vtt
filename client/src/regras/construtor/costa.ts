@@ -2,9 +2,10 @@
  * A TERRA QUE SE PUXA: a ilha e o continente são a beira do mar, e a conta da costa (`regras/cidade/mar/acomodar.ts`) já sabe pôr a areia, as
  * pedras, as casas e as pontes onde a água avança ou recua. Aqui o ponto puxado vira só o pedaço entre a margem velha e a nova. Puro.
  */
-import { dentroDoContorno, type Ponto } from '../cidade/contas'
+import { caixaDosPontos, caixasSeTocam, comprimento, dentroDoContorno, type Ponto } from '../cidade/contas'
 import { tracoDaForma } from '../cidade/mar/campo'
 import { meioDoContorno } from './arruar'
+import { distanciaAoContorno } from './indice'
 import type { AguaDaCidade } from './tipos'
 
 export const ehTerra = ({ faz }: Pick<AguaDaCidade, 'faz'>): boolean => faz === 'terra'
@@ -17,6 +18,22 @@ export function pontoDeDentro({ p }: Pick<AguaDaCidade, 'p'>): Ponto {
   const meio = meioDoContorno(p)
   const paraDentro = p.map(([x, y]): Ponto => [x + (meio[0] - x) * 0.15, y + (meio[1] - y) * 0.15])
   return [meio, ...paraDentro].find(([x, y]) => dentroDoContorno(p, x, y)) ?? meio
+}
+
+/** De quanto em quanto do traço se pergunta se ali é terra, em casas: o retângulo só tem os quatro cantos. */
+const PASSO_DO_TRACO = 1
+/** Este traço de Mar ou de Terra encosta nesta terra? `raio` 0 = o traço dá a volta, e vale o que está dentro dele. */
+export function tocaNaTerra(terra: AguaDaCidade, traco: readonly Ponto[], raio: number): boolean {
+  const margem = tracoDaForma(terra)
+  if (!caixasSeTocam(caixaDosPontos(traco, raio), caixaDosPontos(margem))) return false
+  const naMargem = ([x, y]: Ponto): boolean => distanciaAoContorno(margem, x, y) < raio
+  const volta = raio > 0 ? traco : [...traco, traco[0]]
+  const passou = volta.some((b, i) => {
+    const a = volta[Math.max(0, i - 1)]
+    const partes = Math.max(1, Math.ceil(comprimento(b[0] - a[0], b[1] - a[1]) / PASSO_DO_TRACO))
+    return Array.from({ length: partes }, (_, k): Ponto => [b[0] + ((a[0] - b[0]) * k) / partes, b[1] + ((a[1] - b[1]) * k) / partes]).some(naMargem)
+  })
+  return passou || (raio === 0 && margem.some(([x, y]) => dentroDoContorno(traco, x, y)))
 }
 
 export interface PedacoDaCosta {

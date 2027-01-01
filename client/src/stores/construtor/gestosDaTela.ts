@@ -13,15 +13,17 @@ import { olharDe, type Olhar } from '../../regras/construtor/olhar'
 import { TAMANHO_DO_MOINHO } from '../../regras/cidade/estilo'
 import { ehMoinhoDoLugar, numeroDoMoinho, plantasDoLugar } from '../../regras/construtor/pegarDoLugar'
 import { anelDaRua, linhasDaGrade } from '../../regras/construtor/ruas'
-import { ehTerra } from '../../regras/construtor/costa'
+import { ehTerra, tocaNaTerra } from '../../regras/construtor/costa'
+import { ehMarComTerra } from '../../regras/construtor/naTela'
 import type { AguaDaCidade, Casa, Escolhido, Lado, Planta } from '../../regras/construtor/tipos'
 import type { JeitoDaZona } from '../../regras/construtor/zonas'
+import type { MapData } from '../../types/map'
 import { fazerNaCidade } from '../cidade/fazerACidade'
 import { useMapStore } from '../mapStore'
 import { useConstrutorStore } from './construtorStore'
-import { apagarAIlha, girarAIlha, levarAIlha } from './costaNaMao'
+import { apagarAIlha, girarAIlha, levarAIlha, TERRA_TRANCADA } from './costaNaMao'
 import { dadosDoConstrutor, fazerNoConstrutor, selecaoQueExiste } from './fazerNoConstrutor'
-import { ehArea, useMaoDoConstrutor, type FormaDoTraco } from './maoDoConstrutor'
+import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type PecaDaAgua } from './maoDoConstrutor'
 
 /** Em quantos pontos de puxar a roda se desenha: o bairro é curvo, e bastam poucos. */
 const [PONTOS_DA_RODA, PONTOS_DO_BAIRRO] = [16, 8]
@@ -84,17 +86,21 @@ export function concluirTraco(forma: FormaDoTraco, pontos: readonly Ponto[]): vo
   }
 }
 
-const SEM_MAR = 'Este mapa não tem mar para virar terra. Desenhe o mar primeiro.'
 const temMar = (): boolean => marDaCosta(useMapStore.getState().map) !== undefined
+/** A peça que a gaveta mostra é a que o gesto faz. Terra só existe na cidade com costa: quem a deixou escolhida e abriu outro mapa está com o Mar. */
+export const pecaQueVale = (escolhida: PecaDaAgua, map: Pick<MapData, 'aguas' | 'cidade'>): PecaDaAgua => (escolhida === 'terra' && marDaCosta(map) === undefined ? 'mar' : escolhida)
+export const pecaDaAgua = (): PecaDaAgua => pecaQueVale(mao().agua.peca, useMapStore.getState().map)
 /** Metade do que a peça da água ocupa de lado a lado. A conta da costa aceita pincel até certo tamanho: a tela desenha o que ela vai usar. */
 export function raioDaAgua(): number {
-  const { peca, largo } = mao().agua
+  const { largo } = mao().agua
+  const peca = pecaDaAgua()
   return (peca === 'mar' || peca === 'terra') && temMar() ? entre(largo[peca], PINCEL_DO_MAR.minimo, PINCEL_DO_MAR.maximo) / 2 : largo[peca] / 2
 }
 /** As formas de linha: o resto dá a volta. */
 export const DE_LINHA: ReadonlySet<FormaDoTraco> = new Set<FormaDoTraco>(['mao', 'curva', 'reta'])
 function fazerAgua(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
-  const { peca, largo, beira, cadaTorre, paraNaAgua } = mao().agua
+  const { largo, beira, cadaTorre, paraNaAgua } = mao().agua
+  const peca = pecaDaAgua()
   const linha = contornoDoGesto(forma, pontos)
   const aMao = forma === 'mao' || forma === 'laco'
   const raio = raioDaAgua()
@@ -102,8 +108,11 @@ function fazerAgua(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
   if (peca === 'lago') return fazerNoConstrutor({ tipo: 'desenharAgua', qual: 'lago', linha, jeito: { mao: aMao } })
   if (peca === 'mar' || peca === 'terra') {
     // O mar com terra é da conta da costa, que acerta a praia e as casas em volta. Sem ele, o mar que se desenha é uma água inteira.
-    if (temMar()) return fazerNaCidade({ tipo: 'puxarABeira', traco: linha, faz: peca === 'terra' ? 'terra' : 'agua', jeito: forma === 'pincel' ? 'pincel' : 'contorno', tamanho: raio * 2, beira })
-    if (peca === 'terra') return avisar(SEM_MAR)
+    if (temMar()) {
+      const trancada = olharDeAgora()?.dados.tabelas.aguas.some((a) => a.trancada === true && ehTerra(a) && tocaNaTerra(a, linha, forma === 'pincel' ? raio : 0)) === true
+      if (trancada) return avisar(TERRA_TRANCADA)
+      return fazerNaCidade({ tipo: 'puxarABeira', traco: linha, faz: peca === 'terra' ? 'terra' : 'agua', jeito: forma === 'pincel' ? 'pincel' : 'contorno', tamanho: raio * 2, beira })
+    }
     const contorno = forma === 'pincel' ? formaDoPincel(pontos, raio) : linha
     return contorno === null ? undefined : fazerNoConstrutor({ tipo: 'desenharAgua', qual: 'mar', linha: contorno, jeito: { mao: aMao } })
   }
@@ -163,6 +172,15 @@ export function terraEscolhida(): AguaDaCidade | null {
   const agua = unico?.tabela === 'aguas' ? (olharDeAgora()?.pega('aguas', unico.id) ?? null) : null
   return agua !== null && ehTerra(agua) ? agua : null
 }
+const SO_A_COSTA = 'É da terra que se puxa a beira do mar. Use Mexer na costa.'
+const A_ILHA_NAO_SE_COPIA = 'A ilha não se copia. Para outra, desenhe Terra na gaveta Água e muros.'
+/** O mar com terra está escolhido: ele não anda, não gira, não sai e não se copia, e o mestre lê por quê. */
+function ficaComACosta(): boolean {
+  const [unico, olhar] = [unicoEscolhido(), olharDeAgora()]
+  const fica = unico !== null && olhar !== null && ehMarComTerra(olhar, unico)
+  if (fica) avisar(SO_A_COSTA)
+  return fica
+}
 /** Da água do mar para a terra mais perto de onde ele clicou: é a beira dela que se puxa. */
 export function mexerNaCosta(): void {
   const terra = olharDeAgora()?.terraPertoDe(mao().clicou ?? [0, 0]) ?? null
@@ -190,6 +208,7 @@ export function apagarOEscolhido(): void {
   if (quarteirao !== null) return noQuarteirao(quarteirao, 'limpar')
   const selecao = selecaoQueExiste()
   if (selecao.length === 0) return undefined
+  if (ficaComACosta()) return undefined
   const unico = unicoEscolhido()
   const terra = terraEscolhida()
   if (terra !== null) return apagarAIlha(terra)
@@ -197,14 +216,17 @@ export function apagarOEscolhido(): void {
 }
 export function copiarOEscolhido(): boolean {
   const selecao = selecaoQueExiste()
-  if (selecao.length === 0) return false
+  if (selecao.length === 0 || ficaComACosta()) return false
+  if (terraEscolhida() !== null) {
+    avisar(A_ILHA_NAO_SE_COPIA)
+    return false
+  }
   fazerNoConstrutor({ tipo: 'copiar', selecao })
   useMaoDoConstrutor.setState({ temCopia: true })
   return true
 }
 export function duplicarOEscolhido(): void {
   const unico = unicoEscolhido()
-  if (terraEscolhida() !== null) return avisar('A ilha não se copia. Para outra, desenhe Terra na gaveta Água e muros.')
   // O moinho acha sozinho o lugar mais perto em que a cópia cabe.
   if (unico?.tabela === 'plantas' && ehMoinhoDoLugar(unico.id)) return fazerNoConstrutor({ tipo: 'copiarMoinho', id: numeroDoMoinho(unico.id) })
   const caixa = olharDeAgora()?.caixaDe(selecaoQueExiste()) ?? null
@@ -213,6 +235,7 @@ export function duplicarOEscolhido(): void {
 }
 /** Gira o que está escolhido: a casa e a planta em volta de si; o bairro, a rua e o grupo em volta do meio. */
 export function girarOEscolhido(quanto: number, emVolta?: Ponto): void {
+  if (ficaComACosta()) return undefined
   const olhar = olharDeAgora()
   const unico = unicoEscolhido()
   const terra = terraEscolhida()
@@ -228,6 +251,7 @@ export function girarOEscolhido(quanto: number, emVolta?: Ponto): void {
 }
 /** Leva o que está escolhido, tanto para cada lado. */
 export function moverOEscolhido(dx: number, dy: number): void {
+  if (ficaComACosta()) return
   const terra = terraEscolhida()
   if (terra !== null) levarAIlha(terra, dx, dy)
   else fazerNoConstrutor({ tipo: 'mover', selecao: selecaoQueExiste(), dx, dy })

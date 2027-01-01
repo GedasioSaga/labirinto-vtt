@@ -23,6 +23,8 @@ export interface PecasDaFicha {
   readonly naVistaDela: (qual: string) => ReactNode
 }
 const TRANCADA = 'Trancada: nada mexe nela até você destrancar.'
+/** O rio, o lago, o mar, o cais, o píer e o quebra-mar; a terra e a muralha ficam com a outra. */
+const TRANCADO = 'Trancado: nada mexe nele até você destrancar.'
 const PELOS_PONTOS = 'Puxe os pontos claros para mudar a forma. O losango no meio põe mais um, e dois cliques num ponto tiram ele.'
 const COR_DA_AGUA = '#4a96b2'
 const COR_DA_TERRA = '#8aa95e'
@@ -40,7 +42,7 @@ function NoFim({ item, trancada = false, apagar, inteira = true, copia = true }:
   return (
     <div className="lb-ctr-linha">
       {inteira && <Botao ic="girar" texto="Girar" titulo="Um pouco para a direita. Tecla R" parado={trancada} ao={() => girarOEscolhido(PASSO_DO_GIRO)} />}
-      <Botao ic={trancada ? 'tranca' : 'destranca'} texto={trancada ? 'Destrancar' : 'Trancar'} titulo="Trancada, nada mexe nela" ligado={trancada} ao={() => trancar(item, !trancada)} />
+      <Botao ic={trancada ? 'tranca' : 'destranca'} texto={trancada ? 'Destrancar' : 'Trancar'} titulo="Com a tranca, nada muda aqui" ligado={trancada} ao={() => trancar(item, !trancada)} />
       {copia && <Botao ic="copiar" texto="Copiar" titulo="Põe uma cópia ao lado. Ctrl+D" ao={duplicarOEscolhido} />}
       {inteira && !trancada && <Botao ic="apagar" texto={apagar} titulo="Delete" perigo ao={apagarOEscolhido} />}
     </div>
@@ -55,7 +57,7 @@ export function FichaDaAgua({ agua, olhar, cabeca, nome, naVistaDela }: PecasDaF
   const beiraNova = useMaoDoConstrutor((s) => s.agua.beira)
   const { nome: oQueE, rotulo, qual: esta } = QUAL[qual]
   const titulo = (agua.nome ?? '') !== '' ? (agua.nome ?? '') : terra && inteira ? 'Ilha' : qual === 'rio' && beira === 'cais' ? 'Canal' : oQueE
-  const frase = trancada ? TRANCADA : deTerra ? 'É da terra que se puxa a beira do mar.' : inteira ? `${PELOS_PONTOS}${terra ? ' A cidade se arruma em volta.' : ''}` : 'Esta terra vai até a borda do mapa: puxe a beira dela pelos pontos claros.'
+  const frase = trancada ? (terra ? TRANCADA : TRANCADO) : deTerra ? 'É da terra que se puxa a beira do mar.' : inteira ? `${PELOS_PONTOS}${terra ? ' A cidade se arruma em volta.' : ''}` : 'Esta terra vai até a borda do mapa: puxe a beira dela pelos pontos claros.'
   return (
     <>
       {cabeca(titulo, frase, terra ? COR_DA_TERRA : COR_DA_AGUA)}
@@ -87,7 +89,7 @@ export function FichaDaObra({ obra: { id, feitio, largura, chao, reta, nome: del
   const mudar = (partes: Partial<Obra>, juntar?: string): void => fazerNoConstrutor({ tipo: 'mudarObra', id, partes }, { juntar })
   return (
     <>
-      {cabeca(dele === '' ? OBRAS[feitio].nome : dele, trancada ? TRANCADA : PELOS_PONTOS)}
+      {cabeca(dele === '' ? OBRAS[feitio].nome : dele, trancada ? TRANCADO : PELOS_PONTOS)}
       {nome(DA_OBRA[feitio].rotulo)}
       <Secao titulo="A forma">
         <Medida rotulo="Largura" limites={LARGURA_DA_OBRA} passo={0.2} valor={largura} dizer={emCasas} aoMudar={(v, juntar) => mudar({ largura: v }, juntar)} />

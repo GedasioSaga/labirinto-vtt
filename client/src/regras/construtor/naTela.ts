@@ -110,7 +110,7 @@ export function estaTrancada(olhar: Olhar, { tabela, id }: Escolhido): boolean {
   return (tabela === 'aguas' || tabela === 'obras' || tabela === 'muros' || tabela === 'casas') && olhar.pega(tabela, id)?.trancada === true
 }
 /** O mar que tem terra não se puxa: é a beira da terra que se puxa. */
-const ehMarComTerra = (olhar: Olhar, { tabela, id }: Escolhido): boolean => tabela === 'aguas' && olhar.pega('aguas', id)?.qual === 'mar' && olhar.dados.tabelas.aguas.some((a) => a.faz === 'terra')
+export const ehMarComTerra = (olhar: Olhar, { tabela, id }: Escolhido): boolean => tabela === 'aguas' && olhar.pega('aguas', id)?.qual === 'mar' && olhar.dados.tabelas.aguas.some((a) => a.faz === 'terra')
 
 /** `px`: quantas casas da grade tem um pixel; `livre`: o pedaço de mapa à vista. */
 export function alcasDe(olhar: Olhar, itens: readonly Escolhido[], px: number, livre: Caixa): readonly Alca[] {

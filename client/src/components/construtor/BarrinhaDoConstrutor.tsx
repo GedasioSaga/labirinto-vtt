@@ -1,5 +1,7 @@
 /** A BARRINHA: o que mais se faz com o que está escolhido, ao lado dele. Quem a leva pelo mapa é `ligarAoMapa`. */
 import { LARGURA_DA_AGUA, LARGURA_DA_OBRA } from '../../regras/construtor/catalogo'
+import { ehIlhaInteira } from '../../regras/construtor/costa'
+import { ehMarComTerra } from '../../regras/construtor/naTela'
 import type { AguaDaCidade, Casa, Escolhido, Muro, Obra, Planta, Rua, Zona } from '../../regras/construtor/tipos'
 import type { Olhar } from '../../regras/construtor/olhar'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
@@ -52,7 +54,7 @@ function DeUm({ olhar, item: { tabela, id } }: { readonly olhar: Olhar; readonly
   const rua = tabela === 'ruas' ? olhar.pega('ruas', id) : null
   if (rua !== null) return <DaRua rua={rua} />
   const agua = tabela === 'aguas' ? olhar.pega('aguas', id) : null
-  if (agua !== null) return <DaAgua agua={agua} />
+  if (agua !== null) return <DaAgua agua={agua} olhar={olhar} />
   const obra = tabela === 'obras' ? olhar.pega('obras', id) : null
   if (obra !== null) return <DaObra obra={obra} />
   const muro = tabela === 'muros' ? olhar.pega('muros', id) : null
@@ -68,7 +70,7 @@ function DeUm({ olhar, item: { tabela, id } }: { readonly olhar: Olhar; readonly
 }
 
 const Trancar = ({ item, trancada = false }: { readonly item: ComTranca; readonly trancada?: boolean }) => (
-  <Botao ic={trancada ? 'tranca' : 'destranca'} texto={trancada ? 'Destrancar' : 'Trancar'} titulo="Trancada, nada mexe nela" ligado={trancada} ao={() => trancar(item, !trancada)} />
+  <Botao ic={trancada ? 'tranca' : 'destranca'} texto={trancada ? 'Destrancar' : 'Trancar'} titulo="Com a tranca, nada muda aqui" ligado={trancada} ao={() => trancar(item, !trancada)} />
 )
 /** Quanto o rio e o cais alargam a cada clique, em casas; segurar na régua da ficha vai mais fino. */
 const [PASSO_DO_RIO, PASSO_DA_OBRA] = [2, 0.6]
@@ -79,15 +81,17 @@ const Largura = ({ valor, limites: [menor, maior], passo, ao }: { readonly valor
     <Botao ic="estreita" texto="Estreitar" parado={valor <= menor} ao={() => ao(umDecimo(Math.max(menor, valor - passo)))} />
   </>
 )
-function DaAgua({ agua: { id, raio, faz, qual, trancada = false } }: { readonly agua: AguaDaCidade }) {
-  // O mar não se escolhe para mover: a beira dele é a da terra, e é ela que se pega.
-  if (qual === 'mar') return <Botao ic="mover" texto="Mexer na costa" titulo="Pega a terra mais perto de onde você clicou" ao={mexerNaCosta} />
+function DaAgua({ agua, olhar }: { readonly agua: AguaDaCidade; readonly olhar: Olhar }) {
+  const { id, raio, faz, trancada = false } = agua
+  // O mar com terra não se escolhe para mover: a beira dele é a da terra, e é ela que se pega.
+  if (ehMarComTerra(olhar, { tabela: 'aguas', id })) return <Botao ic="mover" texto="Mexer na costa" titulo="Pega a terra mais perto de onde você clicou" ao={mexerNaCosta} />
   return (
     <>
       {raio !== undefined && !trancada && <Largura valor={raio * 2} limites={LARGURA_DA_AGUA} passo={PASSO_DO_RIO} ao={(v) => fazerNoConstrutor({ tipo: 'mudarAgua', id, partes: { raio: v / 2 } })} />}
       <Trancar item={{ tabela: 'aguas', id }} trancada={trancada} />
       {faz !== 'terra' && <Copiar />}
-      {!trancada && <Apagar />}
+      {/* O continente só se puxa: apagar é da ilha. */}
+      {!trancada && (faz !== 'terra' || ehIlhaInteira(agua, [olhar.dados.largura, olhar.dados.altura])) && <Apagar />}
     </>
   )
 }

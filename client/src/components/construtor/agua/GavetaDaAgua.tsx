@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { marDaCosta } from '../../../regras/cidade/obstaculos'
 import { LIMITES_DA_MURALHA } from '../../../regras/cidade/muralha'
+import { pecaQueVale } from '../../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor, type FormaDoTraco, type PecaDaAgua } from '../../../stores/construtor/maoDoConstrutor'
 import { useMapStore } from '../../../stores/mapStore'
 import { Escolha } from '../../cidade/Escolha'
@@ -19,6 +20,8 @@ const PECAS: readonly { readonly id: PecaDaAgua; readonly nome: string; readonly
   { id: 'cais', nome: 'Cais', frase: 'Acompanhe a margem: o cais encosta nela sozinho.' },
   { id: 'muro', nome: 'Muralha', frase: 'Onde uma rua atravessa, o portão se abre sozinho. Terminou perto de onde começou, ela se fecha.' },
 ]
+/** Sem costa, o mar que ele desenha é uma água inteira: a beira dele se puxa pelos pontos, como a do lago. */
+const MAR_SEM_COSTA = 'O mar entra onde você pintar, e as casas dali saem. Depois, escolha o mar e puxe a beira dele pelos pontos.'
 const DE_LINHA: readonly FormaDoTraco[] = ['mao', 'curva', 'reta']
 const FECHADAS: readonly FormaDoTraco[] = ['laco', 'retangulo', 'circulo', 'poligono']
 const FORMAS_DA_PECA: Readonly<Record<PecaDaAgua, readonly FormaDoTraco[]>> = {
@@ -38,10 +41,10 @@ export function GavetaDaAgua({ alto, formas, dicaDa }: {
   const o = useMaoDoConstrutor((s) => s.agua)
   const mexer = useMaoDoConstrutor((s) => s.mexer)
   const temMar = useMapStore((s) => marDaCosta(s.map) !== undefined)
-  const peca = o.peca === 'terra' && !temMar ? 'mar' : o.peca
+  const peca = useMapStore((s) => pecaQueVale(o.peca, s.map))
   const forma = o.forma[peca]
   const noMar = peca === 'mar' || peca === 'terra'
-  const frase = PECAS.find((p) => p.id === peca)?.frase ?? ''
+  const frase = peca === 'mar' && !temMar ? MAR_SEM_COSTA : (PECAS.find((p) => p.id === peca)?.frase ?? '')
   return (
     <>
       {alto(`${frase} ${dicaDa(forma)}`)}

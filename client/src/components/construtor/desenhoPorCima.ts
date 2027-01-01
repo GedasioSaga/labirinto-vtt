@@ -13,7 +13,7 @@ import type { GestoDoConstrutor, Onde } from '../../regras/construtor/gestos'
 import { circulo } from '../../regras/construtor/indice'
 import { cantosDaCasa, contornoDoBairro, linhaDaRua, linhaDoMuro, portaDaCasa } from '../../regras/construtor/lugares'
 import { lugarPertoDoMuro, noLugarDoMuro } from '../../regras/construtor/noMuro'
-import type { OQueVaiNoMuro } from '../../regras/construtor/muroNaMao'
+import type { OQueVaiNoMuro, PedidoNoMuro } from '../../regras/construtor/muroNaMao'
 import { estaTrancada, pontosQueSePuxam, type Alca } from '../../regras/construtor/naTela'
 import { COLUNAS, type Olhar, type QuarteiraoVisto } from '../../regras/construtor/olhar'
 import { linhasDaGrade } from '../../regras/construtor/ruas'
@@ -21,7 +21,7 @@ import type { AguaDaCidade, Casa, ChaoDaRua, Escolhido, Muro, Obra } from '../..
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { genteDoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
 import { npcDoMapa, rodaDoNpc } from '../../stores/construtor/genteDaTela'
-import { contornoDoGesto, DE_LINHA, raioDaAgua } from '../../stores/construtor/gestosDaTela'
+import { contornoDoGesto, DE_LINHA, pecaDaAgua, raioDaAgua } from '../../stores/construtor/gestosDaTela'
 import { ehArea, useMaoDoConstrutor, type FormaDoTraco, type OQueNasce } from '../../stores/construtor/maoDoConstrutor'
 import { useMapStore } from '../../stores/mapStore'
 import { formaDaMao, type Acao, type Fantasma, type MaoNoMapa } from './maoNoMapa'
@@ -274,22 +274,18 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
   }
   /** O traço da gaveta Água e muros, na cor e na largura do que vai nascer. */
   function aPecaDaAgua(forma: FormaDoTraco, pontos: readonly Ponto[]): void {
-    const { peca, largo } = estado.agua
+    const { largo } = estado.agua
+    const peca = pecaDaAgua()
     const p = contornoDoGesto(forma, pontos, 32)
     if (peca === 'rio' || peca === 'canal') return aAgua({ p, raio: largo[peca] / 2, faz: 'agua', beira: peca === 'canal' ? 'cais' : 'praia' })
     if (peca === 'muro') return oMuro({ p, fechada: !DE_LINHA.has(forma), largura: largo.muro })
     if (peca === 'quebramar' || peca === 'pier' || peca === 'cais') return aObra({ p, reta: false, largura: largo[peca], chao: OBRAS[peca].chao })
     return mancha(ondeDo(forma, pontos), peca === 'terra' ? corDoChao('areia') : AGUA, false)
   }
-  /** O que muda no muro escolhido: a pedra com a medida nova, e cada torre, portão e canhão no lugar novo. */
-  function asPartesDoMuro(muro: Muro, partes: Partial<Muro>): void {
-    if ('p' in partes || 'largura' in partes || 'fechada' in partes) oMuro({ ...muro, ...partes })
-    const postos: readonly (readonly [OQueVaiNoMuro, Ponto])[] = [
-      ...(partes.postas ?? []).map((l): readonly [OQueVaiNoMuro, Ponto] => ['torre', noLugarDoMuro(muro, l).em]),
-      ...(partes.portoes ?? []).map((l): readonly [OQueVaiNoMuro, Ponto] => ['portao', noLugarDoMuro(muro, l).em]),
-      ...(partes.canhoes ?? []).map(({ em }): readonly [OQueVaiNoMuro, Ponto] => ['canhao', noLugarDoMuro(muro, em).em]),
-    ]
-    for (const [oQue, [x, y]] of postos) naPedra(oQue, x, y, true)
+  /** A torre, o portão ou o canhão no lugar do muro em que ele vai ficar. A que sai não tem rascunho: some quando o mapa novo chega. */
+  function oQueVaiNoMuro(muro: Muro, pedido: PedidoNoMuro): void {
+    if (pedido.faz === 'tirar') return
+    naPedra(pedido.faz === 'por' ? pedido.oQue : pedido.peca.oQue, ...noLugarDoMuro(muro, lugarPertoDoMuro(muro, pedido.em).lugar).em, true)
   }
 
   function corDoTraco(): { readonly cor: string; readonly tirando: boolean } {
@@ -298,7 +294,7 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     if (tirando) return { cor: RUIM, tirando }
     if (gaveta === 'gente') return { cor: GENTE, tirando }
     if (gaveta === 'chao') return { cor: corDoChao(chao.material), tirando }
-    if (gaveta === 'agua') return { cor: estado.agua.peca === 'terra' ? corDoChao('areia') : AGUA, tirando }
+    if (gaveta === 'agua') return { cor: pecaDaAgua() === 'terra' ? corDoChao('areia') : AGUA, tirando }
     if (gaveta === 'verde') return { cor: verde.faz === 'devolve' ? CREME : BOM, tirando }
     const noBairro = zonas.zona === 0 ? null : (olhar?.pega('zonas', zonas.zona) ?? null)
     return { cor: zonas.modo === 'refazer' ? CREME : corDe(noBairro?.tipo ?? zonas.tipo), tirando }
@@ -370,7 +366,11 @@ export function desenharPorCima(ctx: CanvasRenderingContext2D, vista: VistaDoMap
     }
     if (g.tipo === 'mudarMuro') {
       const muro = olhar?.pega('muros', g.id) ?? null
-      return muro === null ? undefined : asPartesDoMuro(muro, g.partes)
+      return muro === null || !('p' in g.partes || 'largura' in g.partes || 'fechada' in g.partes) ? undefined : oMuro({ ...muro, ...g.partes })
+    }
+    if (g.tipo === 'mexerNoMuro') {
+      const muro = olhar?.pega('muros', g.id) ?? null
+      return muro === null ? undefined : oQueVaiNoMuro(muro, g.pedido)
     }
     if (g.tipo === 'puxarRua') return fita(g.linha, g.jeito.tipo, g.jeito.largura, g.jeito.nascem === undefined ? null : ZONAS[g.jeito.nascem.tipo].cor)
     if (g.tipo === 'puxarRuas') return g.linhas.forEach((linha) => fita(linha, g.jeito.tipo, g.jeito.largura, null))
