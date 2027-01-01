@@ -15,6 +15,21 @@ import './barrinha.css'
 const LONGE_PX = 48
 const BEIRA_PX = 8
 export const PASSO_DO_GIRO = Math.PI / 12
+/** A Legenda da gente mora no canto de baixo à esquerda, na frente do mapa. */
+const LEGENDA = '.lb-legenda-da-gente'
+interface Retangulo {
+  readonly x: number
+  readonly y: number
+  readonly largura: number
+  readonly altura: number
+}
+/** O lugar da barrinha fora da Legenda: ao lado dela, na mesma altura; sem largura para isso, em cima. */
+function foraDaLegenda(barra: Retangulo, legenda: Retangulo | null, largo: number): { readonly x: number; readonly y: number } {
+  const { x, y, largura, altura } = barra
+  if (legenda === null || x >= legenda.x + legenda.largura + BEIRA_PX || x + largura + BEIRA_PX <= legenda.x || y >= legenda.y + legenda.altura + BEIRA_PX || y + altura + BEIRA_PX <= legenda.y) return { x, y }
+  const aoLado = legenda.x + legenda.largura + BEIRA_PX
+  return aoLado + largura + BEIRA_PX <= largo ? { x: aoLado, y } : { x, y: Math.max(BEIRA_PX, legenda.y - altura - BEIRA_PX) }
+}
 const SETAS: Readonly<Record<string, Ponto>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 export type NoPonteiro = { readonly clientX: number; readonly clientY: number }
@@ -37,13 +52,18 @@ export function BarrinhaNoMapa({ rotulo, caixa: [x0, y0, x1, y1], grade, andou, 
   const [tamanho, setTamanho] = useState({ largura: 0, altura: 0 })
   /** O mapa que os painéis, o nome da cena e a barra de baixo deixam à vista, em px do mapa. */
   const [vista, setVista] = useState({ x: 0, y: 0, largura: 0, altura: 0 })
+  const [legenda, setLegenda] = useState<Retangulo | null>(null)
   useLayoutEffect(() => {
     const dela = barra.current
     const area = dela?.parentElement ?? null
     if (dela === null || area === null) return undefined
+    const daLegenda = document.querySelector(LEGENDA)
     const medir = (): void => {
       setTamanho({ largura: dela.offsetWidth, altura: dela.offsetHeight })
       setVista({ x: area.offsetLeft, y: area.offsetTop, largura: area.clientWidth, altura: area.clientHeight })
+      if (daLegenda === null) return
+      const [l, a] = [daLegenda.getBoundingClientRect(), area.getBoundingClientRect()]
+      setLegenda({ x: l.left - a.left, y: l.top - a.top, largura: l.width, altura: l.height })
     }
     medir()
     if (typeof ResizeObserver === 'undefined') return undefined
@@ -51,7 +71,15 @@ export function BarrinhaNoMapa({ rotulo, caixa: [x0, y0, x1, y1], grade, andou, 
     const vigia = new ResizeObserver(medir)
     vigia.observe(area)
     vigia.observe(dela)
-    return () => vigia.disconnect()
+    // A legenda abre, fecha e sobe quando a dica da ferramenta aparece embaixo dela.
+    if (daLegenda !== null) {
+      vigia.observe(daLegenda)
+      daLegenda.addEventListener('transitionend', medir)
+    }
+    return () => {
+      vigia.disconnect()
+      daLegenda?.removeEventListener('transitionend', medir)
+    }
   }, [camera !== null])
   if (alvo === null || alvo.parentElement === null || camera === null) return null
 
@@ -63,7 +91,7 @@ export function BarrinhaNoMapa({ rotulo, caixa: [x0, y0, x1, y1], grade, andou, 
   const cabe = (v: number, lado: number, dela: number): number => (lado === 0 ? v : Math.max(BEIRA_PX, Math.min(v, lado - dela - BEIRA_PX)))
   // Em cima dela; sem lugar, embaixo; e quando a forma cobre a tela inteira, na beira de cima.
   const y = emCima - LONGE_PX - tamanho.altura >= BEIRA_PX || alto === 0 ? emCima - LONGE_PX - tamanho.altura : embaixo + LONGE_PX
-  const lugar = { x: cabe(cx - tamanho.largura / 2, largo, tamanho.largura), y: cabe(y, alto, tamanho.altura) }
+  const lugar = foraDaLegenda({ x: cabe(cx - tamanho.largura / 2, largo, tamanho.largura), y: cabe(y, alto, tamanho.altura), ...tamanho }, legenda, largo)
   const emQuadrados = (evento: NoPonteiro): Ponto | null => {
     const p = noMundo(alvo, evento)
     return p === null ? null : [p.x / grade, p.y / grade]

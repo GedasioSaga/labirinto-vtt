@@ -271,7 +271,7 @@ function MegaDoMapa({ mega, nova, ocupada, fazer, dizer }: { readonly mega: Mega
       {pergunta ? (
         <PerguntaDoGuardar nome={nome} frase={MEXEU} aoGuardar={() => refazer('guardando')} aoDoZero={() => refazer('doZero')} aoDesistir={() => setPergunta(false)} />
       ) : (
-        <div className="lb-lugares__botoes">
+        <div className="lb-lugares__botoes lb-lugares__botoes--do-mapa">
           <button type="button" className="lb-btn" aria-label={`Ir até ${nome}`} onClick={() => irAte(mega)}>Ir</button>
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarAMega(mega)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (megaMexida(mega.id) ? setPergunta(true) : refazer('guardando'))}>Refazer</button>
