@@ -131,10 +131,10 @@ it('o chão da mão só sobe onde há pintura ou caverna embaixo, e as ruas cont
   expect([alturas(daMao(subiu)), ruasEm(subiu, naRua).map((p) => p.sobreAPintura)]).toEqual([[1], ruasEm(cidade, naRua).map(() => 1)])
 
   // A tinta que o Chão cobriu não esconde planta nenhuma, e a grama se põe por cima dela e do cavado.
-  const arvore = (map: MapData): number => (map.cidade === undefined ? 0 : semPlantasNoChaoAberto(map.cidade.quintal, map, map.cidade).length === map.cidade.quintal.length ? 0 : 1)
-  expect([arvore(cidade), arvore(comTintaLonge)]).toEqual([0, 1])
+  const escondePlanta = ({ cidade: dela, ...map }: MapData): boolean => dela !== undefined && semPlantasNoChaoAberto(dela.quintal, map, dela) !== dela.quintal
+  expect([escondePlanta(cidade), escondePlanta(comTintaLonge)]).toEqual([false, true])
   const comGrama = por(comTintaLonge, longe, 'grama')
-  expect([daMao(comGrama).map((p) => p.material), alturas(daMao(comGrama)), arvore(comGrama)]).toEqual([['grama'], [1], 0])
+  expect([daMao(comGrama).map((p) => p.material), alturas(daMao(comGrama)), escondePlanta(comGrama)]).toEqual([['grama'], [1], false])
   const cavada = comOGesto(cidade, 0, cavar(cenaDaCaverna(cidade, 0, { casca: 3, irregular: 0 }), [longe, [longe[0] + 1, longe[1]]], PINCEL), { grao: 3, aparencia: APARENCIA_PADRAO })
   const [gramaNaCaverna, terraNaBeira] = [por(cavada, longe, 'grama'), por(cavada, longe, 'terra')]
   expect([daMao(gramaNaCaverna).map((p) => p.naCaverna), pecasPorCimaDaPintura(cavada, gramaNaCaverna) === gramaNaCaverna]).toEqual([[undefined, true], true])

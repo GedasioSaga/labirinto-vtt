@@ -22,7 +22,8 @@ import { naTela } from './helpers/corNaTela'
 import { mestreAbreAMesa } from './helpers/lanDeMentira'
 import { pickTool } from './helpers/tools'
 
-test.use({ trace: 'off', video: 'off', screenshot: 'off' })
+// Com menos movimento a água e as pás ficam paradas: sem placa de vídeo, o mar inteiro se mexendo não deixa a barra abrir.
+test.use({ trace: 'off', video: 'off', screenshot: 'off', contextOptions: { reducedMotion: 'reduce' } })
 
 const CHAVE = 'TESTE-CLAUDE Cidade na mao'
 const PROVAS = process.env.CIDADE_NA_MAO_PROVAS ?? ''
@@ -131,7 +132,7 @@ test('tira as árvores, pega o moinho, põe terra no campo e no mar, salva e abr
   const escolher = (nome: string): Promise<void> => mestre.getByRole('radio', { name: nome, exact: true }).click()
   const ate = (ler: (map: MapData) => unknown, valor: unknown): Promise<void> => expect.poll(async () => ler(await mapaDoMestre(mestre)), { timeout: CONTA_MS }).toEqual(valor)
   await pickTool(mestre, 'Cidade')
-  await expect(gaveta('Verde')).toBeVisible()
+  await expect(gaveta('Verde')).toBeVisible({ timeout: CONTA_MS })
 
   // 1. O pincel tira o bosque inteiro, e um Ctrl+Z traz todas.
   await chegarEm(mestre, bosque, 22)
