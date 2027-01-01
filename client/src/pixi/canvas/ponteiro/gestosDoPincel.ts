@@ -132,7 +132,7 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
           : activeTool === 'neblina'
             ? raioDoPincelDeNeblina(map, usePincelDaNeblina.getState().tamanho)
             : activeTool === 'agua'
-              ? // Água: o pincel da escolhida (Mais/Menos água, areia); sem pincel, as bolinhas, sem anel.
+              ? // Água: o pincel da escolhida (Mais/Menos água, areia) ou o que faz a próxima; sem pincel, sem anel.
                 ctx.gestoDaAgua.raioDoPincel()
               : activeTool === 'abismo'
                 ? // Abismo: o pincel que cava (e tapa com Alt); no Contornar, sem anel.
