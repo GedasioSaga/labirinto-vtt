@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Caixa, Ponto } from '../../regras/cidade/contas'
 import { pinceladasDaMancha, type Mancha, type OndeHaMancha } from '../../regras/manchas/achar'
 import { desenhoDaMancha } from '../../regras/manchas/contorno'
+import { FORCA_MAX } from '../../lib/texturas'
 import type { MapData } from '../../types/map'
 import { andarComAMancha, apagarAMancha, copiarAMancha, manchasDaFerramenta, mudarAMancha, nomeDaMancha, useManchaEscolhida } from '../../stores/manchaEscolhida'
 import { useMapStore } from '../../stores/mapStore'
@@ -16,8 +17,9 @@ const DICA_DO_TROCAR: Readonly<Record<OndeHaMancha, string>> = {
   penhascos: 'Escolhe outra altura ou outra largura', abismoPintado: 'Escolhe outro brilho', areaAlta: 'Escolhe outra altura ou outro material',
 }
 
-/** A força de agora; `null` = o gás e o terreno, que não têm. */
+/** A força de agora; `null` = o terreno, que não tem. */
 function forcaDe(map: MapData, piso: number, mancha: Mancha): number | null {
+  if (!('ids' in mancha) && mancha.onde === 'gas') return map.gas?.gases.find((g) => g.id === mancha.gas)?.forca ?? FORCA_MAX
   return !('ids' in mancha) ? null : (pinceladasDaMancha(map, piso, mancha)[0]?.forca ?? null)
 }
 

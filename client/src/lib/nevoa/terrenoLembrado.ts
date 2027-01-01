@@ -311,8 +311,8 @@ function gasDela({ terreno: { gas: cru }, gasQueVale: agora, lembrado, piso, con
       if (bits[k] === deHoje[k]) continue
       for (let i = k * 8; i < k * 8 + 8; i += 1) if (temBit(bits, i) !== temBit(deHoje, i) && !conhece(centro(i))) porBit(bits, i, temBit(deHoje, i))
     }
-    // A cor é de todas as casas: enquanto alguma ainda é a de antes, a cor também é. A trocada longe dela só chega quando ela vê uma casa dele.
-    const trocouLonge = era !== undefined && eh !== undefined && era.cor !== eh.cor && !algumaAVista(bits)
+    // A cor e a força são de todas as casas: enquanto alguma ainda é a de antes, elas também são. A trocada longe dela só chega quando ela vê uma casa dele.
+    const trocouLonge = era !== undefined && eh !== undefined && (era.cor !== eh.cor || era.forca !== eh.forca) && !algumaAVista(bits)
     if (eh !== undefined && !trocouLonge && bits.every((b, k) => b === deHoje[k])) return [eh]
     if (era !== undefined && bits.every((b, k) => b === antesDele[k])) return [era]
     if (bits.every((b) => b === 0)) return []

@@ -17,7 +17,7 @@ import { apagarTerreno, copiarTerreno, levarTerreno, mudarTerreno, type MudaNoTe
 export type EfeitoDaMancha = 'neblina' | EfeitoDoAmbiente
 export interface MudaNaMancha extends MudaNoTerreno {
   readonly textura?: string
-  /** De `FORCA_MIN` a `FORCA_MAX`. O gás não tem. */
+  /** De `FORCA_MIN` a `FORCA_MAX`. */
   readonly forca?: number
   /** `null` = a cor de sempre. Só na neblina, na fumaça e no gás. */
   readonly cor?: string | null
@@ -35,8 +35,8 @@ const AREA_GRANDE = 'O contorno desta área tem pontos demais para andar. Apague
 const MAPA_CHEIO = 'O mapa já tem o máximo de pinceladas de clima. Apague algumas para copiar.'
 const JA_HA_GAS = 'Ali já há outro gás. Solte num lugar livre.'
 const SEM_VAGA_DO_GAS = 'Não há lugar livre ao lado para a cópia deste gás.'
-const GASES_DEMAIS = `O mapa já tem ${TETO_DE_GASES} gases, um de cada cor. Escolha uma cor que já está em uso.`
-const COR_DE_OUTRO = 'Já há um gás dessa cor que os jogadores veem de outro jeito. Escolha outra cor.'
+const GASES_DEMAIS = `O mapa já tem ${TETO_DE_GASES} gases, um de cada cor e força. Escolha uma cor e uma força que já estão em uso.`
+const GAS_DE_OUTRO_JEITO = 'Já há um gás dessa cor e dessa força que os jogadores veem de outro jeito. Escolha outra cor ou outra força.'
 
 const mesmo = (map: MapData, mancha: Mancha | null, aviso: string | null = null): ManchaMexida => ({ map, mancha, aviso })
 
@@ -219,19 +219,29 @@ function cenaDoGas(map: MapData, piso: number, m: ManchaDeGas): CenaDoGas | null
   return casas === null ? null : { gas, casas }
 }
 
-function pintarGasDeNovo(map: MapData, piso: number, m: ManchaDeGas, { gas, casas }: CenaDoGas, cor: string, novoId: () => string): ManchaMexida {
+/** O gás com outra cor ou outra força. A inteira não fica escrita: é o gás de antes. */
+function comACara({ forca: _forca, ...g }: GasPintado, cor: string, forca: number | undefined): GasPintado {
+  return { ...g, cor, ...(forca === undefined ? {} : { forca }) }
+}
+
+/** Outra cor ou outra força só nesta mancha: ela passa para o gás que já é assim, ou vira um. */
+function mudarGas(map: MapData, piso: number, m: ManchaDeGas, { gas, casas }: CenaDoGas, muda: { readonly cor: string | undefined; readonly forca: number | undefined }, novoId: () => string): ManchaMexida {
   const ele = gas.gases.find((g) => g.id === m.gas)
-  if (ele === undefined || ele.cor === cor) return mesmo(map, m)
-  const outro = gas.gases.find((g) => g.id !== ele.id && g.cor === cor && g.nuvem === undefined)
+  if (ele === undefined) return mesmo(map, m)
+  const cor = muda.cor ?? ele.cor
+  const pedida = comForca({ forca: ele.forca ?? FORCA_MAX }, muda.forca).forca
+  const forca = pedida === FORCA_MAX ? undefined : pedida
+  if (ele.cor === cor && ele.forca === forca) return mesmo(map, m)
+  const outro = gas.gases.find((g) => g.id !== ele.id && g.cor === cor && g.forca === forca && g.nuvem === undefined)
   if (outro !== undefined) {
     // Entrar num gás que elas veem de outro jeito mostraria, ou esconderia, a mancha sem o mestre pedir.
-    if ((outro.secret === true) !== (ele.secret === true) || (outro.desligado === true) !== (ele.desligado === true)) return mesmo(map, m, COR_DE_OUTRO)
+    if ((outro.secret === true) !== (ele.secret === true) || (outro.desligado === true) !== (ele.desligado === true)) return mesmo(map, m, GAS_DE_OUTRO_JEITO)
     return mesmo(comGas(map, comCasas(comCasas(gas, outro.id, piso, [], casas), ele.id, piso, casas, [])), { ...m, gas: outro.id })
   }
   const sobra = comCasas(gas, ele.id, piso, casas, []).gases.some((g) => g.id === ele.id)
-  if (!sobra) return mesmo(comGas(map, { ...gas, gases: gas.gases.map((g) => (g.id === ele.id ? { ...g, cor } : g)) }), m)
+  if (!sobra) return mesmo(comGas(map, { ...gas, gases: gas.gases.map((g) => (g.id === ele.id ? comACara(g, cor, forca) : g)) }), m)
   if (gas.gases.length >= TETO_DE_GASES) return mesmo(map, m, GASES_DEMAIS)
-  const novo: GasPintado = { ...ele, id: novoId(), cor, casas: [] }
+  const novo: GasPintado = { ...comACara(ele, cor, forca), id: novoId(), casas: [] }
   const comONovo = { ...gas, gases: [...gas.gases, novo] }
   return mesmo(comGas(map, comCasas(comCasas(comONovo, novo.id, piso, [], casas), ele.id, piso, casas, [])), { ...m, gas: novo.id })
 }
@@ -265,7 +275,7 @@ export function mudarMancha(map: MapData, piso: number, m: Mancha, muda: MudaNaM
   if ('ids' in m) return mudarPintada(map, piso, m, muda)
   if (m.onde !== 'gas') return mesmo(mudarTerreno(map, piso, m, muda), m)
   const cena = cenaDoGas(map, piso, m)
-  return cena === null || muda.cor === undefined ? mesmo(map, m) : pintarGasDeNovo(map, piso, m, cena, muda.cor ?? corDeSempre, novoId)
+  return cena === null ? mesmo(map, m) : mudarGas(map, piso, m, cena, { cor: muda.cor === null ? corDeSempre : muda.cor, forca: muda.forca }, novoId)
 }
 
 export function levarMancha(map: MapData, piso: number, m: Mancha, dx: number, dy: number): ManchaMexida {

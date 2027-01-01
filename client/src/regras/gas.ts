@@ -201,7 +201,7 @@ export function gradeQueCabe(gas: GasDaCena | undefined, casas: readonly Casa[],
 }
 
 /**
- * A cena com a pincelada: o pincel põe as casas no gás da cor dele (que nasce,
+ * A cena com a pincelada: o pincel põe as casas no gás inteiro da cor dele (que nasce,
  * se não existe) e as tira dos outros gases do andar (uma casa é de um gás só);
  * a borracha tira as casas de todos. Andar sem casa e gás sem andar saem; sem
  * gás nenhum = `undefined`. `null` = nada mudou (não vira passo do desfazer).
@@ -209,7 +209,7 @@ export function gradeQueCabe(gas: GasDaCena | undefined, casas: readonly Casa[],
 export function comPincelada(gas: GasDaCena | undefined, pincelada: PinceladaDeGas, medida: MedidaDaGrade, novoId: () => string): GasDaCena | undefined | null {
   const pinta = pincelada.modo === 'pincel'
   if (pincelada.casas.length === 0 || (!pinta && gas === undefined)) return null
-  const daCor = (g: GasPintado): boolean => g.cor === pincelada.cor && g.nuvem === undefined
+  const daCor = (g: GasPintado): boolean => g.cor === pincelada.cor && g.nuvem === undefined && g.forca === undefined
   if (pinta && gas !== undefined && gas.gases.length >= TETO_DE_GASES && !gas.gases.some(daCor)) return null
   const grade = pinta ? gradeQueCabe(gas, pincelada.casas, medida) : (gas as GasDaCena) // `gas` existe: a borracha sem gás saiu acima
   const total = grade.colunas * grade.linhas
