@@ -33,7 +33,7 @@ function cadaFileira({ L, A }: Pick<CenaDoPintor, 'L' | 'A'>, blocos: readonly n
 export function empacotar(cena: RelevoParaPintar, blocos: readonly number[]): PedacosDaCena {
   const { L, A, grade, lances, pontes, cara, nevoaDe, conhecido, plantas } = cena
   const n = blocos.length * NO_BLOCO
-  const juntar = <T extends Uint8Array | Int8Array | Int16Array>(de: T, para: T): T => {
+  const juntar = <T extends Uint8Array | Int8Array | Int16Array | Uint16Array>(de: T, para: T): T => {
     cadaFileira(cena, blocos, (naCena, noPacote, quantas) => para.set(de.subarray(naCena, naCena + quantas), noPacote))
     return para
   }

@@ -284,7 +284,7 @@ function assentar(map: MapData, piso: number, m: MontanhaDoRelevo, vulcao: SoOVu
   const cara: CaraDaAgua = { ...LAVA[vulcao.atividade], ...LAVA_VIVA_DE_FABRICA, ...(dano === undefined ? {} : { dano }) }
   const daMao = antes === null ? [] : velhas.filter((f) => f.trancada === true || (daMaoNoVulcao(antes, f.id) && (f.tipo !== 'tinta' || muda.cinza === undefined)))
   const riosDaMao = comAsReguasDosRios(daMao.filter((f) => f.tipo === 'rio'), muda)
-  const [riosDeAntes, lagoDeAntes] = [velhas.filter((f) => f.tipo === 'rio' && !daMao.includes(f)), velhas.find((f) => f.tipo === 'lago')]
+  const [riosDeAntes, lagoDeAntes] = [velhas.flatMap((f) => (f.tipo === 'rio' && !daMao.includes(f) ? [f] : [])), velhas.find((f) => f.tipo === 'lago')]
   // A boca tinha lava e não tem mais: o mestre apagou o lago, e refazer o vulcão não o traz de volta.
   const semLago = antes !== null && lagoDeAntes === undefined && bocaEmCelulas(antes, cena.medida) !== null
   const aguas: AguaDoGesto[] = []

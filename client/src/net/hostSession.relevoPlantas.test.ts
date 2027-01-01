@@ -48,7 +48,7 @@ const telaDe = (fio: readonly HostMessage[]): MapData => {
 function plantasDela(tela: MapData): Enfeite[] {
   const [r, cara] = [relevosDoMapa(tela).at(0), tela.caraDasAlturas]
   if (r === undefined || cara === undefined) return []
-  const cena = relevoParaPintar(r.malha, { ...cara, reservas: new Uint8Array(r.malha.H.length), chaoPintado: materialDoChaoPintado(tela), trechos: cara.passagens })
+  const cena = relevoParaPintar(r.malha, { ...cara, base: cara.base, reservas: new Uint8Array(r.malha.H.length), chaoPintado: materialDoChaoPintado(tela), trechos: cara.passagens })
   const o: Enfeite[] = []
   for (let j = 0; j * BLOCO_DE_ENFEITES < cena.A / 2; j += 1) for (let i = 0; i * BLOCO_DE_ENFEITES < cena.L / 2; i += 1) o.push(...enfeitesDoBloco(cena, i, j))
   return o
