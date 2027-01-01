@@ -104,14 +104,15 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento, aoAbrir }: Conte
     if (cidade === null) preparar()
   }
 
-  const bairroNaMao = (): boolean => useMapStore.getState().activeTool === 'bairro'
+  const fazCidade = ({ activeTool }: ReturnType<typeof useMapStore.getState>): boolean => activeTool === 'bairro' || activeTool === 'construtor'
+  const cidadeNaMao = (): boolean => fazCidade(useMapStore.getState())
 
-  /** Com a ferramenta Bairro na mão, quem conta e quem pinta já se preparam: o primeiro bairro não espera por eles. */
+  /** Com o Construtor ou a Cidade pronta na mão, quem conta e quem pinta já se preparam: o primeiro bairro não espera por eles. */
   function preparar(): void {
-    if (!bairroNaMao()) return
+    if (!cidadeNaMao()) return
     void aquecerAConta()?.then((deMentira) => {
       const cidade = cidadeDoMapa(deMentira)
-      if (cidade !== null && bairroNaMao() && !telhados.destroyed) palco.aquecer(cidade)
+      if (cidade !== null && cidadeNaMao() && !telhados.destroyed) palco.aquecer(cidade)
     })
   }
 
@@ -131,7 +132,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento, aoAbrir }: Conte
     terreno.visible = sim
   })
 
-  const pararDaFerramenta = useMapStore.subscribe((s) => s.activeTool === 'bairro', (naMao) => {
+  const pararDaFerramenta = useMapStore.subscribe(fazCidade, (naMao) => {
     if (naMao) preparar()
     else palco.esfriar()
   }, { fireImmediately: true })

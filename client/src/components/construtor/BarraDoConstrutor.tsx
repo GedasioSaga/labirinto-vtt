@@ -159,7 +159,11 @@ function DosBairros() {
 }
 export const TORTAS = emPalavras('em linha', 'um pouco', 'bem tortas', [0.1, 0.6])
 
-const TamanhoDoPincel = ({ valor, aoMudar }: { readonly valor: number; readonly aoMudar: (raio: number) => void }) => <Medida rotulo="Tamanho do pincel" limites={[1.5, 40]} passo={0.5} valor={valor} dizer={(v) => emCasas(v * 2)} aoMudar={aoMudar} />
+const TamanhoDoPincel = ({ valor, aoMudar }: { readonly valor: number; readonly aoMudar: (raio: number) => void }) => (
+  <div className="lb-ctr-pincel">
+    <Medida rotulo="Tamanho do pincel" limites={[1.5, 40]} passo={0.5} valor={valor} dizer={(v) => emCasas(v * 2)} aoMudar={aoMudar} />
+  </div>
+)
 
 /** O pincel que aumenta ou diminui um bairro: até dizer Pronto, a gaveta é só dele. */
 function NaBeira() {
@@ -205,13 +209,15 @@ function DasRuas() {
           <p className="lb-label lb-cidade-titulo">O que nasce dos lados</p>
           <Chapas rotulo="O que nasce dos lados" opcoes={DOS_LOTES} valor={o.nascem ?? 'nada'} aoEscolher={(id) => mexer('ruas', { nascem: id === 'nada' ? null : id })} />
         </div>
-        {o.nascem !== null && <Escolha rotulo="De que lado" opcoes={[{ id: 'ed', nome: 'Dos dois' }, { id: 'e', nome: 'Só do esquerdo' }, { id: 'd', nome: 'Só do direito' }]} valor={o.lados} aoEscolher={(lados) => mexer('ruas', { lados })} />}
+        {o.nascem !== null && <Escolha rotulo="De que lado" opcoes={DE_QUE_LADO} valor={o.lados} aoEscolher={(lados) => mexer('ruas', { lados })} />}
         <Lista rotulo="Passando pela água" opcoes={PONTES} valor={o.travessia} aoEscolher={(travessia) => mexer('ruas', { travessia })} />
         {o.nascem !== null && <EstiloECores />}
       </div>
     </>
   )
 }
+/** O lado é o de quem anda do começo ao fim da rua. No mapa o y cresce para baixo, e por isso a faixa `e` cai à direita dele. */
+const DE_QUE_LADO = [{ id: 'ed' as const, nome: 'Dos dois' }, { id: 'd' as const, nome: 'Só do esquerdo' }, { id: 'e' as const, nome: 'Só do direito' }] // as const: cada id é um valor de `lados`
 const SEM_COR = '#6b665c'
 export function Chapas({ rotulo, opcoes, valor, aoEscolher }: { readonly rotulo: string; readonly opcoes: readonly (TipoDeLote | 'nada')[]; readonly valor: TipoDeLote | 'nada' | null; readonly aoEscolher: (valor: TipoDeLote | 'nada') => void }) {
   const nomeDe = (id: TipoDeLote | 'nada'): string => (id === 'nada' ? 'Nada' : ZONAS[id].nome)

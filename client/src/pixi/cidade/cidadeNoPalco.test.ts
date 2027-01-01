@@ -14,6 +14,8 @@ import { criarCidadeNoPalco, type CidadeNoPalco } from './cidadeNoPalco'
 /** Quem pinta, de mentira: a cena vale para os pedidos feitos depois dela, e cada pedido espera o teste mandar responder. */
 interface MaosDeMentira extends MaosDaCidade {
   readonly noAr: (() => void)[]
+  /** Tudo o que já lhe pediram, na ordem. */
+  readonly pedidos: PedidoDeAzulejo[]
 }
 const NO_AR = 6
 const abertas: MaosDeMentira[] = []
@@ -33,12 +35,15 @@ vi.mock('../../texturas/cidade/azulejosNoWorker', () => ({
   abrirMaosDaCidade(aoChegar: (azulejo: AzulejoPintado) => void): MaosDaCidade {
     let cena: { readonly versao: number; readonly cena: CenaDoPintor } | null = null
     const noAr: (() => void)[] = []
+    const pedidos: PedidoDeAzulejo[] = []
     const maos: MaosDeMentira = {
       noAr,
+      pedidos,
       trocarCena: (versao, nova) => { cena = { versao, cena: nova } },
       repartir: (fila) => fila.slice(0, NO_AR - noAr.length).map((p) => {
         const pedida = cena
         if (pedida === null) throw new Error('pediu azulejo sem cena')
+        pedidos.push(p)
         noAr.push(() => aoChegar({ chave: p.chave, versao: pedida.versao, pixels: pintar(pedida.cena, p) }))
         return p
       }),
@@ -145,4 +150,25 @@ it('com as respostas fora de ordem, a cidade mudando, a cena trocando e o zoom n
     return sobra.length + falta.length + deOutraCena.length === 0 ? [] : [{ semente, sobra: sobra.length, falta: falta.length, deOutraCena: deOutraCena.length }]
   })
   expect(erradas).toEqual([])
+})
+
+it('a cidade se pinta do meio da vista para fora, e em cada lugar o telhado vem antes do chão', () => {
+  const [largura, altura] = [160, 90]
+  const casas = [[2, 2], [158, 2], [2, 88], [158, 88], [80, 45]].map(([x, y]): CidadeParaDesenhar['casas'][number] => [x, y, 0, 0, 0, 0])
+  const palco = criarCidadeNoPalco({ semMovimento: () => true })
+  palco.ajustarAVista({ minX: 0, minY: 0, maxX: largura * GRADE, maxY: altura * GRADE })
+  palco.atualizar({ grade: GRADE, casas, quintal: [], ruas: [] }, 'cena')
+  const maos = abertas.at(-1)
+  for (let k = 0; k < 400 && palco.conta().faltam > 0; k += 1) {
+    maos?.noAr.shift()?.()
+    vi.advanceTimersByTime(20)
+  }
+  const pedidos = maos?.pedidos ?? []
+  const longe = ({ nivel, i, j }: PedidoDeAzulejo): number => Math.hypot((i + 0.5) * ladoEmCasas(nivel) - largura / 2, (j + 0.5) * ladoEmCasas(nivel) - altura / 2)
+  const telhados = pedidos.filter((p) => p.andar === 'telhado').map(longe)
+  expect(telhados.length).toBeGreaterThan(12)
+  expect(telhados).toEqual([...telhados].sort((a, b) => a - b))
+  const vez = new Map(pedidos.map((p, k) => [p.chave, k]))
+  expect(pedidos.filter((p) => p.andar !== 'telhado' && (vez.get(p.chave) ?? 0) < (vez.get(p.chave.replace(p.andar, 'telhado')) ?? 0))).toEqual([])
+  palco.destruir()
 })

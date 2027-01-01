@@ -169,7 +169,7 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
       return naMancha(c, g.onde, (mancha) => (jeito === null ? ficou(apagarZona(c, mancha), nenhum) : ficou(pintarZona(c, mancha, jeito), um('zonas'))))
     }
     case 'puxarPonto': return ficou(g.tabela === 'zonas' ? moverPontoDoBairro(c, g.id, g.k, g.em) : g.tabela === 'ruas' ? moverPontoDaRua(c, g.id, g.k, g.em) : moverPonto(c, g.tabela, g.id, g.k, g.em), () => um(g.tabela)(g.id))
-    case 'porPonto': return ficou(g.tabela === 'zonas' ? porPontoNoBairro(c, g.id, g.k, g.em) : g.tabela === 'ruas' ? porPontoNaRua(c, g.id, g.em) : porPonto(c, g.tabela, g.id, g.k, g.em), () => um(g.tabela)(g.id))
+    case 'porPonto': return ficou(g.tabela === 'zonas' ? porPontoNoBairro(c, g.id, g.k, g.em) : g.tabela === 'ruas' ? porPontoNaRua(c, g.id, g.k, g.em) : porPonto(c, g.tabela, g.id, g.k, g.em), () => um(g.tabela)(g.id))
     case 'tirarPonto': return ficou(g.tabela === 'zonas' ? tirarPontoDoBairro(c, g.id, g.k) : g.tabela === 'ruas' ? tirarPontoDaRua(c, g.id, g.k) : tirarPonto(c, g.tabela, g.id, g.k), () => um(g.tabela)(g.id))
     case 'refazerQuarteirao': return naMancha(c, g.onde, (mancha) => ficou(refazerPedaco(c, mancha), nenhum))
     case 'encherQuarteirao': return naMancha(c, g.onde, (mancha) => ficou(encherPedaco(c, mancha, g.jeito), (id) => (id === null ? [] : um('zonas')(id))))
