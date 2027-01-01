@@ -4,7 +4,9 @@
  */
 import { create } from 'zustand'
 import { type Escolhido, type IdDaFerramenta, OPCOES_DE_FABRICA, type OpcoesDaMao } from '../../mundo/ferramentas'
+import type { CaixaNaTela } from '../../mundo/formaEscolhida'
 import type { PasseioDoGrupo } from '../../mundo/viagemNaTela'
+import type { Mudanca } from '../../regras/mundo/naMao'
 import type { Mundo } from '../../regras/mundo/tipos'
 import type { PlanoDeViagem } from '../../regras/mundo/viagem'
 import type { ModoDeViagem, PontoDoMundo } from '../../types/mapa/mundo'
@@ -18,6 +20,16 @@ export interface PalcoDoMundo {
   trocarFerramenta: (id: IdDaFerramenta) => void
   mudarOpcoes: (o: Partial<OpcoesDaMao>) => void
   escolher: (q: Escolhido | null) => void
+  /** Muda o que está escolhido, num passo só do Ctrl+Z. `juntar`: os ajustes seguidos da mesma régua contam como um. */
+  mexerNoEscolhido: (m: Mudanca, juntar?: string) => void
+  /** Mostra como ficaria, sem gravar; `null` volta ao que está no mapa. */
+  ensaiar: (m: Mudanca | null) => void
+  copiarEscolhido: () => void
+  apagarEscolhido: () => void
+  /** Onde o ponteiro está, em `u`. */
+  onde: (e: { clientX: number; clientY: number }) => [number, number]
+  /** Conta, a cada quadro, onde está o que foi escolhido, em px do mapa; `null` quando a mão o puxa. Devolve como parar. */
+  seguir: (f: (caixa: CaixaNaTela | null) => void) => () => void
   /** O próximo clique responde: devolve o ponto e o reino de baixo dele, ou -1. */
   perguntar: (texto: string, responder: (p: PontoDoMundo, reino: number) => void) => void
   planejar: (alvo: PlanoDeViagem['alvo']) => Promise<void>
