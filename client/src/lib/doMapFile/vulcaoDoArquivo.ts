@@ -3,6 +3,7 @@ import { LIMITES_DA_ERUPCAO, LIMITES_DO_VULCAO, VULCAO_PADRAO } from '../../regr
 import type { MontanhaDoRelevo } from '../../types/mapa/relevo'
 import type { AtividadeDoVulcao, EscolhasDaErupcao } from '../../types/mapa/vulcao'
 import { isRecord } from '../fio/validar'
+import { voltasDoArquivo } from './contornosDoRelevo'
 
 const ATIVIDADES: readonly AtividadeDoVulcao[] = ['dormindo', 'fumegando', 'erupcao']
 /** A cinza, cinco rios e o lago, com folga. */
@@ -30,11 +31,14 @@ function lerErupcao(v: unknown): { erupcao?: Partial<EscolhasDaErupcao> } {
 export function lerVulcao(v: unknown): Pick<MontanhaDoRelevo, 'vulcao'> {
   if (!isRecord(v)) return {}
   const de = (k: keyof typeof LIMITES_DO_VULCAO): number => dentroDe(v[k], LIMITES_DO_VULCAO[k], VULCAO_PADRAO[k])
-  const partes = Array.isArray(v.partes) ? v.partes.filter((id): id is string => typeof id === 'string').slice(0, TETO_DE_PARTES) : []
+  const ids = (lista: unknown): string[] => (Array.isArray(lista) ? lista.filter((id): id is string => typeof id === 'string').slice(0, TETO_DE_PARTES) : [])
+  const partes = ids(v.partes)
+  const daMao = ids(v.partesDaMao).filter((id) => partes.includes(id))
+  const boca = voltasDoArquivo(v.bocaDaMao)
   return {
     vulcao: {
       cratera: de('cratera'), fundo: Math.round(de('fundo')), rios: Math.round(de('rios')), larguraDoRio: de('larguraDoRio'), cinza: de('cinza'),
-      atividade: ATIVIDADES.find((a) => a === v.atividade) ?? 'fumegando', partes, ...lerErupcao(v.erupcao),
+      atividade: ATIVIDADES.find((a) => a === v.atividade) ?? 'fumegando', partes, ...(daMao.length === 0 ? {} : { partesDaMao: daMao }), ...(boca === null ? {} : { bocaDaMao: boca }), ...lerErupcao(v.erupcao),
     },
   }
 }

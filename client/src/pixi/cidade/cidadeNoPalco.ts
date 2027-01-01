@@ -15,10 +15,11 @@ import { BufferImageSource, Container, Particle, ParticleContainer, Rectangle, S
 import type { Caixa as Vista } from '../../lib/texturas'
 import { caixasSeTocam, type Caixa } from '../../regras/cidade/contas'
 import { ESTILO_DE_FABRICA, ehTintaBranca, tintasEmNumeros, vesteDaTinta } from '../../regras/cidade/estilo'
-import { MODELOS, TORRE, telhaDaTinta } from '../../regras/cidade/modelos'
+import { medidaDoModelo, TORRE, telhaDaTinta } from '../../regras/cidade/modelos'
 import { abrirMaosDaCidade, type MaosDaCidade, type PedidoDeAzulejo } from '../../texturas/cidade/azulejosNoWorker'
 import type { AzulejoPintado } from '../../texturas/cidade/azulejos.worker'
 import { corDeLonge, type TintasDaCasa } from '../../texturas/cidade/branca/telhadoBranco'
+import { corDeLongeDaRoupa, roupaDoConstrutor } from '../../texturas/cidade/construtor/roupaDoTelhado'
 import { LADO_DO_AZULEJO, NIVEL_DE_LONGE, NIVEL_DE_PERTO, ladoEmCasas, type AndarDaCidade, type CenaDoPintor } from '../../texturas/cidade/pintor'
 import { temChapeu } from '../../texturas/cidade/pintorDaMuralha'
 import type { OndaDaCidade } from '../../stores/cidade/onda'
@@ -128,17 +129,20 @@ function criarFaixa(nome: string): Container {
 
 const tintasDaCidade = ({ estilo }: Pick<CidadeParaDesenhar, 'estilo'>): TintasDaCasa => tintasEmNumeros(estilo ?? ESTILO_DE_FABRICA)
 
-function corDaCasa(tinta: number, x: number, y: number, tintas: TintasDaCasa): number | string {
-  if (!ehTintaBranca(tinta)) return telhaDaTinta(tinta)[1]
-  const [r, g, b] = corDeLonge(vesteDaTinta(tinta, x, y), tintas)
+function corDaCasa(casa: CidadeParaDesenhar['casas'][number], tintas: TintasDaCasa): number | string {
+  const [x, y, , , , tinta] = casa
+  const doConstrutor = roupaDoConstrutor(casa)
+  if (doConstrutor === null && !ehTintaBranca(tinta)) return telhaDaTinta(tinta)[1]
+  const [r, g, b] = doConstrutor === null ? corDeLonge(vesteDaTinta(tinta, x, y), tintas) : corDeLongeDaRoupa(doConstrutor)
   return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)
 }
 
 /** O retângulo de uma casa, na cor e no giro dela. */
-function particulaDaCasa([x, y, rotation, modelo, , tinta]: CidadeParaDesenhar['casas'][number], tintas: TintasDaCasa): Particle {
+function particulaDaCasa(casa: CidadeParaDesenhar['casas'][number], tintas: TintasDaCasa): Particle {
+  const [x, y, rotation, modelo] = casa
   const { width, height } = Texture.WHITE
-  const [w, d] = MODELOS[modelo]
-  return new Particle({ texture: Texture.WHITE, x, y, anchorX: 0.5, anchorY: 0.5, rotation, scaleX: (w - RECUO_DA_SILHUETA * 2) / width, scaleY: (d - RECUO_DA_SILHUETA * 2) / height, tint: corDaCasa(tinta, x, y, tintas) })
+  const [w, d] = medidaDoModelo(modelo)
+  return new Particle({ texture: Texture.WHITE, x, y, anchorX: 0.5, anchorY: 0.5, rotation, scaleX: (w - RECUO_DA_SILHUETA * 2) / width, scaleY: (d - RECUO_DA_SILHUETA * 2) / height, tint: corDaCasa(casa, tintas) })
 }
 
 function juntarParticulas(no: ParticleContainer, particulas: readonly Particle[]): void {

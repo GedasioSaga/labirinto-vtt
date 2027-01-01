@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ToqueNoReact, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import type { Camera } from '../../lib/canhao/desenhoDoTiro'
 import { caixaDaForma, CANTOS_DA_AREA, type CantoDaArea, comFormaEsticada, comFormaMovida, formaDoArrasto } from '../../regras/atmosfera/raiosNaArea'
 import { useMapStore } from '../../stores/mapStore'
 import { useRaiosNaAreaStore } from '../../stores/raiosNaAreaStore'
 import type { RegionPoint } from '../../types/map'
 import type { AreaDeRaios, FormaDaArea } from '../../types/mapa/raiosNaArea'
+import { noMundo, useCamera, useCanvasDoMapa } from '../sobreOMapa'
 import { IconeDeRaio } from './IconeDeRaio'
 import './raiosNaArea.css'
 
-const MAPA_DO_MESTRE = '.lb-editor__canvas canvas[data-camera]'
 const NOME_DO_CANTO: Readonly<Record<string, string>> = { '0,0': 'de cima à esquerda', '1,0': 'de cima à direita', '1,1': 'de baixo à direita', '0,1': 'de baixo à esquerda' }
 const SETAS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
@@ -25,44 +24,6 @@ export function AreasDeRaiosNoMapa() {
   const tem = useMapStore((s) => (s.map.areasDeRaios?.length ?? 0) > 0)
   const naMao = useRaiosNaAreaStore((s) => s.naMao !== null)
   return tem || naMao ? <PorCimaDoMapa /> : null
-}
-
-/** O canvas do mapa. A cena que abre já com áreas monta esta tela antes de ele existir: procura a cada quadro até achar. */
-function useCanvasDoMapa(): HTMLElement | null {
-  const [alvo, setAlvo] = useState<HTMLElement | null>(null)
-  useEffect(() => {
-    let quadro = 0
-    const procurar = (): void => {
-      const achado = document.querySelector<HTMLElement>(MAPA_DO_MESTRE)
-      if (achado === null) quadro = requestAnimationFrame(procurar)
-      else setAlvo(achado)
-    }
-    procurar()
-    return () => cancelAnimationFrame(quadro)
-  }, [])
-  return alvo
-}
-
-/** A câmera de agora. Cada mudança dela refaz só estas poucas peças. */
-function useCamera(alvo: HTMLElement | null): Camera | null {
-  const [camera, setCamera] = useState<Camera | null>(null)
-  useEffect(() => {
-    if (alvo === null) return undefined
-    const seguir = (): void => setCamera(cameraDoCanvas(alvo))
-    seguir()
-    const vigia = new MutationObserver(seguir)
-    vigia.observe(alvo, { attributes: true, attributeFilter: ['data-camera'] })
-    return () => vigia.disconnect()
-  }, [alvo])
-  return camera
-}
-
-/** Da tela para o mundo, pela câmera do instante: a roda do mouse pode aproximar o mapa no meio do arrasto. */
-function noMundo(alvo: HTMLElement, evento: { readonly clientX: number; readonly clientY: number }): RegionPoint | null {
-  const camera = cameraDoCanvas(alvo)
-  if (camera === null) return null
-  const { left, top } = alvo.getBoundingClientRect()
-  return { x: (evento.clientX - left - camera.x) / camera.escala, y: (evento.clientY - top - camera.y) / camera.escala }
 }
 
 function PorCimaDoMapa() {

@@ -8,8 +8,8 @@ import { FichaDoPino, type FichaDoPinoProps } from './FichaDoPino'
 /**
  * A "Animação do cenário" na ficha do "!" (fatia 13): o cabeçalho da ficha do
  * recurso leva o resumo (o nome da câmera, ou o do estilo do pacote), e entrar
- * pelo "+ Adicionar ao pino" abre a ficha SEM ligar a animação: quem liga é o
- * "Quando o jogador vê", por dentro.
+ * pelo "+ Adicionar ao pino" abre a ficha SEM ligar a animação: quem liga é a
+ * escolha na bandeja, por dentro.
  */
 
 const IMAGEM = 'data:image/png;base64,iVBORw0KGgo='
@@ -61,13 +61,6 @@ function cabecalhoDoCenario(): HTMLButtonElement {
   return achado
 }
 
-function seletor(rotulo: string): HTMLSelectElement {
-  const label = Array.from(container.querySelectorAll('label')).find((l) => l.textContent?.trim() === rotulo)
-  const campo = label === undefined ? null : document.getElementById(label.htmlFor)
-  if (!(campo instanceof HTMLSelectElement)) throw new Error(`sem o seletor "${rotulo}"`)
-  return campo
-}
-
 describe('FichaDoPino: animação do cenário', () => {
   it('o resumo da ficha do recurso é o nome da câmera', () => {
     render({ ...CENARIO_PADRAO, movimento: 'aproxima' })
@@ -82,7 +75,7 @@ describe('FichaDoPino: animação do cenário', () => {
     expect(cabecalhoDoCenario().textContent).toContain('De baixo para cima')
   })
 
-  it('pelo "+ Adicionar ao pino" a ficha entra sem ligar a animação; o "Quando o jogador vê" liga com o padrão', () => {
+  it('pelo "+ Adicionar ao pino" a ficha entra sem ligar a animação; a bandeja liga, e o resumo é o nome da animação', () => {
     const onChange = vi.fn()
     render(undefined, onChange)
     const mais = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Adicionar ao pino')
@@ -92,12 +85,12 @@ describe('FichaDoPino: animação do cenário', () => {
     if (item === undefined) throw new Error('sem "Animação do cenário" no menu')
     act(() => item.click())
     expect(onChange).not.toHaveBeenCalled()
-    const quando = seletor('Quando o jogador vê')
-    expect(quando.value).toBe('nao')
-    act(() => {
-      quando.value = 'primeira'
-      quando.dispatchEvent(new Event('change', { bubbles: true }))
-    })
-    expect(onChange).toHaveBeenLastCalledWith({ ...CENARIO_PADRAO, quando: 'primeira' })
+    const porta = container.querySelector<HTMLButtonElement>('.lb-item-lugar[data-valor="porta-dupla"]')
+    if (porta === null) throw new Error('sem a "Porta dupla" na bandeja')
+    act(() => porta.click())
+    const comLugar = expect.objectContaining({ quando: 'sempre', lugar: { animacao: 'porta-dupla' } })
+    expect(onChange).toHaveBeenLastCalledWith(comLugar)
+    render({ ...CENARIO_PADRAO, quando: 'sempre', lugar: { animacao: 'porta-dupla' } })
+    expect(cabecalhoDoCenario().textContent).toContain('Porta dupla')
   })
 })

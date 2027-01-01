@@ -33,10 +33,15 @@ function lerVistos(armazem: Armazem | null): string[] {
 
 const chaveDoPino = (mapaId: string, pinoId: string) => `${mapaId}|${pinoId}`
 
+/** Este jogador já viu a animação deste pino? */
+export function jaViuCenario(mapaId: string, pinoId: string, armazem: Armazem | null = armazemDoNavegador()): boolean {
+  return lerVistos(armazem).includes(chaveDoPino(mapaId, pinoId))
+}
+
 /** A animação (ou a revelação do pino sem imagem, que toca "só da primeira vez") deste pino toca agora? */
 export function deveTocarCenario(cenario: Pick<CenarioDoPino, 'quando'>, mapaId: string, pinoId: string, armazem: Armazem | null = armazemDoNavegador()): boolean {
   if (cenario.quando === 'sempre') return true
-  return !lerVistos(armazem).includes(chaveDoPino(mapaId, pinoId))
+  return !jaViuCenario(mapaId, pinoId, armazem)
 }
 
 /** Anota que este jogador já viu a animação deste pino. */

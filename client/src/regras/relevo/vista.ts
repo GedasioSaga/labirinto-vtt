@@ -30,10 +30,12 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
   const naPedra = new Uint8Array(L * A)
   const naPassagem = new Uint8Array(L * A)
   const fila: number[] = []
+  const lidos = blocos.map(lerBlocoVisto)
+  const plantas = lidos.some((celulas) => celulas?.plantas !== undefined) ? new Uint16Array(L * A) : undefined
+  if (plantas !== undefined) M.plantas = plantas
   const dela = blocosVivos(medida)
-  for (const bloco of blocos) {
-    const lugar = lugarDoBloco(bloco.id)
-    const celulas = lerBlocoVisto(bloco)
+  for (const [n, bloco] of blocos.entries()) {
+    const [lugar, celulas] = [lugarDoBloco(bloco.id), lidos[n]]
     if (lugar === null || celulas === null) continue
     if (lugar[0] < dela.colunas && lugar[1] < dela.linhas) dela.vivo[lugar[1] * dela.colunas + lugar[0]] = 1
     const [i0, j0] = [lugar[0] * LADO_DO_BLOCO, lugar[1] * LADO_DO_BLOCO]
@@ -51,6 +53,7 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
         naPedra[q] = resto & DA_FACE ? 1 : 0
         naPassagem[q] = resto & DA_PASSAGEM ? 1 : 0
         M.sob[q] = resto & DO_VAO_BAIXO ? 1 : 0
+        if (plantas !== undefined && celulas.plantas !== undefined) plantas[q] = celulas.plantas[c]
         fila.push(q)
       }
     }

@@ -6,14 +6,15 @@ import type { AlturasDoPiso, FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, M
 import { distanciaAoTraco } from '../../lib/agua/forma'
 import type { CaraDaAgua } from '../caverna/aguaDaCaverna'
 import type { MedidaDaMalha } from '../caverna/malha'
+import { cadaCelulaDaArea, type AreaDoTraco } from '../formaDoTraco/formaDoTraco'
 import { tamanhoDaLinha } from '../caverna/ruido'
 import { curto, distanciaAoTrecho, enxugar, entre, sorte, type Ponto } from '../cidade/contas'
 import { fioDoRio, preverQuedas, quedasNaLinha, type QuedaDoRio } from './agua'
-import { celula, colunaDe, gravarMancha, lerMancha, linhaDe } from './celulas'
+import { celula, colunaDe, gravarMancha, lerMancha, linhaDe, temCelula } from './celulas'
 import { cadaUma, celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { dizerAltura, FUNDO, MONTANHA_PADRAO, numeroDoMaterial, PENHASCO_PADRAO, PONTES, RAIO_DA_MONTANHA, TETO } from './medidas'
-import { alturasDosAndares, degrausDaMontanha, degrausDoPenhasco } from './montanha'
-import { aguasDoVulcao, partesNoAndar } from './partesDoVulcao'
+import { alturasDosAndares, comOSorteioNovo, degrausDaMontanha, degrausDoPenhasco } from './montanha'
+import { aguasDoVulcao, estaTrancada, oQueSegura, partesNoAndar, RECADO_DO_CADEADO, vulcaoDaParte } from './partesDoVulcao'
 import { encaixarPonte, lancesNaLinha, pisoDaPonte, type AndarSemEscada, type Lance, type LancesDaLinha, type RecusaDaPassagem, type RecusaDaPonte } from './passagens'
 
 export interface CenaDoRelevo {
@@ -41,11 +42,11 @@ const TRACO_MINIMO = 3
 /** Menor que isto, em células, não é lago. */
 export const MENOR_LAGO = 12
 
-const nada = ({ piso }: CenaDoRelevo, ...avisos: string[]): FeitoNoRelevo => ({ piso, id: null, avisos })
+export const nada = ({ piso }: CenaDoRelevo, ...avisos: string[]): FeitoNoRelevo => ({ piso, id: null, avisos })
 type SemId<T> = T extends FormaDoRelevo ? Omit<T, 'id'> : never
 
 /** Põe as formas novas por cima das outras. */
-function juntar({ piso }: CenaDoRelevo, ...formas: SemId<FormaDoRelevo>[]): FeitoNoRelevo {
+export function juntar({ piso }: CenaDoRelevo, ...formas: SemId<FormaDoRelevo>[]): FeitoNoRelevo {
   const novas = formas.map((f, k): FormaDoRelevo => ({ ...f, id: String(piso.proximo + k) }))
   return { piso: { ...piso, proximo: piso.proximo + novas.length, formas: [...piso.formas, ...novas] }, id: novas[novas.length - 1].id, avisos: [] }
 }
@@ -108,8 +109,18 @@ const algumaCelula = (medida: MedidaDaMalha, mancha: ManchaDeCelulas, vale: (q: 
   return achou
 }
 
-export function passarPincel(cena: CenaDoRelevo, traco: readonly Ponto[], { tamanho, sobe }: { readonly tamanho: number; readonly sobe: number }): FeitoNoRelevo {
-  const celulas = gravarMancha(celulasDoTraco(cena.medida, traco, tamanho))
+/** As células do mapa que a área do traço cobre, no número de `celula`. */
+export function celulasNaArea(medida: MedidaDaMalha, area: AreaDoTraco): Set<number> {
+  const o = new Set<number>()
+  cadaCelulaDaArea(medida, area, (q) => o.add(celula(q % medida.L, Math.floor(q / medida.L))))
+  return o
+}
+
+export const passarPincel = (cena: CenaDoRelevo, traco: readonly Ponto[], { tamanho, sobe }: { readonly tamanho: number; readonly sobe: number }): FeitoNoRelevo => subirEstas(cena, celulasDoTraco(cena.medida, traco, tamanho), sobe)
+export const passarNaArea = (cena: CenaDoRelevo, area: AreaDoTraco, sobe: number): FeitoNoRelevo => subirEstas(cena, celulasNaArea(cena.medida, area), sobe)
+
+function subirEstas(cena: CenaDoRelevo, quais: ReadonlySet<number>, sobe: number): FeitoNoRelevo {
+  const celulas = gravarMancha(quais)
   if (celulas === null || sobe === 0) return nada(cena)
   const M = malhaDoPiso(cena.piso, cena.medida)
   if (!algumaCelula(cena.medida, celulas, (q) => (sobe < 0 ? M.H[q] > FUNDO : M.H[q] < TETO))) return nada(cena, sobe < 0 ? `Aqui já é o mais fundo (${FUNDO}).` : `Aqui já é o mais alto (+${TETO}).`)
@@ -117,8 +128,11 @@ export function passarPincel(cena: CenaDoRelevo, traco: readonly Ponto[], { tama
 }
 
 /** `material` ausente = volta ao Automático. */
-export function pintar(cena: CenaDoRelevo, traco: readonly Ponto[], { tamanho, material }: { readonly tamanho: number; readonly material?: MaterialDoRelevo }): FeitoNoRelevo {
-  const celulas = gravarMancha(celulasDoTraco(cena.medida, traco, tamanho))
+export const pintar = (cena: CenaDoRelevo, traco: readonly Ponto[], { tamanho, material }: { readonly tamanho: number; readonly material?: MaterialDoRelevo }): FeitoNoRelevo => pintarEstas(cena, celulasDoTraco(cena.medida, traco, tamanho), material)
+export const pintarNaArea = (cena: CenaDoRelevo, area: AreaDoTraco, material?: MaterialDoRelevo): FeitoNoRelevo => pintarEstas(cena, celulasNaArea(cena.medida, area), material)
+
+function pintarEstas(cena: CenaDoRelevo, quais: ReadonlySet<number>, material?: MaterialDoRelevo): FeitoNoRelevo {
+  const celulas = gravarMancha(quais)
   if (celulas === null) return nada(cena)
   const M = malhaDoPiso(cena.piso, cena.medida)
   const numero = numeroDoMaterial(material)
@@ -210,36 +224,51 @@ export const dizerQuemPerdeuOApoio = (conta: ReadonlyMap<QuePassagem, number>): 
 /** O que cada controle do cartão muda. O tipo e o id da forma nunca mudam. */
 export type MudancaDaForma = Partial<Omit<MontanhaDoRelevo, 'id' | 'tipo'> & Omit<PenhascoDoRelevo, 'id' | 'tipo'> & { readonly largura: number }>
 
-export function mudarForma({ piso, medida }: CenaDoRelevo, id: string, muda: MudancaDaForma): FeitoNoRelevo {
+const DO_SORTEIO = ['raio', 'irregular', 'semente'] as const satisfies readonly (keyof MudancaDaForma)[]
+
+export function mudarForma(cena: CenaDoRelevo, id: string, muda: MudancaDaForma): FeitoNoRelevo {
+  return estaTrancada(cena.piso, id) ? nada(cena, RECADO_DO_CADEADO) : mudarMesmoTrancada(cena, id, muda)
+}
+
+/** O cadeado guarda o lugar e o desenho: acordar o vulcão ou mudar a erupção dele continua valendo. */
+export function mudarMesmoTrancada({ piso, medida }: CenaDoRelevo, id: string, muda: MudancaDaForma): FeitoNoRelevo {
   const f = piso.formas.find((v) => v.id === id)
   // A muralha muda pela peça dela: mexida aqui, ela sairia do lugar da pintura.
   if (f === undefined || f.tipo === 'muralha') return nada({ piso, medida })
-  const nova = { ...f, ...muda }
+  const mudada = { ...f, ...muda }
+  const nova = mudada.tipo === 'montanha' && DO_SORTEIO.some((k) => k in muda) ? comOSorteioNovo(mudada) : mudada
   // Material desmarcado volta ao Automático: a chave sai.
   if ('material' in nova && nova.material === undefined) delete nova.material
+  // Sem régua própria, as plantas voltam a seguir as do andar.
+  if ('plantas' in nova && nova.plantas === undefined) delete nova.plantas
   if (JSON.stringify(nova) === JSON.stringify(f)) return nada({ piso, medida })
   const recado = nova.tipo === 'montanha' ? faltouAndar(nova) : null
   return { piso: { ...piso, formas: piso.formas.map((v) => (v === f ? nova : v)) }, id, avisos: recado === null ? [] : [recado] }
 }
 
-/** Leva a forma inteira de lugar, em quadrados. O vulcão não: quem leva a lava junto é o `moverNoMapa` (`vulcao.ts`). */
-export function moverForma(cena: CenaDoRelevo, id: string, dx: number, dy: number): FeitoNoRelevo {
-  const f = cena.piso.formas.find((v) => v.id === id)
-  const anda = ([x, y]: Ponto): Ponto => [curto(x + dx), curto(y + dy)]
-  if (f?.tipo === 'montanha' && f.vulcao === undefined) return mudarForma(cena, id, { x: curto(f.x + dx), y: curto(f.y + dy) })
-  if (f?.tipo === 'penhasco') return mudarForma(cena, id, { linha: f.linha.map(anda) })
-  return nada(cena)
+/** O vulcão que perdeu uma parte: sem isto, o próximo ajuste dele traria de volta o rio ou a cinza que o mestre tirou. */
+function semAParte(formas: readonly FormaDoRelevo[], dono: MontanhaDoRelevo | undefined, parte: FormaDoRelevo | undefined): FormaDoRelevo[] {
+  const ficam = formas.filter((v) => v !== parte)
+  if (dono?.vulcao === undefined || parte === undefined || parte.tipo === 'lago') return ficam
+  const { vulcao } = dono
+  const { partesDaMao = [], ...resto } = vulcao
+  const [semEla, daMao] = [vulcao.partes, partesDaMao].map((ids) => ids.filter((v) => v !== parte.id))
+  const novo = { ...resto, ...(parte.tipo === 'rio' ? { rios: Math.max(0, vulcao.rios - 1) } : { cinza: 0 }), partes: semEla, ...(daMao.length === 0 ? {} : { partesDaMao: daMao }) }
+  return ficam.map((v): FormaDoRelevo => (v === dono ? { ...dono, vulcao: novo } : v))
 }
 
 /** O rio e o lago levam a água deles; o vulcão, tudo o que nasceu com ele. */
-export function apagarForma({ piso }: CenaDoRelevo, id: string): FeitoNoRelevo {
+export function apagarForma(cena: CenaDoRelevo, id: string): FeitoNoRelevo {
+  const { piso } = cena
+  const preso = oQueSegura(piso, id)
+  if (preso !== null) return nada(cena, preso)
   const f = piso.formas.find((v) => v.id === id)
   if (f?.tipo === 'montanha' && f.vulcao !== undefined) {
     const saem = new Set<FormaDoRelevo>([f, ...partesNoAndar(piso, f)])
     return { piso: { ...piso, formas: piso.formas.filter((v) => !saem.has(v)) }, id: null, avisos: [], tiraAguas: aguasDoVulcao(piso, f) }
   }
   const tiraAguas = f?.tipo === 'rio' || f?.tipo === 'lago' ? [f.agua] : []
-  return { piso: { ...piso, formas: piso.formas.filter((v) => v !== f) }, id: null, avisos: [], tiraAguas }
+  return { piso: { ...piso, formas: semAParte(piso.formas, vulcaoDaParte(piso, id), f) }, id: null, avisos: [], tiraAguas }
 }
 
 // ---------------------------------------------------------------- rio e lago
@@ -269,9 +298,10 @@ export const preverRio = ({ piso, medida }: CenaDoRelevo, linha: readonly Ponto[
 export const prenderRio = (cena: CenaDoRelevo, agua: string, linha: readonly Ponto[], largura: number): FeitoNoRelevo => comQuedasContadas(cena, juntar(cena, { tipo: 'rio', agua, linha: [...linha], largura }))
 
 /** O rio deixa de cortar o relevo: a garganta fecha, e a água segue no mapa como era antes do relevo. */
-export const soltarForma = ({ piso }: CenaDoRelevo, id: string): FeitoNoRelevo => ({ piso: { ...piso, formas: piso.formas.filter((f) => f.id !== id) }, id: null, avisos: [] })
+export const soltarForma = (cena: CenaDoRelevo, id: string): FeitoNoRelevo =>
+  estaTrancada(cena.piso, id) ? nada(cena, RECADO_DO_CADEADO) : { piso: { ...cena.piso, formas: cena.piso.formas.filter((f) => f.id !== id) }, id: null, avisos: [] }
 
-const chaoSeco = (M: MalhaDoRelevo, q: number): boolean => M.face[q] === 0 && M.pass[q] === 0 && M.sob[q] === 0 && M.agua[q] === 0
+export const chaoSeco = (M: MalhaDoRelevo, q: number): boolean => M.face[q] === 0 && M.pass[q] === 0 && M.sob[q] === 0 && M.agua[q] === 0
 
 /** O lago fica no andar em que o traço começou: não sobe parede nem cai na beira. */
 export function porLago(cena: CenaDoRelevo, traco: readonly Ponto[], { tamanho, agua }: { readonly tamanho: number; readonly agua: AguaDoGesto }): FeitoNoRelevo {
@@ -292,14 +322,17 @@ export const LAGO_SEM_CHAO = 'O lago não coube: falta chão plano aqui.'
 function molhadaNoPonto(formas: readonly FormaDoRelevo[], c: number, x: number, y: number): FormaDoRelevo | null {
   for (let k = formas.length - 1; k >= 0; k -= 1) {
     const f = formas[k]
-    if (f.tipo === 'lago' && (lerMancha(f.celulas)?.includes(c) ?? false)) return f
+    if (f.tipo === 'lago' && temCelula(f.celulas, c)) return f
     if (f.tipo === 'rio' && distanciaAoTraco(fioDoRio(f.linha), x, y) <= f.largura / 2 + 0.25) return f
   }
   return null
 }
 
-/** A forma num ponto (em quadrados), da mais solta à mais presa: ponte, passagem, água, montanha ou penhasco, pincelada. */
-export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: number): FormaDoRelevo | null {
+/**
+ * A forma num ponto (em quadrados), da mais solta à mais presa: ponte, passagem, água, montanha ou penhasco, pincelada, pintura. `vale`: das que
+ * erguem ou pintam o chão, quais ele quer achar; a que não vale deixa ver a de baixo.
+ */
+export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: number, vale: (f: FormaDoRelevo) => boolean = () => true): FormaDoRelevo | null {
   const M: MalhaDoRelevo = malhaDoPiso(piso, medida)
   const q = celulaEm(M, x, y)
   if (q < 0) return null
@@ -316,13 +349,16 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
   const [i, j] = [onde % M.L, Math.floor(onde / M.L)]
   for (let k = piso.formas.length - 1; k >= 0; k -= 1) {
     const f = piso.formas[k]
-    if (f.tipo === 'pincel' && (lerMancha(f.celulas)?.includes(celula(i, j)) ?? false)) return f
+    if (!vale(f)) continue
+    if (f.tipo === 'pincel' && temCelula(f.celulas, celula(i, j))) return f
     if (f.tipo !== 'montanha' && f.tipo !== 'penhasco') continue
     const d = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
     const [a, b] = [i - d.i0, j - d.j0]
     if (a >= 0 && b >= 0 && a < d.L && b < d.A && d.degrau[b * d.L + a] !== 0) return f
   }
-  return null
+  // A pintura fica por último: é o chão de todo o resto.
+  const pinturas = piso.formas.filter((f) => f.tipo === 'tinta' && vale(f) && temCelula(f.celulas, celula(q % M.L, Math.floor(q / M.L))))
+  return pinturas.at(-1) ?? null
 }
 
 /** Semente que ainda não saiu neste andar. */

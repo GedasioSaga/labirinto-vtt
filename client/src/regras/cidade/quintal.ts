@@ -14,8 +14,9 @@ import { meioDoLargo, vidaDoParque } from './formatos/parque'
 import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio'
 import { campoDaCena } from './mar/campoDaCena'
 import { portoDaCidade } from './mar/porto'
-import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
+import { BAIRRO, MODELO, medidaDoModelo, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
 import { quemFicaNaPraca } from './pecasDaPraca'
+import { quintalDoConstrutor } from '../construtor/quintal'
 import { vidaDaPraca } from './praca'
 import { barradoDoQuintal, caixaDaRua, riscar, riscarARua, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
 import { arvoreDoSul, vidaBranca } from './vidaBranca'
@@ -58,10 +59,12 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
   const patios = new Map<number, number>()
   const fica = quemFicaNaPraca(cena.limpas ?? [])
   const conta = ({ contorno }: BairroDoMapa): boolean => onde === undefined || caixasSeTocam(caixaDosPontos(contorno, 2), onde)
+  const nascidos = new Set(cena.doConstrutor?.bairros)
   cena.bairros.forEach((bairro, i) => {
-    if (conta(bairro)) patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas))
+    if (conta(bairro) && !nascidos.has(bairro.id)) patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas))
   })
   for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas, cena.estilo, fica)
+  if (cena.doConstrutor !== undefined) pecas.push(...quintalDoConstrutor(cena.doConstrutor, cena.casas, onde))
   if (onde === undefined || cena.ruas.some((r) => r.largo !== undefined && caixasSeTocam(caixaDaRua(r), onde))) vidaDosLargos(cena, pecas)
   plantasDaTerra(cena, pecas, 0, false)
   const nosBairros = pecas.length
@@ -175,7 +178,7 @@ export function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes:
   /** Atrás de cada casa: o puxado, a mureta que divide os lotes, e horta, galinheiro, varal ou lenha. */
   const fundosDaCasa = (casa: CasaLeve): void => {
     const { x, y, giro } = lugarDaCasa(casa)
-    const [w, d] = MODELOS[casa[MODELO]]
+    const [w, d] = medidaDoModelo(casa[MODELO])
     const q = (k: number): number => sorte(71, Math.round(x * 8), Math.round(y * 8), k)
     const ate = (u: number, v: number): Ponto => [x + u * Math.cos(giro) - v * Math.sin(giro), y + u * Math.sin(giro) + v * Math.cos(giro)]
     let fundo = d / 2 + 0.2

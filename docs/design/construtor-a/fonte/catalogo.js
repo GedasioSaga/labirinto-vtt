@@ -18,12 +18,14 @@ export const RUAS = [
   { id: 'asfalto', nome: 'Asfalto', largura: 5, chao: 'asfalto' },
 ]
 export const tipoDeRua = (id) => RUAS.find((r) => r.id === id) || RUAS[3]
-export const PONTES = [['auto', 'Automática'], ['madeira', 'Madeira'], ['pedra', 'Pedra'], ['nada', 'Sem ponte']]
+export const PONTES = [['auto', 'Automática'], ['madeira', 'Madeira'], ['pedra', 'Pedra'], ['castelo', 'Com torres'], ['nada', 'Sem ponte']]
+export const CHAOS = [['terra-batida', 'Terra'], ['cascalho', 'Cascalho'], ['paralelepipedo', 'Pedra'], ['lajotas', 'Lajota'], ['asfalto', 'Asfalto']]
 
 /** `onde`: em que zona aquele ofício trabalha. `rua`: anda pela cidade o dia todo. `casa`: trabalha onde mora. */
 export const OFICIOS = {
   lavrador: { nome: ['lavrador', 'lavradora'], onde: 'plantacao', sai: 5, volta: 17 },
   pastor: { nome: ['pastor', 'pastora'], onde: 'plantacao', sai: 5, volta: 18 },
+  moleiro: { nome: ['moleiro', 'moleira'], onde: 'plantacao', sai: 5, volta: 17 },
   pescador: { nome: ['pescador', 'pescadora'], onde: 'porto', sai: 4, volta: 14 },
   estivador: { nome: ['estivador', 'estivadora'], onde: 'porto', sai: 6, volta: 17 },
   calafate: { nome: ['calafate', 'calafate'], onde: 'porto', sai: 7, volta: 17 },
@@ -32,22 +34,29 @@ export const OFICIOS = {
   carpinteiro: { nome: ['carpinteiro', 'carpinteira'], onde: 'oficina', sai: 6, volta: 17 },
   curtidor: { nome: ['curtidor', 'curtidora'], onde: 'oficina', sai: 7, volta: 17 },
   oleiro: { nome: ['oleiro', 'oleira'], onde: 'oficina', sai: 7, volta: 17 },
+  aprendiz: { nome: ['aprendiz', 'aprendiz'], onde: 'oficina', sai: 6, volta: 18 },
   pedreiro: { nome: ['pedreiro', 'pedreira'], onde: 'oficina', sai: 6, volta: 17 },
   padeiro: { nome: ['padeiro', 'padeira'], onde: 'comercio', sai: 3, volta: 13 },
   taverneiro: { nome: ['taverneiro', 'taverneira'], onde: 'comercio', sai: 11, volta: 25 },
   acougueiro: { nome: ['açougueiro', 'açougueira'], onde: 'comercio', sai: 5, volta: 15 },
+  peixeiro: { nome: ['peixeiro', 'peixeira'], onde: 'comercio', sai: 4, volta: 13 },
+  boticario: { nome: ['boticário', 'boticária'], onde: 'comercio', sai: 8, volta: 19 },
+  vendedor: { nome: ['vendedor', 'vendedora'], onde: 'comercio', sai: 7, volta: 19 },
   alfaiate: { nome: ['alfaiate', 'costureira'], onde: 'comercio', sai: 8, volta: 18 },
   mercador: { nome: ['mercador', 'mercadora'], onde: 'comercio', sai: 7, volta: 18 },
   carregador: { nome: ['carregador', 'carregadora'], onde: 'comercio', sai: 6, volta: 18 },
   curandeiro: { nome: ['curandeiro', 'curandeira'], onde: 'casa', sai: 8, volta: 20 },
   lavadeira: { nome: ['lavadeiro', 'lavadeira'], onde: 'rua', sai: 6, volta: 15 },
   guarda: { nome: ['guarda', 'guarda'], onde: 'rua', sai: 7, volta: 19 },
+  capitao: { nome: ['capitão da guarda', 'capitã da guarda'], onde: 'rua', sai: 8, volta: 20 },
   mensageiro: { nome: ['mensageiro', 'mensageira'], onde: 'rua', sai: 7, volta: 19 },
+  ambulante: { nome: ['ambulante', 'ambulante'], onde: 'rua', sai: 6, volta: 18 },
   sacerdote: { nome: ['sacerdote', 'sacerdotisa'], onde: 'templo', sai: 5, volta: 20 },
   acolito: { nome: ['acólito', 'acólita'], onde: 'templo', sai: 5, volta: 19 },
   coveiro: { nome: ['coveiro', 'coveira'], onde: 'templo', sai: 7, volta: 17 },
   criado: { nome: ['criado', 'criada'], onde: 'nobre', sai: 5, volta: 21 },
   escrivao: { nome: ['escrivão', 'escrivã'], onde: 'nobre', sai: 8, volta: 17 },
+  juiz: { nome: ['juiz', 'juíza'], onde: 'nobre', sai: 9, volta: 16 },
   nobre: { nome: ['fidalgo', 'fidalga'], onde: 'casa', sai: 10, volta: 22 },
   mendigo: { nome: ['mendigo', 'mendiga'], onde: 'rua', sai: 8, volta: 21 },
 }
@@ -55,24 +64,40 @@ export const OFICIOS = {
 /** O que uma cidade pede: um para cada tantos moradores. É a lista dos ofícios que faltam. */
 export const PRECISA = { padeiro: 130, taverneiro: 220, ferreiro: 200, carpinteiro: 180, curandeiro: 200, guarda: 90, sacerdote: 350, alfaiate: 260, acougueiro: 260, lavrador: 30 }
 
+/** O que funciona numa casa: `[artigo, nome, ofício do dono, tipo de casa]`. Sem escolha dele, a casa sorteia uma das que cabem ali. */
+export const LOJAS = {
+  padaria: ['a', 'Padaria', 'padeiro', 'comercio'], taverna: ['a', 'Taverna', 'taverneiro', 'comercio'], acougue: ['o', 'Açougue', 'acougueiro', 'comercio'], peixaria: ['a', 'Peixaria', 'peixeiro', 'comercio'],
+  alfaiataria: ['a', 'Alfaiataria', 'alfaiate', 'comercio'], botica: ['a', 'Botica', 'boticario', 'comercio'], emporio: ['o', 'Empório', 'mercador', 'comercio'], livraria: ['a', 'Livraria', 'escrivao', 'comercio'],
+  ferraria: ['a', 'Ferraria', 'ferreiro', 'oficina'], carpintaria: ['a', 'Carpintaria', 'carpinteiro', 'oficina'], olaria: ['a', 'Olaria', 'oleiro', 'oficina'], curtume: ['o', 'Curtume', 'curtidor', 'oficina'],
+  armazem: ['o', 'Armazém', 'estivador', 'porto'], estaleiro: ['o', 'Estaleiro', 'calafate', 'porto'], cura: ['a', 'Casa de cura', 'curandeiro', 'simples'], guarda: ['a', 'Casa da guarda', 'guarda', 'simples'], moinho: ['o', 'Moinho', 'moleiro', 'oficina'],
+}
+/** As que se sorteiam sozinhas em cada tipo de bairro. */
+export const LOJAS_DO_USO = { comercio: ['padaria', 'taverna', 'acougue', 'peixaria', 'alfaiataria', 'botica', 'emporio', 'emporio', 'livraria'], oficina: ['ferraria', 'carpintaria', 'olaria', 'curtume'], porto: ['armazem', 'armazem', 'peixaria', 'estaleiro'] }
+
 const gente = (porCasa, oficios, movimento, riqueza, perigo) => ({ porCasa, oficios, sai: 0, volta: 0, movimento, riqueza, perigo })
 
 /**
  * As zonas. `frentes`: as medidas de casa que nascem, da menor à maior. `recuo` até a rua, `vao` entre vizinhas, `fundo` de
- * quintal. `chao`: a zona que ocupa o chão desenhado em vez dos lotes da rua. A gente mora na mesma ficha.
+ * quintal. `limite`: até que distância da rua o quarteirão vai antes de ganhar outra rua. `chao`: a zona que ocupa o chão
+ * desenhado em vez dos lotes da rua. A gente mora na mesma ficha.
  */
 export const ZONAS = {
-  simples: { nome: 'Casas simples', cor: '#9cc06c', frentes: [[4, 5], [5, 5], [4, 6], [5, 6], [6, 6], [6, 7]], recuo: 0.7, vao: 1.1, fundo: 5, andares: [1, 2], verde: 0.6, gente: gente([3, 6], { lavrador: 6, pescador: 3, lavadeira: 3, carregador: 3, pedreiro: 2, carpinteiro: 2, estivador: 3, curandeiro: 1, guarda: 2, mendigo: 1 }, 0.5, 0.3, 0.35) },
-  densas: { nome: 'Casas densas', cor: '#d9c25a', frentes: [[4, 6], [5, 6], [5, 8], [6, 8], [4, 5]], recuo: 0.35, vao: 0.12, fundo: 2.5, andares: [2, 3], verde: 0.2, gente: gente([6, 11], { carregador: 4, lavadeira: 3, estivador: 4, carpinteiro: 2, padeiro: 1, alfaiate: 2, guarda: 2, criado: 3, mensageiro: 1, mendigo: 2 }, 0.8, 0.2, 0.55) },
-  nobre: { nome: 'Nobre', cor: '#b48ad0', frentes: [[10, 8], [12, 11], [8, 6], [14, 12], [10, 8]], recuo: 2, vao: 2.6, fundo: 6, andares: [2, 3], verde: 0.9, gente: gente([4, 9], { nobre: 4, criado: 5, escrivao: 2, guarda: 1 }, 0.3, 0.95, 0.1) },
-  comercio: { nome: 'Comércio', cor: '#e08a4e', frentes: [[6, 6], [7, 6], [5, 6], [6, 8], [8, 6]], recuo: 1.3, vao: 0.2, fundo: 2.5, andares: [2, 2], verde: 0.1, gente: gente([3, 6], { mercador: 5, padeiro: 2, taverneiro: 2, acougueiro: 1, alfaiate: 2, carregador: 2, guarda: 1 }, 1, 0.65, 0.3) },
-  oficina: { nome: 'Oficina', cor: '#c96a5a', frentes: [[7, 8], [8, 6], [6, 8], [10, 8]], recuo: 1, vao: 1.4, fundo: 5, andares: [1, 2], verde: 0.1, gente: gente([3, 7], { ferreiro: 3, carpinteiro: 3, curtidor: 2, oleiro: 2, pedreiro: 2, carregador: 1 }, 0.6, 0.45, 0.35) },
-  porto: { nome: 'Porto', cor: '#5fa3c4', frentes: [[12, 8], [14, 8], [10, 8], [7, 8]], recuo: 1.6, vao: 2, fundo: 3, andares: [1, 1], verde: 0, gente: gente([2, 5], { estivador: 5, pescador: 4, marinheiro: 4, calafate: 2, taverneiro: 1, guarda: 1 }, 0.8, 0.4, 0.6) },
-  templo: { nome: 'Templo', cor: '#e8e2c6', frentes: [[16, 14], [14, 12], [12, 11]], recuo: 4, vao: 5, fundo: 5, andares: [2, 2], verde: 1, gente: gente([4, 9], { sacerdote: 3, acolito: 4, coveiro: 1, criado: 1 }, 0.7, 0.6, 0.05) },
+  simples: { nome: 'Casas simples', cor: '#9cc06c', frentes: [[4, 5], [5, 5], [4, 6], [5, 6], [6, 6], [6, 7]], recuo: 0.7, vao: 1.1, fundo: 5, limite: 13, andares: [1, 2], verde: 0.6, gente: gente([3, 6], { lavrador: 6, pescador: 3, lavadeira: 3, carregador: 3, pedreiro: 2, carpinteiro: 2, estivador: 3, curandeiro: 1, guarda: 2, mendigo: 1 }, 0.5, 0.3, 0.35) },
+  densas: { nome: 'Casas densas', cor: '#d9c25a', frentes: [[4, 6], [5, 6], [5, 8], [6, 8], [4, 5]], recuo: 0.35, vao: 0.12, fundo: 2.5, limite: 11.5, andares: [2, 3], verde: 0.2, gente: gente([6, 11], { carregador: 4, lavadeira: 3, estivador: 4, carpinteiro: 2, padeiro: 1, alfaiate: 2, guarda: 2, criado: 3, mensageiro: 1, mendigo: 2 }, 0.8, 0.2, 0.55) },
+  nobre: { nome: 'Nobre', cor: '#b48ad0', frentes: [[10, 8], [12, 11], [8, 6], [14, 12], [10, 8]], recuo: 2, vao: 2.6, fundo: 6, limite: 19, andares: [2, 3], verde: 0.9, gente: gente([4, 9], { nobre: 4, criado: 5, escrivao: 2, guarda: 1 }, 0.3, 0.95, 0.1) },
+  comercio: { nome: 'Comércio', cor: '#e08a4e', frentes: [[6, 6], [7, 6], [5, 6], [6, 8], [8, 6]], recuo: 1.3, vao: 0.2, fundo: 2.5, limite: 12.5, andares: [2, 2], verde: 0.1, gente: gente([3, 6], { mercador: 5, padeiro: 2, taverneiro: 2, acougueiro: 1, alfaiate: 2, carregador: 2, guarda: 1 }, 1, 0.65, 0.3) },
+  oficina: { nome: 'Oficina', cor: '#c96a5a', frentes: [[7, 8], [8, 6], [6, 8], [10, 8]], recuo: 1, vao: 1.4, fundo: 5, limite: 15, andares: [1, 2], verde: 0.1, gente: gente([3, 7], { ferreiro: 3, carpinteiro: 3, curtidor: 2, oleiro: 2, pedreiro: 2, carregador: 1 }, 0.6, 0.45, 0.35) },
+  porto: { nome: 'Porto', cor: '#5fa3c4', frentes: [[12, 8], [14, 8], [10, 8], [7, 8]], recuo: 1.6, vao: 2, fundo: 3, limite: 14, andares: [1, 1], verde: 0, gente: gente([2, 5], { estivador: 5, pescador: 4, marinheiro: 4, calafate: 2, taverneiro: 1, guarda: 1 }, 0.8, 0.4, 0.6) },
+  templo: { nome: 'Templo', cor: '#e8e2c6', frentes: [[16, 14], [14, 12], [12, 11]], recuo: 4, vao: 5, fundo: 5, limite: 24, andares: [2, 2], verde: 1, gente: gente([4, 9], { sacerdote: 3, acolito: 4, coveiro: 1, criado: 1 }, 0.7, 0.6, 0.05) },
   plantacao: { nome: 'Plantação', cor: '#cfa64a', chao: true, gente: null },
   praca: { nome: 'Praça', cor: '#c9c3b4', chao: true, gente: null },
+  vazio: { nome: 'Deixar vazio', cor: '#7f8b6a', vazia: true, frentes: [[5, 6]], recuo: 0.7, vao: 1, fundo: 2, limite: 13, andares: [1, 1], verde: 0, gente: gente([0, 0], {}, 0, 0.3, 0.2) },
 }
-export const zonaDeLote = (tipo) => Boolean(ZONAS[tipo]) && !ZONAS[tipo].chao
+export const zonaDeLote = (tipo) => Boolean(ZONAS[tipo]) && !ZONAS[tipo].chao && !ZONAS[tipo].vazia
+/** Como as ruas de dentro de um bairro nascem. */
+export const TRACADOS = [['torto', 'Torto'], ['grade', 'Em grade'], ['anel', 'Em anel'], ['nenhum', 'Sem ruas']]
+/** O jeito de cada zona aparecer na tela enquanto ele não escreve um nome: o que ela é. */
+export const tituloDaZona = (z) => z.nome || ZONAS[z.tipo].nome
 
 /** Os estilos. `cores`: as paletas de cada um; `formas`: os telhados que nascem sozinhos nele, com o peso de cada um. */
 const doImperio = (estilo) => {
@@ -114,9 +139,9 @@ export const PREDIOS = [
   { id: 'casa', nome: 'Casa comprida', casa: { w: 6, d: 8, uso: 'simples' } },
   { id: 'sobrado', nome: 'Sobrado', casa: { w: 5, d: 8, uso: 'densas', andares: 3 } },
   { id: 'loja', nome: 'Loja', casa: { w: 7, d: 6, uso: 'comercio', andares: 2 } },
-  { id: 'taverna', nome: 'Taverna', casa: { w: 10, d: 8, uso: 'comercio', andares: 2, nome: 'Taverna' } },
-  { id: 'ferraria', nome: 'Ferraria', casa: { w: 7, d: 8, uso: 'oficina', nome: 'Ferraria' } },
-  { id: 'armazem', nome: 'Armazém', casa: { w: 14, d: 8, uso: 'porto' } },
+  { id: 'taverna', nome: 'Taverna', casa: { w: 10, d: 8, uso: 'comercio', andares: 2, loja: 'taverna' } },
+  { id: 'ferraria', nome: 'Ferraria', casa: { w: 7, d: 8, uso: 'oficina', loja: 'ferraria' } },
+  { id: 'armazem', nome: 'Armazém', casa: { w: 14, d: 8, uso: 'porto', loja: 'armazem' } },
   { id: 'casarao', nome: 'Casarão', casa: { w: 14, d: 12, uso: 'nobre', andares: 2, telhado: 'patio' } },
   { id: 'templo', nome: 'Templo', casa: { w: 16, d: 14, uso: 'templo', andares: 3, telhado: 'quatro' } },
   { id: 'predio', nome: 'Prédio de hoje', casa: { w: 12, d: 11, uso: 'densas', andares: 8, estilo: 'moderno' } },

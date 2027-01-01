@@ -1,6 +1,7 @@
 /**
  * O TERRENO DE UM BAIRRO (P30): a malha com tudo o que já existe riscado nela, e a pergunta "este lote serve?". Puro.
  */
+import type { DoConstrutor } from '../construtor/quintal'
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cidade'
 import type { MarDaCidade, ObraDaRua } from '../../types/mapa/cidadeDoMar'
@@ -17,7 +18,7 @@ import { barradoDoImperio, riscarOImperio } from './imperio/obstaculos'
 import type { MarEmCasas } from './mar/aneisDoMar'
 import { aguaEm, molhaNaMalha, type CampoDoMar } from './mar/campo'
 import { campoDaCena } from './mar/campoDaCena'
-import { MODELOS, TORRE, X, Y, cantosDaCasa } from './modelos'
+import { medidaDoModelo, TORRE, X, Y, cantosDaCasa } from './modelos'
 
 /** Uma rua ou beco, já com a curva amostrada, em casas da grade da cidade. */
 export interface RuaDaCena {
@@ -121,6 +122,8 @@ export interface CenaDaCidade {
   readonly sementeDaCidade?: number
   /** Onde a festa abriu lugar na praça (`populacao/enfeites/chaoLimpo.ts`), em casas. Ausente = em lugar nenhum. */
   readonly limpas?: readonly Caixa[]
+  /** O que o mestre desenhou no Construtor e o quintal das casas dele. Ausente = nada. */
+  readonly doConstrutor?: DoConstrutor
   /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
   readonly semTeto?: true
 }
@@ -259,7 +262,7 @@ export function guardarCasa(T: Terreno, casa: CasaLeve): void {
 
 /** O lote serve? Primeiro a malha (barato, recusa quase tudo), depois a conta exata. */
 export function cabe(T: Terreno, x: number, y: number, giro: number, modelo: number, folgaDaRua = FOLGA_DA_RUA): boolean {
-  const [w, d] = MODELOS[modelo]
+  const [w, d] = medidaDoModelo(modelo)
   const P = cantosDoRetangulo(x, y, giro, w, d)
   for (let e = 0; e < 4; e += 1) {
     const p = P[e]

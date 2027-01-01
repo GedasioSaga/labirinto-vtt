@@ -2858,6 +2858,7 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </ul>
 <div class="lb-cenas__rodape">
 <button type="button" class="lb-btn">+ Nova cena</button>
+<button type="button" class="lb-btn" title="Um continente ou um planeta inteiro numa folha">+ Mapa do mundo</button>
 </div>
 <button type="button" class="lb-btn lb-btn--block lb-cenas__revisar" aria-haspopup="dialog" aria-expanded="false" title="Texto do mestre à vista, pino sem par e outros problemas das cenas, com Ir lá e conserto">Revisar aventura</button>
 </div>

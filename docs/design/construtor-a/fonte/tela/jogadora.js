@@ -1,9 +1,11 @@
 /**
  * VER COMO JOGADORA: só o que ela conhece. O que a ficha dela enxerga agora aparece claro, o que ela já viu fica na
- * memória, e o resto é névoa. Nada do mestre chega aqui: nem zona, nem nome de morador, nem casa que ela nunca viu.
+ * memória, e o resto é névoa. O bairro que o mestre marcou como conhecido já começa na memória, com o nome que ele
+ * escreveu. Nada mais do mestre chega aqui: nem nome de morador, nem casa que ela nunca viu.
  */
 import { comprimento, dentroDoContorno, entre } from '../../../cidades/fonte/contas.js'
-import { cantosDaCasa } from '../cidade.js'
+import { cantosDaCasa, contornoDoBairro } from '../cidade.js'
+import { meioDoContorno } from '../arruar.js'
 import { tituloDaCasa } from '../vestir.js'
 import { alvoEm } from './selecao.js'
 
@@ -16,6 +18,8 @@ const ANDA = 9
 /** Anda isto antes de olhar de novo. */
 const OLHA_A_CADA = 0.7
 const NEVOA = [12, 11, 12]
+/** Em volta de cada casa de um bairro conhecido sem contorno, em quadrados. */
+const EM_VOLTA = 9
 
 export function criarJogadora(app, inicio) {
   const { c } = app
@@ -43,6 +47,28 @@ export function criarJogadora(app, inicio) {
     const l = comprimento(s.b[0] - s.a[0], s.b[1] - s.a[1]) || 1
     const u = entre(((x - s.a[0]) * (s.b[0] - s.a[0]) + (y - s.a[1]) * (s.b[1] - s.a[1])) / l, 0, l)
     return comprimento(x - s.a[0] - ((s.b[0] - s.a[0]) / l) * u, y - s.a[1] - ((s.b[1] - s.a[1]) / l) * u) < s.r
+  }
+
+  /** O que ela já sabe da cidade antes de andar. */
+  const nomes = []
+  for (const z of c.mesa.t.zonas.values()) {
+    if (!z.conhecida) continue
+    doQueViu.fillStyle = '#fff'
+    doQueViu.beginPath()
+    if (z.p) {
+      const contorno = contornoDoBairro(z)
+      contorno.forEach(([x, y], k) => (k ? doQueViu.lineTo(x / GRAO, y / GRAO) : doQueViu.moveTo(x / GRAO, y / GRAO)))
+      if (z.nome) nomes.push([...meioDoContorno(contorno), z.nome])
+    }
+    for (const casa of c.mesa.t.casas.values()) {
+      if (casa.zona !== z.id) continue
+      conhecidas.add(casa.id)
+      if (z.p) continue
+      doQueViu.moveTo((casa.x + EM_VOLTA) / GRAO, casa.y / GRAO)
+      doQueViu.arc(casa.x / GRAO, casa.y / GRAO, EM_VOLTA / GRAO, 0, 7)
+      if (z.nome && !nomes.some((n) => n[2] === z.nome)) nomes.push([casa.x, casa.y, z.nome])
+    }
+    doQueViu.fill()
   }
 
   /** O telhado que barra o raio aparece inteiro: ela vê a casa, só não vê atrás dela. */
@@ -106,6 +132,7 @@ export function criarJogadora(app, inicio) {
     }
     if (comprimento(ela.x - ela.olhou[0], ela.y - ela.olhou[1]) > OLHA_A_CADA) olhar()
     aNevoa(ctx, mapa)
+    osNomes(ctx, mapa)
     aFicha(ctx, mapa)
   }
 
@@ -137,6 +164,24 @@ export function criarJogadora(app, inicio) {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.drawImage(nevoa, 0, 0, width, height)
     ctx.restore()
+  }
+
+  function osNomes(ctx, mapa) {
+    const px = mapa.dpr() / mapa.vista.escala
+    for (const [x, y, nome] of nomes) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(px, px)
+      ctx.font = "600 18px 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, serif"
+      ctx.textAlign = 'center'
+      ctx.lineJoin = 'round'
+      ctx.lineWidth = 5
+      ctx.strokeStyle = 'rgba(20, 14, 8, 0.88)'
+      ctx.strokeText(nome, 0, 0)
+      ctx.fillStyle = '#fff3da'
+      ctx.fillText(nome, 0, 0)
+      ctx.restore()
+    }
   }
 
   function aFicha(ctx, mapa) {

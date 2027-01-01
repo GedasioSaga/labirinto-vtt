@@ -63,7 +63,7 @@ export function daCasa(c, casa) {
   // O lugar de cada enfeite se mede da casa: `u` para a direita dela, `v` da fachada para trás.
   const [co, si] = [Math.cos(casa.giro), Math.sin(casa.giro)]
   const em = (u, v) => [casa.x + u * co + v * si, casa.y + u * si - v * co]
-  const uso = ZONAS[casa.uso]
+  const uso = casa.verde === undefined ? ZONAS[casa.uso] : { ...ZONAS[casa.uso], verde: casa.verde }
   if (casa.q > 1.6) quintal(o, casa, em, q, uso, comum)
   if (!casa.caminho && !casa.solta) naFrente(o, casa, em, q)
   return o

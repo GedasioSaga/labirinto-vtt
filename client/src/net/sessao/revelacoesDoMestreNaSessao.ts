@@ -66,6 +66,8 @@ export interface ContextoDasRevelacoesDoMestre {
   pinoPara: (playerId: string, pin: Pin) => Pin
   /** PRELÚDIO: o texto deste pino está oculto a ela? */
   preludioEscondeDe: (playerId: string, pin: Pin) => boolean
+  /** A animação do lugar na TV da mesa, quando todas da cena ouviram o mesmo (`pinosNaSessao.ts`). */
+  lidoNaTv: (pinId: string, para: readonly string[], world: HostWorld) => Outbound[]
 }
 
 export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMestre) {
@@ -73,7 +75,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
     pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
     lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, chaoDaVisaoDe, giftMemoryFor, memories, tokenMemories,
-    dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch, pinoPara, preludioEscondeDe,
+    dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch, pinoPara, preludioEscondeDe, lidoNaTv,
   } = ctx
 
   const metodosDasRevelacoes: Pick<HostSession, 'setPinAudience' | 'pinAudience' | 'pinAudiences' | 'showPin' | 'pinClues' | 'lerCenario' | 'leiturasDosCenarios' | 'dizerFala' | 'falasDitas' | 'setSecretReveal' | 'secretReveal' | 'secretReveals' | 'revealPlan' | 'revealPlanFor' | 'giveGroupView' | 'forgetView' | 'shareMap' | 'giveRoomsMap' | 'hidePlan' | 'podarFerrolhos' | 'vistoPelosJogadores'> = {
@@ -167,6 +169,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
         if (content !== null) outbound.push({ clientId, msg: { type: 'clue.added', clue: rememberClue(playerId, `pino|${map.id}|${pin.id}`, content, undefined, null, 'cenario') } })
         para.push(playerId)
       }
+      if (playerIds === null) outbound.push(...lidoNaTv(pinId, para, world))
       // O "!" "só quando eu mandar" passa a ir com o texto a quem ouviu: todos refazem no próximo broadcast.
       if (para.length > 0) avancarViewEpoch()
       return { result: { outbound }, para: inRoomOrder(new Set(para)) }

@@ -2,7 +2,7 @@
  * O ÍNDICE: "quem está perto daqui", com a saída de quem mudou. O `Blocos` das cidades só cresce; aqui um gesto tira uma casa
  * e põe outra, mil vezes, e refazer o índice inteiro a cada vez seria o gesto todo.
  */
-import { caixaDosPontos, comprimento, distanciaAoTrecho, distanciaDoRetangulo, dentroDoContorno, enxugar, varrerContorno } from '../../cidades/fonte/contas.js'
+import { caixaDosPontos, comprimento, curto, distanciaAoTrecho, distanciaDoRetangulo, dentroDoContorno, enxugar, varrerContorno, varrerLinha } from '../../cidades/fonte/contas.js'
 
 export class Indice {
   constructor(lado = 12) {
@@ -146,21 +146,37 @@ export function juntarManchas(contornos, pinceladas, tiradas = []) {
   M.A = (Math.ceil(c[3]) - M.y0) * 2
   M.m = new Uint8Array(M.L * M.A)
   for (const p of contornos) varrerContorno(M, p, (q) => { M.m[q] = 1 })
-  const passar = (t, v) => {
-    for (let j = 0; j < M.A; j += 1) {
-      const y = M.y0 + (j + 0.5) / 2
-      for (let i = 0; i < M.L; i += 1) {
-        const x = M.x0 + (i + 0.5) / 2
-        for (let k = 0; k < t.linha.length; k += 1) {
-          const [a, b] = [t.linha[Math.max(0, k - 1)], t.linha[k]]
-          if (distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]) <= t.raio) { M.m[j * M.L + i] = v; break }
-        }
-      }
-    }
-  }
+  const passar = (t, v) => varrerLinha(M, t.linha.length > 1 ? t.linha : [t.linha[0], t.linha[0]], t.raio, (q) => { M.m[q] = v })
   for (const t of pinceladas) passar({ ...t, linha: enxugar(t.linha, 0.3) }, 1)
   for (const t of tiradas) passar({ ...t, linha: enxugar(t.linha, 0.3) }, 0)
   return contornoDaMancha(M)
+}
+
+/** O que sobra de um contorno sem o que os outros cobrem. */
+export function tirarContornos(contorno, outros) {
+  const c = caixaDosPontos(contorno, 1)
+  const M = { x0: Math.floor(c[0]), y0: Math.floor(c[1]) }
+  M.L = (Math.ceil(c[2]) - M.x0) * 2
+  M.A = (Math.ceil(c[3]) - M.y0) * 2
+  M.m = new Uint8Array(M.L * M.A)
+  varrerContorno(M, contorno, (q) => { M.m[q] = 1 })
+  for (const p of outros) varrerContorno(M, p, (q) => { M.m[q] = 0 })
+  return contornoDaMancha(M)
+}
+
+/** Enxuga uma volta fechada sem repetir o primeiro ponto no fim. */
+function enxugarVolta(p, tolerancia) {
+  if (p.length < 5) return p
+  let k = 0
+  for (let i = 1; i < p.length; i += 1) if (longe(p[i], p[0]) > longe(p[k], p[0])) k = i
+  return [...enxugar(p.slice(0, k + 1), tolerancia).slice(0, -1), ...enxugar([...p.slice(k), p[0]], tolerancia).slice(0, -1)]
+}
+/** O contorno com poucos pontos, para se puxar um a um sem perder a forma. */
+export function contornoEnxuto(p, pontos = 22) {
+  let tolerancia = 0.7
+  let fica = enxugarVolta(p, tolerancia)
+  while (fica.length > pontos && tolerancia < 9) fica = enxugarVolta(p, (tolerancia *= 1.3))
+  return fica.map((v) => v.map(curto))
 }
 
 export const circulo = (x, y, r, lados = 28) => Array.from({ length: lados }, (_, k) => [x + Math.cos((k / lados) * Math.PI * 2) * r, y + Math.sin((k / lados) * Math.PI * 2) * r])

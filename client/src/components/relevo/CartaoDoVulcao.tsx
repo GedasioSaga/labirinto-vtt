@@ -63,21 +63,21 @@ function Atividade({ valor, aoEscolher }: { readonly valor: AtividadeDoVulcao; r
   )
 }
 
-/** As medidas que quase ninguém mexe. `children` = o que só o vulcão novo tem. */
-function MaisDoVulcao({ valor: { raio, altura, andares, irregular, escadas, vulcao }, mudar, children }: { readonly valor: Escolhas; readonly mudar: Mudar; readonly children?: ReactNode }) {
+/** As medidas que quase ninguém mexe. `daMao`: os andares têm contorno próprio, e as medidas do sorteio não valem mais. `children` = o que só o vulcão novo tem. */
+function MaisDoVulcao({ valor: { raio, altura, andares, irregular, escadas, vulcao }, mudar, daMao = false, children }: { readonly valor: Escolhas; readonly mudar: Mudar; readonly daMao?: boolean; readonly children?: ReactNode }) {
   const medida = (nome: Medida, rotulo: string, passo: number, dizer: (n: number) => string) => (
     <Regua id={`lb-vulcao-${nome}`} rotulo={rotulo} limites={LIMITES_DO_VULCAO[nome]} passo={passo} dizer={dizer} valor={vulcao[nome]} aoMudar={(v, juntar) => mudar({ vulcao: { [nome]: v } }, juntar)} />
   )
   return (
     <CollapsibleSection id="relevo-vulcao-mais" title="Mais escolhas" defaultOpen={false} headingLevel={3} lazy>
-      <Regua id="lb-vulcao-raio" rotulo="Tamanho exato" limites={RAIO_DA_MONTANHA} passo={0.5} dizer={(r) => `${(r * 2).toLocaleString('pt-BR')} de ponta a ponta`} valor={raio} aoMudar={(v, juntar) => mudar({ raio: v }, juntar)} />
-      <Regua id="lb-vulcao-altura" rotulo="Altura" limites={[1, TETO]} passo={1} dizer={comMetros} valor={altura} aoMudar={(v, juntar) => mudar({ altura: v }, juntar)} />
-      <Regua id="lb-vulcao-andares" rotulo="Andares" limites={[1, ANDARES_MAX]} passo={1} dizer={String} valor={andares} aoMudar={(v, juntar) => mudar({ andares: v }, juntar)} />
+      {!daMao && <Regua id="lb-vulcao-raio" rotulo="Tamanho exato" limites={RAIO_DA_MONTANHA} passo={0.5} dizer={(r) => `${(r * 2).toLocaleString('pt-BR')} de ponta a ponta`} valor={raio} aoMudar={(v, juntar) => mudar({ raio: v }, juntar)} />}
+      {!daMao && <Regua id="lb-vulcao-altura" rotulo="Altura" limites={[1, TETO]} passo={1} dizer={comMetros} valor={altura} aoMudar={(v, juntar) => mudar({ altura: v }, juntar)} />}
+      {!daMao && <Regua id="lb-vulcao-andares" rotulo="Andares" limites={[1, ANDARES_MAX]} passo={1} dizer={String} valor={andares} aoMudar={(v, juntar) => mudar({ andares: v }, juntar)} />}
       {medida('cratera', 'Largura da cratera', 0.02, porCento)}
       {medida('fundo', 'Fundo da cratera', 1, comMetros)}
       {medida('larguraDoRio', 'Largura dos rios', 0.5, quadrados)}
       {medida('cinza', 'Campo de cinza', 0.1, deCinza)}
-      <Regua id="lb-vulcao-contorno" rotulo="Contorno" menos="Redondo" mais="Irregular" valor={irregular} aoMudar={(v, juntar) => mudar({ irregular: v }, juntar)} />
+      {!daMao && <Regua id="lb-vulcao-contorno" rotulo="Contorno" menos="Redondo" mais="Irregular" valor={irregular} aoMudar={(v, juntar) => mudar({ irregular: v }, juntar)} />}
       <Chave ligada={escadas} aoMudar={(sim) => mudar({ escadas: sim })} dica="Uma escada talhada em cada andar, longe da lava.">Escadas até o topo</Chave>
       {children}
     </CollapsibleSection>
@@ -155,11 +155,12 @@ function comoEle(m: MontanhaDoRelevo): string {
   return `${meios.length} ${meios.length === 1 ? 'andar' : 'andares'}, ${metrosDe(meios.at(-1)?.altura ?? 0)} de altura`
 }
 
-export function CartaoDoVulcao({ forma, vulcao, apagar }: { readonly forma: MontanhaDoRelevo; readonly vulcao: VulcaoDaMontanha; readonly apagar: ReactNode }) {
+export function CartaoDoVulcao({ forma, vulcao, desenho, apagar }: { readonly forma: MontanhaDoRelevo; readonly vulcao: VulcaoDaMontanha; readonly desenho: ReactNode; readonly apagar: ReactNode }) {
   const noRelevo = useMapStore((s) => s.noRelevo)
   const dizer = useFerramentaDoRelevo((s) => s.dizer)
   const gravar = (conta: (map: MapData, piso: number) => RelevoNoMapa, juntar?: string): void => dizer(noRelevo(conta, juntar)?.avisos.join(' ') ?? '')
   const dano = useMapStore((s) => danoDaLavaDoVulcao(s.map, s.pisoAtivo, forma.id))
+  const daMao = forma.andaresDaMao !== undefined
   const mudar: Mudar = (muda, juntar) => gravar((map, piso) => mudarVulcao(map, piso, forma.id, muda), juntar)
 
   function sortear(): void {
@@ -174,16 +175,17 @@ export function CartaoDoVulcao({ forma, vulcao, apagar }: { readonly forma: Mont
   return (
     <>
       <Cabeca titulo="Vulcão">{comoEle(forma)}</Cabeca>
+      {desenho}
       <Atividade valor={vulcao.atividade} aoEscolher={(atividade) => gravar((map, piso) => mudarAtividade(map, piso, forma.id, atividade))} />
       <ErupcaoNoCartao vulcao={vulcao} mudar={(muda, juntar) => gravar((map, piso) => mudarErupcao(map, piso, forma.id, muda), juntar)} />
       {vulcao.atividade !== 'dormindo' && <LavaQueFereNoCartao prefixo="lb-vulcao" dano={dano} aoMudar={(novo, juntar) => gravar((map, piso) => mudarDanoDaLava(map, piso, forma.id, novo), juntar)} />}
-      <Opcoes rotulo="Tamanho" opcoes={TAMANHOS} valor={tamanhoDo(forma.raio)} aoEscolher={trocarTamanho} />
+      {!daMao && <Opcoes rotulo="Tamanho" opcoes={TAMANHOS} valor={tamanhoDo(forma.raio)} aoEscolher={trocarTamanho} />}
       <Rios valor={vulcao.rios} mudar={mudar} />
       <div className="lb-field">
         <button type="button" className="lb-btn lb-btn--block" onClick={sortear}>Sorteio novo</button>
-        <p className="lb-field__hint">{`A semente de agora é ${forma.semente}. Muda o contorno, os rios e a cinza; as pedras e as árvores em volta ficam.`}</p>
+        <p className="lb-field__hint">{`A semente de agora é ${forma.semente}. Muda o que você não mexeu à mão: contorno, rios e cinza. As pedras e as árvores em volta ficam.`}</p>
       </div>
-      <MaisDoVulcao valor={{ ...forma, vulcao }} mudar={mudar} />
+      <MaisDoVulcao valor={{ ...forma, vulcao }} mudar={mudar} daMao={daMao} />
       {apagar}
     </>
   )

@@ -2,10 +2,10 @@
  * A CIDADE PARA O PINTOR (P30): do mapa do mestre ou do recorte da jogadora sai a mesma forma, só com o que se vê. O que
  * não mudou volta no MESMO objeto: é por ele que se sabe o que repintar.
  */
-import { MODELOS, cantosDoLugar, lugarDaPeca, tintaDaCasa } from '../../regras/cidade/modelos'
+import { MODELOS, cantosDoLugar, ehMedidaLivre, lugarDaPeca, medidaDoModelo } from '../../regras/cidade/modelos'
 import { caixaDosPontos, caixasSeTocam, type Caixa, type Ponto } from '../../regras/cidade/contas'
 import { LADO_DO_BLOCO, alcanceDaPeca, lerBlocoDoQuintal, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
-import { giroDoMoinho, soAsTintas, tintaBranca, tintasEmNumeros } from '../../regras/cidade/estilo'
+import { giroDoMoinho, soAsTintas, tintaQueSeVe, tintasEmNumeros } from '../../regras/cidade/estilo'
 import { cantosDoCorpo, type PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
 import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
 import { DE_PEDRA } from '../../texturas/cidade/branca/rotor'
@@ -222,9 +222,8 @@ export function cidadeDoMapa(map: MapaDaCidade, periodo?: Periodo): CidadeParaDe
     const ruas = ruasDoChao(map, cidade.grade)
     const muro = (cidade.muralhas ?? []).flatMap((m) => m.pecas)
     if (casas.length === 0 && muro.length === 0 && (cidade.obras ?? []).length === 0 && cidade.quintal.length === 0 && !temRuaPintada(ruas)) return null
-    const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
     const { estilo, moinhos } = cidade
-    const tinta = (c: CasaLeve): number => (estilo === undefined ? tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]) : tintaBranca(estilo, c))
+    const tinta = tintaQueSeVe(cidade)
     const cara = aparencia(estilo === undefined ? undefined : soAsTintas(estilo), moinhos?.vento, () => (moinhos?.lugares ?? []).map(([, x, y, tam]) => moinhoEm(x, y, tam)), cidade.imperio)
     return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: cidade.quintal, ...comOMuro(muro), ...comAsPilhas(cidade.obras ?? []), ...ruas, ...cara, ...comOTerreno(map, cidade.grade, terrenoDoMapa(cidade)), ...sol }
   }
@@ -251,8 +250,12 @@ const RAIO_DA_MAIOR = Math.max(...MODELOS.map(([w, d]) => Math.hypot(w, d) / 2))
 /** As casas que podem encostar na beira da caixa de todas: na cidade de 10.000, medir os cantos das do meio era quase todo o custo. */
 function naBeira(casas: CenaDoPintor['casas']): CenaDoPintor['casas'] {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
-  for (const [x, y] of casas) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
-  const R = RAIO_DA_MAIOR * 2
+  let maior = RAIO_DA_MAIOR
+  for (const [x, y, , modelo] of casas) {
+    [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
+    if (ehMedidaLivre(modelo)) maior = Math.max(maior, Math.hypot(...medidaDoModelo(modelo)) / 2 + 1)
+  }
+  const R = maior * 2
   return casas.filter(([x, y]) => x < x0 + R || y < y0 + R || x > x1 - R || y > y1 - R)
 }
 

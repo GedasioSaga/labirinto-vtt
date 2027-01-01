@@ -6,6 +6,7 @@
  * Os casos moram em `lib/campanhaInteira.idaEVolta.test.ts` (a trava de publicação). Campo novo do mapa ou da aventura
  * entra aqui, na cena do assunto dele.
  */
+import { CENARIO_PADRAO } from '../../cenario/catalogo'
 import { conjuntoNovo, type ConjuntoSalvo } from '../../conjuntos/conjuntosSalvos'
 import { documentoNovo } from '../../documentos/biblioteca'
 import { VIVA_DE_FABRICA } from '../agua/viva'
@@ -30,6 +31,7 @@ import { moldeDaIntencao, pinoDoMolde } from '../../regras/pinos/molde'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
 import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import { linhaDaAgua } from '../../regras/relevo/noMapa'
+import type { ConstrutorNoMapa } from '../../regras/construtor/guardado'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import type { LugarNoMapa } from '../../types/mapa/lugares'
@@ -253,7 +255,7 @@ const RIO_SECRETO: Agua = { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0
 /** O RELEVO COM ALTURA: uma forma de cada, e o degrau que a Nara pisa. O resto fica longe dela. */
 const ALTURAS_DA_VILA: AlturasDoPiso = {
   grade: CASA,
-  proximo: 11,
+  proximo: 13,
   formas: [
     { id: '1', tipo: 'pincel', sobe: 1, celulas: manchaDe(6, 11, 3, 2) },
     { id: '2', tipo: 'montanha', x: 30, y: 9, raio: 6.5, altura: 8, andares: 2, irregular: 0.35, beira: 'emDegraus', material: 'neve', escadas: true, semente: 77 },
@@ -265,7 +267,15 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
     { id: '8', tipo: 'tinta', celulas: manchaDe(28, 27, 2, 1) },
     { id: '9', tipo: 'rio', agua: RIO_QUE_DESCE.id, linha: linhaDaAgua(RIO_QUE_DESCE, CASA), largura: 2 },
     { id: '10', tipo: 'rio', agua: RIO_SECRETO.id, linha: linhaDaAgua(RIO_SECRETO, CASA), largura: 1 },
+    // As que o mestre mexeu à mão depois de prontas: os andares dela com contorno próprio, e o penhasco que virou área.
+    {
+      id: '11', tipo: 'montanha', x: 16, y: 26, raio: 5, altura: 4, andares: 2, irregular: 0.2, beira: 'rochosa', escadas: false, semente: 12, trancada: true, plantas: { arvores: 0, mato: 0.4, pedras: 1 },
+      andaresDaMao: [{ voltas: [[[13, 23.5], [19, 23.5], [19, 28.5], [13, 28.5]]], altura: 2, meio: [16, 26, 5] }, { voltas: [[[14.5, 24.5], [18, 24.5], [18, 27.5], [14.5, 27.5]]], altura: 4, daMao: true }],
+    },
+    { id: '12', tipo: 'penhasco', linha: [[36, 28], [39, 28]], lado: 1, altura: 2, fundo: 4, beira: 'rochosa', area: [[[36, 28], [39, 28], [39, 29.5], [36, 29.5]]] },
   ],
+  // Em quadrados: as árvores que ele tirou uma por uma, e as que pôs.
+  plantasDaMao: { tira: { arvores: manchaDe(8, 13, 2, 1) }, poe: { pedras: manchaDe(10, 14, 1, 1) } },
   patamares: [{ h: 0, celulas: manchaDe(12, 9, 4, 4), sala: 'r_porao_da_vila' }, { h: 5, celulas: manchaDe(30, 26, 2, 2) }, { semRio: true, celulas: manchaDe(24, 26, 2, 2) }],
   base: 'terra',
   cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, arvores: 0, pedras: 0.7, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
@@ -274,7 +284,7 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
 const VULCAO_DO_ANDAR: MontanhaDoRelevo = {
   id: '2', tipo: 'montanha', x: 30, y: 20, raio: 7, altura: 6, andares: 3, irregular: 0.45, beira: 'rochosa', escadas: true, material: 'cinza', semente: 31,
   vulcao: {
-    cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'],
+    cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'], partesDaMao: ['agua_do_vulcao'], bocaDaMao: [[[28.5, 18.5], [31.5, 18.5], [31.5, 21.5], [28.5, 21.5]]],
     erupcao: { forca: 80, duracao: 20, intervalo: 60, desde: 1_767_000_000_000, corDaFumaca: '#333333', tempoDaMarca: 12, longe: false, dano: true, quantoDano: 5, umaVez: true },
   },
 }
@@ -395,6 +405,11 @@ const TESOURO_NO_FAROL = ((): Pin => {
     ...base,
     nome: 'Baú do faroleiro',
     description: 'A tampa está inchada de sal.',
+    // A animação de lugar (31/12/2026) com todas as escolhas trocadas.
+    cenario: {
+      ...CENARIO_PADRAO, quando: 'sempre', duracaoS: 4.2,
+      lugar: { animacao: 'tocha-na-caverna', linha: 'Debaixo da escada', texto: true, forca: 1.4, cor: '#c99a3c', letreiro: 'brasa', particulas: 1.6, volume: 0.5, camera: 'cima', volta: 'inteira' },
+    },
     ...(base.estilo === undefined ? {} : { estilo: { ...base.estilo, forma: 'cristal', material: 'vidro', icone: 'chave', semSombra: true } }),
     regra: { ...base.regra, lembrete: 'O mapa está no fundo falso', grupo: 'segredos', soPara: ['p_nara'], escondido: { casas: 3 }, depois: 'lembranca', pedeItem: 'Chave de latão' },
     mesa: { acharam: ['p_nara'], abriram: ['p_nara'], destrancado: true, notas: { p_nara: 'Voltar com a chave' } },
@@ -419,7 +434,27 @@ const SO_A_COSTA: CidadeDoMapa = {
   aquedutos: [{ id: 5, p: [[2, 18], [14, 18]], largura: 2 }],
   terreno: { qual: 'ferro', dunas: 0.7, invade: 0.2, oasis: 0.5, plantas: 0.6, ossadas: 0.1, espinhos: 0.8, imas: 0.3, brilho: 0.9, ferrugem: 0.4 },
 }
-const CIDADE_DA_COSTA: CidadeDoMapa = { ...SO_A_COSTA, ...asObras(cenaDoMapa({ ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA), cidade: SO_A_COSTA })) }
+/** O Construtor de cidade (31/12/2026), só do mestre: a casa com a loja e quem mora nela, a beira pintada, a praça, a planta e a rua com nome. */
+export const SEGREDOS_DO_CONSTRUTOR = { casa: 'Casa do faroleiro', pessoa: 'Dona Firmina', rua: 'Ladeira do Sal', praca: 'Largo das Redes' } as const // as const: os nomes são os literais que o recorte não pode levar
+const CONSTRUTOR_DO_FAROL: ConstrutorNoMapa = {
+  dados: {
+    versao: 1, largura: LARGURA, altura: ALTURA, semente: 77, proximo: 20,
+    tabelas: {
+      ruas: [{ id: 10, p: [[1, 4], [6, 4]], tipo: 'pedra', largura: 2, chao: 'paralelepipedo', travessia: 'auto', faixas: { e: [[0, 0.5, 11, 0]], d: [] }, nome: SEGREDOS_DO_CONSTRUTOR.rua }],
+      zonas: [
+        { id: 1, tipo: 'nobre', nome: 'Cais velho', estilo: 'medieval', cores: 'barro', andares: [1, 3], tamanho: 0.5, aperto: 0.6, quintal: 0.4, semente: 77, gente: { porCasa: [2, 5], oficios: { pescador: 3 }, riqueza: 0.8 }, verde: 0.6, torto: 0.2, p: [[1.5, 1.5], [4.5, 1.5], [4.5, 3.5], [1.5, 3.5]], curva: false, tracado: 'torto', ordem: 1 },
+        { id: 11, tipo: 'comercio', nome: '', estilo: 'costeiro', cores: 'branca', andares: null, tamanho: 0.5, aperto: 0.5, quintal: 0.5, semente: 5, gente: null },
+      ],
+      casas: [{ id: 2, rua: 10, lado: 'e', t: 0.3, x: 12, y: 2.5, giro: 0, w: 2, d: 2, q: 1, zona: 1, uso: 'nobre', semente: 9, mao: true, trancada: true, aberta: false, andares: 2, telhado: { forma: 'duas', cor: '#8a5a44', material: 'telhas', atraves: false, chamine: true, mansarda: false, h: 1 }, loja: 'taverna', nome: SEGREDOS_DO_CONSTRUTOR.casa, pessoas: { quantos: 1, mudou: { 0: { nome: SEGREDOS_DO_CONSTRUTOR.pessoa, ela: true } } } }],
+      areas: [{ id: 12, tipo: 'praca', p: [[7, 7], [10, 7], [10, 10], [7, 10]], semente: 4, meio: 'fonte', barracas: true, nome: SEGREDOS_DO_CONSTRUTOR.praca }],
+      aguas: [{ id: 13, qual: 'terra', faz: 'terra', p: [[1, 1], [5, 1], [5, 4]], folga: 0, beira: 'falesia', ordem: 1 }], obras: [{ id: 14, feitio: 'pier', p: [[2, 4], [2, 6]], largura: 1, chao: 'terra-batida', reta: true }], muros: [],
+      plantas: [{ id: 15, grupo: 'arvore', peca: 'copa1', x: 8, y: 8, giro: 0.2, tam: 1, r: 0.8, mao: true }], npcs: [{ id: 16, nome: 'Seu Tonho', oficio: 'pescador', ela: false, jeito: 'calado', casa: 2 }],
+    },
+  },
+  elo: { pecas: [[10, 'rua_da_ponte', 'a1'], [14, 'rua_do_cais', 'b2']], aguas: [[13, MAR_DO_FAROL.id, 0, 'c3']], pracas: [], bairros: [[1, 'd4']], muros: [], nascidos: [] },
+  marca: '9.zz',
+}
+const CIDADE_DA_COSTA: CidadeDoMapa = { ...SO_A_COSTA, construtor: CONSTRUTOR_DO_FAROL, ...asObras(cenaDoMapa({ ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA), cidade: SO_A_COSTA })) }
 const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua): FloorPiece => ({
   id, op: 'add', material: 'cascalho', rua: true, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: pontos.map((p) => ({ ...p, width: 128 })) }, obra,
 })
@@ -734,8 +769,8 @@ export function cenaTorta(): Record<string, unknown> {
     alturas: [
       7,
       {
-        ...ALTURAS_DA_VILA, grade: -3, proximo: 'muitos', base: 'queijo', cara: { sombra: 9, beiraClara: 'forte', nevoa: -1, neveAcimaDe: 99, veLonge: 'sim', corDaPedra: 'marrom' },
-        formas: [{ id: '20', tipo: 'nuvem' }, { ...ALTURAS_DA_VILA.formas[1], altura: 900, beira: 'mole', material: 'queijo', semente: 'sorte' }, { ...ALTURAS_DA_VILA.formas[0], id: '2' }, { ...ALTURAS_DA_VILA.formas[0], celulas: { i: 0, j: 0, w: 1, p: '!' } }],
+        ...ALTURAS_DA_VILA, grade: -3, proximo: 'muitos', base: 'queijo', cara: { sombra: 9, beiraClara: 'forte', nevoa: -1, neveAcimaDe: 99, veLonge: 'sim', corDaPedra: 'marrom' }, plantasDaMao: { tira: { arvores: 'todas' }, poe: 7 },
+        formas: [{ id: '20', tipo: 'nuvem' }, { ...ALTURAS_DA_VILA.formas[1], altura: 900, trancada: 'sim', plantas: { mato: 'muito' }, andaresDaMao: [{ voltas: 'redonda' }], beira: 'mole', material: 'queijo', semente: 'sorte' }, { ...ALTURAS_DA_VILA.formas[0], id: '2' }, { ...ALTURAS_DA_VILA.formas[0], celulas: { i: 0, j: 0, w: 1, p: '!' } }],
         patamares: [{ h: 1 }],
       },
       { ...ALTURAS_DO_ANDAR, piso: 0 },

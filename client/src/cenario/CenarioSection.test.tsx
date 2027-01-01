@@ -6,9 +6,10 @@ import { CENARIO_DURACAO_NATURAL_S, CENARIO_PADRAO, MOVIMENTOS, cenarioComEstilo
 import { esquecerEstilosDeCenarioDeFora, registrarEstiloDeCenario } from './estilosDeCenario'
 
 /**
- * A SEÇÃO DO CENÁRIO na gramática do grimório: a prévia viva no topo (Assistir,
- * Ver grande, duração), Estilo com o "Procurar", a câmera só de ícone, os
- * efeitos que ligam e desligam, a duração e "Quando o jogador vê".
+ * A SEÇÃO DO CENÁRIO na gramática do grimório. No alto, a bandeja: nenhuma, as
+ * catorze animações de lugar e a moldura de antes. Com a moldura, os campos dela:
+ * a prévia viva (Assistir, Ver grande, duração), Estilo com o "Procurar", a
+ * câmera só de ícone, os efeitos, a duração e "Quando o jogador vê".
  */
 
 let container: HTMLDivElement
@@ -67,7 +68,8 @@ function botao(nome: string): HTMLButtonElement {
 }
 
 const clicar = (nome: string) => act(() => botao(nome).click())
-const radios = () => Array.from(container.querySelectorAll<HTMLElement>('[role="radio"]'))
+const radios = () => Array.from(container.querySelectorAll<HTMLElement>('.gr-seg [role="radio"]'))
+const naBandeja = (valor: string) => container.querySelector<HTMLButtonElement>(`.lb-item-lugar[data-valor="${valor}"]`)
 
 function digitar(entrada: HTMLInputElement, texto: string) {
   const definir = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
@@ -92,21 +94,22 @@ function render(cenario: CenarioDoPino | undefined, imagem: string | null = IMAG
 }
 
 describe('CenarioSection', () => {
-  it('pino sem imagem: só a nota, sem opções', () => {
+  it('pino sem imagem: o nome vira o assunto, e só a moldura fica desligada', () => {
     render(undefined, null)
-    expect(container.textContent).toContain('Coloque uma imagem no pino para animar o cenário.')
-    expect(container.querySelector('select')).toBeNull()
+    expect(container.textContent).toContain('Sem imagem, o nome vira o assunto.')
+    expect(naBandeja('antes')?.disabled).toBe(true)
+    expect(naBandeja('porta-dupla')?.disabled).toBe(false)
     expect(temBotao('Assistir')).toBe(false)
   })
 
-  it('"Só da primeira vez" liga com o padrão; "Não, só o cartão" desliga', () => {
+  it('a moldura liga com o padrão pela bandeja; "Nenhuma" desliga', () => {
     const onChange = render(undefined)
-    expect(seletor('Quando o jogador vê').value).toBe('nao')
+    expect(naBandeja('nenhuma')?.getAttribute('aria-checked')).toBe('true')
     expect(temBotao('Assistir')).toBe(false)
-    escolher('Quando o jogador vê', 'primeira')
+    act(() => naBandeja('antes')?.click())
     expect(onChange).toHaveBeenLastCalledWith({ ...CENARIO_PADRAO, quando: 'primeira' })
     render({ ...CENARIO_PADRAO, quando: 'sempre' }, IMAGEM, onChange)
-    escolher('Quando o jogador vê', 'nao')
+    act(() => naBandeja('nenhuma')?.click())
     expect(onChange).toHaveBeenLastCalledWith(undefined)
   })
 

@@ -28,6 +28,11 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
       else withHistory(mudar, undefined, 0)
       return true
     },
+    porDoConstrutor: (mudar, juntar) => {
+      if (barrada()) return false
+      withHistory(mudar, juntar, 0)
+      return true
+    },
     porCasaAberta: (casa, pronta) => {
       if (get().map.cidade?.casas.includes(casa) !== true || barrada()) return false
       // No térreo, como em `porACidade`.

@@ -1,3 +1,4 @@
+import { parseCenario, type CenarioDoPino } from '../cenario/catalogo'
 import { ehTextoAte, isRecord } from '../lib/fio/validar'
 import { ehRefDeMidia } from '../lib/midia'
 import { isPlayerSafePinImage } from '../lib/pins'
@@ -26,6 +27,8 @@ export interface CartaoSemPino {
   image: string | null
   cor?: string
   estilo: Pick<EstiloDoPino, 'forma' | 'material' | 'icone'>
+  /** A animação de lugar, que toca antes do cartão. À TV da mesa vai só ela, com a imagem e o nome. */
+  cenario?: CenarioDoPino
 }
 
 export type JeitoDeMostrar = 'cartao' | 'partes' | 'foto'
@@ -77,7 +80,8 @@ function lerCartao(v: unknown): CartaoSemPino | null {
   const { forma, material, icone } = v.estilo
   if (!ehForma(forma) || !ehMaterial(material) || !ehIcone(icone)) return null
   const image = typeof v.image === 'string' && (ehRefDeMidia(v.image) || isPlayerSafePinImage(v.image)) ? v.image : null
-  return { description: v.description, image, estilo: { forma, material, icone }, ...(ehTextoAte(v.nome, 1, NOME_MAX) ? { nome: v.nome } : {}), ...(ehTextoAte(v.cor, 1, ID_MAX) ? { cor: v.cor } : {}) }
+  const cenario = parseCenario(v.cenario)
+  return { description: v.description, image, estilo: { forma, material, icone }, ...(cenario?.lugar === undefined ? {} : { cenario }), ...(ehTextoAte(v.nome, 1, NOME_MAX) ? { nome: v.nome } : {}), ...(ehTextoAte(v.cor, 1, ID_MAX) ? { cor: v.cor } : {}) }
 }
 
 const textos = (v: unknown): string[] => (Array.isArray(v) ? v.filter((t): t is string => ehTextoAte(t, 1, NOME_MAX)).slice(0, LISTA_MAX) : [])

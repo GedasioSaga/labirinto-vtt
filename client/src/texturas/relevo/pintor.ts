@@ -573,6 +573,9 @@ export function criarPintor(): PintorDoRelevo {
     return true
   }
 
+  /** A árvore que o mestre pôs em chão plano não tem altura nem sombra de pedra, e o azulejo dela não é vazio. */
+  const semPlantaDaMao = (daCena: CenaDoPintor): boolean => daCena.plantas === undefined || enfeitesPerto(daCena, alargar([T.x0, T.y0, T.x0 + T.lado, T.y0 + T.lado], ALCANCE_DO_ENFEITE)).length === 0
+
   return {
     trocarCena(nova, sujas) {
       const outraCara = cena === null || JSON.stringify(cena.cara) !== JSON.stringify(nova.cara)
@@ -597,7 +600,7 @@ export function criarPintor(): PintorDoRelevo {
       T = { nivel, passo: lado / S, x0, y0, lado, lances: cena.lances.filter((f) => perto(f, 3, x0, y0, lado)), vaos: cena.pontes.filter((f) => perto(f, 26, x0, y0, lado)) }
       p = null
       esquecerOChao()
-      if (T.lances.length === 0 && T.vaos.length === 0 && (cena.cara.nevoa === 0 || cena.nevoaDe <= 2.5) && vazio()) return { base: null, chao: null, pedra: null }
+      if (T.lances.length === 0 && T.vaos.length === 0 && (cena.cara.nevoa === 0 || cena.nevoaDe <= 2.5) && vazio() && semPlantaDaMao(cena)) return { base: null, chao: null, pedra: null }
       for (const v of [cor, alfa, ...planos]) v.fill(0)
       temPlano.fill(false)
       const { beiraClara, sombra } = cena.cara

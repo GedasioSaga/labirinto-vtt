@@ -2,19 +2,21 @@
  * O CARTÃO DO MESTRE: um papel que abre do pino, já com o cursor no nome. Diz em frases o que o pino faz e quem vê; o resto mora em Mais escolhas.
  * O lugar segue a câmera por fora do React: arrastar e aproximar o mapa não redesenha o papel.
  */
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PIN_NOME_MAX_LENGTH } from '../../lib/pins'
 import type { Bounds } from '../../pixi/world'
 import { FORMAS, fatorDoDesenho } from '../../regras/pinos/formas'
 import { fraseDoPino, oQueFalta } from '../../regras/pinos/frases'
 import { INTENCOES } from '../../regras/pinos/intencoes'
 import { fraseDeQuem, fraseDoEstado } from '../../regras/pinos/leitura'
+import { podeTerLugar } from '../../regras/pinos/lugarNoPino'
 import { comEstilo, comRegra, modoDeQuemVe, mudarPinos } from '../../regras/pinos/mudar'
 import { apagarPino, copiarEstiloDoPino, duplicarPino, terminarPino } from '../../stores/gestosDosPinos'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMaoDosPinos, type AbaDoPino } from '../../stores/maoDosPinosStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData, Pin } from '../../types/map'
+import { AnimacaoNoCartao } from './AnimacaoNoCartao'
 import { useNomesDaFrase } from './nomesDaFrase'
 import { BotaoDeTraco, Glifo, MiniDoPino, Traco, caraDe } from './pecas'
 import { usePessoasDaMesa } from './pessoas'
@@ -61,6 +63,7 @@ function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoPro
   const [no, campoDoNome] = [useRef<HTMLElement>(null), useRef<HTMLInputElement>(null)]
   const cravado = useMaoDosPinos((s) => (s.cravado?.id === id && s.cravado.comCartao ? s.cravado.vez : null))
   const ligando = useMaoDosPinos((s) => s.ligando !== null)
+  const [escolhendoAnimacao, setEscolhendoAnimacao] = useState(false)
   const maisAberto = useLivroDoMestreStore((s) => s.pagina === 'ficha' && !s.recolhido)
   const mudar = (muda: (p: Pin) => Pin, chave?: string): void => useMapStore.getState().mudarPinosNoMapa((m: MapData) => mudarPinos(m, [id], muda), chave)
 
@@ -146,7 +149,8 @@ function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoPro
           </div>
           <BotaoDeTraco tinta nome="Fechar (Esc)" traco="fechar" onClick={() => terminarPino(false)} />
         </div>
-        {image !== null && (
+        {/* Com a bandeja aberta a foto sai: as miniaturas já a mostram, e o papel continua cabendo na tela. */}
+        {image !== null && !escolhendoAnimacao && (
           <div className="pn-cartao__foto">
             <img src={image} alt="" />
             <div className="pn-cartao__foto-bts">
@@ -192,6 +196,7 @@ function Papel({ pin, canvasRef, obstaculos, aoEscolherImagem }: CartaoDoPinoPro
               {fraseDeQuem(pin, nomeDe)} <span className="pn-leitura__estado">{fraseDoEstado(pin, nomeDe)}</span>
             </span>
           </button>
+          {!soMinha && podeTerLugar(pin) && <AnimacaoNoCartao pin={pin} mudar={mudar} aberta={escolhendoAnimacao} aoAbrir={setEscolhendoAnimacao} />}
         </div>
         <div className="pn-cartao__pe">
           <BotaoDeTraco tinta nome={image === null ? 'Pôr uma imagem' : 'Trocar a imagem'} traco="foto" onClick={() => aoEscolherImagem(id)} />

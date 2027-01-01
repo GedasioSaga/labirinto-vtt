@@ -21,6 +21,7 @@ import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { largadoAqui } from './largadoNaZona'
 import { comQuemVaiJunto } from './quemVaiJunto'
 import { reguaDaZona } from './moraNaZona'
+import { noCampo } from './noCampo'
 import { chaoSobOTeto } from './chaoSobOTeto'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { gasPeloLadoDeFora } from './gasParaJogador'
@@ -348,7 +349,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
   }
   const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {
     const lotes = map.cidade === undefined ? [] : lotesQueSairam(map.cidade, cortado.cidade ?? {})
-    const saida = lista.flatMap((b) => blocoSemOEscondido(b, grade, escondido, map.cidade?.bairros ?? [], lotes) ?? [])
+    const fica = noCampo(map.cidade, escondido)
+    const saida = lista.flatMap((b) => blocoSemOEscondido(b, grade, escondido, fica, lotes) ?? [])
     return saida.length === lista.length && saida.every((b, i) => b === lista[i]) ? lista : saida
   }
   /** CAVERNA: célula por célula, porque um bloco tem o tapado e o que ela está vendo. */

@@ -3,13 +3,13 @@
  * cada casa: telhado reto, cúpula, cone, abóbada ou armazém, a altura e o que há no terraço. A veste sai só do lugar da casa e das
  * escolhas: trocar de estilo não mexe em nenhum lote. Pura.
  */
-import type { CasaLeve } from '../../types/mapa/cidade'
+import type { CasaLeve, CidadeDoMapa } from '../../types/mapa/cidade'
 import type { CorDoDetalhe, EscolhasDosMoinhos, EstiloBranco, MoinhoDaCidade, MoinhosDaCidade, ParedeBranca, PierDoEstilo, TintasDoEstilo } from '../../types/mapa/estiloDaCidade'
 import { isRecord } from '../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../faixa'
 import { entre, sorte } from './contas'
 import { ruido } from './mar/curvas'
-import { MODELO, MODELOS, X, Y, ehArmazem } from './modelos'
+import { BAIRRO, COR, MODELO, PINTURA, medidaDoModelo, temRoupaPropria, tintaDaCasa, X, Y, ehArmazem } from './modelos'
 
 export type Cor = readonly [r: number, g: number, b: number]
 type Opcao<T> = { readonly id: T; readonly nome: string }
@@ -127,7 +127,7 @@ const [COM_TERRACO, COM_FAIXA] = [FORMAS.length, FORMAS.length * 2]
 /** A tinta que se vê da casa branca: a forma, o terraço e a faixa, e nada das escolhas. É ela que vai no telhado que a jogadora conhece. */
 export function tintaBranca(estilo: EstiloBranco, casa: CasaLeve): number {
   const [x, y, modelo] = [casa[X], casa[Y], casa[MODELO]]
-  const [w, d] = MODELOS[modelo]
+  const [w, d] = medidaDoModelo(modelo)
   const quadrada = Math.abs(w - d) <= 2
   const h = sorteDaVeste(x, y, 0)
   const cupula = estilo.cupulas * (quadrada ? 0.34 : 0.1)
@@ -138,6 +138,12 @@ export function tintaBranca(estilo: EstiloBranco, casa: CasaLeve): number {
 }
 
 export const ehTintaBranca = (tinta: number): boolean => tinta >= PRIMEIRA_BRANCA && tinta < DEPOIS_DA_BRANCA
+
+/** A tinta de cada telhado como se vê de fora, no mapa do mestre e no da jogadora: a roupa da própria casa vence o estilo da cidade. */
+export function tintaQueSeVe({ bairros, estilo }: Pick<CidadeDoMapa, 'bairros' | 'estilo'>): (casa: CasaLeve) => number {
+  const paletas = new Map(bairros.map((b) => [b.id, b.paleta]))
+  return (casa) => (estilo === undefined || temRoupaPropria(casa[PINTURA], casa[COR]) ? tintaDaCasa(paletas.get(casa[BAIRRO]) ?? 'barro', casa[COR]) : tintaBranca(estilo, casa))
+}
 
 /** A veste da casa neste lugar, com esta tinta. A encosta sobe e desce em ondas largas: a fileira de cima passa por cima da de baixo. */
 export function vesteDaTinta(tinta: number, x: number, y: number): VesteDaCasa {

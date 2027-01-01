@@ -20,7 +20,7 @@ import { arestasDasPortas } from '../interior/planta/vaoDaPorta'
 import { ladoDaPorta, portaPrincipal } from '../interior/zonas'
 import { oQueJaEstava } from './abertas'
 import { sorte } from './contas'
-import { BAIRRO, COR, GIRO, MODELO, MODELOS, N, PINTURA, cantosDaCasa, lerPintura, telhaDaTinta, tintaDaCasa } from './modelos'
+import { BAIRRO, COR, GIRO, MODELO, medidaDoModelo, N, PINTURA, cantosDaCasa, lerPintura, telhaDaTinta, tintaDaCasa } from './modelos'
 
 /** O vão da porta da rua, em casas da grade (metade, como a Porta normal numa grade de 64). */
 const VAO_DA_PORTA = 0.5
@@ -59,7 +59,7 @@ const ARESTA_DA_FRENTE = 2
 /** O mapa só com a casa: a sala, as 4 paredes dela e a porta trancada no meio do quadrado do meio da frente. */
 function sozinha({ c, grade, grid }: PedidoDeAbrir, novoId: () => string): { map: MapData; sala: Region } {
   const cantos = cantosNoMundo(c, grade)
-  const [frente] = MODELOS[c[MODELO]]
+  const [frente] = medidaDoModelo(c[MODELO])
   const graus = normalizeRotation((c[GIRO] * 180) / Math.PI)
   const sala: Region = { ...buildRegionFromPoints(novoId(), cantos, 'region'), room: { shape: 'rect', name: '', roof: true, ...(graus === 0 ? {} : { rotation: graus }) } }
   const walls = buildRoomEdgeWalls(sala.id, cantos, [novoId(), novoId(), novoId(), novoId()])

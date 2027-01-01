@@ -3,6 +3,7 @@
  * nem parede: é uma tupla curta, e quem a transforma em parede, em telhado ou em recusa são as contas de `regras/cidade/`.
  * Medida em casas da grade em que a cidade nasceu (`grade`), para mudar o quadriculado do mapa não encolher casa nenhuma.
  */
+import type { ConstrutorNoMapa } from '../../regras/construtor/tiposDoArquivo'
 import type { EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, MarDaCidade, TipoDaCidade } from './cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco, MoinhosDaCidade } from './estiloDaCidade'
 import type { EscolhasDoFormato, ManchaDaCidade } from './formatoDaCidade'
@@ -238,6 +239,8 @@ export interface CidadeDoMapa {
   ruasAcesas?: number
   /** Quanto a tarde e a noite pintam a cena, de 0 a 1 (`regras/luz/corDaHora.ts`). Ausente = a tinta de sempre. A mesa a recebe em `estiloDasCasas`. */
   corDaHora?: number
+  /** O que o Construtor sabe a mais (formato 82). Ausente = ele nunca mexeu nesta cidade. Só do mestre. */
+  construtor?: ConstrutorNoMapa
 }
 
 /** O id de cada peça de chão que virou areia e o material que ela tinha. */
