@@ -390,6 +390,8 @@ export interface AcoesDaCena {
   porACidade: (resposta: RespostaDaCidade, como?: ComoGuardar) => boolean
   /** CIDADE PRONTA (P35): cada leva da obra (`stores/cidade/obra.ts`), no passo do desfazer de `noPasso`, ou num novo. `false` = a camada está travada. */
   mudarNaObra: (mudar: (map: MapData) => MapData, noPasso?: readonly MapData[]) => boolean
+  /** Um gesto do Construtor de cidade (`stores/construtor/fazerNoConstrutor.ts`), num passo só; com o mesmo `juntar`, no passo que já está aberto. `false` = a camada está trancada. */
+  porDoConstrutor: (mudar: (map: MapData) => MapData, juntar?: string) => boolean
   /** CIDADE: a casa que o mestre abriu (`stores/cidade/abrirCasa.ts`) troca o telhado pela sala, num passo só. `false` = ela já não está lá, ou a camada está travada. */
   porCasaAberta: (casa: CasaLeve, pronta: CasaPronta) => boolean
   /** CIDADE: cobre os cômodos de uma casa aberta com o telhado de novo, ou os mostra. Só o desenho do mestre muda. */

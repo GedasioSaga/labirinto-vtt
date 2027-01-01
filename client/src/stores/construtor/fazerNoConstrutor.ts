@@ -1,0 +1,194 @@
+/**
+ * FAZER NO CONSTRUTOR: a porta única da tela. O gesto entra na fila na hora (`esperando`, de onde a tela tira o rascunho), a conta corre no
+ * worker da cidade e a resposta vira UM passo do desfazer. No arrasto (`juntar`) só o último pedido vale: a resposta atrasada não acha dono.
+ * Se outra ferramenta mexeu no mapa enquanto a conta corria, o gesto é refeito em cima do de agora.
+ */
+import { soOsQueExistem } from '../../regras/construtor/escolha'
+import { criarAtendente, type PedidoDoConstrutor, type VoltaDoConstrutor } from '../../regras/construtor/atender'
+import type { DadosDaCidade } from '../../regras/construtor/dados'
+import type { GestoDoConstrutor } from '../../regras/construtor/gestos'
+import { mapaRemendado } from '../../regras/construtor/remendo'
+import type { MapData } from '../../types/map'
+import type { Zona as ZonaDaPopulacao } from '../../types/populacao'
+import { mandarAoFio, ouvirOFio } from '../cidade/fioDaConta'
+import { useMapStore } from '../mapStore'
+import { useConstrutorStore } from './construtorStore'
+
+interface Pedido {
+  /** `null` = só abrir. */
+  readonly gesto: GestoDoConstrutor | null
+  readonly juntar: string | undefined
+  /** A cena em que o gesto nasceu. */
+  readonly cena: string
+  numero: number
+  base: MapData
+}
+/** Um mapa que o atendente também tem. */
+interface Revisao {
+  readonly numero: number
+  readonly map: MapData
+  readonly dados: DadosDaCidade
+}
+
+const AVISO_DA_CENA_TROCADA = 'A cena mudou antes de a cidade ficar pronta: o último gesto nela não valeu.'
+const TRANCADA = 'A camada da cidade está trancada. Destranque Telhados e Terreno para mexer.'
+/** O que o Construtor lê ou escreve no mapa. A ficha que anda não conta. */
+const LIDOS = ['id', 'width', 'height', 'grid', 'cidade', 'floor', 'aguas', 'walls', 'regions', 'props'] as const satisfies readonly (keyof MapData)[] // as const: a lista é fechada, e cada nome é um campo do mapa
+const REVISOES_GUARDADAS = 60
+
+let fila: Pedido[] = []
+let emCurso: Pedido | null = null
+let contador = 0
+let revisoes: readonly Revisao[] = []
+/** O arrasto no meio: cada passo dele parte da revisão em que ele começou. */
+let arrasto: { readonly juntar: string; readonly de: number } | null = null
+let zonas: readonly ZonaDaPopulacao[] = []
+/** Sem worker, a mesma conta corre aqui. */
+let daPagina: ((pedido: PedidoDoConstrutor) => VoltaDoConstrutor) | null = null
+
+const mesmoMapa = (a: MapData, b: MapData): boolean => a === b || LIDOS.every((campo) => a[campo] === b[campo])
+const revisaoDe = (map: MapData): Revisao | undefined => revisoes.find((r) => mesmoMapa(r.map, map))
+const guardar = (nova: Revisao): void => {
+  revisoes = [nova, ...revisoes].filter((r, k) => k < REVISOES_GUARDADAS || r.numero === arrasto?.de)
+}
+
+/** Os registros da cidade deste mapa, para desenhar alça e achar o que há no clique; `null` = ainda não aberta (`acordarOConstrutor`). */
+export const dadosDoConstrutor = (map: MapData): DadosDaCidade | null => revisaoDe(map)?.dados ?? null
+
+ouvirOFio({
+  aoVoltar: (volta) => {
+    if ('construtor' in volta) receber(volta)
+  },
+  aoQuebrar: () => {
+    revisoes = []
+    if (emCurso !== null) fila.unshift(emCurso)
+    emCurso = null
+    andar()
+  },
+})
+
+function mostrarAFila(): void {
+  const todos = emCurso === null ? fila : [emCurso, ...fila]
+  useConstrutorStore.setState({ esperando: todos.flatMap((p) => p.gesto ?? []), abrindo: todos.some((p) => p.gesto === null) })
+}
+
+function mandar(pedido: Pedido): void {
+  const { map } = useMapStore.getState()
+  contador += 1
+  pedido.numero = contador
+  pedido.base = map
+  const naTela = revisaoDe(map)
+  if (pedido.gesto === null && naTela !== undefined) {
+    acabar()
+    return
+  }
+  // A revisão que nasce de ler o mapa tem o número do pedido com sinal trocado: nenhum gesto dá esse número.
+  const sobre = naTela?.numero ?? -contador
+  const continua = arrasto !== null && arrasto.juntar === pedido.juntar && naTela !== undefined && revisoes.some((r) => r.numero === arrasto?.de)
+  if (!continua) arrasto = pedido.juntar === undefined ? null : { juntar: pedido.juntar, de: sobre }
+  const conta: PedidoDoConstrutor = {
+    numero: contador,
+    construtor: {
+      ...(naTela === undefined ? { abre: { mapa: JSON.stringify(map), zonas, revisao: sobre } } : {}),
+      ...(pedido.gesto === null ? {} : { faz: { gesto: pedido.gesto, sobre, de: arrasto?.de ?? sobre, revisao: contador } }),
+    },
+  }
+  if (mandarAoFio(conta)) return
+  daPagina ??= criarAtendente()
+  receber(daPagina(conta))
+}
+
+function acabar(): void {
+  emCurso = null
+  andar()
+}
+
+function andar(): void {
+  if (emCurso === null) {
+    emCurso = fila.shift() ?? null
+    if (emCurso !== null) {
+      mostrarAFila()
+      mandar(emCurso)
+      return
+    }
+  }
+  mostrarAFila()
+}
+
+function dizer(frase: string, onde: VoltaDoConstrutor['construtor']['fez'] | null = null): void {
+  useConstrutorStore.setState({ recado: { frase, onde: onde?.como === 'recusado' ? onde.onde : null } })
+}
+
+function receber({ numero, construtor: { aberta, fez } }: VoltaDoConstrutor): void {
+  const pedido = emCurso
+  // O mapa lido vale mesmo se o gesto que o pediu já foi trocado por outro: mas só para o mapa de quem pediu.
+  if (pedido === null || pedido.numero !== numero) return
+  if (aberta !== undefined) guardar({ numero: aberta.revisao, map: pedido.base, dados: aberta.dados })
+  const { map } = useMapStore.getState()
+  if (map.id !== pedido.cena) {
+    if (pedido.gesto !== null) dizer(AVISO_DA_CENA_TROCADA)
+    acabar()
+    return
+  }
+  if (fez.como === 'perdida') revisoes = []
+  if (fez.como === 'perdida' || !mesmoMapa(map, pedido.base)) {
+    mandar(pedido)
+    return
+  }
+  if (fez.como === 'recusado') dizer(fez.frase, fez)
+  else if (fez.como === 'feito') aplicar(pedido, fez)
+  acabar()
+}
+
+function aplicar(pedido: Pedido, { remendo, revisao, ficou }: Extract<VoltaDoConstrutor['construtor']['fez'], { como: 'feito' }>): void {
+  if (remendo !== null) {
+    let posto: MapData | null = null
+    const entrou = useMapStore.getState().porDoConstrutor((m) => (posto = mapaRemendado(m, remendo)), pedido.juntar)
+    if (!entrou) {
+      dizer(TRANCADA)
+      return
+    }
+    const { map } = useMapStore.getState()
+    const dados = map.cidade?.construtor?.dados
+    // O passo do meio de um arrasto não volta em Ctrl+Z nenhum.
+    const passado = revisaoDe(pedido.base)?.numero
+    if (arrasto !== null && arrasto.juntar === pedido.juntar && passado !== arrasto.de) revisoes = revisoes.filter((r) => r.numero !== passado)
+    // Se a store mexeu em mais alguma coisa no mesmo passo, o atendente não tem este mapa: o próximo gesto o lê de novo.
+    if (posto !== null && mesmoMapa(map, posto) && dados !== undefined) guardar({ numero: revisao, map, dados })
+  }
+  useConstrutorStore.setState({ recado: null })
+  if (pedido.gesto?.tipo !== 'copiar') useConstrutorStore.getState().escolher(ficou)
+}
+
+/** Lê a cidade do mapa no worker, antes do primeiro gesto. A tela chama ao abrir a ferramenta; `daPopulacao` = as zonas da População da aventura. */
+export function acordarOConstrutor(daPopulacao: readonly ZonaDaPopulacao[] = []): void {
+  zonas = daPopulacao
+  const { map } = useMapStore.getState()
+  fila.push({ gesto: null, juntar: undefined, cena: map.id, numero: 0, base: map })
+  andar()
+}
+
+/** `juntar` = o nome deste arrasto (`novoArrasto`): os passos dele são um Ctrl+Z só, e cada um vale a partir do começo. */
+export function fazerNoConstrutor(gesto: GestoDoConstrutor, { juntar }: { readonly juntar?: string } = {}): void {
+  const { map } = useMapStore.getState()
+  if (juntar !== undefined) {
+    fila = fila.filter((p) => p.juntar !== juntar)
+    if (emCurso?.juntar === juntar) emCurso = null
+  }
+  fila.push({ gesto, juntar, cena: map.id, numero: 0, base: map })
+  andar()
+}
+
+let arrastos = 0
+/** Um nome novo para cada vez que a mão desce: dois arrastos da mesma régua são dois Ctrl+Z. */
+export function novoArrasto(): string {
+  arrastos += 1
+  return `construtor-${arrastos}`
+}
+
+/** A seleção sem o que um Ctrl+Z levou. */
+export function selecaoQueExiste(): ReturnType<typeof soOsQueExistem> {
+  const { itens } = useConstrutorStore.getState().selecao
+  const dados = dadosDoConstrutor(useMapStore.getState().map)
+  return dados === null ? itens : soOsQueExistem(dados, itens)
+}

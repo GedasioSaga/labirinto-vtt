@@ -1,0 +1,199 @@
+/**
+ * OS GESTOS DO CONSTRUTOR EM FICHA: o que a tela manda para a conta. Cada um é um gesto inteiro do mestre, um Ctrl+Z, e só leva dados:
+ * atravessa para o worker como está. A tabela "gesto da tela -> ficha" fica em `stores/CLAUDE.md`. Medida em casas da grade. Puro.
+ */
+import type { Ponto } from '../cidade/contas'
+import { apagarBairro, encherVazios, formaAMao, formaDoPincel, moverPontoDoBairro, mudarBairro, porBairro, porPontoNoBairro, refazerBairro, somarForma, tirarPontoDoBairro, type JeitoDoBairro } from './bairro'
+import { encaixe, girarCasa, moverCasa, mudarCasa, porPredio, trancarCasa, type JeitoDoPredio, type PartesDaCasa } from './casas'
+import { PREDIOS } from './catalogo'
+import type { Cidade } from './cidade'
+import { naoDa } from './fazer'
+import { apagarTudo, colarTudo, girarTudo, moverTudo, type CopiaComBairro } from './levar'
+import { temForma } from './lugares'
+import { apagarNaMancha, encherPedaco, fazerArea, mudarLugar, puxarRua, puxarRuas } from './noBairro'
+import { apagarTrecho, darNome, dividirRua, juntarRuas, moverPontoDaRua, mudarRua, porPontoNaRua, tirarPontoDaRua, type ComNome, type JeitoDaRua } from './ruas'
+import { arrancar, moverPonto, mudarAgua, mudarMuro, mudarObra, mudarPlanta, plantar, porAgua, porMuro, porObra, porPonto, porSolta, tirarPonto, type FormaDaMancha, type JeitoDaAgua, type JeitoDoMuro, type TabelaDeForma } from './terreno'
+import type { AguaDaCidade, Area, Escolhido, Feito, FeitioDaObra, GrupoDePlanta, Muro, Obra, Planta, QualAgua, Rua, Tabela, TipoDeArea, Zona } from './tipos'
+import { apagarZona, manchaDoContorno, manchaDoQuarteirao, manchaDoTraco, pintarZona, refazerPedaco, type JeitoDaZona, type Mancha } from './zonas'
+
+/** Como ele desenhou a forma: à mão (limpa-se), com o pincel, ou com uma forma pronta (o contorno já certo). */
+export type Traco =
+  | { readonly como: 'mao'; readonly linha: readonly Ponto[] }
+  | { readonly como: 'pincel'; readonly linha: readonly Ponto[]; readonly raio: number }
+  | { readonly como: 'forma'; readonly contorno: readonly Ponto[] }
+/** Onde um gesto de área age: uma forma, ou o quarteirão deste ponto. */
+export type Onde = Traco | { readonly como: 'quarteirao'; readonly em: Ponto }
+
+export type GestoDoConstrutor =
+  // O bairro
+  | { readonly tipo: 'desenharBairro'; readonly traco: Traco; readonly jeito: JeitoDoBairro }
+  | { readonly tipo: 'somarAoBairro'; readonly id: number; readonly traco: Traco; readonly mais: boolean }
+  | { readonly tipo: 'mudarBairro'; readonly id: number; readonly partes: Partial<Zona>; readonly nome?: string }
+  | { readonly tipo: 'refazerBairro' | 'encherBairro' | 'apagarBairro'; readonly id: number }
+  /** `jeito` nulo = apaga a beira pintada. */
+  | { readonly tipo: 'pintarBeira'; readonly onde: Onde; readonly jeito: JeitoDaZona | null }
+  // O ponto de qualquer forma
+  | { readonly tipo: 'puxarPonto' | 'porPonto'; readonly tabela: TabelaComPontos; readonly id: number; readonly k: number; readonly em: Ponto }
+  | { readonly tipo: 'tirarPonto'; readonly tabela: TabelaComPontos; readonly id: number; readonly k: number }
+  // O quarteirão
+  | { readonly tipo: 'refazerQuarteirao'; readonly onde: Onde }
+  | { readonly tipo: 'encherQuarteirao'; readonly onde: Onde; readonly jeito: JeitoDaZona }
+  | { readonly tipo: 'limparQuarteirao'; readonly onde: Onde; readonly casas: boolean; readonly plantas: boolean }
+  // A rua
+  | { readonly tipo: 'puxarRua'; readonly linha: readonly Ponto[]; readonly jeito: JeitoDaRua }
+  | { readonly tipo: 'puxarRuas'; readonly linhas: readonly (readonly Ponto[])[]; readonly jeito: JeitoDaRua }
+  | { readonly tipo: 'mudarRua'; readonly id: number; readonly partes: Partial<Rua> }
+  | { readonly tipo: 'dividirRua'; readonly id: number; readonly em: Ponto }
+  | { readonly tipo: 'juntarRuas'; readonly id: number; readonly com: number }
+  | { readonly tipo: 'apagarTrecho'; readonly id: number; readonly de: Ponto; readonly ate: Ponto }
+  // A casa. `solta` = não encosta na rua mais perto.
+  | { readonly tipo: 'porCasa'; readonly predio: string; readonly em: Ponto; readonly giro?: number; readonly solta?: boolean; readonly jeito: JeitoDoPredio }
+  | { readonly tipo: 'moverCasa'; readonly id: number; readonly em: Ponto; readonly giro?: number; readonly solta?: boolean }
+  | { readonly tipo: 'girarCasa'; readonly id: number; readonly giro: number }
+  | { readonly tipo: 'mudarCasa'; readonly id: number; readonly partes: PartesDaCasa }
+  | { readonly tipo: 'trancarCasa'; readonly id: number; readonly trancada: boolean }
+  // A praça e a plantação
+  | { readonly tipo: 'desenharArea'; readonly area: TipoDeArea; readonly onde: Onde; readonly jeito?: Partial<Area> }
+  | { readonly tipo: 'mudarArea'; readonly id: number; readonly partes: Partial<Area> }
+  // A planta e a peça solta
+  | { readonly tipo: 'plantar'; readonly grupo: GrupoDePlanta; readonly onde: Onde; readonly quanto?: number }
+  /** `grupos` nulo = tudo o que é planta. */
+  | { readonly tipo: 'arrancar'; readonly onde: Onde; readonly grupos: readonly Planta['grupo'][] | null }
+  | { readonly tipo: 'porPeca'; readonly qual: string; readonly em: Ponto; readonly giro?: number }
+  | { readonly tipo: 'mudarPlanta'; readonly id: number; readonly partes: Partial<Planta> }
+  // A água, a obra e a muralha
+  | { readonly tipo: 'desenharAgua'; readonly qual: QualAgua; readonly linha: readonly Ponto[]; readonly jeito?: JeitoDaAgua }
+  | { readonly tipo: 'mudarAgua'; readonly id: number; readonly partes: Partial<AguaDaCidade> }
+  | { readonly tipo: 'porObra'; readonly feitio: FeitioDaObra; readonly linha: readonly Ponto[]; readonly largura?: number }
+  | { readonly tipo: 'mudarObra'; readonly id: number; readonly partes: Partial<Obra> }
+  | { readonly tipo: 'porMuro'; readonly linha: readonly Ponto[]; readonly jeito?: JeitoDoMuro }
+  | { readonly tipo: 'mudarMuro'; readonly id: number; readonly partes: Partial<Muro> }
+  // O que está selecionado
+  | { readonly tipo: 'mover'; readonly selecao: readonly Escolhido[]; readonly dx: number; readonly dy: number }
+  | { readonly tipo: 'girar'; readonly selecao: readonly Escolhido[]; readonly meio: Ponto; readonly giro: number }
+  | { readonly tipo: 'apagar'; readonly selecao: readonly Escolhido[] }
+  /** Guarda na prancheta; não muda o mapa nem entra no desfazer. */
+  | { readonly tipo: 'copiar'; readonly selecao: readonly Escolhido[] }
+  | { readonly tipo: 'colar'; readonly em: Ponto }
+  | { readonly tipo: 'darNome'; readonly tabela: ComNome; readonly id: number; readonly nome: string }
+
+export type TabelaComPontos = 'zonas' | 'ruas' | TabelaDeForma
+/** O que fica selecionado depois do gesto. */
+type Ficou = Feito<readonly Escolhido[]>
+
+const SEM_QUARTEIRAO = 'As ruas não fecham um quarteirão aqui. Desenhe a forma.'
+const FORMA_PEQUENA = 'A forma ficou pequena demais. Arraste mais longe.'
+const SUMIU = 'Isto não está mais no mapa.'
+const NADA_COPIADO = 'Não há nada copiado. Selecione e copie primeiro.'
+
+const um = (tabela: Tabela) => (id: number): readonly Escolhido[] => [{ tabela, id }]
+const nenhum = (): readonly Escolhido[] => []
+const ficou = <V>(feito: Feito<V>, escolhe: (valor: V) => readonly Escolhido[]): Ficou => (feito.ok ? { ok: true, valor: escolhe(feito.valor) } : feito)
+
+const contornoDoTraco = (t: Traco): readonly Ponto[] | null => (t.como === 'mao' ? formaAMao(t.linha) : t.como === 'pincel' ? formaDoPincel(t.linha, t.raio) : t.contorno)
+
+function naMancha(c: Cidade, onde: Onde, fazer: (mancha: Mancha) => Ficou): Ficou {
+  if (onde.como === 'pincel') return onde.linha.length === 0 ? naoDa(FORMA_PEQUENA) : fazer(manchaDoTraco(onde.linha, onde.raio))
+  if (onde.como === 'quarteirao') {
+    const mancha = manchaDoQuarteirao(c, ...onde.em)
+    return mancha === null ? naoDa(SEM_QUARTEIRAO) : fazer(mancha)
+  }
+  const contorno = contornoDoTraco(onde)
+  return contorno === null || contorno.length < 3 ? naoDa(FORMA_PEQUENA) : fazer(manchaDoContorno(contorno))
+}
+
+function naForma(c: Cidade, onde: Onde, fazer: (forma: FormaDaMancha) => Ficou): Ficou {
+  if (onde.como === 'pincel') return fazer({ linha: onde.linha, raio: onde.raio })
+  if (onde.como === 'quarteirao') {
+    const quarteirao = manchaDoQuarteirao(c, ...onde.em)?.quarteirao ?? null
+    return quarteirao === null ? naoDa(SEM_QUARTEIRAO) : fazer({ quarteirao })
+  }
+  const contorno = contornoDoTraco(onde)
+  return contorno === null || contorno.length < 3 ? naoDa(FORMA_PEQUENA) : fazer({ contorno })
+}
+
+/** O registro em que o gesto mexe: um Ctrl+Z pode tê-lo levado enquanto o gesto esperava a vez. */
+function alvosDe(g: GestoDoConstrutor): readonly Escolhido[] {
+  switch (g.tipo) {
+    case 'somarAoBairro': case 'mudarBairro': case 'refazerBairro': case 'encherBairro': case 'apagarBairro': return um('zonas')(g.id)
+    case 'puxarPonto': case 'porPonto': case 'tirarPonto': case 'darNome': return um(g.tabela)(g.id)
+    case 'mudarRua': case 'dividirRua': case 'apagarTrecho': return um('ruas')(g.id)
+    case 'juntarRuas': return [...um('ruas')(g.id), ...um('ruas')(g.com)]
+    case 'moverCasa': case 'girarCasa': case 'mudarCasa': case 'trancarCasa': return um('casas')(g.id)
+    case 'mudarArea': return um('areas')(g.id)
+    case 'mudarPlanta': return um('plantas')(g.id)
+    case 'mudarAgua': return um('aguas')(g.id)
+    case 'mudarObra': return um('obras')(g.id)
+    case 'mudarMuro': return um('muros')(g.id)
+    case 'mover': case 'girar': case 'apagar': case 'copiar': return g.selecao
+    default: return []
+  }
+}
+
+const SEM_CONTORNO = 'Este bairro é só uma beira pintada: ele não tem contorno para mexer.'
+const COM_CONTORNO: ReadonlySet<GestoDoConstrutor['tipo']> = new Set(['somarAoBairro', 'encherBairro', 'puxarPonto', 'porPonto', 'tirarPonto'])
+
+export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComBairro | null = null): Ficou {
+  const alvos = alvosDe(g)
+  if (alvos.some(({ tabela, id }) => c.pega(tabela, id) === null)) return naoDa(SUMIU)
+  const [primeiro] = alvos
+  const bairro = primeiro?.tabela === 'zonas' ? c.pega('zonas', primeiro.id) : null
+  if (bairro !== null && !temForma(bairro) && COM_CONTORNO.has(g.tipo)) return naoDa(SEM_CONTORNO)
+  switch (g.tipo) {
+    case 'desenharBairro': return ficou(porBairro(c, contornoDoTraco(g.traco), g.jeito), um('zonas'))
+    case 'somarAoBairro': {
+      if (g.traco.como === 'pincel') return ficou(somarForma(c, g.id, { linha: g.traco.linha, raio: g.traco.raio }, g.mais), um('zonas'))
+      const contorno = contornoDoTraco(g.traco)
+      return contorno === null ? naoDa(FORMA_PEQUENA) : ficou(somarForma(c, g.id, { contorno }, g.mais), um('zonas'))
+    }
+    case 'mudarBairro': return ficou(mudarBairro(c, g.id, g.partes, g.nome ?? 'Mudar o bairro'), um('zonas'))
+    case 'refazerBairro': return ficou(refazerBairro(c, g.id), um('zonas'))
+    case 'encherBairro': return ficou(encherVazios(c, g.id), um('zonas'))
+    case 'apagarBairro': return ficou(apagarBairro(c, g.id), nenhum)
+    case 'pintarBeira': {
+      const { jeito } = g
+      return naMancha(c, g.onde, (mancha) => (jeito === null ? ficou(apagarZona(c, mancha), nenhum) : ficou(pintarZona(c, mancha, jeito), um('zonas'))))
+    }
+    case 'puxarPonto': return ficou(g.tabela === 'zonas' ? moverPontoDoBairro(c, g.id, g.k, g.em) : g.tabela === 'ruas' ? moverPontoDaRua(c, g.id, g.k, g.em) : moverPonto(c, g.tabela, g.id, g.k, g.em), () => um(g.tabela)(g.id))
+    case 'porPonto': return ficou(g.tabela === 'zonas' ? porPontoNoBairro(c, g.id, g.k, g.em) : g.tabela === 'ruas' ? porPontoNaRua(c, g.id, g.em) : porPonto(c, g.tabela, g.id, g.k, g.em), () => um(g.tabela)(g.id))
+    case 'tirarPonto': return ficou(g.tabela === 'zonas' ? tirarPontoDoBairro(c, g.id, g.k) : g.tabela === 'ruas' ? tirarPontoDaRua(c, g.id, g.k) : tirarPonto(c, g.tabela, g.id, g.k), () => um(g.tabela)(g.id))
+    case 'refazerQuarteirao': return naMancha(c, g.onde, (mancha) => ficou(refazerPedaco(c, mancha), nenhum))
+    case 'encherQuarteirao': return naMancha(c, g.onde, (mancha) => ficou(encherPedaco(c, mancha, g.jeito), (id) => (id === null ? [] : um('zonas')(id))))
+    case 'limparQuarteirao': return naMancha(c, g.onde, (mancha) => ficou(apagarNaMancha(c, mancha, { casas: g.casas, plantas: g.plantas }), nenhum))
+    case 'puxarRua': return ficou(puxarRua(c, g.linha, g.jeito), um('ruas'))
+    case 'puxarRuas': return ficou(puxarRuas(c, g.linhas, g.jeito), (ids) => ids.flatMap(um('ruas')))
+    case 'mudarRua': return ficou(mudarRua(c, g.id, g.partes), um('ruas'))
+    case 'dividirRua': return ficou(dividirRua(c, g.id, g.em), (ids) => ids.flatMap(um('ruas')))
+    case 'juntarRuas': return ficou(juntarRuas(c, g.id, g.com), um('ruas'))
+    case 'apagarTrecho': return ficou(apagarTrecho(c, g.id, g.de, g.ate), nenhum)
+    case 'porCasa': {
+      const [{ w, d }, [x, y]] = [PREDIOS.find((p) => p.id === g.predio) ?? PREDIOS[0], g.em]
+      return ficou(porPredio(c, g.predio, g.solta === true ? { x, y, giro: g.giro ?? 0 } : encaixe(c, x, y, w, d, g.giro), g.jeito), um('casas'))
+    }
+    case 'moverCasa': {
+      const [{ w, d, giro }, [x, y]] = [c.exige('casas', g.id), g.em]
+      return ficou(moverCasa(c, g.id, g.solta === true ? { x, y, giro: g.giro ?? giro } : encaixe(c, x, y, w, d, g.giro ?? giro)), um('casas'))
+    }
+    case 'girarCasa': return ficou(girarCasa(c, g.id, g.giro), um('casas'))
+    case 'mudarCasa': return ficou(mudarCasa(c, g.id, g.partes), um('casas'))
+    case 'trancarCasa': return ficou(trancarCasa(c, g.id, g.trancada), um('casas'))
+    case 'desenharArea': return naForma(c, g.onde, (forma) => ficou(fazerArea(c, g.area, forma, g.jeito), um('areas')))
+    case 'mudarArea': return ficou(mudarLugar(c, g.id, g.partes, 'Mudar o lugar'), um('areas'))
+    case 'plantar': return naMancha(c, g.onde, (mancha) => ficou(plantar(c, g.grupo, mancha, g.quanto), nenhum))
+    case 'arrancar': return naMancha(c, g.onde, (mancha) => ficou(arrancar(c, mancha, g.grupos === null ? null : new Set(g.grupos)), nenhum))
+    case 'porPeca': return ficou(porSolta(c, g.qual, g.em, g.giro), um('plantas'))
+    case 'mudarPlanta': return ficou(mudarPlanta(c, g.id, g.partes), um('plantas'))
+    case 'desenharAgua': return ficou(porAgua(c, g.qual, g.linha, g.jeito), um('aguas'))
+    case 'mudarAgua': return ficou(mudarAgua(c, g.id, g.partes), um('aguas'))
+    case 'porObra': return ficou(porObra(c, g.feitio, g.linha, { largura: g.largura }), um('obras'))
+    case 'mudarObra': return ficou(mudarObra(c, g.id, g.partes, 'Mudar a obra'), um('obras'))
+    case 'porMuro': return ficou(porMuro(c, g.linha, g.jeito), um('muros'))
+    case 'mudarMuro': return ficou(mudarMuro(c, g.id, g.partes, 'Mudar a muralha'), um('muros'))
+    case 'mover': return ficou(moverTudo(c, g.selecao, g.dx, g.dy), () => g.selecao)
+    case 'girar': return ficou(girarTudo(c, g.selecao, g.meio, g.giro), () => g.selecao)
+    case 'apagar': return ficou(apagarTudo(c, g.selecao), nenhum)
+    case 'copiar': return { ok: true, valor: g.selecao }
+    case 'colar': return prancheta === null ? naoDa(NADA_COPIADO) : colarTudo(c, prancheta, g.em)
+    case 'darNome': return ficou(darNome(c, g.tabela, g.id, g.nome), um(g.tabela))
+  }
+}
