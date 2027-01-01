@@ -151,6 +151,26 @@ export const EVENTOS_DA_CIDADE_PADRAO: Readonly<Record<keyof EventosDaCidade, { 
 export const BANCAS_DA_FEIRA = { padrao: 3, max: 4, fileirasNaRua: 6 } as const
 
 /** Uma CIDADE da campanha. A posição dela mora só no pino do continente (V6), nunca aqui. */
+/**
+ * O que o mestre mudou numa pessoa do censo (Construtor de cidade, 01/01/2027). Mora na campanha, e não no mapa: a pessoa tem um lugar só, e
+ * todas as telas a leem por `pessoaDoCenso`. Ausente = o da conta. Nunca vai pela rede.
+ */
+export interface MudadoNoCenso {
+  /** O id da zona da pessoa. */
+  zona: string
+  /** O número dela na zona. */
+  n: number
+  nome?: string
+  dela?: boolean
+  idade?: number
+  oficio?: string
+  traco?: string
+  /** A hora em que sai e em que volta; passa de 24 quando é depois da meia-noite. */
+  sai?: number
+  volta?: number
+  nota?: string
+}
+
 export interface Cidade {
   id: string
   nome: string
@@ -163,6 +183,8 @@ export interface Cidade {
   zonas: Zona[]
   /** Só quem foi consultado (teto `TETO_DE_CONSULTADOS`). */
   consultados: Consultado[]
+  /** Quem o mestre mudou à mão (o mesmo teto). Ausente = ninguém. */
+  mudados?: MudadoNoCenso[]
   /** Ausente = todos desligados, com os valores de `EVENTOS_DA_CIDADE_PADRAO`. */
   eventos?: EventosDaCidade
   /** As cenas (ids de `SceneEntry`) da cidade: uma cena é de no máximo uma cidade. */
@@ -191,6 +213,8 @@ export const MORADORES_MAXIMOS_DA_CIDADE = 50_000
 export const TETO_DE_CONSULTADOS = 2000
 /** Teto de letras de uma memória. */
 export const LETRAS_DA_MEMORIA = 140
+/** Os tetos do que o mestre escreve numa pessoa: o nome e o ofício, e o jeito e a anotação. */
+export const LETRAS_DA_PESSOA = { nome: 80, oficio: 60, traco: 200, nota: 200 } as const // as const: cada teto com o nome do campo
 export const TETO_DE_CIDADES = 64
 export const TETO_DE_ZONAS_DA_CIDADE = 64
 /** Os moradores por casa lidos do arquivo, de 1 a este teto. */

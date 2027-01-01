@@ -27,12 +27,14 @@ import {
   MORADORES_DA_CIDADE_PADRAO,
   MORADORES_MAXIMOS_DA_CIDADE,
   MORADORES_MINIMOS_DA_CIDADE,
+  type MudadoNoCenso,
   NOMES_DOS_EVENTOS,
   type PopulacaoDaCampanha,
   TETO_DE_CONSULTADOS,
   type Zona,
 } from '../../types/populacao'
 import { populacaoDoArquivo } from './leitor'
+import { mudadoLimpo } from './mudadoNoCenso'
 import { NOMES_DELA, NOMES_DELE, RUAS_DO_USO, SOBRENOMES, TRACOS } from './nomesDoCenso'
 import { oficioNoGenero } from './oficioNoGenero'
 import { oficiosDoUso, pesoDaZona } from './zonas'
@@ -86,10 +88,12 @@ export interface PessoaDoCenso {
   casa: string
   traco: string
   rosto: RostoDaPessoa
+  /** O que o mestre mudou nela à mão, já valendo nos campos acima. Ausente = nada. As horas e a anotação só existem aqui. */
+  mudado?: MudadoNoCenso
 }
 
 /** O que o censo lê da cidade para derivar a pessoa. */
-export type CidadeDoCenso = Pick<Cidade, 'semente' | 'epoca' | 'consultados'>
+export type CidadeDoCenso = Pick<Cidade, 'semente' | 'epoca' | 'consultados' | 'mudados'>
 
 const idDaPessoa = (zona: string, n: number): string => `${zona}:${n}`
 
@@ -109,15 +113,26 @@ export function aparenciaDe(semente: string, zona: string, n: number): Aparencia
   return sortearAparencia(mulberry32(sementeDaPessoa(semente, zona, n)))
 }
 
-function acharConsultado(cidade: Pick<Cidade, 'consultados'>, endereco: EnderecoDaPessoa): Consultado | undefined {
-  return cidade.consultados.find((c) => c.zona === endereco.zona && c.n === endereco.n)
+/** A mesma lista dá o mesmo índice: o Construtor pergunta por dez mil pessoas de uma vez. */
+const indices = new WeakMap<readonly EnderecoDaPessoa[], ReadonlyMap<string, EnderecoDaPessoa>>()
+function achar<P extends EnderecoDaPessoa>(lista: readonly P[] | undefined, { zona, n }: EnderecoDaPessoa): P | undefined {
+  if (lista === undefined || lista.length === 0) return undefined
+  let indice = indices.get(lista)
+  if (indice === undefined) {
+    // O primeiro ganha, como no `find`.
+    indice = new Map([...lista].reverse().map((p) => [idDaPessoa(p.zona, p.n), p]))
+    indices.set(lista, indice)
+  }
+  return indice.get(idDaPessoa(zona, n)) as P | undefined // as P: o índice desta lista só tem os itens dela
 }
+const acharConsultado = (cidade: Pick<Cidade, 'consultados'>, endereco: EnderecoDaPessoa): Consultado | undefined => achar(cidade.consultados, endereco)
 
 /**
  * A pessoa `n` da zona. Mesma semente, zona e número = a mesma pessoa, sempre. A ordem dos sorteios é a do protótipo
  * (o ofício e a rua gastam um sorteio cada, depois do nome): trocar o uso da zona não troca o nome. Quem já foi
  * consultado fica com o ofício guardado. Não registra nada. O número da casa vai até os moradores da zona (no mínimo
  * 3, no máximo 60): o sorteio gasta o mesmo tanto, então na zona pequena só o número muda, nunca o nome nem o rosto.
+ * O que o mestre mudou nela à mão (`Cidade.mudados`) vale por cima de tudo, e por isso todas as telas dizem o mesmo.
  */
 export function pessoaDoCenso(cidade: CidadeDoCenso, zona: Pick<Zona, 'id' | 'uso' | 'moradores'>, n: number): PessoaDoCenso {
   const r = mulberry32(sementeDaPessoa(cidade.semente, zona.id, n))
@@ -135,7 +150,14 @@ export function pessoaDoCenso(cidade: CidadeDoCenso, zona: Pick<Zona, 'id' | 'us
   const barba = !dela && r() < CHANCE_DE_BARBA
   const rosto: RostoDaPessoa = { ...aparencia, corte, olhos, barba, grisalho: idade > GRISALHO_DEPOIS_DE }
   const oficio = acharConsultado(cidade, { zona: zona.id, n })?.oficio ?? oficioSorteado
-  return { id: idDaPessoa(zona.id, n), zona: zona.id, n, nome: `${primeiro} ${sobrenome}`, primeiro, dela, idade, oficio, casa: `${rua}, ${numero}`, traco, rosto }
+  const pessoa: PessoaDoCenso = { id: idDaPessoa(zona.id, n), zona: zona.id, n, nome: `${primeiro} ${sobrenome}`, primeiro, dela, idade, oficio, casa: `${rua}, ${numero}`, traco, rosto }
+  const mudado = achar(cidade.mudados, { zona: zona.id, n })
+  return mudado === undefined ? pessoa : comOMudado(pessoa, mudado)
+}
+
+function comOMudado(p: PessoaDoCenso, m: MudadoNoCenso): PessoaDoCenso {
+  const nome = m.nome ?? p.nome
+  return { ...p, mudado: m, nome, primeiro: m.nome === undefined ? p.primeiro : (nome.split(' ')[0] ?? nome), dela: m.dela ?? p.dela, idade: m.idade ?? p.idade, oficio: m.oficio ?? p.oficio, traco: m.traco ?? p.traco }
 }
 
 /** A vaga `vaga` de uma área aponta sempre para o mesmo morador da zona: é assim que o mesmo rosto volta. */
@@ -259,6 +281,7 @@ function salvarCidade(c: Cidade): Cidade {
     consultados: c.consultados.map(salvarConsultado),
     cenas: [...c.cenas],
   }
+  if (c.mudados !== undefined && c.mudados.length > 0) cidade.mudados = c.mudados.flatMap((m) => mudadoLimpo(m) ?? [])
   return c.eventos === undefined ? cidade : { ...cidade, eventos: salvarEventos(c.eventos) }
 }
 

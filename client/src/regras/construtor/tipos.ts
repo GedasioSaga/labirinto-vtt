@@ -106,10 +106,40 @@ export interface Pessoa {
   readonly jeito: string
 }
 
+/** O que ele mudou numa pessoa que a conta dá. Ausente = o da conta. */
+export interface PessoaMudada extends Partial<Pessoa> {
+  readonly idade?: number
+  readonly sai?: number
+  readonly volta?: number
+  /** O que ele anotou, até 200 letras. É só dele. */
+  readonly nota?: string
+}
+/** Uma pessoa que veio de outra casa: vem inteira, porque a conta desta casa não a conhece. */
+export interface PessoaPosta extends Pessoa {
+  readonly idade: number
+  readonly sai: number
+  readonly volta: number
+  readonly nota?: string
+}
+
 /** O que ele mudou em quem mora na casa. */
 export interface PessoasDaCasa {
+  /** Quantos a conta dá, com os que ele tirou dentro. */
   readonly quantos?: number
-  readonly mudou?: Readonly<Record<string, Partial<Pessoa>>>
+  readonly mudou?: Readonly<Record<string, PessoaMudada>>
+  /** Quem saiu daqui, pelo lugar que tinha na casa (`3`). */
+  readonly fora?: readonly string[]
+  /** Quem veio de outra casa, pela casa e pelo lugar que tinha lá (`41.3`). */
+  readonly vieram?: Readonly<Record<string, PessoaPosta>>
+  /** Só no bairro ligado à População: quem do censo mora aqui, e daqui não sai sozinho. */
+  readonly familia?: FamiliaDoCenso
+}
+/** Os números do censo presos a uma casa. Valem só enquanto o bairro dela for desta zona. */
+export interface FamiliaDoCenso {
+  readonly zona: string
+  readonly moram: readonly number[]
+  /** Quem ele tirou desta casa: o número fica sem casa, e não vai parar na do vizinho. */
+  readonly fora?: readonly number[]
 }
 
 export interface Casa {
@@ -218,7 +248,10 @@ export interface Npc {
   readonly oficio: string
   readonly ela: boolean
   readonly jeito: string
+  /** 0 = sem casa. */
   readonly casa: number
+  /** A ficha dele no mapa (`Token.id`): o nome e o lugar que valem são os dela. */
+  readonly ficha?: string
 }
 
 export interface Registros {

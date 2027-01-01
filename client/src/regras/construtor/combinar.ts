@@ -141,7 +141,7 @@ function* lerDeNovo(map: MapData, { dados, elo: guardado }: ConstrutorNoMapa, zo
         const antes = osMuros.get(m.id)
         return antes === undefined ? m : mesma.muros.has(m.id) ? antes : { ...antes, ...m, nome: antes.nome }
       }),
-      plantas: eram.plantas, npcs: eram.npcs.filter((n) => quemMora.has(n.casa)),
+      plantas: eram.plantas, npcs: eram.npcs.map((n) => (n.casa === 0 || quemMora.has(n.casa) ? n : { ...n, casa: 0 })),
     },
   })
   // O lote da casa que a outra ferramenta tirou fica vazio, como em toda abertura.

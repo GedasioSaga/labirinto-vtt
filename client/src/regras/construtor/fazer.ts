@@ -21,6 +21,7 @@ export function fazer<V>(c: Cidade, nome: string, foco: Ponto | null, f: () => V
   const feito = c.mesa.gesto(nome, () => {
     const valor = f()
     varrerZonas(c)
+    desalojar(c)
     return valor
   })
   for (const [id, gesto] of c.porAbrir) if (gesto === null) c.porAbrir.set(id, c.mesa.ultimoFeito)
@@ -35,10 +36,16 @@ export function* fazerAosPoucos(c: Cidade, nome: string, foco: Ponto, passos: Ge
   c.mesa.abre(nome)
   yield* passos
   varrerZonas(c)
+  desalojar(c)
   c.mesa.fecha()
   yield
   yield* c.lotesAosPoucos()
   c.foco = foco
+}
+
+/** O personagem dele cuja casa sumiu fica sem casa: ele não some com ela. */
+function desalojar(c: Cidade): void {
+  for (const n of [...c.mesa.t.npcs.values()]) if (n.casa !== 0 && c.pega('casas', n.casa) === null) c.mesa.troca('npcs', n.id, { casa: 0 })
 }
 
 /** A zona sem contorno que não tem mais nenhum lado de rua nem casa deixa de existir. */

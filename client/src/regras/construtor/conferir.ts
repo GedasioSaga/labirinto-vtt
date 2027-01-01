@@ -49,8 +49,13 @@ const tipoDeZona = umDe(Object.keys(ZONAS))
 
 const genteDaZona = ficha({ porCasa: talvez(par(entre(0, 1000))), oficios: talvez(registro(chave, numero, MAIS_OFICIOS)), sai: talvez(numero), volta: talvez(numero), movimento: talvez(numero), riqueza: talvez(numero), perigo: talvez(numero) })
 const telhado = ficha({ forma: opcaoDe(TELHADOS), cor, material: umDe(MATERIAIS_GUARDADOS), atraves: booleano, chamine: booleano, mansarda: booleano, parede: talvez(lista(entre(0, 255), 3, 3)), h: numero })
-const pessoa = ficha({ nome: talvez(texto), ela: talvez(booleano), oficio: talvez(chave), jeito: talvez(texto) })
-const pessoas = ficha({ quantos: talvez(entre(0, 1000)), mudou: talvez(registro(chave, pessoa, MAIS_PESSOAS)) })
+/** As horas em que alguém sai e volta passam da meia-noite: 25 é uma da manhã do outro dia. */
+const [idade, hora] = [entre(0, 200), entre(-12, 48)]
+const pessoa = ficha({ nome: talvez(texto), ela: talvez(booleano), oficio: talvez(chave), jeito: talvez(texto), idade: talvez(idade), sai: talvez(hora), volta: talvez(hora), nota: talvez(texto) })
+const pessoaPosta = ficha({ nome: texto, ela: booleano, oficio: chave, jeito: texto, idade, sai: hora, volta: hora, nota: talvez(texto) })
+const pessoas = ficha({
+  quantos: talvez(entre(0, 1000)), mudou: talvez(registro(chave, pessoa, MAIS_PESSOAS)), fora: talvez(lista(chave, 0, MAIS_PESSOAS)), vieram: talvez(registro(chave, pessoaPosta, MAIS_PESSOAS)), familia: talvez(ficha({ zona: texto, moram: lista(inteiro(0), 0, MAIS_PESSOAS), fora: talvez(lista(inteiro(0), 0, MAIS_PESSOAS)) })),
+})
 
 const CAMPOS: Readonly<Record<Tabela, Readonly<Record<string, Confere>>>> = {
   ruas: { id: inteiro(1), p: pontos(2), tipo: chave, largura, chao: opcaoDe(CHAOS), reta: talvez(booleano), travessia: opcaoDe(PONTES), faixas: ficha({ e: faixas, d: faixas }), da: talvez(inteiro(0)), grande: talvez(booleano), semLotes: talvez(booleano), nome: talvez(texto), conhecida: talvez(booleano) } satisfies Campos<Rua>,
@@ -67,7 +72,7 @@ const CAMPOS: Readonly<Record<Tabela, Readonly<Record<string, Confere>>>> = {
   obras: { id: inteiro(1), feitio: umDe(Object.keys(OBRAS)), p: pontos(2), largura, chao: opcaoDe(CHAOS), reta: booleano, nome: talvez(texto) } satisfies Campos<Obra>,
   muros: { id: inteiro(1), p: pontos(2), fechada: booleano, largura, cadaTorre: entre(0, MAIOR_LUGAR), quina: entre(0, 360), nome: texto } satisfies Campos<Muro>,
   plantas: { id: inteiro(1), grupo: umDe([...Object.keys(PLANTAS), 'solta']), qual: talvez(chave), peca: chave, x: lugar, y: lugar, giro: numero, tam: entre(0.05, 20), r: entre(0, MAIOR_LADO), mao: booleano } satisfies Campos<Planta>,
-  npcs: { id: inteiro(1), nome: texto, oficio: chave, ela: booleano, jeito: texto, casa: inteiro(0) } satisfies Campos<Npc>,
+  npcs: { id: inteiro(1), nome: texto, oficio: chave, ela: booleano, jeito: texto, casa: inteiro(0), ficha: talvez(texto) } satisfies Campos<Npc>,
 }
 
 /** Este registro serve nesta tabela, campo por campo? */
