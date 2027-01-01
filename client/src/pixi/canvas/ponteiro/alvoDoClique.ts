@@ -270,7 +270,10 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
     }
     const achado = terrenoNoPonto(doPiso, useMapStore.getState().pisoAtivo, worldPoint, true)
     if (achado === null || achado.travada !== null || achado.acerto.kind === 'carimbo') return null
-    return achado.acerto
+    const { acerto } = achado
+    // A água do rio e do lago do relevo é deles: o clique escolhe a forma, com os pontos e a ficha dela (`ordemDoClique.ts`).
+    if (acerto.kind === 'agua' && map.alturas?.some(({ formas }) => formas.some((f) => (f.tipo === 'rio' || f.tipo === 'lago') && f.agua === acerto.id)) === true) return null
+    return acerto
   }
 
   const clickSelectMap = (inteiro: MapData): MapData => clickSelectDoPiso(ctx.doPisoEmEdicao(inteiro))

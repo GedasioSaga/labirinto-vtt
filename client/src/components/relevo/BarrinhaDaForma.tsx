@@ -66,15 +66,9 @@ function Barrinha() {
           <Copiar aoClicar={copiarEscolhidas} />
           <Trancar trancada={trancada} nome={peloVulcao ? DESTRANCAR_O_VULCAO : undefined} aoClicar={() => trancarEscolhidas(!trancada)} />
           <Apagar aoClicar={apagarEscolhidas} />
-          {!varias && <MaisEscolhas dica="Abre o cartão desta forma no painel" aoClicar={abrirOCartao} />}
+          {!varias && <MaisEscolhas dica="Abre o cartão desta forma no painel" aoClicar={() => irParaOCartao(ID_DO_CARTAO_DA_FORMA)} />}
         </>
       )}
     </BarrinhaNoMapa>
   )
-}
-
-/** Com a Selecionar na mão, a ferramenta passa a ser o Relevo: é lá que estão os pontos e as escolhas. */
-function abrirOCartao(): void {
-  useMapStore.getState().setActiveTool('relevo')
-  irParaOCartao(ID_DO_CARTAO_DA_FORMA)
 }

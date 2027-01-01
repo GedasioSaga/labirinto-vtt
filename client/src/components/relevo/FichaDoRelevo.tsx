@@ -258,11 +258,8 @@ function CartaoDaEscolha({ forma }: { readonly forma: FormaDoRelevo }) {
   )
 }
 
-/** O que muda o desenho dela. Com a Selecionar na mão os pontos não aparecem: o cartão leva à ferramenta que os tem. */
+/** O que muda o desenho dela, com o Relevo ou com a Selecionar na mão: os pontos estão no mapa nas duas. */
 function Desenho({ forma }: { readonly forma: FormaDoRelevo }) {
-  const noRelevo = useMapStore((s) => s.activeTool === 'relevo')
-  const setActiveTool = useMapStore((s) => s.setActiveTool)
-  if (!noRelevo) return <button type="button" className="lb-btn lb-btn--block" onClick={() => setActiveTool('relevo')}>Mudar o desenho no mapa</button>
   return (
     <>
       <MexerNaForma tipo={forma.tipo} />
@@ -346,9 +343,11 @@ function useFormaEscolhida(): FormaDoRelevo | undefined {
 /** Com a Selecionar na mão: o cartão da forma que o clique na pedra escolheu, ou o que a ficha mostraria sem isso. */
 export function CartaoDaSetaNoRelevo({ senao }: { readonly senao: ReactNode }) {
   const forma = useFormaEscolhida()
+  const recado = useFerramentaDoRelevo((s) => s.recado)
   if (forma === undefined) return <>{senao}</>
   return (
     <section className="lb-section" aria-label="Relevo">
+      <p className="lb-field__hint lb-cidade-recado" role="status">{recado}</p>
       <CartaoDaEscolha forma={forma} />
     </section>
   )

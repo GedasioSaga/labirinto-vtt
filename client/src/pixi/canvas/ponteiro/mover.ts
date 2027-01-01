@@ -80,8 +80,9 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     if (useMapStore.getState().activeTool === 'agua') ctx.gestoDaAgua.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'trilhos') ctx.gestoDosTrilhos.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'bairro' || useMapStore.getState().activeTool === 'select') ctx.gestoDoBairro.pairar(worldPoint)
-    if (useMapStore.getState().activeTool === 'caverna') ctx.gestoDaCaverna.pairar(worldPoint)
-    if (useMapStore.getState().activeTool === 'relevo') ctx.gestoDoRelevo.pairar(worldPoint)
+    // Com a seta, os dois só respondem com uma parte ou uma forma escolhida: acendem a alça debaixo do ponteiro.
+    if (useMapStore.getState().activeTool === 'caverna' || useMapStore.getState().activeTool === 'select') ctx.gestoDaCaverna.pairar(worldPoint)
+    if (useMapStore.getState().activeTool === 'relevo' || useMapStore.getState().activeTool === 'select') ctx.gestoDoRelevo.pairar(worldPoint)
     ctx.gestoDasManchas.pairar(worldPoint)
     // No "Escolher" das manchas nada vai ser pintado: a prévia da forma não aparece.
     if (!useManchaEscolhida.getState().escolhendo) ctx.porForma.pairar(worldPoint, event)

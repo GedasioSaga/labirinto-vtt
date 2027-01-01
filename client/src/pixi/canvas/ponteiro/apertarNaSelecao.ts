@@ -19,7 +19,6 @@ import { isStairPin } from '../../../lib/stairTravel'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useFerramentaDosTrilhos } from '../../../stores/ferramentaDosTrilhos'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
-import { dedoNaEscolhida } from '../../../stores/manchaEscolhida'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData, Pin } from '../../../types/map'
 import type { DrawingTool } from '../../../types/tools'
@@ -30,6 +29,7 @@ import { pegarAlcaDaSelecaoUnica } from './alcasDaSelecao'
 import { segurarNoArrasto } from './arrastoDaFicha'
 import type { ContextoDoPonteiro } from './contexto'
 import { PIN_TAP_TOLERANCE_PX, SELECTED_TOKEN_GRAB_SLOP } from './folgas'
+import { anotarOAperto, chaoNoClique, levarOEscolhido, pegarAlcaDoTerreno, soltarOQueNaoEstaNoDedo } from './ordemDoClique'
 import type { FederatedPointerEvent } from 'pixi.js'
 
 /**
@@ -55,9 +55,19 @@ export interface ApertoNaSelecao {
 
 export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointerEvent, aperto: ApertoNaSelecao): void {
   const { worldPoint, map, activeTool, selection, setSelection, single } = aperto
+  anotarOAperto(ctx, worldPoint, activeTool === 'select' && event.button === 0 && !event.shiftKey && !event.altKey && !isFreeMoveModifier(event))
   // Aperto numa alça do item escolhido sozinho (canto, raio, ponto, ponta, chip, bolinha de girar, alças da Sala):
   // o gesto da alça, antes do arrasto do corpo. Mora em `canvas/ponteiro/alcasDaSelecao.ts`.
   if (pegarAlcaDaSelecaoUnica(ctx.alcasDaSelecao, { activeTool, single, button: event.button, worldPoint, map })) return
+
+  // A alça do que está escolhido na caverna ou no relevo, e o pincel de aumentar e tirar um pedaço dele.
+  const daAlca = activeTool === 'select' && event.button === 0 ? pegarAlcaDoTerreno(ctx, worldPoint, event.altKey) : null
+  if (daAlca !== null) {
+    ctx.gesto.mode = daAlca
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.updateCursor()
+    return
+  }
 
   // O vagão do trem: segura. Solto sem andar abre a barra dele; arrastado, corre pela linha (`arrastoDoTrem.ts`). A ficha em cima ganha
   // o clique (`tremNoPonto`).
@@ -167,13 +177,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // CIDADE (P45): o telhado cobre o chão e a sala. O clique nele pega a casa, e o arrasto é o laço: nunca leva a grama debaixo.
   const noTelhado = activeTool === 'select' && event.button === 0 && ctx.gestoDoBairro.telhadoNaSeta(worldPoint)
   if (activeTool === 'select' && event.button === 0 && !event.shiftKey && !noTelhado) ctx.gestoDoBairro.soltarEscolhido()
-  if (activeTool === 'select' && event.button === 0 && !event.shiftKey) {
-    ctx.gestoDasSoltas.largar()
-    // A mancha escolhida fica, se o dedo está nela: o clique de novo passa para a de baixo, e o arrasto a leva.
-    if (!dedoNaEscolhida(worldPoint)) ctx.gestoDasManchas.largar()
-    ctx.gestoDaCaverna.soltarEscolhida()
-    ctx.gestoDoRelevo.soltarEscolhido()
-  }
+  if (activeTool === 'select' && event.button === 0 && !event.shiftKey) soltarOQueNaoEstaNoDedo(ctx, worldPoint)
 
   // A peça que a cidade pinta na praça: o clique a escolhe, e o arrasto a leva. O calçamento debaixo dela fica.
   if (activeTool === 'select' && event.button === 0 && !event.shiftKey && !noTelhado && !isFreeMoveModifier(event) && ctx.gestoDoBairro.pegarNaSeta(worldPoint)) {
@@ -281,6 +285,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     }
     if (event.button === 0 && ctx.tocarNosPinos(worldPoint)) {
       ctx.gesto.mode = 'idle'
+      ctx.gesto.descerNoClique = null
       ctx.updateCursor()
       return
     }
@@ -299,6 +304,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     }
     if (pin && !cedeAoDono(pin)) {
       const abriu = ctx.abrirETalvezArrastarPino(map, pin, worldPoint)
+      if (!abriu) ctx.gesto.descerNoClique = null
       // Pino de viagem: soltar sem arrastar atravessa a passagem (no
       // pointerup); arrastar continua movendo o pino, como qualquer pino.
       ctx.gesto.travelPress = abriu && pin.kind === 'viagem' && event.button === 0 ? { pinId: pin.id, x: event.global.x, y: event.global.y, moved: false } : null
@@ -405,6 +411,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   const lockedLayer = camadaTravadaNoPiso(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map))
   if (lockedLayer !== null) {
     ctx.gesto.mode = 'idle'
+    // O que está embaixo do travado também não se pega clicando de novo.
+    ctx.gesto.descerNoClique = null
     avisarCamadaTravada(lockedLayer)
     ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     ctx.updateCursor()
@@ -414,18 +422,20 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // TRILHO: por cima da sala e do chão na tela, e no clique também. Ele cai no ramo do vazio, lá embaixo, como a água: o clique o
   // escolhe, e já escolhido ele anda no arrasto.
   const noTrilho = trilhoNoClique(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) !== null
-  const hit = noTrilho ? null : (findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? ctx.floorHitAt(map, worldPoint))
+  const hit = noTrilho ? null : (findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? chaoNoClique(ctx, map, worldPoint))
+  // O QUE JÁ ESTÁ ESCOLHIDO no terreno vai com a mão: a planta, a mancha, a montanha, o salão. O que ainda não está espera o clique parado
+  // (`soltar.ts`): o arrasto em cima dele é o laço.
+  const comAMao = activeTool === 'select' && event.button === 0 && !event.shiftKey && !event.altKey && !noTrilho && !noTelhado ? levarOEscolhido(ctx, worldPoint, hit) : null
+  if (comAMao !== null) {
+    ctx.gesto.mode = comAMao
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.updateCursor()
+    return
+  }
   // A PLANTA E A PEDRA do relevo e da caverna: por cima do chão e da sala, e embaixo de tudo o que o mestre pôs.
   const soNoChao = hit === null || hit.kind === 'region' || hit.kind === 'floor'
   if (activeTool === 'select' && soNoChao && !noTrilho && event.button === 0 && !event.shiftKey && !event.altKey && ctx.gestoDasSoltas.pegar(worldPoint, true)) {
     ctx.gesto.mode = 'painting-solta'
-    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
-    return
-  }
-  // A MANCHA PINTADA já escolhida vai com a mão. A que ainda não está espera o clique parado (`soltar.ts`): o arrasto em cima do chão pintado é o laço.
-  const naMancha = activeTool === 'select' && (hit === null || hit.kind === 'floor') && !noTrilho && !noTelhado
-  if (naMancha && event.button === 0 && !event.shiftKey && !event.altKey && ctx.gestoDasManchas.pegar(worldPoint)) {
-    ctx.gesto.mode = 'painting-mancha'
     ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
     return
   }
@@ -556,7 +566,6 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       // Mesmo esquema de corpo de wall/region/stair: snapshot de antes
       // do gesto, pointermove com moveFloorPieceLive, 1 undo no pointerup.
       ctx.gesto.mode = 'dragging-floor-body'
-      ctx.gesto.manchaNoClique = single?.kind === 'floor' && single.id === hit.id && !event.altKey ? worldPoint : null
       ctx.gesto.bodyDragSnapshot = map
       const piece = map.floor.find((p) => p.id === hit.id)
       ctx.startPieceDrag(event, hit.id, piece === undefined ? null : { kind: 'floor', entity: piece }, (id) => {

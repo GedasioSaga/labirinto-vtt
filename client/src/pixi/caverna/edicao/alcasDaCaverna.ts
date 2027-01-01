@@ -10,7 +10,7 @@ import { aguaTocada, ligacaoTocada } from '../../../regras/caverna/luzDaCaverna'
 import { gradeDaCaverna } from '../../../regras/caverna/noMapa'
 import { useFerramentaDaCaverna, type ModoDaCaverna } from '../../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../../stores/mapStore'
-import { mudarAParte, parteEscolhida } from '../../../stores/parteEscolhida'
+import { modoNaMao, mudarAParte, parteEscolhida } from '../../../stores/parteEscolhida'
 import type { Agua } from '../../../types/map'
 import type { LigacaoDaCaverna, ParteDaCaverna } from '../../../types/mapa/caverna'
 import { criarGestoDasAlcas, type ComAlcas, type GestoDasAlcas } from '../../formaDoTraco/alcasNaMao'
@@ -55,7 +55,8 @@ export function criarAlcasDaCaverna(): AlcasDaCaverna {
   }
 
   function escolhido(): { readonly dono: Dono; readonly de: object; readonly id: string } | null {
-    const { modo, mexer, tocada } = useFerramentaDaCaverna.getState()
+    const { mexer, tocada } = useFerramentaDaCaverna.getState()
+    const modo = modoNaMao()
     if (SEM_ALCAS.has(modo) || mexer !== 'nada') return null
     const { map, pisoAtivo } = useMapStore.getState()
     const [agua, ligacao] = [aguaTocada(map, tocada), ligacaoTocada(map, pisoAtivo, tocada)]
