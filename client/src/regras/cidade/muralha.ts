@@ -166,10 +166,10 @@ function partesComOsVaos(m: TracoDaMuralha, acharVaos: (medida: LinhaMedida) => 
 
   // Entre duas quinas fortes, torres a cada tantas casas, encostadas nas quinas leves.
   const { fortes: dasQuinas, leves } = quinas(m, ate)
-  // O muro que para na água acaba numa torre.
-  const pontas = molhados.flatMap((trecho) => trecho.filter((s) => s > NA_BEIRA_DA_AGUA && s < L - NA_BEIRA_DA_AGUA))
-  const fortes = pontas.length === 0 ? dasQuinas : [...dasQuinas, ...pontas].sort((a, b) => a - b)
   const raio = curto(Math.max(MENOR_TORRE, m.largura / 2 + 1))
+  // O muro que para na água acaba numa torre, com o pé na margem: no meio do rio estreito as duas se encostavam e fechavam a passagem.
+  const pontas = molhados.flatMap(([de, fim]) => [de - raio * NA_MARGEM, fim + raio * NA_MARGEM]).filter((s) => s > NA_BEIRA_DA_AGUA && s < L - NA_BEIRA_DA_AGUA)
+  const fortes = pontas.length === 0 ? dasQuinas : [...dasQuinas, ...pontas].sort((a, b) => a - b)
   for (const s of fortes) if (!noPortao(s, PERTO_DO_PORTAO)) porTorre(s, raio)
   if (fortes.length === 0 && !noPortao(0, 4)) porTorre(0, raio)
   const cortes = fortes.length === 0 ? [[0, L]] : fortes.flatMap((s, i) => (i + 1 < fortes.length ? [[s, fortes[i + 1]]] : m.fechada ? [[s, fortes[0] + L]] : []))
@@ -186,6 +186,8 @@ function partesComOsVaos(m: TracoDaMuralha, acharVaos: (medida: LinhaMedida) => 
 }
 /** Da beira da água até onde o muro ainda é muro. */
 const NA_BEIRA_DA_AGUA = 0.05
+/** Quanto do raio a torre da beira recua para a margem. */
+const NA_MARGEM = 0.7
 
 interface ContaDasTorres {
   readonly distancia: (a: number, b: number) => number
