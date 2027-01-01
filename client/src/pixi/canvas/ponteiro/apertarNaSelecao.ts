@@ -29,7 +29,7 @@ import { pegarAlcaDaSelecaoUnica } from './alcasDaSelecao'
 import { segurarNoArrasto } from './arrastoDaFicha'
 import type { ContextoDoPonteiro } from './contexto'
 import { PIN_TAP_TOLERANCE_PX, SELECTED_TOKEN_GRAB_SLOP } from './folgas'
-import { anotarOAperto, chaoNoClique, levarOEscolhido, pegarAlcaDoTerreno, soltarOQueNaoEstaNoDedo } from './ordemDoClique'
+import { aGenteVaiComAMao, anotarOAperto, chaoNoClique, levarOEscolhido, pegarAlcaDoTerreno, soltarOQueNaoEstaNoDedo } from './ordemDoClique'
 import type { FederatedPointerEvent } from 'pixi.js'
 
 /**

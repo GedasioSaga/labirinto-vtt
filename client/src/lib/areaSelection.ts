@@ -375,7 +375,7 @@ export function areaSelectionMode(rect: AreaRect): AreaSelectionMode {
   return rect.x2 >= rect.x1 ? 'contain' : 'intersect'
 }
 
-function normalizeRect(rect: AreaRect): AreaBounds {
+export function normalizeRect(rect: AreaRect): AreaBounds {
   return {
     minX: Math.min(rect.x1, rect.x2),
     maxX: Math.max(rect.x1, rect.x2),
