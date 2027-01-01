@@ -121,9 +121,10 @@ describe('o muro na mão', () => {
     expect([passa(fechados(fechada), [18, 34], [30, 34]), so(fechada, 'portao').length]).toEqual([false, 2])
 
     mesa.faz({ tipo: 'desenharAgua', qual: 'rio', linha: [[47, 4], [47, 90]], jeito: { raio: 3 } })
-    const naAgua = (map: MapData): number => map.cidade?.muralhas?.[0].naAgua?.length ?? 0
-    expect(naAgua(mesa.map())).toBe(0)
+    // Sem a água, que também segura quem anda: aqui só o muro conta.
+    const peloRio = (map: MapData): boolean => passa({ ...fechados(map), aguas: [] }, [47, 19], [47, 29])
+    expect(peloRio(mesa.map())).toBe(false)
     const parado = mesa.faz({ tipo: 'mudarMuro', id, partes: { paraNaAgua: true } })
-    expect([naAgua(parado), naAgua(doArquivo(parado))]).toEqual([2, 2])
+    expect([peloRio(parado), peloRio(doArquivo(parado)), passa(fechados(parado), [18, 34], [30, 34])]).toEqual([true, true, false])
   })
 })

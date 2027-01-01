@@ -71,7 +71,8 @@ describe('as obras do mar que já estavam no mapa', () => {
     const trancada = mesa.map()
     const selecao = [{ tabela: 'obras', id: obra.id }] as const // as const: 'obras' é o literal que a seleção pede
     const levar = { tipo: 'mover', selecao, dx: 4, dy: 0 } as const // as const: o gesto é uma união pelo `tipo`
-    for (const gesto of [levar, { tipo: 'apagar', selecao } as const]) expect(() => mesa.faz(gesto)).toThrow(/trancad/) // as const: o mesmo motivo
+    const puxar = { tipo: 'puxarPonto', tabela: 'obras', id: obra.id, k, em: [obra.p[k][0] + 3, obra.p[k][1]] } as const // as const: o mesmo motivo
+    for (const gesto of [levar, puxar, { tipo: 'apagar', selecao } as const]) expect(() => mesa.faz(gesto)).toThrow(/trancad/) // as const: o mesmo motivo
     expect(mesa.map()).toBe(trancada)
     mesa.faz({ tipo: 'mudarObra', id: obra.id, partes: { trancada: false } })
     expect(mudaram(trancada, mesa.faz(levar))).toHaveLength(1)

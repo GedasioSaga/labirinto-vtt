@@ -133,6 +133,15 @@ describe('a água e os muros do Construtor no fio', () => {
     mesa.faz({ tipo: 'darNome', tabela: 'muros', id: longeDela.id, nome: 'Outro Exílio' })
     const mexido = semNoMuro(semNoMuro(mesa.map(), 60, 'torre', 15), 60, 'canhao', 4)
     for (const emPedacos of [false, true]) expect(fio([comAna(mexido, AQUI)], emPedacos).ana).toEqual(fio([perto], emPedacos).ana)
+
+    // O muro bem na frente dela: o nome que ela não conhece é igual a nome nenhum.
+    const semContar = (nome: string): MapData => {
+      const outra = construtorNoMapa(base)
+      outra.faz({ tipo: 'darAConhecer', tabela: 'muros', id: dela.id, conhecida: false })
+      return comAna(outra.faz({ tipo: 'darNome', tabela: 'muros', id: dela.id, nome }), AQUI)
+    }
+    expect(nomes(tela(semContar('Muro do Traidor')))).toEqual(['Rio das Redes'])
+    expect(fio([semContar('Muro do Traidor')]).ana).toEqual(fio([semContar('')]).ana)
   }, 60_000)
 
   it('água secreta, zona oculta, sala secreta e camada escondida calam a coisa e o nome dela juntos', () => {
