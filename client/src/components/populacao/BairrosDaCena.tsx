@@ -75,7 +75,7 @@ function Bairro({ olhar, zona, casas, pessoas, aberto, aoAbrir }: { readonly olh
       </button>
       {aberto && (
         <div className="pop-zona__corpo" id={corpo}>
-          {ligacao !== null && <p className="gr-nota">{`São as pessoas da zona ${nomeDaZona(ligacao.zona.nome, ligacao.zona.padrao)}.`}</p>}
+          {ligacao !== null && <p className="gr-nota">{`As mesmas pessoas de ${nomeDaZona(ligacao.zona.nome, ligacao.zona.padrao)}, na lista das zonas.`}</p>}
           <Botao variante="latao" tamanho="p" onClick={() => verNoMapa(olhar, { tabela: 'zonas', id: zona.id })}>Ver no mapa</Botao>
           <Pessoas olhar={olhar} bairro={zona.id} />
         </div>
