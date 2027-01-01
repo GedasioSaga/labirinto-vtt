@@ -24,6 +24,7 @@ import type { criarGestoDaAgua } from '../aguaNoEditor'
 import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
+import { useManchaEscolhida } from '../../stores/manchaEscolhida'
 import { useSoltaEscolhida } from '../../stores/soltaEscolhida'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
 import type { GestoDoRelevoNoEditor } from '../relevoNoEditor'
@@ -507,6 +508,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       estadoNoEsc.selectedPinId === null &&
       estadoNoEsc.barrancoEscolhido === null &&
       useSoltaEscolhida.getState().natural === null &&
+      useManchaEscolhida.getState().mancha === null &&
       (estadoNoEsc.activeTool !== 'trilhos' || useFerramentaDosTrilhos.getState().escolhido === null) &&
       (estadoNoEsc.activeTool !== 'bairro' || useFerramentaDoBairro.getState().escolhido === null) &&
       (estadoNoEsc.activeTool !== 'relevo' || useFerramentaDoRelevo.getState().escolhido === null)

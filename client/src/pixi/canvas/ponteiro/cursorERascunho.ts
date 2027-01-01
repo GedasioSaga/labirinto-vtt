@@ -15,6 +15,7 @@ import { useFerramentaDaCaverna } from '../../../stores/ferramentaDaCaverna'
 import { useFerramentaDoRelevo } from '../../../stores/ferramentaDoRelevo'
 import { useFerramentaDoBairro } from '../../../stores/ferramentaDoBairro'
 import { isLaserArmed, useLaserStore } from '../../../stores/laserStore'
+import { useManchaEscolhida } from '../../../stores/manchaEscolhida'
 import { useMapStore } from '../../../stores/mapStore'
 import { useNoiseStore } from '../../../stores/noiseStore'
 import { useToastStore } from '../../../stores/toastStore'
@@ -147,7 +148,8 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     }
     ctx.el.style.cursor = resolveCursor({
       mode: ctx.gesto.mode,
-      activeTool: useMapStore.getState().activeTool,
+      // No "Escolher" das manchas o clique pega, não pinta: a seta de sempre.
+      activeTool: useManchaEscolhida.getState().escolhendo ? 'select' : useMapStore.getState().activeTool,
       hoverKind: ctx.gesto.hoverKind,
       corner: ctx.gesto.hoverCorner,
       spaceHeld: ctx.gesto.spaceHeld,

@@ -12,6 +12,7 @@ import { stairHandleLabel } from '../../../lib/stairHandles'
 import { stairStepWidthForPreset } from '../../../lib/stairs'
 import { useMiraNoMapa } from '../../../stores/batalha/miraNoMapa'
 import { isLaserArmed, useLaserStore } from '../../../stores/laserStore'
+import { useManchaEscolhida } from '../../../stores/manchaEscolhida'
 import { useMapStore } from '../../../stores/mapStore'
 import { useNoiseStore } from '../../../stores/noiseStore'
 import { drawCircleDraft, drawCurveDraft, drawEllipseDraft, drawFreehandDraft, drawLightDraft, drawLineDraft, drawPolygonDraft, drawPontasQueChegam, drawRectDraft, drawRegionDraft, drawRegularPolygonDraft, drawRoomDraft, drawStairDraft, drawWallDraft } from '../../drawDraft'
@@ -81,7 +82,8 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     if (useMapStore.getState().activeTool === 'bairro' || useMapStore.getState().activeTool === 'select') ctx.gestoDoBairro.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'caverna') ctx.gestoDaCaverna.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'relevo') ctx.gestoDoRelevo.pairar(worldPoint)
-    ctx.porForma.pairar(worldPoint, event)
+    // No "Escolher" das manchas nada vai ser pintado: a prévia da forma não aparece.
+    if (!useManchaEscolhida.getState().escolhendo) ctx.porForma.pairar(worldPoint, event)
     // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).
     if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.gestoDoMuroDeFogo.pairar(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'prop', event.altKey))
     // PAREDE CURVA: a barriga da parede que está na mão segue o ponteiro solto.
@@ -588,6 +590,11 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
 
   if (ctx.gesto.mode === 'painting-solta') {
     ctx.gestoDasSoltas.mover(ctx.toWorldPoint(event.global.x, event.global.y))
+    return
+  }
+
+  if (ctx.gesto.mode === 'painting-mancha') {
+    ctx.gestoDasManchas.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 

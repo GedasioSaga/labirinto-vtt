@@ -144,6 +144,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(null)
   if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(null)
   if (ctx.gesto.mode === 'painting-solta') ctx.gestoDasSoltas.soltar(null)
+  if (ctx.gesto.mode === 'painting-mancha') ctx.gestoDasManchas.soltar(null)
   if (ctx.gesto.mode === 'painting-relevo') ctx.gestoDoRelevo.soltar(null)
   if (ctx.gesto.mode === 'painting-forma') ctx.porForma.soltar(null, { altKey: false, shiftKey: false })
   if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gestoDoMuroDeFogo.soltar(null, null)

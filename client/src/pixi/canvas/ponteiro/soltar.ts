@@ -233,6 +233,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event.ctrlKey)
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-solta') soltarAPlanta(ctx, ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-mancha') ctx.gestoDasManchas.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-relevo') ctx.gestoDoRelevo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-forma') ctx.porForma.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event)
@@ -532,7 +533,8 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       if (!event.shiftKey && store.selection.length > 0) store.setSelection(EMPTY_SELECTION)
       // CAVERNA: na rocha, sem mais nada ali, o clique escolhe a do andar.
       // RELEVO: idem, na pedra, na escada e na ponte, que são desenhadas por cima da caverna.
-      if (!event.shiftKey && !ctx.gestoDoRelevo.escolherNaSeta(ctx.gesto.areaMarqueeStart)) ctx.gestoDaCaverna.escolherNaSeta(ctx.gesto.areaMarqueeStart)
+      // MANCHA PINTADA: por último, onde não há mais nada.
+      if (!event.shiftKey && !ctx.gestoDoRelevo.escolherNaSeta(ctx.gesto.areaMarqueeStart) && !ctx.gestoDaCaverna.escolherNaSeta(ctx.gesto.areaMarqueeStart)) ctx.gestoDasManchas.clicar(ctx.gesto.areaMarqueeStart)
       // A zona aberta pelo Selecionar (ver `findConcealZoneForSelect` no
       // pointerdown) fecha no clique no vazio, como fecha na ferramenta Zona.
       if (!event.shiftKey && store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
@@ -614,6 +616,13 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   ctx.gesto.resizingPropId = null
   ctx.gesto.resizingPropCorner = null
   ctx.gesto.resizingPropSnapshot = null
+  // O segundo clique parado na peça de Chão já escolhida: a mancha pintada em cima dela.
+  const { manchaNoClique } = ctx.gesto
+  if (manchaNoClique !== null) {
+    const p = ctx.toWorldPoint(event.global.x, event.global.y)
+    if (Math.hypot(p.x - manchaNoClique.x, p.y - manchaNoClique.y) < REGION_DRAG_THRESHOLD / ctx.camera.scale) ctx.gestoDasManchas.clicar(manchaNoClique)
+    ctx.gesto.manchaNoClique = null
+  }
   ctx.gesto.areaMarqueeStart = null
   ctx.gesto.areaMarqueeClickItem = null
   ctx.gesto.casaNoClique = false
