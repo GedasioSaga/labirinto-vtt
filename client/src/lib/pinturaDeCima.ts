@@ -109,7 +109,8 @@ function cavadoDe(leitura: LeituraDaCaverna, grade: number): Cavado {
 
 type MapaComPintura = Pick<MapData, 'grid' | 'width' | 'height' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'cavernas' | 'cavernaVista' | 'caraDaCaverna'>
 
-function cavadoDoPiso(map: MapaComPintura, piso: number): Cavado | null {
+/** O chão aberto da caverna deste andar: a rocha em volta dele não conta. */
+export function cavadoDoPiso(map: Pick<MapData, 'cavernas'>, piso: number): Cavado | null {
   const caverna = map.cavernas?.find((c) => pisoDe(c) === piso)
   return caverna === undefined ? null : cavadoDe(lerBlocos(caverna.blocos, SEM), caverna.grade)
 }
@@ -198,7 +199,10 @@ export function porCimaDoChao(map: MapaComPintura, piso: number, passo: Pincelad
   return sobe ? { ...deCima, naCaverna: true } : deCima
 }
 
-function comAltura(peca: FloorPiece, nivel: number, naCaverna: boolean): FloorPiece {
+/** O começo do número do chão que o mestre põe no Construtor: ele entra por baixo das ruas, e quem conta a altura dele é `regras/construtor/chaoNaMao.ts`. */
+export const CHAO_DA_MAO = 'chao-'
+
+export function comAltura(peca: FloorPiece, nivel: number, naCaverna: boolean): FloorPiece {
   if (nivelDe(peca) === nivel && (peca.naCaverna === true) === naCaverna) return peca
   const { sobreAPintura: _nivel, naCaverna: _alto, ...resto } = peca
   return { ...resto, ...(nivel > 0 ? { sobreAPintura: nivel } : {}), ...(naCaverna ? { naCaverna: true as const } : {}) }
@@ -225,7 +229,7 @@ export function pecasPorCimaDaPintura(antes: MapData, depois: MapData, { soOndeC
   }
   const pintadas = soOndeCobre ? (depois.texturas ?? []).flatMap((passo) => (ehTinta(passo) && passo.sobreOChao !== undefined ? (caixaDaTinta(passo, depois.regions, depois.drawings) ?? []) : [])) : []
   const floor = depois.floor.map((peca) => {
-    if (existiam.has(peca.id) || !entraNaOrdem(peca)) return peca
+    if (existiam.has(peca.id) || !entraNaOrdem(peca) || peca.id.startsWith(CHAO_DA_MAO)) return peca
     const { demao: aMaior, cavado, altas } = doPiso(pisoDe(peca))
     const caixa = pieceBounds(peca)
     const demao = soOndeCobre && !pintadas.some((outra) => caixasSeTocam(outra, caixa)) ? 0 : aMaior

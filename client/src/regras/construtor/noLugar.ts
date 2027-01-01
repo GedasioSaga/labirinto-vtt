@@ -3,12 +3,13 @@
  * são do mapa (`regras/cidade/doLugar/`), a mesa é do Construtor, e daqui os dois saem no mesmo passo: um gesto, um Ctrl+Z. Puro.
  */
 import type { MapData } from '../../types/map'
-import type { CidadeDoMapa } from '../../types/mapa/cidade'
+import type { BlocoDoQuintal, CidadeDoMapa } from '../../types/mapa/cidade'
 import type { GrupoDoLugar, TiradoDaCidade } from '../../types/mapa/tiradoDaCidade'
 import { LADO_DO_BLOCO, lerBlocoDoQuintal, lugarDoBloco } from '../cidade/blocoDoQuintal'
 import type { Ponto } from '../cidade/contas'
 import { grupoDaPeca, PLANTAS_DO_LUGAR } from '../cidade/doLugar/grupos'
 import { celulasDoGesto, codigoEm, comEmVolta, FICA, marcar, marcarAPeca, SEGUE, TIRADA, type ManchaDoLugar } from '../cidade/doLugar/marcas'
+import { semPlantasNoChaoAberto } from '../cidade/doLugar/noCavado'
 import { quintalQueSeVe } from '../cidade/doLugar/queSeVe'
 import { tocou } from '../cidade/doLugar/tocou'
 import { aguaEm } from '../cidade/mar/campo'
@@ -36,6 +37,7 @@ export interface FeitoNoLugar {
 }
 
 const NADA_A_DEVOLVER = 'Nada foi tirado aqui: não há o que devolver.'
+const NA_CAVERNA_OU_NA_PINTURA = 'Aqui quem esconde as plantas é a caverna, ou a terra pintada: elas voltam quando você a apagar.'
 const NADA_EM_VOLTA = 'Esta cidade já está assim.'
 const SUMIU = 'Isto não está mais no mapa.'
 const SEM_CHAO = 'Não há chão seu aqui para tirar.'
@@ -49,7 +51,7 @@ const FEITO: Ficou = { ok: true, valor: [] }
 /** Que parte da copa o pincel precisa tocar para pegar a planta inteira. */
 const DA_COPA = 0.35
 /** O meio de cada planta destes grupos que a mancha toca. */
-function tocadas(quintal: CidadeDoMapa['quintal'], mancha: ManchaDoLugar, grupos: ReadonlySet<GrupoDoLugar>): readonly Ponto[] {
+function tocadas(quintal: readonly BlocoDoQuintal[], mancha: ManchaDoLugar, grupos: ReadonlySet<GrupoDoLugar>): readonly Ponto[] {
   const [x0, y0, x1, y1] = mancha.caixa
   return quintal.flatMap((bloco) => {
     const [coluna, linha] = lugarDoBloco(bloco.id) ?? [0, 0]
@@ -71,6 +73,15 @@ export function devolverNaMancha(cidade: CidadeDoMapa, mancha: ManchaDoLugar, gr
   const celulas = celulasDoGesto(mancha, tocadas(cidade.quintal, mancha, new Set(grupos)))
   // Com as plantas em volta fora, devolver um pedaço é dizer que ali elas ficam.
   return marcar(cidade.tirado, celulas, grupos, cidade.tirado?.emVolta === undefined ? SEGUE : FICA)
+}
+
+/** Há planta aqui que ele não tirou, e que a caverna ou a pintura esconde? */
+function escondidaPeloChao(map: MapData, tirado: TiradoDaCidade | undefined, mancha: ManchaDoLugar, grupos: readonly GrupoDoLugar[]): boolean {
+  if (map.cidade === undefined) return false
+  const cidade: CidadeDoMapa = { ...map.cidade, tirado }
+  const [todas, quais] = [quintalQueSeVe(cidade), new Set(grupos)]
+  const aVista = semPlantasNoChaoAberto(todas, map, cidade)
+  return aVista !== todas && tocadas(aVista, mancha, quais).length < tocadas(todas, mancha, quais).length
 }
 
 // ---------------------------------------------------------------- o que ele pegou
@@ -190,11 +201,14 @@ export function fazerNoLugar(c: Cidade, map: MapData, g: GestoDoConstrutor, pran
   const tirado = noMapa?.tirado
   if (g.tipo === 'devolver') {
     let depois = tirado
+    let escondida = false
     const feito = naMancha(c, g.onde, (mancha) => {
-      if (noMapa !== undefined) depois = devolverNaMancha(noMapa, mancha, g.grupos ?? PLANTAS_DO_LUGAR)
-      return depois === tirado ? naoDa(NADA_A_DEVOLVER) : FEITO
+      const grupos = g.grupos ?? PLANTAS_DO_LUGAR
+      if (noMapa !== undefined) depois = devolverNaMancha(noMapa, mancha, grupos)
+      escondida = escondidaPeloChao(map, depois, mancha, grupos)
+      return depois !== tirado ? FEITO : naoDa(escondida ? NA_CAVERNA_OU_NA_PINTURA : NADA_A_DEVOLVER)
     })
-    return { feito, map: comTirado(map, depois) }
+    return { feito, map: comTirado(map, depois), ...(feito.ok && escondida ? { aviso: NA_CAVERNA_OU_NA_PINTURA } : {}) }
   }
   if (g.tipo === 'plantasEmVolta') {
     const depois = comEmVolta(tirado, g.bairro ?? 'cidade', g.tira)
