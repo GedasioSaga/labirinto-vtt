@@ -34,7 +34,7 @@ import { MiniaturaDaMega } from '../megaestruturas/MiniaturaDaMega'
 import { MiniaturaDoLugar } from '../lugares/MiniaturaDoLugar'
 import { FazerCom } from '../formaDoTraco/FazerCom'
 import { FORMAS } from '../formaDoTraco/dicas'
-import { useFormaNaMao, type FerramentaComForma } from '../../stores/formaDasFerramentas'
+import { salaSemCanto, useFormaNaMao, type FerramentaComForma } from '../../stores/formaDasFerramentas'
 import { FrestasDoMapa } from './FrestasDoMapa'
 import { TracadoDaParede } from './TracadoDaParede'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
@@ -154,6 +154,7 @@ function grupoValeAgora(grupo: ToolVariantGroup, variantes: ToolVariantBindings)
   if (grupo.storeKey === 'wallFeitio') return variantes.estiloDoMapa.value === 'desenhado'
   // O material só com "Com textura" (a escolha fica guardada com "Só linhas").
   if (grupo.storeKey === 'wallMaterial') return variantes.wallAcabamento.value === 'textura'
+  if (grupo.storeKey === 'roomFreeRounded') return !salaSemCanto()
   return true
 }
 

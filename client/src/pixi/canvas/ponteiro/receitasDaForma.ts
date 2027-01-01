@@ -13,6 +13,7 @@ import { findConcealZoneAt } from '../../../lib/concealZones'
 import { DEFAULT_CONCEAL_ZONE_NAME } from '../../../lib/mapFactory'
 import { unidadeDoRelevo } from '../../../lib/relevo'
 import { raioDoPincelDeTextura } from '../../../lib/texturas'
+import { tracadoDaSalaLivre } from '../../../lib/tracadoDaSalaLivre'
 import { useFerramentaDoBarranco } from '../../../stores/ferramentaDoBarranco'
 import { useFerramentaDoGas } from '../../../stores/ferramentaDoGas'
 import { usePincelDaNeblina } from '../../../stores/pincelDaNeblina'
@@ -69,6 +70,12 @@ function pincelar<R>(area: AreaDoTraco, piso: MapData, pintar: (pincelada: { rai
   return [...deFora, ...deDentro].map(({ pontos, raio }, n) => pintar({ raio: raio * grid, pontos: pontos.map(([x, y]) => ({ x: x * grid, y: y * grid })) }, { gesto, id: ids[n] }))
 }
 
+/** O "Arredondar" da Sala livre, no retângulo. As outras formas daqui não têm canto, e a ficha nem mostra a escolha. */
+function cantosDaSala(area: AreaDoTraco, forma: FormaDaFerramenta): AreaDoTraco {
+  if (forma !== 'retangulo' || area.tipo !== 'contorno' || !useMapStore.getState().roomFreeRounded) return area
+  return { tipo: 'contorno', voltas: area.voltas.map((volta) => tracadoDaSalaLivre(volta.map(([x, y]) => ({ x, y })), 'sala', true).pontos.map(({ x, y }) => [x, y] as const)) }
+}
+
 /** Com a zona escolhida e "Somar" ou "Tirar" ligado, o pincel mexe nela em vez de fazer outra. */
 function zonaNaMao(): ConcealZone | undefined {
   const { map, selectedConcealZoneId } = useMapStore.getState()
@@ -117,7 +124,7 @@ export function receitaDaForma(tool: DrawingTool, ctx: ContextoDasReceitas): Rec
 
   switch (tool) {
     case 'roomFree':
-      return deContorno((pontos) => (useMapStore.getState().roomFreeKind === 'parede' ? ctx.commitFreeWalls(pontos) : ctx.commitFreeRoom(pontos, true)))
+      return deContorno((pontos) => (useMapStore.getState().roomFreeKind === 'parede' ? ctx.commitFreeWalls(pontos) : ctx.commitFreeRoom(pontos, true)), { ajeita: cantosDaSala })
     case 'wall':
       return deContorno(ctx.commitFreeWalls)
     case 'region':

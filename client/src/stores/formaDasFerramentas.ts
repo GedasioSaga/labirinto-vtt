@@ -110,6 +110,12 @@ export function formaNaMao(tool: DrawingTool): FormaDaFerramenta | null {
   return DE_ANTES[ferramenta].includes(forma) ? null : forma
 }
 
+/** A Sala livre está com uma forma sem canto vivo? Aí não há o que arredondar. */
+export function salaSemCanto(): boolean {
+  const forma = formaNaMao('roomFree')
+  return forma !== null && forma !== 'retangulo'
+}
+
 /** O mesmo que `formaNaMao`, para a tela acompanhar. */
 export function useFormaNaMao(tool: DrawingTool): FormaDaFerramenta | null {
   const ferramenta = useMapStore((s) => ferramentaComForma(tool, s))

@@ -28,6 +28,8 @@ export interface ReceitaDaForma {
   readonly encaixa: boolean
   /** O gesto tira em vez de pôr? O Alt é o do começo do gesto. */
   readonly tira?: (alt: boolean) => boolean
+  /** O que a ferramenta muda na área do gesto, na prévia e no mapa: o que se vê é o que nasce. */
+  readonly ajeita?: (area: AreaDoTraco, forma: FormaDaFerramenta) => AreaDoTraco
   /** A área ficou pronta. `inicio`: onde o gesto começou, em px de mundo. */
   readonly fazer: (area: AreaDoTraco, feito: { readonly forma: FormaDaFerramenta; readonly alt: boolean; readonly inicio: Point }) => void
   /** Clique sem arrasto, fora do polígono; sem isto, o clique do pincel é um carimbo e o das outras formas não faz nada. */
@@ -86,9 +88,11 @@ export function criarPorForma(dep: DependenciasDoPorForma) {
 
   const areaDaReta = (): AreaDoTraco | null => (reta === null || receita === null ? null : { tipo: 'pincel', traco: reta, tamanho: receita.tamanho() })
 
+  const ajeitada = (area: AreaDoTraco | null): AreaDoTraco | null => (area === null ? null : (receita?.ajeita?.(area, forma) ?? area))
+
   function desenhar(ponto: Point | null): void {
     if (receita === null) return
-    const area = forma === 'linha' ? areaDaReta() : gesto.previa()
+    const area = ajeitada(forma === 'linha' ? areaDaReta() : gesto.previa())
     riscarPreviaDaForma(dep.rascunho, { area, cantos: gesto.cantos(), tira: receita.tira?.(alt) === true }, grid(), 1 / dep.escala())
     const texto = forma === 'retangulo' || forma === 'circulo' ? tamanhoDaArea(area) : null
     if (ponto !== null) dep.dizer(texto, ponto)
@@ -109,8 +113,8 @@ export function criarPorForma(dep: DependenciasDoPorForma) {
     return havia
   }
 
-  function entregar(area: AreaDoTraco | null): void {
-    const [pronta, feito] = [receita, { forma, alt, inicio }]
+  function entregar(doGesto: AreaDoTraco | null): void {
+    const [area, pronta, feito] = [ajeitada(doGesto), receita, { forma, alt, inicio }]
     // O rascunho sai antes: o que a receita põe no mapa pode trocar de ferramenta, e a troca limpa o resto.
     cancelar()
     if (area !== null) pronta?.fazer(area, feito)

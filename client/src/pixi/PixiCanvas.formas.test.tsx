@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
 import { createEmptyMap } from '../lib/mapFactory'
-import { FORMAS_DA, useFormaDasFerramentas, type FerramentaComForma, type FormaDaFerramenta } from '../stores/formaDasFerramentas'
+import { FORMAS_DA, salaSemCanto, useFormaDasFerramentas, type FerramentaComForma, type FormaDaFerramenta } from '../stores/formaDasFerramentas'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { useFerramentaDoAbismo } from '../stores/ferramentaDoAbismo'
 import { useFerramentaDoGas } from '../stores/ferramentaDoGas'
@@ -153,7 +153,7 @@ async function abre(tool: DrawingTool): Promise<void> {
   useFormaDasFerramentas.setState(useFormaDasFerramentas.getInitialState(), true)
   useTracadoDaParede.setState(useTracadoDaParede.getInitialState(), true)
   useFerramentaDaAgua.setState(useFerramentaDaAgua.getInitialState(), true)
-  useMapStore.setState({ map: createEmptyMap('m_formas', 'Formas', 60, 60, GRADE), selection: [], selectedPinId: null, past: [], future: [], pisoAtivo: 0, activeTool: tool, camera: { x: 0, y: 0, scale: 1 } })
+  useMapStore.setState({ map: createEmptyMap('m_formas', 'Formas', 60, 60, GRADE), selection: [], selectedPinId: null, past: [], future: [], pisoAtivo: 0, activeTool: tool, roomFreeKind: 'sala', roomFreeRounded: false, camera: { x: 0, y: 0, scale: 1 } })
   await monta()
 }
 /** O gesto de cada forma, por volta de `x0,y0`: 8 por 6 quadrados. */
@@ -257,6 +257,24 @@ it.each(FERRAMENTAS.filter(({ nome }) => DE_CANTO_EM_CANTO.includes(nome)))('$no
   clica([3, 3])
   tecla('Enter')
   expect([conta(agora()), passos(), useToastStore.getState().toasts.length]).toEqual([1, 1, 0])
+})
+
+it('o Arredondar da Sala livre vale no retângulo, na sala e só nas paredes, e sai da ficha nas formas sem canto', async () => {
+  await abre('roomFree')
+  act(() => useMapStore.setState({ roomFreeRounded: true }))
+  act(() => useFormaDasFerramentas.getState().escolher('sala', 'retangulo'))
+  expect(salaSemCanto()).toBe(false)
+  GESTO.retangulo(3, 3)
+  const [sala] = agora().regions
+  // Nenhum canto vivo sobrou, e a sala continua do tamanho que ele puxou.
+  expect([sala.points.length > 30, sala.points.some((p) => p.x === 3 * GRADE && p.y === 3 * GRADE), Math.max(...sala.points.map((p) => p.x))]).toEqual([true, false, 11 * GRADE])
+  act(() => useMapStore.setState({ roomFreeKind: 'parede' }))
+  GESTO.retangulo(20, 3)
+  expect(agora().walls.filter((w) => w.regionId === undefined).length).toBe(sala.points.length)
+  for (const forma of ['circulo', 'mao', 'pincel'] as const) {
+    act(() => useFormaDasFerramentas.getState().escolher('sala', forma))
+    expect(salaSemCanto()).toBe(true)
+  }
 })
 
 it('a zona escolhida perde e ganha pedaço com o pincel: partir faz duas, buraco no meio é recusado, e cada gesto é um Ctrl+Z', async () => {
