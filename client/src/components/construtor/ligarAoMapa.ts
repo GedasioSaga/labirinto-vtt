@@ -96,8 +96,11 @@ export function ligarAoMapa(alvo: HTMLElement, caixa: HTMLElement, { tela, barri
     if (fora) return
     const [w, h] = medidas.get(barrinha) ?? [0, 0]
     const x = entre((Math.max(x0, livre[0]) + Math.min(x1, livre[2])) / 2 - w / 2, livre[0] + BORDA, Math.max(livre[0] + BORDA, livre[2] - w - BORDA))
-    const cabeEmbaixo = y1 + EMBAIXO + h < livre[3] - BORDA
-    const y = cabeEmbaixo ? y1 + EMBAIXO : y0 - EM_CIMA - h > livre[1] ? y0 - EM_CIMA - h : livre[3] - h - BORDA
+    // A alça de girar da casa e da planta fica na frente delas: a barrinha desce até deixá-la livre.
+    const alca = mao.alcas().find((a) => a.tipo === 'girar' && a.presa)
+    const pe = alca === undefined ? y1 : Math.max(y1, vista.y + alca.y * vista.escala)
+    const cabeEmbaixo = pe + EMBAIXO + h < livre[3] - BORDA
+    const y = cabeEmbaixo ? pe + EMBAIXO : y0 - EM_CIMA - h > livre[1] ? y0 - EM_CIMA - h : livre[3] - h - BORDA
     barrinha.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
   }
   function prenderARecusa(): void {
