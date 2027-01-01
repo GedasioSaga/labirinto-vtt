@@ -9,7 +9,7 @@ import { GROSSA, LARG, acaso, celula, distancias } from './base'
 import { type Fluxo, abrirLagos, acharLagos, cavarRios, fazerAltura, fazerRios, inundar, secarRios, terraDaMalha } from './agua'
 import { fazerCaminhos } from './caminhos'
 import { N, fazerClima, latitudes } from './clima'
-import { fazerLugares } from './lugares'
+import { casasDeTerra, fazerLugares } from './lugares'
 import { arrumarPecas, nomear } from './nomear'
 import { comAsIlhas, deOndeVemOClima, semOsPedacos } from './pedacos'
 import { desenharFronteiras, donosDeAntes, fazerReinos } from './reinos'
@@ -38,7 +38,6 @@ function ateOsRios(semente: number, e: EscolhasDoMundo, gestos: readonly GestoDo
 }
 /** `vezes`: a ordem das casas em cada vez que a água encheu o chão. `casas`: quantas são de terra. */
 interface SemPedacos extends Omit<ChaoPreso, 'de'> { vezes: readonly Int32Array[]; lagos: readonly LagoDoSorteio[]; casas: number }
-const casasDeTerra = (terra: Float32Array): number => terra.reduce((s, v) => s + (v ? 1 : 0), 0)
 /** Abre os lagos no campo fino e mede o chão de novo. O lago novo não muda para onde a água corre: a árvore dos rios é a mesma, com um pedaço dela debaixo do lago. */
 function comOsLagos({ t: { nota, ruidoB }, q: semLagos }: ReturnType<typeof ateOsRios>, lagos: readonly LagoDoSorteio[], gestos: readonly GestoDoMundo[], limpo: Lembranca | null): ReturnType<typeof terraDaMalha> {
   abrirLagos(nota, lagos, ruidoB, gestos, limpo?.nota)
@@ -78,7 +77,7 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMund
   brejos(m, agua.vazao, ruidoB)
   const km = e.largura / LARG
   const reinos = fazerReinos(semente, e, m, gestos, antes, preso)
-  const lugares = fazerLugares(semente, e, m, reinos, gestos, antes, limpo, fixo?.casas ?? casasDeTerra(m.terra))
+  const lugares = fazerLugares(semente, e, m, reinos, gestos, antes, limpo, fixo?.casas ?? null)
   const caminhos = fazerCaminhos(e, m, lugares, km, gestos)
   Object.assign(reinos, desenharFronteiras(m, reinos))
   const vazia = { x: 0, y: 0, w: 0, h: 0 }
