@@ -3,6 +3,7 @@ import { PathStyleControls } from './PathStyleControls'
 import { TerrenoControls } from './TerrenoControls'
 import { DarMaterialAoCaminho } from './DarMaterialAoCaminho'
 import { CollapsibleSection } from './CollapsibleSection'
+import { PegarInteiro } from './lugares/PegarInteiro'
 import { SeletorDeCamada } from './SeletorDeCamada'
 import { SelectionControls } from './SelectionControls'
 import {
@@ -469,6 +470,7 @@ export function PropertiesPanel({
         )}
         {/* "Camada" do que está selecionado (fase 3, fatia 8): um lugar só para todo tipo, logo abaixo da cabeça, também com vários itens e com o pino aberto. */}
         {((selection.selection !== null && !subFichaAberta) || (pinoAberto !== null && selection.selection === null)) && <SeletorDeCamada />}
+        <PegarInteiro />
         {aguaDaFerramenta !== null && selection.selection === null && pinoAberto === null && (
           <CabecaDaSelecao
             key={`agua:${aguaDaFerramenta.id}`}

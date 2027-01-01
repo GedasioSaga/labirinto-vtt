@@ -1,6 +1,6 @@
 /**
  * LEVAR DE VERDADE: cada lugar pronto, cena, base da Marinha e megaestrutura anda inteiro. O que o mestre puxou, apagou, trancou ou pôs numa sala dele
- * vai junto, na mesma medida; o que é do mestre e só está em cima espera a resposta; e o resto do mapa não muda.
+ * vai junto, na mesma medida; o que é do mestre e só está em cima espera a resposta; e o resto do mapa não muda. A cópia é outra igual, com números novos.
  */
 import { describe, expect, it } from 'vitest'
 import { caixaDaPeca } from '../../lib/foraDoMapa/caixas'
@@ -23,6 +23,7 @@ import { megaMexida } from '../megaestruturas/marca'
 import { comAMega } from '../megaestruturas/montar'
 import { plantaDaMega } from '../megaestruturas/planta'
 import { acharInteiro, oQueEstaNele, pecasNoEditor, type Inteiro, type RefDoInteiro } from './inteiro'
+import { copiado } from './copiar'
 import { levado } from './levar'
 import { comOLugar, pecasMexidas } from './montar'
 
@@ -61,7 +62,7 @@ function caixaNoMapa<K extends SelectionKind>(map: MapData, kind: K, id: string)
 }
 const arredondada = (caixa: readonly number[] | null): readonly number[] | null => caixa?.map((v) => Math.round(v * 10) / 10) ?? null
 /** Quantas peças dele o mestre mexeu, ou se mexeu. */
-const mexidas = (map: MapData, { qual, id }: RefDoInteiro): number | boolean => {
+const mexidas = (map: MapData, { qual, id }: RefDoInteiro): number | boolean | null => {
   const inteiro = acharInteiro(map, { qual, id })
   if (inteiro === null) throw new Error('saiu da lista')
   return inteiro.qual === 'lugar' ? pecasMexidas(map, inteiro.registro) : inteiro.qual === 'base' ? baseMexida(map, inteiro.registro) : megaMexida(map, inteiro.registro)
@@ -125,5 +126,29 @@ describe('levar o lugar inteiro', () => {
       expect(depois.gente?.flatMap((g) => g.mancha?.coluna ?? [])).toEqual(mexido.gente?.flatMap((g) => (g.mancha === undefined ? [] : [g.mancha.coluna + PASSO.dx])))
       expect(depois.plataformas?.map((p) => p.x)).toEqual(mexido.plataformas?.map((p) => p.x + PASSO.dx * GRADE))
     }
+  })
+
+  it.each(TODOS)('%s: a cópia nasce igual, com o que o mestre mexeu, e o primeiro fica como estava', { timeout: 60_000 }, (_nome, por) => {
+    let n = 0
+    const novoId = (): string => `p${(n += 1)}`
+    const { map: posto, ref } = por(novoId)
+    const [puxado, apagado] = achado(posto, ref).pecas.filter((p) => p.tipo === 'objeto').slice(1, 3).map((p) => p.id)
+    const mexido: MapData = { ...posto, props: posto.props.filter((p) => p.id !== apagado).map((p) => (p.id === puxado ? { ...p, x: p.x + 40 } : p)) }
+    const passo = { dx: 130, dy: 5 }
+    const feito = copiado(mexido, ref, passo, novoId)
+    if (feito === null) throw new Error('não copiou')
+    const [antes, nova] = [achado(mexido, ref), achado(feito.map, feito.ref)]
+    expect([mexidas(feito.map, ref), mexidas(feito.map, feito.ref)]).toEqual([mexidas(mexido, ref), mexidas(mexido, ref)])
+    expect(nova.pecas.map((p) => p.tipo)).toEqual(antes.pecas.map((p) => p.tipo))
+    const eram = new Set(antes.pecas.map((p) => p.id))
+    expect(nova.pecas.filter((p) => p.tipo !== 'relevo' && eram.has(p.id)), 'números repetidos').toEqual([])
+    for (const lista of ['walls', 'regions', 'props', 'stairs'] as const) expect(feito.map[lista].slice(0, mexido[lista].length), lista).toEqual(mexido[lista]) // as const: nomes de campo
+    const [era, ficou] = [pecasNoEditor(antes), pecasNoEditor(nova)]
+    const fora = era.filter(({ kind, id }, i) => {
+      if (kind === 'agua') return false
+      const devia = caixaNoMapa(mexido, kind, id)?.map((v, k) => v + (k % 2 === 0 ? passo.dx : passo.dy) * GRADE) ?? null
+      return JSON.stringify(arredondada(caixaNoMapa(feito.map, kind, ficou[i].id))) !== JSON.stringify(arredondada(devia))
+    })
+    expect(fora, 'peças fora do lugar na cópia').toEqual([])
   })
 })

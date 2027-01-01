@@ -625,7 +625,10 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
     token: copiaDaFicha,
     drawing: drawingIds,
     pin: idsTrocados(pinosQueVem, pins),
+    // O lugar pronto sabe que escada e que pedaço de chão são dele.
+    stair: idsTrocados(map.stairs, copia.stairs),
+    floor: idsTrocados(map.floor, copia.floor),
   }
-  const soDaCena = [idsTrocados(map.stairs, copia.stairs), idsTrocados(map.floor, copia.floor), idsTrocados(map.lines, copia.lines), idsTrocados(map.markers, copia.markers), idsTrocados(map.concealZones, copia.concealZones)]
+  const soDaCena = [idsTrocados(map.lines, copia.lines), idsTrocados(map.markers, copia.markers), idsTrocados(map.concealZones, copia.concealZones)]
   return comAsCasasDaCopia(comIdsNovos(copia, tabelas), new Map([...Object.values(tabelas), ...soDaCena].flatMap((tabela) => [...tabela])))
 }

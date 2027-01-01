@@ -16,7 +16,7 @@ export const DONO_DA_SOMBRA = 'lugarNaMao'
 
 export interface LugarNaMao {
   /** Quem pôs na mão: o painel dele refaz a sombra quando uma escolha muda. */
-  readonly dono: 'lugar' | 'cena' | 'levar' | 'base' | 'mega'
+  readonly dono: 'lugar' | 'cena' | 'levar' | 'copia' | 'base' | 'mega'
   readonly nome: string
   /** O tamanho de verdade, já virado, em casas. */
   readonly lados: Ponto

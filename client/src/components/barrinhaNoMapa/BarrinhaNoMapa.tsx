@@ -107,12 +107,18 @@ function Botao({ nome, dica, traco, ligado, aoClicar }: { readonly nome: string;
 /** Os que são um clique, iguais em toda forma. */
 export const Maior = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Maior" dica="Aumenta um pouco a cada clique" traco="M12 5v14M5 12h14" aoClicar={aoClicar} />
 export const Menor = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Menor" dica="Diminui um pouco a cada clique" traco="M5 12h14" aoClicar={aoClicar} />
-export const Copiar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Copiar" dica="Ctrl+D" traco="M9 9h11v11H9zM5 15H4V4h11v1" aoClicar={aoClicar} />
+export const Copiar = ({ dica = 'Ctrl+D', aoClicar }: { readonly dica?: string; readonly aoClicar: () => void }) => <Botao nome="Copiar" dica={dica} traco="M9 9h11v11H9zM5 15H4V4h11v1" aoClicar={aoClicar} />
 export const Apagar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Apagar" dica="Delete" traco="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" aoClicar={aoClicar} />
 export const MaisEscolhas = ({ dica, aoClicar }: { readonly dica: string; readonly aoClicar: () => void }) => <Botao nome="Mais escolhas" dica={dica} traco="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" aoClicar={aoClicar} />
-export const Trancar = ({ trancada, nome = trancada ? 'Destrancar' : 'Trancar', aoClicar }: { readonly trancada: boolean; readonly nome?: string; readonly aoClicar: () => void }) => (
-  <Botao nome={nome} dica={trancada ? 'Volta a deixar mexer' : 'Nada muda esta forma até destrancar'} traco={trancada ? 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 8 0v3' : 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 7.6-1.7'} ligado={trancada} aoClicar={aoClicar} />
+export const Trancar = ({ trancada, nome = trancada ? 'Destrancar' : 'Trancar', dica = 'Nada muda esta forma até destrancar', aoClicar }: { readonly trancada: boolean; readonly nome?: string; readonly dica?: string; readonly aoClicar: () => void }) => (
+  <Botao nome={nome} dica={trancada ? 'Volta a deixar mexer' : dica} traco={trancada ? 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 8 0v3' : 'M5 10.5h14v10H5zM8 10.5V7.5a4 4 0 0 1 7.6-1.7'} ligado={trancada} aoClicar={aoClicar} />
 )
+
+/** Os do lugar inteiro, além do Mover e do Copiar. */
+export const Tirar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Tirar" dica="Tira o lugar inteiro do mapa (Delete)" traco="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" aoClicar={aoClicar} />
+export const Mudar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Mudar" dica="Abre as escolhas dele no painel" traco="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" aoClicar={aoClicar} />
+export const SoltarAsPecas = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Soltar as peças" dica="Ele sai da lista de lugares e vira mapa comum, peça por peça" traco="M4 4h6v6H4zM14 14h6v6h-6zM14.5 4.5l5 5M19.5 4.5l-5 5M7 14v6M4 17h6" aoClicar={aoClicar} />
+export const Largar = ({ aoClicar }: { readonly aoClicar: () => void }) => <Botao nome="Largar" dica="Deixa de pegar o lugar inteiro (Esc)" traco="M6 6l12 12M18 6L6 18" aoClicar={aoClicar} />
 
 interface DoPuxador {
   readonly onde: (evento: NoPonteiro) => Ponto | null
