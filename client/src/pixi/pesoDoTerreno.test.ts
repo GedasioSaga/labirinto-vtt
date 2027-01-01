@@ -6,6 +6,8 @@ import { cavar, encherOResto } from '../regras/caverna/gestos'
 import { CELULAS, CHAO, LADO_DO_BLOCO, celulaEm, ehDaCaverna, lerBlocos } from '../regras/caverna/malha'
 import { aparenciaNova, cavernaDoPiso, cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { rochasDoMapa } from '../regras/caverna/paredes'
+import { parteNoPonto } from '../regras/caverna/partes/achar'
+import { andarNaMao, mudarParte } from '../regras/caverna/partes/editar'
 import { coresPorCodigo, tintaDaCaverna } from '../texturas/caverna/cores'
 import { malhaDoPiso, vivosDe } from '../regras/relevo/malha'
 import { passarPincel, porMontanha } from '../regras/relevo/gestos'
@@ -82,6 +84,13 @@ it('cavar num mapa de 1.000 refaz só os blocos do traço: a caverna, a beira qu
   // Refeito aos pedaços, é o mesmo que o feito do zero.
   const doZero = escuroDaCaverna({ ...depois, cavernas: depois.cavernas?.map((c) => ({ ...c, blocos: c.blocos.map(({ id, p }) => ({ id, p })) })) }, 0)
   expect(escuro.celulas.valor.findIndex((v, q) => v !== doZero?.celulas.valor[q])).toBe(-1)
+
+  // Levar o túnel pronto para outro lugar refaz os blocos de onde ele saiu e os de chegada.
+  const [andar, tunel] = [andarNaMao(depois, 0, JEITO), parteNoPonto({ blocos: blocosDe(depois) }, [486.25, 501.25])]
+  if (andar === null || tunel === null || tunel === 'grande') throw new Error('não achou o túnel')
+  const levado = mudarParte(andar, tunel, { como: 'mover', dx: 0, dy: 40 }).map
+  expect(outros(blocosDe(depois), blocosDe(levado))).toBeGreaterThan(0)
+  expect(outros(blocosDe(depois), blocosDe(levado))).toBeLessThanOrEqual(8)
 })
 
 it('a mancha lisa mostra a cor de cada célula, uma telha lisa pesa um pixel, e o traço pinta só a telha dele', () => {
