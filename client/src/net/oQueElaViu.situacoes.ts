@@ -4,7 +4,7 @@
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import { TRECHO } from '../regras/cidade/modelos'
 import type { MapData } from '../types/map'
-import { COMPRIDAS, DE_PONTOS, EM_AREA, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { COMPRIDAS, DE_PONTOS, EM_AREA, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, muroComPassagem, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 const PERTO: Lugar = [9, 12]
 const AQUI: Lugar = [12, 12]
@@ -35,6 +35,7 @@ const comAbertura = (map: MapData, [x, y]: Lugar): MapData => ({ ...map, abertur
 /** Duas mesas iguais no que ela viu. */
 type Par = readonly [Passo[], Passo[]]
 const passeio = (perto: MapData, ...depois: MapData[]): Passo[] => [{ map: perto, ana: PERTO }, ...depois.map((map) => ({ map, ana: LONGE }))]
+const passeioNoMuro = (map: MapData): Passo[] => [{ map, ana: [6, 8] }, { map, ana: [18, 8] }]
 
 function situacoes(tipo: Tipo): Record<string, Par> {
   const nada = semNada(tipo)
@@ -82,6 +83,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
   /** Vista pelo chão aberto do andar de cima. */
   const deCima = (perto: MapData, ...depois: MapData[]): Passo[] => passeio(perto, ...depois).map((p) => ({ ...p, piso: 1 }))
   const embaixo = (map: MapData): Passo[] => [{ map: comAbertura(nada, AQUI), embaixo: map, ana: PERTO }]
+  const passagemEm = (lugar: (map: MapData) => MapData): Par => [passeioNoMuro(lugar(muroComPassagem(true))), passeioNoMuro(lugar(muroComPassagem(false)))]
   /** Ela já passou pelo lugar e está longe quando a mesa muda. */
   const longe: Record<string, Par> = {
     'mudada longe': [passeio(uma, uma, outra), passeio(uma, uma, uma)],
@@ -150,10 +152,14 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'vista, com um muro escondido por cima': [passeio(comMuroEscondido(uma), comMuroEscondido(uma)), passeio(uma, uma)],
     'nunca vista, com o teto fechado em cima': [[{ map: naCasa(uma, true), ana: [6, 12] }], [{ map: naCasa(nada, true), ana: [6, 12] }]],
     'dentro da sala secreta fechada': [[{ map: naCasa(uma, false), ana: [6, 12] }], [{ map: naCasa(nada, false), ana: [6, 12] }]],
-    'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]],
+    // O campo é chão: na zona ele segue como está, e é o lugar que nasce em volta dele que não muda nada.
+    ...(tipo === 'bosque da cidade'
+      ? { 'a zona nasce em volta, longe': [passeio(uma, uma, comZona(uma, AQUI)), passeio(uma, uma, uma)], 'a sala secreta nasce em volta, longe': [passeio(uma, uma, naCasa(uma, false)), passeio(uma, uma, uma)] } satisfies Record<string, Par>
+      : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]] } satisfies Record<string, Par>),
     ...(COMPRIDAS.has(tipo) ? passa : {}),
     ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { ...acaba, ...cresce } : {}),
     ...(tipo === 'monumento' || tipo === 'rua da cidade' || tipo === 'rua acesa' ? { 'com as cores e as luzes da cidade trocadas longe': [passeio(uma, uma, comOutraCara(uma)), passeio(uma, uma, uma)] satisfies Par } : {}),
+    ...(tipo === 'muralha' ? { 'com a passagem dentro da zona': passagemEm((map) => comZona(map, AQUI)), 'com a passagem dentro da sala secreta fechada': passagemEm((map) => naCasa(map, false)) } : {}),
     ...(tipo === 'monumento' ? { 'a cidade inteira apagada longe': [passeio(uma, uma, vazio), passeio(uma, uma, uma)] satisfies Par } : {}),
     ...(DE_PONTOS.has(tipo) ? { 'com um canto na sala secreta fechada': noCanto((map) => casaEm(map, [13, 15], false)), 'com um canto na zona': noCanto(zonaNoCanto) } : {}),
     ...(tipo === 'sala' ? { 'entra na sala secreta fechada, com um guarda no fundo': comGuarda((map) => casaEm(map, [14, 14], false)), 'entra na zona, com um guarda no fundo': comGuarda((map) => zonaNoCanto(map)) } : {}),

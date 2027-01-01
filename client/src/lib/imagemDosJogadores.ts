@@ -9,6 +9,7 @@
  */
 import type { MapData, Region, RegionPoint, Token, Wall } from '../types/map'
 import { pinoComoElaLe, type LeitorDoPreludio } from '../regras/reveladoNoPino'
+import { bordaDoMapa } from '../regras/bordaDoMapa'
 import { gasOndePassa } from '../regras/gas'
 import { gasSugado } from '../regras/ralo'
 import { abismosParaJogador } from './abismo'
@@ -95,7 +96,7 @@ export function chaoDaImagem(
   const noAnel: Lugar = (p) => cru.concealZones.some((z) => !z.revealed && dentroDoAnel(p, z.points))
   const aguaEscondida = aguaEscondidaDosJogadores(map)
   const gas = map.gas === undefined || !chao ? undefined : gasSugado(map.gas, cru.props, cru.regions)
-  const cidade = map.cidade === undefined || !camadas.jogadorVe('telhados') ? undefined : cidadeSemOQueMora(map.cidade, `imagem:${chaveDosObjetos(map.regions)}`, moraPelaMaioria(naSalaSecreta), naSalaSecreta, {})
+  const cidade = map.cidade === undefined || !camadas.jogadorVe('telhados') ? undefined : cidadeSemOQueMora(map.cidade, `imagem:${chaveDosObjetos(map.regions)}`, moraPelaMaioria(naSalaSecreta), naSalaSecreta, { borda: bordaDoMapa(map) })
   const gasesQueSaem = gas === undefined ? undefined : { ...gas, gases: gas.gases.filter((g) => g.secret !== true && g.desligado !== true) }
   return {
     pocas: chao ? map.pocas?.filter((p) => p.secret !== true && !naSalaSecreta(p)) : undefined,

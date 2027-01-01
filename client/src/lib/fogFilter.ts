@@ -374,7 +374,7 @@ function recorteDoGrupo(
   const paredesComVao = paredesComVaoDasPortas(mapaSemVao.walls, { portaAbre: (porta) => !daSecreta(porta) && jogadorVeItem('parede', porta), paredeCede: (w) => !daSecreta(w) })
   // CIDADE (P30): a casa escondida dela sai antes da visão. O que não está na tela não faz sombra.
   const telhadosAVista = camadas.jogadorVe('telhados')
-  const cidade = mapaSemVao.cidade === undefined || !telhadosAVista ? undefined : cidadeSemAsDaSecreta(mapaSemVao.cidade, secretRooms)
+  const cidade = mapaSemVao.cidade === undefined || !telhadosAVista ? undefined : cidadeSemAsDaSecreta(mapaSemVao.cidade, secretRooms, bordaDoMapa(mapaSemVao))
   // CAVERNA (29/12/2026): idem. O lugar da sala secreta fechada é da rocha em volta dela.
   const cavernas = terrenoVisivel ? cavernasSemASecreta(mapaSemVao, secretRooms) : undefined
   // RELEVO (29/12/2026): idem. O morro segue como se a sala secreta fechada não estivesse nele.

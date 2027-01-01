@@ -279,7 +279,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     // O mar com terra (P46) perde a ilha que mora na zona: ali ele segue liso.
     ...(map.aguas === undefined ? {} : { aguas: aguasDeFora(aguasSemAsIlhasDe(map.aguas, chave, ladoDaCasa(map), escondido)) }),
     // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
-    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, { borda: bordaDoMapa(map), pintada }) }),
+    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, { borda: bordaDoMapa(map), zona: true, pintada }) }),
     // CAVERNA: o túnel fechado que passa por ela vira rocha, e o pedaço de salão aberto segue chão (`cavernaEscondida.ts`).
     ...(map.cavernas === undefined ? {} : { cavernas: cavernasSemAZona(map, { chave, escondido, noAnel }, dela) }),
     // RELEVO: o que mora na zona sai, e o morro que só passa por ela fica inteiro (`relevoEscondido.ts`).

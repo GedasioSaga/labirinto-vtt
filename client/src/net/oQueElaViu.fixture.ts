@@ -12,6 +12,7 @@ import { cavar, encher } from '../regras/caverna/gestos'
 import { terrenoDeFabrica } from '../regras/cidade/emVolta/escolhasDoTerreno'
 import { ESTILO_DE_FABRICA } from '../regras/cidade/estilo'
 import { FABRICA_DO_IMPERIO } from '../regras/cidade/imperio/estilos'
+import { gravarQuintal, lerBlocoDoQuintal, type PecaDoQuintal } from '../regras/cidade/blocoDoQuintal'
 import { MURALHA_PADRAO, partesDaMuralha, pecasDaMuralha, quedaDaMuralha } from '../regras/cidade/muralha'
 import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa } from '../regras/cidade/noMapa'
 import { MATERIAL_DA_RUA, pecaDaRua } from '../regras/cidade/ruas'
@@ -131,6 +132,14 @@ function comMonumento(map: MapData, qual: 'templo' | 'biblioteca', [x, y]: Lugar
   const { grade } = cidadeDe(map)
   return comACidade(map, contaDoGesto(cenaDoMapa(map), { tipo: 'porMonumento', qual, em: [(x * G) / grade, (y * G) / grade] }))
 }
+/** Um muro da cidade de longe a longe, na linha do meio do mapa, com ou sem a passagem que uma rua abre nele. */
+export function muroComPassagem(tem: boolean): MapData {
+  const rua: FloorPiece = { id: 'r', op: 'add', modifiers: {}, rua: true, soPintura: true, material: 'paralelepipedo', shape: { kind: 'corridor', points: pontos([12, 10.5], [12, 13.5]).map((p) => ({ ...p, width: 1.5 * G })) } }
+  const naCidade = cidadeLisa(tem ? comPecas(vazio, { floor: [rua] }) : vazio)
+  const gesto = gestoNoMapa(naCidade, { tipo: 'puxarMuralha', traco: [[3, 12], [22, 12]], medidas: { ...MURALHA_PADRAO, largura: 1.5 } })
+  if (gesto === null) throw new Error('o muro não coube')
+  return { ...comACidade(naCidade, contaDoGesto(cenaDoMapa(naCidade), gesto)), floor: [] }
+}
 /** Um templo de dez casas do mapa por quinze, do qual ela só vê um lado de cada vez, e o mesmo mapa sem ele. */
 export function temploGrande(em: Lugar): { com: MapData; sem: MapData } {
   const sem: MapData = { ...vazio, cidade: cidadeDe(vazio, 20) }
@@ -245,6 +254,10 @@ export const TIPOS = {
     const rua: FloorPiece = { id: m.id, op: 'add', modifiers: {}, rua: true, soPintura: true, material: 'paralelepipedo', shape: { kind: 'corridor', points: pontos([vaoDe(m)[0], y], [vaoDe(m)[1], y]).map((p) => ({ ...p, width: 1.5 * G })) } }
     return comPecas(cidadeLisa(map), { floor: [rua] })
   },
+  'bosque da cidade': (map, m) => ({
+    ...map,
+    cidade: { ...cidadeDe(map), quintal: gravarQuintal([...cidadeDe(map).quintal.flatMap(lerBlocoDoQuintal), ...(m.outra ? [-1, 0] : [-1, 0, 1]).map((d): PecaDoQuintal => ({ tipo: 'objeto', peca: 'copa0', x: ((m.em[0] + d) * G) / CASA_DA_CIDADE, y: (m.em[1] * G) / CASA_DA_CIDADE, giro: 0, tam: 3 }))]) },
+  }),
   porta: peca((m) => ({ walls: [muro(m.id, [m.em[0] - 1, m.em[1]], [m.em[0] + 1, m.em[1]], { door: { open: m.outra, locked: false, kind: 'normal' } })] })),
   escada: (map, m) => ({
     ...map,
@@ -266,7 +279,7 @@ export const EM_AREA: ReadonlySet<Tipo> = new Set<Tipo>(['tinta em área', 'nebl
 /** As que o mestre desenha ponto a ponto. */
 export const DE_PONTOS: ReadonlySet<Tipo> = new Set<Tipo>(['balde', 'desenho', 'abismo', 'chão torto'])
 /** A cidade é sempre do térreo. */
-export const SO_NO_TERREO: ReadonlySet<Tipo> = new Set<Tipo>(['monumento', 'muralha', 'muralha em degrau'])
+export const SO_NO_TERREO: ReadonlySet<Tipo> = new Set<Tipo>(['monumento', 'muralha', 'muralha em degrau', 'bosque da cidade'])
 export const NOMES_DOS_TIPOS = Object.keys(TIPOS).filter((nome): nome is Tipo => nome in TIPOS)
 export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = false, vao?: Molde['vao']): MapData => TIPOS[tipo](map, { id, em, outra, vao })
 
@@ -293,6 +306,7 @@ export const comDente = (map: MapData): MapData => ({
 /** O mapa sem peça nenhuma. O das peças da cidade já tem a cidade em que elas ficam. */
 export function semNada(tipo: Tipo): MapData {
   if (tipo === 'muralha' || tipo === 'rua da cidade') return cidadeLisa(vazio)
+  if (tipo === 'bosque da cidade') return { ...vazio, cidade: cidadeDe(vazio) }
   if (tipo === 'rua acesa') return { ...vazio, cidade: { ...cidadeDe(vazio), ruasAcesas: RUAS_ACESAS } }
   return tipo === 'monumento' || tipo === 'muralha em degrau' || tipo === 'parque da cidade' || tipo === 'ponte com torres' ? { ...vazio, cidade: cidadeDe(vazio) } : vazio
 }

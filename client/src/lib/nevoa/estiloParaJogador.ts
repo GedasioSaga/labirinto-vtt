@@ -80,6 +80,10 @@ export function estiloComoElaViu(map: Pick<MapData, 'cidade'>, ve: VeDaCidade, l
 /** As duas lembranças numa só: vale a de `nova`, e entra o que só a outra viu. */
 export const estilosSomados = (antiga: EstiloLembrado | undefined, nova: EstiloLembrado | undefined): EstiloLembrado => ({ ...antiga, ...nova })
 
+/** Ela já viu casa, rua ou fundo da cidade: só então a cor da hora dela chega à luz da cena. `tela`: o recorte de agora. */
+export const conheceACidade = (tela: Pick<MapData, 'estiloDasCasas'> | undefined, lembranca: { readonly estilo?: EstiloLembrado } | undefined): boolean =>
+  tela?.estiloDasCasas?.corDaHora !== undefined || lembranca?.estilo?.cara !== undefined
+
 /** A peça que o terreno da cidade pinta: de areia, de neve, de mata. */
 export const ehPecaDeAreia = ({ material }: Pick<FloorPiece, 'material'>): boolean => material !== undefined && ehChaoDoTerreno(material)
 

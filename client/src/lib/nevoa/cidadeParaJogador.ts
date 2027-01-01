@@ -17,8 +17,9 @@ import { nomeDaPeca, nomeDoLugar } from '../../regras/cidade/paredes'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa, PecaDoMuro } from '../../types/mapa/cidade'
 import { amostrasNosAneis, boxOf, type Box, type BoxedRing } from './caixas'
-import { blocoSemOEscondido, caixaDoBloco, casaMora, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
+import { blocoSemOEscondido, caixaDoBloco, casaMora, lotesSemPredio, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
 import { gradeDaCidade } from './estiloParaJogador'
+import { noCampo } from './noCampo'
 import type { OndeConhece } from './ondeConhece'
 import { partesDoPredio } from './predioInteiro'
 import type { PlanMemory } from './tiposDaVista'
@@ -239,7 +240,11 @@ export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
     return lista.filter((c) => doMuro(c) || muro.has(c) || !la(c))
   }
   const casasVistas = semSecreta([...casas.values()])
-  const quintalVisto = !terrenoAVista ? [] : naSecreta === null ? [...quintal.values()] : [...quintal.values()].flatMap((b) => blocoSemOEscondido(b, grade, naSecreta) ?? [])
+  const quintalForaDela = (fora: Escondido): BlocoDoQuintal[] => {
+    const [fica, lotes] = [noCampo(map.cidade, fora), map.cidade === undefined ? [] : lotesSemPredio(map.cidade)]
+    return [...quintal.values()].flatMap((b) => blocoSemOEscondido(b, grade, fora, fica, lotes) ?? [])
+  }
+  const quintalVisto = !terrenoAVista ? [] : naSecreta === null ? [...quintal.values()] : quintalForaDela(naSecreta)
   const temAlgo = casasVistas.length > 0 || quintalVisto.length > 0
   return {
     noRecorte: {
