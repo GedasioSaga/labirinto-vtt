@@ -35,6 +35,8 @@ export interface Tarefas {
   azulejo: { manda: { cena: number; x: number; y: number; lado: number; nivel: number; escala?: number }; volta: Azulejo | null }
   pecas: { manda: { cena: number; escala: number; noPapel: boolean }; volta: Azulejo | null }
   rotulos: { manda: { cena: number; nivel: number }; volta: Rotulo[] | null }
+  /** A folha pequena da lista de cenas. */
+  miniatura: { manda: { receita: ReceitaDoMundo } & Pick<CenaDoPintor, 'estilo' | 'ligas'>; volta: Blob }
   /** `dela`: a imagem da jogadora leva o papel em branco e, por cima dele, as peças da folha. */
   juntar: { manda: { largura: number; altura: number; partes: ParteDaImagem[]; dela?: { beira: BeiraDoConhecido; pecas: ImageBitmap } }; volta: Blob }
 }

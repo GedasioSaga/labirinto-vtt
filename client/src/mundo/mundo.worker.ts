@@ -4,12 +4,13 @@
  *
  * `self` e `postMessage` são os do worker: o tsconfig só traz a lib DOM, e as chamadas usadas aqui têm a mesma forma nos dois.
  */
-import { LARG } from '../regras/mundo/base'
+import { MINIATURA_ALTURA_PX, MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTRA, QUALIDADE_DO_WEBP } from '../lib/medidasDaMiniatura'
+import { ALT, LARG } from '../regras/mundo/base'
 import { acharCaminho, porQueNaoVai } from '../regras/mundo/caminhos'
 import { chaoDoGrupo } from '../regras/mundo/conhecido'
 import { folhaDaJogadora, mundoDaFolha } from '../regras/mundo/folha'
 import { folhaDoFio, folhaParaOFio } from '../regras/mundo/folhaNoFio'
-import { erguerMundo, lembrar, mundoDeAntes, vestirMundo } from '../regras/mundo/mundo'
+import { erguerMundo, fazerMundo, lembrar, mundoDeAntes, vestirMundo } from '../regras/mundo/mundo'
 import type { Lembranca, Mundo, ReceitaDoMundo } from '../regras/mundo/tipos'
 import { criarPapelEmBranco, papelDaBeira } from './papelEmBranco'
 import { novaTela, pincelDe } from './pintor/cores'
@@ -67,6 +68,15 @@ const TAREFAS: { [T in NomeDaTarefa]: (manda: Tarefas[T]['manda']) => Feito<T> |
   azulejo: (p) => (p.cena === cena ? comoAzulejo(pintor.pintar(p.x, p.y, p.lado, p.lado, p.nivel, p.escala)) : { volta: null }),
   pecas: (p) => (p.cena === cena ? comoAzulejo(pintor.folhaDasPecas(p.escala, p.noPapel)) : { volta: null }),
   rotulos: (p) => ({ volta: p.cena === cena ? pintor.rotulosDo(p.nivel) : null }),
+  miniatura: async ({ receita, estilo, ligas }) => {
+    pintor.trocarMundo(fazerMundo(receita))
+    pintor.trocarEstilo(estilo, ligas, {})
+    // A folha é mais larga que 4:3: a altura cabe inteira, e as pontas saem por igual.
+    const w = MINIATURA_LARGURA_PX * MINIATURA_SUPERAMOSTRA, h = MINIATURA_ALTURA_PX * MINIATURA_SUPERAMOSTRA, largura = (ALT * w) / h, t = novaTela(MINIATURA_LARGURA_PX, MINIATURA_ALTURA_PX), g = pincelDe(t)
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(pintor.pintar((LARG - largura) / 2, 0, w, h, 0, w / largura), 0, 0, t.width, t.height)
+    return { volta: await t.convertToBlob({ type: 'image/webp', quality: QUALIDADE_DO_WEBP }) }
+  },
   /** Junta os azulejos da imagem grande e a grava aqui: na página, gravar o PNG segurava a tela por dois segundos. */
   juntar: async ({ largura, altura, partes, dela }) => {
     const t = novaTela(largura, altura), g = pincelDe(t), e = largura / LARG

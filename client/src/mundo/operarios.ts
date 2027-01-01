@@ -49,6 +49,12 @@ let daConta: Operario | null = null
 /** Quem ergue o mundo: um só por página, aberto na primeira vez. */
 export const operarioDaConta = (): Operario => (daConta ??= abrirOperario())
 
+/** Um trabalhador para um pedido só: some quando responde, com tudo o que guardou. */
+export async function pedirUmaVez<T extends NomeDaTarefa>(tarefa: T, manda: Tarefas[T]['manda']): Promise<Tarefas[T]['volta']> {
+  const so = abrirOperario()
+  try { return await so.pedir(tarefa, manda) } finally { so.fechar() }
+}
+
 export interface Pintores { lista: readonly Operario[]; carregando: Promise<unknown>; fechar(): void }
 export function abrirPintores(): Pintores {
   const quantos = Math.min(PINTORES.mais, Math.max(PINTORES.menos, Math.round((navigator.hardwareConcurrency || 4) * 0.4)))
