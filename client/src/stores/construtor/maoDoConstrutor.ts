@@ -50,6 +50,9 @@ export interface RascunhoDaCosta {
   readonly faz: 'agua' | 'terra'
 }
 
+/** O que a ficha da Seta pediu para abrir aqui: a peça de chão ou a água do mapa, ou a muralha. */
+export type PecaDaSeta = { readonly peca: string } | { readonly muro: number }
+
 interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly gaveta: GavetaDoConstrutor
   readonly fechada: boolean
@@ -68,6 +71,7 @@ interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly costa: RascunhoDaCosta | null
   /** Mexer na costa relê a cidade: a terra deste ponto volta a ficar escolhida. */
   readonly voltarATerra: Ponto | null
+  readonly daSeta: PecaDaSeta | null
   readonly abrir: (gaveta: GavetaDoConstrutor) => void
   readonly recolher: () => void
   readonly mexer: <G extends keyof JeitoDeCadaGaveta>(gaveta: G, partes: Partial<JeitoDeCadaGaveta[G]>) => void
@@ -109,6 +113,7 @@ export const useMaoDoConstrutor = create<EstadoDaMao>()((set, get) => ({
   voltarAo: null,
   costa: null,
   voltarATerra: null,
+  daSeta: null,
   abrir: (gaveta) => {
     set((s) => ({ ...soltarABeira(s), gaveta, fechada: false, pedido: null }))
     if (gaveta !== 'selecionar') useConstrutorStore.getState().escolher([])

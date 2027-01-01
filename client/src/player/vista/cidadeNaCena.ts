@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import type { MovimentoDasPortas, PodeSoar } from '../../pixi/animadorDePortas'
+import { criarCanhoesNoPalco } from '../../pixi/cidade/canhoesNoPalco'
 import { cidadeDoMapa, solDaCidade } from '../../pixi/cidade/cenaDaCidade'
 import { criarCidadeNoPalco, type CidadeNoPalco } from '../../pixi/cidade/cidadeNoPalco'
 import { criarNomesDosMonumentos, nomesDaCidade } from '../../pixi/cidade/nomesDosMonumentos'
@@ -72,6 +73,8 @@ export function montarCidadeNaCena(
   let abertos: TelhadosAbertos | null = null
   let comGente: readonly PredioDaObra[] = []
   const nomes = criarNomesDosMonumentos()
+  // Os canhões da muralha que o recorte trouxe: em cima da pedra, e embaixo do véu do que ela só lembra.
+  const canhoes = criarCanhoesNoPalco()
   // OS PORTÕES DA MURALHA (P32): por cima da passarela e embaixo do véu, com a porta como ela a conhece. Nascem com o palco:
   // antes dele ficariam debaixo dos telhados.
   let portoes: PortoesNoPalco | null = null
@@ -120,7 +123,7 @@ export function montarCidadeNaCena(
       cidadeQuintal.addChild(palco.quintal)
       portoes = criarPortoesNoPalco(movimento)
       veu = criarVeuDosTelhados(pedir)
-      cidadeTelhados.addChild(palco.telhados, portoes.no, veu.no, nomes.no)
+      cidadeTelhados.addChild(palco.telhados, portoes.no, canhoes.no, veu.no, nomes.no)
     }
     mostrarNoChao(terreno, 'ruas', comRuas && cidade !== null && cidade.ruas.some((r) => r.pintada !== undefined))
     if (palco !== null) {
@@ -145,6 +148,7 @@ export function montarCidadeNaCena(
         abertos?.abrir(comGente)
         nomes.mostrar(nomesDaCidade(map), comGente)
         mostrarPortoes(map, portas)
+        canhoes.mostrar(map, map.moveisLembrados === undefined ? map.props : [...map.props, ...map.moveisLembrados])
       },
       escurecer(map, visao, brilho) {
         veu?.atualizar(map, visao, brilho, comGente)
@@ -154,6 +158,7 @@ export function montarCidadeNaCena(
         vista = nova
         palco?.ajustarAVista(nova)
         nomes.ajustarOZoom(nova, el.clientWidth)
+        if (nova !== null) canhoes.ajustarOZoom(el.clientWidth / Math.max(1, nova.maxX - nova.minX))
       },
     },
   }

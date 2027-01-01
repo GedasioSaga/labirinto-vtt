@@ -1,4 +1,5 @@
 /** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: o moinho, a casa, a muralha, a peça da praça, a rua ou, no vão entre elas, a ilha inteira; no continente, o bairro. */
+import { aguaNoPonto } from '../../lib/agua/forma'
 import { camadaOcultaDoMestre } from '../../lib/camadas/trava'
 import { pisoDe } from '../../lib/pisos'
 import { casaAbertaNoPonto } from '../../regras/cidade/abertas'
@@ -14,7 +15,7 @@ import { ruasDaTela } from '../../regras/cidade/ruas'
 import type { RuaDaCena } from '../../regras/cidade/terreno'
 import { chaoLimpoDaFesta } from '../../regras/populacao/enfeites/chaoLimpo'
 import type { EscolhidoNaCidade } from '../../stores/ferramentaDoBairro'
-import type { MapData, RegionPoint } from '../../types/map'
+import type { Agua, MapData, RegionPoint } from '../../types/map'
 import type { CasaLeve, PecaDoMuro } from '../../types/mapa/cidade'
 
 export const gradeDaCidade = (map: MapData): number => map.cidade?.grade ?? map.grid
@@ -79,6 +80,13 @@ export function monumentoNaSeta(map: MapData, p: RegionPoint): number | null {
   const doMestre = map.props.some((o) => perto(o, Math.max(o.width, o.height) / map.grid / 2 + 0.2)) || [...map.lights, ...map.pins].some((o) => perto(o, 1))
     || map.walls.some((w) => distanciaDaLinha([[w.x1, w.y1], [w.x2, w.y2]], p.x, p.y) <= 0.6 * map.grid) || map.regions.some((r) => dentroDoContorno(r.points.map((q) => [q.x, q.y] as const), p.x, p.y)) // as const: o par de cada canto
   return doMestre ? null : obra.id
+}
+
+/** O rio ou o lago que a Selecionar pega aqui. O mar não: o clique nele larga a escolha, como no chão vazio. */
+export function aguaNaSeta(map: MapData, p: RegionPoint): Agua | null {
+  if (map.cidade === undefined || map.aguas === undefined || camadaOcultaDoMestre(map, 'chao') !== null) return null
+  const agua = aguaNoPonto(map.aguas.filter((a) => pisoDe(a) === 0), map.grid, p.x, p.y)
+  return agua === null || agua.tipo === 'mar' ? null : agua
 }
 
 /** A peça pintada na praça neste ponto: o chafariz, a barraca, o banco. A que a festa tirou do lugar não está lá para clicar. */

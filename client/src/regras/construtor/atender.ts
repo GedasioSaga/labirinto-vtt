@@ -46,8 +46,11 @@ export interface PedidoDoConstrutor {
   }
 }
 
+/** Qual registro é cada peça de chão e cada água do mapa: é por aqui que a ficha da Seta abre a mesma coisa no Construtor. */
+export type DonosDasPecas = readonly (readonly [registro: number, peca: string])[]
+
 export interface RespostaDoConstrutor {
-  readonly aberta?: { readonly revisao: number; readonly dados: DadosDaCidade }
+  readonly aberta?: { readonly revisao: number; readonly dados: DadosDaCidade; readonly donos: DonosDasPecas }
   /** A gente da revisão que fica na tela: o placar, a ficha e as vistas. */
   readonly gente?: { readonly revisao: number; readonly conta: ContaDaGente }
   readonly fez:
@@ -59,6 +62,7 @@ export interface RespostaDoConstrutor {
         readonly ficou: readonly Escolhido[]
         /** Os registros relidos do mapa novo: o gesto mudou casas que não estavam na mesa. */
         readonly dados?: DadosDaCidade
+        readonly donos?: DonosDasPecas
         readonly aviso?: string
       }
     | { readonly como: 'recusado'; readonly frase: string; readonly onde: Escolhido | null }
@@ -95,7 +99,7 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
 
   let cidades: readonly CidadeDaPopulacao[] = []
 
-  function ler(map: MapData, revisao: number): DadosDaCidade {
+  function ler(map: MapData, revisao: number): { readonly dados: DadosDaCidade; readonly donos: DonosDasPecas } {
     const aberto = ateOFim(abrirDoMapa(map, cidades))
     cidade = aberto.cidade
     // O que a leitura fez não é gesto dele.
@@ -103,10 +107,10 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     cidade.mesa.desfeitos = []
     revisoes.clear()
     revisoes.set(revisao, { map, em: aberto, ultimo: null, doMeio: false })
-    return emDados(cidade)
+    return { dados: emDados(cidade), donos: [...aberto.elo.pecas, ...[...aberto.elo.aguas].map(([registro, { agua }]): [number, string] => [registro, agua])] }
   }
 
-  function abrir({ mapa, revisao }: NonNullable<PedidoDoConstrutor['construtor']['abre']>): DadosDaCidade {
+  function abrir({ mapa, revisao }: NonNullable<PedidoDoConstrutor['construtor']['abre']>): ReturnType<typeof ler> {
     return ler(JSON.parse(mapa) as MapData, revisao) // as MapData: o texto é o mapa que a página acabou de montar
   }
 
@@ -137,7 +141,7 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     if (!feito.ok) return { como: 'recusado', frase: feito.frase, onde: feito.onde }
     const recado = aviso === undefined ? {} : { aviso }
     // O Ctrl+Z para antes daqui não acha a revisão, e a página pede a leitura de novo.
-    if (releia === true) return { como: 'feito', revisao, dados: ler(map, revisao), remendo: remendoDe(soOsLidos(daTela.map), soOsLidos(map)), ficou: feito.valor, ...recado }
+    if (releia === true) return { como: 'feito', revisao, ...ler(map, revisao), remendo: remendoDe(soOsLidos(daTela.map), soOsLidos(map)), ficou: feito.valor, ...recado }
     if (gesto.tipo === 'copiar') {
       prancheta = copia ?? copiarTudo(cidade, gesto.selecao)
       // Para copiar a árvore do lugar, a mesa a pegou: ela volta para onde estava.
@@ -179,7 +183,7 @@ export function criarAtendente(): (pedido: PedidoDoConstrutor) => VoltaDoConstru
     let aberta: RespostaDoConstrutor['aberta']
     try {
       if (populacao !== undefined) cidades = populacao
-      if (abre !== undefined) aberta = { revisao: abre.revisao, dados: abrir(abre) }
+      if (abre !== undefined) aberta = { revisao: abre.revisao, ...abrir(abre) }
       if (conta !== undefined) {
         const gente = contar(conta)
         return { numero, construtor: gente === undefined ? { fez: { como: 'perdida' } } : { gente, fez: { como: 'abriu' } } }

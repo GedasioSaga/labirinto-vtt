@@ -1,5 +1,7 @@
 /** OS RISCOS DA CIDADE por cima do mapa do mestre: o que está escolhido, o que o mouse toca e o traço que ele está puxando. */
 import type { Graphics } from 'pixi.js'
+import { larguraDoRio } from '../../lib/agua/dados'
+import { curvaGuardada } from '../../lib/agua/forma'
 import { computeDashSegments } from '../../lib/dashPattern'
 import { casaPeloNumero } from '../../regras/cidade/abertas'
 import { comprimento, enxugar, mistura, type Ponto } from '../../regras/cidade/contas'
@@ -110,6 +112,14 @@ function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: numb
   } else if (coisa.tipo === 'muralha') {
     const muralha = map.cidade?.muralhas?.find((m) => m.id === coisa.id)
     if (muralha !== undefined) for (const lado of [1, -1]) riscar(pena, naTela(beiraDoMuro(muralha, (lado * muralha.largura) / 2), grade), { fechada: muralha.fechada, cor, grossura, alpha })
+  } else if (coisa.tipo === 'agua') {
+    const agua = map.aguas?.find((a) => a.id === coisa.id)
+    if (agua !== undefined) {
+      const xy = curvaGuardada(agua, map.grid)
+      const linha = Array.from({ length: xy.length / 2 }, (_, i): Ponto => [xy[i * 2] / grade, xy[i * 2 + 1] / grade])
+      if (agua.tipo === 'rio') for (const lado of [1, -1]) riscar(pena, naTela(paralela(linha, (lado * larguraDoRio(agua) * map.grid) / grade / 2), grade), { fechada: false, cor, grossura, alpha })
+      else riscar(pena, naTela(linha, grade), { fechada: true, cor, grossura, alpha })
+    }
   } else if (coisa.tipo === 'monumento') {
     const monumento = map.cidade?.monumentos?.find((m) => m.id === coisa.id)
     if (monumento !== undefined) riscar(pena, naTela(cantosDoMonumento(monumento), grade), { fechada: true, cor, grossura, alpha })

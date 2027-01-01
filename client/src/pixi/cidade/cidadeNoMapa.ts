@@ -15,6 +15,7 @@ import type { Periodo } from '../../types/map'
 import type { MovimentoDasPortas } from '../animadorDePortas'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { cidadeDoMapa, solDaCidade } from './cenaDaCidade'
+import { criarCanhoesNoPalco } from './canhoesNoPalco'
 import { criarCidadeNoPalco } from './cidadeNoPalco'
 import { criarNomesDosMonumentos, nomesDaCidade } from './nomesDosMonumentos'
 import { criarPortoesNoPalco } from './portoesNoPalco'
@@ -79,7 +80,21 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento, aoAbrir }: Conte
   const telhados = faixaDaCidade('cidadeTelhados', palco.telhados)
   // OS PORTÕES DA MURALHA (P32): por cima da passarela, com a cara da porta de agora. O escolhido acende.
   const portoes = criarPortoesNoPalco(movimento)
-  telhados.addChild(portoes.no)
+  const canhoes = criarCanhoesNoPalco()
+  telhados.addChild(portoes.no, canhoes.no)
+  function mostrarCanhoes(): void {
+    const { map, pisoAtivo } = useMapStore.getState()
+    canhoes.mostrar(map, pisoAtivo === 0 && map.cidade?.muralhas !== undefined ? map.props : [])
+    pedirQuadro()
+  }
+  mostrarCanhoes()
+  const pararDosCanhoes = useMapStore.subscribe(
+    (s) => [s.map.props, s.map.cidade?.muralhas, s.map.hiddenLayers, s.pisoAtivo, s.map.vistaDosMoveis] as const, // as const: a lista do que se compara
+    (agora, antes) => {
+      if (agora[1] !== undefined || antes[1] !== undefined) mostrarCanhoes()
+    },
+    { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
+  )
   function mostrarPortoes(): void {
     const { map, pisoAtivo, selection } = useMapStore.getState()
     const escolha = selectionSingle(selection)
@@ -159,7 +174,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento, aoAbrir }: Conte
   }
   mostrarOsAbertos()
   const pararDosTelhados = useMapStore.subscribe(
-    (s) => [s.map.cidade?.obras, s.map.cidade?.monumentos, s.map.tokens, s.pisoAtivo] as const, // as const: a lista do que se compara
+    (s) => [s.map.cidade?.obras, s.map.cidade?.monumentos, s.map.cidade?.construtor, s.map.tokens, s.pisoAtivo] as const, // as const: a lista do que se compara
     () => {
       mostrarOsAbertos()
       pedirQuadro()
@@ -191,6 +206,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento, aoAbrir }: Conte
     parar()
     for (const para of pararDaHora) para()
     pararDosPortoes()
+    pararDosCanhoes()
     pararDasRuas()
     pararDaFerramenta()
     pararDosTelhados()
@@ -204,6 +220,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento, aoAbrir }: Conte
     ajustarAVista: (vista) => {
       palco.ajustarAVista(vista)
       nomes.ajustarOZoom(vista, el.clientWidth)
+      if (vista !== null) canhoes.ajustarOZoom(el.clientWidth / Math.max(1, vista.maxX - vista.minX))
     },
   }
 }

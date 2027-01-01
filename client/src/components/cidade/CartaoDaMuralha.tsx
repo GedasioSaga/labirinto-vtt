@@ -3,6 +3,7 @@ import { LIMITES_DA_MURALHA, type MedidasDaMuralha } from '../../regras/cidade/m
 import { fazerNaCidade, torresEPortoes } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import type { MuralhaDoMapa } from '../../types/mapa/cidade'
+import { EditarNaCidade } from '../construtor/agua/EditarNaCidade'
 import { ApagarNoFim, Cabeca } from './Cabeca'
 import { Regua } from './Regua'
 
@@ -44,6 +45,7 @@ export function CartaoDaMuralha({ muralha }: { readonly muralha: MuralhaDoMapa }
       <Cabeca titulo="Muralha">
         {`${muralha.fechada ? 'Dá a volta inteira' : 'Aberta nas pontas'}, com ${torresEPortoes({ torres: quantas(TORRE), portoes })}`}
       </Cabeca>
+      <EditarNaCidade peca={{ muro: muralha.id }} />
       <EscolhasDaMuralha chave={String(muralha.id)} valor={muralha} aoMudar={(muda, juntar) => fazerNaCidade({ tipo: 'mudarMuralha', id: muralha.id, muda }, { juntar })} />
       <p className="lb-field__hint">
         {naBairro ? 'Puxe um dos pontos do mapa para levar uma quina. ' : ''}

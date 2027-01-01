@@ -4,11 +4,12 @@
  */
 import type { MapData, Prop } from '../../types/map'
 import { canhaoPadraoDaPeca } from '../canhao'
+import { PECA_DO_CANHAO } from '../cidade/canhoesNaMuralha'
 import { comprimento, curto, type Ponto } from '../cidade/contas'
 import { noLugarDoMuro } from './noMuro'
 import type { CanhaoDoMuro, Muro } from './tipos'
 
-export const PECA_DO_CANHAO = 'canhaoDeMuralha'
+
 /** O canhão no muro fino, e quanto a boca passa da pedra, em casas. */
 const [MENOR_CANHAO, BOCA_PARA_FORA] = [3, 0.7]
 /** Mais longe que isto do lugar dele, em casas, o canhão é do mestre: o muro não o leva. */
