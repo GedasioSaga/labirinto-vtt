@@ -2,6 +2,7 @@ import type { Drawing, MapData, MapLine, MapMarker, Prop, RegionPoint, Stair, Wa
 import type { Bounds } from '../pixi/world'
 import { createExploration, isPointExplored, markRings, type Exploration } from '../lib/exploration'
 import { pointInRing } from '../lib/floorContour'
+import { podeSerPedaco } from '../lib/nevoa/janelaDoConhecido'
 import { stairMidpoint } from '../lib/stairCurve'
 
 /**
@@ -41,6 +42,8 @@ interface SeenThing {
   /** Pontos que dizem "está na visão": basta um. */
   readonly samples: readonly RegionPoint[]
   readonly bounds: Bounds
+  /** A cara sem as pontas, nas peças que chegam só até onde ela conhece: a comprida que muda de ponta é a mesma peça. */
+  readonly semPontas?: string
 }
 
 interface SceneMemory {
@@ -185,8 +188,20 @@ function drawingPoints(d: Drawing): RegionPoint[] {
   }
 }
 
-function keyed(key: string, signature: unknown, samples: readonly RegionPoint[], outline: readonly RegionPoint[]): KeyedThing {
-  return { key, thing: { signature: JSON.stringify(signature), samples, bounds: boundsOf(outline) } }
+function keyed(key: string, signature: unknown, samples: readonly RegionPoint[], outline: readonly RegionPoint[], semPontas?: string): KeyedThing {
+  return { key, thing: { signature: JSON.stringify(signature), samples, bounds: boundsOf(outline), ...(semPontas === undefined ? {} : { semPontas }) } }
+}
+
+/**
+ * ATÉ ONDE ELA CONHECE (01/01/2027, `lib/nevoa/ateOndeConhece.ts`): a parede, o desenho e a linha compridos chegam só até perto do que ela
+ * conhece, e a ponta anda com ela. Isso não é mudança do mestre, e não pisca.
+ */
+function soMudouDePonta(era: SeenThing, eh: SeenThing, grid: number): boolean {
+  const [a, b] = [era.bounds, eh.bounds]
+  return (
+    era.semPontas !== undefined && era.semPontas === eh.semPontas && podeSerPedaco(a, grid) && podeSerPedaco(b, grid) &&
+    a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
+  )
 }
 
 function propThing(p: Prop): KeyedThing {
@@ -198,6 +213,9 @@ function propThing(p: Prop): KeyedThing {
   ]
   return keyed(`prop:${p.id}`, [p.x, p.y, p.width, p.height, p.rotation ?? 0], [{ x: p.x, y: p.y }], corners)
 }
+
+/** A reta da parede é comparada até esta fração de px: o corte erra no último dígito. */
+const PARTES_DO_PX = 100
 
 function wallThing(w: Wall): KeyedThing | null {
   const length = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
@@ -214,7 +232,10 @@ function wallThing(w: Wall): KeyedThing | null {
     { x: w.x1, y: w.y1 },
     { x: w.x2, y: w.y2 },
   ]
-  return keyed(`wall:${w.id}`, [w.x1, w.y1, w.x2, w.y2, w.door?.kind ?? null], samples, ends)
+  // A reta em que ela corre: a parede que o mestre empurra para o lado é outra.
+  const [dx, dy] = nx < 0 || (nx === 0 && ny < 0) ? [-nx, -ny] : [nx, ny]
+  const reta = [dx, dy, w.x1 * dx + w.y1 * dy].map((v) => Math.round(v * PARTES_DO_PX))
+  return keyed(`wall:${w.id}`, [w.x1, w.y1, w.x2, w.y2, w.door?.kind ?? null], samples, ends, w.door === null ? reta.join() : undefined)
 }
 
 function stairThing(s: Stair): KeyedThing | null {
@@ -232,12 +253,18 @@ function stairThing(s: Stair): KeyedThing | null {
 function drawingThing(d: Drawing): KeyedThing | null {
   const points = drawingPoints(d)
   if (points.length === 0) return null
-  return keyed(`drawing:${d.id}`, d, points, points)
+  return keyed(`drawing:${d.id}`, d, points, points, caraDoDesenho(d))
+}
+
+/** A cara sem a forma: o círculo cortado chega como polígono. O texto é sempre inteiro. */
+function caraDoDesenho(d: Drawing): string | undefined {
+  if (d.kind === 'text') return undefined
+  return JSON.stringify([d.color, d.width, 'filled' in d ? [d.filled, d.fillAlpha] : null, 'dash' in d ? (d.dash ?? null) : null])
 }
 
 function lineThing(l: MapLine): KeyedThing | null {
   if (l.points.length === 0) return null
-  return keyed(`line:${l.id}`, [l.points, l.closed, l.dotted], strokeSamples(l.points), l.points)
+  return keyed(`line:${l.id}`, [l.points, l.closed, l.dotted], strokeSamples(l.points), l.points, JSON.stringify([l.color, l.width, l.dotted]))
 }
 
 function markerThing(m: MapMarker): KeyedThing {
@@ -390,6 +417,10 @@ export function observeRevisit(memory: RevisitMemory, snapshot: RevisitSnapshot)
   for (const [key, prior] of scene.things) {
     const current = things.get(key)
     if (current !== undefined && current.signature === prior.signature) continue
+    if (current !== undefined && soMudouDePonta(prior, current, map.grid)) {
+      scene.things.set(key, current)
+      continue
+    }
     if (!inVision(prior.samples)) continue
     // Continua na visão, só que diferente: o laço de baixo pisca no lugar novo.
     if (current !== undefined && inVision(current.samples)) continue

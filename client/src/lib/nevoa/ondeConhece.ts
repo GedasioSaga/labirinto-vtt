@@ -45,7 +45,17 @@ function quadrasMarcadas(map: Cena, explored: Exploration | undefined, caixas: r
   caixas.forEach(marcarCaixa)
   if (explored !== undefined) {
     explored.rings.forEach(marcarCaixa)
-    marcarExplorado(explored, (coluna, linha) => {
+    // A fileira de quadras que já está toda marcada não tem mais o que dizer: num mapa grande e explorado, é quase tudo.
+    let [vista, cheia] = [-1, false]
+    const naoDizNada = (linha: number): boolean => {
+      const quadra = naLinha(Math.floor(linha / casas))
+      if (cheia && quadra === vista) return true
+      vista = quadra
+      const falta = marcadas.indexOf(0, quadra * colunas)
+      cheia = falta === -1 || falta >= (quadra + 1) * colunas
+      return cheia
+    }
+    marcarExplorado(explored, naoDizNada, (coluna, linha) => {
       marcadas[naLinha(Math.floor(linha / casas)) * colunas + naColuna(Math.floor(coluna / casas))] = 1
     })
   }
@@ -92,23 +102,22 @@ export function caixaDoConhecido(map: Cena, explored: Exploration | undefined, c
 }
 
 const BYTE_CHEIO = 0xff
-const TODAS = [0, 1, 2, 3, 4, 5, 6, 7]
 /** Da fileira cheia bastam estas: nenhuma quadra que ela toca, a partir de quatro casas, fica sem marca. */
 const PONTAS_E_MEIO = [0, 4, 7]
 
 /** As células exploradas, e nenhuma a mais: a resposta vai para a tela, e com a mesma vista tem de ser sempre a mesma. */
-function marcarExplorado({ bits, cols, rows }: Exploration, marcar: (coluna: number, linha: number) => void): void {
-  const total = cols * rows
-  for (let i = 0; i < bits.length; i += 1) {
-    const byte = bits[i]
-    if (byte === 0) continue
-    const de = i * BITS_DO_BYTE
-    const numaLinhaSo = (de % cols) + BITS_DO_BYTE <= cols
-    for (const bit of byte === BYTE_CHEIO && numaLinhaSo ? PONTAS_E_MEIO : TODAS) {
-      const casa = de + bit
-      if ((byte & (1 << bit)) === 0 || casa >= total) continue
-      const linha = Math.floor(casa / cols)
-      marcar(casa - linha * cols, linha)
+function marcarExplorado({ bits, cols, rows }: Exploration, naoDizNada: (linha: number) => boolean, marcar: (coluna: number, linha: number) => void): void {
+  for (let linha = 0; linha < rows; linha += 1) {
+    if (naoDizNada(linha)) continue
+    const comeco = linha * cols
+    const fim = comeco + cols
+    for (let casa = comeco; casa < fim; ) {
+      const byte = bits[casa >> 3]
+      const bit = casa & 7
+      const inteiro = bit === 0 && casa + BITS_DO_BYTE <= fim
+      if (inteiro && byte === BYTE_CHEIO) for (const ponta of PONTAS_E_MEIO) marcar(casa - comeco + ponta, linha)
+      else if ((byte & (1 << bit)) !== 0) marcar(casa - comeco, linha)
+      casa += inteiro && (byte === 0 || byte === BYTE_CHEIO) ? BITS_DO_BYTE : 1
     }
   }
 }

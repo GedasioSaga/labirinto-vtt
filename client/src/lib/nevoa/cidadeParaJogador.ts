@@ -17,8 +17,10 @@ import { nomeDaPeca, nomeDoLugar } from '../../regras/cidade/paredes'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa, PecaDoMuro } from '../../types/mapa/cidade'
 import { amostrasNosAneis, boxOf, type Box, type BoxedRing } from './caixas'
-import { blocoSemOEscondido, caixaDoBloco, casaMora, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
-import { gradeDaCidade } from './estiloParaJogador'
+import { lembradaNaGrade, nomeDaObra } from './cidadeNaGrade'
+import { blocoSemOEscondido, caixaDoBloco, casaMora, lotesSemPredio, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
+import { gradeDaCidade, gradeLembrada } from './estiloParaJogador'
+import { noCampo } from './noCampo'
 import type { OndeConhece } from './ondeConhece'
 import { partesDoPredio } from './predioInteiro'
 import type { PlanMemory } from './tiposDaVista'
@@ -61,9 +63,8 @@ function vistaDaPeca(peca: PecaDoMuro): CasaVista {
 function vistaDaPilha({ pilha, nome }: PilhaNoMapa): CasaVista {
   const antes = pilhasVistas.get(pilha)
   if (antes !== undefined && antes.nome === nome) return antes
-  const [[, x, y, giro, w, d]] = pilha
-  // Duas partes podem ter o mesmo meio: as medidas desempatam, e delas a parte já conta.
-  const nova: CasaVista = { id: `o${nomeDoLugar(x, y)}.${Math.round(w * 10)}.${Math.round(d * 10)}`, c: [x, y, giro, 0, 0, 0], o: pilha, ...(nome === undefined ? {} : { nome }) }
+  const [[, x, y, giro]] = pilha
+  const nova: CasaVista = { id: nomeDaObra(pilha), c: [x, y, giro, 0, 0, 0], o: pilha, ...(nome === undefined ? {} : { nome }) }
   pilhasVistas.set(pilha, nova)
   return nova
 }
@@ -207,6 +208,8 @@ export interface OlharNaCidade {
 export interface CidadeDela {
   readonly noRecorte: Pick<MapData, 'casasVistas' | 'quintalVisto' | 'gradeDasCasas'>
   readonly plano: Pick<PlanMemory, 'casas' | 'quintal'>
+  /** O lado da casa em que o recorte e o plano estão; ausente = ela não conhece nenhuma. */
+  readonly grade: number | undefined
   /** Ela vê agora alguma casa, ou um fundo de casa deste tipo. A conta é feita na hora da pergunta. */
   readonly veCasa: () => boolean
   readonly veFundo: (serve: (peca: PecaDoQuintal) => boolean) => boolean
@@ -219,7 +222,13 @@ const opcional = <T>(plano: ReadonlyMap<string, T>): ReadonlyMap<string, T> | un
 export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
   const { map, lembranca, telhadosAVista, terrenoAVista } = olhar
   // A camada dos telhados escondida leva a cidade toda, e a lembrança espera por ela.
-  if (!telhadosAVista) return { noRecorte: { casasVistas: undefined, quintalVisto: undefined, gradeDasCasas: undefined }, plano: { casas: lembranca?.casas, quintal: lembranca?.quintal }, veCasa: () => false, veFundo: () => false }
+  if (!telhadosAVista) return { noRecorte: { casasVistas: undefined, quintalVisto: undefined, gradeDasCasas: undefined }, plano: { casas: lembranca?.casas, quintal: lembranca?.quintal }, grade: gradeLembrada(lembranca), veCasa: () => false, veFundo: () => false }
+  const deAntes = gradeLembrada(lembranca)
+  if (lembranca !== undefined && deAntes !== undefined && map.cidade !== undefined && deAntes !== map.cidade.grade) {
+    const comoEra = cidadeParaJogador({ ...olhar, map: { grid: map.grid } })
+    const comoE = cidadeParaJogador({ ...olhar, lembranca: { ...lembranca, ...lembradaNaGrade(comoEra.plano, deAntes / map.cidade.grade), estilo: { ...lembranca.estilo, grade: map.cidade.grade } } })
+    return comoE.veCasa() || comoE.veFundo(() => true) ? comoE : comoEra
+  }
   const grade = gradeDaCidade(map, lembranca)
   const agora = map.cidade === undefined ? NENHUMA_CIDADE : cidadeInteira(map.cidade)
   const indice = indiceDaCidade(agora, grade)
@@ -239,7 +248,11 @@ export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
     return lista.filter((c) => doMuro(c) || muro.has(c) || !la(c))
   }
   const casasVistas = semSecreta([...casas.values()])
-  const quintalVisto = !terrenoAVista ? [] : naSecreta === null ? [...quintal.values()] : [...quintal.values()].flatMap((b) => blocoSemOEscondido(b, grade, naSecreta) ?? [])
+  const quintalForaDela = (fora: Escondido): BlocoDoQuintal[] => {
+    const [fica, lotes] = [noCampo(map.cidade, fora), map.cidade === undefined ? [] : lotesSemPredio(map.cidade)]
+    return [...quintal.values()].flatMap((b) => blocoSemOEscondido(b, grade, fora, fica, lotes) ?? [])
+  }
+  const quintalVisto = !terrenoAVista ? [] : naSecreta === null ? [...quintal.values()] : quintalForaDela(naSecreta)
   const temAlgo = casasVistas.length > 0 || quintalVisto.length > 0
   return {
     noRecorte: {
@@ -248,6 +261,7 @@ export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
       gradeDasCasas: temAlgo && grade !== map.grid ? grade : undefined,
     },
     plano: { casas: opcional(casas), quintal: opcional(quintal) },
+    grade: casas.size > 0 || quintal.size > 0 ? grade : undefined,
     veCasa: () => casasPerto.some(olhoNaCasa(olhar, grade)),
     veFundo: (serve) => terrenoAVista && quintalPerto.some((bloco) => lerBlocoDoQuintal(bloco).some((p) => serve(p) && olhar.aVista(pontoDaPeca(p, grade)))),
   }

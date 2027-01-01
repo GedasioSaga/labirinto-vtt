@@ -71,6 +71,7 @@ function referenceVisibility(origin: { x: number; y: number }, segments: Segment
   for (let i = 0; i < 64; i += 1) angles.push((i / 64) * Math.PI * 2 - Math.PI)
   for (const s of nearby) {
     for (const [px, py] of [[s.x1, s.y1], [s.x2, s.y2]]) {
+      if (Math.hypot(px - origin.x, py - origin.y) > radius) continue
       const a = Math.atan2(py - origin.y, px - origin.x)
       angles.push(a - 1e-4, a, a + 1e-4)
     }
@@ -90,7 +91,7 @@ function referenceVisibility(origin: { x: number; y: number }, segments: Segment
       const t = (wx * ey - wy * ex) / denom
       if (t < 1e-6 || t >= nearest) continue
       const u = (wx * dy - wy * dx) / denom
-      if (u >= 0 && u <= 1) nearest = t
+      if (u >= -1e-9 && u <= 1 + 1e-9) nearest = t
     }
     return { x: origin.x + dx * nearest, y: origin.y + dy * nearest }
   })

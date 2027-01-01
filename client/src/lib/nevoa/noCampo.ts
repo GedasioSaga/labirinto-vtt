@@ -1,5 +1,5 @@
 /**
- * O QUE DO QUINTAL É CHÃO PARA A ZONA OCULTA. O campo em volta fica inteiro, senão a roça aparada desenharia o lugar escondido. O que o
+ * O QUE DO QUINTAL É CHÃO PARA A ZONA OCULTA E A SALA SECRETA. O campo em volta fica inteiro, senão a roça aparada desenharia o lugar escondido. O que o
  * mestre desenhou no Construtor não é campo: o enfeite e o caminho saem com o lugar deles, e a praça ou a plantação fica se algum pedaço dela
  * está de fora, mas a que está toda lá dentro some. Puro.
  */
@@ -38,7 +38,7 @@ function desenhadoEm(cidade: CidadeDoMapa): Desenhado | null {
   return pronto
 }
 
-/** Diz de cada peça se ela fica mesmo com o meio dela dentro da zona. */
+/** Diz de cada peça se ela fica mesmo com o meio dela dentro do lugar. */
 export function noCampo(cidade: CidadeDoMapa | undefined, escondido: (p: RegionPoint) => boolean): (p: PecaDoQuintal) => boolean {
   const bairros = cidade?.bairros ?? []
   const daMao = cidade === undefined ? null : desenhadoEm(cidade)
