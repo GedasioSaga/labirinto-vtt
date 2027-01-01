@@ -161,7 +161,7 @@ const mesmoPego = (a: Pego, b: Pego): boolean => {
   if (a.qual === 'estrada') return b.qual === 'estrada' && parDaEstrada(a.a, a.b) === parDaEstrada(b.a, b.b)
   if (a.qual === 'mata') return b.qual === 'mata' && a.regiao === b.regiao
   if (a.qual === 'solto') return b.qual === 'solto' && a.solto === b.solto
-  if (a.qual === 'ilha' || a.qual === 'lago') return b.qual === a.qual && 'k' in b && a.k === b.k
+  if ('k' in a) return 'k' in b && b.qual === a.qual && b.k === a.k
   return b.qual === a.qual && 'id' in b && b.id === a.id
 }
 export const posicaoDoPego = (lista: readonly Pego[], p: Pego): number => lista.findIndex((q) => mesmoPego(q, p))
@@ -314,16 +314,20 @@ export function apagar(cena: MundoDaCena, mundo: Mundo, pego: Pego): MundoDaCena
   const era = gestos[pego.i], chave = era ? chaveDoNome(era) : null
   return era ? { ...cena, gestos: gestos.filter((_, i) => i !== pego.i), ...(chave && { nomes: semChave(nomesPresos(mundo, cena), chave) }) } : null
 }
-const EM_VOLTA = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const, MAIS_LONGE = [1, 1.5, 2] // as const: cada um é um par, não uma lista
-/** Para que lado vai a cópia do recorte: o mais perto em que ela cabe inteira na folha e cai toda no chão dela, a ilha na água e o resto na terra. */
-function ladoLivre({ terra }: Mundo, { pts: [x, y], raio }: Forma, passo: number, naAgua: boolean): { dx: number; dy: number } {
-  let melhor = { dx: x + passo + raio > LARG ? -passo : passo, dy: 0 }, pior = Infinity
-  for (const longe of MAIS_LONGE) for (const [i, j] of EM_VOLTA) {
-    const dx = i * passo * longe, dy = j * passo * longe, ax = x + dx, ay = y + dy
-    if (ax < raio || ay < raio || ax + raio > LARG || ay + raio > ALT) continue
-    let fora = 0, todas = 0
-    for (let b = ay - raio; b < ay + raio; b += GROSSA.passo) for (let a = ax - raio; a < ax + raio; a += GROSSA.passo) { todas += 1; if (terra[celula(GROSSA, a, b)] > 0 === naAgua) fora += 1 }
-    if (fora / todas < pior) { pior = fora / todas; melhor = { dx, dy } }
+/** De quanto em quanto se experimenta um lugar para a cópia, e quantos `u` de distância valem um molde inteiro fora do chão dele. */
+const PASSO_DA_PROCURA = 24, PESO_DO_CHAO_ERRADO = 4000
+/** O lugar mais perto em que a cópia do recorte cabe inteira: a ilha em água livre, sem encostar em outra costa, e o lago e a floresta em terra. */
+function lugarLivre({ terra }: Mundo, { pts: [x, y], raio }: Forma, cobreEm: (x: number, y: number) => boolean, naAgua: boolean): { dx: number; dy: number } {
+  const grao = GROSSA.passo * 2, molde: [number, number][] = [], longeDela = naAgua ? 0 : raio * 2 + FOLGA_DA_COPIA
+  for (let b = -raio - grao; b <= raio + grao; b += grao) for (let a = -raio - grao; a <= raio + grao; a += grao) if ([[0, 0], [grao, 0], [-grao, 0], [0, grao], [0, -grao]].some(([i, j]) => cobreEm(x + a + i, y + b + j))) molde.push([a, b])
+  let melhor = { dx: x + raio * 3 > LARG ? -raio * 2 : raio * 2, dy: 0 }, menor = Infinity
+  for (let cy = raio; cy <= ALT - raio; cy += PASSO_DA_PROCURA) for (let cx = raio; cx <= LARG - raio; cx += PASSO_DA_PROCURA) {
+    const longe = Math.hypot(cx - x, cy - y)
+    if (longe < longeDela || longe >= menor) continue
+    let fora = 0
+    for (const [a, b] of molde) if (terra[celula(GROSSA, cx + a, cy + b)] > 0 === naAgua) fora += 1
+    const custo = longe + (fora / Math.max(1, molde.length)) * PESO_DO_CHAO_ERRADO
+    if (custo < menor) { menor = custo; melhor = { dx: cx - x, dy: cy - y } }
   }
   return melhor
 }
@@ -335,8 +339,8 @@ export function copiar(cena: MundoDaCena, mundo: Mundo, pego: Pego, novoId: (tip
   const aqui = pego.qual === 'gesto' ? gestos[pego.i] : comoTraco(pego, mundo, '')
   if (!aqui) return null
   const recorte = aqui.tipo === 'pedaco' || aqui.tipo === 'mata', era: GestoDoMundo = recorte ? { ...aqui, copia: true } : aqui
-  const [, , x1, y1] = caixaDaForma(f), passo = recorte ? f.raio * 2 + FOLGA_DA_COPIA : f.feitio === 'disco' ? Math.max(LADO_DA_COPIA, f.raio) : LADO_DA_COPIA
-  const para = recorte ? ladoLivre(mundo, f, passo, aqui.tipo === 'pedaco' && aqui.qual === 'ilha') : { dx: x1 + passo > LARG ? -passo : passo, dy: y1 + passo > ALT ? -passo : passo }
+  const [, , x1, y1] = caixaDaForma(f), passo = f.feitio === 'disco' ? Math.max(LADO_DA_COPIA, f.raio) : LADO_DA_COPIA
+  const para = recorte ? lugarLivre(mundo, f, (x, y) => (aqui.tipo === 'pedaco' ? cobre(limpaDe(mundo), aqui, x, y) : Math.hypot(x - f.pts[0], y - f.pts[1]) <= f.raio), aqui.tipo === 'pedaco' && aqui.qual === 'ilha') : { dx: x1 + passo > LARG ? -passo : passo, dy: y1 + passo > ALT ? -passo : passo }
   const lado = tracoMudado(era, f, { tipo: 'andou', ...para }), g: GestoDoMundo = lado.tipo === 'serra' || lado.tipo === 'vulcao' ? { ...lado, id: novoId(lado.tipo) } : lado, erro = falta(g, mundo)
   return erro ? { erro } : { cena: { ...cena, gestos: [...gestos, g] }, pego: { qual: 'gesto', i: gestos.length, tipo: g.tipo } }
 }

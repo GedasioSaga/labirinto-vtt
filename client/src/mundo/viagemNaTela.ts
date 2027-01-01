@@ -94,7 +94,8 @@ function desenharVeiculo(g: CanvasRenderingContext2D, { frente, disco, voa, aBor
   const e = LADO_DO_VEICULO / Math.max(imagem.naturalWidth, imagem.naturalHeight), w = imagem.naturalWidth * e, h = imagem.naturalHeight * e, giro = disco ? 0 : ((rumo - frente) * Math.PI) / 180
   g.save(); g.translate(x, y); g.scale(um, um)
   g.save(); g.translate(voa ? 13 : 2, voa ? 19 : 4); g.rotate(giro); g.fillStyle = voa ? 'rgba(0,0,0,0.26)' : 'rgba(0,0,0,0.34)'; g.beginPath(); g.ellipse(0, 0, w * 0.46, h * 0.42, 0, 0, 6.29); g.fill(); g.restore()
-  g.save(); g.rotate(giro); g.imageSmoothingQuality = 'high'; g.drawImage(imagem, -w / 2, -h / 2, w, h); g.restore()
+  // O contorno claro acompanha o desenho: sem ele, um barco de madeira some em cima da mata e da serra.
+  g.save(); g.rotate(giro); g.imageSmoothingQuality = 'high'; g.shadowColor = '#fff0c4'; g.shadowBlur = 5; for (let i = 0; i < 3; i += 1) g.drawImage(imagem, -w / 2, -h / 2, w, h); g.restore()
   if (disco) { g.strokeStyle = '#1a0f08'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, w / 2, 0, 6.29); g.stroke(); g.strokeStyle = '#e8c274'; g.lineWidth = 2; g.stroke() }
   rodinhas(g, aBordo)
   g.restore()

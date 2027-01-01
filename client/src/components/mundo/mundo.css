@@ -31,7 +31,8 @@
 .lb-mundo-viagem p { margin: 0; }
 .lb-mundo-viagem__porque { flex-basis: 100%; font-size: 12.5px; line-height: 1.4; color: var(--lb-color-parchment-dim); }
 .lb-mundo-viagem__veiculo { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.lb-mundo-viagem__veiculo label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
+.lb-mundo-viagem__veiculo label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+.lb-mundo-viagem__andar { display: flex; gap: 8px; }
 .lb-mundo-viagem__veiculo input { width: 76px; }
 .lb-mundo-viagem .gr-seg { flex-wrap: wrap; }
 /* Cada jeito mostra os dias inteiros: sem lugar, a fileira quebra. */

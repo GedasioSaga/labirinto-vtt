@@ -103,15 +103,15 @@ function cercaDeTerra(terra: Float32Array, k0: number): number {
   return bate / 16
 }
 
-/** Título, legenda, rosa e escala vão para os cantos com menos terra. O que ele arrastou fica onde ele deixou. */
+/** Título, legenda, rosa e escala vão para os cantos com menos terra; na folha cortada, para o papel em branco. O que ele arrastou fica onde ele deixou. */
 export const TAMANHO_DAS_PECAS: Record<PecaDaFolha, [number, number]> = { titulo: [430, 128], legenda: [236, 330], rosa: [150, 150], escala: [330, 56] }
 const QUATRO: readonly PecaDaFolha[] = ['titulo', 'legenda', 'rosa', 'escala']
 export function arrumarPecas(mundo: Mundo, ajustes: AjustesDoMundo): Record<PecaDaFolha, PecaPosta> {
   const vazia: PecaPosta = { x: 0, y: 0, w: 0, h: 0 }, postas: Record<PecaDaFolha, PecaPosta> = { titulo: vazia, legenda: vazia, rosa: vazia, escala: vazia }
-  const { nota, geografia } = mundo, M = 58, usadas: [number, number, number, number][] = []
+  const { nota, geografia, conhecido } = mundo, M = 58, usadas: [number, number, number, number][] = []
   const pesar = (x: number, y: number, w: number, h: number) => {
     let v = 0, n = 0
-    for (let j = 0; j <= 10; j += 1) for (let i = 0; i <= 10; i += 1) { n += 1; if (amostra(nota, FINA, x + w * i / 10, y + h * j / 10) > 0) v += 1 }
+    for (let j = 0; j <= 10; j += 1) for (let i = 0; i <= 10; i += 1) { const a = x + w * i / 10, b = y + h * j / 10; n += 1; if (amostra(nota, FINA, a, b) > 0 || conhecido?.[celula(GROSSA, a, b)]) v += 1 }
     for (const [a, b, c, d] of usadas) if (x < c + 14 && x + w > a - 14 && y < d + 14 && y + h > b - 14) v += 1000
     for (const c of [...mundo.redemoinho, ...mundo.furacao, ...mundo.crateras]) if (c.x + c.r > x && c.x - c.r < x + w && c.y + c.r > y && c.y - c.r < y + h) v += 40
     for (const g of geografia.mares) if (g.x > x && g.x < x + w && g.y > y && g.y < y + h) v += 4

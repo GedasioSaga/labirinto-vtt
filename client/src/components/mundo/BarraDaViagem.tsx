@@ -55,8 +55,10 @@ export function BarraDaViagem() {
           )
         })}
       </div>
-      <Botao disabled={andando} onClick={() => palco.andar(1)}>Andar um dia</Botao>
-      <Botao variante="primario" disabled={andando} onClick={() => palco.andar()}>Ir até o fim</Botao>
+      <div className="lb-mundo-viagem__andar">
+        <Botao disabled={andando} onClick={() => palco.andar(1)}>Andar um dia</Botao>
+        <Botao variante="primario" disabled={andando} onClick={() => palco.andar()}>Ir até o fim</Botao>
+      </div>
       <BotaoDeIcone icone="fechar" nome="Desistir da viagem" parado={andando} aoClicar={palco.desistirDaViagem} />
       <ComQual plano={plano} parado={andando} />
       {porQue.length > 0 && <p className="lb-mundo-viagem__porque">{porQue.join(' ')}</p>}

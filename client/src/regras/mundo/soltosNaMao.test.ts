@@ -33,11 +33,16 @@ it('a ilha anda com o mesmo tamanho, o lugar antigo vira mar, a cópia fica quan
   if (g?.tipo !== 'pedaco') throw new Error('a ilha não virou gesto')
   expect([terraEm(depois, g.x, g.y, longe), velhas.filter((i) => depois.nota[i] > 0).length]).toEqual([area, 0])
   expect(depois.lugares.map((l) => l.nome).sort()).toEqual(m.lugares.map((l) => l.nome).sort())
-  // A cópia nasce ao lado, em água livre. Apagar a primeira não a leva, nem traz a ilha de volta ao lugar de origem.
+  // A cópia nasce ao lado. Apagar a primeira não a leva, nem traz a ilha de volta ao lugar de origem.
   if (!levada.pego) throw new Error('a ilha saiu da mão')
   const copia = feito(copiar(levada.cena, depois, levada.pego, novoId)), semAPrimeira = apagar(copia.cena, depois, levada.pego), fim = semAPrimeira && erguer(semAPrimeira), nova = copia.cena.gestos?.[1]
   if (!fim || nova?.tipo !== 'pedaco') throw new Error('a cópia não nasceu')
-  expect(terraEm(depois, nova.x, nova.y, raio)).toBeLessThan(area * 0.1)
+  // A maior ilha mora encostada no continente: a cópia dela procura água livre.
+  const costeira = [...new Set(de)].map((id) => retratoEm(m.nota, de.indexOf(id))).filter((q) => q?.qual === 'ilha').sort((a, b) => (b?.raio ?? 0) - (a?.raio ?? 0))[0]
+  if (!costeira) throw new Error('este mundo não tem ilha perto da costa')
+  const solta = feito(copiar(CENA, m, { qual: 'ilha', k: costeira.k }, novoId)), [dela] = solta.cena.gestos ?? [], comAsDuas = erguer(solta.cena)
+  if (dela?.tipo !== 'pedaco') throw new Error('a cópia da maior não nasceu')
+  expect(comAsDuas.nota.filter((v) => v > 0).length - m.nota.filter((v) => v > 0).length).toBeGreaterThan(lista[costeira.id].area * 0.95)
   expect([fim.nota[celula(FINA, g.x, g.y)] > 0, velhas.filter((i) => fim.nota[i] > 0).length, terraEm(fim, nova.x, nova.y, raio) > area * 0.9]).toEqual([false, 0, true])
 })
 
