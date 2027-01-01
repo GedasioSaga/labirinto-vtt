@@ -139,7 +139,7 @@ function comAsPecasDaPlanta(
 }
 
 /** O mapa com o chão que a planta das `casas` pintou (o quintal) noutro lugar; sem ele, o mesmo mapa. */
-function comOChaoLevado(map: MapData, casas: ReadonlySet<string>, onde: (p: RegionPoint) => RegionPoint): MapData {
+export function comOChaoLevado(map: MapData, casas: ReadonlySet<string>, onde: (p: RegionPoint) => RegionPoint): MapData {
   const texturas = comOChaoDaPlanta(map.texturas, casas, (passo) => chaoNoLugar(passo, onde))
   return texturas === map.texturas ? map : { ...map, texturas }
 }
@@ -651,7 +651,7 @@ export function alignQuarterTurnToGrid(map: MapData, regionId: string, before: M
 }
 
 /** Ângulo acumulado e rótulo da Sala depois de girar `turn` graus. */
-function rotateRoomMeta(room: RoomMeta, turn: number, trig: RotationTrig): RoomMeta {
+export function rotateRoomMeta(room: RoomMeta, turn: number, trig: RotationTrig): RoomMeta {
   const { rotation: _anterior, ...semAngulo } = room
   const rotation = normalizeRotation(roomRotationOf(room) + turn)
   // De volta a 0°, o campo sai: a sala fica igual à que nunca girou — ida e
@@ -680,7 +680,7 @@ function rotateWallAround(wall: Wall, pivot: { x: number; y: number }, trig: Rot
  * 360°, como o arranjo o grava (`GiroReto`): `lib/vida/jeitos/palpite.ts` acha o deitado por `% 180`, e -90 não daria.
  * De volta a 0°, o campo sai (ausente = 0, como o móvel que nunca girou).
  */
-function rotatePropAround(prop: Prop, pivot: { x: number; y: number }, trig: RotationTrig, turn: number): Prop {
+export function rotatePropAround(prop: Prop, pivot: { x: number; y: number }, trig: RotationTrig, turn: number): Prop {
   const centro = rotatePointAround({ x: prop.x, y: prop.y }, pivot, trig)
   const x = withoutRotationNoise(centro.x)
   const y = withoutRotationNoise(centro.y)

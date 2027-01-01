@@ -8,6 +8,7 @@ import { SEM_ESPACO_PARA_A_MEGA } from '../../regras/megaestruturas/montar'
 import { escolhasDaMega, sortearSemente, TETO_DA_SEMENTE_DA_MEGA, useFerramentaDasMegas } from '../../stores/ferramentaDasMegas'
 import type { CantoDoMapa, PontoDoMapa } from '../../stores/mapa/fatiaDosLugares'
 import { useMapStore } from '../../stores/mapStore'
+import { pegarParaLevar } from '../../stores/lugares/inteiroNaMao'
 import { irAte, meioDaTela, mostrar } from '../../stores/lugares/naTela'
 import { pegarAMega, porACidade, porAMega, refazerAMega, type VoltaDaCidade, type VoltaDoPedidoDaMega } from '../../stores/megaestruturas/fazerAMega'
 import {
@@ -35,7 +36,7 @@ const ENTRADAS: readonly { readonly id: EntradaDaMega; readonly nome: string }[]
 /** Na cidade que anda, o giro é para onde ela anda: a frente do veículo e a do convés. */
 const FRENTES: readonly { readonly id: EntradaDaMega; readonly nome: string }[] = [{ id: 0, nome: 'À direita' }, { id: 1, nome: 'Embaixo' }, { id: 2, nome: 'À esquerda' }, { id: 3, nome: 'Em cima' }]
 const DONOS: readonly { readonly id: DonoDoCanhaoDaMega; readonly nome: string }[] = [{ id: 'grupo', nome: 'Do grupo' }, { id: 'inimigo', nome: 'Inimigo' }, { id: 'enfeite', nome: 'Só enfeite' }]
-const PRESA = 'Uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
+const PRESA = 'Ela está trancada, ou uma das camadas dela está presa pelo cadeado: Chão, Paredes, Salas ou Objetos.'
 const PASSO_DA_GENTE = 2
 const porCento = (n: number): string => `${Math.round(n * 100)}%`
 
@@ -284,6 +285,7 @@ function MegaDoMapa({ mega, nova, ocupada, fazer, dizer }: { readonly mega: Mega
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarAMega(mega)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (megaMexida(mega.id) ? setPergunta(true) : refazer())}>Refazer</button>
           <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={() => dizer(tirarMega(mega.id) ? `${nome} saiu do mapa.${oTamanho(mega)} Ctrl+Z traz de volta.` : PRESA)}>Tirar</button>
+          <button type="button" className="lb-btn lb-lugares__levar" aria-label={`Levar ${nome} para outro canto`} title="Vai inteira, com tudo o que você mexeu nela" disabled={ocupada} onClick={() => pegarParaLevar({ qual: 'mega', id: mega.id })}>Levar para outro canto</button>
         </div>
       )}
       <details className="lb-megas__mexe">

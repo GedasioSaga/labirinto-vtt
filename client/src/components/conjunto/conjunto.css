@@ -1,0 +1,45 @@
+/* VÁRIAS PEÇAS ESCOLHIDAS: o contorno do conjunto e os cantos que o aumentam. */
+.lb-conjunto {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lb-conjunto__contorno {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--lb-color-brass);
+}
+
+.lb-conjunto__contorno[data-mudando] {
+  border-style: solid;
+  background: color-mix(in srgb, var(--lb-color-brass) 14%, transparent);
+}
+
+.lb-conjunto__canto {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  padding: 0;
+  border: 1.5px solid rgba(0, 0, 0, 0.75);
+  border-radius: 3px;
+  background: var(--lb-color-brass);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* O alvo da mão é maior que o desenho. */
+.lb-conjunto__canto::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.lb-conjunto__canto:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 2px;
+}

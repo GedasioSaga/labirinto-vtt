@@ -396,7 +396,7 @@ const nelaAinda = (cena: LugarNoMapa, { x, y, largura, altura, piso = 0 }: Lugar
 }
 
 /** O lugar que nasceu numa cena pronta e foi levado para fora dela não é mais dela: tirar ou refazer a cena não o leva. */
-function soltoDaCena(lista: readonly LugarNoMapa[], lugar: LugarNoMapa): LugarNoMapa[] {
+export function soltoDaCena(lista: readonly LugarNoMapa[], lugar: LugarNoMapa): LugarNoMapa[] {
   return lista.map((cena) => {
     if (cena.dentro?.includes(lugar.id) !== true || nelaAinda(cena, lugar)) return cena
     const { dentro, ...resto } = cena
@@ -405,8 +405,8 @@ function soltoDaCena(lista: readonly LugarNoMapa[], lugar: LugarNoMapa): LugarNo
   })
 }
 
-/** O lugar de novo no mesmo terreno, com outras escolhas; o que não cabe mais ali procura o livre mais perto. Com `onde`, no canto que o mestre apontou (em casas). */
-export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>, novoId: () => string, zona?: string, onde?: { readonly em: Ponto; readonly noMar?: boolean }): LugarPosto | null {
+/** O lugar de novo no mesmo terreno, com outras escolhas; o que não cabe mais ali procura o livre mais perto. */
+export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>, novoId: () => string, zona?: string): LugarPosto | null {
   const vez = (map.lugares ?? []).findIndex((l) => l.id === id)
   const antes = map.lugares?.[vez]
   if (antes === undefined) return null
@@ -417,12 +417,12 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
   const [largura, altura] = ladosDoLugar(plantaDoLugar(escolhas), escolhas.entrada).map((lado) => lado * map.grid)
   // A praia que está na beira do mar só fica no mesmo terreno do mesmo jeito: menor ou virada, a faixa dela sairia da água.
   const naBeira = antes.noMar === true && escolhas.tipo === antes.tipo
-  const noMesmo = onde === undefined && largura <= antes.largura && altura <= antes.altura && (antes.noMar !== true || (naBeira && escolhas.tamanho === antes.tamanho && escolhas.entrada === antes.entrada))
+  const noMesmo = largura <= antes.largura && altura <= antes.altura && (antes.noMar !== true || (naBeira && escolhas.tamanho === antes.tamanho && escolhas.entrada === antes.entrada))
   const [meioX, meioY] = [antes.x + antes.largura / 2, antes.y + antes.altura / 2]
   // Cabendo no terreno que já é dele, fica ali, ainda que o mestre tenha posto algo por cima; o quarteirão aberto continua dele.
   const posto = noMesmo
     ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em: [Math.round((meioX - largura / 2) / map.grid), Math.round((meioY - altura / 2) / map.grid)] }, novoId, { ...dados, ...(naBeira ? { noMar: true } : {}) })
-    : comOLugar(tirados(map, [antes]), antes.piso ?? 0, escolhas, onde === undefined ? { alvo: { x: meioX, y: meioY } } : { em: onde.em }, novoId, { ...dados, ...(onde?.noMar === true ? { noMar: true } : {}) })
+    : comOLugar(tirados(map, [antes]), antes.piso ?? 0, escolhas, { alvo: { x: meioX, y: meioY } }, novoId, dados)
   if (posto === null) return null
   const novo: LugarNoMapa = { ...posto.lugar, ...(antes.daCidade === true ? { daCidade: true } : {}), ...(noMesmo && antes.abriu !== undefined ? { abriu: antes.abriu } : {}) }
   // As Salas da mesma planta guardam o número delas, e com ele o gatilho, o perigo e a gente que o mestre pôs ali.
@@ -433,6 +433,6 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
   return {
     lugar,
     map: { ...feito, lugares: [...outros.slice(0, vez), lugar, ...outros.slice(vez)] },
-    avisos: [...(onde === undefined && andou && !posto.avisos.includes(O_MAPA_CRESCEU) ? [FOI_PARA_O_LADO] : []), ...posto.avisos],
+    avisos: [...(andou && !posto.avisos.includes(O_MAPA_CRESCEU) ? [FOI_PARA_O_LADO] : []), ...posto.avisos],
   }
 }

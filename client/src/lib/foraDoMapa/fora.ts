@@ -87,7 +87,7 @@ function ladoDaPeca(tipo: SelectionKind, caixa: Bounds, borda: BordaDoMapa): Lad
 }
 
 /** A peça tal como a conta a vê, ou `null`: a que anda com outra e a que não tem forma. */
-function pecaDoItem<K extends SelectionKind>(tipo: K, item: EntidadePorTipo[K], grid: number): PecaDeFora | null {
+export function pecaDoItem<K extends SelectionKind>(tipo: K, item: EntidadePorTipo[K], grid: number): PecaDeFora | null {
   const segue: (item: EntidadePorTipo[K]) => boolean = SEGUE_OUTRA[tipo]
   if (segue(item)) return null
   const caixa = caixaDaPeca(tipo, item, grid)

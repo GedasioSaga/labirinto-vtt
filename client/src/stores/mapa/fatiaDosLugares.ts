@@ -16,6 +16,7 @@ import { ehCena, temEstado, type EscolhasDoLugar, type LugarNoMapa, type TipoDeL
 import { criarContaAdiantada } from './contaAdiantada'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
+import { seguraOTrancado } from './lugarTrancado'
 import { seguraPorGenteNoTrem } from './genteNoTrem'
 
 export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBarrada, barradoPelaCamada, proximaLeva, acabarAsLevas }: ContextoDaStore) {
@@ -37,9 +38,9 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
     const { tipo } = escolhas
     return ehCena(tipo) ? comACena(map, pisoAtivo, { ...escolhas, tipo }, ali, novoId, dados?.nome) : comOLugar(map, pisoAtivo, escolhas, ali, novoId, dados)
   }
-  const deNovo = (id: string, muda: Partial<EscolhasDoLugar>, zona: string | undefined, onde: CantoDoMapa | undefined): LugarPosto | null => {
+  const deNovo = (id: string, muda: Partial<EscolhasDoLugar>, zona: string | undefined): LugarPosto | null => {
     const lugar = achar(id)
-    return lugar !== undefined && ehUmaCena(lugar) ? cenaRefeita(get().map, lugar, muda, novoId, onde) : refeito(get().map, id, muda, novoId, zona, onde)
+    return lugar !== undefined && ehUmaCena(lugar) ? cenaRefeita(get().map, lugar, muda, novoId) : refeito(get().map, id, muda, novoId, zona)
   }
   const achar = (id: string): LugarNoMapa | undefined => get().map.lugares?.find((l) => l.id === id)
   return {
@@ -47,9 +48,9 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
       acabarAsLevas()
       adiantado.adiantar(get().map, [get().pisoAtivo, escolhas, onde, dados], () => por(onde, escolhas, dados))
     },
-    adiantarRefazer: (id, muda, zona, onde) => {
+    adiantarRefazer: (id, muda, zona) => {
       acabarAsLevas()
-      refeitoAntes.adiantar(get().map, [id, muda, zona, onde], () => deNovo(id, muda, zona, onde))
+      refeitoAntes.adiantar(get().map, [id, muda, zona], () => deNovo(id, muda, zona))
     },
     porLugar: (escolhas, onde, dados, emPedacos) => {
       if (barrado(escolhas.tipo)) return null
@@ -72,13 +73,13 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
       withHistory(() => feito.map, undefined, 'cadaUmNoSeu')
       return { lugar: feito.lugar, avisos: [] }
     },
-    refazerLugar: (id, muda, zona, emPedacos, onde) => {
+    refazerLugar: (id, muda, zona, emPedacos) => {
       acabarAsLevas()
       const lugar = achar(id)
-      if (barrado(lugar?.tipo)) return null
+      if (barrado(lugar?.tipo) || seguraOTrancado(get().map, { qual: 'lugar', id })) return null
       // O trem dele nasce outro: quem está dentro ficaria sem saída. O do mestre continua na linha.
       if (lugar !== undefined && seguraPorGenteNoTrem(trensNele(get().map, lugar).dele)) return 'comGente'
-      const posto = refeitoAntes.usar(get().map, [id, muda, zona, onde], () => deNovo(id, muda, zona, onde))
+      const posto = refeitoAntes.usar(get().map, [id, muda, zona], () => deNovo(id, muda, zona))
       return posto === null ? 'semEspaco' : gravar(posto, muda.hora, emPedacos)
     },
     proximaLeva,
@@ -86,6 +87,7 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, aguaBar
     tirarLugar: (id) => {
       const lugar = achar(id)
       if (lugar === undefined || barrado(lugar.tipo)) return 'cadeado'
+      if (seguraOTrancado(get().map, { qual: 'lugar', id })) return 'trancado'
       const { dele, doMestre } = trensNele(get().map, lugar)
       if (seguraPorGenteNoTrem([...dele, ...doMestre])) return 'comGente'
       withHistory((map) => (ehUmaCena(lugar) ? semACena(map, lugar) : tirados(map, [lugar])))
@@ -133,7 +135,7 @@ export interface AcoesDosLugares {
   /** Faz já a conta de um `porLugar` igual a este, para ele só gravar (`contaAdiantada.ts`). */
   adiantarLugar: (escolhas: EscolhasDoLugar, onde: PontoDoMapa | CantoDoMapa, dados?: DadosDoLugar) => void
   /** O mesmo para o `refazerLugar`. */
-  adiantarRefazer: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string, onde?: CantoDoMapa) => void
+  adiantarRefazer: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string) => void
   /** Põe o lugar, ou a cena pronta, no andar em edição. `null` = o cadeado segurou. */
   porLugar: (escolhas: EscolhasDoLugar, onde: PontoDoMapa | CantoDoMapa, dados?: DadosDoLugar, emPedacos?: boolean) => LugarFeito | 'semEspaco' | null
   /**
@@ -143,13 +145,13 @@ export interface AcoesDosLugares {
   pecasMexidas: (id: string, soGente?: boolean, muda?: Partial<EscolhasDoLugar>) => number | null
   /** Troca a cor ou a gente sem refazer: o que o mestre mexeu fica. `precisaRefazer` = a planta de hoje é outra. `null` = o cadeado segurou. */
   trocarLugar: (id: string, muda: Partial<Pick<EscolhasDoLugar, 'cor' | 'gente'>>, zona?: string) => LugarFeito | 'precisaRefazer' | null
-  /** Com `onde`, no canto apontado. `comGente` = há jogador num trem das linhas dele: nada muda, e o aviso da tela oferece tirá-los. */
-  refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string, emPedacos?: boolean, onde?: CantoDoMapa) => LugarFeito | 'semEspaco' | 'comGente' | null
+  /** `comGente` = há jogador num trem das linhas dele: nada muda, e o aviso da tela oferece tirá-los. */
+  refazerLugar: (id: string, muda: Partial<EscolhasDoLugar>, zona?: string, emPedacos?: boolean) => LugarFeito | 'semEspaco' | 'comGente' | null
   /** Põe mais uma leva do passo que entra em pedaços. `false` = não falta nenhuma. */
   proximaLeva: () => boolean
   /** Põe de uma vez as levas que faltam. */
   acabarAsLevas: () => void
-  /** `cadeado` = uma camada presa segurou. */
-  tirarLugar: (id: string) => 'saiu' | 'cadeado' | 'comGente'
+  /** `cadeado` = uma camada presa segurou; `trancado` = o cadeado do lugar inteiro. */
+  tirarLugar: (id: string) => 'saiu' | 'cadeado' | 'trancado' | 'comGente'
   renomearLugar: (id: string, nome: string) => void
 }

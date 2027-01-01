@@ -141,14 +141,14 @@ function comOChaoPorCima(antes: readonly FloorPiece[], depois: readonly FloorPie
   return [...depois.filter((p) => !porCima.has(p.id)), ...depois.filter((p) => porCima.has(p.id))]
 }
 
-/** A mesma cena de novo, no mesmo canto ou no que o mestre apontou (em casas), com o mesmo número e no mesmo lugar da lista. As linhas de trem e as Salas guardam o delas. */
-export function cenaRefeita(map: MapData, cena: Cena, muda: Partial<EscolhasDoLugar>, novoId: () => string, onde?: { readonly em: Ponto }): LugarPosto {
+/** A mesma cena de novo, no mesmo canto, com o mesmo número e no mesmo lugar da lista. As linhas de trem e as Salas guardam o delas. */
+export function cenaRefeita(map: MapData, cena: Cena, muda: Partial<EscolhasDoLugar>, novoId: () => string): LugarPosto {
   const lista = map.lugares ?? []
   const eram = lugaresDeDentro(map, cena)
   const dela = new Set([cena, ...eram].flatMap((l) => l.pecas.map((p) => p.id)))
-  const em: Ponto = onde?.em ?? [cena.x / map.grid, cena.y / map.grid]
+  const em: Ponto = [cena.x / map.grid, cena.y / map.grid]
   const sem = semACena(map, cena)
-  const posta = levantar(sem, cena.piso ?? 0, { ...cena, hora: muda.hora ?? cena.hora }, em, { id: cena.id, nome: cena.nome ?? nomeDoLugar(cena.tipo, cena.semente), fimDoMar: onde === undefined ? fimDoMarDela(map, cena) : fimDaCaixa(cena.tipo, em), linhas: cena.pecas.filter((p) => p.tipo === 'trilho').map((p) => p.id) }, novoId)
+  const posta = levantar(sem, cena.piso ?? 0, { ...cena, hora: muda.hora ?? cena.hora }, em, { id: cena.id, nome: cena.nome ?? nomeDoLugar(cena.tipo, cena.semente), fimDoMar: fimDoMarDela(map, cena), linhas: cena.pecas.filter((p) => p.tipo === 'trilho').map((p) => p.id) }, novoId)
   // O que já tinha crescido por ela, e não pôde voltar, continua sendo dela.
   const lugar: LugarNoMapa = posta.lugar.cresceu === undefined && cena.cresceu !== undefined && sem.width === map.width && sem.height === map.height ? { ...posta.lugar, cresceu: cena.cresceu } : posta.lugar
   const vez = lista.filter((l) => !eram.includes(l)).findIndex((l) => l.id === cena.id)

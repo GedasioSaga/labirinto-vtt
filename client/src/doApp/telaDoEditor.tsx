@@ -36,6 +36,8 @@ import { VigiaDaViagem } from './vigiaDaViagem'
 import { ConsoleDoTrem } from '../components/ferrovia/ConsoleDoTrem'
 import { VigiaDosTrens } from './vigiaDosTrens'
 import { AreasDeRaiosNoMapa } from '../components/atmosfera/AreasDeRaiosNoMapa'
+import { ConjuntoNoMapa } from '../components/conjunto/ConjuntoNoMapa'
+import { LugarInteiroNoMapa } from '../components/lugares/LugarInteiroNoMapa'
 import { SombraDoLugarNoMapa } from '../components/lugares/SombraDoLugarNoMapa'
 import { BarraNoEditor, ConstrutorNoMapa } from '../components/construtor/naTelaDoEditor'
 import { BarrinhaDaForma } from '../components/relevo/BarrinhaDaForma'
@@ -578,6 +580,9 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {/* RAIOS NUMA ÁREA: o contorno, as alças e o Parar de cada uma. */}
       <AreasDeRaiosNoMapa />
       <SombraDoLugarNoMapa />
+      {/* O LUGAR INTEIRO: o contorno, a barrinha e a pergunta do que é do mestre em cima dele. */}
+      <LugarInteiroNoMapa />
+      <ConjuntoNoMapa />
       {/* CONSTRUTOR DE CIDADE: o traço, as alças e a barrinha por cima do mapa. */}
       <ConstrutorNoMapa />
       {/* O RELEVO: a barrinha ao lado da forma escolhida. */}

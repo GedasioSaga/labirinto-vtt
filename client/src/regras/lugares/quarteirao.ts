@@ -135,7 +135,7 @@ function becoDeAntes({ id, largura, p }: BecoCortado, grade: number): FloorPiece
 }
 
 /** Os lugares já saíram do mapa: as casas e os becos que abriram espaço para eles voltam. O lote em que há outra coisa agora continua vazio. */
-function devolverOsQuarteiroes(map: MapData, sairam: readonly LugarNoMapa[]): MapData {
+export function devolverOsQuarteiroes(map: MapData, sairam: readonly LugarNoMapa[]): MapData {
   const abertos = sairam.flatMap((l) => (l.abriu === undefined ? [] : [l.abriu]))
   if (abertos.length === 0 || map.cidade === undefined) return map
   const cena = cenaDoMapa(map)
