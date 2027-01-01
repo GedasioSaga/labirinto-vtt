@@ -26,16 +26,17 @@ export function escolherNoPonto(p: RegionPoint, comPontes = true): boolean {
   return achada !== null
 }
 
-/** O contorno dourado em volta da água, da luz ou da ponte. `z` = um px da tela em px de mundo. */
-export function riscarDaCaverna(g: Graphics, z: number, qual: DaCaverna | null): void {
+/** O contorno dourado em volta da água, da luz ou da ponte. `z` = um px da tela em px de mundo; `leva` = quanto a mão já a levou, em px de mundo. */
+export function riscarDaCaverna(g: Graphics, z: number, qual: DaCaverna | null, leva: RegionPoint = { x: 0, y: 0 }): void {
+  const levados = (pontos: readonly RegionPoint[]): RegionPoint[] => pontos.map(({ x, y }) => ({ x: x + leva.x, y: y + leva.y }))
   const { map, pisoAtivo } = useMapStore.getState()
   const luz = luzTocada(map, qual)
   const ligacao = ligacaoTocada(map, pisoAtivo, qual)
   const agua = aguaTocada(map, qual)
   const traco = { width: 2 * z, color: LATAO, join: 'round' as const }
-  if (luz !== null) g.poly(propCorners(luz), true).stroke(traco)
-  if (ligacao !== null) g.poly(cantosDaLigacao(ligacao, gradeDaCaverna(map, pisoAtivo)), true).stroke(traco)
-  if (agua !== null) g.poly([...contornoDaAgua(agua, map.grid)], agua.tipo !== 'rio').stroke(traco)
+  if (luz !== null) g.poly(levados(propCorners(luz)), true).stroke(traco)
+  if (ligacao !== null) g.poly(levados(cantosDaLigacao(ligacao, gradeDaCaverna(map, pisoAtivo))), true).stroke(traco)
+  if (agua !== null) g.poly(contornoDaAgua(agua, map.grid).map((v, k) => v + (k % 2 === 0 ? leva.x : leva.y)), agua.tipo !== 'rio').stroke(traco)
 }
 
 export interface ApagarNaMao {

@@ -19,14 +19,17 @@ const RITMO_DO_PINCEL = 50
 const GESTOS = { cavar, encher, tirar } as const
 /** `planar` devolve o nível de sempre: é o Alt dos Níveis e do Abismo. */
 export type OQuePincela = keyof typeof GESTOS | 'nivel' | 'abismo' | 'planar'
-const CAVAM: ReadonlySet<OQuePincela> = new Set(['cavar', 'nivel', 'abismo'])
+export const CAVAM: ReadonlySet<OQuePincela> = new Set(['cavar', 'nivel', 'abismo'])
 
 type PassoDoPincel = (cena: CenaDaCaverna, pontos: readonly Ponto[], largura: number) => GestoFeito
+
+/** O código que os Níveis e o Abismo pintam agora. */
+export const codigoQuePinta = (oQue: 'nivel' | 'abismo' | 'planar'): number => (oQue === 'abismo' ? ABISMO : oQue === 'planar' ? CHAO : CODIGO_DO_NIVEL[useFerramentaDaCaverna.getState().nivel])
 
 /** Um traço dos Níveis ou do Abismo diz na primeira célula se cava junto, e não muda de ideia no meio. */
 function passoDe(oQue: OQuePincela, cena: CenaDaCaverna, comeco: Ponto): PassoDoPincel {
   if (oQue === 'cavar' || oQue === 'encher' || oQue === 'tirar') return GESTOS[oQue]
-  const alvo = oQue === 'abismo' ? ABISMO : oQue === 'planar' ? CHAO : CODIGO_DO_NIVEL[useFerramentaDaCaverna.getState().nivel]
+  const alvo = codigoQuePinta(oQue)
   const cava = oQue !== 'planar' && cavaJunto(cena, comeco)
   return (atual, pontos, largura) => porNivel(atual, pontos, largura, alvo, cava)
 }
@@ -49,17 +52,19 @@ export interface CenaDoGesto {
 
 /** O andar em edição como o próximo gesto o encontra. */
 export function cenaDoGesto(map: MapData, piso: number, cava: boolean): CenaDoGesto {
-  const { emVolta, casca, irregular, aparencia } = useFerramentaDaCaverna.getState()
-  const cena = cenaDaCaverna(map, piso, { casca, irregular })
-  const nascer = { grao: outraSemente(), aparencia }
-  if (!cava || cavernaDoPiso(map, piso) !== undefined || comoNasce(map, piso, emVolta) === 'volta') return { cena, nascer, nascido: map }
+  const { encheOVazio, casca, irregular, aparencia } = useFerramentaDaCaverna.getState()
+  const caverna = cavernaDoPiso(map, piso)
+  const cena = cenaDaCaverna(map, piso, { casca: caverna?.casca ?? casca, irregular })
+  const soEmVolta = comoNasce(map, piso, encheOVazio) === 'volta'
+  const nascer: CaraNova = { grao: outraSemente(), aparencia, ...(soEmVolta || !cava ? { casca } : {}) }
+  if (!cava || caverna !== undefined || soEmVolta) return { cena, nascer, nascido: map }
   const cheia = encherOResto(cena)
   const nascido = comOGesto(map, piso, cheia, nascer)
   return { cena: cheia.cena, nascida: cavernaDoPiso(nascido, piso)?.blocos, nascer, nascido }
 }
 
 const AVISO_DA_FRESTA = 'Saiu só uma fresta. A ficha passa, com o corpo por cima da pedra. Para um corredor folgado, use o pincel a partir de 1,5 quadrado.'
-const AVISO_DE_OUTRO = 'Aqui é de uma sala, de um chão ou de um caminho. A caverna não mexe no que você já pôs.'
+export const AVISO_DE_OUTRO = 'Aqui é de uma sala, de um chão ou de um caminho. A caverna não mexe no que você já pôs.'
 const AVISO_DO_LIVRE = 'O Fora do Chão desta cena passou a Livre: sem isso, a ficha não sairia do Chão para entrar na caverna.'
 
 /** Grava o que o gesto fez e diz no cartão o que o mestre precisa saber. `false` = nada mudou no mapa. */

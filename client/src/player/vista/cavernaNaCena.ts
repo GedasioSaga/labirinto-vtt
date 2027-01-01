@@ -32,8 +32,8 @@ const SEM_PASSAGENS: CavernaParaPintar['passagens'] = []
 function cavernaDoRecorte(map: MapData): CavernaParaPintar | null {
   const { cavernaVista, caraDaCaverna } = map
   if (cavernaVista === undefined || cavernaVista.length === 0 || caraDaCaverna === undefined) return null
-  const { grade, grao, aparencia, degrau = DEGRAU_DE_FABRICA, passagens = SEM_PASSAGENS } = caraDaCaverna
-  return { ...medidaDaMalha(map, grade), grade, grao, aparencia, blocos: cavernaVista, falta: DESCONHECIDA, salas: salasDaCaverna(map.regions, null, grade), degrau, passagens }
+  const { grade, grao, aparencia, enfeites, degrau = DEGRAU_DE_FABRICA, passagens = SEM_PASSAGENS } = caraDaCaverna
+  return { ...medidaDaMalha(map, grade), grade, grao, aparencia, ...(enfeites === undefined ? {} : { enfeites }), blocos: cavernaVista, falta: DESCONHECIDA, salas: salasDaCaverna(map.regions, null, grade), degrau, passagens }
 }
 
 /** Uma faixa da cena dela sob uma máscara. O relevo com altura (`alturasNaCena.ts`) usa a mesma. */

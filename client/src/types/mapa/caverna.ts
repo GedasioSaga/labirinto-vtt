@@ -5,7 +5,7 @@
  * Medida em quadrados do mapa em que ela nasceu (`grade`), para mudar o quadriculado depois não encolher caverna nenhuma.
  */
 import type { NoPiso } from './pisos'
-import type { PontoDoRelevo, TrechoDePassagem } from './relevo'
+import type { ManchaDeCelulas, PontoDoRelevo, TrechoDePassagem } from './relevo'
 
 export type RochaDaCaverna = 'cinza' | 'parda' | 'vulcanica' | 'gelo' | 'arenito' | 'cristal'
 
@@ -16,6 +16,9 @@ export interface AparenciaDaCaverna {
   pedras: number
   plantas: number
   umidade: number
+  /** Cogumelos e raízes, e as pontas de pedra do chão. Ausente = na mesma medida das plantas, como sempre foi. */
+  cogumelos?: number
+  estalagmites?: number
   /** `#rrggbb`: a rocha pronta tingida de outra cor. Ausente = a cor dela. */
   corDaPedra?: string
   corDoChao?: string
@@ -50,6 +53,15 @@ export interface BlocoDaCaverna {
   p: string
 }
 
+/** O que nasce solto no chão da caverna, cada um com a sua régua. */
+export type EnfeiteDaCaverna = 'plantas' | 'cogumelos' | 'pedras' | 'estalagmites'
+
+/**
+ * O que a mão tirou ou pôs de cada um, por célula: 0 segue a régua, 1 tirado, 2 poucos, 3 muitos (`regras/caverna/enfeites.ts`). É do lugar, e
+ * não da planta: vale depois de outro sorteio e de outra rocha. Bloco que falta é todo 0.
+ */
+export type EnfeitesDaCaverna = { readonly [k in EnfeiteDaCaverna]?: readonly BlocoDaCaverna[] }
+
 export interface CaraDaCaverna {
   /** O quadrado da caverna, em px de mundo. */
   grade: number
@@ -58,14 +70,38 @@ export interface CaraDaCaverna {
   aparencia: AparenciaDaCaverna
   /** Ausente = 2. */
   degrau?: DegrauDaCaverna
+  enfeites?: EnfeitesDaCaverna
   /** Só no recorte de quem joga: os pedaços de ponte, escada e rampa que ela já viu. */
   passagens?: TrechoDePassagem[]
+}
+
+export type TipoDeParte = 'salao' | 'tunel' | 'nivel' | 'abismo'
+
+/** Um pedaço da caverna que se move, gira, cresce e sai depois de feito (`regras/caverna/partes/`). */
+export interface ParteDaCaverna {
+  /** `p1`, `p2`... */
+  id: string
+  que: TipoDeParte
+  celulas: ManchaDeCelulas
+  /** O código do nível, só nele. */
+  nivel?: number
+  /** O túnel que ainda é o que se puxou: por onde ele passa e a largura, em quadrados. */
+  linha?: readonly PontoDoRelevo[]
+  largura?: number
+  /** O cadeado: nem a mão nem outra caverna pronta mexem nela. */
+  trancada?: true
 }
 
 /** A caverna de um andar. Bloco que não está na lista é um bloco sem caverna nenhuma. */
 export interface CavernaDoMapa extends CaraDaCaverna, NoPiso {
   blocos: readonly BlocoDaCaverna[]
   ligacoes?: LigacaoDaCaverna[]
+  /** A rocha é só esta largura, em quadrados, em volta do que se cavou. Ausente = no mapa todo, ou de antes desta escolha. Nunca vai para quem joga. */
+  casca?: number
+  /** O que se escolhe com um clique, na ordem em que nasceu. Nunca vai para quem joga. */
+  partes?: readonly ParteDaCaverna[]
+  /** O que haveria sem as partes, só onde é diferente do que se vê (o código 6 = igual). Nunca vai para quem joga. */
+  embaixo?: readonly BlocoDaCaverna[]
   /** De que botão ela nasceu: é o que "Outra" troca sem perguntar. Nunca vai para quem joga. */
   pronta?: CavernaPronta
 }
@@ -100,4 +136,13 @@ export interface CavernaPronta {
   aguas: readonly string[]
   /** Um resumo de como ela nasceu: se não bate mais, o mestre a mudou, e trocá-la pede um sim. */
   marca: number
+  nasceu?: NascimentoDaPronta
+}
+
+/**
+ * Como ela era antes da mão do mestre, para trocá-la sem perder o que ele mexeu. Entra na primeira mudança, e dos blocos só guarda os que mudaram
+ * desde então. Ausente = ninguém mexeu, ou mexeram antes de isto existir.
+ */
+export interface NascimentoDaPronta extends Pick<CavernaDoMapa, 'aparencia' | 'degrau' | 'ligacoes'> {
+  blocos: readonly BlocoDaCaverna[]
 }
