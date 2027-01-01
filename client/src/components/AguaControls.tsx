@@ -564,7 +564,7 @@ function ComoNasce({ comEscolhida = false }: { comEscolhida?: boolean }) {
   if (tipo === 'rio') {
     // O rio não tem retângulo nem pincel: com um deles na preferência, o rio traça à mão (o mesmo de `aguaNoEditor.ts`).
     const doRio = forma === 'retangulo' || forma === 'pincel' ? 'mao' : forma
-    return <EscolhaDaForma rotulo={rotulo} valor={pincel === null ? doRio : null} formas={NENHUMA_FORMA} extras={FORMAS_DO_RIO} aoEscolher={escolher} />
+    return <EscolhaDaForma<'mao' | 'pontos' | 'circulo'> rotulo={rotulo} valor={pincel === null ? doRio : null} formas={NENHUMA_FORMA} extras={FORMAS_DO_RIO} aoEscolher={escolher} />
   }
   const daArea = forma === 'pontos' ? 'poligono' : forma
   return (
