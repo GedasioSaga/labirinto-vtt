@@ -90,9 +90,12 @@ export interface ObrasDaCena {
 }
 
 const NENHUMA_MEXIDA: ReadonlySet<string> = new Set()
+/** O cais, o píer e o quebra-mar. Sem medir o rio, o píer posto nele ficava embaixo da água, e ninguém andava em cima. */
+const ehDaMargem = (obra: ObraDaRua | undefined): boolean => obra?.feitio !== undefined && !ehBeira(obra.feitio)
 /**
  * Mede de novo o que cada rua é na água e põe as casas em cima das pontes. A rua que não mudou continua a mesma. Mapa sem água: nada.
- * O rio, o canal e o lago (`aguasDeDentro`) só contam para a rua `mexidas` e para a que já tem ponte: abrir o mapa não muda rua nenhuma.
+ * O rio, o canal e o lago (`aguasDeDentro`) só contam para a rua `mexidas`, para a que já tem ponte e para o cais, o píer e o quebra-mar, que
+ * o mestre põe na água que quiser: abrir o mapa não muda rua nenhuma.
  */
 export function comAsObras(cena: CenaDaCidade, antes: CenaDaCidade = cena, mexidas = NENHUMA_MEXIDA): ObrasDaCena {
   const [campo, deDentro] = [campoDaCena(cena), funduraDeDentro(cena)]
@@ -103,7 +106,7 @@ export function comAsObras(cena: CenaDaCidade, antes: CenaDaCidade = cena, mexid
   const obras: (readonly [string, ObraDaRua | null])[] = []
   const ruas = cena.ruas.map((r) => {
     // O Caminho comum do mestre não guarda ponte no arquivo.
-    const agua = r.doMestre !== true && (mexidas.has(r.id) || travessiasDa(r.obra).length > 0) ? emTodas : noMar
+    const agua = r.doMestre !== true && (mexidas.has(r.id) || ehDaMargem(r.obra) || travessiasDa(r.obra).length > 0) ? emTodas : noMar
     if (agua === null) return r
     const medida = obraNoMar(agua, { linha: r.linha, largura: r.largura, feitio: r.obra?.feitio, travessia: r.obra?.travessia }, cena.grade)
     const obra = medida === undefined || r.obra?.deAntes === undefined ? medida : { ...medida, deAntes: r.obra.deAntes }

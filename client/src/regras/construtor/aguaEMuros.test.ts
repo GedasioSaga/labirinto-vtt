@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
+import { validateTokenMove } from '../../lib/moveValidation'
 import type { FloorPiece, MapData } from '../../types/map'
 import { lerBlocoDoQuintal } from '../cidade/blocoDoQuintal'
 import { comBairro, mapaDeCapim } from '../cidade/cidadeGrande.testkit'
@@ -156,6 +157,26 @@ describe('o rio, a ponte e o que ele trancou', () => {
     expect(pontes(ruaAndou, RUA)).toBe(1)
     const sem = mesa.faz({ tipo: 'mudarRua', id: daRua.id, partes: { travessia: 'nada' } })
     expect([travessiasDa(naAltura(sem, RUA).obra).filter(([tipo]) => tipo !== 'nada'), travessiasDa(naAltura(doArquivo(sem), RUA).obra).filter(([tipo]) => tipo !== 'nada')]).toEqual([[], []])
+  })
+
+  it('num mapa sem mar, o píer, o cais e o quebra-mar postos no rio ficam em cima da água, e se anda neles', () => {
+    const mesa = construtorNoMapa({ ...mapaDeCapim(96, GRADE), offFloor: 'free' })
+    mesa.faz({ tipo: 'desenharAgua', qual: 'rio', linha: RIO, jeito: { raio: 6 } })
+    const passa = (map: MapData, y: number): boolean => {
+      const comAna: MapData = { ...map, tokens: [{ id: 'ana', characterId: null, name: 'Ana', x: 31 * GRADE, y: y * GRADE, size: 1, image: null }] }
+      return validateTokenMove(comAna, { playerId: 'p1', tokenId: 'ana', x: 41 * GRADE, y: y * GRADE }, { p1: ['ana'] }).ok
+    }
+    for (const [feitio, y] of [['pier', 20], ['quebramar', 50]] as const) { // as const: o feitio é o literal que o gesto pede
+      expect(passa(mesa.map(), y), `${feitio}: antes, o rio barra`).toBe(false)
+      const com = mesa.faz({ tipo: 'porObra', feitio, linha: [[31, y], [42, y]], largura: 3 })
+      const peca = naAltura(com, y)
+      expect([peca.obra?.feitio, peca.obra?.trechos]).toEqual([feitio, [[feitio, 0, 11 * GRADE]]])
+      expect([passa(com, y), passa(doArquivo(com), y)], feitio).toEqual([true, true])
+    }
+    // O cais acompanha a margem, e sabe de que lado dele o rio está: descendo o mapa, a leste.
+    const LADO_DO_RIO = -1
+    const cais = mesa.faz({ tipo: 'porObra', feitio: 'cais', linha: [[36, 64], [36, 84]], largura: 3 }).floor.find((p) => p.obra?.feitio === 'cais')
+    expect([cais?.obra?.trechos.length, cais?.obra?.mar]).toEqual([1, LADO_DO_RIO])
   })
 
   it('a água nova abre caminho no bairro, e a casa trancada não sai: o gesto diz por quê', () => {
