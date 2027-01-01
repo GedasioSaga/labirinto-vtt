@@ -75,9 +75,9 @@ it('a planta tirada ou levada só muda quando ela vê o lugar; longe, na zona oc
 
     // Longe dela e na zona oculta: o fio inteiro é o de quem não mexeu.
     expect(fio([[semANatural(map, 0, deLa), aqui]]), `${nome}: nunca viu`).toEqual(fio([[map, aqui]]))
-    const zona = { concealZones: [zonaEm([perto.x, perto.y], 2.5)] }
-    const fora: Lugar = nome === 'relevo' ? aqui : [perto.x > aqui[0] ? aqui[0] - 4 : aqui[0] + 4, aqui[1]]
-    for (const mexido of [tirada, leva(map, perto, [perto.x + 0.5, perto.y])]) expect(fio([[{ ...mexido, ...zona }, fora]]), `${nome}: na zona oculta`).toEqual(fio([[{ ...map, ...zona }, fora]]))
+    const [naZona, meia] = nome === 'relevo' ? [perto, 2.5] : [deLa, 11]
+    const zona = { concealZones: [zonaEm([naZona.x, naZona.y], meia)] }
+    for (const mexido of [semANatural(map, 0, naZona), leva(map, naZona, [naZona.x + 0.5, naZona.y])]) expect(fio([[{ ...mexido, ...zona }, aqui]]), `${nome}: na zona oculta`).toEqual(fio([[{ ...map, ...zona }, aqui]]))
   }
 
   // O piso de cima, com ela embaixo.
