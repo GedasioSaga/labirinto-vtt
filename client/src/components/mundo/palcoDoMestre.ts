@@ -107,7 +107,8 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     // A escolha vai antes: o que era do sorteio virou traço dele, e a cena nova já não tem o de antes.
     tela.setState({ escolhido: r.pego && { feito: r.pego } })
     mudar(() => r.cena, juntar)
-    forma.prometer(era, m)
+    // O traço já mudou na cena. A estrada e a fronteira só mudam com o mundo refeito.
+    if (r.pego?.qual === 'estrada' || r.pego?.qual === 'divisa') forma.prometer(era, m)
   }
   /** O que foi desfeito, apagado ou ficou noutro mundo sai da mão. */
   function conferirAMao(): void { const { escolhido } = tela.getState(); if (escolhido?.feito && !formaEscolhida()) palco.escolher(null) }

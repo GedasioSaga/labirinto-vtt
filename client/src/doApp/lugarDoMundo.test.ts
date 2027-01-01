@@ -97,6 +97,7 @@ it('a mina que vira cidade guarda o nome, a nota e a cena, e leva o pino quando 
   const antes = agora().map
   agora().mudarMundo((c) => trocarTipoDoLugar(c, mundo, lugar, 'cidade'))
   agora().mudarMundo((c) => ({ ...c, gestos: (c.gestos ?? []).map((g) => (g.tipo === 'lugar' ? { ...g, x: g.x + 20 } : g)) }))
+  expect(agora().map.pins.map((p) => p.x), 'o pino anda no mesmo gesto').toEqual([lugar.x + 20])
   agora().gestoNoMundo({ tipo: 'estrada', a: lugar.id, b: vila.id, pts: [500, 500] })
   const gravado = serializeMap(agora().map), lido = deserializeMap(gravado)
   expect(JSON.parse(gravado).versaoDoFormato).toBe(87)

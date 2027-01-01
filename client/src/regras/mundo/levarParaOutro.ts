@@ -60,7 +60,7 @@ export function levarParaOutro(antes: MundoDaCena, de: Mundo, base: MundoDaCena,
   const estradas = gestos.flatMap((g): GestoDoMundo[] => { if (g.tipo === 'fronteira') { const reino = dosReinos.get(g.reino); return reino === undefined ? [] : [{ ...g, reino }] } const a = g.tipo === 'estrada' ? ids.get(g.a) : undefined, b = g.tipo === 'estrada' ? ids.get(g.b) : undefined; return g.tipo === 'estrada' && a && b ? [{ ...g, a, b }] : [] })
   const doMesmoLugar = (id: string): string | undefined => ids.get(id), leva = {
     nomes: { ...base.nomes, ...daTerra, ...comAsChavesDeLa(nomes, (id) => (id === 'titulo' || id === 'subtitulo' ? id : id.startsWith('reino-') && dosReinos.has(Number(id.slice(6))) ? `reino-${reinoDeLa(id.slice(6))}` : undefined)), ...doLugar },
-    notas: antes.notas, segredos: comAsChavesDeLa(antes.segredos, doMesmoLugar), pinos: comAsChavesDeLa(antes.pinos, doMesmoLugar), sementesDasCidades: comAsChavesDeLa(antes.sementesDasCidades, doMesmoLugar),
+    notas: comAsChavesDeLa(notas, doMesmoLugar), segredos: comAsChavesDeLa(antes.segredos, doMesmoLugar), pinos: comAsChavesDeLa(antes.pinos, doMesmoLugar), sementesDasCidades: comAsChavesDeLa(antes.sementesDasCidades, doMesmoLugar),
     reinos: comAsChavesDeLa(antes.reinos, reinoDeLa), brasoes: comAsChavesDeLa(antes.brasoes, reinoDeLa), pecas: antes.pecas,
   }
   const { pinos: _pinos, brasoes: _brasoes, sementesDasCidades: _sementes, ...limpa } = base

@@ -2,7 +2,7 @@ import { GROSSA, celula } from '../../regras/mundo/base'
 import { ehSegredo } from '../../regras/mundo/conhecido'
 import { MAX_NOTA, OS_TIPOS } from '../../regras/mundo/leitura'
 import { TIPOS_DE_LUGAR } from '../../regras/mundo/lugares'
-import { trocarTipoDoLugar } from '../../regras/mundo/lugarNaMao'
+import { tipoAgora, trocarTipoDoLugar } from '../../regras/mundo/lugarNaMao'
 import { comEstrada } from '../../regras/mundo/naMao'
 import { TEM_PLANTA } from '../../regras/mundo/plantas'
 import type { Lugar, Mundo } from '../../regras/mundo/tipos'
@@ -35,18 +35,18 @@ export function CartaoDoLugar({ mundo, lugar: l, aoAbrir, aoLevar }: { mundo: Mu
   const cena = useMapStore((s) => s.map.mundo), palco = useTelaDoMundo((s) => s.palco), andando = useTelaDoMundo((s) => s.passeio !== null)
   const { mudarMundo } = useMapStore.getState()
   if (!cena || !palco) return null
-  const reino = mundo.reinos.lista.find((r) => r.id === l.reino), cidade = TEM_PLANTA.includes(l.tipo)
+  const reino = mundo.reinos.lista.find((r) => r.id === l.reino), tipo = tipoAgora(cena, l), cidade = TEM_PLANTA.includes(tipo)
   return (
     <div className="lb-mundo-painel">
       <div className="lb-mundo-topo">
-        <div><TituloDaPagina titulo={l.nome} sub={`${TIPOS_DE_LUGAR[l.tipo].nome}${reino ? ` em ${reino.nome}` : ''}`} /></div>
+        <div><TituloDaPagina titulo={l.nome} sub={`${TIPOS_DE_LUGAR[tipo].nome}${reino ? ` em ${reino.nome}` : ''}`} /></div>
         <BotaoDeIcone icone="fechar" nome="Voltar ao mundo" dica="Voltar ao mundo (Esc)" aoClicar={() => palco.escolher(null)} />
       </div>
       <Botao variante="primario" largo disabled={andando} onClick={aoAbrir}>{cidade ? 'Abrir o mapa desta cidade' : 'Abrir o mapa deste lugar'}</Botao>
       {/* Só com a cena já feita: a cidade que ainda se ergue poria casa em cima das fichas. */}
       {aoLevar && cena.pinos?.[l.id] !== undefined && <Botao largo disabled={andando} onClick={aoLevar}>Levar o grupo para dentro</Botao>}
       <CampoDeNome id={l.id} nome={l.nome} reino={l.reino} />
-      <CampoSel<TipoDeLugar> rotulo="O que é" opcoes={TIPOS} valor={l.tipo} onChange={(qual) => { mudarMundo((c) => trocarTipoDoLugar(c, mundo, l, qual)); palco.recado(`${l.nome} agora é ${TIPOS_DE_LUGAR[qual].nome.toLowerCase()}. O nome, a nota e o mapa ligado a ele ficaram.`) }} />
+      <CampoSel<TipoDeLugar> rotulo="O que é" opcoes={TIPOS} valor={tipo} onChange={(qual) => { mudarMundo((c) => trocarTipoDoLugar(c, mundo, l, qual)); palco.recado(`${l.nome} agora é ${TIPOS_DE_LUGAR[qual].nome.toLowerCase()}. O nome, a nota e o mapa ligado a ele ficaram.`) }} />
       <div className="lb-mundo-dois">
         <Botao disabled={andando} onClick={() => void palco.planejar({ x: l.x, y: l.y, nome: l.nome })}><Icone nome="bota" />Levar o grupo</Botao>
         <Botao onClick={() => palco.medirDe({ x: l.x, y: l.y })}><Icone nome="regua" />Medir daqui</Botao>

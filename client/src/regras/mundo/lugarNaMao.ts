@@ -22,9 +22,15 @@ function comOMesmoComeco(cena: MundoDaCena, mundo: Mundo, depois: Lugar[]): Mund
   return { ...cena, ...(grupo && { grupo }), ...(!soBandeira && { conhecido: [{ tipo: 'nada' }, { tipo: 'abriu', pts: [era.x, era.y], raio: RAIO_DO_COMECO }, ...conhecido] }) }
 }
 
+/** O que o lugar é agora. O mundo da tela leva um segundo para se refazer, e o cartão não espera por ele. */
+export function tipoAgora({ gestos = [] }: MundoDaCena, l: Lugar): TipoDeLugar {
+  let { tipo } = l
+  for (const g of gestos) if (g.tipo === 'lugar' && g.id === l.id) tipo = g.qual
+  return tipo
+}
 /** Uma vila que vira cidade. O lugar que nasceu do sorteio passa a ser dele, com o mesmo número e no mesmo ponto. */
 export function trocarTipoDoLugar(cena: MundoDaCena, mundo: Mundo, l: Lugar, qual: TipoDeLugar): MundoDaCena {
-  if (l.tipo === qual) return cena
+  if (tipoAgora(cena, l) === qual) return cena
   const { gestos = [], nomes = {}, segredos = {} } = cena, dele = gestos.some((g) => g.tipo === 'lugar' && g.id === l.id), virou: Lugar = { ...l, tipo: qual }
   const novos: GestoDoMundo[] = dele ? gestos.map((g) => (g.tipo === 'lugar' && g.id === l.id ? { ...g, qual } : g)) : [...gestos, { tipo: 'tirar', id: l.id }, { tipo: 'lugar', id: l.id, qual, x: l.x, y: l.y }]
   const depois = dele ? mundo.lugares.map((q) => (q.id === l.id ? virou : q)) : [...mundo.lugares.filter((q) => q.id !== l.id), virou]
@@ -33,7 +39,7 @@ export function trocarTipoDoLugar(cena: MundoDaCena, mundo: Mundo, l: Lugar, qua
     // O nome sorteado puxa o tipo ("Ruínas de..."): o que está no mapa fica.
     nomes: { ...nomes, [l.id]: nomes[l.id] ?? l.nome },
     // O lugar misterioso é segredo sem ninguém ter dito: ao virar cidade, ele continua sendo.
-    ...(ehSegredo(l, segredos) && { segredos }),
+    ...(ehSegredo(l, segredos) && { segredos: { ...segredos, [l.id]: true } }),
   }
 }
 

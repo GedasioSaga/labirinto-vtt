@@ -99,7 +99,7 @@ export function formaDe(pego: Pego, mundo: Mundo, gestos: readonly GestoDoMundo[
   }
   if (pego.qual === 'estrada') {
     const dele = estradaDele(gestos, pego.a, pego.b), pts = dele?.fora ? undefined : tracoDaEstrada(mundo, pego.a, pego.b)
-    return pts ? { nome: 'Estrada', feitio: 'linha', pts: [...pts], raio: 0, alcas: [...new Set([...alcasDe(pts).slice(1, -1), ...viasNoTraco(pts, dele?.pts ?? [])])].sort((a, b) => a - b), pode: { apagar: true } } : null
+    return pts ? { nome: 'Estrada', feitio: 'linha', pts: Array.from(pts), raio: 0, alcas: [...new Set([...alcasDe(pts).slice(1, -1), ...viasNoTraco(pts, dele?.pts ?? [])])].sort((a, b) => a - b), pode: { apagar: true } } : null
   }
   if (gestos.some((g) => g.tipo === 'tirar' && g.id === pego.id)) return null
   const g = comoTraco(pego, mundo, pego.id)
@@ -158,7 +158,7 @@ export function pegarEm(mundo: Mundo, gestos: readonly GestoDoMundo[], ligas: Re
 /* ---- mexer ---- */
 /** O ponto puxado leva os vizinhos, menos quanto mais longe, e para no ponto seguinte: a curva muda ali e o resto do traço fica. */
 function puxar({ pts, alcas }: Forma, alca: number, dx: number, dy: number): number[] {
-  const n = alcas.indexOf(alca), ultimo = pts.length / 2 - 1, antes = n > 0 ? alcas[n - 1] : 0, depois = n < alcas.length - 1 ? alcas[n + 1] : ultimo, saida = [...pts]
+  const antes = Math.max(0, ...alcas.filter((a) => a < alca)), depois = Math.min(pts.length / 2 - 1, ...alcas.filter((a) => a > alca)), saida = [...pts]
   pares(pts, (x, y, i) => { const vao = i < alca ? alca - antes : depois - alca, t = i === alca ? 1 : i < antes || i > depois || vao === 0 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * Math.abs(i - alca) / vao); saida[2 * i] = x + dx * t; saida[2 * i + 1] = y + dy * t })
   return saida
 }
