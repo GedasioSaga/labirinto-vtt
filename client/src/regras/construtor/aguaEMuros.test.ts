@@ -81,6 +81,13 @@ describe('as obras do mar que já estavam no mapa', () => {
     expect(mudaram(trancada, mesa.faz(levar))).toHaveLength(1)
   })
 
+  it('o cais anda e nenhuma casa some, nem a que a cidade antiga deixou encostada', () => {
+    const cais = oUnico([...lida(costeira).obras.values()].filter((o) => o.feitio === 'cais'), 'cais')
+    const andou = construtorNoMapa(costeira).faz({ tipo: 'mover', selecao: [{ tabela: 'obras', id: cais.id }], dx: 1, dy: -4 })
+    expect(mudaram(costeira, andou).length).toBeGreaterThan(0)
+    expect(andou.cidade?.casas.length).toBe(costeira.cidade?.casas.length)
+  })
+
   it('clicar na tábua pega o píer, mesmo com o barco encostado nele', () => {
     const dados = emDados(ateOFim(abrirDoMapa(costeira)).cidade)
     const olhar = olharDe(dados, plantasDoLugar(costeira.cidade, costeira))

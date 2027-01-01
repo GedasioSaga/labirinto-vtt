@@ -34,6 +34,11 @@ const DO_LUGAR: readonly (keyof Casa)[] = ['x', 'y', 'giro', 'w', 'd', 'q', 'cam
 const [RECUO_TORTO, GIRO_TORTO] = [1, 0.26]
 /** Quanto o acaso muda a ordem em que as casas nascem, em casas da grade. */
 const FORA_DE_FILA = 26
+const CASAS_POR_VEZ = 200
+/** Quanto se tira de cada lado da casa até ela caber de novo onde a cidade antiga a deixou. */
+const APERTOS = [0.3, 0.6, 1, 1.5]
+const ondeEsta = ({ id, x, y, giro, w, d }: Casa): string => [id, x, y, giro, w, d].join('|')
+const semABeira = (casa: Casa, beira: number): Terreno => terrenoDaCasa({ ...casa, w: Math.max(0.2, casa.w - beira * 2), d: Math.max(0.2, casa.d - beira * 2), q: 0 })
 /** Até onde a casa mexida anda para achar lugar, e de quanto em quanto. */
 const [MAIOR_PASSO, PASSO, RUMOS] = [40, 0.8, 16]
 
@@ -101,6 +106,8 @@ export class Cidade {
   /** Quantos ms cada gesto gasta traçando lotes. A tela põe um limite e termina nos quadros seguintes. */
   folego = Infinity
   private sujos: Caixa[] = []
+  /** A casa que anda ou muda de tamanho perde o perdão: a chave é o lugar dela. */
+  private readonly apertos = new Map<string, number>()
   private formas: readonly AguaDaCidade[] | null = []
   private malha: Malha | null = null
   private readonly campos = new CamposGuardados()
@@ -519,8 +526,8 @@ export class Cidade {
       const pergunta = { casa: casa.id, naAreia: casa.mao || casa.trancada }
       if (this.oQueSegura(terrenoDaCasa(casa), pergunta) === null) continue
       const q = [casa.q * 0.5, 0].find((v) => v < casa.q && this.oQueSegura(terrenoDaCasa({ ...casa, q: v }), pergunta) === null)
-      if (q === undefined) presas.push(casa)
-      else this.mesa.troca('casas', casa.id, { q })
+      if (q !== undefined) this.mesa.troca('casas', casa.id, { q })
+      else if (!this.jaEraApertada(casa)) presas.push(casa)
     }
     const trancada = presas.find((c) => c.trancada)
     if (trancada !== undefined) throw new Recusa(`${nomeDaCasa(trancada)} está trancada e segura este lugar. Destranque a casa ou desvie dela.`, { tabela: 'casas', id: trancada.id })
@@ -546,6 +553,23 @@ export class Cidade {
       }
     }
     this.procurarRua()
+  }
+
+  /** A cidade antiga deixou casa encostada na rua, no cais ou na água. Chamar ao abrir: sem isto ela sumia no primeiro gesto perto dela. */
+  *reconhecerAsApertadas(): Generator<undefined, void, undefined> {
+    let vistas = 0
+    for (const casa of this.mesa.t.casas.values()) {
+      const pergunta = { casa: casa.id, naAreia: casa.mao || casa.trancada }
+      if (this.oQueSegura(terrenoDaCasa(casa), pergunta) !== null) this.apertos.set(ondeEsta(casa), APERTOS.find((a) => this.oQueSegura(semABeira(casa, a), pergunta) === null) ?? Infinity)
+      vistas += 1
+      if (vistas % CASAS_POR_VEZ === 0) yield
+    }
+  }
+
+  /** Nada entrou nela mais fundo do que já estava quando a cidade abriu. */
+  private jaEraApertada(casa: Casa): boolean {
+    const aperto = this.apertos.get(ondeEsta(casa))
+    return aperto !== undefined && (aperto === Infinity || this.oQueSegura(semABeira(casa, aperto), { casa: casa.id, naAreia: casa.mao || casa.trancada }) === null)
   }
 
   /** As casas à mão que estavam sem rua tentam de novo quando o chão muda. */

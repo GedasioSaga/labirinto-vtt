@@ -83,6 +83,7 @@ export function comOConstrutor(map: MapData, elo: EloDaCidade, dados: DadosDaCid
 export function* abrirDoMapa(map: MapData, cidades: readonly CidadeDaPopulacao[] = []): Generator<undefined, NoConstrutor, undefined> {
   const aberto = yield* lerOMapa(map, cidades.flatMap((c) => c.zonas))
   const { cidade } = aberto
+  yield* cidade.reconhecerAsApertadas()
   cidade.mesa.abre('Abrir a cidade')
   const prendeu = segurarOsConhecidos(cidade, { map, cidades })
   cidade.mesa.fecha()

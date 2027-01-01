@@ -105,13 +105,14 @@ export class Olhar {
     const caixa: Caixa = [x - folga, y - folga, x + folga, y + folga]
     const longe = (p: Planta): number => comprimento(p.x - x, p.y - y)
     // A do lugar só se pega quando aparece maior que o erro do dedo: de longe, o clique na mata é do bairro.
-    const planta = [...this.plantas.perto(caixa), ...this.lugar.perto(caixa).filter((p) => p.r >= folga)].filter((p) => longe(p) < Math.max(p.r, folga))
+    // O alcance do barco é uma roda em volta do casco: quem clica na tábua do píer quer o píer, e não o barco encostado.
+    const naObra = this.emCimaDeObra(x, y)
+    const planta = [...this.plantas.perto(caixa), ...this.lugar.perto(caixa).filter((p) => p.r >= folga)].filter((p) => longe(p) < Math.max(p.r, folga) && (!naObra || this.emCimaDeObra(p.x, p.y)))
       .sort((a, b) => Number(b.grupo === 'solta') - Number(a.grupo === 'solta') || longe(a) - longe(b)).at(0)
     if (planta?.grupo === 'solta') return { tabela: 'plantas', id: planta.id }
     const casa = this.casas.perto(caixa).find((c) => dentroDoContorno(cantosDaCasa(c), x, y))
     if (casa !== undefined) return { tabela: 'casas', id: casa.id }
-    // O alcance do barco é o casco inteiro em volta dele: quem clica na tábua do píer quer o píer, e não o barco encostado.
-    if (planta !== undefined && (!this.emCimaDeObra(x, y) || this.emCimaDeObra(planta.x, planta.y))) return { tabela: 'plantas', id: planta.id }
+    if (planta !== undefined) return { tabela: 'plantas', id: planta.id }
     for (const tabela of SO_LINHAS) {
       let melhor: { readonly d: number; readonly id: number } | null = null
       for (const s of this[tabela].perto(caixa)) {
