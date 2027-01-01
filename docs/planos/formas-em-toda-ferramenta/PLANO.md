@@ -16,7 +16,7 @@ Pedido de 31/12/2026: onde dá para criar por pincel ou por formato (círculo, q
 | Ferramenta | Como criava | Entra agora | Não entra, e por quê |
 |---|---|---|---|
 | Sala, sala de paredes | retângulo, círculo, polígono regular, canto a canto | oval, à mão, pincel | linha: sala é fechada |
-| Região | canto a canto, retângulo de arrasto | círculo, à mão, pincel | linha: região é fechada |
+| Região | canto a canto, retângulo de arrasto | círculo, à mão, pincel; somar e tirar | linha: região é fechada |
 | Parede | reta, curva, à mão | retângulo, círculo, polígono | pincel: parede é linha |
 | Chão (peças) | dez formas e canto a canto | à mão, pincel | linha: o chão é fechado |
 | Texturas do chão | pincel, balde, borracha | linha, retângulo, círculo, polígono, à mão, para pintar e apagar | |
@@ -26,6 +26,7 @@ Pedido de 31/12/2026: onde dá para criar por pincel ou por formato (círculo, q
 | Revelar e esconder | pincel | linha, retângulo, círculo, polígono, à mão | |
 | Carimbos (mato, pedra, flor) | clique, espalhar, traço | espalhar e apagar na área | linha: já é o Traço |
 | Buraco e abismo | contornar, pincel | retângulo, círculo, polígono; somar e tirar | linha: o pincel fino já faz |
+| Barranco: área alta | pincel | linha, retângulo, círculo, polígono, à mão, para subir e descer | o risco e a rampa são linha, não área |
 | Neblina, chuva, neve, brasas, folhas, fumaça | pincel, mapa inteiro | linha, retângulo, círculo, polígono, à mão | |
 | Gás | pincel de casas | linha, retângulo, círculo, polígono, à mão | |
 | Desenho livre | sete formas | nada | já completo |
@@ -45,6 +46,7 @@ Pedido de 31/12/2026: onde dá para criar por pincel ou por formato (círculo, q
 - `regras/formaDoTraco/contorno.ts`: a área num anel só, em px do mapa, com a ponta da mão aparada; `seCruza` acusa o anel torcido.
 - `regras/formaDoTraco/pinceladas.ts`: a área cheia de pinceladas, para o que só guarda pincelada (texturas, clima).
   Um caminho só por pedaço, com ponto de raio em raio: o recorte julga cada pincelada inteira.
+- `regras/formaDoTraco/porLugar.ts`: a pintura partida nas divisas de zona oculta e sala secreta.
 - `regras/formaDoTraco/casas.ts`: as casas de dentro da área, para revelar e para o gás.
 - `regras/formaDoTraco/mexer.ts`: soma ou tira um traço de um contorno que já existe.
 - `pixi/canvas/ponteiro/porForma.ts`: um gesto só no editor. Cada ferramenta é uma receita curta em `receitasDaForma.ts`.
@@ -56,7 +58,7 @@ O recorte (`lib/nevoa`) não muda. A área feita por forma tem de sair para o jo
 
 1. meio na névoa: vai só o pedaço conhecido, com a folga de um raio;
 2. toda na névoa: não vai nada;
-3. passa por uma zona oculta: sai como a pincelada à mão, sem ponto novo; mora nela, mesmo passando um pouco da beira: não vai nada;
+3. encontra uma zona oculta ou sala secreta: a área é partida na divisa (`porLugar.ts`); a parte de dentro segue a regra do lugar, e a de fora para nela;
 4. sala secreta fechada: a pintura que mora nela não vai;
 5. sala à mão marcada secreta: não vai, nem a parede;
 6. zona redonda, côncava e de pincel: some dentro, aparece na reentrância;
@@ -67,7 +69,10 @@ O recorte (`lib/nevoa`) não muda. A área feita por forma tem de sair para o jo
 ## Editar depois de criar
 
 - Com pontos para puxar: Sala, Região, parede solta e Água (lago e mar).
-- Sem pontos, mas com Somar e Tirar pelo pincel na ficha da escolhida: Zona oculta e Abismo.
+- Com Somar e Tirar pelo pincel na ficha da escolhida: Região, Zona oculta e Abismo. Sair da ferramenta desliga. Na Região com parede na borda, o lado
+  que não mudou fica com a dele e a porta volta no lugar mais perto.
+- Sala fica sem Somar e Tirar por enquanto: cada aresta dela é uma parede com porta, janela e material próprios, e tem salas de dentro e vizinhas coladas.
+  Mudar o contorno pede uma regra para cada uma, e pede a escolha do mestre.
 - Sem pontos: a peça de Chão e tudo o que é pintura (Texturas, Clima, Gás, Revelar, objetos espalhados). Pintar por cima e apagar por forma continuam valendo.
 
 ## Quanto custa soltar o ponteiro
@@ -78,4 +83,5 @@ revelar 99 mil células, 63 ms; tirar um pedaço de uma zona com 90 mil células
 ## Limites
 
 - Textura e clima por forma têm a beira macia do pincel: o canto sai um pouco redondo. Canto vivo com material é o Chão.
+- Contorno até 240 cantos (128 onde cada canto é uma parede). O traço de pincel que não cabe sem a beira sair do lugar avisa, e nada é criado.
 - Revelar acima de 100 mil células e gás acima de 250 mil casas num gesto só: avisa e não pinta.
