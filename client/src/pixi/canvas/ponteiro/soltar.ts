@@ -11,6 +11,7 @@ import { rectFromCorners } from '../../../lib/roomOps'
 import { EMPTY_SELECTION, selectionFromItems } from '../../../lib/selectionModel'
 import { buildStairFromDraft, isValidStairDraft, stairStepWidthForPreset } from '../../../lib/stairs'
 import { comTerreno } from '../../../lib/terrenoDoChao'
+import { PONTOS_DO_POLIGONO } from '../../../regras/formaDoTraco/formaDoTraco'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useFechaduraDoMestreStore } from '../../../stores/fechaduraDoMestreStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
@@ -219,12 +220,15 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-penhasco') ctx.gestoDoPenhasco.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-barranco') ctx.gestoDoBarranco.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-abismo') ctx.gestoDoAbismo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  const tinhaTracado = ctx.hasPointDraft()
   if (ctx.gesto.mode === 'painting-agua') ctx.gestoDaAgua.soltar(ctx.toWorldPoint(event.global.x, event.global.y), { shift: event.shiftKey, ctrl: event.ctrlKey })
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event.ctrlKey)
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-relevo') ctx.gestoDoRelevo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-forma') ctx.porForma.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event)
+  // O clique no primeiro canto fechou o polígono: o segundo clique de quem dá dois ali não pode começar outro (`apertar.ts`).
+  if (tinhaTracado && !ctx.hasPointDraft()) ctx.gesto.fechadoPorDoisToquesEmMs = performance.now()
   if (ctx.gesto.mode === 'painting-muro-de-fogo') {
     const pontoDoMuro = ctx.toWorldPoint(event.global.x, event.global.y)
     ctx.gestoDoMuroDeFogo.soltar(pontoDoMuro, ctx.applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))
@@ -345,8 +349,13 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       // O Ctrl do clique deixa aquele canto solto das paredes vizinhas; clicar de novo no mesmo lugar sem ele desfaz.
       const outrosSoltos = ctx.gesto.regionDraftPoints.length === 0 ? [] : ctx.gesto.regionDraftSoltos.filter((p) => p.x !== canto.x || p.y !== canto.y)
       ctx.gesto.regionDraftSoltos = isFreeMoveModifier(event) ? [...outrosSoltos, canto] : outrosSoltos
+      const noPrimeiro = ctx.gesto.regionDraftPoints.length >= PONTOS_DO_POLIGONO && canto === ctx.gesto.regionDraftPoints[0]
       ctx.gesto.regionDraftPoints = [...ctx.gesto.regionDraftPoints, canto]
-      ctx.drawRegionDraftPreview(null)
+      // O clique no primeiro canto fecha, como no Polígono de toda ferramenta.
+      if (noPrimeiro) {
+        ctx.fecharTracadoPontoAPonto(toolDoTracado)
+        ctx.gesto.fechadoPorDoisToquesEmMs = performance.now()
+      } else ctx.drawRegionDraftPreview(null)
     }
   }
 

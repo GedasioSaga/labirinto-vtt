@@ -310,7 +310,8 @@ export interface EstadoDoGesto {
    */
   ultimoToqueDoTracado: { x: number; y: number; soltoEmMs: number } | null
   /**
-   * Quando o gesto de dois toques fechou a forma pela última vez. O
+   * Quando o gesto de dois toques, ou o clique no primeiro canto, fechou a
+   * forma pela última vez: o segundo toque ali é eco do primeiro. O
    * `dblclick` do navegador chega LOGO DEPOIS do segundo toque (a janela
    * dele, ~500 ms, cabe inteira dentro da nossa) e não pode repetir o
    * fechamento nem descartar o rascunho que a pessoa já começou a seguir.

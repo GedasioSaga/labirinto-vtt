@@ -245,6 +245,20 @@ it.each(FERRAMENTAS)('$nome: cada forma do seletor põe uma coisa só no mapa, e
   }
 })
 
+const DE_CANTO_EM_CANTO = ['Sala livre', 'Região', 'Chão', 'Água', 'Zona oculta', 'Área alta do Barranco']
+it.each(FERRAMENTAS.filter(({ nome }) => DE_CANTO_EM_CANTO.includes(nome)))('$nome: o clique no primeiro canto fecha o polígono, e o segundo clique no mesmo lugar não começa outro', async ({ tool, escolhe, antes, conta }) => {
+  await abre(tool)
+  act(() => {
+    antes?.()
+    escolhe('poligono', 0)
+  })
+  for (const canto of [[3, 3], [11, 3], [11, 9], [3, 9], [3, 3]] as const) clica(canto)
+  expect([conta(agora()), passos()]).toEqual([1, 1])
+  clica([3, 3])
+  tecla('Enter')
+  expect([conta(agora()), passos(), useToastStore.getState().toasts.length]).toEqual([1, 1, 0])
+})
+
 it('a zona escolhida perde e ganha pedaço com o pincel: partir faz duas, buraco no meio é recusado, e cada gesto é um Ctrl+Z', async () => {
   await abre('concealZone')
   act(() => useMapStore.setState((s) => ({ map: { ...s.map, concealZones: [zona('longa', [10, 10])] } })))

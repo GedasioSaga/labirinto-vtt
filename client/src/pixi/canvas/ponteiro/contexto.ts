@@ -117,6 +117,8 @@ export interface ContextoDoPonteiro {
   readonly esconderPontaPuxada: () => void
   readonly eSegundoToqueNoMesmoPonto: (x: number, y: number) => boolean
   readonly fazTracadoPontoAPonto: (tool: DrawingTool) => boolean
+  /** Há um traçado de canto em canto aberto, em qualquer ferramenta? */
+  readonly hasPointDraft: () => boolean
   readonly fecharArrastoDePonta: () => void
   readonly assentarQuemChega: () => void
   readonly fecharTracadoPontoAPonto: (tool: DrawingTool) => boolean

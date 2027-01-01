@@ -697,6 +697,24 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
   const cantosFechados = (): RegionPoint[] =>
     cantosDoPontoAPonto(cantos, borda(), CANTOS_JUNTOS_PX / escala(), useFerramentaDaAgua.getState().tipo !== 'rio')
 
+  function fecharPontoAPonto(): void {
+    if (cantos.length === 0) return
+    const pontos = cantosFechados()
+    const f = useFerramentaDaAgua.getState()
+    const minimo = pontosMinimos(f.tipo)
+    if (pontos.length < minimo) {
+      const faltam = minimo - pontos.length
+      const oQue = f.tipo === 'rio' ? 'O rio precisa de 2 pontos para terminar' : `O ${f.tipo === 'mar' ? 'mar' : 'lago'} precisa de 3 cantos para fechar`
+      dep.avisar(`${oQue}: ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}.`)
+      return
+    }
+    cantos = []
+    gesto = { tipo: 'nenhum' }
+    // O rio segue a ordem dos cliques (a correnteza) e é curva suave; o lago e o mar de cantos são retos.
+    porAguaNova(pontos, f.tipo === 'rio' ? {} : FORMA_RETA)
+    desenharEscolhida()
+  }
+
   // O contorno da escolhida segue o mapa, a escolha e a ferramenta.
   const soltarMapa = useMapStore.subscribe((s, antes) => {
     if (temRascunho()) return
@@ -820,7 +838,11 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       const g = gesto
       gesto = { tipo: 'nenhum' }
       if (g.tipo === 'canto') {
-        desenharCantos()
+        // O clique no primeiro canto do lago e do mar fecha, como no Polígono de toda ferramenta. O rio é aberto.
+        const ultimo = cantos[cantos.length - 1]
+        const noPrimeiro = cantos.length > pontosMinimos('lago') && Math.hypot(ultimo.x - cantos[0].x, ultimo.y - cantos[0].y) * escala() <= CANTOS_JUNTOS_PX
+        if (noPrimeiro && useFerramentaDaAgua.getState().tipo !== 'rio') fecharPontoAPonto()
+        else desenharCantos()
         return
       }
       if (g.tipo === 'bolinha' || g.tipo === 'mover') {
@@ -878,23 +900,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       if (cantos.length > 0) desenharCantos()
     },
     cantosDoTracado: () => (cantos.length === 0 ? 0 : cantosFechados().length),
-    fecharPontoAPonto() {
-      if (cantos.length === 0) return
-      const pontos = cantosFechados()
-      const f = useFerramentaDaAgua.getState()
-      const minimo = pontosMinimos(f.tipo)
-      if (pontos.length < minimo) {
-        const faltam = minimo - pontos.length
-        const oQue = f.tipo === 'rio' ? 'O rio precisa de 2 pontos para terminar' : `O ${f.tipo === 'mar' ? 'mar' : 'lago'} precisa de 3 cantos para fechar`
-        dep.avisar(`${oQue}: ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}.`)
-        return
-      }
-      cantos = []
-      gesto = { tipo: 'nenhum' }
-      // O rio segue a ordem dos cliques (a correnteza) e é curva suave; o lago e o mar de cantos são retos.
-      porAguaNova(pontos, f.tipo === 'rio' ? {} : FORMA_RETA)
-      desenharEscolhida()
-    },
+    fecharPontoAPonto,
     tirarUltimoCanto() {
       if (cantos.length === 0) return
       cantos = cantos.slice(0, -1)
