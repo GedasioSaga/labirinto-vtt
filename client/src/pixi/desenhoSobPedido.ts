@@ -177,7 +177,8 @@ export function criarDesenhoSobPedido(
       return ticker
     },
     remove(fn, contexto) {
-      ticker.remove(fn, contexto)
+      // O app que fecha destrói o ticker antes do palco, e quem sai com o palco ainda passa por aqui: o `remove` lançaria, e o resto do app ficaria vivo.
+      if (ticker.count > 0) ticker.remove(fn, contexto)
       // A pose final da animação sai no quadro em que ela deixa o relógio.
       if (inscritos.delete(fn)) pedido = true
       return ticker
