@@ -25,7 +25,7 @@ export interface ParteDaImagem { x: number; y: number; imagem: ImageBitmap }
 
 export interface Tarefas {
   mundo: { manda: { receita: ReceitaDoMundo }; volta: Mundo }
-  caminhos: { manda: { receita: ReceitaDoMundo; a: PontoDoMundo; b: PontoDoMundo; modos: readonly ModoDeViagem[] }; volta: Partial<Record<ModoDeViagem, Float32Array | null>> }
+  caminhos: { manda: { receita: ReceitaDoMundo; a: PontoDoMundo; b: PontoDoMundo; modos: readonly ModoDeViagem[] }; volta: { achados: Partial<Record<ModoDeViagem, Float32Array | null>>; /** A frase de cada jeito que não chega lá. */ porQue: Partial<Record<ModoDeViagem, string>> } }
   /** A folha já cortada e fechada, do jeito que sai do mestre. */
   folha: { manda: PedidoDaFolha; volta: string }
   /** O mundo que a folha cortada conta: só com o que veio nela. */

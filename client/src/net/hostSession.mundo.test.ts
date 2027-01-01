@@ -48,6 +48,7 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
   const mundo: MundoDaCena = {
     semente: SEMENTE, escolhas: deFabrica(), estilo: 'ilustrado', pele: 77, ritmo: { cavalo: 300 * cru.km },
     nomes: { [secreto.id]: ISCA, [`reino-${reinoLonge.id}`]: ISCA }, segredos: { [secreto.id]: true }, notas: { [capital.id]: ISCA }, pinos: { [secreto.id]: 'pino-do-lugar' }, sementesDasCidades: { [capital.id]: 41414141 },
+    transporte: { ficha: 'barco-do-mestre', modo: 'navio', arte: 'data:image/webp;base64,QkFSQ08=', frente: 90, rumo: 45 },
   }
   const cena: MapData = {
     ...createEmptyMap('m-mundo', 'Mapa do mundo', 57, 40, 36), mundo, tokens: [ficha('ana', 400, 400)], background: { type: 'color', src: '#111111' },
@@ -55,9 +56,10 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
   }
   useMapStore.setState({ map: cena })
   desligar = ligarTempoDaViagem(() => undefined)
+  let oculto = false
   const world = (): HostWorld => ({
     open: { sceneId: 's-mundo', name: ISCA, map: useMapStore.getState().map },
-    background: [{ sceneId: 's-estalagem', name: 'Estalagem', map: { ...createEmptyMap('m-estalagem', 'Estalagem', 20, 20, 40), tokens: [ficha('beto', 200, 200)] } }],
+    background: [{ sceneId: 's-porto', name: ISCA, map: { ...createEmptyMap('m-porto', ISCA, 20, 20, 40), tokens: [{ ...ficha('barco-do-mestre', 200, 200), name: ISCA, hidden: oculto, veiculo: { lugares: 4 } }] } }, { sceneId: 's-estalagem', name: 'Estalagem', map: { ...createEmptyMap('m-estalagem', 'Estalagem', 20, 20, 40), tokens: [ficha('beto', 200, 200)] } }],
   })
 
   const mandadas: HostResult['outbound'][number][] = [], guardar = (r: HostResult): void => { mandadas.push(...r.outbound) }
@@ -85,8 +87,9 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
   await passoDoMundo()
   expect(folhas.map((f) => f.clientId)).toEqual(['c-ana'])
   expect(folhas[0].msg.grupo).toEqual({ x: capital.x, y: capital.y })
+  expect(folhas[0].msg.veiculo).toEqual({ arte: 'data:image/webp;base64,QkFSQ08=', frente: 90, rumo: 45 })
 
-  const plano: PlanoDeViagem = { alvo: { x: alvo.x, y: alvo.y }, caminhos: { cavalo: { pts: new Float32Array([capital.x, capital.y, alvo.x, alvo.y]), km: 1, dias: 1 } }, modo: 'cavalo', feito: 0 }, andada = andarNoMundo(mundo, cru.km, plano, 1)
+  const plano: PlanoDeViagem = { alvo: { x: alvo.x, y: alvo.y }, caminhos: { cavalo: { pts: new Float32Array([capital.x, capital.y, alvo.x, alvo.y]), km: 1 } }, modo: 'cavalo', feito: 0 }, andada = andarNoMundo(mundo, cru.km, plano, 1)
   if (!andada) throw new Error('o grupo devia andar')
   useTelaDoMundo.setState({ passeio: { pts: andada.pts, modo: 'cavalo', dura: 900 } })
   useMapStore.getState().mudarMundo(() => andada.cena)
@@ -109,9 +112,13 @@ it('a jogadora recebe só o que o grupo conhece, e o dia de viagem abre a faixa 
   await passoDoMundo()
   expect([naTv.length, telasDaTv().at(-1)]).toEqual([3, undefined])
 
+  oculto = true
+  await passoDoMundo()
+  expect(folhas.map((f) => 'veiculo' in f.msg)).toEqual([true, true, true, false])
+
   expect(folhas.map((f) => parseMundoFolha({ ...f.msg }))).toEqual(folhas.map((f) => f.msg))
   // As malhas ficam de fora da busca: a posição de uma casa pode ser igual à semente por acaso.
   const tudo = JSON.stringify([mandadas, await Promise.all(folhas.map((_, i) => chegou(i)))], (_, v: unknown) => (ArrayBuffer.isView(v) ? null : v))
-  for (const isca of [ISCA, String(SEMENTE), '41414141', 'pino-do-lugar', 'prop-do-mestre', `"${secreto.id}"`]) expect(tudo).not.toContain(isca)
+  for (const isca of [ISCA, String(SEMENTE), '41414141', 'pino-do-lugar', 'prop-do-mestre', 'barco-do-mestre', `"${secreto.id}"`]) expect(tudo).not.toContain(isca)
   expect(tudo).toContain(capital.nome)
 })

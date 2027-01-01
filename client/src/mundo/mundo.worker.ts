@@ -5,7 +5,7 @@
  * `self` e `postMessage` são os do worker: o tsconfig só traz a lib DOM, e as chamadas usadas aqui têm a mesma forma nos dois.
  */
 import { LARG } from '../regras/mundo/base'
-import { acharCaminho } from '../regras/mundo/caminhos'
+import { acharCaminho, porQueNaoVai } from '../regras/mundo/caminhos'
 import { chaoDoGrupo } from '../regras/mundo/conhecido'
 import { folhaDaJogadora, mundoDaFolha } from '../regras/mundo/folha'
 import { folhaDoFio, folhaParaOFio } from '../regras/mundo/folhaNoFio'
@@ -43,8 +43,8 @@ const comoAzulejo = (tela: OffscreenCanvas): { volta: Azulejo; leva: Transferabl
 const TAREFAS: { [T in NomeDaTarefa]: (manda: Tarefas[T]['manda']) => Feito<T> | Promise<Feito<T>> } = {
   mundo: ({ receita }) => ({ volta: mundoPronto(receita) }),
   caminhos: ({ receita, a, b, modos }) => {
-    const mundo = mundoPronto(receita), volta: Tarefas['caminhos']['volta'] = {}
-    for (const m of modos) volta[m] = acharCaminho(mundo, mundo, a, b, m)
+    const mundo = mundoPronto(receita), volta: Tarefas['caminhos']['volta'] = { achados: {}, porQue: {} }
+    for (const m of modos) { const pts = acharCaminho(mundo, mundo, a, b, m); volta.achados[m] = pts; if (!pts) volta.porQue[m] = porQueNaoVai(mundo, a, b, m) }
     return { volta }
   },
   folha: async ({ receita, conhecido, ...resto }) => { const mundo = mundoPronto(receita); return { volta: await folhaParaOFio(folhaDaJogadora(mundo, { ...resto, chao: chaoDoGrupo(mundo, { conhecido: conhecido && [...conhecido] }) })) } },

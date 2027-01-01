@@ -34,6 +34,8 @@ export interface PalcoDoMundo {
   perguntar: (texto: string, responder: (p: PontoDoMundo, reino: number) => void) => void
   planejar: (alvo: PlanoDeViagem['alvo']) => Promise<void>
   trocarModo: (m: ModoDeViagem) => void
+  /** Viaja com esta ficha-veículo da campanha; `null` = um qualquer, sem ficha. */
+  escolherVeiculo: (ficha: string | null) => void
   /** Sem número, até o fim do caminho. */
   andar: (dias?: number) => void
   desistirDaViagem: () => void

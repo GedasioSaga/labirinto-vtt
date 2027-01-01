@@ -484,8 +484,10 @@ const PLANETA: MundoDaCena = {
   ],
   nomes: { titulo: 'O mundo do farol', 'lugar-dele-1': 'Forte da Maré' }, reinos: { 2: { cor: '#aa3322', tema: 'fogo' } }, pecas: { rosa: { x: 300, y: 310 } },
   segredos: { 'lugar-dele-1': true }, notas: { 'lugar-dele-1': 'O mapa verdadeiro está aqui.' }, brasoes: { 2: 'data:image/webp;base64,UklGRg==' },
-  conhecido: [{ tipo: 'abriu', pts: [760, 700], raio: 120 }, { tipo: 'reino', id: 2 }, { tipo: 'andou', pts: [760, 700, 800, 720], raio: 64 }], grupo: { x: 800, y: 720 }, minutos: 4_320, faixa: 80, ritmo: { pe: 28 },
+  conhecido: [{ tipo: 'abriu', pts: [760, 700], raio: 120 }, { tipo: 'reino', id: 2 }, { tipo: 'andou', pts: [760, 700, 800, 720], raio: 64 }], grupo: { x: 800, y: 720 }, minutos: 4_320, faixa: 80, ritmo: { pe: 28, carroca: 36 },
   pinos: { 'lugar-dele-1': 'pin_do_forte' }, sementesDasCidades: { 'lugar-dele-1': 4_321 },
+  consulta: true, visitado: true, ritmoDosVeiculos: { t_no_mundo: 210 },
+  transporte: { ficha: 't_no_mundo', modo: 'navio', arte: 'data:image/webp;base64,UklGRk5BVklP', frente: 90, rumo: 45, escondido: true },
 }
 /** Os raios numa área (31/12/2026): as três formas, com cada escolha numa delas. */
 const AREAS_DO_FAROL: AreaDeRaios[] = [

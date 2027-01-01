@@ -9,7 +9,7 @@ export type EstiloDoMundo = 'ilustrado' | 'pergaminho' | 'tematico' | 'satelite'
 export type IdDoBioma = 'mar' | 'gelo' | 'tundra' | 'taiga' | 'mata' | 'pradaria' | 'savana' | 'deserto' | 'selva' | 'pantano' | 'magica' | 'cinzas'
 export type TipoDeLugar = 'capital' | 'cidade' | 'porto' | 'fortaleza' | 'vila' | 'mina' | 'torre' | 'templo' | 'ruina' | 'misterio'
 export type TemaDoReino = 'neve' | 'mata' | 'agua' | 'areia' | 'fogo' | 'tempestade' | 'pedra' | 'ar' | 'magia' | 'luz' | 'flor' | 'lama'
-export type ModoDeViagem = 'pe' | 'cavalo' | 'navio' | 'dirigivel'
+export type ModoDeViagem = 'pe' | 'cavalo' | 'carroca' | 'navio' | 'dirigivel'
 export type PecaDaFolha = 'titulo' | 'legenda' | 'rosa' | 'escala'
 export type SotaqueDosNomes = 'misturado' | 'solar' | 'norte' | 'doce' | 'duro' | 'areia' | 'leste'
 /** O que aparece na folha, cada coisa com a sua chave. */
@@ -78,6 +78,13 @@ export interface PontoDoMundo {
   y: number
 }
 
+/** O desenho de quem leva o grupo. `frente`: para onde a imagem olha sem giro; `rumo`: para onde ele ia. Em graus, como o giro da ficha. */
+export interface VeiculoNoMapa { arte: string; frente: number; rumo: number; /** A ficha redonda: a imagem dela não gira. */ disco?: true; voa?: true }
+/** Quem vai a bordo, como aparece ao lado do veículo. Nunca vai para o arquivo. */
+export interface PassageiroNoMapa { inicial: string; cor: string }
+export interface VeiculoNaTela extends VeiculoNoMapa { aBordo?: readonly PassageiroNoMapa[] }
+export interface TransporteDoGrupo extends VeiculoNoMapa { ficha: string; modo: ModoDeViagem; /** A ficha estava oculta aos jogadores. */ escondido?: true }
+
 export interface MundoDaCena {
   semente: number
   escolhas: EscolhasDoMundo
@@ -106,6 +113,12 @@ export interface MundoDaCena {
   faixa?: number
   /** Quilômetros por dia de cada modo. Ausente = os de `MODOS`. */
   ritmo?: Partial<Record<ModoDeViagem, number>>
+  /** Quem leva o grupo desde o último passo da viagem. Ausente = a bandeira. */
+  transporte?: TransporteDoGrupo
+  /** Quilômetros por dia de um veículo da campanha, pelo id da ficha. Ausente = o da peça dele. */
+  ritmoDosVeiculos?: Record<string, number>
+  /** O grupo aparece sempre como bandeira. Ausente = como o veículo que o leva. */
+  semVeiculo?: true
   /** O pino de viagem de cada lugar: é ele que sabe qual é a cena do lugar. */
   pinos?: Record<string, string>
   /** A semente que o mestre guardou para a cidade de um lugar, no lugar da que sai do mundo. */

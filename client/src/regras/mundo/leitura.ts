@@ -2,11 +2,12 @@
  * O MUNDO QUE VEM DE FORA (arquivo do mapa, receita colada): cada parte é conferida sozinha, e a que veio torta cai sozinha.
  * Um gesto com número errado não derruba o mundo nem os outros gestos.
  */
-import type { ConhecidoDoMundo, EstiloDoMundo, GestoDoMundo, IdDoBioma, LigaDoMundo, ModoDeViagem, MundoDaCena, PecaDaFolha, PontoDoMundo, TemaDoReino, TipoDeLugar } from '../../types/mapa/mundo'
+import type { ConhecidoDoMundo, EstiloDoMundo, GestoDoMundo, IdDoBioma, LigaDoMundo, ModoDeViagem, MundoDaCena, PecaDaFolha, PontoDoMundo, TemaDoReino, TipoDeLugar, TransporteDoGrupo } from '../../types/mapa/mundo'
 import { entre } from './base'
 import { BIOMAS } from './clima'
 import { ESTILO_DE_FABRICA, LIGAS, LISTA_DE_ESTILOS, escolhasDe } from './escolhas'
 import { TEMAS } from './reinos'
+import { EH_IMAGEM, lerVeiculoNoMapa } from './veiculoNaViagem'
 
 /** A maior semente que se digita e que cabe na conta. */
 export const SEMENTE_MAXIMA = 2_000_000_000
@@ -15,12 +16,13 @@ const MAX_GESTOS = 20_000, MAX_PONTOS = 6_000, MAX_NOME = 60, MAX_BRASAO = 60_00
 /** O campo da nota para na mesma conta: o que ele escreveu nunca volta cortado. */
 export const MAX_NOTA = 4_000
 const RITMO_MAXIMO = 20_000
+/** Até onde o mestre leva a velocidade na tela. */
+export const KM_POR_DIA_MAXIMO = 1200
 export const FAIXA_MAXIMA = 400
 const COR = /^#[0-9a-f]{6}$/i
-const BRASAO = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/
 export const OS_TIPOS: readonly TipoDeLugar[] = ['capital', 'cidade', 'porto', 'fortaleza', 'vila', 'mina', 'torre', 'templo', 'ruina', 'misterio']
 export const AS_PECAS: readonly PecaDaFolha[] = ['titulo', 'legenda', 'rosa', 'escala']
-const OS_MODOS: readonly ModoDeViagem[] = ['pe', 'cavalo', 'navio', 'dirigivel']
+const OS_MODOS: readonly ModoDeViagem[] = ['pe', 'cavalo', 'carroca', 'navio', 'dirigivel']
 
 type Bruto = Readonly<Record<string, unknown>>
 const objeto = (v: unknown): Bruto | undefined => (typeof v === 'object' && v !== null && !Array.isArray(v) ? { ...v } : undefined)
@@ -96,13 +98,24 @@ function reinoDe(v: unknown): { cor?: string; tema?: TemaDoReino } | undefined {
   return cor === undefined && tema === undefined ? undefined : { ...(cor === undefined ? {} : { cor }), ...(tema === undefined ? {} : { tema }) }
 }
 
+function transporteDe(v: unknown): TransporteDoGrupo | null {
+  const o = objeto(v) ?? {}, desenho = lerVeiculoNoMapa(o), ficha = texto(o.ficha, 80), modo = umDe(OS_MODOS, o.modo)
+  return desenho && ficha && modo ? { ...desenho, ficha, modo, ...(o.escondido === true && { escondido: true }) } : null
+}
+/** O que é só desta campanha: a chave de consultar e os veículos dela. Numa receita colada não faria sentido. */
+function lerDaMesa(o: Bruto): Pick<MundoDaCena, DaMesa> {
+  const transporte = transporteDe(o.transporte), ritmoDosVeiculos = dicionario(o.ritmoDosVeiculos, (q) => numero(q, 1, RITMO_MAXIMO))
+  return { ...(o.consulta === true && { consulta: true }), ...(o.visitado === true && { visitado: true }), ...(transporte && { transporte }), ...(ritmoDosVeiculos && { ritmoDosVeiculos }), ...(o.semVeiculo === true && { semVeiculo: true }) }
+}
+
 /** O que o mestre desenhou, trocou e contou: a parte que a receita leva no fim da linha. O que é só desta mesa fica de fora. */
-export type FeitoPeloMestre = Omit<MundoDaCena, 'semente' | 'escolhas' | 'estilo' | 'pele' | 'consulta' | 'visitado'>
+export type FeitoPeloMestre = Omit<MundoDaCena, 'semente' | 'escolhas' | 'estilo' | 'pele' | DaMesa>
+type DaMesa = 'consulta' | 'visitado' | 'transporte' | 'ritmoDosVeiculos' | 'semVeiculo'
 export function lerFeitoPeloMestre(v: unknown): FeitoPeloMestre {
   const o = objeto(v) ?? {}
   const ligas = porChave<LigaDoMundo, boolean>(LIGAS.map(([id]) => id), o.ligas, bandeira), gestos = lista(o.gestos, gestoDe), nomes = dicionario(o.nomes, (q) => texto(q, MAX_NOME)), reinos = dicionario(o.reinos, reinoDe)
   const pecas = porChave(AS_PECAS, o.pecas, ponto), segredos = dicionario(o.segredos, bandeira), notas = dicionario(o.notas, (q) => texto(q, MAX_NOTA) || undefined)
-  const brasoes = dicionario(o.brasoes, (q) => (typeof q === 'string' && q.length <= MAX_BRASAO && BRASAO.test(q) ? q : undefined)), conhecido = lista(o.conhecido, conhecidoDe), grupo = ponto(o.grupo)
+  const brasoes = dicionario(o.brasoes, (q) => (typeof q === 'string' && q.length <= MAX_BRASAO && EH_IMAGEM.test(q) ? q : undefined)), conhecido = lista(o.conhecido, conhecidoDe), grupo = ponto(o.grupo)
   const minutos = numero(o.minutos, 0, 1e9), faixa = numero(o.faixa, 0, FAIXA_MAXIMA), ritmo = porChave(OS_MODOS, o.ritmo, (q) => numero(q, 1, RITMO_MAXIMO))
   const pinos = dicionario(o.pinos, (q) => texto(q, 80) || undefined), sementesDasCidades = dicionario(o.sementesDasCidades, (q) => { const n = numero(q, 0, SEMENTE_MAXIMA); return n === undefined ? undefined : Math.round(n) })
   return {
@@ -116,5 +129,5 @@ export function lerMundoDaCena(v: unknown): MundoDaCena | undefined {
   const o = objeto(v), semente = numero(o?.semente, 0, SEMENTE_MAXIMA)
   if (!o || semente === undefined) return undefined
   const estilo: EstiloDoMundo = umDe(LISTA_DE_ESTILOS, o.estilo) ?? ESTILO_DE_FABRICA
-  return { semente: Math.round(semente), escolhas: escolhasDe(objeto(o.escolhas) ?? {}), estilo, pele: Math.round(entre(numero(o.pele, 0, SEMENTE_MAXIMA) ?? 1, 1, SEMENTE_MAXIMA)), ...lerFeitoPeloMestre(o), ...(o.consulta === true && { consulta: true }), ...(o.visitado === true && { visitado: true }) }
+  return { semente: Math.round(semente), escolhas: escolhasDe(objeto(o.escolhas) ?? {}), estilo, pele: Math.round(entre(numero(o.pele, 0, SEMENTE_MAXIMA) ?? 1, 1, SEMENTE_MAXIMA)), ...lerFeitoPeloMestre(o), ...lerDaMesa(o) }
 }

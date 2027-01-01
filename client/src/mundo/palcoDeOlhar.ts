@@ -7,7 +7,8 @@ import { beiraDoConhecido, chaoConhecido, comecoDoGrupo } from '../regras/mundo/
 import { ligasDe } from '../regras/mundo/escolhas'
 import type { Mundo } from '../regras/mundo/tipos'
 import { recorteDoCaminho } from '../regras/mundo/viagem'
-import type { MundoDaCena, PontoDoMundo } from '../types/mapa/mundo'
+import { veiculoNoMapa } from '../regras/mundo/veiculoNaViagem'
+import type { MundoDaCena, PontoDoMundo, VeiculoNaTela } from '../types/mapa/mundo'
 import { erguer } from './erguidos'
 import { OPCOES_DE_FABRICA } from './ferramentas'
 import { fotosDosBrasoes } from './fotosDosBrasoes'
@@ -21,8 +22,8 @@ const TETO_DE_AZULEJOS = 72
 const NADA = (): void => undefined
 const doMundo = (m: Mundo): Uint8Array => m.conhecido ?? new Uint8Array(m.terra.length)
 
-/** A folha cortada, do jeito que vai no fio, com o grupo e o passo que ele acabou de dar. */
-export interface FolhaParaOlhar { folha: string; grupo: PontoDoMundo | null; andou?: PasseioDoGrupo & { raio: number } }
+/** A folha cortada, do jeito que vai no fio, com o grupo, o que o leva e o passo que ele acabou de dar. */
+export interface FolhaParaOlhar { folha: string; grupo: PontoDoMundo | null; veiculo?: VeiculoNaTela; andou?: PasseioDoGrupo & { raio: number } }
 export interface PalcoDeOlhar {
   mostrar: (f: FolhaParaOlhar) => void
   /** O mundo inteiro, como o mestre o tem. */
@@ -45,7 +46,7 @@ export function criarPalcoDeOlhar({ canvas, beirada, aoFalhar }: { canvas: HTMLC
   vista.camadas.push(grupo.camada)
   const nevoa = (chao: Uint8Array, pele: number): void => vista.trocarNevoa(beiraDoConhecido(chao, pele), 1)
 
-  async function aDela({ folha, grupo: onde, andou }: FolhaParaOlhar): Promise<void> {
+  async function aDela({ folha, grupo: onde, veiculo, andou }: FolhaParaOlhar): Promise<void> {
     await pintores.carregando
     const antes = atual?.aberta.mundo, mudou = atual?.fio !== folha
     if (!atual || mudou) atual = { fio: folha, aberta: await operarioDaConta().pedir('desdobrar', { fio: folha }) }
@@ -56,6 +57,7 @@ export function criarPalcoDeOlhar({ canvas, beirada, aoFalhar }: { canvas: HTMLC
     // A faixa nova já veio pintada; quem a abre aos poucos, atrás da bandeira, é só o papel branco.
     const mostrar = (): void => {
       if (fechado) return
+      grupo.porVeiculo(veiculo ?? null)
       if (!andou || !antes || antes.semente !== mundo.semente) { chegou(); return }
       const velho = doMundo(antes)
       grupo.porGrupo(onde)
@@ -72,7 +74,7 @@ export function criarPalcoDeOlhar({ canvas, beirada, aoFalhar }: { canvas: HTMLC
     if (fechado) return
     atual = null
     grupo.parar()
-    virou = () => { vista.trocarNevoa(null); const p = c.grupo ?? comecoDoGrupo(mundo); grupo.porGrupo(p ? { x: p.x, y: p.y } : null) }
+    virou = () => { vista.trocarNevoa(null); const p = c.grupo ?? comecoDoGrupo(mundo); grupo.porVeiculo(veiculoNoMapa(c)); grupo.porGrupo(p ? { x: p.x, y: p.y } : null) }
     vista.trocarCena({ mundo, estilo: c.estilo, ligas: ligasDe(c.ligas), fotos, soNomes: false, papel: false })
   }
   async function correr(): Promise<void> {

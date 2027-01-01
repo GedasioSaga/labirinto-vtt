@@ -1726,7 +1726,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"construtor"', '"elo"', '"tabelas"', '"zonas"', '"npcs"', ...Object.values(SEGREDOS_DO_CONSTRUTOR),
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
-      '"mundo"', 'O mundo do farol', 'Forte da Maré', 'O mapa verdadeiro está aqui.',
+      '"mundo"', 'O mundo do farol', 'Forte da Maré', 'O mapa verdadeiro está aqui.', '"transporte"', 'UklGRk5BVklP', '"ritmoDosVeiculos"',
       '"pinosDoMapa"', '"trilhasDePinos"', '"soPara"', 'O mapa está no fundo falso', 'Chave de latão',
     ]
     // Peças calculadas de funções ainda NEUTRAS: a frente dona (entre parênteses) troca a linha dela quando as encher.

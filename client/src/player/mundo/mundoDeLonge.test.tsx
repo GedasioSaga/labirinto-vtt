@@ -40,14 +40,14 @@ const esperar = (valor: string | undefined): Promise<void> => vi.waitFor(async (
 it('a tela da mesa desenha a folha do lugar dela, e a larga na troca de cena', async () => {
   const { TableApp } = await import('../TableScreen')
   act(() => raiz.render(createElement(TableApp, { initialCode: 'ABC123', tableKey: 'chave-da-tv' })))
-  const tv = sockets[0], tela = (place: string) => ({ type: 'snapshot', rev: 1, place, map: createEmptyMap('m1', 'Mapa', 10, 10, 50), vision: [], ownTokens: [], concealed: [] })
+  const tv = sockets[0], tela = (rev: number, place: string) => ({ type: 'snapshot', rev, place, map: createEmptyMap('m1', 'Mapa', 10, 10, 50), vision: [], ownTokens: [], concealed: [] })
   tv.readyState = 1
   act(() => tv.onopen?.(new Event('open')))
-  tv.chega(tela('p1'))
+  tv.chega(tela(1, 'p1'))
   tv.chega({ type: 'mundo.folha', lugar: 'p1', folha: 'FOLHA-1', grupo: null })
   await esperar('FOLHA-1')
   expect(caixa.querySelectorAll('button')).toHaveLength(0)
-  tv.chega(tela('p2'))
+  tv.chega(tela(2, 'p2'))
   await esperar(undefined)
 }, PRAZO_DA_IMPORTACAO_MS)
 

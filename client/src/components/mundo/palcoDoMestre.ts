@@ -22,12 +22,15 @@ import { TIPOS_DE_LUGAR } from '../../regras/mundo/lugares'
 import { type Forma, type Mudanca, apagar, copiar, formaDe, formaDoLugar, mexer, pegarEm, posicaoDoPego } from '../../regras/mundo/naMao'
 import { nivelPara } from '../../regras/mundo/rotulos'
 import type { Lugar, Mundo } from '../../regras/mundo/tipos'
-import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, type PlanoDeViagem, andarNoMundo, emDias, emKm, kmPorDia, planoDe, recorteDoCaminho } from '../../regras/mundo/viagem'
+import { comTransporte, comoPassageiro, escondidoDosJogadores, kmPorDia, rumoDe, veiculoNoMapa } from '../../regras/mundo/veiculoNaViagem'
+import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, type PlanoDeViagem, andarNoMundo, emDias, emKm, planoDe, recorteDoCaminho } from '../../regras/mundo/viagem'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { pedidoDaFolha } from '../../stores/mundo/pedidoDaFolha'
 import { type PalcoDoMundo, fecharTelaDoMundo, useTelaDoMundo } from '../../stores/mundo/telaDoMundo'
-import type { ConhecidoDoMundo, ModoDeViagem, MundoDaCena, PontoDoMundo } from '../../types/mapa/mundo'
+import { veiculoParaEles, veiculosDeAgora } from '../../stores/mundo/veiculosDaCampanha'
+import type { ConhecidoDoMundo, ModoDeViagem, MundoDaCena, PontoDoMundo, TransporteDoGrupo, VeiculoNaTela } from '../../types/mapa/mundo'
+import { arteDoVeiculo } from './arteDoVeiculo'
 
 const TETO_DE_AZULEJOS = 96
 const LARGURA_DA_IMAGEM = 4096, LADO_DA_PARTE = 512
@@ -50,7 +53,9 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
   /** O lugar que ele acabou de pôr: o cartão dele abre quando o mundo novo ficar pronto. */
   let abrirDepois: string | null = null
   /** O que o grupo conhecia antes do passo que está na tela, e quanto dele já se abriu. */
-  let abrindo: { antes: readonly ConhecidoDoMundo[]; pts: number[]; raio: number; feito: number } | null = null, modo: ModoDeViagem = 'cavalo'
+  let abrindo: { antes: readonly ConhecidoDoMundo[]; pts: number[]; raio: number; feito: number } | null = null
+  /** O jeito e o veículo da última viagem seguem escolhidos na próxima. */
+  let modo: ModoDeViagem = cenaAgora()?.transporte?.modo ?? 'cavalo', veiculo: string | null = cenaAgora()?.transporte?.ficha ?? null
 
   const recado = (texto: string, ruim = false): void => {
     clearTimeout(relogio)
@@ -162,7 +167,12 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     v.trocarNevoa(beiraDele(mundo, cena, conhecido), verComo ? 1 : NEVOA_DO_MESTRE)
   }
   const grupoAgora = (): PontoDoMundo | null => { const { mundo, verComo } = tela.getState(), cena = cenaAgora(); if (verComo) return mundo && cena ? grupoParaEla(mundo, cena) : null; const c = cena?.grupo ?? (mundo ? comecoDoGrupo(mundo) : undefined); return c ? { x: c.x, y: c.y } : null }
-  const vestirGrupo = (): void => { const { plano } = tela.getState(); grupo.porGrupo(grupoAgora()); grupo.porCaminho(plano?.caminhos[plano.modo]?.pts ?? null) }
+  function veiculoAgora(): VeiculoNaTela | null {
+    const cena = cenaAgora(), v = cena && veiculoNoMapa(cena)
+    if (!cena || !v) return null
+    return tela.getState().verComo ? (veiculoParaEles(cena).veiculo ?? null) : { ...v, aBordo: veiculosDeAgora().find((q) => q.ficha === cena.transporte?.ficha)?.aBordo.map(comoPassageiro) }
+  }
+  const vestirGrupo = (): void => { const { plano } = tela.getState(); grupo.porVeiculo(veiculoAgora()); grupo.porGrupo(grupoAgora()); grupo.porCaminho(plano?.caminhos[plano.modo]?.pts ?? null) }
 
   /* ---- a viagem e a régua ---- */
   function largarViagem(): void { pedidoDeCaminho += 1; grupo.parar(); abrindo = null; grupo.porRegua(null); tela.setState({ plano: null, passeio: null }); vestirGrupo() }
@@ -174,28 +184,46 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     pedidoDeCaminho += 1
     const meu = pedidoDeCaminho
     try {
-      const achados = await operarioDaConta().pedir('caminhos', { receita: receitaDaCena(cena), a, b: alvo, modos: ORDEM_DOS_MODOS }), plano = planoDe(cena, mundo.km, alvo, achados, modo)
+      const { achados, porQue } = await operarioDaConta().pedir('caminhos', { receita: receitaDaCena(cena), a, b: alvo, modos: ORDEM_DOS_MODOS }), achado = planoDe(mundo.km, alvo, achados, modo, porQue), plano = achado && comVeiculo(achado)
       if (fechado || meu !== pedidoDeCaminho) return
       if (!plano) { recado('O grupo não tem caminho até lá.', true); return }
       grupo.porRegua(null); tela.setState({ plano }); vestirGrupo()
     } catch (e) { falhou(e) }
   }
+  /** O veículo escolhido só vale no jeito dele, e de pé. */
+  function comVeiculo({ veiculo: _antes, ...plano }: PlanoDeViagem): PlanoDeViagem {
+    const v = veiculosDeAgora().find((q) => q.ficha === veiculo && q.modo === plano.modo && !q.caido)
+    return v ? { ...plano, veiculo: { ficha: v.ficha, nome: v.nome, ...(v.peca && { peca: v.peca }) } } : plano
+  }
+  async function transporteDe({ modo, veiculo: escolhido }: PlanoDeViagem): Promise<Omit<TransporteDoGrupo, 'rumo'> | undefined> {
+    const v = escolhido && veiculosDeAgora().find((q) => q.ficha === escolhido.ficha), arte = v && await arteDoVeiculo(v.token)
+    return v && arte ? { ...arte, ficha: v.ficha, modo, ...(modo === 'dirigivel' && { voa: true }), ...(escondidoDosJogadores({}, v.token) && { escondido: true }) } : undefined
+  }
+  /** O passo espera o desenho do veículo: outro clique no meio não conta. */
+  let saindo = false
   /** A viagem fica gravada já no começo do passo: quem fecha o programa no meio não perde o dia, e o Ctrl+Z desfaz tudo junto. */
-  function andar(dias?: number): void {
+  async function andar(dias?: number): Promise<void> {
     const cena = cenaAgora(), { mundo, plano } = tela.getState()
-    if (!cena || !mundo || !plano || grupo.andando()) return
+    if (!cena || !mundo || !plano || saindo || grupo.andando()) return
+    saindo = true
+    const t = await transporteDe(plano)
+    saindo = false
+    // No meio do desenho ele pode ter trocado o plano ou a cena: o passo era de antes.
+    if (fechado || cenaAgora() !== cena || tela.getState().plano !== plano) return
     const a = andarNoMundo(cena, mundo.km, plano, dias)
     if (!a) return
+    const n = a.pts.length, transporte = t && { ...t, rumo: rumoDe(a.pts[n - 2] - a.pts[n - 4], a.pts[n - 1] - a.pts[n - 3]) }
     pedidoDeCaminho += 1
     const passeio = { pts: a.pts, modo: plano.modo, dura: duracaoDoPasseio(a.dias) }, { nome } = plano.alvo
     abrindo = { antes: cena.conhecido ?? [], pts: a.pts, raio: cena.faixa ?? FAIXA_DE_FABRICA, feito: 0 }
     tela.setState({ passeio })
-    mudar(() => a.cena)
+    mudar(() => comTransporte(a.cena, transporte))
+    grupo.porVeiculo(veiculoAgora())
     grupo.andar(passeio, (feito) => { if (abrindo) abrindo.feito = feito; vestirNevoa() }, () => {
       abrindo = null
       tela.setState({ passeio: null, plano: a.chegou ? null : a.plano })
       vestirGrupo(); vestirNevoa()
-      recado(a.chegou ? `O grupo chegou${nome ? ` a ${nome}` : ''}. ${emDias(a.dias)} de viagem ${MODOS[plano.modo].nome.toLowerCase()}.` : `${emDias(a.dias)} de caminho. Faltam ${emDias(a.faltam)}.`)
+      recado(a.chegou ? `O grupo chegou${nome ? ` a ${nome}` : ''}. ${emDias(a.dias)} de viagem ${plano.veiculo ? `com ${plano.veiculo.nome}` : MODOS[plano.modo].nome.toLowerCase()}.` : `${emDias(a.dias)} de caminho. Faltam ${emDias(a.faltam)}.`)
     })
   }
   let regua: { a: PontoDoMundo; b: PontoDoMundo | null } | null = null
@@ -206,7 +234,7 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     const { a } = regua
     regua = { a, b: p }; grupo.porRegua({ a, b: p, caminho: null })
     try {
-      const r = await operarioDaConta().pedir('caminhos', { receita: receitaDaCena(cena), a, b: p, modos: ORDEM_DOS_MODOS })
+      const { achados: r } = await operarioDaConta().pedir('caminhos', { receita: receitaDaCena(cena), a, b: p, modos: ORDEM_DOS_MODOS })
       if (fechado) return
       const partes = [`${emKm(Math.hypot(a.x - p.x, a.y - p.y) * mundo.km)} em linha reta`]
       for (const m of ORDEM_DOS_MODOS) { const pts = r[m]; if (pts) partes.push(`${MODOS[m].nome.toLowerCase()} ${emDias(comprimento(pts) * mundo.km / kmPorDia(cena, m))}`) }
@@ -264,14 +292,15 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
       palco.escolher(null); mudar(() => nova); recado(`${nome}: saiu do mapa. Ctrl+Z traz de volta.`)
     },
     perguntar: (texto, responder) => { recado(texto); mao.perguntar((x, y) => { const { mundo } = tela.getState(); tela.setState({ recado: null }); responder({ x, y }, mundo?.reinos.de[celula(GROSSA, x, y)] ?? -1) }) },
-    planejar, andar, desistirDaViagem: largarViagem,
+    planejar, andar: (dias) => void andar(dias).catch(falhou), desistirDaViagem: largarViagem,
+    escolherVeiculo: (ficha) => { const { plano } = tela.getState(); veiculo = ficha; if (plano) tela.setState({ plano: comVeiculo(plano) }) },
     trocarModo: (m) => {
       const { plano } = tela.getState()
       modo = m
       if (!plano) return
       // No meio do caminho, o jeito novo sai de onde o grupo está: os outros caminhos foram achados desde a saída, e ele voltaria a ela.
       if (plano.feito > 0) { void planejar(plano.alvo); return }
-      tela.setState({ plano: { ...plano, modo: m } }); vestirGrupo()
+      tela.setState({ plano: comVeiculo({ ...plano, modo: m }) }); vestirGrupo()
     },
     porGrupo: (p) => { largarViagem(); mudar((c) => ({ ...c, grupo: { x: Math.round(p.x), y: Math.round(p.y) }, conhecido: [...(c.conhecido ?? []), { tipo: 'abriu', pts: [Math.round(p.x), Math.round(p.y)], raio: c.faixa ?? FAIXA_DE_FABRICA }] })) },
     medirDe: (p) => { palco.trocarFerramenta('regua'); regua = null; void medir(p) },

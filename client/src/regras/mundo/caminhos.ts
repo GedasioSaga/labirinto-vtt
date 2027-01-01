@@ -11,7 +11,7 @@ type Custo = (k: number) => number
 
 /** `dia`: quilômetros por dia, de fábrica. O mestre pode trocar em cada mundo. */
 export const MODOS: Record<ModoDeViagem, { nome: string; dia: number; chao: 'terra' | 'mar' | 'ar' }> = {
-  pe: { nome: 'A pé', dia: 32, chao: 'terra' }, cavalo: { nome: 'A cavalo', dia: 62, chao: 'terra' }, navio: { nome: 'De navio', dia: 170, chao: 'mar' }, dirigivel: { nome: 'De dirigível', dia: 420, chao: 'ar' },
+  pe: { nome: 'A pé', dia: 32, chao: 'terra' }, cavalo: { nome: 'A cavalo', dia: 62, chao: 'terra' }, carroca: { nome: 'De carroça', dia: 40, chao: 'terra' }, navio: { nome: 'De navio', dia: 170, chao: 'mar' }, dirigivel: { nome: 'De dirigível', dia: 420, chao: 'ar' },
 }
 
 /** As malhas da busca, feitas uma vez: cada caminho novo só troca o número da vez. */
@@ -82,9 +82,11 @@ function perto(k0: number, serve: (k: number) => number | boolean, raio = 5): nu
   return melhor
 }
 
-const custoDeTerra = (m: Chao, estrada: Uint8Array): Custo => (k: number) => {
+/** Quanto a serra pesa no caminho. De rodas se dá a volta nela, e a estrada vale mais. */
+const SERRA_A_PE = 16, SERRA_DE_RODAS = 44
+const custoDeTerra = (m: Chao, estrada: Uint8Array, serra = SERRA_A_PE): Custo => (k: number) => {
   if (!m.terra[k] || m.lago[k]) return 0
-  const base = 1 + m.serra[k] ** 1.5 * 16 + (m.vazao[k] > m.corte ? 1.6 : 0) + (m.terra[k] < 9 ? 2 : 0) + (m.bioma[k] === 9 ? 1.5 : 0)
+  const base = 1 + m.serra[k] ** 1.5 * serra + (m.vazao[k] > m.corte ? 1.6 : 0) + (m.terra[k] < 9 ? 2 : 0) + (m.bioma[k] === 9 ? 1.5 : 0)
   return estrada[k] ? Math.max(0.4, base * 0.3) : base
 }
 
@@ -168,7 +170,7 @@ export function fazerCaminhos(e: EscolhasDoMundo, m: Chao, lugares: readonly Lug
 
 const custoDeMar = (m: Chao): Custo => (k: number) => { if (m.terra[k]) return 0; const d = m.mar[k]; return d < 9 ? 5 : d < 20 ? 2.2 : 1 }
 function navegar(custo: Custo, a: PontoDoMundo, b: PontoDoMundo): Float32Array | null {
-  const de = perto(daCelula(a), custo, 7), para = perto(daCelula(b), custo, 7)
+  const de = perto(daCelula(a), custo, AGUA_PERTO), para = perto(daCelula(b), custo, AGUA_PERTO)
   if (de < 0 || para < 0) return null
   const c = buscar(de, para, custo, 1, 60000)
   return c && emTraco(c, a, b, custo)
@@ -176,10 +178,20 @@ function navegar(custo: Custo, a: PontoDoMundo, b: PontoDoMundo): Float32Array |
 
 /** O caminho do grupo, ou o da régua: por terra ele usa as estradas, por mar sai do porto, e o dirigível vai reto. */
 export function acharCaminho(m: Chao, caminhos: Pick<Caminhos, 'estrada'>, a: PontoDoMundo, b: PontoDoMundo, modo: ModoDeViagem): Float32Array | null {
-  if (modo === 'dirigivel') return new Float32Array([a.x, a.y, b.x, b.y])
-  if (modo === 'navio') return navegar(custoDeMar(m), a, b)
-  const custo = custoDeTerra(m, caminhos.estrada), de = perto(daCelula(a), custo), para = perto(daCelula(b), custo)
+  if (MODOS[modo].chao === 'ar') return new Float32Array([a.x, a.y, b.x, b.y])
+  if (MODOS[modo].chao === 'mar') return navegar(custoDeMar(m), a, b)
+  const custo = custoDeTerra(m, caminhos.estrada, modo === 'carroca' ? SERRA_DE_RODAS : SERRA_A_PE), de = perto(daCelula(a), custo), para = perto(daCelula(b), custo)
   if (de < 0 || para < 0) return null
   const c = buscar(de, para, custo, 0.4, 82000)
   return c && emTraco(c, a, b, custo)
+}
+
+/** Até onde se procura água em volta do lugar, em células: é o que o navio precisa para sair e para chegar. */
+const AGUA_PERTO = 7
+/** A frase de por que não há caminho deste jeito. Só se pergunta quando ele não foi achado. */
+export function porQueNaoVai(m: Chao, a: PontoDoMundo, b: PontoDoMundo, modo: ModoDeViagem): string {
+  const noMar = MODOS[modo].chao === 'mar', serve = noMar ? (k: number) => !m.terra[k] : (k: number) => m.terra[k] > 0 && !m.lago[k], longe = (p: PontoDoMundo): boolean => perto(daCelula(p), serve, noMar ? AGUA_PERTO : undefined) < 0
+  if (longe(a)) return noMar ? 'O navio precisa de água: o grupo está longe do mar.' : 'Por terra não há caminho: o grupo está no meio da água.'
+  if (longe(b)) return noMar ? 'Esse destino fica longe do mar.' : 'Por terra não há caminho: esse destino fica no meio da água.'
+  return noMar ? 'Nenhum mar liga os dois lugares.' : 'Por terra não há caminho: tem água no meio.'
 }

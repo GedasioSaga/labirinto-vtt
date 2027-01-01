@@ -3,6 +3,7 @@ import { erguer } from '../../mundo/erguidos'
 import { operarioDaConta } from '../../mundo/operarios'
 import { type PalcoDeOlhar, criarPalcoDeOlhar } from '../../mundo/palcoDeOlhar'
 import { grupoParaEla } from '../../regras/mundo/conhecido'
+import { veiculoParaEles } from '../../stores/mundo/veiculosDaCampanha'
 import { pedidoDaFolha } from '../../stores/mundo/pedidoDaFolha'
 import type { MundoDaCena } from '../../types/mapa/mundo'
 import { Botao } from '../grimorio/Botao'
@@ -32,7 +33,7 @@ export default function MundoSemSair({ cenas, aoIr, aoFechar }: { cenas: readonl
     let valendo = true
     // Pelo mesmo caminho da tela dela: a folha é cortada, e é o que veio nela que se pinta.
     Promise.all([operarioDaConta().pedir('folha', pedidoDaFolha(mundo)), erguer(mundo)])
-      .then(([folha, erguido]) => { if (valendo) palco.current?.mostrar({ folha, grupo: mundo.grupo ? { x: mundo.grupo.x, y: mundo.grupo.y } : grupoParaEla(erguido, mundo) }) })
+      .then(([folha, erguido]) => { if (valendo) palco.current?.mostrar({ folha, ...veiculoParaEles(mundo), grupo: mundo.grupo ? { x: mundo.grupo.x, y: mundo.grupo.y } : grupoParaEla(erguido, mundo) }) })
       .catch(() => { if (valendo) setErro('O mapa não abriu. Feche e tente de novo.') })
     return () => { valendo = false }
   }, [mundo, comoEla])

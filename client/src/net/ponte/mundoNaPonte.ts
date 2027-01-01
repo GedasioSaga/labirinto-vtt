@@ -13,7 +13,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { marcarVisitado } from '../../stores/mundo/marcarVisitado'
 import { partesDaFolha, pedidoDaFolha } from '../../stores/mundo/pedidoDaFolha'
 import { useTelaDoMundo } from '../../stores/mundo/telaDoMundo'
-import type { MundoDaCena, PontoDoMundo } from '../../types/mapa/mundo'
+import type { MundoDaCena, PontoDoMundo, VeiculoNaTela } from '../../types/mapa/mundo'
 import type { HostResult, HostSession, HostWorld } from '../hostSession'
 import type { AndouNoFio } from '../protocoloDoMundo'
 
@@ -51,14 +51,14 @@ function passoDeAgora(m: MundoDaCena): AndouNoFio | undefined {
 
 /** `nome`: o título, só se ele está escrito na folha. */
 interface Cortada { partes: readonly unknown[]; folha: string; grupo: PontoDoMundo | null; nome: string }
-interface Mandado { lugar: string; folha: string; grupo: PontoDoMundo | null; andou: readonly number[] | undefined; quando: number }
+interface Mandado { lugar: string; folha: string; grupo: PontoDoMundo | null; andou: readonly number[] | undefined; veiculo: string; quando: number }
 interface Consultado { lugar: string; mandado: Mandado | null }
 
 /** O que esta tela ainda não tem; `null` = nada mudou para ela. */
-function novidade(antes: Mandado | null | undefined, lugar: string, { folha, grupo }: Cortada, mundo: MundoDaCena): { vai: { lugar: string; folha: string; grupo: PontoDoMundo | null; andou?: AndouNoFio }; fica: Mandado } | null {
-  const andou = passoDeAgora(mundo), novoPasso = andou !== undefined && antes?.andou !== andou.pts
-  if (antes && antes.lugar === lugar && antes.folha === folha && antes.grupo?.x === grupo?.x && antes.grupo?.y === grupo?.y && !novoPasso) return null
-  return { vai: { lugar, folha, grupo, ...(novoPasso && { andou }) }, fica: { lugar, folha, grupo, andou: andou?.pts ?? antes?.andou, quando: Date.now() } }
+function novidade(antes: Mandado | null | undefined, lugar: string, { folha, grupo }: Cortada, { mundo, veiculo }: { mundo: MundoDaCena; veiculo?: VeiculoNaTela }): { vai: { lugar: string; folha: string; grupo: PontoDoMundo | null; veiculo?: VeiculoNaTela; andou?: AndouNoFio }; fica: Mandado } | null {
+  const andou = passoDeAgora(mundo), leva = JSON.stringify(veiculo ?? null), novoPasso = andou !== undefined && antes?.andou !== andou.pts
+  if (antes && antes.lugar === lugar && antes.folha === folha && antes.grupo?.x === grupo?.x && antes.grupo?.y === grupo?.y && antes.veiculo === leva && !novoPasso) return null
+  return { vai: { lugar, folha, grupo, ...(veiculo && { veiculo }), ...(novoPasso && { andou }) }, fica: { lugar, folha, grupo, andou: andou?.pts ?? antes?.andou, veiculo: leva, quando: Date.now() } }
 }
 
 export function criarMundoNaPonte({ lerSessao, world, dispatch, reportError, deTeste = false }: ContextoDoMundoNaPonte, corte: CorteDoMundo = NO_TRABALHADOR): { esquecerMundo: () => void; passoDoMundo: () => Promise<void> } {
@@ -81,7 +81,7 @@ export function criarMundoNaPonte({ lerSessao, world, dispatch, reportError, deT
       // O corte leva tempo: só vai a quem ainda está nesta cena, com este mundo.
       const agora = lerSessao() === sessao ? sessao.quemVeOMundo(world()).find((v) => v.clientId === clientId) : undefined
       if (agora?.mapId !== mapId || !partesDaFolha(agora.mundo).every((v, i) => v === cortada.partes[i])) continue
-      const nova = novidade(mandados.get(clientId), agora.lugar, cortada, agora.mundo)
+      const nova = novidade(mandados.get(clientId), agora.lugar, cortada, agora)
       if (!nova) continue
       mandados.set(clientId, nova.fica)
       await dispatch({ outbound: [{ clientId, msg: { type: 'mundo.folha', ...nova.vai } }] })
@@ -105,7 +105,7 @@ export function criarMundoNaPonte({ lerSessao, world, dispatch, reportError, deT
         const cortada = await cortar(mapId, mundo)
         const agora = lerSessao() === sessao ? sessao.quemConsultaOMundo(world()).find((q) => q.clientId === clientId)?.mundos.find((m) => m.mapId === mapId) : undefined
         if (!agora || !partesDaFolha(agora.mundo).every((v, i) => v === cortada.partes[i])) continue
-        const nova = novidade(c.mandado, c.lugar, cortada, agora.mundo)
+        const nova = novidade(c.mandado, c.lugar, cortada, agora)
         if (!nova) continue
         c.mandado = nova.fica
         await dispatch({ outbound: [{ clientId, msg: { type: 'mundo.consulta', nome: cortada.nome, ...nova.vai } }] })
