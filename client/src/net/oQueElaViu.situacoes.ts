@@ -150,8 +150,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'vista, com um muro escondido por cima': [passeio(comMuroEscondido(uma), comMuroEscondido(uma)), passeio(uma, uma)],
     'nunca vista, com o teto fechado em cima': [[{ map: naCasa(uma, true), ana: [6, 12] }], [{ map: naCasa(nada, true), ana: [6, 12] }]],
     'dentro da sala secreta fechada': [[{ map: naCasa(uma, false), ana: [6, 12] }], [{ map: naCasa(nada, false), ana: [6, 12] }]],
-    // A rocha é a mesma na zona (`lib/nevoa/cavernaEscondida.ts`).
-    ...(tipo === 'caverna' ? {} : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]] satisfies Par }),
+    'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]],
     ...(COMPRIDAS.has(tipo) ? passa : {}),
     ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { ...acaba, ...cresce } : {}),
     ...(tipo === 'monumento' || tipo === 'rua da cidade' || tipo === 'rua acesa' ? { 'com as cores e as luzes da cidade trocadas longe': [passeio(uma, uma, comOutraCara(uma)), passeio(uma, uma, uma)] satisfies Par } : {}),
@@ -218,7 +217,7 @@ export function errosDoTipo(tipo: Tipo): string[] {
   // A TV da mesa mostra o que as jogadoras já exploraram, como está agora, e nada do que nenhuma delas viu.
   erros.push(...diferencas(Object.fromEntries(Object.entries(pares).filter(([nome]) => nome === 'nunca vista' || nome.includes('fechad') || nome === 'dentro da zona oculta' || nome === 'em outro piso' || nome === 'vista em parte')), null, 'tv'))
   // Voltou: a tela é a de agora, a mesma de quem viu a mudança acontecer. O que mudou na sala se vê de dentro, e na rocha e na casa fechada, do lado.
-  const la = tipo === 'sala' ? AQUI : tipo === 'caverna' || tipo === 'telhado' ? DO_LADO : PERTO
+  const la = tipo === 'sala' ? AQUI : tipo === 'caverna' || tipo === 'caverna cavada' || tipo === 'telhado' ? DO_LADO : PERTO
   const foiEVoltou = (depois: MapData): Passo[] => [{ map: uma, ana: la }, { map: uma, ana: LONGE }, { map: depois, ana: LONGE }, { map: depois, ana: la }]
   const deVolta = recebe(foiEVoltou(outra))
   const viuMudar = recebe([{ map: uma, ana: la }, { map: uma, ana: LONGE }, { map: uma, ana: la }, { map: outra, ana: la }])

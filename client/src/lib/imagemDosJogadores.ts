@@ -33,6 +33,7 @@ import { chaveDosObjetos } from './nevoa/cortesDaZona'
 import { caminhoMoraEm } from './penhasco'
 import { isPinReadDistance } from './pins'
 import { NESTING_TOLERANCE, pertoDoSegmento } from './roomNesting'
+import { dentroDoAnel } from './faixasDoPoligono'
 import { sumiuDoMapa } from '../documentos/recorte'
 import { tokenAsSeenByPlayer } from './tokenPublicName'
 
@@ -91,6 +92,7 @@ export function chaoDaImagem(
   const camadas = contextoDeCamadas(map)
   const [chao, terreno] = [camadas.jogadorVe('chao'), camadas.jogadorVe('terreno')]
   const mora: Lugar = (p) => naSalaSecreta(p) || naZona(p)
+  const noAnel: Lugar = (p) => cru.concealZones.some((z) => !z.revealed && dentroDoAnel(p, z.points))
   const aguaEscondida = aguaEscondidaDosJogadores(map)
   const gas = map.gas === undefined || !chao ? undefined : gasSugado(map.gas, cru.props, cru.regions)
   const cidade = map.cidade === undefined || !camadas.jogadorVe('telhados') ? undefined : cidadeSemOQueMora(map.cidade, `imagem:${chaveDosObjetos(map.regions)}`, moraPelaMaioria(naSalaSecreta), naSalaSecreta, {})
@@ -112,7 +114,7 @@ export function chaoDaImagem(
     // CIDADE (P30): as casas são da camada dos telhados, e os fundos, do terreno.
     cidade: cidade === undefined || terreno ? cidade : { ...cidade, quintal: [] },
     // CAVERNA: o que a zona oculta e a sala secreta tapam vira a pedra em volta, a mesma conta do recorte.
-    cavernas: terreno && map.cavernas !== undefined ? cavernasSemASecreta({ ...map, cavernas: cavernasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona, []) }, fechadas) : undefined,
+    cavernas: terreno && map.cavernas !== undefined ? cavernasSemASecreta({ ...map, cavernas: cavernasSemAZona(map, { chave: `imagem:${chaveDosObjetos(cru.concealZones)}`, escondido: naZona, noAnel }, []) }, fechadas) : undefined,
     // RELEVO: idem, o morro como se o escondido não estivesse nele.
     alturas: terreno ? alturasSemASecreta({ ...map, alturas: alturasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona, aguaEscondida) }, fechadas, chao) : undefined,
     // A areia pintada no mar do fundo conta como Chão (`lib/agua/areiaDoFundo.ts`).

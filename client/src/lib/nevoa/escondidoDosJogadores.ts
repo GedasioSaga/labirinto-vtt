@@ -235,7 +235,7 @@ function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPis
   if (doPiso.cavernas === undefined && doPiso.alturas === undefined) return map
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: zonaAberta })
   const chave = chaveDasZonas(zonas.playerConcealZones)
-  const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, chave, zonas.inConcealZone, fichas.filter((t) => pisoDe(t) === piso))
+  const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, { chave, escondido: zonas.inConcealZone, noAnel: reguaDaZona(zonas).noAnel }, fichas.filter((t) => pisoDe(t) === piso))
   const secretas = fechadas(doPiso)
   const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, secretas)
   const semOQueMoraNaZona = (): MapData => {

@@ -8,7 +8,7 @@ import { celula, gravarMancha } from '../regras/relevo/celulas'
 import { CARA_PADRAO } from '../regras/relevo/medidas'
 import { bytesDe, gravarBits, lerBits, porBit } from '../regras/gas'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
-import { encher } from '../regras/caverna/gestos'
+import { cavar, encher } from '../regras/caverna/gestos'
 import { terrenoDeFabrica } from '../regras/cidade/emVolta/escolhasDoTerreno'
 import { ESTILO_DE_FABRICA } from '../regras/cidade/estilo'
 import { FABRICA_DO_IMPERIO } from '../regras/cidade/imperio/estilos'
@@ -174,6 +174,9 @@ export const TIPOS = {
   },
   caverna: (map, { em: [x, y], outra }) =>
     comOGesto(map, 0, encher(cenaDaCaverna(map, 0, { casca: 1, irregular: 0 }), [[x - 1, y], [x + (outra ? 0 : 1), y]], 1), { grao: 3, aparencia: APARENCIA_PADRAO }),
+  // Fechada, no meio do campo: o salão e a casca de rocha em volta.
+  'caverna cavada': (map, { em: [x, y], outra }) =>
+    comOGesto(map, 0, cavar(cenaDaCaverna(map, 0, { casca: 1, irregular: 0 }), [[x - 1, y], [x + (outra ? 0 : 1), y]], 2), { grao: 3, aparencia: APARENCIA_PADRAO }),
   'móvel': peca((m) => ({ props: [{ id: m.id, src: '', x: m.em[0] * G, y: m.em[1] * G, width: 2 * G, height: G, linkedMapPath: null, mobilia: 'mesa', ...(m.outra ? { rotation: 90 } : {}) }] })),
   telhado: peca((m) => sala(m, true)),
   neblina: peca((m) => ({ neblinaPintada: [{ id: m.id, tipo: 'pincel', forca: 1, raio: G / 2, pontos: risco(m) }] })),
@@ -216,6 +219,7 @@ export const TIPOS = {
   },
   'chão girado': piso((m) => ({ shape: retangulo(m), rotation: 10 })),
   'chão redondo': piso((m) => ({ shape: { kind: 'ellipse', cx: redondo(m).cx, cy: redondo(m).cy, rx: redondo(m).meia, ry: G } })),
+  'chão polígono': piso((m) => ({ shape: { kind: 'polygon', cx: redondo(m).cx, cy: redondo(m).cy, radius: redondo(m).meia, sides: 6 } })),
   'chão torto': piso((m) => {
     const [[de, ate], y] = [vaoDe(m), m.em[1]]
     return { shape: { kind: 'poly', points: pontos([de, y - 1], [ate, y - 0.6], [ate - 0.1, y + 1], [de, y + 0.8]) } }

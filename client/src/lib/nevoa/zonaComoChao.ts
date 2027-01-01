@@ -281,7 +281,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
     ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, { borda: bordaDoMapa(map), pintada }) }),
     // CAVERNA: o túnel fechado que passa por ela vira rocha, e o pedaço de salão aberto segue chão (`cavernaEscondida.ts`).
-    ...(map.cavernas === undefined ? {} : { cavernas: cavernasSemAZona(map, chave, escondido, dela) }),
+    ...(map.cavernas === undefined ? {} : { cavernas: cavernasSemAZona(map, { chave, escondido, noAnel }, dela) }),
     // RELEVO: o que mora na zona sai, e o morro que só passa por ela fica inteiro (`relevoEscondido.ts`).
     ...(map.alturas === undefined ? {} : { alturas: alturasSemAZona(map, chave, escondido, (agua) => aguaMora(agua, map.grid), forma) }),
     ...(map.marcas === undefined ? {} : { marcas: ficam(map.marcas, foraDaZona) }),
@@ -355,7 +355,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
   }
   /** CAVERNA: célula por célula, porque um bloco tem o tapado e o que ela está vendo. */
   const cavernaCortada = (lembrada: CavernaLembrada): CavernaLembrada => {
-    const blocos = blocosSemAZona(lembrada.blocos, map, lembrada.cara.grade, chave, escondido, dela, DESCONHECIDA)
+    const { grade: daCaverna } = lembrada.cara
+    const blocos = blocosSemAZona(lembrada.blocos, map, daCaverna, { chave, escondido, noAnel }, dela, DESCONHECIDA, map.cavernas?.find((c) => c.grade === daCaverna)?.blocos)
     const cara = passagensSemAZona(lembrada.cara, linhasDaCaverna(map), linhasDaCaverna(cortado), escondido)
     if (blocos === lembrada.blocos && cara === lembrada.cara) return lembrada
     const tapada = { cara, blocos }
