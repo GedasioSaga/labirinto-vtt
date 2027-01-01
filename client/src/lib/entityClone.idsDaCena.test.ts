@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { cloneSceneMap } from './entityClone'
 import type { MapData } from '../types/map'
 import type { CasaAberta } from '../types/mapa/cidade'
+import { mapaDeCapim } from '../regras/cidade/cidadeGrande.testkit'
+import { construtorNoMapa } from '../regras/construtor/cidadeNaMao.testkit'
 import { cenaQueApontaParaTudo } from './idsDaCopia.fixture'
 
 /**
@@ -31,6 +33,18 @@ describe('cloneSceneMap: tudo o que aponta para uma peça aponta para a da cópi
     const copia = cloneSceneMap({ ...original, cidade: { grade: 64, proximo: 2, bairros: [], casas: [], quintal: [], abertas: casa(original) } }, 'map_copia', 'Vila (cópia)', new Set())
     expect(copia.cidade?.abertas).toEqual(casa(copia))
     expect(casa(copia)).not.toEqual(casa(original))
+  })
+
+  it('o canhão em cima do muro: o muro da cópia aponta para o canhão da cópia, e puxá-lo leva o canhão junto', () => {
+    const mesa = construtorNoMapa(mapaDeCapim(96, 64))
+    const murado = mesa.faz({ tipo: 'porMuro', linha: [[24, 24], [70, 24]] })
+    const id = murado.cidade?.muralhas?.[0]?.id ?? 0
+    const copia = cloneSceneMap(mesa.faz({ tipo: 'mexerNoMuro', id, pedido: { faz: 'por', oQue: 'canhao', em: [40, 24], novoId: 'velho-canhao' } }), 'map_copia', 'Forte (cópia)', new Set())
+    const [canhao] = copia.props
+    expect(copia.cidade?.construtor?.dados.tabelas.muros.flatMap((m) => m.canhoes ?? []).map(({ peca }) => peca)).toEqual([canhao.id])
+    expect(canhao.id).not.toBe('velho-canhao')
+    const andou = construtorNoMapa(copia).faz({ tipo: 'mover', selecao: [{ tabela: 'muros', id }], dx: 0, dy: 10 })
+    expect(andou.props.map((p) => [p.id, Math.round((p.y - canhao.y) / 64)])).toEqual([[canhao.id, 10]])
   })
 
   it('o cassino da cópia leva os ajustes; as fichas compradas e o pote ficam na original', () => {

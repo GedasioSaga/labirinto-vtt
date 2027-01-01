@@ -6,6 +6,7 @@ import { colheitaReposta } from '../regras/colheita/registro'
 import { comCurvaNova } from '../regras/paredeCurva/noMapa'
 import { pecaDeUsoDeCopia } from '../regras/pecaDeUsoDeCopia'
 import { pinoDeCopia } from '../regras/pinos/mesa'
+import type { DadosDaCidade } from '../regras/construtor/tiposDoArquivo'
 import { bancosMovidos } from './agua/bancos'
 import { novoIdDeCarimbo } from './carimbos'
 import { moverCelulas } from './terrenoNaSelecao'
@@ -506,6 +507,20 @@ function idsTrocados(antes: readonly { id: string }[], depois: readonly { id: st
   return new Map(antes.map((item, i) => [item.id, depois[i].id]))
 }
 
+/** Os registros do Construtor que apontam para uma peça do mapa: o canhão do muro, a loja na porta da casa e a ficha do NPC. */
+function comAsPecasDaCopia(dados: DadosDaCidade, novo: (id: string) => string): DadosDaCidade {
+  const { muros, casas, npcs } = dados.tabelas
+  return {
+    ...dados,
+    tabelas: {
+      ...dados.tabelas,
+      muros: muros.map((m) => (m.canhoes === undefined ? m : { ...m, canhoes: m.canhoes.map((canhao) => ({ ...canhao, peca: novo(canhao.peca) })) })),
+      casas: casas.map((c) => (c.ponto === undefined ? c : { ...c, ponto: novo(c.ponto) })),
+      npcs: npcs.map((n) => (n.ficha === undefined ? n : { ...n, ficha: novo(n.ficha) })),
+    },
+  }
+}
+
 /** Na cópia, a casa aberta da cidade aponta para a sala dela e para o que já estava em cima do telhado (a água e a textura guardam o id), a muralha, para os portões dela, e o Construtor, para as ruas da cópia. */
 function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>): MapData {
   const { cidade } = copia
@@ -515,7 +530,7 @@ function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>
   const muralhas = cidade.muralhas?.map((m) => ({ ...m, portoes: m.portoes.map(([parede, ...lugar]) => [novo(parede), ...lugar] as const) })) // as const: o portão como tupla
   // O Construtor sabe que rua é cada peça de chão pelo id dela.
   const elo = cidade.construtor?.elo
-  const construtor = cidade.construtor === undefined || elo === undefined ? undefined : { ...cidade.construtor, elo: { ...elo, pecas: elo.pecas.map(([id, peca, marca]) => [id, novo(peca), marca] as const), aguas: elo.aguas.map(([id, agua, anel, marca]) => [id, novo(agua), anel, marca] as const) } } // as const: cada linha do elo como tupla
+  const construtor = cidade.construtor === undefined || elo === undefined ? undefined : { ...cidade.construtor, dados: comAsPecasDaCopia(cidade.construtor.dados, novo), elo: { ...elo, pecas: elo.pecas.map(([id, peca, marca]) => [id, novo(peca), marca] as const), aguas: elo.aguas.map(([id, agua, anel, marca]) => [id, novo(agua), anel, marca] as const) } } // as const: cada linha do elo como tupla
   return { ...copia, cidade: { ...cidade, ...(abertas === undefined ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas }), ...(construtor === undefined ? {} : { construtor }) } }
 }
 
