@@ -1,0 +1,144 @@
+/**
+ * A ÁGUA, AS OBRAS DO MAR E O MURO NA MÃO: o que a cidade fez continua dele depois de criado. Cada gesto muda só a peça dele, o que vai com ela
+ * (o farolete da ponta, a areia da praia, a ponte da rua) acompanha, e a cidade trancada ou mudada à mão fica onde está.
+ */
+import { describe, expect, it } from 'vitest'
+import { deserializeMap, serializeMap } from '../../lib/mapFile'
+import type { FloorPiece, MapData } from '../../types/map'
+import { lerBlocoDoQuintal } from '../cidade/blocoDoQuintal'
+import { caminho, comBairro, mapaDeCapim } from '../cidade/cidadeGrande.testkit'
+import { comprimento, type Ponto } from '../cidade/contas'
+import { COSTEIRA, cidadeErguida } from '../cidade/mar/mar.testkit'
+import { travessiasDa } from '../cidade/mar/travessias'
+import { comACidade, cenaDoMapa, contaDoGesto } from '../cidade/noMapa'
+import { construtorNoMapa } from './cidadeNaMao.testkit'
+import type { Cidade } from './cidade'
+import { abrirDoMapa } from './combinar'
+import { pedacoDaCosta } from './costa'
+import { linhaDaRua } from './lugares'
+import { ateOFim } from './prontas'
+import type { Obra } from './tipos'
+
+const GRADE = 64
+const costeira = cidadeErguida(COSTEIRA, 5)
+const lida = (map: MapData): Cidade['mesa']['t'] => ateOFim(abrirDoMapa(map)).cidade.mesa.t
+const doArquivo = (map: MapData): MapData => deserializeMap(serializeMap(map))
+const longe = ([x, y]: Ponto, [a, b]: Ponto): number => comprimento(x - a, y - b)
+const faroletes = (map: MapData): readonly Ponto[] => (map.cidade?.quintal ?? []).flatMap(lerBlocoDoQuintal).flatMap((p): Ponto[] => (p.tipo === 'objeto' && p.peca === 'farolete' ? [[p.x, p.y]] : []))
+function oUnico<T>(lista: readonly T[], qual: string): T {
+  const [um] = lista
+  if (um === undefined) throw new Error(`sem ${qual}`)
+  return um
+}
+const quebraMarDe = (map: MapData): Obra => oUnico([...lida(map).obras.values()].filter((o) => o.feitio === 'quebramar'), 'quebra-mar')
+/** As peças de chão que mudaram entre os dois mapas. */
+const mudaram = (antes: MapData, depois: MapData): readonly FloorPiece[] => {
+  const eram = new Map(antes.floor.map((p) => [p.id, JSON.stringify(p)]))
+  return depois.floor.filter((p) => eram.get(p.id) !== JSON.stringify(p))
+}
+
+describe('as obras do mar que já estavam no mapa', () => {
+  const obra = quebraMarDe(costeira)
+  const linha = linhaDaRua(obra)
+  const pontas = [linha[0], linha[linha.length - 1]] as const // as const: o par tem sempre as duas pontas
+  const naPonta = (map: MapData, ponta: Ponto): number => faroletes(map).filter((f) => longe(f, ponta) < 1).length
+  const daAgua = naPonta(costeira, pontas[0]) === 1 ? 0 : 1
+  const k = daAgua === 0 ? 0 : obra.p.length - 1
+
+  it('a cidade antiga abre e fecha sem se remontar, e puxar a ponta muda só o quebra-mar, com o farolete dela', () => {
+    const mesa = construtorNoMapa(costeira)
+    const antes = JSON.stringify(costeira)
+    const [x, y] = obra.p[k]
+    const [vx, vy] = obra.p[daAgua === 0 ? 1 : obra.p.length - 2]
+    const para: Ponto = [x + ((x - vx) / longe([x, y], [vx, vy])) * 6, y + ((y - vy) / longe([x, y], [vx, vy])) * 6]
+    const puxado = mesa.faz({ tipo: 'puxarPonto', tabela: 'obras', id: obra.id, k, em: para })
+
+    expect(mudaram(costeira, puxado)).toHaveLength(1)
+    expect([puxado.cidade?.casas, puxado.aguas, puxado.walls]).toEqual([costeira.cidade?.casas, costeira.aguas, costeira.walls])
+    expect([naPonta(costeira, pontas[daAgua]), naPonta(puxado, para), naPonta(puxado, pontas[daAgua])]).toEqual([1, 1, 0])
+    expect(quebraMarDe(doArquivo(puxado)).p[k].map(Math.round)).toEqual(para.map(Math.round))
+    expect(JSON.stringify(costeira)).toBe(antes)
+  })
+
+  it('alargar, trocar o chão e trancar: a trancada não sai do lugar, e destrancada volta a obedecer', () => {
+    const mesa = construtorNoMapa(costeira)
+    const larga = mesa.faz({ tipo: 'mudarObra', id: obra.id, partes: { largura: obra.largura + 2, chao: 'terra-batida' } })
+    const [peca] = mudaram(costeira, larga)
+    expect([mudaram(costeira, larga).length, peca.material === costeira.floor.find((p) => p.id === peca.id)?.material]).toEqual([1, false])
+    expect(quebraMarDe(doArquivo(larga))).toMatchObject({ largura: obra.largura + 2, chao: 'terra-batida' })
+
+    mesa.faz({ tipo: 'mudarObra', id: obra.id, partes: { trancada: true } })
+    const trancada = mesa.map()
+    const selecao = [{ tabela: 'obras', id: obra.id }] as const // as const: 'obras' é o literal que a seleção pede
+    const levar = { tipo: 'mover', selecao, dx: 4, dy: 0 } as const // as const: o gesto é uma união pelo `tipo`
+    for (const gesto of [levar, { tipo: 'apagar', selecao } as const]) expect(() => mesa.faz(gesto)).toThrow(/trancad/) // as const: o mesmo motivo
+    expect(mesa.map()).toBe(trancada)
+    mesa.faz({ tipo: 'mudarObra', id: obra.id, partes: { trancada: false } })
+    expect(mudaram(trancada, mesa.faz(levar))).toHaveLength(1)
+  })
+
+  it('puxar a praia muda a água e a areia só ali, e a beira do outro lado do mapa fica igual', () => {
+    const terra = [...lida(costeira).aguas.values()].filter((a) => a.faz === 'terra').reduce((maior, a) => (a.p.length > maior.p.length ? a : maior))
+    const { grid, width, height } = costeira
+    const meio = (v: number, lado: number): number => Math.min(v, lado - v)
+    const [ponto] = terra.p.map((p, i) => ({ p, i })).filter(({ p: [x, y] }) => meio(x, width) > 8 && meio(y, height) > 8 && longe([x, y], pontas[0]) > 20 && longe([x, y], pontas[1]) > 20)
+    expect(ponto).toBeDefined()
+    const nova = terra.p.map((p, i): Ponto => (i === ponto.i ? [p[0] + 3, p[1] + 3] : p))
+    const pedaco = pedacoDaCosta(terra, nova, ponto.i, nova[ponto.i])
+    if (pedaco === null) throw new Error('a margem não andou')
+    const conta = contaDoGesto(cenaDoMapa(costeira), { tipo: 'puxarABeira', ...pedaco, jeito: 'contorno', tamanho: 0, beira: 'praia' })
+    const depois = comACidade(costeira, conta)
+    const longeDali = (map: MapData): readonly number[][] => (map.aguas ?? []).flatMap((a) => a.pontos).filter(({ x, y }) => longe([x / grid, y / grid], ponto.p) > 40).map(({ x, y }) => [Math.round(x), Math.round(y)])
+    expect(depois.aguas).not.toEqual(costeira.aguas)
+    const eram = new Set(longeDali(costeira).map(String))
+    expect(longeDali(depois).filter((p) => !eram.has(String(p)))).toEqual([])
+  })
+})
+
+describe('o rio, a ponte e o que ele trancou', () => {
+  const RIO: readonly Ponto[] = [[40, 4], [40, 30], [44, 60], [44, 92]]
+  /** Uma rua que cruza o lugar do rio, e outra que já passava por cima de um córrego desenhado antes. */
+  const semRio: MapData = { ...mapaDeCapim(96, GRADE), floor: [caminho('rua', [[6, 30], [90, 30]], 3, GRADE), caminho('viela', [[6, 70], [30, 70]], 2, GRADE)], aguas: [{ id: 'corrego', tipo: 'rio', pontos: [{ x: 18 * GRADE, y: 60 * GRADE }, { x: 18 * GRADE, y: 88 * GRADE }], cor: '#3f6f8f', largura: 3 }] }
+  const rua = (map: MapData, id: string): FloorPiece => oUnico(map.floor.filter((p) => p.id === id), id)
+  const pontes = (map: MapData, id: string): number => travessiasDa(rua(map, id).obra).length
+
+  it('o rio largo volta do arquivo, a ponte nasce onde a rua o cruza, acompanha os dois e sai com "Sem ponte"', () => {
+    const mesa = construtorNoMapa(semRio)
+    const comRio = mesa.faz({ tipo: 'desenharAgua', qual: 'rio', linha: RIO, jeito: { raio: 6 } })
+    const novo = oUnico((comRio.aguas ?? []).filter((a) => a.id !== 'corrego'), 'rio')
+    expect([novo.tipo, novo.largura, novo.nome]).toEqual(['rio', 12, undefined])
+    expect(doArquivo(comRio).aguas).toEqual(comRio.aguas)
+    // A rua que já cruzava o córrego antes não ganha ponte sozinha: o mapa dele fica como estava.
+    expect([pontes(comRio, 'rua'), pontes(comRio, 'viela')]).toEqual([1, 0])
+
+    const rio = oUnico([...lida(comRio).aguas.values()].filter((a) => a.raio === 6), 'rio no Construtor')
+    const daRua = oUnico([...lida(comRio).ruas.values()].filter((r) => linhaDaRua(r)[0][1] === 30), 'rua no Construtor')
+    const ondeEsta = (map: MapData): number => {
+      const [[, de, ate]] = travessiasDa(rua(map, 'rua').obra)
+      return (de + ate) / 2
+    }
+    const antes = ondeEsta(comRio)
+    const meio = rio.p.findIndex(([, y]) => y === 30)
+    const rioAndou = mesa.faz({ tipo: 'puxarPonto', tabela: 'aguas', id: rio.id, k: meio, em: [52, 30] })
+    expect([pontes(rioAndou, 'rua'), ondeEsta(rioAndou) - antes > 6]).toEqual([1, true])
+    const ruaAndou = mesa.faz({ tipo: 'puxarPonto', tabela: 'ruas', id: daRua.id, k: 1, em: [90, 40] })
+    expect(pontes(ruaAndou, 'rua')).toBe(1)
+    const sem = mesa.faz({ tipo: 'mudarRua', id: daRua.id, partes: { travessia: 'nada' } })
+    expect([pontes(sem, 'rua'), pontes(doArquivo(sem), 'rua')]).toEqual([0, 0])
+  })
+
+  it('a água nova abre caminho no bairro, e a casa trancada não sai: o gesto diz por quê', () => {
+    const cheio = comBairro(mapaDeCapim(96, GRADE), [[10, 10], [80, 10], [80, 84], [10, 84]], 3)
+    const casas = (map: MapData): number => map.cidade?.casas.length ?? 0
+    const mesa = construtorNoMapa(cheio)
+    const comRio = mesa.faz({ tipo: 'desenharAgua', qual: 'rio', linha: RIO, jeito: { raio: 3 } })
+    expect([casas(cheio) > 20, casas(comRio) < casas(cheio), casas(comRio) > casas(cheio) / 2]).toEqual([true, true, true])
+    const naAgua = [...lida(comRio).casas.values()].filter((c) => RIO.some((p) => longe(p, [c.x, c.y]) < 2))
+    expect(naAgua).toEqual([])
+
+    const outra = construtorNoMapa(cheio)
+    const alvo = [...lida(cheio).casas.values()].reduce((perto, c) => (longe([c.x, c.y], [41, 40]) < longe([perto.x, perto.y], [41, 40]) ? c : perto))
+    outra.faz({ tipo: 'trancarCasa', id: alvo.id, trancada: true })
+    expect(() => outra.faz({ tipo: 'desenharAgua', qual: 'lago', linha: [[alvo.x - 6, alvo.y - 6], [alvo.x + 6, alvo.y - 6], [alvo.x + 6, alvo.y + 6], [alvo.x - 6, alvo.y + 6]] })).toThrow()
+  })
+})
