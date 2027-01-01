@@ -1,7 +1,8 @@
 // @vitest-environment node
 /**
- * PEGAR UM POR UM: a ilha anda com a costa que tinha e o lugar antigo vira mar; a floresta leva o nome; e o monstro que o mestre arrasta no
- * desconhecido não muda uma letra da folha das jogadoras.
+ * PEGAR UM POR UM: a ilha anda com a costa que tinha, o lugar antigo vira mar e o resto do mundo fica como estava; a floresta leva o nome, e vai
+ * com a ilha em que está; e o monstro que o mestre arrasta no desconhecido não muda uma letra da folha das jogadoras. Mutações que deixam vermelho:
+ * erguer o mundo com o pedaço sem `mundoSemPedacos`; tirar a região da lista quando a ilha sai; `comOQueEstaEmCima` sem a mata.
  */
 import { expect, it } from 'vitest'
 import type { MundoDaCena } from '../../types/mapa/mundo'
@@ -12,9 +13,9 @@ import { deFabrica, ligasDe } from './escolhas'
 import { folhaDaJogadora } from './folha'
 import { folhaParaOFio } from './folhaNoFio'
 import { lerMundoDaCena } from './leitura'
-import { fazerMundo } from './mundo'
-import { FLORESTAS, type Mexido, type Pego, apagar, copiar, mexer } from './naMao'
-import { type Retrato, pedacos, retratoEm } from './pedacos'
+import { erguerMundo, fazerMundo, lembrar, vestirMundo } from './mundo'
+import { FLORESTAS, type Mexido, type Pego, apagar, copiar, mexer, pegarEm } from './naMao'
+import { type Retrato, pedacos, retratoDaMata, retratoEm } from './pedacos'
 import type { Mundo } from './tipos'
 
 const CENA: MundoDaCena = { semente: 20265, escolhas: deFabrica(), estilo: 'ilustrado', pele: 9 }
@@ -44,6 +45,47 @@ it('a ilha anda com o mesmo tamanho, o lugar antigo vira mar, a cópia fica quan
   if (dela?.tipo !== 'pedaco') throw new Error('a cópia da maior não nasceu')
   expect(comAsDuas.nota.filter((v) => v > 0).length - m.nota.filter((v) => v > 0).length).toBeGreaterThan(lista[costeira.id].area * 0.95)
   expect([fim.nota[celula(FINA, g.x, g.y)] > 0, velhas.filter((i) => fim.nota[i] > 0).length, terraEm(fim, nova.x, nova.y, raio) > area * 0.9]).toEqual([false, 0, true])
+})
+
+/** Cada ilha do mundo, uma vez. */
+function ilhasDe({ nota }: Mundo): Retrato[] {
+  const ilhas = new Map<number, Retrato>()
+  for (let k = 0; k < nota.length; k += 1) if (nota[k] > 0) { const r = retratoEm(nota, k); if (r?.qual === 'ilha') ilhas.set(r.id, r) }
+  return [...ilhas.values()]
+}
+it('levar ou tirar as ilhas não muda nada fora do lugar delas e do destino', { timeout: 180_000 }, () => {
+  const ANDA = 36, FOLGA = 90
+  for (const semente of [20265, 1234, 7]) {
+    const cena: MundoDaCena = { ...CENA, semente }, m = erguer(cena), limpo = lembrar(m), ilhas = ilhasDe(m)
+    expect(ilhas.length).toBeGreaterThan(9)
+    const longe = (x: number, y: number): boolean => ilhas.every((r) => Math.hypot(x - r.x, y - r.y) > r.raio + FOLGA && Math.hypot(x - r.x - ANDA, y - r.y) > r.raio + FOLGA)
+    const levadas = ilhas.reduce((c, { k }) => feito(mexer(c, m, { qual: 'ilha', k }, { tipo: 'andou', dx: ANDA, dy: 0 }, novoId)).cena, cena)
+    const tiradas = ilhas.reduce((c, { k }) => { const sem = apagar(c, m, { qual: 'ilha', k }); if (!sem) throw new Error('a ilha não saiu'); return sem }, cena)
+    for (const { gestos } of [levadas, tiradas]) {
+      const depois = vestirMundo(erguerMundo({ semente, escolhas: cena.escolhas, gestos }, limpo)), mudou = { costa: 0, clima: 0, reino: 0 }
+      m.nota.forEach((v, i) => { if (v > 0 !== depois.nota[i] > 0 && longe((i % FINA.w) * FINA.passo, Math.floor(i / FINA.w) * FINA.passo)) mudou.costa += 1 })
+      m.bioma.forEach((v, k) => { if (!longe((k % GROSSA.w) * GROSSA.passo, Math.floor(k / GROSSA.w) * GROSSA.passo)) return; if (v !== depois.bioma[k]) mudou.clima += 1; if (m.reinos.de[k] !== depois.reinos.de[k]) mudou.reino += 1 })
+      expect({ semente, ...mudou }).toEqual({ semente, costa: 0, clima: 0, reino: 0 })
+      const deLonge = (w: Mundo): string[] => [...w.lugares.filter((l) => longe(l.x, l.y)).map((l) => `${l.id} ${l.nome} ${l.reino}`), ...w.rios.filter((r) => longe(r.pts[0], r.pts[1])).map((r) => `${r.nos[0]} ${r.nome}`)].sort()
+      expect(deLonge(depois)).toEqual(deLonge(m))
+    }
+  }
+})
+
+it('a floresta vai com a ilha em que está, e a ilha que sai não tira as outras da mão', { timeout: 120_000 }, () => {
+  const m = erguer(CENA), limpo = lembrar(m), erguido = ({ gestos = [] }: MundoDaCena): Mundo => vestirMundo(erguerMundo({ semente: CENA.semente, escolhas: CENA.escolhas, gestos }, limpo)), deMagica = (w: Mundo): number => w.bioma.filter((b) => BIOMAS[b].id === 'magica').length
+  const matas = m.geografia.regioes.flatMap((r) => { const q = FLORESTAS.includes(BIOMAS[r.bioma].id) ? retratoDaMata(m.geografia, r.id) : null, chao = q && retratoEm(m.nota, celula(FINA, q.x, q.y)); return q && chao ? [{ id: r.id, nome: r.nome, x: q.x, y: q.y, ilha: chao.qual === 'ilha' ? chao.k : null }] : [] })
+  const naIlha = matas.find((q) => q.ilha !== null)
+  if (!naIlha || naIlha.ilha === null) throw new Error('este mundo não tem floresta em ilha')
+  const ilha: Pego = { qual: 'ilha', k: naIlha.ilha }, semAIlha = apagar(CENA, m, ilha)
+  if (!semAIlha) throw new Error('a ilha não saiu')
+  const depois = erguido(semAIlha), doContinente = matas.filter((q) => q.ilha !== naIlha.ilha), naMao = ({ x, y }: { x: number; y: number }): string | undefined => { const p = pegarEm(depois, semAIlha.gestos ?? [], ligasDe(), x, y, 1).find((q) => q.qual === 'mata'); return p && 'regiao' in p ? p.regiao : undefined }
+  expect(doContinente.map(naMao)).toEqual(doContinente.map((q) => q.id))
+  expect(naMao(naIlha)).toBeUndefined()
+  const trocada = feito(mexer(CENA, m, { qual: 'mata', regiao: naIlha.id }, { tipo: 'trocou', bioma: 'magica' }, novoId)).cena, comMagica = erguido(trocada)
+  const levada = erguido(feito(mexer(trocada, comMagica, ilha, { tipo: 'andou', dx: 150, dy: 0 }, novoId)).cena)
+  expect(deMagica(comMagica)).toBeGreaterThan(deMagica(m) + 90)
+  expect([deMagica(levada), BIOMAS[levada.bioma[celula(GROSSA, naIlha.x + 150, naIlha.y)]].id, levada.geografia.regioes.filter((r) => r.nome === naIlha.nome).map((r) => r.id)]).toEqual([deMagica(comMagica), 'magica', [naIlha.id]])
 })
 
 it('a floresta anda e leva o nome, e trocar o tipo muda as árvores', { timeout: 120_000 }, () => {

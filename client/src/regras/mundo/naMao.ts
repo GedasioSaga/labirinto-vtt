@@ -5,10 +5,10 @@
  */
 import type { GestoDoMundo, IdDoBioma, LigaDoMundo, MundoDaCena, PontoDoMundo, QualSolto } from '../../types/mapa/mundo'
 import { chaveDoRio, idDoRio, rioDoId } from './agua'
-import { ALT, FINA, GROSSA, LARG, aoTraco, celula, comprimento, entre } from './base'
+import { ALT, ESCALA_MAXIMA, ESCALA_MINIMA, FINA, GROSSA, LARG, aoTraco, celula, comprimento, entre } from './base'
 import { parDaEstrada } from './caminhos'
 import { BIOMAS } from './clima'
-import { ESCALA_MAXIMA, ESCALA_MINIMA, naFolha } from './leitura'
+import { naFolha } from './leitura'
 import { TIPOS_DE_LUGAR } from './lugares'
 import { cobre, comOQueEstaEmCima, retratoDaMata, retratoEm } from './pedacos'
 import { enxugar } from './receita'
@@ -146,7 +146,7 @@ export function nomeDaForma(pego: Pego, mundo: Mundo, gestos: readonly GestoDoMu
 /** O traço que faria, à mão, o que o sorteio fez. */
 function comoTraco(pego: DoSorteio, mundo: Mundo, novo?: string): GestoDoMundo | null {
   if ('k' in pego) { const r = retratoEm(limpaDe(mundo), pego.k); return r?.qual === pego.qual ? { tipo: 'pedaco', qual: r.qual, k: r.k, x: r.x, y: r.y, raio: r.raio, escala: 1 } : null }
-  if (pego.qual === 'mata') { const geo = mundo.batismo ?? mundo.geografia, r = retratoDaMata(geo, pego.regiao), b = geo.regioes.find((q) => q.id === pego.regiao)?.bioma; return r && b !== undefined ? { tipo: 'mata', id: pego.regiao, x: r.x, y: r.y, raio: r.raio, escala: 1, bioma: BIOMAS[b].id } : null }
+  if (pego.qual === 'mata') { const geo = mundo.batismo ?? mundo.geografia, r = retratoDaMata(geo, pego.regiao), b = geo.regioes.find((q) => q.id === pego.regiao); return r && b ? { tipo: 'mata', id: pego.regiao, x: r.x, y: r.y, raio: Math.round(r.raio / (b.escala ?? 1)), escala: b.escala ?? 1, bioma: BIOMAS[b.bioma].id } : null }
   const id = novo ?? pego.id
   if (pego.qual === 'vulcao') { const v = mundo.vulcoes.find((q) => q.id === pego.id); return v ? { tipo: 'vulcao', id, x: Math.round(v.x), y: Math.round(v.y), raio: Math.round(v.r) } : null }
   if (pego.qual === 'serra') { const r = mundo.serras.find((q) => q.id === pego.id); return r && r.altura > 0 ? { tipo: 'serra', id, pts: enxugar([...r.pts], 14), largura: Math.round(r.largura), altura: Math.round(r.altura * 100) / 100 } : null }

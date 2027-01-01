@@ -21,6 +21,13 @@ export interface Rio {
 export interface Vulcao extends Disco { id: string; semente: number; dele?: boolean }
 export interface Canion { pts: Float32Array; largura: number }
 
+/** Um lago do sorteio: o meio, o tamanho e para onde ele se deita. */
+export interface LagoDoSorteio extends Disco { a: number }
+/** A temperatura, a umidade e o bioma de cada casa. */
+export type Clima = Pick<Chao, 'T' | 'U' | 'bioma'>
+/** O que um recorte não muda: o clima e, em `dono`, o reino. `de`: de que casa vem o de cada uma (a própria, longe do recorte; na ilha levada, a de onde ela saiu), ou -1. */
+export interface ChaoPreso extends Clima { dono: Int16Array; de: Int32Array }
+
 /** O chão com clima e água: o que reinos, lugares e caminhos consultam célula por célula. */
 export interface Chao {
   nota: Float32Array
@@ -95,7 +102,8 @@ export interface Caminhos { estradas: Estrada[]; rotas: Rota[]; estrada: Uint8Ar
 
 export interface MarComNome { id: string; x: number; y: number; folga: number; oceano: boolean; ang: number; nome: string }
 export interface SerraComNome { id: string; pts: Float32Array; nome: string }
-export interface RegiaoComNome { id: string; bioma: number; area: number; nivel: number; x: number; y: number; folga: number; nome: string }
+/** `escala`: a da ilha em que ela está, que o mestre levou de lugar. `saiu`: foi embora com a ilha. */
+export interface RegiaoComNome { id: string; bioma: number; area: number; nivel: number; x: number; y: number; folga: number; nome: string; escala?: number; saiu?: true }
 
 export interface RioComNome { id: string; nivel: number; pts: Float32Array; nome: string }
 export interface Geografia {

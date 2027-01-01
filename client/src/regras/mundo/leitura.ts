@@ -3,7 +3,7 @@
  * Um gesto com número errado não derruba o mundo nem os outros gestos.
  */
 import type { ConhecidoDoMundo, EstiloDoMundo, GestoDoMundo, IdDoBioma, LigaDoMundo, ModoDeViagem, MundoDaCena, PecaDaFolha, PontoDoMundo, QualSolto, SoltoDoMar, TemaDoReino, TipoDeLugar, TransporteDoGrupo } from '../../types/mapa/mundo'
-import { FINA, entre } from './base'
+import { ESCALA_MAXIMA, ESCALA_MINIMA, FINA, entre } from './base'
 import { BIOMAS } from './clima'
 import { ESTILO_DE_FABRICA, LIGAS, LISTA_DE_ESTILOS, escolhasDe } from './escolhas'
 import { TEMAS } from './reinos'
@@ -24,8 +24,6 @@ const COR = /^#[0-9a-f]{6}$/i
 export const OS_TIPOS: readonly TipoDeLugar[] = ['capital', 'cidade', 'porto', 'fortaleza', 'vila', 'mina', 'torre', 'templo', 'ruina', 'misterio']
 export const AS_PECAS: readonly PecaDaFolha[] = ['titulo', 'legenda', 'rosa', 'escala']
 export const OS_SOLTOS: readonly QualSolto[] = ['navio', 'monstro']
-/** De quantas vezes menor a quantas vezes maior fica o que ele pega do sorteio. */
-export const ESCALA_MINIMA = 0.05, ESCALA_MAXIMA = 20
 const OS_MODOS: readonly ModoDeViagem[] = ['pe', 'cavalo', 'carroca', 'navio', 'dirigivel']
 
 type Bruto = Readonly<Record<string, unknown>>

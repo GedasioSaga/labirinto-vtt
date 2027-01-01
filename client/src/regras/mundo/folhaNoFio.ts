@@ -10,7 +10,7 @@ import { ALT, FINA, GROSSA, LARG } from './base'
 import { BIOMAS } from './clima'
 import { LISTA_DE_ESTILOS, ligasDe } from './escolhas'
 import type { FolhaDaJogadora, LugarNaFolha, MarNaFolha, RegiaoNaFolha, ReinoNaFolha, RioNaFolha, SoltoNaFolha } from './folha'
-import { AS_PECAS, ESCALA_MAXIMA, OS_SOLTOS, OS_TIPOS } from './leitura'
+import { AS_PECAS, OS_SOLTOS, OS_TIPOS } from './leitura'
 import { TEMAS } from './reinos'
 import type { Disco } from './tipos'
 

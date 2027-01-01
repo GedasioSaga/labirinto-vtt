@@ -1,7 +1,7 @@
 /** O NAVIO E O MONSTRO NA MÃO: mover, tamanho, trocar um pelo outro, copiar e apagar. O primeiro toque guarda a lista inteira na cena, onde cada um está. */
 import type { LigaDoMundo, MundoDaCena, SoltoDoMar } from '../../types/mapa/mundo'
-import { entre } from './base'
-import { ESCALA_MAXIMA, ESCALA_MINIMA, naFolha } from './leitura'
+import { ESCALA_MAXIMA, ESCALA_MINIMA, entre } from './base'
+import { naFolha } from './leitura'
 import type { Forma, Mudanca } from './naMao'
 import { LARGURA_DO_SOLTO, NOME_DO_SOLTO, SOLTOS_MAXIMOS, listaDeSoltos, naAgua } from './soltos'
 import type { Mundo } from './tipos'

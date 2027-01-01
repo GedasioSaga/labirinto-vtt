@@ -5,8 +5,8 @@
  * Mundo sem gesto de pedaço não passa por conta nenhuma daqui, e continua igual letra por letra.
  */
 import type { GestoDoMundo } from '../../types/mapa/mundo'
-import { FINA, GROSSA, amostra, celula } from './base'
-import type { Geografia, Lembranca } from './tipos'
+import { ESCALA_MAXIMA, ESCALA_MINIMA, FINA, GROSSA, amostra, celula, entre } from './base'
+import type { Geografia, LagoDoSorteio, Lembranca, RegiaoComNome } from './tipos'
 
 export interface Pedaco { id: number; terra: boolean; area: number; borda: boolean; x: number; y: number }
 type Levado<T extends 'pedaco' | 'mata'> = Extract<GestoDoMundo, { tipo: T }>
@@ -127,34 +127,89 @@ export function mudarPedacos(nota: Float32Array, limpa: Float32Array | undefined
   for (const { g, r } of deles) if (!g.fora) colar(nota, limpa, g, r)
 }
 
-type Anda = (x: number, y: number) => [number, number] | null
+interface Recorte { g: GestoDePedaco; r: Retrato }
+/** As ilhas que saíram do lugar em que nasceram. A cópia não tira a primeira de lá. */
+const ilhasLevadas = (limpa: Float32Array, gestos: readonly GestoDoMundo[]): Recorte[] => comRetrato(limpa, gestos, 'ilha').filter(({ g }) => !g.copia)
+const emCasa = (r: Retrato): Pick<GestoDePedaco, 'x' | 'y' | 'escala'> => ({ x: r.x, y: r.y, escala: 1 })
+const noLugarNovo = ({ g, r }: Recorte, x: number, y: number): [number, number] => [g.x + (x - r.x) * g.escala, g.y + (y - r.y) * g.escala]
+/** Cada casa da malha grossa em volta do recorte, com o ponto do mundo sem desenho de que ela veio. */
+function casasDa(limpa: Float32Array, r: Retrato, onde: Pick<GestoDePedaco, 'x' | 'y' | 'escala'>, folga: number, f: (k: number, a: number, b: number) => void): void {
+  const { w, h, passo } = GROSSA, R = r.raio * onde.escala + passo, de = (v: number, teto: number): number => Math.min(teto - 1, Math.max(0, Math.floor(v / passo)))
+  for (let y = de(onde.y - R, h); y <= de(onde.y + R, h); y += 1) for (let x = de(onde.x - R, w); x <= de(onde.x + R, w); x += 1) { const p = noMundoLimpo(limpa, r, onde, (x + 0.5) * passo, (y + 0.5) * passo, folga); if (p) f(y * w + x, ...p) }
+}
 /**
- * O que existia antes do desenho, já com as ilhas no lugar novo: a cidade, o vulcão, a sede e os nomes andam com a ilha em que estavam, e saem com a
- * que saiu. A terra dela conta como antiga: nenhum lugar nasce sozinho por causa da mudança.
+ * O que existia antes do desenho, já com as ilhas no lugar novo: a cidade, o vulcão, a sede, a mata e os nomes andam com a ilha em que estavam, e
+ * saem com a que saiu. A terra dela conta como antiga: nenhum lugar nasce sozinho por causa da mudança.
  */
 export function comAsIlhas(antes: Lembranca, gestos: readonly GestoDoMundo[]): Lembranca {
   const { nota: limpa } = antes, deles = comRetrato(limpa, gestos, 'ilha')
   if (!deles.length) return antes
-  const { w, h, passo } = GROSSA, terra = antes.terra.slice(), saidas = deles.filter(({ g }) => !g.copia)
-  const anda: Anda = (x, y) => { for (const { g, r } of saidas) if (noMundoLimpo(limpa, r, { x: r.x, y: r.y, escala: 1 }, x, y)) return g.fora ? null : [g.x + (x - r.x) * g.escala, g.y + (y - r.y) * g.escala]; return [x, y] }
+  const { w, passo } = GROSSA, terra = antes.terra.slice(), bioma = antes.bioma.slice(), regiaoDe = antes.geografia.regiaoDe.slice(), levadas = ilhasLevadas(limpa, gestos)
+  const aQueLeva = (x: number, y: number): Recorte | undefined => levadas.find(({ r }) => noMundoLimpo(limpa, r, emCasa(r), x, y) !== null)
+  const anda = (x: number, y: number): [number, number] | null => { const q = aQueLeva(x, y); return !q ? [x, y] : q.g.fora ? null : noLugarNovo(q, x, y) }
+  for (const { r } of levadas) casasDa(limpa, r, emCasa(r), 0, (k) => { regiaoDe[k] = -1; bioma[k] = 0 })
   for (const { g, r } of deles) if (!g.fora) {
-    const R = r.raio * g.escala + passo, de = (v: number, teto: number): number => Math.min(teto - 1, Math.max(0, Math.floor(v / passo)))
-    for (let y = de(g.y - R, h); y <= de(g.y + R, h); y += 1) for (let x = de(g.x - R, w); x <= de(g.x + R, w); x += 1) if (noMundoLimpo(limpa, r, g, (x + 0.5) * passo, (y + 0.5) * passo)) terra[y * w + x] ||= 1
+    casasDa(limpa, r, g, FOLGA_DA_BEIRA, (k) => { terra[k] ||= 1 })
+    if (!g.copia) casasDa(limpa, r, g, 0, (k, a, b) => { const era = celula(GROSSA, a, b); regiaoDe[k] = antes.geografia.regiaoDe[era]; bioma[k] = antes.bioma[era] })
   }
+  /** Nenhuma região sai da lista nem troca de posição: é pela posição que `regiaoDe` diz de quem é cada casa. */
+  const comAIlha = (q: RegiaoComNome): RegiaoComNome => { const l = aQueLeva(q.x, q.y); if (!l) return q; if (l.g.fora) return { ...q, saiu: true }; const [x, y] = noLugarNovo(l, q.x, q.y); return { ...q, x, y, escala: l.g.escala } }
   const comPonto = <T extends { x: number; y: number }>(lista: readonly T[]): T[] => lista.flatMap((q) => { const p = anda(q.x, q.y); return p ? [{ ...q, x: p[0], y: p[1] }] : [] })
   const comTraco = <T extends { pts: Float32Array }>(lista: readonly T[]): T[] => lista.flatMap((q) => { const m = Math.floor(q.pts.length / 4) * 2, x = q.pts[m], y = q.pts[m + 1], p = anda(x, y); return !p ? [] : p[0] === x && p[1] === y ? [q] : [{ ...q, pts: q.pts.map((v, i) => v + (i % 2 ? p[1] - y : p[0] - x)) }] })
   const sedes = antes.reinos.sedes.map((s) => { const p = anda((s.k % w + 0.5) * passo, (Math.floor(s.k / w) + 0.5) * passo); return p ? { ...s, k: celula(GROSSA, ...p) } : s }), { geografia } = antes
-  return { ...antes, terra, lugares: comPonto(antes.lugares), vulcoes: comPonto(antes.vulcoes), reinos: { ...antes.reinos, sedes }, geografia: { ...geografia, regioes: comPonto(geografia.regioes), serras: comTraco(geografia.serras), rios: comTraco(geografia.rios) } }
+  return { ...antes, terra, bioma, lugares: comPonto(antes.lugares), vulcoes: comPonto(antes.vulcoes), reinos: { ...antes.reinos, sedes }, geografia: { ...geografia, regiaoDe, regioes: geografia.regioes.map(comAIlha), serras: comTraco(geografia.serras), rios: comTraco(geografia.rios) } }
+}
+/**
+ * De que casa vem o clima e o reino de cada uma (`ChaoPreso`): a ilha leva os dela, e o nome da mata vai junto. Onde ela cai em cima de outra terra, vale o da
+ * terra. `seca`: era terra com cada pedaço no lugar de origem.
+ */
+export function deOndeVemOClima(limpa: Float32Array, gestos: readonly GestoDoMundo[], seca: (k: number) => boolean): Int32Array {
+  const de = Int32Array.from({ length: GROSSA.w * GROSSA.h }, (_, k) => k), deles = comRetrato(limpa, gestos, 'ilha')
+  for (const { g, r } of deles) if (!g.copia) casasDa(limpa, r, emCasa(r), FOLGA_DA_BEIRA, (k) => { de[k] = -1 })
+  for (const { g, r } of deles) if (!g.fora) casasDa(limpa, r, g, FOLGA_DA_BEIRA, (k, a, b) => { if (de[k] !== k || !seca(k)) de[k] = celula(GROSSA, a, b) })
+  return de
+}
+/** O lago no meio da ilha que andou já vai no recorte dela; o que só existe por causa do desenho dele anda aqui. */
+export function lagosComAsIlhas(lagos: readonly LagoDoSorteio[], gestos: readonly GestoDoMundo[], limpa: Float32Array | undefined): readonly LagoDoSorteio[] {
+  const levadas = limpa ? ilhasLevadas(limpa, gestos) : []
+  if (!limpa || !levadas.length) return lagos
+  const { de } = albumDe(limpa)
+  return lagos.flatMap((l) => {
+    const meio = celula(FINA, l.x, l.y)
+    let margem = meio
+    while (limpa[margem] <= 0) margem += 1
+    const q = levadas.find(({ r }) => r.id === de[margem])
+    if (!q) return [l]
+    if (q.g.fora || margem !== meio) return []
+    const [x, y] = noLugarNovo(q, l.x, l.y)
+    return [{ ...l, x, y }]
+  })
+}
+/** O desenho dele sem os recortes, com o que está em cima de cada ilha de volta ao lugar de onde ela saiu. */
+export function semOsPedacos(gestos: readonly GestoDoMundo[], limpa: Float32Array): GestoDoMundo[] {
+  const ilhas = ilhasLevadas(limpa, gestos).filter(({ g }) => !g.fora)
+  return gestos.filter((q) => q.tipo !== 'pedaco' && q.tipo !== 'mata').map((q) => {
+    for (const { g, r } of ilhas) { const [antes] = comOQueEstaEmCima([q], limpa, g, { ...g, ...emCasa(r) }); if (antes !== q) return antes }
+    return q
+  })
 }
 
-/** O que ele pôs ou riscou inteiro em cima da ilha anda com ela; quando ela sai, sai junto. */
+/**
+ * O que ele pôs ou riscou inteiro em cima da ilha anda com ela; quando ela sai, sai junto. A floresta que ele trouxe de fora fica anotada como
+ * tirada: sem a linha, ela voltaria ao lugar de onde veio.
+ */
 export function comOQueEstaEmCima(gestos: readonly GestoDoMundo[], limpa: Float32Array, era: GestoDePedaco, agora: GestoDePedaco): GestoDoMundo[] {
   const r = era.qual === 'ilha' ? retratoEm(limpa, era.k) : null
   if (!r) return [...gestos]
   const emCima = (x: number, y: number): boolean => noMundoLimpo(limpa, r, era, x, y) !== null, q = agora.escala / era.escala
   const ax = (x: number): number => Math.round((agora.x + (x - era.x) * q) * 2) / 2, ay = (y: number): number => Math.round((agora.y + (y - era.y) * q) * 2) / 2
   return gestos.flatMap((g): GestoDoMundo[] => {
-    if (g.tipo === 'pedaco' || g.tipo === 'mata' || g.tipo === 'separar' || g.tipo === 'estrada') return [g]
+    if (g.tipo === 'pedaco' || g.tipo === 'separar' || g.tipo === 'estrada') return [g]
+    if (g.tipo === 'mata') {
+      if (g.fora || !emCima(g.x, g.y)) return [g]
+      if (agora.fora) return g.copia ? [] : [{ ...g, fora: true }]
+      return [{ ...g, x: ax(g.x), y: ay(g.y), escala: entre(Math.round(g.escala * q * 1000) / 1000, ESCALA_MINIMA, ESCALA_MAXIMA) }]
+    }
     if ('pts' in g) { const { pts } = g; if (pts.some((_, i) => i % 2 === 0 && !emCima(pts[i], pts[i + 1]))) return [g]; return agora.fora ? [] : [{ ...g, pts: pts.map((v, i) => (i % 2 ? ay(v) : ax(v))) }] }
     if (!('x' in g) || !emCima(g.x, g.y)) return [g]
     return agora.fora ? [] : [{ ...g, x: ax(g.x), y: ay(g.y) }]
@@ -173,20 +228,26 @@ export function retratoDaMata({ regioes, regiaoDe }: Geografia, id: string): { x
   const longe = (k: number): number => Math.hypot(k % w - mx / cel.length, Math.floor(k / w) - my / cel.length), meio = cel.reduce((a, c) => (longe(c) < longe(a) ? c : a))
   return { cel, x: (meio % w + 0.5) * passo, y: (Math.floor(meio / w) + 0.5) * passo, raio: Math.round(Math.sqrt(cel.length / Math.PI) * passo) }
 }
+/** A mata sobe a serra, e a região conta só o chão baixo: o pedaço do alto entra aqui. */
+function comOAlto(cel: readonly number[], { geografia: { regiaoDe }, bioma }: Pick<Lembranca, 'geografia' | 'bioma'>, mancha: Uint8Array): number[] {
+  const fila = [...cel], qual = bioma[cel[0]], { w } = GROSSA
+  for (const k of fila) mancha[k] = 1
+  for (let i = 0; i < fila.length; i += 1) for (const v of vizinhas(fila[i], w)) if (v >= 0 && v < mancha.length && !mancha[v] && bioma[v] === qual && regiaoDe[v] < 0) { mancha[v] = 1; fila.push(v) }
+  return fila
+}
 const vizinhas = (k: number, w: number): number[] => { const x = k % w; return [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w] }
 /**
  * Que clima passa a ter cada célula por causa das florestas que andaram, ou -1. O buraco toma o clima de quem está em volta, e a mancha entra com a
- * forma que tinha; o que cair no mar não aparece.
+ * forma que tinha; o que cair no mar não aparece. A forma vem do mundo sem desenho (`limpo`), e o buraco fica onde a floresta estaria agora
+ * (`antes`): a ilha em que ela nasceu pode ter andado.
  */
-export function climaDasMatas(gestos: readonly GestoDoMundo[], antes: Pick<Lembranca, 'geografia' | 'bioma'> | null, terra: ArrayLike<number>, bioma: ArrayLike<number>, numeroDe: (id: Levado<'mata'>['bioma']) => number): Int16Array | null {
-  const deles = antes ? gestos.flatMap((g) => { const r = g.tipo === 'mata' ? retratoDaMata(antes.geografia, g.id) : null; return g.tipo === 'mata' && r ? [{ g, r }] : [] }) : []
-  if (!antes || !deles.length) return null
+export function climaDasMatas(gestos: readonly GestoDoMundo[], limpo: Lembranca | null, antes: Lembranca | null, terra: ArrayLike<number>, bioma: ArrayLike<number>, numeroDe: (id: Levado<'mata'>['bioma']) => number): Int16Array | null {
+  const deles = limpo ? gestos.flatMap((g) => { const r = g.tipo === 'mata' ? retratoDaMata(limpo.geografia, g.id) : null; return g.tipo === 'mata' && r ? [{ g, r }] : [] }) : []
+  if (!limpo || !antes || !deles.length) return null
   const { w, h, passo } = GROSSA, novo = new Int16Array(w * h).fill(-1), saiu = new Uint8Array(w * h), manchas = deles.map(({ g, r }) => {
-    // A mata sobe a serra, e a região conta só o chão baixo: o pedaço do alto vai junto.
-    const mancha = new Uint8Array(w * h), fila = [...r.cel], qual = antes.bioma[r.cel[0]]
-    for (const k of fila) mancha[k] = 1
-    for (let i = 0; i < fila.length; i += 1) for (const v of vizinhas(fila[i], w)) if (v >= 0 && v < mancha.length && !mancha[v] && antes.bioma[v] === qual && antes.geografia.regiaoDe[v] < 0) { mancha[v] = 1; fila.push(v) }
-    if (!g.copia) for (const k of fila) if (terra[k] && bioma[k] === qual) saiu[k] = 1
+    const mancha = new Uint8Array(w * h), fila = comOAlto(r.cel, limpo, mancha), qual = limpo.bioma[r.cel[0]]
+    const aqui = antes === limpo ? fila : comOAlto(retratoDaMata(antes.geografia, g.id)?.cel ?? [], antes, new Uint8Array(w * h))
+    if (!g.copia) for (const k of aqui) if (terra[k] && bioma[k] === qual) saiu[k] = 1
     return { g, r, mancha, fila }
   })
   const fila: number[] = []

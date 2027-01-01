@@ -3,7 +3,7 @@
  * encontram cansados nasce a fronteira, e por isso ela segue a crista e o leito, como num mapa de verdade.
  */
 import type { EscolhasDoMundo, GestoDoMundo, IdDoBioma, TemaDoReino } from '../../types/mapa/mundo'
-import type { Chao, Lembranca, Reino, Reinos, Sede } from './tipos'
+import type { Chao, ChaoPreso, Lembranca, Reino, Reinos, Sede } from './tipos'
 import { Fila, GROSSA, acaso, borrar, contornos, cortarCantos, distancias, noTraco } from './base'
 import { N } from './clima'
 
@@ -21,8 +21,9 @@ export const vidaBoa = (m: Chao, k: number): number => {
   return Math.max(0, base - m.serra[k] * 0.9) + Math.min(0.5, Math.sqrt(m.vazao[k]) * 0.03)
 }
 
+type ChaoDosReinos = Pick<Chao, 'terra' | 'lago' | 'serra' | 'vazao' | 'corte'>
 /** De várias sedes ao mesmo tempo, com o cansaço de cada passo. `pode` limita a conta a um reino que vai se dividir. */
-function crescer(m: Chao, sedes: readonly Sede[], de: Int16Array, pode?: (k: number) => boolean): void {
+function crescer(m: ChaoDosReinos, sedes: readonly Sede[], de: Int16Array, pode?: (k: number) => boolean): void {
   const { w, h } = GROSSA
   const gasto = new Float64Array(w * h).fill(Infinity), fila = new Fila(w * h)
   sedes.forEach((s) => { gasto[s.k] = 0; de[s.k] = s.id; fila.por(s.k, 0) })
@@ -43,13 +44,23 @@ function crescer(m: Chao, sedes: readonly Sede[], de: Int16Array, pode?: (k: num
   }
 }
 
-/** `antes` é o mundo sem o desenho dele: as sedes, os temas e as cores vêm de lá, senão uma ilha nova embaralharia todos os reinos. */
-export function fazerReinos(semente: number, e: EscolhasDoMundo, m: Chao, gestos: readonly GestoDoMundo[], antes: Lembranca | null): Reinos {
+/** De quem é cada casa, antes do que ele riscou nas fronteiras. */
+function repartir(m: ChaoDosReinos, sedes: readonly Sede[]): Int16Array {
+  const de = new Int16Array(GROSSA.w * GROSSA.h).fill(-1)
+  if (sedes.length) { crescer(m, sedes, de); alisar(de); juntarPedacos(m, de) }
+  return de
+}
+const sedesDeAntes = (m: ChaoDosReinos, antes: Lembranca): Sede[] => antes.reinos.sedes.flatMap((s) => { const k = terraPerto(m, s.k); return k >= 0 ? [{ ...s, k }] : [] })
+export const donosDeAntes = (m: ChaoDosReinos, antes: Lembranca): Int16Array => repartir(m, sedesDeAntes(m, antes))
+
+/**
+ * `antes` é o mundo sem o desenho dele: as sedes, os temas e as cores vêm de lá, senão uma ilha nova embaralharia todos os reinos. `preso`: a ilha que
+ * anda ou sai não mexe na fronteira dos outros, e continua do reino em que nasceu.
+ */
+export function fazerReinos(semente: number, e: EscolhasDoMundo, m: Chao, gestos: readonly GestoDoMundo[], antes: Lembranca | null, preso: ChaoPreso | null): Reinos {
   const { w, h, passo } = GROSSA
-  const de = new Int16Array(w * h).fill(-1), sedes: Sede[] = []
-  if (antes) {
-    for (const s of antes.reinos.sedes) { const k = terraPerto(m, s.k); if (k >= 0) sedes.push({ ...s, k }) }
-  } else if (e.reinos > 0) {
+  const sedes: Sede[] = antes ? sedesDeAntes(m, antes) : []
+  if (!antes && e.reinos > 0) {
     const c: { k: number; x: number; y: number; v: number; d: number }[] = []
     for (let y = 2; y < h; y += 4) for (let x = 2; x < w; x += 4) { const k = y * w + x; if (m.terra[k] > 24 && !m.lago[k]) c.push({ k, x, y, v: vidaBoa(m, k) * (0.7 + acaso(semente, k, 31) * 0.6), d: 1e9 }) }
     for (let i = 0; i < e.reinos && c.length; i += 1) {
@@ -60,7 +71,8 @@ export function fazerReinos(semente: number, e: EscolhasDoMundo, m: Chao, gestos
     }
   }
   const deSaida = sedes.slice()
-  if (sedes.length) { crescer(m, sedes, de); alisar(de); juntarPedacos(m, de) }
+  const de = repartir(m, sedes)
+  if (preso) for (let k = 0; k < de.length; k += 1) { const era = preso.de[k]; if (era >= 0 && m.terra[k] > 0 === preso.bioma[era] > 0) de[k] = preso.dono[era] }
   let proximo = Math.max(e.reinos, sedes.length)
   for (const g of gestos) {
     if (g.tipo === 'fronteira') noTraco(g.pts, g.raio, GROSSA, (k) => { if (de[k] >= 0 || m.terra[k]) de[k] = g.reino })
@@ -82,7 +94,7 @@ export function fazerReinos(semente: number, e: EscolhasDoMundo, m: Chao, gestos
   return { de, lista: contarReinos(semente, m, de, antes), sedes: deSaida, linhas: [], areas: [] }
 }
 /** A sede cujo chão virou mar muda para a terra mais perto; se não há nenhuma por ali, o reino some. */
-function terraPerto(m: Chao, k0: number): number {
+function terraPerto(m: ChaoDosReinos, k0: number): number {
   const { w, h } = GROSSA, x = k0 % w, y = Math.floor(k0 / w)
   let melhor = -1, d = Infinity
   for (let j = -14; j <= 14; j += 1) for (let i = -14; i <= 14; i += 1) { const a = x + i, b = y + j, q = i * i + j * j; if (q < d && a >= 0 && b >= 0 && a < w && b < h && m.terra[b * w + a] && !m.lago[b * w + a]) { d = q; melhor = b * w + a } }
@@ -104,7 +116,7 @@ function alisar(de: Int16Array): void {
 }
 
 /** Pedaço pequeno que ficou do outro lado da baía passa para o vizinho de terra. Ilha sozinha continua com o seu dono. */
-function juntarPedacos(m: Chao, de: Int16Array): void {
+function juntarPedacos(m: ChaoDosReinos, de: Int16Array): void {
   const { w, h } = GROSSA, visto = new Uint8Array(w * h), pedacos: { dono: number; cel: number[]; vizinhos: Map<number, number> }[] = [], maior = new Map<number, number>()
   for (let k0 = 0; k0 < de.length; k0 += 1) {
     if (visto[k0] || de[k0] < 0 || !m.terra[k0]) continue

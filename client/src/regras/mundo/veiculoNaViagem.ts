@@ -42,6 +42,8 @@ export const escondidoDosJogadores = (t: Pick<TransporteDoGrupo, 'escondido'>, f
 /** A cor de fábrica do disco da ficha (`lib/tokenColor.ts`), em texto. */
 const COR_DO_DISCO = '#5a8fd6'
 export const comoPassageiro = ({ name, color }: Pick<Token, 'name' | 'color'>): PassageiroNoMapa => ({ inicial: ([...name.trim()][0] ?? '?').toUpperCase(), cor: color && /^#[0-9a-f]{6}$/i.test(color) ? color : COR_DO_DISCO })
+/** Quem viaja nele: quem está a bordo da ficha e as fichas de jogador que o mestre já trouxe para o mapa do mundo. */
+export const quemViajaNele = <T extends Pick<Token, 'id' | 'veiculo'>>(aBordo: readonly T[], noMundo: readonly T[], deJogador: ReadonlySet<string>): T[] => [...aBordo, ...noMundo.filter((t) => deJogador.has(t.id) && t.veiculo === undefined && !aBordo.some((q) => q.id === t.id))]
 /** Para onde se olha andando de um ponto ao outro, em graus: 0 é para cima e cresce no sentido horário, como no giro da ficha. */
 export const rumoDe = (dx: number, dy: number): number => Math.round(((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360)
 export function comTransporte({ transporte: _antes, ...cena }: MundoDaCena, transporte: TransporteDoGrupo | undefined): MundoDaCena {

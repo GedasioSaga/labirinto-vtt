@@ -4,15 +4,15 @@
  */
 import type { EscolhasDoMundo, GestoDoMundo } from '../../types/mapa/mundo'
 import type { Ruido } from './base'
-import type { AjustesDoMundo, Canion, Chao, Lembranca, Mundo, ReceitaDoMundo, Rio, Vulcao } from './tipos'
+import type { AjustesDoMundo, Canion, Chao, ChaoPreso, LagoDoSorteio, Lembranca, Mundo, ReceitaDoMundo, Rio, Vulcao } from './tipos'
 import { GROSSA, LARG, acaso, celula, distancias } from './base'
-import { abrirLagos, cavarRios, fazerAltura, fazerRios, inundar, secarRios, terraDaMalha } from './agua'
+import { type Fluxo, abrirLagos, acharLagos, cavarRios, fazerAltura, fazerRios, inundar, secarRios, terraDaMalha } from './agua'
 import { fazerCaminhos } from './caminhos'
 import { N, fazerClima, latitudes } from './clima'
 import { fazerLugares } from './lugares'
 import { arrumarPecas, nomear } from './nomear'
-import { comAsIlhas } from './pedacos'
-import { desenharFronteiras, fazerReinos } from './reinos'
+import { comAsIlhas, deOndeVemOClima, semOsPedacos } from './pedacos'
+import { desenharFronteiras, donosDeAntes, fazerReinos } from './reinos'
 import { soltosAVista } from './soltos'
 import { costaDoCampo, fazerTerreno } from './terreno'
 
@@ -21,35 +21,64 @@ export const fazerMundo = (receita: ReceitaDoMundo): Mundo => vestirMundo(erguer
 export const mundoDeAntes = ({ semente, escolhas }: Pick<ReceitaDoMundo, 'semente' | 'escolhas'>): Lembranca => lembrar(vestirMundo(erguerMundo({ semente, escolhas })))
 export const lembrar = ({ reinos, lugares, terra, geografia, vulcoes, canion, nota, bioma }: Mundo): Lembranca => ({ reinos, lugares: lugares.map((l) => ({ ...l })), terra, geografia, vulcoes, canion, nota, bioma })
 
-/** Tudo o que depende de semente, escolhas e desenho: é a parte demorada. */
-export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMundo, limpo: Lembranca | null = null): Mundo {
-  const antes = limpo && comAsIlhas(limpo, gestos)
-  const t = fazerTerreno(semente, e, gestos, limpo?.nota)
-  const { nota, ruido, ruidoB, lugares: especiais } = t
-  let q = terraDaMalha(nota)
-  const { altura, serra } = fazerAltura(q.terra, t.serras, ruido)
-  let fluxo = inundar(q.terra, altura)
+/** O chão antes dos lagos: a costa, a altura, o clima e os rios. `preso`: o que os recortes não podem mudar longe deles. */
+function ateOsRios(semente: number, e: EscolhasDoMundo, gestos: readonly GestoDoMundo[], limpo: Lembranca | null, antes: Lembranca | null, preso: (SemPedacos & ChaoPreso) | null) {
+  const t = fazerTerreno(semente, e, gestos, limpo?.nota), q = terraDaMalha(t.nota)
+  const { altura, serra } = fazerAltura(q.terra, t.serras, t.ruido)
+  const vezes: Int32Array[] = [], encher = (): Fluxo => { const f = inundar(q.terra, altura, preso?.vezes[vezes.length]); vezes.push(f.vez); return f }
+  let fluxo = encher()
   const nascentes = cavarRios(gestos, q.terra, altura, fluxo)
-  if (nascentes.length) fluxo = inundar(q.terra, altura)
+  if (nascentes.length) fluxo = encher()
   // Os buracos do chão ficam cheios até a borda: assim o rio desce sempre, sem subir degrau nenhum.
   for (let k = 0; k < altura.length; k += 1) if (q.terra[k]) altura[k] = fluxo.cheio[k]
-  const clima = fazerClima(semente, e, q.terra, altura, ruido, gestos, limpo)
-  const agua = fazerRios(semente, e, q.terra, clima.U, clima.T, fluxo, nascentes, ruido)
-  abrirLagos(semente, e, nota, q.terra, serra, agua.vazao, agua.corte, ruidoB, gestos, limpo?.nota)
+  const clima = fazerClima(semente, e, q.terra, altura, t.ruido, gestos, limpo, antes, preso)
+  // A floresta que andou não seca nem enche o rio lá embaixo: a água é a de antes dela.
+  const chuva = (agora: Float32Array, era: Float32Array | undefined): Float32Array => (preso && era ? agora.map((v, k) => (preso.de[k] === k ? era[k] : v)) : agora)
+  return { t, q, altura, serra, nascentes, vezes, clima, agua: fazerRios(semente, e, q.terra, chuva(clima.U, preso?.U), chuva(clima.T, preso?.T), fluxo, nascentes, t.ruido) }
+}
+/** `vezes`: a ordem das casas em cada vez que a água encheu o chão. `casas`: quantas são de terra. */
+interface SemPedacos extends Omit<ChaoPreso, 'de'> { vezes: readonly Int32Array[]; lagos: readonly LagoDoSorteio[]; casas: number }
+const casasDeTerra = (terra: Float32Array): number => terra.reduce((s, v) => s + (v ? 1 : 0), 0)
+/** Abre os lagos no campo fino e mede o chão de novo. O lago novo não muda para onde a água corre: a árvore dos rios é a mesma, com um pedaço dela debaixo do lago. */
+function comOsLagos({ t: { nota, ruidoB }, q: semLagos }: ReturnType<typeof ateOsRios>, lagos: readonly LagoDoSorteio[], gestos: readonly GestoDoMundo[], limpo: Lembranca | null): ReturnType<typeof terraDaMalha> {
+  abrirLagos(nota, lagos, ruidoB, gestos, limpo?.nota)
+  const q = terraDaMalha(nota)
+  for (let k = 0; k < q.terra.length; k += 1) if (semLagos.terra[k] && !q.terra[k]) { q.terra[k] = semLagos.terra[k]; q.lago[k] = 1 }
+  return q
+}
+/** O desenho que muda o clima, a água ou a fronteira. */
+const MUDAM_O_RESTO: readonly GestoDoMundo['tipo'][] = ['terra', 'mar', 'ilha', 'lago', 'serra', 'aplainar', 'tirar', 'rio', 'clima']
+const semPedacos = new WeakMap<Lembranca, { chave: string; feito: SemPedacos }>()
+/**
+ * O vento e a chuva correm o mundo inteiro: levar uma ilha de lado secaria um rio e abriria um lago do outro lado do continente, com a cidade que
+ * estava lá. Longe do recorte valem o clima, os rios, os lagos e os reinos do mesmo desenho com cada pedaço no lugar de origem. A conta é feita uma vez por desenho.
+ */
+function mundoSemPedacos(semente: number, e: EscolhasDoMundo, gestos: readonly GestoDoMundo[], limpo: Lembranca): SemPedacos {
+  const dele = semOsPedacos(gestos, limpo.nota).filter((g) => MUDAM_O_RESTO.includes(g.tipo)), chave = JSON.stringify(dele), ja = semPedacos.get(limpo)
+  if (ja?.chave === chave) return ja.feito
+  const chao = ateOsRios(semente, e, dele, limpo, limpo, null), { q, serra, vezes, clima, agua } = chao, lagos = acharLagos(semente, e, q.terra, serra, agua.vazao, agua.corte)
+  const dono = dele.length ? donosDeAntes({ ...comOsLagos(chao, lagos, dele, limpo), serra, vazao: agua.vazao, corte: agua.corte }, limpo) : limpo.reinos.de
+  const feito = { ...clima, vezes, lagos, casas: casasDeTerra(q.terra), dono }
+  semPedacos.set(limpo, { chave, feito })
+  return feito
+}
+
+/** Tudo o que depende de semente, escolhas e desenho: é a parte demorada. */
+export function erguerMundo({ semente, escolhas: e, gestos = [] }: ReceitaDoMundo, limpo: Lembranca | null = null): Mundo {
+  const antes = limpo && comAsIlhas(limpo, gestos), fixo = limpo && gestos.some((g) => g.tipo === 'pedaco' || g.tipo === 'mata') ? mundoSemPedacos(semente, e, gestos, limpo) : null
+  const preso = limpo && fixo && { ...fixo, de: deOndeVemOClima(limpo.nota, gestos, (k) => fixo.bioma[k] > 0) }
+  const chao = ateOsRios(semente, e, gestos, limpo, antes, preso), { t, altura, serra, nascentes, clima, agua } = chao, { nota, ruido, ruidoB, lugares: especiais } = t
+  const q = comOsLagos(chao, fixo?.lagos ?? acharLagos(semente, e, chao.q.terra, serra, agua.vazao, agua.corte), gestos, limpo)
   // Depois dos lagos: eles nascem no caminho dos rios, e tirar um rio não muda os lagos de lugar.
   const rios = secarRios(gestos, agua.rios, nascentes, agua.vazao)
-  const semLagos = q.terra
-  q = terraDaMalha(nota)
-  // O lago novo não muda para onde a água corre: a árvore dos rios é a mesma, com um pedaço dela debaixo do lago.
-  for (let k = 0; k < semLagos.length; k += 1) if (semLagos[k] && !q.terra[k]) { q.terra[k] = semLagos[k]; q.lago[k] = 1 }
   const mar = distancias(q.terra.map((v) => (v ? 1 : 0)), GROSSA.w, GROSSA.h).map((d) => d * GROSSA.passo)
   const m: Chao = { ...q, ilha: terrasFirmes(q.terra, q.lago), nota, altura, serra, ...clima, vazao: agua.vazao, corte: agua.corte, mar, vulcoes: [] }
   m.vulcoes = fazerVulcoes(semente, e, m, gestos, antes)
   for (const v of m.vulcoes) queimar(m, v, ruido)
   brejos(m, agua.vazao, ruidoB)
   const km = e.largura / LARG
-  const reinos = fazerReinos(semente, e, m, gestos, antes)
-  const lugares = fazerLugares(semente, e, m, reinos, gestos, antes)
+  const reinos = fazerReinos(semente, e, m, gestos, antes, preso)
+  const lugares = fazerLugares(semente, e, m, reinos, gestos, antes, limpo, fixo?.casas ?? casasDeTerra(m.terra))
   const caminhos = fazerCaminhos(e, m, lugares, km, gestos)
   Object.assign(reinos, desenharFronteiras(m, reinos))
   const vazia = { x: 0, y: 0, w: 0, h: 0 }
