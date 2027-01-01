@@ -17,14 +17,17 @@ import { CENSO_CHEIO } from '../populacao/pessoa/rotulosDaPessoa'
 /** Da parede da frente até o meio da ficha, em casas do mapa. */
 const PASSO_ATE_A_RUA = 0.75
 
-function dianteDaPorta(casa: CasaLeve): { x: number; y: number } {
+/** A casa da cidade de antes, ou a do Construtor: o meio dela, para onde olha e o fundo, em quadrados da cidade. */
+export type CasaComPorta = CasaLeve | { readonly x: number; readonly y: number; readonly giro: number; readonly d: number }
+function dianteDaPorta(casa: CasaComPorta): { x: number; y: number } {
   const { cidade, grid } = useMapStore.getState().map
   const grade = cidade?.grade ?? grid
-  const longe = (medidaDoModelo(casa[MODELO])[1] / 2) * grade + PASSO_ATE_A_RUA * grid
-  return { x: casa[X] * grade - Math.sin(casa[GIRO]) * longe, y: casa[Y] * grade + Math.cos(casa[GIRO]) * longe }
+  const { x, y, giro, d } = 'giro' in casa ? casa : { x: casa[X], y: casa[Y], giro: casa[GIRO], d: medidaDoModelo(casa[MODELO])[1] }
+  const longe = (d / 2) * grade + PASSO_ATE_A_RUA * grid
+  return { x: x * grade - Math.sin(giro) * longe, y: y * grade + Math.cos(giro) * longe }
 }
 
-export function porNaRua(casa: CasaLeve, cidade: Cidade, zona: Zona, pessoa: PessoaDoCenso): void {
+export function porNaRua(casa: CasaComPorta, cidade: Cidade, zona: Zona, pessoa: PessoaDoCenso): void {
   const { adventure, consultarPessoa } = useAdventureStore.getState()
   const endereco = { zona: pessoa.zona, n: pessoa.n }
   // Perguntado antes: sem lugar no censo, a ficha não nasce sem memória.
@@ -43,8 +46,13 @@ export function porNaRua(casa: CasaLeve, cidade: Cidade, zona: Zona, pessoa: Pes
 
 /** Seleciona a ficha que a pessoa já é e leva o mapa até ela. */
 export function acharNaRua(cidade: Cidade, pessoa: PessoaDoCenso): void {
+  const ficha = fichaDaPessoa(useMapStore.getState().map.tokens, censoDaPessoa(cidade, pessoa))
+  if (ficha !== undefined) acharAFicha(ficha.id)
+}
+/** O mesmo, para uma ficha qualquer do mapa. */
+export function acharAFicha(id: string): void {
   const { map, activeTool, pisoAtivo, setActiveTool, setPisoAtivo, setSelection } = useMapStore.getState()
-  const ficha = fichaDaPessoa(map.tokens, censoDaPessoa(cidade, pessoa))
+  const ficha = map.tokens.find((t) => t.id === id)
   if (ficha === undefined) return
   // Trocar de piso limpa a seleção: vai antes dela.
   if (pisoDe(ficha) !== pisoAtivo) setPisoAtivo(pisoDe(ficha))

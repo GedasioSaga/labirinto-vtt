@@ -1,0 +1,184 @@
+/* A GENTE NO CONSTRUTOR: os moradores na ficha, o placar e as etiquetas no alto do mapa. */
+
+.lb-ctr-moradores {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+.lb-ctr-morador__bt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 0 9px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--lb-color-parchment);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lb-ctr-morador :is(b, small) {
+  overflow-wrap: anywhere;
+}
+.lb-ctr-morador b {
+  font-weight: var(--lb-font-weight-semibold);
+}
+.lb-ctr-morador small {
+  grid-column: 1;
+  color: var(--lb-color-parchment-dim);
+  font-size: 13px;
+}
+.lb-ctr-morador__bt .lb-ctr-ic {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  width: 16px;
+  height: 16px;
+  color: var(--lb-color-parchment-dim);
+  transition: rotate 140ms var(--lb-gr-ease-out);
+}
+.lb-ctr-morador__bt[aria-expanded='true'] .lb-ctr-ic {
+  rotate: 180deg;
+}
+.lb-ctr-morador__bt:focus-visible,
+.lb-ctr-placar button:focus-visible,
+.lb-ctr-vistas button:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+.lb-ctr-morador__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin: 2px 0 10px;
+  padding: 10px 8px 12px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.lb-ctr-morador--seu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+.lb-ctr-morador--seu > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.lb-ctr-rotina {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  list-style: none;
+}
+.lb-ctr-rotina li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+}
+.lb-ctr-rotina b {
+  color: var(--lb-color-brass-bright);
+  font-variant-numeric: tabular-nums;
+}
+.lb-ctr-anotacoes {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  padding: 7px 9px;
+  resize: vertical;
+}
+.lb-ctr-oficios {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* ------------------------------------------------------------ o que falta, e o placar */
+
+.lb-ctr-faltam {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-ctr-faltam li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lb-ctr-faltam .lb-ctr-bt {
+  flex: none;
+  max-width: 62%;
+  white-space: normal;
+}
+.lb-ctr-placar {
+  position: absolute;
+  top: 78px;
+  /* No meio do mapa que sobra entre os dois livros. */
+  left: calc(50% + (var(--lb-livroesq-espaco, 0px) - var(--lb-coldir-espaco, 0px)) / 2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - var(--lb-livroesq-espaco, 0px) - var(--lb-coldir-espaco, 0px) - 28px);
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: rgba(27, 22, 16, 0.92);
+  box-shadow: var(--lb-shadow-float);
+  color: var(--lb-color-parchment-dim);
+  font-size: 13px;
+  translate: -50% 0;
+}
+.lb-ctr-placar p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+}
+.lb-ctr-placar b {
+  color: var(--lb-color-parchment);
+  font-variant-numeric: tabular-nums;
+}
+.lb-ctr-placar .lb-ctr-placar__faltam {
+  gap: 4px 5px;
+}
+.lb-ctr-placar button {
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 0;
+  border-radius: 13px;
+  background: rgba(243, 186, 102, 0.16);
+  color: var(--lb-color-brass-bright);
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.lb-ctr-placar button b {
+  color: inherit;
+}
+.lb-ctr-placar button:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lb-ctr-placar button:hover {
+    background: rgba(243, 186, 102, 0.28);
+  }
+  .lb-ctr-morador__bt:hover {
+    background: rgba(255, 243, 218, 0.06);
+  }
+}

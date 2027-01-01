@@ -16,6 +16,8 @@ export const TRACOS = {
   verde: 'M12 21v-7M12 14c-4 0-6.5-2.2-6.5-5.3S8 3 12 3s6.5 2.6 6.5 5.7S16 14 12 14zM12 11l2.5-2.5',
   chao: 'M3 15.5 12 11l9 4.5-9 4.5zM7.5 8.5 12 3.5l4.5 5M12 3.5V11M9.5 15.5h.1M13.5 16.5h.1',
   apagar: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5',
+  gente: 'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 11a2.7 2.7 0 1 0-1.2-5.1M17 14.2c2.4.4 4 2.5 4 5.8',
+  vistas: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 14.8a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6z',
   mais: 'M5 12h14M12 5v14',
   menos: 'M5 12h14',
   fechar: 'M6 6l12 12M18 6 6 18',
@@ -143,7 +145,7 @@ export function Lista<T extends string>({ rotulo, opcoes, valor, aoEscolher, par
 
 const MAIOR_NOME = 40
 /** O nome de qualquer coisa do mapa começa vazio, e só o que ele escrever aparece. Vale ao sair do campo ou no Enter. */
-export function Nome({ rotulo, valor, aoMudar }: { readonly rotulo: string; readonly valor: string; readonly aoMudar: (nome: string) => void }) {
+export function Nome({ rotulo, valor, aoMudar, maior = MAIOR_NOME, dica = 'Escreva, se quiser' }: { readonly rotulo: string; readonly valor: string; readonly aoMudar: (nome: string) => void; readonly maior?: number; readonly dica?: string }) {
   const id = useId()
   return (
     <div className="lb-field">
@@ -154,8 +156,8 @@ export function Nome({ rotulo, valor, aoMudar }: { readonly rotulo: string; read
         type="text"
         className="lb-ctr-campo"
         defaultValue={valor}
-        placeholder="Escreva, se quiser"
-        maxLength={MAIOR_NOME}
+        placeholder={dica}
+        maxLength={maior}
         spellCheck={false}
         autoComplete="off"
         onBlur={(e) => {
@@ -170,13 +172,13 @@ export function Nome({ rotulo, valor, aoMudar }: { readonly rotulo: string; read
   )
 }
 
-export function Contador({ rotulo, valor, limites: [min, max], aoMudar, parado = false }: { readonly rotulo: string; readonly valor: number; readonly limites: Ponto; readonly aoMudar: (valor: number) => void; readonly parado?: boolean }) {
+export function Contador({ rotulo, valor, limites: [min, max], aoMudar, parado = false, dizer = String }: { readonly rotulo: string; readonly valor: number; readonly limites: Ponto; readonly aoMudar: (valor: number) => void; readonly parado?: boolean; readonly dizer?: (valor: number) => string }) {
   return (
     <div className="lb-ctr-linha-de-campo">
       <span className="lb-label">{rotulo}</span>
       <div className="lb-ctr-contador" role="group" aria-label={rotulo}>
         <button type="button" aria-label={`${rotulo}: menos`} disabled={parado || valor <= min} onClick={() => aoMudar(valor - 1)}><Icone nome="menos" /></button>
-        <output>{valor}</output>
+        <output>{dizer(valor)}</output>
         <button type="button" aria-label={`${rotulo}: mais`} disabled={parado || valor >= max} onClick={() => aoMudar(valor + 1)}><Icone nome="mais" /></button>
       </div>
     </div>

@@ -17,16 +17,20 @@ import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor } from '../../stores/construtor/fazerNoConstrutor'
 import { apagarOEscolhido, avisar, duplicarOEscolhido, encherOQuarteirao, girarOEscolhido, jeitoDe, mudarTamanho, PASSO_DO_TAMANHO, refazerOQuarteirao, tamanhosDa, umQuartoDeVolta } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
+import { useMapStore } from '../../stores/mapStore'
 import { pegarACidade } from '../../stores/pegarACidade'
 import { Escolha } from '../cidade/Escolha'
 import { JeitoDasPas } from '../cidade/CartaoDoMoinho'
 import { Toggle } from '../Toggle'
 import { Chapas, ESTILOS_NA_TELA, LOJAS_NA_LISTA, PLANTAS_NA_TELA, RUAS_NA_TELA, TORTAS, TRACADOS_NA_TELA } from './BarraDoConstrutor'
 import { MAIS_ANDARES } from './BarrinhaDoConstrutor'
+import { FichaDoNpc, OficiosQueFaltam } from './gente/NaTela'
+import { QuemMoraNaCasa } from './gente/QuemMoraNaCasa'
+import { QuemMoraNoBairro } from './gente/QuemMoraNoBairro'
 import { PASSO_DO_GIRO } from './maoNoMapa'
 import { PlantasEmVolta } from './PlantasEmVolta'
 import { Botao, Contador, Cores, Icone, Lista, Medida, Nome, Paletas, Quadros, Secao, emCasas, emPalavras, miniatura, oQueNasce, porCento } from './pecas'
-import { useEscolhidos, useOlhar } from './useOlhar'
+import { useConta, useEscolhidos, useOlhar } from './useOlhar'
 import './construtor.css'
 
 const LOTES: readonly TipoDeLote[] = ['simples', 'densas', 'nobre', 'comercio', 'oficina', 'porto', 'templo']
@@ -39,7 +43,15 @@ export default function FichaDoConstrutor() {
   const olhar = useOlhar()
   const itens = useEscolhidos(olhar)
   const quarteirao = useConstrutorStore((s) => s.selecao.quarteirao)
-  return <div className="lb-ctr-ficha">{olhar === null ? <p className="lb-ctr-nota" role="status">Lendo a cidade deste mapa.</p> : conteudo(olhar, itens, quarteirao)}</div>
+  const idDoNpc = useConstrutorStore((s) => s.npc)
+  const npc = useMapStore((s) => (idDoNpc === null ? undefined : s.map.tokens.find((t) => t.id === idDoNpc)))
+  return (
+    <div className="lb-ctr-ficha">
+      {olhar === null ? <p className="lb-ctr-nota" role="status">Lendo a cidade deste mapa.</p>
+        : npc !== undefined ? <FichaDoNpc key={npc.id} olhar={olhar} npc={npc} cabeca={(titulo, frase) => <Cabeca titulo={titulo} frase={frase} />} />
+        : conteudo(olhar, itens, quarteirao)}
+    </div>
+  )
 }
 
 function conteudo(olhar: Olhar, itens: readonly Escolhido[], quarteirao: readonly [number, number] | null): ReactNode {
@@ -111,6 +123,7 @@ const NaVistaDela = ({ tabela, id, qual, conhecida = false }: { readonly tabela:
 const MAIS_BAIRROS = 40
 function DaCidade({ olhar }: { readonly olhar: Olhar }) {
   const { casas, zonas, ruas } = olhar.dados.tabelas
+  const gente = new Map(useConta()?.porZona.map(([id, , moradores]) => [id, moradores]))
   const porBairro = new Map<number, number>()
   for (const { zona } of casas) porBairro.set(zona, (porBairro.get(zona) ?? 0) + 1)
   const bairros = zonas.filter((z) => z.p !== undefined || porBairro.has(z.id)).sort((a, b) => (porBairro.get(b.id) ?? 0) - (porBairro.get(a.id) ?? 0))
@@ -127,6 +140,7 @@ function DaCidade({ olhar }: { readonly olhar: Olhar }) {
         <Botao ic="zonas" texto="Desenhar um bairro" ao={() => useMaoDoConstrutor.getState().abrir('zonas')} />
         <Botao ic="cidade" texto="Cidade pronta" titulo="Faz uma cidade inteira num clique" ao={pegarACidade} />
       </div>
+      <OficiosQueFaltam />
       <PlantasEmVolta bairro={null} />
       {bairros.length > 0 && (
         <Secao titulo="Bairros">
@@ -136,7 +150,7 @@ function DaCidade({ olhar }: { readonly olhar: Olhar }) {
                 <button type="button" onClick={() => irPara({ tabela: 'zonas', id: z.id })}>
                   <i className="lb-ctr-ponto" style={{ background: ZONAS[z.tipo].cor }} />
                   <span>{tituloDaZona(z)}</span>
-                  <small>{contar(porBairro.get(z.id) ?? 0, 'casa', 'casas')}</small>
+                  <small>{`${contar(porBairro.get(z.id) ?? 0, 'casa', 'casas')}, ${contar(gente.get(z.id) ?? 0, 'pessoa', 'pessoas')}`}</small>
                 </button>
               </li>
             ))}
@@ -191,6 +205,7 @@ function DoBairro({ olhar, zona: z }: { readonly olhar: Olhar; readonly zona: Zo
           <p className="lb-ctr-nota">O que você moveu, trancou ou mudou à mão fica como está.</p>
         </Secao>
       )}
+      {!vazio && <QuemMoraNoBairro zona={z} />}
       {comForma && <PlantasEmVolta bairro={z.id} />}
       <NaVistaDela tabela="zonas" id={z.id} qual="este bairro" conhecida={z.conhecida} />
       <div className="lb-ctr-linha">
@@ -255,6 +270,7 @@ function DaCasa({ olhar, casa }: { readonly olhar: Olhar; readonly casa: Casa })
         <Lista rotulo="Para que serve" opcoes={USOS} valor={casa.uso === 'vazio' ? 'simples' : casa.uso} parado={parado} aoEscolher={(uso) => mudar({ uso })} />
         <Contador rotulo="Andares" valor={andares} limites={[1, MAIS_ANDARES]} parado={parado} aoMudar={(v) => mudar({ andares: v })} />
       </Secao>
+      <QuemMoraNaCasa olhar={olhar} casa={casa} />
       {!parado && (
         <Secao titulo="O telhado">
           <Quadros rotulo="Forma do telhado" pequenos opcoes={TELHADOS_NA_TELA} valor={telhado.forma} aoEscolher={(forma) => mudar({ telhado: { forma } })} />

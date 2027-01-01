@@ -12,6 +12,7 @@ import { ehDoLugar, ehMoinhoDoLugar } from '../../regras/construtor/pegarDoLugar
 import type { Casa, Escolhido } from '../../regras/construtor/tipos'
 import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { fazerNoConstrutor, selecaoQueExiste } from '../../stores/construtor/fazerNoConstrutor'
+import { moverNpc, npcDoMapa, npcEm, porNpcAqui, rodaDoNpc } from '../../stores/construtor/genteDaTela'
 import { avisar, concluirTraco, girarOEscolhido, levarOEscolhido, mudarTamanho, olharDeAgora, porOQueEstaNaMao, tamanhosDa } from '../../stores/construtor/gestosDaTela'
 import { useMaoDoConstrutor, type FormaDoTraco } from '../../stores/construtor/maoDoConstrutor'
 
@@ -39,6 +40,8 @@ export type Acao =
   /** `espera`: o traço de cliques, que continua depois de soltar. */
   | (Comeco & { readonly tipo: 'traco'; readonly forma: FormaDoTraco; pontos: Ponto[]; solto: Ponto | null; readonly espera: boolean })
   | (Comeco & { readonly tipo: 'caixa' })
+  /** O NPC solto na mão; `em` = o meio dele agora. */
+  | (Comeco & { readonly tipo: 'npc'; readonly id: string; readonly saiuDe: Ponto; em: Ponto })
   | (Comeco & { readonly tipo: 'mover'; readonly alvo: Escolhido | null; ja: boolean })
   | (Comeco & { readonly tipo: 'lado'; readonly id: number; readonly lado: LadoDaCasa })
   | (Comeco & { readonly tipo: 'tam'; readonly id: number; tam: number | null })
@@ -76,13 +79,25 @@ const mesmo = (a: Escolhido, b: Escolhido): boolean => a.tabela === b.tabela && 
 
 /** A forma da gaveta aberta, ou `null` quando o clique é de escolher. */
 export function formaDaMao(): FormaDoTraco | null {
-  const { gaveta, pedido, ruas, zonas, verde, chao, apagar } = mao()
-  if (pedido !== null || gaveta === 'selecionar' || gaveta === 'predios') return null
+  const { gaveta, pedido, ruas, zonas, verde, chao, apagar, gente } = mao()
+  if (pedido !== null || gaveta === 'selecionar' || gaveta === 'predios' || gaveta === 'vistas') return null
+  if (gaveta === 'gente') return gente.faz === 'poe' || gente.faz === 'tira' ? gente.forma : null
   return { ruas, zonas, verde, chao, apagar }[gaveta].forma
 }
 
+/** Os NPCs soltos se pegam com Selecionar, com Vistas e na gaveta Gente, menos com o pincel. */
+const pegaNpc = (): boolean => {
+  const { gaveta, pedido } = mao()
+  return pedido === null && (gaveta === 'selecionar' || gaveta === 'vistas' || (gaveta === 'gente' && formaDaMao() === null))
+}
+const poeNpc = (): boolean => mao().gaveta === 'gente' && mao().gente.faz === 'npc' && mao().pedido === null
+/** Na gaveta Gente um clique só chega à casa: é ela que tem moradores. */
+const soCasas = (): boolean => mao().gaveta === 'gente'
+
 export class MaoNoMapa {
   acao: Acao | null = null
+  /** O NPC debaixo do mouse. */
+  npc: string | null = null
   onde: PontoDoMouse | null = null
   /** O que um clique aqui pegaria. */
   perto: EscolhaNoMapa | null = null
@@ -100,12 +115,14 @@ export class MaoNoMapa {
     if (this.alca !== null) return 'grab'
     if (mao().pedido !== null || formaDaMao() !== null) return 'crosshair'
     if (mao().gaveta === 'predios') return 'none'
+    if (this.npc !== null) return 'grab'
+    if (poeNpc()) return 'crosshair'
     return this.perto === null ? 'default' : 'pointer'
   }
 
   alcas(): readonly Alca[] {
     const olhar = olharDeAgora()
-    return olhar === null || mao().zonas.zona !== 0 ? [] : alcasDe(olhar, selecaoQueExiste(), this.tela.px(), this.tela.livre())
+    return olhar === null || mao().zonas.zona !== 0 || soCasas() ? [] : alcasDe(olhar, selecaoQueExiste(), this.tela.px(), this.tela.livre())
   }
   private alcaEm(p: PontoDoMouse): Alca | null {
     let melhor: { readonly alca: Alca; readonly d: number } | null = null
@@ -127,11 +144,21 @@ export class MaoNoMapa {
     const forma = formaDaMao()
     if (forma !== null) return this.comecarTraco(forma, p)
     if (mao().gaveta === 'predios') return this.porNaMao(p)
+    const npc = pegaNpc() && !p.shift ? npcEm(p.x, p.y, this.folga()) : null
+    if (npc !== null) {
+      const { x, y } = rodaDoNpc(npc)
+      this.acao = { tipo: 'npc', de: p, id: npc.id, saiuDe: [x, y], em: [x, y], andou: false }
+      return undefined
+    }
+    if (poeNpc()) {
+      useMaoDoConstrutor.setState({ clicou: [p.x, p.y] })
+      return porNpcAqui([p.x, p.y])
+    }
     const alvo = olharDeAgora()?.alvoEm(p.x, p.y, this.folga()) ?? null
     const ja = alvo !== null && selecaoQueExiste().some((s) => mesmo(s, alvo))
     // Rua, praça e água só andam depois de escolhidas: ninguém arrasta uma rua sem querer. O bairro anda pela alça dele.
     // A árvore que nasceu sozinha também: na mata cerrada, arrastar é escolher várias. O moinho é um só, e anda na hora.
-    const leva = alvo !== null && !p.shift && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && (!ehDoLugar(alvo.id) || ehMoinhoDoLugar(alvo.id)))) && alvo.tabela !== 'zonas'
+    const leva = alvo !== null && !p.shift && (ja || (TABELAS_SOLTAS.has(alvo.tabela) && (!ehDoLugar(alvo.id) || ehMoinhoDoLugar(alvo.id)))) && alvo.tabela !== 'zonas' && !soCasas()
     this.acao = leva ? { tipo: 'mover', de: p, alvo, ja, andou: false } : { tipo: 'caixa', de: p, andou: false }
     return undefined
   }
@@ -159,6 +186,7 @@ export class MaoNoMapa {
       const livre = Math.atan2(p.y - acao.meio[1], p.x - acao.meio[0]) - acao.rumo
       acao.giro = p.alt ? livre : Math.round(livre / PASSO_DO_GIRO) * PASSO_DO_GIRO
     } else if (!acao.andou) return undefined
+    else if (acao.tipo === 'npc') acao.em = [acao.saiuDe[0] + p.x - acao.de.x, acao.saiuDe[1] + p.y - acao.de.y]
     else if (acao.tipo === 'lado') {
       const casa = olharDeAgora()?.pega('casas', acao.id) ?? null
       this.fantasma = casa === null ? null : this.noAr({ ...casa, ...casaPeloLado(casa, acao.lado, [p.x, p.y]) }, true)
@@ -176,14 +204,17 @@ export class MaoNoMapa {
   private passarPor(p: PontoDoMouse): void {
     this.fantasma = null
     this.perto = null
+    this.npc = null
     this.alca = mao().pedido === null ? this.alcaEm(p) : null
     if (this.alca !== null) return
+    this.npc = pegaNpc() ? (npcEm(p.x, p.y, this.folga())?.id ?? null) : null
+    if (this.npc !== null || poeNpc()) return
     const forma = formaDaMao()
     const olhar = olharDeAgora()
     this.quarteirao = forma === 'quarteirao' ? (olhar?.quarteirao(p.x, p.y) ?? null) : null
     if (mao().gaveta === 'predios' && mao().pedido === null) this.fantasma = this.predioNaMao(p)
     else if (forma === null && olhar !== null) {
-      const pega = mao().pedido === null ? queOCliquePega(olhar, escolhaDeAgora(), [p.x, p.y], this.folga()) : { itens: [olhar.alvoEm(p.x, p.y, this.folga())].filter((v) => v !== null), quarteirao: null }
+      const pega = mao().pedido === null && !soCasas() ? queOCliquePega(olhar, escolhaDeAgora(), [p.x, p.y], this.folga()) : { itens: [olhar.alvoEm(p.x, p.y, this.folga())].filter((v) => v !== null && (v.tabela === 'casas' || !soCasas())).filter((v) => v !== null), quarteirao: null }
       this.perto = pega.itens.length === 0 && pega.quarteirao === null ? null : pega
     }
   }
@@ -195,6 +226,7 @@ export class MaoNoMapa {
     if (acao.tipo === 'traco') return !acao.andou && DE_ARRASTAR.has(acao.forma) ? this.escolher(p) : this.concluir(acao.forma, acao.pontos)
     if (acao.tipo === 'ponto') return this.soltarPonto(acao)
     if (acao.tipo === 'girar') return acao.giro === 0 ? undefined : girarOEscolhido(acao.giro, acao.emGrupo ? acao.meio : undefined)
+    if (acao.tipo === 'npc') return acao.andou ? moverNpc(acao.id, acao.em) : useConstrutorStore.getState().escolherNpc(acao.id)
     if (!acao.andou) return this.escolher(p)
     if (acao.tipo === 'lado') {
       if (fantasma?.tipo !== 'casa') return undefined
@@ -228,6 +260,10 @@ export class MaoNoMapa {
     const olhar = olharDeAgora()
     if (olhar === null) return
     const { escolher, alternar, escolherQuarteirao } = useConstrutorStore.getState()
+    if (soCasas()) {
+      const alvo = olhar.alvoEm(p.x, p.y, this.folga())
+      return escolher(alvo?.tabela === 'casas' ? [alvo] : [])
+    }
     if (p.shift) {
       const alvo = olhar.alvoEm(p.x, p.y, this.folga())
       if (alvo !== null) alternar(alvo)
@@ -368,6 +404,18 @@ export class MaoNoMapa {
       pedir(null)
       return levarOEscolhido(em)
     }
+    if (pedido.tipo === 'moverNpc') {
+      pedir(null)
+      return moverNpc(pedido.ficha, em)
+    }
+    if (pedido.tipo === 'levarMorador' || pedido.tipo === 'casaDoNpc') {
+      const casa = olharDeAgora()?.alvoEm(p.x, p.y, this.folga())
+      if (casa?.tabela !== 'casas') return avisar('Clique em cima da outra casa.')
+      pedir(null)
+      if (pedido.tipo === 'levarMorador') return fazerNoConstrutor({ tipo: 'levarMorador', casa: pedido.casa, chave: pedido.chave, para: casa.id })
+      const npc = npcDoMapa(pedido.ficha)
+      return npc === null ? undefined : fazerNoConstrutor({ tipo: 'npcNaCasa', casa: casa.id, npc: { nome: npc.name, ficha: npc.id } })
+    }
     if (pedido.tipo === 'trecho' && pedido.de === null) return pedir({ ...pedido, de: em })
     if (pedido.tipo === 'juntar') {
       const alvo = olharDeAgora()?.alvoEm(p.x, p.y, this.folga() * 2)
@@ -382,7 +430,7 @@ export class MaoNoMapa {
   // -------------------------------------------------------------- largar
 
   largar(): void {
-    Object.assign(this, { acao: null, fantasma: null, quarteirao: null, perto: null, alca: null })
+    Object.assign(this, { acao: null, fantasma: null, quarteirao: null, perto: null, alca: null, npc: null })
   }
   saiu(): void {
     if (this.acao !== null) return
@@ -392,14 +440,14 @@ export class MaoNoMapa {
   /** Esc larga uma coisa de cada vez: o traço, o pedido, o pincel do bairro, o quarteirão, a escolha e a gaveta. Devolve `false` se não havia nada. */
   esc(): boolean {
     const { pedido, pedir, largarABeira, gaveta, abrir } = mao()
-    const { selecao, escolher } = useConstrutorStore.getState()
+    const { selecao, npc, escolher } = useConstrutorStore.getState()
     if (this.acao !== null) this.largar()
     else if (pedido !== null) pedir(null)
     else if (largarABeira()) return true
     else if (selecao.quarteirao !== null) {
       const dono = olharDeAgora()?.donoDoChao(...selecao.quarteirao)
       escolher(dono === null || dono === undefined ? [] : [{ tabela: 'zonas', id: dono.id }])
-    } else if (selecao.itens.length > 0) escolher([])
+    } else if (selecao.itens.length > 0 || npc !== null) escolher([])
     else if (gaveta !== 'selecionar') abrir('selecionar')
     else return false
     return true

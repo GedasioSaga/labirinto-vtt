@@ -5,9 +5,11 @@ import { useConstrutorStore } from '../../stores/construtor/construtorStore'
 import { useMaoDoConstrutor, type PedidoDoConstrutor } from '../../stores/construtor/maoDoConstrutor'
 import { pegarACidade } from '../../stores/pegarACidade'
 import { BarrinhaDoConstrutor } from './BarrinhaDoConstrutor'
+import { PlacarDaCidade } from './gente/NaTela'
 import { ligarAoMapa } from './ligarAoMapa'
 import { Botao } from './pecas'
 import { useCidadeAberta, useOlhar } from './useOlhar'
+import { VistasNoCanto } from './vistas/Vistas'
 import '../barrinhaNoMapa/barrinha.css'
 import './construtor.css'
 
@@ -52,6 +54,7 @@ function PorCima({ alvo, caixa }: { readonly alvo: HTMLElement; readonly caixa: 
       <div ref={barrinha} className="lb-forma__barra lb-ctr-barrinha"><BarrinhaDoConstrutor /></div>
       <Recusa onde={recusa} />
       <NoAlto />
+      <NoCanto />
     </div>
   )
 }
@@ -72,9 +75,18 @@ const FRASE_DO_PEDIDO: Readonly<Record<PedidoDoConstrutor['tipo'], string>> = {
   dividir: 'Clique no lugar onde a rua vira duas.',
   juntar: 'Clique na rua que se junta a esta. As pontas precisam estar perto.',
   trecho: 'Clique no começo do trecho.',
+  levarMorador: 'Clique na casa para onde esta pessoa vai.',
+  moverNpc: 'Clique no lugar novo.',
+  casaDoNpc: 'Clique na casa em que ele mora.',
 }
 
-/** O que se lê no alto do mapa, um de cada vez: a cidade abrindo, o pedido à espera do clique e o convite de quem ainda não tem cidade. */
+/** As vistas, quando há casa para colorir. */
+function NoCanto() {
+  const olhar = useOlhar()
+  return olhar === null || olhar.dados.tabelas.casas.length === 0 ? null : <VistasNoCanto />
+}
+
+/** O que se lê no alto do mapa, um de cada vez: a cidade abrindo, o pedido à espera do clique, o convite de quem ainda não tem cidade e o placar. */
 function NoAlto() {
   const abrindo = useConstrutorStore((s) => s.abrindo)
   const pedido = useMaoDoConstrutor((s) => s.pedido)
@@ -91,7 +103,7 @@ function NoAlto() {
   }
   if (olhar === null) return null
   const { ruas, zonas, casas } = olhar.dados.tabelas
-  return ruas.length + zonas.length + casas.length === 0 ? <Convite /> : null
+  return ruas.length + zonas.length + casas.length === 0 ? <Convite /> : <PlacarDaCidade />
 }
 
 function Convite() {

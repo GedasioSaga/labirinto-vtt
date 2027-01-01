@@ -113,7 +113,7 @@ function somar(c: Cidade, de: DeOndeVem, livres: Livres, casa: Casa, quanto: num
   if (fica !== tem) gravar(c, casa, comQuantos(c, casa, fica))
   return Math.abs(fica - tem)
 }
-function porQueNaoSoma(c: Cidade, de: DeOndeVem, casa: Casa, quanto: number): string {
+function porQueNaoSoma(de: DeOndeVem, casa: Casa, quanto: number): string {
   if (quanto < 0) return SEM_GENTE
   const ligacao = ligacaoDoBairro(de, casa.zona)
   return ligacao === null || familiaDaCasa(de, casa, ligacao).moram.length >= CASA_CHEIA ? CHEIA : todosTemCasa(ligacao.zona)
@@ -127,7 +127,7 @@ function pintar(c: Cidade, de: DeOndeVem, { dentro, caixa }: Mancha, quanto: num
     let mudaram = 0
     for (const casa of debaixo) mudaram += somar(c, de, livres, casa, quanto)
     const [primeira] = debaixo
-    if (mudaram === 0) throw new Recusa(primeira === undefined ? SEM_LUGAR : porQueNaoSoma(c, de, primeira, quanto))
+    if (mudaram === 0) throw new Recusa(primeira === undefined ? SEM_LUGAR : porQueNaoSoma(de, primeira, quanto))
     return []
   })
 }
@@ -217,7 +217,7 @@ export function fazerNaGente(c: Cidade, map: MapData, cidades: readonly CidadeDa
   switch (g.tipo) {
     case 'pintarGente': return { map, feito: naMancha(c, g.onde, (mancha) => pintar(c, de, mancha, g.quanto)) }
     case 'porMorador': return naCasa(g.quanto > 0 ? 'Pôr morador' : 'Tirar morador', g.casa, (casa) => {
-      if (somar(c, de, new Livres(c, de), casa, g.quanto) === 0) throw new Recusa(porQueNaoSoma(c, de, casa, g.quanto))
+      if (somar(c, de, new Livres(c, de), casa, g.quanto) === 0) throw new Recusa(porQueNaoSoma(de, casa, g.quanto))
     })
     case 'mudarPessoa': return naCasa('Mudar a pessoa', g.casa, (casa) => mudar(c, casa, g.chave, g.partes))
     case 'tirarMorador': return naCasa('Tirar o morador', g.casa, (casa) => tirar(c, de, casa, g.chave))

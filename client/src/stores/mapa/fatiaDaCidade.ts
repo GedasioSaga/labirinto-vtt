@@ -4,6 +4,7 @@ import { pecasPorCimaDaPintura } from '../../lib/pinturaDeCima'
 import { comCasasMostradas, comPortaDaCasaAberta, comTelhadoFechado } from '../../regras/cidade/abertas'
 import { comACasaAberta } from '../../regras/cidade/abrirCasa'
 import { comACidade } from '../../regras/cidade/noMapa'
+import { comQuemMora } from '../../regras/cidade/quemMora'
 import type { MapStoreState } from './estado'
 import type { ContextoDaStore } from './contexto'
 

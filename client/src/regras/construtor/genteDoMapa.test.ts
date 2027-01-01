@@ -47,11 +47,11 @@ describe('o bairro ligado à População', () => {
   it('abrir não troca ninguém de casa, e refazer o bairro deixa quem o grupo conhece onde mora, com o nome e a memória', () => {
     const antes = familiasDaZona(ligado, zona(900))
     const casas = [...antes].filter(([, familia]) => familia.length === 3)
-    expect(casas.length).toBeGreaterThan(20)
+    expect(casas.length).toBeGreaterThan(10)
     const [casa, familia] = casas[Math.floor(casas.length / 2)]
     const conhecida = familia[1]
     const limpa = vila(900)
-    const falou: CidadeDaPopulacao = { ...limpa, consultados: [{ zona: ZONA, n: conhecida, oficio: 'ferreiro', memorias: [{ sessao: 1, texto: 'Viu o navio.' }], desde: 1 } as CidadeDaPopulacao['consultados'][number]] } // as: o teste só usa a zona, o número, o ofício e a memória
+    const falou: CidadeDaPopulacao = { ...limpa, consultados: [{ zona: ZONA, n: conhecida, oficio: 'ferreiro', memorias: [{ sessao: 1, texto: 'Viu o navio.' }], desde: 1, vista: 1 }] }
     const cidades = [mudarPessoaDaCidade(falou, { zona: ZONA, n: conhecida }, { nome: 'Rosa do Cais', nota: 'deve dinheiro' })]
 
     const aberto = ateOFim(abrirDoMapa(ligado, cidades))

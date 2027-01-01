@@ -1,0 +1,106 @@
+/* AS VISTAS DA CIDADE no canto do mapa: a coluna de botões e a legenda da que está ligada. */
+
+.lb-ctr-vistas {
+  position: absolute;
+  top: 132px;
+  left: calc(var(--lb-livroesq-espaco, 0px) + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 148px;
+}
+.lb-ctr-vistas > * {
+  pointer-events: auto;
+}
+.lb-ctr-vistas > .lb-ctr-vistas__botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(27, 22, 16, 0.92);
+  box-shadow: var(--lb-shadow-float);
+}
+.lb-ctr-vistas .lb-ctr-vistas__botoes .lb-ctr-bt {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 10px;
+  box-shadow: none;
+}
+.lb-ctr-vistas .lb-ctr-vistas__botoes .lb-ctr-bt:not([aria-pressed='true']) {
+  background: none;
+}
+.lb-ctr-controles .lb-ctr-vistas__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lb-ctr-legenda {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px 10px;
+  border-radius: 12px;
+  background: rgba(27, 22, 16, 0.94);
+  box-shadow: var(--lb-shadow-float);
+  font-size: 13px;
+}
+.lb-ctr-legenda header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--lb-color-brass-bright);
+}
+.lb-ctr-legenda header button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: -5px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  cursor: pointer;
+}
+.lb-ctr-legenda header .lb-ctr-ic {
+  width: 15px;
+  height: 15px;
+}
+.lb-ctr-legenda__rampa {
+  display: block;
+  height: 10px;
+  margin: 6px 0 4px;
+  border-radius: 5px;
+}
+.lb-ctr-legenda p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--lb-color-parchment-dim);
+}
+.lb-ctr-legenda ul {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-ctr-legenda li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+.lb-ctr-legenda small {
+  color: var(--lb-color-parchment-dim);
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}

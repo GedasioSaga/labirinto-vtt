@@ -13,7 +13,7 @@ import { conhecidosDaZona } from '../populacao/mudadoNoCenso'
 import { OFICIOS, type OndeTrabalha } from './catalogo'
 import type { Cidade } from './cidade'
 import { RIQUEZA } from './deHoje'
-import { casasLidas, fichaDaGente, gostaDaTaverna, moradores, npcsDaCasa, numeros, type CidadeLida, type Morador } from './gente'
+import { casasLidas, CRIANCA, fichaDaGente, gostaDaTaverna, moradores, nomeDoOficio, npcsDaCasa, numeros, type CidadeLida, type Morador } from './gente'
 import type { Casa, FamiliaDoCenso, FichaDaGente, Zona } from './tipos'
 
 /** De onde vem a gente: o mapa diz que bairro é de que zona, e as cidades da População dizem quem são. */
@@ -65,7 +65,7 @@ function pessoa({ cidade, zona }: Ligacao, n: number): PessoaDoCenso {
 }
 
 /** O ofício do censo é uma palavra; o do catálogo daqui, uma chave que sabe onde se trabalha. */
-const CHAVE_DO_OFICIO: ReadonlyMap<string, string> = new Map(Object.entries(OFICIOS).flatMap(([chave, o]) => (o?.nome ?? []).map((nome) => [nome, chave] as const))) // as const: o par vira entrada do Map
+const CHAVE_DO_OFICIO: ReadonlyMap<string, string> = new Map([[nomeDoOficio({ oficio: CRIANCA, ela: false }), CRIANCA] as const, ...Object.entries(OFICIOS).flatMap(([chave, o]) => (o?.nome ?? []).map((nome) => [nome, chave] as const))]) // as const: o par vira entrada do Map
 /** De quem tem um ofício que o catálogo não conhece. */
 const [SAI, VOLTA] = [8, 17]
 export const chaveDoCenso = (n: number): string => `z${n}`

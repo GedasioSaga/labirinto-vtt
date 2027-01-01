@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as TeclaDoReact, type RefObject } from 'react'
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as TeclaDoReact, type RefObject } from 'react'
 import { focoDeixaDesfazerGlobal } from '../../lib/keymap'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { cidadesDaCampanha, quantosComNome, sessaoDaCampanha } from '../../stores/aventura/seletores'
@@ -294,10 +294,23 @@ function ConteudoDaPopulacao() {
       )}
       {/* Quem mora onde é do mapa aberto, com ou sem cidade na campanha. */}
       <Fichas>
+        <BairrosDestaCena />
         <CasasDaCena />
         <LojasDaCena />
       </Fichas>
     </div>
+  )
+}
+
+/** O miolo lê a cidade inteira: só entra quando o mestre abre a ficha. */
+const BairrosDaCena = lazy(() => import('./BairrosDaCena'))
+function BairrosDestaCena() {
+  const quantosHa = useMapStore((s) => s.map.cidade?.bairros.length ?? 0)
+  if (quantosHa === 0) return null
+  return (
+    <FichaDaPagina id="pop-bairros" titulo="Bairros desta cena" icone="casa" padrao={false} lazy resumo={quantos(quantosHa, 'bairro', 'bairros')}>
+      <Suspense fallback={null}><BairrosDaCena /></Suspense>
+    </FichaDaPagina>
   )
 }
 

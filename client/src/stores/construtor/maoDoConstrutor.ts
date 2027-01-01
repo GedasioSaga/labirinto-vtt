@@ -2,11 +2,14 @@
 import { create } from 'zustand'
 import type { Ponto } from '../../regras/cidade/contas'
 import { paletaPadrao } from '../../regras/construtor/catalogo'
+import type { VistaDaCidade } from '../../regras/construtor/vistas'
 import type { EstiloDaCasa, GrupoDePlanta, TipoDeArea, TipoDeLote, TipoDeZona, Tracado, TravessiaPedida } from '../../regras/construtor/tipos'
 import type { GrupoDoLugar } from '../../types/mapa/tiradoDaCidade'
 import { useConstrutorStore } from './construtorStore'
 
-export type GavetaDoConstrutor = 'selecionar' | 'zonas' | 'ruas' | 'predios' | 'verde' | 'chao' | 'apagar'
+export type GavetaDoConstrutor = 'selecionar' | 'zonas' | 'ruas' | 'predios' | 'gente' | 'verde' | 'chao' | 'apagar' | 'vistas'
+/** As que têm o que pôr ou pintar. Selecionar e Vistas só olham. */
+export type GavetaQuePoe = Exclude<GavetaDoConstrutor, 'selecionar' | 'vistas'>
 export type FormaDoTraco = 'mao' | 'curva' | 'reta' | 'grade' | 'circulo' | 'pincel' | 'quarteirao' | 'retangulo' | 'poligono' | 'laco'
 export type OQueNasce = TipoDeZona | TipoDeArea
 /** O que sai do lugar com o pincel de Verde: um grupo só, ou todos. */
@@ -23,10 +26,15 @@ interface JeitoDeCadaGaveta {
   readonly verde: { readonly forma: FormaDoTraco; readonly grupo: GrupoDePlanta; readonly faz: 'planta' | 'tira' | 'devolve'; readonly sai: OQueSai; readonly raio: number; readonly quanto: number }
   /** `aterra` e `alaga`: a terra no mar e a água. `plantas`: as de baixo do chão novo saem. */
   readonly chao: { readonly forma: FormaDoTraco; readonly faz: 'poe' | 'tira' | 'aterra' | 'alaga'; readonly material: string; readonly plantas: boolean; readonly raio: number }
+  /** `quanto`: moradores por passada do pincel. `nome`: o do próximo NPC. */
+  readonly gente: { readonly faz: 'ver' | 'poe' | 'tira' | 'npc'; readonly forma: FormaDoTraco; readonly raio: number; readonly quanto: number; readonly nome: string }
   readonly apagar: { readonly forma: FormaDoTraco; readonly oQue: 'plantas' | 'casas' | 'tudo'; readonly raio: number }
 }
 /** O que a ficha pediu e só termina com um clique no mapa. */
-export type PedidoDoConstrutor = { readonly tipo: 'colar' } | { readonly tipo: 'mover' } | { readonly tipo: 'dividir' | 'juntar'; readonly id: number } | { readonly tipo: 'trecho'; readonly id: number; readonly de: Ponto | null }
+export type PedidoDoConstrutor =
+  | { readonly tipo: 'levarMorador'; readonly casa: number; readonly chave: string }
+  | { readonly tipo: 'moverNpc' | 'casaDoNpc'; readonly ficha: string }
+  | { readonly tipo: 'colar' } | { readonly tipo: 'mover' } | { readonly tipo: 'dividir' | 'juntar'; readonly id: number } | { readonly tipo: 'trecho'; readonly id: number; readonly de: Ponto | null }
 
 interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly gaveta: GavetaDoConstrutor
@@ -34,7 +42,9 @@ interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly estilo: EstiloDaCasa
   readonly cores: string
   /** Terminado o traço, a ferramenta continua na mão. */
-  readonly fica: Readonly<Record<Exclude<GavetaDoConstrutor, 'selecionar'>, boolean>>
+  readonly fica: Readonly<Record<GavetaQuePoe, boolean>>
+  /** As cores por cima da cidade; `null` = o mapa como ele é. */
+  readonly vista: VistaDaCidade | null
   readonly pedido: PedidoDoConstrutor | null
   /** Onde ele clicou por último: é lá que a rua se divide, e que a recusa aparece. */
   readonly clicou: Ponto | null
@@ -45,7 +55,8 @@ interface EstadoDaMao extends JeitoDeCadaGaveta {
   readonly recolher: () => void
   readonly mexer: <G extends keyof JeitoDeCadaGaveta>(gaveta: G, partes: Partial<JeitoDeCadaGaveta[G]>) => void
   readonly vestir: (estilo: EstiloDaCasa, cores?: string) => void
-  readonly ficar: (gaveta: Exclude<GavetaDoConstrutor, 'selecionar'>, fica: boolean) => void
+  readonly ficar: (gaveta: GavetaQuePoe, fica: boolean) => void
+  readonly verCom: (vista: VistaDaCidade | null) => void
   readonly pedir: (pedido: PedidoDoConstrutor | null) => void
   readonly mexerNaBeira: (zona: number, mais: boolean) => void
   /** Larga o pincel da beira, e diz se havia um. */
@@ -67,7 +78,9 @@ export const useMaoDoConstrutor = create<EstadoDaMao>()((set, get) => ({
   verde: { forma: 'pincel', grupo: 'arvore', faz: 'planta', sai: 'tudo', raio: 8, quanto: 0.8 },
   chao: { forma: 'pincel', faz: 'poe', material: 'terra', plantas: true, raio: 6 },
   apagar: { forma: 'pincel', oQue: 'plantas', raio: 6 },
-  fica: { ruas: true, zonas: true, predios: true, verde: true, chao: true, apagar: true },
+  gente: { faz: 'ver', forma: 'pincel', raio: 10, quanto: 1, nome: '' },
+  vista: null,
+  fica: { ruas: true, zonas: true, predios: true, gente: true, verde: true, chao: true, apagar: true },
   pedido: null,
   clicou: null,
   temCopia: false,
@@ -80,6 +93,7 @@ export const useMaoDoConstrutor = create<EstadoDaMao>()((set, get) => ({
   mexer: (gaveta, partes) => set((s) => ({ [gaveta]: { ...s[gaveta], ...partes } })),
   vestir: (estilo, cores = paletaPadrao(estilo)) => set({ estilo, cores }),
   ficar: (gaveta, fica) => set((s) => ({ fica: { ...s.fica, [gaveta]: fica } })),
+  verCom: (vista) => set({ vista }),
   pedir: (pedido) => set({ pedido }),
   mexerNaBeira: (zona, mais) => set((s) => {
     if (s.zonas.zona === 0) formaDeAntes = s.zonas.forma
