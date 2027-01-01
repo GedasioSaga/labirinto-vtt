@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { anelNaBorda, bordaDoMapa } from '../regras/bordaDoMapa'
 import type { CamadaId, CamadaPadraoId, LayerId, MapData, ModeloDeCamadas, PinceladaDeTextura, Region, TracoDePenhasco } from '../types/map'
 import { CAMADAS_PADRAO, MODELO_PADRAO } from './camadas/padrao'
+import { distanceToWall } from './doorReach'
 import { pointInRing } from './floorContour'
 import { filterMapForGroup, filterMapForPlayer, planOfWholeMap, type PlayerMapView } from './fogFilter'
 import { nuvensLigadas } from './nuvens'
@@ -458,7 +459,26 @@ function semOChaoNaoVisto(congelado: unknown, agora: unknown): unknown {
   // O CÉU DAS NUVENS (31/12/2026): onde há um, ele é o retângulo do mapa.
   const ceu = mapa.ceuDasNuvens === undefined ? {} : { ceuDasNuvens: { x: 0, y: 0, largura: medida.width * medida.grid, altura: medida.height * medida.grid } }
   const olhos = congelado.eyes as { vision: { x: number; y: number }[] }[] // as: idem
-  return { ...congelado, vision: aneis.map(ateABorda).filter((anel) => anel.length > 0), eyes: olhos.map((olho) => ({ ...olho, vision: ateABorda(olho.vision) })), map: { ...mapa, floor, ...ceu } }
+  const deAgora = agora as { vision: Anel[]; eyes: { vision: Anel }[] } // as: idem, do recorte de agora
+  return {
+    ...congelado,
+    vision: aneis.map(ateABorda).filter((anel) => anel.length > 0).map((anel, i) => aMesmaVista(anel, deAgora.vision[i])),
+    eyes: olhos.map((olho, i) => ({ ...olho, vision: aMesmaVista(ateABorda(olho.vision), deAgora.eyes[i]?.vision) })),
+    map: { ...mapa, floor, ...ceu },
+  }
+}
+
+type Anel = { x: number; y: number }[]
+/** Quanto o arco da vista muda de um desenho para o outro, em px: a flecha de um dos 64 lados dele. */
+const MESMA_VISTA_PX = 1
+/**
+ * A PONTA DE PAREDE ALÉM DO ALCANCE (01/01/2027) deixou de marcar um ponto no arco da vista (`lib/visibility.ts`). Com a mesma forma,
+ * vale o anel de agora; com outra, o congelado, e a comparação falha.
+ */
+function aMesmaVista(antes: Anel, agora: Anel | undefined): Anel {
+  if (agora === undefined) return antes
+  const noContorno = (anel: Anel) => (p: { x: number; y: number }): boolean => anel.some((a, i) => distanceToWall(p, { x1: a.x, y1: a.y, x2: anel[(i + 1) % anel.length].x, y2: anel[(i + 1) % anel.length].y }) <= MESMA_VISTA_PX)
+  return antes.every(noContorno(agora)) && agora.every(noContorno(antes)) ? agora : antes
 }
 
 /** O recorte sem a lista `chave` no mapa e na memória da planta. */

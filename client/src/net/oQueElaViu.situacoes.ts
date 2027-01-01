@@ -4,7 +4,7 @@
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import { TRECHO } from '../regras/cidade/modelos'
 import type { MapData } from '../types/map'
-import { COMPRIDAS, DE_PONTOS, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { COMPRIDAS, DE_PONTOS, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 const PERTO: Lugar = [9, 12]
 const AQUI: Lugar = [12, 12]
@@ -131,7 +131,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     ...(SO_NO_TERREO.has(tipo) ? {} : { 'em outro piso': [[{ map: noPiso(uma, 1), ana: PERTO }], [{ map: nada, ana: PERTO }]] satisfies Par }),
     'longe da abertura por onde ela olha': [embaixo(por(tipo, nada, 'p', LA)), embaixo(nada)],
     ...(tipo === 'gás' ? { 'dos dois lados da sala secreta fechada, com e sem ele lá dentro': [emVolta(true), emVolta(false)] satisfies Par } : {}),
-    ...(SO_A_PARTE_VISTA.has(tipo) ? { 'vista em parte': [ateLonge(34), ateLonge(43)] satisfies Par } : {}),
+    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? { 'vista em parte': [ateLonge(34), ateLonge(43)] satisfies Par } : {}),
     ...(tipo === 'lago' || tipo === 'rio' ? { 'vista por um canto, com mato na beira': [porUmCanto(34), porUmCanto(43)] satisfies Par } : {}),
     ...(tipo === 'rio' ? { 'comporta baixada longe': [passeio(comComporta(false), comComporta(false), comComporta(true)), passeio(comComporta(false), comComporta(false), comComporta(false))] satisfies Par } : {}),
     'vista, com um muro escondido por cima': [passeio(comMuroEscondido(uma), comMuroEscondido(uma)), passeio(uma, uma)],

@@ -149,13 +149,15 @@ describe('textura na área em volta de sala secreta', () => {
       // O buraco do cofre está no contorno (o canto de baixo à direita dele).
       expect(comum.texturas?.[0]).toMatchObject({ alvo: { pontos: expect.arrayContaining([{ x: 840 + a, y: 630 + a }]) } })
       expect(mapForImageExport(comum, SEM_O_MESTRE).texturas, `imagem, parede a ${a} px`).toEqual(comum.texturas)
-      expect(filterMapForPlayer({ ...comum, tokens: [heroi(200, 200)] }, 'p1', POSSE, 300).map.texturas, `jogador, parede a ${a} px`).toEqual(comum.texturas)
+      // A área comprida vai até onde ele conhece (`nevoa/ateOndeConhece.ts`), e o buraco está do lado de cá.
+      const oBuraco = { alvo: { pontos: expect.arrayContaining([{ x: 840 + a, y: 630 + a }]) } }
+      expect(filterMapForPlayer({ ...comum, tokens: [heroi(200, 200)] }, 'p1', POSSE, 300).map.texturas?.[0], `jogador, parede a ${a} px`).toMatchObject(oBuraco)
 
       // Secreto, mas descoberto por ele: volta ao normal, com o mesmo contorno.
       const secreto = salaoComCofre(afastamento, true)
       const descoberto = new Set(['cofre'])
       const recorte = filterMapForPlayer({ ...secreto, tokens: [heroi(200, 200)] }, 'p1', POSSE, 300, undefined, undefined, undefined, undefined, undefined, undefined, undefined, descoberto)
-      expect(recorte.map.texturas, `descoberto, parede a ${a} px`).toEqual(secreto.texturas)
+      expect(recorte.map.texturas?.[0], `descoberto, parede a ${a} px`).toMatchObject(oBuraco)
     }
   })
 })

@@ -96,7 +96,8 @@ describe('filterMapForPlayer — zona de perigo', () => {
     // salão sai (SALA VISTA PELA FRESTA, `fogFilter.salaPelaFresta.test.ts`).
     // A fumaça também: Ana está dentro dela. Até 14/12/2026 não saía, e ela sumia da tela de quem andava na fumaça.
     expect(view.map.regions.map((r) => r.id)).toEqual(['salao'])
-    expect(view.hazards).toEqual([{ kind: 'fumaca', points: salao.points }])
+    // Os dois vão até onde ela conhece (`nevoa/ateOndeConhece.ts`), com o mesmo contorno.
+    expect(view.hazards).toEqual([{ kind: 'fumaca', points: view.map.regions[0].points }])
     expect(view.hazardsHere).toEqual([{ tokenId: 'ana', kind: 'fumaca' }])
   })
 
