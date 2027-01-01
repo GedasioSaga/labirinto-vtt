@@ -2,6 +2,8 @@
  * CONSULTAR O MAPA DO MUNDO DE OUTRA CENA: o botão do painel abre a folha que o grupo já conhece por cima da cena, e ela fecha de volta.
  * A cena continua viva por baixo. O mapa fecha sozinho quando o mestre o tira, quando a cena dela muda e quando a batalha começa: a chegada e a
  * vez dela não ficam escondidas.
+ *
+ * Pintar a folha do zero leva um segundo ou mais: ela se pinta logo que chega, fica guardada atrás da cena, e o clique só a mostra.
  */
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { PlayerState } from '../conexao/estado'
@@ -22,6 +24,8 @@ export interface MundoDeLonge {
 }
 const SEM_BOTOES: readonly BotaoDoMundo[] = []
 const TITULO = 'Mapa do mundo'
+/** A cena em que ela acabou de entrar abre primeiro; o mapa se pinta depois. */
+const ESPERA_PARA_GUARDAR_MS = 1_500
 /** Os limites do zoom da cena não são os da folha: com ela aberta, os dois botões ficam de pé. */
 export const ZOOM_LIVRE: ZoomLimits = { canZoomIn: true, canZoomOut: true }
 
@@ -49,6 +53,14 @@ export function usarMundoDeLonge({ mundosParaConsultar, place, batalha }: Pick<P
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [aberto, fechar])
 
+  const primeiro = batalha === true ? undefined : Object.values(mundosParaConsultar ?? {})[0], temMundo = primeiro !== undefined, [guardar, setGuardar] = useState(false)
+  useEffect(() => {
+    if (!temMundo) return
+    const relogio = setTimeout(() => setGuardar(true), ESPERA_PARA_GUARDAR_MS)
+    return () => { clearTimeout(relogio); setGuardar(false) }
+  }, [temMundo])
+  const naTela = mundo ?? (guardar ? primeiro : undefined)
+
   const [daCena, setDaCena] = useState(zoomStep), [visto, setVisto] = useState(zoomStep)
   if (visto !== zoomStep) { setVisto(zoomStep); if (!aberto) setDaCena(zoomStep) }
 
@@ -57,14 +69,16 @@ export function usarMundoDeLonge({ mundosParaConsultar, place, batalha }: Pick<P
     aberto,
     abrir: (lugar) => { botao.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setPedido({ lugar, place }) },
     zoomDaCena: daCena,
-    elemento: mundo && (
-      <section className="lb-mundo-longe" aria-label={TITULO}>
+    elemento: naTela && (
+      <section className="lb-mundo-longe" data-guardado={aberto ? undefined : ''} aria-label={TITULO}>
         <Suspense fallback={null}>
-          <MundoNaPagina key={mundo.lugar} mundo={mundo} zoomStep={zoomStep} comSetas />
+          <MundoNaPagina key={naTela.lugar} mundo={naTela} zoomStep={zoomStep} comSetas guardado={!aberto} />
         </Suspense>
-        <button ref={sair} type="button" className="pp-button lb-mundo-longe__sair" onClick={fechar}>
-          Voltar para a cena
-        </button>
+        {aberto && (
+          <button ref={sair} type="button" className="pp-button lb-mundo-longe__sair" onClick={fechar}>
+            Voltar para a cena
+          </button>
+        )}
       </section>
     ),
   }

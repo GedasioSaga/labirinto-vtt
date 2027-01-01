@@ -19,12 +19,12 @@ const PERTO: Readonly<Record<string, number | undefined>> = { '+': DEGRAU, '=': 
 /** O mestre olha o mapa do mundo sem sair da cena: nada aqui muda o mundo. Para mexer, "Ir para este mapa". */
 export default function MundoSemSair({ cenas, aoIr, aoFechar }: { cenas: readonly CenaComMundo[]; aoIr: (id: string) => void; aoFechar: () => void }) {
   const janela = useRef<HTMLDialogElement>(null), tela = useRef<HTMLCanvasElement>(null), palco = useRef<PalcoDeOlhar | null>(null)
-  const [qual, setQual] = useState(cenas[0].id), [comoEla, setComoEla] = useState(false), [erro, setErro] = useState<string | null>(null)
+  const [qual, setQual] = useState(cenas[0].id), [comoEla, setComoEla] = useState(false), [erro, setErro] = useState<string | null>(null), [pintou, setPintou] = useState(false)
   const { id, mundo } = cenas.find((c) => c.id === qual) ?? cenas[0]
   useEffect(() => {
     janela.current?.showModal()
     if (!tela.current) return
-    const meu = criarPalcoDeOlhar({ canvas: tela.current, beirada: () => ({ esq: 0, dir: 0, cima: ALTO, baixo: 0 }), aoFalhar: setErro })
+    const meu = criarPalcoDeOlhar({ canvas: tela.current, beirada: () => ({ esq: 0, dir: 0, cima: ALTO, baixo: 0 }), aoPintar: () => setPintou(true), aoFalhar: setErro })
     palco.current = meu
     return () => { palco.current = null; meu.fechar() }
   }, [])
@@ -57,6 +57,7 @@ export default function MundoSemSair({ cenas, aoIr, aoFechar }: { cenas: readonl
         <Botao tamanho="p" title="Troca de cena: lá dá para mexer no mundo" onClick={() => aoIr(id)}>Ir para este mapa</Botao>
         <Botao tamanho="p" onClick={() => janela.current?.close()}>Fechar</Botao>
       </div>
+      {!pintou && !erro && <div className="lb-mundo-espera" role="status" data-visivel><i aria-hidden="true" />Abrindo o mapa</div>}
       {erro && <p className="lb-mundo-falha" role="alert">{erro}</p>}
     </dialog>
   )

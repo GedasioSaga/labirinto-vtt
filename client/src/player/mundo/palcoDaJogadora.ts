@@ -5,9 +5,9 @@ import { PANEL_SPACE_VAR } from '../PlayerPanel'
 /** Quanto a coluna aberta tapa da esquerda: a folha inteira cabe no que sobra. */
 const larguraDoPainel = (): number => Number.parseFloat(document.documentElement.style.getPropertyValue(PANEL_SPACE_VAR)) || 0
 
-export function criarPalcoDaJogadora(canvas: HTMLCanvasElement, aoFalhar: (texto: string | null) => void): PalcoDeOlhar {
+export function criarPalcoDaJogadora(canvas: HTMLCanvasElement, aoPintar: () => void, aoFalhar: (texto: string | null) => void): PalcoDeOlhar {
   let painel = larguraDoPainel()
-  const palco = criarPalcoDeOlhar({ canvas, aoFalhar, beirada: () => ({ esq: painel, dir: 0, cima: 0, baixo: 0 }) })
+  const palco = criarPalcoDeOlhar({ canvas, aoPintar, aoFalhar, beirada: () => ({ esq: painel, dir: 0, cima: 0, baixo: 0 }) })
   const vigia = new MutationObserver(() => { const agora = larguraDoPainel(); if (agora !== painel) { painel = agora; palco.medir() } })
   vigia.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
   return { ...palco, fechar: () => { vigia.disconnect(); palco.fechar() } }

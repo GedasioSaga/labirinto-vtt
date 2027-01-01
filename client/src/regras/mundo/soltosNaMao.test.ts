@@ -33,10 +33,11 @@ it('a ilha anda com o mesmo tamanho, o lugar antigo vira mar, a cópia fica quan
   if (g?.tipo !== 'pedaco') throw new Error('a ilha não virou gesto')
   expect([terraEm(depois, g.x, g.y, longe), velhas.filter((i) => depois.nota[i] > 0).length]).toEqual([area, 0])
   expect(depois.lugares.map((l) => l.nome).sort()).toEqual(m.lugares.map((l) => l.nome).sort())
-  // A cópia nasce ao lado. Apagar a primeira não a leva, nem traz a ilha de volta ao lugar de origem.
+  // A cópia nasce ao lado, em água livre. Apagar a primeira não a leva, nem traz a ilha de volta ao lugar de origem.
   if (!levada.pego) throw new Error('a ilha saiu da mão')
   const copia = feito(copiar(levada.cena, depois, levada.pego, novoId)), semAPrimeira = apagar(copia.cena, depois, levada.pego), fim = semAPrimeira && erguer(semAPrimeira), nova = copia.cena.gestos?.[1]
   if (!fim || nova?.tipo !== 'pedaco') throw new Error('a cópia não nasceu')
+  expect(terraEm(depois, nova.x, nova.y, raio)).toBeLessThan(area * 0.1)
   expect([fim.nota[celula(FINA, g.x, g.y)] > 0, velhas.filter((i) => fim.nota[i] > 0).length, terraEm(fim, nova.x, nova.y, raio) > area * 0.9]).toEqual([false, 0, true])
 })
 
@@ -60,8 +61,9 @@ it('o navio e o monstro que ele arruma só chegam nela no chão que o grupo conh
   const trocado = feito(mexer(comLista, m, { qual: 'solto', solto: monstro.id }, { tipo: 'trocou', solto: 'navio' }, novoId)).cena, semMonstro = apagar(comLista, m, { qual: 'solto', solto: monstro.id })
   if (!semMonstro) throw new Error('o monstro não saiu')
   expect(chao[celula(GROSSA, monstro.x, monstro.y)]).toBe(0)
-  expect(antes.soltos).toEqual([expect.objectContaining({ qual: 'navio', escala: 1.5 })])
-  expect(antes.soltos?.[0]).not.toHaveProperty('id')
+  const naFolha = antes.soltos ?? []
+  expect(naFolha.filter((q) => q.escala === 1.5)).toEqual([{ qual: 'navio', x: expect.closeTo(navio.x, 0), y: expect.closeTo(navio.y, 0), escala: 1.5 }])
+  expect(naFolha.filter((q) => !chao[celula(GROSSA, q.x, q.y)])).toEqual([])
   expect([folha(CENA).soltos, await folhaParaOFio(folha(trocado)) === await folhaParaOFio(antes), await folhaParaOFio(folha(semMonstro)) === await folhaParaOFio(antes)]).toEqual([undefined, true, true])
   expect(mexer(CENA, m, { qual: 'solto', solto: navio.id }, { tipo: 'andou', dx: m.reinos.lista[0].x - navio.x, dy: m.reinos.lista[0].y - navio.y }, novoId)).toEqual({ erro: 'O navio e o monstro ficam na água.' })
 })

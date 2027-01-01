@@ -6,7 +6,7 @@ import type { Mundo } from '../../regras/mundo/tipos'
 import { emKm } from '../../regras/mundo/viagem'
 import { useMapStore } from '../../stores/mapStore'
 import { useTelaDoMundo } from '../../stores/mundo/telaDoMundo'
-import type { IdDoBioma, QualSolto } from '../../types/mapa/mundo'
+import type { GestoDoMundo, IdDoBioma, QualSolto } from '../../types/mapa/mundo'
 import { Regua } from '../cidade/Regua'
 import { Botao } from '../grimorio/Botao'
 import { CampoSel } from '../grimorio/CampoTexto'
@@ -22,12 +22,12 @@ const MENOR = 8, MAIOR = 300, ALTURA_MAXIMA = 1.2
 /** O navio é pequeno: os limites dele são outros. */
 const SOLTO_MENOR = 4, SOLTO_MAIOR = 120
 
-function comoMudar(pego: Pego): string {
+function comoMudar(pego: Pego, traco: GestoDoMundo | null | undefined): string {
   if (pego.qual === 'divisa') return 'Puxe um ponto dourado para dentro de um reino: o vizinho avança até onde você soltar.'
   if (pego.qual === 'estrada') return 'Puxe um ponto dourado no mapa para a estrada passar por ali.'
   if (pego.qual === 'mata' || (pego.qual === 'gesto' && pego.tipo === 'mata')) return 'Leve pelo botão Mover da barrinha: arrastar por cima dela anda o mapa. O nome vai junto.'
-  if (pego.qual === 'ilha' || (pego.qual === 'gesto' && pego.tipo === 'pedaco')) return 'Arraste no mapa para mudar de lugar. Ela anda com a mesma costa, e o que está em cima vai junto.'
-  if (pego.qual === 'lago' || pego.qual === 'solto') return 'Arraste no mapa para mudar de lugar.'
+  if (pego.qual === 'ilha' || (traco?.tipo === 'pedaco' && traco.qual === 'ilha')) return 'Arraste no mapa para mudar de lugar. Ela anda com a mesma costa, e o que está em cima vai junto.'
+  if (pego.qual === 'lago' || pego.qual === 'solto' || traco?.tipo === 'pedaco') return 'Arraste no mapa para mudar de lugar.'
   return `Arraste no mapa para mudar de lugar${pego.qual === 'vulcao' || (pego.qual === 'gesto' && ['vulcao', 'ilha', 'lago'].includes(pego.tipo)) ? '.' : ', ou puxe um ponto dourado para mudar o traço.'}`
 }
 
@@ -38,7 +38,8 @@ export function CartaoDaForma({ mundo, pego }: { mundo: Mundo; pego: Pego }) {
   if (!cena || !palco || !forma) return null
   const emVolta = pego.qual === 'estrada' ? [pego.a, pego.b].map((id) => mundo.lugares.find((l) => l.id === id)?.nome ?? '') : pego.qual === 'divisa' ? [pego.a, pego.b].map((id) => mundo.reinos.lista.find((r) => r.id === id)?.nome ?? 'terra sem dono') : null
   const solto = pego.qual === 'solto' ? mundo.soltos.find((q) => q.id === pego.solto) : undefined, levado = traco?.tipo === 'pedaco' || traco?.tipo === 'mata'
-  const deQuem = pego.qual === 'gesto' ? `${nome ? `${forma.nome}, ` : ''}${ehPintura(pego) ? 'pintado por você' : levado ? 'do sorteio, no lugar que você escolheu' : 'posto por você'}` : solto && cena.soltos ? 'No lugar que você escolheu' : `${forma.nome} do sorteio: ao mudar, passa a ser seu`
+  const doTraco = levado ? `${forma.nome} do sorteio, no lugar que você escolheu` : `${nome ? `${forma.nome}, ` : ''}${ehPintura(pego) ? 'pintado por você' : 'posto por você'}`
+  const deQuem = pego.qual === 'gesto' ? doTraco : solto && cena.soltos ? 'No lugar que você escolheu' : `${forma.nome} do sorteio: ao mudar, fica do seu jeito`
   const tamanho = (rotulo: string): ReactNode => <Regua id="lb-mundo-forma-tamanho" rotulo={rotulo} valor={Math.round(forma.raio)} limites={[solto ? SOLTO_MENOR : MENOR, Math.max(solto ? SOLTO_MAIOR : MAIOR, Math.ceil(forma.raio))]} passo={solto ? 1 : 2} dizer={(v) => emKm(v * 2 * mundo.km)} aoMudar={(raio, junta) => palco.mexerNoEscolhido({ tipo: 'trocou', raio }, junta)} />
   return (
     <div className="lb-mundo-painel">
@@ -46,7 +47,7 @@ export function CartaoDaForma({ mundo, pego }: { mundo: Mundo; pego: Pego }) {
         <div><TituloDaPagina titulo={nome?.nome ?? forma.nome} sub={emVolta ? `Entre ${emVolta[0]} e ${emVolta[1]}` : deQuem} /></div>
         <BotaoDeIcone icone="fechar" nome="Voltar ao mundo" dica="Voltar ao mundo (Esc)" aoClicar={() => palco.escolher(null)} />
       </div>
-      <p className="lb-mundo-nota">{comoMudar(pego)}</p>
+      <p className="lb-mundo-nota">{comoMudar(pego, traco)}</p>
       {nome && <CampoDeNome key={nome.id} id={nome.id} nome={nome.nome} reino={0} />}
       {traco?.tipo === 'clima' && <CampoSel<IdDoBioma> rotulo="Que chão é" opcoes={CHAOS} valor={traco.bioma} onChange={(bioma) => palco.mexerNoEscolhido({ tipo: 'trocou', bioma })} />}
       {traco?.tipo === 'mata' && <CampoSel<IdDoBioma> rotulo="Que floresta é" opcoes={MATAS} valor={traco.bioma} onChange={(bioma) => palco.mexerNoEscolhido({ tipo: 'trocou', bioma })} />}

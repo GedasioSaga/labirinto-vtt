@@ -37,10 +37,12 @@ export interface PalcoDeOlhar {
 }
 type Pedido = { dela: FolhaParaOlhar } | { tudo: MundoDaCena }
 
-export function criarPalcoDeOlhar({ canvas, beirada, aoFalhar }: { canvas: HTMLCanvasElement; beirada: () => Beirada; aoFalhar: (texto: string | null) => void }): PalcoDeOlhar {
+/** `aoPintar`: a folha entrou na tela. */
+export interface OpcoesDeOlhar { canvas: HTMLCanvasElement; beirada: () => Beirada; aoPintar: () => void; aoFalhar: (texto: string | null) => void }
+export function criarPalcoDeOlhar({ canvas, beirada, aoPintar, aoFalhar }: OpcoesDeOlhar): PalcoDeOlhar {
   const pintores = abrirPintores(), falhou = (): void => { if (!fechado) aoFalhar('O mapa não abriu. Recarregue a página.') }
   let fechado = false, correndo = false, pedido: Pedido | null = null, atual: { fio: string; aberta: FolhaAberta } | null = null, virou: () => void = NADA
-  const vista = criarVista({ canvas, pintores, teto: TETO_DE_AZULEJOS, beirada, aoFalhar: falhou, aoMexer: NADA, aoVirar: () => { const f = virou; virou = NADA; f() } })
+  const vista = criarVista({ canvas, pintores, teto: TETO_DE_AZULEJOS, beirada, aoFalhar: falhou, aoMexer: NADA, aoVirar: () => { const f = virou; virou = NADA; f(); aoPintar() } })
   const grupo = criarGrupoNoMapa(vista.pedirQuadro)
   const mao = criarMao({ canvas, vista, mundo: () => null, opcoes: () => OPCOES_DE_FABRICA, ligas: () => ligasDe(), soOlhar: () => true, recado: NADA, aoGesto: NADA, aoRevelar: NADA, aoPorPeca: NADA, aoEscolher: NADA, aoEditar: NADA, aoMedir: NADA })
   vista.camadas.push(grupo.camada)

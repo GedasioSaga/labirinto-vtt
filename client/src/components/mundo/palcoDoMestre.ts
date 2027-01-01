@@ -140,8 +140,11 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     else await pintarADele(cena, mundo)
     if (fechado) return
     vestirNevoa()
-    if (abrirDepois && mundo.lugares.some((l) => l.id === abrirDepois)) palco.escolher({ lugar: abrirDepois })
+    const novo = abrirDepois, ehLugar = mundo.lugares.some((l) => l.id === novo)
+    // O mundo de antes da cópia ainda pode chegar primeiro: a escolha espera pelo que a tem.
+    if (!novo || !(ehLugar || mundo.soltos.some((q) => q.id === novo))) return
     abrirDepois = null
+    palco.escolher(ehLugar ? { lugar: novo } : { feito: { qual: 'solto', solto: novo } })
   }
   async function pintarADele(cena: MundoDaCena, mundo: Mundo): Promise<void> {
     const antes = enviado, novo = antes?.mundo !== mundo || antes.papel
@@ -284,7 +287,10 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
       const r = escolhido?.feito ? copiar(cena, mundo, escolhido.feito, novoId) : null
       if (!r) return
       if (r.erro !== undefined) { recado(r.erro, true); return }
-      tela.setState({ escolhido: r.pego && { feito: r.pego } }); mudar(() => r.cena)
+      // O navio e o monstro copiados só existem no mundo refeito: a escolha espera por ele.
+      if (r.pego?.qual === 'solto') abrirDepois = r.pego.solto
+      else tela.setState({ escolhido: r.pego && { feito: r.pego } })
+      mudar(() => r.cena)
     },
     apagarEscolhido: () => {
       const { mundo, escolhido } = tela.getState(), cena = cenaAgora(), l = lugarEscolhido()

@@ -34,7 +34,8 @@ beforeEach(() => {
   raiz = createRoot(caixa)
 })
 afterEach(() => { act(() => raiz.unmount()); caixa.remove(); vi.unstubAllGlobals() })
-const folha = (): string | null | undefined => caixa.querySelector('[data-testid="folha"]')?.textContent
+/** A que está à vista: a guardada atrás da cena não conta. */
+const folha = (): string | null | undefined => { const f = caixa.querySelector('[data-testid="folha"]'); return f?.closest('[data-guardado]') ? undefined : f?.textContent }
 const esperar = (valor: string | undefined): Promise<void> => vi.waitFor(async () => { await act(async () => undefined); expect(folha()).toBe(valor) })
 
 it('a tela da mesa desenha a folha do lugar dela, e a larga na troca de cena', async () => {
@@ -90,4 +91,11 @@ it('o botão aparece com a folha, abre o mapa, e ele fecha com o Esc, com o fim,
   await abrir()
   por({ place: 'p2', mundosParaConsultar: mundo, batalha: true })
   expect(folha()).toBeUndefined()
-})
+
+  // Parada na cena, a folha se pinta atrás dela; o mestre que a recolhe leva também a guardada.
+  por({ place: 'p2', mundosParaConsultar: mundo })
+  await vi.waitFor(async () => { await act(async () => undefined); expect(caixa.querySelector('[data-guardado] [data-testid="folha"]')).not.toBeNull() }, { timeout: 5_000 })
+  expect(folha()).toBeUndefined()
+  por({ place: 'p2' })
+  expect(caixa.querySelector('[data-testid="folha"]')).toBeNull()
+}, PRAZO_DA_IMPORTACAO_MS)

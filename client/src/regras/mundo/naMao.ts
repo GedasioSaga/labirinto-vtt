@@ -124,7 +124,7 @@ export function formaDe(pego: Pego, mundo: Mundo, gestos: readonly GestoDoMundo[
 /** O que era do sorteio e já virou traço dele, ou saiu do mapa. */
 function jaSaiu(pego: DoSorteio, gestos: readonly GestoDoMundo[]): boolean {
   if (pego.qual === 'mata') return gestos.some((g) => g.tipo === 'mata' && !g.copia && g.id === pego.regiao)
-  if (pego.qual === 'ilha' || pego.qual === 'lago') return gestos.some((g) => g.tipo === 'pedaco' && !g.copia && g.k === pego.k)
+  if ('k' in pego) return gestos.some((g) => g.tipo === 'pedaco' && !g.copia && g.k === pego.k)
   return gestos.some((g) => g.tipo === 'tirar' && g.id === pego.id)
 }
 /** O lugar também se pega: o círculo dele, sem ponto para puxar. */
@@ -145,7 +145,7 @@ export function nomeDaForma(pego: Pego, mundo: Mundo, gestos: readonly GestoDoMu
 }
 /** O traço que faria, à mão, o que o sorteio fez. */
 function comoTraco(pego: DoSorteio, mundo: Mundo, novo?: string): GestoDoMundo | null {
-  if (pego.qual === 'ilha' || pego.qual === 'lago') { const r = retratoEm(limpaDe(mundo), pego.k); return r?.qual === pego.qual ? { tipo: 'pedaco', qual: r.qual, k: r.k, x: r.x, y: r.y, raio: r.raio, escala: 1 } : null }
+  if ('k' in pego) { const r = retratoEm(limpaDe(mundo), pego.k); return r?.qual === pego.qual ? { tipo: 'pedaco', qual: r.qual, k: r.k, x: r.x, y: r.y, raio: r.raio, escala: 1 } : null }
   if (pego.qual === 'mata') { const geo = mundo.batismo ?? mundo.geografia, r = retratoDaMata(geo, pego.regiao), b = geo.regioes.find((q) => q.id === pego.regiao)?.bioma; return r && b !== undefined ? { tipo: 'mata', id: pego.regiao, x: r.x, y: r.y, raio: r.raio, escala: 1, bioma: BIOMAS[b].id } : null }
   const id = novo ?? pego.id
   if (pego.qual === 'vulcao') { const v = mundo.vulcoes.find((q) => q.id === pego.id); return v ? { tipo: 'vulcao', id, x: Math.round(v.x), y: Math.round(v.y), raio: Math.round(v.r) } : null }
@@ -314,6 +314,19 @@ export function apagar(cena: MundoDaCena, mundo: Mundo, pego: Pego): MundoDaCena
   const era = gestos[pego.i], chave = era ? chaveDoNome(era) : null
   return era ? { ...cena, gestos: gestos.filter((_, i) => i !== pego.i), ...(chave && { nomes: semChave(nomesPresos(mundo, cena), chave) }) } : null
 }
+const EM_VOLTA = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const, MAIS_LONGE = [1, 1.5, 2] // as const: cada um é um par, não uma lista
+/** Para que lado vai a cópia do recorte: o mais perto em que ela cabe inteira na folha e cai toda no chão dela, a ilha na água e o resto na terra. */
+function ladoLivre({ terra }: Mundo, { pts: [x, y], raio }: Forma, passo: number, naAgua: boolean): { dx: number; dy: number } {
+  let melhor = { dx: x + passo + raio > LARG ? -passo : passo, dy: 0 }, pior = Infinity
+  for (const longe of MAIS_LONGE) for (const [i, j] of EM_VOLTA) {
+    const dx = i * passo * longe, dy = j * passo * longe, ax = x + dx, ay = y + dy
+    if (ax < raio || ay < raio || ax + raio > LARG || ay + raio > ALT) continue
+    let fora = 0, todas = 0
+    for (let b = ay - raio; b < ay + raio; b += GROSSA.passo) for (let a = ax - raio; a < ax + raio; a += GROSSA.passo) { todas += 1; if (terra[celula(GROSSA, a, b)] > 0 === naAgua) fora += 1 }
+    if (fora / todas < pior) { pior = fora / todas; melhor = { dx, dy } }
+  }
+  return melhor
+}
 /** A cópia nasce ao lado, já escolhida, e ganha nome próprio. */
 export function copiar(cena: MundoDaCena, mundo: Mundo, pego: Pego, novoId: (tipo: string) => string): Mexido | null {
   const { gestos = [] } = cena, f = formaDe(pego, mundo, gestos)
@@ -323,6 +336,7 @@ export function copiar(cena: MundoDaCena, mundo: Mundo, pego: Pego, novoId: (tip
   if (!aqui) return null
   const recorte = aqui.tipo === 'pedaco' || aqui.tipo === 'mata', era: GestoDoMundo = recorte ? { ...aqui, copia: true } : aqui
   const [, , x1, y1] = caixaDaForma(f), passo = recorte ? f.raio * 2 + FOLGA_DA_COPIA : f.feitio === 'disco' ? Math.max(LADO_DA_COPIA, f.raio) : LADO_DA_COPIA
-  const lado = tracoMudado(era, f, { tipo: 'andou', dx: x1 + passo > LARG ? -passo : passo, dy: recorte ? 0 : y1 + passo > ALT ? -passo : passo }), g: GestoDoMundo = lado.tipo === 'serra' || lado.tipo === 'vulcao' ? { ...lado, id: novoId(lado.tipo) } : lado, erro = falta(g, mundo)
+  const para = recorte ? ladoLivre(mundo, f, passo, aqui.tipo === 'pedaco' && aqui.qual === 'ilha') : { dx: x1 + passo > LARG ? -passo : passo, dy: y1 + passo > ALT ? -passo : passo }
+  const lado = tracoMudado(era, f, { tipo: 'andou', ...para }), g: GestoDoMundo = lado.tipo === 'serra' || lado.tipo === 'vulcao' ? { ...lado, id: novoId(lado.tipo) } : lado, erro = falta(g, mundo)
   return erro ? { erro } : { cena: { ...cena, gestos: [...gestos, g] }, pego: { qual: 'gesto', i: gestos.length, tipo: g.tipo } }
 }
