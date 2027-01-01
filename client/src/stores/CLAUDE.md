@@ -241,14 +241,14 @@ O estado vivo do app do mestre, em stores zustand.
   | Puxar um ponto do contorno, da rua, da água, do muro, da praça; losango no meio do lado; dois cliques ou botão direito | `puxarPonto` (com `juntar`), `porPonto`, `tirarPonto`, com `tabela` |
   | Ficha do bairro: tipo, estilo, traçado, aperto, cores, curva, nome | `mudarBairro` (régua com `juntar`), `darNome` |
   | Refazer, Encher vazios, Apagar bairro | `refazerBairro`, `encherBairro`, `apagarBairro` |
-  | Pintar ou apagar o tipo só na beira | `pintarBeira` (`jeito: null` apaga) |
+  | Pintar ou apagar o tipo só na beira; dar contorno a ela | `pintarBeira` (`jeito: null` apaga), `darForma` |
   | Puxar uma rua; puxar uma grade (`linhasDaGrade`) ou um anel (`anelDaRua`) | `puxarRua`, `puxarRuas` |
   | Ficha da rua; partir; juntar; apagar um trecho; apagar | `mudarRua`, `dividirRua`, `juntarRuas`, `apagarTrecho`, `apagar` |
   | Carimbar um prédio: encosta na rua mais perto, ou fica onde está com `solta: true` | `porCasa` |
   | Arrastar, girar, puxar o lado, Menor e Maior, ficha da casa, cor do telhado | `moverCasa`, `girarCasa`, `mudarCasa` |
   | Trancar e destrancar | `trancarCasa` |
   | Quarteirão: refazer, encher com outro tipo, limpar casas ou plantas | `refazerQuarteirao`, `encherQuarteirao`, `limparQuarteirao`, com `onde: quarteirao` |
-  | Praça e plantação: desenhar ou encher o quarteirão; ficha | `desenharArea`, `mudarArea` |
+  | Praça e plantação: desenhar ou encher o quarteirão; ficha; apagador | `desenharArea`, `mudarArea`, `comerArea` |
   | Plantar com o pincel; arrancar; pôr chafariz, barraca, carroça | `plantar`, `arrancar`, `porPeca`, `mudarPlanta` |
   | Água, obra (píer, cais, quebra-mar) e muralha | `desenharAgua`, `porObra`, `porMuro`; `mudarAgua`, `mudarObra`, `mudarMuro` |
   | Clique, Shift e clique, clique no quarteirão | `escolher`, `alternar`, `escolherQuarteirao` (na store, sem passo do desfazer) |

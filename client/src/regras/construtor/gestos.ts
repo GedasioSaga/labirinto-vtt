@@ -10,9 +10,9 @@ import type { Cidade } from './cidade'
 import { naoDa } from './fazer'
 import { apagarTudo, colarTudo, girarTudo, moverTudo, type CopiaComBairro } from './levar'
 import { temForma } from './lugares'
-import { apagarNaMancha, encherPedaco, fazerArea, mudarLugar, puxarRua, puxarRuas } from './noBairro'
+import { apagarNaMancha, darForma, encherPedaco, fazerArea, mudarLugar, puxarRua, puxarRuas } from './noBairro'
 import { apagarTrecho, darNome, dividirRua, juntarRuas, moverPontoDaRua, mudarRua, porPontoNaRua, tirarPontoDaRua, type ComNome, type JeitoDaRua } from './ruas'
-import { arrancar, moverPonto, mudarAgua, mudarMuro, mudarObra, mudarPlanta, plantar, porAgua, porMuro, porObra, porPonto, porSolta, tirarPonto, type FormaDaMancha, type JeitoDaAgua, type JeitoDoMuro, type TabelaDeForma } from './terreno'
+import { arrancar, comerArea, moverPonto, mudarAgua, mudarMuro, mudarObra, mudarPlanta, plantar, porAgua, porMuro, porObra, porPonto, porSolta, tirarPonto, type FormaDaMancha, type JeitoDaAgua, type JeitoDoMuro, type TabelaDeForma } from './terreno'
 import type { AguaDaCidade, Area, Escolhido, Feito, FeitioDaObra, GrupoDePlanta, Muro, Obra, Planta, QualAgua, Rua, Tabela, TipoDeArea, Zona } from './tipos'
 import { apagarZona, manchaDoContorno, manchaDoQuarteirao, manchaDoTraco, pintarZona, refazerPedaco, type JeitoDaZona, type Mancha } from './zonas'
 
@@ -30,6 +30,8 @@ export type GestoDoConstrutor =
   | { readonly tipo: 'somarAoBairro'; readonly id: number; readonly traco: Traco; readonly mais: boolean }
   | { readonly tipo: 'mudarBairro'; readonly id: number; readonly partes: Partial<Zona>; readonly nome?: string }
   | { readonly tipo: 'refazerBairro' | 'encherBairro' | 'apagarBairro'; readonly id: number }
+  /** A beira só pintada ganha contorno e vira bairro. Sem `contorno`, ele dá a volta na beira pintada. */
+  | { readonly tipo: 'darForma'; readonly id: number; readonly contorno?: readonly Ponto[]; readonly comAsRuas?: boolean }
   /** `jeito` nulo = apaga a beira pintada. */
   | { readonly tipo: 'pintarBeira'; readonly onde: Onde; readonly jeito: JeitoDaZona | null }
   // O ponto de qualquer forma
@@ -55,6 +57,8 @@ export type GestoDoConstrutor =
   // A praça e a plantação
   | { readonly tipo: 'desenharArea'; readonly area: TipoDeArea; readonly onde: Onde; readonly jeito?: Partial<Area> }
   | { readonly tipo: 'mudarArea'; readonly id: number; readonly partes: Partial<Area> }
+  /** O apagador por cima da praça e da plantação: come só o pedaço em que passa. */
+  | { readonly tipo: 'comerArea'; readonly linha: readonly Ponto[]; readonly raio: number }
   // A planta e a peça solta
   | { readonly tipo: 'plantar'; readonly grupo: GrupoDePlanta; readonly onde: Onde; readonly quanto?: number }
   /** `grupos` nulo = tudo o que é planta. */
@@ -115,7 +119,7 @@ function naForma(c: Cidade, onde: Onde, fazer: (forma: FormaDaMancha) => Ficou):
 /** O registro em que o gesto mexe: um Ctrl+Z pode tê-lo levado enquanto o gesto esperava a vez. */
 function alvosDe(g: GestoDoConstrutor): readonly Escolhido[] {
   switch (g.tipo) {
-    case 'somarAoBairro': case 'mudarBairro': case 'refazerBairro': case 'encherBairro': case 'apagarBairro': return um('zonas')(g.id)
+    case 'somarAoBairro': case 'mudarBairro': case 'refazerBairro': case 'encherBairro': case 'apagarBairro': case 'darForma': return um('zonas')(g.id)
     case 'puxarPonto': case 'porPonto': case 'tirarPonto': case 'darNome': return um(g.tabela)(g.id)
     case 'mudarRua': case 'dividirRua': case 'apagarTrecho': return um('ruas')(g.id)
     case 'juntarRuas': return [...um('ruas')(g.id), ...um('ruas')(g.com)]
@@ -150,6 +154,7 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
     case 'refazerBairro': return ficou(refazerBairro(c, g.id), um('zonas'))
     case 'encherBairro': return ficou(encherVazios(c, g.id), um('zonas'))
     case 'apagarBairro': return ficou(apagarBairro(c, g.id), nenhum)
+    case 'darForma': return ficou(darForma(c, g.id, { contorno: g.contorno, comAsRuas: g.comAsRuas }), um('zonas'))
     case 'pintarBeira': {
       const { jeito } = g
       return naMancha(c, g.onde, (mancha) => (jeito === null ? ficou(apagarZona(c, mancha), nenhum) : ficou(pintarZona(c, mancha, jeito), um('zonas'))))
@@ -179,6 +184,7 @@ export function fazerGesto(c: Cidade, g: GestoDoConstrutor, prancheta: CopiaComB
     case 'trancarCasa': return ficou(trancarCasa(c, g.id, g.trancada), um('casas'))
     case 'desenharArea': return naForma(c, g.onde, (forma) => ficou(fazerArea(c, g.area, forma, g.jeito), um('areas')))
     case 'mudarArea': return ficou(mudarLugar(c, g.id, g.partes, 'Mudar o lugar'), um('areas'))
+    case 'comerArea': return ficou(comerArea(c, g.linha, g.raio), nenhum)
     case 'plantar': return naMancha(c, g.onde, (mancha) => ficou(plantar(c, g.grupo, mancha, g.quanto), nenhum))
     case 'arrancar': return naMancha(c, g.onde, (mancha) => ficou(arrancar(c, mancha, g.grupos === null ? null : new Set(g.grupos)), nenhum))
     case 'porPeca': return ficou(porSolta(c, g.qual, g.em, g.giro), um('plantas'))
